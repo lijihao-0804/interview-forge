@@ -1,64 +1,8 @@
 # Python 实用入门与 AI 开发：语法、API、并发及工程实践
 
-> 这份笔记的目标读者：想用 Python 做 AI 开发的初学者，以及需要随时查语法、查工程实践的开发者。  
-> 建议版本：Python 3.11+。示例主要使用现代类型标注、`asyncio.TaskGroup` 等语法；Python 3.14 的自由线程构建可作为进阶实验，但不是默认运行模式。
-> 阅读方式：第一次学习按顺序读第 0~12 章打基础；做项目时对照第 13~30 章；想快速了解 AI 开发，先读第 31~33 章再回头补基础。第 34 章是语法速查表，第 36 章是术语表，第 37 章是常见问题，第 38～40 章是力扣刷题常用方法与 API。  
-> 代码块后面的“输出”是典型运行结果；涉及并发的输出顺序可能变化。示例中的 `example.com`、`your-model` 等是占位内容，运行前必须替换。
+本篇由两版内容合并而成：以《制定 Python 学习计划》中的基础语法、核心进阶、工程开发与并发/异步精讲为主体，并保留原书的 AI API、FastAPI、RAG 与刷题常用 API 章节。为保持“基础知识学习”的阅读节奏，前文的长 Agent 综合实践代码（简易工具执行器、Mini Agent Runtime、异步 Agent 执行器、最小 AI 后端服务）未纳入本书。
 
-## 怎么用这份笔记
-
-- **零基础入门**：从第 0 章安装环境开始，第 1~12 章是语言基础，多数章节末尾有“本章练习”，做完再继续；
-- **当手册查**：直接跳目录找对应小节，第 34 章有语法速查表；
-- **做 AI 项目**：先读第 31~33 章理解 Token、RAG、Agent 三个核心概念，再对照第 16~30 章的工程实践动手实现；
-- **遇到问题**：先看第 37 章常见问题，再把报错信息复制到搜索引擎或 AI 工具中搜索。
-
-## 目录
-
-- [0. 准备工作：安装 Python 与开发环境](#0-准备工作安装-python-与开发环境)
-- [1. 从第一行代码理解 Python](#1-从第一行代码理解-python)
-- [2. 变量、对象、基本类型与运算符](#2-变量对象基本类型与运算符)
-- [3. 字符串：从创建到文本处理](#3-字符串从创建到文本处理)
-- [4. 容器：list、tuple、dict、set](#4-容器listtupledictset)
-- [5. 条件、循环与模式匹配](#5-条件循环与模式匹配)
-- [6. 函数](#6-函数)
-- [7. 推导式、迭代器与生成器](#7-推导式迭代器与生成器)
-- [8. 异常与资源管理](#8-异常与资源管理)
-- [9. 类、dataclass 与协议](#9-类dataclass-与协议)
-- [10. 类型标注](#10-类型标注)
-- [11. 模块、包与虚拟环境](#11-模块包与虚拟环境)
-- [12. 文件、路径、JSON 和 CSV](#12-文件路径json-和-csv)
-- [13. 常用标准库](#13-常用标准库)
-- [14. 装饰器、闭包与上下文管理器](#14-装饰器闭包与上下文管理器)
-- [15. Python 中容易踩的坑](#15-python-中容易踩的坑)
-- [16. HTTP 与 API 基础](#16-http-与-api-基础)
-- [17. 调用大模型 API](#17-调用大模型-api)
-- [18. 数据校验：Pydantic](#18-数据校验pydantic)
-- [19. 使用 FastAPI 编写 AI 服务](#19-使用-fastapi-编写-ai-服务)
-- [20. 并发模型总览](#20-并发模型总览)
-- [21. 多线程](#21-多线程)
-- [22. 多进程](#22-多进程)
-- [23. asyncio 异步编程](#23-asyncio-异步编程)
-- [24. 并发控制、超时、重试与限流](#24-并发控制超时重试与限流)
-- [25. 流式响应与生成器](#25-流式响应与生成器)
-- [26. AI 数据处理常用工具](#26-ai-数据处理常用工具)
-- [27. 配置、日志与 Secret](#27-配置日志与-secret)
-- [28. 测试、Mock 与质量工具](#28-测试mock-与质量工具)
-- [29. AI 项目结构](#29-ai-项目结构)
-- [30. 完整小项目：并发模型客户端](#30-完整小项目并发模型客户端)
-- [31. 理解大模型 API 的核心概念](#31-理解大模型-api-的核心概念)
-- [32. RAG 入门：用 Python 搭建文档问答](#32-rag-入门用-python-搭建文档问答)
-- [33. Agent 入门：工具调用与循环](#33-agent-入门工具调用与循环)
-- [34. 语法速查表](#34-语法速查表)
-- [35. 学习路线与关联笔记](#35-学习路线与关联笔记)
-- [36. AI 术语表](#36-ai-术语表)
-- [37. 常见问题与故障排查](#37-常见问题与故障排查)
-- [38. 力扣刷题常用 API（基础篇）：容器、字符串与栈队列](#38-力扣刷题常用-api基础篇容器字符串与栈队列)
-- [39. 力扣刷题常用 API（扩展篇）：堆、排序、二分与进阶标准库](#39-力扣刷题常用-api扩展篇堆排序二分与进阶标准库)
-- [40. 力扣刷题常用 API（真题篇）：模板与实战](#40-力扣刷题常用-api真题篇模板与实战)
-
----
-
-## 0. 准备工作：安装 Python 与开发环境
+## 准备工作：安装 Python 与开发环境
 
 很多初学者卡在“第一行代码”之前：不知道装哪个版本、用哪个编辑器、报错怎么处理。先把环境准备好，后面的学习才会顺畅。
 
@@ -131,2934 +75,7272 @@ python -m pip install numpy pandas        # 数据处理常用
 
 ---
 
-## 1. 从第一行代码理解 Python
 
-学习 Python 时，先不要急着记 API。需要先看懂：一行代码由什么组成、解释器按什么顺序执行、名字和值是什么关系。
+## 变量与基本数据类型
 
-- Python 程序由语句组成，语句中可以包含表达式；
-- 表达式会计算出值；
-- 赋值让一个名字绑定到对象；
-- 缩进决定代码块；
-- 程序通常自上而下执行，条件、循环和函数会改变流程。
+### 1.1 Python 的变量机制
 
-> **给初学者的提示**：这一章讲的是“代码怎么被理解”，不是要背的 API。装好环境后（见第 0 章），把每个例子都亲手敲一遍、改一改，比只读一遍有用得多。
-
-### 1.1 第一段程序逐行解释
+Python 是动态类型、强类型语言。
 
 ```python
-name = "小明"
-age = 20
-next_age = age + 1
-print(f"{name} 明年 {next_age} 岁")  # 小明 明年 21 岁
+a = 10
+a = "hello"
+a = [1, 2, 3]
 ```
 
-解释器依次执行：
-
-1. 创建字符串 `"小明"`，让名字 `name` 指向它；
-2. 创建整数 `20`，让 `age` 指向它；
-3. 读取 `age`，计算 `20 + 1`，把结果绑定给 `next_age`；
-4. 计算 f-string，再调用 `print()`。
-
-`=` 是赋值，不是数学等式。`age = age + 1` 表示先计算右边，再让 `age` 指向新结果。
-
-### 1.2 表达式、语句与代码块
-
-表达式会产生值：
+同一个变量可以先后指向不同类型的对象，但不同类型之间不会随意进行隐式转换。
 
 ```python
-1 + 2
-len("Python")
-score >= 60
-name.upper()
+a = 10
+b = "20"
+
+print(a + b)       # TypeError
+print(a + int(b))  # 30
+print(str(a) + b)  # "1020"
 ```
 
-语句让程序执行动作，例如赋值、导入、条件、循环和函数定义：
+Python 的变量更像是一个指向对象的名字，而不是一个固定类型的存储空间。
+
+```text
+a = 10
+
+变量名              对象
+┌─────┐          ┌───────┐
+│  a  │ ───────→ │  10   │
+└─────┘          └───────┘
+
+b = a
+
+┌─────┐
+│  a  │ ─────┐
+└─────┘      │   ┌───────┐
+             ├─→ │  10   │
+┌─────┐      │   └───────┘
+│  b  │ ─────┘
+└─────┘
+```
+
+对象与引用机制将在第二阶段详细讲解。
+
+### 1.2 基本数据类型
+
+| 类型 | 示例 | 是否可变 |
+|--------|--------|--------|
+| int | `10` | 否 |
+| float | `3.14` | 否 |
+| bool | `True` | 否 |
+| str | `"hello"` | 否 |
+| NoneType | `None` | 否 |
+| list | `[1, 2, 3]` | 是 |
+| tuple | `(1, 2, 3)` | 否 |
+| dict | `{"name": "agent"}` | 是 |
+| set | `{1, 2, 3}` | 是 |
+
+判断类型：
 
 ```python
-total = 1 + 2
-import math
+a = 10
 
-if total > 0:
-    print(total)  # 3
+print(type(a))              # <class 'int'>
+print(isinstance(a, int))   # True
 ```
 
-`1 + 2` 是表达式，`total = 1 + 2` 整体是赋值语句。通常一行写一条语句。虽然可以写 `a = 1; b = 2`，但不推荐。
+实际开发中通常优先使用 `isinstance()`，因为它支持继承关系判断。
 
-### 1.3 缩进、冒号与 `pass`
+### 1.3 常用运算符
 
-Python 用缩进表示层级，惯例是每层 4 个空格：
+```python
+a = 7
+b = 3
+
+print(a + b)   # 10
+print(a - b)   # 4
+print(a * b)   # 21
+print(a / b)   # 2.3333333333333335
+print(a // b)  # 2，向下取整
+print(a % b)   # 1，取余
+print(a ** b)  # 343，幂运算
+```
+
+注意，Python 的整除与 Java 在负数情况下不同。
+
+```python
+print(-7 // 3)  # -3
+print(-7 % 3)   # 2
+```
+
+Java 中 `-7 / 3` 的结果是 `-2`，因为 Java 整数除法向零截断，而 Python 的 `//` 向负无穷取整。
+
+### 1.4 布尔值与真假判断
+
+以下对象在布尔判断中为 False：
+
+```python
+False
+None
+0
+0.0
+""
+[]
+{}
+()
+set()
+```
+
+因此：
+
+```python
+messages = []
+
+if not messages:
+    print("没有历史消息")
+```
+
+不需要写成：
+
+```python
+if len(messages) == 0:
+    print("没有历史消息")
+```
+
+但要注意区分空值和不存在。
+
+```python
+result = 0
+
+if not result:
+    print("结果为假值")
+
+if result is None:
+    print("结果不存在")
+```
+
+在 Agent 工具调用中，`0` 可能是一个合法的计算结果，而 `None` 可能代表没有结果，不能混为一谈。
+
+### 1.5 and、or 与短路运算
+
+Python 的 `and` 和 `or` 不一定返回布尔值，而是返回参与运算的对象。
+
+```python
+print(0 or 10)          # 10
+print("hello" or "hi")  # hello
+print(0 and 10)         # 0
+print(5 and 10)         # 10
+```
+
+常用于提供默认值：
+
+```python
+model = None
+
+model = model or "default-model"
+
+print(model)
+```
+
+但如果 `0`、空字符串也是合法输入，应该显式判断 `None`。
+
+```python
+temperature = 0
+
+temperature = (
+    temperature if temperature is not None else 0.7
+)
+```
+
+---
+
+## 字符串
+
+### 2.1 索引与切片
+
+Python 切片采用左闭右开区间。
+
+```python
+s = "Python"
+```
+
+```text
+字符：       P    y    t    h    o    n
+正向索引：   0    1    2    3    4    5
+负向索引：  -6   -5   -4   -3   -2   -1
+```
+
+切片格式：
+
+```python
+s[start:stop:step]
+```
+
+常见操作：
+
+```python
+s[0]       # 'P'
+s[-1]      # 'n'
+
+s[0:3]     # 'Pyt'
+s[:3]      # 'Pyt'
+s[3:]      # 'hon'
+
+s[::2]     # 'Pto'
+s[::-1]    # 'nohtyP'
+
+s[-3:]     # 'hon'
+s[:-1]     # 'Pytho'
+```
+
+索引越界会报错，但切片越界通常不会。
+
+```python
+s[100]      # IndexError
+s[:100]     # 'Python'
+```
+
+切片同样适用于列表、元组等序列类型。
+
+### 2.2 常用字符串方法
+
+| 方法 | 作用 |
+|--------|--------|
+| `strip()` | 去除首尾空白字符 |
+| `split()` | 分割字符串 |
+| `join()` | 拼接字符串 |
+| `replace()` | 替换字符串 |
+| `startswith()` | 判断开头 |
+| `endswith()` | 判断结尾 |
+| `find()` | 查找位置，失败返回 -1 |
+| `index()` | 查找位置，失败抛出异常 |
+| `lower()` | 转小写 |
+| `upper()` | 转大写 |
+| `count()` | 统计出现次数 |
+| `isdigit()` | 判断是否由数字字符组成 |
+
+例如，处理模型返回的文本：
+
+```python
+response = "  TOOL: search  "
+
+response = response.strip()
+
+if response.startswith("TOOL:"):
+    tool_name = response.split(":", 1)[1].strip()
+
+print(tool_name)  # search
+```
+
+### 2.3 split 与 join
+
+这两个方法在日常开发中非常常见。
+
+```python
+s = "Python,Agent,RAG"
+
+words = s.split(",")
+
+print(words)
+# ['Python', 'Agent', 'RAG']
+```
+
+反向操作：
+
+```python
+words = ["Python", "Agent", "RAG"]
+
+s = ", ".join(words)
+
+print(s)
+# Python, Agent, RAG
+```
+
+在 Agent 上下文拼接中：
+
+```python
+documents = [
+    "Python 是一种编程语言。",
+    "LangGraph 用于工作流编排。",
+    "RAG 用于检索增强生成。"
+]
+
+context = "\n\n".join(documents)
+```
+
+注意 `join()` 要求元素是字符串。
+
+```python
+nums = [1, 2, 3]
+
+result = ",".join(map(str, nums))
+
+print(result)  # 1,2,3
+```
+
+### 2.4 f-string
+
+相比 Java 中的字符串拼接，Python 的 f-string 更方便。
+
+```python
+name = "search"
+elapsed = 1.23456
+tokens = 1250
+
+print(f"工具名称：{name}")
+print(f"耗时：{elapsed:.2f}s")
+print(f"Token 数量：{tokens:,}")
+```
+
+输出：
+
+```text
+工具名称：search
+耗时：1.23s
+Token 数量：1,250
+```
+
+还可以直接在其中执行表达式。
+
+```python
+a = 10
+b = 20
+
+print(f"{a} + {b} = {a + b}")
+```
+
+### 2.5 字符串不可变
+
+```python
+s = "hello"
+
+s[0] = "H"  # TypeError
+```
+
+正确做法：
+
+```python
+s = "H" + s[1:]
+
+print(s)  # Hello
+```
+
+字符串方法通常返回新对象。
+
+```python
+s = "hello"
+
+s.upper()
+
+print(s)  # hello
+```
+
+必须接收返回值：
+
+```python
+s = s.upper()
+```
+
+---
+
+## 流程控制
+
+### 3.1 if 与三元表达式
+
+常规写法：
 
 ```python
 score = 85
 
-if score >= 60:
-    result = "通过"
-    print("条件成立")  # 条件成立
+if score >= 90:
+    level = "优秀"
+elif score >= 60:
+    level = "及格"
 else:
-    result = "未通过"
-
-print(result)  # 通过
+    level = "不及格"
 ```
 
-- `if`、`else` 行末的冒号表示接下来开始代码块；
-- 两条缩进语句属于 `if`；
-- 最后的 `print(result)` 没有缩进，因此总会执行。
-
-不要混用 Tab 和空格。暂时需要空代码块时使用 `pass`：
+简单条件可以使用三元表达式。
 
 ```python
-if score < 0:
-    pass  # 以后补充错误处理
+status = "success" if score >= 60 else "failed"
 ```
 
-`pass` 不执行任何动作，只满足“代码块不能为空”的语法要求。
+Java 与 Python 对比：
 
-### 1.4 注释与文档字符串
-
-单行注释以 `#` 开始：
-
-```python
-# 解释为什么使用较低温度
-temperature = 0.2  # 行尾注释
-```
-
-注释应解释原因和约束，不要机械复述代码。
-
-函数、类或模块开头的三引号字符串是文档字符串：
-
-```python
-def add(a: int, b: int) -> int:
-    """返回两个整数之和。"""
-    return a + b
-```
-
-三引号字符串本质仍是字符串，不应普遍代替多行注释。
-
-### 1.5 标识符、关键字与命名
-
-名称可包含字母、数字、下划线，但不能以数字开头，也不能使用关键字：
-
-```python
-user_name = "Ada"    # 合法
-model2 = "small"     # 合法
-_private = "内部用"  # 合法
-# 2model = "x"        # 非法
-# class = "x"         # 非法
+```java
+String status = score >= 60 ? "success" : "failed";
 ```
 
 ```python
-import keyword
-
-print(keyword.iskeyword("class"))  # True
+status = "success" if score >= 60 else "failed"
 ```
 
-命名约定：
-
-| 对象 | 约定 | 示例 |
-|---|---|---|
-| 变量、函数、模块 | 小写蛇形 | `user_name`、`load_model` |
-| 类 | 大驼峰 | `ModelClient` |
-| 常量 | 全大写蛇形 | `MAX_RETRIES` |
-| 内部实现 | 单下划线开头 | `_parse_response` |
-
-Python 区分大小写。不要把变量命名为 `list`、`str`、`dict` 等，否则会遮蔽内置对象。
-
-### 1.6 换行、括号与尾逗号
-
-括号内部可以自然换行：
+Python 还支持链式比较。
 
 ```python
-config = {
-    "model": "demo",
-    "temperature": 0.2,
-    "max_tokens": 1024,
-}
-
-total = (
-    10
-    + 20
-    + 30
-)
+if 0 <= score <= 100:
+    print("合法分数")
 ```
 
-函数参数也可逐行书写：
+等价于：
 
 ```python
-response = request_model(
-    prompt="解释 Python",
-    temperature=0.2,
-    max_tokens=512,
-)
+if score >= 0 and score <= 100:
+    print("合法分数")
 ```
 
-尾逗号便于追加内容和格式化。行末反斜杠也能续行，但容易因空格出错，优先使用括号。
+### 3.2 for 循环与 range
 
-### 1.7 Python 的运行方式
+Python 的 for 循环本质上是遍历可迭代对象，而不是传统的计数循环。
 
-CPython 通常先把源码编译成字节码，再由虚拟机执行：
+```python
+nums = [10, 20, 30]
+
+for num in nums:
+    print(num)
+```
+
+需要索引时：
+
+```python
+for i in range(len(nums)):
+    print(i, nums[i])
+```
+
+更推荐：
+
+```python
+for i, num in enumerate(nums):
+    print(i, num)
+```
+
+`range()` 的使用：
+
+```python
+range(start, stop, step)
+```
+
+```python
+list(range(5))          # [0, 1, 2, 3, 4]
+list(range(2, 5))       # [2, 3, 4]
+list(range(0, 10, 2))   # [0, 2, 4, 6, 8]
+
+list(range(5, 0, -1))   # [5, 4, 3, 2, 1]
+list(range(5, -1, -1))  # [5, 4, 3, 2, 1, 0]
+```
+
+注意起点、终点和步长的方向。
+
+```python
+list(range(7, 2))      # []
+list(range(7, 2, -1))  # [7, 6, 5, 4, 3]
+list(range(3, 8, -1))  # []
+```
+
+在算法题中，从最后一个元素遍历到第一个元素：
+
+```python
+for i in range(len(nums) - 1, -1, -1):
+    print(nums[i])
+```
+
+### 3.3 while 循环
+
+常见的 Agent 执行循环可以抽象为：
+
+```python
+step = 0
+max_steps = 10
+
+while step < max_steps:
+
+    print(f"执行第 {step + 1} 步")
+
+    step += 1
+```
+
+更加接近 Agent 工作流程的伪代码：
+
+```python
+while step < max_steps:
+
+    action = model_decide()
+
+    if action == "finish":
+        break
+
+    result = execute_tool(action)
+
+    messages.append(result)
+
+    step += 1
+```
 
 ```text
-source.py -> 解析/编译 -> bytecode -> Python VM
+        ┌──────────┐
+        │ 模型决策  │◀─────────────┐
+        └────┬─────┘              │
+             ↓                    │
+       是否需要工具？              │
+        /         \               │
+      是           否              │
+      ↓            ↓              │
+   执行工具      返回答案          │
+      ↓                           │
+   记录结果 ───────────────────────┘
 ```
 
-```powershell
-python app.py
-python -m package.module
-python -c "print(1 + 2)"
+实际的 Agent Runtime 虽然更加复杂，但基础控制逻辑依然离不开循环与条件判断。
+
+### 3.4 break、continue、pass
+
+```python
+for i in range(5):
+
+    if i == 2:
+        continue
+
+    if i == 4:
+        break
+
+    print(i)
 ```
 
-- 直接运行脚本适合简单入口；
-- `python -m` 按模块运行，项目内导入通常更稳定；
-- `python -c` 适合临时验证；
-- 直接输入 `python` 可进入 REPL。
+输出：
 
-```pycon
->>> 1 + 2
+```text
+0
+1
 3
->>> "Ada".upper()
-'ADA'
 ```
 
-Jupyter Notebook 适合实验，但单元格执行顺序可能与页面顺序不同。正式逻辑应整理到 `.py` 文件中。
+三者区别：
 
-第一次看到 `import math` 时，可以这样理解：`import` 会加载另一个 Python 模块，之后通过 `模块名.名字` 使用其中的对象；`from pathlib import Path` 则是把模块里的某个名字直接引入当前作用域；`as` 可以给模块或名字取别名：
+| 关键字 | 作用 |
+|--------|--------|
+| break | 结束当前循环 |
+| continue | 跳过当前迭代 |
+| pass | 什么也不做，占位 |
+| return | 结束整个函数 |
+
+`pass` 不是跳过当前迭代。
 
 ```python
-import numpy as np
-from pathlib import Path
+for i in range(3):
 
-print(Path(".").resolve())  # 当前工作目录的绝对路径
+    if i == 1:
+        pass
+
+    print(i)
 ```
 
-不确定某个对象支持哪些操作时，可以在 REPL 中用 `dir(obj)` 列出名字、用 `help(obj)` 或 `help(obj.method)` 查看文档：
+输出仍然是 `0、1、2`。
+
+### 3.5 for-else
+
+Python 中一个容易被忽略的语法：
 
 ```python
-text = "hello"
-print("upper" in dir(text))  # True
+nums = [1, 3, 5, 7]
+
+for num in nums:
+
+    if num == 4:
+        print("找到了")
+        break
+
+else:
+    print("没有找到")
 ```
 
-`help(str.upper)` 会在交互环境中显示该方法的说明。
+`else` 在循环正常结束、没有执行 `break` 时运行。
 
-### 1.8 `print()` 与 `input()`
-
-`print()` 默认用空格分隔多个对象，并在末尾换行：
+在工具查找中可以这样使用：
 
 ```python
-print("模型", "开始", 3)  # 模型 开始 3
-print("a", "b", "c", sep=",", end="!\n")  # a,b,c!
+for tool in tools:
+
+    if tool["name"] == target:
+        selected_tool = tool
+        break
+
+else:
+    print("工具不存在")
 ```
 
-`input()` 返回值始终是字符串：
+不过实际项目中，如果经常按照名字查找工具，通常更适合使用字典。
+
+---
+
+## 核心数据结构
+
+这一章是 Python 基础中最重要的部分，尤其是 list 和 dict。
+
+### 4.1 List 列表
+
+Python 的 list 可以类比 Java 中的 ArrayList。
 
 ```python
-raw_age = input("请输入年龄：")
-age = int(raw_age)
-print(f"明年 {age + 1} 岁")  # 输入 20 时：明年 21 岁
+nums = [10, 20, 30]
 ```
 
-即使输入 20，`raw_age` 仍是 `"20"`，需要显式转换。服务端程序通常从 HTTP 请求、配置或文件获得数据。
-
-### 1.9 怎样阅读错误信息
+常用操作：
 
 ```python
-count = "3"
-print(count + 1)  # TypeError: can only concatenate str (not "int") to str
+nums.append(40)        # 末尾添加
+nums.extend([50, 60])  # 批量添加
+nums.insert(0, 5)      # 指定位置插入
+
+nums.remove(20)        # 删除指定值
+nums.pop()             # 删除并返回最后一个元素
+nums.pop(0)            # 删除并返回指定位置元素
+
+del nums[0]            # 删除指定位置
+nums.clear()           # 清空
 ```
 
-会得到类似：
+#### append 与 extend 的区别
+
+```python
+a = [1, 2]
+a.append([3, 4])
+
+print(a)
+# [1, 2, [3, 4]]
+```
+
+```python
+a = [1, 2]
+a.extend([3, 4])
+
+print(a)
+# [1, 2, 3, 4]
+```
+
+结构上的区别：
 
 ```text
-TypeError: can only concatenate str (not "int") to str
-```
-
-阅读 Traceback：
-
-1. 先看最后一行的异常类型和描述；
-2. 找到指向自己代码的最后一个文件和行号；
-3. 检查该行参与运算的值与类型；
-4. 必要时再沿调用链向上分析。
-
-不要一看到异常就用 `try/except` 吞掉，应先理解根因。
-
-### 1.10 本章练习
-
-1. 用 `print()` 输出 `"你好，Python"`，再用 f-string 输出你的名字和明年年龄；
-2. 把 `"3"` 转换成整数后加 1，观察不转换时会发生什么错误；
-3. 打开 REPL，用 `dir("hello")` 找出 3 个字符串方法，再用 `help()` 查看其中一个的说明；
-4. 故意写一个 `if` 语句但忘记缩进，运行后阅读报错信息，看它提示在哪一行。
-
----
-
-## 2. 变量、对象、基本类型与运算符
-
-### 2.1 变量是名字，对象才有类型
-
-Python 的变量更准确地说是“名字”。赋值让名字绑定到对象：
-
-```python
-x = 10
-print(type(x))  # <class 'int'>
-
-x = "ten"
-print(type(x))  # <class 'str'>
-```
-
-名字 `x` 没有被永久声明成整数，它可以重新绑定到字符串。动态类型不等于没有类型：对象始终有类型，类型错误通常在运行到相关代码时出现。
-
-> **初学提示**：可以把“变量”想成贴在盒子上的便利贴：贴纸换到别的盒子上，原来的盒子还在。判断某个操作会不会影响别的变量，问自己：它改的是“盒子里的内容”，还是只换了“便利贴”？
-
-查看和判断类型：
-
-```python
-value = 42
-
-print(type(value))  # <class 'int'>
-print(isinstance(value, int))  # True
-print(isinstance(value, (int, float)))  # True
-```
-
-业务代码通常优先使用 `isinstance()`，因为它能够正确处理继承关系。
-
-### 2.2 赋值、连续赋值与解包
-
-普通赋值：
-
-```python
-name = "Ada"
-age = 20
-```
-
-同时赋值：
-
-```python
-x, y = 10, 20
-print(x, y)  # 10 20
-```
-
-右侧先产生两个值，再按位置解包。数量不匹配会抛出 `ValueError`。
-
-交换变量无需临时变量：
-
-```python
-x, y = y, x  # 交换后 x=20, y=10
-```
-
-星号收集剩余元素：
-
-```python
-first, *middle, last = [10, 20, 30, 40, 50]
-
-print(first)   # 10
-print(middle)  # [20, 30, 40]
-print(last)    # 50
-```
-
-连续赋值让多个名字指向同一个对象：
-
-```python
-a = b = []
-a.append(1)  # a 和 b 指向同一列表，都变为 [1]
-print(b)  # [1]
-```
-
-若希望两个独立列表，应分别创建：
-
-```python
-a = []
-b = []
-```
-
-### 2.3 常见基本类型
-
-| 类型 | 示例 | 主要含义 |
-|---|---|---|
-| `int` | `42` | 整数，通常可任意增大 |
-| `float` | `3.14` | 双精度浮点数 |
-| `bool` | `True`、`False` | 逻辑真假 |
-| `NoneType` | `None` | 没有值、尚无结果 |
-| `str` | `"hello"` | Unicode 文本 |
-| `bytes` | `b"abc"` | 原始字节 |
-| `complex` | `1 + 2j` | 复数，科学计算中可能使用 |
-
-Python 还有 list、tuple、dict、set 等容器类型，后文单独讲解。
-
-### 2.4 整数 `int`
-
-```python
-count = 42
-large = 10**100
-binary = 0b1010   # 二进制，等于 10
-octal = 0o12      # 八进制，等于 10
-hex_value = 0xFF  # 十六进制，等于 255
-```
-
-数字中的下划线只为提高可读性：
-
-```python
-population = 1_400_000_000
-token_limit = 128_000
-```
-
-Python 整数通常没有固定 32 位或 64 位上限，只受可用内存约束。
-
-### 2.5 浮点数与精度
-
-```python
-temperature = 0.7
-scientific = 1.5e3  # 1500.0
-```
-
-许多十进制小数无法用二进制浮点数精确表示：
-
-```python
-print(0.1 + 0.2)  # 0.30000000000000004
-```
-
-比较计算结果时使用容差：
-
-```python
-import math
-
-print(math.isclose(0.1 + 0.2, 0.3))  # True
-```
-
-金融等需要精确十进制的场景可用 `Decimal`，并从字符串构造：
-
-```python
-from decimal import Decimal
-
-price = Decimal("0.1")
-tax = Decimal("0.2")
-print(price + tax)  # 0.3
-```
-
-AI 张量计算中的微小浮点误差很常见，不应假定不同硬件和并行顺序得到逐位完全相同的结果。
-
-真实数据还会遇到无穷和 NaN。`float("inf")` 表示正无穷，`float("nan")` 表示“不是一个数”，例如解析缺失值或非法数值时可能出现：
-
-```python
-import math
-
-print(math.isfinite(1.0))       # True
-print(math.isnan(float("nan")))  # True
-print(math.isinf(float("inf")))  # True
-```
-
-NaN 有一个容易踩的规则：`nan == nan` 为 False，所以不要用 `==` 判断 NaN，要用 `math.isnan()`。另外 `float("nan")` 会成功而不是报错，外部数据转 float 后应检查业务上是否允许 NaN，避免把缺失值当作普通数字继续计算。
-
-### 2.6 `bool` 与 `None`
-
-布尔值只有 `True` 和 `False`，首字母必须大写：
-
-```python
-is_ready = 3 > 1
-print(is_ready)  # True
-```
-
-`None` 表示“没有值”或“尚无结果”，它不是空字符串、0 或 False：
-
-```python
-result = None
-
-if result is None:
-    print("暂时没有结果")  # 暂时没有结果
-```
-
-判断 None 使用 `is None` 或 `is not None`。函数没有显式 `return` 时返回 None：
-
-```python
-def log_message(message):
-    print(message)  # hello
-
-returned = log_message("hello")
-print(returned)  # None
-```
-
-### 2.7 算术运算符
-
-| 运算符 | 含义 | 示例 |
-|---|---|---|
-| `+` | 加 | `7 + 3` 为 `10` |
-| `-` | 减 | `7 - 3` 为 `4` |
-| `*` | 乘 | `7 * 3` 为 `21` |
-| `/` | 真除法，结果通常为 float | `7 / 2` 为 `3.5` |
-| `//` | 向下取整除法 | `7 // 2` 为 `3` |
-| `%` | 取模 | `7 % 2` 为 `1` |
-| `**` | 幂 | `2 ** 3` 为 `8` |
-
-`//` 朝负无穷方向取整，不是简单去掉小数：
-
-```python
-print(-7 // 2)  # -4
-print(-7 % 2)   # 1
-```
-
-同时获得商和余数：
-
-```python
-quotient, remainder = divmod(17, 5)
-print(quotient, remainder)  # 3 2
-```
-
-增强赋值：
-
-```python
-count = 10
-count += 1  # 11
-count *= 2  # 22
-```
-
-`count += 1` 通常相当于 `count = count + 1`。但列表的 `+=` 可能原地修改对象，涉及共享引用时要特别注意。
-
-常用数值工具：
-
-```python
-print(abs(-5))          # 5
-print(round(3.14159, 2))  # 3.14
-print(pow(2, 10))       # 1024
-print(min(3, 1, 2))     # 1
-print(max([3, 1, 2]))   # 3
-print(sum([3, 1, 2]))   # 6
-```
-
-`round()` 采用银行家舍入等二进制浮点规则，不要用它代替 `Decimal` 做金融精度计算。
-
-当表达式包含多个运算符时，可以记住最常用的优先级：括号 > 幂 > 正负号 > 乘除取模 > 加减 > 比较 > `not` > `and` > `or`。例如 `2 + 3 * 4 == 14`，而 `(2 + 3) * 4 == 20`。不确定时使用括号，代码会更容易读懂。
-
-### 2.8 比较、成员与链式比较
-
-```python
-a == b  # 值相等
-a != b  # 值不等
-a < b
-a <= b
-a > b
-a >= b
-```
-
-链式比较：
-
-```python
-temperature = 0.7
-print(0 <= temperature <= 2)  # True
-```
-
-它相当于两个比较通过 `and` 连接，但中间表达式只求值一次。
-
-成员运算：
-
-```python
-print("py" in "python")           # True
-print("model" in {"model": "x"})  # True，字典默认检查键
-print(5 not in [1, 2, 3])         # True
-```
-
-### 2.9 `==` 与 `is`
-
-- `==` 比较值；
-- `is` 比较是否为同一个对象。
-
-```python
-a = [1, 2]
-b = [1, 2]
-c = a
-
-print(a == b)  # True
-print(a is b)  # False
-print(a is c)  # True
-```
-
-不要用 `is` 比较普通整数和字符串。解释器可能复用某些小对象，但这是实现细节。除 `is None` 等单例判断外，值比较使用 `==`。
-
-### 2.10 逻辑运算与短路
-
-逻辑运算符是 `and`、`or`、`not`：
-
-```python
-age = 20
-has_ticket = True
-can_enter = age >= 18 and has_ticket
-```
-
-它们会短路：
-
-```python
-user = None
-
-if user is not None and user.is_active:
-    print("有效用户")  # user 为 None，不会执行
-```
-
-左边为 False 后，右边不再执行，因此不会访问 `None.is_active`。
-
-`and` 和 `or` 返回某个操作数，不保证返回 bool：
-
-```python
-display_name = "" or "匿名用户"
-print(display_name)  # 匿名用户
-
-config = {"timeout": 30}
-timeout = config and config["timeout"]
-print(timeout)  # 30
-```
-
-当 0 或空字符串本身是合法值时，不要滥用这种默认值写法。
-
-优先级大致为：算术 > 比较 > `not` > `and` > `or`。不确定时用括号表达意图。
-
-### 2.11 真值判断
-
-条件中视为 False 的常见对象：
-
-- `None`、`False`；
-- 数值 0；
-- 空字符串；
-- 空列表、元组、字典、集合。
-
-其余对象通常为 True：
-
-```python
-items = []
-
-if not items:
-    print("列表为空")  # 列表为空
-```
-
-“未提供”和“提供了空值”有时不同：
-
-```python
-value = ""
-
-if value is None:
-    print("没有提供")  # 不会执行（value 是空字符串，不是 None）
-else:
-    print("已经提供，即使是空字符串")  # 已经提供，即使是空字符串
-```
-
-### 2.12 类型转换
-
-```python
-count = int("42")  # 42
-ratio = float("0.75")  # 0.75
-text = str(123)  # '123'
-enabled = bool(1)  # True
-numbers = list((1, 2, 3))  # [1, 2, 3]
-unique = set([1, 1, 2])  # {1, 2}
-```
-
-非法转换会抛出异常：
-
-```python
-# int("3.14")  # ValueError
-# int("abc")   # ValueError
-```
-
-指定进制：
-
-```python
-print(int("1010", 2))  # 10
-print(int("ff", 16))   # 255
-```
-
-特别注意：
-
-```python
-print(bool("False"))  # True
-```
-
-任何非空字符串都为真。解析配置字符串应显式判断：
+append:
 
-```python
-raw = "false"
-enabled = raw.strip().lower() in {"1", "true", "yes", "on"}  # False
-```
-
-### 2.13 可变与不可变
-
-常见不可变类型：int、float、bool、str、bytes、tuple、frozenset。
-
-常见可变类型：list、dict、set 和大多数自定义类实例。
-
-```python
-text = "hello"
-new_text = text.upper()
-
-print(text)      # hello
-print(new_text)  # HELLO
-```
-
-字符串方法返回新对象，原字符串不变。
-
-```python
-items = [1, 2]
-items.append(3)  # items 变为 [1, 2, 3]
-print(items)  # [1, 2, 3]
-```
-
-列表可以原地改变。
-
-### 2.14 引用与共享修改
-
-```python
-a = [1, 2]
-b = a
-b.append(3)  # a 和 b 指向同一列表，都变为 [1, 2, 3]
-
-print(a)       # [1, 2, 3]
-print(a is b)  # True
-```
-
-`b = a` 没有复制列表，只增加一个指向同一对象的名字。
-
-### 2.15 浅复制与深复制
-
-浅复制创建新外层容器，但嵌套对象仍共享：
-
-```python
-original = [1, ["a", "b"]]
-shallow = original.copy()
-
-shallow[0] = 99  # 只改浅复制出的外层，original 外层仍是 1
-shallow[1].append("c")  # 内层列表共享，original 也变为 [1, ['a', 'b', 'c']]
-
-print(original)  # [1, ['a', 'b', 'c']]
-print(shallow)   # [99, ['a', 'b', 'c']]
-```
-
-常见浅复制写法：
-
-```python
-copy1 = original.copy()
-copy2 = list(original)
-copy3 = original[:]
-```
-
-深复制递归复制嵌套对象：
-
-```python
-import copy
-
-original = [1, ["a", "b"]]
-deep = copy.deepcopy(original)
-deep[1].append("c")  # 只改 deep，deep 变为 [1, ['a', 'b', 'c']]
-
-print(original)  # [1, ['a', 'b']]
-print(deep)      # [1, ['a', 'b', 'c']]
-```
-
-深复制大型模型、数组、连接和锁可能昂贵或不合理。NumPy 使用 `array.copy()`，PyTorch 张量常使用 `tensor.clone()`。
-
-### 2.16 `del` 删除的是名字或元素
-
-```python
-value = [1, 2, 3]
-alias = value
-del value  # 删除名字 value，alias 仍指向原列表
-
-print(alias)  # [1, 2, 3]，对象仍存在
-```
-
-`del value` 删除名字绑定，不保证对象立刻销毁，因为 `alias` 仍引用它。`del items[0]` 则从列表中删除一个元素；`del mapping["key"]` 删除字典键。
-
----
-
-## 3. 字符串：从创建到文本处理
-
-`str` 表示 Unicode 文本。字符串是不可变序列：可以读取字符、切片和调用方法，但这些操作不会原地修改原字符串。
-
-### 3.1 单引号、双引号与三引号
-
-单引号和双引号没有类型差异，选择能减少转义的一种：
-
-```python
-message1 = '他说："你好"'
-message2 = "I'm learning Python"
-```
-
-三引号字符串可以跨多行：
-
-```python
-prompt = """你是一个代码助手。
-请解释下面的 Python 代码。
-回答要简洁。"""
-```
-
-换行会成为内容的一部分。若只想让源码分行、运行时不换行，可利用括号内相邻字符串自动拼接：
-
-```python
-message = (
-    "这是一段很长的文本，"
-    "源码中分成多行，"
-    "运行时仍是连续字符串。"
-)
-```
-
-### 3.2 转义字符与 `repr()`
-
-| 写法 | 含义 |
-|---|---|
-| `\n` | 换行 |
-| `\t` | 制表符 |
-| `\\` | 一个反斜杠 |
-| `\"` | 双引号 |
-| `\'` | 单引号 |
-| `\r` | 回车 |
-| `\u4f60` | Unicode 转义，`\u` 后跟 4 位十六进制表示一个字符 |
-
-例如 `"\u4f60"` 与 `"你"` 是同一个字符串。打印日志或处理外部文本时，转义符也可能以 `\\u` 的字面形式出现（即源码里是两个字符：反斜杠和 u），需要区分“真正换行”与“反斜杠加字母 n”。
-
-```python
-text = "第一行\n第二行"
-print(text)  # 第一行 / 第二行
-print(repr(text))  # '第一行\n第二行'
-```
-
-`print()` 显示真实换行，`repr()` 显示适合调试的表示，例如 `'第一行\n第二行'`。
-
-### 3.3 原始字符串
-
-字符串前加 `r` 后，大多数反斜杠不再作为转义：
-
-```python
-windows_path = r"C:\new_folder\test.txt"
-pattern = r"\d+\.\d+"
-```
-
-常用于 Windows 路径和正则表达式。原始字符串不能以单个反斜杠结尾。路径处理更推荐 `pathlib.Path`。
-
-### 3.4 长度、索引和负索引
-
-```python
-word = "Python"
-
-print(len(word))  # 6
-print(word[0])    # P
-print(word[1])    # y
-print(word[-1])   # n
-print(word[-2])   # o
-```
-
-索引从 0 开始，负索引从末尾开始。越界索引抛出 `IndexError`。
-
-字符串不可变，不能写 `word[0] = "J"`。可以构造新字符串：
-
-```python
-new_word = "J" + word[1:]
-print(new_word)  # Jython
-```
-
-### 3.5 切片 `[start:stop:step]`
-
-切片包含 start，不包含 stop：
-
-```python
-word = "Python"
-
-print(word[0:2])   # Py
-print(word[2:])    # thon
-print(word[:4])    # Pyth
-print(word[:])     # Python
-print(word[::2])   # Pto
-print(word[::-1])  # nohtyP
-```
-
-省略起点表示从头开始，省略终点表示到末尾，省略步长表示 1。切片越界通常不报错，而是返回可取得的部分。
-
-### 3.6 查找、计数与包含判断
-
-```python
-text = "  Hello, Python  "
-
-print(text.startswith("  He"))  # True
-print(text.endswith("  "))      # True
-print(text.find("Python"))      # 9
-print(text.find("Java"))        # -1
-print(text.count("o"))          # 2
-print("Python" in text)         # True
-```
+[ 1 | 2 | [3, 4] ]
+            └──── 一个新元素
 
-`find()` 找不到返回 -1；`index()` 找不到抛出 `ValueError`。只判断是否包含时，使用 `in` 最清晰。
+extend:
 
-### 3.7 大小写和空白处理
-
-字符串方法返回新字符串：
-
-```python
-text = "  Hello, Python  "
-
-clean = text.strip()
-lower = clean.lower()
-upper = clean.upper()
-
-print(clean)  # Hello, Python
-print(lower)  # hello, python
-print(upper)  # HELLO, PYTHON
-print(text)  # "  Hello, Python  "（前后空格仍在）
-```
-
-- `strip()` 只处理两端空白，不删除中间空格；
-- `lstrip()`、`rstrip()` 分别处理左侧和右侧；
-- `casefold()` 比 `lower()` 更适合 Unicode 的不区分大小写比较。
-
-其他常用方法：`title()` 把每个单词首字母大写，`capitalize()` 只大写首个字符，`splitlines()` 按换行拆分成列表（`keepends=True` 可保留换行符）：
-
-```python
-print("hello world".title())      # Hello World
-print("hello".capitalize())       # Hello
-print("a\nb".splitlines())        # ['a', 'b']
-```
-
-`strip(chars)` 参数是字符集合，不是完整前后缀。移除确定前后缀使用：
-
-```python
-print("report.json".removesuffix(".json"))  # report
-print("https://example.com".removeprefix("https://"))  # example.com
-```
-
-### 3.8 拆分和连接
-
-```python
-line = "model,temperature,max_tokens"
-fields = line.split(",")
-print(fields)  # ['model', 'temperature', 'max_tokens']
-```
-
-不传分隔符时，`split()` 按连续空白拆分：
-
-```python
-print("  one   two\nthree ".split())  # ['one', 'two', 'three']
-```
-
-限制拆分次数：
-
-```python
-key, value = "model=gpt=demo".split("=", maxsplit=1)
-```
-
-`partition()` 始终返回前部、分隔符、后部：
-
-```python
-before, sep, after = "name=Ada".partition("=")
-```
-
-连接字符串由分隔符调用 `join()`：
-
-```python
-parts = ["模型", "正在", "生成"]
-print(" ".join(parts))  # 模型 正在 生成
-```
-
-元素必须全是字符串：
-
-```python
-numbers = [1, 2, 3]
-print(",".join(str(n) for n in numbers))  # 1,2,3
-```
-
-大量文本应先收集再 `join()`，避免循环中反复创建临时字符串。
-
-### 3.9 替换与简单字符判断
-
-```python
-text = "Python is good. Python is readable."
-
-print(text.replace("Python", "Python 3", 1))  # Python 3 is good. Python is readable.
-print("123".isdigit())       # True
-print("abc".isalpha())       # True
-print("abc123".isalnum())    # True
-print("   ".isspace())       # True
-```
-
-`replace()` 的第三个参数限制替换次数。字符判断适合简单检查，真实日期、金额和 API 数据需要严格解析与校验。
-
-### 3.10 f-string 详解
-
-```python
-model = "demo-model"
-tokens = 1234
-cost = 0.05678
-
-print(f"模型={model}, tokens={tokens:,}, cost=${cost:.3f}")  # 模型=demo-model, tokens=1,234, cost=$0.057
-```
-
-常用格式：
-
-| 语法 | 含义 | 示例 |
-|---|---|---|
-| `{x:.2f}` | 两位小数 | `3.14` |
-| `{x:,}` | 千位分隔 | `1,000,000` |
-| `{x:.1%}` | 百分比 | `25.6%` |
-| `{x:>10}` | 右对齐，宽度 10 | `"        hi"` |
-| `{x:<10}` | 左对齐，宽度 10 | `"hi        "` |
-| `{x:^10}` | 居中，宽度 10 | `"    hi    "` |
-| `{x=}` | 显示变量名和值 | `x=5` |
-
-花括号内可以放表达式：
-
-```python
-items = [10, 20, 30]
-print(f"数量={len(items)}, 总和={sum(items)}")  # 数量=3, 总和=60
-```
-
-f-string 里使用字典下标时，内层引号不能与外层相同，否则会提前结束字符串：
-
-```python
-record = {"name": "Ada"}
-print(f"{record['name']}")   # Ada（内层用单引号）
-# print(f"{record["name"]}")  # 语法错误
-```
-
-字面量花括号写成 `{{` 和 `}}`。`!r` 使用 `repr()`，适合调试隐藏字符：
-
-```python
-name = " Ada\n"
-print(f"{name!r}")  # ' Ada\n'
-```
-
-### 3.11 `str` 与 `bytes`
-
-- str 表示 Unicode 文本；
-- bytes 表示原始字节；
-- 编码把 str 转为 bytes；
-- 解码把 bytes 转回 str。
-
-```python
-text = "你好"
-data = text.encode("utf-8")
-
-print(data)  # b'\xe4\xbd\xa0\xe5\xa5\xbd'
-print(data.decode("utf-8"))  # 你好
-print(len(text))  # 2
-print(len(data))  # 6
+[ 1 | 2 | 3 | 4 ]
+          └────── 两个新元素
 ```
-
-网络、图片和压缩文件底层使用 bytes，JSON 和业务文本通常使用 str。编码不一致会产生 `UnicodeDecodeError` 或乱码。
 
-读取文本文件应显式指定编码：
+在 Agent 消息管理中尤其需要注意。
 
 ```python
-from pathlib import Path
-
-text = Path("data.txt").read_text(encoding="utf-8")
+messages.append(new_message)
+messages.extend(new_messages)
 ```
-
-### 3.12 常见错误
-
-1. 以为 `strip()` 会删除所有空格——它只处理两端；
-2. 调用 `text.upper()` 后忘记接收结果——字符串不可变；
-3. 混用 str 与 bytes；
-4. 手工拼 JSON——应使用 `json.dumps()`；
-5. 用 `split(",")` 解析完整 CSV——应使用 `csv` 模块；
-6. 把用户输入直接拼入 SQL——应使用参数化查询。
-
-### 3.13 本章练习
-
-1. 把 `"  python,AI,agent  "` 去掉两端空白后按逗号拆分，得到 `["python", "AI", "agent"]`；
-2. 用 f-string 输出：一个数字带千位分隔、一个小数保留 2 位、一个百分比；
-3. 把 `"hello world"` 中所有空格替换为 `_`，并统计字母 `o` 出现次数；
-4. 写出 `"你好".encode("utf-8")` 的长度，并解释为什么和字符数不同。
-
----
 
-## 4. 容器：list、tuple、dict、set
+#### 列表排序
 
-容器用于把多个对象组织在一起。选择容器前先问：
-
-- 是否需要保持顺序？
-- 是否允许重复？
-- 是否需要按键快速查找？
-- 是否需要修改？
-- 元素是否需要去重？
-
-### 4.1 `list`：有序、可变、允许重复
-
-创建列表：
-
 ```python
-empty = []
-numbers = [10, 20, 30]
-mixed = [1, "hello", True]  # 语法允许，但业务数据通常保持同类
-chars = list("abc")         # ['a', 'b', 'c']
-```
-
-列表按插入顺序保存元素，元素可重复。
+nums = [3, 1, 5, 2]
 
-#### 4.1.1 读取、索引与切片
+nums.sort()
 
-```python
-models = ["small", "medium", "large"]
-
-print(models[0])     # small
-print(models[-1])    # large
-print(models[1:])    # ['medium', 'large']
-print(len(models))   # 3
-print("small" in models)  # True
+print(nums)  # [1, 2, 3, 5]
 ```
-
-索引越界会抛出 `IndexError`，切片越界通常不会。
 
-#### 4.1.2 修改元素与切片
-
 ```python
-numbers = [10, 20, 30]
-numbers[1] = 99  # numbers 变为 [10, 99, 30]
-print(numbers)  # [10, 99, 30]
+nums.sort(reverse=True)
 ```
 
-切片赋值可以替换任意数量的元素：
+`sort()` 和 `sorted()` 的区别：
 
 ```python
-numbers[1:2] = [40, 50]  # numbers 变为 [10, 40, 50, 30]
-print(numbers)  # [10, 40, 50, 30]
-```
-
-这是原地修改原列表，不会创建新列表绑定给变量。
+nums = [3, 1, 2]
 
-#### 4.1.3 添加元素
+result = sorted(nums)
 
-```python
-items = ["a"]
-items.append("b")          # ["a", "b"]，把对象作为一个元素加入
-items.extend(["c", "d"])   # ["a", "b", "c", "d"]，逐个加入元素
-items.insert(1, "x")       # ["a", "x", "b", "c", "d"]，在下标 1 前插入
+print(nums)    # [3, 1, 2]
+print(result)  # [1, 2, 3]
 ```
 
-`append()` 与 `extend()` 的区别：
-
 ```python
-a = [1, 2]
-a.append([3, 4])  # a 变为 [1, 2, [3, 4]]
-print(a)  # [1, 2, [3, 4]]
-
-b = [1, 2]
-b.extend([3, 4])  # b 变为 [1, 2, 3, 4]
-print(b)  # [1, 2, 3, 4]
-```
+nums = [3, 1, 2]
 
-这些方法原地修改列表，返回值是 None：
-
-```python
-items = [1, 2]
-result = items.append(3)  # result 为 None，items 变为 [1, 2, 3]
+result = nums.sort()
 
+print(nums)    # [1, 2, 3]
 print(result)  # None
-print(items)   # [1, 2, 3]
 ```
 
-因此不要写 `items = items.append(3)`，否则 items 会变成 None。
+| 方法 | 修改原列表 | 返回新列表 |
+|--------|--------|--------|
+| `list.sort()` | 是 | 否 |
+| `sorted()` | 否 | 是 |
+| `list.reverse()` | 是 | 否 |
+| `list[::-1]` | 否 | 是 |
 
-#### 4.1.4 删除元素
+#### 自定义排序
 
-```python
-items = ["a", "b", "c", "b"]
-
-items.remove("b")   # ["a", "c", "b"]，删除第一个匹配值
-last = items.pop()  # last='b'，items 变为 ["a", "c"]
-first = items.pop(0)  # first='a'，items 变为 ["c"]
-del items[0]        # items 变为 []
-items.clear()       # items 仍为 []
-```
-
-频繁从列表头部 `pop(0)` 需要移动后续元素，效率较低。队列应使用 `collections.deque`。
-
-#### 4.1.5 查找与计数
+在 RAG 检索结果处理中，通常需要根据相似度排序。
 
 ```python
-items = ["a", "b", "a"]
-
-print(items.count("a"))  # 2
-print(items.index("b"))  # 1
-```
-
-`index()` 找不到会抛 `ValueError`。只判断存在性使用 `in`。
-
-#### 4.1.6 排序、反转和 key
-
-`list.sort()` 原地排序并返回 None；`sorted()` 接收任意可迭代对象，返回新列表：
-
-```python
-numbers = [3, 1, 2]
-
-new_numbers = sorted(numbers)
-print(numbers)      # [3, 1, 2]
-print(new_numbers)  # [1, 2, 3]
-
-numbers.sort(reverse=True)  # numbers 变为 [3, 2, 1]
-print(numbers)      # [3, 2, 1]
-```
-
-按字段排序：
-
-```python
-users = [
-    {"name": "Ada", "score": 91},
-    {"name": "Bob", "score": 85},
+documents = [
+    {"text": "Python", "score": 0.85},
+    {"text": "Agent", "score": 0.96},
+    {"text": "Java", "score": 0.72}
 ]
 
-users.sort(key=lambda user: user["score"], reverse=True)  # users 按分数降序变为 [Ada 91, Bob 85]
+documents.sort(
+    key=lambda doc: doc["score"],
+    reverse=True
+)
 ```
 
-排序是稳定的：key 相等的元素保留原相对顺序。复杂逻辑可定义普通函数替代 lambda。
-
-多字段排序让 key 返回元组，元组按顺序比较：
+排序结果：
 
 ```python
-users.sort(key=lambda user: (user["department"], user["score"]))  # 先按部门、再按分数升序，原地排序 users
+[
+    {"text": "Agent", "score": 0.96},
+    {"text": "Python", "score": 0.85},
+    {"text": "Java", "score": 0.72}
+]
 ```
 
-若某个字段要降序，通常先升序排次要字段，再对目标字段使用 `reverse=True`；更可控的做法是让 key 返回负数值。
-
-#### 4.1.7 `+`、`*` 与嵌套列表陷阱
+多个条件排序：
 
 ```python
-print([1, 2] + [3, 4])  # [1, 2, 3, 4]
-print(["a"] * 3)  # ['a', 'a', 'a']
+tasks = [
+    {"priority": 1, "time": 30},
+    {"priority": 2, "time": 10},
+    {"priority": 1, "time": 20}
+]
+
+tasks.sort(
+    key=lambda task: (
+        task["priority"],
+        task["time"]
+    )
+)
 ```
 
-创建二维列表时不要写：
+先按照优先级升序排序，再按照时间升序排序。
 
-```python
-bad_grid = [[0] * 3] * 2
-bad_grid[0][0] = 1  # 两行引用同一内层列表，都会变成 [1, 0, 0]
-print(bad_grid)  # [[1, 0, 0], [1, 0, 0]]，两行都被修改
-```
+### 4.2 Tuple 元组
 
-两个外层元素引用同一个内层列表。正确写法：
-
-```python
-grid = [[0] * 3 for _ in range(2)]
-```
-
-### 4.2 `tuple`：有序、不可变、允许重复
+元组类似于不可修改的列表。
 
 ```python
 point = (10, 20)
-shape = (32, 3, 224, 224)
-empty = ()
-single = (1,)  # 单元素元组必须有逗号
+
+x, y = point
 ```
 
-括号常可省略，逗号才是形成元组的关键：
+单元素元组必须有逗号。
 
 ```python
-pair = 10, 20  # (10, 20)，括号可省略
+a = (1)    # int
+b = (1,)   # tuple
 ```
 
-元组支持索引、切片、`len()`、`count()`、`index()`，但不能修改元素。
-
-解包：
+元组常见用途：
 
 ```python
-batch, channels, height, width = shape  # batch=32, channels=3, height=224, width=224
-```
+# 返回多个值
+def get_result():
+    return "success", 100
 
-忽略不关心的值通常用 `_`：
+status, tokens = get_result()
+```
 
 ```python
-name, _, score = ("Ada", 20, 95)  # name='Ada', score=95
+# 作为字典的键
+cache = {}
+
+cache[("model-a", "hello")] = "response"
 ```
 
-扩展解包：
+注意：元组中的元素也必须满足可哈希条件，才能作为字典的键。
+
+元组不可变是指其元素引用不能被重新赋值，并不代表内部的可变对象不能修改。
 
 ```python
-first, *rest = (1, 2, 3, 4)  # first=1, rest=[2, 3, 4]
+t = ([1, 2], 3)
+
+t[0].append(4)
+
+print(t)  # ([1, 2, 4], 3)
 ```
 
-元组本身不可变，但若内部包含列表，该列表仍可变：
+### 4.3 Dict 字典
+
+Python 字典可以类比 Java 的 HashMap，是 Agent 开发中使用频率最高的数据结构之一。
 
 ```python
-record = (1, ["a"])
-record[1].append("b")  # 合法，record 变为 (1, ['a', 'b'])
+message = {
+    "role": "user",
+    "content": "介绍一下 Python"
+}
 ```
 
-元组适合固定结构、函数返回多个值和字典键，但业务字段多时 dataclass 或命名结构更清晰。
+基本操作：
 
-### 4.3 `dict`：键值映射
+```python
+message["role"]                 # 读取
+message["content"] = "你好"     # 修改
+message["id"] = 1001            # 新增
 
-创建字典：
+del message["id"]               # 删除
+
+"role" in message               # 判断键是否存在
+```
+
+#### get 与直接访问
 
 ```python
 config = {
-    "model": "demo",
-    "temperature": 0.2,
-    "max_tokens": 512,
+    "model": "default-model"
+}
+```
+
+```python
+config["temperature"]          # KeyError
+config.get("temperature")      # None
+config.get("temperature", 0.7) # 0.7
+```
+
+`get()` 不会将默认值写入字典。
+
+```python
+config.get("temperature", 0.7)
+
+print(config)
+# {'model': 'default-model'}
+```
+
+如果需要不存在时插入，可以使用 `setdefault()`。
+
+```python
+config.setdefault("temperature", 0.7)
+```
+
+#### 字典遍历
+
+```python
+for key in config:
+    print(key)
+```
+
+```python
+for value in config.values():
+    print(value)
+```
+
+```python
+for key, value in config.items():
+    print(key, value)
+```
+
+`items()` 在实际开发中非常常见。
+
+#### 字典合并
+
+```python
+default_config = {
+    "model": "default-model",
+    "temperature": 0.7,
+    "max_tokens": 1024
 }
 
-empty = {}
-from_pairs = dict([("a", 1), ("b", 2)])  # {'a': 1, 'b': 2}
-from_keywords = dict(timeout=30, retries=2)  # {'timeout': 30, 'retries': 2}
+user_config = {
+    "temperature": 0.2
+}
 ```
 
-键必须可哈希且保持稳定，例如 str、int、tuple；list、dict、set 不能作键。
-
-#### 4.3.1 读取键
+写法一：
 
 ```python
-print(config["model"])  # demo
-print(config.get("timeout"))  # None
-print(config.get("timeout", 30))  # 30
+config = {
+    **default_config,
+    **user_config
+}
 ```
 
-- `mapping[key]` 不存在时抛 `KeyError`；
-- `get()` 不存在时返回 None 或给定默认值；
-- `get()` 不会把默认值写入字典。
-
-需要区分“键不存在”和“键存在但值为 None”：
+写法二：
 
 ```python
-if "timeout" in config:
-    print(config["timeout"])  # 键不存在，不会执行
+config = default_config | user_config
 ```
 
-#### 4.3.2 新增与更新
+结果：
 
 ```python
-config["timeout"] = 30        # config 增加 'timeout': 30
-config["temperature"] = 0.1   # 'temperature' 变为 0.1
-config.update({"retries": 2, "timeout": 60})  # config 增加 retries: 2，timeout 变为 60
+{
+    "model": "default-model",
+    "temperature": 0.2,
+    "max_tokens": 1024
+}
 ```
 
-`setdefault()` 在键不存在时写入默认值，并返回最终值：
+后面的字典覆盖前面相同的键。
+
+这是实现 Agent 配置覆盖的常见模式：
+
+```text
+系统默认配置
+      +
+Agent 自定义配置
+      +
+本次请求配置
+      ↓
+最终运行时配置
+```
+
+不过这样的合并是浅层合并，不会自动递归合并嵌套字典。
+
+#### 字典统计
+
+算法题中的词频统计：
 
 ```python
-groups = {}
-groups.setdefault("python", []).append("Ada")  # {'python': ['Ada']}
+nums = [1, 2, 1, 3, 2, 1]
+
+counts = {}
+
+for num in nums:
+    counts[num] = counts.get(num, 0) + 1
+
+print(counts)
+# {1: 3, 2: 2, 3: 1}
 ```
 
-简单场景可用，但批量分组更适合 `collections.defaultdict`。
-
-#### 4.3.3 删除
+后面学习标准库时，还可以使用 `Counter` 简化。
 
 ```python
-timeout = config.pop("timeout", 30)  # timeout=60，config 不再含 'timeout'
-key, value = config.popitem()        # key='retries'、value=2，config 少一对
-del config["model"]                  # config 剩 {'temperature': 0.1, 'max_tokens': 512}
-config.clear()                       # config 变为 {}
+from collections import Counter
+
+counts = Counter(nums)
 ```
 
-#### 4.3.4 遍历
+### 4.4 Set 集合
+
+集合用于去重和快速判断元素是否存在。
 
 ```python
-config = {"model": "demo", "timeout": 30}
+nums = [1, 2, 2, 3, 3]
 
-for key in config:
-    print(key)  # model / timeout
+unique = set(nums)
 
-for value in config.values():
-    print(value)  # demo / 30
-
-for key, value in config.items():
-    print(key, value)  # model demo / timeout 30
+print(unique)  # {1, 2, 3}
 ```
 
-遍历过程中不要改变字典大小，否则可能抛 `RuntimeError`。若确实要删除，可先遍历 `list(config)` 或构造新字典。
-
-Python 3.7+ 字典保留插入顺序，但不是自动按键排序。
-
-`keys()`、`values()` 和 `items()` 返回的是“视图”而不是快照列表：它们会随字典变化自动更新，也不能直接用下标访问。需要按下标取值时先转成列表，例如 `list(config.items())[0]`。
-
-#### 4.3.5 合并与覆盖顺序
+常用操作：
 
 ```python
-base = {"timeout": 30, "retries": 2}
-override = {"timeout": 60}
+s = {1, 2, 3}
 
-final = base | override
-print(final)  # {'timeout': 60, 'retries': 2}
+s.add(4)
+s.remove(2)
+s.discard(10)
 ```
 
-后面的字典覆盖前面相同键。原字典不变。`base |= override` 会原地更新 base。
-
-### 4.4 `set`：无重复元素集合
-
-创建：
-
-```python
-empty = set()        # {} 是空字典，不是空集合
-values = {1, 2, 3}
-unique = set([1, 1, 2, 3])  # {1, 2, 3}
-```
-
-集合不保证业务上可依赖的顺序。元素必须可哈希。
-
-添加与删除：
-
-```python
-values.add(4)          # {1, 2, 3, 4}
-values.update([5, 6])  # {1, 2, 3, 4, 5, 6}
-values.remove(2)       # {1, 3, 4, 5, 6}，不存在抛 KeyError
-values.discard(9)      # {1, 3, 4, 5, 6}，9 不存在也不报错
-item = values.pop()    # item 为弹出的元素，values 变为 {3, 4, 5, 6}
-values.clear()         # values 变为 set()
-```
+`remove()` 删除不存在的元素会报错，`discard()` 不会。
 
 集合运算：
 
 ```python
-a = {"read", "write"}
-b = {"read", "search"}
+a = {1, 2, 3}
+b = {3, 4, 5}
 
-print(a | b)  # 并集：{'read', 'write', 'search'}
-print(a & b)  # 交集：{'read'}
-print(a - b)  # 差集：{'write'}
-print(a ^ b)  # 对称差：{'write', 'search'}
-print({"read"} <= a)  # True，子集
-print(a >= {"read"})  # True，超集
-print(a.isdisjoint({"admin"}))  # True
+a & b  # 交集：{3}
+a | b  # 并集：{1, 2, 3, 4, 5}
+a - b  # 差集：{1, 2}
+a ^ b  # 对称差集：{1, 2, 4, 5}
 ```
 
-成员测试通常比列表快，适合权限、去重、黑白名单。但若需要保留原顺序，不能简单转 set 后再转回 list，可使用：
+Agent 工具权限检查：
 
 ```python
-items = ["a", "b", "a", "c"]
-unique_in_order = list(dict.fromkeys(items))  # ['a', 'b', 'c']
-```
-
-不可变集合 `frozenset` 可作为字典键或放进另一个集合。
-
-### 4.5 容器嵌套与安全访问
-
-真实数据经常嵌套：
-
-```python
-response = {
-    "choices": [
-        {"message": {"role": "assistant", "content": "你好"}}
-    ]
+allowed_tools = {
+    "search",
+    "calculator",
+    "read_file"
 }
 
-content = response["choices"][0]["message"]["content"]  # 你好
+requested_tools = {
+    "search",
+    "delete_file"
+}
+
+authorized = allowed_tools & requested_tools
+unauthorized = requested_tools - allowed_tools
+
+print(authorized)    # {'search'}
+print(unauthorized)  # {'delete_file'}
 ```
 
-每一层都可能缺失时，不要写过长的链式索引并假设结构永远正确。对外部 API 应使用 Pydantic、TypedDict 或显式校验。
-
-### 4.6 容器常用内置函数
+注意空集合的创建方式：
 
 ```python
-numbers = [3, 1, 4]
-
-print(len(numbers))  # 3
-print(min(numbers))  # 1
-print(max(numbers))  # 4
-print(sum(numbers))  # 8
-print(any([False, True, False]))  # True
-print(all([True, True]))  # True
-print(sorted(numbers))  # [1, 3, 4]
+a = {}     # 空字典
+b = set()  # 空集合
 ```
 
-- `any()`：至少一个元素真则为 True；
-- `all()`：所有元素真则为 True；空可迭代对象的 `all()` 为 True；
-- `reversed()` 返回反向迭代器，不直接返回列表；
-- `sorted()` 返回列表，不修改输入。
+### 4.5 数据结构的时间复杂度
 
-`min()` 和 `max()` 同样支持 `key`：
+这是 Python 面试中非常常见的知识。
+
+| 操作 | 平均或摊销时间复杂度 |
+|--------|--------|
+| list 索引访问 | O(1) |
+| list 尾部 append | 摊销 O(1) |
+| list 尾部 pop | O(1) |
+| list 头部插入、删除 | O(n) |
+| list 元素查找 | O(n) |
+| list 排序 | O(n log n) |
+| dict 查找键 | 平均 O(1) |
+| dict 插入、删除 | 平均 O(1) |
+| set 元素查找 | 平均 O(1) |
+| set 插入、删除 | 平均 O(1) |
+| tuple 索引访问 | O(1) |
+
+例如：
 
 ```python
-words = ["a", "ccc", "bb"]
-print(min(words, key=len))  # a
-print(max(words, key=len))  # ccc
+tools = ["search", "calculator", "read_file"]
+
+if "search" in tools:
+    print("存在")
 ```
 
-### 4.7 怎样选择容器
+列表需要逐个查找。
 
-| 需求 | 优先选择 |
-|---|---|
-| 保持顺序、允许重复、经常追加 | list |
-| 固定的一组位置值、不可变 | tuple |
-| 按键查找和更新字段 | dict |
-| 去重、集合运算、快速成员测试 | set |
-| 高效队列和两端操作 | collections.deque |
-| 计数 | collections.Counter |
-| 自动创建默认值 | collections.defaultdict |
+```text
+search → calculator → read_file
 
-不要为了“性能”随意替换容器。先选择语义正确、代码清晰的结构，再依据真实测量优化。
+平均需要检查多个元素
+```
 
-### 4.8 本章练习
+而使用 set 或 dict：
 
-1. 用列表推导式把 `[1, 2, 3, 4, 5]` 中的偶数筛选出来并乘 2；
-2. 用字典统计一句话里每个字符出现的次数（提示：`collections.Counter`）；
-3. 把两个列表 `["a", "b"]` 和 `[1, 2]` 用 `zip` 合并成字典 `{"a": 1, "b": 2}`；
-4. 用 `set` 去除列表中重复元素，同时保持原顺序（提示：`dict.fromkeys`）。
+```python
+tools = {"search", "calculator", "read_file"}
+
+if "search" in tools:
+    print("存在")
+```
+
+可以通过哈希机制实现平均 O(1) 查询。
+
+注意，字典和集合在最坏情况下并非始终为 O(1)。
 
 ---
 
-## 5. 条件、循环与模式匹配
+## 函数
 
-控制流决定“哪些代码执行、执行多少次、何时停止”。
+函数是整个 Python 工程开发的基础。尤其是函数参数、返回值和解包，在 Agent 工具调用中非常重要。
 
-### 5.1 `if / elif / else`
-
-```python
-status = 429
-
-if status == 200:
-    action = "成功"
-elif status == 429:
-    action = "限流后重试"
-else:
-    action = "记录错误"
-
-print(action)  # 限流后重试
-```
-
-解释器从上到下检查条件，遇到第一个为 True 的分支后执行该代码块，并跳过后续分支。`elif` 可以有多个，`else` 可省略。
-
-条件可以组合：
-
-```python
-age = 20
-has_permission = True
-
-if age >= 18 and has_permission:
-    print("允许访问")  # 允许访问
-```
-
-复杂条件建议拆成有意义的布尔变量：
-
-```python
-is_adult = age >= 18
-can_access = is_adult and has_permission
-
-if can_access:
-    print("允许访问")  # 允许访问
-```
-
-### 5.2 真值条件与显式比较
-
-```python
-items = []
-
-if not items:
-    print("没有数据")  # 没有数据
-```
-
-这比 `if len(items) == 0` 更符合 Python 风格。
-
-但如果 None、0、空字符串代表不同业务含义，应显式判断：
-
-```python
-timeout = 0
-
-if timeout is None:
-    print("没有配置")  # 不会执行（timeout 是 0，不是 None）
-elif timeout == 0:
-    print("不等待")  # 不等待
-```
-
-### 5.3 条件表达式（三元表达式）
-
-简单的二选一可写成：
-
-```python
-status_text = "通过" if score >= 60 else "未通过"
-```
-
-阅读顺序是“成立时的值 if 条件 else 不成立时的值”。只适合短小表达式，复杂分支使用普通 if。
-
-### 5.4 海象运算符 `:=`
-
-`:=` 在表达式中计算并赋值：
-
-```python
-text = "hello"
-
-if (length := len(text)) > 3:
-    print(f"长度为 {length}")  # 长度为 5
-```
-
-它能避免重复计算，但过度使用会降低可读性。普通赋值 `=` 不能直接写在 if 条件中。
-
-### 5.5 `for` 循环本质上遍历可迭代对象
-
-```python
-for name in ["Ada", "Bob", "Cindy"]:
-    print(name)  # Ada / Bob / Cindy
-```
-
-每轮把下一个元素绑定给 `name`。循环结束后，`name` 在当前作用域中通常仍存在并保留最后一个值，因此不要依赖循环变量作为临时私有变量。
-
-遍历字符串、字典和文件也使用同一语法：
-
-```python
-for char in "AI":
-    print(char)  # A / I
-
-config = {"model": "demo", "timeout": 30}
-for key, value in config.items():
-    print(key, value)  # model demo / timeout 30
-```
-
-### 5.6 `range()`
-
-```python
-print(list(range(5)))         # [0, 1, 2, 3, 4]
-print(list(range(2, 5)))      # [2, 3, 4]
-print(list(range(2, 10, 2)))  # [2, 4, 6, 8]
-print(list(range(5, 0, -1)))  # [5, 4, 3, 2, 1]
-```
-
-规则与切片类似：包含 start，不包含 stop。`range` 是惰性序列，不会提前创建所有整数。
-
-重复固定次数但不使用当前数字时，变量常命名为 `_`：
-
-```python
-for _ in range(3):
-    print("重试")  # 重试 / 重试 / 重试
-```
-
-不要用 `for i in range(len(items))` 仅仅为了读取元素，直接遍历更清晰。需要索引时用 enumerate。
-
-### 5.7 `enumerate()`
-
-```python
-names = ["Ada", "Bob"]
-
-for index, name in enumerate(names, start=1):
-    print(index, name)  # 1 Ada / 2 Bob
-```
-
-`start=1` 只改变输出编号，不改变列表真实下标。比手工维护 `index += 1` 更安全。
-
-### 5.8 `zip()`
-
-```python
-names = ["A", "B", "C"]
-scores = [0.91, 0.85, 0.93]
-
-for name, score in zip(names, scores):
-    print(name, score)  # A 0.91 / B 0.85 / C 0.93
-```
-
-`zip()` 默认在最短输入结束，可能悄悄丢弃多余元素。长度必须一致时使用：
-
-```python
-for name, score in zip(names, scores, strict=True):
-    print(name, score)  # A 0.91 / B 0.85 / C 0.93
-```
-
-长度不一致会抛 `ValueError`。解压一组二元数据：
-
-```python
-pairs = [("A", 1), ("B", 2)]
-names, values = zip(*pairs)  # names=('A', 'B')，values=(1, 2)
-```
-
-### 5.9 `while` 循环
-
-`while` 在条件仍为 True 时重复执行：
-
-```python
-attempt = 0
-
-while attempt < 3:
-    attempt += 1  # attempt 依次变为 1、2、3
-    print("第", attempt, "次")  # 第 1 次 / 第 2 次 / 第 3 次
-```
-
-适合“不知道具体次数、直到条件满足”的任务，例如轮询状态。必须确保条件最终可能变为 False，否则会无限循环。
-
-```python
-while True:
-    command = input("输入 quit 退出：")
-    if command == "quit":
-        break
-```
-
-生产服务中的无限循环应有取消、超时、错误处理或停机信号。
-
-### 5.10 `break`、`continue` 与 `pass`
-
-- `break`：立即结束当前最内层循环；
-- `continue`：跳过本轮剩余代码，进入下一轮；
-- `pass`：什么也不做。
-
-```python
-for value in [3, -1, 0, 5]:
-    if value < 0:
-        continue
-    if value == 0:
-        break
-    print(value)  # 只输出 3（-1 被 continue，0 被 break）
-```
-
-`break` 只结束一层循环。多层循环要退出时，可以封装成函数后 `return`，或使用标志变量，避免难懂的控制逻辑。
-
-### 5.11 循环的 `else`
-
-循环正常结束且没有执行 break 时，else 执行：
-
-```python
-target = 7
-numbers = [1, 3, 5]
-
-for number in numbers:
-    if number == target:
-        print("找到了")  # 不会执行（7 不在列表里）
-        break
-else:
-    print("没有找到")  # 没有找到
-```
-
-它不是“最后一次循环的 else”，而是“没有被 break 中断”。while 也支持同样语法。
-
-### 5.12 不要边遍历边改变容器大小
-
-错误示例：
-
-```python
-numbers = [1, 2, 3, 4]
-
-for number in numbers:
-    if number % 2 == 0:
-        numbers.remove(number)  # 边遍历边删除，列表变为 [1, 3, 4]，还可能跳过元素
-```
-
-迭代位置与列表长度同时变化，可能跳过元素。推荐构造新列表：
-
-```python
-numbers = [number for number in numbers if number % 2 != 0]  # numbers 变为 [1, 3]
-```
-
-或遍历副本：
-
-```python
-for number in numbers.copy():
-    if number % 2 == 0:
-        numbers.remove(number)  # 删除 2 和 4，numbers 变为 [1, 3]
-```
-
-字典和集合在遍历时改变大小通常直接抛 `RuntimeError`。
-
-### 5.13 嵌套循环
-
-```python
-for row in range(2):
-    for column in range(3):
-        print(row, column)  # 0 0 / 0 1 / 0 2 / 1 0 / 1 1 / 1 2
-```
-
-总执行次数约为两层次数乘积。对大数据，嵌套循环可能迅速变慢。先确保逻辑正确，再考虑字典索引、集合、NumPy 向量化或批处理。
-
-### 5.14 `match / case`
-
-模式匹配适合结构明确的数据：
-
-```python
-event = {"type": "token", "text": "Hello"}
-
-match event:
-    case {"type": "token", "text": text}:
-        print("增量文本：", text)  # 增量文本： Hello
-    case {"type": "error", "message": message}:
-        print("错误：", message)  # 不会执行
-    case _:
-        print("未知事件")  # 不会执行
-```
-
-它不只是 switch，可以解构序列、字典和类。
-
-匹配序列：
-
-```python
-point = (10, 20)
-
-match point:
-    case (0, 0):
-        print("原点")  # 不会执行
-    case (x, 0):
-        print("X 轴", x)  # 不会执行
-    case (x, y):
-        print("普通点", x, y)  # 普通点 10 20
-```
-
-守卫条件：
-
-```python
-match event:
-    case {"type": "result", "score": score} if score >= 0.9:
-        print("高置信结果")  # 不会执行（event 是 token 事件）
-    case {"type": "result", "score": score}:
-        print("普通结果", score)  # 不会执行（event 是 token 事件）
-```
-
-注意模式中的裸名称通常表示“捕获并绑定”，不是与已有变量比较。常量模式要使用字面量、枚举或限定名。
-
-### 5.15 选择控制结构
-
-| 需求 | 结构 |
-|---|---|
-| 多个互斥条件 | if / elif / else |
-| 简单二选一值 | 条件表达式 |
-| 遍历已知集合 | for |
-| 直到某条件改变 | while |
-| 查找并提前结束 | for + break + else |
-| 跳过不合格元素 | continue |
-| 解析固定结构数据 | match / case |
-
-清晰优先于“写成一行”。过深的条件嵌套可通过提前 return、拆分函数和有意义的布尔变量降低复杂度。
-
-### 5.16 `assert` 断言
-
-`assert` 在开发期检查“这里必须成立”的假设，条件为假时抛出 `AssertionError`：
-
-```python
-def split_ratio(total: int, used: int) -> float:
-    assert total > 0, "total 必须大于 0"
-    return used / total
-```
-
-不要用 `assert` 校验用户输入：以 `python -O` 运行 Python 时断言会被移除，生产输入校验应使用显式 `if/raise` 或 Pydantic。
-
----
-
-## 6. 函数：定义、调用、参数、返回值与作用域
-
-函数把一段有明确职责的逻辑命名，便于重复调用、测试和组合。
-
-### 6.1 定义函数与调用函数
-
-```python
-def greet(name):
-    message = f"你好，{name}"
-    return message
-
-result = greet("Ada")
-print(result)  # 你好，Ada
-```
-
-定义时：
-
-1. `def` 创建函数对象；
-2. 名字 `greet` 绑定到这个函数；
-3. 函数体此时不会执行。
-
-调用 `greet("Ada")` 时：
-
-1. 实参 `"Ada"` 绑定到形参 `name`；
-2. 创建本次调用的局部作用域；
-3. 自上而下执行函数体；
-4. `return` 把结果交回调用位置；
-5. 局部作用域结束。
-
-函数名后的括号很重要：
-
-```python
-print(greet)         # <function greet at 0x...>
-print(greet("Ada"))  # 你好，Ada
-```
-
-### 6.2 参数、实参与返回值
-
-- 形参：函数定义中的名字，例如 `name`；
-- 实参：调用时传入的对象，例如 `"Ada"`；
-- 返回值：函数通过 return 交给调用者的对象。
+### 5.1 函数定义与返回值
 
 ```python
 def add(a, b):
     return a + b
 
-total = add(10, 20)
+result = add(10, 20)
 ```
 
-`return` 会立即结束本次函数调用，后面的语句不会执行：
+带类型注解：
 
 ```python
-def absolute(value):
-    if value >= 0:
-        return value
-    return -value
+def add(a: int, b: int) -> int:
+    return a + b
 ```
 
-没有显式 return 的函数返回 None。
-
-### 6.3 返回多个值的本质是元组
+类型注解本身通常不会自动进行运行时类型检查。
 
 ```python
-def min_max(numbers):
-    return min(numbers), max(numbers)
+add("hello", "world")
 
-result = min_max([3, 1, 8])
-print(result)  # (1, 8)
-
-smallest, largest = min_max([3, 1, 8])
+# 仍然可能正常执行，返回 helloworld
 ```
 
-函数实际只返回一个元组，再由调用者解包。元素很多、语义复杂时，使用 dataclass、NamedTuple 或结构化模型比长元组清晰。
+真正的数据校验可以通过显式判断或者 Pydantic 等工具完成。
 
-### 6.4 文档字符串与类型标注
+### 5.2 位置参数与关键字参数
 
 ```python
-def estimate_cost(tokens: int, price_per_million: float) -> float:
-    """按每百万 Token 单价估算费用。
-
-    Args:
-        tokens: 输入和输出 Token 总数。
-        price_per_million: 每百万 Token 的价格。
-
-    Returns:
-        估算费用。
-    """
-    return tokens / 1_000_000 * price_per_million
+def call_model(model, prompt, temperature=0.7):
+    print(model, prompt, temperature)
 ```
 
-类型标注主要用于阅读、IDE、静态检查和生成文档，Python 默认不会在运行时强制检查。传入错误类型仍可能到函数内部才报错。外部数据应使用 Pydantic 等做运行时校验。
-
-### 6.5 位置参数和关键字参数
+位置参数：
 
 ```python
-def connect(host, port=443, timeout=30):
-    return f"{host}:{port}, timeout={timeout}"
-
-print(connect("example.com", 80, 10))  # example.com:80, timeout=10
-print(connect("example.com", timeout=5))  # example.com:443, timeout=5
-print(connect(host="example.com", port=8080))  # example.com:8080, timeout=30
+call_model("model-a", "hello", 0.2)
 ```
 
-- 位置参数按顺序匹配；
-- 关键字参数按名字匹配；
-- 位置参数必须写在关键字参数之前；
-- 同一参数不能重复提供；
-- 关键字参数能提升可读性。
-
-### 6.6 默认参数
+关键字参数：
 
 ```python
-def greet(name, prefix="你好"):
-    return f"{prefix}，{name}"
+call_model(
+    model="model-a",
+    prompt="hello",
+    temperature=0.2
+)
 ```
 
-有默认值的参数通常放在无默认值参数后面。
-
-默认参数在函数定义时计算一次，而不是每次调用时计算。不要使用可变对象作为默认值：
+混合使用：
 
 ```python
-def bad_add(item, items=[]):
-    items.append(item)  # 默认列表只创建一次，会在多次调用间复用
-    return items
+call_model(
+    "model-a",
+    "hello",
+    temperature=0.2
+)
+```
 
-print(bad_add("a"))  # ['a']
-print(bad_add("b"))  # ['a', 'b']
+在实际项目中，对于参数较多的函数，关键字参数更容易阅读和维护。
+
+### 5.3 默认参数
+
+```python
+def greet(name="user"):
+    return f"Hello, {name}"
+```
+
+这里有一个非常经典的 Python 面试题。
+
+错误写法：
+
+```python
+def add_message(message, history=[]):
+
+    history.append(message)
+
+    return history
+
+print(add_message("hello"))
+print(add_message("world"))
+```
+
+输出：
+
+```text
+['hello']
+['hello', 'world']
+```
+
+原因是默认参数在函数定义时求值，而不是每次调用时重新创建。
+
+```text
+第一次调用 ──────┐
+                 ↓
+            ┌──────────┐
+            │  默认列表 │
+            └──────────┘
+                 ↑
+第二次调用 ──────┘
 ```
 
 正确写法：
 
 ```python
-def add(item, items=None):
-    if items is None:
-        items = []
-    items.append(item)  # 向本次调用新建的列表追加
-    return items
+def add_message(message, history=None):
+
+    if history is None:
+        history = []
+
+    history.append(message)
+
+    return history
 ```
 
-同理，默认值若写成 `datetime.now()` 或某次函数调用，也只在定义时计算一次。需要每次重新计算时在函数体内完成。
+这样每次没有提供 `history` 时，都会创建新的列表。
 
-### 6.7 仅限位置参数与仅限关键字参数
+这对于 Agent 会话隔离非常重要，否则不同会话可能意外共享历史消息。
+
+### 5.4 \*args 与 \*\*kwargs
+
+#### \*args：接收任意数量的位置参数
 
 ```python
-def request_model(
-    prompt,
-    /,                       # 前面只能按位置传
-    model="demo",
-    *,                       # 后面只能按关键字传
-    timeout=30.0,
-):
-    return f"{model}: {prompt} ({timeout}s)"
+def add(*args):
+
+    print(args)
+
+    return sum(args)
+
+add(1, 2, 3, 4)
 ```
 
-调用：
+输出：
+
+```text
+(1, 2, 3, 4)
+10
+```
+
+`args` 本质上是一个 tuple。
+
+#### \*\*kwargs：接收任意数量的关键字参数
 
 ```python
-request_model("你好", model="fast", timeout=10)
+def call_model(**kwargs):
+
+    print(kwargs)
+
+call_model(
+    model="model-a",
+    temperature=0.7,
+    max_tokens=1024
+)
 ```
 
-- `/` 前的参数只能按位置传；
-- `*` 后的参数只能按关键字传；
-- 中间参数两种方式都可用。
-
-仅限关键字参数适合布尔开关、超时和重试次数，避免调用处出现难懂的 `func(x, True, 30, 2)`。
-
-### 6.8 `*args` 收集额外位置参数
+输出：
 
 ```python
-def total(*numbers):
-    print(type(numbers))  # <class 'tuple'>
-    return sum(numbers)
-
-print(total(1, 2, 3))  # <class 'tuple'> / 6
+{
+    "model": "model-a",
+    "temperature": 0.7,
+    "max_tokens": 1024
+}
 ```
 
-`numbers` 是元组。`*args` 中的 `args` 只是惯例名称，星号才有语法意义。
+`kwargs` 本质上是一个 dict。
 
-若稳定业务函数的参数已知，应明确写出名称，不要用 args 隐藏接口。
-
-### 6.9 `**kwargs` 收集额外关键字参数
+#### 两者结合
 
 ```python
-def show_metadata(**metadata):
-    print(type(metadata))  # <class 'dict'>
-    print(metadata)  # {'source': 'user', 'language': 'zh'}
+def func(*args, **kwargs):
 
-show_metadata(source="user", language="zh")
+    print(args)
+    print(kwargs)
+
+func(1, 2, 3, name="agent", version=1)
 ```
 
-kwargs 是字典。它适合适配器、装饰器和透传少量可选配置，但过度使用会让拼写错误无法被函数签名和静态工具发现。
+输出：
 
-### 6.10 调用时的 `*` 与 `**` 解包
+```text
+(1, 2, 3)
 
-在调用位置，星号含义是把容器拆开：
+{'name': 'agent', 'version': 1}
+```
+
+结构示意：
+
+```text
+func(1, 2, 3, name="agent", version=1)
+     └─────┘  └────────────────────┘
+        ↓               ↓
+      *args          **kwargs
+        ↓               ↓
+       tuple            dict
+```
+
+### 5.5 参数解包
+
+前面是参数收集，现在是反过来，将容器中的元素展开成函数参数。
 
 ```python
 def add(a, b):
     return a + b
 
-numbers = [10, 20]
-print(add(*numbers))  # 30
+nums = [10, 20]
+
+add(*nums)
 ```
 
-字典解包为关键字参数：
+等价于：
 
 ```python
-options = {"model": "demo", "timeout": 10}
-print(request_model("你好", **options))  # demo: 你好 (10s)
+add(10, 20)
 ```
 
-键必须与参数名匹配；重复提供同一参数会抛 `TypeError`。
-
-定义中的 `*args` 是“收集”，调用中的 `*values` 是“展开”。
-
-### 6.11 Python 的参数传递：传递对象引用
-
-调用时，形参绑定到实参所指向的对象。若函数原地修改可变对象，调用者能看到：
+字典解包：
 
 ```python
-def add_item(items):
-    items.append("new")  # values 变为 ['old', 'new']
+def add(a, b):
+    return a + b
 
-values = ["old"]
-add_item(values)
-print(values)  # ['old', 'new']
+params = {
+    "a": 10,
+    "b": 20
+}
+
+result = add(**params)
 ```
 
-若函数只是让局部名字重新绑定，调用者变量不变：
+等价于：
 
 ```python
-def replace(items):
-    items = ["new"]
-    print(items)  # ['new']
-
-values = ["old"]
-replace(values)
-print(values)  # ['old']
+result = add(a=10, b=20)
 ```
 
-对不可变对象的“修改”会创建新对象并重新绑定局部名字：
+这个知识点在 Agent Tool Calling 中非常关键。
+
+假设模型返回：
 
 ```python
-def increase(number):
-    number += 1  # 形参重新绑定到新整数，外部变量不变
-    return number
-
-count = 10
-new_count = increase(count)
+tool_call = {
+    "name": "calculator",
+    "arguments": {
+        "a": 10,
+        "b": 20
+    }
+}
 ```
 
-API 设计时应明确函数是否修改传入对象。能返回新值时通常更容易推理和测试。
-
-### 6.12 作用域与 LEGB
-
-查找名字的顺序是：
-
-1. Local：当前函数局部；
-2. Enclosing：外层函数；
-3. Global：当前模块；
-4. Built-in：内置名称。
+工具执行器可以这样编写：
 
 ```python
-message = "全局"
+def calculator(a, b):
+    return a + b
+
+arguments = tool_call["arguments"]
+
+result = calculator(**arguments)
+```
+
+整个过程：
+
+```text
+┌────────────────────┐
+│ LLM 返回 Tool Call  │
+└─────────┬──────────┘
+          ↓
+{
+    "name": "calculator",
+    "arguments": {
+        "a": 10,
+        "b": 20
+    }
+}
+          ↓
+提取 arguments 字典
+          ↓
+calculator(**arguments)
+          ↓
+calculator(a=10, b=20)
+          ↓
+         30
+```
+
+真实工程中，还需要在调用前进行参数 Schema 校验和权限检查。
+
+### 5.6 仅位置参数与仅关键字参数
+
+阅读 Python 框架源码时，经常会遇到 `/` 和 `*`。
+
+```python
+def func(a, /, b, *, c):
+    print(a, b, c)
+```
+
+其中：
+
+```text
+def func(a, /, b, *, c):
+         │     │     │
+         │     │     └── 只能使用关键字参数
+         │     └──────── 位置或关键字均可
+         └────────────── 只能使用位置参数
+```
+
+合法调用：
+
+```python
+func(1, 2, c=3)
+func(1, b=2, c=3)
+```
+
+错误调用：
+
+```python
+func(a=1, b=2, c=3)
+func(1, 2, 3)
+```
+
+在 API 设计中，可以使用仅关键字参数增强可读性。
+
+```python
+def execute_tool(
+    tool_name,
+    *,
+    timeout=30,
+    retries=3
+):
+    pass
+```
+
+调用时必须明确参数含义：
+
+```python
+execute_tool(
+    "search",
+    timeout=10,
+    retries=2
+)
+```
+
+### 5.7 变量作用域
+
+Python 遵循 LEGB 作用域查找规则。
+
+```text
+L - Local       当前函数局部作用域
+        ↓
+E - Enclosing   外层函数作用域
+        ↓
+G - Global      模块全局作用域
+        ↓
+B - Built-in    Python 内置作用域
+```
+
+示例：
+
+```python
+x = 100
 
 def outer():
-    message = "外层"
+
+    x = 20
 
     def inner():
-        message = "局部"
-        print(message)  # 局部
+
+        x = 10
+
+        print(x)
 
     inner()
 
-outer()
+outer()  # 10
 ```
 
-函数内赋值默认创建局部变量：
+如果当前作用域找不到变量，才会继续向外查找。
+
+修改全局变量：
 
 ```python
 count = 0
 
 def increment():
-    count = 1  # 新的局部变量
-    return count
-```
 
-确实要修改模块级变量需 `global`：
-
-```python
-count = 0
-
-def increment():
     global count
-    count += 1  # 修改模块级 count
+
+    count += 1
 ```
 
-但大量全局可变状态难以测试，并发时也危险，通常应通过参数、返回值或对象管理状态。
-
-修改外层函数变量使用 `nonlocal`：
+修改外层函数变量：
 
 ```python
-def make_counter():
+def outer():
+
     count = 0
 
-    def next_value():
+    def increment():
+
         nonlocal count
-        count += 1  # 修改外层函数的 count
+
+        count += 1
+
         return count
 
-    return next_value
+    return increment
 ```
 
-### 6.13 函数是一等对象
+`nonlocal` 后面学习闭包时会详细使用。
 
-函数可以赋给变量、放入容器、作为参数或返回值：
-
-```python
-def square(value):
-    return value * value
-
-operation = square
-print(operation(5))  # 25
-
-operations = {"square": square}
-print(operations["square"](4))  # 16
-```
-
-高阶函数：
-
-```python
-def apply(value, operation):
-    return operation(value)
-
-print(apply(5, square))  # 25
-```
-
-这也是回调、装饰器、路由表和策略模式的基础。
-
-### 6.14 `lambda`
-
-lambda 创建只有一个表达式的匿名函数：
-
-```python
-square = lambda x: x * x
-print(square(5))  # 25
-```
-
-常见于短小 key 或回调：
-
-```python
-users.sort(key=lambda user: user["score"])  # 按分数升序，原地排序 users
-```
-
-lambda 不能包含普通赋值、while、try 等语句。逻辑稍复杂、需要注释、类型或复用时，使用 def。
-
-与 lambda 相关的内置函数 `map()` 和 `filter()` 分别对每个元素做转换、保留满足条件的元素，返回迭代器：
-
-```python
-values = [1, 2, 3, 4]
-
-print(list(map(lambda x: x * 2, values)))  # [2, 4, 6, 8]
-print(list(filter(lambda x: x % 2 == 0, values)))  # [2, 4]
-```
-
-现代代码通常用推导式表达得更直接：
-
-```python
-print([x * 2 for x in values])  # [2, 4, 6, 8]
-print([x for x in values if x % 2 == 0])  # [2, 4]
-```
-
-`callable(obj)` 可以判断对象能否被调用，常用于区分“配置项是一个函数还是一个普通值”。
-
-### 6.15 纯函数、副作用与可测试性
-
-纯函数只依赖参数并返回结果：
-
-```python
-def calculate_price(unit_price, count):
-    return unit_price * count
-```
-
-副作用包括修改外部对象、写文件、发网络请求、打印、写数据库：
-
-```python
-def save_result(path, text):
-    path.write_text(text, encoding="utf-8")
-```
-
-工程中不是不能有副作用，而是应把计算和 I/O 分开，使核心逻辑容易测试。
-
-### 6.16 递归及其边界
-
-函数可以调用自身：
-
-```python
-def factorial(n):
-    if n < 0:
-        raise ValueError("n 不能为负数")
-    if n <= 1:
-        return 1
-    return n * factorial(n - 1)
-```
-
-必须有终止条件。Python 不做尾递归优化，递归层数有限。遍历很深的目录、树或图时，要考虑显式栈、循环和循环引用。
-
-### 6.17 函数设计建议
-
-- 一个函数只承担一个清晰职责；
-- 名称表达动作，如 `load_config`；
-- 输入和返回值尽量明确；
-- 不要把所有参数都塞进 kwargs；
-- 不要用可变默认参数；
-- 不要悄悄修改调用者数据；
-- 边界处校验输入，内部保持清晰契约；
-- 长函数先按责任拆分，而不是机械按行数拆分。
-
-### 6.18 本章练习
-
-1. 写一个 `classify(score: int) -> str` 函数：`>= 90` 返回 `"A"`，`>= 60` 返回 `"B"`，否则返回 `"C"`，加上类型标注和文档字符串；
-2. 写一个 `retry(func, times)` 高阶函数：调用 `func()`，抛出异常则重试，最多 `times` 次；
-3. 写一个函数用 `*args` 接收任意数量的数字并返回平均值；
-4. 解释为什么 `def f(x, items=[])` 是危险的，并写出正确写法（答案见 6.6）。
+实际工程中，尽量避免依赖大量可变全局变量，特别是在多用户、多线程和异步 Agent 服务中。
 
 ---
 
-## 7. 推导式、迭代器与生成器
+## Pythonic 编程
 
-### 7.1 推导式：看懂它的执行顺序
+Pythonic 指的是符合 Python 语言习惯、简洁且易读的编程方式，并不是单纯追求代码行数少。
 
-推导式是“用一条表达式从可迭代对象生成新容器”的语法。先看最常见的形式：
+### 6.1 列表推导式
+
+传统写法：
 
 ```python
-long_lengths = [n for n in lengths if n >= 10]
+result = []
+
+for i in range(10):
+
+    if i % 2 == 0:
+        result.append(i * i)
 ```
-
-它读作：**对 `lengths` 中的每个 `n`，如果 `n >= 10`，就把 `n` 放进新列表**。执行顺序是：
-
-1. `for n in lengths`：逐个取出元素；
-2. `if n >= 10`：过滤掉不满足条件的元素；
-3. 最前面的 `n`：对每个留下的元素计算放入容器的值。
-
-注意“放在最前面的表达式”最后才计算，但它是结果的值。
 
 列表推导式：
 
 ```python
-lengths = [5, 10, 20, 3]
-long_lengths = [n for n in lengths if n >= 10]
-print(long_lengths)  # [10, 20]
+result = [
+    i * i
+    for i in range(10)
+    if i % 2 == 0
+]
 ```
 
-字典推导式使用 `键: 值`：
+基本结构：
 
-```python
-squares = {n: n * n for n in range(4)}
-print(squares)  # {0: 0, 1: 1, 2: 4, 3: 9}
+```text
+[ 表达式   for 元素 in 可迭代对象   if 条件 ]
+    │              │                  │
+    │              │                  └── 过滤
+    │              └──────────────────── 遍历
+    └─────────────────────────────────── 结果转换
 ```
 
-集合推导式使用花括号但只有值：
+AI Agent 中筛选历史用户消息：
 
 ```python
-unique = {len(word) for word in ["a", "bb", "ccc", "dd"]}
-print(unique)  # {1, 2, 3}
+messages = [
+    {"role": "user", "content": "你好"},
+    {"role": "assistant", "content": "你好"},
+    {"role": "user", "content": "什么是 Agent"}
+]
+
+user_messages = [
+    msg["content"]
+    for msg in messages
+    if msg["role"] == "user"
+]
 ```
 
-需要“二选一”时，可以在最前面的表达式里使用条件表达式：
+结果：
 
 ```python
-values = [-2, 3, -1, 4]
-print([x if x >= 0 else -x for x in values])  # [2, 3, 1, 4]
+["你好", "什么是 Agent"]
 ```
 
-嵌套循环会按书写顺序展开：
+#### 条件过滤与三元表达式
+
+注意这两种写法的区别：
 
 ```python
-pairs = [(x, y) for x in [1, 2] for y in ["a", "b"]]
-print(pairs)  # [(1, 'a'), (1, 'b'), (2, 'a'), (2, 'b')]
+[i for i in nums if i > 0]
 ```
 
-什么时候不要用推导式：
-
-- 超过两层循环；
-- 表达式里有明显的副作用（例如调用网络请求）；
-- 需要在循环体内写多行逻辑；
-- 结果很难一眼看懂。
-
-此时普通 `for` 循环更清晰。推导式的价值是“可读且简洁”，不是为了把代码挤成一行。
-
-### 7.2 Iterable 与 Iterator
-
-- **可迭代对象（Iterable）**：能被 `for` 遍历的对象，例如列表、字符串、字典、文件；
-- **迭代器（Iterator）**：记录遍历位置的对象，每次调用 `next()` 返回下一个元素。
-
-`for` 循环底层做的事情相当于：
+表示过滤元素。
 
 ```python
-iterator = iter(values)
-while True:
-    try:
-        value = next(iterator)
-    except StopIteration:
-        break
-    print(value)  # 逐个输出 values 中的元素
+[i if i > 0 else 0 for i in nums]
 ```
 
-`iter()` 从可迭代对象创建迭代器；`next()` 推进迭代器；元素耗尽后抛出 `StopIteration`，`for` 会捕获它并正常结束。
+表示转换元素。
 
 ```python
-values = [10, 20]
-iterator = iter(values)
-
-print(next(iterator))  # 10
-print(next(iterator))  # 20
-# next(iterator)  # StopIteration
+nums = [-1, 2, -3, 4]
 ```
 
-迭代器是**一次性**的：遍历完就耗尽，再次 `for` 不会从头开始。可迭代对象本身可以反复创建新迭代器：
+对应结果：
 
 ```python
-values = [1, 2]
-print(list(values))  # [1, 2]
-print(list(values))  # [1, 2]，可迭代对象能反复创建新迭代器
-
-iterator = iter(values)
-list(iterator)
-print(list(iterator))  # []，同一个迭代器已经耗尽
+[2, 4]        # 过滤
+[0, 2, 0, 4]  # 转换
 ```
 
-`list()`、`tuple()`、`sum()`、`for` 等操作都会“消费”传入的迭代器。这是后续生成器和流式处理必须理解的基础。
+### 6.2 字典与集合推导式
 
-### 7.3 生成器
-
-生成器是按需产生值的函数。函数体中一旦出现 `yield`，它就不再是普通函数：
+字典推导式：
 
 ```python
-from collections.abc import Iterator
-
-def chunks(items: list[int], size: int) -> Iterator[list[int]]:
-    for start in range(0, len(items), size):
-        yield items[start:start + size]
+squares = {
+    i: i * i
+    for i in range(5)
+}
 ```
 
-调用 `chunks(...)` 不会立刻执行函数体，而是返回一个生成器对象。每次 `next()` 或 `for` 推进时，函数执行到下一个 `yield` 暂停，把值交给调用者；下次推进时从暂停处继续。
+结果：
 
 ```python
-for chunk in chunks([1, 2, 3, 4, 5], 2):
-    print(chunk)  # [1, 2] / [3, 4] / [5]
+{0: 0, 1: 1, 2: 4, 3: 9, 4: 16}
+```
+
+Agent 工具列表转换为工具索引：
+
+```python
+tools = [
+    {"name": "search", "timeout": 10},
+    {"name": "calculator", "timeout": 1}
+]
+
+tool_map = {
+    tool["name"]: tool
+    for tool in tools
+}
+```
+
+之后直接查找：
+
+```python
+tool_map["search"]
+```
+
+不必每次遍历整个工具列表。
+
+集合推导式：
+
+```python
+roles = {
+    message["role"]
+    for message in messages
+}
+```
+
+### 6.3 enumerate
+
+同时获得索引和元素。
+
+```python
+tools = ["search", "calculator", "read_file"]
+
+for index, tool in enumerate(tools, start=1):
+
+    print(index, tool)
 ```
 
 输出：
+
+```text
+1 search
+2 calculator
+3 read_file
+```
+
+本质上每次遍历可以得到一个包含索引和元素的元组。
+
+```python
+list(enumerate(tools))
+```
+
+结果：
+
+```python
+[
+    (0, "search"),
+    (1, "calculator"),
+    (2, "read_file")
+]
+```
+
+### 6.4 zip
+
+将多个可迭代对象对应位置的元素组合起来。
+
+```python
+names = ["search", "calculator", "read_file"]
+scores = [0.9, 0.8, 0.7]
+
+for name, score in zip(names, scores):
+    print(name, score)
+```
+
+示意：
+
+```text
+names:   search    calculator    read_file
+            │           │            │
+scores:    0.9         0.8          0.7
+            │           │            │
+            ↓           ↓            ↓
+         (search,   (calculator,  (read_file,
+           0.9)        0.8)          0.7)
+```
+
+配合字典使用：
+
+```python
+result = dict(zip(names, scores))
+```
+
+```python
+{
+    "search": 0.9,
+    "calculator": 0.8,
+    "read_file": 0.7
+}
+```
+
+默认情况下，`zip()` 在最短的可迭代对象耗尽时停止。
+
+```python
+list(zip([1, 2, 3], ["a", "b"]))
+```
+
+结果：
+
+```python
+[(1, "a"), (2, "b")]
+```
+
+如果要求长度必须相同：
+
+```python
+zip(names, scores, strict=True)
+```
+
+长度不一致时，在迭代过程中抛出 ValueError。
+
+### 6.5 lambda 匿名函数
+
+普通函数：
+
+```python
+def square(x):
+    return x * x
+```
+
+lambda 写法：
+
+```python
+square = lambda x: x * x
+```
+
+基本语法：
+
+```python
+lambda 参数: 表达式
+```
+
+常见用途是为其他函数提供简单的处理逻辑。
+
+```python
+nums = [-10, 2, -3, 5]
+
+result = sorted(nums, key=lambda x: abs(x))
+
+print(result)
+# [2, -3, 5, -10]
+```
+
+获取得分最高的检索文档：
+
+```python
+best_doc = max(
+    documents,
+    key=lambda doc: doc["score"]
+)
+```
+
+不建议将复杂业务逻辑全部写进 lambda，复杂逻辑应使用普通函数。
+
+### 6.6 map 与 filter
+
+`map()` 对每个元素进行转换。
+
+```python
+nums = ["1", "2", "3"]
+
+result = list(map(int, nums))
+
+print(result)  # [1, 2, 3]
+```
+
+`filter()` 根据条件筛选元素。
+
+```python
+nums = [1, 2, 3, 4, 5]
+
+result = list(
+    filter(lambda x: x % 2 == 0, nums)
+)
+
+print(result)  # [2, 4]
+```
+
+通常列表推导式更容易阅读。
+
+```python
+result = [x for x in nums if x % 2 == 0]
+```
+
+需要注意，Python 3 中的 `map()` 和 `filter()` 返回迭代器，而不是列表。
+
+### 6.7 any 与 all
+
+`any()`：至少有一个元素为真。
+
+`all()`：所有元素都为真。
+
+```python
+scores = [0.9, 0.8, 0.3]
+
+any(score > 0.85 for score in scores)
+# True
+
+all(score > 0.5 for score in scores)
+# False
+```
+
+在 Agent 工具结果判断中：
+
+```python
+results = [
+    {"success": True},
+    {"success": False},
+    {"success": True}
+]
+
+all_success = all(
+    r["success"] for r in results
+)
+
+any_failed = any(
+    not r["success"] for r in results
+)
+```
+
+特别注意空列表：
+
+```python
+any([])  # False
+all([])  # True
+```
+
+如果业务上要求至少执行了一个工具，且全部执行成功：
+
+```python
+success = bool(results) and all(
+    r["success"] for r in results
+)
+```
+
+### 6.8 解包赋值
+
+基础解包：
+
+```python
+a, b = 10, 20
+```
+
+交换变量：
+
+```python
+a, b = b, a
+```
+
+扩展解包：
+
+```python
+nums = [1, 2, 3, 4, 5]
+
+first, *middle, last = nums
+
+print(first)   # 1
+print(middle)  # [2, 3, 4]
+print(last)    # 5
+```
+
+合并列表：
+
+```python
+a = [1, 2]
+b = [3, 4]
+
+c = [*a, *b]
+```
+
+合并字典：
+
+```python
+a = {"x": 1}
+b = {"y": 2}
+
+c = {**a, **b}
+```
+
+### 6.9 常用内置函数汇总
+
+| 函数 | 用途 |
+|--------|--------|
+| `len()` | 获取长度 |
+| `sum()` | 求和 |
+| `max()` | 最大值 |
+| `min()` | 最小值 |
+| `abs()` | 绝对值 |
+| `round()` | 舍入 |
+| `sorted()` | 排序 |
+| `reversed()` | 反向迭代 |
+| `enumerate()` | 带索引遍历 |
+| `zip()` | 配对遍历 |
+| `map()` | 元素转换 |
+| `filter()` | 元素过滤 |
+| `any()` | 任意元素为真 |
+| `all()` | 所有元素为真 |
+| `type()` | 获取类型 |
+| `isinstance()` | 判断类型 |
+| `callable()` | 判断对象能否被调用 |
+| `id()` | 获取对象身份标识 |
+
+不要使用这些内置函数名称作为变量名。
+
+```python
+sum = 0
+list = [1, 2, 3]
+dict = {}
+```
+
+例如：
+
+```python
+sum = 0
+
+sum([1, 2, 3])
+```
+
+此时会报错：
+
+```text
+TypeError: 'int' object is not callable
+```
+
+应该使用：
+
+```python
+total = 0
+nums = [1, 2, 3]
+mapping = {}
+```
+
+---
+
+## Java 与 Python 常用写法对照
+
+你有 Java 基础，因此可以通过对比快速建立 Python 的编程习惯。
+
+| 操作 | Java | Python |
+|--------|--------|--------|
+| 空值 | `null` | `None` |
+| 布尔值 | `true / false` | `True / False` |
+| 逻辑运算 | `&& / \\|\\| / !` | `and / or / not` |
+| 获取长度 | `arr.length` | `len(arr)` |
+| 列表添加 | `list.add(x)` | `list.append(x)` |
+| 字典写入 | `map.put(k,v)` | `mapping[k] = v` |
+| 字典读取 | `map.get(k)` | `mapping.get(k)` |
+| 判断键存在 | `map.containsKey(k)` | `k in mapping` |
+| 默认值读取 | `map.getOrDefault(k,0)` | `mapping.get(k,0)` |
+| 字符串比较 | `s.equals(t)` | `s == t` |
+| 字符串截取 | `s.substring(i,j)` | `s[i:j]` |
+| 整数除法 | `a / b` | `a // b` |
+| 幂运算 | `Math.pow(a,b)` | `a ** b` |
+| 交换变量 | 临时变量 | `a,b = b,a` |
+| 自增 | `i++` | `i += 1` |
+| 三元表达式 | `c ? a : b` | `a if c else b` |
+| 异常处理 | `try-catch` | `try-except` |
+
+---
+
+## Python 对象与引用机制
+
+本章主要解决以下问题：Python 变量在内存中是如何存在的？为什么修改一个列表会影响另一个列表？为什么函数可以修改传入的列表，却不能直接修改传入的整数？深拷贝和浅拷贝究竟有什么区别？
+
+这些问题不仅是面试考点，还直接关系到 Agent 的状态管理、上下文管理和多用户会话隔离。
+
+---
+
+### 7.1 Python 中一切皆对象
+
+在 Python 中，整数、字符串、列表、字典、函数、类本身都是对象。
+
+每个对象具有三个基本属性：
+
+| 属性 | 含义 | 获取方式 |
+|--------|--------|--------|
+| Identity | 对象的身份标识 | `id()` |
+| Type | 对象的类型 | `type()` |
+| Value | 对象的值 | 访问对象 |
+
+例如：
+
+```python
+a = 100
+
+print(id(a))
+print(type(a))
+print(a)
+```
+
+输出示例：
+
+```text
+140735728312456
+<class 'int'>
+100
+```
+
+这里的 `id()` 返回对象在其生命周期内唯一且不变的身份标识。在 CPython 中，它通常对应对象的内存地址，但其他 Python 实现不一定如此。
+
+#### 变量究竟是什么？
+
+Python 的变量本质上是绑定到对象的名字。
+
+```python
+a = 100
+b = a
+```
+
+内存关系可以抽象为：
+
+```text
+变量命名空间                  对象
+
+┌───────┐
+│   a   │ ──────────┐
+└───────┘           │
+                    ▼
+               ┌───────────┐
+               │ type: int │
+               │ value:100 │
+               └───────────┘
+                    ▲
+┌───────┐           │
+│   b   │ ──────────┘
+└───────┘
+```
+
+这里并没有因为 `b = a` 而创建一个新的整数对象，两个变量引用的是同一个对象。
+
+接着执行：
+
+```python
+a = 200
+
+print(a)  # 200
+print(b)  # 100
+```
+
+内存关系变为：
+
+```text
+┌───────┐       ┌───────────┐
+│   a   │ ────→ │    200    │
+└───────┘       └───────────┘
+
+┌───────┐       ┌───────────┐
+│   b   │ ────→ │    100    │
+└───────┘       └───────────┘
+```
+
+**赋值操作改变的是变量与对象之间的绑定关系，并不一定会修改对象本身。**
+
+这是理解 Python 引用机制最重要的一句话。
+
+---
+
+### 7.2 可变对象与不可变对象
+
+Python 对象可以根据其自身的值或结构能否原地修改，分为两类。
+
+| 不可变对象（Immutable） | 可变对象（Mutable） |
+|--------|--------|
+| int | list |
+| float | dict |
+| bool | set |
+| str | bytearray |
+| tuple | 大多数自定义类实例 |
+| bytes |  |
+| frozenset |  |
+
+#### 1\. 不可变对象
+
+```python
+a = 10
+b = a
+
+a += 1
+
+print(a)  # 11
+print(b)  # 10
+```
+
+整数对象 `10` 不会被直接修改为 `11`。
+
+```text
+修改前：
+
+a ──┐
+    ├──→ [10]
+b ──┘
+
+修改后：
+
+a ─────→ [11]
+
+b ─────→ [10]
+```
+
+对于字符串也是如此。
+
+```python
+s1 = "hello"
+s2 = s1
+
+s1 += " world"
+
+print(s1)  # hello world
+print(s2)  # hello
+```
+
+`s1` 重新绑定到了结果字符串对象。
+
+#### 2\. 可变对象
+
+现在换成列表。
+
+```python
+a = [1, 2, 3]
+b = a
+
+a.append(4)
+
+print(a)  # [1, 2, 3, 4]
+print(b)  # [1, 2, 3, 4]
+```
+
+内存变化：
+
+```text
+修改前：
+
+a ──┐
+    ├──→ [1, 2, 3]
+b ──┘
+
+修改后：
+
+a ──┐
+    ├──→ [1, 2, 3, 4]
+b ──┘
+```
+
+这里的 `append()` 是直接修改原来的列表对象。
+
+因此，所有引用该列表的变量都能观察到变化。
+
+#### 3\. 原地修改与重新赋值
+
+比较下面两个操作：
+
+```python
+a = [1, 2, 3]
+b = a
+
+a.append(4)
+```
+
+以及：
+
+```python
+a = [1, 2, 3]
+b = a
+
+a = a + [4]
+```
+
+结果完全不同。
+
+第一种：
+
+```python
+print(a)  # [1, 2, 3, 4]
+print(b)  # [1, 2, 3, 4]
+```
+
+第二种：
+
+```python
+print(a)  # [1, 2, 3, 4]
+print(b)  # [1, 2, 3]
+```
+
+原因是：
+
+```text
+append()：
+
+a ──┐
+    ├──→ [1, 2, 3, 4]
+b ──┘
+
+a = a + [4]：
+
+a ─────→ [1, 2, 3, 4]
+
+b ─────→ [1, 2, 3]
+```
+
+常见列表操作对比：
+
+| 操作 | 是否修改原列表 |
+|--------|--------|
+| `a.append(x)` | 是 |
+| `a.extend(b)` | 是 |
+| `a.sort()` | 是 |
+| `a.reverse()` | 是 |
+| `a[0] = x` | 是 |
+| `a += b` | 是 |
+| `a = a + b` | 否 |
+| `a = sorted(a)` | 否 |
+| `a = a[::-1]` | 否 |
+| `a = a.copy()` | 否 |
+
+#### 4\. 为什么 `+=` 有时候会修改原对象？
+
+这是一个经典面试题。
+
+对于整数：
+
+```python
+a = 1
+b = a
+
+a += 1
+
+print(b)  # 1
+```
+
+对于列表：
+
+```python
+a = [1, 2]
+b = a
+
+a += [3]
+
+print(b)  # [1, 2, 3]
+```
+
+因为 `+=` 会优先尝试调用对象的原地加法方法 `__iadd__()`，如果不支持，再回退到普通加法机制并重新绑定变量。
+
+列表支持原地加法，整数不能原地修改。
+
+```text
+             a += b
+                │
+                ▼
+       尝试原地加法 __iadd__
+           /           \
+        支持            不支持
+         │                 │
+      原地操作         普通加法机制
+         │                 │
+         └───────┬─────────┘
+                 ▼
+          将结果绑定到 a
+```
+
+魔术方法将在第 9 章详细讲解。
+
+---
+
+### 7.3 `is` 与 `==` 的区别
+
+这是 Python 面试中的高频问题。
+
+```python
+a = [1, 2, 3]
+b = [1, 2, 3]
+c = a
+```
+
+```python
+print(a == b)  # True
+print(a is b)  # False
+
+print(a == c)  # True
+print(a is c)  # True
+```
+
+内存结构：
+
+```text
+a ──┐
+    ├──→ 对象 A：[1, 2, 3]
+c ──┘
+
+b ─────→ 对象 B：[1, 2, 3]
+```
+
+| 运算符 | 判断内容 |
+|--------|--------|
+| `==` | 两个对象是否相等 |
+| `is` | 两个变量是否引用同一个对象 |
+| `!=` | 两个对象是否不相等 |
+| `is not` | 是否不是同一个对象 |
+
+#### 1\. 对比 Java
+
+Java 中：
+
+```java
+String a = new String("hello");
+String b = new String("hello");
+
+a == b;       // false
+a.equals(b); // true
+```
+
+Python 中：
+
+```python
+a = [1, 2]
+b = [1, 2]
+
+a is b   # False
+a == b   # True
+```
+
+对于 Java 引用类型，可以大致这样理解：
+
+```text
+Java                  Python
+
+a == b       ≈        a is b
+
+a.equals(b)  ≈        a == b
+```
+
+#### 2\. 小整数缓存
+
+观察下面的代码：
+
+```python
+a = 100
+b = 100
+
+print(a is b)
+```
+
+在 CPython 中通常输出：
+
+```text
+True
+```
+
+这是因为 CPython 通常会缓存 `-5` 到 `256` 范围内的整数对象。
+
+```text
+小整数缓存池：
+
+┌────┬────┬─────┬─────┬─────┐
+│ -5 │ -4 │ ... │ 100 │ 256 │
+└────┴────┴─────┴──▲──┴─────┘
+                   │
+             a ────┤
+             b ────┘
+```
+
+但是：
+
+```python
+a = int("1000")
+b = int("1000")
+
+print(a == b)  # True
+print(a is b)  # CPython 中通常为 False
+```
+
+某些情况下，大整数常量也可能由于编译器优化而共享对象。
+
+因此，不能依赖整数缓存或字符串驻留机制进行值比较。
+
+```python
+# 错误习惯
+if count is 100:
+    pass
+
+# 正确习惯
+if count == 100:
+    pass
+```
+
+#### 3\. 为什么判断 None 要用 is？
+
+```python
+if result is None:
+    print("没有结果")
+```
+
+因为 `None` 是单例对象，判断是否为 `None` 应直接判断对象身份。
+
+实际开发中：
+
+```python
+result = 0
+
+print(result is None)  # False
+print(not result)      # True
+```
+
+对于 Agent 工具返回值，`0`、`False`、空列表都可能是合法的结果，不能简单地认为这些值表示执行失败。
+
+---
+
+### 7.4 Python 函数参数到底是值传递还是引用传递？
+
+这是非常重要的面试知识。
+
+Python 的参数传递通常称为：
+
+**对象共享传递（Call by Sharing），也称对象引用传递。**
+
+函数形参是一个新的局部变量，它最初与调用方提供的对象建立绑定关系。
+
+#### 1\. 传入整数
+
+```python
+def change(x):
+    x = 20
+
+a = 10
+
+change(a)
+
+print(a)  # 10
+```
+
+调用前：
+
+```text
+调用方：
+
+a ─────→ [10]
+```
+
+调用时：
+
+```text
+调用方：
+
+a ─────┐
+        ├──→ [10]
+函数：   │
+x ─────┘
+```
+
+执行 `x = 20`：
+
+```text
+调用方：
+
+a ─────→ [10]
+
+函数：
+
+x ─────→ [20]
+```
+
+函数只是改变了局部变量 `x` 的绑定关系，没有改变外部变量 `a`。
+
+#### 2\. 传入列表
+
+```python
+def change(nums):
+    nums.append(4)
+
+a = [1, 2, 3]
+
+change(a)
+
+print(a)  # [1, 2, 3, 4]
+```
+
+调用时：
+
+```text
+调用方：
+
+a ─────────┐
+            ├──→ [1, 2, 3]
+函数：       │
+nums ──────┘
+```
+
+调用 `append()` 后：
+
+```text
+a ─────────┐
+            ├──→ [1, 2, 3, 4]
+nums ──────┘
+```
+
+因为函数内部修改的是共享对象。
+
+#### 3\. 在函数中重新赋值列表
+
+```python
+def change(nums):
+    nums = [4, 5, 6]
+
+a = [1, 2, 3]
+
+change(a)
+
+print(a)  # [1, 2, 3]
+```
+
+此时：
+
+```text
+a ───────→ [1, 2, 3]
+
+nums ────→ [4, 5, 6]
+```
+
+即使传入的是可变对象，如果函数内部只是重新绑定形参，也不会改变外部变量的绑定关系。
+
+#### 4\. 两种容易混淆的写法
+
+```python
+def change(nums):
+    nums = nums + [4]
+```
+
+不会修改外部列表。
+
+而：
+
+```python
+def change(nums):
+    nums += [4]
+```
+
+会原地修改传入的普通列表。
+
+还有一种：
+
+```python
+def change(nums):
+    nums[:] = [4, 5, 6]
+```
+
+这也会修改原列表，因为切片赋值修改的是对象内部内容。
+
+```python
+a = [1, 2, 3]
+
+change(a)
+
+print(a)  # [4, 5, 6]
+```
+
+对于 LeetCode 中要求原地修改数组的题目，这个知识特别重要。
+
+例如下一排列、移动零、旋转数组等。
+
+```python
+# 错误：仅改变局部变量
+def solve(nums):
+    nums = sorted(nums)
+```
+
+```python
+# 正确：修改原列表
+def solve(nums):
+    nums.sort()
+```
+
+或者：
+
+```python
+def solve(nums):
+    nums[:] = sorted(nums)
+```
+
+---
+
+### 7.5 Python 容器的内部引用关系
+
+理解浅拷贝之前，首先要理解列表和字典内部存储的是什么。
+
+```python
+a = [10, "hello", [1, 2]]
+```
+
+可以将列表抽象为一个存储对象引用的容器。
+
+```text
+          列表对象 a
+     ┌──────┬──────┬──────┐
+     │ ref0 │ ref1 │ ref2 │
+     └──┬───┴──┬───┴──┬───┘
+        │      │      │
+        ▼      ▼      ▼
+       [10] ["hello"] ┌───────┐
+                     │ [1,2] │
+                     └───────┘
+```
+
+列表中嵌套的列表也是独立的对象。
+
+例如：
+
+```python
+inner = [1, 2]
+
+a = [inner]
+b = [inner]
+```
+
+此时 `a` 和 `b` 是两个不同的外层列表，但共享内部列表。
+
+```text
+a ──→ [ ref ] ──┐
+                │
+                ▼
+              [1, 2]
+                ▲
+                │
+b ──→ [ ref ] ──┘
+```
+
+执行：
+
+```python
+a[0].append(3)
+
+print(a)  # [[1, 2, 3]]
+print(b)  # [[1, 2, 3]]
+```
+
+因为修改的是被共同引用的内部对象。
+
+---
+
+### 7.6 赋值、浅拷贝与深拷贝
+
+这是本章最核心的内容之一。
+
+#### 1\. 普通赋值
+
+```python
+a = [[1, 2], [3, 4]]
+b = a
+```
+
+```text
+a ──┐
+    │     外层列表
+    ├──→ [ ref0 | ref1 ]
+    │        │      │
+b ──┘        ▼      ▼
+           [1,2]  [3,4]
+```
+
+外层列表和内层列表全部共享。
+
+```python
+a.append([5, 6])
+a[0].append(100)
+
+print(b)
+```
+
+输出：
+
+```python
+[[1, 2, 100], [3, 4], [5, 6]]
+```
+
+普通赋值不是拷贝。
+
+#### 2\. 浅拷贝（Shallow Copy）
+
+浅拷贝会创建新的外层容器，但外层容器中保存的内部对象引用保持不变。
+
+```python
+a = [[1, 2], [3, 4]]
+b = a.copy()
+```
+
+内存结构：
+
+```text
+a ──→ [ ref0 | ref1 ]
+          │       │
+          │       └─────────┐
+          ▼                 ▼
+        [1,2]             [3,4]
+          ▲                 ▲
+          │       ┌─────────┘
+          │       │
+b ──→ [ ref0 | ref1 ]
+```
+
+此时：
+
+```python
+print(a is b)        # False
+print(a[0] is b[0])  # True
+```
+
+修改外层列表：
+
+```python
+a.append([5, 6])
+
+print(a)  # [[1, 2], [3, 4], [5, 6]]
+print(b)  # [[1, 2], [3, 4]]
+```
+
+两个外层列表相互独立。
+
+但是修改内部列表：
+
+```python
+a[0].append(100)
+
+print(a)  # [[1, 2, 100], [3, 4], [5, 6]]
+print(b)  # [[1, 2, 100], [3, 4]]
+```
+
+因为内部列表仍然共享。
+
+常见浅拷贝方法：
+
+```python
+import copy
+
+b = a.copy()
+b = a[:]
+b = list(a)
+b = [*a]
+b = copy.copy(a)
+```
+
+对于字典：
+
+```python
+b = a.copy()
+b = dict(a)
+b = {**a}
+b = copy.copy(a)
+```
+
+#### 3\. 深拷贝（Deep Copy）
+
+深拷贝通常递归复制对象及其内部的可变对象，构造相互独立的数据结构。
+
+```python
+import copy
+
+a = [[1, 2], [3, 4]]
+
+b = copy.deepcopy(a)
+```
+
+```text
+a ──→ [ ref0 | ref1 ]
+          │       │
+          ▼       ▼
+        [1,2]   [3,4]
+
+b ──→ [ ref0 | ref1 ]
+          │       │
+          ▼       ▼
+        [1,2]   [3,4]
+```
+
+上下两组列表不再共享。
+
+```python
+a[0].append(100)
+
+print(a)  # [[1, 2, 100], [3, 4]]
+print(b)  # [[1, 2], [3, 4]]
+```
+
+```python
+print(a is b)        # False
+print(a[0] is b[0])  # False
+```
+
+#### 4\. 三种方式对比
+
+| 操作 | 外层对象是否共享 | 内部可变对象是否共享 |
+|--------|--------|--------|
+| `b = a` | 是 | 是 |
+| `b = a.copy()` | 否 | 是 |
+| `b = copy.deepcopy(a)` | 否 | 通常否 |
+
+需要注意，深拷贝并不意味着所有对象都必须重新创建。对于整数、字符串、函数等对象，深拷贝可能直接复用原对象。
+
+#### 5\. 深拷贝如何处理循环引用？
+
+例如：
+
+```python
+a = []
+
+a.append(a)
+```
+
+这里列表包含了自身。
+
+```text
+      ┌──────────────┐
+      │              │
+      ▼              │
+a ──→ [    ref    ] ─┘
+```
+
+如果递归复制时不记录已经复制的对象，就会无限递归。
+
+Python 的 `deepcopy()` 内部使用一个 `memo` 字典记录已复制的对象，避免重复复制和循环递归。
+
+```python
+import copy
+
+b = copy.deepcopy(a)
+
+print(b is a)     # False
+print(b[0] is b)  # True
+```
+
+深拷贝不仅可以处理循环引用，还能够保留原数据结构中的共享引用关系。
+
+```python
+inner = [1, 2]
+
+a = [inner, inner]
+
+b = copy.deepcopy(a)
+
+print(b[0] is b[1])  # True
+print(b[0] is inner) # False
+```
+
+---
+
+### 7.7 经典易错题：Python 二维数组初始化
+
+你在刷 LeetCode 动态规划时，一定要掌握这个知识。
+
+#### 1\. 错误写法
+
+```python
+dp = [[0] * 3] * 3
+```
+
+打印出来看起来没有问题：
+
+```python
+[
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0]
+]
+```
+
+但是：
+
+```python
+dp[0][0] = 1
+
+print(dp)
+```
+
+输出：
+
+```python
+[
+    [1, 0, 0],
+    [1, 0, 0],
+    [1, 0, 0]
+]
+```
+
+原因是外层的乘法重复了三个相同的内部列表引用。
+
+```text
+dp
+ │
+ ▼
+┌──────┬──────┬──────┐
+│ row0 │ row1 │ row2 │
+└──┬───┴──┬───┴──┬───┘
+   │      │      │
+   └──────┼──────┘
+          ▼
+      [0, 0, 0]
+```
+
+#### 2\. 正确写法
+
+```python
+dp = [[0] * 3 for _ in range(3)]
+```
+
+每次循环都会创建一个新的内部列表。
+
+```text
+dp
+ │
+ ▼
+┌──────┬──────┬──────┐
+│ row0 │ row1 │ row2 │
+└──┬───┴──┬───┴──┬───┘
+   │      │      │
+   ▼      ▼      ▼
+[0,0,0] [0,0,0] [0,0,0]
+```
+
+```python
+dp[0][0] = 1
+
+print(dp)
+```
+
+输出：
+
+```python
+[
+    [1, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0]
+]
+```
+
+#### 3\. 为什么一维数组可以直接乘？
+
+```python
+dp = [0] * 10
+```
+
+虽然这里也重复了对象引用，但整数是不可变对象。
+
+执行：
+
+```python
+dp[0] = 1
+```
+
+只是替换第一个位置保存的引用，不会修改整数对象 `0`，因此其他位置不受影响。
+
+其他常见错误：
+
+```python
+# 错误：三个字典共享
+states = [{}] * 3
+
+# 正确
+states = [{} for _ in range(3)]
+```
+
+---
+
+### 7.8 可变默认参数的底层原因
+
+第一阶段已经接触过默认参数问题，现在结合引用机制深入理解。
+
+```python
+def add_message(message, history=[]):
+    history.append(message)
+    return history
+
+print(add_message("hello"))
+print(add_message("world"))
+print(add_message("agent"))
+```
+
+输出：
+
+```text
+['hello']
+['hello', 'world']
+['hello', 'world', 'agent']
+```
+
+原因是函数也是对象，函数定义时创建的默认参数会被保存在函数对象中。
+
+```python
+print(add_message.__defaults__)
+```
+
+上述三次调用后输出：
+
+```python
+(['hello', 'world', 'agent'],)
+```
+
+可以抽象为：
+
+```text
+函数对象 add_message
+┌──────────────────────┐
+│ 函数代码              │
+│ 参数信息              │
+│ __defaults__ ────────┼──→ ( ref, )
+└──────────────────────┘        │
+                                ▼
+                       ["hello", "world", "agent"]
+```
+
+每次没有提供 `history` 时，函数都会使用这个默认列表。
+
+正确写法：
+
+```python
+def add_message(message, history=None):
+
+    if history is None:
+        history = []
+
+    history.append(message)
+
+    return history
+```
+
+此时每次省略参数，都将在函数内部创建独立的列表。
+
+对于 Agent 服务，这个问题可能导致不同用户之间的会话数据串联。
+
+---
+
+### 7.9 字典的键为什么必须可哈希？
+
+Python 字典和集合基于哈希机制实现。
+
+#### 1\. 什么是哈希？
+
+哈希函数将对象映射为一个整数。
+
+```python
+print(hash("agent"))
+print(hash(100))
+print(hash((1, 2)))
+```
+
+字典查询过程可以简化理解为：
+
+```text
+dict["agent"]
+      │
+      ▼
+hash("agent")
+      │
+      ▼
+计算候选存储位置
+      │
+      ▼
+检查键是否匹配
+      │
+      ▼
+返回对应 value
+```
+
+哈希值不一定在不同 Python 进程中保持相同，也不意味着不同对象一定有不同的哈希值。
+
+#### 2\. 为什么列表不能作为字典的键？
+
+```python
+data = {}
+
+data[[1, 2]] = "hello"
+```
+
+报错：
+
+```text
+TypeError: unhashable type: 'list'
+```
+
+假设允许列表作为键：
+
+```text
+初始 key = [1, 2]
+
+hash(key) → 存储位置 A
+
+修改 key = [1, 2, 3]
+
+hash(key) → 存储位置 B
+```
+
+此时查找过程可能无法定位原来的数据。
+
+因此，可哈希对象必须满足：其哈希值在生命周期内保持稳定，而且相等的对象必须具有相同的哈希值。
+
+#### 3\. 常见类型的可哈希性
+
+| 类型 | 是否可哈希 |
+|--------|--------|
+| int | 是 |
+| float | 是 |
+| str | 是 |
+| bool | 是 |
+| None | 是 |
+| bytes | 是 |
+| list | 否 |
+| dict | 否 |
+| set | 否 |
+| tuple | 取决于所有元素是否可哈希 |
+| frozenset | 是 |
+
+特别注意：不可变不一定意味着可哈希，可变也不一定意味着不可哈希。
+
+```python
+a = (1, 2)
+
+hash(a)  # 正常
+```
+
+但是：
+
+```python
+b = (1, [2, 3])
+
+hash(b)  # TypeError
+```
+
+尽管元组自身不可变，但内部存在不可哈希的列表。
+
+某些自定义类的实例虽然可变，却仍然可以基于对象身份实现哈希。
+
+#### 4\. Agent 缓存的实际应用
+
+假设要实现模型请求缓存：
+
+```python
+cache = {}
+
+model = "model-a"
+prompt = "什么是 RAG"
+temperature = 0.7
+
+key = (model, prompt, temperature)
+
+cache[key] = "模型回答"
+```
+
+查询：
+
+```python
+result = cache.get(
+    ("model-a", "什么是 RAG", 0.7)
+)
+```
+
+这里使用元组作为复合键，将影响结果的多个参数组合起来。
+
+真实的 LLM 缓存还需要考虑系统提示词、消息历史、工具配置、模型版本等因素。
+
+---
+
+### 7.10 Python 内存管理与垃圾回收
+
+这部分涉及 Python 底层机制，是常见面试八股。
+
+下面主要以最常见的 Python 实现 CPython 为例。
+
+#### 1\. 引用计数（Reference Counting）
+
+CPython 使用引用计数作为主要的对象生命周期管理机制。
+
+```python
+a = [1, 2, 3]
+b = a
+c = a
+```
+
+简化来看：
+
+```text
+a ─────┐
+       │
+b ─────┼──→ [1, 2, 3]
+       │    引用计数：3
+c ─────┘
+```
+
+删除变量：
+
+```python
+del b
+```
+
+```text
+a ─────┐
+       ├──→ [1, 2, 3]
+c ─────┘    引用计数：2
+```
+
+继续：
+
+```python
+del a
+del c
+```
+
+```text
+            [1, 2, 3]
+            引用计数：0
+                 │
+                 ▼
+              对象回收
+```
+
+在通常的 CPython 引用计数机制下，对象引用计数归零后即可被释放。
+
+注意：对象被释放不代表对应内存一定立即归还给操作系统，Python 的内存分配器可能保留这些内存用于后续分配。
+
+#### 2\. 查看引用计数
+
+```python
+import sys
+
+a = [1, 2, 3]
+
+print(sys.getrefcount(a))
+```
+
+常见输出：
+
+```text
+2
+```
+
+明明只有一个变量，为什么是 2？
+
+因为调用 `getrefcount(a)` 本身通常会临时增加一个引用。
+
+```python
+b = a
+
+print(sys.getrefcount(a))
+```
+
+常见输出：
+
+```text
+3
+```
+
+实际计数还可能受到解释器实现和运行环境的影响。
+
+#### 3
+
+2026/12/2 16:01:47
+
+好像没有输出完整，继续
+
+2026/12/2 16:01:49 · gpt-6-2-thinking
+
+接着上一部分 **7.10 Python 内存管理与垃圾回收** 继续讲，前面的内容不再重复。
+
+### 7.10 Python 内存管理与垃圾回收（续）
+
+#### 3\. 循环引用问题
+
+引用计数虽然能够回收大多数不再使用的对象，但单独使用引用计数无法解决循环引用问题。
+
+例如：
+
+```python
+a = []
+b = []
+
+a.append(b)
+b.append(a)
+```
+
+此时两个列表相互引用：
+
+```text
+a ───→ ┌──────────┐
+       │  列表 A   │
+       │          │
+       │   ref ───┼─────┐
+       └──────────┘     │
+             ▲          │
+             │          ▼
+       ┌─────┼────────────┐
+       │     ref          │
+       │     列表 B        │
+       └──────────────────┘
+              ▲
+              │
+              b
+```
+
+接下来执行：
+
+```python
+del a
+del b
+```
+
+虽然外部变量已经删除，但是两个对象内部仍然相互引用。
+
+```text
+       ┌──────────┐
+       │  列表 A   │
+       │ 引用数：1 │
+       └────┬─────┘
+            │
+            ▼
+       ┌──────────┐
+       │  列表 B   │
+       │ 引用数：1 │
+       └────┬─────┘
+            │
+            └──────→ 列表 A
+```
+
+这两个对象已经无法通过正常的程序引用访问，但引用计数仍然没有归零。
+
+如果只依靠引用计数，就无法回收这两个对象。
+
+因此，CPython 还引入了专门处理循环引用的垃圾回收机制。
+
+#### 4\. 循环垃圾回收
+
+CPython 的循环垃圾回收器会检查受跟踪的容器对象，分析它们之间的引用关系，识别没有外部可达引用的对象集合。
+
+可以简化理解为：
+
+```text
+仍然可以访问的对象
+
+变量 a ──→ 对象 A ──→ 对象 B
+                         │
+                         ▼
+                       对象 C
+
+这些对象需要保留。
+
+无法访问的循环引用对象
+
+         ┌────────┐
+         │ 对象 D │
+         └───┬────┘
+             ↓
+         ┌────────┐
+         │ 对象 E │
+         └───┬────┘
+             │
+             └────→ 对象 D
+
+没有外部引用，可以回收。
+```
+
+CPython 的循环垃圾回收还采用分代思想，其基本假设是：
+
+- 大多数新创建的对象生命周期比较短。
+- 已经存活较长时间的对象，往往还会继续存活。
+- 对不同年龄的对象采用不同的检查策略，可以降低垃圾回收开销。
+
+具体分代数量和回收策略会随 CPython 版本变化，面试时理解基本思想即可，不需要死记某一版本的实现参数。
+
+#### 5\. gc 模块
+
+Python 提供了 `gc` 模块管理循环垃圾回收。
+
+```python
+import gc
+
+# 手动触发垃圾回收
+gc.collect()
+
+# 判断垃圾回收是否开启
+print(gc.isenabled())
+
+# 查看回收阈值
+print(gc.get_threshold())
+```
+
+还可以关闭和开启自动循环垃圾回收：
+
+```python
+gc.disable()
+
+gc.enable()
+```
+
+注意，`gc.disable()` 关闭的是自动循环垃圾回收机制，并不会关闭 CPython 的引用计数机制。
+
+正常开发中，不需要频繁手动调用 `gc.collect()`，也不建议随意关闭垃圾回收。
+
+#### 6\. del 究竟删除了什么？
+
+很多人认为 `del` 会直接销毁对象，实际上不是。
+
+```python
+a = [1, 2, 3]
+b = a
+
+del a
+
+print(b)
+```
+
+输出：
+
+```text
+[1, 2, 3]
+```
+
+因为 `del a` 删除的是变量 `a` 的绑定关系。
+
+```text
+执行前：
+
+a ──┐
+    ├──→ [1, 2, 3]
+b ──┘
+
+执行后：
+
+b ─────→ [1, 2, 3]
+```
+
+只要还有其他引用指向对象，该对象就不会因为这次 `del` 而被销毁。
+
+另外：
+
+```python
+del nums[0]
+del config["model"]
+```
+
+这两种操作删除的是容器中的元素或键值项，会直接修改容器对象。
+
+#### 7\. Python 有垃圾回收，为什么还会内存泄漏？
+
+垃圾回收只能回收不再需要保留引用的对象。如果程序一直持有某些已经没有业务价值的对象，垃圾回收器并不知道它们不再有用。
+
+例如：
+
+```python
+history = []
+
+def handle_request(request):
+    result = process(request)
+
+    history.append(result)
+
+    return result
+```
+
+假设这是一个长期运行的后端服务，每个请求都将结果保存到全局列表中。
+
+```text
+第 1 次请求：history 长度为 1
+
+第 100 次请求：history 长度为 100
+
+第 10000 次请求：history 长度为 10000
+
+第 1000000 次请求：history 长度为 1000000
+```
+
+这些对象一直被 `history` 引用，因此不会被垃圾回收。
+
+Agent 服务中尤其容易出现这种问题：
+
+| 场景 | 内存增长原因 |
+|--------|--------|
+| 会话历史 | 无限追加消息 |
+| RAG 检索缓存 | 缓存没有容量限制 |
+| Agent 执行记录 | 一直保留完整运行轨迹 |
+| 全局 Session 字典 | 用户离开后未清理 |
+| 异步任务 | 已完成任务仍被持有 |
+| 模型响应 | 保存所有原始响应对象 |
+| 回调注册 | 注册后没有解除引用 |
+
+一种简单解决方案是限制容器大小。
+
+```python
+from collections import deque
+
+history = deque(maxlen=1000)
+
+for i in range(10000):
+    history.append(i)
+
+print(len(history))  # 1000
+```
+
+当超过最大长度时，`deque` 会自动移除另一端的元素。
+
+真实 Agent 项目中，还需要配合缓存过期策略、数据库持久化、会话生命周期管理等机制。
+
+#### 8\. 与 Java 内存管理的区别
+
+| 对比项 | CPython | Java JVM |
+|--------|--------|--------|
+| 主要回收机制 | 引用计数与循环垃圾回收 | 基于可达性分析的垃圾回收 |
+| 普通无引用对象 | 通常较快释放 | 等待垃圾回收 |
+| 循环引用 | 需要循环垃圾回收器处理 | 可达性分析可以处理 |
+| 手动触发回收 | `gc.collect()` | `System.gc()` |
+| 是否需要手动释放普通对象 | 否 | 否 |
+| 是否可能内存泄漏 | 是 | 是 |
+
+两者虽然都有自动内存管理机制，但文件句柄、数据库连接、网络连接等外部资源仍然应该及时释放。
+
+这也是 Python 中 `with` 上下文管理器非常重要的原因，第三阶段会详细讲解。
+
+---
+
+### 7.11 Python 列表的底层实现
+
+这一节补充几个常见数据结构面试问题。
+
+#### 1\. Python 的 list 是数组还是链表？
+
+CPython 中的 list 底层采用动态数组，而不是链表。
+
+不过，这个动态数组存储的是对象引用。
+
+```python
+nums = [10, 20, 30]
+```
+
+可以抽象为：
+
+```text
+List 对象
+┌───────────────────┐
+│ 当前元素数量：3    │
+│ 已分配容量         │
+│ 元素数组指针 ──────┼──┐
+└───────────────────┘  │
+                       ▼
+              ┌─────┬─────┬─────┐
+              │ ref │ ref │ ref │
+              └──┬──┴──┬──┴──┬──┘
+                 ↓     ↓     ↓
+                10    20    30
+```
+
+因此，一个列表可以保存不同类型的对象。
+
+```python
+data = [
+    10,
+    "hello",
+    True,
+    [1, 2],
+    {"name": "agent"}
+]
+```
+
+这与 Java 中的 `ArrayList<Object>` 有一定相似性。
+
+#### 2\. 为什么 list 的索引访问是 O(1)？
+
+因为底层存储对象引用的数组是连续的，可以通过索引直接计算对应位置。
+
+```python
+nums[2]
+```
+
+简化理解：
+
+```text
+数组起始地址 + 索引 × 引用槽位大小
+```
+
+不需要从第一个元素开始逐个寻找。
+
+#### 3\. 为什么 append 的摊销时间复杂度是 O(1)？
+
+动态数组一般不会每添加一个元素就重新申请内存，而是预先分配一定的额外容量。
+
+```text
+当前长度：3
+当前容量：4
+
+┌────┬────┬────┬────┐
+│ 10 │ 20 │ 30 │    │
+└────┴────┴────┴────┘
+
+append(40)
+
+┌────┬────┬────┬────┐
+│ 10 │ 20 │ 30 │ 40 │
+└────┴────┴────┴────┘
+```
+
+当容量不足时，可能需要扩容，并搬移已有的对象引用。
+
+```text
+append(50)
+
+原容量不足，扩容后：
+
+┌────┬────┬────┬────┬────┬────┬────┬────┐
+│ 10 │ 20 │ 30 │ 40 │ 50 │    │    │    │
+└────┴────┴────┴────┴────┴────┴────┴────┘
+```
+
+这里的容量只是示意，CPython 实际扩容并不一定翻倍。
+
+虽然单次扩容可能需要 O(n) 时间，但是经过多次追加操作后，平均到每次操作的成本为 O(1)。
+
+这就是**摊销时间复杂度**。
+
+#### 4\. 为什么不建议使用 list 实现队列？
+
+```python
+queue = [1, 2, 3, 4, 5]
+
+queue.pop(0)
+```
+
+删除头部元素后，后续元素需要移动。
+
+```text
+删除前：
+
+[ 1 | 2 | 3 | 4 | 5 ]
+
+删除 1：
+
+[   | 2 | 3 | 4 | 5 ]
+
+整体左移：
+
+[ 2 | 3 | 4 | 5 ]
+```
+
+因此 `pop(0)` 的时间复杂度是 O(n)。
+
+如果需要频繁从两端添加或删除元素，应当使用 `deque`。
+
+```python
+from collections import deque
+
+queue = deque()
+
+queue.append(1)
+queue.append(2)
+queue.append(3)
+
+print(queue.popleft())  # 1
+print(queue.popleft())  # 2
+```
+
+| 数据结构 | 头部插入 | 头部删除 | 尾部插入 | 尾部删除 | 随机索引 |
+|--------|--------|--------|--------|--------|--------|
+| list | O(n) | O(n) | 摊销 O(1) | O(1) | O(1) |
+| deque | O(1) | O(1) | O(1) | O(1) | 中间位置 O(n) |
+
+刷算法题时，栈通常使用 list，队列通常使用 deque。
+
+---
+
+### 7.12 函数也是对象
+
+第一阶段已经简单介绍过函数对象，这里结合对象引用机制深入理解，为后面的闭包、装饰器学习做准备。
+
+#### 1\. 函数名也是变量
+
+```python
+def add(a, b):
+    return a + b
+
+func = add
+
+print(func(10, 20))  # 30
+print(func is add)   # True
+```
+
+内存关系：
+
+```text
+add ────┐
+        │     ┌──────────────────┐
+        ├───→ │ 函数对象          │
+        │     │ return a + b     │
+func ───┘     └──────────────────┘
+```
+
+`func = add` 并没有复制函数，只是增加了一个指向函数对象的引用。
+
+如果删除原来的函数名称：
+
+```python
+del add
+
+print(func(1, 2))  # 3
+```
+
+仍然可以通过 `func` 调用原来的函数。
+
+#### 2\. 函数对象与函数执行结果
+
+```python
+def add(a, b):
+    return a + b
+
+a = add
+b = add(1, 2)
+```
+
+两者完全不同。
+
+```text
+a ───→ 函数对象 add
+
+b ───→ 整数对象 3
+```
+
+```python
+print(type(a))  # <class 'function'>
+print(type(b))  # <class 'int'>
+```
+
+判断一个对象能否被调用：
+
+```python
+print(callable(a))  # True
+print(callable(b))  # False
+```
+
+#### 3\. 函数存储在字典中
+
+这是 Agent 工具注册机制最基本的原理。
+
+```python
+def add(a, b):
+    return a + b
+
+def multiply(a, b):
+    return a * b
+
+tools = {
+    "add": add,
+    "multiply": multiply
+}
+```
+
+```text
+tools 字典
+
+┌────────────┬────────────────────┐
+│ add        │ ref ──→ add 函数   │
+├────────────┼────────────────────┤
+│ multiply   │ ref ──→ multiply   │
+└────────────┴────────────────────┘
+```
+
+执行：
+
+```python
+tool_name = "multiply"
+
+func = tools[tool_name]
+
+result = func(3, 5)
+
+print(result)  # 15
+```
+
+也可以直接写成：
+
+```python
+result = tools["multiply"](3, 5)
+```
+
+结合参数解包：
+
+```python
+arguments = {
+    "a": 3,
+    "b": 5
+}
+
+result = tools["multiply"](**arguments)
+```
+
+这就是大模型选择工具、Python 程序执行工具的基本机制。
+
+后面学习装饰器时，我们还可以实现：
+
+```python
+@register_tool
+def add(a, b):
+    return a + b
+```
+
+自动把函数注册进工具字典。
+
+---
+
+### 7.13 Agent 实际应用：运行时状态隔离
+
+结合 AgentHub 这类 Agent Runtime 项目，下面通过一个实际开发场景，把本章知识串起来。
+
+#### 1\. 错误示例：多个 Agent 共享默认配置
+
+假设系统存在一个默认配置：
+
+```python
+DEFAULT_CONFIG = {
+    "model": "default-model",
+    "temperature": 0.7,
+    "tools": ["search", "calculator"],
+    "memory": {
+        "enabled": True,
+        "max_messages": 20
+    }
+}
+```
+
+创建 Agent：
+
+```python
+agent_a = DEFAULT_CONFIG
+agent_b = DEFAULT_CONFIG
+```
+
+现在修改 Agent A：
+
+```python
+agent_a["temperature"] = 0.2
+
+agent_a["tools"].append("read_file")
+```
+
+观察 Agent B：
+
+```python
+print(agent_b)
+```
+
+结果：
+
+```python
+{
+    "model": "default-model",
+    "temperature": 0.2,
+    "tools": [
+        "search",
+        "calculator",
+        "read_file"
+    ],
+    "memory": {
+        "enabled": True,
+        "max_messages": 20
+    }
+}
+```
+
+Agent B 也被修改了。
+
+甚至系统默认配置也发生了变化。
+
+```text
+DEFAULT_CONFIG ──┐
+                 │
+agent_a ─────────┼──→ 同一个配置对象
+                 │
+agent_b ─────────┘
+```
+
+这就是共享可变状态导致的数据污染。
+
+#### 2\. 使用浅拷贝能否解决？
+
+```python
+agent_a = DEFAULT_CONFIG.copy()
+agent_b = DEFAULT_CONFIG.copy()
+```
+
+修改顶层字段：
+
+```python
+agent_a["temperature"] = 0.2
+
+print(agent_b["temperature"])  # 0.7
+```
+
+没有问题。
+
+但修改嵌套对象：
+
+```python
+agent_a["tools"].append("read_file")
+
+print(agent_b["tools"])
+```
+
+输出：
+
+```python
+["search", "calculator", "read_file"]
+```
+
+仍然发生污染。
+
+```text
+agent_a ──→ 配置 A
+               │
+               ├──→ temperature: 0.2
+               │
+               └─────────┐
+                         ▼
+                   共享 tools 列表
+                         ▲
+               ┌─────────┘
+               │
+agent_b ──→ 配置 B
+               │
+               └──→ temperature: 0.7
+```
+
+浅拷贝只能隔离外层字典，不能自动隔离内部可变对象。
+
+#### 3\. 使用深拷贝隔离配置
+
+```python
+from copy import deepcopy
+
+agent_a = deepcopy(DEFAULT_CONFIG)
+agent_b = deepcopy(DEFAULT_CONFIG)
+
+agent_a["tools"].append("read_file")
+agent_a["memory"]["max_messages"] = 50
+```
+
+结果：
+
+```python
+print(agent_b["tools"])
+# ['search', 'calculator']
+
+print(agent_b["memory"]["max_messages"])
+# 20
+```
+
+两个 Agent 的配置数据已经相互独立。
+
+#### 4\. 深拷贝是不是最好的解决方案？
+
+不一定。
+
+在真实工程中，如果配置对象非常大，每次执行任务都进行完整深拷贝，可能产生不必要的性能开销。
+
+另外，数据库连接、线程锁、文件句柄、网络客户端等对象不一定适合深拷贝。
+
+更好的方案通常是区分不同类型的数据。
+
+```text
+Agent Runtime
+│
+├── 静态配置
+│   ├── 模型名称
+│   ├── 系统提示词
+│   └── 工具定义
+│
+│   尽量设计为不可变配置，可以安全共享
+│
+├── 运行时状态
+│   ├── messages
+│   ├── tool_results
+│   ├── current_step
+│   └── token_usage
+│
+│   每次 Run 独立创建
+│
+└── 基础设施
+    ├── HTTP Client
+    ├── 数据库连接池
+    └── 模型客户端
+
+    按资源生命周期与并发安全要求管理
+```
+
+一种简单的实现方式：
+
+```python
+def create_run_state(run_id):
+
+    return {
+        "run_id": run_id,
+        "messages": [],
+        "tool_results": [],
+        "current_step": 0,
+        "token_usage": {
+            "input": 0,
+            "output": 0
+        }
+    }
+```
+
+每次运行独立创建：
+
+```python
+run_a = create_run_state("run-001")
+run_b = create_run_state("run-002")
+
+run_a["messages"].append("你好")
+
+print(run_b["messages"])  # []
+```
+
+这就是为什么 Agent 项目通常需要明确区分 Agent 配置、AgentVersion 和 RunState。
+
+配置与版本负责描述运行规则，RunState 负责保存某一次具体执行过程中的状态。
+
+---
+
+### 7.14 不可变更新与 Agent 状态管理
+
+阅读 LangGraph 或其他状态管理框架代码时，你经常会看到函数返回新的状态数据，而不是直接修改传入的对象。
+
+#### 1\. 原地修改状态
+
+```python
+def update_state(state, message):
+
+    state["messages"].append(message)
+    state["step"] += 1
+
+    return state
+```
+
+测试：
+
+```python
+state = {
+    "messages": ["hello"],
+    "step": 0
+}
+
+new_state = update_state(state, "world")
+```
+
+```python
+print(state)
+print(new_state)
+print(state is new_state)
+```
+
+输出：
+
+```text
+{'messages': ['hello', 'world'], 'step': 1}
+{'messages': ['hello', 'world'], 'step': 1}
+True
+```
+
+旧状态已经被修改。
+
+#### 2\. 创建新状态
+
+```python
+def update_state(state, message):
+
+    return {
+        **state,
+        "messages": [
+            *state["messages"],
+            message
+        ],
+        "step": state["step"] + 1
+    }
+```
+
+测试：
+
+```python
+state = {
+    "messages": ["hello"],
+    "step": 0
+}
+
+new_state = update_state(state, "world")
+
+print(state)
+print(new_state)
+```
+
+输出：
+
+```text
+{'messages': ['hello'], 'step': 0}
+{'messages': ['hello', 'world'], 'step': 1}
+```
+
+状态变化关系：
+
+```text
+State 0
+┌────────────────────┐
+│ messages: [hello]  │
+│ step: 0            │
+└─────────┬──────────┘
+          │
+          │ update_state()
+          ▼
+State 1
+┌───────────────────────────┐
+│ messages: [hello, world]  │
+│ step: 1                   │
+└─────────┬─────────────────┘
+          │
+          │ update_state()
+          ▼
+State 2
+┌────────────────────────────────┐
+│ messages: [hello, world, ...]  │
+│ step: 2                        │
+└────────────────────────────────┘
+```
+
+旧状态没有被原地修改，有利于状态追踪、快照保存和测试。
+
+不过，这种写法只复制了外层字典和 messages 列表。如果 messages 内部是可变字典，它们仍然可能共享引用。
+
+#### 3\. LangGraph 中的状态更新
+
+LangGraph 节点通常可以返回部分状态更新，由框架根据状态定义和 reducer 负责合并。
+
+例如：
+
+```python
+def tool_node(state):
+
+    result = execute_tool(state["tool_call"])
+
+    return {
+        "tool_result": result
+    }
+```
+
+节点不必每次返回完整的状态对象。
+
+概念上：
+
+```text
+当前 State
+     │
+     ▼
+执行 Node
+     │
+     ▼
+返回部分更新
+     │
+     ▼
+Reducer / 状态合并
+     │
+     ▼
+更新后的 State
+```
+
+这种机制有利于明确节点的输入、输出和状态更新责任。
+
+但是，不可变更新本身并不自动保证线程安全、事务原子性或并发一致性。这些问题需要结合后面学习的锁、异步机制和数据库事务解决。
+
+---
+
+### 7.15 本章经典代码判断题
+
+建议先自己分析输出，再看答案。这类题目在 Python 面试中非常常见。
+
+#### 第 1 题：重新绑定
+
+```python
+a = [1, 2, 3]
+b = a
+
+a = [4, 5, 6]
+
+print(a)
+print(b)
+```
+
+答案：
+
+```text
+[4, 5, 6]
+[1, 2, 3]
+```
+
+原因：重新绑定 `a`，没有修改原列表。
+
+#### 第 2 题：原地加法
+
+```python
+a = [1, 2]
+b = a
+
+a += [3]
+
+print(a)
+print(b)
+print(a is b)
+```
+
+答案：
+
+```text
+[1, 2, 3]
+[1, 2, 3]
+True
+```
+
+#### 第 3 题：浅拷贝
+
+```python
+a = [1, 2, [3, 4]]
+
+b = a.copy()
+
+a[0] = 100
+a[2].append(5)
+
+print(a)
+print(b)
+```
+
+答案：
+
+```text
+[100, 2, [3, 4, 5]]
+[1, 2, [3, 4, 5]]
+```
+
+外层元素重新绑定互不影响，但内部列表共享。
+
+#### 第 4 题：函数参数传递
+
+```python
+def change(a, b):
+
+    a += 1
+
+    b += [4]
+
+x = 10
+y = [1, 2, 3]
+
+change(x, y)
+
+print(x)
+print(y)
+```
+
+答案：
+
+```text
+10
+[1, 2, 3, 4]
+```
+
+#### 第 5 题：不可变容器中的可变对象
+
+```python
+a = (1, 2, [3, 4])
+
+a[2].append(5)
+
+print(a)
+```
+
+答案：
+
+```text
+(1, 2, [3, 4, 5])
+```
+
+元组不可变，指的是其内部保存的元素引用不能重新赋值，不代表内部对象一定不可变。
+
+#### 第 6 题：一个更有意思的元组问题
+
+```python
+a = ([1, 2], 3)
+
+a[0] += [4]
+```
+
+这段代码会怎样？
+
+答案：抛出 `TypeError`，但是内部列表已经发生了修改。
+
+可以通过下面的代码验证：
+
+```python
+a = ([1, 2], 3)
+
+try:
+    a[0] += [4]
+except TypeError:
+    print("发生异常")
+
+print(a)
+```
+
+输出：
+
+```text
+发生异常
+([1, 2, 4], 3)
+```
+
+为什么？
+
+```text
+a[0] += [4]
+      │
+      ▼
+调用列表的 __iadd__()
+      │
+      ▼
+内部列表修改为 [1, 2, 4]
+      │
+      ▼
+尝试将结果赋值回 a[0]
+      │
+      ▼
+元组不允许元素赋值
+      │
+      ▼
+抛出 TypeError
+```
+
+这是一个很好的例子：**操作发生异常，并不意味着之前已经执行的副作用会自动撤销。**
+
+这也与工程中的原子操作、事务回滚、Agent 工具执行失败后的状态对账有一定联系。
+
+#### 第 7 题：默认参数共享
+
+```python
+def func(x, nums=[]):
+
+    nums.append(x)
+
+    return nums
+
+a = func(1)
+b = func(2)
+c = func(3)
+
+print(a)
+print(b)
+print(c)
+```
+
+答案：
+
+```text
+[1, 2, 3]
+[1, 2, 3]
+[1, 2, 3]
+```
+
+注意，不是分别输出 `[1]`、`[1, 2]`、`[1, 2, 3]`。
+
+因为最后统一打印时，三个变量都引用同一个列表。
+
+```text
+a ──┐
+    │
+b ──┼──→ [1, 2, 3]
+    │
+c ──┘
+```
+
+#### 第 8 题：字典浅拷贝与合并
+
+```python
+a = {
+    "model": "model-a",
+    "tools": ["search"]
+}
+
+b = {
+    **a,
+    "model": "model-b"
+}
+
+b["tools"].append("calculator")
+
+print(a)
+print(b)
+```
+
+答案：
+
+```python
+{
+    "model": "model-a",
+    "tools": ["search", "calculator"]
+}
+
+{
+    "model": "model-b",
+    "tools": ["search", "calculator"]
+}
+```
+
+字典解包不会自动进行深拷贝。
+
+#### 第 9 题：深拷贝保留共享关系
+
+```python
+from copy import deepcopy
+
+a = [1, 2]
+
+b = [a, a]
+
+c = deepcopy(b)
+
+c[0].append(3)
+
+print(a)
+print(b)
+print(c)
+print(c[0] is c[1])
+```
+
+答案：
 
 ```text
 [1, 2]
-[3, 4]
-[5]
+[[1, 2], [1, 2]]
+[[1, 2, 3], [1, 2, 3]]
+True
 ```
 
-生成器是一次性迭代器，而且可以手动推进：
+深拷贝隔离了原对象，但保留了复制后数据结构内部原有的共享关系。
+
+#### 第 10 题：引用与循环变量
 
 ```python
-gen = chunks([1, 2, 3], 2)
-print(next(gen))  # [1, 2]
-print(next(gen))  # [3]
+a = [[1], [2], [3]]
+
+for item in a:
+    item.append(100)
+
+print(a)
 ```
 
-生成器表达式是另一种写法，把列表推导式的方括号换成圆括号：
-
-```python
-total = sum(x * x for x in range(5))
-print(total)  # 30
-```
-
-它不会立即生成完整列表，而是边遍历边计算，适合大数据流。
-
-什么时候用生成器：
-
-- 文件很大，不想一次全部读入内存；
-- Token 流、分块批处理、日志逐行处理；
-- 数据量超过可用内存，需要边算边消费。
-
-什么时候不要用：
-
-- 需要随机访问或多次遍历同一数据；
-- 函数逻辑本身很短、数据量很小，普通列表更直观。
-
-AI 场景中，数据流、Token 流、文件分块和批处理都适合生成器，但要注意生成器不能被重复消费，调试时不要先 `list()` 一次又遍历一次。
-
-### 7.4 `yield from`
-
-`yield from` 把一个子迭代器中的元素逐个转交给外层，等价于内层循环加 `yield`：
-
-```python
-def flatten(groups: list[list[int]]):
-    for group in groups:
-        yield from group
-
-print(list(flatten([[1, 2], [3], [4, 5]])))  # [1, 2, 3, 4, 5]
-```
-
-输出：
+答案：
 
 ```text
-[1, 2, 3, 4, 5]
+[[1, 100], [2, 100], [3, 100]]
 ```
 
-它适合把“递归遍历”或“委托给另一个生成器”的代码写得更短，例如展开嵌套序列时。语义仍是逐元素生成，不会一次复制所有数据。
+如果改成：
+
+```python
+a = [[1], [2], [3]]
+
+for item in a:
+    item = [100]
+
+print(a)
+```
+
+答案：
+
+```text
+[[1], [2], [3]]
+```
+
+因为第二种写法只是重新绑定循环变量，并没有修改列表内部保存的引用。
 
 ---
-## 8. 异常与资源管理
 
-### 8.1 异常是什么，怎样捕获
+### 7.16 本章面试八股汇总
 
-程序执行到 `raise` 或运行时错误时，会创建一个异常对象并沿调用栈向上传播。若某层用 `try/except` 处理了它，程序继续执行；否则最终显示 Traceback 并退出。
+#### Q1：Python 中变量和对象是什么关系？
 
-`try` 中放可能出错的代码，`except` 处理可预期的错误：
+Python 中变量是绑定到对象的名称。赋值操作建立或改变变量与对象之间的绑定关系，不会自动复制对象。多个变量可以引用同一个对象。
 
-```python
-try:
-    temperature = float("high")
-except ValueError as exc:
-    print("转换失败：", exc)  # 转换失败： could not convert string to float: 'high'
-```
+#### Q2：Python 是值传递还是引用传递？
 
-`as exc` 把异常对象绑定给 `exc`，通常用它的 `str(exc)` 或 `exc.args` 获取错误信息。
+Python 采用对象共享传递。函数形参获得实参对象的引用，但拥有独立的局部变量绑定。修改共享的可变对象会影响调用方，而重新绑定形参不会改变调用方变量的绑定。
 
-一次捕获多个不相关类型：
+#### Q3：浅拷贝和深拷贝有什么区别？
 
-```python
-try:
-    value = items[index] + int(raw)
-except (ValueError, TypeError) as exc:
-    print("数值错误：", exc)  # 如 数值错误： invalid literal for int() with base 10: 'abc'
-```
+浅拷贝创建新的外层对象，但内部元素仍然引用原来的对象。深拷贝通常递归复制内部对象，并通过 memo 机制处理循环引用和重复引用。
 
-多个 `except` 从上到下匹配，先捕获具体异常，再捕获更宽的异常：
+#### Q4：Python 的内存管理机制是什么？
 
-```python
-try:
-    risky()
-except KeyError:
-    print("缺少键")  # 命中 KeyError 时输出
-except ValueError:
-    print("值不合法")  # 命中 ValueError 时输出
-except Exception as exc:
-    print("其他错误：", exc)  # 命中其他 Exception 时输出
-```
+以 CPython 为例，主要包括引用计数、循环垃圾回收以及内存分配器管理。引用计数负责大部分对象生命周期管理，循环垃圾回收器负责处理无法通过引用计数单独解决的循环引用问题。
 
-不要只写 `except Exception: pass`：它会吞掉编程错误，让问题延迟爆发且难以定位。可以捕获后记录日志，再决定继续、返回默认值或重新抛出。
+#### Q5：为什么有垃圾回收还会发生内存泄漏？
 
-### 8.2 `else`：没有异常时才执行
+因为垃圾回收器不能判断一个仍然被引用的对象是否还有业务价值。如果全局容器、缓存、会话记录或回调长期持有无用对象，就可能导致内存持续增长。
 
-`try/except/else` 中，`else` 只在 `try` 成功且没有异常时执行：
+#### Q6：为什么 Python 列表的 append 是摊销 O(1)？
 
-```python
-def parse_temperature(value: str) -> float:
-    try:
-        temperature = float(value)
-    except ValueError as exc:
-        raise ValueError(f"非法 temperature：{value!r}") from exc
-    else:
-        return temperature
-```
+因为 Python 列表采用动态数组实现，通过预分配额外容量减少扩容次数。虽然某次扩容可能需要 O(n)，但连续多次追加操作的平均成本为 O(1)。
 
-把“依赖 try 成功结果”的代码放在 `else` 中，可以避免把它们的异常误当成 try 内部异常处理。
+#### Q7：为什么 list 不能作为字典的键？
 
-### 8.3 `raise` 与异常链
+因为 list 不可哈希。字典的键必须具有生命周期内稳定的哈希值，并且相等对象的哈希值必须相同。
 
-主动抛出异常：
+#### Q8：为什么 tuple 不一定可以作为字典的键？
 
-```python
-def require_positive(value: int) -> int:
-    if value <= 0:
-        raise ValueError("value 必须为正数")
-    return value
-```
+因为 tuple 的哈希计算依赖内部元素。如果其中包含 list、dict 等不可哈希对象，则整个 tuple 也不可哈希。
 
-在 `except` 中想保留原始原因时使用 `raise ... from exc`，Traceback 会同时显示原始异常和新异常：
+#### Q9：Python 中的 del 会立即释放内存吗？
+
+不一定。`del` 可以删除名称绑定或容器元素。当对象不再被引用且满足回收条件时，才可能被释放。此外，对象释放也不代表内存立即归还操作系统。
+
+#### Q10：如何解决多用户 Agent 会话之间的状态污染？
+
+避免共享可变的运行时状态，禁止使用可变默认参数，为每次 Run 独立创建状态对象。对于嵌套配置，采用适当的复制策略或不可变配置设计，同时明确共享资源的生命周期和并发安全要求。
+
+#### Q11：为什么不能全部使用深拷贝？
+
+深拷贝会产生额外时间和内存开销，某些资源对象也无法直接深拷贝。应当根据业务需求，选择性地复制可变数据、共享不可变数据，并对基础设施资源实施独立管理。
+
+#### Q12：Python 函数为什么可以存储在字典中？
+
+因为 Python 中函数是一等对象，可以被赋值、存储在容器中、作为参数传递和作为返回值返回。这也是工具注册、回调机制、闭包和装饰器的语言基础。
+
+---
+
+### 7.17 独立编码练习
+
+### 练习一：Agent 配置构造器
+
+难度：★★
+
+给定默认配置：
 
 ```python
-try:
-    float("high")
-except ValueError as exc:
-    raise RuntimeError("解析配置失败") from exc
+DEFAULT_CONFIG = {
+    "model": "model-a",
+    "temperature": 0.7,
+    "tools": ["search"],
+    "memory": {
+        "enabled": True,
+        "max_messages": 20
+    }
+}
 ```
 
-在 `except` 里不带参数的 `raise` 会把当前异常原样重新抛出，适合“记录后继续向上传播”：
+实现：
 
 ```python
-try:
-    result = call_model()
-except TimeoutError:
-    log_error("模型超时")
-    raise  # 让调用方决定如何处理
+def create_config(overrides):
+    pass
 ```
 
-### 8.4 `finally`：无论结果如何都执行
+要求返回一个独立配置，支持覆盖默认参数，修改新配置内部的列表或字典时，不影响默认配置。嵌套字典采用递归合并，列表采用整体替换。
 
-`finally` 在 try 成功、异常被捕获、异常未被捕获甚至函数 `return` 时都会执行：
+测试：
 
 ```python
-try:
-    print("开始")  # 开始
-finally:
-    print("清理")  # 清理
+config = create_config({
+    "temperature": 0.2,
+    "memory": {
+        "max_messages": 50
+    }
+})
+
+config["tools"].append("calculator")
+
+print(config)
+print(DEFAULT_CONFIG)
 ```
 
-如果 `try` 中 return，`finally` 仍会先执行。因此清理工作放在 `finally`，不要依赖它返回值：
+预期新配置：
 
 ```python
-def read_config():
-    try:
-        return "配置内容"
-    finally:
-        print("关闭资源")  # 关闭资源
+{
+    "model": "model-a",
+    "temperature": 0.2,
+    "tools": ["search", "calculator"],
+    "memory": {
+        "enabled": True,
+        "max_messages": 50
+    }
+}
 ```
 
-完整组合：
+默认配置保持不变。
+
+这道题考察深拷贝、字典合并、递归以及对象引用。
+
+### 练习二：实现独立会话管理
+
+难度：★★★
+
+实现以下三个函数：
 
 ```python
-try:
-    value = int(raw)
-except ValueError:
-    value = 0
-else:
-    print("转换成功")  # 转换成功（raw 可转 int 时）
-finally:
-    print("无论如何都会执行")  # 无论如何都会执行
-```
+sessions = {}
 
-### 8.5 异常层级与内置异常
-
-常用层级：
-
-```text
-BaseException
-├── KeyboardInterrupt      # Ctrl+C
-├── SystemExit             # sys.exit()
-└── Exception              # 业务和运行错误都继承它
-    ├── ValueError
-    ├── TypeError
-    ├── KeyError
-    ├── IndexError
-    ├── RuntimeError
-    └── OSError
-```
-
-- `KeyboardInterrupt` 和 `SystemExit` 继承自 `BaseException`，一般不要捕获；
-- 写 `except Exception` 已能覆盖绝大多数可恢复错误；
-- 不要捕获 `BaseException`，它会吞掉中断和退出信号。
-
-自定义异常通常继承 `Exception` 或更具体的 `RuntimeError`、`ValueError`：
-
-```python
-class ModelTimeoutError(RuntimeError):
+def create_session(session_id):
     pass
 
-def run_model(seconds: int) -> None:
-    if seconds > 30:
-        raise ModelTimeoutError("模型调用超过预算")
+def add_message(session_id, role, content):
+    pass
 
-try:
-    run_model(60)
-except ModelTimeoutError as exc:
-    print(exc)  # 模型调用超过预算
+def get_messages(session_id):
+    pass
 ```
 
-自定义异常让上层能按错误类型决定重试、降级或返回用户错误，例如 `ModelTimeoutError` 可重试，`ValidationError` 直接返回给用户。
+要求每个 Session 拥有独立的历史消息；不同 Session 之间不能互相污染；重复创建已有 Session 不覆盖历史；`get_messages()` 返回的数据也不能被外部修改后污染内部 Session。
 
-### 8.6 `with` 与上下文管理
-
-`with` 保证进入时获取资源、退出时释放资源，即使中途出错：
+测试：
 
 ```python
-from pathlib import Path
+create_session("A")
+create_session("B")
 
-path = Path("demo.txt")
-with path.open("w", encoding="utf-8") as file:
-    file.write("hello")
+add_message("A", "user", "你好")
+add_message("B", "user", "介绍 Python")
+
+messages = get_messages("A")
+
+messages[0]["content"] = "修改内容"
+messages.append({
+    "role": "user",
+    "content": "外部添加"
+})
+
+print(get_messages("A"))
+print(get_messages("B"))
 ```
 
-等价于手动保证关闭文件，但更不易遗漏。
-
-同时管理多个资源：
+预期结果：
 
 ```python
-with open("a.txt", encoding="utf-8") as src, open("b.txt", "w", encoding="utf-8") as dst:
-    dst.write(src.read())
+[{"role": "user", "content": "你好"}]
+
+[{"role": "user", "content": "介绍 Python"}]
 ```
 
-`with` 不限于文件，也可以用于锁、数据库事务和 HTTP 会话：
+注意：这里仅仅使用列表浅拷贝是不够的。
+
+### 练习三：实现简易 Checkpoint
+
+难度：★★★
+
+编写一个状态快照管理器：
 
 ```python
-import threading
+checkpoints = {}
 
-lock = threading.Lock()
-with lock:
-    shared_value += 1  # 加锁后自增共享变量
+def save_checkpoint(run_id, step, state):
+    pass
+
+def load_checkpoint(run_id, step):
+    pass
 ```
 
-原理是进入时调用对象的 `__enter__()`，退出时调用 `__exit__()`；用 `contextlib.contextmanager` 自定义上下文管理器会在第 14 章介绍。
+测试：
 
-### 8.7 什么时候不该用异常
+```python
+state = {
+    "messages": ["hello"],
+    "step": 0
+}
 
-1. **不要用异常表达正常流程**：例如“找不到就返回 None”用普通分支即可，不需要 try/except；
-2. **不要吞掉异常后当作成功**：`except Exception: return None` 会把编程错误也伪装成“没有结果”；
-3. **不要在 except 中做危险操作再失败**：清理代码要保证自身不会再次抛出，必要时嵌套 try；
-4. **捕获范围尽量小**：能捕获 `ValueError` 就不捕获 `Exception`，能捕获 `Exception` 就不捕获 `BaseException`；
-5. **记录上下文**：生产代码至少记录异常类型、消息、相关数据和位置，便于事后定位。
+save_checkpoint("run-001", 0, state)
 
-### 8.8 本章练习
+state["messages"].append("world")
+state["step"] = 1
 
-1. 把 `"abc"` 转成 `int`，用 `try/except` 捕获 `ValueError` 并打印友好提示；
-2. 写一个函数：用 `with` 打开文件读取内容，保证文件一定被关闭；
-3. 自定义一个 `ConfigError(Exception)`，在配置缺少必需字段时抛出，并在调用处捕获；
-4. 在 `except` 中用 `raise ... from exc` 包装异常，观察 Traceback 中“The above exception was the direct cause”部分。
+save_checkpoint("run-001", 1, state)
+
+state["messages"].append("Python")
+state["step"] = 2
+
+save_checkpoint("run-001", 2, state)
+```
+
+预期：
+
+```python
+load_checkpoint("run-001", 0)
+
+# {'messages': ['hello'], 'step': 0}
+```
+
+```python
+load_checkpoint("run-001", 1)
+
+# {'messages': ['hello', 'world'], 'step': 1}
+```
+
+```python
+load_checkpoint("run-001", 2)
+
+# {'messages': ['hello', 'world', 'Python'], 'step': 2}
+```
+
+还需要保证，从 Checkpoint 加载出的状态被修改时，不会污染已经保存的快照。
+
+这就是一个最基础的内存版 Checkpoint 机制。后面可以进一步扩展为 JSON 持久化、数据库持久化和 Agent 任务恢复。
 
 ---
-## 9. 类、dataclass 与协议
 
-### 9.1 类、实例与 `self`
+### 7.18 本章知识结构总结
 
-类是创建对象的模板：类定义里写“每个实例应有哪些属性和方法”，调用类时创建独立实例。
+```text
+Python 对象与引用机制
+│
+├── 1. 对象基本属性
+│   ├── Identity：id()
+│   ├── Type：type()
+│   └── Value：对象值
+│
+├── 2. 变量与引用
+│   ├── 名称绑定
+│   ├── 重新赋值
+│   ├── 原地修改
+│   └── is 与 ==
+│
+├── 3. 对象可变性
+│   ├── 不可变对象
+│   ├── 可变对象
+│   └── += 与原地操作
+│
+├── 4. 函数参数传递
+│   ├── 对象共享传递
+│   ├── 修改共享对象
+│   └── 重新绑定局部变量
+│
+├── 5. 对象复制
+│   ├── 普通赋值
+│   ├── 浅拷贝
+│   ├── 深拷贝
+│   └── memo 与循环引用
+│
+├── 6. 内存管理
+│   ├── 引用计数
+│   ├── 循环垃圾回收
+│   ├── 分代思想
+│   └── 内存泄漏
+│
+├── 7. 数据结构底层
+│   ├── list 动态数组
+│   ├── 动态扩容
+│   ├── 摊销复杂度
+│   └── 哈希机制
+│
+└── 8. Agent 工程应用
+    ├── 工具函数注册
+    ├── 配置隔离
+    ├── 会话隔离
+    ├── RunState 管理
+    └── Checkpoint 快照
+```
+
+### 本章最需要记住的十句话
+
+| 序号 | 核心知识 |
+|--------|--------|
+| 1 | Python 变量是绑定到对象的名称。 |
+| 2 | 普通赋值不会复制对象。 |
+| 3 | 重新绑定变量与修改对象是两种不同的操作。 |
+| 4 | `is` 判断身份，`==` 判断相等性。 |
+| 5 | 函数参数采用对象共享传递。 |
+| 6 | 浅拷贝只复制外层容器，深拷贝通常递归复制内部可变对象。 |
+| 7 | 可变默认参数可能在多次函数调用之间共享。 |
+| 8 | CPython 使用引用计数和循环垃圾回收管理对象。 |
+| 9 | 自动垃圾回收无法清理仍然被程序持有的无用对象。 |
+| 10 | Agent 配置和运行时可变状态应当明确区分。 |
+
+---
+
+## 面向对象基础
+
+你已经有 Java 基础，类、对象、封装这些通用概念不需要重新学习，主要掌握 Python 与 Java 的不同之处。
+
+### 8.1 类与对象
 
 ```python
-class ChatSession:
-    def __init__(self, session_id: str) -> None:
-        self.session_id = session_id
-        self.messages: list[str] = []
+class Agent:
 
-    def add(self, message: str) -> None:
-        self.messages.append(message)  # 向当前实例的 messages 追加
+    def __init__(self, name, model):
+        self.name = name
+        self.model = model
 
-    @property
-    def size(self) -> int:
-        return len(self.messages)
+    def run(self, prompt):
+        return f"{self.name} 正在处理：{prompt}"
 
-session = ChatSession("s-1")
-session.add("你好")  # messages 变为 ['你好']，size 为 1
-print(session.session_id, session.size)  # s-1 1
+agent = Agent("助手", "model-a")
+
+print(agent.name)
+print(agent.run("什么是 RAG"))
+```
+
+对应的 Java 写法：
+
+```java
+public class Agent {
+
+    private String name;
+    private String model;
+
+    public Agent(String name, String model) {
+        this.name = name;
+        this.model = model;
+    }
+
+    public String run(String prompt) {
+        return name + " 正在处理：" + prompt;
+    }
+}
+```
+
+主要区别：
+
+- Python 使用 `__init__` 初始化对象。
+- Python 使用 `self` 表示当前实例，类似 Java 的 `this`。
+- Python 不需要提前声明实例属性。
+- Python 不需要使用 `new` 创建对象。
+- Python 的实例方法需要显式声明 `self` 参数。
+
+### 8.2 self 的本质
+
+```python
+class Agent:
+
+    def run(self, prompt):
+        print(prompt)
+
+agent = Agent()
+
+agent.run("hello")
+```
+
+上面的调用基本等价于：
+
+```python
+Agent.run(agent, "hello")
+```
+
+Python 自动将当前实例传递给实例方法的第一个参数。
+
+```text
+agent.run("hello")
+           │
+           ▼
+Agent.run(agent, "hello")
+            │       │
+            ▼       ▼
+           self   prompt
+```
+
+因此，`self` 并不是 Python 的关键字，而是约定俗成的参数名称。
+
+理论上可以写成：
+
+```python
+class Agent:
+
+    def run(obj, prompt):
+        print(prompt)
+```
+
+但实际开发统一使用 `self`。
+
+### 8.3 `__new__` 与 `__init__`
+
+严格来说，`__init__` 并不负责创建对象，而是负责初始化已经创建的对象。
+
+```text
+Agent("assistant")
+        │
+        ▼
+    __new__()
+    创建对象
+        │
+        ▼
+    __init__()
+    初始化属性
+        │
+        ▼
+    返回实例
+```
+
+```python
+class Agent:
+
+    def __new__(cls, name):
+        print("创建对象")
+        return super().__new__(cls)
+
+    def __init__(self, name):
+        print("初始化对象")
+        self.name = name
+
+agent = Agent("assistant")
 ```
 
 输出：
 
 ```text
-s-1 1
+创建对象
+初始化对象
 ```
 
-需要理解几个点：
+日常开发中，绝大多数情况下只需要编写 `__init__`，不需要重写 `__new__`。
 
-- `__init__` 是“初始化方法”，在创建实例后自动调用，用来设置实例属性；
-- `self` 指“当前这个实例本身”，不是关键字，只是惯例名称。定义方法时它必须写在第一个位置；
-- `session.add("你好")` 等价于 `ChatSession.add(session, "你好")`：Python 自动把实例作为第一个参数传入；
-- `session.messages` 属于**实例属性**，每个实例独立保存一份。
-
-> **初学提示**：类可以类比成“模具”，实例是“用模具做出的产品”。`__init__` 是给每个新产品做初始设置的地方；`self` 就是“这个产品自己”。方法和普通函数唯一的区别，就是第一个参数自动收到“自己这个实例”。
-
-### 9.2 实例属性与类属性
-
-类体直接赋值的变量是类属性，所有实例共享：
+### 8.4 实例属性与类属性
 
 ```python
-class Config:
-    default_timeout = 30
+class Agent:
 
-a = Config()
-b = Config()
-print(a.default_timeout)  # 30
-```
+    version = "1.0"
 
-实例属性写在 `self.xxx = ...`，每个实例独立：
-
-```python
-a.default_timeout = 60  # 只给 a 增加实例属性，类属性和 b 不变
-print(a.default_timeout)  # 60
-print(b.default_timeout)  # 30
-```
-
-注意“读取”会先查实例属性再查类属性，所以 `a.default_timeout = 60` 只是给 a 创建了实例属性，不修改类属性。类属性适合常量；可变类属性（例如直接写 `messages = []`）会因为所有实例共享而互相污染，通常应放到 `__init__` 中。
-
-### 9.3 `__repr__` 与 `__str__`
-
-- `str(obj)` 面向用户显示，对应 `__str__`；
-- `repr(obj)` 面向调试显示，对应 `__repr__`，理想情况下应能看出类型和关键字段。
-
-```python
-class ModelConfig:
-    def __init__(self, name: str, temperature: float):
+    def __init__(self, name):
         self.name = name
-        self.temperature = temperature
+        self.messages = []
 
-    def __repr__(self) -> str:
-        return f"ModelConfig(name={self.name!r}, temperature={self.temperature})"
-
-config = ModelConfig("demo", 0.2)
-print(repr(config))  # ModelConfig(name='demo', temperature=0.2)
-print(config)  # ModelConfig(name='demo', temperature=0.2)
+a = Agent("Agent A")
+b = Agent("Agent B")
 ```
 
-打印日志和调试时，`repr` 能避免只看到一个难以辨认的内存地址。
+其中：
 
-### 9.4 `property`：把方法包装成属性
-
-`@property` 让方法像属性一样读取：
-
-```python
-session.size  # 无需括号
+```text
+             Agent 类
+        ┌─────────────────┐
+        │ version = "1.0" │  类属性
+        └────────┬────────┘
+                 │
+        ┌────────┴────────┐
+        ▼                 ▼
+    Agent A           Agent B
+┌─────────────┐   ┌─────────────┐
+│ name = A    │   │ name = B    │
+│ messages=[] │   │ messages=[] │
+└─────────────┘   └─────────────┘
+    实例属性           实例属性
 ```
 
-适合“计算得到、不应随意赋值”的值。要真正控制赋值逻辑时再写 setter，不要为了“看起来很面向对象”而滥用。
-
-### 9.5 实例方法、类方法、静态方法
+类属性定义在类中，实例属性通常通过 `self` 定义。
 
 ```python
-class ModelClient:
-    registry = {}
+print(a.version)  # 1.0
+print(b.version)  # 1.0
 
-    def __init__(self, name: str):
+Agent.version = "2.0"
+
+print(a.version)  # 2.0
+print(b.version)  # 2.0
+```
+
+如果通过实例赋值：
+
+```python
+a.version = "3.0"
+
+print(a.version)      # 3.0
+print(b.version)      # 2.0
+print(Agent.version)  # 2.0
+```
+
+这里给 `a` 创建了一个同名实例属性，遮蔽了类属性。
+
+#### 经典错误：共享类属性
+
+```python
+class Agent:
+
+    messages = []
+
+    def __init__(self, name):
         self.name = name
 
-    def call(self):
-        return f"调用 {self.name}"
+a = Agent("A")
+b = Agent("B")
+
+a.messages.append("hello")
+
+print(b.messages)  # ['hello']
+```
+
+因为 `messages` 是类属性，两个实例访问的是同一个列表。
+
+正确写法：
+
+```python
+class Agent:
+
+    def __init__(self, name):
+        self.name = name
+        self.messages = []
+```
+
+Agent 会话、运行状态、历史消息等可变数据，通常应该作为独立的实例属性。
+
+### 8.5 实例方法、类方法、静态方法
+
+Python 有三种常见的类中方法。
+
+```python
+class Agent:
+
+    version = "1.0"
+
+    def __init__(self, name):
+        self.name = name
+
+    # 实例方法
+    def run(self, prompt):
+        return f"{self.name}: {prompt}"
+
+    # 类方法
+    @classmethod
+    def get_version(cls):
+        return cls.version
+
+    # 静态方法
+    @staticmethod
+    def validate_prompt(prompt):
+        return isinstance(prompt, str) and bool(prompt)
+```
+
+调用：
+
+```python
+agent = Agent("assistant")
+
+agent.run("hello")
+
+Agent.get_version()
+
+Agent.validate_prompt("hello")
+```
+
+| 方法类型 | 第一个参数 | 自动获得实例 | 自动获得类 |
+|--------|--------|--------|--------|
+| 实例方法 | self | 是 | 可间接获取 |
+| 类方法 | cls | 否 | 是 |
+| 静态方法 | 无特殊参数 | 否 | 否 |
+
+#### 类方法的常见应用：工厂方法
+
+```python
+class Agent:
+
+    def __init__(self, name, model):
+        self.name = name
+        self.model = model
 
     @classmethod
-    def from_default(cls):
-        return cls("default-model")
-
-    @staticmethod
-    def is_valid_name(name: str) -> bool:
-        return bool(name.strip())
+    def from_config(cls, config):
+        return cls(
+            name=config["name"],
+            model=config["model"]
+        )
 ```
 
-- 实例方法第一个参数是 `self`；
-- 类方法第一个参数是 `cls`，可以访问类属性或构造本类实例；
-- 静态方法既不需要实例也不需要类，只是逻辑上放在类里，适合工厂校验等工具方法。
-
-大多数时候先写普通实例方法，等真正需要 `cls` 或完全独立逻辑时再用后两种。
-
-### 9.6 dataclass：减少样板代码
-
-`dataclass` 根据字段自动生成 `__init__`、`__repr__`、`__eq__` 等：
+使用：
 
 ```python
-from dataclasses import dataclass, field
+config = {
+    "name": "assistant",
+    "model": "model-a"
+}
 
-@dataclass(frozen=True, slots=True)
-class ModelConfig:
-    name: str
-    temperature: float = 0.0
-    tags: tuple[str, ...] = field(default_factory=tuple)
+agent = Agent.from_config(config)
+```
 
-config = ModelConfig("demo", tags=("test",))
-print(config)  # ModelConfig(name='demo', temperature=0.0, tags=('test',))
+`from_config()` 提供了另一种创建对象的方式。
+
+#### 静态方法的常见应用：辅助工具
+
+```python
+class TokenUtils:
+
+    @staticmethod
+    def calculate_cost(tokens, price):
+        return tokens * price / 1_000_000
+
+cost = TokenUtils.calculate_cost(10000, 3)
+```
+
+如果一个函数不依赖对象状态，也不依赖类状态，可以使用静态方法，或者直接定义成普通模块函数。
+
+### 8.6 封装与访问权限
+
+Java 具有 `public`、`private`、`protected` 等访问修饰符。
+
+Python 主要依赖命名约定。
+
+```python
+class Agent:
+
+    def __init__(self):
+
+        self.name = "assistant"
+
+        self._internal_state = {}
+
+        self.__api_key = "secret"
+```
+
+| 属性形式 | 含义 |
+|--------|--------|
+| `name` | 公共属性 |
+| `_name` | 约定为内部使用 |
+| `__name` | 触发名称改写 |
+| `__name__` | 通常用于 Python 特殊协议 |
+
+单下划线只是约定，外部仍然可以访问。
+
+双下划线会触发 Name Mangling（名称改写）。
+
+```python
+agent = Agent()
+
+print(agent.__api_key)
+# AttributeError
+
+print(agent._Agent__api_key)
+# secret
+```
+
+因此，Python 的双下划线并不是真正意义上的安全访问控制，也不能用来保护敏感信息。
+
+### 8.7 `@property` 属性管理
+
+假设希望对模型温度参数进行校验。
+
+```python
+class Agent:
+
+    def __init__(self, temperature):
+        self.temperature = temperature
+
+    @property
+    def temperature(self):
+        return self._temperature
+
+    @temperature.setter
+    def temperature(self, value):
+
+        if not 0 <= value <= 2:
+            raise ValueError("temperature 不合法")
+
+        self._temperature = value
+```
+
+调用：
+
+```python
+agent = Agent(0.7)
+
+print(agent.temperature)
+
+agent.temperature = 0.5
+
+agent.temperature = 10
+# ValueError
+```
+
+虽然外部看起来是在读写普通属性，但实际上调用了方法。
+
+```text
+agent.temperature
+        │
+        ▼
+@property 修饰的方法
+        │
+        ▼
+返回 self._temperature
+```
+
+```text
+agent.temperature = 0.5
+        │
+        ▼
+@temperature.setter
+        │
+        ▼
+校验参数并更新属性
+```
+
+类似 Java 中的 getter 和 setter，但是使用体验更接近普通属性。
+
+### 8.8 `__dict__` 与 `__slots__`
+
+普通 Python 实例通常通过字典保存实例属性。
+
+```python
+class Agent:
+
+    def __init__(self, name):
+        self.name = name
+        self.step = 0
+
+agent = Agent("assistant")
+
+print(agent.__dict__)
+```
+
+输出：
+
+```python
+{
+    "name": "assistant",
+    "step": 0
+}
+```
+
+Python 还可以动态添加属性：
+
+```python
+agent.model = "model-a"
+
+print(agent.__dict__)
+```
+
+如果希望限制实例属性，可以使用 `__slots__`：
+
+```python
+class Agent:
+
+    __slots__ = ("name", "step")
+
+    def __init__(self, name):
+        self.name = name
+        self.step = 0
+```
+
+```python
+agent = Agent("assistant")
+
+agent.model = "model-a"
+# AttributeError
+```
+
+`__slots__` 在合适的类结构下可以减少实例属性的存储开销，适合需要创建大量对象的场景。普通业务开发暂时了解即可。
+
+---
+
+## 面向对象进阶
+
+### 9.1 继承
+
+Python 使用括号表示继承关系。
+
+```python
+class BaseAgent:
+
+    def __init__(self, name):
+        self.name = name
+
+    def run(self, prompt):
+        print("执行任务")
+
+class SearchAgent(BaseAgent):
+
+    def search(self, query):
+        return f"搜索结果：{query}"
+```
+
+```python
+agent = SearchAgent("搜索助手")
+
+agent.run("hello")
+
+agent.search("Python")
+```
+
+结构：
+
+```text
+         BaseAgent
+        ┌──────────┐
+        │ name     │
+        │ run()    │
+        └────┬─────┘
+             │ 继承
+             ▼
+        SearchAgent
+        ┌──────────┐
+        │ search() │
+        └──────────┘
+```
+
+子类可以访问父类提供的属性和方法，也可以重写方法。
+
+### 9.2 方法重写与 super
+
+```python
+class BaseAgent:
+
+    def __init__(self, name):
+        self.name = name
+
+    def run(self, prompt):
+        return "基础 Agent"
+
+class SearchAgent(BaseAgent):
+
+    def __init__(self, name, engine):
+
+        super().__init__(name)
+
+        self.engine = engine
+
+    def run(self, prompt):
+        return f"使用 {self.engine} 搜索 {prompt}"
+```
+
+调用：
+
+```python
+agent = SearchAgent("搜索助手", "Bing")
+
+print(agent.run("Python"))
 ```
 
 输出：
 
 ```text
-ModelConfig(name='demo', temperature=0.0, tags=('test',))
+使用 Bing 搜索 Python
 ```
 
-- `frozen=True` 防止字段被重新赋值，适合不可变配置对象；
-- `slots=True` 减少内存并阻止随意新增属性；
-- 可变默认值必须用 `default_factory`，否则所有实例共享同一个列表或字典。
+`super()` 会按照方法解析顺序查找后续类的方法。在简单单继承中，可以理解为调用父类方法。
 
-dataclass 适合“主要保存数据”的对象；需要大量行为时仍写普通类。
+### 9.3 多态与鸭子类型
 
-### 9.7 继承与组合
-
-继承表示“是一种”，子类复用并扩展父类：
+多态的概念与 Java 基本一致。
 
 ```python
-class BaseClient:
-    def __init__(self, name: str) -> None:
+class SearchTool:
+
+    def execute(self, query):
+        return f"搜索：{query}"
+
+class KnowledgeTool:
+
+    def execute(self, query):
+        return f"知识库检索：{query}"
+
+def run_tool(tool, query):
+    return tool.execute(query)
+```
+
+调用：
+
+```python
+run_tool(SearchTool(), "Python")
+
+run_tool(KnowledgeTool(), "Python")
+```
+
+注意，这两个类没有继承共同的父类，也没有显式实现接口，但仍然可以作为 `run_tool()` 的参数。
+
+这就是 Python 的鸭子类型（Duck Typing）。
+
+**Python 更关注对象是否具有需要的行为，而不是对象必须属于什么类型。**
+
+```text
+                run_tool()
+                    │
+              tool.execute()
+                    │
+         ┌──────────┴──────────┐
+         ▼                     ▼
+    SearchTool           KnowledgeTool
+     execute()              execute()
+```
+
+只要对象提供符合要求的 `execute()` 方法，函数就可以调用它。
+
+这也是 Python 框架灵活性较高的原因之一。
+
+### 9.4 抽象类 ABC
+
+虽然鸭子类型非常灵活，但在大型工程中，我们往往希望显式定义统一的接口规范。
+
+Python 提供 `abc` 模块实现抽象类。
+
+```python
+from abc import ABC, abstractmethod
+
+class BaseTool(ABC):
+
+    @abstractmethod
+    def execute(self, query):
+        pass
+```
+
+具体实现：
+
+```python
+class SearchTool(BaseTool):
+
+    def execute(self, query):
+        return f"搜索结果：{query}"
+
+class KnowledgeTool(BaseTool):
+
+    def execute(self, query):
+        return f"知识库结果：{query}"
+```
+
+如果子类没有实现抽象方法：
+
+```python
+class InvalidTool(BaseTool):
+    pass
+
+tool = InvalidTool()
+# TypeError
+```
+
+抽象类可以约束子类必须实现某些方法，否则不能实例化。
+
+Agent 工程中典型的抽象接口：
+
+```text
+BaseModelProvider
+├── OpenAIProvider
+├── DeepSeekProvider
+└── LocalModelProvider
+
+BaseTool
+├── SearchTool
+├── CalculatorTool
+└── MCPTool
+
+BaseMemory
+├── InMemoryStorage
+├── RedisMemory
+└── PostgreSQLMemory
+```
+
+例如模型适配器统一提供 `invoke()` 方法，上层 Agent 就不需要关注具体模型供应商。
+
+### 9.5 多继承与 MRO
+
+Python 支持多继承，而 Java 不允许一个类同时继承多个类。
+
+```python
+class A:
+
+    def run(self):
+        print("A")
+
+class B:
+
+    def run(self):
+        print("B")
+
+class C(A, B):
+    pass
+
+C().run()  # A
+```
+
+如果多个父类中存在同名方法，Python 根据 MRO（Method Resolution Order，方法解析顺序）进行查找。
+
+```python
+print(C.__mro__)
+```
+
+简化结果：
+
+```text
+C → A → B → object
+```
+
+常见的菱形继承：
+
+```text
+          A
+         / \
+        B   C
+         \ /
+          D
+```
+
+Python 使用 C3 线性化算法确定 MRO，保证合理的继承顺序。
+
+现阶段不需要手算 C3 算法，只需要知道：
+
+```python
+ClassName.mro()
+```
+
+可以查看方法查找顺序，并且 `super()` 并不是简单地指向某个固定父类，而是沿 MRO 查找。
+
+### 9.6 继承与组合
+
+这是工程设计中非常重要的概念。
+
+继承表达的是 **is-a（是什么）** 关系。
+
+```python
+class SearchAgent(BaseAgent):
+    pass
+```
+
+搜索 Agent 是一种 Agent。
+
+组合表达的是 **has-a（拥有什么）** 关系。
+
+```python
+class Agent:
+
+    def __init__(self, model, memory, tools):
+
+        self.model = model
+
+        self.memory = memory
+
+        self.tools = tools
+```
+
+Agent 拥有模型、记忆和工具，而不是继承它们。
+
+```text
+Agent
+│
+├── ModelProvider
+│   └── DeepSeekProvider
+│
+├── Memory
+│   └── RedisMemory
+│
+└── ToolRegistry
+    ├── SearchTool
+    └── CalculatorTool
+```
+
+实际 Agent 工程通常优先使用组合来构建可替换的模块。
+
+```python
+agent_a = Agent(
+    model=openai_provider,
+    memory=redis_memory,
+    tools=tool_registry
+)
+
+agent_b = Agent(
+    model=deepseek_provider,
+    memory=local_memory,
+    tools=tool_registry
+)
+```
+
+通过更换组件，就可以构造不同的 Agent。
+
+这也涉及一个常见工程概念：**依赖注入（Dependency Injection）。**
+
+Agent 不在内部写死具体依赖，而是由外部传入所需要的模型、存储和工具对象，从而降低模块之间的耦合。
+
+### 9.7 魔术方法
+
+魔术方法是以双下划线开头和结尾的方法，Python 在特定操作中自动调用它们。
+
+例如：
+
+```python
+len(obj)
+```
+
+对于支持长度协议的对象，Python 会调用相应的 `__len__()`。
+
+常见魔术方法：
+
+| 魔术方法 | 对应操作 |
+|--------|--------|
+| `__init__` | 初始化实例 |
+| `__new__` | 创建实例 |
+| `__str__` | `str(obj)`、通常用于 print |
+| `__repr__` | `repr(obj)`、调试表示 |
+| `__len__` | `len(obj)` |
+| `__getitem__` | `obj[key]` |
+| `__setitem__` | `obj[key] = value` |
+| `__contains__` | `x in obj` |
+| `__call__` | `obj()` |
+| `__eq__` | `obj == other` |
+| `__add__` | `obj + other` |
+| `__iadd__` | `obj += other` |
+| `__iter__` | `iter(obj)` |
+| `__next__` | `next(obj)` |
+| `__enter__` | 进入 with 上下文 |
+| `__exit__` | 退出 with 上下文 |
+
+#### 示例一：`__str__` 与 `__repr__`
+
+```python
+class Agent:
+
+    def __init__(self, name):
         self.name = name
 
-    def describe(self) -> str:
-        return f"客户端 {self.name}"
+    def __str__(self):
+        return f"Agent：{self.name}"
 
-class ChatClient(BaseClient):
-    def __init__(self, name: str, max_tokens: int) -> None:
-        super().__init__(name)
-        self.max_tokens = max_tokens
-
-    def describe(self) -> str:
-        return f"{super().describe()}，上限 {self.max_tokens} tokens"
-
-client = ChatClient("chat", 1024)
-print(client.describe())  # 客户端 chat，上限 1024 tokens
-print(isinstance(client, BaseClient))  # True
+    def __repr__(self):
+        return f"Agent(name={self.name!r})"
 ```
-
-- `super().__init__` 调用父类初始化；
-- 子类重写同名方法时，`super().method()` 可以显式调用父类版本；
-- 不要设计很深的继承链；多重继承容易引入方法解析顺序（MRO）问题，除非必要否则避免。
-
-组合表示“拥有一个”，把依赖作为字段传入：
 
 ```python
-class RetryPolicy:
-    def __init__(self, max_attempts: int = 3) -> None:
-        self.max_attempts = max_attempts
+agent = Agent("assistant")
 
-class ModelClient:
-    def __init__(self, retry_policy: RetryPolicy) -> None:
-        self.retry_policy = retry_policy
+print(str(agent))
+# Agent：assistant
 
-client = ModelClient(RetryPolicy(5))
-print(client.retry_policy.max_attempts)  # 5
+print(repr(agent))
+# Agent(name='assistant')
 ```
 
-工程中优先组合，因为组合依赖关系显式、容易替换和测试；只有当“子类确实是一种父类”且共享稳定行为时才用继承。
+`__str__` 通常面向用户，`__repr__` 通常面向开发者和调试。
 
-### 9.8 Protocol：结构化接口
+#### 示例二：`__call__`
 
-`Protocol` 描述“需要哪些方法”，只要对象结构满足即可，不要求显式继承：
+让普通对象可以像函数一样被调用。
 
 ```python
-from typing import Protocol
+class Calculator:
 
-class Embedder(Protocol):
-    def embed(self, text: str) -> list[float]: ...
+    def __call__(self, a, b):
+        return a + b
 
-class DemoEmbedder:
-    def embed(self, text: str) -> list[float]:
-        return [float(len(text))]
+calculator = Calculator()
 
-def vectorize(text: str, embedder: Embedder) -> list[float]:
-    return embedder.embed(text)
-
-print(vectorize("hello", DemoEmbedder()))  # [5.0]
+print(calculator(10, 20))
 ```
 
-`Protocol` 只影响静态检查，运行时 `DemoEmbedder` 不需要继承 `Embedder`。它适合定义“接入层接口”，让多个实现不需要共享同一个父类。
+输出：
+
+```text
+30
+```
+
+可以近似理解为：
+
+```python
+calculator.__call__(10, 20)
+```
+
+Agent 工具完全可以设计成可调用对象。
+
+```python
+class SearchTool:
+
+    def __init__(self, engine):
+        self.engine = engine
+
+    def __call__(self, query):
+        return f"{self.engine}: {query}"
+
+search = SearchTool("Bing")
+
+search("Python")
+```
+
+与普通函数相比，可调用对象还可以保存内部配置和运行状态。
+
+#### 示例三：自定义工具注册表
+
+```python
+class ToolRegistry:
+
+    def __init__(self):
+        self.tools = {}
+
+    def register(self, name, tool):
+        self.tools[name] = tool
+
+    def __len__(self):
+        return len(self.tools)
+
+    def __getitem__(self, name):
+        return self.tools[name]
+
+    def __contains__(self, name):
+        return name in self.tools
+```
+
+使用：
+
+```python
+registry = ToolRegistry()
+
+registry.register("add", lambda a, b: a + b)
+
+print(len(registry))        # 1
+
+print("add" in registry)    # True
+
+print(registry["add"](1, 2))  # 3
+```
+
+通过魔术方法，可以让自定义类具备类似 Python 原生数据结构的使用体验。
+
+### 9.8 上下文管理器
+
+你经常会看到：
+
+```python
+with open("data.txt", "r") as f:
+    content = f.read()
+```
+
+`with` 用于管理资源的获取和释放，即使代码块发生异常，也会进入相应的退出处理流程。
+
+自定义上下文管理器：
+
+```python
+class Resource:
+
+    def __enter__(self):
+        print("获取资源")
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        print("释放资源")
+```
+
+使用：
+
+```python
+with Resource() as resource:
+    print("使用资源")
+```
+
+输出：
+
+```text
+获取资源
+使用资源
+释放资源
+```
+
+执行流程：
+
+```text
+with Resource() as resource:
+              │
+              ▼
+         __enter__()
+              │
+              ▼
+         执行代码块
+              │
+       正常结束或异常
+              │
+              ▼
+          __exit__()
+```
+
+如果 `__enter__()` 成功完成，即使代码块抛出异常，`__exit__()` 也会被调用。其返回值还可以决定是否抑制异常。
+
+Agent 后端常用于 HTTP 客户端、数据库连接、文件读写、数据库事务等资源管理。
 
 ---
-## 10. 类型标注
 
-类型标注不改变普通 Python 的运行行为，主要帮助 IDE、静态检查和读者理解接口。例如 `def add(a: int, b: int) -> int:` 中的 `: int` 和 `-> int` 不会阻止你传入字符串，但检查工具会给出警告。
+## 迭代器与生成器
 
-### 10.1 内置泛型标注
+这一章非常重要，因为 Python 的数据遍历、RAG 文档处理和大模型流式输出，都与迭代器和生成器密切相关。
 
-Python 3.9+ 可以直接用内置类型表示容器元素类型：
+### 10.1 可迭代对象 Iterable
 
-```python
-from collections.abc import Callable, Iterable, Mapping, Sequence
-
-def total(values: list[int]) -> int:
-    return sum(values)
-
-def build_config() -> dict[str, int]:
-    return {"timeout": 30}
-
-def labels() -> tuple[str, ...]:
-    return ("a", "b")
-```
-
-- `list[int]`：整数列表；
-- `dict[str, int]`：键为 str、值为 int 的字典；
-- `tuple[str, ...]`：任意长度的字符串元组；`tuple[str, int]` 表示固定两个元素；
-- `set[int]`：整数集合；
-- `Callable[[int, int], int]`：接收两个 int 并返回 int 的可调用对象；
-- 返回值写 `None` 表示“不返回有意义的值”。
-
-只读场景优先标注 `Sequence[int]` 或 `Iterable[int]`，而不是限定 `list`，接口会更灵活：
+能够被 `for` 循环遍历的对象，可以称为可迭代对象。
 
 ```python
-def total(values: Sequence[int]) -> int:
-    return sum(values)
+for x in [1, 2, 3]:
+    print(x)
+
+for x in "hello":
+    print(x)
+
+for x in {"a": 1, "b": 2}:
+    print(x)
 ```
 
-### 10.2 Optional、Union 与 `|`
+常见可迭代对象包括：
 
-“可能没有值”用 `str | None` 表达：
+```text
+list
+tuple
+dict
+set
+str
+range
+文件对象
+生成器
+```
+
+可以使用 `iter()` 获取迭代器：
 
 ```python
-def find_name(data: dict[str, str]) -> str | None:
-    return data.get("name")
+nums = [10, 20, 30]
 
-name = find_name({})
-print(name)  # None
+it = iter(nums)
 ```
 
-`Optional[str]` 与 `str | None` 等价，但 `|` 语法更直观，也支持任意联合类型：
+### 10.2 迭代器 Iterator
+
+迭代器是一种能够逐个提供元素，并记录当前迭代状态的对象。
 
 ```python
-def parse(value: int | str | None) -> str:
-    if value is None:
-        return "无值"
-    if isinstance(value, int):
-        return f"整数 {value}"
-    return f"字符串 {value}"
+nums = [10, 20, 30]
+
+it = iter(nums)
+
+print(next(it))  # 10
+print(next(it))  # 20
+print(next(it))  # 30
+print(next(it))  # StopIteration
 ```
 
-使用前要“缩窄类型”：通过 `if value is None`、`isinstance(value, int)` 等判断后，静态检查器才知道当前分支的类型。
+内部逻辑：
 
-### 10.3 `Any` 与 `object`
+```text
+列表：[10, 20, 30]
 
-- `Any` 表示“不做检查”，会关闭这一处的类型推断，适合临时过渡或确无类型的动态数据；
-- `object` 是所有类型的基类，表示“接收任何对象”，但静态检查器不允许直接调用 `obj.some_method()`，必须先判断类型。
+第一次 next()
+       ↑
+      10
+
+第二次 next()
+           ↑
+          20
+
+第三次 next()
+               ↑
+              30
+
+第四次 next()
+               ↓
+         StopIteration
+```
+
+#### for 循环的本质
+
+```python
+for x in nums:
+    print(x)
+```
+
+可以近似理解为：
+
+```python
+it = iter(nums)
+
+while True:
+
+    try:
+        x = next(it)
+
+    except StopIteration:
+        break
+
+    print(x)
+```
+
+也就是说：
+
+```text
+可迭代对象
+     │
+     │ iter()
+     ▼
+  迭代器
+     │
+     │ next()
+     ▼
+逐个获取元素
+     │
+     ▼
+StopIteration
+```
+
+### 10.3 Iterable 与 Iterator 的区别
+
+| 特点 | Iterable | Iterator |
+|--------|--------|--------|
+| 可以使用 for 遍历 | 是 | 是 |
+| 可以使用 iter() | 是 | 是 |
+| 可以直接使用 next() | 不一定 | 是 |
+| 保存当前迭代位置 | 不一定 | 是 |
+| 是否一定可以重新遍历 | 否 | 通常不可重置 |
+
+例如：
+
+```python
+nums = [1, 2, 3]
+
+next(nums)
+# TypeError
+```
+
+列表是可迭代对象，但不是迭代器。
+
+```python
+it = iter(nums)
+
+next(it)  # 1
+```
+
+迭代器本身也是可迭代对象。
+
+```python
+print(iter(it) is it)  # True
+```
+
+因此关系为：
+
+```text
+Iterable 可迭代对象
+│
+├── list、dict、str 等
+│
+└── Iterator 迭代器
+    │
+    ├── list_iterator
+    ├── map、filter、zip
+    │
+    └── Generator 生成器
+```
+
+所有迭代器都是可迭代对象，但不是所有可迭代对象都是迭代器。
+
+### 10.4 自定义迭代器
+
+如果要自己实现一个迭代器，需要实现 `__iter__` 和 `__next__`。
+
+```python
+class Counter:
+
+    def __init__(self, limit):
+        self.current = 0
+        self.limit = limit
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+
+        if self.current >= self.limit:
+            raise StopIteration
+
+        result = self.current
+
+        self.current += 1
+
+        return result
+```
+
+使用：
+
+```python
+for num in Counter(3):
+    print(num)
+```
+
+输出：
+
+```text
+0
+1
+2
+```
+
+不过，大多数情况下不需要手动编写完整的迭代器类，因为 Python 提供了更加简单的生成器。
+
+### 10.5 生成器 Generator
+
+使用 `yield` 可以定义生成器函数。
+
+```python
+def counter():
+
+    yield 1
+
+    yield 2
+
+    yield 3
+```
+
+调用：
+
+```python
+g = counter()
+
+print(next(g))  # 1
+print(next(g))  # 2
+print(next(g))  # 3
+```
+
+生成器是一种特殊的迭代器，它能够在产生一个值之后暂停执行，并在下一次调用时继续执行。
+
+```python
+def generate():
+
+    print("开始")
+
+    yield 1
+
+    print("继续")
+
+    yield 2
+
+    print("结束")
+```
+
+```python
+g = generate()
+```
+
+此时函数体还没有开始执行。
+
+```python
+next(g)
+```
+
+输出：
+
+```text
+开始
+```
+
+返回 `1`。
+
+再次执行：
+
+```python
+next(g)
+```
+
+输出：
+
+```text
+继续
+```
+
+返回 `2`。
+
+第三次执行：
+
+```python
+next(g)
+```
+
+输出 `结束`，随后抛出 `StopIteration`。
+
+执行过程：
+
+```text
+调用 generate()
+       │
+       ▼
+创建生成器对象
+       │
+       │ next()
+       ▼
+print("开始")
+yield 1 ───────→ 返回 1，暂停
+       │
+       │ next()
+       ▼
+print("继续")
+yield 2 ───────→ 返回 2，暂停
+       │
+       │ next()
+       ▼
+print("结束")
+       │
+       ▼
+StopIteration
+```
+
+### 10.6 yield 与 return 的区别
+
+```python
+def normal():
+    return 1
+```
+
+```python
+def generator():
+    yield 1
+    yield 2
+```
+
+| 对比 | return | yield |
+|--------|--------|--------|
+| 返回结果 | 是 | 是 |
+| 是否结束当前函数执行 | 是 | 暂停执行 |
+| 是否保留局部状态 | 通常不保留执行现场 | 是 |
+| 能否继续产生结果 | 否 | 是 |
+| 调用函数得到 | 返回值 | 生成器对象（函数包含 yield 时） |
+
+生成器也可以使用 `return`，表示生成过程结束。
+
+### 10.7 惰性求值
+
+普通列表：
+
+```python
+nums = [x * x for x in range(1_000_000)]
+```
+
+一次性创建全部结果。
+
+生成器表达式：
+
+```python
+nums = (x * x for x in range(1_000_000))
+```
+
+在需要时才逐个计算结果。
+
+```text
+列表：
+
+生成全部结果
+     │
+     ▼
+[0, 1, 4, 9, 16, ...]
+     │
+     ▼
+逐个使用
+
+生成器：
+
+请求第一个 → 计算 0
+请求第二个 → 计算 1
+请求第三个 → 计算 4
+请求第四个 → 计算 9
+```
+
+生成器通常可以减少中间结果的内存占用，但如果最终将所有结果重新转成列表，仍然需要为完整结果分配内存。
+
+另外，生成器通常只能消费一次。
+
+```python
+g = (x for x in range(3))
+
+print(list(g))  # [0, 1, 2]
+
+print(list(g))  # []
+```
+
+### 10.8 yield from
+
+`yield from` 可以将另一个可迭代对象中的元素依次产生出来。
+
+```python
+def generate():
+
+    yield from [1, 2, 3]
+
+    yield from [4, 5, 6]
+```
+
+```python
+print(list(generate()))
+```
+
+输出：
+
+```python
+[1, 2, 3, 4, 5, 6]
+```
+
+简单场景下相当于：
+
+```python
+def generate():
+
+    for x in [1, 2, 3]:
+        yield x
+
+    for x in [4, 5, 6]:
+        yield x
+```
+
+在多个数据流组合、递归遍历中比较有用。
+
+### 10.9 Agent 应用：大模型流式输出
+
+普通输出需要等待整个结果生成完毕：
+
+```python
+def generate_response():
+
+    return "你好，我是你的 AI 助手"
+```
+
+生成器可以逐步返回内容：
+
+```python
+def stream_response():
+
+    tokens = [
+        "你好",
+        "，",
+        "我是",
+        "你的",
+        "AI助手"
+    ]
+
+    for token in tokens:
+
+        yield token
+```
+
+```python
+for token in stream_response():
+
+    print(token, end="", flush=True)
+```
+
+真实的流式接口通常类似：
+
+```python
+def stream_agent(prompt):
+
+    for chunk in model.stream(prompt):
+
+        yield chunk
+```
+
+```text
+LLM API
+   │
+   │ 持续返回 Chunk
+   ▼
+Python Generator
+   │
+   │ yield chunk
+   ▼
+FastAPI StreamingResponse
+   │
+   │ HTTP Streaming / SSE
+   ▼
+前端逐步显示
+```
+
+生成器本身不是异步编程，也不自动创造网络流式传输能力，但可以作为流式处理的重要基础。
+
+第四阶段我们还会学习 `async for` 和异步生成器。
+
+---
+
+## 闭包与装饰器
+
+这一章是理解 Python 框架源码的关键。
+
+例如 LangChain 的 `@tool`、FastAPI 的 `@app.get()`、类方法的 `@classmethod`，都涉及装饰器。
+
+### 11.1 函数是一等对象
+
+Python 的函数可以像其他对象一样被操作。
+
+```python
+def add(a, b):
+    return a + b
+
+func = add
+
+print(func(1, 2))  # 3
+```
+
+可以作为参数：
+
+```python
+def execute(func, a, b):
+    return func(a, b)
+
+execute(add, 1, 2)
+```
+
+可以存储在字典中：
+
+```python
+tools = {
+    "add": add
+}
+```
+
+还可以作为返回值：
+
+```python
+def get_function():
+
+    def hello():
+        print("hello")
+
+    return hello
+
+func = get_function()
+
+func()
+```
+
+函数能够作为参数或者返回值的函数，通常称为高阶函数。
+
+### 11.2 闭包 Closure
+
+闭包可以简单理解为：**一个函数记住了它定义时所引用的外层函数变量，即使外层函数已经执行结束。**
+
+```python
+def outer(x):
+
+    def inner(y):
+
+        return x + y
+
+    return inner
+```
+
+调用：
+
+```python
+add10 = outer(10)
+
+print(add10(5))   # 15
+
+print(add10(20))  # 30
+```
+
+执行过程：
+
+```text
+outer(10)
+    │
+    ├── x = 10
+    │
+    └── 创建 inner 函数
+              │
+              │ 引用外层变量 x
+              ▼
+         返回 inner
+              │
+              ▼
+       add10 函数对象
+       ┌─────────────┐
+       │ 函数逻辑     │
+       │ 保留 x 的引用│
+       └─────────────┘
+```
+
+虽然 `outer()` 已经执行结束，但内部函数仍然能够访问 `x`。
+
+再次创建一个闭包：
+
+```python
+add10 = outer(10)
+add20 = outer(20)
+
+print(add10(5))  # 15
+print(add20(5))  # 25
+```
+
+它们拥有不同的闭包环境。
+
+### 11.3 nonlocal
+
+如果想修改外层函数中的变量绑定，需要使用 `nonlocal`。
+
+```python
+def create_counter():
+
+    count = 0
+
+    def increment():
+
+        nonlocal count
+
+        count += 1
+
+        return count
+
+    return increment
+```
+
+```python
+counter = create_counter()
+
+print(counter())  # 1
+print(counter())  # 2
+print(counter())  # 3
+```
+
+对比：
+
+| 关键字 | 作用 |
+|--------|--------|
+| `global` | 修改模块全局变量绑定 |
+| `nonlocal` | 修改外层函数变量绑定 |
+| 无关键字 | 函数中的普通赋值通常创建或修改局部变量 |
+
+闭包可以实现具有内部状态的函数。
+
+```python
+def create_token_counter():
+
+    total = 0
+
+    def add_tokens(tokens):
+
+        nonlocal total
+
+        total += tokens
+
+        return total
+
+    return add_tokens
+```
+
+```python
+counter = create_token_counter()
+
+counter(100)  # 100
+counter(200)  # 300
+counter(300)  # 600
+```
+
+### 11.4 闭包的延迟绑定问题
+
+观察下面的代码：
+
+```python
+funcs = []
+
+for i in range(3):
+
+    funcs.append(lambda: i)
+
+print([f() for f in funcs])
+```
+
+结果不是 `[0, 1, 2]`，而是：
+
+```python
+[2, 2, 2]
+```
+
+因为函数调用时才查找 `i` 的值，而不是在定义 lambda 时立即保存当时的值。
+
+解决方法：
+
+```python
+funcs = []
+
+for i in range(3):
+
+    funcs.append(lambda i=i: i)
+
+print([f() for f in funcs])
+```
+
+输出：
+
+```python
+[0, 1, 2]
+```
+
+这里利用了默认参数在函数定义时求值的特性。
+
+这个问题在循环创建回调函数、动态注册工具时比较容易出现。
+
+### 11.5 装饰器 Decorator
+
+装饰器用于包装或者替换函数，在不直接修改原函数代码的情况下扩展其行为。
+
+假设原始函数为：
+
+```python
+def search(query):
+
+    return f"搜索结果：{query}"
+```
+
+现在希望每次调用函数时打印日志。
+
+可以定义一个包装函数：
+
+```python
+def log(func):
+
+    def wrapper(query):
+
+        print("开始执行")
+
+        result = func(query)
+
+        print("执行结束")
+
+        return result
+
+    return wrapper
+```
+
+然后：
+
+```python
+search = log(search)
+
+search("Python")
+```
+
+输出：
+
+```text
+开始执行
+执行结束
+```
+
+装饰器语法：
+
+```python
+@log
+def search(query):
+
+    return f"搜索结果：{query}"
+```
+
+**`@log` 本质上就是下面这种赋值操作的语法糖：**
+
+```python
+search = log(search)
+```
+
+过程如下：
+
+```text
+原始 search 函数
+        │
+        ▼
+    log(search)
+        │
+        ▼
+创建 wrapper 函数
+        │
+        ▼
+search 重新绑定到 wrapper
+        │
+        ▼
+调用 search("Python")
+        │
+        ├── 前置逻辑：打印日志
+        ├── 执行原始 search
+        └── 后置逻辑：打印日志
+```
+
+装饰器最重要的知识基础是函数对象、高阶函数和闭包。
+
+### 11.6 通用装饰器
+
+刚才的装饰器只能包装具有一个参数的函数。
+
+为了支持任意参数，可以使用 `*args` 和 `**kwargs`。
+
+```python
+def log(func):
+
+    def wrapper(*args, **kwargs):
+
+        print(f"调用函数：{func.__name__}")
+
+        result = func(*args, **kwargs)
+
+        return result
+
+    return wrapper
+```
+
+使用：
+
+```python
+@log
+def add(a, b):
+    return a + b
+
+@log
+def search(query, limit=5):
+    return query, limit
+```
+
+两个函数都可以使用同一个装饰器。
+
+### 11.7 functools.wraps
+
+装饰器会产生一个问题：被包装后的函数实际上已经变成了 `wrapper`。
+
+```python
+print(add.__name__)
+```
+
+可能输出：
+
+```text
+wrapper
+```
+
+原函数的一些元数据信息无法直接保留。
+
+因此通常使用 `functools.wraps`：
+
+```python
+from functools import wraps
+
+def log(func):
+
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+
+        print(f"调用：{func.__name__}")
+
+        return func(*args, **kwargs)
+
+    return wrapper
+```
+
+此时：
+
+```python
+print(add.__name__)  # add
+```
+
+`wraps` 可以保留原函数的名称、文档字符串、类型注解等元数据，并设置 `__wrapped__`。
+
+这对于 FastAPI、Agent 工具注册和函数签名检查非常重要。
+
+### 11.8 带参数的装饰器
+
+有时装饰器本身也需要参数。
+
+例如：
+
+```python
+@repeat(3)
+def hello():
+    print("hello")
+```
+
+实现：
+
+```python
+from functools import wraps
+
+def repeat(times):
+
+    def decorator(func):
+
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+
+            result = None
+
+            for _ in range(times):
+
+                result = func(*args, **kwargs)
+
+            return result
+
+        return wrapper
+
+    return decorator
+```
+
+调用：
+
+```python
+@repeat(3)
+def hello():
+    print("hello")
+
+hello()
+```
+
+输出：
+
+```text
+hello
+hello
+hello
+```
+
+它包含三层函数：
+
+```text
+repeat(times)
+│
+│ 接收装饰器配置
+│
+└── decorator(func)
+    │
+    │ 接收原始函数
+    │
+    └── wrapper(*args, **kwargs)
+        │
+        │ 接收真正的调用参数
+        │
+        └── 执行原始函数
+```
+
+等价于：
+
+```python
+hello = repeat(3)(hello)
+```
+
+理解这个过程之后，下面这些框架写法就容易理解了：
+
+```python
+@app.get("/agents")
+
+@retry(stop=3)
+
+@tool("search")
+```
+
+### 11.9 多个装饰器的执行顺序
+
+```python
+@decorator_a
+@decorator_b
+def func():
+    pass
+```
+
+等价于：
+
+```python
+func = decorator_a(decorator_b(func))
+```
+
+假设两个装饰器都包含前置和后置逻辑，执行顺序为：
+
+```text
+decorator_a 前置
+    │
+    ▼
+decorator_b 前置
+    │
+    ▼
+原始函数
+    │
+    ▼
+decorator_b 后置
+    │
+    ▼
+decorator_a 后置
+```
+
+可以理解为一层一层包装。
+
+### 11.10 Agent 应用：手写 \@tool 装饰器
+
+下面实现一个非常简单的工具注册机制。
+
+```python
+TOOLS = {}
+
+def tool(func):
+
+    TOOLS[func.__name__] = func
+
+    return func
+```
+
+使用：
+
+```python
+@tool
+def add(a: int, b: int) -> int:
+
+    """计算两个整数之和"""
+
+    return a + b
+
+@tool
+def search(query: str) -> str:
+
+    """搜索相关信息"""
+
+    return f"搜索结果：{query}"
+```
+
+此时：
+
+```python
+print(TOOLS.keys())
+```
+
+输出：
+
+```text
+dict_keys(['add', 'search'])
+```
+
+执行工具：
+
+```python
+def execute_tool(name, arguments):
+
+    func = TOOLS[name]
+
+    return func(**arguments)
+```
+
+```python
+execute_tool("add", {"a": 10, "b": 20})
+```
+
+返回：
+
+```text
+30
+```
+
+整个过程：
+
+```text
+@tool
+def add(...):
+        │
+        ▼
+函数定义完成
+        │
+        ▼
+调用 tool(add)
+        │
+        ▼
+将 add 注册进 TOOLS
+        │
+        ▼
+LLM 选择工具 add
+        │
+        ▼
+TOOLS["add"](**arguments)
+        │
+        ▼
+执行并返回结果
+```
+
+真实的 LangChain `@tool` 还涉及函数签名解析、参数 Schema、工具描述、输入校验等功能。
+
+另外可以利用 Python 的 `inspect` 模块读取函数签名。
+
+```python
+import inspect
+
+print(inspect.signature(add))
+print(add.__doc__)
+print(add.__annotations__)
+```
+
+输出：
+
+```text
+(a: int, b: int) -> int
+
+计算两个整数之和
+
+{'a': <class 'int'>,
+ 'b': <class 'int'>,
+ 'return': <class 'int'>}
+```
+
+这就引出了下一章：类型注解与数据建模。
+
+---
+
+## 类型注解与数据建模
+
+Python 虽然是动态类型语言，但现代 Python 工程大量使用类型注解。
+
+尤其是 FastAPI、Pydantic、LangGraph 等框架，都依赖类型信息来提高代码可维护性，或者进一步实现数据校验和 Schema 生成。
+
+### 12.1 基础类型注解 Type Hint
+
+变量：
+
+```python
+name: str = "assistant"
+
+step: int = 0
+
+temperature: float = 0.7
+
+finished: bool = False
+```
+
+函数：
+
+```python
+def add(a: int, b: int) -> int:
+
+    return a + b
+```
+
+容器：
+
+```python
+names: list[str] = ["A", "B"]
+
+scores: dict[str, float] = {
+    "A": 0.9,
+    "B": 0.8
+}
+
+point: tuple[int, int] = (10, 20)
+
+tools: set[str] = {"search", "calculator"}
+```
+
+注意：Python 的类型注解本身通常不强制运行时类型检查。
+
+```python
+def add(a: int, b: int) -> int:
+
+    return a + b
+
+print(add("hello", "world"))
+```
+
+仍然可以输出：
+
+```text
+helloworld
+```
+
+类型注解主要用于 IDE 提示、静态类型检查、代码阅读，以及为框架提供类型信息。
+
+### 12.2 Union 与 Optional
+
+#### Union：允许多种类型
+
+传统写法：
+
+```python
+from typing import Union
+
+def process(value: Union[int, str]):
+
+    print(value)
+```
+
+Python 3.10 及以上可以使用：
+
+```python
+def process(value: int | str):
+
+    print(value)
+```
+
+#### Optional：允许 None
+
+```python
+from typing import Optional
+
+def get_model(name: Optional[str]):
+
+    print(name)
+```
+
+等价于：
+
+```python
+def get_model(name: str | None):
+
+    print(name)
+```
+
+注意，Optional 并不表示这个参数可以省略。
+
+```python
+def get_model(name: str | None):
+    pass
+```
+
+调用时仍然必须传入参数。
+
+如果希望允许省略：
+
+```python
+def get_model(name: str | None = None):
+    pass
+```
+
+### 12.3 Any 与 object
 
 ```python
 from typing import Any
 
-def passthrough(value: Any) -> Any:
+def process(value: Any):
+
     return value
 ```
 
-优先使用具体类型或 `object + isinstance`，把 `Any` 当作需要消除的技术债。
+`Any` 表示静态类型检查器基本不限制该值的类型及其操作。
 
-### 10.4 `Literal`：限定字面值
+而 `object` 表示任意 Python 对象，但类型检查器通常只允许使用所有对象共有的操作。
+
+```python
+def process(value: object):
+
+    if isinstance(value, str):
+
+        return value.upper()
+```
+
+| 类型 | 含义 |
+|--------|--------|
+| `Any` | 放宽静态类型检查 |
+| `object` | 任意对象，但仍进行类型约束 |
+| `str \\| int` | 明确限制为若干类型 |
+| `str \\| None` | 字符串或空值 |
+
+真实项目中不要为了方便而到处使用 `Any`，否则会降低类型注解的价值。
+
+### 12.4 Literal
+
+Literal 用来限制一个值可以取哪些具体值。
 
 ```python
 from typing import Literal
 
-ModelRole = Literal["system", "user", "assistant", "tool"]
+def send_message(
+    role: Literal["system", "user", "assistant"],
+    content: str
+):
 
-def build_message(role: ModelRole, content: str) -> dict[str, str]:
-    return {"role": role, "content": content}
+    print(role, content)
 ```
 
-`Literal` 把允许的取值写成字面量联合，适合角色、状态、日志级别等枚举字符串。注意它仍是静态检查，运行时传入 `"管理员"` 不会自动报错。
+使用：
 
-### 10.5 `TypedDict`：描述字典结构
+```python
+send_message("user", "hello")
+```
+
+下面的调用会被合适的静态类型检查工具发现：
+
+```python
+send_message("admin", "hello")
+```
+
+`Literal` 本身不负责运行时校验。
+
+Agent 状态定义中经常使用：
+
+```python
+Status = Literal[
+    "pending",
+    "running",
+    "success",
+    "failed"
+]
+```
+
+```python
+def update_status(status: Status):
+    pass
+```
+
+### 12.5 TypedDict
+
+普通字典的问题是，它的字段结构不够明确。
+
+```python
+state = {
+    "messages": [],
+    "step": 0,
+    "finished": False
+}
+```
+
+如果其他开发者需要使用这个状态，不一定知道有哪些字段。
+
+可以通过 `TypedDict` 定义字典结构：
 
 ```python
 from typing import TypedDict
 
-class Message(TypedDict):
-    role: str
-    content: str
+class AgentState(TypedDict):
 
-message: Message = {"role": "user", "content": "你好"}
-print(message["content"])  # 你好
+    messages: list[str]
+
+    step: int
+
+    finished: bool
 ```
 
-`TypedDict` 只用于静态检查，不会在运行时验证外部 JSON。所有字段都必填；要允许缺省字段可加 `total=False`：
+使用：
 
 ```python
-class PartialMessage(TypedDict, total=False):
-    role: str
-    content: str
+state: AgentState = {
+    "messages": ["hello"],
+    "step": 0,
+    "finished": False
+}
 ```
 
-外部输入需要运行时校验时，应使用 Pydantic（见第 18 章）。
+```python
+def update_state(state: AgentState) -> AgentState:
 
-### 10.6 泛型：让函数保持类型关系
+    return {
+        **state,
+        "step": state["step"] + 1
+    }
+```
+
+结构：
+
+```text
+AgentState
+┌───────────────────────┐
+│ messages : list[str]  │
+│ step     : int        │
+│ finished : bool       │
+└───────────────────────┘
+          │
+          ▼
+运行时仍然是普通 dict
+```
+
+LangGraph 中非常常见：
+
+```python
+from typing import TypedDict
+
+class State(TypedDict):
+
+    messages: list
+
+    current_step: int
+
+    tool_result: str
+```
+
+TypedDict 主要提供静态类型约束，不会自动验证运行时字典内容。
+
+#### 可选字段
+
+```python
+from typing import TypedDict, NotRequired
+
+class AgentState(TypedDict):
+
+    step: int
+
+    error: NotRequired[str]
+```
+
+这样 `error` 字段可以不存在。
+
+注意：
+
+```python
+error: str | None
+```
+
+表示字段值允许为 None。
+
+```python
+error: NotRequired[str]
+```
+
+表示字段本身允许不存在。
+
+两者并不相同。
+
+### 12.6 Callable
+
+Callable 用于表示可调用对象的类型。
+
+```python
+from typing import Callable
+
+def execute(
+    func: Callable[[int, int], int],
+    a: int,
+    b: int
+) -> int:
+
+    return func(a, b)
+```
+
+其中：
+
+```python
+Callable[[int, int], int]
+```
+
+表示接收两个整数参数、返回整数的可调用对象。
+
+```text
+Callable[[int, int], int]
+          └──────┘   │
+               │     └── 返回值类型
+               └──────── 参数类型
+```
+
+如果不限制具体参数签名：
+
+```python
+from typing import Any, Callable
+
+Tool = Callable[..., Any]
+```
+
+工具注册表可以写成：
+
+```python
+tools: dict[str, Tool] = {}
+```
+
+### 12.7 泛型 Generic
+
+你已经有 Java 基础，泛型概念应该比较熟悉。
+
+Java：
+
+```java
+List<String>
+List<Integer>
+```
+
+Python：
+
+```python
+list[str]
+
+list[int]
+```
+
+如果想定义自己的泛型类：
+
+```python
+from typing import TypeVar, Generic
+
+T = TypeVar("T")
+
+class Result(Generic[T]):
+
+    def __init__(self, data: T):
+        self.data = data
+
+    def get_data(self) -> T:
+        return self.data
+```
+
+使用：
+
+```python
+result_a = Result[str]("hello")
+
+result_b = Result
+```
+
+静态类型检查器能够推导：
+
+```python
+result_a.get_data()  # str
+
+result_b.get_data()  # int
+```
+
+泛型还可以用于函数：
 
 ```python
 from typing import TypeVar
@@ -3066,506 +7348,4115 @@ from typing import TypeVar
 T = TypeVar("T")
 
 def first(items: list[T]) -> T:
-    if not items:
-        raise ValueError("items 不能为空")
+
     return items[0]
-
-print(first([10, 20]))   # 10
-print(first(["a", "b"]))  # 'a'
 ```
-
-`T` 表示“同一个类型占位”：传入 `list[int]` 时返回 `int`，传入 `list[str]` 时返回 `str`，而不是一律退化成 `Any`。
-
-可以限制允许的类型范围：
 
 ```python
-Number = TypeVar("Number", int, float)
+first([1, 2, 3])          # int
 
-def double(value: Number) -> Number:
-    return value * 2
+first(["a", "b", "c"])    # str
 ```
 
-自定义泛型类使用 `Generic[T]`：
+`T` 表示输入与输出之间存在类型关联，而不只是任意类型。
+
+Python 3.12 及以上也支持更简洁的泛型语法：
 
 ```python
-from typing import Generic
+def first[T](items: list[T]) -> T:
 
-class Box(Generic[T]):
-    def __init__(self, value: T) -> None:
-        self.value = value
+    return items[0]
 ```
 
-初学者先把“泛型函数”用熟即可，不需要一开始掌握所有泛型语法。
+Agent 工程中可以使用泛型统一 API 响应、工具执行结果、分页结果等数据结构。
 
-### 10.7 类型检查工具与运行时校验
+### 12.8 Protocol 协议
 
-- `mypy` 或基于 Pyright 的检查器负责静态检查，在 CI 中运行可提前发现类型错误；
-- 类型标注不会阻止错误数据进入函数，因此**外部数据**（HTTP 请求、文件、数据库行）需要 Pydantic 等运行时校验；
-- 两者互补：标注定义接口契约，校验保证运行时数据真实满足契约。
+Protocol 是 Python 实现结构化类型约束的重要工具，与前面讲的鸭子类型密切相关。
+
+```python
+from typing import Protocol
+
+class ModelProvider(Protocol):
+
+    def invoke(self, prompt: str) -> str:
+        ...
+```
+
+实现：
+
+```python
+class DeepSeekProvider:
+
+    def invoke(self, prompt: str) -> str:
+
+        return f"DeepSeek: {prompt}"
+
+class OpenAIProvider:
+
+    def invoke(self, prompt: str) -> str:
+
+        return f"OpenAI: {prompt}"
+```
+
+虽然两个类都没有显式继承 `ModelProvider`，但是它们都具有符合要求的 `invoke()` 方法。
+
+因此：
+
+```python
+def run_agent(
+    model: ModelProvider,
+    prompt: str
+) -> str:
+
+    return model.invoke(prompt)
+```
+
+```python
+run_agent(DeepSeekProvider(), "hello")
+
+run_agent(OpenAIProvider(), "hello")
+```
+
+两者都符合结构化类型要求。
+
+#### Protocol 与 ABC 的区别
+
+| 对比 | ABC | Protocol |
+|--------|--------|--------|
+| 类型设计 | 主要基于名义继承 | 基于对象结构 |
+| 通常是否需要显式继承 | 是 | 否 |
+| 主要用途 | 抽象基类、统一实现约束 | 静态接口约束 |
+| 缺少必要方法 | 抽象子类无法正常实例化 | 静态类型检查可发现 |
+| 是否适合第三方对象适配 | 可以，但通常需要适配 | 非常灵活 |
+
+可以这样记忆：
+
+```text
+ABC：
+你是否继承了这个接口规范？
+
+Protocol：
+你是否具备这个接口要求的行为？
+```
+
+对于 Agent 中的模型供应商、工具接口、存储组件等模块，两种方式都很常见。
+
+### 12.9 dataclass 数据类
+
+如果一个类主要用于存储数据，普通写法可能比较繁琐。
+
+```python
+class Message:
+
+    def __init__(self, role, content):
+
+        self.role = role
+
+        self.content = content
+```
+
+使用 `dataclass`：
+
+```python
+from dataclasses import dataclass
+
+@dataclass
+class Message:
+
+    role: str
+
+    content: str
+```
+
+调用：
+
+```python
+msg = Message(
+    role="user",
+    content="hello"
+)
+
+print(msg)
+```
+
+输出：
+
+```text
+Message(role='user', content='hello')
+```
+
+`dataclass` 默认会根据字段定义生成常见方法，例如：
+
+```text
+__init__()
+__repr__()
+__eq__()
+```
+
+因此特别适合定义数据对象。
+
+#### 默认值
+
+```python
+@dataclass
+class AgentConfig:
+
+    name: str
+
+    model: str = "model-a"
+
+    temperature: float = 0.7
+
+    max_steps: int = 10
+```
+
+#### 可变默认值
+
+下面的写法不正确：
+
+```python
+@dataclass
+class AgentState:
+
+    messages: list[str] = []
+```
+
+应该使用 `default_factory`：
+
+```python
+from dataclasses import dataclass, field
+
+@dataclass
+class AgentState:
+
+    messages: list[str] = field(
+        default_factory=list
+    )
+
+    step: int = 0
+```
+
+这样每次创建实例都会创建独立列表。
+
+```python
+a = AgentState()
+b = AgentState()
+
+a.messages.append("hello")
+
+print(b.messages)  # []
+```
+
+#### 不可变数据类
+
+```python
+@dataclass(frozen=True)
+class AgentConfig:
+
+    model: str
+
+    temperature: float
+```
+
+```python
+config = AgentConfig("model-a", 0.7)
+
+config.temperature = 0.5
+# FrozenInstanceError
+```
+
+这适合用于 AgentVersion 等需要避免意外修改的配置对象。
+
+不过，`frozen=True` 并不会递归冻结内部对象。
+
+```python
+@dataclass(frozen=True)
+class Config:
+
+    tools: list[str]
+```
+
+内部列表仍然可以执行 `append()`。
+
+如果希望工具列表也不可变，可以使用元组：
+
+```python
+@dataclass(frozen=True)
+class Config:
+
+    tools: tuple[str, ...]
+```
+
+#### 转换为字典
+
+```python
+from dataclasses import asdict
+
+msg = Message("user", "hello")
+
+print(asdict(msg))
+```
+
+输出：
+
+```python
+{
+    "role": "user",
+    "content": "hello"
+}
+```
+
+### 12.10 Pydantic 简介
+
+dataclass 解决的是数据类定义繁琐的问题，而 Pydantic 主要用于数据建模与运行时校验。
+
+```python
+from pydantic import BaseModel, Field
+
+class AgentConfig(BaseModel):
+
+    model: str
+
+    temperature: float = Field(
+        default=0.7,
+        ge=0,
+        le=2
+    )
+
+    max_steps: int = Field(
+        default=10,
+        gt=0
+    )
+```
+
+合法配置：
+
+```python
+config = AgentConfig(
+    model="model-a",
+    temperature=0.5
+)
+```
+
+非法配置：
+
+```python
+config = AgentConfig(
+    model="model-a",
+    temperature=10
+)
+```
+
+会产生 `ValidationError`。
+
+Pydantic v2 还支持：
+
+```python
+config.model_dump()
+```
+
+转换成字典。
+
+```python
+config.model_dump_json()
+```
+
+转换成 JSON 字符串。
+
+```python
+AgentConfig.model_json_schema()
+```
+
+生成 JSON Schema。
+
+Pydantic 可以作为外部输入与内部程序之间的校验层：
+
+```text
+LLM 输出 / HTTP 请求 / JSON
+              │
+              ▼
+       Pydantic Model
+              │
+        参数类型与约束校验
+              │
+      ┌───────┴───────┐
+      ▼               ▼
+    合法             非法
+      │               │
+      ▼               ▼
+ 执行业务逻辑   ValidationError
+```
+
+完整的 Pydantic 使用方法会在第五阶段讲解。
+
+### 12.11 dict、TypedDict、dataclass、Pydantic 对比
+
+这四种数据结构在 Agent 项目中都非常常见。
+
+| 特性 | dict | TypedDict | dataclass | Pydantic |
+|--------|--------|--------|--------|--------|
+| 字段结构定义 | 无固定要求 | 有 | 有 | 有 |
+| 静态类型提示 | 可以 | 支持 | 支持 | 支持 |
+| 自动运行时校验 | 否 | 否 | 默认否 | 是 |
+| 自动生成初始化方法 | 不涉及 | 不涉及 | 是 | 是 |
+| JSON Schema | 无内置支持 | 无内置支持 | 无内置支持 | 支持 |
+| 第三方依赖 | 否 | 否 | 否 | 是 |
+| 运行时形式 | 字典 | 字典 | 类实例 | 模型实例 |
+
+推荐使用场景：
+
+| 场景 | 推荐方式 |
+|--------|--------|
+| 简单临时数据 | dict |
+| LangGraph 状态 | TypedDict |
+| 内部业务数据对象 | dataclass |
+| HTTP API 请求与响应 | Pydantic |
+| LLM 结构化输出 | Pydantic |
+| Agent 不可变版本配置 | frozen dataclass 等 |
+| 模型与工具接口约束 | Protocol 或 ABC |
 
 ---
-## 11. 模块、包与虚拟环境
 
-### 11.1 导入
+## 异常处理
+
+### 13.1 try、except、else、finally
+
+Python 的异常处理类似于 Java 的 try-catch。
+
+```python
+try:
+    result = 10 / 0
+
+except ZeroDivisionError as e:
+    print(f"发生异常：{e}")
+
+else:
+    print("没有发生异常")
+
+finally:
+    print("执行清理操作")
+```
+
+执行逻辑：
+
+```text
+          try
+           │
+     是否发生异常？
+      /         \
+    是           否
+    ↓            ↓
+ except         else
+      \         /
+       ↓       ↓
+        finally
+```
+
+| 关键字 | 作用 |
+|--------|--------|
+| try | 执行可能发生异常的代码 |
+| except | 捕获并处理匹配的异常 |
+| else | try 正常执行完成后运行 |
+| finally | 无论正常结束还是异常，通常都会执行 |
+| raise | 主动抛出异常 |
+
+### 13.2 常见异常类型
+
+| 异常 | 产生原因 |
+|--------|--------|
+| `TypeError` | 类型或操作不匹配 |
+| `ValueError` | 类型正确，但值不合法 |
+| `IndexError` | 序列索引越界 |
+| `KeyError` | 字典键不存在 |
+| `AttributeError` | 对象属性不存在 |
+| `NameError` | 变量名称未定义 |
+| `FileNotFoundError` | 文件不存在 |
+| `TimeoutError` | 操作超时 |
+| `ImportError` | 导入失败 |
+| `RuntimeError` | 其他运行时错误 |
+
+可以同时捕获多种异常：
+
+```python
+try:
+    num = int(value)
+
+except (ValueError, TypeError) as e:
+    print(e)
+```
+
+也可以分别处理：
+
+```python
+try:
+    result = data["score"] / count
+
+except KeyError:
+    print("字段不存在")
+
+except ZeroDivisionError:
+    print("除数不能为零")
+
+except Exception as e:
+    print(f"其他异常：{e}")
+```
+
+通常先捕获具体异常，再捕获通用异常。
+
+### 13.3 主动抛出异常
+
+使用 `raise`：
+
+```python
+def set_temperature(value):
+
+    if not 0 <= value <= 2:
+        raise ValueError("temperature 必须在 0~2 之间")
+
+    return value
+```
+
+在异常处理过程中，单独使用 `raise` 可以重新抛出当前异常。
+
+```python
+try:
+    execute_tool()
+
+except Exception as e:
+    print(f"执行失败：{e}")
+    raise
+```
+
+### 13.4 自定义异常
+
+大型项目通常会定义自己的业务异常。
+
+```python
+class ToolNotFoundError(Exception):
+    pass
+
+class ToolPermissionError(Exception):
+    pass
+
+class ToolExecutionError(Exception):
+    pass
+```
+
+使用：
+
+```python
+def execute_tool(name):
+
+    if name not in tools:
+        raise ToolNotFoundError(
+            f"工具 {name} 不存在"
+        )
+
+    return tools[name]()
+```
+
+Agent Runtime 可以按照异常类型采取不同处理策略。
+
+```text
+工具执行异常
+│
+├── ToolNotFoundError
+│   └── 通知模型重新选择工具
+│
+├── ToolPermissionError
+│   └── 拒绝执行或请求审批
+│
+├── TimeoutError
+│   └── 判断是否允许重试
+│
+└── ToolExecutionError
+    └── 记录失败并执行恢复策略
+```
+
+### 13.5 异常传播
+
+如果当前函数没有捕获异常，异常会沿调用栈向上传播。
+
+```python
+def c():
+    raise ValueError("参数错误")
+
+def b():
+    c()
+
+def a():
+    b()
+
+try:
+    a()
+except ValueError as e:
+    print(e)
+```
+
+```text
+调用方向：
+
+a() → b() → c()
+
+异常传播方向：
+
+a() ← b() ← c()
+ ↓
+except 捕获
+```
+
+工程中不需要每个函数都写 `try-except`，通常在能够合理处理异常的层级统一捕获。
+
+---
+
+## 文件与数据处理
+
+### 14.1 文件读写
+
+常见写法：
+
+```python
+with open("data.txt", "r", encoding="utf-8") as f:
+    content = f.read()
+```
+
+写入文件：
+
+```python
+with open("data.txt", "w", encoding="utf-8") as f:
+    f.write("Hello Python")
+```
+
+| 模式 | 含义 |
+|--------|--------|
+| `r` | 读取 |
+| `w` | 覆盖写入，不存在则创建 |
+| `a` | 追加写入 |
+| `x` | 创建新文件，已存在则报错 |
+| `rb` | 二进制读取 |
+| `wb` | 二进制写入 |
+
+常见读取方式：
+
+```python
+f.read()       # 读取全部内容
+
+f.readline()   # 读取一行
+
+f.readlines()  # 返回所有行组成的列表
+```
+
+对于大文件，推荐逐行读取：
+
+```python
+with open("data.txt", encoding="utf-8") as f:
+
+    for line in f:
+        print(line.strip())
+```
+
+`with` 可以在退出代码块时自动关闭文件。
+
+### 14.2 pathlib 路径处理
+
+现代 Python 项目推荐使用 `pathlib` 处理文件路径。
+
+```python
+from pathlib import Path
+
+path = Path("data") / "config.json"
+
+print(path.name)      # config.json
+print(path.stem)      # config
+print(path.suffix)    # .json
+print(path.parent)    # data
+print(path.exists())  # 是否存在
+```
+
+常用操作：
+
+```python
+# 创建目录
+Path("logs").mkdir(
+    parents=True,
+    exist_ok=True
+)
+
+# 读取文本
+content = path.read_text(encoding="utf-8")
+
+# 写入文本
+path.write_text("hello", encoding="utf-8")
+
+# 查找文件
+files = list(Path("docs").glob("*.md"))
+
+# 递归查找
+files = list(Path("docs").rglob("*.md"))
+```
+
+例如 RAG 文档加载：
+
+```python
+def load_documents(directory):
+
+    documents = []
+
+    for path in Path(directory).rglob("*.md"):
+
+        documents.append({
+            "source": str(path),
+            "content": path.read_text(
+                encoding="utf-8"
+            )
+        })
+
+    return documents
+```
+
+### 14.3 JSON 数据处理
+
+JSON 是 AI Agent 开发中最重要的数据交换格式之一。
 
 ```python
 import json
-from pathlib import Path
-from collections.abc import Iterator
+
+data = {
+    "name": "search",
+    "arguments": {
+        "query": "Python"
+    }
+}
 ```
 
-两种写法的区别：
-
-- `import json`：把模块本身引入当前作用域，之后用 `json.dumps(...)`；
-- `from pathlib import Path`：只把模块里的名字 `Path` 引入，直接写 `Path(...)`。
-
-可以用 `as` 取别名，避免名字冲突或缩短长名称：
+序列化：
 
 ```python
-import numpy as np
-from package.submodule import load_model as load
+text = json.dumps(data, ensure_ascii=False)
 ```
 
-“包”是包含模块文件的目录，模块是 `.py` 文件。导入时 Python 从当前目录、已配置路径和安装位置逐级查找，因此不要随意在项目里创建与标准库同名的文件。
-
-避免 `from module import *`，它会污染命名空间，也让代码检查工具无法知道名字来自哪里。不要把自己的文件命名为 `json.py`、`typing.py`、`asyncio.py`，否则会遮蔽标准库。
-
-### 11.2 `__name__` 入口
+反序列化：
 
 ```python
-def main() -> None:
-    print("程序入口")  # 程序入口
+obj = json.loads(text)
+```
+
+```text
+Python dict
+     │
+     │ json.dumps()
+     ▼
+JSON 字符串
+     │
+     │ json.loads()
+     ▼
+Python dict
+```
+
+如果直接操作文件：
+
+```python
+# 写入 JSON 文件
+with open("config.json", "w", encoding="utf-8") as f:
+    json.dump(
+        data,
+        f,
+        ensure_ascii=False,
+        indent=4
+    )
+```
+
+```python
+# 读取 JSON 文件
+with open("config.json", encoding="utf-8") as f:
+    data = json.load(f)
+```
+
+| 方法 | 作用 |
+|--------|--------|
+| `json.dumps()` | Python 对象转 JSON 字符串 |
+| `json.loads()` | JSON 字符串转 Python 对象 |
+| `json.dump()` | Python 对象写入文件 |
+| `json.load()` | 从文件读取 JSON 对象 |
+
+可以通过末尾的 `s` 理解为 string。
+
+### 14.4 CSV 数据处理
+
+CSV 常用于保存实验结果、评测数据和统计信息。
+
+```python
+import csv
+
+with open("results.csv", encoding="utf-8") as f:
+
+    reader = csv.DictReader(f)
+
+    for row in reader:
+        print(row["model"], row["accuracy"])
+```
+
+写入：
+
+```python
+with open(
+    "results.csv",
+    "w",
+    newline="",
+    encoding="utf-8"
+) as f:
+
+    writer = csv.writer(f)
+
+    writer.writerow(["model", "accuracy"])
+
+    writer.writerow(["model-a", 0.95])
+```
+
+### 14.5 YAML 配置文件
+
+YAML 常用于 Agent 配置、模型配置和部署配置。
+
+```yaml
+agent:
+  name: assistant
+  model: model-a
+  max_steps: 10
+
+tools:
+  - search
+  - calculator
+
+memory:
+  enabled: true
+```
+
+Python 使用第三方库 PyYAML：
+
+```bash
+pip install pyyaml
+```
+
+```python
+import yaml
+
+with open("config.yaml", encoding="utf-8") as f:
+
+    config = yaml.safe_load(f)
+
+print(config["agent"]["model"])
+```
+
+一般使用 `safe_load()` 读取普通配置文件，避免不必要的对象构造风险。
+
+---
+
+## 模块与包
+
+### 15.1 模块 Module
+
+一个 Python 文件通常就是一个模块。
+
+```text
+project/
+├── main.py
+└── calculator.py
+```
+
+`calculator.py`：
+
+```python
+def add(a, b):
+    return a + b
+```
+
+`main.py`：
+
+```python
+import calculator
+
+print(calculator.add(1, 2))
+```
+
+也可以：
+
+```python
+from calculator import add
+
+print(add(1, 2))
+```
+
+或者使用别名：
+
+```python
+import calculator as calc
+```
+
+不推荐：
+
+```python
+from calculator import *
+```
+
+因为容易造成命名冲突，也不利于阅读代码。
+
+### 15.2 包 Package
+
+包用于组织多个相关模块。
+
+```text
+project/
+├── main.py
+└── tools/
+    ├── __init__.py
+    ├── calculator.py
+    └── search.py
+```
+
+导入：
+
+```python
+from tools.calculator import add
+
+from tools.search import search
+```
+
+`__init__.py` 可以用于初始化包，也可以集中导出对外接口。
+
+```python
+# tools/__init__.py
+
+from .calculator import add
+from .search import search
+```
+
+外部就可以直接写：
+
+```python
+from tools import add, search
+```
+
+现代 Python 还支持不包含 `__init__.py` 的命名空间包，普通业务项目先掌握常规包即可。
+
+### 15.3 绝对导入与相对导入
+
+假设项目结构如下：
+
+```text
+agenthub/
+├── __init__.py
+├── runtime.py
+└── tools/
+    ├── __init__.py
+    ├── registry.py
+    └── calculator.py
+```
+
+绝对导入：
+
+```python
+from agenthub.tools.calculator import add
+```
+
+相对导入：
+
+```python
+# registry.py
+
+from .calculator import add
+```
+
+```python
+# tools/registry.py
+
+from ..runtime import AgentRuntime
+```
+
+| 符号 | 含义 |
+|--------|--------|
+| `.` | 当前包 |
+| `..` | 上一级包 |
+| `...` | 上两级包 |
+
+实际工程中一般优先使用清晰的绝对导入。
+
+### 15.4 `if __name__ == "__main__"`
+
+这是 Python 中非常常见的写法。
+
+```python
+def main():
+    print("程序开始执行")
 
 if __name__ == "__main__":
     main()
 ```
 
-直接运行时输出：
+直接运行：
+
+```bash
+python main.py
+```
+
+此时：
+
+```python
+__name__ == "__main__"
+```
+
+如果被其他模块导入：
+
+```python
+import main
+```
+
+此时 `__name__` 通常是模块名称，因此不会自动执行 `main()`。
 
 ```text
-程序入口
+直接运行模块
+    └── 执行入口代码
+
+被其他模块导入
+    └── 加载模块定义，不执行入口代码
 ```
 
-被其他模块导入时不会自动调用 `main()`。多进程在 Windows 上尤其需要入口保护。
+对于包内模块，通常可以使用：
 
-### 11.3 虚拟环境
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install httpx fastapi uvicorn pydantic pytest
+```bash
+python -m agenthub.runtime
 ```
 
-虚拟环境隔离项目依赖。使用 `python -m pip` 能减少 `pip` 与当前解释器不一致的问题。
+这种方式能够保留正确的包上下文，避免部分相对导入错误。
 
-### 11.4 项目依赖
+### 15.5 循环导入
 
-小项目可使用 `requirements.txt`，现代项目可使用 `pyproject.toml`。生产应固定可复现版本并定期升级，不应永远使用无上限依赖。
+```text
+a.py ──import──→ b.py
+ ↑                │
+ └────import──────┘
+```
+
+当两个模块相互依赖时，可能出现模块尚未初始化完成就被访问的问题。
+
+常见解决思路是将公共类型、接口、配置提取到独立模块。
+
+```text
+重构前：
+
+runtime.py ←→ tools.py
+
+重构后：
+
+runtime.py ──→ interfaces.py
+tools.py   ──→ interfaces.py
+```
+
+本质上，循环导入往往反映了模块之间的依赖关系设计不合理。
 
 ---
 
-## 12. 文件、路径、JSON 和 CSV
+## Python 常用标准库
 
-### 12.1 pathlib
+标准库是 Python 自带的功能模块，通常不需要通过 pip 安装。
 
-```python
-from pathlib import Path
+### 16.1 常用标准库总览
 
-root = Path("data")
-path = root / "sample.json"
+| 标准库 | 主要用途 |
+|--------|--------|
+| `os` | 操作系统与环境变量 |
+| `sys` | Python 运行环境 |
+| `pathlib` | 文件路径 |
+| `json` | JSON 数据处理 |
+| `re` | 正则表达式 |
+| `time` | 时间与耗时统计 |
+| `datetime` | 日期时间处理 |
+| `collections` | 扩展数据结构 |
+| `itertools` | 迭代处理 |
+| `functools` | 函数工具 |
+| `uuid` | 唯一标识符 |
+| `subprocess` | 执行外部程序 |
+| `hashlib` | 哈希摘要 |
+| `logging` | 日志记录 |
+| `inspect` | 函数与对象信息检查 |
+| `enum` | 枚举类型 |
 
-print(path.suffix)  # .json
-print(path.name)  # sample.json
-print(path.parent)  # data
-```
+不需要把每一个标准库的 API 全部背下来，重点知道什么时候应该使用哪个库。
 
-输出：
+### 16.2 os 与 sys
 
-```text
-.json
-sample.json
-data
-```
-
-跨平台代码优先使用 `Path`，避免手工拼接 `/` 或 `\`。
-
-### 12.2 JSON
-
-```python
-import json
-
-data = {"model": "demo", "temperature": 0.2, "stream": True}
-text = json.dumps(data, ensure_ascii=False, indent=2)
-restored = json.loads(text)
-
-print(text)  # { /   "model": "demo", /   "temperature": 0.2, /   "stream": true / }
-print(restored["stream"])  # True
-```
-
-输出：
-
-```text
-{
-  "model": "demo",
-  "temperature": 0.2,
-  "stream": true
-}
-True
-```
-
-常用参数：
+读取环境变量：
 
 ```python
-text = json.dumps(
-    data,
-    ensure_ascii=False,  # 保留中文等字符，而不是转成 \uXXXX
-    indent=2,            # 格式化输出
-    sort_keys=True,      # 按键排序，便于比较和 diff
-)
+import os
+
+api_key = os.getenv("OPENAI_API_KEY")
+
+model = os.getenv("MODEL_NAME", "model-a")
 ```
 
-写入文件时使用 `json.dump(data, file)`，读取时使用 `json.load(file)`，它们处理编码和流式读写。
-
-JSON 不支持 Python 的 tuple、set、datetime 和任意对象，需要先转换或自定义 `default` 编码函数。
-
-### 12.3 JSON Lines
-
-大规模 AI 数据常一行一个 JSON，便于流式处理：
+获取当前工作目录：
 
 ```python
-import json
-from io import StringIO
-
-source = StringIO('{"text":"A"}\n{"text":"B"}\n')
-records = [json.loads(line) for line in source if line.strip()]
-print(records)  # [{'text': 'A'}, {'text': 'B'}]
+os.getcwd()
 ```
 
-输出：
-
-```text
-[{'text': 'A'}, {'text': 'B'}]
-```
-
-### 12.4 CSV
+`sys` 主要用于 Python 运行环境：
 
 ```python
-import csv
-from io import StringIO
+import sys
 
-buffer = StringIO()
-writer = csv.DictWriter(buffer, fieldnames=["name", "score"])
-writer.writeheader()
-writer.writerow({"name": "model-a", "score": 0.91})
+print(sys.version)      # Python 版本
 
-print(buffer.getvalue().strip())  # name,score / model-a,0.91
+print(sys.executable)   # 解释器路径
+
+print(sys.argv)         # 命令行参数
+
+print(sys.path)         # 模块搜索路径
 ```
 
-输出：
+例如：
 
-```text
-name,score
-model-a,0.91
+```bash
+python main.py hello
 ```
-
-CSV 中可能包含逗号、换行和引号，不要手工 `split(',')`。
-
-### 12.5 本章练习
-
-1. 把一个字典列表写入 JSON 文件，再读回来并验证内容一致；
-2. 生成一个 5 行的 JSONL 文件（每行一个 JSON），逐行读取并统计每行 `text` 字段的平均长度；
-3. 用 `csv.DictWriter` 写出 3 行数据，再用 `csv.DictReader` 读回；
-4. 用 `pathlib.Path` 找出当前目录下所有 `.json` 文件，并打印文件名。
-
----
-
-## 13. 常用标准库
-
-### 13.1 collections
 
 ```python
-from collections import Counter, defaultdict, deque
+print(sys.argv)
 
-tokens = ["a", "b", "a"]
-print(Counter(tokens))  # Counter({'a': 2, 'b': 1})
-
-groups: defaultdict[str, list[int]] = defaultdict(list)
-groups["x"].append(1)  # groups 变为 {'x': [1]}
-print(dict(groups))  # {'x': [1]}
-
-queue = deque([1, 2])
-queue.append(3)  # queue 变为 deque([1, 2, 3])
-print(queue.popleft())  # 1
+# ['main.py', 'hello']
 ```
 
-输出：
+### 16.3 collections
 
-```text
-Counter({'a': 2, 'b': 1})
-{'x': [1]}
-1
-```
+对于算法题和 Agent 工程都非常实用。
 
-### 13.2 itertools
+#### Counter：频率统计
 
 ```python
-from itertools import batched, chain
+from collections import Counter
 
-print(list(batched(range(7), 3)))  # [(0, 1, 2), (3, 4, 5), (6,)]
-print(list(chain([1, 2], [3, 4])))  # [1, 2, 3, 4]
+words = ["a", "b", "a", "c", "a"]
+
+counts = Counter(words)
+
+print(counts)
+# Counter({'a': 3, 'b': 1, 'c': 1})
+
+print(counts.most_common(2))
+# [('a', 3), ('b', 1)]
 ```
 
-Python 3.12+ 输出：
-
-```text
-[(0, 1, 2), (3, 4, 5), (6,)]
-[1, 2, 3, 4]
-```
-
-若需要兼容更早 Python，可自己实现批处理生成器。
-
-### 13.3 functools
+#### defaultdict：带默认值的字典
 
 ```python
-from functools import lru_cache, partial
+from collections import defaultdict
+
+groups = defaultdict(list)
+
+groups["search"].append("request-1")
+groups["search"].append("request-2")
+
+print(groups)
+```
+
+不需要提前判断键是否存在。
+
+#### deque：双端队列
+
+```python
+from collections import deque
+
+queue = deque()
+
+queue.append(1)
+queue.append(2)
+
+queue.appendleft(0)
+
+queue.popleft()
+
+queue.pop()
+```
+
+还可以限制最大容量：
+
+```python
+history = deque(maxlen=10)
+```
+
+适合实现简单的滑动窗口和有限长度历史记录。
+
+### 16.4 re 正则表达式
+
+用于字符串匹配、提取和替换。
+
+```python
+import re
+
+text = "Run ID: 12345"
+
+result = re.search(r"\d+", text)
+
+print(result.group())  # 12345
+```
+
+常用方法：
+
+```python
+re.search(pattern, text)     # 查找首次匹配
+
+re.match(pattern, text)      # 从开头匹配
+
+re.fullmatch(pattern, text)  # 匹配整个字符串
+
+re.findall(pattern, text)    # 查找所有匹配
+
+re.sub(pattern, new, text)   # 替换
+
+re.split(pattern, text)      # 分割
+```
+
+常用规则：
+
+| 表达式 | 含义 |
+|--------|--------|
+| `\d` | 数字字符 |
+| `\w` | 单词字符 |
+| `\s` | 空白字符 |
+| `.` | 通常匹配任意非换行字符 |
+| `*` | 重复零次或多次 |
+| `+` | 重复一次或多次 |
+| `?` | 重复零次或一次 |
+| `^` | 字符串开头（默认） |
+| `$` | 字符串结尾附近 |
+| `[]` | 字符集合 |
+| `()` | 分组 |
+
+正则表达式常用于文档清洗和文本提取，但解析结构化 JSON 时应优先使用 JSON 解析器。
+
+### 16.5 time 与 datetime
+
+```python
+import time
+
+print(time.time())  # Unix 时间戳
+
+time.sleep(1)       # 暂停一秒
+```
+
+统计程序耗时：
+
+```python
+start = time.perf_counter()
+
+execute_tool()
+
+elapsed = time.perf_counter() - start
+
+print(f"耗时：{elapsed:.3f}s")
+```
+
+统计耗时优先使用 `perf_counter()`，因为它是适合测量时间间隔的单调时钟。
+
+日期时间处理：
+
+```python
+from datetime import datetime, timedelta, timezone
+
+now = datetime.now(timezone.utc)
+
+tomorrow = now + timedelta(days=1)
+
+print(now.isoformat())
+```
+
+后端项目通常优先保存带时区信息的 UTC 时间。
+
+### 16.6 functools
+
+常见功能包括装饰器辅助、缓存和偏函数。
+
+```python
+from functools import lru_cache
 
 @lru_cache(maxsize=128)
-def tokenize(text: str) -> tuple[str, ...]:
-    print("实际计算")  # 实际计算（只在首次调用时打印）
-    return tuple(text.split())
+def fib(n):
 
-print(tokenize("hello world"))  # 实际计算 / ('hello', 'world')
-print(tokenize("hello world"))  # ('hello', 'world')
+    if n < 2:
+        return n
 
-base_two = partial(int, base=2)
-print(base_two("1010"))  # 10
+    return fib(n - 1) + fib(n - 2)
 ```
 
-输出：
+`lru_cache` 会缓存函数调用结果，减少重复计算，要求参与缓存键的参数可哈希。
 
-```text
-实际计算
-('hello', 'world')
-('hello', 'world')
-10
-```
-
-缓存参数和结果必须可哈希，并注意缓存可能长期占用内存、返回过期结果。
-
-### 13.4 datetime
+另一个常见工具是 `partial`：
 
 ```python
-from datetime import UTC, datetime, timedelta
+from functools import partial
 
-now = datetime.now(UTC)
-later = now + timedelta(minutes=5)
-
-print(now.tzinfo)  # UTC
-print(later > now)  # True
-```
-
-典型输出：
-
-```text
-UTC
-True
-```
-
-服务端优先保存带时区 UTC 时间，展示时再转换用户时区。
-
-### 13.5 enum
-
-```python
-from enum import StrEnum
-
-class Status(StrEnum):
-    PENDING = "pending"
-    RUNNING = "running"
-    DONE = "done"
-
-print(Status.RUNNING)  # running
-print(Status.RUNNING.value)  # running
-```
-
-输出：
-
-```text
-running
-running
-```
-
----
-
-## 14. 装饰器、闭包与上下文管理器
-
-### 14.1 装饰器
-
-```python
-from collections.abc import Callable
-from functools import wraps
-from time import perf_counter
-from typing import ParamSpec, TypeVar
-
-P = ParamSpec("P")
-R = TypeVar("R")
-
-def timed(func: Callable[P, R]) -> Callable[P, R]:
-    @wraps(func)
-    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-        start = perf_counter()
-        try:
-            return func(*args, **kwargs)
-        finally:
-            print(f"{func.__name__} 耗时 {perf_counter() - start:.6f}s")  # 如 add 耗时 0.000001s（随机器变化）
-    return wrapper
-
-@timed
-def add(a: int, b: int) -> int:
+def add(a, b):
     return a + b
 
-print(add(2, 3))  # add 耗时 0.000001s / 5
+add10 = partial(add, 10)
+
+print(add10(5))  # 15
 ```
 
-典型输出：
+它相当于提前固定函数的一部分参数。
 
-```text
-add 耗时 0.000001s
-5
-```
+### 16.7 itertools
 
-实际耗时会变化。`wraps` 保留原函数名称和文档。
-
-### 14.2 闭包
+提供一些常见的迭代操作。
 
 ```python
-def make_prefixer(prefix: str):
-    def add_prefix(text: str) -> str:
-        return f"{prefix}{text}"
-    return add_prefix
+from itertools import chain, combinations, permutations
 
-error = make_prefixer("ERROR: ")
-print(error("timeout"))  # ERROR: timeout
+list(chain([1, 2], [3, 4]))
+# [1, 2, 3, 4]
+
+list(combinations([1, 2, 3], 2))
+# [(1, 2), (1, 3), (2, 3)]
+
+list(permutations([1, 2, 3], 2))
+# [(1, 2), (1, 3), (2, 1),
+#  (2, 3), (3, 1), (3, 2)]
 ```
 
-输出：
+大多数 itertools 工具返回迭代器，可以按需处理数据。
 
-```text
-ERROR: timeout
-```
+### 16.8 uuid 与 hashlib
 
-### 14.3 自定义上下文管理器
+生成唯一标识符：
 
 ```python
-from contextlib import contextmanager
+import uuid
 
-@contextmanager
-def trace(name: str):
-    print("start", name)  # start model_call
-    try:
-        yield
-    finally:
-        print("end", name)  # end model_call
+run_id = str(uuid.uuid4())
 
-with trace("model_call"):
-    print("running")  # running
+print(run_id)
 ```
 
-输出：
+常用于：
 
 ```text
-start model_call
-running
-end model_call
+agent_id
+session_id
+run_id
+request_id
+tool_call_id
 ```
+
+计算哈希摘要：
+
+```python
+import hashlib
+
+text = "hello"
+
+digest = hashlib.sha256(
+    text.encode("utf-8")
+).hexdigest()
+```
+
+可以用于文档去重、内容指纹、缓存键构造和数据完整性检查。
+
+### 16.9 subprocess
+
+用于在 Python 中启动外部程序。
+
+```python
+import subprocess
+
+result = subprocess.run(
+    ["python", "--version"],
+    capture_output=True,
+    text=True,
+    timeout=5
+)
+
+print(result.stdout)
+print(result.stderr)
+print(result.returncode)
+```
+
+你之前开发的在线 OJ 项目就涉及类似的程序执行机制。
+
+```text
+Python 后端
+     │
+     ▼
+subprocess
+     │
+     ▼
+启动外部进程
+     │
+     ├── stdin：标准输入
+     ├── stdout：标准输出
+     ├── stderr：标准错误
+     └── returncode：退出状态
+```
+
+需要注意，`subprocess` 本身不是安全沙箱。执行不可信代码还需要 Bubblewrap、容器或其他隔离机制。
+
+### 16.10 enum 枚举
+
+适合定义有限状态。
+
+```python
+from enum import Enum
+
+class RunStatus(str, Enum):
+
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCESS = "success"
+    FAILED = "failed"
+```
+
+使用：
+
+```python
+status = RunStatus.RUNNING
+
+if status == RunStatus.RUNNING:
+    print("任务正在执行")
+```
+
+在 Agent Runtime 的执行状态机、审批状态机、任务生命周期管理中十分常见。
 
 ---
 
-## 15. Python 中容易踩的坑
+## 项目与依赖管理
 
-### 15.1 浅复制
+### 17.1 pip
 
-```python
-matrix = [[0, 0]] * 3
-matrix[0][0] = 1  # 三行共享同一内层列表，全部变为 [1, 0]
-print(matrix)  # [[1, 0], [1, 0], [1, 0]]
+pip 是 Python 常用的包安装工具。
+
+```bash
+pip install requests
+
+pip uninstall requests
+
+pip list
+
+pip show requests
+
+pip freeze
 ```
 
-输出：
+安装指定版本：
+
+```bash
+pip install requests==2.32.3
+```
+
+批量安装：
+
+```bash
+pip install -r requirements.txt
+```
+
+如果电脑存在多个 Python 环境，更推荐：
+
+```bash
+python -m pip install requests
+```
+
+这样可以明确使用当前 Python 解释器对应的 pip。
+
+### 17.2 虚拟环境 venv
+
+为什么需要虚拟环境？
 
 ```text
-[[1, 0], [1, 0], [1, 0]]
+项目 A
+└── Pydantic 1.x
+
+项目 B
+└── Pydantic 2.x
+
+如果都安装到同一个环境：
+可能产生依赖冲突
 ```
 
-三行引用同一个内部列表。正确写法：`[[0, 0] for _ in range(3)]`。
+创建独立环境：
 
-### 15.2 浮点数
-
-```python
-print(0.1 + 0.2 == 0.3)  # False
-print(round(0.1 + 0.2, 10))  # 0.3
+```bash
+python -m venv .venv
 ```
 
-输出：
+Windows PowerShell 激活：
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Linux 激活：
+
+```bash
+source .venv/bin/activate
+```
+
+退出环境：
+
+```bash
+deactivate
+```
+
+虚拟环境主要隔离 Python 包和解释器环境，不等同于 Docker 那样的系统级隔离。
+
+### 17.3 uv 项目管理
+
+uv 是现代 Python 工程中常用的包和项目管理工具，可以统一处理虚拟环境、依赖解析、Python 版本和项目运行。
+
+常用命令：
+
+```bash
+# 初始化项目
+uv init
+
+# 添加依赖
+uv add fastapi
+
+uv add langgraph
+
+# 添加开发依赖
+uv add --dev pytest
+
+# 删除依赖
+uv remove fastapi
+
+# 同步项目环境
+uv sync
+
+# 运行程序
+uv run python main.py
+
+# 执行测试
+uv run pytest
+```
+
+项目通常包含：
 
 ```text
-False
-0.3
+project/
+├── .venv/
+├── pyproject.toml
+├── uv.lock
+└── main.py
 ```
 
-货币等精确十进制使用 `decimal.Decimal`；科学计算通常使用容差比较。
+| 文件 | 作用 |
+|--------|--------|
+| `.venv/` | 项目虚拟环境 |
+| `pyproject.toml` | 项目信息、依赖和工具配置 |
+| `uv.lock` | 锁定解析后的依赖版本 |
+| `main.py` | 程序入口 |
 
-### 15.3 捕获过宽异常
+对于新开发的 AI Agent 项目，可以优先学习 uv。
 
-不要这样：
+### 17.4 pyproject.toml
+
+现代 Python 项目的核心配置文件之一。
+
+```toml
+[project]
+name = "mini-agent"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+dependencies = [
+    "fastapi",
+    "httpx",
+    "pydantic"
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff"
+]
+```
+
+还可以集中配置测试和代码检查工具：
+
+```toml
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+```
+
+可以将其类比为 Java Maven 项目中的 `pom.xml`，但两者的功能和生态并不完全相同。
+
+### 17.5 环境变量与 .env
+
+敏感信息不应该直接写进代码。
+
+错误写法：
+
+```python
+api_key = "sk-xxxxxxxx"
+```
+
+推荐使用环境变量。
+
+`.env` 文件：
+
+```dotenv
+OPENAI_API_KEY=your_api_key
+MODEL_NAME=model-a
+DATABASE_URL=postgresql://localhost/agent
+```
+
+Python 读取：
+
+```python
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+api_key = os.getenv("OPENAI_API_KEY")
+```
+
+其中 `python-dotenv` 是第三方依赖。
+
+`.gitignore`：
+
+```gitignore
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+```
+
+通常将不包含真实密钥的 `.env.example` 上传到 GitHub，供其他开发者参考。
+
+### 17.6 标准 Python 项目结构
+
+一个 Agent 后端项目可以采用如下结构：
+
+```text
+agenthub/
+│
+├── pyproject.toml
+├── uv.lock
+├── README.md
+├── .env.example
+├── .gitignore
+│
+├── src/
+│   └── agenthub/
+│       ├── __init__.py
+│       ├── main.py
+│       ├── config.py
+│       ├── schemas.py
+│       ├── exceptions.py
+│       │
+│       ├── api/
+│       │   └── routes.py
+│       │
+│       ├── runtime/
+│       │   ├── agent.py
+│       │   └── state.py
+│       │
+│       ├── tools/
+│       │   ├── registry.py
+│       │   └── executor.py
+│       │
+│       └── storage/
+│           └── database.py
+│
+└── tests/
+    ├── test_agent.py
+    └── test_tools.py
+```
+
+各层职责：
+
+| 模块 | 职责 |
+|--------|--------|
+| api | 接收外部请求 |
+| runtime | Agent 核心执行逻辑 |
+| tools | 工具注册与执行 |
+| storage | 数据存储 |
+| schemas | 数据结构定义 |
+| config | 配置管理 |
+| exceptions | 业务异常 |
+| tests | 自动化测试 |
+
+这类 `src` 布局通常需要正确配置包构建或安装，使 Python 能够找到项目包。
+
+---
+
+## 测试、日志与调试
+
+### 18.1 logging 日志
+
+实际项目通常不会大量使用 `print()`，而是使用日志系统。
+
+```python
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s"
+)
+
+logger = logging.getLogger(__name__)
+
+logger.debug("调试信息")
+
+logger.info("Agent 开始执行")
+
+logger.warning("工具响应较慢")
+
+logger.error("工具执行失败")
+
+logger.critical("系统严重故障")
+```
+
+日志等级：
+
+| 等级 | 用途 |
+|--------|--------|
+| DEBUG | 开发调试信息 |
+| INFO | 正常业务运行信息 |
+| WARNING | 潜在问题 |
+| ERROR | 操作执行失败 |
+| CRITICAL | 严重系统故障 |
+
+捕获异常时：
 
 ```python
 try:
-    risky_operation()
+    execute_tool()
+
 except Exception:
-    pass
+    logger.exception("工具执行失败")
 ```
 
-它会隐藏编程错误、取消信号语义和真实故障。应捕获可处理的具体异常，并记录上下文。
+`logger.exception()` 会自动记录当前异常的堆栈信息。
 
-### 15.4 循环变量闭包
-
-```python
-functions = [lambda: i for i in range(3)]
-print([func() for func in functions])  # [2, 2, 2]
-```
-
-输出：
+Agent 项目中的日志通常还需要包含：
 
 ```text
-[2, 2, 2]
+timestamp
+session_id
+run_id
+tool_name
+duration
+status
+error_type
 ```
 
-闭包在调用时读取最终 `i`。可用默认参数绑定：`lambda i=i: i`。
+方便对同一次 Agent 执行进行完整追踪。
 
-### 15.5 列表边迭代边删除
-
-应构建新列表，或遍历副本。直接删除会跳过元素。
+### 18.2 assert 断言
 
 ```python
-values = [1, 2, 3, 4]
-values = [value for value in values if value % 2 == 1]  # values 变为 [1, 3]
-print(values)  # [1, 3]
+def add(a, b):
+    return a + b
+
+assert add(1, 2) == 3
+
+assert add(2, 3) == 5
 ```
 
-输出：
+如果条件不成立：
+
+```python
+assert add(1, 2) == 4
+```
+
+会抛出 `AssertionError`。
+
+注意，Python 在优化模式下可能移除 assert，因此不能依赖它进行权限校验或关键业务输入检查。
+
+### 18.3 pytest 单元测试
+
+安装：
+
+```bash
+uv add --dev pytest
+```
+
+假设业务代码：
+
+```python
+# calculator.py
+
+def add(a, b):
+    return a + b
+```
+
+测试代码：
+
+```python
+# test_calculator.py
+
+from calculator import add
+
+def test_add():
+
+    assert add(1, 2) == 3
+
+def test_negative():
+
+    assert add(-1, -2) == -3
+```
+
+运行：
+
+```bash
+pytest -v
+```
+
+pytest 会自动发现符合命名规则的测试文件和函数。
+
+### 18.4 参数化测试
+
+如果一个函数需要测试多组数据，不需要重复编写测试函数。
+
+```python
+import pytest
+
+@pytest.mark.parametrize(
+    "a,b,expected",
+    [
+        (1, 2, 3),
+        (0, 0, 0),
+        (-1, 2, 1),
+        (-1, -2, -3)
+    ]
+)
+def test_add(a, b, expected):
+
+    assert add(a, b) == expected
+```
+
+测试异常：
+
+```python
+def test_invalid_temperature():
+
+    with pytest.raises(ValueError):
+
+        set_temperature(100)
+```
+
+### 18.5 Fixture
+
+Fixture 用于准备测试所需要的环境和数据。
+
+```python
+import pytest
+
+@pytest.fixture
+def agent_state():
+
+    return {
+        "messages": [],
+        "step": 0
+    }
+```
+
+测试函数：
+
+```python
+def test_state(agent_state):
+
+    assert agent_state["step"] == 0
+
+    agent_state["messages"].append("hello")
+
+    assert len(agent_state["messages"]) == 1
+```
+
+pytest 会根据测试函数的参数名称自动提供对应的 Fixture。
 
 ```text
-[1, 3]
+Fixture
+   │
+   ├── 创建测试数据
+   ├── 创建数据库连接
+   ├── 初始化 Agent
+   └── 准备工具注册表
+           │
+           ▼
+       测试函数
 ```
 
-### 15.6 阻塞调用进入异步函数
+Fixture 还可以使用 `yield` 实现测试结束后的资源清理。
 
-在 `async def` 中使用 `time.sleep()`、同步 HTTP 或重 CPU 循环会阻塞整个事件循环。使用异步库，或将阻塞函数放到线程/进程池。
+### 18.6 Mock 模拟对象
+
+这是 Agent 工程测试中特别重要的知识。
+
+如果每次测试 Agent 都调用真实大模型：
+
+```text
+问题：
+├── 消耗 API 费用
+├── 响应时间较长
+├── 模型输出不稳定
+└── 测试依赖外部网络
+```
+
+因此可以使用 Mock 模拟模型输出。
+
+```python
+from unittest.mock import Mock
+
+model = Mock()
+
+model.invoke.return_value = {
+    "type": "tool_call",
+    "name": "calculator"
+}
+```
+
+调用：
+
+```python
+result = model.invoke("计算1+2")
+
+assert result["name"] == "calculator"
+
+model.invoke.assert_called_once_with("计算1+2")
+```
+
+还可以模拟异常：
+
+```python
+model.invoke.side_effect = TimeoutError(
+    "模型调用超时"
+)
+```
+
+这样就能测试 Agent 的异常处理和故障恢复逻辑。
+
+Agent 项目通常需要区分三个测试层次：
+
+```text
+单元测试 Unit Test
+├── 参数校验
+├── 工具选择
+└── 状态转换
+
+集成测试 Integration Test
+├── 数据库交互
+├── API 调用
+└── 模块之间的协作
+
+端到端测试 E2E Test
+├── 真实模型
+├── 真实工具
+└── 完整业务执行流程
+```
+
+### 18.7 Debug 调试
+
+最简单的断点调试方式：
+
+```python
+def execute_tool(name, arguments):
+
+    breakpoint()
+
+    tool = tools[name]
+
+    return tool(**arguments)
+```
+
+执行到 `breakpoint()` 时，默认会进入 Python 调试器。
+
+常见调试命令：
+
+| 命令 | 作用 |
+|--------|--------|
+| `n` | 执行下一行 |
+| `s` | 进入函数 |
+| `c` | 继续执行 |
+| `p variable` | 打印变量 |
+| `l` | 查看附近源码 |
+| `q` | 退出调试 |
+
+日常开发中也可以直接使用 VS Code 或 PyCharm 的图形化断点调试。
+
+### 18.8 代码规范与 Ruff
+
+Ruff 用于代码检查和格式化。
+
+```bash
+uv add --dev ruff
+```
+
+检查代码：
+
+```bash
+uv run ruff check .
+```
+
+自动修复部分问题：
+
+```bash
+uv run ruff check . --fix
+```
+
+格式化代码：
+
+```bash
+uv run ruff format .
+```
+
+常见 Python 工程工具：
+
+| 工具 | 作用 |
+|--------|--------|
+| Ruff | 代码检查与格式化 |
+| mypy | 静态类型检查 |
+| Pyright | 静态类型检查 |
+| pytest | 自动化测试 |
+| uv | 依赖与环境管理 |
+| logging | 运行时日志 |
+| pdb | 断点调试 |
 
 ---
 
-## 16. HTTP 与 API 基础
+## 并发编程基础
+
+### 19.1 进程、线程、协程
+
+这是首先需要区分的三个概念。
+
+**进程（Process）**：操作系统进行资源分配和隔离的基本单位，通常拥有独立的虚拟地址空间。
+
+**线程（Thread）**：操作系统进行执行调度的基本单位。同一个进程中的多个线程可以共享内存和其他资源。
+
+**协程（Coroutine）**：由程序和运行时协作调度的执行单元，可以暂停执行、保留执行现场，并在之后恢复。
+
+```text
+操作系统
+│
+├── 进程 A
+│   │
+│   ├── 共享内存空间
+│   │
+│   ├── 线程 1
+│   │   ├── 协程 A
+│   │   ├── 协程 B
+│   │   └── 协程 C
+│   │
+│   └── 线程 2
+│
+└── 进程 B
+    │
+    ├── 独立内存空间
+    └── 线程 1
+```
+
+| 对比 | 进程 | 线程 | 协程 |
+|--------|--------|--------|--------|
+| 调度者 | 操作系统 | 操作系统 | 程序运行时 |
+| 内存空间 | 通常独立 | 同进程内共享 | 通常共享 |
+| 创建开销 | 大 | 中等 | 小 |
+| 切换开销 | 较大 | 中等 | 较小 |
+| 数据共享 | 相对复杂 | 容易 | 容易 |
+| 多核并行能力 | 支持 | 取决于运行环境 | 单线程内不支持 |
+| 典型用途 | CPU 计算 | 阻塞 IO | 高并发异步 IO |
+
+在 Python Agent 服务中，经常采用以下架构：
+
+```text
+多个 Worker 进程
+       │
+       ├── 每个进程运行一个事件循环
+       │
+       ├── 每个事件循环调度大量协程
+       │
+       └── 必要时通过线程池执行阻塞任务
+```
+
+不是三者选择其一，而是根据任务类型组合使用。
+
+### 19.2 串行、并发与并行
+
+#### 串行（Serial）
+
+一个任务完成之后，再执行下一个任务。
+
+```text
+时间 ───────────────────────→
+
+任务 A  ████████
+任务 B          ████████
+任务 C                  ████████
+```
+
+#### 并发（Concurrency）
+
+多个任务在同一时间段内交替推进，但不一定在同一时刻真正执行。
+
+```text
+时间 ───────────────────────→
+
+任务 A  ███      ███      ██
+任务 B     ███      ███
+任务 C        ███      ███
+```
+
+#### 并行（Parallelism）
+
+多个任务在同一时刻真正执行，例如使用不同的 CPU 核心。
+
+```text
+时间 ───────────────────────→
+
+CPU 1：任务 A ████████
+CPU 2：任务 B ████████
+CPU 3：任务 C ████████
+```
+
+核心区别：
+
+**并发强调多个任务同时推进，并行强调多个任务同时执行。**
+
+异步编程通常解决的是并发问题，而不是 CPU 并行计算问题。
+
+### 19.3 同步、异步、阻塞与非阻塞
+
+这几个概念容易混淆。
+
+同步与异步主要关注操作结果如何获得；阻塞与非阻塞主要关注等待期间执行单元是否被卡住。
+
+| 概念 | 含义 |
+|--------|--------|
+| 同步 | 调用方按照同步调用流程获得操作结果 |
+| 异步 | 操作可以通过事件、Future、协程等机制在之后提供结果 |
+| 阻塞 | 等待期间当前执行线程无法继续执行其他代码 |
+| 非阻塞 | 不需要让当前线程一直停在等待操作上 |
+
+例如，调用大模型 API：
+
+```python
+response = model.invoke(prompt)
+
+print(response)
+```
+
+如果这是同步阻塞接口，当前线程会等待请求完成。
+
+异步版本：
+
+```python
+response = await model.ainvoke(prompt)
+
+print(response)
+```
+
+当前协程仍然需要等待模型结果才能执行 `print()`，但在底层支持异步 IO 的情况下，事件循环可以去执行其他协程。
+
+```text
+同步阻塞：
+
+发送请求 ───── 等待模型响应 ───── 处理结果
+                  │
+               线程等待
+
+异步等待：
+
+协程 A：发送请求 ── 暂停等待 ────── 恢复执行
+                       │               ↑
+                       ▼               │
+协程 B：           执行其他任务 ───────┘
+```
+
+因此，`await` 暂停的是当前协程，而不是必然阻塞整个线程。
+
+### 19.4 CPU 密集型与 IO 密集型
+
+#### CPU 密集型任务
+
+主要时间消耗在计算上。
+
+例如数学计算、纯 Python 大规模数据处理、复杂算法、图像处理等。
+
+```python
+def calculate():
+    total = 0
+
+    for i in range(10_000_000):
+        total += i * i
+
+    return total
+```
+
+CPU 一直在工作。
+
+#### IO 密集型任务
+
+主要时间消耗在等待外部资源。
+
+```text
+LLM API 请求
+数据库查询
+网络搜索
+MCP 工具调用
+文件读写
+Redis 访问
+向量数据库检索
+```
+
+例如：
+
+```text
+一次模型请求耗时 5 秒：
+
+发送请求：       0.01s
+等待远程模型：   4.98s
+处理返回结果：   0.01s
+```
+
+本地 CPU 在大部分时间内并没有执行多少计算。
+
+这正是 AI Agent 特别适合异步编程的原因。
+
+| 任务类型 | 优先选择 |
+|--------|--------|
+| 纯 Python CPU 密集型任务 | 多进程 |
+| 支持异步的网络 IO | asyncio |
+| 不支持异步的阻塞 IO | 线程池 |
+| NumPy、PyTorch 等计算 | 根据底层库的并行能力选择 |
+| 多个独立 LLM 请求 | asyncio |
+| 多个独立 Agent 工具调用 | asyncio |
+
+### 19.5 GIL 全局解释器锁
+
+GIL（Global Interpreter Lock）是 Python 面试中的经典问题。
+
+在传统启用 GIL 的 CPython 中，同一个解释器内，通常同一时刻只有一个线程可以执行 Python 字节码。
+
+假设存在三个线程：
+
+```text
+          CPython 进程
+┌─────────────────────────────┐
+│                             │
+│  线程 A ──┐                 │
+│           │                 │
+│  线程 B ──┼──→ GIL ──→ 执行 │
+│           │                 │
+│  线程 C ──┘                 │
+│                             │
+└─────────────────────────────┘
+```
+
+线程需要获得 GIL 才能执行相关 Python 代码。
+
+#### GIL 为什么会影响多线程？
+
+对于纯 Python CPU 密集型任务，即使创建多个线程，也不能依靠它们在传统 GIL 环境下实现 Python 字节码的真正多核并行。
+
+但是在网络等待、部分文件 IO，以及某些 C/C++ 扩展执行期间，GIL 可以被释放。
+
+```text
+线程 A：Python 计算 → 网络等待 ──────→ 继续计算
+                         │
+                       释放 GIL
+                         ↓
+线程 B：              执行 Python 代码
+```
+
+所以多线程对 IO 密集型任务仍然有价值。
+
+#### GIL 是否意味着 Python 是线程安全的？
+
+**不是。**
+
+GIL 不等于业务锁，也不保证多个操作组合起来是原子的。
+
+例如：
+
+```python
+balance = balance - amount
+```
+
+逻辑上包含读取、计算和写回等步骤。不能仅凭 GIL 就假设复杂的共享状态更新是安全的。
+
+另外，现代 CPython 已经提供可选的无 GIL（Free-threaded）构建，因此面试时最好明确说明：上述 GIL 特性主要针对传统启用 GIL 的 CPython。
+
+---
+
+## 多线程与多进程
+
+### 20.1 threading 多线程
+
+Python 标准库提供 `threading` 模块。
+
+```python
+import threading
+import time
+
+def task(name):
+
+    print(f"{name} 开始")
+
+    time.sleep(2)
+
+    print(f"{name} 结束")
+
+t1 = threading.Thread(
+    target=task,
+    args=("任务A",)
+)
+
+t2 = threading.Thread(
+    target=task,
+    args=("任务B",)
+)
+
+t1.start()
+t2.start()
+
+t1.join()
+t2.join()
+
+print("全部完成")
+```
+
+总耗时约为 2 秒，而不是 4 秒。
+
+几个重要方法：
+
+| 方法 | 含义 |
+|--------|--------|
+| `Thread()` | 创建线程对象 |
+| `start()` | 启动新线程 |
+| `join()` | 等待线程执行结束 |
+| `is_alive()` | 判断线程是否仍在运行 |
+| `current_thread()` | 获取当前线程 |
+
+特别注意：
+
+```python
+t1.start()
+t2.start()
+
+t1.join()
+t2.join()
+```
+
+两个线程可以并发执行。
+
+而：
+
+```python
+t1.start()
+t1.join()
+
+t2.start()
+t2.join()
+```
+
+就变成了依次等待，基本失去了并发意义。
+
+### 20.2 线程池 ThreadPoolExecutor
+
+真实工程中，通常不会为每个任务手动创建一个线程，而是使用线程池。
+
+线程池通过复用线程，降低反复创建和销毁线程的开销，并控制线程数量。
+
+```text
+任务队列
+
+[T1] [T2] [T3] [T4] [T5] [T6]
+              │
+              ▼
+       ┌─────────────┐
+       │   线程池     │
+       ├─────────────┤
+       │ Worker 1    │
+       │ Worker 2    │
+       │ Worker 3    │
+       └─────────────┘
+              │
+              ▼
+          执行结果
+```
+
+示例：
+
+```python
+from concurrent.futures import ThreadPoolExecutor
+import time
+
+def search(query):
+
+    time.sleep(2)
+
+    return f"搜索结果：{query}"
+
+with ThreadPoolExecutor(max_workers=3) as pool:
+
+    f1 = pool.submit(search, "Python")
+
+    f2 = pool.submit(search, "Agent")
+
+    f3 = pool.submit(search, "RAG")
+
+    print(f1.result())
+    print(f2.result())
+    print(f3.result())
+```
+
+`submit()` 提交任务后返回一个 `Future` 对象。
+
+`Future` 可以理解为一个代表未来执行结果的对象。
+
+```python
+future = pool.submit(search, "Python")
+
+future.done()    # 是否完成
+
+future.result()  # 获取结果，未完成时会等待
+
+future.cancel()  # 尝试取消尚未开始的任务
+```
+
+批量执行也可以使用 `map()`：
+
+```python
+with ThreadPoolExecutor(max_workers=3) as pool:
+
+    results = list(
+        pool.map(
+            search,
+            ["Python", "Agent", "RAG"]
+        )
+    )
+```
+
+如果希望按照任务实际完成顺序获取结果：
+
+```python
+from concurrent.futures import as_completed
+
+with ThreadPoolExecutor(max_workers=3) as pool:
+
+    futures = [
+        pool.submit(search, query)
+        for query in ["Python", "Agent", "RAG"]
+    ]
+
+    for future in as_completed(futures):
+        print(future.result())
+```
+
+| 方法 | 作用 |
+|--------|--------|
+| submit | 提交单个任务 |
+| map | 批量提交，按照输入顺序获取结果 |
+| result | 获取任务结果，可能阻塞 |
+| as\_completed | 按照任务完成顺序获取结果 |
+
+### 20.3 multiprocessing 多进程
+
+多进程适合纯 Python CPU 密集型任务。
+
+每个进程具有自己的解释器和内存空间，因此可以利用多个 CPU 核心进行计算。
+
+```python
+from multiprocessing import Process
+
+def calculate(n):
+
+    result = sum(i * i for i in range(n))
+
+    print(result)
+
+if __name__ == "__main__":
+
+    p1 = Process(
+        target=calculate,
+        args=(10_000_000,)
+    )
+
+    p2 = Process(
+        target=calculate,
+        args=(10_000_000,)
+    )
+
+    p1.start()
+    p2.start()
+
+    p1.join()
+    p2.join()
+```
+
+尤其在 Windows 中，多进程入口应放在：
+
+```python
+if __name__ == "__main__":
+```
+
+否则可能出现子进程重复执行入口代码的问题。
+
+工程中更常用进程池：
+
+```python
+from concurrent.futures import ProcessPoolExecutor
+
+def calculate(n):
+    return sum(i * i for i in range(n))
+
+if __name__ == "__main__":
+
+    with ProcessPoolExecutor(max_workers=4) as pool:
+
+        results = list(
+            pool.map(
+                calculate,
+                [1000000, 2000000, 3000000]
+            )
+        )
+
+    print(results)
+```
+
+线程池与进程池的调用方式非常相似。
+
+| 特性 | 线程池 | 进程池 |
+|--------|--------|--------|
+| 内存 | 共享 | 通常独立 |
+| 数据传递成本 | 低 | 较高 |
+| 创建成本 | 较低 | 较高 |
+| 纯 Python CPU 并行 | 传统 GIL 下受限 | 支持 |
+| 适合场景 | 阻塞 IO | 大规模 CPU 计算 |
+
+对于 Agent 岗位，多进程掌握基本使用方法即可，不需要深入进程间通信的全部机制。
+
+### 20.4 竞态条件 Race Condition
+
+多个执行单元同时访问共享状态，如果执行结果取决于它们的执行顺序，就可能产生竞态条件。
+
+假设两个线程同时更新 Token 使用量：
+
+```python
+total_tokens = 100
+```
+
+线程 A 增加 20，线程 B 增加 30。
+
+理想结果应该是 150。
+
+但可能发生：
+
+```text
+时间       线程 A                 线程 B
+──────────────────────────────────────────
+T1         读取 total=100
+T2                                读取 total=100
+T3         计算 100+20=120
+T4                                计算 100+30=130
+T5         写入 total=120
+T6                                写入 total=130
+──────────────────────────────────────────
+
+最终结果：130
+
+正确结果：150
+```
+
+这就是典型的丢失更新问题（Lost Update）。
+
+在 Agent 工程中，以下场景都可能出现类似问题：
+
+- 多个工具同时更新 Token 消耗。
+- 多个任务同时修改 RunState。
+- 多个 Worker 同时领取同一个任务。
+- 多个请求同时更新会话记录。
+- 多次审批请求同时修改任务状态。
+
+### 20.5 Lock 互斥锁
+
+锁用于保证某个临界区在同一时间只能被一个持有对应锁的线程访问。
+
+```python
+import threading
+
+total_tokens = 0
+
+lock = threading.Lock()
+
+def add_tokens(tokens):
+
+    global total_tokens
+
+    with lock:
+
+        total_tokens += tokens
+```
+
+执行过程：
+
+```text
+线程 A
+  │
+  ├── 获得锁
+  ├── 读取数据
+  ├── 修改数据
+  └── 释放锁
+          │
+          ▼
+线程 B
+  │
+  ├── 获得锁
+  ├── 读取数据
+  ├── 修改数据
+  └── 释放锁
+```
+
+以下两种写法基本等价：
+
+```python
+lock.acquire()
+
+try:
+
+    total_tokens += tokens
+
+finally:
+
+    lock.release()
+```
+
+推荐：
+
+```python
+with lock:
+    total_tokens += tokens
+```
+
+因为发生异常时也能够释放锁。
+
+#### 什么是原子操作？
+
+原子操作（Atomic Operation）是指从相关并发执行单元的观察角度来看，一个操作不可被分割地完成，不会暴露中间状态。
+
+例如：
+
+```text
+非原子操作：
+
+读取余额
+   ↓
+计算余额
+   ↓
+写入余额
+```
+
+使用同一把锁保护整个操作，可以使该临界区相对于其他遵守同一锁协议的线程表现为不可交错的操作。
+
+但锁并不自动提供数据库事务的回滚能力。
+
+需要区分：
+
+| 概念 | 主要解决的问题 |
+|--------|--------|
+| 原子性 | 操作不可分割地完成 |
+| 互斥锁 | 防止多个执行单元同时进入临界区 |
+| 事务 | 管理一组操作的一致性、隔离性等 |
+| 幂等性 | 重复执行不会产生额外预期副作用 |
+| 线程安全 | 多线程环境下仍能正确运行 |
+
+### 20.6 死锁 Deadlock
+
+假设有两把锁：
+
+```text
+线程 A 已经获得 Lock1
+线程 B 已经获得 Lock2
+
+线程 A 等待 Lock2
+线程 B 等待 Lock1
+```
+
+```text
+线程 A ──持有──→ Lock1
+  │                ↑
+ 等待              等待
+  ↓                │
+Lock2 ←──持有── 线程 B
+```
+
+两个线程都无法继续执行。
+
+常见避免方式是统一获取锁的顺序、缩小锁的作用范围、避免不必要的嵌套加锁，以及不在持锁期间执行长时间的网络请求。
+
+例如，不推荐：
+
+```python
+with lock:
+
+    result = call_llm()  # 可能需要几十秒
+
+    state["result"] = result
+```
+
+如果业务逻辑允许，应将耗时操作放在锁外：
+
+```python
+result = call_llm()
+
+with lock:
+
+    state["result"] = result
+```
+
+当然，如果网络请求依赖可能被其他线程修改的状态，还需要进一步考虑版本检查等一致性机制。
+
+### 20.7 Queue 线程安全队列
+
+Python 的 `queue.Queue` 用于多个线程之间安全地传递任务。
+
+```python
+from queue import Queue
+
+tasks = Queue()
+
+tasks.put("任务A")
+tasks.put("任务B")
+
+task = tasks.get()
+
+print(task)  # 任务A
+```
+
+生产者与消费者模式：
+
+```text
+生产者 Producer
+
+  请求 A
+  请求 B
+  请求 C
+     │
+     ▼
+┌───────────────┐
+│   Task Queue  │
+│  [A] [B] [C]  │
+└───────┬───────┘
+        │
+   ┌────┼────┐
+   ▼    ▼    ▼
+ Worker Worker Worker
+
+消费者 Consumer
+```
+
+常用方法：
+
+```python
+queue.put(task)   # 添加任务
+
+queue.get()       # 取出任务，必要时等待
+
+queue.task_done() # 标记当前任务处理完毕
+
+queue.join()      # 等待已提交任务处理完成
+```
+
+后续异步编程中还有类似的 `asyncio.Queue`。
+
+---
+
+## 协程与 asyncio
+
+这是第四阶段最核心的部分，也是需要真正掌握的一章。
+
+### 21.1 async 与 await
+
+定义普通函数：
+
+```python
+def hello():
+    return "hello"
+```
+
+定义协程函数：
+
+```python
+async def hello():
+    return "hello"
+```
+
+调用：
+
+```python
+result = hello()
+
+print(result)
+```
+
+得到的不是 `"hello"`，而是一个协程对象。
+
+```text
+<coroutine object hello at ...>
+```
+
+因为调用协程函数只是创建协程对象，并不会直接执行整个函数体。
+
+需要通过事件循环驱动：
+
+```python
+import asyncio
+
+async def hello():
+    return "hello"
+
+async def main():
+
+    result = await hello()
+
+    print(result)
+
+asyncio.run(main())
+```
+
+输出：
+
+```text
+hello
+```
+
+执行关系：
+
+```text
+asyncio.run(main())
+        │
+        ▼
+运行事件循环
+        │
+        ▼
+执行 main 协程
+        │
+        ▼
+await hello()
+        │
+        ▼
+执行 hello 协程
+        │
+        ▼
+返回 hello
+        │
+        ▼
+main 继续执行
+```
+
+简单记忆：
+
+| 语法 | 作用 |
+|--------|--------|
+| `async def` | 定义协程函数 |
+| `await` | 等待一个可等待对象的结果 |
+| `asyncio.run()` | 在同步入口中运行异步程序 |
+| `asyncio.create_task()` | 将协程包装为 Task 并安排执行 |
+
+在已经运行事件循环的环境中，例如 FastAPI 的异步接口，通常直接使用 `await`，而不是再次调用 `asyncio.run()`。
+
+### 21.2 事件循环 Event Loop
+
+事件循环是 asyncio 的核心调度机制。
+
+假设有三个协程：
+
+```python
+async def task_a():
+    await asyncio.sleep(3)
+
+async def task_b():
+    await asyncio.sleep(2)
+
+async def task_c():
+    await asyncio.sleep(1)
+```
+
+当三个任务并发执行时：
+
+```text
+                  Event Loop
+                       │
+                       ▼
+                 执行任务 A
+                       │
+                 await 等待
+                       │
+                       ▼
+                 执行任务 B
+                       │
+                 await 等待
+                       │
+                       ▼
+                 执行任务 C
+                       │
+                 await 等待
+                       │
+                       ▼
+              等待任务变为就绪
+                       │
+                       ▼
+                 恢复任务 C
+                       │
+                 恢复任务 B
+                       │
+                 恢复任务 A
+```
+
+事件循环不断检查哪些任务可以继续执行，并在任务主动让出执行权时调度其他任务。
+
+需要注意，协程遇到 `await` 不一定发生切换。如果等待的对象已经完成，就可能立即继续执行。
+
+#### 为什么协程适合高并发？
+
+线程需要操作系统调度，并且每个线程有自己的执行栈等资源。
+
+协程通常由事件循环在一个线程中进行调度，避免大量线程带来的资源开销。
+
+```text
+传统线程方案：
+
+1000 个网络请求
+      ↓
+大量线程或有限线程池
+      ↓
+等待与线程调度
+
+异步方案：
+
+1000 个网络请求
+      ↓
+1000 个协程任务
+      ↓
+一个事件循环调度
+```
+
+不过，协程数量也不是无限的，仍然需要考虑内存、连接池、API 限流等约束。
+
+### 21.3 同步阻塞函数与异步函数
+
+这是实际开发中最容易犯错的地方。
+
+错误写法：
+
+```python
+import asyncio
+import time
+
+async def task():
+
+    time.sleep(3)
+```
+
+虽然使用了 `async def`，但是 `time.sleep()` 会阻塞当前线程。
+
+假设事件循环只有一个线程：
+
+```text
+协程 A：time.sleep(3)
+              │
+              ▼
+       整个线程被阻塞
+              │
+协程 B：无法执行
+协程 C：无法执行
+```
+
+正确写法：
+
+```python
+async def task():
+
+    await asyncio.sleep(3)
+```
+
+```text
+协程 A：await sleep(3)
+              │
+          暂停协程 A
+              │
+              ▼
+协程 B：继续执行
+协程 C：继续执行
+```
+
+**给函数加上 async，并不会自动使内部代码变成非阻塞代码。**
+
+同样的问题：
+
+```python
+async def search():
+
+    response = requests.get(url)
+
+    return response.text
+```
+
+`requests.get()` 是同步阻塞调用。
+
+异步 HTTP 客户端可以写成：
+
+```python
+import httpx
+
+async def search():
+
+    async with httpx.AsyncClient() as client:
+
+        response = await client.get(url)
+
+        return response.text
+```
+
+真实项目中通常还会复用 HTTP 客户端和连接池。
+
+### 21.4 await 不等于并发
+
+观察下面的代码：
+
+```python
+import asyncio
+import time
+
+async def task(name):
+
+    await asyncio.sleep(2)
+
+    return name
+
+async def main():
+
+    start = time.perf_counter()
+
+    a = await task("A")
+
+    b = await task("B")
+
+    c = await task("C")
+
+    print(time.perf_counter() - start)
+
+asyncio.run(main())
+```
+
+总耗时约为 6 秒。
+
+虽然使用了异步函数，但当前 main 协程每次都等待上一个任务完成后才开始下一个。
+
+```text
+任务 A  ██████
+任务 B        ██████
+任务 C              ██████
+
+总耗时：6 秒
+```
+
+如果希望三个任务并发执行：
+
+```python
+async def main():
+
+    results = await asyncio.gather(
+        task("A"),
+        task("B"),
+        task("C")
+    )
+
+    print(results)
+```
+
+```text
+任务 A  ██████
+任务 B  ██████
+任务 C  ██████
+
+总耗时：约 2 秒
+```
+
+这是必须掌握的区别：
+
+```python
+# 顺序执行
+
+a = await task_a()
+b = await task_b()
+```
+
+```python
+# 并发执行
+
+a, b = await asyncio.gather(
+    task_a(),
+    task_b()
+)
+```
+
+当然，如果任务 B 依赖任务 A 的结果，就必须保持相应的执行顺序。
+
+### 21.5 Coroutine、Task 与 Future
+
+这三个概念在框架源码中非常常见。
+
+#### Coroutine：协程对象
+
+描述可以被暂停和恢复执行的计算过程。
+
+```python
+async def work():
+    return 100
+
+coro = work()
+```
+
+此时只是创建了协程对象。
+
+#### Task：被调度执行的协程
+
+```python
+task = asyncio.create_task(work())
+```
+
+Task 将协程包装起来，并安排事件循环执行它。
+
+```python
+async def main():
+
+    task = asyncio.create_task(work())
+
+    print("执行其他逻辑")
+
+    result = await task
+
+    print(result)
+```
+
+在通常的调度方式下，任务会在事件循环获得机会时开始执行。
+
+#### Future：未来的结果
+
+Future 表示一个尚未完成、未来可以提供结果或异常的操作。
+
+```python
+async def main():
+
+    loop = asyncio.get_running_loop()
+
+    future = loop.create_future()
+
+    future.set_result(100)
+
+    print(await future)
+```
+
+实际开发很少手动创建 Future，通常由底层库和事件循环使用。
+
+三者关系：
+
+```text
+Coroutine
+    │
+    │ asyncio.create_task()
+    ▼
+   Task
+    │
+    ├── 调度协程
+    ├── 保存执行状态
+    ├── 保存返回结果或异常
+    └── 提供取消机制
+```
+
+| 对象 | 主要作用 |
+|--------|--------|
+| Coroutine | 描述异步执行逻辑 |
+| Task | 调度协程并管理其执行状态 |
+| Future | 表示尚未完成的异步结果 |
+
+Task 是 Future 的一种特殊形式。
+
+### 21.6 asyncio.gather
+
+`gather()` 用于并发执行多个可等待对象，并收集结果。
+
+```python
+async def search(query):
+
+    await asyncio.sleep(1)
+
+    return f"结果：{query}"
+
+async def main():
+
+    results = await asyncio.gather(
+
+        search("Python"),
+
+        search("Agent"),
+
+        search("RAG")
+
+    )
+
+    print(results)
+```
+
+输出：
+
+```python
+[
+    "结果：Python",
+    "结果：Agent",
+    "结果：RAG"
+]
+```
+
+需要注意，返回结果按照传入顺序排列，而不是完成顺序。
+
+#### gather 如何处理异常？
+
+默认情况下，如果某个任务抛出异常，`gather()` 会将异常传播给等待它的调用方，但不会因此自动取消其他任务。
+
+如果希望保留每个任务的结果和异常：
+
+```python
+results = await asyncio.gather(
+    task_a(),
+    task_b(),
+    task_c(),
+    return_exceptions=True
+)
+```
+
+可能返回：
+
+```python
+[
+    "任务A成功",
+    TimeoutError("任务B超时"),
+    "任务C成功"
+]
+```
+
+可以逐个检查：
+
+```python
+for result in results:
+
+    if isinstance(result, BaseException):
+
+        print("执行失败", result)
+
+    else:
+
+        print("执行成功", result)
+```
+
+这在并行工具调用中很实用。
+
+```text
+Agent 同时发起三个工具调用
+              │
+       asyncio.gather()
+              │
+   ┌──────────┼──────────┐
+   ▼          ▼          ▼
+ 网络搜索    知识库      数据库
+   成功       超时        成功
+   │          │          │
+   └──────────┼──────────┘
+              ▼
+     保留两个成功结果
+     单独处理失败任务
+```
+
+### 21.7 asyncio.as\_completed
+
+如果不希望等待所有任务结束，而是希望谁先完成就先处理谁，可以使用 `as_completed()`。
+
+```python
+async def task(name, delay):
+
+    await asyncio.sleep(delay)
+
+    return name
+
+async def main():
+
+    tasks = [
+        task("A", 3),
+        task("B", 1),
+        task("C", 2)
+    ]
+
+    for future in asyncio.as_completed(tasks):
+
+        result = await future
+
+        print(result)
+
+asyncio.run(main())
+```
+
+输出：
+
+```text
+B
+C
+A
+```
+
+区别：
+
+```text
+gather：
+
+A：█████████
+B：███
+C：██████
+           │
+           ▼
+     返回 [A, B, C]
+
+as_completed：
+
+A：█████████ → 返回 A
+B：███       → 返回 B
+C：██████    → 返回 C
+
+返回顺序：B → C → A
+```
+
+Agent 多工具并发执行时，如果需要将完成事件立即推送给前端，这种方式非常有用。
+
+### 21.8 TaskGroup 与结构化并发
+
+Python 3.11 引入了 `asyncio.TaskGroup`。
+
+```python
+async def main():
+
+    async with asyncio.TaskGroup() as group:
+
+        t1 = group.create_task(task_a())
+
+        t2 = group.create_task(task_b())
+
+        t3 = group.create_task(task_c())
+
+    print(t1.result())
+    print(t2.result())
+    print(t3.result())
+```
+
+退出 `async with` 时，会等待任务组内所有任务完成。
+
+如果其中某个任务发生普通异常，TaskGroup 会取消其他尚未完成的任务，等待清理，并传播相应异常。
+
+```text
+TaskGroup
+│
+├── Task A：执行成功
+├── Task B：发生异常
+└── Task C：收到取消请求
+```
+
+这称为结构化并发（Structured Concurrency）。
+
+核心思想是：**子任务的生命周期应该由明确的父级作用域管理，而不是随意创建后无人负责。**
+
+| 方法 | 特点 | 适用场景 |
+|--------|--------|--------|
+| `await` | 顺序等待 | 有依赖关系的步骤 |
+| `create_task()` | 独立调度任务 | 需要灵活控制生命周期 |
+| `gather()` | 并发收集全部结果 | 独立工具调用 |
+| `as_completed()` | 谁先完成先处理谁 | 实时结果推送 |
+| `TaskGroup` | 统一管理子任务生命周期 | 整体成功或失败的任务组 |
+
+---
+
+## 异步工程实践
+
+前一章解决了协程如何执行，本章解决如何构建可靠的异步 Agent 服务。
+
+### 22.1 Semaphore 并发限制
+
+假设系统有 1000 个模型请求：
+
+```python
+await asyncio.gather(
+    *[call_llm(i) for i in range(1000)]
+)
+```
+
+如果不做限制，可能瞬间产生大量请求，导致 API 限流、连接池耗尽和服务资源紧张。
+
+可以使用信号量 Semaphore：
+
+```python
+import asyncio
+
+semaphore = asyncio.Semaphore(5)
+
+async def call_model(prompt):
+
+    async with semaphore:
+
+        result = await llm_request(prompt)
+
+        return result
+```
+
+这样最多只有 5 个任务同时进入受保护区域。
+
+```text
+待执行任务：
+
+[A] [B] [C] [D] [E] [F] [G] [H]
+              │
+              ▼
+       Semaphore(3)
+        ┌─────────┐
+        │ 许可 1  │ → A
+        │ 许可 2  │ → B
+        │ 许可 3  │ → C
+        └─────────┘
+
+D、E、F、G、H 等待
+
+A 完成并释放许可
+        │
+        ▼
+D 获得许可，开始执行
+```
+
+#### Semaphore 与 Lock 的区别
+
+| 对象 | 同时允许进入的任务数 |
+|--------|--------|
+| Lock | 1 |
+| Semaphore(5) | 最多 5 |
+| Semaphore(10) | 最多 10 |
+
+需要进一步区分两个概念：
+
+- **并发限制**：同时允许多少请求正在执行。
+- **速率限制**：每秒或每分钟允许发起多少请求。
+
+例如 Semaphore(5) 并不意味着每秒只能发送 5 个请求。
+
+模型供应商的 RPM、TPM 限制还需要额外的速率控制机制。
+
+### 22.2 异步超时控制
+
+Agent 不能无限等待一个工具返回结果。
+
+```python
+async def tool():
+
+    await asyncio.sleep(10)
+
+    return "success"
+```
+
+设置超时：
+
+```python
+async def main():
+
+    try:
+
+        result = await asyncio.wait_for(
+            tool(),
+            timeout=3
+        )
+
+    except TimeoutError:
+
+        print("工具调用超时")
+```
+
+Python 3.11 及以上也可以使用：
+
+```python
+async def main():
+
+    try:
+
+        async with asyncio.timeout(3):
+
+            result = await tool()
+
+    except TimeoutError:
+
+        print("工具调用超时")
+```
+
+真实 Agent 中通常会设计多级超时。
+
+```text
+Agent Run 总超时：120s
+│
+├── 模型调用超时：30s
+│
+├── 网络搜索超时：10s
+│
+├── 知识库检索超时：5s
+│
+└── 数据库访问超时：3s
+```
+
+这里的时间仅作为设计示例。
+
+需要注意，asyncio 的超时通常通过取消机制实现，等待任务清理可能使实际返回时间超过指定期限。它也无法强行中断阻塞事件循环的普通同步代码。
+
+### 22.3 任务取消 Cancellation
+
+假设用户在 Agent 执行过程中点击了停止按钮。
+
+首先可以对对应 Task 发出取消请求：
+
+```python
+import asyncio
+
+async def run_agent():
+
+    try:
+
+        while True:
+
+            print("Agent 执行中")
+
+            await asyncio.sleep(1)
+
+    finally:
+
+        print("清理运行资源")
+
+async def main():
+
+    task = asyncio.create_task(run_agent())
+
+    await asyncio.sleep(3)
+
+    task.cancel()
+
+    try:
+
+        await task
+
+    except asyncio.CancelledError:
+
+        print("Agent 已取消")
+
+asyncio.run(main())
+```
+
+执行过程：
+
+```text
+用户点击停止
+      │
+      ▼
+Task.cancel()
+      │
+      ▼
+向协程发出取消请求
+      │
+      ▼
+CancelledError
+      │
+      ▼
+finally 清理资源
+      │
+      ▼
+任务进入取消终态
+```
+
+取消通常是协作式的，不是强制瞬间终止所有代码。
+
+如果协程捕获了 `CancelledError`，通常应该在完成必要清理后继续抛出异常。
+
+```python
+except asyncio.CancelledError:
+
+    await cleanup()
+
+    raise
+```
+
+否则可能破坏上层的超时控制和 TaskGroup 的生命周期管理。
+
+#### Agent 工程中的关键问题
+
+取消本地任务不等于取消已经发出的外部操作。
+
+```text
+Agent 发出数据库写入请求
+           │
+           ▼
+数据库完成写入
+           │
+           ▼
+本地 Agent 被取消
+           │
+           ▼
+外部写入不会自动撤销
+```
+
+因此，对于有副作用的工具，任务取消、状态对账、幂等性、补偿操作是不同层面的问题。
+
+这与你的 AgentHub 项目中审批执行、动作状态以及恢复机制的设计直接相关。
+
+### 22.4 异步锁 asyncio.Lock
+
+很多人认为 asyncio 通常运行在单线程中，因此不需要锁。
+
+这是错误的。
+
+因为多个协程可能在 `await` 位置交替执行，仍然可能产生竞态条件。
+
+```python
+import asyncio
+
+counter = 0
+
+async def increment():
+
+    global counter
+
+    value = counter
+
+    await asyncio.sleep(0)
+
+    counter = value + 1
+
+async def main():
+
+    await asyncio.gather(
+        *[increment() for _ in range(100)]
+    )
+
+    print(counter)
+
+asyncio.run(main())
+```
+
+这个例子通常会输出 `1`，而不是 `100`。
+
+原因是所有任务读取初始值之后主动让出执行权，随后都基于同一个初始值更新。
+
+解决方法：
+
+```python
+counter = 0
+
+lock = asyncio.Lock()
+
+async def increment():
+
+    global counter
+
+    async with lock:
+
+        value = counter
+
+        await asyncio.sleep(0)
+
+        counter = value + 1
+```
+
+结果为：
+
+```text
+100
+```
+
+对比：
+
+| 锁 | 使用环境 | 使用方式 |
+|--------|--------|--------|
+| `threading.Lock` | 多线程 | `with lock` |
+| `asyncio.Lock` | 同一事件循环的协程 | `async with lock` |
+| `multiprocessing.Lock` | 需要协调的多进程 | `with lock` |
+| 数据库锁、分布式锁 | 多服务、多进程共享资源 | 取决于具体实现 |
+
+不要在协程中随意使用阻塞式线程锁并跨 `await` 持有，否则可能阻塞整个事件循环甚至造成死锁。
+
+同时，`asyncio.Lock` 无法保护其他进程或其他线程中的共享业务状态。
+
+### 22.5 asyncio.Queue 异步任务队列
+
+异步队列适合生产者-消费者模型。
+
+```python
+import asyncio
+
+async def worker(queue):
+
+    while True:
+
+        task = await queue.get()
+
+        try:
+
+            print(f"正在处理：{task}")
+
+            await asyncio.sleep(1)
+
+        finally:
+
+            queue.task_done()
+
+async def main():
+
+    queue = asyncio.Queue(maxsize=10)
+
+    workers = [
+        asyncio.create_task(worker(queue))
+        for _ in range(3)
+    ]
+
+    for i in range(10):
+
+        await queue.put(f"任务{i}")
+
+    await queue.join()
+
+    for task in workers:
+
+        task.cancel()
+
+    await asyncio.gather(
+        *workers,
+        return_exceptions=True
+    )
+
+asyncio.run(main())
+```
+
+运行架构：
+
+```text
+              Producer
+                  │
+        await queue.put()
+                  │
+                  ▼
+       ┌───────────────────┐
+       │    asyncio.Queue  │
+       │ [T1][T2][T3][T4]   │
+       └─────────┬─────────┘
+                 │
+         await queue.get()
+                 │
+      ┌──────────┼──────────┐
+      ▼          ▼          ▼
+   Worker 1   Worker 2   Worker 3
+      │          │          │
+      └──────────┼──────────┘
+                 ▼
+           task_done()
+```
+
+`maxsize` 可以限制积压任务数量。
+
+当队列满时：
+
+```python
+await queue.put(task)
+```
+
+生产者会等待队列出现可用空间。这是一种反压（Backpressure）机制，避免生产速度长期超过消费速度。
+
+Agent 服务中的典型应用是后台任务调度、RAG 文档处理、批量评测、工具任务分发以及事件流缓冲。
+
+不过，`asyncio.Queue` 是进程内存中的队列，不具备持久化能力。如果需要跨进程调度或服务重启后的任务恢复，需要引入数据库、消息队列等基础设施。
+
+### 22.6 同步代码如何接入异步系统？
+
+很多第三方库没有异步接口，例如部分文件处理库、旧版 SDK 和阻塞式 HTTP 客户端。
+
+如果直接使用：
+
+```python
+async def run():
+
+    result = blocking_function()
+```
+
+就可能阻塞事件循环。
+
+可以使用 `asyncio.to_thread()`：
+
+```python
+import asyncio
+import time
+
+def blocking_function():
+
+    time.sleep(3)
+
+    return "success"
+
+async def main():
+
+    result = await asyncio.to_thread(
+        blocking_function
+    )
+
+    print(result)
+```
+
+结构：
+
+```text
+Event Loop 主线程
+       │
+       │ asyncio.to_thread()
+       ▼
+    线程池
+       │
+执行同步阻塞函数
+       │
+       ▼
+返回执行结果
+       │
+       ▼
+原协程恢复执行
+```
+
+传递参数：
+
+```python
+result = await asyncio.to_thread(
+    search,
+    "Python",
+    limit=5
+)
+```
+
+这是 Agent 工具适配层非常实用的功能。
+
+```python
+import inspect
+import asyncio
+
+async def execute_tool(func, **kwargs):
+
+    if inspect.iscoroutinefunction(func):
+
+        return await func(**kwargs)
+
+    return await asyncio.to_thread(
+        func,
+        **kwargs
+    )
+```
+
+这样便能初步统一同步工具和异步工具的执行方式。
+
+这个示例主要处理普通同步函数和协程函数，实际工具注册还可以通过显式声明执行类型来处理更复杂的可调用对象。
+
+特别注意，取消等待 `to_thread()` 的协程，通常无法强制终止已经开始运行的同步线程函数。因此，不可信代码执行仍然需要独立的进程与沙箱控制。
+
+### 22.7 异步生成器 async generator
+
+第二阶段学习过普通生成器：
+
+```python
+def generate():
+
+    yield 1
+
+    yield 2
+```
+
+使用：
+
+```python
+for value in generate():
+
+    print(value)
+```
+
+异步生成器同时使用 `async def` 和 `yield`：
+
+```python
+import asyncio
+
+async def generate():
+
+    for i in range(3):
+
+        await asyncio.sleep(1)
+
+        yield i
+```
+
+使用 `async for`：
+
+```python
+async def main():
+
+    async for value in generate():
+
+        print(value)
+
+asyncio.run(main())
+```
+
+输出：
+
+```text
+第 1 秒：0
+第 2 秒：1
+第 3 秒：2
+```
+
+| 类型 | 定义方式 | 消费方式 |
+|--------|--------|--------|
+| 普通函数 | def + return | 直接调用 |
+| 生成器函数 | def + yield | for |
+| 协程函数 | async def + return | await |
+| 异步生成器函数 | async def + yield | async for |
+
+这是 AI Agent 流式输出的基础。
+
+例如：
+
+```python
+async def stream_agent(prompt):
+
+    async for chunk in model.astream(prompt):
+
+        yield chunk
+```
+
+```text
+远程 LLM
+    │
+    │ 持续返回数据块
+    ▼
+模型异步客户端
+    │
+    │ async for
+    ▼
+Agent 异步生成器
+    │
+    │ yield
+    ▼
+FastAPI StreamingResponse
+    │
+    ▼
+SSE / HTTP 流式传输
+    │
+    ▼
+前端逐步显示内容
+```
+
+Agent 还可以流式返回不同类型的事件：
+
+```python
+async def run_agent(prompt):
+
+    yield {
+        "event": "started"
+    }
+
+    result = await search_tool(prompt)
+
+    yield {
+        "event": "tool_result",
+        "data": result
+    }
+
+    async for chunk in model.astream(result):
+
+        yield {
+            "event": "token",
+            "data": chunk
+        }
+
+    yield {
+        "event": "finished"
+    }
+```
+
+这比单纯流式返回模型文本更加符合真实 Agent Runtime 的需求。
+
+### 22.8 异步上下文管理器
+
+普通上下文管理器：
+
+```python
+with open("data.txt") as f:
+
+    content = f.read()
+```
+
+异步上下文管理器：
+
+```python
+async with resource:
+
+    await resource.execute()
+```
+
+对应的魔术方法：
+
+```python
+class AsyncResource:
+
+    async def __aenter__(self):
+
+        print("获取资源")
+
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type,
+        exc_value,
+        traceback
+    ):
+
+        print("释放资源")
+```
+
+使用：
+
+```python
+async def main():
+
+    async with AsyncResource():
+
+        print("使用资源")
+```
+
+实际开发中：
+
+```python
+async with httpx.AsyncClient() as client:
+
+    response = await client.get(url)
+```
+
+或者：
+
+```python
+async with database.transaction():
+
+    await database.execute(...)
+```
+
+异步上下文管理器的核心价值在于，获取和释放资源本身也可以是异步操作。
+
+| 普通协议 | 异步协议 |
+|--------|--------|
+| `__iter__` | `__aiter__` |
+| `__next__` | `__anext__` |
+| `__enter__` | `__aenter__` |
+| `__exit__` | `__aexit__` |
+| for | async for |
+| with | async with |
+
+### 22.9 异常重试与指数退避
+
+网络请求和模型 API 不一定每次都成功，可能因为超时或临时网络故障而失败。
+
+最简单的异步重试：
+
+```python
+import asyncio
+
+async def retry(func, max_attempts=3):
+
+    for attempt in range(max_attempts):
+
+        try:
+
+            return await func()
+
+        except (TimeoutError, ConnectionError):
+
+            if attempt == max_attempts - 1:
+
+                raise
+
+            await asyncio.sleep(
+                2 ** attempt
+            )
+```
+
+等待时间逐渐增加：
+
+```text
+第一次执行失败
+      │
+   等待 1s
+      │
+第二次执行失败
+      │
+   等待 2s
+      │
+第三次执行失败
+      │
+   抛出异常
+```
+
+这就是指数退避（Exponential Backoff）。
+
+真实系统中通常还会加入随机抖动（Jitter），避免大量失败请求在同一时间重新发起。
+
+并不是所有异常都适合重试。
+
+| 异常或错误 | 是否适合重试 |
+|--------|--------|
+| 临时网络错误 | 通常可以 |
+| 服务端临时不可用 | 通常可以 |
+| HTTP 429 限流 | 等待后视情况重试 |
+| 参数校验失败 | 通常不可以 |
+| 权限不足 | 通常不可以 |
+| API Key 错误 | 通常不可以 |
+| 写入操作结果未知 | 应先确认状态或依靠幂等机制 |
+
+尤其是 Agent 中的写操作：
+
+```text
+工具：创建订单
+
+第一次调用
+    │
+服务器成功创建订单
+    │
+响应在网络中丢失
+    │
+Agent 认为超时
+    │
+自动重试
+    │
+再次创建订单
+```
+
+这就是为什么真实 Agent Runtime 不能简单地给所有工具添加 `@retry`。
+
+---
+
+## HTTP 与 API 基础
 
 ### 16.1 请求组成
 
@@ -3893,345 +11784,7 @@ HTTP Client、数据库连接池和模型应在应用启动时创建、关闭时
 
 ---
 
-## 20. 并发模型总览
-
-并发表示多个任务在时间上重叠；并行表示同一时刻真正执行多个任务。
-
-> **初学类比**：把任务想成“去银行办业务”。**并发**是一个柜员在等待打印时先给下一位客户填表，多个业务在时间上重叠；**并行**是开了多个窗口，多个柜员同时干活。Python 的 asyncio 是“一个柜员快速切换”，多进程是“开多个窗口”，多线程介于两者之间。
-
-| 方法 | 适合 | 特点 |
-|---|---|---|
-| 同步 | 简单、低并发 | 容易理解 |
-| 线程 | 阻塞 I/O、同步 SDK | 共享内存，要加锁 |
-| 进程 | CPU 密集、故障隔离 | 真并行，序列化开销大 |
-| asyncio | 大量异步 I/O | 单线程事件循环、高并发 |
-| GPU/分布式 | 张量计算、大模型 | 由框架和硬件调度 |
-
-标准的 GIL-enabled CPython 受 GIL 影响，同一解释器内通常只有一个线程执行 Python 字节码，因此 CPU 密集 Python 线程难以利用多核；I/O 等待时线程仍然有用。Python 3.13 起提供可选的自由线程构建，Python 3.14 已将其作为官方支持的构建模式之一，但它仍不是默认解释器，第三方库兼容性、性能和部署环境必须实际确认，不能假设“新版 Python 已经没有 GIL”。
-
----
-
-## 21. 多线程
-
-### 21.1 ThreadPoolExecutor
-
-适合并发调用同步 HTTP、读取文件等 I/O 任务。
-
-```python
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from time import sleep
-
-def call_api(task_id: int) -> str:
-    sleep(0.1)  # 模拟网络等待
-    return f"task-{task_id}"
-
-with ThreadPoolExecutor(max_workers=3) as pool:
-    futures = [pool.submit(call_api, i) for i in range(5)]
-    results = [future.result() for future in as_completed(futures)]
-
-print(sorted(results))  # ['task-0', 'task-1', 'task-2', 'task-3', 'task-4']
-```
-
-输出顺序由完成时间决定，排序后：
-
-```text
-['task-0', 'task-1', 'task-2', 'task-3', 'task-4']
-```
-
-`executor.map()` 保持输入顺序，`as_completed()` 按完成顺序返回。
-
-### 21.2 竞态条件与 Lock
-
-多个线程读写共享状态需要同步。不要依赖“某个操作看起来原子”作为业务正确性保证。
-
-```python
-from threading import Lock, Thread
-
-counter = 0
-lock = Lock()
-
-def increment() -> None:
-    global counter
-    for _ in range(10_000):
-        with lock:
-            counter += 1  # 加锁后每次加 1
-
-threads = [Thread(target=increment) for _ in range(4)]
-for thread in threads:
-    thread.start()
-for thread in threads:
-    thread.join()
-
-print(counter)  # 40000
-```
-
-输出：
-
-```text
-40000
-```
-
-### 21.3 Queue 生产者—消费者
-
-`queue.Queue` 是线程安全的，适合任务移交和背压。应设计结束信号、最大长度和异常传播，避免生产速度无限超过消费速度。
-
-### 21.4 线程池常见错误
-
-- Worker 内等待同一小线程池中的另一个 Future，可能死锁；
-- 无限提交任务导致内存增长；
-- 线程共享非线程安全 Client；
-- 忘记处理 Future 异常；
-- 用线程处理纯 Python CPU 密集任务，速度不升反降。
-
----
-
-## 22. 多进程
-
-多进程拥有独立解释器和内存，可利用多核处理 CPU 密集任务。
-
-```python
-from concurrent.futures import ProcessPoolExecutor
-
-def count_squares(limit: int) -> int:
-    return sum(i * i for i in range(limit))
-
-def main() -> None:
-    with ProcessPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(count_squares, [10, 100]))
-    print(results)  # [285, 328350]
-
-if __name__ == "__main__":
-    main()
-```
-
-输出：
-
-```text
-[285, 328350]
-```
-
-### 22.1 Windows 的入口保护
-
-Windows 常使用 spawn 启动子进程，会重新导入主模块。缺少 `if __name__ == "__main__"` 可能递归创建进程。
-
-### 22.2 序列化开销
-
-参数和结果通常需要 Pickle 在进程间传输。大型 NumPy 数组、模型或不可 Pickle 对象传输成本高。可使用共享内存、内存映射、对象存储，或让 Worker 自己加载长期对象。
-
-### 22.3 GPU 与多进程
-
-GPU 模型多进程需要明确每进程设备、CUDA Context 和显存。不要无意中让每个 Web Worker 都加载一份大模型。大型推理通常使用独立模型服务，而不是在普通 API 进程内随意启动 ProcessPool。
-
----
-
-## 23. asyncio 异步编程
-
-事件循环在任务执行到可等待 I/O 时切换其他任务。异步适合大量网络请求，不会让 CPU 密集 Python 自动并行。
-
-### 23.1 Coroutine 与 Task
-
-```python
-import asyncio
-
-async def fetch(task_id: int) -> str:
-    await asyncio.sleep(0.1)
-    return f"result-{task_id}"
-
-async def main() -> None:
-    tasks = [asyncio.create_task(fetch(i)) for i in range(3)]
-    results = await asyncio.gather(*tasks)
-    print(results)  # ['result-0', 'result-1', 'result-2']
-
-asyncio.run(main())
-```
-
-输出：
-
-```text
-['result-0', 'result-1', 'result-2']
-```
-
-调用 `fetch(1)` 只创建 Coroutine，不会自动开始执行；`create_task()` 才调度为 Task。
-
-> **初学提示**：把 `async def` 函数想象成“可以暂停的菜谱”，`await` 是“等水烧开”的时刻——等待期间事件循环会去做别的事。这能帮你理解为什么异步适合 I/O 等待，而 CPU 计算不会因此变快。
-
-### 23.2 TaskGroup：结构化并发
-
-```python
-import asyncio
-
-async def work(value: int) -> int:
-    await asyncio.sleep(0.05)
-    return value * 2
-
-async def main() -> None:
-    async with asyncio.TaskGroup() as group:
-        tasks = [group.create_task(work(i)) for i in range(3)]
-    print([task.result() for task in tasks])  # [0, 2, 4]
-
-asyncio.run(main())
-```
-
-输出：
-
-```text
-[0, 2, 4]
-```
-
-TaskGroup 中一个任务失败时会取消其他未完成任务，退出时统一抛出异常组，生命周期比散落 Task 更容易管理。
-
-### 23.3 异步 HTTP Client
-
-```python
-import asyncio
-import httpx
-
-async def fetch_status(client: httpx.AsyncClient, url: str) -> int:
-    response = await client.get(url)
-    return response.status_code
-
-async def main() -> None:
-    timeout = httpx.Timeout(10.0)
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        statuses = await asyncio.gather(
-            fetch_status(client, "https://httpbin.org/status/200"),
-            fetch_status(client, "https://httpbin.org/status/204"),
-        )
-    print(statuses)  # [200, 204]
-
-asyncio.run(main())
-```
-
-联网时输出：
-
-```text
-[200, 204]
-```
-
-### 23.4 把阻塞函数放入线程
-
-```python
-import asyncio
-from time import sleep
-
-def blocking_call() -> str:
-    sleep(0.1)
-    return "done"
-
-async def main() -> None:
-    result = await asyncio.to_thread(blocking_call)
-    print(result)  # done
-
-asyncio.run(main())
-```
-
-输出：
-
-```text
-done
-```
-
-`to_thread` 主要用于无法替换的阻塞 I/O。CPU 密集纯 Python 应考虑进程池。
-
-### 23.5 取消
-
-协程应允许 `CancelledError` 正常传播，并在 `finally` 中清理资源。不要捕获后无条件吞掉取消，否则服务无法优雅关闭。
-
----
-
-## 24. 并发控制、超时、重试与限流
-
-### 24.1 Semaphore 限制并发
-
-```python
-import asyncio
-
-async def call(index: int, semaphore: asyncio.Semaphore) -> int:
-    async with semaphore:
-        await asyncio.sleep(0.05)
-        return index
-
-async def main() -> None:
-    semaphore = asyncio.Semaphore(2)
-    results = await asyncio.gather(
-        *(call(i, semaphore) for i in range(5))
-    )
-    print(results)  # [0, 1, 2, 3, 4]
-
-asyncio.run(main())
-```
-
-输出：
-
-```text
-[0, 1, 2, 3, 4]
-```
-
-虽然创建了 5 个任务，同时进入受保护区的最多 2 个。
-
-### 24.2 Timeout
-
-```python
-import asyncio
-
-async def slow() -> None:
-    await asyncio.sleep(1)
-
-async def main() -> None:
-    try:
-        async with asyncio.timeout(0.05):
-            await slow()
-    except TimeoutError:
-        print("超时")  # 超时
-
-asyncio.run(main())
-```
-
-输出：
-
-```text
-超时
-```
-
-Timeout 要覆盖连接、读取和整体业务预算。外层取消后，底层服务不一定自动停止，需要协议支持。
-
-### 24.3 指数退避与抖动
-
-```python
-import random
-
-def backoff(attempt: int, base: float = 0.5, cap: float = 8.0) -> float:
-    maximum = min(cap, base * 2**attempt)
-    return random.uniform(0, maximum)
-
-random.seed(1)
-print([round(backoff(i), 2) for i in range(4)])  # [0.07, 0.85, 1.53, 1.02]
-```
-
-输出：
-
-```text
-[0.07, 0.85, 1.53, 1.02]
-```
-
-抖动避免大量客户端同时重试形成“惊群”。只重试网络错误、429 和部分 5xx；400、认证失败和业务拒绝通常不重试。
-
-### 24.4 Retry 与幂等
-
-读取请求通常可安全重试；创建任务、付款、发邮件可能产生副作用，需要 Idempotency Key 或服务端去重。不能因为捕获了 Timeout 就断定服务端没有执行。
-
-### 24.5 限流
-
-- 并发限制控制同时进行多少请求；
-- Rate Limit 控制一段时间请求/Token 数；
-- Token Bucket 允许一定突发；
-- Queue 提供缓冲，但必须有上限和超时。
-
-客户端应读取 `Retry-After` 或服务端返回的限流信息。
-
----
-
-## 25. 流式响应与生成器
+## 流式响应与生成器
 
 流式模型常使用 Server-Sent Events（SSE）或 WebSocket。客户端不能假设每个网络分块恰好是一条完整 JSON 事件，需要按协议分帧。
 
@@ -6595,14 +14148,3 @@ print(nums)  # [1, 3]
 ```
 
 掌握这些内容后，LangChain、模型 SDK、RAG、Agent 和推理服务中的大多数 Python 代码都会变成这些基础能力的组合，而不是完全陌生的新语法。
-
-
-
-
-
-
-
-
-
-
-
