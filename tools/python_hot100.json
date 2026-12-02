@@ -2963,11 +2963,11 @@
     },
     "199": {
       "title": "二叉树的右视图",
-      "method": "BFS 收集每层最右节点",
+      "method": "右优先 DFS（显式栈，默认，推荐）",
       "time": "O(n)",
-      "space": "O(w)",
-      "invariant": "队列每轮只包含同一层节点；该层按从左到右处理，最后一个值是这一层从右侧能看到的节点。",
-      "why_this_approach": "右视图不是所有右孩子。右侧空出来时能看到更深一层的左节点，所以必须看整层。分层 BFS 直接提供层边界，并保留每层最右节点。",
+      "space": "O(h)",
+      "invariant": "每一层最先访问到的节点，就是这一层从右侧能看到的节点。",
+      "why_this_approach": "把遍历顺序改成根→右→左，每层第一次到达时记录当前节点，深搜栈只需保存树高。",
       "derivation": [
         "根节点先入队；每轮保存当前队列长度。",
         "按从左到右弹出当前层，最后弹出的节点加入答案。",
@@ -2975,14 +2975,14 @@
       ],
       "api_hints": [
         {
-          "symbol": "deque",
-          "syntax": "queue = deque([root])",
-          "use": "保存从左到右的层序节点"
+          "symbol": "len",
+          "syntax": "depth == len(answer)",
+          "use": "判断当前层是否第一次被访问"
         },
         {
-          "symbol": "range",
-          "syntax": "for index in range(level_size)",
-          "use": "固定当前层的处理次数"
+          "symbol": "stack.append",
+          "syntax": "stack.append((node.right, depth + 1))",
+          "use": "压入下一层节点，右孩子后进先出"
         }
       ],
       "pitfalls": [
@@ -2990,8 +2990,8 @@
         "每层只记录最后一项，不能把每个弹出值都加入答案。",
         "当前层长度要在追加孩子之前保存。"
       ],
-      "complexity_reason": "每个节点入队、出队一次，时间 O(n)；队列最大保存一层宽度 w，空间 O(w)。",
-      "code": "from collections import deque\nfrom typing import List, Optional\n\n\nclass Solution:\n    def rightSideView(self, root: Optional[TreeNode]) -> List[int]:\n        if root is None:\n            return []\n\n        answer = []\n        queue = deque([root])\n        while queue:\n            level_size = len(queue)\n            for index in range(level_size):\n                node = queue.popleft()\n                if index == level_size - 1:\n                    answer.append(node.val)\n                if node.left is not None:\n                    queue.append(node.left)\n                if node.right is not None:\n                    queue.append(node.right)\n        return answer\n",
+      "complexity_reason": "每个节点访问一次，时间 O(n)；递归栈只保存树高 O(h)，比 BFS 的 O(w) 在深而窄的树上更省空间。",
+      "code": "from typing import List, Optional\n\n\nclass Solution:\n    def rightSideView(self, root: Optional[TreeNode]) -> List[int]:\n        answer = []\n        stack = [(root, 0)] if root is not None else []\n\n        while stack:\n            node, depth = stack.pop()\n            if node is None:\n                continue\n            # 每层第一次到达的节点，就是该层最右边的节点\n            if depth == len(answer):\n                answer.append(node.val)\n            # 栈后进先出：先压左、再压右，右孩子会先被处理\n            stack.append((node.left, depth + 1))\n            stack.append((node.right, depth + 1))\n\n        return answer",
       "tests": [
         {
           "name": "缺右孩子",
@@ -3010,15 +3010,16 @@
           "compare": "equal"
         }
       ],
-      "teaching_markdown": "### 右视图是“每层最后被看见的人”\n\n如果只走右孩子会漏节点。假设根 1 的右孩子为空，左孩子 2 下面还有 4；从右侧看，1 后面仍然能看见 2 和 4。因此正确对象是每一层最右侧的那个节点。\n\n分层 BFS 把同一层从左到右排好。若用 `index == level_size - 1` 判断，当前层最后一个出队节点就是右视图中的值；其他节点被它挡住。\n\n### 用 `[1,2,3,None,5,None,4]` 走一遍\n\n1. 第一层队列只有 1，`index = 0` 也是最后一项，记录 1；加入孩子 2、3，队列成为 `[2,3]`。\n2. 第二层 `level_size = 2`。先弹出 2，不是最后一项；它把 5 加入队尾。再弹出 3，记录 3；3 的右孩子 4 入队。\n3. 第三层只有 4，记录 4。最终答案是 `[1,3,4]`。\n\n第二层中的 3 比 2 更靠右，所以被看见；到了第三层，3 右侧没有孩子，4 从左边露出来。这正是右视图会随着层的形状变化、不能只依赖 right 的原因。\n\n如果树只有左链，每一层只有一个节点，答案就是整条链的值；如果根只有右孩子，第二层从右侧看到的是这个右节点。两种形状都不需要改变 BFS 模板，判断仍只看本层最后一项，不能提前跳到最右下角。空位不会进入队列，但对应层的其他节点仍按原顺序处理，层末判断也不会改变；每一层都恰好记录一个可见值。\n",
-      "explanation_markdown": "### 固定层长度的作用\n\n`level_size` 在当前层开始前固定，所以即使代码把下一层孩子加入队列，`range(level_size)` 也不会多处理它们。`popleft()` 保证左侧节点先出、右侧节点后出。\n\n空树没有层，返回空列表；只有左链时，每一层唯一的节点仍然是该层最右可见节点。\n",
-      "source": "经典解法实现",
-      "source_note": "沿用项目旧 Python 的 BFS 每层最后节点方案，并整理旧摘录中容易误解的层末判断；算法属于原收录经典 BFS 实现。",
+      "teaching_markdown": "### 解法 1：右优先 DFS（显式栈，默认，推荐）\n\n右视图是「每一层从右边看过去最先看到的节点」。把遍历顺序改成 **根 → 右 → 左**：每层最先访问到的节点一定是该层最右侧节点；用 `depth == len(answer)` 判断是否第一次到达该层。\n\n递归写法与显式栈完全等价；这里用栈保存 `(node, depth)`，并且先压左孩子、再压右孩子，弹出时就会先处理右孩子。这样既保留右优先 DFS 的思路，又不会受 Python 递归深度限制。",
+      "explanation_markdown": "### 为什么 `depth == len(answer)` 能挡住左节点\n\n假设第 2 层先访问到右节点 A，`depth = 2` 且此时 `len(answer) = 2`，A 入答案后长度变成 3。之后再访问同层左侧节点 B，`depth` 仍是 2，但 `len(answer)` 已经是 3，条件不成立，B 不会被加入。这个等式同时完成「判断是不是该层第一个」和「记录该层已访问」两件事。",
+      "source": "用户反馈 2030309470（2026-12-01）",
+      "source_note": "反馈代码使用右优先 DFS；这里保持同一算法，改写为等价的显式栈实现，避免深树递归限制。",
       "revision_notes": [
         "恢复旧 Java “右视图不等于所有右孩子”的反例直觉。",
         "清理旧 Python 每层结束后依赖循环变量 cur 的写法，改为显式记录本层最后一项。",
         "保留 deque 分层 BFS，并用缺右孩子示例展示下一层可能来自左侧。"
-      ]
+      ],
+      "alternative_markdown": "### 补充解法：分层 BFS（原解法）\n\n### 右视图是“每层最后被看见的人”\n\n如果只走右孩子会漏节点。假设根 1 的右孩子为空，左孩子 2 下面还有 4；从右侧看，1 后面仍然能看见 2 和 4。因此正确对象是每一层最右侧的那个节点。\n\n分层 BFS 把同一层从左到右排好。若用 `index == level_size - 1` 判断，当前层最后一个出队节点就是右视图中的值；其他节点被它挡住。\n\n### 用 `[1,2,3,None,5,None,4]` 走一遍\n\n1. 第一层队列只有 1，`index = 0` 也是最后一项，记录 1；加入孩子 2、3，队列成为 `[2,3]`。\n2. 第二层 `level_size = 2`。先弹出 2，不是最后一项；它把 5 加入队尾。再弹出 3，记录 3；3 的右孩子 4 入队。\n3. 第三层只有 4，记录 4。最终答案是 `[1,3,4]`。\n\n第二层中的 3 比 2 更靠右，所以被看见；到了第三层，3 右侧没有孩子，4 从左边露出来。这正是右视图会随着层的形状变化、不能只依赖 right 的原因。\n\n如果树只有左链，每一层只有一个节点，答案就是整条链的值；如果根只有右孩子，第二层从右侧看到的是这个右节点。两种形状都不需要改变 BFS 模板，判断仍只看本层最后一项，不能提前跳到最右下角。空位不会进入队列，但对应层的其他节点仍按原顺序处理，层末判断也不会改变；每一层都恰好记录一个可见值。\n\n```python\nfrom collections import deque\nfrom typing import List, Optional\n\n\nclass Solution:\n    def rightSideView(self, root: Optional[TreeNode]) -> List[int]:\n        if root is None:\n            return []\n\n        answer = []\n        queue = deque([root])\n        while queue:\n            level_size = len(queue)\n            for index in range(level_size):\n                node = queue.popleft()\n                if index == level_size - 1:\n                    answer.append(node.val)\n                if node.left is not None:\n                    queue.append(node.left)\n                if node.right is not None:\n                    queue.append(node.right)\n        return answer\n```\n\n### 固定层长度的作用\n\n`level_size` 在当前层开始前固定，所以即使代码把下一层孩子加入队列，`range(level_size)` 也不会多处理它们。`popleft()` 保证左侧节点先出、右侧节点后出。\n\n空树没有层，返回空列表；只有左链时，每一层唯一的节点仍然是该层最右可见节点。\n\n每个节点入队、出队一次，时间 O(n)；队列最大保存一层宽度 w，空间 O(w)。"
     },
     "114": {
       "title": "二叉树展开为链表",
@@ -3227,11 +3228,11 @@
     },
     "236": {
       "title": "二叉树的最近公共祖先",
-      "method": "父节点映射与祖先集合",
+      "method": "后序 DFS（显式栈，默认，推荐）",
       "time": "O(n)",
-      "space": "O(n)",
-      "invariant": "parents 为每个已访问节点保存唯一父节点；ancestors 正好是 p 到根的全部节点。",
-      "why_this_approach": "LCA 是 p 与 q 两条祖先路径的最近交点。先显式遍历树记录父指针，再从 p 向上标记祖先、让 q 向上找第一个交点；该方案避开深树递归，以 O(n) 映射换取稳定性。",
+      "space": "O(h)",
+      "invariant": "左右子树各找到一个目标时，当前节点就是最近公共祖先。",
+      "why_this_approach": "后序遍历把「当前子树里是否找到 p/q」向上汇报：两边都有结果就说明在当前节点分叉。",
       "derivation": [
         "根没有父节点，初始化 parents[root] = None；栈按 DFS 顺序遍历。",
         "每当发现未登记的孩子，记录 parent 并入栈，直到 p、q 都可达。",
@@ -3239,14 +3240,14 @@
       ],
       "api_hints": [
         {
-          "symbol": "object-key dict",
-          "syntax": "parents[node.left] = node",
-          "use": "以节点身份记录父指针"
+          "symbol": "result.get",
+          "syntax": "result.get(node.left)",
+          "use": "取出左右子树的后序结果"
         },
         {
-          "symbol": "set",
-          "syntax": "ancestors = set()",
-          "use": "保存 p 到根路径并 O(1) 查询"
+          "symbol": "stack.append",
+          "syntax": "stack.append((node.left, False))",
+          "use": "用显式栈模拟后序遍历"
         }
       ],
       "pitfalls": [
@@ -3254,8 +3255,8 @@
         "一个目标是另一个目标的祖先时，祖先集合会立即命中，应返回目标自身。",
         "parents 与集合的空间是 O(n)；这是替代深树递归的明确取舍。"
       ],
-      "complexity_reason": "显式 DFS 每个节点入栈一次，父映射建立 O(n)；两条祖先链最长 O(h)，总时间仍 O(n)。父映射、遍历栈和祖先集合最坏 O(n)。",
-      "code": "class Solution:\n    def lowestCommonAncestor(\n        self, root: TreeNode, p: TreeNode, q: TreeNode\n    ) -> TreeNode:\n        if root is p or root is q:\n            return root\n\n        parents = {root: None}\n        stack = [root]\n        while stack and (p not in parents or q not in parents):\n            node = stack.pop()\n            if node.left is not None and node.left not in parents:\n                parents[node.left] = node\n                stack.append(node.left)\n            if node.right is not None and node.right not in parents:\n                parents[node.right] = node\n                stack.append(node.right)\n\n        ancestors = set()\n        current = p\n        while current is not None:\n            ancestors.add(current)\n            current = parents[current]\n\n        current = q\n        while current not in ancestors:\n            current = parents[current]\n        return current\n",
+      "complexity_reason": "每个节点最多访问一次，时间 O(n)；递归栈深度为树高 O(h)，最坏退化链为 O(n)。",
+      "code": "class Solution:\n    def lowestCommonAncestor(\n        self, root: TreeNode, p: TreeNode, q: TreeNode\n    ) -> TreeNode:\n        result = {}\n        stack = [(root, False)] if root is not None else []\n\n        while stack:\n            node, visited = stack.pop()\n            if node is None:\n                continue\n\n            if not visited:\n                # 后序：先压当前节点的“完成”帧，再压右、左孩子\n                stack.append((node, True))\n                stack.append((node.right, False))\n                stack.append((node.left, False))\n                continue\n\n            # 当前节点本身就是目标之一\n            if node is p or node is q:\n                result[node] = node\n                continue\n\n            left = result.get(node.left) if node.left is not None else None\n            right = result.get(node.right) if node.right is not None else None\n            if left is not None and right is not None:\n                result[node] = node       # 分居两侧，当前节点是 LCA\n            else:\n                result[node] = left if left is not None else right\n\n        return result.get(root)",
       "tests": [
         {
           "name": "分居左右",
@@ -3293,23 +3294,24 @@
           }
         }
       ],
-      "teaching_markdown": "### 最近公共祖先就是两条上升路径的第一个交点\n\n若每个节点都知道自己的父节点，问题会变成两条链的相遇：从 `p` 一路向上，记下经过的所有祖先；再从 `q` 向上走，第一次踩到这些节点时，那里就是 LCA。目标节点自己也算祖先，所以一个目标是另一个的父节点时，这个规则仍然成立。\n\n二叉树没有现成 parent 指针，代码先用显式 DFS 补出 `parents`。字典的键是节点对象，值是它的父节点；根节点的值是 `None`。停止遍历的条件是 p、q 都已经能沿父链回到根。\n\n### 以示例树中的 `p=5, q=4` 为例\n\n树结构为 `[3,5,1,6,2,0,8,None,None,7,4]`。\n\n1. 从 p=5 开始，把 5、3 依次加入 `ancestors`，到根父节点 `None` 停止。\n2. q=4 不在集合中，沿父链先到 2，再到 5。\n3. 5 已经出现在 p 的祖先集合里，于是返回节点 5。虽然 3 也是祖先，但 q 的上升路径先遇到更近的 5，因此它就是最近公共祖先。\n\n如果 p、q 分居根两侧，从 q 向上会先到达根才命中，这时的根才承担“分叉后的最近汇合点”。\n集合查询给出的第一个命中就是“最近”：越早遇到，节点离 q 越近，也越深。若先把所有共同祖先都收集再比较深度，反而多做了工作。\n\n题目保证 p、q 都在树中，所以沿父链向上最终一定能到达根。这里的空间开销换来的是稳定遍历，没有把 O(n) 映射空间隐藏成常数。\n",
-      "explanation_markdown": "### 节点对象作为字典键\n\n`parents[node.left] = node` 保存的是对象身份关系，节点默认按其对象身份可哈希；本题的节点值唯一，使用对象身份也不会让父子关系依赖数值。集合中的成员判断同样使用身份。\n\n遍历时先登记孩子再入栈，避免同一节点被重复登记。题目保证 p、q 存在于树中，因此建图会覆盖两条父链；没有为不存在的目标添加伪答案或异常框架。\n",
-      "source": "代码随想录（programmercarl.com）",
-      "source_note": "沿用旧 Java/Python 的后序“两边找到就在当前节点汇合”的 LCA 定义；为可靠处理深链，将递归情报回传改为父映射和祖先集合，属于显式栈修正。",
+      "teaching_markdown": "### 解法 1：后序 DFS（显式栈，默认，推荐）\n\n后序遍历每个节点，向父节点汇报「在当前子树里找到了谁」：如果当前节点为空，或当前节点就是 `p` / `q`，直接返回当前节点；左右子树都返回非空时，当前节点就是最近公共祖先；否则返回非空的那一边。\n\n递归写法与显式栈完全等价；这里用 `(node, visited)` 栈模拟后序，先压右、再压左，`visited=True` 时再汇总左右结果。这样保留后序递归的思路，同时避免深链触发 Python 递归限制。",
+      "explanation_markdown": "### 三个返回分支怎么理解\n\n- `root is p or root is q`：当前节点本身就是目标之一，它可能就是 LCA。\n- `left and right`：两个目标分别在左右子树，当前节点是唯一的汇合点。\n- `return left or right`：只在一侧找到目标，继续把找到的这一侧往上传。",
+      "source": "用户反馈 2030309470（2026-12-01）",
+      "source_note": "反馈代码使用后序递归；这里保持同一判定逻辑，改写为等价的显式栈实现，避免深链递归限制。",
       "revision_notes": [
         "保留旧 Java 自底向上寻找“目标分居两侧”的 LCA 直觉。",
         "旧递归在合法 1500 深链上不可靠，主解改为父映射与祖先集合，并在复杂度中明确 O(n) 空间取舍。",
         "补充一个目标是另一个祖先时的观察路径，强调节点身份而非 val。"
-      ]
+      ],
+      "alternative_markdown": "### 补充解法：父节点映射 + 祖先集合（原解法）\n\n### 最近公共祖先就是两条上升路径的第一个交点\n\n若每个节点都知道自己的父节点，问题会变成两条链的相遇：从 `p` 一路向上，记下经过的所有祖先；再从 `q` 向上走，第一次踩到这些节点时，那里就是 LCA。目标节点自己也算祖先，所以一个目标是另一个的父节点时，这个规则仍然成立。\n\n二叉树没有现成 parent 指针，代码先用显式 DFS 补出 `parents`。字典的键是节点对象，值是它的父节点；根节点的值是 `None`。停止遍历的条件是 p、q 都已经能沿父链回到根。\n\n### 以示例树中的 `p=5, q=4` 为例\n\n树结构为 `[3,5,1,6,2,0,8,None,None,7,4]`。\n\n1. 从 p=5 开始，把 5、3 依次加入 `ancestors`，到根父节点 `None` 停止。\n2. q=4 不在集合中，沿父链先到 2，再到 5。\n3. 5 已经出现在 p 的祖先集合里，于是返回节点 5。虽然 3 也是祖先，但 q 的上升路径先遇到更近的 5，因此它就是最近公共祖先。\n\n如果 p、q 分居根两侧，从 q 向上会先到达根才命中，这时的根才承担“分叉后的最近汇合点”。\n集合查询给出的第一个命中就是“最近”：越早遇到，节点离 q 越近，也越深。若先把所有共同祖先都收集再比较深度，反而多做了工作。\n\n题目保证 p、q 都在树中，所以沿父链向上最终一定能到达根。这里的空间开销换来的是稳定遍历，没有把 O(n) 映射空间隐藏成常数。\n\n```python\nclass Solution:\n    def lowestCommonAncestor(\n        self, root: TreeNode, p: TreeNode, q: TreeNode\n    ) -> TreeNode:\n        if root is p or root is q:\n            return root\n\n        parents = {root: None}\n        stack = [root]\n        while stack and (p not in parents or q not in parents):\n            node = stack.pop()\n            if node.left is not None and node.left not in parents:\n                parents[node.left] = node\n                stack.append(node.left)\n            if node.right is not None and node.right not in parents:\n                parents[node.right] = node\n                stack.append(node.right)\n\n        ancestors = set()\n        current = p\n        while current is not None:\n            ancestors.add(current)\n            current = parents[current]\n\n        current = q\n        while current not in ancestors:\n            current = parents[current]\n        return current\n```\n\n### 节点对象作为字典键\n\n`parents[node.left] = node` 保存的是对象身份关系，节点默认按其对象身份可哈希；本题的节点值唯一，使用对象身份也不会让父子关系依赖数值。集合中的成员判断同样使用身份。\n\n遍历时先登记孩子再入栈，避免同一节点被重复登记。题目保证 p、q 存在于树中，因此建图会覆盖两条父链；没有为不存在的目标添加伪答案或异常框架。\n\n显式 DFS 每个节点入栈一次，父映射建立 O(n)；两条祖先链最长 O(h)，总时间仍 O(n)。父映射、遍历栈和祖先集合最坏 O(n)。"
     },
     "124": {
       "title": "二叉树中的最大路径和",
-      "method": "显式后序帧最大单边贡献",
+      "method": "后序 DFS（显式栈，默认，推荐）",
       "time": "O(n)",
       "space": "O(h)",
-      "invariant": "每个阶段帧在左右贡献都写回后才结算；best 记录某个节点作为最高拐点时能形成的最大路径和。",
-      "why_this_approach": "路径在当前节点可以同时接左右两侧，但向父节点延伸时只能选一条边。后序先得到孩子单边贡献，再分别计算当前完整路径和向上贡献；显式栈避开合法深链递归。",
+      "invariant": "当前节点作为路径最高点时左右都可接；向父节点汇报时只能选左右中较大的一边。",
+      "why_this_approach": "后序 DFS 同时计算「更新答案的左右和」与「向上返回的单边贡献」，负贡献截成 0。",
       "derivation": [
         "阶段 0、1 分别处理左、右孩子，缺失贡献为 0。",
         "阶段 2 用 value + max(0,left) + max(0,right) 更新完整路径答案。",
@@ -3317,14 +3319,14 @@
       ],
       "api_hints": [
         {
-          "symbol": "三阶段 frame",
-          "syntax": "stack = [[root, 0, 0, 0]]",
-          "use": "显式模拟后序的左右完成与汇总"
+          "symbol": "max",
+          "syntax": "max(contribution.get(node.left, 0), 0)",
+          "use": "丢弃负贡献，保留单边最大值"
         },
         {
-          "symbol": "max",
-          "syntax": "max(0, left, right)",
-          "use": "舍弃负收益并保持向上单边"
+          "symbol": "contribution.get",
+          "syntax": "contribution.get(node.left, 0)",
+          "use": "读取孩子子树的后序贡献"
         }
       ],
       "pitfalls": [
@@ -3332,8 +3334,8 @@
         "更新 best 时可以左右都接；返回父节点时只能接一边。",
         "负贡献在本次结算和向上传递时都应舍弃为 0。"
       ],
-      "complexity_reason": "每个节点创建一个显式帧并完成三个阶段，时间 O(n)；栈只保存根到当前节点路径的 O(h) 帧。",
-      "code": "from typing import Optional\n\n\nclass Solution:\n    def maxPathSum(self, root: Optional[TreeNode]) -> int:\n        best = float(\"-inf\")\n        stack = [[root, 0, 0, 0]]\n\n        while stack:\n            frame = stack[-1]\n            node = frame[0]\n            stage = frame[1]\n            if stage == 0:\n                frame[1] = 1\n                if node.left is not None:\n                    stack.append([node.left, 0, 0, 0])\n                continue\n            if stage == 1:\n                frame[1] = 2\n                if node.right is not None:\n                    stack.append([node.right, 0, 0, 0])\n                continue\n\n            left = max(0, frame[2])\n            right = max(0, frame[3])\n            best = max(best, node.val + left + right)\n            contribution = node.val + max(left, right)\n            stack.pop()\n            if stack:\n                parent = stack[-1]\n                if parent[1] == 1:\n                    parent[2] = contribution\n                else:\n                    parent[3] = contribution\n\n        return int(best)\n",
+      "complexity_reason": "每个节点只访问一次，时间 O(n)；递归栈深度为树高 O(h)。",
+      "code": "from typing import Optional\n\n\nclass Solution:\n    def maxPathSum(self, root: Optional[TreeNode]) -> int:\n        best = float(\"-inf\")\n        contribution = {}\n        stack = [(root, False)] if root is not None else []\n\n        while stack:\n            node, visited = stack.pop()\n            if node is None:\n                continue\n\n            if not visited:\n                # 后序：先压当前节点的“完成”帧，再压右、左孩子\n                stack.append((node, True))\n                stack.append((node.right, False))\n                stack.append((node.left, False))\n                continue\n\n            # 子树贡献为负时直接不要\n            left = max(contribution.get(node.left, 0), 0)\n            right = max(contribution.get(node.right, 0), 0)\n            # 当前节点作为路径最高点：左右都可以接\n            best = max(best, node.val + left + right)\n            # 向父节点只能汇报一条边\n            contribution[node] = node.val + max(left, right)\n\n        return best",
       "tests": [
         {
           "name": "路径经过根",
@@ -3363,15 +3365,16 @@
           }
         }
       ],
-      "teaching_markdown": "### 一个节点有两个身份\n\n在最大路径和中，当前节点可以作为整条路径的最高拐点：左边接一段、右边接一段。但同一节点若要向父节点汇报，父节点沿着路径往下只能选择左边或右边之一，否则路径就会出现分叉。\n\n因此每个节点同时计算两件事：用 `value + left + right` 更新全局 `best`；向上返回 `value + max(left,right)`。任何负的孩子贡献都先变成 0，相当于不接那条拖低答案的分支。\n\n### 用 `[1,2,3]` 走一遍\n\n1. 节点 1 先进入左孩子 2。2 的左右贡献都是 0，完整候选为 2，`best = 2`；向上贡献也是 2。\n2. 回到 1 的帧，左侧 `left = 2`，继续进入右孩子 3。3 的候选与贡献都是 3，`best` 暂时为 3。\n3. 子树都完成后结算 1：`1 + 2 + 3 = 6`，`best` 更新为 6。给父节点的贡献会是 `1 + max(2,3) = 4`，但当前已是根，结果保持 6。\n\n再取 `[-3]`：左右贡献为 0，但候选是 `-3 + 0 + 0 = -3`。`best` 从负无穷更新到 -3，说明题意只允许选择真实节点，不能返回空路径的 0。\n若树是 `[-10,9,20,None,None,15,7]`，节点 20 先用 `20+15+7=42` 更新答案，再只返回 `20+15=35`；根 -10 即使接上 9 与 35，也只得到 34，不能覆盖 42。当前候选与向上贡献的分工由此一眼可见。\n",
-      "explanation_markdown": "### 三阶段栈如何模拟后序\n\n阶段 0 先把当前帧标记到 1，再压左孩子；阶段 1 标记到 2，再压右孩子；阶段 2 才读取 `frame[2]` 与 `frame[3]`。孩子完成后，根据父帧所在阶段把贡献写回左边或右边。\n\n`float(\"-inf\")` 是比较用的最小哨兵，最终答案一定是某个真实节点的整数路径和，因此返回前转为 `int`。向上贡献允许为负数，父帧会在使用它的地方统一用 `max(0, contribution)` 截断。\n",
-      "source": "灵茶山艾府题解（MIT License）",
-      "source_note": "沿用旧 Python 的最大单边贡献公式和旧 Java 的“可结算左右、只能向上汇报一边”推导；为处理 1500 节点深链回归，将递归改为显式后序帧。",
+      "teaching_markdown": "### 解法 1：后序 DFS（显式栈，默认，推荐）\n\n每个节点有两种身份：作为路径的**最高点**时，可以同时接左、右两边，候选值为 `node.val + left + right`；向父节点**汇报**时只能从左右选一边，返回 `node.val + max(left, right)`。任何一边的贡献如果小于 0，就当成 0（不接这条分支）。\n\n递归写法与显式栈完全等价；这里用 `(node, visited)` 栈模拟后序，先压右、再压左，`visited=True` 时汇总孩子贡献。这样保留后序递归的思路，同时避免深链触发 Python 递归限制。",
+      "explanation_markdown": "### 为什么不能直接返回 `node.val + left + right`\n\n父节点往上走时只能选择一条路径。如果返回左右两边之和，路径就在当前节点分叉了，不再是一条合法路径。因此「更新答案」用两边之和，「向上汇报」只用最大的一边。`best` 初始化成负无穷而不是 0，保证全负数树也返回最大的那个负数。",
+      "source": "用户反馈 2030309470（2026-12-01）",
+      "source_note": "反馈代码使用递归后序；这里保持同一贡献公式，改写为等价的显式栈实现，避免深链递归限制。",
       "revision_notes": [
         "保留旧 Java 的负收益剪断和倒 V 形路径说明。",
         "旧递归在合法深链上可能溢出，主解改用等价三阶段显式栈，公式保持不变。",
         "用全正小树与全负单节点分别展示 best 和向上贡献的含义。"
-      ]
+      ],
+      "alternative_markdown": "### 补充解法：显式后序帧（原解法）\n\n### 一个节点有两个身份\n\n在最大路径和中，当前节点可以作为整条路径的最高拐点：左边接一段、右边接一段。但同一节点若要向父节点汇报，父节点沿着路径往下只能选择左边或右边之一，否则路径就会出现分叉。\n\n因此每个节点同时计算两件事：用 `value + left + right` 更新全局 `best`；向上返回 `value + max(left,right)`。任何负的孩子贡献都先变成 0，相当于不接那条拖低答案的分支。\n\n### 用 `[1,2,3]` 走一遍\n\n1. 节点 1 先进入左孩子 2。2 的左右贡献都是 0，完整候选为 2，`best = 2`；向上贡献也是 2。\n2. 回到 1 的帧，左侧 `left = 2`，继续进入右孩子 3。3 的候选与贡献都是 3，`best` 暂时为 3。\n3. 子树都完成后结算 1：`1 + 2 + 3 = 6`，`best` 更新为 6。给父节点的贡献会是 `1 + max(2,3) = 4`，但当前已是根，结果保持 6。\n\n再取 `[-3]`：左右贡献为 0，但候选是 `-3 + 0 + 0 = -3`。`best` 从负无穷更新到 -3，说明题意只允许选择真实节点，不能返回空路径的 0。\n若树是 `[-10,9,20,None,None,15,7]`，节点 20 先用 `20+15+7=42` 更新答案，再只返回 `20+15=35`；根 -10 即使接上 9 与 35，也只得到 34，不能覆盖 42。当前候选与向上贡献的分工由此一眼可见。\n\n```python\nfrom typing import Optional\n\n\nclass Solution:\n    def maxPathSum(self, root: Optional[TreeNode]) -> int:\n        best = float(\"-inf\")\n        stack = [[root, 0, 0, 0]]\n\n        while stack:\n            frame = stack[-1]\n            node = frame[0]\n            stage = frame[1]\n            if stage == 0:\n                frame[1] = 1\n                if node.left is not None:\n                    stack.append([node.left, 0, 0, 0])\n                continue\n            if stage == 1:\n                frame[1] = 2\n                if node.right is not None:\n                    stack.append([node.right, 0, 0, 0])\n                continue\n\n            left = max(0, frame[2])\n            right = max(0, frame[3])\n            best = max(best, node.val + left + right)\n            contribution = node.val + max(left, right)\n            stack.pop()\n            if stack:\n                parent = stack[-1]\n                if parent[1] == 1:\n                    parent[2] = contribution\n                else:\n                    parent[3] = contribution\n\n        return int(best)\n```\n\n### 三阶段栈如何模拟后序\n\n阶段 0 先把当前帧标记到 1，再压左孩子；阶段 1 标记到 2，再压右孩子；阶段 2 才读取 `frame[2]` 与 `frame[3]`。孩子完成后，根据父帧所在阶段把贡献写回左边或右边。\n\n`float(\"-inf\")` 是比较用的最小哨兵，最终答案一定是某个真实节点的整数路径和，因此返回前转为 `int`。向上贡献允许为负数，父帧会在使用它的地方统一用 `max(0, contribution)` 截断。\n\n每个节点创建一个显式帧并完成三个阶段，时间 O(n)；栈只保存根到当前节点路径的 O(h) 帧。"
     },
     "200": {
       "title": "岛屿数量",
@@ -6101,11 +6104,11 @@
     },
     "416": {
       "title": "分割等和子集",
-      "method": "0-1 背包可行性",
+      "method": "0-1 背包可行性（默认）",
       "time": "O(n·target)",
       "space": "O(target)",
-      "invariant": "处理到当前元素后，`reachable[s]` 表示从已处理元素中选一部分能否恰好凑出 s；每个元素最多使用一次。",
-      "why_this_approach": "总和偶数时只需判断能否凑出一半；元素不可重复使用，容量倒序的一维 0-1 背包正好表达该限制。",
+      "invariant": "dp[s] 只记录处理过的元素能否凑出和 s；倒序更新保证每个元素最多使用一次。",
+      "why_this_approach": "总和为偶数时，只需判断能否从数组中选出若干数凑出 target = total // 2；一维布尔数组从大到小更新就是 0-1 背包。",
       "derivation": [
         "先求总和；奇数直接返回 False，并令 target 为总和一半。",
         "初始化只有和 0 可达。",
@@ -6135,7 +6138,7 @@
         "全为正数且总数恰为 2target 时，任一元素大于 target 就会使等分不可能；代码没有提前 return，仍会继续处理，最后由最终状态返回 False。"
       ],
       "complexity_reason": "n 个元素分别最多扫描 target 个容量，时间 O(n·target)；一维布尔数组有 target+1 项，空间 O(target)。",
-      "code": "from typing import List\n\n\nclass Solution:\n    def canPartition(self, nums: List[int]) -> bool:\n        total = sum(nums)\n        if total % 2:\n            return False\n        target = total // 2\n        reachable = [False] * (target + 1)\n        reachable[0] = True\n        for num in nums:\n            for subset_sum in range(target, num - 1, -1):\n                reachable[subset_sum] = (\n                    reachable[subset_sum] or reachable[subset_sum - num]\n                )\n        return reachable[target]",
+      "code": "from typing import List\n\n\nclass Solution:\n    def canPartition(self, nums: List[int]) -> bool:\n        total = sum(nums)\n        # 总和是奇数，不可能平均分成两个整数子集\n        if total % 2 != 0:\n            return False\n\n        target = total // 2\n        # dp[s]：能否从已经处理过的数字中凑出和 s\n        dp = [False] * (target + 1)\n        dp[0] = True  # 一个数都不选，可以凑出 0\n\n        for num in nums:\n            # 倒序更新：保证当前 num 只使用一次\n            for s in range(target, num - 1, -1):\n                dp[s] = dp[s] or dp[s - num]\n            # 提前结束：已经能凑出 target\n            if dp[target]:\n                return True\n\n        return dp[target]",
       "tests": [
         {
           "name": "可以平分",
@@ -6154,16 +6157,17 @@
           "compare": "equal"
         }
       ],
-      "teaching_markdown": "### 把“平分”变成能否凑出总和一半\n\n总和为奇数时不可能分成两个相等的整数集合，直接返回 `False`。总和为偶数时，只需从数组里选出若干数，使它们的和正好等于 `total // 2`；剩下的数自动构成另一组。\n\n`reachable[s]` 表示处理过的元素能否凑出和 `s`。每加入一个 `num`，可以选择不用它，也可以把它加到此前某个可达和上。每个元素只能用一次，所以容量必须倒序更新。\n\n### 用 `[1, 5, 11, 5]` 检查目标 11\n\n初始可达和集合为 `{0}`。这个布尔表实际只保留 0 到 target 共 12 个状态。\n\n1. 加入 1：新增 `0 + 1 = 1`，可达和为 `{0, 1}`。\n2. 加入 5：从旧状态再新增 5 和 6，得到 `{0, 1, 5, 6}`。\n3. 加入 11：本轮 `range(11, 10, -1)` 只遍历容量 `11`。旧的可达和 0 只能产生 11；12、16、17 超过容量上限，根本不在表里，不会新增。此时目标 11 已经可达，但代码没有提前返回。\n4. 加入最后的 5 后仍保持 11 可达；循环结束再读取 `reachable[11]`，返回 `True`。数组可以分成 `[11]` 和 `[1,5,5]`。\n\n倒序更新时，计算容量较大的 `s` 所依赖的 `s-num` 属于处理当前元素前的旧层，因此不会在同一个 `num` 上连续叠加。如果正序更新，`[2]` 就可能在两步内把和 4 也标为可达，相当于把数字 2 用了两次。\n",
-      "explanation_markdown": "### 布尔背包的实际动作\n\n`reachable[0] = True` 表示不选任何元素可以凑出 0。对每个 `num`，`range(target, num - 1, -1)` 从目标倒着走到 `num`。`reachable[subset_sum] or reachable[subset_sum - num]` 分别表示“不选当前值”和“选当前值”。\n\n元素值不超过目标才可能参与当前更新；range 的终止值 `num - 1` 不含在内，所以最后一个更新位置正好是 `subset_sum = num`。\n\n### 动态数组与边界\n\n数组长度按 `target + 1` 分配，不能沿用题面约束写死 10001。题目数组非空。若总量为偶数、目标是总和一半，而某个元素已经大于 target，它无法进入任何一边的合法等分；这个数组必然返回 False。但当前代码不提前返回：该元素的内层 range 为空，代码继续处理并最终检查 `reachable[target]` 为 False，结果仍然正确。\n",
-      "source": "灵茶山艾府题解（MIT License）",
-      "source_note": "旧项目标注来源为灵茶山艾府，但保留的 Python 是固定 10001 的最大和写法；主解采用同题旧 Java 的动态长度布尔 0-1 背包，source 沿用该条目标注并明确代码整理范围。",
+      "teaching_markdown": "### 解法 1：0-1 背包可行性（默认，推荐）\n\n先求总和 `total`：奇数直接返回 `False`；偶数则把问题转成「能否从数组里选出若干个数，和恰好等于 `target = total // 2`」。每个数只能选一次，所以是 **0-1 背包**。\n\n用一维布尔数组 `dp[s]` 表示能否凑出和 `s`。遍历每个 `num` 时，容量 `s` 必须从大到小更新，避免同一个 `num` 在同一轮被重复使用；一旦 `dp[target]` 为真可以提前结束。",
+      "explanation_markdown": "### 为什么容量必须倒序\n\n正序更新时，`dp[s - num]` 可能刚刚被当前 `num` 更新过，相当于把同一个数用了两次；倒序可以保证 `dp[s - num]` 还是上一轮（没有当前 `num`）的旧状态。\n\n### 用 `[1, 5, 11, 5]` 检查目标 11（原推演保留）\n\n本轮 `range(11, 10, -1)` 只遍历容量 `11`；旧的可达和 0 只能产生 11，12、16、17 超过容量上限，不会新增。此时目标 11 已经可达，但代码没有提前返回，最终仍读取 `reachable[11]`。若某个元素大于 target，它的内层 range 为空，不会改变答案。",
+      "source": "用户反馈 2030309470（2026-12-01）",
+      "source_note": "反馈代码使用一维 DP 并带提前返回，这里补充注释，并作为默认解法。",
       "revision_notes": [
         "沿用旧 Java 的“总和必须偶数、选出总和一半”和倒序 0-1 背包推导。",
         "旧 Python 固定 10001 数组且使用最大和写法，与当前题面约束绑定过强；整理为按 target 动态分配布尔数组。",
         "用容量 0..11、只新增 11 的例子说明超出 target 的状态不会进入表，并修正大元素边界。",
         "最终复核明确num等于target时容量循环只更新target一次。"
-      ]
+      ],
+      "alternative_markdown": "### 补充解法：布尔背包完整版（原解法）\n\n### 把“平分”变成能否凑出总和一半\n\n总和为奇数时不可能分成两个相等的整数集合，直接返回 `False`。总和为偶数时，只需从数组里选出若干数，使它们的和正好等于 `total // 2`；剩下的数自动构成另一组。\n\n`reachable[s]` 表示处理过的元素能否凑出和 `s`。每加入一个 `num`，可以选择不用它，也可以把它加到此前某个可达和上。每个元素只能用一次，所以容量必须倒序更新。\n\n### 用 `[1, 5, 11, 5]` 检查目标 11\n\n初始可达和集合为 `{0}`。这个布尔表实际只保留 0 到 target 共 12 个状态。\n\n1. 加入 1：新增 `0 + 1 = 1`，可达和为 `{0, 1}`。\n2. 加入 5：从旧状态再新增 5 和 6，得到 `{0, 1, 5, 6}`。\n3. 加入 11：本轮 `range(11, 10, -1)` 只遍历容量 `11`。旧的可达和 0 只能产生 11；12、16、17 超过容量上限，根本不在表里，不会新增。此时目标 11 已经可达，但代码没有提前返回。\n4. 加入最后的 5 后仍保持 11 可达；循环结束再读取 `reachable[11]`，返回 `True`。数组可以分成 `[11]` 和 `[1,5,5]`。\n\n倒序更新时，计算容量较大的 `s` 所依赖的 `s-num` 属于处理当前元素前的旧层，因此不会在同一个 `num` 上连续叠加。如果正序更新，`[2]` 就可能在两步内把和 4 也标为可达，相当于把数字 2 用了两次。\n\n```python\nfrom typing import List\n\n\nclass Solution:\n    def canPartition(self, nums: List[int]) -> bool:\n        total = sum(nums)\n        if total % 2:\n            return False\n        target = total // 2\n        reachable = [False] * (target + 1)\n        reachable[0] = True\n        for num in nums:\n            for subset_sum in range(target, num - 1, -1):\n                reachable[subset_sum] = (\n                    reachable[subset_sum] or reachable[subset_sum - num]\n                )\n        return reachable[target]\n```\n\n### 布尔背包的实际动作\n\n`reachable[0] = True` 表示不选任何元素可以凑出 0。对每个 `num`，`range(target, num - 1, -1)` 从目标倒着走到 `num`。`reachable[subset_sum] or reachable[subset_sum - num]` 分别表示“不选当前值”和“选当前值”。\n\n元素值不超过目标才可能参与当前更新；range 的终止值 `num - 1` 不含在内，所以最后一个更新位置正好是 `subset_sum = num`。\n\n### 动态数组与边界\n\n数组长度按 `target + 1` 分配，不能沿用题面约束写死 10001。题目数组非空。若总量为偶数、目标是总和一半，而某个元素已经大于 target，它无法进入任何一边的合法等分；这个数组必然返回 False。但当前代码不提前返回：该元素的内层 range 为空，代码继续处理并最终检查 `reachable[target]` 为 False，结果仍然正确。\n\nn 个元素分别最多扫描 target 个容量，时间 O(n·target)；一维布尔数组有 target+1 项，空间 O(target)。"
     },
     "32": {
       "title": "最长有效括号",
@@ -6805,11 +6809,11 @@
     },
     "31": {
       "title": "下一个排列",
-      "method": "右端拐点 + 最小增量交换 + 后缀反转",
+      "method": "右端拐点 + 最小增量交换（默认）",
       "time": "O(n)",
       "space": "O(1)",
-      "invariant": "pivot 右侧在交换前是递减后缀；交换最小可用 successor 后，后缀仍是递减，可通过反转得到该前缀下的最小排列。",
-      "why_this_approach": "字典序下一个排列要尽量保留高位，只在最靠右可增大的位置换入最小增量，再把后缀调到最小顺序。",
+      "invariant": "拐点右侧始终递减；交换后反转后缀，可得到同一前缀下的最小排列。",
+      "why_this_approach": "从右往左找第一个还能变大的拐点，再用右侧最小的更大数替换它，最后把递减后缀翻成递增，得到字典序的下一个排列。",
       "derivation": [
         "从右向左寻找第一个 `nums[pivot] < nums[pivot+1]` 的拐点。",
         "在右侧递减后缀中从右向左找第一个严格大于 pivot 的值并交换。",
@@ -6837,8 +6841,8 @@
         "反转必须原地进行，切片反转会产生 O(n) 临时空间。",
         "完全递减数组要反转整个区间，不能返回原数组。"
       ],
-      "complexity_reason": "寻找拐点、寻找 successor 和反转后缀各最多扫描一次，总时间 O(n)；除下标外没有额外容器，空间 O(1)。",
-      "code": "from typing import List\n\n\nclass Solution:\n    def nextPermutation(self, nums: List[int]) -> None:\n        pivot = len(nums) - 2\n        while pivot >= 0 and nums[pivot] >= nums[pivot + 1]:\n            pivot -= 1\n\n        if pivot >= 0:\n            successor = len(nums) - 1\n            while nums[successor] <= nums[pivot]:\n                successor -= 1\n            nums[pivot], nums[successor] = nums[successor], nums[pivot]\n\n        left = pivot + 1\n        right = len(nums) - 1\n        while left < right:\n            nums[left], nums[right] = nums[right], nums[left]\n            left += 1\n            right -= 1",
+      "complexity_reason": "找拐点、找交换对象、反转后缀各最多扫描一次，总时间 O(n)；除下标外没有额外容器，空间 O(1)。",
+      "code": "from typing import List\n\n\nclass Solution:\n    def nextPermutation(self, nums: List[int]) -> None:\n        # 1. 从右往左找最靠右的上升拐点 i：nums[i] < nums[i+1]\n        i = len(nums) - 2\n        while i >= 0 and nums[i] >= nums[i + 1]:\n            i -= 1\n\n        if i >= 0:\n            # 2. i 右侧递减，从右往左找第一个严格大于 nums[i] 的数\n            j = len(nums) - 1\n            while nums[j] <= nums[i]:\n                j -= 1\n            # 3. 交换后，前缀只增大最小的一步\n            nums[i], nums[j] = nums[j], nums[i]\n\n        # 4. 后缀原本递减，反转后变成递增，得到同一前缀下的最小排列\n        left, right = i + 1, len(nums) - 1\n        while left < right:\n            nums[left], nums[right] = nums[right], nums[left]\n            left += 1\n            right -= 1",
       "tests": [
         {
           "name": "普通下一排列",
@@ -6877,15 +6881,16 @@
           "compare": "equal"
         }
       ],
-      "teaching_markdown": "### 让排列只增大“一点点”\n\n从右向左看，如果一串数字一直递减，例如 `5,4,2`，它已经无法靠调换这一串内部顺序变得更大；真正需要改变的是它左边第一个停止递减的位置。把那个较小数字换成一个更大的，同时让变化尽量发生在右侧，才能得到字典序的下一个排列。\n\n### 用 `[1, 3, 5, 4, 2]` 走四步\n\n1. 从右向左比较：`4 >= 2`，继续；`5 >= 4`，继续；到 `3 < 5` 时停止，pivot 指向下标 1 的数字 3。它右侧 `[5,4,2]` 是递减的。\n2. 在右侧从右向左找第一个大于 3 的数。最右的 2 不大于 3，继续到 4，得到 successor 下标 3。4 是右侧比 3 大的数中最小者。\n3. 交换 3 和 4，数组变为 `[1,4,5,3,2]`。前两位从 13 变成 14，整体确实增大，而且增大幅度尽量小。\n4. 交换后后缀仍递减。为了得到同一前缀下的最小排列，把后缀反转成 `[2,3,5]`，最终得到 `[1,4,2,3,5]`。\n\n如果数组已经完全递减，例如 `[3,2,1]`，不存在 pivot。它已经是最大排列，下一个应回到最小排列，因此直接反转整个数组为 `[1,2,3]`。\n\n找 successor 时必须使用严格 `>`，找到递减拐点时使用 `>=`。重复元素相等时继续向左，不会让排列停留在原值。",
-      "explanation_markdown": "### 原地反转而非切片\n\n`while pivot >= 0 and nums[pivot] >= nums[pivot + 1]` 找到最靠右的严格上升断点。若 pivot 不存在，它保持 -1，下一段 `pivot + 1` 正好从 0 开始，反转全数组。\n\n找 successor 的循环从末尾开始，因为递减后缀从右往左看是从小到大，第一个严格大于 pivot 的值就是可用的最小增量。\n\n`left, right` 双指针交换只移动两个下标，不创建后缀切片；所以空间为 O(1)。切片 `nums[i+1:][::-1]` 会新建列表，而且若写 `nums = ...` 还只会重新绑定局部名字，不能完成题目要求的原地修改。\n\n### 边界\n\n题目数组可能包含重复元素，也至少有一个。长度为 1 时 pivot 为 -1，反转区间只有一个元素，结果不变。",
-      "source": "代码随想录（programmercarl.com）",
-      "source_note": "沿用旧项目收录的《代码随想录》下一排列 Python 代码；调整辅助函数为显式双指针后缀反转，变量、注释和类型签名按本页整理。",
+      "teaching_markdown": "### 解法 1：右端拐点 + 最小增量交换（默认，推荐）\n\n把数组看成「前缀 + 拐点 + 递减后缀」：从右往左找第一个 `nums[i] < nums[i+1]` 的位置；它右侧递减，无法只靠内部交换变大。再到右侧从右往左找第一个严格大于 `nums[i]` 的数，交换后把后缀反转成递增，就是同一前缀下的最小排列。\n\n找不到拐点时说明整个数组完全递减，直接反转整个数组回到最小排列。",
+      "explanation_markdown": "### 三个边界要看住\n\n- 找拐点用 `>=`：遇到相等元素继续向左，重复元素不会把排列停在原值。\n- 找交换对象用 `>`：必须严格大于 `nums[i]`，否则交换后没有变大。\n- 数组完全递减时 `i = -1`，`left = i + 1 = 0`，反转整个数组，正好回到最小排列。\n\n### 用 `[1, 3, 5, 4, 2]` 走四步（原推演保留）\n\n从右向左比较：`4 >= 2`，继续；`5 >= 4`，继续；到 `3 < 5` 时停止，pivot 指向下标 1 的数字 3。右侧 `[5,4,2]` 递减，从右往左找第一个大于 3 的数是 4；交换后反转后缀，得到 `[1,4,2,3,5]`。",
+      "source": "用户反馈 2030309470（2026-12-01）",
+      "source_note": "反馈代码采用与原来相同的三步算法，这里补充逐步注释，并作为默认解法。",
       "revision_notes": [
         "沿用旧 Java 的 `[1,3,5,4,2]` 四步演示、悬崖底与最小继承人叙述。",
         "保留旧 Python 的四步算法，但移除嵌套辅助函数，直接在类方法内反转后缀，减少无关结构并保持原地。",
         "保留普通、完全递减和重复值三个回归，并用具体数组展示每一步交换与反转。"
-      ]
+      ],
+      "alternative_markdown": "### 补充解法：同向扫描 + 双指针反转（原解法）\n\n### 让排列只增大“一点点”\n\n从右向左看，如果一串数字一直递减，例如 `5,4,2`，它已经无法靠调换这一串内部顺序变得更大；真正需要改变的是它左边第一个停止递减的位置。把那个较小数字换成一个更大的，同时让变化尽量发生在右侧，才能得到字典序的下一个排列。\n\n### 用 `[1, 3, 5, 4, 2]` 走四步\n\n1. 从右向左比较：`4 >= 2`，继续；`5 >= 4`，继续；到 `3 < 5` 时停止，pivot 指向下标 1 的数字 3。它右侧 `[5,4,2]` 是递减的。\n2. 在右侧从右向左找第一个大于 3 的数。最右的 2 不大于 3，继续到 4，得到 successor 下标 3。4 是右侧比 3 大的数中最小者。\n3. 交换 3 和 4，数组变为 `[1,4,5,3,2]`。前两位从 13 变成 14，整体确实增大，而且增大幅度尽量小。\n4. 交换后后缀仍递减。为了得到同一前缀下的最小排列，把后缀反转成 `[2,3,5]`，最终得到 `[1,4,2,3,5]`。\n\n如果数组已经完全递减，例如 `[3,2,1]`，不存在 pivot。它已经是最大排列，下一个应回到最小排列，因此直接反转整个数组为 `[1,2,3]`。\n\n找 successor 时必须使用严格 `>`，找到递减拐点时使用 `>=`。重复元素相等时继续向左，不会让排列停留在原值。\n\n```python\nfrom typing import List\n\n\nclass Solution:\n    def nextPermutation(self, nums: List[int]) -> None:\n        pivot = len(nums) - 2\n        while pivot >= 0 and nums[pivot] >= nums[pivot + 1]:\n            pivot -= 1\n\n        if pivot >= 0:\n            successor = len(nums) - 1\n            while nums[successor] <= nums[pivot]:\n                successor -= 1\n            nums[pivot], nums[successor] = nums[successor], nums[pivot]\n\n        left = pivot + 1\n        right = len(nums) - 1\n        while left < right:\n            nums[left], nums[right] = nums[right], nums[left]\n            left += 1\n            right -= 1\n```\n\n### 原地反转而非切片\n\n`while pivot >= 0 and nums[pivot] >= nums[pivot + 1]` 找到最靠右的严格上升断点。若 pivot 不存在，它保持 -1，下一段 `pivot + 1` 正好从 0 开始，反转全数组。\n\n找 successor 的循环从末尾开始，因为递减后缀从右往左看是从小到大，第一个严格大于 pivot 的值就是可用的最小增量。\n\n`left, right` 双指针交换只移动两个下标，不创建后缀切片；所以空间为 O(1)。切片 `nums[i+1:][::-1]` 会新建列表，而且若写 `nums = ...` 还只会重新绑定局部名字，不能完成题目要求的原地修改。\n\n### 边界\n\n题目数组可能包含重复元素，也至少有一个。长度为 1 时 pivot 为 -1，反转区间只有一个元素，结果不变。\n\n寻找拐点、寻找 successor 和反转后缀各最多扫描一次，总时间 O(n)；除下标外没有额外容器，空间 O(1)。"
     },
     "287": {
       "title": "寻找重复数",
