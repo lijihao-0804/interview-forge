@@ -64,7 +64,7 @@
 <p><a href="../../02-专题/08-二叉树.html" target="_blank" rel="noopener noreferrer">← 二叉树专题</a> · <a href="../../../../index.html" target="_blank" rel="noopener noreferrer">总目录</a> · <a href="../../00-总览/03-复习清单.html" target="_blank" rel="noopener noreferrer">复习清单</a></p>
 <div aria-label="公共题目信息" class="meta-badges problem-meta-common"><span class="mb diff-中等"><span class="mb-k">难度</span><b>中等</b></span></div>
 <div aria-label="Java 及同源语言解题信息" class="meta-badges problem-meta legacy-problem-meta" data-hide-in-language="python"><span class="mb"><span class="mb-k">Java 主方法</span><b>分层 BFS / 右优先 DFS</b></span><span class="mb"><span class="mb-k">时间</span><b>O(n)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(h)</b></span></div>
-<div aria-label="Python 解题信息" class="meta-badges problem-meta" data-lang="python" data-lang-scope="true"><span class="mb"><span class="mb-k">Python 主方法</span><b>右优先 DFS（显式栈，默认，推荐）</b></span><span class="mb"><span class="mb-k">时间</span><b>O(n)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(h)</b></span></div>
+<div aria-label="Python 解题信息" class="meta-badges problem-meta" data-lang="python" data-lang-scope="true"><span class="mb"><span class="mb-k">Python 主方法</span><b>右优先 DFS（递归，默认，推荐）</b></span><span class="mb"><span class="mb-k">时间</span><b>O(n)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(h)</b></span></div>
 <h2 id="_1">题目与约束</h2>
 <p>给定一个二叉树的 <strong>根节点</strong> <code>root</code>，想象自己站在它的右侧，按照从顶部到底部的顺序，返回从右侧所能看到的节点值。</p>
 <p><strong>示例 1：</strong></p>
@@ -185,37 +185,36 @@
 </div></section>
 <section class="language-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="1-dfs">解法 1：右优先 DFS（显式栈，默认，推荐）</h3>
-<p>右视图是「每一层从右边看过去最先看到的节点」。把遍历顺序改成 <strong>根 → 右 → 左</strong>：每层最先访问到的节点一定是该层最右侧节点；用 <code>depth == len(answer)</code> 判断是否第一次到达该层。</p>
-<p>递归写法与显式栈完全等价；这里用栈保存 <code>(node, depth)</code>，并且先压左孩子、再压右孩子，弹出时就会先处理右孩子。这样既保留右优先 DFS 的思路，又不会受 Python 递归深度限制。</p>
+<h3 id="1-dfs">解法 1：右优先 DFS（递归，默认，推荐）</h3>
+<p>右视图是「每一层从右边看过去最先看到的节点」。把遍历顺序改成 <strong>根 → 右 → 左</strong>：每层最先访问到的节点一定是该层最右侧节点；用 <code>depth == len(res)</code> 判断是否第一次到达该层。</p>
+<p>本题最多 100 个节点，递归深度不会超过 100，使用反馈原递归写法是安全的。先递归右子树，再递归左子树。</p>
 <h3 id="python_1">Python 实现</h3>
 <blockquote>
 <p>参考来源：用户反馈 2030309470（2026-12-01）</p>
-<p>反馈代码使用右优先 DFS；这里保持同一算法，改写为等价的显式栈实现，避免深树递归限制。</p>
+<p>反馈原代码使用右优先递归 DFS；本页补充逐步注释。</p>
 </blockquote>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span>
 
 
 <span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
     <span class="k">def</span> <span class="nf">rightSideView</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">root</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">TreeNode</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
-        <span class="n">answer</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="n">stack</span> <span class="o">=</span> <span class="p">[(</span><span class="n">root</span><span class="p">,</span> <span class="mi">0</span><span class="p">)]</span> <span class="k">if</span> <span class="n">root</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[]</span>
+        <span class="n">res</span> <span class="o">=</span> <span class="p">[]</span>
 
-        <span class="k">while</span> <span class="n">stack</span><span class="p">:</span>
-            <span class="n">node</span><span class="p">,</span> <span class="n">depth</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+        <span class="k">def</span> <span class="nf">dfs</span><span class="p">(</span><span class="n">node</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">TreeNode</span><span class="p">],</span> <span class="n">depth</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">continue</span>
+                <span class="k">return</span>
             <span class="c1"># 每层第一次到达的节点，就是该层最右边的节点</span>
-            <span class="k">if</span> <span class="n">depth</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">answer</span><span class="p">):</span>
-                <span class="n">answer</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">val</span><span class="p">)</span>
-            <span class="c1"># 栈后进先出：先压左、再压右，右孩子会先被处理</span>
-            <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">node</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
-            <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">node</span><span class="o">.</span><span class="n">right</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">depth</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">res</span><span class="p">):</span>
+                <span class="n">res</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">val</span><span class="p">)</span>
+            <span class="c1"># 先右后左：保证右子树先占领每一层的答案</span>
+            <span class="n">dfs</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">right</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">dfs</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
 
-        <span class="k">return</span> <span class="n">answer</span>
+        <span class="n">dfs</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">res</span>
 </code></pre></div>
-<h3 id="depth-lenanswer">为什么 <code>depth == len(answer)</code> 能挡住左节点</h3>
-<p>假设第 2 层先访问到右节点 A，<code>depth = 2</code> 且此时 <code>len(answer) = 2</code>，A 入答案后长度变成 3。之后再访问同层左侧节点 B，<code>depth</code> 仍是 2，但 <code>len(answer)</code> 已经是 3，条件不成立，B 不会被加入。这个等式同时完成「判断是不是该层第一个」和「记录该层已访问」两件事。</p>
+<h3 id="depth-lenres">为什么 <code>depth == len(res)</code> 能挡住左节点</h3>
+<p>假设第 2 层先访问到右节点 A，<code>depth = 2</code> 且此时 <code>len(res) = 2</code>，A 入答案后长度变成 3。之后再访问同层左侧节点 B，<code>depth</code> 仍是 2，但 <code>len(res)</code> 已经是 3，条件不成立，B 不会被加入。这个等式同时完成「判断是不是该层第一个」和「记录该层已访问」两件事。</p>
 <h3 id="_6">复杂度</h3>
 <ul>
 <li>时间复杂度：<code>O(n)</code>。</li>
@@ -261,6 +260,26 @@
 <p><code>level_size</code> 在当前层开始前固定，所以即使代码把下一层孩子加入队列，<code>range(level_size)</code> 也不会多处理它们。<code>popleft()</code> 保证左侧节点先出、右侧节点后出。</p>
 <p>空树没有层，返回空列表；只有左链时，每一层唯一的节点仍然是该层最右可见节点。</p>
 <p>每个节点入队、出队一次，时间 O(n)；队列最大保存一层宽度 w，空间 O(w)。</p>
+<h3 id="dfs">补充解法：右优先 DFS（显式栈版）</h3>
+<p>把递归改成 <code>(node, depth)</code> 栈：先压左孩子、再压右孩子，利用后进先出保证右孩子先被处理；<code>depth == len(answer)</code> 仍表示该层第一次被访问。</p>
+<div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span>
+
+
+<span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
+    <span class="k">def</span> <span class="nf">rightSideView</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">root</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">TreeNode</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">stack</span> <span class="o">=</span> <span class="p">[(</span><span class="n">root</span><span class="p">,</span> <span class="mi">0</span><span class="p">)]</span> <span class="k">if</span> <span class="n">root</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[]</span>
+        <span class="k">while</span> <span class="n">stack</span><span class="p">:</span>
+            <span class="n">node</span><span class="p">,</span> <span class="n">depth</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="n">depth</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">answer</span><span class="p">):</span>
+                <span class="n">answer</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">val</span><span class="p">)</span>
+            <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">node</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+            <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">node</span><span class="o">.</span><span class="n">right</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">answer</span>
+</code></pre></div>
+<p>每个节点入栈、出栈一次，时间 <code>O(n)</code>；栈最多保存一层节点，空间 <code>O(w)</code>。</p>
 </section>
 <h2 id="_9">力扣原题</h2>
 <p><a href="https://leetcode.cn/problems/binary-tree-right-side-view/?envType=study-plan-v2&amp;envId=top-100-liked" target="_blank" rel="noopener noreferrer">🔗 前往力扣原题验证 →</a></p>
@@ -364,14 +383,15 @@
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#1-dfs">解法 1：右优先 DFS（显式栈，默认，推荐）</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#1-dfs">解法 1：右优先 DFS（递归，默认，推荐）</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#depth-lenanswer">为什么 depth == len(answer) 能挡住左节点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#depth-lenres">为什么 depth == len(res) 能挡住左节点</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#_6">复杂度</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#bfs">补充解法：分层 BFS（原解法）</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#_7">右视图是“每层最后被看见的人”</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#123none5none4">用 [1,2,3,None,5,None,4] 走一遍</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#_8">固定层长度的作用</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#dfs">补充解法：右优先 DFS（显式栈版）</a></li>
 </ul>
 </li>
 <li><a href="#_9">力扣原题</a></li>

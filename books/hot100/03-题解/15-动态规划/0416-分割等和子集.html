@@ -64,7 +64,7 @@
 <p><a href="../../02-专题/15-动态规划.html" target="_blank" rel="noopener noreferrer">← 动态规划专题</a> · <a href="../../../../index.html" target="_blank" rel="noopener noreferrer">总目录</a> · <a href="../../00-总览/03-复习清单.html" target="_blank" rel="noopener noreferrer">复习清单</a></p>
 <div aria-label="公共题目信息" class="meta-badges problem-meta-common"><span class="mb diff-中等"><span class="mb-k">难度</span><b>中等</b></span></div>
 <div aria-label="Java 及同源语言解题信息" class="meta-badges problem-meta legacy-problem-meta" data-hide-in-language="python"><span class="mb"><span class="mb-k">Java 主方法</span><b>0-1 背包</b></span><span class="mb"><span class="mb-k">时间</span><b>O(n·target)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(target)</b></span></div>
-<div aria-label="Python 解题信息" class="meta-badges problem-meta" data-lang="python" data-lang-scope="true"><span class="mb"><span class="mb-k">Python 主方法</span><b>0-1 背包可行性（默认）</b></span><span class="mb"><span class="mb-k">时间</span><b>O(n·target)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(target)</b></span></div>
+<div aria-label="Python 解题信息" class="meta-badges problem-meta" data-lang="python" data-lang-scope="true"><span class="mb"><span class="mb-k">Python 主方法</span><b>0-1 背包可行性（反馈原写法）</b></span><span class="mb"><span class="mb-k">时间</span><b>O(n·target)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(target)</b></span></div>
 <h2 id="_1">题目与约束</h2>
 <p>给你一个 <strong>只包含正整数</strong>的 <strong>非空</strong>数组 <code>nums</code> 。请你判断是否可以将这个数组分割成两个子集，使得两个子集的元素和相等。</p>
 <p><strong>示例 1：</strong></p>
@@ -178,32 +178,34 @@
 <h3 id="python_1">Python 实现</h3>
 <blockquote>
 <p>参考来源：用户反馈 2030309470（2026-12-01）</p>
-<p>反馈代码使用一维 DP 并带提前返回，这里补充注释，并作为默认解法。</p>
+<p>反馈原代码采用一维布尔背包并带提前返回；本页补充逐步注释。</p>
 </blockquote>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span>
 
 
 <span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
     <span class="k">def</span> <span class="nf">canPartition</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nums</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-        <span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">nums</span><span class="p">)</span>
-        <span class="c1"># 总和是奇数，不可能平均分成两个整数子集</span>
+        <span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">num</span> <span class="ow">in</span> <span class="n">nums</span><span class="p">:</span>
+            <span class="n">total</span> <span class="o">+=</span> <span class="n">num</span>
+
+        <span class="c1"># 总和为奇数，无法分成两个相等的整数集合</span>
         <span class="k">if</span> <span class="n">total</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">False</span>
 
         <span class="n">target</span> <span class="o">=</span> <span class="n">total</span> <span class="o">//</span> <span class="mi">2</span>
-        <span class="c1"># dp[s]：能否从已经处理过的数字中凑出和 s</span>
+        <span class="c1"># dp[s]：能否凑出和 s</span>
         <span class="n">dp</span> <span class="o">=</span> <span class="p">[</span><span class="kc">False</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">target</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="n">dp</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># 一个数都不选，可以凑出 0</span>
+        <span class="n">dp</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
 
-        <span class="k">for</span> <span class="n">num</span> <span class="ow">in</span> <span class="n">nums</span><span class="p">:</span>
-            <span class="c1"># 倒序更新：保证当前 num 只使用一次</span>
-            <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">num</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
-                <span class="n">dp</span><span class="p">[</span><span class="n">s</span><span class="p">]</span> <span class="o">=</span> <span class="n">dp</span><span class="p">[</span><span class="n">s</span><span class="p">]</span> <span class="ow">or</span> <span class="n">dp</span><span class="p">[</span><span class="n">s</span> <span class="o">-</span> <span class="n">num</span><span class="p">]</span>
-            <span class="c1"># 提前结束：已经能凑出 target</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">nums</span><span class="p">)):</span>
+            <span class="c1"># 倒序更新，保证每个元素只使用一次</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">nums</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
+                <span class="n">dp</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">dp</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="ow">or</span> <span class="n">dp</span><span class="p">[</span><span class="n">j</span> <span class="o">-</span> <span class="n">nums</span><span class="p">[</span><span class="n">i</span><span class="p">]]</span>
+            <span class="c1"># 已经能凑出 target，可以提前结束</span>
             <span class="k">if</span> <span class="n">dp</span><span class="p">[</span><span class="n">target</span><span class="p">]:</span>
                 <span class="k">return</span> <span class="kc">True</span>
-
-        <span class="k">return</span> <span class="n">dp</span><span class="p">[</span><span class="n">target</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">dp</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
 </code></pre></div>
 <h3 id="_6">为什么容量必须倒序</h3>
 <p>正序更新时，<code>dp[s - num]</code> 可能刚刚被当前 <code>num</code> 更新过，相当于把同一个数用了两次；倒序可以保证 <code>dp[s - num]</code> 还是上一轮（没有当前 <code>num</code>）的旧状态。</p>

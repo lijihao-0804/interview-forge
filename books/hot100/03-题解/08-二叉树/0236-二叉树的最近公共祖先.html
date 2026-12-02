@@ -64,7 +64,7 @@
 <p><a href="../../02-专题/08-二叉树.html" target="_blank" rel="noopener noreferrer">← 二叉树专题</a> · <a href="../../../../index.html" target="_blank" rel="noopener noreferrer">总目录</a> · <a href="../../00-总览/03-复习清单.html" target="_blank" rel="noopener noreferrer">复习清单</a></p>
 <div aria-label="公共题目信息" class="meta-badges problem-meta-common"><span class="mb diff-中等"><span class="mb-k">难度</span><b>中等</b></span></div>
 <div aria-label="Java 及同源语言解题信息" class="meta-badges problem-meta legacy-problem-meta" data-hide-in-language="python"><span class="mb"><span class="mb-k">Java 主方法</span><b>后序递归</b></span><span class="mb"><span class="mb-k">时间</span><b>O(n)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(h)</b></span></div>
-<div aria-label="Python 解题信息" class="meta-badges problem-meta" data-lang="python" data-lang-scope="true"><span class="mb"><span class="mb-k">Python 主方法</span><b>后序 DFS（显式栈，默认，推荐）</b></span><span class="mb"><span class="mb-k">时间</span><b>O(n)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(h)</b></span></div>
+<div aria-label="Python 解题信息" class="meta-badges problem-meta" data-lang="python" data-lang-scope="true"><span class="mb"><span class="mb-k">Python 主方法</span><b>后序递归（默认，推荐）</b></span><span class="mb"><span class="mb-k">时间</span><b>O(n)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(h)</b></span></div>
 <h2 id="_1">题目与约束</h2>
 <p>给定一个二叉树, 找到该树中两个指定节点 <code>p</code> 和 <code>q</code> 的最近公共祖先（LCA）。</p>
 <p><em>最近公共祖先定义</em>：“对于有根树 T 的两个节点 p、q，最近公共祖先表示为一个节点 x，满足 x 是 p、q 的祖先且 x 的深度尽可能大（一个节点也可以是它自己的祖先）。”</p>
@@ -168,46 +168,37 @@
 </div></section>
 <section class="language-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="1-dfs">解法 1：后序 DFS（显式栈，默认，推荐）</h3>
-<p>后序遍历每个节点，向父节点汇报「在当前子树里找到了谁」：如果当前节点为空，或当前节点就是 <code>p</code> / <code>q</code>，直接返回当前节点；左右子树都返回非空时，当前节点就是最近公共祖先；否则返回非空的那一边。</p>
-<p>递归写法与显式栈完全等价；这里用 <code>(node, visited)</code> 栈模拟后序，先压右、再压左，<code>visited=True</code> 时再汇总左右结果。这样保留后序递归的思路，同时避免深链触发 Python 递归限制。</p>
+<h3 id="1">解法 1：后序递归（默认，推荐）</h3>
+<p>后序遍历每个节点，向父节点汇报「在当前子树里找到了谁」：如果当前节点为空，或当前节点就是 <code>p</code> / <code>q</code>，直接返回当前节点；递归左右子树后，如果左右都非空，说明 <code>p</code>、<code>q</code> 分别在两侧，当前节点就是最近公共祖先；否则返回非空的那一边。</p>
+<p>树可能退化成深链，反馈原递归代码显式提高了递归上限；若环境不允许设置递归上限，可参考补充解法。</p>
 <h3 id="python_1">Python 实现</h3>
 <blockquote>
 <p>参考来源：用户反馈 2030309470（2026-12-01）</p>
-<p>反馈代码使用后序递归；这里保持同一判定逻辑，改写为等价的显式栈实现，避免深链递归限制。</p>
+<p>反馈原代码使用后序递归；本页补充注释，并显式提高递归上限以处理深链。</p>
 </blockquote>
-<div class="codehilite" data-lang="python"><pre><span></span><code><span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
+<div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">import</span> <span class="nn">sys</span>
+
+<span class="n">sys</span><span class="o">.</span><span class="n">setrecursionlimit</span><span class="p">(</span><span class="mi">1_000_000</span><span class="p">)</span>
+
+
+<span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
     <span class="k">def</span> <span class="nf">lowestCommonAncestor</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">root</span><span class="p">:</span> <span class="n">TreeNode</span><span class="p">,</span> <span class="n">p</span><span class="p">:</span> <span class="n">TreeNode</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="n">TreeNode</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TreeNode</span><span class="p">:</span>
-        <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="n">stack</span> <span class="o">=</span> <span class="p">[(</span><span class="n">root</span><span class="p">,</span> <span class="kc">False</span><span class="p">)]</span> <span class="k">if</span> <span class="n">root</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[]</span>
+        <span class="c1"># 空节点，或当前节点就是目标节点，直接返回</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">root</span> <span class="ow">or</span> <span class="n">root</span> <span class="ow">is</span> <span class="n">p</span> <span class="ow">or</span> <span class="n">root</span> <span class="ow">is</span> <span class="n">q</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">root</span>
 
-        <span class="k">while</span> <span class="n">stack</span><span class="p">:</span>
-            <span class="n">node</span><span class="p">,</span> <span class="n">visited</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">continue</span>
+        <span class="c1"># 后序：先分别到左右子树里找 p / q</span>
+        <span class="n">left</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">lowestCommonAncestor</span><span class="p">(</span><span class="n">root</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
+        <span class="n">right</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">lowestCommonAncestor</span><span class="p">(</span><span class="n">root</span><span class="o">.</span><span class="n">right</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
 
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">visited</span><span class="p">:</span>
-                <span class="c1"># 后序：先压当前节点的“完成”帧，再压右、左孩子</span>
-                <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">node</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
-                <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">node</span><span class="o">.</span><span class="n">right</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
-                <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">node</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
-                <span class="k">continue</span>
+        <span class="c1"># 两边都找到了：p、q 分居两侧，当前节点就是最近公共祖先</span>
+        <span class="k">if</span> <span class="n">left</span> <span class="ow">and</span> <span class="n">right</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">root</span>
 
-            <span class="c1"># 当前节点本身就是目标之一</span>
-            <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="n">p</span> <span class="ow">or</span> <span class="n">node</span> <span class="ow">is</span> <span class="n">q</span><span class="p">:</span>
-                <span class="n">result</span><span class="p">[</span><span class="n">node</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
-                <span class="k">continue</span>
-
-            <span class="n">left</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">left</span><span class="p">)</span> <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">left</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
-            <span class="n">right</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">right</span><span class="p">)</span> <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">right</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
-            <span class="k">if</span> <span class="n">left</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">right</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">result</span><span class="p">[</span><span class="n">node</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>       <span class="c1"># 分居两侧，当前节点是 LCA</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">result</span><span class="p">[</span><span class="n">node</span><span class="p">]</span> <span class="o">=</span> <span class="n">left</span> <span class="k">if</span> <span class="n">left</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">right</span>
-
-        <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+        <span class="c1"># 只有一边找到：把这一边继续向上汇报</span>
+        <span class="k">return</span> <span class="n">left</span> <span class="ow">or</span> <span class="n">right</span>
 </code></pre></div>
 <h3 id="_6">三个返回分支怎么理解</h3>
 <ul>
@@ -268,6 +259,32 @@
 <p><code>parents[node.left] = node</code> 保存的是对象身份关系，节点默认按其对象身份可哈希；本题的节点值唯一，使用对象身份也不会让父子关系依赖数值。集合中的成员判断同样使用身份。</p>
 <p>遍历时先登记孩子再入栈，避免同一节点被重复登记。题目保证 p、q 存在于树中，因此建图会覆盖两条父链；没有为不存在的目标添加伪答案或异常框架。</p>
 <p>显式 DFS 每个节点入栈一次，父映射建立 O(n)；两条祖先链最长 O(h)，总时间仍 O(n)。父映射、遍历栈和祖先集合最坏 O(n)。</p>
+<h3 id="dfs">补充解法：后序 DFS（显式栈版）</h3>
+<p>用 <code>(node, visited)</code> 栈模拟后序：先压右、再压左，<code>visited=True</code> 时汇总左右子树结果；两边都找到目标时当前节点就是 LCA。这样不依赖 Python 递归上限。</p>
+<div class="codehilite" data-lang="python"><pre><span></span><code><span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
+    <span class="k">def</span> <span class="nf">lowestCommonAncestor</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">root</span><span class="p">:</span> <span class="n">TreeNode</span><span class="p">,</span> <span class="n">p</span><span class="p">:</span> <span class="n">TreeNode</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="n">TreeNode</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TreeNode</span><span class="p">:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">stack</span> <span class="o">=</span> <span class="p">[(</span><span class="n">root</span><span class="p">,</span> <span class="kc">False</span><span class="p">)]</span> <span class="k">if</span> <span class="n">root</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[]</span>
+        <span class="k">while</span> <span class="n">stack</span><span class="p">:</span>
+            <span class="n">node</span><span class="p">,</span> <span class="n">visited</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">visited</span><span class="p">:</span>
+                <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">node</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+                <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">node</span><span class="o">.</span><span class="n">right</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+                <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">node</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="n">p</span> <span class="ow">or</span> <span class="n">node</span> <span class="ow">is</span> <span class="n">q</span><span class="p">:</span>
+                <span class="n">result</span><span class="p">[</span><span class="n">node</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+                <span class="k">continue</span>
+            <span class="n">left</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">left</span><span class="p">)</span> <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">left</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="n">right</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">right</span><span class="p">)</span> <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">right</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="n">result</span><span class="p">[</span><span class="n">node</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span> <span class="k">if</span> <span class="n">left</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">right</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="n">left</span> <span class="k">if</span> <span class="n">left</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">right</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+</code></pre></div>
+<p>每个节点只入栈、出栈一次，时间 <code>O(n)</code>；显式栈和结果表最坏 <code>O(n)</code>。</p>
 </section>
 <h2 id="_11">力扣原题</h2>
 <p><a href="https://leetcode.cn/problems/lowest-common-ancestor-of-a-binary-tree/?envType=study-plan-v2&amp;envId=top-100-liked" target="_blank" rel="noopener noreferrer">🔗 前往力扣原题验证 →</a></p>
@@ -346,7 +363,7 @@
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#1-dfs">解法 1：后序 DFS（显式栈，默认，推荐）</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#1">解法 1：后序递归（默认，推荐）</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#_6">三个返回分支怎么理解</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#_7">复杂度</a></li>
@@ -354,6 +371,7 @@
 <li><a data-lang="python" data-lang-scope="true" href="#_9">最近公共祖先就是两条上升路径的第一个交点</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#p5-q4">以示例树中的 p=5, q=4 为例</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#_10">节点对象作为字典键</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#dfs">补充解法：后序 DFS（显式栈版）</a></li>
 </ul>
 </li>
 <li><a href="#_11">力扣原题</a></li>

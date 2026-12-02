@@ -799,7 +799,7 @@ def test_c_review_examples_keep_corrected_states() -> None:
     assert "stack.append(i)" in temperature_hints
 
 
-def test_deep_input_main_solutions_do_not_use_python_recursion() -> None:
+def test_deep_input_main_solutions_are_deep_safe() -> None:
     expected_cases = {
         98: "1500 节点递增右链",
         104: "1500 节点右链",
@@ -810,6 +810,8 @@ def test_deep_input_main_solutions_do_not_use_python_recursion() -> None:
         437: "1500 节点右链不递归",
         543: "1500 节点右链不递归",
     }
+    # 反馈要求 124/236 保留原递归写法；这两题必须显式提高递归上限。
+    recursion_allowed = {124, 236}
     for problem_id, case_name in expected_cases.items():
         item = CURRICULUM[problem_id]
         assert any(test["name"] == case_name for test in item["tests"])
@@ -831,4 +833,9 @@ def test_deep_input_main_solutions_do_not_use_python_recursion() -> None:
                     and call.func.attr in function_names
                 ):
                     recursive_calls.append(f"self.{call.func.attr}")
-        assert recursive_calls == []
+        if problem_id in recursion_allowed and recursive_calls:
+            assert "setrecursionlimit" in item["code"], (
+                f"problem {problem_id} uses recursion but does not raise the recursion limit"
+            )
+        else:
+            assert recursive_calls == []
