@@ -180,6 +180,19 @@
         if (!best || choice.tallest < best.tallest) best = choice;
         if (best.tallest <= available) break;
       }
+      // 代码区不滚动：如果 2/3 栏在当前字号下仍放不下，按比例缩小字号直到适配。
+      if (window.innerWidth > 600 && best.tallest > available && size > 12) {
+        const fitted = Math.max(12, Math.floor((size * available / best.tallest) * 2) / 2);
+        if (fitted < size) {
+          size = fitted;
+          document.documentElement.style.setProperty("--code-size", size + "px");
+          get("size-value").textContent = (Number.isInteger(size) ? size : size.toFixed(1)) + " px";
+          get("smaller").disabled = size <= 12;
+          get("larger").disabled = size >= 32;
+          layout();
+          return;
+        }
+      }
       const columns = best.ends.length;
       sheet.style.setProperty("--columns", columns);
       let start = 0;
