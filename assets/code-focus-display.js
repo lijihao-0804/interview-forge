@@ -45,9 +45,12 @@
     const fontKey = "hot100.codeFocus.fontSize";
     let rows = [];
     let size = 16;
+    let autoFit = true;
+    let autoFitPasses = 0;
     let frame = 0;
 
-    function setSize(next) {
+    function setSize(next, manual = false) {
+      if (manual) autoFit = false;
       size = Math.max(12, Math.min(32, next));
       document.documentElement.style.setProperty("--code-size", size + "px");
       get("size-value").textContent = size + " px";
@@ -134,6 +137,7 @@
       sheet.style.setProperty("--gutter", (String(rows.length).length + .5) + "ch");
       get("syntax").textContent = languageNames[syntax] || "纯文本";
       get("line-count").textContent = rows.length + " 行";
+      autoFitPasses = 0;
       layout();
     }
 
@@ -164,37 +168,16 @@
       return { ends, tallest };
     }
 
-    function layout() {
+    function layout(depth = 0) {
       if (reader.hidden || !rows.length) return;
       const style = getComputedStyle(sheet);
       const width = sheet.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const gap = parseFloat(style.columnGap);
-      const minColumn = Math.max(size * 18, 260);
-      const maxColumns = Math.max(1, Math.min(3, rows.length, Math.floor((width + gap) / (minColumn + gap))));
-      const available = Math.max(size * 5, window.innerHeight - (sheet.getBoundingClientRect().top + window.scrollY)
-        - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom));
-      let best;
-      for (let count = 1; count <= maxColumns; count++) {
-        sheet.style.setProperty("--columns", count);
-        const choice = partition(rows.map(row => row.getBoundingClientRect().height), count);
-        if (!best || choice.tallest < best.tallest) best = choice;
-        if (best.tallest <= available) break;
-      }
-      // 代码区不滚动：如果 2/3 栏在当前字号下仍放不下，按比例缩小字号直到适配。
-      if (window.innerWidth > 600 && best.tallest > available && size > 12) {
-        const fitted = Math.max(12, Math.floor((size * available / best.tallest) * 2) / 2);
-        if (fitted < size) {
-          size = fitted;
-          document.documentElement.style.setProperty("--code-size", size + "px");
-          get("size-value").textContent = (Number.isInteger(size) ? size : size.toFixed(1)) + " px";
-          get("smaller").disabled = size <= 12;
-          get("larger").disabled = size >= 32;
-          layout();
-          return;
-        }
-      }
-      const columns = best.ends.length;
+      // 平板/笔记本默认固定 3 栏，让字号尽量放大；窄屏再退回 2/1 栏。
+      const desiredColumns = window.innerWidth >= 700 ? 3 : window.innerWidth >= 480 ? 2 : 1;
+      const columns = Math.max(1, Math.min(desiredColumns, rows.length));
       sheet.style.setProperty("--columns", columns);
+      const best = partition(rows.map(row => row.getBoundingClientRect().height), columns);
       let start = 0;
       const changed = sheet.children.length !== columns || best.ends.some((end, i) => sheet.children[i]?.lastElementChild !== rows[end - 1]);
       if (changed) {
@@ -208,11 +191,38 @@
         sheet.replaceChildren(fragment);
       }
       get("column-status").textContent = columns === 1 ? "单栏" : columns + " 栏 · 从左列向右读";
+
+      // 先缩字号保证放得下；放得下时再把字号放大到刚好填满可用高度。
+      if (autoFit && autoFitPasses < 3 && window.innerWidth > 600) {
+        const columnsHeight = Array.from(sheet.children).reduce(
+          (max, column) => Math.max(max, column.getBoundingClientRect().height), 0
+        );
+        const used = columnsHeight + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+        const space = sheet.clientHeight;
+        let next = size;
+        if (used > space + 1) {
+          next = Math.max(12, Math.floor((size * space / used) * 2) / 2);
+        } else if (autoFitPasses === 0 && used < space * 0.97 && size < 32) {
+          next = Math.min(32, Math.ceil((size * space / used) * 0.96 * 2) / 2);
+        }
+        next = Math.max(12, Math.min(32, Math.round(next * 2) / 2));
+        if (Math.abs(next - size) >= 0.5) {
+          size = next;
+          document.documentElement.style.setProperty("--code-size", size + "px");
+          get("size-value").textContent = (Number.isInteger(size) ? size : size.toFixed(1)) + " px";
+          get("smaller").disabled = size <= 12;
+          get("larger").disabled = size >= 32;
+          autoFitPasses += 1;
+          layout(0);
+          return;
+        }
+        autoFitPasses = 3;
+      }
     }
 
     function queueLayout() {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(layout);
+      frame = requestAnimationFrame(function () { layout(0); });
     }
 
     try {
@@ -222,11 +232,11 @@
     setSize(size);
     for (const [id, delta] of [["smaller", -1], ["larger", 1]]) {
       get(id).addEventListener("click", () => {
-        setSize(size + delta);
+        setSize(size + delta, true);
         try { localStorage.setItem(fontKey, String(size)); } catch { /* Size still applies in memory. */ }
       });
     }
-    window.addEventListener("resize", queueLayout);
+    window.addEventListener("resize", function () { autoFitPasses = 0; queueLayout(); });
     const answerStrip = get("answer-strip");
     if (answerStrip && window.ResizeObserver) new ResizeObserver(queueLayout).observe(answerStrip);
     document.fonts?.ready.then(queueLayout);
