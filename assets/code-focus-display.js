@@ -169,7 +169,8 @@
       const style = getComputedStyle(sheet);
       const width = sheet.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const gap = parseFloat(style.columnGap);
-      const maxColumns = Math.max(1, Math.min(3, rows.length, Math.floor((width + gap) / (size * 32 + gap))));
+      const minColumn = Math.max(size * 18, 260);
+      const maxColumns = Math.max(1, Math.min(3, rows.length, Math.floor((width + gap) / (minColumn + gap))));
       const available = Math.max(size * 5, window.innerHeight - (sheet.getBoundingClientRect().top + window.scrollY)
         - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom));
       let best;
