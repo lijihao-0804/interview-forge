@@ -255,12 +255,12 @@ def _inject_html(path: str, body: bytes, *, embedded: bool = False) -> bytes:
     if path.startswith("/library/"):
         scripts = scripts + (
             _TOC_SCRIPT,
-            "/assets/search-target.js?v=1",
+            "/assets/search-target.js?v=2",
         )
     elif path.startswith("/books/"):
         # Search results also cover Hot 100 / AI Exam pages; highlight the
         # matched keyword there too (no reading-position resume on those pages).
-        scripts = scripts + ("/assets/search-target.js?v=1",)
+        scripts = scripts + ("/assets/search-target.js?v=2",)
         if b"sol-rail-right" in body:
             scripts += (_TOC_SCRIPT,)
     styles = () if path in _AI_LAUNCHER_SKIP or navigation_only else _WIDGET_STYLES
