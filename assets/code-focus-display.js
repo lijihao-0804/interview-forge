@@ -7,6 +7,19 @@
     go: "Go", javascript: "JavaScript", typescript: "TypeScript", rust: "Rust", kotlin: "Kotlin", sql: "SQL"
   };
 
+
+  // 显示时压缩行首缩进：4 个空格压成 2 个，层级仍可辨认，但少占行宽，减少长行被缩进挤成两行。
+  function compactIndent(source) {
+    return source.split("\n").map(line => {
+      const match = line.match(/^[ \t]+/);
+      if (!match) return line;
+      const rest = line.slice(match[0].length);
+      if (!rest) return "";
+      const width = match[0].replace(/\t/g, "    ").length;
+      return " ".repeat(Math.max(1, Math.ceil(width / 2))) + rest;
+    }).join("\n");
+  }
+
   function renderAnswers(raw) {
     const groups = get("answer-groups");
     const answers = raw.match(/[a-zA-Zａ-ｚＡ-Ｚ]+/g) || [];
@@ -69,7 +82,7 @@
         sheet.replaceChildren();
         return;
       }
-      const text = source.replace(/\r\n?/g, "\n");
+      const text = compactIndent(source.replace(/\r\n?/g, "\n"));
       const highlighter = window.hljs;
       if (syntax === "auto" && highlighter && text.length <= 120000) {
         const subset = Object.keys(languageNames).filter(name => name !== "plaintext" && highlighter.getLanguage(name));
@@ -211,8 +224,13 @@
         const sheetTop = sheet.getBoundingClientRect().top + paddingTop;
         const used = contentBottom ? contentBottom - sheetTop : 0;
         const space = sheet.clientHeight - paddingTop - paddingBottom;
+        const lineHeight = parseFloat(style.lineHeight) || size * 1.6;
+        let wrapped = 0;
+        for (const row of sheet.querySelectorAll('.code-line')) {
+          if (row.getBoundingClientRect().height > lineHeight * 1.25) wrapped += 1;
+        }
         let next = size;
-        if (used > space + 1) {
+        if (used > space + 1 || wrapped > 0) {
           fitHigh = size;
           next = fitLow > 0 ? (fitLow + fitHigh) / 2 : Math.max(12, size * space / used);
         } else {
