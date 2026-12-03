@@ -47,6 +47,8 @@
     let size = 16;
     let autoFit = true;
     let autoFitPasses = 0;
+    let fitLow = 12;
+    let fitHigh = 0;
     let frame = 0;
 
     function setSize(next, manual = false) {
@@ -138,6 +140,8 @@
       get("syntax").textContent = languageNames[syntax] || "纯文本";
       get("line-count").textContent = rows.length + " 行";
       autoFitPasses = 0;
+      fitLow = 12;
+      fitHigh = 0;
       layout();
     }
 
@@ -192,18 +196,34 @@
       }
       get("column-status").textContent = columns === 1 ? "单栏" : columns + " 栏 · 从左列向右读";
 
-      // 先缩字号保证放得下；放得下时再把字号放大到刚好填满可用高度。
-      if (autoFit && autoFitPasses < 3 && window.innerWidth > 600) {
-        const columnsHeight = Array.from(sheet.children).reduce(
-          (max, column) => Math.max(max, column.getBoundingClientRect().height), 0
-        );
-        const used = columnsHeight + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-        const space = sheet.clientHeight;
+      // 按可用高度做有界二分：fitLow 是已知能放下的字号，fitHigh 是已知放不下的字号，
+      // 逐步逼近“最大可容纳字号”，避免一次按比例放大后因换行而溢出。
+      if (autoFit && autoFitPasses < 16 && window.innerWidth > 600) {
+        let contentBottom = 0;
+        for (const column of Array.from(sheet.children)) {
+          const lines = column.querySelectorAll('.code-line');
+          if (lines.length) {
+            contentBottom = Math.max(contentBottom, lines[lines.length - 1].getBoundingClientRect().bottom);
+          }
+        }
+        const paddingTop = parseFloat(style.paddingTop);
+        const paddingBottom = parseFloat(style.paddingBottom);
+        const sheetTop = sheet.getBoundingClientRect().top + paddingTop;
+        const used = contentBottom ? contentBottom - sheetTop : 0;
+        const space = sheet.clientHeight - paddingTop - paddingBottom;
         let next = size;
         if (used > space + 1) {
-          next = Math.max(12, Math.floor((size * space / used) * 2) / 2);
-        } else if (autoFitPasses === 0 && used < space * 0.97 && size < 32) {
-          next = Math.min(32, Math.ceil((size * space / used) * 0.96 * 2) / 2);
+          fitHigh = size;
+          next = fitLow > 0 ? (fitLow + fitHigh) / 2 : Math.max(12, size * space / used);
+        } else {
+          fitLow = size;
+          if (fitHigh > 0) {
+            next = fitHigh - fitLow <= 0.5 ? fitLow : (fitLow + fitHigh) / 2;
+          } else if (used < space * 0.90 && size < 32) {
+            next = Math.min(32, size * space / used * 0.96);
+          } else {
+            autoFitPasses = 16;
+          }
         }
         next = Math.max(12, Math.min(32, Math.round(next * 2) / 2));
         if (Math.abs(next - size) >= 0.5) {
@@ -216,7 +236,7 @@
           layout(0);
           return;
         }
-        autoFitPasses = 3;
+        autoFitPasses = 16;
       }
     }
 
@@ -236,10 +256,17 @@
         try { localStorage.setItem(fontKey, String(size)); } catch { /* Size still applies in memory. */ }
       });
     }
-    window.addEventListener("resize", function () { autoFitPasses = 0; queueLayout(); });
+    window.addEventListener("resize", function () { autoFitPasses = 0; fitLow = 12; fitHigh = 0; queueLayout(); });
+    function refit() {
+      autoFitPasses = 0;
+      fitLow = 12;
+      fitHigh = 0;
+      queueLayout();
+    }
+    window.addEventListener("load", refit);
     const answerStrip = get("answer-strip");
-    if (answerStrip && window.ResizeObserver) new ResizeObserver(queueLayout).observe(answerStrip);
-    document.fonts?.ready.then(queueLayout);
+    if (answerStrip && window.ResizeObserver) new ResizeObserver(refit).observe(answerStrip);
+    document.fonts?.ready.then(refit);
     return renderCode;
   }
 
