@@ -5,6 +5,8 @@
   const code = get("source-code");
   const language = get("language");
   const answers = get("answer-input");
+  const answerBoxes = get("answer-boxes");
+  const answerAdd = get("answer-add");
   const status = get("save-status");
   const publish = get("publish");
   const retry = get("retry");
@@ -25,6 +27,73 @@
     return field.value;
   }
 
+
+  function answerBoxInputs() {
+    return Array.from(answerBoxes.querySelectorAll(".answer-box-input"));
+  }
+
+  function syncAnswers() {
+    const values = answerBoxInputs().map(input =>
+      (input.value.match(/[a-zA-Zａ-ｚＡ-Ｚ]+/g) || []).join("").normalize("NFKC").toUpperCase()
+    );
+    answers.value = values.join("\n");
+    const label = values.length ? `共 ${values.length} 题` : "";
+    const count = get("answer-count");
+    if (count.textContent !== label) count.textContent = label;
+  }
+
+  function renumberAnswers() {
+    answerBoxInputs().forEach((input, index) => {
+      const number = input.closest(".answer-box")?.querySelector(".answer-box-number");
+      if (number) number.textContent = String(index + 1);
+    });
+  }
+
+  function addAnswerBox(value = "", focus = false) {
+    const box = document.createElement("label");
+    box.className = "answer-box";
+    const number = document.createElement("span");
+    number.className = "answer-box-number";
+    const input = document.createElement("input");
+    input.className = "answer-box-input";
+    input.type = "text";
+    input.value = value;
+    input.placeholder = "可留空";
+    input.autocomplete = "off";
+    input.autocapitalize = "characters";
+    input.spellcheck = false;
+    input.addEventListener("input", () => {
+      input.value = input.value.toUpperCase();
+      syncAnswers();
+      edited();
+    });
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "answer-box-remove";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", "删除这题");
+    remove.addEventListener("click", () => {
+      if (answerBoxInputs().length <= 1) return;
+      box.remove();
+      renumberAnswers();
+      syncAnswers();
+      edited();
+    });
+    box.append(number, input, remove);
+    answerBoxes.append(box);
+    if (focus) input.focus();
+  }
+
+  function renderAnswerBoxes(raw) {
+    const values = window.CodeFocusDisplay.parseAnswers(raw);
+    if (!values.length) values.push("");
+    answerBoxes.replaceChildren();
+    for (const value of values) addAnswerBox(value);
+    renumberAnswers();
+    const label = `共 ${values.length} 题`;
+    const count = get("answer-count");
+    if (count.textContent !== label) count.textContent = label;
+  }
   function draft() {
     return {
       version: baseVersion,
@@ -76,7 +145,8 @@
     language.value = content.language;
     answers.value = content.answers;
     for (const field of [code, language, answers]) field.disabled = false;
-    window.CodeFocusDisplay.renderAnswers(answers.value);
+    answerAdd.disabled = false;
+    renderAnswerBoxes(content.answers);
   }
 
   function render() {
@@ -182,22 +252,25 @@
     render();
   }
 
-  for (const field of [code, answers]) {
+  for (const field of [code]) {
     field.addEventListener("compositionstart", () => {
       composing = true;
       render();
     });
     field.addEventListener("compositionend", () => {
       composing = false;
-      if (field === answers) window.CodeFocusDisplay.renderAnswers(answers.value);
       edited();
     });
     field.addEventListener("input", event => {
       if (event.isComposing || composing) return;
-      if (field === answers) window.CodeFocusDisplay.renderAnswers(answers.value);
       edited();
     });
   }
+  answerAdd.addEventListener("click", () => {
+    addAnswerBox("", true);
+    syncAnswers();
+    edited();
+  });
   language.addEventListener("change", edited);
   retry.addEventListener("click", load);
   get("use-remote").addEventListener("click", () => {

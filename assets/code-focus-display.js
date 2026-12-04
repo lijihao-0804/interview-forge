@@ -20,9 +20,29 @@
     }).join("\n");
   }
 
+  const answerPattern = /[a-zA-Zａ-ｚＡ-Ｚ]+/g;
+
+  function cleanAnswer(value) {
+    return (String(value).match(answerPattern) || []).join("").normalize("NFKC").toUpperCase();
+  }
+
+  // 新格式每行一题，空行表示“这题暂不知道答案”；同时兼容旧的空格/逗号分隔输入。
+  function parseAnswers(raw) {
+    const text = String(raw ?? "");
+    if (!text) return [];
+    if (text.includes("\n")) {
+      return text.replace(/\r\n?/g, "\n").split("\n").map(cleanAnswer);
+    }
+    if (/[,，、;；]/.test(text)) {
+      return text.split(/[,，、;；]/).map(cleanAnswer);
+    }
+    if (!text.trim()) return [];
+    return (text.match(answerPattern) || []).map(cleanAnswer);
+  }
+
   function renderAnswers(raw) {
     const groups = get("answer-groups");
-    const answers = raw.match(/[a-zA-Zａ-ｚＡ-Ｚ]+/g) || [];
+    const answers = parseAnswers(raw);
     const fragment = document.createDocumentFragment();
     for (let start = 0; start < answers.length; start += 5) {
       const group = document.createElement("ol");
@@ -32,13 +52,14 @@
       group.setAttribute("aria-label", `第 ${start + 1} 至 ${end} 题`);
       for (let i = start; i < end; i++) {
         const item = document.createElement("li");
-        item.className = "answer-item";
+        item.className = "answer-item" + (answers[i] ? "" : " blank");
+        item.setAttribute("aria-label", `第 ${i + 1} 题${answers[i] ? "，答案 " + answers[i] : "，未填写"}`);
         const number = document.createElement("span");
         number.className = "answer-number";
         number.textContent = String(i + 1);
         const value = document.createElement("span");
         value.className = "answer-value";
-        value.textContent = answers[i].normalize("NFKC").toUpperCase();
+        value.textContent = answers[i] || "—";
         item.append(number, value);
         group.append(item);
       }
@@ -290,5 +311,5 @@
     return renderCode;
   }
 
-  window.CodeFocusDisplay = { mountReader, renderAnswers };
+  window.CodeFocusDisplay = { mountReader, renderAnswers, parseAnswers };
 })();
