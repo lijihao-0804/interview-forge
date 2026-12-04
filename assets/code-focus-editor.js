@@ -45,15 +45,18 @@
   function renumberAnswers() {
     answerBoxInputs().forEach((input, index) => {
       const number = input.closest(".answer-box")?.querySelector(".answer-box-number");
-      if (number) number.textContent = String(index + 1);
+      if (number) number.textContent = `第${index + 1}题`;
     });
   }
 
-  function addAnswerBox(value = "", focus = false) {
+  function addAnswerBox(value = "", index = 1, focus = false) {
     const box = document.createElement("label");
     box.className = "answer-box";
     const number = document.createElement("span");
     number.className = "answer-box-number";
+    number.textContent = `第${index}题`;
+    const field = document.createElement("span");
+    field.className = "answer-box-field";
     const input = document.createElement("input");
     input.className = "answer-box-input";
     input.type = "text";
@@ -79,7 +82,8 @@
       syncAnswers();
       edited();
     });
-    box.append(number, input, remove);
+    field.append(input, remove);
+    box.append(number, field);
     answerBoxes.append(box);
     if (focus) input.focus();
   }
@@ -88,7 +92,7 @@
     const values = window.CodeFocusDisplay.parseAnswers(raw);
     if (!values.length) values.push("");
     answerBoxes.replaceChildren();
-    for (const value of values) addAnswerBox(value);
+    values.forEach((value, index) => addAnswerBox(value, index + 1));
     renumberAnswers();
     const label = `共 ${values.length} 题`;
     const count = get("answer-count");
@@ -267,7 +271,7 @@
     });
   }
   answerAdd.addEventListener("click", () => {
-    addAnswerBox("", true);
+    addAnswerBox("", answerBoxInputs().length + 1, true);
     syncAnswers();
     edited();
   });
