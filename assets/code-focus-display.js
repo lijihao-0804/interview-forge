@@ -152,6 +152,8 @@
       sheet.style.setProperty("--gutter", (String(rows.length).length + .5) + "ch");
       get("syntax").textContent = languageNames[syntax] || "纯文本";
       get("line-count").textContent = rows.length + " 行";
+      // 新发布可能更长：重新启用自适应，避免手动放大的字号把新增行裁掉。
+      autoFit = true;
       autoFitPasses = 0;
       fitLow = 12;
       fitHigh = 0;
