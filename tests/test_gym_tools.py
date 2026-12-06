@@ -81,6 +81,11 @@ class GymToolboxRouteTests(unittest.TestCase):
             ("GET", "/api/tools/gym/credentials", None),
             ("POST", "/api/tools/gym/credentials", {"account": "12345678", "password": "x" * 10}),
             ("DELETE", "/api/tools/gym/credentials", None),
+            ("POST", "/api/tools/gym/account", {"account": "12345678"}),
+            ("GET", "/api/tools/gym/session", None),
+            ("POST", "/api/tools/gym/session/start", {"account": "12345678"}),
+            ("POST", "/api/tools/gym/session/verify", {"session_id": "x", "code": "123456"}),
+            ("DELETE", "/api/tools/gym/session", None),
         ]
         with _client() as client:
             for method, path, body in endpoints:

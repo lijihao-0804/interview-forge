@@ -19,6 +19,7 @@ from interview_forge.api.support import (
     service_error,
 )
 from interview_forge.services import gym
+from interview_forge.services import gym_session
 from interview_forge.services.gym import GymServiceError
 
 router = APIRouter()
@@ -129,6 +130,115 @@ def gym_credentials_status(request: Request):
     except Exception as exc:  # noqa: BLE001
         denied = service_error(exc)
         return denied or error_response("读取凭据状态失败", 500)
+
+
+@router.post("/api/tools/gym/account")
+async def save_gym_account(request: Request):
+    """保存短信登录使用的学号/手机号；不要求密码。"""
+    user, denied = await async_require_admin(request)
+    if denied is not None:
+        return denied
+    try:
+        payload = await read_json(request)
+    except Exception as exc:  # noqa: BLE001
+        denied = service_error(exc)
+        return denied or error_response("请求体无效", 400)
+    try:
+        status = await asyncio.to_thread(
+            gym.save_account,
+            str(user["username"]),
+            str(payload.get("account", "")),
+        )
+    except GymServiceError as exc:
+        return error_response(str(exc), 400, error_category="invalid_credentials")
+    except Exception as exc:  # noqa: BLE001
+        denied = service_error(exc, write=True)
+        return denied or error_response("保存账号失败", 500)
+    return json_response({"credentials": status})
+
+
+@router.get("/api/tools/gym/session")
+def gym_session_status(request: Request):
+    user, denied = require_admin(request)
+    if denied is not None:
+        return denied
+    try:
+        check = str(request.query_params.get("check", "")).lower() in {"1", "true", "yes"}
+        return json_response(gym_session.session_status(str(user["username"]), check=check))
+    except Exception as exc:  # noqa: BLE001
+        denied = service_error(exc)
+        return denied or error_response("读取登录态失败", 500)
+
+
+@router.post("/api/tools/gym/session/start")
+async def start_gym_sms_session(request: Request):
+    """请求短信验证码并由后台 worker 过滑块；返回登录挑战 id。"""
+    user, denied = await async_require_admin(request)
+    if denied is not None:
+        return denied
+    try:
+        payload = await read_json(request)
+    except Exception as exc:  # noqa: BLE001
+        denied = service_error(exc)
+        return denied or error_response("请求体无效", 400)
+    try:
+        username = str(user["username"])
+        account = str(payload.get("account", "")).strip()
+        if not account:
+            account = await asyncio.to_thread(gym.get_account, username)
+        started = await asyncio.to_thread(gym_session.begin_session, username, account)
+    except GymServiceError as exc:
+        return error_response(str(exc), 400, error_category="invalid_credentials")
+    except ValueError as exc:
+        return error_response(str(exc), 400, error_category="invalid_session")
+    except Exception as exc:  # noqa: BLE001
+        denied = service_error(exc, write=True)
+        return denied or error_response("发送验证码失败", 500)
+    if started.get("phase") == "error":
+        return error_response(str(started.get("detail") or "发送验证码失败"), 400,
+                              error_category="sms_start_failed")
+    return json_response({"session": started})
+
+
+@router.post("/api/tools/gym/session/verify")
+async def verify_gym_sms_session(request: Request):
+    """提交短信验证码，worker 完成登录并保存账号级 storage_state。"""
+    user, denied = await async_require_admin(request)
+    if denied is not None:
+        return denied
+    try:
+        payload = await read_json(request)
+    except Exception as exc:  # noqa: BLE001
+        denied = service_error(exc)
+        return denied or error_response("请求体无效", 400)
+    try:
+        result = await asyncio.to_thread(
+            gym_session.submit_code,
+            str(payload.get("session_id", "")),
+            str(payload.get("code", "")),
+        )
+    except ValueError as exc:
+        return error_response(str(exc), 400, error_category="invalid_session")
+    except Exception as exc:  # noqa: BLE001
+        denied = service_error(exc, write=True)
+        return denied or error_response("验证码登录失败", 500)
+    if result.get("phase") == "error":
+        return error_response(str(result.get("detail") or "验证码登录失败"), 400,
+                              error_category="sms_verify_failed")
+    return json_response({"session": result, "status": gym_session.session_status(str(user["username"]))})
+
+
+@router.delete("/api/tools/gym/session")
+async def delete_gym_session(request: Request):
+    user, denied = await async_require_admin(request)
+    if denied is not None:
+        return denied
+    try:
+        status = await asyncio.to_thread(gym_session.delete_session, str(user["username"]))
+    except Exception as exc:  # noqa: BLE001
+        denied = service_error(exc, write=True)
+        return denied or error_response("清除登录态失败", 500)
+    return json_response({"session": status})
 
 
 @router.post("/api/tools/gym/credentials")

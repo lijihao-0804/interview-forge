@@ -39,6 +39,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 from interview_forge.core.paths import DATA_DIR, GYM_DB_PATH, GYM_LOG_DIR, ROOT
 from interview_forge.runtime.shared import mutex
+from interview_forge.services import gym_session
 
 log = logging.getLogger(__name__)
 
@@ -229,15 +230,66 @@ def _load_credentials_decrypted(username: str) -> tuple[str, str]:
     finally:
         conn.close()
     if row is None:
-        raise GymServiceError("尚未配置南大账号密码，请先在工具箱中保存凭据")
+        raise GymServiceError("尚未配置南大账号，请先在工具箱中保存账号")
     cipher = _fernet()
     try:
         account = cipher.decrypt(row["account_encrypted"].encode("ascii")).decode("utf-8")
-        password = cipher.decrypt(row["password_encrypted"].encode("ascii")).decode("utf-8")
+        password = (
+            cipher.decrypt(row["password_encrypted"].encode("ascii")).decode("utf-8")
+            if row["password_encrypted"] else ""
+        )
     except InvalidToken as exc:
         raise GymServiceError("凭据解密失败：主密钥与加密时不一致（检查 INTERVIEW_FORGE_GYM_KEY"
                               " 或 data/gym-secret.key 是否被更换）") from exc
     return account, password
+
+
+def get_account(username: str) -> str:
+    """Return the saved account/phone without exposing the password."""
+    account, _password = _load_credentials_decrypted(username)
+    if not account:
+        raise GymServiceError("尚未配置南大账号，请先在工具箱中保存账号")
+    return account
+
+
+def save_account(username: str, account: str) -> dict:
+    """Save only the account/phone used by SMS-code login.
+
+    Password login is no longer exposed by the auth server; the password column
+    remains for old rows, but new accounts store an empty value.
+    """
+    account = str(account or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9]{6,20}", account):
+        raise GymServiceError("账号应为 6-20 位数字或字母（学号/工号/手机号）")
+    cipher = _fernet()
+    enc_account = cipher.encrypt(account.encode("utf-8")).decode("ascii")
+    old_account = ""
+    with mutex("gym", "write", timeout=10):
+        conn = connect()
+        try:
+            row = conn.execute(
+                "SELECT account_encrypted FROM gym_credentials WHERE username = ?",
+                (username,),
+            ).fetchone()
+            if row is not None:
+                try:
+                    old_account = cipher.decrypt(row["account_encrypted"].encode("ascii")).decode("utf-8")
+                except Exception:  # noqa: BLE001
+                    old_account = ""
+            conn.execute(
+                "INSERT INTO gym_credentials (username, account_encrypted,"
+                " password_encrypted, updated_at) VALUES (?, ?, '', ?)"
+                " ON CONFLICT(username) DO UPDATE SET account_encrypted=excluded.account_encrypted,"
+                " updated_at=excluded.updated_at",
+                (username, enc_account, _now()),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    if old_account and old_account != account:
+        # A session file belongs to the old account; never reuse it for a new one.
+        gym_session.delete_session(username)
+    return credentials_status(username)
 
 
 def credentials_status(username: str) -> dict:
@@ -1246,6 +1298,14 @@ def _run_job_subprocess(job: dict) -> tuple[str, dict]:
                 "retryable": True,
             }
     account, password = _load_credentials_decrypted(str(job["created_by"]))
+    state_path = gym_session.storage_path(str(job["created_by"]))
+    if not state_path.exists():
+        return "failed", {
+            "detail": "登录态不存在，请先在“南大账号”卡片完成短信验证码登录；"
+                      "当前任务不会回退到密码登录。",
+            "auth_required": True,
+            "retryable": False,
+        }
     stdin_payload = json.dumps({"account": account, "password": password}, ensure_ascii=False)
     cmd = [
         tools_python(), "-m", "interview_forge.services.gym_automation",
@@ -1254,6 +1314,8 @@ def _run_job_subprocess(job: dict) -> tuple[str, dict]:
         "--slots", ",".join(job["slots"]),
         "--json-result", str(result_path),
         "--credentials-stdin",
+        "--storage-state", str(state_path),
+        "--require-session",
     ]
     if os.environ.get("GYM_HEADLESS", "").strip() == "1":
         cmd.append("--headless")

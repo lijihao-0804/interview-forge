@@ -553,6 +553,31 @@ def settle_after_login(page, target_url, max_wait=45):
     raise RuntimeError("登录后站点始终未就绪")
 
 
+def enter_with_session(page, target_url):
+    """Enter the venue using a saved storage_state, never falling back to password.
+
+    The current auth server exposes only dynamic-code login, so an expired
+    storage_state must be reported as auth_required instead of trying the old
+    password form (which is hidden and would time out).
+    """
+    robust_goto(page, target_url)
+    if "/venue/login" in page.url:
+        try:
+            page.get_by_text("统一身份认证登录", exact=False).first.click(timeout=5000)
+            page.wait_for_timeout(7000)
+        except Exception:  # noqa: BLE001
+            pass
+    if "authserver" in page.url:
+        return False
+    try:
+        body = safe_body_text(page, 500)
+    except Exception:  # noqa: BLE001
+        body = ""
+    if "统一身份认证登录" in body:
+        return False
+    return is_site_ready(page)
+
+
 def login(page, user, pwd, target_url):
     robust_goto(page, target_url)
     if "authserver" not in page.url:
@@ -1973,14 +1998,40 @@ def run(args) -> dict:
         launch_args = _browser_launch_args()
         log.info("浏览器连接加固参数：%s", launch_args)
         browser = p.chromium.launch(headless=args.headless, args=launch_args)
-        ctx = browser.new_context(user_agent=USER_AGENT,
-                                  viewport={"width": 1280, "height": 800},
-                                  locale="zh-CN", timezone_id="Asia/Shanghai")
+        context_kwargs = {
+            "user_agent": USER_AGENT,
+            "viewport": {"width": 1280, "height": 800},
+            "locale": "zh-CN",
+            "timezone_id": "Asia/Shanghai",
+        }
+        storage_state = getattr(args, "storage_state", "") or ""
+        if storage_state and Path(storage_state).exists():
+            context_kwargs["storage_state"] = storage_state
+            log.info("使用已保存的登录态：%s", storage_state)
+        ctx = browser.new_context(**context_kwargs)
         page = ctx.new_page()
         page.set_default_timeout(8000)
         _attach_network_diagnostics(page)
 
-        login(page, user, pwd, target_url)
+        if getattr(args, "require_session", False):
+            if not storage_state or not Path(storage_state).exists():
+                result.update(status="failed",
+                              detail="登录态不存在，请先在“南大账号”卡片完成短信验证码登录。",
+                              auth_required=True, retryable=False)
+                log.warning(result["detail"])
+                return result
+            if not enter_with_session(page, target_url):
+                result.update(status="failed",
+                              detail="登录态已失效，请先在“南大账号”卡片重新获取验证码登录。",
+                              auth_required=True, retryable=False)
+                log.warning(result["detail"])
+                return result
+            try:
+                ctx.storage_state(path=storage_state)
+            except Exception:  # noqa: BLE001
+                pass
+        else:
+            login(page, user, pwd, target_url)
 
         existing_bookings = []
         if not args.skip_order_check:
@@ -2173,6 +2224,10 @@ def main(argv=None):
     parser.add_argument("--headless", action="store_true", help="无头模式（服务器部署用）")
     parser.add_argument("--credentials-stdin", action="store_true",
                         help="从 stdin 读 JSON 凭据（调度器调用方式，优先于凭据文件）")
+    parser.add_argument("--storage-state", default="",
+                        help="已保存的 Playwright storage_state 文件路径")
+    parser.add_argument("--require-session", action="store_true",
+                        help="要求使用已保存的登录态；失效时返回 auth_required，不尝试密码")
     parser.add_argument("--skip-order-check", action="store_true", help="跳过当天已有订单预检（测试用）")
     parser.add_argument("--force-slot", default=None, help="强选指定时段（含前端已禁用的，测试用）")
     parser.add_argument("--no-pay", action="store_true", help="到达支付页只检查不支付（测试用）")
