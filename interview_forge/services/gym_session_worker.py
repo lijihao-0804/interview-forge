@@ -76,19 +76,41 @@ def main() -> None:
             btn = page.locator("#getTelCode")
             if not btn.count():
                 btn = page.get_by_text("获取验证码", exact=True)
-            btn.first.click(timeout=8000)
-            # Slider is injected asynchronously; give it enough time to render
-            # instead of checking immediately and falsely reporting success.
-            slider_deadline = time.time() + 15
-            while time.time() < slider_deadline and not page.locator(".sliderContainer").count():
-                page.wait_for_timeout(500)
-            if page.locator(".sliderContainer").count():
-                from interview_forge.services.gym_automation import solve_slider
-                ok = solve_slider(page)
-                if not ok:
-                    _write(status_path, {"phase": "error", "detail": "滑块验证未通过，请重试"})
-                    _write(result_path, {"phase": "error", "detail": "滑块验证未通过，请重试"})
-                    return
+            # SMS is rate-limited.  If the first click lands inside an existing
+            # countdown, wait out the countdown and retry once instead of
+            # reporting success even though no SMS was actually sent.
+            request_ok = False
+            for request_attempt in range(1, 3):
+                btn.first.click(timeout=8000)
+                slider_deadline = time.time() + 15
+                while time.time() < slider_deadline and not page.locator(".sliderContainer").count():
+                    page.wait_for_timeout(500)
+                if page.locator(".sliderContainer").count():
+                    from interview_forge.services.gym_automation import solve_slider
+                    ok = solve_slider(page)
+                    if not ok:
+                        _write(status_path, {"phase": "error", "detail": "滑块验证未通过，请重试"})
+                        _write(result_path, {"phase": "error", "detail": "滑块验证未通过，请重试"})
+                        return
+                page.wait_for_timeout(1500)
+                body_now = page.evaluate("() => (document.body.innerText || '')")
+                sent = "验证码已发送" in body_now or "已发送至手机" in body_now
+                rate_limited = (not sent) and (
+                    "后重发" in body_now or "重复发送" in body_now or "请稍后再试" in body_now
+                )
+                _write(status_path, {"phase": "sms_sent" if not rate_limited else "retry_wait",
+                                     "detail": "验证码已发送至手机" if not rate_limited else "发送过于频繁，等待后重试",
+                                     "url": page.url, "body": " | ".join(body_now.split())[:500]})
+                if not rate_limited:
+                    request_ok = True
+                    break
+                if request_attempt < 2:
+                    page.wait_for_timeout(12000)
+            if not request_ok:
+                _write(status_path, {"phase": "error", "detail": "验证码发送过于频繁，请稍后重试",
+                                     "url": page.url})
+                _write(result_path, {"phase": "error", "detail": "验证码发送过于频繁，请稍后重试"})
+                return
             _write(status_path, {"phase": "sms_sent", "detail": "验证码已发送至手机", "url": page.url})
 
             deadline = time.time() + 300
