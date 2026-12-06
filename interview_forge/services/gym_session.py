@@ -109,6 +109,7 @@ def session_status(username: str, check: bool = False) -> dict:
         "valid": meta.get("last_check_ok") is True,
         "detail": "登录态文件已存在",
         "account_masked": meta.get("account_masked", ""),
+        "logged_in_at": meta.get("logged_in_at", ""),
         "updated_at": meta.get("updated_at", datetime.fromtimestamp(path.stat().st_mtime).astimezone().isoformat(timespec="seconds")),
         "last_checked_at": meta.get("last_checked_at", ""),
         "last_check_ok": meta.get("last_check_ok"),
@@ -251,7 +252,8 @@ def submit_code(session_id: str, code: str, timeout: float = 120) -> dict:
                 username = result.get("username") or ""
                 if username:
                     meta = _read_json(meta_path(username), {}) or {}
-                    meta.update({"last_checked_at": _now(), "last_check_ok": True})
+                    meta.update({"last_checked_at": _now(), "last_check_ok": True,
+                                 "logged_in_at": _now()})
                     _write_json(meta_path(username), meta)
             return result
         time.sleep(0.5)

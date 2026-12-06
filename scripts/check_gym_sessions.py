@@ -73,14 +73,23 @@ def main() -> int:
             account = ""
         try:
             mtime = datetime.fromtimestamp(state.stat().st_mtime, tz=timezone.utc).astimezone()
-            duration = max(0, int((datetime.now(timezone.utc) - mtime.astimezone(timezone.utc)).total_seconds()))
+            meta = gym_session._read_json(gym_session.meta_path(username), {}) or {}
+            login_text = meta.get("logged_in_at") or mtime.isoformat(timespec="seconds")
+            try:
+                login_at = datetime.fromisoformat(str(login_text))
+                if login_at.tzinfo is None:
+                    login_at = login_at.replace(tzinfo=timezone.utc)
+                login_at = login_at.astimezone(timezone.utc)
+            except (TypeError, ValueError):
+                login_at = mtime.astimezone(timezone.utc)
+            duration = max(0, int((datetime.now(timezone.utc) - login_at).total_seconds()))
             result = gym_session.check_session(username)
             valid = bool(result.get("valid"))
             item = status.get(username, {})
             item.update({
                 "account_masked": account,
                 "state_file": state.name,
-                "state_created_at": mtime.isoformat(timespec="seconds"),
+                "logged_in_at": login_at.isoformat(timespec="seconds"),
                 "last_checked_at": checked_at,
                 "last_check_ok": valid,
                 "last_detail": result.get("detail", ""),
@@ -94,7 +103,7 @@ def main() -> int:
             status[username] = item
             append_log(
                 f"{checked_at} user={username} account={account} status={'VALID' if valid else 'EXPIRED'} "
-                f"state_created={mtime.isoformat(timespec='seconds')} "
+                f"logged_in_at={login_at.isoformat(timespec='seconds')} "
                 f"duration_since_login_seconds={duration} detail={result.get('detail', '')}"
             )
         except Exception as exc:  # noqa: BLE001
