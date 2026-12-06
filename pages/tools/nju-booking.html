@@ -571,10 +571,18 @@ border-radius:var(--radius-3);padding:13px 17px}
     if (!dateValue) { showMsg("job-msg", "请选择目标日期", false); return; }
     var btn = $("job-create");
     busyButton(btn, true);
-    api("/api/tools/gym/jobs", {
-      method: "POST",
-      body: { target_date: dateValue, slots: slots, venue: $("job-venue").value }
-    }).then(function () {
+    // Check the account session before accepting a new booking task.
+    api("/api/tools/gym/session?check=1", { timeout: 60000 }).then(function (sessionRes) {
+      if (!sessionRes.data.valid) {
+        showMsg("job-msg", sessionRes.data.detail || "登录态已失效，请先在“南大账号”卡片完成短信验证码登录", false);
+        return null;
+      }
+      return api("/api/tools/gym/jobs", {
+        method: "POST",
+        body: { target_date: dateValue, slots: slots, venue: $("job-venue").value }
+      });
+    }).then(function (res) {
+      if (!res) return;
       showMsg("job-msg", "已加入预约列表，预约日 08:00 开始执行。", true);
       return loadJobs();
     }).catch(function (error) {
