@@ -320,6 +320,7 @@ def delete_credentials(username: str) -> dict:
             conn.commit()
         finally:
             conn.close()
+    gym_session.delete_session(username)
     return {"configured": False, "account_masked": "", "updated_at": ""}
 
 
