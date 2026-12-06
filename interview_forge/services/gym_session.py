@@ -11,6 +11,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 import uuid
 from datetime import datetime, timezone
@@ -196,7 +197,9 @@ def _tools_python() -> str:
         candidate = ROOT / ".venv-tools" / relative
         if candidate.exists():
             return str(candidate)
-    return os.environ.get("PYTHON", "python")
+    # Production does not always have .venv-tools; the app's own Python is the
+    # one that has Playwright/browser dependencies installed.
+    return os.environ.get("PYTHON", "").strip() or sys.executable
 
 
 def start_sms_login(username: str, account: str, timeout: float = 75) -> dict:

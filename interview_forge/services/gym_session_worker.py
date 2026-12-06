@@ -77,7 +77,11 @@ def main() -> None:
             if not btn.count():
                 btn = page.get_by_text("获取验证码", exact=True)
             btn.first.click(timeout=8000)
-            page.wait_for_timeout(1500)
+            # Slider is injected asynchronously; give it enough time to render
+            # instead of checking immediately and falsely reporting success.
+            slider_deadline = time.time() + 15
+            while time.time() < slider_deadline and not page.locator(".sliderContainer").count():
+                page.wait_for_timeout(500)
             if page.locator(".sliderContainer").count():
                 from interview_forge.services.gym_automation import solve_slider
                 ok = solve_slider(page)
