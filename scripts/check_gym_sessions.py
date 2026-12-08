@@ -98,7 +98,8 @@ def main() -> int:
             })
             if valid:
                 item["last_valid_at"] = checked_at
-            elif item.get("last_valid_at"):
+                item.pop("expired_at", None)
+            elif item.get("last_valid_at") and not item.get("expired_at"):
                 item["expired_at"] = checked_at
             status[username] = item
             append_log(
