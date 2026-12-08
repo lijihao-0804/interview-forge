@@ -569,6 +569,13 @@ def enter_with_session(page, target_url):
             pass
     if "authserver" in page.url:
         return False
+    # The venue shell can be returned before Vue renders the reservation table.
+    # Do not treat "not ready yet" as an expired session: wait for the CAS/site
+    # settle path just like a normal login, then re-check readiness.
+    try:
+        settle_after_login(page, target_url)
+    except Exception:  # noqa: BLE001
+        return False
     try:
         body = safe_body_text(page, 500)
     except Exception:  # noqa: BLE001
