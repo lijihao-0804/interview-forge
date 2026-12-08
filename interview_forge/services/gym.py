@@ -1299,14 +1299,18 @@ def _run_job_subprocess(job: dict) -> tuple[str, dict]:
                 "retryable": True,
             }
     account, password = _load_credentials_decrypted(str(job["created_by"]))
-    state_path = gym_session.storage_path(str(job["created_by"]))
-    if not state_path.exists():
-        return "failed", {
-            "detail": "登录态不存在，请先在“南大账号”卡片完成短信验证码登录；"
-                      "当前任务不会回退到密码登录。",
-            "auth_required": True,
-            "retryable": False,
-        }
+    login_mode = os.environ.get("GYM_LOGIN_MODE", "password").strip().lower()
+    session_args: list[str] = []
+    if login_mode in {"session", "storage", "sms"}:
+        state_path = gym_session.storage_path(str(job["created_by"]))
+        if not state_path.exists():
+            return "failed", {
+                "detail": "登录态不存在，请先在“南大账号”卡片完成短信验证码登录；"
+                          "当前设置为 storage_state 登录模式。",
+                "auth_required": True,
+                "retryable": False,
+            }
+        session_args = ["--storage-state", str(state_path), "--require-session"]
     stdin_payload = json.dumps({"account": account, "password": password}, ensure_ascii=False)
     cmd = [
         tools_python(), "-m", "interview_forge.services.gym_automation",
@@ -1315,8 +1319,7 @@ def _run_job_subprocess(job: dict) -> tuple[str, dict]:
         "--slots", ",".join(job["slots"]),
         "--json-result", str(result_path),
         "--credentials-stdin",
-        "--storage-state", str(state_path),
-        "--require-session",
+        *session_args,
     ]
     if os.environ.get("GYM_HEADLESS", "").strip() == "1":
         cmd.append("--headless")

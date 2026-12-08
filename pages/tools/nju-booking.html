@@ -107,27 +107,20 @@ border-radius:var(--radius-3);padding:13px 17px}
   <div class="grid">
     <section class="card" id="card-cred">
       <h2>🔑 南大账号</h2>
-      <p class="hint">使用手机短信验证码登录。登录态会按账号保存，预约执行前自动检查。</p>
+      <p class="hint">用于登录和预约。</p>
       <div class="field">
-        <label for="cred-account">学号 / 手机号</label>
+        <label for="cred-account">学号 / 工号</label>
         <input id="cred-account" autocomplete="off" inputmode="numeric" placeholder="例如 522025230035">
+      </div>
+      <div class="field">
+        <label for="cred-password">统一身份认证密码</label>
+        <input id="cred-password" type="password" autocomplete="new-password" placeholder="输入密码以保存或更新">
       </div>
       <div class="actions">
         <button class="btn primary" id="cred-save" type="button">保存账号</button>
-        <button class="btn" id="session-login" type="button">发送验证码</button>
-        <button class="btn" id="session-check" type="button">检查登录态</button>
-        <button class="btn danger" id="session-clear" type="button">清除登录态</button>
         <button class="btn danger" id="cred-delete" type="button">清除账号</button>
       </div>
       <p class="hint" id="cred-state" style="margin-top:11px">加载中…</p>
-      <p class="hint" id="session-state" style="margin-top:4px">登录态：检查中…</p>
-      <div class="field" id="code-area" style="margin-top:10px" hidden>
-        <label for="session-code">短信验证码</label>
-        <input id="session-code" inputmode="numeric" autocomplete="one-time-code" placeholder="输入手机收到的 6 位验证码">
-        <div class="actions">
-          <button class="btn primary" id="session-verify" type="button">提交验证码并登录</button>
-        </div>
-      </div>
       <div class="msg" id="cred-msg" hidden></div>
     </section>
 
@@ -243,118 +236,52 @@ border-radius:var(--radius-3);padding:13px 17px}
   }
   function busyButton(btn, isBusy) { if (btn) btn.disabled = isBusy; }
 
-  /* ---- 账号与登录态 ---- */
-  function renderStatus(credentials, session) {
-    var creds = credentials || {};
+  /* ---- 预约与凭据状态 ---- */
+  function renderStatus(data) {
+    var creds = data.credentials || {};
     var state = $("cred-state");
-    state.textContent = creds.configured
-      ? ("账号已保存：" + (creds.account_masked || ""))
-      : "请先保存南大账号/手机号。";
-    var sessionNode = $("session-state");
-    var loginBtn = $("session-login");
-    if (!session || !session.has_session) {
-      sessionNode.textContent = "登录态：未登录，请发送短信验证码。";
-      loginBtn.textContent = "发送验证码";
-    } else if (session.valid) {
-      sessionNode.textContent = "登录态：有效" +
-        (session.last_checked_at ? "（上次检查 " + session.last_checked_at + "）" : "");
-      loginBtn.textContent = "重新发送验证码";
-    } else if (!session.last_checked_at) {
-      sessionNode.textContent = "登录态：已保存，建议点击“检查登录态”。";
-      loginBtn.textContent = "重新发送验证码";
+    if (creds.configured) {
+      state.textContent = "账号已保存";
     } else {
-      sessionNode.textContent = "登录态：已失效，请重新发送验证码。";
-      loginBtn.textContent = "重新发送验证码";
+      state.textContent = "请先保存南大账号密码。";
     }
   }
+
+  /* ---- 凭据 ---- */
   function loadStatus() {
-    return Promise.all([
-      api("/api/tools/gym/credentials"),
-      api("/api/tools/gym/session")
-    ]).then(function (values) {
-      renderStatus(values[0].data, values[1].data);
-    }).catch(function (error) {
-      if (error.category !== "unauthorized") renderEnvError(error);
-    });
+    return api("/api/tools/gym/credentials").then(function (res) { renderStatus({ credentials: res.data }); })
+      .catch(function (error) { if (error.category !== "unauthorized") renderEnvError(error); });
   }
   function renderEnvError() {
     $("cred-state").textContent = "预约服务状态暂不可用，请稍后刷新。";
   }
-  var pendingSessionId = "";
-  function saveAccount() {
+  function saveCredentials() {
     var btn = $("cred-save");
     busyButton(btn, true);
-    showMsg("cred-msg", "正在保存账号…", true);
-    api("/api/tools/gym/account", {
+    showMsg("cred-msg", "正在验证账号，请稍候…", true);
+    api("/api/tools/gym/credentials", {
       method: "POST",
-      body: { account: $("cred-account").value.trim() }
+      timeout: 240000,
+      body: { account: $("cred-account").value.trim(), password: $("cred-password").value }
     }).then(function (res) {
-      showMsg("cred-msg", "账号已保存", true);
+      var creds = res.data.credentials || {};
+      var verification = creds.verification || {};
+      if (verification.status === "ok") {
+        showMsg("cred-msg", "账号已保存，登录验证通过 ✓", true);
+      } else if (verification.status === "skipped") {
+        showMsg("cred-msg", "账号已保存", true);
+      } else {
+        showMsg("cred-msg", "账号已保存，但登录验证未完成：" +
+          (verification.detail || verification.status) + "（预约执行时还会再次验证）", false);
+      }
+      $("cred-password").value = "";
       return loadStatus();
     }).catch(function (error) {
       if (error.category !== "unauthorized") showMsg("cred-msg", error.publicMessage || "保存失败", false);
     }).finally(function () { busyButton(btn, false); });
   }
-  function startSession() {
-    var account = $("cred-account").value.trim();
-    if (!account) { showMsg("cred-msg", "请先输入并保存账号/手机号", false); return; }
-    var btn = $("session-login");
-    busyButton(btn, true);
-    showMsg("cred-msg", "正在请求短信验证码并处理滑块，请稍候…", true);
-    api("/api/tools/gym/session/start", {
-      method: "POST", timeout: 150000, body: { account: account }
-    }).then(function (res) {
-      var session = res.data.session || {};
-      pendingSessionId = session.session_id || "";
-      $("code-area").hidden = false;
-      $("session-code").focus();
-      showMsg("cred-msg", session.detail || "验证码已发送，请输入短信验证码", true);
-    }).catch(function (error) {
-      if (error.category !== "unauthorized") showMsg("cred-msg", error.publicMessage || "发送验证码失败", false);
-    }).finally(function () { busyButton(btn, false); });
-  }
-  function verifySession() {
-    if (!pendingSessionId) { showMsg("cred-msg", "请先点击“发送验证码”", false); return; }
-    var code = $("session-code").value.trim();
-    if (!code) { showMsg("cred-msg", "请输入短信验证码", false); return; }
-    var btn = $("session-verify");
-    busyButton(btn, true);
-    showMsg("cred-msg", "正在完成登录…", true);
-    api("/api/tools/gym/session/verify", {
-      method: "POST", timeout: 150000,
-      body: { session_id: pendingSessionId, code: code }
-    }).then(function (res) {
-      pendingSessionId = "";
-      $("session-code").value = "";
-      $("code-area").hidden = true;
-      showMsg("cred-msg", "短信登录成功，登录态已保存 ✓", true);
-      return loadStatus();
-    }).catch(function (error) {
-      if (error.category !== "unauthorized") showMsg("cred-msg", error.publicMessage || "验证码登录失败", false);
-    }).finally(function () { busyButton(btn, false); });
-  }
-  function checkSession() {
-    var btn = $("session-check");
-    busyButton(btn, true);
-    showMsg("cred-msg", "正在检查体育馆登录态…", true);
-    api("/api/tools/gym/session?check=1", { timeout: 60000 }).then(function (res) {
-      showMsg("cred-msg", res.data.valid ? "登录态有效 ✓" : (res.data.detail || "登录态已失效"), !!res.data.valid);
-      return loadStatus();
-    }).catch(function (error) {
-      if (error.category !== "unauthorized") showMsg("cred-msg", error.publicMessage || "检查失败", false);
-    }).finally(function () { busyButton(btn, false); });
-  }
-  function clearSession() {
-    if (!window.confirm("清除当前账号的登录态？预约执行前需要重新短信登录。")) return;
-    api("/api/tools/gym/session", { method: "DELETE" }).then(function (res) {
-      showMsg("cred-msg", "登录态已清除", true);
-      return loadStatus();
-    }).catch(function (error) {
-      if (error.category !== "unauthorized") showMsg("cred-msg", error.publicMessage || "清除失败", false);
-    });
-  }
   function deleteCredentials() {
-    if (!window.confirm("确定清除已保存的账号？待执行任务将无法登录。")) return;
+    if (!window.confirm("确定清除已保存的账号密码？待执行任务将无法登录。")) return;
     var btn = $("cred-delete");
     busyButton(btn, true);
     api("/api/tools/gym/credentials", { method: "DELETE" }).then(function () {
@@ -571,18 +498,10 @@ border-radius:var(--radius-3);padding:13px 17px}
     if (!dateValue) { showMsg("job-msg", "请选择目标日期", false); return; }
     var btn = $("job-create");
     busyButton(btn, true);
-    // Check the account session before accepting a new booking task.
-    api("/api/tools/gym/session?check=1", { timeout: 60000 }).then(function (sessionRes) {
-      if (!sessionRes.data.valid) {
-        showMsg("job-msg", sessionRes.data.detail || "登录态已失效，请先在“南大账号”卡片完成短信验证码登录", false);
-        return null;
-      }
-      return api("/api/tools/gym/jobs", {
-        method: "POST",
-        body: { target_date: dateValue, slots: slots, venue: $("job-venue").value }
-      });
-    }).then(function (res) {
-      if (!res) return;
+    api("/api/tools/gym/jobs", {
+      method: "POST",
+      body: { target_date: dateValue, slots: slots, venue: $("job-venue").value }
+    }).then(function () {
       showMsg("job-msg", "已加入预约列表，预约日 08:00 开始执行。", true);
       return loadJobs();
     }).catch(function (error) {
@@ -607,11 +526,7 @@ border-radius:var(--radius-3);padding:13px 17px}
   addSlotRow(17, 18);
   addSlotRow(16, 17);
   initDateInput();
-  $("cred-save").addEventListener("click", saveAccount);
-  $("session-login").addEventListener("click", startSession);
-  $("session-check").addEventListener("click", checkSession);
-  $("session-verify").addEventListener("click", verifySession);
-  $("session-clear").addEventListener("click", clearSession);
+  $("cred-save").addEventListener("click", saveCredentials);
   $("cred-delete").addEventListener("click", deleteCredentials);
   $("notify-save").addEventListener("click", saveNotify);
   $("notify-test").addEventListener("click", testNotify);
