@@ -1,2573 +1,1854 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第七阶段：互联网网络架构与服务通信 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
-<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">8 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">计算机网络八股学习计划</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">第一、二、三阶段：网络基础、物理层与数据链路层、网络层</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">第四阶段：传输层 TCP 与 UDP</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">第四阶段补充：UDP 协议</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">第五阶段：应用层 HTTP、HTTPS、DNS 与实时通信</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第六阶段：网络编程与 I/O 模型</span></a><a class="shelf-topic-link current" href="chapter-07.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第七阶段：互联网网络架构与服务通信</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第八阶段：网络安全与工程可靠性</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="computer-network-deep:07"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">计算机网络：从物理层到工程可靠性（深度精讲）</a><span aria-hidden="true">›</span><span aria-current="page">第七阶段：互联网网络架构与服务通信</span></nav><div class="module-meta">计算机基础 · 第 7 / 8 章 · <span class="muted">更新于 2026-12-12</span></div><h1>第七阶段：互联网网络架构与服务通信</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>前六个阶段主要学习了网络协议、Socket 和异步网络编程。这一阶段我们进一步站在<strong>互联网系统架构、后端服务部署和 AI Agent 工程开发</strong>的角度，理解多个服务之间是如何组织和通信的。</p>
-<p>这一阶段非常重要，因为面试官不仅会问 TCP、HTTP 的原理，还会问你的项目是如何部署的、如何支持高并发、如何调用其他服务，以及如何保证服务的稳定性。</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第六阶段：网络编程与 I/O 模型 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">9 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">计算机网络八股学习计划</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">第一阶段：计算机网络基础</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">第二阶段：物理层与数据链路层</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">第三阶段：网络层</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">第四阶段：传输层 TCP 与 UDP</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第五阶段：应用层 HTTP、HTTPS、DNS 与实时通信</span></a><a class="shelf-topic-link current" href="chapter-07.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第六阶段：网络编程与 I/O 模型</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第七阶段：互联网网络架构与服务通信</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">第八阶段：网络安全与工程可靠性</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="computer-network-deep:07"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">计算机网络：从物理层到工程可靠性</a><span aria-hidden="true">›</span><span aria-current="page">第六阶段：网络编程与 I/O 模型</span></nav><div class="module-meta">计算机基础 · 第 7 / 9 章 · <span class="muted">更新于 2026-12-12</span></div><h1>第六阶段：网络编程与 I/O 模型</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>前面学习的 TCP、UDP、HTTP、HTTPS，主要讲的是网络协议如何工作。</p>
+<p>这一阶段我们从<strong>操作系统和程序开发的视角</strong>理解网络通信，重点解决以下问题：</p>
+<ul>
+<li>Python 程序如何通过 Socket 使用 TCP/IP 协议栈？</li>
+<li>阻塞、非阻塞、同步、异步到底有什么区别？</li>
+<li>为什么一个线程能够处理成千上万个网络连接？</li>
+<li>select、poll、epoll 分别是什么？</li>
+<li>asyncio、FastAPI、Uvicorn 为什么能够实现高并发？</li>
+</ul>
+<p>这一阶段与之前学习的 Python 异步编程、FastAPI、操作系统知识存在交叉，我们重点讲底层原理，不再重复基本语法。</p>
 <figure class="mermaid-diagram" data-diagram-type="mindmap"><pre class="mermaid" aria-label="思维导图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 mindmap
-  root((互联网网络架构))
-    代理技术
-      正向代理
-      反向代理
-      HTTP 代理、SOCKS5
-      Nginx
-    流量分发
-      四层与七层负载均衡
-      负载均衡算法
-      CDN
-    微服务架构
-      API 网关
-      服务注册与发现
-      微服务通信
-    服务通信协议
-      RESTful API
-      RPC
-      gRPC
-      消息队列
-    容器网络
-      Docker 网络
-      Bridge、Host 网络模式
-      Kubernetes 网络基础
-    AI Agent 通信
-      MCP 协议
-      stdio 与 Streamable HTTP
-      Agent 服务部署架构</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+  root["网络编程与 I/O 模型"]
+    s1["Socket 网络编程"]
+      s1a["Socket 的本质"]
+      s1b["TCP 客户端与服务端"]
+      s1c["用户空间与内核空间"]
+    s2["I/O 模型"]
+      s2a["阻塞与非阻塞"]
+      s2b["同步与异步"]
+      s2c["五种经典 I/O 模型"]
+    s3["I/O 多路复用（核心）"]
+      s3a["select"]
+      s3b["poll"]
+      s3c["epoll"]
+      s3d["水平触发与边缘触发"]
+    s4["高并发网络架构"]
+      s4a["Reactor"]
+      s4b["Proactor"]
+      s4c["事件循环"]
+    s5["Python 后端实践"]
+      s5a["asyncio 底层原理"]
+      s5b["FastAPI、ASGI、Uvicorn"]
+      s5c["HTTPX 与连接池"]
+      s5d["Agent 并发工具调用"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <hr />
-<h2 id="_1">一、正向代理与反向代理（必考）</h2>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    C1["客户端"] --&gt; FP["正向代理"] --&gt; Net["互联网任意服务"]
-    C2["客户端"] --&gt; RP["反向代理（Nginx）"]
-    RP --&gt; B1["后端服务 1"]
-    RP --&gt; B2["后端服务 2"]
-    RP --&gt; B3["后端服务 3"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h3 id="71">7.1 什么是代理服务器？</h3>
-<p>代理服务器（Proxy Server）是客户端与目标服务之间的中间节点。</p>
-<p>原本客户端直接访问服务器：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    C["客户端"] --&gt; S["服务器"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>引入代理之后：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    C["客户端"] --&gt; P["代理服务器"] --&gt; T["目标服务器"]
-    T --&gt; P --&gt; C</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>代理服务器可以承担请求转发、访问控制、流量过滤、缓存、负载均衡等功能。</p>
-<p>根据代理所代表的一方，可以分为正向代理和反向代理。</p>
-<h3 id="72-forward-proxy">7.2 正向代理 Forward Proxy</h3>
-<p>正向代理代表客户端访问目标服务器。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    A["客户端 A"] --&gt; FP["正向代理"]
-    B["客户端 B"] --&gt; FP
-    C["客户端 C"] --&gt; FP
-    FP --&gt; Net["互联网服务器"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>客户端知道代理服务器的存在，主动通过代理发起请求。</p>
-<p>目标服务器通常看到的是代理服务器的网络来源，而不是客户端直接建立的连接。</p>
-<p>常见用途：</p>
-<ul>
-<li>企业统一管理员工访问互联网的权限。</li>
-<li>访问网络环境中无法直接到达的服务。</li>
-<li>对出站流量进行过滤、审计。</li>
-<li>隐藏客户端的直接网络来源。</li>
-</ul>
-<p>例如 Python 中通过代理访问外部 API：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">httpx</span>
-
-<span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Client</span><span class="p">(</span>
-    <span class="n">proxy</span><span class="o">=</span><span class="s2">&quot;http://127.0.0.1:7890&quot;</span>
-<span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
-
-    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;https://example.com&quot;</span><span class="p">)</span>
-
-    <span class="nb">print</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
-</code></pre></div>
-<p>也可以通过环境变量指定代理：</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash"><span class="nb">export</span><span class="w"> </span><span class="nv">HTTP_PROXY</span><span class="o">=</span>http://127.0.0.1:7890
-<span class="nb">export</span><span class="w"> </span><span class="nv">HTTPS_PROXY</span><span class="o">=</span>http://127.0.0.1:7890
-<span class="nb">export</span><span class="w"> </span><span class="nv">NO_PROXY</span><span class="o">=</span>localhost,127.0.0.1
-</code></pre></div>
-<p><code>NO_PROXY</code> 用于指定不需要经过代理的目标。</p>
-<p>这在 Agent 调用外部模型 API、GitHub 服务以及本地部署服务时比较实用。</p>
-<h3 id="73-reverse-proxy">7.3 反向代理 Reverse Proxy</h3>
-<p>反向代理代表服务端接收客户端的请求。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    C["客户端"] --&gt; RP["反向代理服务器"]
-    RP --&gt; A["后端服务器 A"]
-    RP --&gt; B["后端服务器 B"]
-    RP --&gt; C2["后端服务器 C"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>客户端通常不需要知道真正处理请求的是哪一台后端服务器。</p>
-<p>例如你部署一个 AgentHub 网站：</p>
+<h2 id="socket">一、Socket 网络编程</h2>
+<h3 id="61-socket">6.1 Socket 到底是什么？</h3>
+<p>Socket（套接字）是操作系统提供给应用程序的一种通信接口。</p>
+<p>应用程序不需要自己实现 TCP 三次握手、数据重传、拥塞控制等机制，只需要通过 Socket 调用操作系统的网络协议栈。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    U["用户浏览器"] --&gt; D["https://agent.example.com"]
-    D --&gt; N["Nginx：443"]
-    N --&gt; S["/ → 前端静态页面"]
-    N --&gt; API["/api/ → FastAPI:8000"]
-    N --&gt; WS["/ws/ → WebSocket 服务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>用户只需要访问统一域名，不必知道后端服务的真实端口和内部地址。</p>
-<p>反向代理的常见用途包括隐藏后端网络拓扑、统一 HTTPS 入口、负载均衡、缓存静态资源、限流与访问控制。</p>
-<h3 id="74">7.4 正向代理和反向代理的区别</h3>
-<table>
-<thead>
-<tr>
-<th>对比项</th>
-<th>正向代理</th>
-<th>反向代理</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>代理对象</td>
-<td>客户端</td>
-<td>服务端</td>
-</tr>
-<tr>
-<td>谁通常配置代理</td>
-<td>客户端或其网络管理员</td>
-<td>服务端管理员</td>
-</tr>
-<tr>
-<td>主要隐藏对象</td>
-<td>客户端直接网络来源</td>
-<td>后端服务器</td>
-</tr>
-<tr>
-<td>主要作用</td>
-<td>出站访问控制与转发</td>
-<td>入站流量管理</td>
-</tr>
-<tr>
-<td>常见技术</td>
-<td>HTTP Proxy、SOCKS5</td>
-<td>Nginx、HAProxy、Envoy</td>
-</tr>
-</tbody>
-</table>
-<p>最简单的记忆方式：</p>
-<p>正向代理：帮我访问别人。</p>
-<p>反向代理：帮别人访问我。</p>
-<h3 id="75-http-socks5">7.5 HTTP 代理与 SOCKS5 代理</h3>
-<h4 id="http">HTTP 代理</h4>
-<p>HTTP 代理主要面向 HTTP 通信，可以理解 HTTP 请求的方法、URL 和请求头。</p>
-<p>对于 HTTPS 请求，传统 HTTP 代理通常使用 CONNECT 方法建立 TCP 隧道：</p>
+    subgraph US["用户空间"]
+        A["Python / Java 程序"]
+        B["socket / requests / HTTPX"]
+    end
+    subgraph KS["内核空间"]
+        C["Socket 对象"]
+        D["TCP / UDP 协议栈"]
+        E["IP 协议栈"]
+        F["网卡驱动"]
+    end
+    A --&gt; B
+    B --&gt;|"系统调用"| C
+    C --&gt; D
+    D --&gt; E
+    E --&gt; F
+    F --&gt; G["网络"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>在 Linux 中，应用程序通常通过文件描述符（File Descriptor，FD）引用 Socket。</p>
+<p>例如：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">socket</span>
+
+<span class="n">sock</span> <span class="o">=</span> <span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">(</span>
+    <span class="n">socket</span><span class="o">.</span><span class="n">AF_INET</span><span class="p">,</span>
+    <span class="n">socket</span><span class="o">.</span><span class="n">SOCK_STREAM</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">sock</span><span class="o">.</span><span class="n">fileno</span><span class="p">())</span>
+<span class="c1"># 例如：3</span>
+</code></pre></div>
+<p>这里的 <code>3</code> 是文件描述符，操作系统可以通过它找到对应的内核 Socket 对象。</p>
+<p>Linux 中常见的文件描述符：</p>
+<ul>
+<li>FD 0：标准输入 stdin</li>
+<li>FD 1：标准输出 stdout</li>
+<li>FD 2：标准错误 stderr</li>
+<li>FD 3：可能是一个 TCP Socket</li>
+<li>FD 4：可能是一个文件</li>
+<li>FD 5：可能是另一个 Socket</li>
+</ul>
+<p>这就是 Linux 中“一切皆文件”思想的一种体现：网络连接和普通文件都可以通过文件描述符进行管理。</p>
+<h4 id="socket-tcp">Socket 和 TCP 是什么关系？</h4>
+<p>Socket 是编程接口，TCP 是通信协议。</p>
+<figure class="mermaid-diagram" data-diagram-type="mindmap"><pre class="mermaid" aria-label="思维导图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+mindmap
+  root["Socket"]
+    a["SOCK_STREAM：通常用于 TCP"]
+    b["SOCK_DGRAM：通常用于 UDP"]
+    c["SOCK_RAW：原始套接字"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Socket 并不等于 TCP，它也可以用于 UDP、本地进程间通信等场景。</p>
+<hr />
+<h3 id="62-tcp-socket">6.2 TCP Socket 编程流程</h3>
+<h4 id="_1">服务端与客户端</h4>
 <figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 sequenceDiagram
-    participant C as 客户端
-    participant P as HTTP Proxy
-    participant T as 目标服务
-    C-&gt;&gt;P: CONNECT example.com:443
-    P-&gt;&gt;T: 建立 TCP 连接
-    P--&gt;&gt;C: 200 Established
-    Note over C,T: TLS 加密通信，经代理转发</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>在普通 HTTPS 隧道场景中，代理只转发加密数据，不能直接读取 HTTP 请求正文，除非存在额外的 TLS 终止或受信任的解密代理机制。</p>
-<h4 id="socks5">SOCKS5 代理</h4>
-<p>SOCKS5 不依赖具体应用层协议，主要帮助客户端建立网络连接或转发数据报。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    App["应用程序"] --&gt; H["HTTP"]
-    App --&gt; SSH["SSH"]
-    App --&gt; DB["数据库协议"]
-    App --&gt; Cus["自定义协议"]
-    H --&gt; S["SOCKS5 Proxy"]
-    SSH --&gt; S
-    DB --&gt; S
-    Cus --&gt; S
-    S --&gt; T["目标服务器"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>SOCKS5 协议支持 TCP CONNECT、BIND，以及 UDP ASSOCIATE。</p>
-<table>
-<thead>
-<tr>
-<th>对比</th>
-<th>HTTP 代理</th>
-<th>SOCKS5</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>是否理解 HTTP</td>
-<td>通常理解</td>
-<td>不要求理解</td>
-</tr>
-<tr>
-<td>TCP 转发</td>
-<td>支持</td>
-<td>支持</td>
-</tr>
-<tr>
-<td>UDP 转发</td>
-<td>传统 HTTP 代理通常不支持</td>
-<td>协议支持</td>
-</tr>
-<tr>
-<td>适用范围</td>
-<td>Web 请求、HTTPS 隧道</td>
-<td>更通用的网络通信</td>
-</tr>
-<tr>
-<td>是否自带加密</td>
-<td>不一定</td>
-<td>不自带通用流量加密</td>
-</tr>
-</tbody>
-</table>
-<p>代理、加密、VPN 是不同概念，不要混为一谈。</p>
-<hr />
-<h2 id="nginx">二、Nginx（互联网后端必考）</h2>
-<h3 id="76-nginx">7.6 Nginx 是什么？</h3>
-<p>Nginx 是一种高性能 Web 服务器和反向代理服务器，也可以承担负载均衡等功能。</p>
-<p>在实际部署中，通常不会直接将所有 FastAPI 服务暴露到公网，而是在前面增加 Nginx 或其他网关。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    I["Internet"] --&gt;|HTTPS| N["Nginx&lt;br/&gt;TLS 终止&lt;br/&gt;反向代理&lt;br/&gt;负载均衡"]
-    N --&gt;|HTTP| A["FastAPI A"]
-    N --&gt; B["FastAPI B"]
-    N --&gt; C["FastAPI C"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>Nginx 负责网络入口，FastAPI 负责业务逻辑。</p>
-<h3 id="77-nginx">7.7 Nginx 为什么能够支持高并发？</h3>
-<p>结合上一阶段学习的知识：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    N["Nginx"] --&gt; M["Master Process&lt;br/&gt;管理配置和 Worker 进程"]
-    N --&gt; W1["Worker Process 1&lt;br/&gt;事件循环 + 非阻塞 I/O"]
-    N --&gt; W2["Worker Process 2&lt;br/&gt;事件循环 + 非阻塞 I/O"]
-    N --&gt; W3["Worker Process 3&lt;br/&gt;事件循环 + 非阻塞 I/O"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>Nginx 通常采用多进程、事件驱动、非阻塞 I/O 架构。</p>
-<p>在 Linux 中，可以利用 epoll 高效监听大量网络连接，而不是为每个连接创建一个独立线程。</p>
-<p>Master 主要负责配置管理、Worker 启停等工作，Worker 则负责处理实际的网络请求。</p>
-<p>这和我们之前学习的 Reactor、事件循环、I/O 多路复用是相通的。</p>
-<h3 id="78-nginx">7.8 Nginx 基本配置</h3>
-<p>以下是一个比较典型的反向代理配置：</p>
-<div class="codehilite" data-lang="nginx"><pre><code class="language-nginx"><span class="k">server</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">80</span><span class="p">;</span>
-<span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">agent.example.com</span><span class="p">;</span>
+    participant S as TCP 服务端
+    participant C as TCP 客户端
+    S-&gt;&gt;S: socket()
+    S-&gt;&gt;S: bind()
+    S-&gt;&gt;S: listen()
+    C-&gt;&gt;C: socket()
+    C-&gt;&gt;S: connect()
+    Note over S,C: 三次握手
+    S-&gt;&gt;S: accept() 获取已建立连接
+    C-&gt;&gt;S: send() 数据
+    S-&gt;&gt;S: recv()
+    S-&gt;&gt;C: send() 数据
+    C-&gt;&gt;C: recv()
+    S-&gt;&gt;S: close()
+    C-&gt;&gt;C: close()</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h4 id="tcp">TCP 服务端代码</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">socket</span>
 
-<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="kn">root</span><span class="w"> </span><span class="s">/var/www/frontend</span><span class="p">;</span>
-<span class="w">        </span><span class="kn">index</span><span class="w"> </span><span class="s">index.html</span><span class="p">;</span>
-<span class="w">    </span><span class="p">}</span>
+<span class="k">with</span> <span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">(</span>
+    <span class="n">socket</span><span class="o">.</span><span class="n">AF_INET</span><span class="p">,</span>
+    <span class="n">socket</span><span class="o">.</span><span class="n">SOCK_STREAM</span>
+<span class="p">)</span> <span class="k">as</span> <span class="n">server</span><span class="p">:</span>
 
-<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/api/</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://127.0.0.1:8000</span><span class="p">;</span>
+    <span class="n">server</span><span class="o">.</span><span class="n">bind</span><span class="p">((</span><span class="s2">&quot;0.0.0.0&quot;</span><span class="p">,</span> <span class="mi">8000</span><span class="p">))</span>
 
-<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w"> </span><span class="nv">$host</span><span class="p">;</span>
+    <span class="n">server</span><span class="o">.</span><span class="n">listen</span><span class="p">(</span><span class="mi">128</span><span class="p">)</span>
 
-<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Real-IP</span><span class="w"> </span><span class="nv">$remote_addr</span><span class="p">;</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">conn</span><span class="p">,</span> <span class="n">addr</span> <span class="o">=</span> <span class="n">server</span><span class="o">.</span><span class="n">accept</span><span class="p">()</span>
 
-<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-For</span>
-<span class="w">                         </span><span class="nv">$proxy_add_x_forwarded_for</span><span class="p">;</span>
+        <span class="k">with</span> <span class="n">conn</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
 
-<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Proto</span><span class="w"> </span><span class="nv">$scheme</span><span class="p">;</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="p">}</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;客户端：&quot;</span><span class="p">,</span> <span class="n">addr</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;收到：&quot;</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+
+            <span class="n">conn</span><span class="o">.</span><span class="n">sendall</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;Hello Client&quot;</span><span class="p">)</span>
 </code></pre></div>
-<p>关键配置：</p>
+<h4 id="tcp_1">TCP 客户端代码</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">socket</span>
+
+<span class="k">with</span> <span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">(</span>
+    <span class="n">socket</span><span class="o">.</span><span class="n">AF_INET</span><span class="p">,</span>
+    <span class="n">socket</span><span class="o">.</span><span class="n">SOCK_STREAM</span>
+<span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+
+    <span class="n">client</span><span class="o">.</span><span class="n">connect</span><span class="p">((</span><span class="s2">&quot;127.0.0.1&quot;</span><span class="p">,</span> <span class="mi">8000</span><span class="p">))</span>
+
+    <span class="n">client</span><span class="o">.</span><span class="n">sendall</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;Hello Server&quot;</span><span class="p">)</span>
+
+    <span class="n">data</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">decode</span><span class="p">())</span>
+</code></pre></div>
+<p>核心函数需要记住：</p>
 <table>
 <thead>
 <tr>
-<th>配置项</th>
+<th>函数</th>
 <th>作用</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>listen</code></td>
-<td>指定监听端口</td>
+<td><code>socket()</code></td>
+<td>创建 Socket</td>
 </tr>
 <tr>
-<td><code>server_name</code></td>
-<td>指定匹配的域名</td>
+<td><code>bind()</code></td>
+<td>绑定本地 IP 和端口</td>
 </tr>
 <tr>
-<td><code>location</code></td>
-<td>根据请求路径匹配规则</td>
+<td><code>listen()</code></td>
+<td>将 Socket 设置为监听状态</td>
 </tr>
 <tr>
-<td><code>root</code></td>
-<td>指定静态资源目录</td>
+<td><code>accept()</code></td>
+<td>获取一个已经建立的连接</td>
 </tr>
 <tr>
-<td><code>proxy_pass</code></td>
-<td>指定反向代理目标</td>
+<td><code>connect()</code></td>
+<td>主动建立连接</td>
 </tr>
 <tr>
-<td><code>proxy_set_header</code></td>
-<td>设置转发给后端的请求头</td>
+<td><code>send()</code></td>
+<td>发送数据，可能只发送部分</td>
+</tr>
+<tr>
+<td><code>sendall()</code></td>
+<td>尝试发送全部数据</td>
+</tr>
+<tr>
+<td><code>recv()</code></td>
+<td>接收数据</td>
+</tr>
+<tr>
+<td><code>close()</code></td>
+<td>释放 Socket 资源</td>
 </tr>
 </tbody>
 </table>
-<h4 id="x-forwarded-for">为什么需要 X-Forwarded-For？</h4>
-<p>假设请求经过 Nginx：</p>
+<h4 id="accept">面试题：accept() 返回的是什么？</h4>
+<p>监听 Socket 和实际负责通信的 Socket 是不同的。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    U["用户：203.0.113.10"] --&gt; N["Nginx：192.168.1.2"]
-    N --&gt; F["FastAPI：192.168.1.3"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>FastAPI 的直接 TCP 对端是 Nginx，因此直接获取 Socket 对端地址时，看到的可能是 Nginx 的 IP。</p>
-<p>反向代理可以通过以下请求头传递原始来源信息：</p>
-<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">X-Forwarded-For: 203.0.113.10</span>
-<span class="err">X-Real-IP: 203.0.113.10</span>
-<span class="err">X-Forwarded-Proto: https</span>
-</code></pre></div>
-<p>需要注意，这些请求头也可以被客户端伪造，因此后端只能按照明确配置的可信代理链解析这些信息，不能无条件相信客户端传入的值。</p>
-<h3 id="79-nginx-sse-websocket">7.9 Nginx 如何代理 SSE 和 WebSocket？</h3>
-<p>这对 AI Agent 项目尤其重要。</p>
-<p>SSE 需要避免代理缓冲造成流式输出卡顿：</p>
-<div class="codehilite" data-lang="nginx"><pre><code class="language-nginx"><span class="k">location</span><span class="w"> </span><span class="s">/api/events/</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://backend</span><span class="p">;</span>
-
-<span class="w">    </span><span class="kn">proxy_http_version</span><span class="w"> </span><span class="mi">1</span><span class="s">.1</span><span class="p">;</span>
-
-<span class="w">    </span><span class="kn">proxy_buffering</span><span class="w"> </span><span class="no">off</span><span class="p">;</span>
-<span class="w">    </span><span class="kn">proxy_cache</span><span class="w"> </span><span class="no">off</span><span class="p">;</span>
-
-<span class="w">    </span><span class="kn">proxy_read_timeout</span><span class="w"> </span><span class="s">300s</span><span class="p">;</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>对于经典 HTTP/1.1 WebSocket 代理，需要传递协议升级信息：</p>
-<div class="codehilite" data-lang="nginx"><pre><code class="language-nginx"><span class="k">location</span><span class="w"> </span><span class="s">/ws/</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://backend</span><span class="p">;</span>
-
-<span class="w">    </span><span class="kn">proxy_http_version</span><span class="w"> </span><span class="mi">1</span><span class="s">.1</span><span class="p">;</span>
-
-<span class="w">    </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Upgrade</span><span class="w"> </span><span class="nv">$http_upgrade</span><span class="p">;</span>
-<span class="w">    </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Connection</span><span class="w"> </span><span class="s">&quot;upgrade&quot;</span><span class="p">;</span>
-
-<span class="w">    </span><span class="kn">proxy_read_timeout</span><span class="w"> </span><span class="s">300s</span><span class="p">;</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>这里的 <code>proxy_read_timeout</code> 主要限制两次从上游读取数据之间允许的等待时间，并不是整个请求的总时长。</p>
+    L["监听 Socket：FD 3（监听端口 8000）"]
+    L --&gt; A["accept() → FD 4 → 客户端 A"]
+    L --&gt; B["accept() → FD 5 → 客户端 B"]
+    L --&gt; C["accept() → FD 6 → 客户端 C"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>监听 Socket 负责接收新的连接，已经建立的连接由各自的通信 Socket 管理。</p>
+<p>所以服务器可以只监听一个端口，却同时维护大量客户端连接。</p>
 <hr />
-<h2 id="load-balancing">三、负载均衡 Load Balancing（必考）</h2>
+<h3 id="63">6.3 用户空间、内核空间与网络缓冲区</h3>
+<p>这是理解后面所有 I/O 模型的基础。</p>
+<p>操作系统将内存和执行环境划分为用户空间与内核空间，普通应用程序不能直接操作内核中的网卡、协议栈等资源。</p>
+<p>应用程序通过系统调用请求内核提供服务。</p>
+<p>假设客户端发送：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">sock</span><span class="o">.</span><span class="n">sendall</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;Hello&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p>典型数据传输过程如下：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    Client["客户端请求"] --&gt; LB["负载均衡器（四层 / 七层）"]
-    LB --&gt; S1["服务实例 1"]
-    LB --&gt; S2["服务实例 2"]
-    LB --&gt; S3["服务实例 3"]
-    LB -.健康检查.-&gt; S1
-    LB -.健康检查.-&gt; S2
-    LB -.健康检查.-&gt; S3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h3 id="710">7.10 为什么需要负载均衡？</h3>
-<p>假设 AgentHub 最初只有一个后端服务：</p>
+    A["发送端应用程序"] --&gt;|"send()"| B["内核 Socket 发送缓冲区"]
+    B --&gt; C["TCP/IP 协议栈"]
+    C --&gt; D["网卡"]
+    D --&gt; E["网络"]
+    E --&gt; F["网卡"]
+    F --&gt; G["TCP/IP 协议栈"]
+    G --&gt; H["内核 Socket 接收缓冲区"]
+    H --&gt;|"recv()"| I["接收端应用程序"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h4 id="send">send() 返回成功意味着什么？</h4>
+<p>通常只意味着对应数据已经被本地 Socket 发送机制接受，并不意味着：</p>
+<ul>
+<li>数据已经到达对端。</li>
+<li>对端应用程序已经读取数据。</li>
+<li>对端业务已经执行成功。</li>
+</ul>
+<p>即使收到 TCP ACK，也不能证明对端应用已经完成业务处理。</p>
+<h4 id="recv4096">recv(4096) 是什么意思？</h4>
+<p>表示本次最多读取 4096 字节，而不是必须等到 4096 字节才返回。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+</code></pre></div>
+<p>对于普通阻塞 TCP Socket：</p>
+<ul>
+<li>缓冲区有 100 字节：可能立即返回 100 字节。</li>
+<li>缓冲区暂时没有数据：等待数据到达。</li>
+<li>对端正常关闭发送方向：已有数据读取完毕后，返回 <code>b""</code>。</li>
+</ul>
+<p>其中 <code>b""</code> 通常代表 TCP 字节流已经到达 EOF，而不是暂时没有数据。</p>
+<hr />
+<h2 id="_2">二、阻塞、非阻塞、同步、异步</h2>
+<p>这是整个网络编程章节最容易混淆的四个概念。</p>
+<h3 id="64-io-io">6.4 阻塞 I/O 与非阻塞 I/O</h3>
+<h4 id="io">阻塞 I/O</h4>
+<p>当应用程序调用 <code>recv()</code> 时，如果数据尚未准备好，当前线程会等待，直到数据到达、发生错误或者超时。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    U["10000 个用户"] --&gt; F["FastAPI A"]
-    F --&gt; D["数据库 / LLM"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>随着用户数量增加，单个服务实例的 CPU、内存、网络连接数可能达到上限。</p>
-<p>解决方案之一是横向扩展。</p>
+    A["应用程序调用 recv()"] --&gt;|"系统调用"| B["内核等待数据"]
+    B --&gt; C["数据到达"]
+    C --&gt; D["复制数据到用户空间"]
+    D --&gt; E["返回，线程解除阻塞"]
+    E --&gt; F["继续执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Python 默认创建的 Socket 通常是阻塞模式。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;继续执行&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p>如果没有数据到达，下面的 <code>print()</code> 就无法执行。</p>
+<p>需要注意：<strong>阻塞不代表线程在持续消耗 CPU。</strong> 操作系统通常会挂起等待中的线程，待条件满足后再唤醒它。</p>
+<h4 id="io_1">非阻塞 I/O</h4>
+<p>如果数据没有准备好，系统调用立即返回，而不是让当前线程等待。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">sock</span><span class="o">.</span><span class="n">setblocking</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+
+<span class="k">except</span> <span class="ne">BlockingIOError</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;数据尚未准备好&quot;</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;继续执行其他任务&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p>执行过程：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    R["用户请求"] --&gt; LB["Load Balancer"]
-    LB --&gt; A["FastAPI A"]
-    LB --&gt; B["FastAPI B"]
-    LB --&gt; C["FastAPI C"]
-    A --&gt; DB["PostgreSQL / Redis"]
-    B --&gt; DB
-    C --&gt; DB</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>负载均衡的主要目标是提高系统吞吐量、可用性和扩展能力。</p>
-<h4 id="_2">横向扩展与纵向扩展</h4>
+    A["应用程序调用 recv()"] --&gt; B["内核：数据未准备好"]
+    B --&gt; C["立即返回（如 EAGAIN / BlockingIOError）"]
+    C --&gt; D["执行其他任务"]
+    D --&gt; E["再次调用 recv()"]
+    E --&gt; F["仍返回数据未准备好"]
+    F --&gt; G["继续执行其他任务"]
+    G --&gt; H["再次调用 recv()，返回数据"]
+    H --&gt; I["处理数据"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>非阻塞模式的问题是：如果应用程序不停地询问数据是否到达，就会产生大量无效系统调用，甚至造成 CPU 空转。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># 不推荐：忙轮询</span>
+
+<span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+        <span class="k">break</span>
+
+    <span class="k">except</span> <span class="ne">BlockingIOError</span><span class="p">:</span>
+        <span class="k">pass</span>
+</code></pre></div>
+<p>因此需要进一步引入 I/O 多路复用。</p>
+<hr />
+<h3 id="65">6.5 同步与异步有什么区别？</h3>
+<p>从经典操作系统 I/O 模型的角度理解：</p>
+<p><strong>同步 I/O：</strong> 应用程序需要主动发起实际的 I/O 读写操作，并在该操作完成后获得结果。</p>
+<p><strong>异步 I/O：</strong> 应用程序提交 I/O 请求，内核或相关运行时负责执行操作，完成后通过通知、事件或完成队列告知应用程序。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    subgraph SYNC["同步 I/O"]
+        A1["应用程序发起读取"] --&gt; A2["等待就绪、执行读取"] --&gt; A3["获得数据"]
+    end
+    subgraph ASYNC["异步 I/O"]
+        B1["应用程序提交读取任务"] --&gt; B2["继续执行其他工作"]
+        B2 --&gt; B3["内核执行读取任务"]
+        B3 --&gt; B4["操作完成后通知应用程序"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>最关键的区别：</p>
 <table>
 <thead>
 <tr>
-<th>方式</th>
-<th>英文</th>
-<th>含义</th>
+<th>概念对</th>
+<th>关注点</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>纵向扩展</td>
-<td>Scale Up</td>
-<td>增加单台服务器的 CPU、内存</td>
+<td>阻塞 / 非阻塞</td>
+<td>调用时，当前执行线程是否需要等待？</td>
 </tr>
 <tr>
-<td>横向扩展</td>
-<td>Scale Out</td>
-<td>增加服务器或服务实例数量</td>
+<td>同步 / 异步</td>
+<td>I/O 操作如何完成，完成结果如何通知？</td>
 </tr>
 </tbody>
 </table>
-<p>互联网系统通常通过横向扩展配合负载均衡，应对不断增长的流量。</p>
-<hr />
-<h3 id="711">7.11 四层负载均衡与七层负载均衡</h3>
-<p>这里的四层和七层对应 OSI 七层模型。</p>
-<h4 id="l4">四层负载均衡 L4</h4>
-<p>主要根据 IP 地址、端口、传输层协议等信息进行流量分发。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    C["客户端&lt;br/&gt;TCP 203.0.113.10:443"] --&gt; LB["四层负载均衡器"]
-    LB --&gt; A["192.168.1.10:443"]
-    LB --&gt; B["192.168.1.11:443"]
-    LB --&gt; C2["192.168.1.12:443"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>它不需要解析 HTTP 请求中的 URL、Cookie 或 JSON 内容。</p>
-<p>常见技术包括 LVS、HAProxy TCP 模式、Nginx Stream 模块。</p>
-<h4 id="l7">七层负载均衡 L7</h4>
-<p>七层负载均衡能够理解应用层协议，例如 HTTP。</p>
-<p>因此可以根据域名、URL、请求头等信息进行更细粒度的分发。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    U["用户请求"] --&gt; LB["七层负载均衡器"]
-    LB --&gt; A["/api/chat/ → Agent 服务"]
-    LB --&gt; B["/api/rag/ → RAG 服务"]
-    LB --&gt; C["/api/users/ → 用户服务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>因此，非阻塞 I/O 不一定是异步 I/O。</p>
 <p>例如：</p>
-<div class="codehilite" data-lang="nginx"><pre><code class="language-nginx"><span class="k">location</span><span class="w"> </span><span class="s">/api/chat/</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://agent_backend</span><span class="p">;</span>
-<span class="p">}</span>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">sock</span><span class="o">.</span><span class="n">setblocking</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
 
-<span class="k">location</span><span class="w"> </span><span class="s">/api/rag/</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://rag_backend</span><span class="p">;</span>
-<span class="p">}</span>
+<span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
 </code></pre></div>
-<h4 id="_3">四层与七层负载均衡的区别</h4>
+<p>虽然不会一直阻塞等待数据，但仍然需要程序主动调用 <code>recv()</code> 读取数据，属于经典意义上的同步非阻塞 I/O。</p>
+<p>这里还要区分两个语境：Python 中的异步编程是协程和事件循环层面的概念，不代表底层每一次 I/O 都使用操作系统意义上的真正异步 I/O。</p>
+<p>Linux 上的 asyncio 网络编程通常就是通过非阻塞 Socket 和 I/O 多路复用实现的。</p>
+<hr />
+<h2 id="io_2">三、五种经典 I/O 模型</h2>
+<h3 id="66-linux-io">6.6 Linux 网络 I/O 的五种模型</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    Q["一次网络读取"] --&gt; A["阻塞 I/O：进程一直等待"]
+    Q --&gt; B["非阻塞 I/O：反复轮询重试"]
+    Q --&gt; C["I/O 多路复用：select/poll/epoll 统一等待"]
+    Q --&gt; D["信号驱动 I/O：数据就绪时发信号"]
+    Q --&gt; E["异步 I/O：内核完成后通知"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>一次典型的网络读取可以分成两个阶段：</p>
+<ul>
+<li>第一阶段：等待数据准备好。网卡 → 内核协议栈 → Socket 接收缓冲区。</li>
+<li>第二阶段：读取数据。内核接收缓冲区 → 用户空间缓冲区。</li>
+</ul>
+<p>经典 I/O 模型主要就是围绕这两个阶段进行设计。</p>
+<h4 id="1-ioblocking-io">1. 阻塞 I/O（Blocking I/O）</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["应用程序调用 recv()"] --&gt; B["内核等待数据"]
+    B --&gt; C["数据准备好"]
+    C --&gt; D["复制数据"]
+    D --&gt; E["返回，应用继续执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>应用线程在等待数据和读取数据的过程中无法执行其他工作。</p>
+<p>优点是实现简单，缺点是一个阻塞线程难以同时处理大量连接。</p>
+<h4 id="2-ionon-blocking-io">2. 非阻塞 I/O（Non-blocking I/O）</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["应用程序调用 recv()"] --&gt; B["内核返回 EAGAIN"]
+    B --&gt; C["再次调用 recv()"]
+    C --&gt; D["内核返回 EAGAIN"]
+    D --&gt; E["再次调用 recv()"]
+    E --&gt; F["数据准备好，复制数据"]
+    F --&gt; G["返回数据"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>程序不必阻塞等待数据，但需要主动检查数据是否已经就绪。</p>
+<p>缺点是不断轮询会增加系统调用和 CPU 开销。</p>
+<h4 id="3-io-io-multiplexing">3. I/O 多路复用（I/O Multiplexing）</h4>
+<p>应用程序将多个 Socket 注册给操作系统，由操作系统统一等待这些 Socket 的事件。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["应用程序调用 epoll_wait()"] --&gt; B["操作系统统一监听"]
+    B --&gt; C["Socket A：未就绪"]
+    B --&gt; D["Socket B：已就绪"]
+    B --&gt; E["Socket C：未就绪"]
+    B --&gt; F["Socket D：已就绪"]
+    B --&gt; G["返回 Socket B、D"]
+    G --&gt; H["应用程序读取 B、D"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>典型机制就是 select、poll、epoll。</p>
+<p>这是目前高并发网络服务非常重要的实现思路。</p>
+<h4 id="4-iosignal-driven-io">4. 信号驱动 I/O（Signal-driven I/O）</h4>
+<p>应用程序向操作系统注册信号通知机制。</p>
+<p>数据就绪后，操作系统通过信号通知应用程序，应用程序再执行实际读取。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["注册 SIGIO 通知"] --&gt; B["执行其他任务"]
+    B --&gt;|"内核通知：数据已经就绪"| C["调用 recv()"]
+    C --&gt; D["读取数据"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这种方式在普通互联网后端开发中比较少见，了解即可。</p>
+<h4 id="5-ioasynchronous-io">5. 异步 I/O（Asynchronous I/O）</h4>
+<p>应用程序提交读取任务后，可以继续工作。</p>
+<p>操作系统负责等待数据以及执行读取操作，并在操作完成后通知应用程序。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["应用程序提交异步读取请求"] --&gt; B["内核等待数据"]
+    A --&gt; C["应用程序继续其他工作"]
+    B --&gt; D["数据就绪"]
+    D --&gt; E["完成读取"]
+    E --&gt;|"I/O 完成通知"| F["应用程序处理读取结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>典型的完成通知机制包括 Windows IOCP 等。Linux 的 <code>io_uring</code> 也提供了基于提交队列和完成队列的 I/O 接口。</p>
+<h4 id="_3">五种模型总结</h4>
+<table>
+<thead>
+<tr>
+<th>I/O 模型</th>
+<th>等待数据阶段</th>
+<th>数据读取阶段</th>
+<th>核心特征</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>阻塞 I/O</td>
+<td>阻塞等待</td>
+<td>同步读取</td>
+<td>简单直接</td>
+</tr>
+<tr>
+<td>非阻塞 I/O</td>
+<td>主动轮询</td>
+<td>同步读取</td>
+<td>不等待就绪</td>
+</tr>
+<tr>
+<td>I/O 多路复用</td>
+<td>统一等待多个 FD</td>
+<td>同步读取</td>
+<td>高并发连接</td>
+</tr>
+<tr>
+<td>信号驱动 I/O</td>
+<td>信号通知</td>
+<td>同步读取</td>
+<td>就绪后通知</td>
+</tr>
+<tr>
+<td>异步 I/O</td>
+<td>内核或运行时处理</td>
+<td>提交后异步完成</td>
+<td>完成后通知</td>
+</tr>
+</tbody>
+</table>
+<p><strong>面试时重点掌握前三种以及真正异步 I/O 与 I/O 多路复用的区别。</strong></p>
+<hr />
+<h2 id="io_3">四、I/O 多路复用（本阶段核心）</h2>
+<h3 id="67-io">6.7 为什么需要 I/O 多路复用？</h3>
+<p>假设你需要实现一个服务器，同时维持 10000 个 TCP 连接。</p>
+<h4 id="_4">方案一：一个线程处理一个连接</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    S["Server"]
+    S --&gt; T1["Thread 1 → Socket 1"]
+    S --&gt; T2["Thread 2 → Socket 2"]
+    S --&gt; T3["Thread 3 → Socket 3"]
+    S --&gt; T4["..."]
+    S --&gt; T5["Thread 10000 → Socket 10000"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这种方案容易理解，但大量线程会带来线程栈内存开销、线程调度、上下文切换等成本。</p>
+<p>而且这些连接可能绝大多数时间都在等待网络数据。</p>
+<h4 id="_5">方案二：一个线程不断轮询所有连接</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">sock</span> <span class="ow">in</span> <span class="n">sockets</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">BlockingIOError</span><span class="p">:</span>
+            <span class="k">continue</span>
+</code></pre></div>
+<p>假设 10000 个连接中只有两个连接收到数据，程序仍然需要检查全部连接。</p>
+<p>效率很低。</p>
+<h4 id="io_4">方案三：I/O 多路复用</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["一个线程"] --&gt; B["监听 10000 个 Socket"]
+    B --&gt; C["操作系统通知：Socket 17、Socket 3256 已经就绪"]
+    C --&gt; D["只处理 Socket 17、Socket 3256"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这就是 I/O 多路复用的基本思想。</p>
+<p>所谓“多路”，指多个网络连接；所谓“复用”，指多个连接复用同一个线程或少量线程的事件处理能力。</p>
+<hr />
+<h3 id="68-select">6.8 select 的工作原理</h3>
+<p>select 是一种经典的 I/O 多路复用机制。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["应用程序监听 FD 3、4、5、6、7"] --&gt; B["调用 select()"]
+    B --&gt; C["内核检查这些文件描述符"]
+    C --&gt; D["发现 FD 4 和 FD 7 就绪"]
+    D --&gt; E["返回就绪的文件描述符集合"]
+    E --&gt; F["应用程序遍历集合并处理"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Python 示例：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">select</span>
+
+<span class="n">readable</span><span class="p">,</span> <span class="n">writable</span><span class="p">,</span> <span class="n">exceptional</span> <span class="o">=</span> <span class="n">select</span><span class="o">.</span><span class="n">select</span><span class="p">(</span>
+    <span class="n">sockets</span><span class="p">,</span>  <span class="c1"># 关注可读事件</span>
+    <span class="p">[],</span>       <span class="c1"># 关注可写事件</span>
+    <span class="p">[],</span>       <span class="c1"># 关注异常事件</span>
+    <span class="mf">1.0</span>       <span class="c1"># 等待超时时间</span>
+<span class="p">)</span>
+
+<span class="k">for</span> <span class="n">sock</span> <span class="ow">in</span> <span class="n">readable</span><span class="p">:</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+</code></pre></div>
+<h4 id="select">select 有什么缺点？</h4>
+<p>第一，每次调用通常需要重新向内核传递需要监听的文件描述符集合。</p>
+<p>第二，内核需要检查监听集合，应用程序也需要识别就绪项，开销会随着监听范围增加而增长。</p>
+<p>第三，存在文件描述符集合大小限制。在常见 Linux C 库实现中，<code>FD_SETSIZE</code> 通常为 1024。</p>
+<p>因此 select 不太适合大量并发连接。</p>
+<hr />
+<h3 id="69-poll">6.9 poll 的工作原理</h3>
+<p>poll 与 select 的思想相似，但使用文件描述符数组描述监听事件，而不是使用固定大小的位图集合。</p>
+<p>pollfd 数组：</p>
+<table>
+<thead>
+<tr>
+<th>FD</th>
+<th>监听事件</th>
+<th>返回事件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>POLLIN</td>
+<td>0</td>
+</tr>
+<tr>
+<td>4</td>
+<td>POLLIN</td>
+<td>POLLIN</td>
+</tr>
+<tr>
+<td>5</td>
+<td>POLLIN</td>
+<td>0</td>
+</tr>
+<tr>
+<td>6</td>
+<td>POLLIN</td>
+<td>POLLIN</td>
+</tr>
+</tbody>
+</table>
+<p>Python 示例：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">select</span>
+
+<span class="n">poller</span> <span class="o">=</span> <span class="n">select</span><span class="o">.</span><span class="n">poll</span><span class="p">()</span>
+
+<span class="n">poller</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
+    <span class="n">sock</span><span class="o">.</span><span class="n">fileno</span><span class="p">(),</span>
+    <span class="n">select</span><span class="o">.</span><span class="n">POLLIN</span>
+<span class="p">)</span>
+
+<span class="n">events</span> <span class="o">=</span> <span class="n">poller</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="mi">1000</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">fd</span><span class="p">,</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">events</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span>
+</code></pre></div>
+<p>poll 不受 select 那种固定大小位图的限制，但仍受操作系统资源限制。</p>
+<p>它依然需要在每次等待时传递、检查文件描述符数组，因此大量连接场景中的扫描开销仍然存在。</p>
+<hr />
+<h3 id="610-epoll">6.10 epoll 的工作原理（必考）</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    App["应用调用 epoll_wait"] --&gt; Ep["epoll 实例：红黑树 + 就绪链表"]
+    Socks["大量 socket"] --&gt; Ep
+    Ep --&gt; Ready["就绪 fd 链表"]
+    Ready --&gt; App</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>epoll 是 Linux 提供的一种更适合大量并发网络连接的 I/O 多路复用机制。</p>
+<p>它最重要的改进是：</p>
+<p><strong>将文件描述符注册与事件等待分离，并维护就绪事件集合。</strong></p>
+<p>epoll 主要提供三个系统调用：</p>
+<ul>
+<li><code>epoll_create1()</code>：创建 epoll 实例。</li>
+<li><code>epoll_ctl()</code>：添加、修改、删除监听对象。</li>
+<li><code>epoll_wait()</code>：等待并获取就绪事件。</li>
+</ul>
+<h4 id="epoll">epoll 内部结构</h4>
+<p>从经典 Linux 实现的角度理解：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    E["epoll 实例"] --&gt; R["监听集合（红黑树）"]
+    E --&gt; Q["就绪链表"]
+    R --&gt; R1["保存已注册的 FD：FD 1、FD 2、…、FD 10000"]
+    Q --&gt; Q1["保存已就绪的事件：FD 17、FD 3256"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>工作流程：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["1. 应用程序通过 epoll_ctl 注册 Socket"] --&gt; B["2. 内核维护监听集合及事件回调关系"]
+    B --&gt; C["3. 某个 Socket 收到数据，产生就绪事件"]
+    C --&gt; D["4. 对应事件进入就绪队列"]
+    D --&gt; E["5. epoll_wait() 返回就绪事件"]
+    E --&gt; F["6. 应用程序调用 recv() 读取数据"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>与 select、poll 相比，epoll 不需要每次等待时重新传入全部监听对象，也不需要每次都遍历所有已注册连接。</p>
+<h4 id="python-epoll">Python epoll 示例</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">select</span>
+
+<span class="n">epoll</span> <span class="o">=</span> <span class="n">select</span><span class="o">.</span><span class="n">epoll</span><span class="p">()</span>
+
+<span class="n">sock</span><span class="o">.</span><span class="n">setblocking</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">epoll</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
+    <span class="n">sock</span><span class="o">.</span><span class="n">fileno</span><span class="p">(),</span>
+    <span class="n">select</span><span class="o">.</span><span class="n">EPOLLIN</span>
+<span class="p">)</span>
+
+<span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="n">events</span> <span class="o">=</span> <span class="n">epoll</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">fd</span><span class="p">,</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">events</span><span class="p">:</span>
+
+        <span class="k">if</span> <span class="n">event</span> <span class="o">&amp;</span> <span class="n">select</span><span class="o">.</span><span class="n">EPOLLIN</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+</code></pre></div>
+<p>这是用于说明核心原理的简化示例。完整服务还需要维护 FD 与 Socket 的映射、处理关闭、异常、部分写入等情况。</p>
+<h4 id="selectpollepoll">select、poll、epoll 的区别（必考）</h4>
 <table>
 <thead>
 <tr>
 <th>对比项</th>
-<th>四层负载均衡</th>
-<th>七层负载均衡</th>
+<th>select</th>
+<th>poll</th>
+<th>epoll</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>工作层次</td>
-<td>传输层</td>
-<td>应用层</td>
+<td>监听结构</td>
+<td>位图集合</td>
+<td>数组</td>
+<td>内核持久化监听集合</td>
 </tr>
 <tr>
-<td>分发依据</td>
-<td>IP、端口、协议</td>
-<td>URL、域名、Header 等</td>
+<td>文件描述符数量</td>
+<td>常见实现有限制</td>
+<td>受系统资源限制</td>
+<td>受系统资源限制</td>
 </tr>
 <tr>
-<td>是否解析 HTTP</td>
-<td>不需要</td>
-<td>可以</td>
+<td>每次等待是否重新传入全部 FD</td>
+<td>是</td>
+<td>是</td>
+<td>否</td>
 </tr>
 <tr>
-<td>分发粒度</td>
-<td>通常为连接或流</td>
-<td>可以细化到 HTTP 请求</td>
+<td>内核是否扫描全部监听对象</td>
+<td>通常是</td>
+<td>通常是</td>
+<td>通常不需要</td>
 </tr>
 <tr>
-<td>处理开销</td>
-<td>通常较低</td>
-<td>通常较高</td>
+<td>返回方式</td>
+<td>就绪集合</td>
+<td>数组中的事件状态</td>
+<td>就绪事件列表</td>
 </tr>
 <tr>
-<td>灵活性</td>
-<td>相对较低</td>
+<td>典型适用场景</td>
+<td>少量连接</td>
+<td>一般连接场景</td>
+<td>大量并发连接</td>
+</tr>
+<tr>
+<td>可移植性</td>
+<td>较好</td>
+<td>较好</td>
+<td>Linux</td>
+</tr>
+</tbody>
+</table>
+<h4 id="epoll-o1">epoll 的时间复杂度是 O(1) 吗？</h4>
+<p>不能简单这么回答。</p>
+<p>很多八股资料会写：</p>
+<ul>
+<li>select：<span class="plain-math" aria-label="O(n)">O(n)</span></li>
+<li>poll：<span class="plain-math" aria-label="O(n)">O(n)</span></li>
+<li>epoll：<span class="plain-math" aria-label="O(1)">O(1)</span></li>
+</ul>
+<p>这个说法过度简化。</p>
+<p>更准确的理解是：</p>
+<ul>
+<li>select / poll：扫描开销与监听范围或监听对象数量有关。</li>
+<li>epoll：注册和删除操作存在相应的数据结构维护开销；获取事件的主要处理开销与返回的就绪事件数量有关。</li>
+</ul>
+<p>假设监听 10000 个连接，只有 2 个连接就绪：</p>
+<ul>
+<li>select / poll：需要检查大量监听对象。</li>
+<li>epoll：主要返回并处理这 2 个就绪事件。</li>
+</ul>
+<p>但如果 10000 个连接同时就绪，epoll 也不可能以常数时间完成全部事件处理。</p>
+<p><strong>epoll 的优势主要体现在连接数量大、活跃连接比例相对较低的场景。</strong></p>
+<hr />
+<h3 id="611-lt-et">6.11 水平触发 LT 与边缘触发 ET</h3>
+<p>epoll 支持两种主要事件触发模式。</p>
+<h4 id="level-triggered">水平触发 Level Triggered</h4>
+<p>只要 Socket 仍然满足就绪条件，就可以继续报告事件。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["接收缓冲区存在 1000 字节数据"] --&gt; B["第一次 epoll_wait：通知可读"]
+    B --&gt; C["应用程序读取 400 字节"]
+    C --&gt; D["剩余 600 字节"]
+    D --&gt; E["第二次 epoll_wait：继续通知可读"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>缓冲区：</p>
+<table>
+<thead>
+<tr>
+<th>缓冲区数据量</th>
+<th>epoll 通知行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1000 字节</td>
+<td>通知可读</td>
+</tr>
+<tr>
+<td>600 字节</td>
+<td>继续通知</td>
+</tr>
+<tr>
+<td>200 字节</td>
+<td>继续通知</td>
+</tr>
+<tr>
+<td>0 字节</td>
+<td>不再报告普通数据可读</td>
+</tr>
+</tbody>
+</table>
+<p>LT 是 epoll 的默认模式，实现相对简单。</p>
+<h4 id="edge-triggered">边缘触发 Edge Triggered</h4>
+<p>ET 更关注就绪状态发生变化等事件，而不是只要仍有数据就持续报告。</p>
+<ul>
+<li>缓冲区原本没有数据。</li>
+<li>新数据到达：0 → 1000 字节。</li>
+<li>产生可读通知。</li>
+<li>应用程序只读取 400 字节。</li>
+<li>剩余 600 字节。</li>
+<li>如果没有新的事件，不能指望 epoll 再次提醒读取这 600 字节。</li>
+</ul>
+<p>所以在 ET 模式下，通常使用非阻塞 Socket，并循环读取，直到返回 <code>EAGAIN</code> 或 <code>EWOULDBLOCK</code>。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span><span class="p">:</span>
+            <span class="n">sock</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="k">break</span>
+
+        <span class="n">process</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+
+    <span class="k">except</span> <span class="ne">BlockingIOError</span><span class="p">:</span>
+        <span class="k">break</span>
+</code></pre></div>
+<h4 id="lt-et">LT 和 ET 的区别</h4>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>LT 水平触发</th>
+<th>ET 边缘触发</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>通知机制</td>
+<td>持续满足就绪条件即可通知</td>
+<td>关注就绪事件或状态变化</td>
+</tr>
+<tr>
+<td>未读取完数据</td>
+<td>通常可以再次通知</td>
+<td>不能依赖再次通知</td>
+</tr>
+<tr>
+<td>编程难度</td>
+<td>较低</td>
 <td>较高</td>
 </tr>
 <tr>
-<td>典型场景</td>
-<td>TCP、UDP 流量转发</td>
-<td>Web、REST API、微服务</td>
+<td>是否默认</td>
+<td>是</td>
+<td>否</td>
+</tr>
+<tr>
+<td>通常搭配非阻塞 Socket</td>
+<td>推荐</td>
+<td>尤其重要</td>
 </tr>
 </tbody>
 </table>
-<p>一个容易被追问的问题：</p>
-<p><strong>四层负载均衡能否转发 HTTPS？</strong></p>
-<p>可以。四层负载均衡不需要解密 HTTPS，就可以转发 TCP 流量。</p>
-<p>但是，如果需要根据 HTTPS 请求中的 URL 进行七层路由，通常需要在相应代理节点终止 TLS，获得 HTTP 内容。</p>
+<p>ET 可能减少重复事件通知，但不代表在任何场景下都一定比 LT 更快。</p>
 <hr />
-<h3 id="712">7.12 常见负载均衡算法</h3>
-<h4 id="1-round-robin">1. 轮询 Round Robin</h4>
-<p>按照固定顺序分配请求。</p>
+<h2 id="reactor-proactor">五、Reactor 与 Proactor 网络架构</h2>
+<h3 id="612-reactor">6.12 Reactor 模式</h3>
+<p>Reactor 是一种事件驱动的网络编程架构。</p>
+<p>它将网络事件的监听与具体业务处理分离。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    C["多个客户端"] --&gt; M["I/O 多路复用器（select/epoll）"]
+    M --&gt;|"就绪事件"| R["Reactor 事件分发器"]
+    R --&gt; H1["Accept Handler"]
+    R --&gt; H2["Read Handler"]
+    R --&gt; H3["Write Handler"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>例如：</p>
+<ul>
+<li>监听 Socket 就绪：调用 <code>accept()</code> 接收新连接。</li>
+<li>客户端 Socket 可读：调用 <code>recv()</code> 读取数据。</li>
+<li>客户端 Socket 可写：调用 <code>send()</code> 发送数据。</li>
+</ul>
+<p>Reactor 的关键是：<strong>操作系统通知哪个 I/O 已经就绪，应用程序负责执行实际的读写操作。</strong></p>
+<h4 id="reactor">单 Reactor 单线程</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["一个线程"] --&gt; B["监听网络事件"]
+    B --&gt; C["接收连接"]
+    C --&gt; D["读取数据"]
+    D --&gt; E["处理业务"]
+    E --&gt; F["返回响应"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>优点是结构简单，线程竞争少。</p>
+<p>缺点是如果某个业务处理耗时很长，就会阻塞整个事件循环。</p>
+<h4 id="reactor_1">单 Reactor 多线程</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    R["Reactor 线程：网络事件处理"] --&gt; Q["任务队列"]
+    Q --&gt; W1["Worker 1：业务处理"]
+    Q --&gt; W2["Worker 2：业务处理"]
+    Q --&gt; W3["Worker 3：业务处理"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>将耗时业务交给工作线程，Reactor 继续监听网络事件。</p>
+<h4 id="reactor_2">主从 Reactor 多线程</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    M["Main Reactor：接收新连接"] --&gt; S1["Sub Reactor 线程 1：多个连接"]
+    M --&gt; S2["Sub Reactor 线程 2：多个连接"]
+    M --&gt; S3["Sub Reactor 线程 3：多个连接"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>主 Reactor 负责接收连接，从 Reactor 负责管理各自的网络 I/O 事件。</p>
+<p>这种思路常见于 Netty 等高性能网络框架。</p>
+<hr />
+<h3 id="613-proactor">6.13 Proactor 模式</h3>
+<p>Proactor 与 Reactor 的主要区别是事件通知的时机不同。</p>
 <table>
 <thead>
 <tr>
-<th>请求</th>
-<th>分配服务器</th>
+<th>模式</th>
+<th>交互过程</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>请求 1</td>
-<td>A</td>
+<td>Reactor</td>
+<td>内核：数据已经准备好了。应用：好的，我现在调用 recv() 读取。</td>
 </tr>
 <tr>
-<td>请求 2</td>
-<td>B</td>
-</tr>
-<tr>
-<td>请求 3</td>
-<td>C</td>
-</tr>
-<tr>
-<td>请求 4</td>
-<td>A</td>
-</tr>
-<tr>
-<td>请求 5</td>
-<td>B</td>
+<td>Proactor</td>
+<td>应用：请帮我读取这些数据。内核：好的。应用继续执行其他工作。内核：数据已经读取完成。应用：好的，我直接处理结果。</td>
 </tr>
 </tbody>
 </table>
-<p>适合服务器性能相近、请求处理开销差别不大的情况。</p>
-<h4 id="2-weighted-round-robin">2. 加权轮询 Weighted Round Robin</h4>
-<p>根据服务器性能设置权重。</p>
-<p>长期来看，请求分配比例大致为：</p>
 <table>
 <thead>
 <tr>
-<th>服务器</th>
-<th>权重</th>
-<th>长期分配比例</th>
+<th>对比</th>
+<th>Reactor</th>
+<th>Proactor</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>服务器 A</td>
-<td>5</td>
-<td>50%</td>
+<td>通知时机</td>
+<td>I/O 就绪</td>
+<td>I/O 完成</td>
 </tr>
 <tr>
-<td>服务器 B</td>
-<td>3</td>
-<td>30%</td>
+<td>读写操作</td>
+<td>应用发起并同步完成</td>
+<td>异步提交并等待完成通知</td>
 </tr>
 <tr>
-<td>服务器 C</td>
-<td>2</td>
-<td>20%</td>
+<td>典型机制</td>
+<td>epoll</td>
+<td>IOCP</td>
+</tr>
+<tr>
+<td>核心思想</td>
+<td>就绪事件驱动</td>
+<td>完成事件驱动</td>
 </tr>
 </tbody>
 </table>
-<h4 id="3-least-connections">3. 最少连接 Least Connections</h4>
-<p>优先将新请求分配给当前活跃连接较少的服务器。</p>
-<table>
-<thead>
-<tr>
-<th>服务器</th>
-<th>活跃连接数</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>服务器 A</td>
-<td>100</td>
-</tr>
-<tr>
-<td>服务器 B</td>
-<td>20</td>
-</tr>
-<tr>
-<td>服务器 C</td>
-<td>80</td>
-</tr>
-</tbody>
-</table>
-<p>因此新请求 → B。</p>
-<p>比较适合连接持续时间差别较大的场景。</p>
-<p>不过连接数不一定等于真实计算负载，例如一个 HTTP/2 连接可能承载多个并发请求。</p>
-<h4 id="4-ip-hash">4. IP Hash</h4>
-<p>根据客户端 IP 地址进行哈希，将相同来源的请求尽量分配到相同服务器。</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">index</span> <span class="o">=</span> <span class="nb">hash</span><span class="p">(</span><span class="n">client_ip</span><span class="p">)</span> <span class="o">%</span> <span class="n">server_count</span>
+<p>对于 Python 后端面试，能够解释 Reactor 与 epoll 的关系即可，不需要深入研究复杂的主从线程模型实现。</p>
+<hr />
+<h2 id="python-asyncio">六、Python asyncio 底层原理</h2>
+<h3 id="614-asyncio">6.14 asyncio 为什么能够实现高并发？</h3>
+<p>之前学习 Python 时，我们已经接触过：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">task</span><span class="p">():</span>
+    <span class="k">await</span> <span class="n">something</span><span class="p">()</span>
 </code></pre></div>
-<p>这里只是展示普通哈希分配的概念，并不是实际 Nginx <code>ip_hash</code> 算法实现。</p>
-<p>这种方式可以实现一定程度的会话保持，但服务器数量变化可能导致大量映射发生改变，而且多个用户共享同一公网 IP 时，可能产生负载不均衡。</p>
-<h4 id="5-consistent-hashing">5. 一致性哈希 Consistent Hashing（重点）</h4>
-<p>一致性哈希主要解决服务器扩容或缩容时，大量请求映射发生改变的问题。</p>
-<p>普通哈希使用 <code>hash(key) % 3</code>，扩容后使用 <code>hash(key) % 4</code>。由于取模基数发生变化，大量 Key 可能被重新分配。</p>
-<p>一致性哈希则将服务器和 Key 映射到一个逻辑哈希环上。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    K1["key1"] --&gt; SA["Server A"]
-    K2["key2"] --&gt; SB["Server B"]
-    K3["key3"] --&gt; SC["Server C"]
-    K4["key4"] --&gt; SB
-    K5["key5"] --&gt; SC
-    SA -.哈希环.-&gt; SB -.哈希环.-&gt; SC -.哈希环.-&gt; SA</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>每个 Key 沿指定方向寻找遇到的第一个服务器节点。</p>
-<p>增加或删除服务器时，主要影响相邻哈希区间中的 Key，不需要重新映射全部数据。</p>
-<p>为了减少数据倾斜，实际实现中还可以引入虚拟节点。</p>
-<p>一致性哈希常用于分布式缓存、分片存储、请求路由等场景。</p>
-<h4 id="_4">负载均衡算法总结</h4>
-<table>
-<thead>
-<tr>
-<th>算法</th>
-<th>核心依据</th>
-<th>适用场景</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>轮询</td>
-<td>请求顺序</td>
-<td>性能相近的服务器</td>
-</tr>
-<tr>
-<td>加权轮询</td>
-<td>服务能力权重</td>
-<td>不同规格服务器</td>
-</tr>
-<tr>
-<td>最少连接</td>
-<td>当前活跃连接数</td>
-<td>长连接、任务耗时不均</td>
-</tr>
-<tr>
-<td>IP Hash</td>
-<td>客户端 IP</td>
-<td>会话保持</td>
-</tr>
-<tr>
-<td>一致性哈希</td>
-<td>哈希环</td>
-<td>分布式缓存、稳定路由</td>
-</tr>
-<tr>
-<td>最短响应时间</td>
-<td>历史响应时延等</td>
-<td>动态性能调度</td>
-</tr>
-</tbody>
-</table>
-<h4 id="ai-agent">AI Agent 服务应该采用什么负载均衡算法？</h4>
-<p>Agent 请求通常具有明显的不均匀性。</p>
-<table>
-<thead>
-<tr>
-<th>请求</th>
-<th>类型</th>
-<th>耗时</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>请求 A</td>
-<td>简单问答</td>
-<td>2 秒</td>
-</tr>
-<tr>
-<td>请求 B</td>
-<td>知识库检索</td>
-<td>5 秒</td>
-</tr>
-<tr>
-<td>请求 C</td>
-<td>科研任务</td>
-<td>60 秒</td>
-</tr>
-<tr>
-<td>请求 D</td>
-<td>多工具调用</td>
-<td>120 秒</td>
-</tr>
-</tbody>
-</table>
-<p>如果只使用轮询，可能导致某些实例积累大量长任务。</p>
-<p>可以考虑最少连接、最少活跃请求，或者根据实例的任务队列长度、模型调用数、资源占用等指标进行调度。</p>
-<p><strong>对于 Agent 系统，真正值得均衡的往往是运行中的任务负载，而不只是 TCP 连接数量。</strong></p>
-<hr />
-<h3 id="713-nginx">7.13 Nginx 如何实现负载均衡？</h3>
-<div class="codehilite" data-lang="nginx"><pre><code class="language-nginx"><span class="k">upstream</span><span class="w"> </span><span class="s">agent_backend</span><span class="w"> </span><span class="p">{</span>
-
-<span class="w">    </span><span class="kn">least_conn</span><span class="p">;</span>
-
-<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">192.168.1.10</span><span class="p">:</span><span class="mi">8000</span><span class="w"> </span><span class="s">weight=2</span><span class="p">;</span>
-<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">192.168.1.11</span><span class="p">:</span><span class="mi">8000</span><span class="p">;</span>
-<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">192.168.1.12</span><span class="p">:</span><span class="mi">8000</span><span class="p">;</span>
-
-<span class="p">}</span>
-
-<span class="k">server</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">80</span><span class="p">;</span>
-
-<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/api/</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://agent_backend</span><span class="p">;</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="p">}</span>
+<p>现在从网络 I/O 的角度理解它。</p>
+<p>假设 Agent 需要同时调用三个外部服务：</p>
+<ul>
+<li>工具 A：搜索服务，耗时 2 秒。</li>
+<li>工具 B：知识库服务，耗时 3 秒。</li>
+<li>工具 C：计算服务，耗时 1 秒。</li>
+</ul>
+<h4 id="_6">同步串行执行</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">result_a</span> <span class="o">=</span> <span class="n">call_tool_a</span><span class="p">()</span>
+<span class="n">result_b</span> <span class="o">=</span> <span class="n">call_tool_b</span><span class="p">()</span>
+<span class="n">result_c</span> <span class="o">=</span> <span class="n">call_tool_c</span><span class="p">()</span>
 </code></pre></div>
-<p><code>upstream</code> 定义后端服务器组，<code>least_conn</code> 指定最少连接策略，<code>weight</code> 设置服务器权重。</p>
-<h4 id="health-check">健康检查 Health Check</h4>
-<p>负载均衡器需要判断后端服务器是否仍然能够提供服务。</p>
+<p><img loading="lazy" decoding="async" alt="同步串行执行" src="assets/2da2346e5a-timeline-sync.svg" /></p>
+<p>总耗时：约 6 秒。</p>
+<h4 id="_7">异步并发执行</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
+    <span class="n">call_tool_a</span><span class="p">(),</span>
+    <span class="n">call_tool_b</span><span class="p">(),</span>
+    <span class="n">call_tool_c</span><span class="p">()</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><img loading="lazy" decoding="async" alt="异步并发执行" src="assets/b1b9c2ff68-timeline-async.svg" /></p>
+<p>总耗时：约 3 秒。</p>
+<p>前提是这些工具之间没有依赖关系，并且底层使用真正支持异步等待的调用方式。</p>
+<h4 id="asyncio">asyncio 的底层工作流程</h4>
+<p>以 Linux 上常见的 asyncio 网络实现为例：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    LB["Load Balancer"] --&gt; A["Server A：健康 → 继续分配请求"]
-    LB --&gt; B["Server B：异常 → 暂时停止分配"]
-    LB --&gt; C["Server C：健康 → 继续分配请求"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>健康检查可以分为主动检查和被动检查。</p>
-<p>主动检查是定期发送探测请求，例如访问 <code>/health</code>。</p>
-<p>被动检查是根据真实业务请求中的连接失败、超时等信号判断服务异常。</p>
-<p>具体是否支持主动健康检查以及如何配置，取决于负载均衡产品及版本。</p>
-<h4 id="sticky-session">什么是会话保持 Sticky Session？</h4>
-<p>让同一个客户端的后续请求尽量发送给同一台服务器。</p>
-<p>例如某个用户的 Agent 任务状态只保存在服务器 A 的内存中，如果下一次请求被分配给 B，就可能找不到任务。</p>
+    A["Python Event Loop（事件循环）：Task A、Task B、Task C"] --&gt; B["非阻塞 Socket"]
+    B --&gt; C["epoll 等待事件"]
+    C --&gt; D["操作系统网络协议栈"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>具体过程：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    R1["第一次请求 → Server A"] --&gt; C1["创建 Run 123"]
-    R2["第二次请求 → Server B"] --&gt; C2["查询 Run 123 → 找不到"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>会话保持可以暂时解决这个问题，但不利于故障恢复。</p>
-<p>更好的架构通常是将重要状态持久化到数据库或共享存储中，使不同实例都能访问同一份业务状态。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["Server A"] --&gt; DB["PostgreSQL / Redis"]
-    B["Server B"] --&gt; DB
-    C["Server C"] --&gt; DB</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>不过，多个实例都能访问状态，并不意味着多个实例可以同时执行同一个 Run。还需要任务所有权、并发控制和状态机等机制，避免重复执行。</p>
+    A["Task A 开始运行"] --&gt; B["await 网络请求"]
+    B --&gt; C["数据尚未准备好，挂起 Task A"]
+    C --&gt; D["运行 Task B"]
+    D --&gt; E["await 网络请求，挂起 Task B"]
+    E --&gt; F["运行 Task C，挂起 Task C"]
+    F --&gt; G["事件循环等待 I/O 事件"]
+    G --&gt; H["Task B 的网络数据已经到达"]
+    H --&gt; I["恢复 Task B，继续执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>核心在于，协程等待网络数据时，可以主动让出执行权，避免占用整个线程。</p>
+<h4 id="await">await 到底做了什么？</h4>
+<p>可以将其理解为：</p>
+<ul>
+<li>如果等待对象已经完成：直接获得结果，继续执行。</li>
+<li>如果等待对象尚未完成：当前协程可能挂起，将执行权交还给事件循环。</li>
+<li>当等待对象完成：将协程重新安排到可执行队列。</li>
+</ul>
+<p>因此，并不是所有 <code>await</code> 都一定发生协程切换。</p>
 <hr />
-<h2 id="cdn">四、CDN 内容分发网络</h2>
-<h3 id="714-cdn">7.14 CDN 是什么？</h3>
-<p>CDN（Content Delivery Network）是一种通过多个地理位置分布的边缘节点，为用户提供内容分发服务的网络架构。</p>
-<p>没有 CDN：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    B["北京用户"] --&gt; S["南京源服务器"]
-    G["广州用户"] --&gt; S
-    O["海外用户"] --&gt; S</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>使用 CDN：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    B["北京用户"] --&gt; EB["北京边缘节点"]
-    G["广州用户"] --&gt; EG["广州边缘节点"]
-    O["海外用户"] --&gt; EO["海外边缘节点"]
-    EB --&gt; S["源服务器"]
-    EG --&gt; S
-    EO --&gt; S</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>用户可以访问网络条件更合适的边缘节点，而不是每次都直接访问源站。</p>
-<p>CDN 的主要作用是降低访问时延、减少源站压力、提高内容分发能力。</p>
-<h3 id="715-cdn">7.15 CDN 的工作流程</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    U["用户请求 static.example.com/logo.png"] --&gt; DNS["DNS / 流量调度"]
-    DNS --&gt; E["CDN 边缘节点"]
-    E --&gt; Cache["检查本地缓存"]
-    Cache --&gt;|命中| H["直接返回"]
-    Cache --&gt;|未命中| M["回源请求"]
-    M --&gt; O["源服务器"]
-    O --&gt; RC["返回并缓存"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>几个常见术语：</p>
+<h3 id="615-coroutinetaskfutureevent-loop">6.15 Coroutine、Task、Future、Event Loop</h3>
+<p>这几个概念经常一起出现。</p>
 <table>
 <thead>
 <tr>
-<th>名词</th>
+<th>概念</th>
 <th>含义</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>源站 Origin</td>
-<td>原始内容所在的服务器</td>
+<td>Coroutine</td>
+<td>协程对象，描述可暂停和恢复的执行过程</td>
 </tr>
 <tr>
-<td>边缘节点 Edge</td>
-<td>靠近用户或具有合适网络路径的分发节点</td>
+<td>Task</td>
+<td>对协程进行包装，使其能够被事件循环调度</td>
 </tr>
 <tr>
-<td>回源</td>
-<td>CDN 向源服务器获取内容</td>
+<td>Future</td>
+<td>表示一个尚未完成或已经完成的异步结果</td>
 </tr>
 <tr>
-<td>缓存命中率</td>
-<td>请求直接由缓存满足的比例</td>
-</tr>
-<tr>
-<td>缓存刷新</td>
-<td>使已有缓存失效</td>
-</tr>
-<tr>
-<td>缓存预热</td>
-<td>提前将指定内容加载到边缘节点</td>
+<td>Event Loop</td>
+<td>负责调度任务、处理 I/O 事件和定时器</td>
 </tr>
 </tbody>
 </table>
-<h4 id="cdn_1">CDN 和负载均衡有什么区别？</h4>
-<p><strong>CDN：</strong> 解决跨地域内容分发、缓存和访问加速。</p>
-<p><strong>负载均衡：</strong> 解决多个后端服务实例之间的请求分配。</p>
-<p>两者经常配合使用：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    U["用户"] --&gt; CDN["CDN"] --&gt; LB["负载均衡器"] --&gt; S["后端服务器"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h4 id="api-cdn">大模型 API 可以使用 CDN 吗？</h4>
-<p>可以通过边缘代理、连接优化等方式改善部分网络访问体验，但个性化的大模型生成响应通常不适合直接进行公共缓存。</p>
-<p>Agent 的静态前端资源、图片、JavaScript 文件等，则非常适合 CDN。</p>
-<p>对于 SSE 流式 API，还需要注意代理缓冲、连接超时以及缓存策略，避免影响实时输出。</p>
+flowchart TD
+    A["async def 定义协程函数"] --&gt; B["调用函数，获得 Coroutine"]
+    B --&gt; C["asyncio.create_task()"]
+    C --&gt; D["Task"]
+    D --&gt; E["Event Loop 调度执行"]
+    E --&gt; F["等待 Future / I/O 结果"]
+    F --&gt; G["结果就绪，恢复 Task"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Python 示例：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">asyncio</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">work</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;开始&quot;</span><span class="p">)</span>
+
+    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;结束&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="mi">100</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">main</span><span class="p">():</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="n">work</span><span class="p">())</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;执行其他任务&quot;</span><span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">task</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</code></pre></div>
+<p>这里 <code>create_task()</code> 将协程安排给事件循环执行，<code>await task</code> 则等待任务完成并获取结果。</p>
+<h4 id="asyncio_1">asyncio 在不同操作系统上的实现一样吗？</h4>
+<p>不完全一样。</p>
+<table>
+<thead>
+<tr>
+<th>操作系统</th>
+<th>底层就绪通知机制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux</td>
+<td>通常使用 epoll 等就绪通知机制</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td>通常使用 kqueue</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>默认事件循环通常使用 IOCP 相关机制</td>
+</tr>
+</tbody>
+</table>
+<p>asyncio 对底层差异进行了封装，应用程序通常不需要直接调用 epoll 或 IOCP。</p>
 <hr />
-<h2 id="api">五、API 网关与微服务架构（重要）</h2>
-<h3 id="716">7.16 什么是微服务？</h3>
-<p>传统单体架构将所有业务模块放在同一个应用中部署。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    subgraph App["单体应用"]
-        M1["用户管理"]
-        M2["Agent 管理"]
-        M3["Agent Runtime"]
-        M4["RAG 检索"]
-        M5["工具管理"]
-        M6["评测系统"]
-    end
-    App --&gt; DB["数据库"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>微服务架构则将不同业务能力拆分为可独立部署的服务。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    U["用户请求"] --&gt; G["API Gateway"]
-    G --&gt; S1["用户服务"]
-    G --&gt; S2["Agent 服务"]
-    G --&gt; S3["RAG 服务"]
-    S1 --&gt; D1["用户存储"]
-    S2 --&gt; D2["运行状态存储"]
-    S3 --&gt; D3["向量数据库"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h3 id="616">6.16 并发与并行的区别</h3>
+<p>这是 Python 和操作系统面试中的共同考点。</p>
 <table>
 <thead>
 <tr>
-<th>对比</th>
-<th>单体架构</th>
-<th>微服务架构</th>
+<th>概念</th>
+<th>执行方式</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>部署</td>
-<td>整体部署</td>
-<td>各服务独立部署</td>
+<td>并发 Concurrency</td>
+<td>单个 CPU 核心，任务按时间交替推进：<code>[A][B][C][A][C][B][A]</code></td>
 </tr>
 <tr>
-<td>模块通信</td>
-<td>本地函数调用为主</td>
-<td>网络通信为主</td>
-</tr>
-<tr>
-<td>扩容</td>
-<td>通常整体扩容</td>
-<td>可以独立扩容</td>
-</tr>
-<tr>
-<td>开发调试</td>
-<td>相对简单</td>
-<td>相对复杂</td>
-</tr>
-<tr>
-<td>故障处理</td>
-<td>进程内错误管理</td>
-<td>分布式故障管理</td>
-</tr>
-<tr>
-<td>数据一致性</td>
-<td>本地事务较容易</td>
-<td>跨服务一致性较复杂</td>
+<td>并行 Parallelism</td>
+<td>多个 CPU 核心同时执行：CPU 核心 1 <code>[A][A][A][A]</code>，CPU 核心 2 <code>[B][B][B][B]</code>，CPU 核心 3 <code>[C][C][C][C]</code></td>
 </tr>
 </tbody>
 </table>
-<h4 id="_5">微服务一定比单体架构好吗？</h4>
-<p>不一定。</p>
-<p>微服务虽然提高了独立扩展和部署能力，但引入了大量分布式系统问题：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    L["本地函数调用"] --&gt;|改成网络调用| N["网络调用"]
-    N --&gt; P1["网络超时"]
-    N --&gt; P2["服务不可用"]
-    N --&gt; P3["请求重复"]
-    N --&gt; P4["序列化开销"]
-    N --&gt; P5["分布式事务"]
-    N --&gt; P6["服务发现"]
-    N --&gt; P7["链路追踪"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>对于个人项目、中小型团队，模块化单体架构往往更加合理。</p>
-<p>例如 AgentHub 可以首先保证 Runtime、RAG、Evaluation、Tool Governance 等模块边界清晰，当某个模块确实需要独立扩容或部署时，再将它拆分为独立服务。</p>
-<p><strong>代码模块化不等于微服务化。</strong> 不需要为了使用微服务而强行拆分项目。</p>
+<p>asyncio 通常是在单个事件循环线程内实现并发，而不是让多个 Python 协程同时在多个 CPU 核心上执行。</p>
+<p>对于不同任务类型：</p>
+<table>
+<thead>
+<tr>
+<th>任务类型</th>
+<th>常见方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>大模型 API 调用</td>
+<td>asyncio</td>
+</tr>
+<tr>
+<td>HTTP 网络请求</td>
+<td>asyncio</td>
+</tr>
+<tr>
+<td>数据库异步查询</td>
+<td>asyncio</td>
+</tr>
+<tr>
+<td>阻塞式第三方 SDK</td>
+<td>线程池</td>
+</tr>
+<tr>
+<td>大量纯 Python 数值计算</td>
+<td>进程池</td>
+</tr>
+<tr>
+<td>GPU 模型推理</td>
+<td>GPU 推理框架及任务调度</td>
+</tr>
+</tbody>
+</table>
+<p>Agent 开发中，大量时间花在等待模型、数据库和外部工具服务返回结果，因此非常适合异步并发编程。</p>
 <hr />
-<h3 id="717-api">7.17 API 网关是什么？</h3>
-<p>API Gateway 是客户端访问多个后端服务的统一入口。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    C["Client"] --&gt; G["API Gateway&lt;br/&gt;身份认证&lt;br/&gt;请求路由&lt;br/&gt;限流&lt;br/&gt;日志记录&lt;br/&gt;协议转换&lt;br/&gt;负载均衡"]
-    G --&gt; S1["用户服务"]
-    G --&gt; S2["Agent Runtime"]
-    G --&gt; S3["RAG 服务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>假设没有网关，客户端可能需要知道：</p>
-<table>
-<thead>
-<tr>
-<th>服务</th>
-<th>地址</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>用户服务</td>
-<td>user.example.com:8001</td>
-</tr>
-<tr>
-<td>Agent</td>
-<td>agent.example.com:8002</td>
-</tr>
-<tr>
-<td>RAG</td>
-<td>rag.example.com:8003</td>
-</tr>
-<tr>
-<td>评测</td>
-<td>eval.example.com:8004</td>
-</tr>
-</tbody>
-</table>
-<p>使用网关之后：</p>
-<table>
-<thead>
-<tr>
-<th>服务</th>
-<th>统一入口</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>用户服务</td>
-<td>api.example.com/users</td>
-</tr>
-<tr>
-<td>Agent</td>
-<td>api.example.com/agents</td>
-</tr>
-<tr>
-<td>RAG</td>
-<td>api.example.com/rag</td>
-</tr>
-<tr>
-<td>评测</td>
-<td>api.example.com/evaluations</td>
-</tr>
-</tbody>
-</table>
-<p>客户端只需要访问一个统一入口。</p>
-<h4 id="api-nginx">API 网关和 Nginx 有什么区别？</h4>
-<p>两者并不互斥。</p>
-<p>Nginx 是一种具体的软件，可以作为反向代理、负载均衡器，也可以承担部分 API 网关功能。</p>
-<p>API 网关是一种架构角色，强调统一 API 管理，例如认证授权、配额管理、请求路由和可观测性。</p>
+<h2 id="fastapiuvicorn-asgi">七、FastAPI、Uvicorn 与 ASGI</h2>
+<h3 id="617">6.17 三者到底是什么关系？</h3>
+<p>这是之前 FastAPI 学习中非常重要的底层知识。</p>
 <table>
 <thead>
 <tr>
 <th>组件</th>
-<th>核心职责</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>反向代理</td>
-<td>将请求转发给后端</td>
-</tr>
-<tr>
-<td>负载均衡器</td>
-<td>在多个实例之间分配请求</td>
-</tr>
-<tr>
-<td>API 网关</td>
-<td>对 API 流量进行统一管理</td>
-</tr>
-<tr>
-<td>Nginx</td>
-<td>可以实现上述部分或全部功能的软件</td>
-</tr>
-</tbody>
-</table>
-<p>常见 API 网关产品包括 Kong、Apache APISIX、Envoy 相关网关方案等。</p>
-<h4 id="_6">网关已经完成认证，后端还需要权限检查吗？</h4>
-<p>需要根据系统信任边界设计，但通常重要业务权限仍然需要后端验证。</p>
-<p>例如：</p>
-<p><strong>网关认证：</strong> 这个用户是谁？Token 是否有效？是否允许访问 Agent API？</p>
-<p><strong>业务服务授权：</strong> 这个用户是否拥有这个 Agent？是否有权调用删除文件工具？是否有权审批这个高风险操作？</p>
-<p>网关可以负责通用认证，但具体资源和业务动作的权限往往只有业务服务才能准确判断。</p>
-<hr />
-<h3 id="718">7.18 服务注册与服务发现</h3>
-<p>假设 Agent 服务需要调用 RAG 服务。</p>
-<p>最简单的写法：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">RAG_URL</span> <span class="o">=</span> <span class="s2">&quot;http://192.168.1.10:8001&quot;</span>
-</code></pre></div>
-<p>但在分布式系统中，服务实例可能发生重启、迁移、扩容和缩容，IP 地址会不断变化。</p>
-<p>如果所有客户端都写死 IP 地址，就很难维护。</p>
-<p>因此需要服务注册与发现机制。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R1["RAG 实例"] --&gt;|服务注册| REG["服务注册中心&lt;br/&gt;RAG Service&lt;br/&gt;10.0.0.11&lt;br/&gt;10.0.0.12&lt;br/&gt;10.0.0.13"]
-    AR["Agent Runtime"] --&gt;|查询服务地址| REG</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>典型流程：</p>
-<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-sequenceDiagram
-    participant R as RAG 实例
-    participant Reg as 服务注册中心
-    participant A as Agent Runtime
-    Note over R: 1. RAG 实例启动
-    R-&gt;&gt;Reg: 2. 注册地址和端口
-    A-&gt;&gt;Reg: 3. 查询 RAG 服务地址
-    Reg--&gt;&gt;A: 4. 获得可用实例列表
-    A-&gt;&gt;R: 5. 选择一个实例发起请求
-    R-&gt;&gt;Reg: 6. 服务退出或失效后更新注册信息</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>常见技术包括 Consul、Nacos、Eureka，以及 Kubernetes Service 和集群 DNS。</p>
-<h4 id="_7">客户端服务发现与服务端服务发现</h4>
-<p>客户端发现：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    C["Client"] --&gt; R["查询注册中心"] --&gt; L["获取实例列表"] --&gt; S["自己选择一个实例"] --&gt; Q["发起请求"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>服务端发现：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    C["Client"] --&gt; LB["负载均衡器"] --&gt; R["查询或获取实例列表"] --&gt; S["选择实例并转发"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>两者的核心区别是由谁负责实例选择。</p>
-<hr />
-<h3 id="719-service-mesh">7.19 服务网格 Service Mesh（了解即可）</h3>
-<p>当微服务数量很多时，每个服务都可能需要实现超时、重试、认证、加密、监控等功能。</p>
-<p>Service Mesh 尝试将部分服务间通信治理能力从业务代码中抽离。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["Service A"] --&gt; PA["本地代理 / 网络数据平面"]
-    PA --&gt; N["网络通信"]
-    N --&gt; PB["对端代理 / 网络数据平面"]
-    PB --&gt; B["Service B"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>它可以提供服务间流量管理、mTLS、可观测性、流量分割等能力。</p>
-<p>典型实现包括 Istio、Linkerd。</p>
-<p>对于目前的 Agent 开发实习面试，知道其作用即可，不需要深入研究控制平面的具体实现。</p>
-<hr />
-<h2 id="rpcrest-grpc">六、RPC、REST 与 gRPC（必考）</h2>
-<h3 id="720-rpc">7.20 RPC 到底是什么？</h3>
-<p>RPC（Remote Procedure Call）是远程过程调用。</p>
-<p>它的核心思想是：让程序以类似调用本地函数的方式，调用另一台服务器上的函数。</p>
-<p>本地函数：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">result</span> <span class="o">=</span> <span class="n">search_documents</span><span class="p">(</span><span class="s2">&quot;TCP&quot;</span><span class="p">)</span>
-</code></pre></div>
-<p>远程函数：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">result</span> <span class="o">=</span> <span class="n">rag_client</span><span class="o">.</span><span class="n">search_documents</span><span class="p">(</span><span class="s2">&quot;TCP&quot;</span><span class="p">)</span>
-</code></pre></div>
-<p>表面看起来很相似，但背后完全不同。</p>
-<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-sequenceDiagram
-    participant A as Agent Runtime
-    participant S as RAG Server
-    A-&gt;&gt;A: search_documents()
-    A-&gt;&gt;A: 客户端 Stub
-    A-&gt;&gt;A: 序列化请求参数
-    A-&gt;&gt;S: 网络传输
-    S-&gt;&gt;S: 反序列化
-    S-&gt;&gt;S: 调用实际函数
-    S-&gt;&gt;S: 序列化结果
-    S--&gt;&gt;A: 网络传输
-    A-&gt;&gt;A: 反序列化结果
-    A-&gt;&gt;A: 返回给调用者</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h4 id="stub">Stub 是什么？</h4>
-<p>Stub 可以理解为代理对象，封装网络通信细节。</p>
-<p>客户端 Stub 负责将函数参数转成网络消息、发送请求并解析返回结果。</p>
-<p>服务端对应的处理代码负责识别方法、解析参数、调用真实业务实现并返回结果。</p>
-<h4 id="rpc">RPC 和本地调用最大的区别是什么？</h4>
-<p>远程调用存在不确定性。</p>
-<p><strong>本地调用：</strong> 通常可以直接观察返回结果或异常。</p>
-<p><strong>远程调用：</strong> 可能连接失败；可能请求已经到达但响应丢失；可能服务端正在执行；可能服务端已经执行完成但客户端超时。</p>
-<p>所以设计 RPC 系统必须考虑超时、幂等、重试、服务发现、序列化和错误传播。</p>
-<hr />
-<h3 id="721-rpc-http">7.21 RPC 和 HTTP 是竞争关系吗？</h3>
-<p>不是。</p>
-<p>这是面试中非常容易混淆的问题。</p>
-<p>RPC 是一种远程调用模型，HTTP 是一种应用层通信协议。</p>
-<p>RPC 完全可以基于 HTTP 实现。</p>
-<figure class="mermaid-diagram" data-diagram-type="mindmap"><pre class="mermaid" aria-label="思维导图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-mindmap
-  root((RPC 调用模型))
-    JSON-RPC over HTTP
-    gRPC over HTTP/2
-    XML-RPC over HTTP
-    自定义 RPC over TCP</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>因此，不能简单地说 RPC 比 HTTP 更快，因为两者不是同一层次的概念。</p>
-<p>更合理的比较是：REST over HTTP 与 gRPC、JSON-RPC 等服务接口设计方式的区别。</p>
-<hr />
-<h3 id="722-restful-api">7.22 RESTful API</h3>
-<p>REST（Representational State Transfer）是一种软件架构风格，通常以资源为中心设计接口，并利用 HTTP 的统一接口语义。</p>
-<p>例如管理 Agent：</p>
-<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">GET    /agents</span>
-<span class="err">GET    /agents/123</span>
-<span class="err">POST   /agents</span>
-<span class="err">PUT    /agents/123</span>
-<span class="err">PATCH  /agents/123</span>
-<span class="err">DELETE /agents/123</span>
-</code></pre></div>
-<p>RPC 风格则更加偏向操作或函数：</p>
-<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">POST /createAgent</span>
-<span class="err">POST /getAgent</span>
-<span class="err">POST /updateAgent</span>
-<span class="err">POST /deleteAgent</span>
-</code></pre></div>
-<h4 id="rest-rpc">REST 与 RPC 的核心区别</h4>
-<p><strong>REST：</strong> 我希望对某个资源进行什么操作？</p>
-<p><strong>RPC：</strong> 我希望远程服务执行哪个函数？</p>
-<table>
-<thead>
-<tr>
-<th>对比</th>
-<th>RESTful API</th>
-<th>RPC</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>核心抽象</td>
-<td>资源</td>
-<td>方法或过程</td>
-</tr>
-<tr>
-<td>接口风格</td>
-<td>URL + HTTP Method</td>
-<td>Method + Params</td>
-</tr>
-<tr>
-<td>数据格式</td>
-<td>常用 JSON</td>
-<td>JSON、Protobuf 等</td>
-</tr>
-<tr>
-<td>通用性</td>
-<td>Web 生态支持广泛</td>
-<td>取决于具体框架</td>
-</tr>
-<tr>
-<td>常见用途</td>
-<td>对外 API、前后端通信</td>
-<td>内部服务间调用</td>
-</tr>
-</tbody>
-</table>
-<p>对于 Agent 项目，可以混合使用两种风格。</p>
-<table>
-<thead>
-<tr>
-<th>操作</th>
-<th>请求</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>创建 Run</td>
-<td>POST /runs</td>
-</tr>
-<tr>
-<td>查询 Run</td>
-<td>GET /runs/123</td>
-</tr>
-<tr>
-<td>审批 Run</td>
-<td>POST /runs/123/approve</td>
-</tr>
-<tr>
-<td>取消 Run</td>
-<td>POST /runs/123/cancel</td>
-</tr>
-</tbody>
-</table>
-<p>对于审批、取消这类业务动作，没有必要为了机械遵守 REST 风格而使接口难以理解。</p>
-<hr />
-<h3 id="723-json-rpc">7.23 JSON-RPC</h3>
-<p>JSON-RPC 是一种轻量级的远程过程调用协议。</p>
-<p>请求示例：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;jsonrpc&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2.0&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;method&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;search_documents&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;params&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TCP congestion control&quot;</span>
-<span class="w">  </span><span class="p">},</span>
-<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>响应示例：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;jsonrpc&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2.0&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;result&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;documents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;doc1&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;doc2&quot;</span><span class="p">]</span>
-<span class="w">  </span><span class="p">},</span>
-<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>错误响应：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;jsonrpc&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2.0&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;error&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;code&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">-32602</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">&quot;message&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Invalid params&quot;</span>
-<span class="w">  </span><span class="p">},</span>
-<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>字段含义：</p>
-<table>
-<thead>
-<tr>
-<th>字段</th>
 <th>作用</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>jsonrpc</td>
-<td>协议版本</td>
+<td>FastAPI</td>
+<td>Web 应用框架，处理路由、参数校验和业务逻辑</td>
 </tr>
 <tr>
-<td>method</td>
-<td>调用的方法名称</td>
+<td>Uvicorn</td>
+<td>ASGI 服务器，处理网络连接和协议通信</td>
 </tr>
 <tr>
-<td>params</td>
-<td>方法参数</td>
+<td>ASGI</td>
+<td>定义服务器与异步 Python 应用之间的接口规范</td>
 </tr>
 <tr>
-<td>id</td>
-<td>请求与响应的关联标识</td>
+<td>asyncio</td>
+<td>提供事件循环和异步任务调度能力</td>
 </tr>
 <tr>
-<td>result</td>
-<td>正常调用结果</td>
-</tr>
-<tr>
-<td>error</td>
-<td>协议或调用错误</td>
+<td>Pydantic</td>
+<td>数据模型与参数校验</td>
 </tr>
 </tbody>
 </table>
-<p>JSON-RPC 还支持 Notification（通知）。</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;jsonrpc&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2.0&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;method&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;notify_progress&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;params&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;progress&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span>
-<span class="w">  </span><span class="p">}</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>没有 <code>id</code> 的合法通知不需要返回 JSON-RPC 响应。</p>
-<p>JSON-RPC 本身不限定必须使用 HTTP，也可以通过标准输入输出、Socket 等机制传递消息。</p>
-<p>这一点非常重要，因为后面要学习的 MCP 就采用 JSON-RPC 作为基础消息协议。</p>
-<hr />
-<h3 id="724-grpc">7.24 gRPC（重点）</h3>
-<p>gRPC 是一个高性能 RPC 框架，通常使用 HTTP/2 作为传输基础，使用 Protocol Buffers 定义服务接口和消息结构。它支持代码生成以及多种流式调用模式。<a href="https://grpc.io/docs/what-is-grpc/core-concepts/" target="_blank" rel="noopener noreferrer">Core concepts, architecture and lifecycle</a>; <a href="https://grpc.io/about/" target="_blank" rel="noopener noreferrer">About gRPC</a></p>
-<h4 id="protocol-buffers">Protocol Buffers 是什么？</h4>
-<p>Protocol Buffers，简称 Protobuf，是一种结构化数据序列化机制。</p>
-<p>假设使用 JSON 表示用户：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">123</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Tom&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;age&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">25</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>JSON 使用文本格式，字段名称通常也需要参与传输。</p>
-<p>Protobuf 则提前定义数据结构：</p>
-<div class="codehilite" data-lang="protobuf"><pre><code class="language-protobuf"><span class="k">syntax</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;proto3&quot;</span><span class="p">;</span>
-
-<span class="kd">message</span><span class="w"> </span><span class="nc">User</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kt">int32</span><span class="w"> </span><span class="na">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">string</span><span class="w"> </span><span class="na">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">int32</span><span class="w"> </span><span class="na">age</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>其中 <code>1</code>、<code>2</code>、<code>3</code> 是字段编号，不是字段值。</p>
-<p>序列化之后使用二进制格式传输，通过预先定义的 Schema 识别各个字段。</p>
-<h4 id="_8">什么是序列化与反序列化？</h4>
+<p>整体架构：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    O["Python 对象"] --&gt;|序列化 Serialize| S["JSON 文本 / Protobuf 二进制"]
-    S --&gt;|网络传输| S2["JSON 文本 / Protobuf 二进制"]
-    S2 --&gt;|反序列化 Deserialize| T["目标程序中的对象"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["浏览器 / Agent Client"] --&gt;|"HTTP"| B["Uvicorn：Socket、HTTP 解析、连接管理；asyncio / uvloop 事件循环"]
+    B --&gt;|"ASGI 接口"| C["FastAPI：路由匹配、中间件、Pydantic 参数验证、依赖注入、业务函数"]
+    C --&gt; D["LLM / PostgreSQL / Redis"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>FastAPI 主要负责应用逻辑，而不是直接负责实现 TCP 网络服务器。</p>
+<p>Uvicorn 接收网络数据、解析 HTTP 请求，然后按照 ASGI 接口将请求交给 FastAPI。</p>
+<hr />
+<h3 id="618-wsgi-asgi">6.18 WSGI 和 ASGI 的区别</h3>
+<p>WSGI（Web Server Gateway Interface）是传统 Python Web 服务器与应用之间的接口规范。</p>
+<p>ASGI（Asynchronous Server Gateway Interface）则面向异步通信，并支持 HTTP、WebSocket 等场景。</p>
 <table>
 <thead>
 <tr>
 <th>对比</th>
-<th>JSON</th>
-<th>Protobuf</th>
+<th>WSGI</th>
+<th>ASGI</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>数据表示</td>
-<td>文本</td>
-<td>二进制</td>
+<td>接口模型</td>
+<td>同步请求响应</td>
+<td>异步事件驱动</td>
 </tr>
 <tr>
-<td>可读性</td>
-<td>高</td>
-<td>较低</td>
+<td>HTTP</td>
+<td>支持</td>
+<td>支持</td>
 </tr>
 <tr>
-<td>Schema</td>
-<td>可选</td>
-<td>通常预定义</td>
+<td>WebSocket</td>
+<td>标准接口不支持</td>
+<td>支持</td>
 </tr>
 <tr>
-<td>数据体积</td>
-<td>通常较大</td>
-<td>通常较小</td>
+<td>流式响应</td>
+<td>支持</td>
+<td>支持</td>
 </tr>
 <tr>
-<td>编解码性能</td>
-<td>取决于实现</td>
-<td>通常具有优势</td>
+<td>长时间异步通信</td>
+<td>不够灵活</td>
+<td>更适合</td>
 </tr>
 <tr>
-<td>调试</td>
-<td>比较直接</td>
-<td>通常需要工具</td>
+<td>典型应用框架</td>
+<td>Flask、传统 Django</td>
+<td>FastAPI、Starlette</td>
 </tr>
 </tbody>
 </table>
-<h4 id="grpc">gRPC 如何定义一个远程服务？</h4>
-<p>例如 RAG 检索服务：</p>
-<div class="codehilite" data-lang="protobuf"><pre><code class="language-protobuf"><span class="k">syntax</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;proto3&quot;</span><span class="p">;</span>
-
-<span class="kd">service</span><span class="w"> </span><span class="n">RagService</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="k">rpc</span><span class="w"> </span><span class="n">Search</span><span class="p">(</span><span class="n">SearchRequest</span><span class="p">)</span>
-<span class="w">        </span><span class="k">returns</span><span class="w"> </span><span class="p">(</span><span class="n">SearchResponse</span><span class="p">);</span>
-<span class="p">}</span>
-
-<span class="kd">message</span><span class="w"> </span><span class="nc">SearchRequest</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kt">string</span><span class="w"> </span><span class="na">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">int32</span><span class="w"> </span><span class="na">top_k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
-<span class="p">}</span>
-
-<span class="kd">message</span><span class="w"> </span><span class="nc">SearchResponse</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="k">repeated</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="na">documents</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-<span class="p">}</span>
+<p>ASGI 应用的核心接口：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">app</span><span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="n">receive</span><span class="p">,</span> <span class="n">send</span><span class="p">):</span>
+    <span class="o">...</span>
 </code></pre></div>
-<p>通过工具生成客户端和服务端代码，客户端就可以类似本地函数调用：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">response</span> <span class="o">=</span> <span class="n">stub</span><span class="o">.</span><span class="n">Search</span><span class="p">(</span>
-    <span class="n">SearchRequest</span><span class="p">(</span>
-        <span class="n">query</span><span class="o">=</span><span class="s2">&quot;TCP&quot;</span><span class="p">,</span>
-        <span class="n">top_k</span><span class="o">=</span><span class="mi">10</span>
+<p>三个参数的含义：</p>
+<ul>
+<li><code>scope</code>：当前连接或请求的基本信息。例如 HTTP 方法、路径、请求头。</li>
+<li><code>receive</code>：接收请求体、客户端断开等事件。</li>
+<li><code>send</code>：发送响应头、响应体等事件。</li>
+</ul>
+<p>一个极简 ASGI 应用：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">app</span><span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="n">receive</span><span class="p">,</span> <span class="n">send</span><span class="p">):</span>
+
+    <span class="k">await</span> <span class="n">send</span><span class="p">({</span>
+        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;http.response.start&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="mi">200</span><span class="p">,</span>
+        <span class="s2">&quot;headers&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">(</span><span class="sa">b</span><span class="s2">&quot;content-type&quot;</span><span class="p">,</span> <span class="sa">b</span><span class="s2">&quot;text/plain&quot;</span><span class="p">)</span>
+        <span class="p">]</span>
+    <span class="p">})</span>
+
+    <span class="k">await</span> <span class="n">send</span><span class="p">({</span>
+        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;http.response.body&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;body&quot;</span><span class="p">:</span> <span class="sa">b</span><span class="s2">&quot;Hello World&quot;</span>
+    <span class="p">})</span>
+</code></pre></div>
+<p>FastAPI 在这一接口规范之上提供了更完整的业务开发能力。</p>
+<hr />
+<h3 id="619-fastapi-async-def-def">6.19 FastAPI 的 async def 和 def 有什么区别？（必考）</h3>
+<h4 id="_8">异步路由</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/async&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">async_api</span><span class="p">():</span>
+
+    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ok&quot;</span><span class="p">}</span>
+</code></pre></div>
+<p>在等待过程中，当前协程可以挂起，事件循环能够继续处理其他请求。</p>
+<h4 id="_9">同步路由</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">time</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/sync&quot;</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">sync_api</span><span class="p">():</span>
+
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ok&quot;</span><span class="p">}</span>
+</code></pre></div>
+<p>FastAPI 通常会将普通 <code>def</code> 路由交给线程池执行，避免直接阻塞事件循环。</p>
+<h4 id="_10">最容易写错的方式</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/bad&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">bad_api</span><span class="p">():</span>
+
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ok&quot;</span><span class="p">}</span>
+</code></pre></div>
+<p>虽然函数定义使用了 <code>async def</code>，但内部调用了阻塞函数 <code>time.sleep()</code>。</p>
+<p>结果是当前事件循环线程被直接阻塞。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["事件循环"] --&gt; B["请求 A：time.sleep(3)"]
+    B --&gt; C["阻塞 3 秒"]
+    C --&gt; D["请求 B 等待"]
+    C --&gt; E["请求 C 等待"]
+    C --&gt; F["请求 D 等待"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>正确写法：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/good&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">good_api</span><span class="p">():</span>
+
+    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ok&quot;</span><span class="p">}</span>
+</code></pre></div>
+<h4 id="sdk">如果第三方 SDK 只有同步接口怎么办？</h4>
+<p>可以使用 <code>asyncio.to_thread()</code> 将阻塞操作交给线程执行。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">asyncio</span>
+<span class="kn">import</span> <span class="nn">requests</span>
+
+<span class="k">def</span> <span class="nf">call_external_api</span><span class="p">():</span>
+
+    <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+        <span class="s2">&quot;https://example.com&quot;</span><span class="p">,</span>
+        <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span>
     <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">main</span><span class="p">():</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">to_thread</span><span class="p">(</span>
+        <span class="n">call_external_api</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">result</span>
+</code></pre></div>
+<p>这样主事件循环仍然可以处理其他异步任务。</p>
+<p>需要注意，取消等待 <code>to_thread()</code> 的协程，并不一定能够立即终止已经开始执行的工作线程。</p>
+<h4 id="_11">面试标准回答</h4>
+<p>FastAPI 中的异步路由通常运行在事件循环中，适合使用异步 HTTP 客户端、异步数据库驱动等进行 I/O 密集型操作。普通同步路由则通常通过线程池执行。如果在 <code>async def</code> 中直接调用阻塞函数，会阻塞整个事件循环，因此应使用异步库，或者通过线程池、进程池隔离阻塞操作。</p>
+<hr />
+<h3 id="620-fastapi">6.20 FastAPI 为什么能够同时处理大量请求？</h3>
+<p>假设有四个请求：</p>
+<ul>
+<li>请求 A：等待 LLM API 返回。</li>
+<li>请求 B：等待数据库查询。</li>
+<li>请求 C：等待向量数据库检索。</li>
+<li>请求 D：查询本地配置。</li>
+</ul>
+<p>采用异步架构：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["事件循环"] --&gt; B["A：发起模型调用 → 挂起"]
+    A --&gt; C["B：发起数据库查询 → 挂起"]
+    A --&gt; D["C：发起向量检索 → 挂起"]
+    A --&gt; E["D：读取本地配置 → 返回"]
+    C --&gt; F["B：数据库返回 → 恢复 → 返回"]
+    D --&gt; G["C：检索完成 → 恢复 → 返回"]
+    B --&gt; H["A：模型返回 → 恢复 → 返回"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>大量请求不需要各自长期占用一个线程。</p>
+<p>但高并发不等于无限并发，依然受到以下资源限制：</p>
+<ul>
+<li>CPU、内存</li>
+<li>Socket 文件描述符数量</li>
+<li>数据库连接池</li>
+<li>模型 API 限流</li>
+<li>网络带宽</li>
+<li>线程池容量</li>
+</ul>
+<p>还可以通过多个 Uvicorn Worker 利用多个 CPU 核心：</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">uvicorn<span class="w"> </span>main:app<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--workers<span class="w"> </span><span class="m">4</span>
+</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    H["HTTP 请求"] --&gt; W1["Worker 1"]
+    H --&gt; W2["Worker 2"]
+    H --&gt; W3["Worker 3 ..."]
+    W1 --&gt; E1["Event Loop → 多个协程"]
+    W2 --&gt; E2["Event Loop → 多个协程"]
+    W3 --&gt; E3["Event Loop → 多个协程"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>每个 Worker 通常是独立进程，有自己的内存和事件循环。</p>
+<p>因此多个 Worker 之间不能直接共享普通 Python 全局变量，也不能将全局字典当作可靠的 Agent 任务状态存储。</p>
+<hr />
+<h2 id="httpxrequests">八、HTTPX、Requests 与连接池</h2>
+<h3 id="621-requests-httpx">6.21 Requests 和 HTTPX 有什么区别？</h3>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>Requests</th>
+<th>HTTPX</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同步 HTTP 请求</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>异步 HTTP 请求</td>
+<td>原生不支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>HTTP/2</td>
+<td>原生不支持</td>
+<td>可配置支持</td>
+</tr>
+<tr>
+<td>连接池</td>
+<td>Session 支持</td>
+<td>Client、AsyncClient 支持</td>
+</tr>
+<tr>
+<td>常见场景</td>
+<td>同步脚本</td>
+<td>同步及异步后端服务</td>
+</tr>
+</tbody>
+</table>
+<p>同步请求：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">requests</span>
+
+<span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+    <span class="s2">&quot;https://example.com&quot;</span>
 <span class="p">)</span>
 </code></pre></div>
-<p>整个序列化、网络传输、响应解析过程由框架封装。</p>
-<h4 id="grpc_1">gRPC 的四种调用模式</h4>
-<table>
-<thead>
-<tr>
-<th>调用模式</th>
-<th>数据流向</th>
-<th>说明</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Unary RPC</td>
-<td>Client → Server；Client ← Server</td>
-<td>普通单次调用</td>
-</tr>
-<tr>
-<td>Server Streaming</td>
-<td>Client → Server；Server → Client（多次）</td>
-<td>服务端流式响应</td>
-</tr>
-<tr>
-<td>Client Streaming</td>
-<td>Client → Server（多次）；Server → Client</td>
-<td>客户端流式请求</td>
-</tr>
-<tr>
-<td>Bidirectional Streaming</td>
-<td>Client ↔ Server</td>
-<td>双方独立发送消息流</td>
-</tr>
-</tbody>
-</table>
-<p>这些调用模式适合不同的服务间通信需求。<a href="https://grpc.io/docs/what-is-grpc/core-concepts/" target="_blank" rel="noopener noreferrer">Core concepts, architecture and lifecycle</a></p>
-<h4 id="grpc-http2">gRPC 为什么通常使用 HTTP/2？</h4>
-<p>因为 HTTP/2 提供多路复用、二进制分帧、流级控制等能力，可以在连接中支持多个并发 RPC。</p>
-<p>不过，底层 TCP 仍然可能产生跨流队头阻塞。</p>
-<h4 id="rest-grpc">REST 与 gRPC 如何选择？</h4>
-<table>
-<thead>
-<tr>
-<th>场景</th>
-<th>通常更适合</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>浏览器调用后端</td>
-<td>REST / HTTP API</td>
-</tr>
-<tr>
-<td>对外公开 API</td>
-<td>REST / HTTP API</td>
-</tr>
-<tr>
-<td>内部高频服务调用</td>
-<td>gRPC</td>
-</tr>
-<tr>
-<td>多语言服务通信</td>
-<td>gRPC</td>
-</tr>
-<tr>
-<td>严格接口契约</td>
-<td>gRPC</td>
-</tr>
-<tr>
-<td>快速开发和调试</td>
-<td>REST + JSON</td>
-</tr>
-<tr>
-<td>模型 Token 输出到网页</td>
-<td>SSE</td>
-</tr>
-<tr>
-<td>内部双向流式服务</td>
-<td>gRPC Streaming</td>
-</tr>
-</tbody>
-</table>
-<p>对于 AgentHub 这种 Python 后端项目，不需要为了技术栈丰富而强行将内部通信改为 gRPC。</p>
-<p>只有当服务独立部署、高频网络调用、跨语言接口或序列化开销确实成为问题时，gRPC 才有更加明确的价值。</p>
+<p>异步请求：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">httpx</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">request</span><span class="p">():</span>
+
+    <span class="k">async</span> <span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">()</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+
+        <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="s2">&quot;https://example.com&quot;</span>
+        <span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span>
+</code></pre></div>
+<p>如果只是偶尔调用一次外部服务，两个库都可以。</p>
+<p>但是在异步 FastAPI 路由中频繁调用模型 API，通常更适合使用 <code>httpx.AsyncClient</code> 等异步客户端。</p>
 <hr />
-<h2 id="_9">七、消息队列与异步服务通信（重要）</h2>
-<h3 id="725">7.25 为什么需要消息队列？</h3>
-<p>HTTP 和 RPC 通常是直接调用：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    A["Agent API"] --&gt;|请求| W["Worker"]
-    W --&gt;|结果| A</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>如果 Worker 需要执行几分钟，客户端可能不适合一直等待。</p>
-<p>消息队列可以将请求提交与实际任务执行解耦。</p>
+<h3 id="622">6.22 连接池是什么？</h3>
+<p>连接池是提前建立或按需建立一组连接，并在多个请求之间进行管理和复用。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["Agent API"] --&gt;|提交任务| Q["Message Queue&lt;br/&gt;Task 1&lt;br/&gt;Task 2&lt;br/&gt;Task 3"]
-    Q --&gt;|消费任务| WA["Worker A"]
-    Q --&gt; WB["Worker B"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>消息队列主要解决异步执行、系统解耦、流量削峰、任务分发等问题。</p>
-<p>常见技术包括 RabbitMQ、Kafka、RocketMQ、Redis Streams。</p>
-<h3 id="726">7.26 消息队列如何实现削峰？</h3>
-<p>假设某一秒出现 1000 个 Agent 请求，但后端每秒只能处理 100 个。</p>
-<p>没有消息队列：</p>
+    A["Agent Runtime"] --&gt; P["HTTP 连接池"]
+    P --&gt; C1["Connection 1：空闲"]
+    P --&gt; C2["Connection 2：使用中"]
+    P --&gt; C3["Connection 3：空闲"]
+    P --&gt; C4["Connection 4：使用中"]
+    P --&gt; L["LLM API"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>当需要发起请求时，连接池会尽可能复用适合当前请求的空闲连接。如果没有可用连接，可以在容量允许的情况下创建新连接，否则需要等待或超时。</p>
+<p>前面学习过的 HTTP 长连接是协议能力，而连接池则是应用程序管理和复用连接的一种工程机制。</p>
+<h4 id="fastapi">FastAPI 中如何正确创建连接池？</h4>
+<p>使用应用生命周期管理一个长期复用的 HTTPX Client。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">httpx</span>
+
+<span class="kn">from</span> <span class="nn">contextlib</span> <span class="kn">import</span> <span class="n">asynccontextmanager</span>
+<span class="kn">from</span> <span class="nn">fastapi</span> <span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">Request</span>
+
+<span class="nd">@asynccontextmanager</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">):</span>
+
+    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">http_client</span> <span class="o">=</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">(</span>
+        <span class="n">timeout</span><span class="o">=</span><span class="n">httpx</span><span class="o">.</span><span class="n">Timeout</span><span class="p">(</span>
+            <span class="n">connect</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+            <span class="n">read</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span>
+            <span class="n">write</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+            <span class="n">pool</span><span class="o">=</span><span class="mi">5</span>
+        <span class="p">),</span>
+        <span class="n">limits</span><span class="o">=</span><span class="n">httpx</span><span class="o">.</span><span class="n">Limits</span><span class="p">(</span>
+            <span class="n">max_connections</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+            <span class="n">max_keepalive_connections</span><span class="o">=</span><span class="mi">20</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">yield</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">http_client</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">)</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/proxy&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">proxy</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">):</span>
+
+    <span class="n">client</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">http_client</span>
+
+    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+        <span class="s2">&quot;https://example.com&quot;</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;result&quot;</span><span class="p">:</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span><span class="p">}</span>
+</code></pre></div>
+<p>整个 Worker 生命周期内可以复用这个客户端。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    R["1000 请求"] --&gt; W["Worker 处理能力：100/s"]
-    W --&gt; F["大量请求等待、超时或失败"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>引入消息队列：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R["1000 请求"] --&gt; Q["消息队列暂时积压"]
-    Q --&gt; W["Worker 按 100/s 持续消费"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>只要流量峰值是暂时的，并且队列容量足够，就可以通过排队缓解瞬时压力。</p>
-<p>但如果长期生产速度大于消费速度，队列仍然会持续积压。因此消息队列不能凭空增加系统处理能力。</p>
-<h3 id="727">7.27 消息的三种交付语义</h3>
-<p>这是分布式系统和 Agent Runtime 相关的高频考点。</p>
+    A["FastAPI 启动"] --&gt; B["创建 AsyncClient"]
+    B --&gt; C["请求 A：复用连接池"]
+    B --&gt; D["请求 B：复用连接池"]
+    B --&gt; E["请求 C：复用连接池"]
+    B --&gt; F["请求 D：复用连接池"]
+    B --&gt; G["FastAPI 关闭"]
+    G --&gt; H["关闭 AsyncClient"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>多个 Worker 会分别创建各自的连接池，因此配置连接池大小时也要考虑进程数量。</p>
+<hr />
+<h3 id="623">6.23 四种网络超时（非常实用）</h3>
+<p>HTTPX 将网络操作超时划分为几类。</p>
 <table>
 <thead>
 <tr>
-<th>交付语义</th>
+<th>超时类型</th>
 <th>含义</th>
-<th>风险</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>At-most-once</td>
-<td>最多一次</td>
-<td>消息可能丢失</td>
+<td>Connect Timeout</td>
+<td>建立网络连接超时</td>
 </tr>
 <tr>
-<td>At-least-once</td>
-<td>至少一次</td>
-<td>消息可能重复</td>
+<td>Read Timeout</td>
+<td>等待接收下一批响应数据超时</td>
 </tr>
 <tr>
-<td>Exactly-once</td>
-<td>恰好一次</td>
-<td>实现条件更加严格</td>
+<td>Write Timeout</td>
+<td>等待发送下一批请求数据超时</td>
+</tr>
+<tr>
+<td>Pool Timeout</td>
+<td>等待从连接池获取连接超时</td>
 </tr>
 </tbody>
 </table>
-<p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["Worker 收到任务"] --&gt; B["执行工具成功"]
-    B --&gt; C["在发送消费 ACK 前宕机"]
-    C --&gt; D["消息队列重新投递任务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>如果 Worker 再次执行工具，就可能造成重复操作。</p>
-<p>因此，即使消息队列提供可靠投递，也需要业务层实现幂等性、状态持久化以及必要的事务保护。</p>
-<p>特别是对于调用外部服务的 Agent，消息队列的 exactly-once 语义不能自动保证外部业务副作用恰好发生一次。</p>
-<h3 id="728-rpcsse">7.28 消息队列、RPC、SSE 有什么区别？</h3>
-<p><strong>RPC：</strong> 一个服务主动调用另一个服务的能力。</p>
-<p><strong>消息队列：</strong> 一个服务提交消息，消费者随后处理。</p>
-<p><strong>SSE：</strong> 服务端持续向客户端发送事件。</p>
-<p>在 Agent 系统中，可以将三者组合：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    B["浏览器"] --&gt;|POST /runs| A["Agent API"]
-    A --&gt; R["写入 Run 记录"]
-    A --&gt; Q["提交任务到消息队列"]
-    Q --&gt; W["Agent Worker"]
-    W --&gt; RPC["RPC 调用 RAG"]
-    W --&gt; LLM["调用 LLM"]
-    W --&gt; T["执行工具"]
-    W --&gt; E["写入 Event Store"]
-    E --&gt; SSE["SSE 推送"]
-    SSE --&gt; B</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这已经是一个具有典型互联网后端特征的 Agent 执行架构。</p>
+    A["Agent"] --&gt; B["等待获取连接 —— Pool Timeout"]
+    B --&gt; C["建立连接 —— Connect Timeout"]
+    C --&gt; D["发送请求 —— Write Timeout"]
+    D --&gt; E["接收响应 —— Read Timeout"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h4 id="read-timeout">大模型调用中的 Read Timeout 为什么很特殊？</h4>
+<p>假设模型持续输出 3 分钟，每隔 1 秒产生一些数据。</p>
+<p>即使配置：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">read_timeout</span> <span class="o">=</span> <span class="mi">30</span>
+</code></pre></div>
+<p>请求也可能正常持续 3 分钟。</p>
+<p>因为 Read Timeout 通常限制的是等待下一批数据的时间，而不是整个请求的总执行时间。</p>
+<p>如果希望整个模型调用不能超过 120 秒，还需要设置独立的总任务超时：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">with</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">timeout</span><span class="p">(</span><span class="mi">120</span><span class="p">):</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_model</span><span class="p">()</span>
+</code></pre></div>
+<p>这是 Python 3.11 及以上版本提供的用法。</p>
+<p>实际系统中建议区分：</p>
+<ul>
+<li>连接超时：建立连接最多等待多久？</li>
+<li>读取超时：两次数据到达之间最多等待多久？</li>
+<li>总任务超时：整个业务最多允许执行多久？</li>
+</ul>
 <hr />
-<h2 id="docker">八、Docker 容器网络（重点）</h2>
-<h3 id="729-docker">7.29 Docker 网络的基本原理</h3>
-<p>Docker 容器本质上是运行在操作系统上的隔离进程环境。</p>
-<p>在典型 Linux Docker 环境中，容器网络隔离主要依赖以下技术：</p>
+<h2 id="agenthub">九、结合 AgentHub 的工程实践</h2>
+<h3 id="624-agent">6.24 Agent 如何实现并发工具调用？</h3>
+<p>假设用户要求：</p>
+<blockquote>
+<p>检索相关论文、查询企业知识库，并获取实时业务数据。</p>
+</blockquote>
+<p>如果这三个工具之间不存在前置依赖，就可以并发执行。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">asyncio</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">run_tools</span><span class="p">():</span>
+
+    <span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
+        <span class="n">search_papers</span><span class="p">(),</span>
+        <span class="n">search_knowledge_base</span><span class="p">(),</span>
+        <span class="n">query_business_data</span><span class="p">(),</span>
+        <span class="n">return_exceptions</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="ne">Exception</span><span class="p">):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;工具调用失败&quot;</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;工具调用成功&quot;</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+</code></pre></div>
+<p><code>return_exceptions=True</code> 可以让单个工具的普通异常作为对应结果返回，而不是直接由 <code>gather()</code> 向调用方抛出异常。</p>
+<p>但生产环境不能让模型生成的所有工具调用无限并发。</p>
+<hr />
+<h3 id="625-agent">6.25 如何限制 Agent 并发调用数量？</h3>
+<p>假设同时有 100 个 Agent，每个 Agent 并行调用 10 个工具，即 <span class="plain-math" aria-label="100 \times 10 = 1000">100 × 10 = 1000</span> 个并发工具调用。</p>
+<p>可能导致数据库连接池耗尽、外部服务限流、模型 API 返回 429 等问题。</p>
+<p>可以使用信号量 <code>Semaphore</code>。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">asyncio</span>
+
+<span class="n">semaphore</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Semaphore</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">call_tool</span><span class="p">(</span><span class="n">tool</span><span class="p">,</span> <span class="n">params</span><span class="p">):</span>
+
+    <span class="k">async</span> <span class="k">with</span> <span class="n">semaphore</span><span class="p">:</span>
+
+        <span class="k">return</span> <span class="k">await</span> <span class="n">tool</span><span class="p">(</span><span class="o">**</span><span class="n">params</span><span class="p">)</span>
+</code></pre></div>
+<p>其工作原理：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["Semaphore = 3"] --&gt; B["任务 A：执行中"]
+    A --&gt; C["任务 B：执行中"]
+    A --&gt; D["任务 C：执行中"]
+    A --&gt; E["任务 D：等待"]
+    A --&gt; F["任务 E：等待"]
+    B --&gt; G["任务 A 完成"]
+    G --&gt; H["任务 D 获得执行资格"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h4 id="semaphore-lock">Semaphore 和 Lock 有什么区别？</h4>
 <table>
 <thead>
 <tr>
-<th>技术</th>
+<th>机制</th>
 <th>作用</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Network Namespace</td>
-<td>隔离网络接口、路由表、端口等</td>
+<td>Lock</td>
+<td>同一时间只允许一个任务进入临界区</td>
 </tr>
 <tr>
-<td>veth pair</td>
-<td>连接不同网络命名空间</td>
+<td>Semaphore</td>
+<td>同一时间允许指定数量的任务执行</td>
 </tr>
 <tr>
-<td>Linux Bridge</td>
-<td>实现虚拟二层交换</td>
+<td>Queue</td>
+<td>缓存任务、协调生产者与消费者</td>
 </tr>
 <tr>
-<td>NAT</td>
-<td>实现地址和端口转换</td>
-</tr>
-<tr>
-<td>iptables / nftables</td>
-<td>实现转发、过滤和地址转换规则</td>
+<td>Rate Limiter</td>
+<td>控制单位时间内允许发起的请求数量</td>
 </tr>
 </tbody>
 </table>
-<h4 id="network-namespace">Network Namespace 是什么？</h4>
-<p>网络命名空间可以为不同进程提供相对独立的网络环境。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    subgraph H["宿主机 Network Namespace"]
-        H1["eth0"]
-        H2["IP：192.168.1.10"]
-        H3["路由表"]
-        H4["端口空间"]
-    end
-    subgraph A["容器 A Network Namespace"]
-        A1["eth0"]
-        A2["IP：172.17.0.2"]
-        A3["独立路由表"]
-        A4["独立端口空间"]
-    end
-    subgraph B["容器 B Network Namespace"]
-        B1["eth0"]
-        B2["IP：172.17.0.3"]
-        B3["独立路由表"]
-        B4["独立端口空间"]
-    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这就是为什么两个容器都可以在自己的网络环境中监听 8000 端口，而不直接发生冲突。</p>
-<h4 id="veth-pair">veth pair 是什么？</h4>
-<p>veth pair 可以理解为一根虚拟网线，具有两个相互连接的虚拟网络接口。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    E["容器内部 eth0"] &lt;--&gt;|虚拟网线| V["宿主机 veth123"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>从一端发送的数据可以从另一端接收。</p>
-<hr />
-<h3 id="730-docker-bridge">7.30 Docker Bridge 网络</h3>
-<p>Bridge 是 Docker 常见的网络模式之一。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    subgraph Host["宿主机"]
-        ETH["物理网卡 eth0"] --&gt; NAT["NAT / 路由"]
-        NAT --&gt; BR["Docker Bridge&lt;br/&gt;172.17.0.1"]
-        BR --&gt; VA["veth A"]
-        BR --&gt; VB["veth B"]
-        VA --&gt; CA["容器 A&lt;br/&gt;.0.2"]
-        VB --&gt; CB["容器 B&lt;br/&gt;.0.3"]
-    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>Linux Bridge 类似一个虚拟交换机，连接多个容器。</p>
-<p>容器通常通过宿主机的路由与 NAT 机制访问外部 IPv4 网络。</p>
-<h4 id="docker_1">Docker 端口映射是什么？</h4>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">8080</span>:8000<span class="w"> </span>my-app
-</code></pre></div>
-<p>表示将宿主机的 8080 端口发布到容器的 8000 端口。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    C["外部客户端"] --&gt; H["宿主机 IP:8080"]
-    H --&gt;|端口转发 / 地址转换| P["容器 IP:8000"]
-    P --&gt; F["FastAPI"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h4 id="fastapi-0000">为什么容器内部 FastAPI 通常监听 0.0.0.0？</h4>
-<p>如果程序只监听：</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">uvicorn<span class="w"> </span>main:app<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span>
-</code></pre></div>
-<p>那么它只接受容器内部回环接口上的连接，宿主机通过容器网络接口转发进来的请求通常无法访问服务。</p>
-<p>因此通常使用：</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">uvicorn<span class="w"> </span>main:app<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span>
-</code></pre></div>
-<p>但是，如果只希望宿主机访问这个容器服务，可以限制宿主机发布地址：</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8080:8000<span class="w"> </span>my-app
-</code></pre></div>
-<p>这样就可以由宿主机 Nginx 统一代理，而不必将后端端口直接暴露给其他设备。</p>
-<hr />
-<h3 id="731-docker">7.31 Docker 常见网络模式</h3>
-<table>
-<thead>
-<tr>
-<th>网络模式</th>
-<th>核心机制</th>
-<th>特点</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Bridge</td>
-<td>虚拟网桥</td>
-<td>常见默认模式，具有独立容器网络</td>
-</tr>
-<tr>
-<td>Host</td>
-<td>共享宿主机网络命名空间</td>
-<td>Linux 中减少网络隔离</td>
-</tr>
-<tr>
-<td>None</td>
-<td>不配置普通外部网络</td>
-<td>适合无需联网的任务</td>
-</tr>
-<tr>
-<td>Overlay</td>
-<td>跨宿主机虚拟网络</td>
-<td>分布式容器通信</td>
-</tr>
-<tr>
-<td>Macvlan</td>
-<td>容器具有独立的二层网络身份</td>
-<td>可以表现为物理网络中的独立设备</td>
-</tr>
-</tbody>
-</table>
-<h4 id="bridge-host">Bridge 与 Host 模式有什么区别？</h4>
-<p>Bridge 模式下，两个容器可以在各自网络中监听相同端口，宿主机通过不同端口发布：</p>
-<table>
-<thead>
-<tr>
-<th>容器</th>
-<th>内部端口</th>
-<th>宿主机端口</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>容器 A</td>
-<td>8000</td>
-<td>8080</td>
-</tr>
-<tr>
-<td>容器 B</td>
-<td>8000</td>
-<td>8081</td>
-</tr>
-</tbody>
-</table>
-<p>Host 模式下，容器共享宿主机的网络端口空间：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    A["容器 A"] --&gt; H["共享宿主机网络端口空间"]
-    B["容器 B"] --&gt; H</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>在 Linux Host 网络模式下，容器和宿主机共享网络命名空间。如果两个程序都尝试监听同一个地址和端口，就可能发生冲突。</p>
-<p>Host 模式不一定在所有场景中都具有明显的性能优势，而且网络隔离能力较弱。</p>
-<h3 id="732-docker-compose">7.32 Docker Compose 中服务如何通信？</h3>
-<p>假设我们部署 AgentHub：</p>
-<div class="codehilite" data-lang="yaml"><pre><code class="language-yaml"><span class="nt">services</span><span class="p">:</span>
-
-<span class="w">  </span><span class="nt">backend</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">build</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.</span>
-<span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;8000:8000&quot;</span>
-<span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">DATABASE_URL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgresql://user:password@db:5432/agenthub</span>
-<span class="w">      </span><span class="nt">REDIS_URL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis://redis:6379/0</span>
-
-<span class="w">  </span><span class="nt">db</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres:17</span>
-<span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">POSTGRES_USER</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">user</span>
-<span class="w">      </span><span class="nt">POSTGRES_PASSWORD</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">password</span>
-<span class="w">      </span><span class="nt">POSTGRES_DB</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">agenthub</span>
-
-<span class="w">  </span><span class="nt">redis</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis:7</span>
-</code></pre></div>
-<p>上述密码仅为教学示例，生产环境应通过 Secrets 等机制管理。</p>
-<p>Docker Compose 通常会为项目创建默认网络，并支持通过服务名称进行地址解析。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    B["backend"] --&gt; DB["db:5432 → PostgreSQL"]
-    B --&gt; R["redis:6379 → Redis"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>因此后端访问数据库时应该使用：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">DATABASE_HOST</span> <span class="o">=</span> <span class="s2">&quot;db&quot;</span>
-</code></pre></div>
-<p>而不是：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">DATABASE_HOST</span> <span class="o">=</span> <span class="s2">&quot;localhost&quot;</span>
-</code></pre></div>
-<h4 id="docker-localhost">为什么 Docker 容器中 localhost 访问不到其他容器？</h4>
-<p>因为 localhost 指当前容器自己的网络命名空间。</p>
-<table>
-<thead>
-<tr>
-<th>环境</th>
-<th>localhost 指向</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>容器 A 中的 localhost</td>
-<td>容器 A</td>
-</tr>
-<tr>
-<td>容器 B 中的 localhost</td>
-<td>容器 B</td>
-</tr>
-<tr>
-<td>宿主机的 localhost</td>
-<td>宿主机</td>
-</tr>
-</tbody>
-</table>
-<p>这是 Docker 部署中非常常见的错误。</p>
-<h4 id="expose-ports">expose 和 ports 有什么区别？</h4>
-<div class="codehilite" data-lang="yaml"><pre><code class="language-yaml"><span class="nt">expose</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;5432&quot;</span>
-</code></pre></div>
-<p>主要用于声明容器提供的内部端口，不会因此发布宿主机端口，也不是防火墙访问控制规则。</p>
-<div class="codehilite" data-lang="yaml"><pre><code class="language-yaml"><span class="nt">ports</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;5432:5432&quot;</span>
-</code></pre></div>
-<p>会将容器端口发布到宿主机。</p>
-<p>如果 PostgreSQL 只供同一容器网络中的后端使用，通常不需要发布 5432 端口。</p>
-<hr />
-<h2 id="kubernetes">九、Kubernetes 网络基础</h2>
-<h3 id="733-kubernetes">7.33 Kubernetes 是什么？</h3>
-<p>Kubernetes，简称 K8s，是一个容器编排系统。</p>
-<p>Docker 等容器技术主要解决单个应用的打包、隔离与运行问题，Kubernetes 则进一步解决大量容器的部署、调度、扩容、故障恢复和服务发现问题。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    K["Kubernetes Cluster"] --&gt; N1["Node 1"]
-    K --&gt; N2["Node 2"]
-    K --&gt; N3["Node 3"]
-    N1 --&gt; A1["Agent Pod A"]
-    N1 --&gt; R1["RAG Pod A"]
-    N2 --&gt; A2["Agent Pod B"]
-    N2 --&gt; R2["RAG Pod B"]
-    N3 --&gt; A3["Agent Pod C"]
-    N3 --&gt; W["Worker Pod"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h3 id="734-poddeploymentserviceingress">7.34 Pod、Deployment、Service、Ingress</h3>
-<p>这些是最需要掌握的 K8s 概念。</p>
-<table>
-<thead>
-<tr>
-<th>对象</th>
-<th>主要职责</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Pod</td>
-<td>最小调度和运行单元</td>
-</tr>
-<tr>
-<td>Deployment</td>
-<td>管理应用副本、扩缩容和滚动更新</td>
-</tr>
-<tr>
-<td>Service</td>
-<td>为一组后端提供稳定网络访问入口</td>
-</tr>
-<tr>
-<td>Ingress</td>
-<td>描述外部 HTTP/HTTPS 请求的路由规则</td>
-</tr>
-<tr>
-<td>ConfigMap</td>
-<td>管理非敏感配置</td>
-</tr>
-<tr>
-<td>Secret</td>
-<td>管理敏感配置数据</td>
-</tr>
-<tr>
-<td>Namespace</td>
-<td>对集群资源进行逻辑划分</td>
-</tr>
-</tbody>
-</table>
-<p>同一个 Pod 中的容器通常共享网络命名空间，因此能够通过 localhost 相互通信。<a href="https://kubernetes.io/docs/concepts/workloads/pods/" target="_blank" rel="noopener noreferrer">Pods</a></p>
-<h4 id="pod-service">为什么有了 Pod，还需要 Service？</h4>
-<p>因为 Pod 可能随时被重新创建，其 IP 地址可能发生变化。</p>
-<table>
-<thead>
-<tr>
-<th>状态</th>
-<th>Pod</th>
-<th>IP</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>原来的 Pod</td>
-<td>Agent Pod A</td>
-<td>10.0.1.10</td>
-</tr>
-<tr>
-<td>Pod 宕机后重建</td>
-<td>Agent Pod B</td>
-<td>10.0.2.15</td>
-</tr>
-</tbody>
-</table>
-<p>如果客户端写死 Pod IP，就会导致服务不可用。</p>
-<p>Service 提供稳定的访问入口，并将请求转发给对应的后端 Pod。<a href="https://kubernetes.io/docs/concepts/services-networking/service/" target="_blank" rel="noopener noreferrer">Service</a></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    S["Agent Service&lt;br/&gt;稳定的服务名称和访问入口"] --&gt; A["Pod A"]
-    S --&gt; B["Pod B"]
-    S --&gt; C["Pod C"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h4 id="kubernetes-service">Kubernetes Service 的常见类型</h4>
+<p>尤其要注意：</p>
+<p><strong>并发限制不等于速率限制。</strong></p>
 <table>
 <thead>
 <tr>
 <th>类型</th>
-<th>作用</th>
+<th>含义</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>ClusterIP</td>
-<td>提供集群内部访问</td>
+<td>并发限制</td>
+<td>同时最多执行 10 个请求。</td>
 </tr>
 <tr>
-<td>NodePort</td>
-<td>通过节点端口提供访问</td>
-</tr>
-<tr>
-<td>LoadBalancer</td>
-<td>借助支持的负载均衡基础设施提供访问</td>
-</tr>
-<tr>
-<td>ExternalName</td>
-<td>通过 DNS 名称映射到外部服务</td>
+<td>速率限制</td>
+<td>每秒最多发起 10 个请求。</td>
 </tr>
 </tbody>
 </table>
-<h4 id="ingress">Ingress 又是什么？</h4>
-<p>Ingress 定义外部 HTTP/HTTPS 流量如何进入集群并路由到不同服务，需要相应的 Ingress Controller 实际执行规则。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    I["Internet"] --&gt; IC["Ingress Controller"]
-    IC --&gt; AS["Agent Service"]
-    IC --&gt; RS["RAG Service"]
-    AS --&gt; AP["Agent Pods"]
-    RS --&gt; RP["RAG Pods"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>Kubernetes 还提供 Gateway API 等更丰富的网络流量管理方式。<a href="https://kubernetes.io/docs/concepts/services-networking/" target="_blank" rel="noopener noreferrer">Services, Load Balancing, and Networking</a>; <a href="https://v1-32.docs.kubernetes.io/docs/concepts/services-networking/" target="_blank" rel="noopener noreferrer">Services, Load Balancing, and Networking</a></p>
-<h4 id="_10">什么是滚动更新？</h4>
-<p>假设 Agent 服务有三个实例：</p>
-<table>
-<thead>
-<tr>
-<th>阶段</th>
-<th>实例状态</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>初始</td>
-<td>V1 V1 V1</td>
-</tr>
-<tr>
-<td>更新中</td>
-<td>V1 V1 V2</td>
-</tr>
-<tr>
-<td>更新中</td>
-<td>V1 V2 V2</td>
-</tr>
-<tr>
-<td>更新完成</td>
-<td>V2 V2 V2</td>
-</tr>
-</tbody>
-</table>
-<p>滚动更新可以在保留一定服务能力的情况下，逐步替换旧版本实例。</p>
-<p>但对于长时间运行的 Agent 任务，还需要处理正在执行的任务如何结束、迁移或恢复，不能仅依赖 Kubernetes 自动重启容器。</p>
-<h4 id="readiness-liveness">Readiness 和 Liveness 有什么区别？</h4>
-<table>
-<thead>
-<tr>
-<th>探针</th>
-<th>检测目标</th>
-<th>失败后的典型处理</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Readiness Probe</td>
-<td>服务是否准备好接收流量</td>
-<td>停止向该实例分配常规 Service 流量</td>
-</tr>
-<tr>
-<td>Liveness Probe</td>
-<td>容器是否处于应继续运行的健康状态</td>
-<td>达到失败阈值后重启容器</td>
-</tr>
-<tr>
-<td>Startup Probe</td>
-<td>容器是否完成启动</td>
-<td>为慢启动应用提供独立检测窗口</td>
-</tr>
-</tbody>
-</table>
-<p>Readiness 失败不一定需要重启，例如应用正在初始化知识库或暂时无法承接请求。</p>
-<p>Liveness 检测不应该简单依赖所有外部服务，否则上游服务发生故障时，可能导致大量正常应用实例被反复重启。</p>
+<p>如果请求只需要 10ms，那么并发限制为 10 时，每秒仍可能发起远超过 10 个请求。</p>
+<p>另外，<code>asyncio.Semaphore</code> 通常只能限制当前进程中使用该信号量的任务。多 Worker 或分布式 Agent 系统需要额外的全局限流机制。</p>
 <hr />
-<h2 id="mcp-ai-agent">十、MCP 协议与 AI Agent 通信（核心重点）</h2>
-<p>这一部分是传统计算机网络八股中没有的内容，但对于你的 AI Agent 开发面试非常重要。</p>
-<h3 id="735-mcp">7.35 MCP 是什么？</h3>
-<p>MCP（Model Context Protocol）是用于连接 AI 应用与外部工具、数据和上下文能力的开放协议。</p>
-<p>它主要解决不同 AI 应用如何以标准化方式发现和使用外部能力的问题。</p>
-<p>如果没有统一协议：</p>
+<h3 id="626">6.26 什么是生产者消费者模型？</h3>
+<p>Agent 执行任务时，Runtime 不断产生 Token、工具调用结果和状态事件，前端通过 SSE 消费这些事件。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["Agent Runtime"] --&gt; G["GitHub：自定义接口适配"]
-    A --&gt; F["文件系统：自定义接口适配"]
-    A --&gt; D["数据库：自定义接口适配"]
-    A --&gt; S["搜索引擎：自定义接口适配"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>使用 MCP：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    H["Agent Host"] --&gt; C["MCP Client"]
-    C --&gt;|标准化 MCP 通信协议| G["GitHub MCP"]
-    C --&gt; F["文件 MCP"]
-    C --&gt; D["数据库 MCP"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>MCP 统一的是能力发现和交互协议，而不是要求所有外部工具拥有相同的业务实现。</p>
-<h3 id="736-mcp-hostclientserver">7.36 MCP Host、Client、Server 的区别</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    subgraph Host["MCP Host"]
-        L["LLM"] --&gt; R["Agent Runtime"]
-        R --&gt; CA["MCP Client A"]
-        R --&gt; CB["MCP Client B"]
-        R --&gt; CC["MCP Client C"]
-    end
-    CA --&gt; SA["MCP Server A"]
-    CB --&gt; SB["MCP Server B"]
-    CC --&gt; SC["MCP Server C"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<table>
-<thead>
-<tr>
-<th>角色</th>
-<th>主要作用</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Host</td>
-<td>AI 应用本身，负责模型调用、权限管理、任务编排</td>
-</tr>
-<tr>
-<td>Client</td>
-<td>Host 中负责与 MCP Server 通信的组件</td>
-</tr>
-<tr>
-<td>Server</td>
-<td>提供工具、资源、提示词等能力</td>
-</tr>
-</tbody>
-</table>
-<p>Server 可以提供三类核心能力：</p>
-<table>
-<thead>
-<tr>
-<th>能力</th>
-<th>作用</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Tools</td>
-<td>可以调用的函数或操作</td>
-</tr>
-<tr>
-<td>Resources</td>
-<td>可供应用和模型读取的上下文</td>
-</tr>
-<tr>
-<td>Prompts</td>
-<td>可复用的提示词或工作流模板</td>
-</tr>
-</tbody>
-</table>
-<p>这些是 MCP 协议的核心抽象。<a href="https://modelcontextprotocol.io/specification/2026-07-28" target="_blank" rel="noopener noreferrer">Specification</a></p>
-<hr />
-<h3 id="737-mcp">7.37 MCP 调用工具的基本流程</h3>
-<p>首先发现工具：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;jsonrpc&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2.0&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;method&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tools/list&quot;</span>
-<span class="p">}</span>
+    P["生产者 Producer：Agent Runtime"] --&gt; Q["Event Queue：Token 1、Token 2、Tool Call、Tool Result"]
+    Q --&gt; C["消费者 Consumer：SSE / WebSocket"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Python 中可以使用异步队列：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">queue</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Queue</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">producer</span><span class="p">():</span>
+
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1000</span><span class="p">):</span>
+
+        <span class="k">await</span> <span class="n">queue</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">consumer</span><span class="p">():</span>
+
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+
+        <span class="n">item</span> <span class="o">=</span> <span class="k">await</span> <span class="n">queue</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">await</span> <span class="n">process</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">queue</span><span class="o">.</span><span class="n">task_done</span><span class="p">()</span>
 </code></pre></div>
-<p>服务器返回工具定义，简化表示如下：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;search_documents&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;搜索知识库文档&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;inputSchema&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;object&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">&quot;properties&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span>
-<span class="w">      </span><span class="p">},</span>
-<span class="w">      </span><span class="nt">&quot;top_k&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;integer&quot;</span>
-<span class="w">      </span><span class="p">}</span>
-<span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="nt">&quot;required&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;query&quot;</span><span class="p">]</span>
-<span class="w">  </span><span class="p">}</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>Host 将工具定义提供给大模型，大模型根据用户任务生成工具调用参数。</p>
-<p>然后由 Host 经过参数校验、权限检查，再通过 MCP Client 发起工具调用：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;jsonrpc&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2.0&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;method&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tools/call&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;params&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;search_documents&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">&quot;arguments&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TCP 三次握手&quot;</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">&quot;top_k&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="w">  </span><span class="p">}</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>以上是展示核心消息语义的简化示例，实际请求需要满足对应 MCP 协议版本的元数据要求。</p>
-<p>完整执行链路：</p>
-<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-sequenceDiagram
-    participant U as 用户
-    participant H as Agent Host
-    participant M as 模型
-    participant C as MCP Client
-    participant S as MCP Server
-    participant T as 真实工具
-    U-&gt;&gt;H: 提出问题
-    H-&gt;&gt;M: 模型选择工具与参数
-    M--&gt;&gt;H: 返回工具与参数
-    H-&gt;&gt;H: 参数 Schema 校验
-    H-&gt;&gt;H: 权限与风险检查
-    H-&gt;&gt;C: 发起工具调用
-    C-&gt;&gt;S: 请求
-    S-&gt;&gt;T: 执行
-    T--&gt;&gt;S: 结果
-    S--&gt;&gt;C: 返回结果
-    C--&gt;&gt;H: 返回结果给 Runtime
-    H-&gt;&gt;M: 模型继续推理</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p><strong>大模型生成 Tool Call，并不意味着大模型直接调用了 MCP Server。</strong></p>
-<p>真正负责通信、权限检查和工具执行的是 Host 中的 Runtime 与 MCP Client。</p>
+<p>为什么设置 <code>maxsize=100</code>？</p>
+<p>因为如果生产者一直生成数据，而消费者处理速度太慢，无界队列会持续占用内存。</p>
+<p>设置有界队列后：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["消费者处理过慢"] --&gt; B["队列逐渐填满"]
+    B --&gt; C["生产者 await queue.put()"]
+    C --&gt; D["生产者暂时挂起"]
+    D --&gt; E["消费者释放空间"]
+    E --&gt; F["生产者恢复执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这就是前面提到的应用层背压机制。</p>
+<p>对于需要可靠断线恢复的 Agent 系统，内存队列不能替代持久化事件存储，两者的职责不同。</p>
 <hr />
-<h3 id="738-mcp">7.38 MCP 的传输机制</h3>
-<p>MCP 和 HTTP 一样，也需要底层机制负责传输消息。</p>
-<p>这里需要区分：</p>
+<h2 id="_12">十、高频面试场景</h2>
+<h3 id="1-tcp">1. 为什么一个线程可以维护上万个 TCP 连接？</h3>
+<p>因为大量连接主要处于等待网络数据的状态，不需要始终占用 CPU。</p>
+<p>通过非阻塞 Socket、I/O 多路复用和事件循环，一个线程可以统一监听大量连接，仅在连接发生就绪事件时进行处理，从而减少线程创建和上下文切换成本。</p>
+<h3 id="2-epoll-io">2. epoll 本身是异步 I/O 吗？</h3>
+<p>不是经典意义上的完成通知式异步 I/O。</p>
+<p>epoll 主要负责通知文件描述符已经就绪，应用程序仍然需要调用 <code>recv()</code> 或 <code>send()</code> 完成实际读写，因此通常归类为 I/O 多路复用。</p>
+<h3 id="3-asyncio">3. asyncio 是多线程吗？</h3>
+<p>不是。</p>
+<p>asyncio 通常在单个事件循环线程中调度多个协程。协程在等待 I/O 时让出执行权，实现并发。</p>
+<p>不过 asyncio 也可以配合线程池和进程池执行其他类型的任务。</p>
+<h3 id="4-requests">4. 为什么异步代码中不能使用 requests？</h3>
+<p>不是不能使用，而是不应该在事件循环线程中直接执行耗时的同步网络请求。</p>
+<p>Requests 默认采用同步阻塞方式，可能阻塞其他协程。可以改用 HTTPX 异步客户端，或者将同步调用交给线程池。</p>
+<h3 id="5-agent">5. 一个 Agent 的多个工具应该全部并行吗？</h3>
+<p>不应该。</p>
+<p>需要根据任务依赖、工具副作用、资源容量和业务一致性判断。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    M["MCP&lt;br/&gt;定义工具、资源、能力发现等交互语义"] --&gt; J["JSON-RPC&lt;br/&gt;定义请求、响应、通知的消息结构"]
-    J --&gt; T["Transport&lt;br/&gt;决定消息如何在 Client 和 Server 间传递"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>MCP 的两种标准传输方式是 stdio 和 Streamable HTTP。</p>
-<h4 id="1-stdio">1. stdio</h4>
-<p>stdio 指标准输入输出。</p>
-<p>通常由客户端启动一个本地子进程，然后通过子进程的 stdin 和 stdout 交换 JSON-RPC 消息。</p>
+    A["用户任务"] --&gt; B["查询用户信息"]
+    B --&gt; C["查询订单"]
+    B --&gt; D["查询库存"]
+    C --&gt; E["生成处理方案"]
+    D --&gt; E
+    E --&gt; F["人工审批"]
+    F --&gt; G["执行写操作"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>互相独立的只读工具适合并行调用；存在数据依赖或修改相同资源的工具，可能需要串行执行、事务保护或者其他并发控制机制。</p>
+<p>这也是 Agent Runtime 与简单大模型工具调用脚本之间的重要工程区别。</p>
+<h3 id="6">6. 异步任务超时或者取消，外部工具会停止执行吗？</h3>
+<p>不一定。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    H["Agent Host / MCP Client"] --&gt;|stdin| S["MCP Server 子进程"]
-    S --&gt;|stdout| H</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>日志通常应输出到 stderr，避免破坏 stdout 中的协议消息。</p>
-<p>典型配置：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;python&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;args&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;mcp_server.py&quot;</span><span class="p">]</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>stdio 主要是进程间通信，不需要建立 TCP 连接。</p>
-<p>适合本地文件系统工具、本地代码工具、桌面应用集成等场景。</p>
-<h4 id="2-http-sse">2. 早期 HTTP + SSE</h4>
-<p>早期远程 MCP 传输方案通常使用两个通信通道：</p>
-<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-sequenceDiagram
-    participant C as MCP Client
-    participant S as MCP Server
-    C-&gt;&gt;S: GET /sse
-    S--&gt;&gt;C: SSE 事件流
-    C-&gt;&gt;S: POST /messages
-    S--&gt;&gt;C: JSON-RPC 响应</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>客户端使用 POST 发送消息，服务端使用 SSE 通道传回消息。</p>
-<p>这是需要理解的历史兼容机制，但并不是后来 MCP 规范所推荐的主要远程传输方式。</p>
-<h4 id="3-streamable-http">3. Streamable HTTP</h4>
-<p>Streamable HTTP 将 MCP 消息通过统一的 HTTP 端点进行传输。</p>
-<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-sequenceDiagram
-    participant C as MCP Client
-    participant S as MCP Server
-    C-&gt;&gt;S: POST /mcp（JSON-RPC Request）
-    S--&gt;&gt;C: JSON Response
-    Note over C,S: 或者
-    C-&gt;&gt;S: POST /mcp
-    S--&gt;&gt;C: SSE Progress
-    S--&gt;&gt;C: SSE Progress
-    S--&gt;&gt;C: JSON-RPC Response</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>它既可以返回普通 JSON 响应，也可以使用 SSE 流式返回消息。</p>
-<p>因此，Streamable HTTP 和 SSE 并不是完全对立的技术，前者可以使用后者作为响应流机制。</p>
-<h4 id="mcp">特别注意：MCP 存在协议版本演进</h4>
-<p>我查阅了 MCP 官方的 2025-11-25 和 2026-07-28 两个版本规范。两者在会话管理、初始化和取消语义上存在重要区别。</p>
-<table>
-<thead>
-<tr>
-<th>特征</th>
-<th>2025-11-25 版本</th>
-<th>2026-07-28 版本</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>初始化</td>
-<td><code>initialize</code> 握手</td>
-<td>采用新的发现与逐请求协商机制</td>
-</tr>
-<tr>
-<td>会话</td>
-<td>支持有状态会话</td>
-<td>核心协议采用无状态、自包含请求</td>
-</tr>
-<tr>
-<td>能力协商</td>
-<td>主要在初始化阶段</td>
-<td>逐请求协商</td>
-</tr>
-<tr>
-<td>HTTP 响应流</td>
-<td>支持会话相关 SSE 机制</td>
-<td>请求级 SSE 响应流</td>
-</tr>
-<tr>
-<td>请求取消</td>
-<td>显式取消通知</td>
-<td>Streamable HTTP 可通过关闭对应响应流传递取消</td>
-</tr>
-</tbody>
-</table>
-<p>较新的规范仍保留与旧版本互操作的设计。<a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports" target="_blank" rel="noopener noreferrer">Overview</a>; <a href="https://modelcontextprotocol.io/specification/2026-07-28" target="_blank" rel="noopener noreferrer">Specification</a>; <a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/transports" target="_blank" rel="noopener noreferrer">Transports</a></p>
-<p>面试时不要将不同版本的机制混在一起，更不要默认所有 MCP SDK 已经完成新版本迁移。</p>
-<p>我这里没有检查你当前 AgentHub 仓库锁定的 MCP SDK 版本，因此上述内容属于协议知识，而不是对你项目当前实现版本的断言。</p>
+flowchart TD
+    A["Agent 发起外部 HTTP 请求"] --&gt; B["外部工具开始执行"]
+    B --&gt; C["Agent 任务超时、取消"]
+    C --&gt; D["本地停止等待结果"]
+    D --&gt; E["外部服务可能仍在继续执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>取消本地协程不代表远程操作已经撤销。</p>
+<p>对于 AgentHub 中具有副作用的工具，应当结合动作 ID、执行记录、幂等机制以及状态对账判断实际执行情况，而不是把网络调用失败直接视为业务执行失败。</p>
 <hr />
-<h3 id="739-stdiosse-streamable-http">7.39 stdio、SSE 与 Streamable HTTP 对比</h3>
-<table>
-<thead>
-<tr>
-<th>对比</th>
-<th>stdio</th>
-<th>旧版 HTTP + SSE</th>
-<th>Streamable HTTP</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>主要场景</td>
-<td>本地子进程</td>
-<td>远程服务</td>
-<td>远程服务</td>
-</tr>
-<tr>
-<td>是否依赖 HTTP</td>
-<td>否</td>
-<td>是</td>
-<td>是</td>
-</tr>
-<tr>
-<td>消息格式</td>
-<td>JSON-RPC</td>
-<td>JSON-RPC</td>
-<td>JSON-RPC</td>
-</tr>
-<tr>
-<td>主要通道</td>
-<td>stdin/stdout</td>
-<td>POST + SSE</td>
-<td>统一 HTTP 端点</td>
-</tr>
-<tr>
-<td>独立服务部署</td>
-<td>通常不采用</td>
-<td>支持</td>
-<td>支持</td>
-</tr>
-<tr>
-<td>定位</td>
-<td>标准传输</td>
-<td>历史兼容方式</td>
-<td>标准远程传输</td>
-</tr>
-</tbody>
-</table>
-<h4 id="mcp-function-calling">MCP 和 Function Calling 有什么区别？</h4>
-<p>Function Calling 主要解决模型如何表达工具调用意图。</p>
-<p>MCP 主要解决应用如何与外部工具服务进行标准化交互。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    L["LLM"] --&gt;|Function Calling&lt;br/&gt;模型选择工具、生成参数| R["Agent Runtime"]
-    R --&gt;|MCP&lt;br/&gt;发现工具、发送请求、接收结果| S["MCP Server"]
-    S --&gt; T["真实工具"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>两者可以配合使用，但不是相互替代关系。</p>
-<h4 id="mcp-rest-api">MCP 和 REST API 有什么区别？</h4>
-<p>REST API 可以提供任意业务接口，但通常需要开发者针对接口定义进行适配。</p>
-<p>MCP 提供面向 AI 应用的标准能力发现、工具描述和调用语义。</p>
-<p>例如一个 MCP Server 内部完全可以调用 REST API：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R["Agent Runtime"] --&gt;|MCP| S["MCP Server"]
-    S --&gt;|REST API| E["企业业务系统"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>MCP 并不要求企业重新实现所有现有业务接口。</p>
-<h4 id="mcp_1">MCP 能自动保证工具调用安全吗？</h4>
-<p>不能。</p>
-<p>MCP 提供了标准化的能力访问机制，但 Host 仍然需要根据实际业务建立信任和权限边界。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    T["MCP tools/list"] --&gt; D["获得工具描述与 Schema"]
-    D --&gt; M["模型生成调用参数"]
-    M --&gt; G["Agent Tool Governance&lt;br/&gt;参数校验&lt;br/&gt;工具权限检查&lt;br/&gt;副作用识别&lt;br/&gt;风险等级判断&lt;br/&gt;人工审批&lt;br/&gt;幂等与状态管理"]
-    G --&gt; C["tools/call"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这正是你学习 Agent Runtime 时需要重视的部分。</p>
-<p>MCP Server 声明一个工具是只读工具，不代表它一定没有副作用；工具返回了一段文本，也不代表其中的内容可以作为可信系统指令。</p>
-<p>协议负责通信，安全治理负责判断是否允许执行以及如何处理执行结果。</p>
-<hr />
-<h2 id="_11">十一、互联网网络架构综合实战</h2>
-<h3 id="740-agent">7.40 一个相对完整的 Agent 平台部署架构</h3>
-<p>将本阶段全部内容串联起来，可以形成下面的参考架构。</p>
-<p>注意，这是一种可扩展的设计示例，不代表 AgentHub 当前已经使用了图中所有技术。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    U["用户"] --&gt; DNS["DNS 解析"]
-    DNS --&gt; CDN["CDN&lt;br/&gt;静态资源加速"]
-    CDN --&gt;|HTTPS| NG["Nginx / Gateway&lt;br/&gt;TLS、认证、限流&lt;br/&gt;反向代理、路由"]
-    NG --&gt; LB["负载均衡"]
-    LB --&gt; A["FastAPI A"]
-    LB --&gt; B["FastAPI B"]
-    LB --&gt; C["FastAPI C"]
-    A --&gt; T["任务创建与查询"]
-    B --&gt; T
-    C --&gt; T
-    T --&gt; PG["PostgreSQL&lt;br/&gt;Run 状态存储"]
-    T --&gt; MQ["Message Queue"]
-    MQ --&gt; W["Agent Worker"]
-    W --&gt; LLM["LLM API&lt;br/&gt;HTTP/SSE"]
-    W --&gt; RAG["RAG Service&lt;br/&gt;RPC/HTTP"]
-    W --&gt; MCP["MCP Server&lt;br/&gt;MCP"]
-    RAG --&gt; Q["Qdrant"]
-    W --&gt; ES["Event Store"]
-    ES --&gt; SSE["SSE 事件服务"]
-    SSE --&gt; U</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>每个模块解决不同的问题：</p>
-<table>
-<thead>
-<tr>
-<th>模块</th>
-<th>解决的问题</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>DNS</td>
-<td>域名解析与服务定位</td>
-</tr>
-<tr>
-<td>CDN</td>
-<td>静态内容分发</td>
-</tr>
-<tr>
-<td>Nginx</td>
-<td>网络入口与反向代理</td>
-</tr>
-<tr>
-<td>Load Balancer</td>
-<td>请求分发</td>
-</tr>
-<tr>
-<td>FastAPI</td>
-<td>业务接口</td>
-</tr>
-<tr>
-<td>Message Queue</td>
-<td>异步任务分发</td>
-</tr>
-<tr>
-<td>Agent Worker</td>
-<td>长时间任务执行</td>
-</tr>
-<tr>
-<td>PostgreSQL</td>
-<td>持久化业务状态</td>
-</tr>
-<tr>
-<td>Redis</td>
-<td>缓存、协调等辅助能力</td>
-</tr>
-<tr>
-<td>RAG Service</td>
-<td>知识检索</td>
-</tr>
-<tr>
-<td>MCP Server</td>
-<td>外部工具能力</td>
-</tr>
-<tr>
-<td>SSE</td>
-<td>实时事件推送</td>
-</tr>
-<tr>
-<td>Docker / K8s</td>
-<td>服务部署与编排</td>
-</tr>
-</tbody>
-</table>
-<hr />
-<h3 id="741-agent">7.41 面试题：用户越来越多，如何对 Agent 平台进行扩容？</h3>
-<p>建议从真正的性能瓶颈出发，而不是上来就说使用 Kubernetes。</p>
-<figure class="mermaid-diagram" data-diagram-type="mindmap"><pre class="mermaid" aria-label="思维导图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-mindmap
-  root((扩容思路))
-    第一步：分析瓶颈
-      CPU 是否达到上限？
-      内存是否不足？
-      数据库连接池是否耗尽？
-      LLM API 是否限流？
-      工具服务是否过载？
-      SSE 连接是否过多？
-    第二步：单实例优化
-      异步 I/O
-      连接池
-      缓存
-      并发控制
-      减少重复模型调用
-    第三步：横向扩展
-      多个 FastAPI Worker
-      多个服务实例
-      反向代理与负载均衡
-      共享业务状态
-    第四步：任务层扩展
-      API 与 Worker 分离
-      任务队列
-      独立扩展执行节点
-      任务恢复与并发控制
-    第五步：基础设施优化
-      容器化部署
-      服务发现
-      自动扩缩容
-      监控与故障恢复</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>特别是 AI Agent 系统，瓶颈可能并不在自己的 FastAPI 服务，而在外部大模型 API 的 RPM、TPM、GPU 推理能力或数据库连接数上。</p>
-<p>单纯增加后端 Worker 数量，反而可能进一步加剧上游限流。</p>
-<h3 id="742-agent">7.42 面试题：后端实例突然宕机，Agent 任务怎么办？</h3>
-<p>首先区分三个层次：</p>
-<figure class="mermaid-diagram" data-diagram-type="mindmap"><pre class="mermaid" aria-label="思维导图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-mindmap
-  root((宕机处理层次))
-    网络层
-      健康检查发现实例不可用
-      负载均衡器不再分配新请求
-    基础设施层
-      Docker / Kubernetes 重启或替换实例
-    业务层
-      根据持久化状态恢复 Agent Run
-      判断已完成步骤、未完成步骤和未知状态</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>如果执行过程只保存在内存中，那么实例宕机后，即使 Kubernetes 自动重启服务，也可能无法恢复原来的任务。</p>
-<p>因此需要：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R["Run ID"] --&gt; C["Checkpoint"]
-    R --&gt; T["工具调用记录"]
-    R --&gt; A["审批状态"]
-    R --&gt; O["执行所有权"]
-    R --&gt; K["幂等键"]
-    R --&gt; F["最终状态"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这体现了基础设施高可用与业务执行可靠性的区别。</p>
-<p><strong>负载均衡解决流量如何继续进入系统，Checkpoint 和执行状态管理解决原来的任务如何继续运行。</strong></p>
-<hr />
-<h2 id="_12">十二、本阶段高频面试题汇总</h2>
+<h2 id="_13">十一、本阶段高频八股汇总</h2>
 <table>
 <thead>
 <tr>
 <th>面试题</th>
-<th>核心回答关键词</th>
+<th>核心回答</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>正向代理与反向代理有什么区别？</td>
-<td>代理客户端、代理服务端</td>
+<td>Socket 是什么？</td>
+<td>操作系统提供的通信接口</td>
 </tr>
 <tr>
-<td>HTTP 代理如何转发 HTTPS？</td>
-<td>CONNECT 隧道</td>
+<td>文件描述符是什么？</td>
+<td>进程引用内核资源的整数标识</td>
 </tr>
 <tr>
-<td>SOCKS5 与 HTTP 代理有什么区别？</td>
-<td>通用传输转发、HTTP 语义</td>
+<td>listen 和 accept 有什么区别？</td>
+<td>进入监听状态、获取已建立连接</td>
 </tr>
 <tr>
-<td>Nginx 有什么作用？</td>
-<td>反向代理、静态服务、负载均衡</td>
+<td>send 成功代表对方收到吗？</td>
+<td>不代表，通常只是本地发送机制接受数据</td>
 </tr>
 <tr>
-<td>Nginx 为什么支持高并发？</td>
-<td>多进程、事件驱动、非阻塞 I/O</td>
+<td>阻塞和非阻塞有什么区别？</td>
+<td>当前调用是否等待数据就绪</td>
 </tr>
 <tr>
-<td>四层与七层负载均衡的区别？</td>
-<td>IP 端口、应用层内容</td>
+<td>同步和异步有什么区别？</td>
+<td>I/O 完成方式与通知机制</td>
 </tr>
 <tr>
-<td>常见负载均衡算法？</td>
-<td>轮询、权重、最少连接、哈希</td>
+<td>五种 I/O 模型是什么？</td>
+<td>阻塞、非阻塞、多路复用、信号驱动、异步</td>
 </tr>
 <tr>
-<td>什么是一致性哈希？</td>
-<td>哈希环、减少扩缩容时的重新映射</td>
+<td>什么是 I/O 多路复用？</td>
+<td>统一监听多个文件描述符</td>
 </tr>
 <tr>
-<td>什么是会话保持？</td>
-<td>尽量将同一客户端路由到同一实例</td>
+<td>select 和 poll 的区别？</td>
+<td>位图集合与数组</td>
 </tr>
 <tr>
-<td>CDN 的工作原理？</td>
-<td>边缘节点、缓存、回源</td>
+<td>epoll 为什么性能好？</td>
+<td>持久化注册、就绪事件集合</td>
 </tr>
 <tr>
-<td>API 网关是什么？</td>
-<td>统一入口、路由、认证、限流</td>
+<td>epoll 的三个核心函数？</td>
+<td>create、ctl、wait</td>
 </tr>
 <tr>
-<td>什么是服务注册与发现？</td>
-<td>动态管理服务实例地址</td>
+<td>epoll 是 O(1) 吗？</td>
+<td>不能笼统认为是常数复杂度</td>
 </tr>
 <tr>
-<td>微服务有什么缺点？</td>
-<td>网络开销、分布式一致性、运维复杂性</td>
+<td>LT 和 ET 的区别？</td>
+<td>持续就绪通知、关注就绪事件变化</td>
 </tr>
 <tr>
-<td>RPC 是什么？</td>
-<td>远程过程调用</td>
+<td>ET 为什么需要非阻塞 Socket？</td>
+<td>便于循环读取到 EAGAIN 而不阻塞</td>
 </tr>
 <tr>
-<td>RPC 与 HTTP 有什么区别？</td>
-<td>调用模型与通信协议</td>
+<td>Reactor 是什么？</td>
+<td>就绪事件驱动的处理架构</td>
 </tr>
 <tr>
-<td>REST 与 RPC 的区别？</td>
-<td>资源导向与方法导向</td>
+<td>Reactor 和 Proactor 的区别？</td>
+<td>就绪通知与完成通知</td>
 </tr>
 <tr>
-<td>Protobuf 是什么？</td>
-<td>结构定义与二进制序列化</td>
+<td>asyncio 的底层原理？</td>
+<td>事件循环、协程、非阻塞 I/O</td>
 </tr>
 <tr>
-<td>gRPC 的优势是什么？</td>
-<td>强接口契约、多路复用、流式通信</td>
+<td>await 会阻塞线程吗？</td>
+<td>正常异步等待通常只挂起当前协程</td>
 </tr>
 <tr>
-<td>为什么需要消息队列？</td>
-<td>解耦、异步、削峰</td>
+<td>FastAPI 与 Uvicorn 的区别？</td>
+<td>应用框架与 ASGI 服务器</td>
 </tr>
 <tr>
-<td>消息重复消费怎么办？</td>
-<td>幂等性、事务、执行状态</td>
+<td>WSGI 与 ASGI 的区别？</td>
+<td>同步接口与异步事件接口</td>
 </tr>
 <tr>
-<td>Docker 如何实现网络隔离？</td>
-<td>Network Namespace</td>
+<td>FastAPI 的 def 和 async def？</td>
+<td>线程池执行与事件循环执行</td>
 </tr>
 <tr>
-<td>Docker 端口映射是什么？</td>
-<td>宿主机端口转发到容器端口</td>
+<td>为什么需要连接池？</td>
+<td>连接复用、降低握手开销、管理资源</td>
 </tr>
 <tr>
-<td>容器为什么不能用 localhost 访问其他容器？</td>
-<td>网络命名空间隔离</td>
+<td>如何限制并发任务数量？</td>
+<td>Semaphore、任务队列</td>
 </tr>
 <tr>
-<td>Docker Bridge 和 Host 的区别？</td>
-<td>独立网络、共享宿主机网络</td>
+<td>如何解决生产者过快？</td>
+<td>有界队列、背压</td>
 </tr>
 <tr>
-<td>Kubernetes Service 的作用？</td>
-<td>稳定服务访问入口</td>
-</tr>
-<tr>
-<td>Kubernetes Ingress 的作用？</td>
-<td>HTTP/HTTPS 入站流量路由</td>
-</tr>
-<tr>
-<td>MCP 是什么？</td>
-<td>AI 外部能力标准化交互协议</td>
-</tr>
-<tr>
-<td>MCP 底层使用什么消息格式？</td>
-<td>JSON-RPC 2.0</td>
-</tr>
-<tr>
-<td>MCP 有哪些标准传输方式？</td>
-<td>stdio、Streamable HTTP</td>
-</tr>
-<tr>
-<td>MCP 与 Function Calling 的区别？</td>
-<td>外部能力通信、模型调用意图</td>
-</tr>
-<tr>
-<td>如何对 Agent 平台进行横向扩展？</td>
-<td>无状态入口、共享状态、执行节点扩展</td>
+<td>并发限制和限流的区别？</td>
+<td>同时执行数量、单位时间请求数量</td>
 </tr>
 </tbody>
 </table>
 <hr />
-<h2 id="_13">十三、本阶段学习优先级</h2>
-<p>结合你的 AI Agent 开发、后端开发求职方向，建议按照以下优先级复习。</p>
+<h2 id="_14">十二、本阶段重点复习</h2>
 <p><strong>★★★★★ 必须熟练掌握</strong></p>
 <ul>
-<li>正向代理与反向代理</li>
-<li>Nginx 的作用与高并发原理</li>
-<li>四层与七层负载均衡</li>
-<li>常见负载均衡算法</li>
-<li>RPC、REST、HTTP 的关系</li>
-<li>MCP、JSON-RPC、Function Calling</li>
-<li>Docker 容器网络与端口映射</li>
-<li>微服务与单体架构的区别</li>
+<li>阻塞、非阻塞、同步、异步</li>
+<li>I/O 多路复用</li>
+<li>select、poll、epoll 的区别</li>
+<li>asyncio 事件循环</li>
+<li>FastAPI 的 def 与 async def</li>
+<li>连接池与网络超时</li>
 </ul>
 <p><strong>★★★★☆ 需要理解原理</strong></p>
 <ul>
-<li>API 网关</li>
-<li>服务注册与发现</li>
-<li>一致性哈希</li>
-<li>消息队列与消息交付语义</li>
-<li>gRPC 与 Protobuf</li>
-<li>Kubernetes Service</li>
-<li>会话保持与状态持久化</li>
-<li>健康检查</li>
+<li>Socket 与文件描述符</li>
+<li>用户空间与内核空间</li>
+<li>五种 I/O 模型</li>
+<li>LT 与 ET</li>
+<li>Reactor 模式</li>
+<li>Semaphore 与有界队列</li>
+<li>并发与并行</li>
 </ul>
-<p><strong>★★★☆☆ 了解基本概念即可</strong></p>
+<p><strong>★★★☆☆ 了解即可</strong></p>
 <ul>
-<li>CDN</li>
-<li>Service Mesh</li>
-<li>Kubernetes Ingress</li>
-<li>Docker Overlay、Macvlan</li>
-<li>gRPC 底层帧结构</li>
-<li>Kubernetes 网络插件</li>
+<li>信号驱动 I/O</li>
+<li>Proactor 的具体实现</li>
+<li>epoll 内核数据结构细节</li>
+<li>主从 Reactor 线程模型</li>
+<li>io_uring</li>
 </ul>
-<p>到这里，我们已经从最底层的物理链路一路学到了互联网分布式服务架构。</p>
+<p>最后，将这一阶段的知识串联起来：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    P["物理层&lt;br/&gt;比特传输"] --&gt; D["数据链路层&lt;br/&gt;MAC、ARP、以太网"]
-    D --&gt; N["网络层&lt;br/&gt;IP、路由、NAT"]
-    N --&gt; T["传输层&lt;br/&gt;TCP、UDP、可靠传输"]
-    T --&gt; A["应用层&lt;br/&gt;HTTP、HTTPS、DNS、SSE"]
-    A --&gt; NP["网络编程&lt;br/&gt;Socket、epoll、asyncio"]
-    NP --&gt; IA["互联网架构&lt;br/&gt;Nginx、网关、负载均衡"]
-    IA --&gt; DS["分布式服务&lt;br/&gt;RPC、微服务、消息队列"]
-    DS --&gt; AI["AI Agent 系统&lt;br/&gt;Runtime、MCP、工具治理"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p><strong>下一阶段：网络安全与工程可靠性。</strong></p>
-<p>主要学习 XSS、CSRF、SSRF、中间人攻击、API 鉴权、超时与重试、指数退避、限流算法、熔断、降级、幂等性、故障恢复，以及 Linux 网络故障排查。</p>
-<p>下一阶段会更偏向实际面试场景，尤其是外部服务宕机怎么办、接口异常如何处理、工具调用失败如何恢复、如何防止重复执行等问题。这些都是 Agent 工程岗位非常值得掌握的核心能力。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#_1">一、正向代理与反向代理（必考）</a></li><li class="lv3"><a href="#71">7.1 什么是代理服务器？</a></li><li class="lv3"><a href="#72-forward-proxy">7.2 正向代理 Forward Proxy</a></li><li class="lv3"><a href="#73-reverse-proxy">7.3 反向代理 Reverse Proxy</a></li><li class="lv3"><a href="#74">7.4 正向代理和反向代理的区别</a></li><li class="lv3"><a href="#75-http-socks5">7.5 HTTP 代理与 SOCKS5 代理</a></li><li class="lv2"><a href="#nginx">二、Nginx（互联网后端必考）</a></li><li class="lv3"><a href="#76-nginx">7.6 Nginx 是什么？</a></li><li class="lv3"><a href="#77-nginx">7.7 Nginx 为什么能够支持高并发？</a></li><li class="lv3"><a href="#78-nginx">7.8 Nginx 基本配置</a></li><li class="lv3"><a href="#79-nginx-sse-websocket">7.9 Nginx 如何代理 SSE 和 WebSocket？</a></li><li class="lv2"><a href="#load-balancing">三、负载均衡 Load Balancing（必考）</a></li><li class="lv3"><a href="#710">7.10 为什么需要负载均衡？</a></li><li class="lv3"><a href="#711">7.11 四层负载均衡与七层负载均衡</a></li><li class="lv3"><a href="#712">7.12 常见负载均衡算法</a></li><li class="lv3"><a href="#713-nginx">7.13 Nginx 如何实现负载均衡？</a></li><li class="lv2"><a href="#cdn">四、CDN 内容分发网络</a></li><li class="lv3"><a href="#714-cdn">7.14 CDN 是什么？</a></li><li class="lv3"><a href="#715-cdn">7.15 CDN 的工作流程</a></li><li class="lv2"><a href="#api">五、API 网关与微服务架构（重要）</a></li><li class="lv3"><a href="#716">7.16 什么是微服务？</a></li><li class="lv3"><a href="#717-api">7.17 API 网关是什么？</a></li><li class="lv3"><a href="#718">7.18 服务注册与服务发现</a></li><li class="lv3"><a href="#719-service-mesh">7.19 服务网格 Service Mesh（了解即可）</a></li><li class="lv2"><a href="#rpcrest-grpc">六、RPC、REST 与 gRPC（必考）</a></li><li class="lv3"><a href="#720-rpc">7.20 RPC 到底是什么？</a></li><li class="lv3"><a href="#721-rpc-http">7.21 RPC 和 HTTP 是竞争关系吗？</a></li><li class="lv3"><a href="#722-restful-api">7.22 RESTful API</a></li><li class="lv3"><a href="#723-json-rpc">7.23 JSON-RPC</a></li><li class="lv3"><a href="#724-grpc">7.24 gRPC（重点）</a></li><li class="lv2"><a href="#_9">七、消息队列与异步服务通信（重要）</a></li><li class="lv3"><a href="#725">7.25 为什么需要消息队列？</a></li><li class="lv3"><a href="#726">7.26 消息队列如何实现削峰？</a></li><li class="lv3"><a href="#727">7.27 消息的三种交付语义</a></li><li class="lv3"><a href="#728-rpcsse">7.28 消息队列、RPC、SSE 有什么区别？</a></li><li class="lv2"><a href="#docker">八、Docker 容器网络（重点）</a></li><li class="lv3"><a href="#729-docker">7.29 Docker 网络的基本原理</a></li><li class="lv3"><a href="#730-docker-bridge">7.30 Docker Bridge 网络</a></li><li class="lv3"><a href="#731-docker">7.31 Docker 常见网络模式</a></li><li class="lv3"><a href="#732-docker-compose">7.32 Docker Compose 中服务如何通信？</a></li><li class="lv2"><a href="#kubernetes">九、Kubernetes 网络基础</a></li><li class="lv3"><a href="#733-kubernetes">7.33 Kubernetes 是什么？</a></li><li class="lv3"><a href="#734-poddeploymentserviceingress">7.34 Pod、Deployment、Service、Ingress</a></li><li class="lv2"><a href="#mcp-ai-agent">十、MCP 协议与 AI Agent 通信（核心重点）</a></li><li class="lv3"><a href="#735-mcp">7.35 MCP 是什么？</a></li><li class="lv3"><a href="#736-mcp-hostclientserver">7.36 MCP Host、Client、Server 的区别</a></li><li class="lv3"><a href="#737-mcp">7.37 MCP 调用工具的基本流程</a></li><li class="lv3"><a href="#738-mcp">7.38 MCP 的传输机制</a></li><li class="lv3"><a href="#739-stdiosse-streamable-http">7.39 stdio、SSE 与 Streamable HTTP 对比</a></li><li class="lv2"><a href="#_11">十一、互联网网络架构综合实战</a></li><li class="lv3"><a href="#740-agent">7.40 一个相对完整的 Agent 平台部署架构</a></li><li class="lv3"><a href="#741-agent">7.41 面试题：用户越来越多，如何对 Agent 平台进行扩容？</a></li><li class="lv3"><a href="#742-agent">7.42 面试题：后端实例突然宕机，Agent 任务怎么办？</a></li><li class="lv2"><a href="#_12">十二、本阶段高频面试题汇总</a></li><li class="lv2"><a href="#_13">十三、本阶段学习优先级</a></li></ul></div></aside></div>'
+    A["TCP/IP：提供网络通信能力"] --&gt; B["Socket：将网络能力暴露给应用程序"]
+    B --&gt; C["非阻塞 I/O：避免线程长期等待"]
+    C --&gt; D["epoll：高效监听多个网络连接"]
+    D --&gt; E["事件循环 / Reactor：调度网络事件与任务"]
+    E --&gt; F["asyncio：提供 Python 异步编程能力"]
+    F --&gt; G["Uvicorn + ASGI：提供异步 Web 服务能力"]
+    G --&gt; H["FastAPI：实现具体业务接口"]
+    H --&gt; I["Agent Runtime：模型调用、工具调用、任务编排"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>下一阶段：互联网网络架构。</strong></p>
+<p>主要学习正向代理、反向代理、Nginx、四层与七层负载均衡、CDN、API 网关、RPC、REST、gRPC、Docker 容器网络以及 MCP 通信机制。</p>
+<p>相比前面几章，下一阶段更偏向系统架构和工程部署，也是互联网企业项目面试中经常涉及的内容。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#socket">一、Socket 网络编程</a></li><li class="lv3"><a href="#61-socket">6.1 Socket 到底是什么？</a></li><li class="lv3"><a href="#62-tcp-socket">6.2 TCP Socket 编程流程</a></li><li class="lv3"><a href="#63">6.3 用户空间、内核空间与网络缓冲区</a></li><li class="lv2"><a href="#_2">二、阻塞、非阻塞、同步、异步</a></li><li class="lv3"><a href="#64-io-io">6.4 阻塞 I/O 与非阻塞 I/O</a></li><li class="lv3"><a href="#65">6.5 同步与异步有什么区别？</a></li><li class="lv2"><a href="#io_2">三、五种经典 I/O 模型</a></li><li class="lv3"><a href="#66-linux-io">6.6 Linux 网络 I/O 的五种模型</a></li><li class="lv2"><a href="#io_3">四、I/O 多路复用（本阶段核心）</a></li><li class="lv3"><a href="#67-io">6.7 为什么需要 I/O 多路复用？</a></li><li class="lv3"><a href="#68-select">6.8 select 的工作原理</a></li><li class="lv3"><a href="#69-poll">6.9 poll 的工作原理</a></li><li class="lv3"><a href="#610-epoll">6.10 epoll 的工作原理（必考）</a></li><li class="lv3"><a href="#611-lt-et">6.11 水平触发 LT 与边缘触发 ET</a></li><li class="lv2"><a href="#reactor-proactor">五、Reactor 与 Proactor 网络架构</a></li><li class="lv3"><a href="#612-reactor">6.12 Reactor 模式</a></li><li class="lv3"><a href="#613-proactor">6.13 Proactor 模式</a></li><li class="lv2"><a href="#python-asyncio">六、Python asyncio 底层原理</a></li><li class="lv3"><a href="#614-asyncio">6.14 asyncio 为什么能够实现高并发？</a></li><li class="lv3"><a href="#615-coroutinetaskfutureevent-loop">6.15 Coroutine、Task、Future、Event Loop</a></li><li class="lv3"><a href="#616">6.16 并发与并行的区别</a></li><li class="lv2"><a href="#fastapiuvicorn-asgi">七、FastAPI、Uvicorn 与 ASGI</a></li><li class="lv3"><a href="#617">6.17 三者到底是什么关系？</a></li><li class="lv3"><a href="#618-wsgi-asgi">6.18 WSGI 和 ASGI 的区别</a></li><li class="lv3"><a href="#619-fastapi-async-def-def">6.19 FastAPI 的 async def 和 def 有什么区别？（必考）</a></li><li class="lv3"><a href="#620-fastapi">6.20 FastAPI 为什么能够同时处理大量请求？</a></li><li class="lv2"><a href="#httpxrequests">八、HTTPX、Requests 与连接池</a></li><li class="lv3"><a href="#621-requests-httpx">6.21 Requests 和 HTTPX 有什么区别？</a></li><li class="lv3"><a href="#622">6.22 连接池是什么？</a></li><li class="lv3"><a href="#623">6.23 四种网络超时（非常实用）</a></li><li class="lv2"><a href="#agenthub">九、结合 AgentHub 的工程实践</a></li><li class="lv3"><a href="#624-agent">6.24 Agent 如何实现并发工具调用？</a></li><li class="lv3"><a href="#625-agent">6.25 如何限制 Agent 并发调用数量？</a></li><li class="lv3"><a href="#626">6.26 什么是生产者消费者模型？</a></li><li class="lv2"><a href="#_12">十、高频面试场景</a></li><li class="lv3"><a href="#1-tcp">1. 为什么一个线程可以维护上万个 TCP 连接？</a></li><li class="lv3"><a href="#2-epoll-io">2. epoll 本身是异步 I/O 吗？</a></li><li class="lv3"><a href="#3-asyncio">3. asyncio 是多线程吗？</a></li><li class="lv3"><a href="#4-requests">4. 为什么异步代码中不能使用 requests？</a></li><li class="lv3"><a href="#5-agent">5. 一个 Agent 的多个工具应该全部并行吗？</a></li><li class="lv3"><a href="#6">6. 异步任务超时或者取消，外部工具会停止执行吗？</a></li><li class="lv2"><a href="#_13">十一、本阶段高频八股汇总</a></li><li class="lv2"><a href="#_14">十二、本阶段重点复习</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="computer-network-deep:07",moduleId="computer-network-deep";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
