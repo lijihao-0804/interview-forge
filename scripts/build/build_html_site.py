@@ -490,6 +490,7 @@ body{overflow-x:clip}
 
 @media screen and (max-width: 520px) {
   .reader-visual { overflow-anchor: none; }
+  html:has(.reader-visual-frame:focus) { overflow-anchor: none; }
   body:has(.reader-visual-frame) > :is(#forge-theme-btn,#forge-fb-btn,#forge-auth-pill,.glossary-ctl):not([hidden]) {
     position: relative !important;
     inset: auto !important;
@@ -691,8 +692,176 @@ box-shadow:0 10px 28px color-mix(in srgb,var(--brand) 14%,transparent),0 0 0 1px
 
 # Shared responsive layout is embedded so existing generated pages and exports inherit it.
 SITE_CSS += "\n" + (ROOT / "assets" / "workspace-layout.css").read_text(encoding="utf-8")
+SITE_CSS += r"""
+
+/* Phone layout for the generated Hot 100 / Hot 200 solution readers. */
+@media screen and (max-width: 640px) {
+  .site-shell-cols:has(> .reader-card > .hot100-solution) {
+    gap: 8px;
+  }
+  .site-shell-cols:has(> .reader-card > .hot100-solution) > .site-topbar .site-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 2px;
+  }
+  .site-shell-cols:has(> .reader-card > .hot100-solution) > .site-topbar .site-nav a {
+    flex: none;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* Existing exports hide both rails with an inline mobile rule. Keep the outline
+     visible while honoring the self-test view's own visibility rule. */
+  body:not(.selftest-active) .site-shell-cols:has(> .reader-card > .hot100-solution) > .sol-rail-right:not([hidden]) {
+    display: block !important;
+    grid-row: 2;
+    position: static;
+    max-height: none;
+    padding: 8px 12px 4px;
+    background: var(--surface-soft);
+    box-shadow: none;
+  }
+  :is(.solution-phone-outline,.solution-phone-progress) {
+    margin: 0 0 12px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-soft);
+  }
+  :is(.solution-phone-outline,.solution-phone-progress) > summary {
+    min-height: 44px;
+    padding-block: 10px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .solution-phone-outline .toc > ul {
+    max-height: min(224px,38dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .solution-phone-outline .toc a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  body.selftest-active :is(.solution-phone-outline,.solution-phone-progress) { display: none; }
+  .solution-phone-progress > .solution-progress { margin: 0 0 10px; }
+  .site-shell-cols:has(> .reader-card > .hot100-solution) > .sol-rail-right .sol-rail-title {
+    margin-bottom: 0;
+  }
+  .site-shell-cols:has(> .reader-card > .hot100-solution) > .sol-rail-right .toc > ul {
+    max-height: 96px;
+    overflow: auto;
+  }
+  .site-shell-cols:has(> .reader-card > .hot100-solution) > .sol-rail-right .toc li {
+    margin: 0;
+  }
+  .site-shell-cols:has(> .reader-card > .hot100-solution) > .sol-rail-right .toc a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+  .reader-card:has(> .hot100-solution) {
+    padding: 16px clamp(12px, 3.6vw, 22px) 30px;
+    box-shadow: none;
+  }
+  .hot100-solution.markdown-body {
+    font-size: 16px;
+    line-height: 1.74;
+    overflow-wrap: anywhere;
+  }
+  .hot100-solution .page-breadcrumb { flex-wrap: wrap; gap: 3px 7px; margin-bottom: 8px; }
+  .hot100-solution h1 {
+    margin-bottom: 16px;
+    font-size: clamp(25px, 7vw, 32px);
+    line-height: 1.22;
+    text-wrap: balance;
+  }
+  .hot100-solution h2 { margin: 32px 0 12px; font-size: 21px; }
+  .hot100-solution h3 { margin: 24px 0 8px; font-size: 18px; }
+  .hot100-solution h4 { margin: 20px 0 8px; }
+  .hot100-solution p { margin-block: 12px; }
+  .hot100-solution :is(ul, ol) { padding-inline-start: 1.4em; }
+  .hot100-solution blockquote { margin-block: 16px; padding: 10px 12px; }
+  .reader-card:has(> .hot100-solution) .forge-lang-bar { gap: 4px; margin-bottom: 12px; padding: 4px 6px; flex-wrap: nowrap; overflow-x: auto; }
+  .reader-card:has(> .hot100-solution) .flb-label { white-space: nowrap; }
+  .reader-card:has(> .hot100-solution) .forge-lang-chip { flex: none; min-height: 44px; padding-inline: 8px; font-size: 13px; }
+
+  .hot100-solution .solution-progress { gap: 6px; margin-block: 10px; background: var(--surface-soft); }
+  .hot100-solution .solution-progress-copy { position: relative; padding-inline-end: 28px; }
+  .hot100-solution .solution-progress-help { position: absolute; inset: 0 0 auto auto; }
+  .hot100-solution .solution-review-ratings {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .hot100-solution .solution-review-ratings > span { grid-column: 1 / -1; }
+  .hot100-solution .solution-review-ratings button { min-height: 36px; padding-inline: 2px; }
+
+  .hot100-solution .code-toolbar { padding: 4px 8px; }
+  .hot100-solution .copy-code { min-height: 44px; }
+  .hot100-solution pre { padding: 12px 10px; font-size: 13px; line-height: 1.55; }
+  .hot100-solution pre code { font-size: inherit; }
+  .hot100-solution pre:not(.code-nowrap) { word-break: normal; overflow-wrap: anywhere; }
+  .hot100-solution pre.code-nowrap { overflow-x: auto; overflow-wrap: normal; }
+  .hot100-solution table { min-width: 100%; line-height: 1.55; }
+  .hot100-solution :is(th, td) { min-width: 6em; }
+  .hot100-solution :is(th, td):first-child { width: auto; }
+}
+"""
 
 SITE_JS = r"""
+(function arrangePhoneOutline() {
+  const title = document.querySelector('.hot100-solution h1');
+  const rail = document.querySelector('.sol-rail-right');
+  const toc = rail?.querySelector('.toc');
+  if (!title || !toc) return;
+
+  const phone = matchMedia('(max-width: 640px)');
+  function disclosure(className, label) {
+    const details = document.createElement('details');
+    details.className = className;
+    const summary = document.createElement('summary');
+    summary.textContent = label;
+    details.append(summary);
+    return details;
+  }
+  const outline = disclosure('solution-phone-outline', rail.getAttribute('aria-label') || '本页目录');
+  const progress = document.getElementById('solutionProgress');
+  const progressPosition = document.createComment('original progress position');
+  const mobileProgress = progress && disclosure('solution-phone-progress', '本题学习状态');
+  progress?.before(progressPosition);
+  outline.addEventListener('click', (event) => {
+    if (event.target.closest('.toc a[href^="#"]')) outline.open = false;
+  });
+  let phoneLayout = false;
+  function placeOutline() {
+    if (phone.matches === phoneLayout) return;
+    phoneLayout = phone.matches;
+    if (phoneLayout) {
+      outline.append(toc);
+      title.after(outline);
+      rail.hidden = true;
+      if (mobileProgress) {
+        mobileProgress.append(progress);
+        outline.after(mobileProgress);
+      }
+    } else {
+      rail.append(toc);
+      rail.hidden = false;
+      outline.remove();
+      if (mobileProgress) {
+        progressPosition.after(progress);
+        mobileProgress.remove();
+      }
+    }
+  }
+  placeOutline();
+  window.addEventListener('resize', placeOutline, { passive: true });
+})();
+
 function fallbackCopy(text) {
   const textarea = document.createElement('textarea');
   textarea.value = text;
@@ -768,27 +937,40 @@ document.querySelectorAll('.markdown-body pre').forEach((pre) => {
 });
 
 const readerVisualFrames = [...document.querySelectorAll('iframe.reader-visual-frame')];
+const narrowVisualLayout = matchMedia('(max-width: 520px)');
+const measuredVisualHeights = new WeakMap();
 const pendingVisualHeights = new Map();
 let visualHeightFrame = 0;
 const flushVisualHeights = () => {
   visualHeightFrame = 0;
   pendingVisualHeights.forEach((nextHeight, frame) => {
-    if (Math.abs(frame.getBoundingClientRect().height - nextHeight) > 2) {
+    const currentHeight = frame.getBoundingClientRect().height;
+    // A shorter replay step should not move the controls under a finger near the end of the page.
+    if (narrowVisualLayout.matches && document.activeElement === frame && nextHeight < currentHeight) return;
+    if (Math.abs(currentHeight - nextHeight) > 2) {
       frame.style.height = `${nextHeight}px`;
     }
   });
   pendingVisualHeights.clear();
 };
+function queueVisualHeight(frame, height) {
+  pendingVisualHeights.set(frame, height);
+  if (!visualHeightFrame) visualHeightFrame = requestAnimationFrame(flushVisualHeights);
+}
 window.addEventListener('message', (event) => {
   if (event.data?.type !== 'hot100:visual-height') return;
   const frame = readerVisualFrames.find((item) => item.contentWindow === event.source);
   const height = Math.ceil(Number(event.data.height));
   if (!frame || !Number.isFinite(height) || height < 240) return;
   const nextHeight = height + 2;
-  pendingVisualHeights.set(frame, nextHeight);
-  if (!visualHeightFrame) visualHeightFrame = requestAnimationFrame(flushVisualHeights);
+  measuredVisualHeights.set(frame, nextHeight);
+  queueVisualHeight(frame, nextHeight);
 });
 readerVisualFrames.forEach((frame) => {
+  frame.addEventListener('blur', () => {
+    const height = measuredVisualHeights.get(frame);
+    if (height) queueVisualHeight(frame, height);
+  });
   frame.addEventListener('load', () => {
     frame.contentWindow?.postMessage({ type: 'hot100:measure' }, '*');
   });

@@ -628,6 +628,85 @@ html,body,.module-card,.chapter-list,.reader,.chapter-side{transition:background
 
 # Shared responsive layout is embedded so existing generated pages and exports inherit it.
 LIBRARY_CSS += "\n" + (HOT100_ROOT / "assets" / "workspace-layout.css").read_text(encoding="utf-8")
+LIBRARY_CSS += r"""
+
+/* Phone layout for generated shelf chapters. */
+@media screen and (max-width: 640px) {
+  .chapter-shell.site-shell-cols { gap: 8px; }
+  .chapter-shell.site-shell-cols > .topbar { margin-bottom: 0; }
+  .chapter-shell.site-shell-cols > .reader { padding: 16px clamp(12px, 3.6vw, 22px) 30px; box-shadow: none; }
+  .chapter-shell > .topbar nav {
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .chapter-shell > .topbar nav a {
+    flex: none;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .chapter-shell.site-shell-cols > .shelf-topic-rail {
+    display: block;
+    position: static;
+    padding: 0 12px;
+    box-shadow: none;
+  }
+  .chapter-shell .shelf-topic-rail summary { min-height: 44px; justify-content: flex-start; }
+  .chapter-shell .shelf-topic-rail summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(-45deg);
+  }
+  .chapter-shell .shelf-topic-rail[open] summary::before { transform: rotate(45deg); }
+  .chapter-shell .shelf-topic-count { margin-inline-start: auto; }
+  .chapter-shell .shelf-topic-links { margin: 0 0 8px; border-top: 1px solid var(--line); }
+  .chapter-shell .shelf-topic-link { min-height: 44px; align-items: center; font-size: 13px; }
+
+  .chapter-shell .reader > .breadcrumb { gap: 3px 6px; margin: 0 0 10px; font-size: 12px; }
+  .chapter-shell .breadcrumb :is([aria-current="page"], [aria-hidden]:has(+ [aria-current="page"])) { display: none; }
+  .chapter-shell .reader > .module-meta { display: block; margin-bottom: 6px; font-size: 12px; }
+  .chapter-shell .reader > .module-meta .muted { display: inline-block; }
+  .chapter-shell .reader h1 {
+    margin-bottom: 14px;
+    font-size: clamp(25px, 7vw, 32px);
+    line-height: 1.22;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .chapter-shell .chapter-status { margin-bottom: 18px; gap: 6px 8px; }
+  .chapter-shell .chapter-status .complete-button { margin-inline-start: 0; padding-inline: 10px; }
+  .chapter-shell .chapter-status .auto-read-hint {
+    flex-basis: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .chapter-shell .reader-body { font-size: 16px; line-height: 1.74; overflow-wrap: anywhere; }
+  .chapter-shell .reader-body h2 { margin: 32px 0 12px; font-size: 21px; }
+  .chapter-shell .reader-body h3 { margin: 24px 0 8px; font-size: 18px; }
+  .chapter-shell .reader-body h4 { margin: 20px 0 8px; }
+  .chapter-shell .reader-body p { margin-block: 12px; }
+  .chapter-shell .reader-body :is(ul, ol) { padding-inline-start: 1.4em; }
+  .chapter-shell .reader-body blockquote { margin-block: 16px; padding: 10px 12px; }
+  .chapter-shell .reader-body pre:not(.mermaid) {
+    padding: 12px 10px;
+    overflow-x: auto;
+    white-space: pre;
+    overflow-wrap: normal;
+    word-break: normal;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .chapter-shell .reader-body pre:has(> .copy-btn) { padding-top: 52px; }
+  .chapter-shell .reader-body .copy-btn { inset: 4px 6px auto auto; min-height: 44px; }
+  .chapter-shell .reader-body :is(th, td) { min-width: 6em; line-height: 1.55; }
+  .chapter-shell .reader-body table { max-width: 100%; }
+}
+"""
 
 # 章节页 Mermaid 图表的浏览器端渲染驱动，构建时写入 library/assets/library-mermaid.js。
 # 原理：构建端不渲染 Mermaid，只把源码以 <pre class="mermaid"> 形式留在 HTML；
@@ -1976,7 +2055,7 @@ def private_shelf_entry(body: str) -> str:
 
 def shelf_reading_entry(body: str) -> str:
     anchor = '<section id="shelfDueSummary"'
-    body = _replace_required(body, anchor, '''<section id="shelfResume" class="shelf-resume auth-private" hidden aria-labelledby="resumeHeading">
+    body = _replace_required(body, anchor, '''<section id="shelfResume" class="shelf-resume auth-private" data-phone-before="shelfBookHeading" hidden aria-labelledby="resumeHeading">
       <div><h2 id="resumeHeading">继续阅读</h2><a data-resume-book></a><span aria-hidden="true"> / </span><span data-resume-chapter></span></div>
       <a class="resume-open" data-resume-open>继续本章 →</a></section>''' + anchor, "resume mount")
     # The shared script updates progress and reading position from the same
@@ -2887,17 +2966,17 @@ def build_bookshelf(modules: list[dict[str, object]]) -> None:
         )
     cat_groups_html = "".join(cat_groups)
 
-    index_body = f'''<div class="shell">{topbar(".", "学习书架")}<section class="hero"><h1>学习书架</h1><p>按「学习形态」找到想看的内容：系统学习打基础、面试题库临考背、面经实战看真实情况。每个章节都支持多轮学习记录与到期复习。</p></section><section id="shelfDueSummary" class="shelf-due-summary" aria-label="全书架待复习"><span>正在读取全书架待复习…</span></section>
+    index_body = f'''<div class="shell">{topbar(".", "学习书架")}<div class="workspace-account" id="workspaceAccount" role="group" aria-label="账号与协作"></div><section class="hero"><h1>学习书架</h1><p>按「学习形态」找到想看的内容：系统学习打基础、面试题库临考背、面经实战看真实情况。每个章节都支持多轮学习记录与到期复习。</p></section><section id="shelfDueSummary" class="shelf-due-summary" data-phone-before="shelfBookHeading" aria-label="全书架待复习"><span>正在读取全书架待复习…</span></section>
 <div class="shelf-nav" aria-label="书架导航">
-  <div class="track-row">{track_cards}</div>
+  <div class="track-row" id="shelfTracks">{track_cards}</div>
   <div class="shelf-tools">
-    <label class="shelf-search"><span class="sr-only">搜索书籍、章节和题目</span><input id="shelfSearch" type="search" placeholder="搜索书籍、章节和题目…" autocomplete="off"></label>
+    <label class="shelf-search" data-phone-before="shelfTracks"><span class="sr-only">搜索书籍、章节和题目</span><input id="shelfSearch" type="search" placeholder="搜索书籍、章节和题目…" autocomplete="off"></label>
     <label id="shelfScopeLabel" hidden><input type="checkbox" id="shelfScope"> 仅搜索当前分类</label>
     <div class="chip-row" id="chipRow" aria-label="分类筛选" hidden><button type="button" data-cat-filter="" class="active">本类全部<span class="chip-n" id="chipAllCount"></span></button>{cat_groups_html}</div>
     <p class="shelf-result" id="shelfResult" aria-live="polite"></p>
   </div>
 </div>
-<h2 id="shelfBookHeading" hidden>书籍</h2><main class="module-grid" id="moduleGrid">{module_cards}</main><section id="chapterHits" class="chapter-hits" aria-label="章节和题目搜索结果" hidden></section><section class="fav-entry" aria-label="收藏中心"><a class="fav-entry-card" href="../pages/favorites.html"><span class="fav-entry-ico" aria-hidden="true">⭐</span><span class="fav-entry-body"><strong>我的收藏</strong><span>集中查看你在题目和章节里收藏的内容，可按来源筛选</span></span><span class="fav-entry-count" id="favEntryCount" hidden></span><span class="fav-entry-go" aria-hidden="true">→</span></a></section></div><script src="../assets/shelf-filters.js?v=3"></script><script>function fetchWithTimeout(input,options,timeout=12000){{const controller=new AbortController();const request=Object.assign({{}},options||{{}},{{signal:controller.signal}});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}}fetch('/api/library',{{cache:'no-store'}}).then(r=>r.ok?r.json():Promise.reject()).then(data=>document.querySelectorAll('[data-module-progress]').forEach(bar=>{{const info=data.modules[bar.dataset.moduleProgress]||{{completed:0,total:1}};const pct=Math.round(info.completed/info.total*100);bar.style.width=`${{pct}}%`;const pctEl=document.querySelector(`[data-module-pct="${{bar.dataset.moduleProgress}}"]`);if(pctEl)pctEl.textContent=pct+'%'}})).catch(()=>{{}});fetch('/api/favorites',{{cache:'no-store'}}).then(function(r){{return r.ok?r.json():Promise.reject()}}).then(function(d){{var n=(d.stats&&d.stats.__total__)||0;var el=document.getElementById('favEntryCount');if(el&&n){{el.textContent=n+' 条';el.hidden=false;}}}}).catch(function(){{}});fetch('/api/daily',{{cache:'no-store'}}).then(r=>r.ok?r.json():Promise.reject()).then(daily=>{{const summary=daily.summary||{{}};const total=summary.contents||0,overdue=summary.overdue_contents||0;const el=document.getElementById('shelfDueSummary');if(el){{el.innerHTML=total?`<span><strong>全书架待复习 ${{total}} 章</strong>${{overdue?`（逾期 ${{overdue}}）`:''}}，完成一轮后自动推进下次复习</span><a class="shelf-due-go" href="#moduleGrid">去各模块复习 →</a>`:`<span>今日全书架没有到期章节，可以继续学习新内容。</span>`}}document.querySelectorAll('[data-module-due]').forEach(badge=>{{const info=(summary.modules||{{}})[badge.dataset.moduleDue];if(info&&info.due){{badge.hidden=false;badge.textContent=`待复习 ${{info.due}}`;badge.classList.toggle('overdue',(info.overdue||0)>0)}}}})}}).catch(()=>{{}});</script>'''
+<h2 id="shelfBookHeading" hidden>书籍</h2><main class="module-grid" id="moduleGrid">{module_cards}</main><section id="chapterHits" class="chapter-hits" aria-label="章节和题目搜索结果" hidden></section><section class="fav-entry" aria-label="收藏中心"><a class="fav-entry-card" href="../pages/favorites.html"><span class="fav-entry-ico" aria-hidden="true">⭐</span><span class="fav-entry-body"><strong>我的收藏</strong><span>集中查看你在题目和章节里收藏的内容，可按来源筛选</span></span><span class="fav-entry-count" id="favEntryCount" hidden></span><span class="fav-entry-go" aria-hidden="true">→</span></a></section><div class="workspace-utilities" id="workspaceUtilities" role="group" aria-label="页面工具"></div></div><script src="../assets/shelf-filters.js?v=3"></script><script>function fetchWithTimeout(input,options,timeout=12000){{const controller=new AbortController();const request=Object.assign({{}},options||{{}},{{signal:controller.signal}});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}}fetch('/api/library',{{cache:'no-store'}}).then(r=>r.ok?r.json():Promise.reject()).then(data=>document.querySelectorAll('[data-module-progress]').forEach(bar=>{{const info=data.modules[bar.dataset.moduleProgress]||{{completed:0,total:1}};const pct=Math.round(info.completed/info.total*100);bar.style.width=`${{pct}}%`;const pctEl=document.querySelector(`[data-module-pct="${{bar.dataset.moduleProgress}}"]`);if(pctEl)pctEl.textContent=pct+'%'}})).catch(()=>{{}});fetch('/api/favorites',{{cache:'no-store'}}).then(function(r){{return r.ok?r.json():Promise.reject()}}).then(function(d){{var n=(d.stats&&d.stats.__total__)||0;var el=document.getElementById('favEntryCount');if(el&&n){{el.textContent=n+' 条';el.hidden=false;}}}}).catch(function(){{}});fetch('/api/daily',{{cache:'no-store'}}).then(r=>r.ok?r.json():Promise.reject()).then(daily=>{{const summary=daily.summary||{{}};const total=summary.contents||0,overdue=summary.overdue_contents||0;const el=document.getElementById('shelfDueSummary');if(el){{el.innerHTML=total?`<span><strong>全书架待复习 ${{total}} 章</strong>${{overdue?`（逾期 ${{overdue}}）`:''}}，完成一轮后自动推进下次复习</span><a class="shelf-due-go" href="#moduleGrid">去各模块复习 →</a>`:`<span>今日全书架没有到期章节，可以继续学习新内容。</span>`}}document.querySelectorAll('[data-module-due]').forEach(badge=>{{const info=(summary.modules||{{}})[badge.dataset.moduleDue];if(info&&info.due){{badge.hidden=false;badge.textContent=`待复习 ${{info.due}}`;badge.classList.toggle('overdue',(info.overdue||0)>0)}}}})}}).catch(()=>{{}});</script>'''
 
     # 书架总页的两次状态请求使用统一超时，并在失败时给出可重试的可见提示；
     # 这里集中后处理长模板字符串，避免维护难以阅读的单行 HTML。
@@ -2914,7 +2993,7 @@ def build_bookshelf(modules: list[dict[str, object]]) -> None:
     # 书架公开内容先渲染；个人进度、收藏数和待复习只在认证状态确认后读取。
     index_body = index_body.replace(
         '<section id="shelfDueSummary" class="shelf-due-summary"',
-        '<section class="guest-mode" id="shelfGuestMode" hidden aria-live="polite"><div><strong id="shelfGuestTitle">游客模式</strong><p id="shelfGuestCopy">全部课程、章节和全文搜索均可直接阅读；登录后可记录进度、收藏和安排复习。</p></div><div class="guest-mode-actions"><a id="shelfGuestLogin" href="../pages/login.html">登录</a><a class="primary" id="shelfGuestRegister" href="../pages/register.html">注册</a></div></section><section id="shelfDueSummary" class="shelf-due-summary auth-private"',
+        '<section class="guest-mode" id="shelfGuestMode" data-phone-before="shelfBookHeading" hidden aria-live="polite"><div><strong id="shelfGuestTitle">游客模式</strong><p id="shelfGuestCopy">全部课程、章节和全文搜索均可直接阅读；登录后可记录进度、收藏和安排复习。</p></div><div class="guest-mode-actions"><a id="shelfGuestLogin" href="../pages/login.html">登录</a><a class="primary" id="shelfGuestRegister" href="../pages/register.html">注册</a></div></section><section id="shelfDueSummary" class="shelf-due-summary auth-private"',
         1,
     )
     index_body = index_body.replace('class="module-progress-row"', 'class="module-progress-row auth-private"')
