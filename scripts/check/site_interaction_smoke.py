@@ -18,25 +18,13 @@ from urllib.parse import unquote, urlsplit
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from playwright.sync_api import Error as PlaywrightError, expect, sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 from interview_forge.api.routers import static
 from scripts.check.site_page_audit import fixture_app
 
 
 VIEWPORTS = [(320, 700), (390, 844), (2560, 1440)]
-EXTRA_MOBILE_VIEWPORTS = [(360, 640), (430, 740)]
-
-
-def selected_viewports(widths, touch=False):
-    if not widths and not touch:
-        return VIEWPORTS
-    sizes = sorted(VIEWPORTS + EXTRA_MOBILE_VIEWPORTS)
-    return [
-        (width, 568 if touch and width == 320 else height)
-        for width, height in sizes
-        if (not widths or width in widths) and (not touch or width <= 430)
-    ]
 
 HIT_TARGETS = """() => {
  const targets = [...document.querySelectorAll('a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab]')]
@@ -82,9 +70,6 @@ HIT_TARGETS = """() => {
 
 def cockpit(page):
     query = page.locator("#launchQuery")
-    form = page.locator("#launchSearch")
-    expect(form.get_by_role("searchbox", name=re.compile("搜索"))).to_be_visible()
-    expect(form.get_by_role("combobox", name=re.compile("范围"))).to_be_visible()
     query.fill("两数之和")
     query.press("Enter")
     expect(page.locator("#search")).to_have_value("两数之和")
@@ -94,65 +79,6 @@ def cockpit(page):
     expect(page.locator("#search")).to_be_focused()
     page.locator("#loadMore").click()
     expect(page.locator("#grid .card")).to_have_count(48)
-
-
-def activate(locator):
-    try:
-        locator.tap()
-    except PlaywrightError as error:
-        if "The page does not support tap" not in str(error):
-            raise
-        locator.click()
-
-
-def cockpit_search_scope(page):
-    search = page.locator("#launchSearch")
-    search.get_by_role("combobox", name=re.compile("范围")).select_option(
-        "library/hot200-extra/index.html"
-    )
-    search.get_by_role("searchbox").fill("反转字符串中的单词 II")
-    activate(search.get_by_role("button", name="查找"))
-    expect(page.locator("#dashboardTitle")).to_have_text("Hot 200 补充题库")
-    expect(page.locator("#grid .card")).to_have_count(1)
-    page.go_back(wait_until="domcontentloaded")
-    expect(page.locator("#launchRecentLink")).to_be_visible()
-    activate(page.locator("#launchClearRecent"))
-    expect(page.locator("#launchRecent")).to_be_hidden()
-
-
-def catalog_filter_view(page):
-    page.locator("#search").fill("两数之和")
-    page.locator("#difficulty").select_option(label="简单")
-    result = page.locator("#grid .card")
-    expect(result).to_have_count(1)
-    expect(result).to_contain_text("两数之和")
-    compact, cards = page.locator("#compactView"), page.locator("#cardView")
-    surface = page.locator(".catalog-tools .if-choice-surface.is-ready")
-    expect(surface).to_be_visible()
-    surface.evaluate("""surface => {
-        surface.addEventListener('transitionrun', event => {
-            if (event.propertyName === 'transform') surface.dataset.testSlide = 'true';
-        });
-    }""")
-    compact.evaluate("""button => {
-        button.addEventListener('click', () => requestAnimationFrame(() => {
-            if (button.getAnimations().some(animation =>
-                animation.effect?.getKeyframes().some(frame => frame.scale === '0.94')
-            )) button.dataset.testBounce = 'true';
-        }), {once:true});
-    }""")
-    activate(compact)
-    expect(compact).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#grid")).to_have_class(re.compile(r"\bis-compact\b"))
-    if page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches"):
-        assert surface.evaluate("el => getComputedStyle(el).transitionDuration") == "0s"
-        expect(compact).not_to_have_attribute("data-test-bounce", "true")
-    else:
-        expect(surface).to_have_attribute("data-test-slide", "true")
-        expect(compact).to_have_attribute("data-test-bounce", "true")
-    activate(cards)
-    expect(cards).to_have_attribute("aria-pressed", "true")
-    expect(result).to_have_count(1)
 
 
 def guest_prompt(page):
@@ -184,73 +110,6 @@ def auth_links(page):
     page.locator("#loginLink").click()
     page.locator("#forgotLink").click()
     expect(page.locator("#confirm")).to_be_visible()
-
-
-def catalog_navigation(page, menu_target="学习路线"):
-    menu = page.locator("#navMore")
-    toggle = menu.locator("summary")
-    activate(toggle)
-    expect(menu).to_have_attribute("open", "")
-    expect(menu.get_by_role("link", name=menu_target)).to_be_visible()
-    header = page.locator("header.masthead")
-    expect(header.get_by_role("link", name="学习书架", exact=True)).to_be_visible()
-    expect(header.get_by_role("link", name="全文搜索", exact=True)).to_be_visible()
-    page.keyboard.press("Escape")
-    expect(menu).not_to_have_attribute("open", "")
-    expect(toggle).to_be_focused()
-    activate(toggle)
-    activate(page.locator("#dashboardTitle"))
-    expect(menu).not_to_have_attribute("open", "")
-
-    toggle.scroll_into_view_if_needed()
-    bounds = toggle.bounding_box()
-    assert bounds
-    page.mouse.move(bounds["x"] + bounds["width"] / 2, bounds["y"] + bounds["height"] / 2)
-    page.mouse.down()
-    expect(toggle).to_have_class(re.compile(r"\bis-pressing\b"))
-    page.mouse.move(1, 1)
-    page.mouse.up()
-    expect(toggle).not_to_have_class(re.compile(r"\bis-pressing\b"))
-    expect(menu).not_to_have_attribute("open", "")
-
-
-def hot200_navigation(page):
-    catalog_navigation(page, "补充题目录")
-    menu = page.locator("#navMore")
-    menu.locator("summary").click()
-    menu.get_by_role("link", name="Hot 100 题库", exact=True).click()
-    expect(page.locator("#dashboardTitle")).to_have_text("Hot 100 算法题库")
-
-
-def catalog_study_controls(page):
-    nav = page.locator(".study-nav")
-    for target in ("review", "practice"):
-        item = nav.locator(f"a[href='#{target}']")
-        item.click()
-        expect(item).to_have_attribute("aria-current", "location")
-        expect(nav.locator('[aria-current="location"]')).to_have_count(1)
-    settings = page.locator("#mockSettings")
-    settings.locator("summary").click()
-    page.locator("#mockCount").select_option("3")
-    language = page.locator("#mockLanguage")
-    expect(language).to_be_disabled()
-    scope = page.locator("#mockScope")
-    scope.select_option("unseen")
-    language.select_option("python")
-    expect(language).to_have_value("python")
-    scope.select_option("all")
-    expect(language).to_be_disabled()
-    settings.locator("summary").click()
-    expect(settings).not_to_have_attribute("open", "")
-    if page.viewport_size["width"] <= 430:
-        nav.evaluate("el => { el.scrollLeft = 0; }")
-        page.evaluate("location.hash = '#activity'")
-        activity = nav.locator("a[href='#activity']")
-        expect(activity).to_have_attribute("aria-current", "location")
-        page.wait_for_function("""item => {
-            const track = item.parentElement;
-            return item.offsetLeft + item.offsetWidth <= track.scrollLeft + track.clientWidth + 1;
-        }""", arg=activity.element_handle())
 
 
 def library_filters(page):
@@ -531,74 +390,16 @@ def admin_sections(page):
 
 def ai_drawer(page):
     opener = page.locator("#if-ai-launcher:visible,.fap-ai:visible").first
-    if page.viewport_size["width"] <= 430:
-        expect(opener).to_be_in_viewport()
-    activate(opener)
+    opener.click()
     drawer = page.locator(".if-ai-drawer")
     expect(drawer).to_be_visible()
-    close = drawer.get_by_role("button", name="关闭学习助手", exact=True)
+    close = drawer.get_by_role("button", name="关闭", exact=True)
     expect(close).to_be_focused()
-    expand = drawer.locator(".if-ai-expand")
-    if expand.is_visible():
-        expand.click()
-        expect(expand).to_have_attribute("aria-pressed", "true")
-        expand.click()
-        expect(expand).to_have_attribute("aria-pressed", "false")
     frame = page.frame_locator(".if-ai-drawer iframe")
     frame.locator("textarea").first.focus()
     page.keyboard.press("Escape")
     expect(drawer).to_have_count(0)
     expect(opener).to_be_focused()
-
-
-def cockpit_weather_dialog(page):
-    if page.viewport_size["width"] <= 430:
-        expect(page.locator("#launchSearch")).to_be_in_viewport(ratio=1)
-    opener = page.locator("#weather-city")
-    activate(opener)
-    dialog = page.locator(".weather-dialog")
-    search = dialog.locator("#weather-search")
-    close = dialog.locator("#weather-close")
-    expect(search).to_be_focused()
-    assert dialog.evaluate("""el => {
-        const box = el.getBoundingClientRect();
-        return box.left >= 0 && box.top >= 0 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1;
-    }"""), "city picker extends beyond the viewport"
-    page.keyboard.press("Tab")
-    expect(close).to_be_focused()
-    page.keyboard.press("Escape")
-    expect(dialog).to_be_hidden()
-    expect(opener).to_be_focused()
-
-
-def solution_language_and_replay(page):
-    solution = page.locator("main[data-active-language], .markdown-body[data-active-language]").first
-    for language in ("python", "cpp", "go", "java"):
-        chip = page.locator(f".forge-lang-chip[data-lang='{language}']")
-        activate(chip)
-        expect(chip).to_have_attribute("aria-pressed", "true")
-        expect(solution).to_have_attribute("data-active-language", language)
-    page.locator(".reader-visual-frame").scroll_into_view_if_needed()
-    visual = page.frame_locator(".reader-visual-frame")
-    step = visual.locator("#stepInfo-0")
-    first_step = visual.locator(".btn-first[data-idx='0']")
-    expect(first_step).to_be_visible()
-    if page.viewport_size["width"] <= 430:
-        theme_button = page.locator("#forge-theme-btn")
-        expect(theme_button).to_have_css("position", "relative")
-    if first_step.is_enabled():
-        activate(first_step)
-    expect(step).to_have_text(re.compile(r"步骤 0 / \d+"))
-    next_step = visual.locator(".btn-next[data-idx='0']")
-    activate(next_step)
-    expect(step).to_have_text(re.compile(r"步骤 1 / \d+"))
-    activate(visual.locator(".btn-prev[data-idx='0']"))
-    expect(step).to_have_text(re.compile(r"步骤 0 / \d+"))
-    activate(visual.locator(".btn-last[data-idx='0']"))
-    expect(next_step).to_be_disabled()
-    activate(first_step)
-    expect(next_step).to_be_enabled()
-    expect(step).to_have_text(re.compile(r"步骤 0 / \d+"))
 
 
 def panel(page, launcher, panel_id):
@@ -654,11 +455,6 @@ CASES = [
     ("member", "hot100-member-filter-widths", "/index.html", lambda p: catalog_filter_widths(p, True)),
     ("member", "hot200-member-filter-widths", "/library/hot200-extra/index.html", lambda p: catalog_filter_widths(p, True)),
     ("guest", "cockpit-to-catalog-search-reset-load", "/", cockpit),
-    ("guest", "cockpit-search-scope-and-recent", "/", cockpit_search_scope),
-    ("guest", "catalog-filter-and-view", "/index.html", catalog_filter_view),
-    ("guest", "catalog-navigation-menu", "/index.html", catalog_navigation),
-    ("guest", "hot200-navigation-menu", "/library/hot200-extra/index.html", hot200_navigation),
-    ("member", "catalog-study-controls", "/index.html", catalog_study_controls),
     ("guest", "feedback-login-dialog", "/", guest_prompt),
     ("guest", "auth-form-navigation", "/pages/login.html", auth_links),
     ("guest", "shelf-filters", "/library/index.html", library_filters),
@@ -678,12 +474,6 @@ CASES = [
     ),
     ("guest", "theme-three-modes", "/guide.html", theme),
     ("guest", "reader-copy-wrap", "/guide.html", code_wrap),
-    (
-        "guest",
-        "solution-language-and-replay",
-        "/books/hot100/03-题解/01-哈希表/0001-两数之和.html",
-        solution_language_and_replay,
-    ),
     ("guest", "market-filter-paging-detail", "/research/market/", market),
     ("guest", "exam-archive-company-search", "/books/ai-exam/index.html", exams),
     (
@@ -698,8 +488,6 @@ CASES = [
     ("member", "profile-panel", "/", lambda p: panel(p, ".fap-name", "#forge-profile")),
     ("member", "feedback-panel-draft", "/", feedback),
     ("member", "ai-drawer-keyboard", "/", ai_drawer),
-    ("member", "catalog-ai-drawer-keyboard", "/index.html", ai_drawer),
-    ("member", "cockpit-weather-dialog-focus", "/", cockpit_weather_dialog),
     ("member", "annual-report-chapters", "/pages/annual-report.html", annual),
     ("member", "favorites-filters", "/pages/favorites.html", favorites),
     ("admin", "toolbox-booking-draft", "/pages/tools.html", tools_booking),
@@ -707,12 +495,11 @@ CASES = [
 ]
 
 
-def native_guest_navigation(browser, base, output, widths, touch):
+def native_guest_navigation(browser, base, output, widths):
     """Visit the production shell with normal cache, service worker and network."""
     snapshots = []
     context = browser.new_context(
-        locale="zh-CN", reduced_motion="reduce", service_workers="allow",
-        has_touch=touch, is_mobile=touch,
+        locale="zh-CN", reduced_motion="reduce", service_workers="allow"
     )
     page = context.new_page()
     try:
@@ -720,7 +507,9 @@ def native_guest_navigation(browser, base, output, widths, touch):
         page.wait_for_function(
             "navigator.serviceWorker.controller !== null", timeout=30000
         )
-        for width, height in selected_viewports(widths, touch):
+        for width, height in VIEWPORTS:
+            if widths and width not in widths:
+                continue
             page.set_viewport_size({"width": width, "height": height})
             for name, path in (
                 ("cockpit", "/cockpit.html"),
@@ -798,7 +587,7 @@ def run(args):
                 raise ValueError("--native-navigation requires --base")
             try:
                 native = native_guest_navigation(
-                    browser, base, args.output, args.widths, args.touch
+                    browser, base, args.output, args.widths
                 )
             except Exception as exc:
                 native_error = str(exc)[:600]
@@ -814,8 +603,7 @@ def run(args):
             if not cases or (args.base and role == "member" and not args.credentials):
                 continue
             context = browser.new_context(
-                locale="zh-CN", service_workers="block", reduced_motion=args.motion,
-                has_touch=args.touch, is_mobile=args.touch,
+                locale="zh-CN", service_workers="block", reduced_motion="reduce"
             )
 
             def transport(route):
@@ -873,7 +661,9 @@ def run(args):
                 assert response.value.ok, f"Login returned HTTP {response.value.status}"
                 assert context.request.get(base + "/api/me").ok
                 login.close()
-            for width, height in selected_viewports(args.widths, args.touch):
+            for width, height in VIEWPORTS:
+                if args.widths and width not in args.widths:
+                    continue
                 for _, name, path, action in cases:
                     page = context.new_page()
                     page.set_viewport_size({"width": width, "height": height})
@@ -923,10 +713,6 @@ def run(args):
                             and h["path"] == row["final_path"]
                             for h in hits
                         ):
-                            if args.motion == "no-preference":
-                                page.wait_for_function("""() => !document.getAnimations().some(animation =>
-                                    animation.playState === 'running' &&
-                                    animation.effect?.pseudoElement?.startsWith('::view-transition'))""")
                             hits.append(
                                 {
                                     "role": role,
@@ -980,9 +766,8 @@ if __name__ == "__main__":
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
-        "--widths", type=int, nargs="+", choices=sorted(width for width, _ in VIEWPORTS + EXTRA_MOBILE_VIEWPORTS),
+        "--widths", type=int, nargs="+", choices=[width for width, _ in VIEWPORTS]
     )
-    parser.add_argument("--touch", action="store_true", help="Use a mobile context with touch input")
     parser.add_argument(
         "--hit-targets",
         action="store_true",
@@ -993,9 +778,5 @@ if __name__ == "__main__":
         action="store_true",
         help="Also capture unauthenticated live pages with normal networking and the active service worker",
     )
-    parser.add_argument("--motion", choices=("reduce", "no-preference"), default="reduce")
     parser.add_argument("--case", nargs="+", choices=[case[1] for case in CASES])
-    args = parser.parse_args()
-    if args.touch and args.widths and any(width > 430 for width in args.widths):
-        parser.error("--touch supports widths of 320–430px")
-    raise SystemExit(run(args))
+    raise SystemExit(run(parser.parse_args()))

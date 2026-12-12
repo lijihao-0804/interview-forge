@@ -58,26 +58,11 @@ function bootHarness(requireUser) {
     createElement(tagName) {
       if (tagName === "dialog") {
         const drawer = element("dialog");
-        const panel = element("aside");
         const backdrop = element("button");
         const close = element("button");
         const expand = element("button");
         const title = element("span");
-        const drawerClasses = new Set();
-        drawer.classList = {
-          add(name) { drawerClasses.add(name); },
-          remove(name) { drawerClasses.delete(name); },
-          contains(name) { return drawerClasses.has(name); },
-          toggle(name) {
-            if (drawerClasses.delete(name)) return false;
-            drawerClasses.add(name);
-            return true;
-          }
-        };
-        drawer.getBoundingClientRect = () => ({});
-        drawer.querySelectorAll = () => [panel, backdrop];
-        panel.getAnimations = () => drawer.closeAnimation ? [drawer.closeAnimation] : [];
-        backdrop.getAnimations = () => [];
+        drawer.classList = { toggle(name) { return drawer[name] = !drawer[name]; } };
         const frame = element("iframe");
         frame.contentWindow = { postMessage(message) { frame.message = message; } };
         Object.defineProperty(drawer, "innerHTML", {
@@ -96,7 +81,6 @@ function bootHarness(requireUser) {
           return null;
         };
         drawer.frame = frame;
-        drawer.closeButton = close;
         drawer.expand = expand;
         drawer.title = title;
         return drawer;
@@ -142,7 +126,7 @@ function bootHarness(requireUser) {
     getAuthCalls() { return authCalls; },
     getPrompted() { return prompted; },
     getAlerts() { return alerts; },
-    drawer() { return bodyChildren.find((item) => item.className === "if-ai-drawer-wrap" && !item.removed); }
+    drawer() { return bodyChildren.find((item) => item.className === "if-ai-drawer-wrap"); }
   };
 }
 
@@ -169,15 +153,6 @@ function flush() {
   current.expand.dispatch("click");
   assert.strictEqual(current.expand["aria-pressed"], "false");
   assert.strictEqual(current, authenticated.drawer(), "resizing keeps the active chat and draft");
-  let finishAnimation;
-  current.closeAnimation = { finished: new Promise((resolve) => { finishAnimation = resolve; }) };
-  current.closeButton.dispatch("click");
-  current.closeButton.dispatch("click");
-  assert(current.classList.contains("is-closing"));
-  assert.strictEqual(authenticated.drawer(), current, "closing keeps the dialog mounted during the exit transition");
-  finishAnimation();
-  await flush();
-  assert.strictEqual(authenticated.drawer(), undefined, "the dialog is removed after the exit transition");
 
   let rejectGuest;
   const guest = bootHarness(new Promise((_resolve, reject) => { rejectGuest = reject; }));

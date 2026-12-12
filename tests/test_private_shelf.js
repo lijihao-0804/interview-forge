@@ -23,7 +23,7 @@ function reply(status=200,body=metadata) {
   const req=requests.shift();
   assert.equal(req.url,'/api/private-archive-status');
   assert.equal(req.options.credentials,'same-origin');assert.equal(req.options.cache,'no-store');
-  req.resolve({ok:status===200,status,json:async()=>body});
+  req.resolve({ok:status===200,json:async()=>body});
 }
 (async()=>{
   reply();await flush();assert.equal(track.hidden,false);
@@ -33,9 +33,8 @@ function reply(status=200,body=metadata) {
   assert.equal(host.children.length,3);
   events.focus();reply(200,{available:false,entries:[report]});await flush();
   assert.equal(host.children.length,1);
-  events.focus();assert.equal(track.hidden,false);assert.equal(host.children.length,1);
+  events.focus();assert.equal(track.hidden,true);assert.equal(host.children.length,0);
   events['interviewforge:auth-change']({detail:{status:'checking'}});
-  assert.equal(track.hidden,true);assert.equal(host.children.length,0);
   reply();await flush();assert.equal(host.children.length,0,'late privileged response must not resurrect a card');
   for (const status of [401,403,503]) {events.focus();reply(status);await flush();assert.equal(track.hidden,true);}
   for (const body of [{available:false}, {available:true}, {...metadata,entry:{...metadata.entry,url:'https://elsewhere.invalid'}}]) {
@@ -58,7 +57,7 @@ vm.runInNewContext(fs.readFileSync('service-worker.js','utf8'),{
   URL,self:{location:{origin:'https://fixture.invalid'},addEventListener:(name,fn)=>workerEvents[name]=fn}
 });
 for(const path of ['/api/private-archive-status','/api/private-archive/index.html','/api/private-archive/assets/media/test.png',
-  '/library/development-history/chapters/review.html','/library/voltedu-study/story/01-origin.html','/library/agenthub/index.html','/library/agenthub-study/chapter-01.html',
+  '/library/development-history/chapters/review.html','/library/voltedu-study/story/01-origin.html','/library/agenthub/index.html',
   '/library/hot200-extra/demos/269.html?embed=1']) {
   let intercepted=false;
   workerEvents.fetch({request:{url:'https://fixture.invalid'+path,method:'GET',mode:'navigate'},respondWith:()=>{intercepted=true;}});

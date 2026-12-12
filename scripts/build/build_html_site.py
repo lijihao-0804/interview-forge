@@ -488,21 +488,6 @@ body{overflow-x:clip}
   .reader-visual-frame { border-radius: var(--radius-2); }
 }
 
-@media screen and (max-width: 520px) {
-  .reader-visual { overflow-anchor: none; }
-  body:has(.reader-visual-frame) > :is(#forge-theme-btn,#forge-fb-btn,#forge-auth-pill,.glossary-ctl):not([hidden]) {
-    position: relative !important;
-    inset: auto !important;
-    display: inline-flex;
-    max-width: calc(100% - 24px);
-    margin: 8px 0 8px 12px;
-  }
-  body:has(.reader-visual-frame) > .glossary-ctl .gc-panel {
-    left: 0;
-    right: auto;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }
 }
@@ -578,15 +563,10 @@ padding:9px 14px;border:1px solid var(--line);border-radius:var(--radius-2);back
 .forge-lang-bar .flb-label{font-size:13px;color:var(--muted);font-weight:600}
 .forge-lang-chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;
 padding:4px 14px;font:600 13px var(--font-sans);cursor:pointer;color:var(--muted);
-transition:color .18s var(--ease-out),background-color .18s var(--ease-out),border-color .18s var(--ease-out)}
+transition:all .15s var(--ease-out)}
 .forge-lang-chip:hover{border-color:var(--brand);color:var(--brand)}
 .forge-lang-chip.active{background:var(--brand);border-color:var(--brand);color:#fff}
 .forge-lang-chip.unavailable{opacity:.38;cursor:not-allowed}
-@media(prefers-reduced-motion:no-preference){
-  .forge-lang-chip.active:focus{animation:forge-language-press 260ms cubic-bezier(.18,1.32,.38,1)}
-  @keyframes forge-language-press{0%{scale:.92}52%{scale:1.05}100%{scale:1}}
-}
-@media(max-width:480px){.forge-lang-chip{min-height:44px}}
 .lang-section{border-top:1px dashed var(--line);padding-top:14px;margin-top:26px}
 .language-panel{min-width:0}
 .python-topic-panel,.python-basic-panel,.python-template-panel,.python-solution-panel{margin-top:24px}
@@ -887,7 +867,6 @@ readerVisualFrames.forEach((frame) => {
     bar.querySelectorAll('.forge-lang-chip').forEach((chip) => {
       const availableForChip = available.has(chip.dataset.lang);
       chip.classList.toggle('active', chip.dataset.lang === effectiveLang);
-      chip.setAttribute('aria-pressed', String(chip.dataset.lang === effectiveLang));
       chip.classList.toggle('unavailable', !availableForChip);
       chip.disabled = !availableForChip;
     });

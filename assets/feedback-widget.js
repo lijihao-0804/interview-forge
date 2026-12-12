@@ -531,7 +531,7 @@
       });
     };
 
-    (document.getElementById("workspaceUtilities") || document.body).appendChild(btn);
+    document.body.appendChild(btn);
     return true;
   }
 

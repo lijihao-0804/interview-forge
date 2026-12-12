@@ -18,10 +18,6 @@
     host.replaceChildren();
     host.removeAttribute('aria-label');
   }
-  function markUnavailable() {
-    clear();
-    document.dispatchEvent(new CustomEvent('shelf-books-change', {detail: 'unavailable'}));
-  }
   function makeCard(entry) {
     const card = document.createElement('article');
     card.className = 'module-card';
@@ -65,11 +61,6 @@
       const response = await fetch('/api/private-archive-status', {
         credentials: 'same-origin', cache: 'no-store', signal: controller.signal
       });
-      if (version !== generation) return;
-      if (response.status === 401 || response.status === 403) {
-        markUnavailable();
-        return;
-      }
       if (!response.ok) throw new Error();
       const status = await response.json();
       if (version !== generation) return;
@@ -78,10 +69,7 @@
         '/library/voltedu-study/index.html', '/library/agenthub-study/index.html']);
       const books = entries.filter(entry => entry && permitted.delete(entry.url) &&
         typeof entry.title === 'string' && typeof entry.description === 'string');
-      if (!books.length) {
-        markUnavailable();
-        return;
-      }
+      if (!books.length) throw new Error();
       const next = JSON.stringify(books);
       if (snapshot === next) return;
       snapshot = next;
@@ -92,7 +80,10 @@
       document.dispatchEvent(new CustomEvent('shelf-books-change'));
     } catch (_) {
       if (version !== generation) return;
-      if (!snapshot) markUnavailable();
+      if (!snapshot) {
+        clear();
+        document.dispatchEvent(new CustomEvent('shelf-books-change', {detail: 'unavailable'}));
+      }
     } finally {
       clearTimeout(timeout);
       if (pending === controller) pending = null;
@@ -101,15 +92,16 @@
   document.addEventListener('interviewforge:auth-change', event => {
     const detail = event.detail || {};
     if (detail.status === 'authenticated') { refresh(true); return; }
-    if (detail.status === 'checking' || detail.status === 'guest' || detail.status === 'error') markUnavailable();
+    if (detail.status === 'guest' || detail.status === 'error') {
+      clear();
+      document.dispatchEvent(new CustomEvent('shelf-books-change', {detail: 'unavailable'}));
+    }
   });
   addEventListener('storage', () => refresh(true));
   addEventListener('focus', () => refresh(true));
   addEventListener('pageshow', () => refresh(true));
-  addEventListener('pagehide', clear);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') clear();
-    else refresh(true);
+    if (document.visibilityState !== 'hidden') refresh(true);
   });
   setInterval(() => refresh(true), 30000);
   refresh();

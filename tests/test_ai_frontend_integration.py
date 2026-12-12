@@ -42,7 +42,7 @@ class AiFrontendIntegrationTests(unittest.TestCase):
             self.assertIn(script, rendered)
         for current_asset in (
             f"/assets/ai-launcher.js?v={DELIVERED_ASSET_VERSIONS['ai-launcher.js']}",
-            f"/assets/feedback-widget.js?v={DELIVERED_ASSET_VERSIONS['feedback-widget.js']}",
+            "/assets/feedback-widget.js?v=7",
             f"/assets/auth-widget.js?v={DELIVERED_ASSET_VERSIONS['auth-widget.js']}",
         ):
             self.assertIn(current_asset, _WIDGET_SCRIPTS)
@@ -118,8 +118,8 @@ class AiFrontendIntegrationTests(unittest.TestCase):
         self.assertIn('global.addEventListener("pagehide", clearDrawerOpenState', launcher)
         for selector in ("#forge-auth-pill", "#forge-fb-btn", "#forge-theme-btn", ".forge-panel"):
             self.assertIn("html.if-ai-drawer-open " + selector, style)
-        self.assertIn("drawer.showModal()", launcher)
-        self.assertIn(".if-ai-drawer-wrap::backdrop", style)
+        self.assertIn("z-index: 10020", style)
+        self.assertIn("z-index: 10021", style)
         self.assertIn("visibility: hidden !important", style)
         self.assertIn("pointer-events: none !important", style)
 

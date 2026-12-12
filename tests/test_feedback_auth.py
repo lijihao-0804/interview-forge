@@ -20,7 +20,6 @@ from interview_forge.api.app import app
 from interview_forge.api.routers.auth import feedback as feedback_route
 from interview_forge.server import study_server
 from interview_forge.services import community
-from scripts.build.asset_version import DELIVERED_ASSET_VERSIONS
 
 
 def test_feedback_list_resolves_saved_page_titles_and_keeps_original_urls():
@@ -187,8 +186,7 @@ class FeedbackAuthTests(unittest.TestCase):
             thread.join(timeout=5)
 
     def test_server_injects_the_new_feedback_script_version(self) -> None:
-        version = DELIVERED_ASSET_VERSIONS["feedback-widget.js"]
-        self.assertIn(f"/assets/feedback-widget.js?v={version}", study_server.StudyHandler.WIDGET_SCRIPTS)
+        self.assertIn("/assets/feedback-widget.js?v=7", study_server.StudyHandler.WIDGET_SCRIPTS)
         self.assertNotIn("/assets/feedback-widget.js?v=3", study_server.StudyHandler.WIDGET_SCRIPTS)
 
 

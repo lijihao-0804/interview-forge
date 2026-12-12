@@ -195,7 +195,7 @@
       retry.onclick = function () { retry.disabled = true; checkSession(true); };
       pill.appendChild(retry);
     }
-    (document.getElementById("workspaceAccount") || document.body).appendChild(pill);
+    document.body.appendChild(pill);
     reserveFloatingSpace(pill);
     return pill;
   }
@@ -899,7 +899,7 @@
       };
       pill.appendChild(logout);
 
-      (document.getElementById("workspaceAccount") || document.body).appendChild(pill);
+      document.body.appendChild(pill);
 
       // 反馈按钮位于认证胶囊上方。胶囊内容会随角色、昵称和未读数变化，
       // 不能用固定 bottom 值，否则窄屏或管理员账号容易发生重叠。

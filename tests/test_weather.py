@@ -168,6 +168,7 @@ class WeatherTests(unittest.TestCase):
         self.assertIn('id="clock-main"', html)
         self.assertIn('id="clock-seconds"', html)
         self.assertIn("font-variant-numeric:tabular-nums", html)
+        self.assertIn('class="learning-pill">识别模式', html)
         self.assertIn('class="weather-datum"><span>最高</span>', html)
         self.assertIn('class="weather-datum"><span>最低</span>', html)
         self.assertIn('id="weather-refresh" title="刷新天气" aria-label="刷新天气">↻', html)
