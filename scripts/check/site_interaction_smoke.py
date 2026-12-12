@@ -70,6 +70,9 @@ HIT_TARGETS = """() => {
 
 def cockpit(page):
     query = page.locator("#launchQuery")
+    form = page.locator("#launchSearch")
+    expect(form.get_by_role("searchbox", name=re.compile("搜索"))).to_be_visible()
+    expect(form.get_by_role("combobox", name=re.compile("范围"))).to_be_visible()
     query.fill("两数之和")
     query.press("Enter")
     expect(page.locator("#search")).to_have_value("两数之和")
@@ -110,6 +113,64 @@ def auth_links(page):
     page.locator("#loginLink").click()
     page.locator("#forgotLink").click()
     expect(page.locator("#confirm")).to_be_visible()
+
+
+def catalog_navigation(page, menu_target="学习路线"):
+    menu = page.locator("#navMore")
+    toggle = menu.locator("summary")
+    toggle.click()
+    expect(menu).to_have_attribute("open", "")
+    expect(menu.get_by_role("link", name=menu_target)).to_be_visible()
+    header = page.locator("header.masthead")
+    expect(header.get_by_role("link", name="学习书架", exact=True)).to_be_visible()
+    expect(header.get_by_role("link", name="全文搜索", exact=True)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(menu).not_to_have_attribute("open", "")
+    expect(toggle).to_be_focused()
+    toggle.click()
+    page.locator("#dashboardTitle").click()
+    expect(menu).not_to_have_attribute("open", "")
+
+    toggle.scroll_into_view_if_needed()
+    bounds = toggle.bounding_box()
+    assert bounds
+    page.mouse.move(bounds["x"] + bounds["width"] / 2, bounds["y"] + bounds["height"] / 2)
+    page.mouse.down()
+    expect(toggle).to_have_class(re.compile(r"\bis-pressing\b"))
+    page.mouse.move(1, 1)
+    page.mouse.up()
+    expect(toggle).not_to_have_class(re.compile(r"\bis-pressing\b"))
+    expect(menu).not_to_have_attribute("open", "")
+
+
+def hot200_navigation(page):
+    catalog_navigation(page, "补充题目录")
+    menu = page.locator("#navMore")
+    menu.locator("summary").click()
+    menu.get_by_role("link", name="Hot 100 题库", exact=True).click()
+    expect(page.locator("#dashboardTitle")).to_have_text("Hot 100 算法题库")
+
+
+def catalog_study_controls(page):
+    nav = page.locator(".study-nav")
+    for target in ("review", "practice"):
+        item = nav.locator(f"a[href='#{target}']")
+        item.click()
+        expect(item).to_have_attribute("aria-current", "location")
+        expect(nav.locator('[aria-current="location"]')).to_have_count(1)
+    settings = page.locator("#mockSettings")
+    settings.locator("summary").click()
+    page.locator("#mockCount").select_option("3")
+    language = page.locator("#mockLanguage")
+    expect(language).to_be_disabled()
+    scope = page.locator("#mockScope")
+    scope.select_option("unseen")
+    language.select_option("python")
+    expect(language).to_have_value("python")
+    scope.select_option("all")
+    expect(language).to_be_disabled()
+    settings.locator("summary").click()
+    expect(settings).not_to_have_attribute("open", "")
 
 
 def library_filters(page):
@@ -393,13 +454,39 @@ def ai_drawer(page):
     opener.click()
     drawer = page.locator(".if-ai-drawer")
     expect(drawer).to_be_visible()
-    close = drawer.get_by_role("button", name="关闭", exact=True)
+    close = drawer.get_by_role("button", name="关闭学习助手", exact=True)
     expect(close).to_be_focused()
+    expand = drawer.locator(".if-ai-expand")
+    if expand.is_visible():
+        expand.click()
+        expect(expand).to_have_attribute("aria-pressed", "true")
+        expand.click()
+        expect(expand).to_have_attribute("aria-pressed", "false")
     frame = page.frame_locator(".if-ai-drawer iframe")
     frame.locator("textarea").first.focus()
     page.keyboard.press("Escape")
     expect(drawer).to_have_count(0)
     expect(opener).to_be_focused()
+
+
+def solution_language_and_replay(page):
+    solution = page.locator("main[data-active-language], .markdown-body[data-active-language]").first
+    for language in ("python", "cpp", "go", "java"):
+        page.locator(f".forge-lang-chip[data-lang='{language}']").click()
+        expect(solution).to_have_attribute("data-active-language", language)
+    page.locator(".reader-visual-frame").scroll_into_view_if_needed()
+    visual = page.frame_locator(".reader-visual-frame")
+    step = visual.locator("#stepInfo-0")
+    expect(step).to_have_text(re.compile(r"步骤 0 / \d+"))
+    next_step = visual.locator(".btn-next[data-idx='0']")
+    next_step.click()
+    expect(step).to_have_text(re.compile(r"步骤 1 / \d+"))
+    visual.locator(".btn-prev[data-idx='0']").click()
+    expect(step).to_have_text(re.compile(r"步骤 0 / \d+"))
+    visual.locator(".btn-last[data-idx='0']").click()
+    expect(next_step).to_be_disabled()
+    visual.locator(".btn-first[data-idx='0']").click()
+    expect(next_step).to_be_enabled()
 
 
 def panel(page, launcher, panel_id):
@@ -455,6 +542,9 @@ CASES = [
     ("member", "hot100-member-filter-widths", "/index.html", lambda p: catalog_filter_widths(p, True)),
     ("member", "hot200-member-filter-widths", "/library/hot200-extra/index.html", lambda p: catalog_filter_widths(p, True)),
     ("guest", "cockpit-to-catalog-search-reset-load", "/", cockpit),
+    ("guest", "catalog-navigation-menu", "/index.html", catalog_navigation),
+    ("guest", "hot200-navigation-menu", "/library/hot200-extra/index.html", hot200_navigation),
+    ("member", "catalog-study-controls", "/index.html", catalog_study_controls),
     ("guest", "feedback-login-dialog", "/", guest_prompt),
     ("guest", "auth-form-navigation", "/pages/login.html", auth_links),
     ("guest", "shelf-filters", "/library/index.html", library_filters),
@@ -474,6 +564,12 @@ CASES = [
     ),
     ("guest", "theme-three-modes", "/guide.html", theme),
     ("guest", "reader-copy-wrap", "/guide.html", code_wrap),
+    (
+        "guest",
+        "solution-language-and-replay",
+        "/books/hot100/03-题解/01-哈希表/0001-两数之和.html",
+        solution_language_and_replay,
+    ),
     ("guest", "market-filter-paging-detail", "/research/market/", market),
     ("guest", "exam-archive-company-search", "/books/ai-exam/index.html", exams),
     (
@@ -603,7 +699,7 @@ def run(args):
             if not cases or (args.base and role == "member" and not args.credentials):
                 continue
             context = browser.new_context(
-                locale="zh-CN", service_workers="block", reduced_motion="reduce"
+                locale="zh-CN", service_workers="block", reduced_motion=args.motion
             )
 
             def transport(route):
@@ -713,6 +809,10 @@ def run(args):
                             and h["path"] == row["final_path"]
                             for h in hits
                         ):
+                            if args.motion == "no-preference":
+                                page.wait_for_function("""() => !document.getAnimations().some(animation =>
+                                    animation.playState === 'running' &&
+                                    animation.effect?.pseudoElement?.startsWith('::view-transition'))""")
                             hits.append(
                                 {
                                     "role": role,
@@ -778,5 +878,6 @@ if __name__ == "__main__":
         action="store_true",
         help="Also capture unauthenticated live pages with normal networking and the active service worker",
     )
+    parser.add_argument("--motion", choices=("reduce", "no-preference"), default="reduce")
     parser.add_argument("--case", nargs="+", choices=[case[1] for case in CASES])
     raise SystemExit(run(parser.parse_args()))

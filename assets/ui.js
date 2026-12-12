@@ -4,14 +4,14 @@
   function showToast(element, message, kind, duration) {
     if (!element) return;
     element.textContent = String(message || "");
-    element.className = "toast" + (kind === "success" ? " success" : kind === "error" ? " error" : "");
+    element.className = "toast show" + (kind === "success" ? " success" : kind === "error" ? " error" : "");
     element.setAttribute("role", kind === "error" ? "alert" : "status");
     if (element._ifToastTimer) root.clearTimeout(element._ifToastTimer);
-    if (kind === "success" && duration !== 0) {
+    if (duration !== 0) {
       element._ifToastTimer = root.setTimeout(function () {
         element.textContent = "";
         element.className = "toast";
-      }, Number(duration) > 0 ? Number(duration) : 2500);
+      }, Number(duration) > 0 ? Number(duration) : (kind === "error" ? 5000 : 2500));
     }
   }
 
@@ -45,6 +45,246 @@
       fragment.appendChild(item);
     }
     container.replaceChildren(fragment);
+  }
+
+  function initInteractions() {
+    var document = root.document;
+    if (!document || !document.body) return;
+    var interactiveSelector = [
+      "button",
+      "summary",
+      ".entry",
+      ".hero-cta",
+      ".lc-button",
+      ".chip",
+      ".round-button",
+      ".btn",
+      ".page-nav a",
+      ".dashboard-nav a",
+      ".study-nav a",
+      ".nav-menu a",
+      ".guest-mode-actions a",
+      ".weather-actions button",
+      ".launch-search button",
+      "[role='tab']",
+      "[role='button']"
+    ].join(",");
+    var trackSelector = [
+      ".study-nav",
+      ".dashboard-nav .nav-primary",
+      ".catalog-tools [role='group']",
+      "[role='tablist']",
+      "#moduleFilters",
+      "body[data-forge-page='favorites'] .toolbar"
+    ].join(",");
+    var boundTracks = new WeakSet();
+    var surfaces = [];
+
+    function directChoices(track) {
+      if (track.matches("body[data-forge-page='favorites'] .toolbar")) {
+        return Array.prototype.slice.call(track.querySelectorAll(":scope > .chip"));
+      }
+      return Array.prototype.filter.call(track.children, function (child) {
+        if (child.classList.contains("if-choice-surface")) return false;
+        return child.matches("a,button,[role='tab'],.chip");
+      });
+    }
+
+    function activeChoice(items) {
+      return items.find(function (item) {
+        return item.classList.contains("active") ||
+          item.getAttribute("aria-pressed") === "true" ||
+          item.getAttribute("aria-selected") === "true" ||
+          item.getAttribute("aria-current") === "true" ||
+          item.getAttribute("aria-current") === "location" ||
+          item.getAttribute("aria-current") === "page";
+      });
+    }
+
+    function paintChoice(track, surface, items) {
+      var active = activeChoice(items);
+      items.forEach(function (item) {
+        if (item === active) item.setAttribute("data-if-active", "true");
+        else item.removeAttribute("data-if-active");
+      });
+      if (!active || !active.getClientRects().length) {
+        surface.classList.remove("is-ready");
+        return;
+      }
+      var trackRect = track.getBoundingClientRect();
+      var itemRect = active.getBoundingClientRect();
+      var x = itemRect.left - trackRect.left + track.scrollLeft;
+      var y = itemRect.top - trackRect.top + track.scrollTop;
+      surface.style.width = itemRect.width + "px";
+      surface.style.height = itemRect.height + "px";
+      surface.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+      surface.classList.add("is-ready");
+    }
+
+    function bindTrack(track) {
+      if (boundTracks.has(track)) return;
+      boundTracks.add(track);
+      track.classList.add("if-choice-track");
+      var surface = document.createElement("span");
+      var updateScheduled = false;
+      surface.className = "if-choice-surface";
+      surface.setAttribute("aria-hidden", "true");
+      track.appendChild(surface);
+
+      function update() {
+        updateScheduled = false;
+        if (surface.parentNode !== track) track.appendChild(surface);
+        var items = directChoices(track);
+        items.forEach(function (item) {
+          item.classList.add("if-choice-item");
+        });
+        paintChoice(track, surface, items);
+      }
+
+      function scheduleUpdate() {
+        if (updateScheduled) return;
+        updateScheduled = true;
+        root.requestAnimationFrame(update);
+      }
+
+      function stateMutation(record) {
+        if (record.type === "childList") return true;
+        if (record.attributeName !== "class") return true;
+        function withoutPressClasses(value) {
+          return String(value || "").replace(/\b(is-pressing|if-choice-item)\b/g, "").trim();
+        }
+        return withoutPressClasses(record.oldValue) !== withoutPressClasses(record.target.className);
+      }
+
+      update();
+      surfaces.push(update);
+      if (typeof root.MutationObserver === "function") {
+        var observer = new root.MutationObserver(function (records) {
+          if (records.some(stateMutation)) scheduleUpdate();
+        });
+        observer.observe(track, {
+          attributes: true,
+          attributeOldValue: true,
+          attributeFilter: ["class", "aria-pressed", "aria-selected", "aria-current"],
+          childList: true,
+          subtree: true
+        });
+        track._ifChoiceObserver = observer;
+      }
+      if (typeof root.ResizeObserver === "function") {
+        var resizeObserver = new root.ResizeObserver(scheduleUpdate);
+        resizeObserver.observe(track);
+        track._ifChoiceResizeObserver = resizeObserver;
+      }
+    }
+
+    function scanChoices(scope) {
+      (scope || document).querySelectorAll(trackSelector).forEach(bindTrack);
+    }
+
+    function repaintChoices() {
+      surfaces.slice().forEach(function (paint) {
+        paint();
+      });
+    }
+
+    scanChoices(document);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(repaintChoices).catch(function () {});
+    }
+    root.addEventListener("resize", repaintChoices, { passive: true });
+
+    function springTarget(target) {
+      if (!(target instanceof root.Element)) return null;
+      return target.closest(interactiveSelector);
+    }
+
+    var pointerPresses = new Map();
+    var keyboardPresses = new Map();
+
+    function hasPress(control) {
+      return Array.from(pointerPresses.values()).includes(control) ||
+        Array.from(keyboardPresses.values()).includes(control);
+    }
+
+    function releaseControl(control) {
+      if (control && !hasPress(control)) control.classList.remove("is-pressing");
+    }
+
+    function releasePointer(pointerId) {
+      var control = pointerPresses.get(pointerId);
+      pointerPresses.delete(pointerId);
+      releaseControl(control);
+    }
+
+    function releaseKeyboard(target) {
+      var control = keyboardPresses.get(target);
+      keyboardPresses.delete(target);
+      releaseControl(control);
+    }
+
+    function releaseAllPresses() {
+      pointerPresses.forEach(function (control) {
+        control.classList.remove("is-pressing");
+      });
+      keyboardPresses.forEach(function (control) {
+        control.classList.remove("is-pressing");
+      });
+      pointerPresses.clear();
+      keyboardPresses.clear();
+    }
+
+    document.addEventListener("pointerdown", function (event) {
+      if (event.button !== 0) return;
+      var control = springTarget(event.target);
+      if (control) {
+        pointerPresses.set(event.pointerId, control);
+        control.classList.add("is-pressing");
+      }
+    }, { passive: true });
+    document.addEventListener("pointerup", function (event) {
+      releasePointer(event.pointerId);
+    }, { passive: true });
+    document.addEventListener("pointercancel", function (event) {
+      releasePointer(event.pointerId);
+    }, { passive: true });
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== " " && event.key !== "Enter") return;
+      var control = springTarget(event.target);
+      if (control) {
+        keyboardPresses.set(event.target, control);
+        control.classList.add("is-pressing");
+      }
+    });
+    document.addEventListener("keyup", function (event) {
+      if (event.key !== " " && event.key !== "Enter") return;
+      releaseKeyboard(event.target);
+    });
+    document.addEventListener("focusout", function (event) {
+      releaseKeyboard(event.target);
+    }, true);
+    root.addEventListener("blur", releaseAllPresses);
+    root.addEventListener("pagehide", releaseAllPresses);
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      var openNav = document.querySelector(".nav-more[open]");
+      if (!openNav) return;
+      openNav.open = false;
+      var summary = openNav.querySelector("summary");
+      if (summary) summary.focus();
+    });
+    document.addEventListener("pointerdown", function (event) {
+      var openNav = document.querySelector(".nav-more[open]");
+      if (!openNav || openNav.contains(event.target)) return;
+      openNav.open = false;
+    }, { passive: true });
+  }
+
+  if (root.document.readyState === "loading") {
+    root.document.addEventListener("DOMContentLoaded", initInteractions, { once: true });
+  } else {
+    initInteractions();
   }
 
   root.InterviewForgeUI = Object.freeze({

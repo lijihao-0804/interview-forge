@@ -31,7 +31,7 @@ class DashboardLeetcodeSyncTests(unittest.TestCase):
             )
             actions = re.search(r'<div class="hero-actions">(.*?)</div>', page, re.S).group(1)
             self.assertEqual(page.count('id="leetcodeSyncBtn"'), 1)
-            self.assertRegex(actions, r'开始刷题 →</a>\s*<button[^>]*id="leetcodeSyncBtn"')
+            self.assertRegex(actions, r'<a class="hero-cta" href="#problemGrid">[^<]+</a>\s*<button[^>]*id="leetcodeSyncBtn"')
             self.assertNotIn('leetcodeSyncBtn', markup)
             self.assertNotRegex(markup, r'<a class="lc-button"[^>]*>力扣连接</a>')
 
