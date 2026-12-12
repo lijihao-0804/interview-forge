@@ -173,8 +173,11 @@ def interview_qa_resource(request: Request, path: str):
         media_type = "text/css"
     else:
         return support.error_response("Not Found", 404, headers=REPORT_HEADERS)
+    target = qa / path
     try:
-        body = b"" if request.method == "HEAD" else read_directory_member(qa, path)
+        if target.is_symlink() or not target.is_file() or not target.resolve().is_relative_to(qa.resolve()):
+            raise FileNotFoundError(path)
+        body = b"" if request.method == "HEAD" else target.read_bytes()
     except FileNotFoundError:
         return support.error_response("Not Found", 404, headers=REPORT_HEADERS)
     except (OSError, ValueError):
