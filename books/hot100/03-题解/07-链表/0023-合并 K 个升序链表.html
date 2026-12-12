@@ -279,6 +279,28 @@
 <p>lists 为空时直接返回 None。lists 中有 None 时，merge_two(None, node) 会返回 node；一条落单链表也可原样进入下一轮。</p>
 <h3 id="on-log-k">为什么能如实得到 O(N log k)</h3>
 <p>每轮合并访问的节点总数至多 N；链表数量每轮减半，共 log k 轮。当前轮和下一轮保存的链表头合计 O(k)，算法的 Node 连接全部复用输入节点。</p>
+<h3 id="heapq">补充解法：heapq 小顶堆</h3>
+<p>维护一个大小为 K 的小顶堆，堆里始终保存当前最小的 K 个链表头；每次弹出全局最小节点接到结果末尾，再把它的后继入堆。</p>
+<div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">import</span> <span class="nn">heapq</span>
+<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Optional</span>
+
+
+<span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
+    <span class="k">def</span> <span class="nf">mergeKLists</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lists</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Optional</span><span class="p">[</span><span class="n">ListNode</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ListNode</span><span class="p">]:</span>
+        <span class="n">heap</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">dummy</span> <span class="o">=</span> <span class="n">ListNode</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">curr</span> <span class="o">=</span> <span class="n">dummy</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lists</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">node</span><span class="p">:</span>
+                <span class="n">heapq</span><span class="o">.</span><span class="n">heappush</span><span class="p">(</span><span class="n">heap</span><span class="p">,</span> <span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">val</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">node</span><span class="p">))</span>
+        <span class="k">while</span> <span class="n">heap</span><span class="p">:</span>
+            <span class="n">val</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">node</span> <span class="o">=</span> <span class="n">heapq</span><span class="o">.</span><span class="n">heappop</span><span class="p">(</span><span class="n">heap</span><span class="p">)</span>
+            <span class="n">curr</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="n">node</span>
+            <span class="n">curr</span> <span class="o">=</span> <span class="n">curr</span><span class="o">.</span><span class="n">next</span>
+            <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">next</span><span class="p">:</span>
+                <span class="n">heapq</span><span class="o">.</span><span class="n">heappush</span><span class="p">(</span><span class="n">heap</span><span class="p">,</span> <span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">next</span><span class="o">.</span><span class="n">val</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">node</span><span class="o">.</span><span class="n">next</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">dummy</span><span class="o">.</span><span class="n">next</span>
+</code></pre></div>
 <h3 id="_11">复杂度</h3>
 <ul>
 <li>时间复杂度：<code>O(N log k)</code>。</li>
@@ -423,6 +445,7 @@
 <li><a data-lang="python" data-lang-scope="true" href="#merge_two">merge_two 的动作</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#null">null 输入</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#on-log-k">为什么能如实得到 O(N log k)</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#heapq">补充解法：heapq 小顶堆</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#_11">复杂度</a></li>
 </ul>
 </li>

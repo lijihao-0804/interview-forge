@@ -466,6 +466,10 @@ flowchart TD
     subgraph Fixed[固定数据流：线性 Chain]
         U1[用户输入] --> P1[Prompt 模板] --> M1[Chat Model] --> X1[输出解析器] --> A1[字符串答案]
     end
+```
+
+```mermaid
+flowchart TD
     subgraph Branch[固定数据流：检索分支与汇合]
         U2[用户输入] --> R2[检索上下文]
         U2 --> Q2[保留原问题]
@@ -473,6 +477,10 @@ flowchart TD
         Q2 --> P2
         P2 --> M2[Chat Model] --> X2[输出解析器] --> A2[字符串答案]
     end
+```
+
+```mermaid
+flowchart TD
     subgraph Agent[运行时决策：Agent]
         L[Agent] --> D{选择下一步}
         D -->|搜索| S[搜索工具]
@@ -748,13 +756,13 @@ Deep Research 的关键不是「搜索很多次」，而是让系统围绕研究
 
 一套典型的 Deep Research 流程可以拆成六步：
 
-```text
-澄清问题并确定范围
--> 生成 Research Brief
--> Supervisor 拆分子课题
--> Researcher 并行检索与核验
--> 压缩证据并检查研究缺口
--> 统一生成最终报告
+```mermaid
+flowchart TD
+    A["澄清问题并确定范围"] --> B["生成 Research Brief"]
+    B --> C["Supervisor 拆分子课题"]
+    C --> D["Researcher 并行检索与核验"]
+    D --> E["压缩证据并检查研究缺口"]
+    E --> F["统一生成最终报告"]
 ```
 
 第一步是范围澄清。用户只说「研究某家公司」时，系统需要确认是在关注投资价值、技术路线还是就业风险，否则后续搜索很容易跑偏。

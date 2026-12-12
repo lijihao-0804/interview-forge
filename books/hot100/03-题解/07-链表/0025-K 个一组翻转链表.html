@@ -255,14 +255,46 @@
 </ul>
 <h3 id="previous_group">previous_group 落在哪里</h3>
 <p>整组结束时，group_head 是反转后的组尾，所以 previous_group=group_head。下一轮从它的 next 开始探测下一个完整组。</p>
-<h3 id="_9">复杂度</h3>
+<h3 id="_9">补充解法：分组迭代（反馈写法）</h3>
+<p>每组先探测是否有 K 个节点，够 K 个就断开、组内原地反转，再和下一组接回去；不够 K 个直接返回。</p>
+<div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Optional</span>
+
+
+<span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
+    <span class="k">def</span> <span class="nf">reverseKGroup</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">head</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ListNode</span><span class="p">],</span> <span class="n">k</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ListNode</span><span class="p">]:</span>
+        <span class="k">def</span> <span class="nf">reverse</span><span class="p">(</span><span class="n">head</span><span class="p">):</span>
+            <span class="n">pre</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="n">curr</span> <span class="o">=</span> <span class="n">head</span>
+            <span class="k">while</span> <span class="n">curr</span><span class="p">:</span>
+                <span class="n">temp</span> <span class="o">=</span> <span class="n">curr</span><span class="o">.</span><span class="n">next</span>
+                <span class="n">curr</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="n">pre</span>
+                <span class="n">pre</span> <span class="o">=</span> <span class="n">curr</span>
+                <span class="n">curr</span> <span class="o">=</span> <span class="n">temp</span>
+            <span class="k">return</span> <span class="n">pre</span>
+
+        <span class="n">dummy</span> <span class="o">=</span> <span class="n">ListNode</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">head</span><span class="p">)</span>
+        <span class="n">pre</span> <span class="o">=</span> <span class="n">dummy</span>
+        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">curr</span> <span class="o">=</span> <span class="n">pre</span>
+            <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">k</span><span class="p">):</span>
+                <span class="n">curr</span> <span class="o">=</span> <span class="n">curr</span><span class="o">.</span><span class="n">next</span>
+                <span class="k">if</span> <span class="n">curr</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="n">dummy</span><span class="o">.</span><span class="n">next</span>
+            <span class="n">start</span> <span class="o">=</span> <span class="n">pre</span><span class="o">.</span><span class="n">next</span>
+            <span class="n">next_group</span> <span class="o">=</span> <span class="n">curr</span><span class="o">.</span><span class="n">next</span>
+            <span class="n">curr</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="n">pre</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="n">reverse</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
+            <span class="n">start</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="n">next_group</span>
+            <span class="n">pre</span> <span class="o">=</span> <span class="n">start</span>
+</code></pre></div>
+<h3 id="_10">复杂度</h3>
 <ul>
 <li>时间复杂度：<code>O(n)</code>。</li>
 <li>空间复杂度：<code>O(1)</code>。</li>
 </ul>
 <p>每个完整组探测 k 次并反转 k-1 次，尾部再探测不足 k 次；总访问 O(n)，只保存常数引用。</p>
 </section>
-<h2 id="_10">力扣原题</h2>
+<h2 id="_11">力扣原题</h2>
 <p><a href="https://leetcode.cn/problems/reverse-nodes-in-k-group/?envType=study-plan-v2&amp;envId=top-100-liked" target="_blank" rel="noopener noreferrer">🔗 前往力扣原题验证 →</a></p>
 <section class="language-panel cpp-solution-panel" data-lang="cpp" data-lang-scope="true">
 <h2 id="c">C++ 实现</h2>
@@ -382,10 +414,11 @@
 <li><a data-lang="python" data-lang-scope="true" href="#_7">组头在每轮中先接后链</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#_8">两次指针变化的主体</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#previous_group">previous_group 落在哪里</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_9">补充解法：分组迭代（反馈写法）</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_10">复杂度</a></li>
 </ul>
 </li>
-<li><a href="#_10">力扣原题</a></li>
+<li><a href="#_11">力扣原题</a></li>
 <li><a data-lang="cpp" data-lang-scope="true" href="#c">C++ 实现</a></li>
 <li><a data-lang="go" data-lang-scope="true" href="#go">Go 实现</a></li>
 <li><a data-lang="c" data-lang-scope="true" href="#c_1">C 实现</a></li>

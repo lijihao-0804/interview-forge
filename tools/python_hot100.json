@@ -1943,7 +1943,7 @@
         }
       ],
       "teaching_markdown": "### 先探测完整组，再用头插逐轮重连\n\nprobe 从 previous_group 向前数 k 个节点。若中途为空，剩余尾组不足 k 个，不修改任何连接。\n\n完整组中，group_head 是本组原头，处理后成为组尾；current 从第二个节点开始。每次头插前先令 group_head.next=following，让原组头立即接住后链，再把 current 插到组首。\n\n### 用 1→2→3→4→5, k=3 走一遍\n\n初始 dummy→1→2→3→4→5，previous_group=dummy，探测能到节点 3。\n\n- group_head=1，current=2，following=3。\n- 令 1.next=3；再令 2.next=1、dummy.next=2。此时是 dummy→2→1→3→4→5，没有临时环。\n- current 前进到 3，following=4。\n- 令 1.next=4；再令 3.next=2、dummy.next=3。此时是 dummy→3→2→1→4→5。\n- previous_group 移到 group_head=1。再探测只剩 4、5，不足 3 个，尾组保持原样。\n\n最终结果是 [3,2,1,4,5]。",
-      "explanation_markdown": "### 组头在每轮中先接后链\n\n每轮第一句必须先执行 group_head.next=following。若把这次接回推迟到整组循环结束，中间每次头插完成后，当前组头仍指向组内节点，会保留跨轮临时环。\n\n### 两次指针变化的主体\n\n- current.next=previous_group.next 把当前节点接到组首之前。\n- previous_group.next=current 把新的组首挂回前驱。\n- current=following 沿预先保存的后链继续。\n\n### previous_group 落在哪里\n\n整组结束时，group_head 是反转后的组尾，所以 previous_group=group_head。下一轮从它的 next 开始探测下一个完整组。",
+      "explanation_markdown": "### 组头在每轮中先接后链\n\n每轮第一句必须先执行 group_head.next=following。若把这次接回推迟到整组循环结束，中间每次头插完成后，当前组头仍指向组内节点，会保留跨轮临时环。\n\n### 两次指针变化的主体\n\n- current.next=previous_group.next 把当前节点接到组首之前。\n- previous_group.next=current 把新的组首挂回前驱。\n- current=following 沿预先保存的后链继续。\n\n### previous_group 落在哪里\n\n整组结束时，group_head 是反转后的组尾，所以 previous_group=group_head。下一轮从它的 next 开始探测下一个完整组。\n\n### 补充解法：分组迭代（反馈写法）\n\n每组先探测是否有 K 个节点，够 K 个就断开、组内原地反转，再和下一组接回去；不够 K 个直接返回。\n\n```python\nfrom typing import Optional\n\n\nclass Solution:\n    def reverseKGroup(self, head: Optional[ListNode], k: int) -> Optional[ListNode]:\n        def reverse(head):\n            pre = None\n            curr = head\n            while curr:\n                temp = curr.next\n                curr.next = pre\n                pre = curr\n                curr = temp\n            return pre\n\n        dummy = ListNode(-1, head)\n        pre = dummy\n        while True:\n            curr = pre\n            for _ in range(k):\n                curr = curr.next\n                if curr is None:\n                    return dummy.next\n            start = pre.next\n            next_group = curr.next\n            curr.next = None\n            pre.next = reverse(start)\n            start.next = next_group\n            pre = start\n```\n",
       "source": "经典解法实现",
       "source_note": "沿用旧 Python 的整组探测与头插反转，并调整组内连接顺序，使每轮完成后组尾立即接回后链；算法方向未变。",
       "revision_notes": [
@@ -2138,7 +2138,7 @@
         }
       ],
       "teaching_markdown": "### 每轮把链表两两配对\n\n把合并两条有序链表作为一个固定操作。第一轮让 k 条链表两两合并，得到约 k/2 条；下一轮继续减半，直到只剩一个头。\n\n### 用三条链表走一遍\n\n- L1=1→4→5\n- L2=1→3→4\n- L3=2→6\n\n第一轮合并 L1、L2，得到 1→1→3→4→4→5；L3 落单，原样进入下一轮。\n\n第二轮合并这两段，得到 1→1→2→3→4→4→5→6。",
-      "explanation_markdown": "### merge_two 的动作\n\n只比较两条链当前头，接走较小节点并推进对应链表。其中一条耗尽后，另一条的剩余整段直接接到 tail.next。\n\n### null 输入\n\nlists 为空时直接返回 None。lists 中有 None 时，merge_two(None, node) 会返回 node；一条落单链表也可原样进入下一轮。\n\n### 为什么能如实得到 O(N log k)\n\n每轮合并访问的节点总数至多 N；链表数量每轮减半，共 log k 轮。当前轮和下一轮保存的链表头合计 O(k)，算法的 Node 连接全部复用输入节点。",
+      "explanation_markdown": "### merge_two 的动作\n\n只比较两条链当前头，接走较小节点并推进对应链表。其中一条耗尽后，另一条的剩余整段直接接到 tail.next。\n\n### null 输入\n\nlists 为空时直接返回 None。lists 中有 None 时，merge_two(None, node) 会返回 node；一条落单链表也可原样进入下一轮。\n\n### 为什么能如实得到 O(N log k)\n\n每轮合并访问的节点总数至多 N；链表数量每轮减半，共 log k 轮。当前轮和下一轮保存的链表头合计 O(k)，算法的 Node 连接全部复用输入节点。\n\n### 补充解法：heapq 小顶堆\n\n维护一个大小为 K 的小顶堆，堆里始终保存当前最小的 K 个链表头；每次弹出全局最小节点接到结果末尾，再把它的后继入堆。\n\n```python\nimport heapq\nfrom typing import Optional\n\n\nclass Solution:\n    def mergeKLists(self, lists: list[Optional[ListNode]]) -> Optional[ListNode]:\n        heap = []\n        dummy = ListNode(-1)\n        curr = dummy\n        for i, node in enumerate(lists):\n            if node:\n                heapq.heappush(heap, (node.val, i, node))\n        while heap:\n            val, i, node = heapq.heappop(heap)\n            curr.next = node\n            curr = curr.next\n            if node.next:\n                heapq.heappush(heap, (node.next.val, i, node.next))\n        return dummy.next\n```\n",
       "source": "经典解法实现",
       "source_note": "保留旧 Python 的两两分治归并实现，整理变量并省略判题环境提供的节点类；算法未改变。",
       "revision_notes": [
@@ -2457,35 +2457,35 @@
     },
     "104": {
       "title": "二叉树的最大深度",
-      "method": "显式栈记录根到节点深度",
+      "method": "递归（默认，推荐）",
       "time": "O(n)",
       "space": "O(h)",
-      "invariant": "栈中每个二元组保存待访问节点以及从根到该节点经过的节点数；best 是已经弹出节点的最大深度。",
-      "why_this_approach": "最大深度是某条根到节点路径的节点数。沿路径带一个深度值遍历所有节点即可；使用显式栈是为可靠处理超过 Python 默认递归深度的合法深链。",
+      "invariant": "maxDepth(node) = 0（空节点），否则 1 + max(maxDepth(left), maxDepth(right))。",
+      "why_this_approach": "最大深度就是树的高度，天然是递归定义：树的深度等于 1 加最高的子树深度。",
       "derivation": [
-        "空树深度为 0，非空根节点从深度 1 开始。",
-        "弹出节点时更新 best，再把非空孩子以 depth + 1 压栈。",
-        "全部节点弹出后，best 等于最长根到叶路径的节点数。"
+        "确定递归函数的返回值语义：空节点深度为 0；否则当前节点深度 = 1 + 左右子树深度的较大者。",
+        "递归处理左右子树，拿到需要的信息。",
+        "在当前节点合并/结算，并向父节点汇报。",
+        "空节点作为递归终止条件。"
       ],
       "api_hints": [
         {
-          "symbol": "list stack",
-          "syntax": "stack = [(root, 1)]",
-          "use": "把节点与当前深度一起保存"
+          "symbol": "max",
+          "syntax": "1 + max(left, right)",
+          "use": "取左右子树较大深度"
         },
         {
-          "symbol": "max",
-          "syntax": "best = max(best, depth)",
-          "use": "滚动记录目前最深路径"
+          "symbol": "None",
+          "syntax": "if root is None",
+          "use": "空节点深度为 0"
         }
       ],
       "pitfalls": [
-        "空树答案是 0；根节点本身已经贡献一层。",
-        "孩子入栈时深度必须加一，不能继续使用父节点深度。",
-        "题目可出现超过 1000 个节点的单向链，主解不依赖 Python 递归调用栈。"
+        "递归要处理空节点这一终止条件，否则会空指针或无限递归。",
+        "深链可能超过 Python 默认递归深度，必要时用 sys.setrecursionlimit 放宽。"
       ],
-      "complexity_reason": "每个节点入栈、出栈一次，时间 O(n)；显式栈最多保存一条路径高度 h 的节点深度对，空间 O(h)。",
-      "code": "from typing import Optional\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 0\n\n        best = 0\n        stack = [(root, 1)]\n        while stack:\n            node, depth = stack.pop()\n            best = max(best, depth)\n            if node.left is not None:\n                stack.append((node.left, depth + 1))\n            if node.right is not None:\n                stack.append((node.right, depth + 1))\n        return best\n",
+      "complexity_reason": "每个节点访问一次，时间 O(n)；递归栈深度为树高 O(h)。",
+      "code": "import sys\nfrom typing import Optional\n\n\nsys.setrecursionlimit(100000)\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 0\n        return 1 + max(self.maxDepth(root.left), self.maxDepth(root.right))",
       "tests": [
         {
           "name": "偏斜树",
@@ -2515,14 +2515,12 @@
           }
         }
       ],
-      "teaching_markdown": "### 把“我现在在第几层”一起带到下面\n\n树的最大深度可以看成所有从根出发、走到某个节点的路径中最长的节点数。既然深度不是树的固定属性，就要在向下走时把当前层数一起传递。\n\n`stack` 的每一项不是单独的节点，而是 `(node, depth)`：前一个决定下一步去哪里，后一个记下从根走到它的节点数。每弹出一项，先用 `depth` 更新 `best`，再把孩子以 `depth + 1` 放入栈中。\n\n### 示例中的状态变化\n\n输入 `[3, 9, 20, None, None, 15, 7]`，它对应：\n\n```text\n      3\n     / \\\n    9  20\n      /  \\\n     15  7\n```\n\n初始 `stack = [(3, 1)]`、`best = 0`。\n\n1. 弹出 `(3, 1)`，`best` 变为 1；左右孩子入栈后为 `[(9, 2), (20, 2)]`。\n2. 栈顶是 `(20, 2)`，先处理右侧。`best` 变为 2；再把 `(15, 3)`、`(7, 3)` 入栈。\n3. 弹出 `(7, 3)`，`best = 3`；它没有孩子。\n4. 弹出 `(15, 3)`，深度仍为 3；随后弹出 `(9, 2)`，也不会再刷新记录。\n\n最后返回 3。这里先处理右孩子还是左孩子不会影响答案，因为两边都会被访问，真正的深度已经随条目一起保存。\n",
-      "explanation_markdown": "### 栈里为什么存二元组\n\n只存节点时，弹出后已经不知道它离根有多远；再回到父节点寻找深度又会产生重复计算。把 `node` 和 `depth` 绑定成元组，弹出的同一瞬间就能完成判断和向下扩展。\n\n`best = max(best, depth)` 是在每个节点处滚动更新。孩子为 `None` 时无需入栈，因此不会错误地把空节点也算成一层。\n",
+      "teaching_markdown": "### 解法 1：递归（默认，推荐）\n\n空节点深度为 0；否则当前节点深度 = 1 + 左右子树深度的较大者。直接递归即可，代码最简洁。",
+      "explanation_markdown": "最大深度就是树的高度，天然是递归定义：树的深度等于 1 加最高的子树深度。\n\n每个节点访问一次，时间 O(n)；递归栈深度为树高 O(h)。\n\n### 补充解法：显式栈记录根到节点深度（原解法）\n\n### 把“我现在在第几层”一起带到下面\n\n树的最大深度可以看成所有从根出发、走到某个节点的路径中最长的节点数。既然深度不是树的固定属性，就要在向下走时把当前层数一起传递。\n\n`stack` 的每一项不是单独的节点，而是 `(node, depth)`：前一个决定下一步去哪里，后一个记下从根走到它的节点数。每弹出一项，先用 `depth` 更新 `best`，再把孩子以 `depth + 1` 放入栈中。\n\n### 示例中的状态变化\n\n输入 `[3, 9, 20, None, None, 15, 7]`，它对应：\n\n```text\n      3\n     / \\\n    9  20\n      /  \\\n     15  7\n```\n\n初始 `stack = [(3, 1)]`、`best = 0`。\n\n1. 弹出 `(3, 1)`，`best` 变为 1；左右孩子入栈后为 `[(9, 2), (20, 2)]`。\n2. 栈顶是 `(20, 2)`，先处理右侧。`best` 变为 2；再把 `(15, 3)`、`(7, 3)` 入栈。\n3. 弹出 `(7, 3)`，`best = 3`；它没有孩子。\n4. 弹出 `(15, 3)`，深度仍为 3；随后弹出 `(9, 2)`，也不会再刷新记录。\n\n最后返回 3。这里先处理右孩子还是左孩子不会影响答案，因为两边都会被访问，真正的深度已经随条目一起保存。\n\n```python\nfrom typing import Optional\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 0\n\n        best = 0\n        stack = [(root, 1)]\n        while stack:\n            node, depth = stack.pop()\n            best = max(best, depth)\n            if node.left is not None:\n                stack.append((node.left, depth + 1))\n            if node.right is not None:\n                stack.append((node.right, depth + 1))\n        return best\n```\n\n### 栈里为什么存二元组\n\n只存节点时，弹出后已经不知道它离根有多远；再回到父节点寻找深度又会产生重复计算。把 `node` 和 `depth` 绑定成元组，弹出的同一瞬间就能完成判断和向下扩展。\n\n`best = max(best, depth)` 是在每个节点处滚动更新。孩子为 `None` 时无需入栈，因此不会错误地把空节点也算成一层。",
       "source": "代码随想录（programmercarl.com）",
-      "source_note": "沿用旧 Python/Java 的“最大子树深度加一”原理；因保留 1500 节点深链回归，将递归实现改为显式栈遍历，变量与注释由本站整理。",
+      "source_note": "按用户反馈改为递归默认解法，原显式栈/迭代实现保留为补充解法。",
       "revision_notes": [
-        "保留旧 Java 的“左右子树都量一遍再取最大值”的直觉。",
-        "旧 Python 递归在 1500 节点右链上可能触发 CPython 递归限制，因此改用可靠的显式栈并说明修正理由。",
-        "删除 TreeNode 重定义与局部变量注解，补充层数如何跟随节点变化的示例。"
+        "用户反馈：递归写法更自然，应作为默认解法；已改为递归默认并保留原实现为补充解法。"
       ]
     },
     "226": {
@@ -2645,35 +2643,35 @@
     },
     "543": {
       "title": "二叉树的直径",
-      "method": "显式后序帧计算子树高度",
+      "method": "递归后序（默认，推荐）",
       "time": "O(n)",
       "space": "O(h)",
-      "invariant": "栈中每个阶段帧在左右孩子都完成后写回两侧高度；best 是已经结算节点中 left + right 的最大值。",
-      "why_this_approach": "直径以某个节点为最高拐点，长度等于左右单边高度之和。后序遍历先拿孩子高度再结算父节点，可以一次扫描完成；显式阶段栈避免合法深链触发 Python 递归限制。",
+      "invariant": "dfs(node) 返回以 node 为顶点的单边最大深度；全局 ans 记录 max(left+right)。",
+      "why_this_approach": "直径一定经过某个节点的左右两侧，因此对每个节点结算 left+right，再取全局最大即可。",
       "derivation": [
-        "阶段 0 先转入左孩子，阶段 1 再转入右孩子，孩子缺失时对应高度保持 0。",
-        "阶段 2 读取左右高度，用 left + right 更新直径边数。",
-        "向父节点只返回 max(left, right) + 1，因为一条从父节点向下走的路径只能选左右其中一边。"
+        "确定递归函数的返回值语义：后序递归：dfs(node) 返回以 node 为端点的单边最大深度；经过 node 的最长路径长度是 left + right（左右两边拼起来），用它更新全局答案；向上只汇报较大的那一边 +1。",
+        "递归处理左右子树，拿到需要的信息。",
+        "在当前节点合并/结算，并向父节点汇报。",
+        "空节点作为递归终止条件。"
       ],
       "api_hints": [
         {
-          "symbol": "list frame",
-          "syntax": "frame = stack[-1]",
-          "use": "保留当前节点的阶段和左右高度"
+          "symbol": "max",
+          "syntax": "ans = max(ans, left + right)",
+          "use": "更新经过当前节点的最长路径"
         },
         {
-          "symbol": "max",
-          "syntax": "best = max(best, left + right)",
-          "use": "结算以当前节点为拐点的最长路径"
+          "symbol": "nonlocal",
+          "syntax": "nonlocal ans",
+          "use": "在嵌套函数内更新外部答案"
         }
       ],
       "pitfalls": [
-        "本题路径长度按边数计算，更新 best 时写 left + right，不再加当前节点。",
-        "不能对每个节点单独重复求高度，那会退化为 O(n²)。",
-        "合法 1500 节点右链存在，所以主解不能用递归 dfs。"
+        "递归要处理空节点这一终止条件，否则会空指针或无限递归。",
+        "深链可能超过 Python 默认递归深度，必要时用 sys.setrecursionlimit 放宽。"
       ],
-      "complexity_reason": "每个节点只创建并完成一个显式帧，时间 O(n)；栈中最多保存一条根到叶路径的 O(h) 个帧，没有递归调用栈。",
-      "code": "from typing import Optional\n\n\nclass Solution:\n    def diameterOfBinaryTree(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 0\n\n        best = 0\n        stack = [[root, 0, 0, 0]]\n        while stack:\n            frame = stack[-1]\n            node = frame[0]\n            stage = frame[1]\n            if stage == 0:\n                frame[1] = 1\n                if node.left is not None:\n                    stack.append([node.left, 0, 0, 0])\n                continue\n            if stage == 1:\n                frame[1] = 2\n                if node.right is not None:\n                    stack.append([node.right, 0, 0, 0])\n                continue\n\n            left = frame[2]\n            right = frame[3]\n            best = max(best, left + right)\n            height = max(left, right) + 1\n            stack.pop()\n            if stack:\n                parent = stack[-1]\n                if parent[1] == 1:\n                    parent[2] = height\n                else:\n                    parent[3] = height\n        return best\n",
+      "complexity_reason": "每个节点访问一次，时间 O(n)；递归栈深度为树高 O(h)。",
+      "code": "from typing import Optional\nimport sys\n\n\nclass Solution:\n    def diameterOfBinaryTree(self, root: Optional[TreeNode]) -> int:\n        sys.setrecursionlimit(1000000)\n        ans = 0\n\n        def dfs(node: Optional[TreeNode]) -> int:\n            nonlocal ans\n            if node is None:\n                return 0\n            left = dfs(node.left)\n            right = dfs(node.right)\n            ans = max(ans, left + right)\n            return max(left, right) + 1\n\n        dfs(root)\n        return ans",
       "tests": [
         {
           "name": "经过根",
@@ -2703,14 +2701,12 @@
           }
         }
       ],
-      "teaching_markdown": "### 每个节点都可能成为最长路径的最高点\n\n直径是一条路径上的边数。对任意节点来说，经过它的最长路径可以先从左边向上走一段，再在它这里拐弯，最后走右边一段；长度就是左子树高度加右子树高度。真正的直径可能在任意节点拐弯，所以每个节点都要用自己的左右高度尝试结算。\n\n计算高度必须等孩子先完成，天然是后序遍历。`stack` 的每一帧保存 `[node, stage, left_height, right_height]`：阶段 0 处理左孩子，阶段 1 处理右孩子，阶段 2 才用两个已完成的高度计算。\n\n### 走一遍 `[1,2,3,4,5]`\n\n树中节点 `2` 有孩子 `4`、`5`。处理 `4` 和 `5` 时都没有孩子，阶段 2 得到高度 1，并把这两个高度写回 `2` 的帧。轮到 `2` 结算时，`left = 1`、`right = 1`：\n\n- 经过 `2` 的边数是 `1 + 1 = 2`，`best` 更新为 2。\n- 向上返回的高度是 `max(1,1) + 1 = 2`。\n\n处理根节点 `1` 时，左帧高度为 2；右边节点 `3` 高度为 1。结算得到 `2 + 1 = 3`，比 2 更大，因此最终答案是 3。三条边正好是 `4 -> 2 -> 1 -> 3`。\n\n注意向上只能汇报 `max(left, right) + 1`。父节点如果继续接到当前节点，只能接着走一条分支；如果把左右两边都带上去，路径会在当前节点分叉。\n",
-      "explanation_markdown": "### 阶段帧怎样把值交给父节点\n\n当子帧完成时，它检查父帧还停在阶段 1 还是阶段 2：阶段 1 表示左边刚完成，把高度写入左侧；否则当前一定是正在等右孩子的阶段，把高度写入右侧。\n\n`best` 使用左右高度之和且不加一，因为题目计算边数。返回给父节点的高度则要加一，表示从父节点到当前节点新增了一条边。\n",
+      "teaching_markdown": "### 解法 1：递归后序（默认，推荐）\n\n后序递归：dfs(node) 返回以 node 为端点的单边最大深度；经过 node 的最长路径长度是 left + right（左右两边拼起来），用它更新全局答案；向上只汇报较大的那一边 +1。",
+      "explanation_markdown": "直径一定经过某个节点的左右两侧，因此对每个节点结算 left+right，再取全局最大即可。\n\n每个节点访问一次，时间 O(n)；递归栈深度为树高 O(h)。\n\n### 补充解法：显式后序帧计算子树高度（原解法）\n\n### 每个节点都可能成为最长路径的最高点\n\n直径是一条路径上的边数。对任意节点来说，经过它的最长路径可以先从左边向上走一段，再在它这里拐弯，最后走右边一段；长度就是左子树高度加右子树高度。真正的直径可能在任意节点拐弯，所以每个节点都要用自己的左右高度尝试结算。\n\n计算高度必须等孩子先完成，天然是后序遍历。`stack` 的每一帧保存 `[node, stage, left_height, right_height]`：阶段 0 处理左孩子，阶段 1 处理右孩子，阶段 2 才用两个已完成的高度计算。\n\n### 走一遍 `[1,2,3,4,5]`\n\n树中节点 `2` 有孩子 `4`、`5`。处理 `4` 和 `5` 时都没有孩子，阶段 2 得到高度 1，并把这两个高度写回 `2` 的帧。轮到 `2` 结算时，`left = 1`、`right = 1`：\n\n- 经过 `2` 的边数是 `1 + 1 = 2`，`best` 更新为 2。\n- 向上返回的高度是 `max(1,1) + 1 = 2`。\n\n处理根节点 `1` 时，左帧高度为 2；右边节点 `3` 高度为 1。结算得到 `2 + 1 = 3`，比 2 更大，因此最终答案是 3。三条边正好是 `4 -> 2 -> 1 -> 3`。\n\n注意向上只能汇报 `max(left, right) + 1`。父节点如果继续接到当前节点，只能接着走一条分支；如果把左右两边都带上去，路径会在当前节点分叉。\n\n```python\nfrom typing import Optional\n\n\nclass Solution:\n    def diameterOfBinaryTree(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 0\n\n        best = 0\n        stack = [[root, 0, 0, 0]]\n        while stack:\n            frame = stack[-1]\n            node = frame[0]\n            stage = frame[1]\n            if stage == 0:\n                frame[1] = 1\n                if node.left is not None:\n                    stack.append([node.left, 0, 0, 0])\n                continue\n            if stage == 1:\n                frame[1] = 2\n                if node.right is not None:\n                    stack.append([node.right, 0, 0, 0])\n                continue\n\n            left = frame[2]\n            right = frame[3]\n            best = max(best, left + right)\n            height = max(left, right) + 1\n            stack.pop()\n            if stack:\n                parent = stack[-1]\n                if parent[1] == 1:\n                    parent[2] = height\n                else:\n                    parent[3] = height\n        return best\n```\n\n### 阶段帧怎样把值交给父节点\n\n当子帧完成时，它检查父帧还停在阶段 1 还是阶段 2：阶段 1 表示左边刚完成，把高度写入左侧；否则当前一定是正在等右孩子的阶段，把高度写入右侧。\n\n`best` 使用左右高度之和且不加一，因为题目计算边数。返回给父节点的高度则要加一，表示从父节点到当前节点新增了一条边。",
       "source": "经典解法实现",
-      "source_note": "沿用项目旧 Python/Java 的后序高度和全局直径思路；为处理 1500 节点深链回归，将递归改为等价的三阶段显式栈，属于可靠性修正。",
+      "source_note": "按用户反馈改为递归默认解法，原显式栈/迭代实现保留为补充解法。",
       "revision_notes": [
-        "保留旧 Java “每个节点都暗中计算左高加右高”的告示牌叙事。",
-        "旧 Python 递归会受 1500 节点深链影响，改为显式后序帧但保持同一高度合并公式。",
-        "正文明确代码的三个阶段和父帧写回，避免只讲递归而代码无对应。"
+        "用户反馈：递归写法更自然，应作为默认解法；已改为递归默认并保留原实现为补充解法。"
       ]
     },
     "102": {
@@ -2833,35 +2829,35 @@
     },
     "98": {
       "title": "验证二叉搜索树",
-      "method": "显式栈中序严格递增校验",
+      "method": "上下界递归（默认，推荐）",
       "time": "O(n)",
       "space": "O(h)",
-      "invariant": "进程中的 previous 是当前节点在中序序列里的直接前驱；合法 BST 中每个弹出的当前值都必须严格大于它。",
-      "why_this_approach": "BST 等价于中序遍历序列严格递增。只在弹栈访问时比较相邻值，不必收集完整数组，也能在发现第一个逆序时立即返回；显式栈同时避免深链递归溢出。",
+      "invariant": "递归到每个节点时，它的值必须严格落在祖先限定的开区间 (low, high) 内。",
+      "why_this_approach": "只比较父子节点会漏判——需要把祖先的限制一路传下去，开区间上下界正好表达了这种“整棵子树必须满足的范围”。",
       "derivation": [
-        "沿左链不断压栈，保证弹出时已经访问完该节点的左子树。",
-        "弹出节点后，若 previous 存在且 current.val <= previous，返回 False。",
-        "把 current.val 交给 previous，再进入右子树；全部节点通过则返回 True。"
+        "确定递归函数的返回值语义：每个节点把所有值限制在一个开区间 (low, high) 内：对当前节点只需判断 low < node.val < high；递归左子树时把上界收紧为当前值，递归右子树时把下界收紧为当前值，两侧都合法才合法。",
+        "递归处理左右子树，拿到需要的信息。",
+        "在当前节点合并/结算，并向父节点汇报。",
+        "空节点作为递归终止条件。"
       ],
       "api_hints": [
         {
-          "symbol": "list.append",
-          "syntax": "stack.append(current)",
-          "use": "保存等待中序访问的祖先"
+          "symbol": "float",
+          "syntax": "float('-inf')",
+          "use": "上下界的初始开区间"
         },
         {
-          "symbol": "None 哨兵",
-          "syntax": "previous = None",
-          "use": "区分第一个节点与值恰好为 0 的节点"
+          "symbol": "and",
+          "syntax": "left_valid and right_valid",
+          "use": "左右子树都合法才返回真"
         }
       ],
       "pitfalls": [
-        "BST 不允许重复值，遇到 current.val <= previous 就要失败。",
-        "不能只比较当前节点和直接孩子；范围约束属于整棵子树。",
-        "previous 不能用某个极小整数代替，节点值本身可能取任意合法边界。"
+        "递归要处理空节点这一终止条件，否则会空指针或无限递归。",
+        "深链可能超过 Python 默认递归深度，必要时用 sys.setrecursionlimit 放宽。"
       ],
-      "complexity_reason": "每个节点入栈、出栈一次，时间 O(n)；栈最深保存当前左链，空间 O(h)，没有递归调用栈。",
-      "code": "from typing import Optional\n\n\nclass Solution:\n    def isValidBST(self, root: Optional[TreeNode]) -> bool:\n        stack = []\n        current = root\n        previous = None\n\n        while current or stack:\n            while current:\n                stack.append(current)\n                current = current.left\n            current = stack.pop()\n            if previous is not None and current.val <= previous:\n                return False\n            previous = current.val\n            current = current.right\n        return True\n",
+      "complexity_reason": "每个节点访问一次，时间 O(n)；递归栈深度为树高 O(h)。",
+      "code": "import sys\nfrom typing import Optional\n\n\nclass Solution:\n    def isValidBST(self, root: Optional[TreeNode]) -> bool:\n        sys.setrecursionlimit(100000)\n\n        def validate(node: Optional[TreeNode], low: float, high: float) -> bool:\n            if node is None:\n                return True\n            # 开区间 (low, high)：必须严格位于其中，重复值会被拦下\n            if not low < node.val < high:\n                return False\n            return validate(node.left, low, node.val) and validate(node.right, node.val, high)\n\n        return validate(root, float(\"-inf\"), float(\"inf\"))",
       "tests": [
         {
           "name": "合法 BST",
@@ -2891,14 +2887,12 @@
           }
         }
       ],
-      "teaching_markdown": "### 别被局部父子关系骗了\n\nBST 的条件不是“左孩子比根小、右孩子比根大”这么局部。某个值一旦进入根的右子树，就必须大于根；它的子节点也继续受这条祖先约束。只比较父子会漏掉“右子树里的节点反而比祖先小”的错误。\n\n另一个等价判断是：BST 的中序遍历必须严格递增。这样就把树的问题变成有序序列的相邻比较。`stack` 负责生成中序顺序，`previous` 只记住刚刚访问过的值，不需要把所有值存成数组。\n\n### 用一棵错误 BST 走一遍\n\n输入 `[5,1,4,None,None,3,6]`，它的中序访问顺序是 `1, 5, 3, 4, 6`。\n\n1. 一路向左压到 1，弹出 1。此时 `previous = None`，首项无法比较合法，于是记下 `previous = 1`。\n2. 回到 5，弹出后检查 `5 <= 1` 不成立，记下 `previous = 5`。\n3. 进入 4 的左孩子 3，弹出 3。此时检查 `3 <= 5` 成立，说明中序出现了下降，立刻返回 `False`。\n\n错误虽然发生在节点 3，但它真正违反的是祖先 5 的限制；中序比较恰好把这条跨层约束带了出来。重复值也属于非法，例如根和右孩子都为 2 时，后一个 2 会让 `2 <= 2` 成立。\n\n节点值可以为负数或 0，所以 previous 是否为空必须单独判断。例子里从 5 回看 3 的下降，正是局部父子检查容易漏掉的跨层约束。\n",
-      "explanation_markdown": "### 为什么使用 None 而不是极值\n\n`previous = None` 明确表示“还没有访问过任何节点”。第一个节点即使值为 0，也不会被误判为未初始化。只有 `previous is not None` 时才进行数值比较。\n\n`stack.append(current)` 与 `current = current.left` 是同一层的两个动作：先把回去的路保存，再继续下潜。弹出后转向右子树，重复整个左链过程。题目保证树规模可处理，显式栈也避开了 1500 节点深链的递归风险。\n",
+      "teaching_markdown": "### 解法 1：上下界递归（默认，推荐）\n\n每个节点把所有值限制在一个开区间 (low, high) 内：对当前节点只需判断 low < node.val < high；递归左子树时把上界收紧为当前值，递归右子树时把下界收紧为当前值，两侧都合法才合法。",
+      "explanation_markdown": "只比较父子节点会漏判——需要把祖先的限制一路传下去，开区间上下界正好表达了这种“整棵子树必须满足的范围”。\n\n每个节点访问一次，时间 O(n)；递归栈深度为树高 O(h)。\n\n### 补充解法：显式栈中序严格递增校验（原解法）\n\n### 别被局部父子关系骗了\n\nBST 的条件不是“左孩子比根小、右孩子比根大”这么局部。某个值一旦进入根的右子树，就必须大于根；它的子节点也继续受这条祖先约束。只比较父子会漏掉“右子树里的节点反而比祖先小”的错误。\n\n另一个等价判断是：BST 的中序遍历必须严格递增。这样就把树的问题变成有序序列的相邻比较。`stack` 负责生成中序顺序，`previous` 只记住刚刚访问过的值，不需要把所有值存成数组。\n\n### 用一棵错误 BST 走一遍\n\n输入 `[5,1,4,None,None,3,6]`，它的中序访问顺序是 `1, 5, 3, 4, 6`。\n\n1. 一路向左压到 1，弹出 1。此时 `previous = None`，首项无法比较合法，于是记下 `previous = 1`。\n2. 回到 5，弹出后检查 `5 <= 1` 不成立，记下 `previous = 5`。\n3. 进入 4 的左孩子 3，弹出 3。此时检查 `3 <= 5` 成立，说明中序出现了下降，立刻返回 `False`。\n\n错误虽然发生在节点 3，但它真正违反的是祖先 5 的限制；中序比较恰好把这条跨层约束带了出来。重复值也属于非法，例如根和右孩子都为 2 时，后一个 2 会让 `2 <= 2` 成立。\n\n节点值可以为负数或 0，所以 previous 是否为空必须单独判断。例子里从 5 回看 3 的下降，正是局部父子检查容易漏掉的跨层约束。\n\n```python\nfrom typing import Optional\n\n\nclass Solution:\n    def isValidBST(self, root: Optional[TreeNode]) -> bool:\n        stack = []\n        current = root\n        previous = None\n\n        while current or stack:\n            while current:\n                stack.append(current)\n                current = current.left\n            current = stack.pop()\n            if previous is not None and current.val <= previous:\n                return False\n            previous = current.val\n            current = current.right\n        return True\n```\n\n### 为什么使用 None 而不是极值\n\n`previous = None` 明确表示“还没有访问过任何节点”。第一个节点即使值为 0，也不会被误判为未初始化。只有 `previous is not None` 时才进行数值比较。\n\n`stack.append(current)` 与 `current = current.left` 是同一层的两个动作：先把回去的路保存，再继续下潜。弹出后转向右子树，重复整个左链过程。题目保证树规模可处理，显式栈也避开了 1500 节点深链的递归风险。",
       "source": "代码随想录（programmercarl.com）",
-      "source_note": "沿用旧 Python/Java 的 BST 中序升序判断；将旧 Python 先收集数组再检查改为显式栈流式比较，属于空间与深链可靠性修正。",
+      "source_note": "按用户反馈改为递归默认解法，原显式栈/迭代实现保留为补充解法。",
       "revision_notes": [
-        "恢复旧 Java 先讲上下界陷阱、再说明中序等价条件的推导。",
-        "旧 Python 收集整棵中序数组，主解改为显式栈逐项比较，避免 O(n) 答案数组并守住深链回归。",
-        "用错误 BST 的完整中序状态展示跨层约束为何会暴露。"
+        "用户反馈：递归写法更自然，应作为默认解法；已改为递归默认并保留原实现为补充解法。"
       ],
       "alternative_markdown": "### 补充解法：用上下界验证整棵子树\n\n栈里同时保存节点和祖先留给它的开区间。走到左孩子，父节点的值成为新的上界；走到右孩子，它成为新的下界。比如根是 `5`，右孩子是 `8`，`8` 的左孩子是 `4`：这个 `4` 要落在 `(5, 8)` 内，所以整棵树不合法。\n\n```python\nclass Solution:\n    def isValidBST(self, root):\n        stack = [(root, float(\"-inf\"), float(\"inf\"))]\n        while stack:\n            node, low, high = stack.pop()\n            if node is None:\n                continue\n            if not low < node.val < high:\n                return False\n            stack.append((node.right, node.val, high))\n            stack.append((node.left, low, node.val))\n        return True\n```\n\n严格不等式也会拦住重复值。每个节点访问一次，时间 `O(n)`；栈里只需保存沿途待查的分支，额外空间 `O(h)`，`h` 为树高。"
     },
@@ -3090,35 +3084,35 @@
     },
     "105": {
       "title": "从前序与中序遍历序列构造二叉树",
-      "method": "前序增量附着与中序游标",
+      "method": "递归（默认，推荐）",
       "time": "O(n)",
-      "space": "O(h)",
-      "invariant": "stack 保存沿当前路径尚未按中序完成的祖先；inorder_index 指向中序遍历中下一个应该完成的节点。",
-      "why_this_approach": "前序先给根和新增节点，中序游标判断哪些祖先的左侧已经完成。用栈边读前序边接孩子可以在线性时间完成，且不会构造很深的递归调用链。",
+      "space": "O(n)",
+      "invariant": "对区间 [preStart, preEnd] 的前序与 [inStart, inEnd] 的中序：根为 preorder[preStart]，在中序下标 in_root 处把区间分成左右两段，左子树大小 left_size = in_root - inStart。",
+      "why_this_approach": "构造树的关键是每次确定根、并划分左右子树区间；前序定根、中序定左右区间，递归即可自然完成。",
       "derivation": [
-        "用前序首个值建根，栈从根开始，inorder_index 从 0 开始。",
-        "若栈顶值不等于 inorder[inorder_index]，新节点是栈顶的左孩子。",
-        "若相等，连续弹出已经轮到中序的祖先并推进游标，再把新节点接到最后弹出节点的右侧。"
+        "确定递归函数的返回值语义：前序的首元素是当前子树根；在中序里找到根的位置，就能把中序切成左/右两段，从而知道左子树节点数，进而把前序也切成两段，递归构造左右子树。",
+        "递归处理左右子树，拿到需要的信息。",
+        "在当前节点合并/结算，并向父节点汇报。",
+        "空节点作为递归终止条件。"
       ],
       "api_hints": [
         {
-          "symbol": "list stack",
-          "syntax": "stack = [root]",
-          "use": "保存尚未完成的祖先路径"
+          "symbol": "max",
+          "syntax": "max(1000, n * 2 + 100)",
+          "use": "按规模放宽递归上限"
         },
         {
-          "symbol": "range",
-          "syntax": "for index in range(1, len(preorder))",
-          "use": "按顺序读取除根之外的前序节点"
+          "symbol": "setrecursionlimit",
+          "syntax": "sys.setrecursionlimit(...)",
+          "use": "避免深链超过默认递归深度"
         }
       ],
       "pitfalls": [
-        "while 开始前必须保存最后弹出的 parent，右侧新节点要接到它。",
-        "中序游标在弹栈时同步推进，不能只在当前层加一。",
-        "题目保证值不重复；有重复值时仅靠值相等无法区分不同节点。"
+        "递归要处理空节点这一终止条件，否则会空指针或无限递归。",
+        "深链可能超过 Python 默认递归深度，必要时用 sys.setrecursionlimit 放宽。"
       ],
-      "complexity_reason": "前序每个节点处理一次，入栈出栈各一次；中序游标只前进 n 次，时间 O(n)。栈保存尚未完成的祖先，空间 O(h)，没有额外位置映射或递归栈。",
-      "code": "from typing import List, Optional\n\n\nclass Solution:\n    def buildTree(self, preorder: List[int], inorder: List[int]) -> Optional[TreeNode]:\n        if not preorder:\n            return None\n\n        root = TreeNode(preorder[0])\n        stack = [root]\n        inorder_index = 0\n\n        for index in range(1, len(preorder)):\n            value = preorder[index]\n            node = TreeNode(value)\n\n            if stack[-1].val != inorder[inorder_index]:\n                stack[-1].left = node\n            else:\n                while stack and stack[-1].val == inorder[inorder_index]:\n                    parent = stack.pop()\n                    inorder_index += 1\n                parent.right = node\n            stack.append(node)\n\n        return root\n",
+      "complexity_reason": "每个节点只创建一次、哈希查找 O(1)，时间 O(n)；哈希表与递归栈共 O(n)。",
+      "code": "import sys\nfrom typing import List, Optional\n\n\nclass Solution:\n    def buildTree(self, preorder: List[int], inorder: List[int]) -> Optional[TreeNode]:\n        n = len(preorder)\n        if n == 0:\n            return None\n        index = {value: i for i, value in enumerate(inorder)}\n        sys.setrecursionlimit(max(1000, n * 2 + 100))\n\n        def build(preStart: int, preEnd: int, inStart: int, inEnd: int) -> Optional[TreeNode]:\n            if preStart > preEnd:\n                return None\n            root_val = preorder[preStart]\n            in_root = index[root_val]\n            left_size = in_root - inStart\n            node = TreeNode(root_val)\n            node.left = build(preStart + 1, preStart + left_size, inStart, in_root - 1)\n            node.right = build(preStart + left_size + 1, preEnd, in_root + 1, inEnd)\n            return node\n\n        return build(0, n - 1, 0, n - 1)",
       "tests": [
         {
           "name": "非完全树",
@@ -3146,14 +3140,12 @@
           "observe": "__import__(\"functools\").reduce(lambda node, _: node.right, range(1499), result).val"
         }
       ],
-      "teaching_markdown": "### 前序给出“谁先来”，中序给出“何时回头”\n\n前序的第一个值是当前子树的根；之后新增的值，暂时总是沿左边界向下，直到栈顶遇到的节点正好轮到中序序列的下一个值。这个相等关系说明某段左子树已经结束，应该回到祖先并考虑右孩子。\n\n不必显式保存每棵子树的中序区间。`stack` 是还没完成的祖先链，`inorder_index` 是仍在等待完成的中序位置。新节点若不能作为栈顶左孩子，就会触发一次或多次弹栈；最后弹出的节点正是新右孩子的父节点。\n\n### 用 `[3,9,20,15,7]` 与 `[9,3,15,20,7]` 走一遍\n\n1. 根 3 入栈。读到 9 时，栈顶 3 不等于 `inorder[0] = 9`，所以 9 是 3 的左孩子，入栈。\n2. 读到 20 时，栈顶 9 等于 `inorder[0]`。弹出 9、游标到 1；根 3 也等于新的 `inorder[1]`，继续弹出、游标到 2。最后弹出的父节点是 3，因此把 20 接到 3 的右边。\n3. 读到 15 时，栈顶 20 不等于 `inorder[2] = 15`，把 15 接为 20 的左孩子。\n4. 读到 7 时，15 正好等于 `inorder[2]`。先弹出 15、游标变成 3；此时栈顶 20 又等于新的 `inorder[3]`，所以继续弹出并把游标推进到 4。最后弹出的父节点是 20，把 7 接到 20 右边。\n\n最终根 3 的两侧分别是 9 与 20，节点 20 两侧是 15 与 7，与两段遍历完全一致。\n",
-      "explanation_markdown": "### parent 必须来自最后一次 pop\n\n`while stack and stack[-1].val == inorder[inorder_index]` 可能连续弹出多个祖先。新右孩子应接到这串弹出节点的最后一个，因此变量 `parent` 要在循环结束后仍保留最后赋值的节点。\n\n游标从不回退；每次弹栈都说明这个中序位置已经完成。每个节点只入栈一次，最多出栈一次。深树也不会进入递归分支。\n",
+      "teaching_markdown": "### 解法 1：递归（默认，推荐）\n\n前序的首元素是当前子树根；在中序里找到根的位置，就能把中序切成左/右两段，从而知道左子树节点数，进而把前序也切成两段，递归构造左右子树。用哈希表把“在中序里找根”降到 O(1)。",
+      "explanation_markdown": "构造树的关键是每次确定根、并划分左右子树区间；前序定根、中序定左右区间，递归即可自然完成。\n\n每个节点只创建一次、哈希查找 O(1)，时间 O(n)；哈希表与递归栈共 O(n)。\n\n### 补充解法：前序增量附着与中序游标（原解法）\n\n### 前序给出“谁先来”，中序给出“何时回头”\n\n前序的第一个值是当前子树的根；之后新增的值，暂时总是沿左边界向下，直到栈顶遇到的节点正好轮到中序序列的下一个值。这个相等关系说明某段左子树已经结束，应该回到祖先并考虑右孩子。\n\n不必显式保存每棵子树的中序区间。`stack` 是还没完成的祖先链，`inorder_index` 是仍在等待完成的中序位置。新节点若不能作为栈顶左孩子，就会触发一次或多次弹栈；最后弹出的节点正是新右孩子的父节点。\n\n### 用 `[3,9,20,15,7]` 与 `[9,3,15,20,7]` 走一遍\n\n1. 根 3 入栈。读到 9 时，栈顶 3 不等于 `inorder[0] = 9`，所以 9 是 3 的左孩子，入栈。\n2. 读到 20 时，栈顶 9 等于 `inorder[0]`。弹出 9、游标到 1；根 3 也等于新的 `inorder[1]`，继续弹出、游标到 2。最后弹出的父节点是 3，因此把 20 接到 3 的右边。\n3. 读到 15 时，栈顶 20 不等于 `inorder[2] = 15`，把 15 接为 20 的左孩子。\n4. 读到 7 时，15 正好等于 `inorder[2]`。先弹出 15、游标变成 3；此时栈顶 20 又等于新的 `inorder[3]`，所以继续弹出并把游标推进到 4。最后弹出的父节点是 20，把 7 接到 20 右边。\n\n最终根 3 的两侧分别是 9 与 20，节点 20 两侧是 15 与 7，与两段遍历完全一致。\n\n```python\nfrom typing import List, Optional\n\n\nclass Solution:\n    def buildTree(self, preorder: List[int], inorder: List[int]) -> Optional[TreeNode]:\n        if not preorder:\n            return None\n\n        root = TreeNode(preorder[0])\n        stack = [root]\n        inorder_index = 0\n\n        for index in range(1, len(preorder)):\n            value = preorder[index]\n            node = TreeNode(value)\n\n            if stack[-1].val != inorder[inorder_index]:\n                stack[-1].left = node\n            else:\n                while stack and stack[-1].val == inorder[inorder_index]:\n                    parent = stack.pop()\n                    inorder_index += 1\n                parent.right = node\n            stack.append(node)\n\n        return root\n```\n\n### parent 必须来自最后一次 pop\n\n`while stack and stack[-1].val == inorder[inorder_index]` 可能连续弹出多个祖先。新右孩子应接到这串弹出节点的最后一个，因此变量 `parent` 要在循环结束后仍保留最后赋值的节点。\n\n游标从不回退；每次弹栈都说明这个中序位置已经完成。每个节点只入栈一次，最多出栈一次。深树也不会进入递归分支。",
       "source": "经典解法实现",
-      "source_note": "沿用经典前序/中序定位思路和旧 Java 的“前序定根、中序切左右”；为保留 1500 节点深链回归，主实现由旧递归区间法改为显式栈增量附着，属于可靠性修正。",
+      "source_note": "按用户反馈改为递归默认解法，原显式栈/迭代实现保留为补充解法。",
       "revision_notes": [
-        "保留旧 Java 先说明两份遍历各自作用的推导。",
-        "旧 Python 哈希区间递归在合法深链上可能溢出，因此采用当前已验证的显式栈算法并改写为可逐步讲解的版本。",
-        "更正当前字段中“需要建立中序位置表”的失实描述，算法实际只使用栈和中序游标。"
+        "用户反馈：递归写法更自然，应作为默认解法；已改为递归默认并保留原实现为补充解法。"
       ]
     },
     "437": {

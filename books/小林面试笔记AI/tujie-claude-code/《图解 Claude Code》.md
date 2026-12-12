@@ -9702,7 +9702,7 @@ Claude Code 听到这个，就去读那个文件，把文件内容塞回去再�
 
 理解到这一层还不够。只看最简单的情况，每一轮先调模型，再决定执行工具还是退出。下面是省略异常处理的伪代码：
 
-```typescript
+```javascript
 while (true) {
   调模型()
   if (模型说要用工具) {
@@ -9743,7 +9743,7 @@ Claude Code 的主循环也是这样分层的：最外面一层管「你怎么�
 
 这四层在源码里的调用关系，简化成伪代码长这样：
 
-```typescript
+```javascript
 // 第一层 ask：SDK 入口，一次性调用
 async function* ask(params) {
   const engine = new QueryEngine(config)
@@ -9836,7 +9836,7 @@ export async function* query(params) {
 
 这张图就是整个主循环的「素描」。如果你更喜欢从代码视角看，把这个流程翻译成伪代码就是：
 
-```typescript
+```javascript
 async function* queryLoop(params) {
   let state = { messages: [...], turnCount: 1, ... }
 

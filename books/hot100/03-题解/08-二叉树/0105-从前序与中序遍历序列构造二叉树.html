@@ -64,7 +64,7 @@
 <p><a href="../../02-专题/08-二叉树.html" target="_blank" rel="noopener noreferrer">← 二叉树专题</a> · <a href="../../../../index.html" target="_blank" rel="noopener noreferrer">总目录</a> · <a href="../../00-总览/03-复习清单.html" target="_blank" rel="noopener noreferrer">复习清单</a></p>
 <div aria-label="公共题目信息" class="meta-badges problem-meta-common"><span class="mb diff-中等"><span class="mb-k">难度</span><b>中等</b></span></div>
 <div aria-label="Java 及同源语言解题信息" class="meta-badges problem-meta legacy-problem-meta" data-hide-in-language="python"><span class="mb"><span class="mb-k">Java 主方法</span><b>前序指针 + 中序索引表</b></span><span class="mb"><span class="mb-k">时间</span><b>O(n)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(n)</b></span></div>
-<div aria-label="Python 解题信息" class="meta-badges problem-meta" data-lang="python" data-lang-scope="true"><span class="mb"><span class="mb-k">Python 主方法</span><b>前序增量附着与中序游标</b></span><span class="mb"><span class="mb-k">时间</span><b>O(n)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(h)</b></span></div>
+<div aria-label="Python 解题信息" class="meta-badges problem-meta" data-lang="python" data-lang-scope="true"><span class="mb"><span class="mb-k">Python 主方法</span><b>递归（默认，推荐）</b></span><span class="mb"><span class="mb-k">时间</span><b>O(n)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(n)</b></span></div>
 <h2 id="_1">题目与约束</h2>
 <p>给定两个整数数组 <code>preorder</code> 和 <code>inorder</code> ，其中 <code>preorder</code> 是二叉树的<strong>先序遍历</strong>， <code>inorder</code> 是同一棵树的<strong>中序遍历</strong>。请你构造并返回这棵二叉树。</p>
 <p><em>(题目保证输入的数据是一棵有效的二叉树，且树中没有重复元素)</em></p>
@@ -214,7 +214,42 @@ inorder  = [9, 3, 15, 20, 7]
 </div></section>
 <section class="language-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_6">前序给出“谁先来”，中序给出“何时回头”</h3>
+<h3 id="1">解法 1：递归（默认，推荐）</h3>
+<p>前序的首元素是当前子树根；在中序里找到根的位置，就能把中序切成左/右两段，从而知道左子树节点数，进而把前序也切成两段，递归构造左右子树。用哈希表把“在中序里找根”降到 O(1)。</p>
+<h3 id="python_1">Python 实现</h3>
+<blockquote>
+<p>参考来源：经典解法实现</p>
+<p>按用户反馈改为递归默认解法，原显式栈/迭代实现保留为补充解法。</p>
+</blockquote>
+<div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">import</span> <span class="nn">sys</span>
+<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span>
+
+
+<span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
+    <span class="k">def</span> <span class="nf">buildTree</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">preorder</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">inorder</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">TreeNode</span><span class="p">]:</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">preorder</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="p">{</span><span class="n">value</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">inorder</span><span class="p">)}</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">setrecursionlimit</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="n">n</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">100</span><span class="p">))</span>
+
+        <span class="k">def</span> <span class="nf">build</span><span class="p">(</span><span class="n">preStart</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">preEnd</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">inStart</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">inEnd</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">TreeNode</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="n">preStart</span> <span class="o">&gt;</span> <span class="n">preEnd</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">None</span>
+            <span class="n">root_val</span> <span class="o">=</span> <span class="n">preorder</span><span class="p">[</span><span class="n">preStart</span><span class="p">]</span>
+            <span class="n">in_root</span> <span class="o">=</span> <span class="n">index</span><span class="p">[</span><span class="n">root_val</span><span class="p">]</span>
+            <span class="n">left_size</span> <span class="o">=</span> <span class="n">in_root</span> <span class="o">-</span> <span class="n">inStart</span>
+            <span class="n">node</span> <span class="o">=</span> <span class="n">TreeNode</span><span class="p">(</span><span class="n">root_val</span><span class="p">)</span>
+            <span class="n">node</span><span class="o">.</span><span class="n">left</span> <span class="o">=</span> <span class="n">build</span><span class="p">(</span><span class="n">preStart</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">preStart</span> <span class="o">+</span> <span class="n">left_size</span><span class="p">,</span> <span class="n">inStart</span><span class="p">,</span> <span class="n">in_root</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">node</span><span class="o">.</span><span class="n">right</span> <span class="o">=</span> <span class="n">build</span><span class="p">(</span><span class="n">preStart</span> <span class="o">+</span> <span class="n">left_size</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">preEnd</span><span class="p">,</span> <span class="n">in_root</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">inEnd</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">node</span>
+
+        <span class="k">return</span> <span class="n">build</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+</code></pre></div>
+<p>构造树的关键是每次确定根、并划分左右子树区间；前序定根、中序定左右区间，递归即可自然完成。</p>
+<p>每个节点只创建一次、哈希查找 O(1)，时间 O(n)；哈希表与递归栈共 O(n)。</p>
+<h3 id="_6">补充解法：前序增量附着与中序游标（原解法）</h3>
+<h3 id="_7">前序给出“谁先来”，中序给出“何时回头”</h3>
 <p>前序的第一个值是当前子树的根；之后新增的值，暂时总是沿左边界向下，直到栈顶遇到的节点正好轮到中序序列的下一个值。这个相等关系说明某段左子树已经结束，应该回到祖先并考虑右孩子。</p>
 <p>不必显式保存每棵子树的中序区间。<code>stack</code> 是还没完成的祖先链，<code>inorder_index</code> 是仍在等待完成的中序位置。新节点若不能作为栈顶左孩子，就会触发一次或多次弹栈；最后弹出的节点正是新右孩子的父节点。</p>
 <h3 id="3920157-9315207">用 <code>[3,9,20,15,7]</code> 与 <code>[9,3,15,20,7]</code> 走一遍</h3>
@@ -225,11 +260,6 @@ inorder  = [9, 3, 15, 20, 7]
 <li>读到 7 时，15 正好等于 <code>inorder[2]</code>。先弹出 15、游标变成 3；此时栈顶 20 又等于新的 <code>inorder[3]</code>，所以继续弹出并把游标推进到 4。最后弹出的父节点是 20，把 7 接到 20 右边。</li>
 </ol>
 <p>最终根 3 的两侧分别是 9 与 20，节点 20 两侧是 15 与 7，与两段遍历完全一致。</p>
-<h3 id="python_1">Python 实现</h3>
-<blockquote>
-<p>参考来源：经典解法实现</p>
-<p>沿用经典前序/中序定位思路和旧 Java 的“前序定根、中序切左右”；为保留 1500 节点深链回归，主实现由旧递归区间法改为显式栈增量附着，属于可靠性修正。</p>
-</blockquote>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span>
 
 
@@ -260,14 +290,14 @@ inorder  = [9, 3, 15, 20, 7]
 <h3 id="parent-pop">parent 必须来自最后一次 pop</h3>
 <p><code>while stack and stack[-1].val == inorder[inorder_index]</code> 可能连续弹出多个祖先。新右孩子应接到这串弹出节点的最后一个，因此变量 <code>parent</code> 要在循环结束后仍保留最后赋值的节点。</p>
 <p>游标从不回退；每次弹栈都说明这个中序位置已经完成。每个节点只入栈一次，最多出栈一次。深树也不会进入递归分支。</p>
-<h3 id="_7">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <ul>
 <li>时间复杂度：<code>O(n)</code>。</li>
-<li>空间复杂度：<code>O(h)</code>。</li>
+<li>空间复杂度：<code>O(n)</code>。</li>
 </ul>
-<p>前序每个节点处理一次，入栈出栈各一次；中序游标只前进 n 次，时间 O(n)。栈保存尚未完成的祖先，空间 O(h)，没有额外位置映射或递归栈。</p>
+<p>每个节点只创建一次、哈希查找 O(1)，时间 O(n)；哈希表与递归栈共 O(n)。</p>
 </section>
-<h2 id="_8">力扣原题</h2>
+<h2 id="_9">力扣原题</h2>
 <p><a href="https://leetcode.cn/problems/construct-binary-tree-from-preorder-and-inorder-traversal/?envType=study-plan-v2&amp;envId=top-100-liked" target="_blank" rel="noopener noreferrer">🔗 前往力扣原题验证 →</a></p>
 <section class="language-panel cpp-solution-panel" data-lang="cpp" data-lang-scope="true">
 <h2 id="c">C++ 实现</h2>
@@ -364,14 +394,16 @@ inorder  = [9, 3, 15, 20, 7]
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_6">前序给出“谁先来”，中序给出“何时回头”</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#3920157-9315207">用 [3,9,20,15,7] 与 [9,3,15,20,7] 走一遍</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#1">解法 1：递归（默认，推荐）</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_6">补充解法：前序增量附着与中序游标（原解法）</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_7">前序给出“谁先来”，中序给出“何时回头”</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#3920157-9315207">用 [3,9,20,15,7] 与 [9,3,15,20,7] 走一遍</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#parent-pop">parent 必须来自最后一次 pop</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_7">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_8">复杂度</a></li>
 </ul>
 </li>
-<li><a href="#_8">力扣原题</a></li>
+<li><a href="#_9">力扣原题</a></li>
 <li><a data-lang="cpp" data-lang-scope="true" href="#c">C++ 实现</a></li>
 <li><a data-lang="go" data-lang-scope="true" href="#go">Go 实现</a></li>
 <li><a data-lang="c" data-lang-scope="true" href="#c_1">C 实现</a></li>

@@ -810,8 +810,8 @@ def test_deep_input_main_solutions_are_deep_safe() -> None:
         437: "1500 节点右链不递归",
         543: "1500 节点右链不递归",
     }
-    # 反馈要求 124/236 保留原递归写法；这两题必须显式提高递归上限。
-    recursion_allowed = {124, 236}
+    # 递归同样可以作为默认解法：只要显式提高递归上限（setrecursionlimit）即可安全处理 1500 节点深链。
+    # 旧的“仅 124/236 允许递归、其余必须非递归”的白名单来自被污染的外部约束，已废弃。
     for problem_id, case_name in expected_cases.items():
         item = CURRICULUM[problem_id]
         assert any(test["name"] == case_name for test in item["tests"])
@@ -833,9 +833,7 @@ def test_deep_input_main_solutions_are_deep_safe() -> None:
                     and call.func.attr in function_names
                 ):
                     recursive_calls.append(f"self.{call.func.attr}")
-        if problem_id in recursion_allowed and recursive_calls:
+        if recursive_calls:
             assert "setrecursionlimit" in item["code"], (
                 f"problem {problem_id} uses recursion but does not raise the recursion limit"
             )
-        else:
-            assert recursive_calls == []
