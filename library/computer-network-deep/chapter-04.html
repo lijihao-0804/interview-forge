@@ -392,10 +392,10 @@ flowchart TD
 <p>如果 IPv4 数据报大于下一跳链路的 MTU，在允许分片的情况下，就可能发生 IP 分片。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    O["原始 IPv4 数据报：IP 首部 + 2980 字节数据"] --&gt; SP["链路 MTU = 1500 字节，发生分片"]
-    SP --&gt; P1["分片 1：IP + 数据，1500 字节"]
-    SP --&gt; P2["分片 2：IP + 数据，1500 字节"]
-    SP --&gt; P3["分片 3：IP + 数据，40 字节"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    O["原始 IPv4 数据报：20 字节 IP 首部 + 2980 字节数据（共 3000 字节）"] --&gt; SP["链路 MTU = 1500 字节，发生分片"]
+    SP --&gt; P1["分片 1：20 字节首部 + 1480 字节数据 = 1500 字节"]
+    SP --&gt; P2["分片 2：20 字节首部 + 1480 字节数据 = 1500 字节"]
+    SP --&gt; P3["分片 3：20 字节首部 + 20 字节数据 = 40 字节（最后一片）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>假设 IP 首部为 20 字节且无额外选项。</p>
 <p>IPv4 分片通常在目的主机进行重组。如果一个分片丢失，整个原始 IP 数据报可能无法完成重组。</p>
 <p>因此互联网中一般尽量避免 IP 分片。</p>
@@ -527,9 +527,9 @@ tracert<span class="w"> </span>example.com
 <p>家庭路由器常用的实际上是 NAPT，也称 PAT：同时转换 IP 地址和传输层端口。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["电脑 A：192.168.1.10:50001"] --&gt; N["NAT 路由器（公网 IP 203.0.113.10）"]
-    B["电脑 B：192.168.1.11:50001"] --&gt; N
-    N --&gt; I["Internet"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["电脑 A：192.168.1.10:50001"] --&gt;|"源端口 50001"| N["NAT 路由器（公网 IP 203.0.113.10）"]
+    B["电脑 B：192.168.1.11:50001"] --&gt;|"源端口 50001"| N
+    N --&gt;|"转换后源端口 40001 / 40002"| I["Internet"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>两台电脑使用同一个公网 IP，但通过不同的转换端口加以区分。</p>
 <p>NAT 路由器维护映射关系：</p>
 <table>
@@ -602,11 +602,12 @@ flowchart TD
 <p>双方都没有直接可访问的公网监听地址，因此需要借助公共协调服务器建立连接。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    CS["公网协调服务器"] --&gt; NA["NAT A"]
-    CS --&gt; NB["NAT B"]
-    NA --&gt; A["电脑 A"]
-    NB --&gt; B["电脑 B"]
-    A ---|"P2P 直连（尝试打洞）"| B</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    CS["公网协调服务器"]
+    A["电脑 A"] &lt;--&gt; NA["NAT A"]
+    B["电脑 B"] &lt;--&gt; NB["NAT B"]
+    NA &lt;--&gt; CS
+    NB &lt;--&gt; CS
+    A -.-&gt;|"P2P 直连（尝试打洞）"| B</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>相关概念：</p>
 <table>
 <thead>

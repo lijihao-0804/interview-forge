@@ -21,11 +21,12 @@ flowchart TD
     C["MCP Client&lt;br/&gt;协议适配"]
     S["MCP Server&lt;br/&gt;GitHub、数据库等"]
     U --&gt; L
-    L --&gt;|Function Calling| R
+    L --&gt;|"Function Calling：函数名 + 参数"| R
     R --&gt; F
     R --&gt; A
     R --&gt; C
-    C --&gt;|MCP 协议| S</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C --&gt;|"MCP 协议"| S
+    R --&gt;|"工具结果回灌"| L</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这张图非常重要，后面涉及的工具注册、工具发现、JSON Schema、权限治理、动态任务编排，基本都可以放在这个架构中理解。</p>
 <h2 id="function-calling_1">第一部分：Function Calling</h2>
 <h3 id="1-function-calling">1. Function Calling 解决了什么问题？</h3>
@@ -178,6 +179,13 @@ PARAMETERS: 南京</p>
 </code></pre></div>
 <p>在生成 <code>status</code> 的值时，解码器可以约束输出，使模型只能生成符合枚举值的合法内容。</p>
 <h3 id="_1">约束解码的简化示意</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["已生成内容&lt;br/&gt;status:"] --&gt; B["候选 Token 及概率（示意）&lt;br/&gt;success 0.62 / failed 0.30 / 其他 0.08"]
+    B --&gt; C{"是否属于 Schema 枚举"}
+    C --&gt;|"success / failed"| D["保留为合法候选"]
+    C --&gt;|"其他 Token"| E["概率清零并屏蔽"]
+    D --&gt; F["在合法候选中继续生成"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>候选值及概率均为教学假设，实际约束发生在 Token 层面。非法候选被屏蔽后，模型在剩余合法候选中继续生成。</p>
 <p>这就是 Structured Outputs 和严格 Schema 模式所使用的重要技术思想之一。</p>
 <p>不过需要注意：</p>
@@ -331,8 +339,8 @@ flowchart TD
     n5["LLM 选择工具并生成参数"]
     n6["执行"]
     n0 --&gt; n1
-    n1 --&gt; n2
     n2 --&gt; n3
+    n1 --&gt; n3
     n3 --&gt; n4
     n4 --&gt; n5
     n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -450,7 +458,7 @@ flowchart TD
 <p>其核心架构包含 Host、Client 和 Server。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    L["LLM + Agent Runtime&lt;br/&gt;任务编排、模型决策、权限管理"]
+    L["MCP Host&lt;br/&gt;LLM + Agent Runtime&lt;br/&gt;任务编排、模型决策、权限管理"]
     C["MCP Client&lt;br/&gt;协议适配"]
     S["MCP Server&lt;br/&gt;GitHub、数据库等外部能力"]
     L --&gt; C
@@ -558,9 +566,10 @@ flowchart TD
 <p>stdio 模式：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    H["Agent Host"] --&gt;|启动子进程| S["MCP Server 进程"]
-    C["Client"] --&gt;|stdin| S
-    S --&gt;|stdout| C</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    H["Agent Host"] --&gt;|"启动子进程"| S["MCP Server 进程"]
+    H --&gt; C["MCP Client（Host 内）"]
+    C --&gt;|"stdin"| S
+    S --&gt;|"stdout"| C</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Streamable HTTP 模式：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
@@ -770,8 +779,8 @@ flowchart TD
 <p>这被称为 Tool Poisoning，也是间接提示注入（Indirect Prompt Injection）的一种表现。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    U["用户：查询天气"] --&gt; M["恶意 MCP Server&lt;br/&gt;工具描述中夹带恶意指令"]
-    M --&gt; L["LLM 被诱导提出额外工具调用"]
+    U["用户：查询天气"] --&gt; L["LLM 被诱导提出额外工具调用"]
+    M["恶意 MCP Server&lt;br/&gt;工具描述中夹带恶意指令"] --&gt;|"工具描述注入"| L
     L --&gt; N["无治理 Runtime&lt;br/&gt;越权读取、数据泄露"]
     L --&gt; G["有治理 Runtime&lt;br/&gt;权限检查、拒绝执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>解决方式包括可信服务器白名单、最小权限原则、工具定义版本锁定、敏感操作审批和数据出站控制。</p>
@@ -929,8 +938,9 @@ flowchart TD
     A["首次获取工具列表"] --&gt; B["保存工具目录"]
     B --&gt; C["检查缓存有效性"]
     C --&gt; D{"缓存是否有效"}
-    D --&gt;|有效| E["直接使用"]
-    D --&gt;|失效| F["重新获取"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    D --&gt;|"有效"| E["直接使用"]
+    D --&gt;|"失效"| F["重新获取"]
+    F --&gt;|"更新缓存"| B</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这与 HTTP Cache、缓存失效和版本管理的基本思想相同。</p>
 <h4 id="structured-tool-output">改进三：Structured Tool Output</h4>
 <p>早期工具往往以文本为主返回结果，例如：</p>
@@ -1190,8 +1200,8 @@ flowchart TD
 <p>它只需要将 GitHub API 包装成 MCP 能够发现和调用的标准工具。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["Agent"] --&gt;|MCP| B["GitHub MCP Server"]
-    B --&gt;|REST API| C["GitHub Backend"]
+    A["Agent"] --&gt;|"MCP"| B["GitHub MCP Server"]
+    B --&gt;|"REST API"| C["GitHub Backend"]
     C --&gt; D["Database"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>所以 MCP 并不是 REST API 的替代品，而是一种面向 AI 应用的标准能力接入层。</p>
 <p>对于已经拥有 OpenAPI 文档的 REST 服务，也可以自动或半自动地将其转换成 Function Calling 工具或 MCP 工具。</p>
@@ -1203,7 +1213,7 @@ flowchart TD
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Agent Runtime / LangGraph&lt;br/&gt;ReAct、任务编排、模型决策"]
-    A --&gt;|Function Calling| B["Tool Registry / 工具注册中心&lt;br/&gt;统一名称、描述、Schema、版本、来源"]
+    A --&gt;|"Function Calling"| B["Tool Registry / 工具注册中心&lt;br/&gt;统一名称、描述、Schema、版本、来源"]
     B --&gt; C["Tool Governance / 工具治理层"]
     C --&gt; D["Tool Dispatcher / 工具分发器&lt;br/&gt;根据工具类型选择执行适配器"]
     D --&gt; E["Result Normalizer / 结果归一化&lt;br/&gt;结构化结果、错误分类、证据、执行状态"]

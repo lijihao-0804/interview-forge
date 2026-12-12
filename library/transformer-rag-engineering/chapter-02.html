@@ -276,8 +276,8 @@ flowchart TD
 <p>Word2Vec 的一个局限是同一个词通常只有一个固定向量。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    s1["苹果发布了手机。"] --&gt; v1["苹果 → 向量 A"]
-    s2["苹果富含维生素。"] --&gt; v2["苹果 → 向量 A"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    s1["苹果发布了手机。"] --&gt; v["苹果 → 向量 A（始终相同）"]
+    s2["苹果富含维生素。"] --&gt; v</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>无论上下文是什么，苹果的初始词向量都相同。</p>
 <p>我们希望模型能够进一步根据上下文，生成具有不同含义的表示：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
@@ -545,14 +545,15 @@ flowchart TD
     n4["Loss 损失函数"]
     n5["反向传播 Backward"]
     n6["Optimizer 更新参数"]
-    n7["重复训练"]
+    n7["重复训练（下一轮）"]
     n0 --&gt; n1
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
     n4 --&gt; n5
     n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n6 --&gt; n7
+    n7 --&gt; n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p><strong>神经网络中的权重不是人类手动设计出来的，而是根据训练目标，通过不断优化 Loss 学习出来的。</strong></p>
 <p>这一点后面理解 Attention 中的 QKV 尤其重要。</p>
 <hr />
@@ -745,13 +746,17 @@ flowchart TD
     cold["上一时刻长期记忆 C(t-1)"] --&gt; forget["遗忘门"]
     cur["当前输入、上一隐藏状态"] --&gt; forget
     cur --&gt; ingate["输入门"]
-    forget --&gt; keep["保留的记忆"]
-    ingate --&gt; cand["新候选信息"]
+    cur --&gt; cand["新候选信息"]
+    forget --&gt; keep["保留的旧记忆"]
+    ingate --&gt; write["写入的新记忆"]
+    cand --&gt; write
     keep --&gt; fusion["信息融合"]
-    cand --&gt; fusion
+    write --&gt; fusion
     fusion --&gt; cnew["新长期记忆 C(t)"]
     cnew --&gt; outgate["输出门"]
-    outgate --&gt; hnew["新隐藏状态 h(t)"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    cnew --&gt; act["tanh 激活"]
+    outgate --&gt; hnew["新隐藏状态 h(t)"]
+    act --&gt; hnew</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>LSTM 主要维护两种状态：</p>
 <table>
 <thead>
@@ -954,11 +959,12 @@ flowchart TD
     end
     subgraph DEC["Decoder 解码器"]
         direction LR
-        dr1["RNN"] --&gt; dr2["RNN"] --&gt; dr3["RNN"] --&gt; dr4["RNN"]
+        dr1["RNN"] --&gt; dr2["RNN"] --&gt; dr3["RNN"] --&gt; dr4["RNN"] --&gt; dr5["RNN"]
         dr1 --&gt; o1["I"]
         dr2 --&gt; o2["like"]
         dr3 --&gt; o3["learning"]
         dr4 --&gt; o4["artificial"]
+        dr5 --&gt; o5["intelligence"]
     end
     cv --&gt; dr1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Encoder 负责将整个输入句子压缩成一个上下文向量，然后将其传给 Decoder。</p>

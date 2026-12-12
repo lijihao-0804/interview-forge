@@ -123,10 +123,10 @@ flowchart TD
 <p>MITM（Man-in-the-Middle）是指第三方介入通信双方之间，窃听或篡改通信内容。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    subgraph 原本
+    subgraph G1["原本"]
         C1["客户端"] &lt;--&gt; S1["服务端"]
     end
-    subgraph 中间人攻击
+    subgraph G2["中间人攻击"]
         C2["客户端"] &lt;--&gt; M["中间节点"] &lt;--&gt; S2["服务端"]
         M --&gt; R["读取或篡改"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -598,6 +598,7 @@ flowchart TD
     H --&gt;|"高风险"| J["人工审批"]
     J --&gt; K["执行前复核"]
     K --&gt; L["真实执行"]
+    I --&gt; M["审计记录"]
     L --&gt; M["审计记录"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这里涉及几个值得掌握的术语：</p>
 <table>
@@ -915,12 +916,12 @@ flowchart TD
 <p>假设一个 Agent 具备发送邮件、创建订单、修改数据库等能力。</p>
 <figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 sequenceDiagram
-    participant C as "Agent"
-    participant S as "Tool Server"
-    C-&gt;&gt;S: "执行写操作"
-    S-&gt;&gt;S: "执行成功"
-    S--xC: "响应（超时丢失）"
-    C-&gt;&gt;C: "收到超时异常：是否重新执行？"</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    participant C as Agent
+    participant S as Tool Server
+    C-&gt;&gt;S: 执行写操作
+    S-&gt;&gt;S: 执行成功
+    S--xC: 响应（超时丢失）
+    C-&gt;&gt;C: 收到超时异常：是否重新执行？</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>客户端并不知道远端到底有没有完成操作。</p>
 <p>这类状态可以称为 <strong>Unknown Outcome，即执行结果未知</strong>。</p>
 <p>它不等同于执行失败。</p>
@@ -982,15 +983,15 @@ flowchart TB
 <p>两个请求并发到达时：</p>
 <figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 sequenceDiagram
-    participant A as "请求 A"
-    participant B as "请求 B"
+    participant A as 请求 A
+    participant B as 请求 B
     Note over A,B: 并发到达
-    A-&gt;&gt;A: "检查 Key 不存在"
-    B-&gt;&gt;B: "检查 Key 不存在"
-    A-&gt;&gt;A: "执行工具"
-    B-&gt;&gt;B: "执行工具"
-    A-&gt;&gt;A: "保存 Key"
-    B-&gt;&gt;B: "保存 Key"</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A-&gt;&gt;A: 检查 Key 不存在
+    B-&gt;&gt;B: 检查 Key 不存在
+    A-&gt;&gt;A: 执行工具
+    B-&gt;&gt;B: 执行工具
+    A-&gt;&gt;A: 保存 Key
+    B-&gt;&gt;B: 保存 Key</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>最终工具可能被执行两次。</p>
 <p>正确思路是利用数据库唯一约束和原子插入操作，先登记执行资格。</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">UNIQUE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">unique_action</span>
@@ -1075,16 +1076,22 @@ flowchart TB
 <p>限流可以发生在多个位置：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TB
-    G["API Gateway"] --&gt; G1["全局限流"]
-    G --&gt; G2["用户限流"]
-    G --&gt; G3["IP 限流"]
-    R["Agent Runtime"] --&gt; R1["Agent 并发限制"]
-    R --&gt; R2["工具调用限制"]
-    R --&gt; R3["Token 预算限制"]
-    P["LLM Provider"] --&gt; P1["RPM"]
-    P --&gt; P2["TPM"]
-    G3 --&gt; R
-    R3 --&gt; P</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph GW["API Gateway 层"]
+        G1["全局限流"]
+        G2["用户限流"]
+        G3["IP 限流"]
+    end
+    subgraph RT["Agent Runtime 层"]
+        R1["Agent 并发限制"]
+        R2["工具调用限制"]
+        R3["Token 预算限制"]
+    end
+    subgraph PV["LLM Provider 层"]
+        P1["RPM"]
+        P2["TPM"]
+    end
+    GW --&gt; RT
+    RT --&gt; PV</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>其中：</p>
 <table>
 <thead>
@@ -1252,8 +1259,8 @@ flowchart TB
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TB
     A["每秒产生 5 个令牌"] --&gt; B["Token Bucket&lt;br/&gt;最大容量：10"]
-    B --&gt;|"消耗令牌"| C{"是否有令牌"}
-    C --&gt;|"有令牌"| D["允许请求"]
+    B --&gt; C{"是否有令牌"}
+    C --&gt;|"有令牌"| D["消耗令牌并允许请求"]
     C --&gt;|"无令牌"| E["拒绝或等待"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>令牌桶允许在长期平均速率受控的情况下，承受一定程度的突发流量。</p>
 <p>例如：</p>

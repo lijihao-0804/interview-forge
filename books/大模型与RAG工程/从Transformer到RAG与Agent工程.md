@@ -219,7 +219,6 @@ flowchart TD
     n5["计算 Loss"]
     n6["反向传播"]
     n7["更新模型参数"]
-    n8["不断重复训练"]
     n0 --> n1
     n1 --> n2
     n2 --> n3
@@ -227,7 +226,7 @@ flowchart TD
     n4 --> n5
     n5 --> n6
     n6 --> n7
-    n7 --> n8
+    n7 -.->|"不断重复训练（进入下一批数据）"| n3
 ```
 
 我们还会重点理解一个容易产生疑问的地方：为什么仅仅通过预测下一个 Token，模型就能够逐渐学习语法、知识、上下文关系乃至一定程度的推理能力。
@@ -589,8 +588,8 @@ Word2Vec 的一个局限是同一个词通常只有一个固定向量。
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    s1["苹果发布了手机。"] --> v1["苹果 → 向量 A"]
-    s2["苹果富含维生素。"] --> v2["苹果 → 向量 A"]
+    s1["苹果发布了手机。"] --> v["苹果 → 向量 A（始终相同）"]
+    s2["苹果富含维生素。"] --> v
 ```
 
 无论上下文是什么，苹果的初始词向量都相同。
@@ -937,7 +936,7 @@ flowchart TD
     n4["Loss 损失函数"]
     n5["反向传播 Backward"]
     n6["Optimizer 更新参数"]
-    n7["重复训练"]
+    n7["重复训练（下一轮）"]
     n0 --> n1
     n1 --> n2
     n2 --> n3
@@ -945,6 +944,7 @@ flowchart TD
     n4 --> n5
     n5 --> n6
     n6 --> n7
+    n7 --> n1
 ```
 
 **神经网络中的权重不是人类手动设计出来的，而是根据训练目标，通过不断优化 Loss 学习出来的。**
@@ -1185,13 +1185,17 @@ flowchart TD
     cold["上一时刻长期记忆 C(t-1)"] --> forget["遗忘门"]
     cur["当前输入、上一隐藏状态"] --> forget
     cur --> ingate["输入门"]
-    forget --> keep["保留的记忆"]
-    ingate --> cand["新候选信息"]
+    cur --> cand["新候选信息"]
+    forget --> keep["保留的旧记忆"]
+    ingate --> write["写入的新记忆"]
+    cand --> write
     keep --> fusion["信息融合"]
-    cand --> fusion
+    write --> fusion
     fusion --> cnew["新长期记忆 C(t)"]
     cnew --> outgate["输出门"]
+    cnew --> act["tanh 激活"]
     outgate --> hnew["新隐藏状态 h(t)"]
+    act --> hnew
 ```
 
 LSTM 主要维护两种状态：
@@ -1341,11 +1345,12 @@ flowchart TD
     end
     subgraph DEC["Decoder 解码器"]
         direction LR
-        dr1["RNN"] --> dr2["RNN"] --> dr3["RNN"] --> dr4["RNN"]
+        dr1["RNN"] --> dr2["RNN"] --> dr3["RNN"] --> dr4["RNN"] --> dr5["RNN"]
         dr1 --> o1["I"]
         dr2 --> o2["like"]
         dr3 --> o3["learning"]
         dr4 --> o4["artificial"]
+        dr5 --> o5["intelligence"]
     end
     cv --> dr1
 ```
@@ -2436,7 +2441,7 @@ $$
 
 ### 4.5 第五步：使用 Softmax 生成注意力权重
 
-![自注意力权重矩阵示例（4×4，因果 Mask 下三角）](assets/attention-heatmap.svg)
+![自注意力权重矩阵示例（4×4；因果 Mask：下三角为可见区域，上三角被屏蔽）](assets/attention-heatmap.svg)
 
 
 原始点积得分可能是负数，也可能很大，并不适合直接作为归一化权重。
@@ -3745,18 +3750,6 @@ flowchart TD
 
 # 一、先建立 Transformer 的整体认知
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TB
-    Input["输入序列 + 位置编码"] --> Enc["Encoder Block ×N：Self-Attention → Add&Norm → FFN → Add&Norm"]
-    Enc --> Cross["Cross-Attention：用 Encoder 输出作 K/V"]
-    Out["输出序列 + 位置编码"] --> Dec["Decoder Block ×N：Masked Self-Attention → Add&Norm"]
-    Dec --> Cross
-    Cross --> DecFFN["FFN → Add&Norm"]
-    DecFFN --> Linear["Linear + Softmax"]
-    Linear --> Prob["下一个 Token 的概率分布"]
-```
-
 原始 Transformer 是为机器翻译设计的，因此采用 Encoder-Decoder 架构。
 
 例如：
@@ -3766,6 +3759,17 @@ flowchart TB
 **输出**：I like learning artificial intelligence.
 
 完整的网络结构如下：
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    IN["输入序列 + 位置编码"] --> ENC["Encoder Block ×N：Self-Attention → Add&Norm → FFN → Add&Norm"]
+    ENC --> ENCOUT["Encoder 输出（Decoder 的 Cross-Attention 使用其 K、V）"]
+    TGT["输出序列（右移/已生成）+ 位置编码"] --> DEC["Decoder Block ×N：Masked Self-Attention → Add&Norm → Cross-Attention（Q 来自 Decoder）→ Add&Norm → FFN → Add&Norm"]
+    ENCOUT --> DEC
+    DEC --> LIN["Linear + Softmax"]
+    LIN --> PROB["下一个 Token 的概率分布"]
+```
 
 *原始 Transformer 的简化数据流。左侧编码输入，右侧根据编码结果和已有输出生成后续 Token。原始基础版本采用 6 层 Encoder 和 6 层 Decoder。*
 
@@ -4733,7 +4737,7 @@ Encoder 最终并不会天然输出一句话、分类结果或者一个文本向
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    E["Encoder 输出 [n, 768]"] --> P["Pooling → 文本向量"]
+    E["Encoder 输出 [n, 768]（按任务三选一）"] --> P["Pooling → 文本向量"]
     E --> C["分类输出层 → 文本类别"]
     E --> T["Token 分类层 → 实体识别"]
 ```
@@ -4857,8 +4861,8 @@ flowchart TD
         X --> V1["V"]
     end
     subgraph ca["Cross-Attention"]
-        A["序列 A"] --> Q2["Q"]
-        B["序列 B"] --> K2["K"]
+        A["序列 A（查询序列，提供 Q）"] --> Q2["Q"]
+        B["序列 B（另一序列，提供 K、V）"] --> K2["K"]
         B --> V2["V"]
     end
 ```
@@ -5678,7 +5682,7 @@ flowchart TD
     R --> a7["7. 训练中的基本概念"]
     R --> a8["8. 训练与推理的区别"]
     R --> a9["9. 为什么预测 Token 能够学会知识"]
-    R --> a10["10. 从零训练一个微型语言模型"]
+    R --> a10["10. 从零训练一个微型 Transformer"]
 ```
 
 本阶段以 GPT 类 Decoder-only Transformer 为主线，因为它是理解现代生成式大语言模型训练过程的基础。
@@ -6206,8 +6210,7 @@ flowchart TD
     QK --> K["K"]
     Q --> Wq["Wq"]
     K --> Wk["Wk"]
-    V1 --> V2["V"]
-    V2 --> Wv["Wv"]
+    V1 --> Wv["Wv"]
     Wq --> G["计算参数梯度"]
     Wk --> G
     Wv --> G
@@ -6298,11 +6301,11 @@ flowchart LR
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-    m1["Micro Batch 1 计算梯度"] --> s["optimizer.step()"]
-    m2["Micro Batch 2 累积梯度"] --> s
-    m3["Micro Batch 3 累积梯度"] --> s
-    m4["..."] --> s
-    m8["Micro Batch 8 累积梯度"] --> s
+    m1["Micro Batch 1 计算并累积梯度"] --> m2["Micro Batch 2 累积梯度"]
+    m2 --> m3["Micro Batch 3 累积梯度"]
+    m3 --> m4["..."]
+    m4 --> m8["Micro Batch 8 累积梯度"]
+    m8 --> s["optimizer.step() 更新参数"]
 ```
 
 代码示例：
@@ -6412,7 +6415,7 @@ flowchart TD
     n3["预测下一个 Token"]
     n4["选择 Token"]
     n5["加入上下文"]
-    n6["继续预测"]
+    n6{"遇到结束标记?"}
     n7["生成结束"]
     n0 --> n1
     n1 --> n2
@@ -6420,7 +6423,8 @@ flowchart TD
     n3 --> n4
     n4 --> n5
     n5 --> n6
-    n6 --> n7
+    n6 -- 否，继续预测 --> n2
+    n6 -- 是 --> n7
 ```
 
 | 对比维度 | 训练 | 推理 |
@@ -7159,14 +7163,11 @@ flowchart TD
     s3d["不断重复"]
     r2["获得经过偏好优化的模型"]
     s1 --> r1 --> s2
-    s2 --> s2a
-    s2 --> s2b
-    s2 --> s2c
-    s2 --> s3
-    s3 --> s3a
-    s3 --> s3b
-    s3 --> s3c
-    s3 --> s3d
+    s2 --> s2a --> s2b --> s2c
+    s2c --> s3
+    s3 --> s3a --> s3b --> s3c
+    s3c --> s3d
+    s3d --> s3a
     s3 --> r2
 ```
 
@@ -7732,6 +7733,35 @@ Grouped-Query Attention 是 MHA 和 MQA 之间的折中。
 
 不是所有 Query Head 都独立使用 K、V，也不是所有 Head 都共享一组，而是分组共享。[GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints](https://arxiv.org/abs/2305.13245?utm_source=chatgpt.com)
 
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    subgraph G1["第 1 组"]
+        q1["Q1"]:::q
+        q2["Q2"]:::q
+        q3["Q3"]:::q
+        q4["Q4"]:::q
+    end
+    subgraph G2["第 2 组"]
+        q5["Q5"]:::q
+        q6["Q6"]:::q
+        q7["Q7"]:::q
+        q8["Q8"]:::q
+    end
+    kv1["KV1（本组共享）"]:::kv
+    kv2["KV2（本组共享）"]:::kv
+    q1 --> kv1
+    q2 --> kv1
+    q3 --> kv1
+    q4 --> kv1
+    q5 --> kv2
+    q6 --> kv2
+    q7 --> kv2
+    q8 --> kv2
+    classDef q fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a;
+    classDef kv fill:#dcfce7,stroke:#22c55e,color:#166534;
+```
+
 蓝色为独立的 Query Head，绿色为实际存储的 KV Head。GQA 通过分组共享减少缓存开销，同时保留多组不同的 K、V。
 
 假设实际模型有 32 个 Query Head：
@@ -7952,6 +7982,18 @@ x=[1,0]
 $$
 
 根据位置不同，给予不同的旋转角度。
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    p0["位置 0：x = [1, 0]"]
+    p1["位置 1：旋转 θ"]
+    p2["位置 2：旋转 2θ"]
+    p3["位置 3：旋转 3θ"]
+    note["相邻位置角度差均为 θ，相对距离一致"]
+    p0 --> p1 --> p2 --> p3
+    p3 -.-> note
+```
 
 二维旋转示意。实际 RoPE 会对高维向量的多个维度对采用不同旋转频率，而非统一每个位置旋转 30°。
 
@@ -8186,6 +8228,34 @@ flowchart TD
 ### 10.2 MoE 的网络结构
 
 一个具有 8 个专家、每个 Token 激活 2 个专家的简化 MoE。绿色表示被选中的专家，其他专家不参与当前 Token 的主要专家计算。
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    x["Token 隐藏向量"]
+    router["Router 路由器"]
+    e1["Expert 1"]
+    e2["Expert 2（激活）"]:::sel
+    e3["Expert 3"]
+    e4["Expert 4"]
+    e5["Expert 5"]
+    e6["Expert 6（激活）"]:::sel
+    e7["Expert 7"]
+    e8["Expert 8"]
+    out["按路由权重加权求和"]
+    x --> router
+    router --> e1
+    router --> e2
+    router --> e3
+    router --> e4
+    router --> e5
+    router --> e6
+    router --> e7
+    router --> e8
+    e2 --> out
+    e6 --> out
+    classDef sel fill:#dcfce7,stroke:#22c55e,color:#166534;
+```
 
 MoE 通常是将 Transformer 中原本的 FFN 替换为多个专家 FFN，并增加一个 Router 路由器。
 
@@ -9379,12 +9449,13 @@ QLoRA 可以理解为：
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     X["输入 X"]
-    X --> Q["4bit 量化基础权重"]
+    Q["4bit 量化基础权重"]
+    Q --> DQ["按需反量化到计算精度"]
+    X --> DQ
     X --> A["LoRA A"]
     A --> B["LoRA B"]
-    Q --> DQ["按需反量化计算"]
-    DQ --> OUT1["原始模型输出"]
-    B --> OUT2["增量输出"]
+    DQ --> OUT1["基础模型输出 W·x"]
+    B --> OUT2["增量输出 BA·x"]
     OUT1 --> F["最终输出"]
     OUT2 --> F
     F --> L["Loss"]
@@ -9646,7 +9717,10 @@ flowchart TD
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     T["Teacher"] --> T1["问题理解"] --> T2["分步求解"] --> T3["计算与验证"] --> T4["最终答案"]
-    S["Student"] --> S1["学习高质量的解题示范"]
+    T1 --> S["Student：学习高质量解题轨迹"]
+    T2 --> S
+    T3 --> S
+    T4 --> S
 ```
 
 对于 Agent，这些中间步骤可以是工具调用、工具反馈、状态变化、任务恢复等外部可观察轨迹。
@@ -9680,6 +9754,7 @@ flowchart TD
     S["简单任务"] --> SL["本地小模型"]
     C["复杂任务"] --> CL["能力更强的大模型"]
     F["小模型执行失败"] --> FU["根据任务状态判断是否升级模型"]
+    FU --> CL
 ```
 
 这比试图将所有复杂能力都蒸馏进一个小模型更加务实。
@@ -10297,19 +10372,19 @@ flowchart TD
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    T["Transformer"]
-    E["Embedding 向量模型"]
-    R["Reranker 重排序模型"]
-    L["LLM 生成模型"]
-    T --> E
-    T --> R
-    T --> L
-    E --> ET["对比学习"]
-    R --> RT["相关性学习"]
-    L --> LT["文本生成训练"]
-    ET --> EO["文本向量"]
-    RT --> RO["相关性得分"]
-    LT --> LO["自然语言"]
+    T["Transformer 基础架构"]
+    T --> E["Embedding 向量模型"]
+    T --> R["Reranker 重排序模型"]
+    T --> L["LLM 生成模型"]
+    E --> EI["输入：单段文本"]
+    E --> ET["训练目标：对比学习"]
+    E --> EO["输出：固定维度向量"]
+    R --> RI["输入：Query + Document"]
+    R --> RT["训练目标：相关性学习"]
+    R --> RO["输出：相关性得分"]
+    L --> LI["输入：上下文文本"]
+    L --> LT["训练目标：下一 Token 预测"]
+    L --> LO["输出：Token 序列"]
 ```
 
 | 对比维度 | Embedding | Reranker | 生成式 LLM |
@@ -10381,7 +10456,7 @@ flowchart TD
     n4["LM Head"]
     n5["词表概率分布"]
     n6["预测下一个Token"]
-    n7["重复生成"]
+    n7["Token 拼回输入"]
     n0 --> n1
     n1 --> n2
     n2 --> n3
@@ -10389,6 +10464,7 @@ flowchart TD
     n4 --> n5
     n5 --> n6
     n6 --> n7
+    n7 -.-> n0
 ```
 
 通过学习预测后续 Token，并结合指令微调、强化学习等训练阶段，获得语言生成和任务处理能力。
@@ -10997,12 +11073,12 @@ Reranker 通常使用 Cross-Encoder 等模型，将 Query 和候选文档一起�
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    subgraph DR["Dense Retriever"]
-        Q1["Query"] --> E1["Encoder"]
-        E1 --> V1["向量"]
-        D1["Doc"] --> E2["Encoder"]
-        E2 --> V2["向量"]
-        V1 --> S["相似度"]
+    subgraph DR["Dense Retriever（双塔 / Bi-Encoder）"]
+        Q1["Query"] --> E1["Encoder（Query 塔）"]
+        E1 --> V1["Query 向量"]
+        D1["Doc"] --> E2["Encoder（Doc 塔）"]
+        E2 --> V2["Doc 向量"]
+        V1 --> S["相似度<br/>（余弦 / 点积）"]
         V2 --> S
     end
     subgraph CE["Cross-Encoder Reranker"]
@@ -11094,7 +11170,7 @@ flowchart TD
     S --> S1["TF-IDF"]
     S --> S2["BM25"]
     S --> S3["SPLADE"]
-    S --> S4["Inverted Index 倒排索引"]
+    S --> S4["Inverted Index<br/>倒排索引（数据结构）"]
     D --> D1["BGE / Qwen / E5"]
     D --> D2["Cosine Similarity"]
     D --> D3["HNSW / IVF"]
@@ -11288,7 +11364,7 @@ flowchart LR
     A["训练前：相关文本没有形成合理的距离关系"] --> B["计算 Loss"] --> C["反向传播"] --> D["更新参数"] --> E["训练后：正样本靠近，负样本远离"]
 ```
 
-图中的三类点分别是查询、正样本和负样本。二维空间教学示意，实际训练发生在数百至数千维的向量空间中，更新的是模型参数，而不是直接移动这些点。
+该图展示对比学习的一次训练循环：依据当前模型给出的样本距离关系计算 Loss，通过反向传播更新模型参数，使训练后正样本向量靠近、负样本向量远离。实际训练发生在数百至数千维的向量空间中，更新的是模型参数，而不是直接移动样本点。
 
 当模型学习了几百万、几千万甚至上亿组这样的文本关系之后，就会逐渐形成具有语义结构的向量空间。
 
@@ -11380,6 +11456,7 @@ flowchart TD
     Q3 --> C
     Q4 --> C
     Q5 --> C
+    A --> C
     C --> D["自动质量检查、去重、过滤"]
     D --> E["Embedding 训练"]
 ```
@@ -12184,9 +12261,9 @@ Embedding 模型通常采用 Bi-Encoder（双塔结构），而经典 Reranker �
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    Q["Query：TCP 为什么需要三次握手？"] --> QT["Transformer"]
+    Q["Query：TCP 为什么需要三次握手？"] --> QT["Transformer（参数共享）"]
     QT --> QV["Query Vector"]
-    D["Doc：TCP 三次握手的原理"] --> DT["Transformer"]
+    D["Doc：TCP 三次握手的原理"] --> DT["Transformer（参数共享）"]
     DT --> DV["Document Vector"]
     QV --> CS["余弦相似度"]
     DV --> CS
@@ -12210,9 +12287,8 @@ Query 和 Document 在编码过程中没有直接进行信息交互。
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Query：TCP 为什么需要三次握手？<br/>Doc：两次握手无法充分确认双向通信及初始序列号"] --> B["[CLS] Query [SEP] Doc [SEP]"]
-    B --> C["Transformer Encoder"]
-    C --> D["Query 与 Doc 进行 Attention 信息交互"]
-    D --> E["CLS 隐藏向量"]
+    B --> C["Transformer Encoder（内部完成 Query 与 Doc 的 Token 级 Attention 交互）"]
+    C --> E["CLS 隐藏向量"]
     E --> F["Linear Layer"]
     F --> G["相关性得分：0.96"]
 ```
@@ -12287,8 +12363,8 @@ flowchart TD
     B --> C["Linear 层"]
     C --> D["Sigmoid"]
     D --> E["相关性预测：0.25"]
-    E --> F["真实标签：1"]
-    F --> G["计算交叉熵 Loss"]
+    E --> G["计算交叉熵 Loss"]
+    F["真实标签：1"] --> G
     G --> H["反向传播、更新参数"]
 ```
 
@@ -12714,25 +12790,19 @@ RRF 不需要读取文档正文，只需要知道文档在各路检索中的排�
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    n0["原始文档"]
-    n1["文档解析、Chunk 切分"]
-    n2["Embedding 模型（BGE、Qwen 等）"]
-    n3["生成向量"]
-    n4["存入 Milvus / Qdrant"]
-    n5["用户提出问题"]
-    n6["问题向量化"]
-    n7["检索 Top-K 相似文档"]
-    n8["Reranker 重排序"]
-    n9["LLM 生成答案"]
-    n0 --> n1
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
+    subgraph S1["离线：文档入库"]
+        n0["原始文档"] --> n1["文档解析、Chunk 切分"]
+        n1 --> n2["Embedding 模型（BGE、Qwen 等）"]
+        n2 --> n3["生成向量"]
+        n3 --> n4["存入 Milvus / Qdrant"]
+    end
+    subgraph S2["在线：问答检索"]
+        n5["用户提出问题"] --> n6["问题向量化"]
+        n6 --> n7["检索 Top-K 相似文档"]
+        n7 --> n8["Reranker 重排序"]
+        n8 --> n9["LLM 生成答案"]
+    end
+    n7 -.->|"相似度检索"| n4
 ```
 
 Milvus 和 Qdrant 都负责其中的向量存储、索引构建、相似度计算、条件过滤和检索等工作，而不是负责生成 Embedding 或回答问题。
@@ -12821,11 +12891,12 @@ Inverted File Index，基本思想是先对向量进行聚类，然后只搜索�
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    Q["查询向量"] --> A["全部向量"]
-    A --> B["聚类 A：10000 个向量"]
+    A["全部向量"] --> B["聚类 A：10000 个向量"]
     A --> C["聚类 B：10000 个向量（搜索）"]
     A --> D["聚类 C：10000 个向量（搜索）"]
     A --> E["聚类 D：10000 个向量"]
+    Q["查询向量"] -.->|"定位最近聚类"| C
+    Q -.->|"定位最近聚类"| D
 ```
 
 图注：查询时只搜索最相关的聚类 B 和 C，其余聚类不参与计算。
@@ -12919,11 +12990,11 @@ flowchart TD
     A["用户目标"] --> B["理解任务与需求"]
     B --> C["制定执行计划"]
     C --> T1["Task 1：检索相关论文"]
-    C --> T2["Task 2：获取论文全文"]
-    C --> T3["Task 3：提取方法与实验数据"]
-    C --> T4["Task 4：对比不同方法"]
-    C --> T5["Task 5：检查证据与引用"]
-    C --> T6["Task 6：生成研究报告"]
+    T1 --> T2["Task 2：获取论文全文"]
+    T2 --> T3["Task 3：提取方法与实验数据"]
+    T3 --> T4["Task 4：对比不同方法"]
+    T4 --> T5["Task 5：检查证据与引用"]
+    T5 --> T6["Task 6：生成研究报告"]
     T6 --> D["最终交付"]
 ```
 
@@ -13092,7 +13163,7 @@ flowchart TD
     C --> D["Executor 执行器"]
     D --> E["执行结果检查"]
     E -->|需要重新规划| R["Replanner 重新规划"]
-    R --> D
+    R --> C
     E -->|完成任务| Z["完成任务"]
 ```
 
@@ -13252,9 +13323,10 @@ flowchart TD
     S["Supervisor Agent（总体任务管理）"] --> R1["Research Agent（信息检索）"]
     S --> R2["Coding Agent（代码执行）"]
     S --> R3["Analysis Agent（数据分析）"]
-    R1 --> V["Reviewer Agent"]
-    R2 --> V
-    R3 --> V
+    R1 -->|返回结果| S
+    R2 -->|返回结果| S
+    R3 -->|返回结果| S
+    S -->|任务完成| V["Reviewer Agent"]
     V --> Z["最终结果"]
 ```
 
@@ -13273,7 +13345,6 @@ Supervisor 负责理解用户目标、分配任务、收集子 Agent 的执行�
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    U["用户请求"] --> ORCH
     subgraph ORCH["Agent Orchestrator（任务编排器）"]
         P["Planner 任务规划"]
         SC["Scheduler 任务调度"]
@@ -13282,6 +13353,7 @@ flowchart TD
         VF["Verifier 结果验证"]
         RC["Recovery 异常恢复"]
     end
+    U["用户请求"] --> ORCH
     ORCH --> L["LLM"]
     ORCH --> T["Tools"]
     ORCH --> SA["Sub-Agent"]
@@ -13615,11 +13687,12 @@ flowchart TD
     C["MCP Client<br/>协议适配"]
     S["MCP Server<br/>GitHub、数据库等"]
     U --> L
-    L -->|Function Calling| R
+    L -->|"Function Calling：函数名 + 参数"| R
     R --> F
     R --> A
     R --> C
-    C -->|MCP 协议| S
+    C -->|"MCP 协议"| S
+    R -->|"工具结果回灌"| L
 ```
 
 这张图非常重要，后面涉及的工具注册、工具发现、JSON Schema、权限治理、动态任务编排，基本都可以放在这个架构中理解。
@@ -13812,6 +13885,16 @@ args = SearchArgs.model_validate({
 
 ### 约束解码的简化示意
 
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["已生成内容<br/>status:"] --> B["候选 Token 及概率（示意）<br/>success 0.62 / failed 0.30 / 其他 0.08"]
+    B --> C{"是否属于 Schema 枚举"}
+    C -->|"success / failed"| D["保留为合法候选"]
+    C -->|"其他 Token"| E["概率清零并屏蔽"]
+    D --> F["在合法候选中继续生成"]
+```
+
 候选值及概率均为教学假设，实际约束发生在 Token 层面。非法候选被屏蔽后，模型在剩余合法候选中继续生成。
 
 这就是 Structured Outputs 和严格 Schema 模式所使用的重要技术思想之一。
@@ -13931,8 +14014,8 @@ flowchart TD
     n5["LLM 选择工具并生成参数"]
     n6["执行"]
     n0 --> n1
-    n1 --> n2
     n2 --> n3
+    n1 --> n3
     n3 --> n4
     n4 --> n5
     n5 --> n6
@@ -14089,7 +14172,7 @@ MCP 最初由 Anthropic 在 2024 年 11 月推出，是一个开放协议，并�
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    L["LLM + Agent Runtime<br/>任务编排、模型决策、权限管理"]
+    L["MCP Host<br/>LLM + Agent Runtime<br/>任务编排、模型决策、权限管理"]
     C["MCP Client<br/>协议适配"]
     S["MCP Server<br/>GitHub、数据库等外部能力"]
     L --> C
@@ -14192,9 +14275,10 @@ stdio 模式：
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    H["Agent Host"] -->|启动子进程| S["MCP Server 进程"]
-    C["Client"] -->|stdin| S
-    S -->|stdout| C
+    H["Agent Host"] -->|"启动子进程"| S["MCP Server 进程"]
+    H --> C["MCP Client（Host 内）"]
+    C -->|"stdin"| S
+    S -->|"stdout"| C
 ```
 
 Streamable HTTP 模式：
@@ -14415,8 +14499,8 @@ MCP Server 提供的工具描述本身就是大模型可以看到的上下文。
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    U["用户：查询天气"] --> M["恶意 MCP Server<br/>工具描述中夹带恶意指令"]
-    M --> L["LLM 被诱导提出额外工具调用"]
+    U["用户：查询天气"] --> L["LLM 被诱导提出额外工具调用"]
+    M["恶意 MCP Server<br/>工具描述中夹带恶意指令"] -->|"工具描述注入"| L
     L --> N["无治理 Runtime<br/>越权读取、数据泄露"]
     L --> G["有治理 Runtime<br/>权限检查、拒绝执行"]
 ```
@@ -14583,8 +14667,9 @@ flowchart TD
     A["首次获取工具列表"] --> B["保存工具目录"]
     B --> C["检查缓存有效性"]
     C --> D{"缓存是否有效"}
-    D -->|有效| E["直接使用"]
-    D -->|失效| F["重新获取"]
+    D -->|"有效"| E["直接使用"]
+    D -->|"失效"| F["重新获取"]
+    F -->|"更新缓存"| B
 ```
 
 这与 HTTP Cache、缓存失效和版本管理的基本思想相同。
@@ -14752,8 +14837,8 @@ MCP Server 并不需要重新实现 GitHub。
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["Agent"] -->|MCP| B["GitHub MCP Server"]
-    B -->|REST API| C["GitHub Backend"]
+    A["Agent"] -->|"MCP"| B["GitHub MCP Server"]
+    B -->|"REST API"| C["GitHub Backend"]
     C --> D["Database"]
 ```
 
@@ -14775,7 +14860,7 @@ flowchart TD
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Agent Runtime / LangGraph<br/>ReAct、任务编排、模型决策"]
-    A -->|Function Calling| B["Tool Registry / 工具注册中心<br/>统一名称、描述、Schema、版本、来源"]
+    A -->|"Function Calling"| B["Tool Registry / 工具注册中心<br/>统一名称、描述、Schema、版本、来源"]
     B --> C["Tool Governance / 工具治理层"]
     C --> D["Tool Dispatcher / 工具分发器<br/>根据工具类型选择执行适配器"]
     D --> E["Result Normalizer / 结果归一化<br/>结构化结果、错误分类、证据、执行状态"]

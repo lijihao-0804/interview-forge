@@ -49,8 +49,8 @@ flowchart LR
 <p>引入代理之后：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-    C["客户端"] --&gt; P["代理服务器"] --&gt; T["目标服务器"]
-    T --&gt; P --&gt; C</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C["客户端"] --&gt;|请求| P["代理服务器"] --&gt;|请求| T["目标服务器"]
+    T --&gt;|响应| P --&gt;|响应| C</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>代理服务器可以承担请求转发、访问控制、流量过滤、缓存、负载均衡等功能。</p>
 <p>根据代理所代表的一方，可以分为正向代理和反向代理。</p>
 <h3 id="72-forward-proxy">7.2 正向代理 Forward Proxy</h3>
@@ -228,10 +228,10 @@ flowchart TD
 <p>结合上一阶段学习的知识：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    N["Nginx"] --&gt; M["Master Process&lt;br/&gt;管理配置和 Worker 进程"]
-    N --&gt; W1["Worker Process 1&lt;br/&gt;事件循环 + 非阻塞 I/O"]
-    N --&gt; W2["Worker Process 2&lt;br/&gt;事件循环 + 非阻塞 I/O"]
-    N --&gt; W3["Worker Process 3&lt;br/&gt;事件循环 + 非阻塞 I/O"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    N["Nginx"] --&gt; M["Master Process&lt;br/&gt;管理配置与 Worker 进程"]
+    M -.派生并管理.-&gt; W1["Worker Process 1&lt;br/&gt;事件循环 + 非阻塞 I/O"]
+    M -.派生并管理.-&gt; W2["Worker Process 2&lt;br/&gt;事件循环 + 非阻塞 I/O"]
+    M -.派生并管理.-&gt; W3["Worker Process 3&lt;br/&gt;事件循环 + 非阻塞 I/O"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Nginx 通常采用多进程、事件驱动、非阻塞 I/O 架构。</p>
 <p>在 Linux 中，可以利用 epoll 高效监听大量网络连接，而不是为每个连接创建一个独立线程。</p>
 <p>Master 主要负责配置管理、Worker 启停等工作，Worker 则负责处理实际的网络请求。</p>
@@ -395,7 +395,7 @@ flowchart TD
 <p>主要根据 IP 地址、端口、传输层协议等信息进行流量分发。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    C["客户端&lt;br/&gt;TCP 203.0.113.10:443"] --&gt; LB["四层负载均衡器"]
+    C["客户端&lt;br/&gt;访问 203.0.113.10:443"] --&gt; LB["四层负载均衡器"]
     LB --&gt; A["192.168.1.10:443"]
     LB --&gt; B["192.168.1.11:443"]
     LB --&gt; C2["192.168.1.12:443"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -698,8 +698,8 @@ flowchart TD
 <p>例如某个用户的 Agent 任务状态只保存在服务器 A 的内存中，如果下一次请求被分配给 B，就可能找不到任务。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    R1["第一次请求 → Server A"] --&gt; C1["创建 Run 123"]
-    R2["第二次请求 → Server B"] --&gt; C2["查询 Run 123 → 找不到"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R1["同一用户的第一次请求"] --&gt; SA["分配到 Server A"] --&gt; C1["创建 Run 123（状态仅在 A）"]
+    R2["同一用户的第二次请求"] --&gt; SB["分配到 Server B"] --&gt; C2["查询 Run 123 → 找不到"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>会话保持可以暂时解决这个问题，但不利于故障恢复。</p>
 <p>更好的架构通常是将重要状态持久化到数据库或共享存储中，使不同实例都能访问同一份业务状态。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
@@ -738,7 +738,9 @@ flowchart TD
     Cache --&gt;|命中| H["直接返回"]
     Cache --&gt;|未命中| M["回源请求"]
     M --&gt; O["源服务器"]
-    O --&gt; RC["返回并缓存"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    O --&gt;|返回内容| RC["边缘节点缓存并返回"]
+    H --&gt; U
+    RC --&gt; U</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>几个常见术语：</p>
 <table>
 <thead>
@@ -1569,8 +1571,8 @@ flowchart TD
         NAT --&gt; BR["Docker Bridge&lt;br/&gt;172.17.0.1"]
         BR --&gt; VA["veth A"]
         BR --&gt; VB["veth B"]
-        VA --&gt; CA["容器 A&lt;br/&gt;.0.2"]
-        VB --&gt; CB["容器 B&lt;br/&gt;.0.3"]
+        VA --&gt; CA["容器 A&lt;br/&gt;172.17.0.2"]
+        VB --&gt; CB["容器 B&lt;br/&gt;172.17.0.3"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Linux Bridge 类似一个虚拟交换机，连接多个容器。</p>
 <p>容器通常通过宿主机的路由与 NAT 机制访问外部 IPv4 网络。</p>
@@ -2091,10 +2093,11 @@ flowchart LR
 sequenceDiagram
     participant C as MCP Client
     participant S as MCP Server
-    C-&gt;&gt;S: GET /sse
+    C-&gt;&gt;S: GET /sse（建立 SSE 事件流）
     S--&gt;&gt;C: SSE 事件流
-    C-&gt;&gt;S: POST /messages
-    S--&gt;&gt;C: JSON-RPC 响应</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C-&gt;&gt;S: POST /messages（发送 JSON-RPC 消息）
+    S--&gt;&gt;C: 202 Accepted
+    S--&gt;&gt;C: 经 SSE 事件流返回 JSON-RPC 响应</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>客户端使用 POST 发送消息，服务端使用 SSE 通道传回消息。</p>
 <p>这是需要理解的历史兼容机制，但并不是后来 MCP 规范所推荐的主要远程传输方式。</p>
 <h4 id="3-streamable-http">3. Streamable HTTP</h4>
@@ -2208,8 +2211,8 @@ sequenceDiagram
 <p>MCP 主要解决应用如何与外部工具服务进行标准化交互。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    L["LLM"] --&gt;|Function Calling&lt;br/&gt;模型选择工具、生成参数| R["Agent Runtime"]
-    R --&gt;|MCP&lt;br/&gt;发现工具、发送请求、接收结果| S["MCP Server"]
+    L["LLM"] --&gt;|"Function Calling&lt;br/&gt;模型选择工具、生成参数"| R["Agent Runtime"]
+    R --&gt;|"MCP&lt;br/&gt;发现工具、发送请求、接收结果"| S["MCP Server"]
     S --&gt; T["真实工具"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>两者可以配合使用，但不是相互替代关系。</p>
 <h4 id="mcp-rest-api">MCP 和 REST API 有什么区别？</h4>

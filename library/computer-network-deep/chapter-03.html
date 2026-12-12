@@ -180,10 +180,10 @@ sequenceDiagram
 <p>交换机的基本工作机制是：</p>
 <p><strong>根据源 MAC 地址学习，根据目的 MAC 地址转发。</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    A["主机 A"] --&gt;|"1"| SW["Switch"]
-    SW --&gt;|"2"| B["主机 B"]
-    SW --&gt;|"3"| C["主机 C"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+flowchart TD
+    A["主机 A（Port 1）"] --&gt;|"发送帧：源 A，目的 B"| SW["交换机&lt;br/&gt;学习源 MAC A → Port 1"]
+    SW --&gt;|"目的 MAC 未知：同 VLAN 泛洪（不含入端口）"| B["主机 B（Port 2）"]
+    SW --&gt;|"泛洪"| C["主机 C（Port 3）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>当 A 第一次向 B 发送数据时，交换机从入端口学习 A 的 MAC 地址。如果不知道 B 对应哪个端口，就会在同一 VLAN 内进行未知单播泛洪（不包括入端口）。</p>
 <p>当 B 返回数据后，交换机学习到 B 的 MAC 地址和端口，后续就可以直接转发。</p>
 <h4 id="arp-mac">ARP 表与 MAC 地址表有什么区别？</h4>
@@ -259,20 +259,20 @@ flowchart LR
 </table>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    subgraph U["单播"]
+    subgraph U["单播：一对一"]
         Ua["A"] --&gt; Ub["B"]
     end
-    subgraph BC["广播"]
-        Ba["A"] --&gt; Bb["B"]
-        Ba --&gt; Bc["C"]
-        Ba --&gt; Bd["D"]
+    subgraph BR["广播：一对广播域内全部设备"]
+        BrA["A"] --&gt; BrB["B"]
+        BrA --&gt; BrC["C"]
+        BrA --&gt; BrD["D"]
     end
-    subgraph MC["组播"]
-        Ma["A"] --&gt; Mb["B"]
-        Ma --&gt; Md["D"]
+    subgraph MC["组播：一对指定成员组"]
+        McA["A"] --&gt; McB["B"]
+        McA --&gt; McD["D"]
     end
-    subgraph ANY["任播"]
-        Aa["A"] --&gt; Ac["C（B/C/D 中选一）"]
+    subgraph AC["任播：多节点中择优一个"]
+        AcA["A"] --&gt; AcX["B / C / D 中择优一个"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Anycast 常用于公共 DNS、CDN 等服务。</p>
 <p>多个服务器可以使用相同的 Anycast IP，网络根据路由策略将请求转发到其中一个节点。这里的“最近”指路由意义上的优选路径，不一定是地理距离最近。</p>
@@ -316,11 +316,19 @@ flowchart TD
 <p>它允许在同一个物理交换网络中划分多个逻辑二层网络。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    SW["Switch"]
-    SW --&gt; A["A（VLAN 10 开发部）"]
-    SW --&gt; B["B（VLAN 10 开发部）"]
-    SW --&gt; C["C（VLAN 20 财务部）"]
-    SW --&gt; D["D（VLAN 20 财务部）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    SW["交换机"]
+    subgraph V10["VLAN 10 开发部"]
+        A["主机 A"]
+        B["主机 B"]
+    end
+    subgraph V20["VLAN 20 财务部"]
+        C["主机 C"]
+        D["主机 D"]
+    end
+    SW --&gt; A
+    SW --&gt; B
+    SW --&gt; C
+    SW --&gt; D</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>A、B 在同一个 VLAN，可以直接进行二层通信。</p>
 <p>A、C 属于不同 VLAN，需要通过三层路由才能实现常规 IP 通信。</p>
 <p>VLAN 的主要用途是划分广播域、实现逻辑网络隔离、提高网络管理灵活性。</p>

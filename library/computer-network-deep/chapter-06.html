@@ -1188,8 +1188,9 @@ sequenceDiagram
     S-&gt;&gt;C: ServerHello + 证书（含公钥）
     C-&gt;&gt;C: 校验证书链，生成会话密钥
     C-&gt;&gt;S: 用服务器公钥加密的密钥材料
-    S-&gt;&gt;C: Finished
-    Note over C,S: 握手完成，之后使用对称密钥加密通信</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C-&gt;&gt;S: ChangeCipherSpec + Finished
+    S-&gt;&gt;C: ChangeCipherSpec + Finished
+    Note over C,S: 握手完成，之后使用对称密钥加密通信（传统 RSA 密钥传输示例）</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h3 id="510-http-https">5.10 HTTP 和 HTTPS 的区别</h3>
 <p>HTTPS 可以理解为通过安全传输机制保护的 HTTP。在传统 TCP 场景中：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
@@ -1272,7 +1273,8 @@ flowchart TD
     end
     subgraph Receiver["接收方"]
         D["原始数据 + 签名 + 发送方公钥"] --&gt; E["验证签名"]
-    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    end
+    C -- "发送" --&gt; D</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>签名不是为了隐藏原始数据，而是为了验证数据确实由对应私钥持有者签署，并且未被篡改。</p>
 <h4 id="_6">四种技术总结</h4>
 <table>
@@ -1822,8 +1824,7 @@ sequenceDiagram
     S-&gt;&gt;C: 事件104：工具执行完成
     S-&gt;&gt;C: 事件105：生成答案
     Note over C,S: 网络断开
-    S-&gt;&gt;C: 事件106：继续生成
-    S-&gt;&gt;C: 事件107：任务完成
+    Note over S: 继续生成事件106、107并缓存
     Note over C: 客户端重新连接（Last-Event-ID 105）
     S-&gt;&gt;C: 重新发送事件106、107</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>但 SSE 协议本身不负责保存历史事件。要实现真正的断线恢复，服务端仍然需要事件持久化、事件序号、重放机制和必要的去重逻辑。</p>

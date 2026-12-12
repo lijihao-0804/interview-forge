@@ -61,7 +61,7 @@
 <h3 id="12">1.2 数据封装与解封装</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    App["应用层：HTTP 数据"] --&gt; Trans["传输层：+ TCP/UDP 首部 → 报文段"]
+    App["应用层：HTTP 数据"] --&gt; Trans["传输层：+ TCP/UDP 首部 → 报文段/用户数据报"]
     Trans --&gt; Net["网络层：+ IP 首部 → IP 数据报"]
     Net --&gt; Link["数据链路层：+ 以太网首部/尾部 → 帧"]
     Link --&gt; Phy["物理层：0/1 比特流"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -146,15 +146,17 @@ flowchart LR
 <p>因为 IP 负责跨网络的逻辑寻址，而以太网需要 MAC 地址来完成当前链路上的帧转发。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-    A["主机 A"] --&gt; L1["链路 1"] --&gt; R1["路由器 R1"] --&gt; L2["链路 2"] --&gt; R2["路由器 R2"] --&gt; L3["链路 3"] --&gt; B["主机 B"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["主机 A"] --&gt;|"链路 1"| R1["路由器 R1"] --&gt;|"链路 2"| R2["路由器 R2"] --&gt;|"链路 3"| B["主机 B"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>假设不经过 NAT：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-    subgraph IP["IP 地址：源 IP 和目的 IP 基本不变"]
-        A1["主机 A"] --&gt; B1["主机 B"]
+    subgraph IP["IP 地址：源 IP 与目的 IP 端到端基本不变"]
+        direction LR
+        A1["主机 A"] -.-&gt;|"逻辑上端到端直达"| B1["主机 B"]
     end
     subgraph MAC["MAC 地址：每经过一个路由转发节点重新封装"]
-        A2["主机 A"] --&gt; R1["R1"] --&gt; R2["R2"] --&gt; B2["主机 B"]
+        direction LR
+        A2["主机 A"] --&gt;|"链路 1"| R1["路由器 R1"] --&gt;|"链路 2"| R2["路由器 R2"] --&gt;|"链路 3"| B2["主机 B"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这里需要注意，普通二层交换机转发以太网帧时，通常不会修改源 MAC 和目的 MAC。</p>
 <h3 id="14">1.4 网络性能指标</h3>

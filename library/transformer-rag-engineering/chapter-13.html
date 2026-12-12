@@ -14,11 +14,11 @@ flowchart TD
     A["用户目标"] --&gt; B["理解任务与需求"]
     B --&gt; C["制定执行计划"]
     C --&gt; T1["Task 1：检索相关论文"]
-    C --&gt; T2["Task 2：获取论文全文"]
-    C --&gt; T3["Task 3：提取方法与实验数据"]
-    C --&gt; T4["Task 4：对比不同方法"]
-    C --&gt; T5["Task 5：检查证据与引用"]
-    C --&gt; T6["Task 6：生成研究报告"]
+    T1 --&gt; T2["Task 2：获取论文全文"]
+    T2 --&gt; T3["Task 3：提取方法与实验数据"]
+    T3 --&gt; T4["Task 4：对比不同方法"]
+    T4 --&gt; T5["Task 5：检查证据与引用"]
+    T5 --&gt; T6["Task 6：生成研究报告"]
     T6 --&gt; D["最终交付"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>但是任务编排不只是简单地生成一个任务清单，还要解决：</p>
 <ul>
@@ -186,7 +186,7 @@ flowchart TD
     C --&gt; D["Executor 执行器"]
     D --&gt; E["执行结果检查"]
     E --&gt;|需要重新规划| R["Replanner 重新规划"]
-    R --&gt; D
+    R --&gt; C
     E --&gt;|完成任务| Z["完成任务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Planner 可以输出这样的结构化 JSON：</p>
 <div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
@@ -341,9 +341,10 @@ flowchart TD
     S["Supervisor Agent（总体任务管理）"] --&gt; R1["Research Agent（信息检索）"]
     S --&gt; R2["Coding Agent（代码执行）"]
     S --&gt; R3["Analysis Agent（数据分析）"]
-    R1 --&gt; V["Reviewer Agent"]
-    R2 --&gt; V
-    R3 --&gt; V
+    R1 --&gt;|返回结果| S
+    R2 --&gt;|返回结果| S
+    R3 --&gt;|返回结果| S
+    S --&gt;|任务完成| V["Reviewer Agent"]
     V --&gt; Z["最终结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Supervisor 负责理解用户目标、分配任务、收集子 Agent 的执行结果，并决定是否继续执行。</p>
 <p>而各个子 Agent 可以有独立的 Prompt、工具、模型、上下文、权限和执行状态。</p>
@@ -353,7 +354,6 @@ flowchart TD
 <p>一个完整的任务编排系统通常包含以下模块，如下图：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    U["用户请求"] --&gt; ORCH
     subgraph ORCH["Agent Orchestrator（任务编排器）"]
         P["Planner 任务规划"]
         SC["Scheduler 任务调度"]
@@ -362,6 +362,7 @@ flowchart TD
         VF["Verifier 结果验证"]
         RC["Recovery 异常恢复"]
     end
+    U["用户请求"] --&gt; ORCH
     ORCH --&gt; L["LLM"]
     ORCH --&gt; T["Tools"]
     ORCH --&gt; SA["Sub-Agent"]

@@ -382,12 +382,15 @@ flowchart TD
 <p>应用程序将多个 Socket 注册给操作系统，由操作系统统一等待这些 Socket 的事件。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["应用程序调用 epoll_wait()"] --&gt; B["操作系统统一监听"]
+    A["应用程序调用 epoll_wait()"] --&gt; B["操作系统统一监听 Socket A/B/C/D"]
     B --&gt; C["Socket A：未就绪"]
     B --&gt; D["Socket B：已就绪"]
     B --&gt; E["Socket C：未就绪"]
     B --&gt; F["Socket D：已就绪"]
-    B --&gt; G["返回 Socket B、D"]
+    C --&gt; G["返回就绪的 Socket B、D"]
+    D --&gt; G
+    E --&gt; G
+    F --&gt; G
     G --&gt; H["应用程序读取 B、D"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>典型机制就是 select、poll、epoll。</p>
 <p>这是目前高并发网络服务非常重要的实现思路。</p>
@@ -946,8 +949,8 @@ flowchart TD
     D --&gt; E["await 网络请求，挂起 Task B"]
     E --&gt; F["运行 Task C，挂起 Task C"]
     F --&gt; G["事件循环等待 I/O 事件"]
-    G --&gt; H["Task B 的网络数据已经到达"]
-    H --&gt; I["恢复 Task B，继续执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    G --&gt; H["Task C 的网络数据最先到达"]
+    H --&gt; I["恢复 Task C，继续执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>核心在于，协程等待网络数据时，可以主动让出执行权，避免占用整个线程。</p>
 <h4 id="await">await 到底做了什么？</h4>
 <p>可以将其理解为：</p>
@@ -1404,7 +1407,10 @@ flowchart TD
     P --&gt; C2["Connection 2：使用中"]
     P --&gt; C3["Connection 3：空闲"]
     P --&gt; C4["Connection 4：使用中"]
-    P --&gt; L["LLM API"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C1 --&gt; L["LLM API"]
+    C2 --&gt; L
+    C3 --&gt; L
+    C4 --&gt; L</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>当需要发起请求时，连接池会尽可能复用适合当前请求的空闲连接。如果没有可用连接，可以在容量允许的情况下创建新连接，否则需要等待或超时。</p>
 <p>前面学习过的 HTTP 长连接是协议能力，而连接池则是应用程序管理和复用连接的一种工程机制。</p>
 <h4 id="fastapi">FastAPI 中如何正确创建连接池？</h4>
@@ -1456,7 +1462,10 @@ flowchart TD
     B --&gt; D["请求 B：复用连接池"]
     B --&gt; E["请求 C：复用连接池"]
     B --&gt; F["请求 D：复用连接池"]
-    B --&gt; G["FastAPI 关闭"]
+    C --&gt; G["FastAPI 关闭"]
+    D --&gt; G
+    E --&gt; G
+    F --&gt; G
     G --&gt; H["关闭 AsyncClient"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>多个 Worker 会分别创建各自的连接池，因此配置连接池大小时也要考虑进程数量。</p>
 <hr />

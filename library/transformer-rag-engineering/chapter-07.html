@@ -822,12 +822,13 @@ flowchart TD
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     X["输入 X"]
-    X --&gt; Q["4bit 量化基础权重"]
+    Q["4bit 量化基础权重"]
+    Q --&gt; DQ["按需反量化到计算精度"]
+    X --&gt; DQ
     X --&gt; A["LoRA A"]
     A --&gt; B["LoRA B"]
-    Q --&gt; DQ["按需反量化计算"]
-    DQ --&gt; OUT1["原始模型输出"]
-    B --&gt; OUT2["增量输出"]
+    DQ --&gt; OUT1["基础模型输出 W·x"]
+    B --&gt; OUT2["增量输出 BA·x"]
     OUT1 --&gt; F["最终输出"]
     OUT2 --&gt; F
     F --&gt; L["Loss"]
@@ -1090,7 +1091,10 @@ flowchart TD
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     T["Teacher"] --&gt; T1["问题理解"] --&gt; T2["分步求解"] --&gt; T3["计算与验证"] --&gt; T4["最终答案"]
-    S["Student"] --&gt; S1["学习高质量的解题示范"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    T1 --&gt; S["Student：学习高质量解题轨迹"]
+    T2 --&gt; S
+    T3 --&gt; S
+    T4 --&gt; S</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于 Agent，这些中间步骤可以是工具调用、工具反馈、状态变化、任务恢复等外部可观察轨迹。</p>
 <h3 id="64-agenthub">6.4 结合 AgentHub：如何蒸馏一个小型工具调用模型？</h3>
 <p>假设你希望降低智能体频繁使用大型商业模型的成本。</p>
@@ -1112,7 +1116,8 @@ flowchart TD
 flowchart TD
     S["简单任务"] --&gt; SL["本地小模型"]
     C["复杂任务"] --&gt; CL["能力更强的大模型"]
-    F["小模型执行失败"] --&gt; FU["根据任务状态判断是否升级模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    F["小模型执行失败"] --&gt; FU["根据任务状态判断是否升级模型"]
+    FU --&gt; CL</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这比试图将所有复杂能力都蒸馏进一个小模型更加务实。</p>
 <p>需要注意，蒸馏效果受教师质量、数据覆盖范围、学生模型容量等限制。使用外部 API 生成训练数据时也需要遵守对应服务的授权和使用条款。</p>
 <h3 id="65-lora">6.5 蒸馏与 LoRA 有什么区别？</h3>

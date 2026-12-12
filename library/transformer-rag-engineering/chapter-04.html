@@ -21,20 +21,19 @@ flowchart TD
 <p>我们仍然以 2017 年原始 Transformer 为基础进行讲解，适当补充现代大模型的改进，但暂时不深入 RoPE、MoE、KV Cache 等进阶技术。</p>
 <hr />
 <h2 id="transformer">一、先建立 Transformer 的整体认知</h2>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TB
-    Input["输入序列 + 位置编码"] --&gt; Enc["Encoder Block ×N：Self-Attention → Add&amp;Norm → FFN → Add&amp;Norm"]
-    Enc --&gt; Cross["Cross-Attention：用 Encoder 输出作 K/V"]
-    Out["输出序列 + 位置编码"] --&gt; Dec["Decoder Block ×N：Masked Self-Attention → Add&amp;Norm"]
-    Dec --&gt; Cross
-    Cross --&gt; DecFFN["FFN → Add&amp;Norm"]
-    DecFFN --&gt; Linear["Linear + Softmax"]
-    Linear --&gt; Prob["下一个 Token 的概率分布"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>原始 Transformer 是为机器翻译设计的，因此采用 Encoder-Decoder 架构。</p>
 <p>例如：</p>
 <p><strong>输入</strong>：我喜欢学习人工智能</p>
 <p><strong>输出</strong>：I like learning artificial intelligence.</p>
 <p>完整的网络结构如下：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    IN["输入序列 + 位置编码"] --&gt; ENC["Encoder Block ×N：Self-Attention → Add&amp;Norm → FFN → Add&amp;Norm"]
+    ENC --&gt; ENCOUT["Encoder 输出（Decoder 的 Cross-Attention 使用其 K、V）"]
+    TGT["输出序列（右移/已生成）+ 位置编码"] --&gt; DEC["Decoder Block ×N：Masked Self-Attention → Add&amp;Norm → Cross-Attention（Q 来自 Decoder）→ Add&amp;Norm → FFN → Add&amp;Norm"]
+    ENCOUT --&gt; DEC
+    DEC --&gt; LIN["Linear + Softmax"]
+    LIN --&gt; PROB["下一个 Token 的概率分布"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p><em>原始 Transformer 的简化数据流。左侧编码输入，右侧根据编码结果和已有输出生成后续 Token。原始基础版本采用 6 层 Encoder 和 6 层 Decoder。</em></p>
 <p>先记住各模块的分工：</p>
 <table>
@@ -897,7 +896,7 @@ flowchart TD
 <p>如果需要完成不同任务，就可以在 Encoder 后面增加不同的输出结构。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    E["Encoder 输出 [n, 768]"] --&gt; P["Pooling → 文本向量"]
+    E["Encoder 输出 [n, 768]（按任务三选一）"] --&gt; P["Pooling → 文本向量"]
     E --&gt; C["分类输出层 → 文本类别"]
     E --&gt; T["Token 分类层 → 实体识别"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这就能与我们之前学习的 RAG 关联起来。</p>
@@ -999,8 +998,8 @@ flowchart TD
         X --&gt; V1["V"]
     end
     subgraph ca["Cross-Attention"]
-        A["序列 A"] --&gt; Q2["Q"]
-        B["序列 B"] --&gt; K2["K"]
+        A["序列 A（查询序列，提供 Q）"] --&gt; Q2["Q"]
+        B["序列 B（另一序列，提供 K、V）"] --&gt; K2["K"]
         B --&gt; V2["V"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>在原始 Transformer Decoder 中：</p>

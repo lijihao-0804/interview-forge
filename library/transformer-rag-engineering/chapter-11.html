@@ -71,9 +71,9 @@ flowchart LR
 <h3 id="1-embedding">1. Embedding：分别编码</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    Q["Query：TCP 为什么需要三次握手？"] --&gt; QT["Transformer"]
+    Q["Query：TCP 为什么需要三次握手？"] --&gt; QT["Transformer（参数共享）"]
     QT --&gt; QV["Query Vector"]
-    D["Doc：TCP 三次握手的原理"] --&gt; DT["Transformer"]
+    D["Doc：TCP 三次握手的原理"] --&gt; DT["Transformer（参数共享）"]
     DT --&gt; DV["Document Vector"]
     QV --&gt; CS["余弦相似度"]
     DV --&gt; CS</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -86,9 +86,8 @@ flowchart TD
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Query：TCP 为什么需要三次握手？&lt;br/&gt;Doc：两次握手无法充分确认双向通信及初始序列号"] --&gt; B["[CLS] Query [SEP] Doc [SEP]"]
-    B --&gt; C["Transformer Encoder"]
-    C --&gt; D["Query 与 Doc 进行 Attention 信息交互"]
-    D --&gt; E["CLS 隐藏向量"]
+    B --&gt; C["Transformer Encoder（内部完成 Query 与 Doc 的 Token 级 Attention 交互）"]
+    C --&gt; E["CLS 隐藏向量"]
     E --&gt; F["Linear Layer"]
     F --&gt; G["相关性得分：0.96"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>可以表示为：</p>
@@ -163,8 +162,8 @@ flowchart TD
     B --&gt; C["Linear 层"]
     C --&gt; D["Sigmoid"]
     D --&gt; E["相关性预测：0.25"]
-    E --&gt; F["真实标签：1"]
-    F --&gt; G["计算交叉熵 Loss"]
+    E --&gt; G["计算交叉熵 Loss"]
+    F["真实标签：1"] --&gt; G
     G --&gt; H["反向传播、更新参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>可以使用二元交叉熵损失（BCE）：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=-[ylog(p)+(1-y)log(1-p)]"><mrow><mi>L</mi><mo>=</mo><mo>-</mo><mo>[</mo><mi>y</mi><mi mathvariant="normal">log</mi><mo>(</mo><mi>p</mi><mo>)</mo><mo>+</mo><mo>(</mo><mn>1</mn><mo>-</mo><mi>y</mi><mo>)</mo><mi mathvariant="normal">log</mi><mo>(</mo><mn>1</mn><mo>-</mo><mi>p</mi><mo>)</mo><mo>]</mo></mrow></math></span></p>

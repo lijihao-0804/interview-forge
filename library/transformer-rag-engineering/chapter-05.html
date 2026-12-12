@@ -16,7 +16,7 @@ flowchart TD
     R --&gt; a7["7. 训练中的基本概念"]
     R --&gt; a8["8. 训练与推理的区别"]
     R --&gt; a9["9. 为什么预测 Token 能够学会知识"]
-    R --&gt; a10["10. 从零训练一个微型语言模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R --&gt; a10["10. 从零训练一个微型 Transformer"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>本阶段以 GPT 类 Decoder-only Transformer 为主线，因为它是理解现代生成式大语言模型训练过程的基础。</p>
 <hr />
 <h2 id="_1">一、训练数据是怎么来的？</h2>
@@ -535,8 +535,7 @@ flowchart TD
     QK --&gt; K["K"]
     Q --&gt; Wq["Wq"]
     K --&gt; Wk["Wk"]
-    V1 --&gt; V2["V"]
-    V2 --&gt; Wv["Wv"]
+    V1 --&gt; Wv["Wv"]
     Wq --&gt; G["计算参数梯度"]
     Wk --&gt; G
     Wv --&gt; G</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -632,11 +631,11 @@ flowchart LR
 <p>可以分成 8 个小 Batch，分别计算梯度，最后统一更新参数。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-    m1["Micro Batch 1 计算梯度"] --&gt; s["optimizer.step()"]
-    m2["Micro Batch 2 累积梯度"] --&gt; s
-    m3["Micro Batch 3 累积梯度"] --&gt; s
-    m4["..."] --&gt; s
-    m8["Micro Batch 8 累积梯度"] --&gt; s</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    m1["Micro Batch 1 计算并累积梯度"] --&gt; m2["Micro Batch 2 累积梯度"]
+    m2 --&gt; m3["Micro Batch 3 累积梯度"]
+    m3 --&gt; m4["..."]
+    m4 --&gt; m8["Micro Batch 8 累积梯度"]
+    m8 --&gt; s["optimizer.step() 更新参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>代码示例：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
 
@@ -750,7 +749,7 @@ flowchart TD
     n3["预测下一个 Token"]
     n4["选择 Token"]
     n5["加入上下文"]
-    n6["继续预测"]
+    n6{"遇到结束标记?"}
     n7["生成结束"]
     n0 --&gt; n1
     n1 --&gt; n2
@@ -758,7 +757,8 @@ flowchart TD
     n3 --&gt; n4
     n4 --&gt; n5
     n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n6 -- 否，继续预测 --&gt; n2
+    n6 -- 是 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>

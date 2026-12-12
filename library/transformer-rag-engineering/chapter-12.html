@@ -7,25 +7,19 @@
 <p>例如，在 RAG 系统中：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    n0["原始文档"]
-    n1["文档解析、Chunk 切分"]
-    n2["Embedding 模型（BGE、Qwen 等）"]
-    n3["生成向量"]
-    n4["存入 Milvus / Qdrant"]
-    n5["用户提出问题"]
-    n6["问题向量化"]
-    n7["检索 Top-K 相似文档"]
-    n8["Reranker 重排序"]
-    n9["LLM 生成答案"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8
-    n8 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph S1["离线：文档入库"]
+        n0["原始文档"] --&gt; n1["文档解析、Chunk 切分"]
+        n1 --&gt; n2["Embedding 模型（BGE、Qwen 等）"]
+        n2 --&gt; n3["生成向量"]
+        n3 --&gt; n4["存入 Milvus / Qdrant"]
+    end
+    subgraph S2["在线：问答检索"]
+        n5["用户提出问题"] --&gt; n6["问题向量化"]
+        n6 --&gt; n7["检索 Top-K 相似文档"]
+        n7 --&gt; n8["Reranker 重排序"]
+        n8 --&gt; n9["LLM 生成答案"]
+    end
+    n7 -.-&gt;|"相似度检索"| n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Milvus 和 Qdrant 都负责其中的向量存储、索引构建、相似度计算、条件过滤和检索等工作，而不是负责生成 Embedding 或回答问题。</p>
 <h2 id="milvus-qdrant">二、Milvus 与 Qdrant 的核心区别</h2>
 <table>
@@ -186,11 +180,12 @@ flowchart TD
 <p>Inverted File Index，基本思想是先对向量进行聚类，然后只搜索距离查询向量最近的若干个聚类。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    Q["查询向量"] --&gt; A["全部向量"]
-    A --&gt; B["聚类 A：10000 个向量"]
+    A["全部向量"] --&gt; B["聚类 A：10000 个向量"]
     A --&gt; C["聚类 B：10000 个向量（搜索）"]
     A --&gt; D["聚类 C：10000 个向量（搜索）"]
-    A --&gt; E["聚类 D：10000 个向量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A --&gt; E["聚类 D：10000 个向量"]
+    Q["查询向量"] -.-&gt;|"定位最近聚类"| C
+    Q -.-&gt;|"定位最近聚类"| D</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>图注：查询时只搜索最相关的聚类 B 和 C，其余聚类不参与计算。</p>
 <p>Milvus 提供更多的索引选择，可以针对内存、延迟、吞吐量和召回率进行不同的优化。<a href="https://milvus.io/docs/index-explained.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Index Explained</a>; <a href="https://qdrant.tech/documentation/manage-data/indexing/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Indexing</a></p>
 <h2 id="_4">五、哪个检索效果更好？</h2>

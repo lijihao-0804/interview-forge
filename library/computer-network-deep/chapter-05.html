@@ -708,16 +708,16 @@ sequenceDiagram
 <h4 id="_4">滑动窗口如何移动？</h4>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-    subgraph W["当前发送窗口"]
+    subgraph W["发送窗口及前后区域（四区示意）"]
         direction LR
-        A["已确认"] --&gt; B["已发送未确认"] --&gt; C["可以发送"] --&gt; D["暂时不能发送"]
+        A["已确认（窗口左侧）"] --&gt; B["已发送未确认"] --&gt; C["可以发送"] --&gt; D["暂时不能发送（窗口右侧）"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>假设接收方确认了数据 4 和 5：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-    subgraph W2["新的发送窗口（整体向右移动）"]
+    subgraph W2["新窗口（四区示意，整体右移）"]
         direction LR
-        A2["已确认"] --&gt; B2["窗口向右移动"]
+        A2["新确认（数据 4、5，移出窗口）"] --&gt; B2["已发送未确认"] --&gt; C2["可以发送"] --&gt; D2["暂时不能发送"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>发送窗口不断随着确认应答向前移动，从而持续发送新数据。</p>
 <p>实际 TCP 窗口以字节为单位，这里用数据块编号简化表示。</p>
@@ -1237,14 +1237,14 @@ sequenceDiagram
 <p>UDP 本身不提供可靠传输机制，但应用程序可以自行实现。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-    U["原生 UDP"] --&gt; P["实现具有可靠传输能力的协议"]
-    U --&gt; A1["增加序列号"]
-    U --&gt; A2["增加 ACK 确认"]
-    U --&gt; A3["增加超时重传"]
-    U --&gt; A4["增加乱序重组"]
-    U --&gt; A5["增加滑动窗口"]
-    U --&gt; A6["增加流量控制"]
-    U --&gt; A7["增加拥塞控制"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    U["原生 UDP"] --&gt; A1["增加序列号"]
+    A1 --&gt; A2["增加 ACK 确认"]
+    A2 --&gt; A3["增加超时重传"]
+    A3 --&gt; A4["增加乱序重组"]
+    A4 --&gt; A5["增加滑动窗口"]
+    A5 --&gt; A6["增加流量控制"]
+    A6 --&gt; A7["增加拥塞控制"]
+    A7 --&gt; P["实现具有可靠传输能力的协议"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>典型例子包括 QUIC 和 KCP。</p>
 <h4 id="tcp_8">为什么不直接使用 TCP？</h4>
 <p>因为 TCP 的传输语义已经由协议栈定义，上层应用不容易自由改变。</p>
@@ -1851,7 +1851,7 @@ flowchart TB
     subgraph UDP["UDP（数据报）"]
         direction LR
         u1["sendto('Hello')"] --&gt; u2["sendto('World')"]
-        u2 --&gt; r1["recvfrom() → 'Hello'"]
+        u1 --&gt; r1["recvfrom() → 'Hello'"]
         u2 --&gt; r2["recvfrom() → 'World'"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>UDP 保留数据报边界，普通情况下每次 <code>recvfrom()</code> 读取一个数据报。</p>
@@ -2253,10 +2253,12 @@ flowchart LR
 sequenceDiagram
     participant A as BFD 节点 A
     participant B as BFD 节点 B
+    Note over A,B: 双方独立周期发送，互不等待响应
     A-&gt;&gt;B: Control Packet 1
-    B-&gt;&gt;A: Control Packet
+    B-&gt;&gt;A: Control Packet 1（独立发送）
     A--xB: Control Packet 2（丢失）
     A-&gt;&gt;B: Control Packet 3
+    B-&gt;&gt;A: Control Packet 2（独立发送）
     A-&gt;&gt;B: Control Packet 4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果使用 TCP：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
