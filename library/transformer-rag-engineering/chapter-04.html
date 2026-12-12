@@ -1,662 +1,1825 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>CLI、MCP 与 Skill：Agent 如何操作外部软件 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
-<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">16 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">Function Calling 与 MCP：从模型调用工具到 Agent 工具生态</span></a><a class="shelf-topic-link current" href="chapter-04.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CLI、MCP 与 Skill：Agent 如何操作外部软件</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">RAG 中的 BM25 算法</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">BM25 面试结构化答案</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:04"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">CLI、MCP 与 Skill：Agent 如何操作外部软件</span></nav><div class="module-meta">大模型应用 · 第 4 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>CLI、MCP 与 Skill：Agent 如何操作外部软件</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p><strong>MCP 和 CLI 都可以让 AI 操作外部软件，但它们的接口形式、工具发现机制、执行方式以及适用场景不同。</strong></p>
-<p>例如，同样是让 AI 使用 WPS 创建一份 PPT，可以有以下几种技术路线：</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第三阶段：Transformer 完整网络结构 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">14 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link current" href="chapter-04.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">RAG 中的 BM25 算法（含面试结构化答案）</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">Function Calling、MCP 与 CLI/Skill</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:04"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">第三阶段：Transformer 完整网络结构</span></nav><div class="module-meta">大模型应用 · 第 4 / 14 章 · <span class="muted">更新于 2026-12-12</span></div><h1>第三阶段：Transformer 完整网络结构</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>上一阶段，我们已经详细学习了 Self-Attention、QKV、多头注意力以及 Mask 的计算原理。</p>
+<p>但是，<strong>Attention 只是 Transformer 的一个组成模块，并不是完整的 Transformer。</strong></p>
+<p>这一阶段，我们要把所有模块组装起来，理解一个完整的 Transformer 是如何将输入文字一步步转换成输出结果的。</p>
+<p>本阶段的学习重点：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["用户：帮我制作一份 PPT"] --&gt; B["Agent / LLM"]
-    B --&gt; C1["MCP"]
-    B --&gt; C2["CLI"]
-    B --&gt; C3["Python 库"]
-    B --&gt; C4["REST API"]
-    B --&gt; C5["GUI 操作"]
-    C1 --&gt; D1["MCP Server"]
-    C2 --&gt; D2["Shell"]
-    C3 --&gt; D3["python-pptx"]
-    C4 --&gt; D4["云服务"]
-    C5 --&gt; D5["模拟鼠标键盘"]
-    D1 --&gt; E["PPTX 文件"]
-    D2 --&gt; E
-    D3 --&gt; E
-    D4 --&gt; E
-    D5 --&gt; E</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这些方式可以独立使用，也可以相互组合。近年来 Agent 开发中重新重视 CLI，也是因为它与代码执行型 Agent 的能力非常契合。</p>
-<h2 id="cli">一、CLI 是什么？</h2>
-<p>CLI 全称是 Command Line Interface，即命令行接口。</p>
-<p>你之前学习过的 Linux 指令、Git、Docker、Python 等，都属于 CLI 的典型应用。</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">git<span class="w"> </span>status
-docker<span class="w"> </span>ps
-python<span class="w"> </span>main.py
-pip<span class="w"> </span>install<span class="w"> </span>numpy
-</code></pre></div>
-<p>CLI 本质上是通过命令行参数向程序传递操作指令。</p>
-<p>假设一个办公软件提供以下 CLI（教学假设，并非 WPS 的真实命令）：</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">office<span class="w"> </span>create<span class="w"> </span>--type<span class="w"> </span>pptx<span class="w"> </span>--output<span class="w"> </span>report.pptx
-
-office<span class="w"> </span>slide<span class="w"> </span>add<span class="w"> </span>--file<span class="w"> </span>report.pptx<span class="w"> </span>--title<span class="w"> </span><span class="s2">&quot;研究背景&quot;</span>
-
-office<span class="w"> </span>slide<span class="w"> </span>add<span class="w"> </span>--file<span class="w"> </span>report.pptx<span class="w"> </span>--title<span class="w"> </span><span class="s2">&quot;实验结果&quot;</span>
-
-office<span class="w"> </span><span class="nb">export</span><span class="w"> </span>--file<span class="w"> </span>report.pptx<span class="w"> </span>--format<span class="w"> </span>pdf
-</code></pre></div>
-<p>那么 AI 就可以通过生成并执行这些命令完成 PPT 制作。</p>
-<p>其调用链路为：</p>
+    R["Transformer 完整架构"]
+    R --&gt; A1["1. 整体架构与数据流"]
+    R --&gt; A2["2. Positional Encoding：位置编码"]
+    R --&gt; A3["3. FFN：前馈神经网络"]
+    R --&gt; A4["4. Residual Connection：残差连接"]
+    R --&gt; A5["5. LayerNorm：层归一化"]
+    R --&gt; A6["6. Transformer Block：完整网络层"]
+    R --&gt; A7["7. Encoder：编码器"]
+    R --&gt; A8["8. Decoder：解码器"]
+    R --&gt; A9["9. Cross-Attention：交叉注意力"]
+    R --&gt; A10["10. Linear + Softmax：输出层"]
+    R --&gt; A11["11. 完整数据流与代码实现"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>我们仍然以 2017 年原始 Transformer 为基础进行讲解，适当补充现代大模型的改进，但暂时不深入 RoPE、MoE、KV Cache 等进阶技术。</p>
+<hr />
+<h2 id="transformer">一、先建立 Transformer 的整体认知</h2>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["LLM"] --&gt;|"Function Calling"| B["execute_shell（office create ...）"]
-    B --&gt; C["Shell"]
-    C --&gt; D["办公软件 CLI"]
-    D --&gt; E["生成 PPT 文件"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>注意，CLI 和 Function Calling 也不是互斥关系。AI 可以通过 Function Calling 调用一个 Shell 工具，再通过 Shell 操作各种 CLI 程序。</p>
-<h2 id="mcp-cli">二、MCP 和 CLI 的本质区别</h2>
-<p>假设同样需要读取 PPT 的第一页内容。</p>
-<h4 id="cli_1">使用 CLI</h4>
-<p>AI 生成命令：</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">wps<span class="w"> </span>impress<span class="w"> </span>get<span class="w"> </span>report.pptx<span class="w"> </span><span class="s2">&quot;/slide[1]/shape[2]&quot;</span>
-</code></pre></div>
-<p>操作系统启动对应程序，解析命令行参数，执行操作，并通过标准输出返回结果。</p>
-<h4 id="mcp">使用 MCP</h4>
-<p>AI 生成结构化工具调用：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;get_slide_shape&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">&quot;arguments&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="nt">&quot;file&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;report.pptx&quot;</span><span class="p">,</span>
-<span class="w">        </span><span class="nt">&quot;slide&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-<span class="w">        </span><span class="nt">&quot;shape&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>Runtime 再通过 MCP Client 调用 MCP Server。</p>
-<p>这里的 CLI 命令来自实际的开源 <code>wps-cli</code> 项目，MCP 参数则是用于对比的简化示例。<a href="https://github.com/jjchen17/wps-cli?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GitHub - jjchen17/wps-cli: WPS Office CLI - COM automation for WPS Office (Word/Excel/PPT/PDF)</a></p>
-<h3 id="cli_2">CLI 调用链</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["LLM"] --&gt; B["生成命令"]
-    B --&gt; C["Shell Runtime"]
-    C --&gt; D["命令行参数"]
-    D --&gt; E["WPS CLI"]
-    E --&gt; F["底层办公接口"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h3 id="mcp_1">MCP 调用链</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["LLM"] --&gt; B["结构化参数"]
-    B --&gt; C["MCP Client"]
-    C --&gt; D["JSON-RPC"]
-    D --&gt; E["MCP Server"]
-    E --&gt; F["底层办公接口"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>注意，二者完全可以调用相同的底层代码，因此最终生成的 PPT 可以没有任何区别。</p>
+flowchart TB
+    Input["输入序列 + 位置编码"] --&gt; Enc["Encoder Block ×N：Self-Attention → Add&amp;Norm → FFN → Add&amp;Norm"]
+    Enc --&gt; Cross["Cross-Attention：用 Encoder 输出作 K/V"]
+    Out["输出序列 + 位置编码"] --&gt; Dec["Decoder Block ×N：Masked Self-Attention → Add&amp;Norm"]
+    Dec --&gt; Cross
+    Cross --&gt; DecFFN["FFN → Add&amp;Norm"]
+    DecFFN --&gt; Linear["Linear + Softmax"]
+    Linear --&gt; Prob["下一个 Token 的概率分布"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>原始 Transformer 是为机器翻译设计的，因此采用 Encoder-Decoder 架构。</p>
+<p>例如：</p>
+<p><strong>输入</strong>：我喜欢学习人工智能</p>
+<p><strong>输出</strong>：I like learning artificial intelligence.</p>
+<p>完整的网络结构如下：</p>
+<p><em>原始 Transformer 的简化数据流。左侧编码输入，右侧根据编码结果和已有输出生成后续 Token。原始基础版本采用 6 层 Encoder 和 6 层 Decoder。</em></p>
+<p>先记住各模块的分工：</p>
 <table>
 <thead>
 <tr>
-<th>对比维度</th>
-<th>CLI</th>
-<th>MCP</th>
+<th>模块</th>
+<th>核心作用</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>本质</td>
-<td>命令行交互接口</td>
-<td>标准化能力交互协议</td>
+<td>Embedding</td>
+<td>将文字转换成向量</td>
 </tr>
 <tr>
-<td>输入方式</td>
-<td>命令与参数</td>
-<td>结构化 JSON</td>
+<td>Position Encoding</td>
+<td>提供位置信息</td>
 </tr>
 <tr>
-<td>输出方式</td>
-<td>stdout、stderr、退出码</td>
-<td>标准协议响应</td>
+<td>Attention</td>
+<td>不同 Token 之间交换信息</td>
 </tr>
 <tr>
-<td>工具发现</td>
-<td><code>--help</code>、文档、Skill</td>
-<td><code>tools/list</code></td>
+<td>FFN</td>
+<td>对每个 Token 的特征进行加工</td>
 </tr>
 <tr>
-<td>参数约束</td>
-<td>命令行参数解析器</td>
-<td>JSON Schema</td>
+<td>Residual</td>
+<td>保留输入、改善梯度传播</td>
 </tr>
 <tr>
-<td>通信方式</td>
-<td>进程调用、Shell 等</td>
-<td>stdio、HTTP 等</td>
+<td>LayerNorm</td>
+<td>控制特征数值、稳定训练</td>
 </tr>
 <tr>
-<td>批量执行</td>
-<td>Shell 脚本非常方便</td>
-<td>取决于客户端及工具设计</td>
+<td>Encoder</td>
+<td>构建输入序列的上下文表示</td>
 </tr>
 <tr>
-<td>管道与组合</td>
-<td>原生支持</td>
-<td>需要客户端或编排器组织</td>
+<td>Decoder</td>
+<td>根据已有信息预测输出</td>
 </tr>
 <tr>
-<td>远程服务</td>
-<td>通过 SSH、HTTP 客户端等实现</td>
-<td>原生支持远程传输</td>
-</tr>
-<tr>
-<td>权限控制</td>
-<td>操作系统、沙箱、程序权限</td>
-<td>协议授权及应用层治理</td>
-</tr>
-<tr>
-<td>工具级审计</td>
-<td>需要额外设计</td>
-<td>更容易按结构化调用记录</td>
-</tr>
-<tr>
-<td>跨 Agent 复用</td>
-<td>依赖命令行环境和说明</td>
-<td>统一协议接入</td>
+<td>Linear + Softmax</td>
+<td>将隐藏向量转换成词表概率</td>
 </tr>
 </tbody>
 </table>
-<h2 id="agent-cli">三、为什么现在很多 Agent 开始重新重视 CLI？</h2>
-<p>MCP 流行之后，许多人认为未来所有工具都会以 MCP Server 的形式提供。但随着代码执行型 Agent 的发展，CLI 的优势越来越受到重视。</p>
-<h3 id="1-cli">1. CLI 更容易进行复杂的工具组合</h3>
-<p>例如 AI 需要查找某个目录下的所有 PPT 文件，统计数量，筛选最近修改的文件。</p>
-<p>在 Linux 中可以直接生成：</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">find<span class="w"> </span>./reports<span class="w"> </span>-name<span class="w"> </span><span class="s2">&quot;*.pptx&quot;</span><span class="w"> </span>-mtime<span class="w"> </span>-7
-</code></pre></div>
-<p>还可以通过管道进行组合：</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">find<span class="w"> </span>./reports<span class="w"> </span>-name<span class="w"> </span><span class="s2">&quot;*.pptx&quot;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-n<span class="w"> </span><span class="m">10</span>
-</code></pre></div>
-<p>对于代码能力较强的大模型，Shell 本身就是一种非常灵活的任务编排语言。</p>
-<p>如果工具支持批处理，还可以使用循环：</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash"><span class="k">for</span><span class="w"> </span>file<span class="w"> </span><span class="k">in</span><span class="w"> </span>./reports/*.pptx<span class="p">;</span><span class="w"> </span><span class="k">do</span>
-<span class="w">    </span><span class="c1"># 执行转换、检查或其他操作</span>
-<span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$file</span><span class="s2">&quot;</span>
-<span class="k">done</span>
-</code></pre></div>
-<p>MCP 同样能够完成批量任务，但通常需要 Runtime 提供循环、并发执行或者程序化工具调用能力。</p>
-<h3 id="2-cli">2. CLI 可以减少工具定义占用的上下文</h3>
-<p>假设某个办公系统拥有 200 个操作接口。</p>
-<p>传统 MCP 接入方式可能将全部工具定义发送给大模型。而 CLI 方式可以只向模型提供一个 <code>execute_shell</code> 工具，以及必要的命令使用说明。</p>
-<h3 id="_1">工具上下文开销对比</h3>
-<p>教学模型：每个工具定义平均 200 Token，Shell 工具与基础使用说明合计假设为 1000 Token。</p>
+<p>接下来我们从输入端开始，沿着数据流逐个拆解。</p>
+<hr />
+<h2 id="positional-encodingtransformer">二、Positional Encoding：Transformer 如何知道文字顺序？</h2>
+<p><img loading="lazy" decoding="async" alt="正弦位置编码：不同维度使用不同频率" src="assets/960de3aa80-positional-encoding.svg" /></p>
+<h3 id="21">2.1 为什么需要位置编码？</h3>
+<p>上一阶段我们已经知道，Self-Attention 的计算公式为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Attention(Q,K,V)= operatornamesoftmax( QK^Td_k )V"><mrow><mi>Attention</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">softmax</mi><mo>(</mo><mspace width=".18em"/><mfrac><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mspace width=".18em"/><mo>)</mo><mi>V</mi></mrow></math></span></p>
+<p>仔细观察，这个公式并没有显式地使用 Token 的位置。</p>
+<p>例如：</p>
+<ul>
+<li>句子 A：我 喜欢 你</li>
+<li>句子 B：你 喜欢 我</li>
+</ul>
+<p>如果只使用 Token Embedding：</p>
+<p>句子 A：<code>[x_我, x_喜欢, x_你]</code></p>
+<p>句子 B：<code>[x_你, x_喜欢, x_我]</code></p>
+<p>两个句子的向量内容完全相同，只是排列顺序不同。</p>
+<p>对于没有位置编码、没有位置相关掩码的 Self-Attention，改变输入顺序，只会相应改变输出顺序，而不会改变对应 Token 的计算结果。</p>
+<p>数学上称为<strong>排列等变性（Permutation Equivariance）</strong>。</p>
+<p>但语言的顺序显然很重要。</p>
+<ul>
+<li>狗咬人</li>
+<li>人咬狗</li>
+</ul>
+<p>因此，我们必须通过某种方式将位置信息提供给模型。</p>
+<h3 id="22">2.2 最简单的位置编码是什么？</h3>
+<p>假设每个 Token 有一个四维向量，可以额外构造一个四维的位置向量。</p>
+<p>Token Embedding：</p>
 <table>
 <thead>
 <tr>
-<th>对比项</th>
+<th>Token</th>
+<th>向量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>我</td>
+<td>[0.2, 0.4, 0.1, 0.5]</td>
+</tr>
+<tr>
+<td>喜欢</td>
+<td>[0.3, 0.1, 0.8, 0.2]</td>
+</tr>
+<tr>
+<td>你</td>
+<td>[0.6, 0.2, 0.3, 0.7]</td>
+</tr>
+</tbody>
+</table>
+<p>Position Encoding：</p>
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>向量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>位置0</td>
+<td>[0.0, 1.0, 0.0, 1.0]</td>
+</tr>
+<tr>
+<td>位置1</td>
+<td>[0.8, 0.5, 0.1, 0.9]</td>
+</tr>
+<tr>
+<td>位置2</td>
+<td>[0.9, -0.4, 0.2, 0.9]</td>
+</tr>
+</tbody>
+</table>
+<p>将它们逐元素相加：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    TE["Token Embedding [0.2, 0.4, 0.1, 0.5]"]
+    PE["Position Encoding [0.0, 1.0, 0.0, 1.0]"]
+    SUM["逐元素相加 [0.2, 1.4, 0.1, 1.5]"]
+    TE --&gt; SUM
+    PE --&gt; SUM</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这样，输入向量就同时携带了文字信息和位置信息。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="X=E+P"><mrow><mi>X</mi><mo>=</mo><mi>E</mi><mo>+</mo><mi>P</mi></mrow></math></span></p>
+<p>其中 <span class="plain-math" aria-label="E">E</span> 是 Token Embedding，<span class="plain-math" aria-label="P">P</span> 是位置编码矩阵。</p>
+<h3 id="23-transformer">2.3 原始 Transformer 为什么使用正弦和余弦？</h3>
+<p>原始 Transformer 使用 Sinusoidal Positional Encoding，即正弦余弦位置编码。</p>
+<p>公式为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="PE(pos,2i)= sin(pos10000^2i/d_model)"><mrow><mi>PE</mi><mo>(</mo><mi>pos</mi><mo>,</mo><mn>2</mn><mi>i</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">sin</mi><mo>(</mo><mfrac><mrow><mi>pos</mi></mrow><mrow><msup><mn>10000</mn><mrow><mn>2</mn><mi>i</mi><mo>/</mo><msub><mi>d</mi><mrow><mtext>model</mtext></mrow></msub></mrow></msup></mrow></mfrac><mo>)</mo></mrow></math></span></p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="PE(pos,2i+1)= cos(pos10000^2i/d_model)"><mrow><mi>PE</mi><mo>(</mo><mi>pos</mi><mo>,</mo><mn>2</mn><mi>i</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">cos</mi><mo>(</mo><mfrac><mrow><mi>pos</mi></mrow><mrow><msup><mn>10000</mn><mrow><mn>2</mn><mi>i</mi><mo>/</mo><msub><mi>d</mi><mrow><mtext>model</mtext></mrow></msub></mrow></msup></mrow></mfrac><mo>)</mo></mrow></math></span></p>
+<p>其中：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pos</td>
+<td>Token 的位置编号</td>
+</tr>
+<tr>
+<td>i</td>
+<td>位置编码的维度索引</td>
+</tr>
+<tr>
+<td><span class="math-inline-wrap"><math class="math-inline" aria-label="d_model"><mrow><msub><mi>d</mi><mrow><mtext>model</mtext></mrow></msub></mrow></math></span></td>
+<td>模型隐藏维度</td>
+</tr>
+<tr>
+<td>10000</td>
+<td>原始论文选取的频率尺度常数</td>
+</tr>
+</tbody>
+</table>
+<p>不需要死记公式，重点理解为什么使用不同频率的波。</p>
+<h3 id="_1">不同维度使用不同频率的位置编码</h3>
+<p>高频分量变化快，低频分量变化慢。多个不同频率的正弦、余弦分量共同描述一个位置。</p>
+<p>这样设计有几个好处：</p>
+<p>第一，正弦和余弦的数值始终在 -1 到 1 之间，不会因为位置不断增大而无限增长。</p>
+<p>第二，不同维度使用不同频率，可以为不同位置构建有区别的组合表示。</p>
+<p>第三，正弦和余弦具有特殊的数学性质。对于固定的位置偏移量，一个位置的编码可以通过线性变换得到另一个位置的编码，这有助于模型学习相对位置关系。</p>
+<p>你是通信工程专业，这个思想可以类比为使用多组不同频率的信号共同表示位置信息。</p>
+<h3 id="24">2.4 位置编码为什么采用相加而不是拼接？</h3>
+<p>假设：</p>
+<p>Token Embedding：<code>[n, 768]</code></p>
+<p>Position Encoding：<code>[n, 768]</code></p>
+<p>如果采用拼接：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["[n, 768] concat [n, 768]"]
+    n1["[n, 1536]"]
+    n0 --&gt; n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>那么输入维度就会翻倍，后续 Attention 和 FFN 的计算成本也需要相应调整。</p>
+<p>采用相加：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["[n, 768] + [n, 768]"]
+    n1["[n, 768]"]
+    n0 --&gt; n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>既可以引入位置信息，又能维持网络隐藏维度不变。</p>
+<p>这不是唯一可行的设计，拼接等方案也可以使用，只是原始 Transformer 选择了相加。</p>
+<h3 id="25">2.5 现代模型还使用这种位置编码吗？</h3>
+<p>位置编码发展出了多种方案。</p>
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th>基本思想</th>
+<th>代表应用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sinusoidal PE</td>
+<td>固定正弦余弦函数</td>
+<td>原始 Transformer</td>
+</tr>
+<tr>
+<td>Learned PE</td>
+<td>为每个位置训练一个向量</td>
+<td>BERT、GPT-2</td>
+</tr>
+<tr>
+<td>Relative PE</td>
+<td>显式表示位置之间的相对距离</td>
+<td>T5 等</td>
+</tr>
+<tr>
+<td>RoPE</td>
+<td>通过旋转 Q、K 引入相对位置信息</td>
+<td>Llama、Qwen 等</td>
+</tr>
+<tr>
+<td>ALiBi</td>
+<td>在注意力得分中加入距离偏置</td>
+<td>BLOOM 等</td>
+</tr>
+</tbody>
+</table>
+<p>需要注意，RoPE 并不是简单地将位置向量加到 Token Embedding 上，而是在 Attention 内部对 Q、K 进行旋转变换。</p>
+<p>这一阶段先理解位置编码存在的原因，RoPE 的具体计算留到现代大语言模型部分。</p>
+<hr />
+<h2 id="ffn-attention">三、FFN：为什么有了 Attention 还需要前馈神经网络？</h2>
+<p>这是 Transformer 中非常重要，却经常被初学者忽略的模块。</p>
+<p>FFN 全称 Feed Forward Network，即前馈神经网络。</p>
+<h3 id="31-attention-ffn">3.1 Attention 和 FFN 的分工</h3>
+<p>我们已经知道，Attention 会让不同 Token 之间进行信息交换。</p>
+<p>例如：</p>
+<p>输入：小明 喜欢 苹果</p>
+<p>经过 Attention：</p>
+<ul>
+<li>小明：融合了喜欢、苹果的信息</li>
+<li>喜欢：融合了小明、苹果的信息</li>
+<li>苹果：融合了小明、喜欢的信息</li>
+</ul>
+<p>但是，收集到信息之后，还需要进一步处理这些信息，提取更复杂的特征。</p>
+<p>这就是 FFN 的作用。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    IN["输入序列 x1  x2  x3"]
+    IN --&gt; ATT["Attention：Token 之间信息交换"]
+    ATT --&gt; H["h1  h2  h3"]
+    H --&gt; FFN["FFN：Token 内部特征加工"]
+    FFN --&gt; Z["z1  z2  z3"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>Attention 负责 Token 之间的信息交互，FFN 负责每个 Token 内部特征的非线性变换。</strong></p>
+<p>如果将 Transformer 类比为团队合作：</p>
+<ul>
+<li>Attention 相当于团队成员开会，交换各自掌握的信息。</li>
+<li>FFN 相当于每个人独立整理、分析和加工获得的信息。</li>
+<li>多层 Transformer 相当于反复进行信息交换和独立加工。</li>
+</ul>
+<h3 id="32-ffn">3.2 FFN 的网络结构</h3>
+<p>原始 Transformer 中的 FFN 其实就是一个非常简单的两层全连接神经网络。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="FFN(x)=operatornameReLU(xW_1+b_1)W_2+b_2"><mrow><mi>FFN</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi mathvariant="normal">ReLU</mi><mo>(</mo><msub><mi>xW</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mn>1</mn></msub><mo>)</mo><msub><mi>W</mi><mn>2</mn></msub><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub></mrow></math></span></p>
+<p>其结构如下：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["输入向量 x"] --&gt; L1["Linear 1：升维、组合特征"]
+    L1 --&gt; R["ReLU：非线性变换"]
+    R --&gt; L2["Linear 2：降维、重新组合特征"]
+    L2 --&gt; O["输出向量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>原始 Transformer Base 的维度设置为：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["输入：512 维"] --&gt; L1["Linear(512, 2048)"]
+    L1 --&gt; B["2048 维"]
+    B --&gt; R["ReLU"]
+    R --&gt; L2["Linear(2048, 512)"]
+    L2 --&gt; O["输出：512 维"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>也就是先将隐藏维度扩大 4 倍，再降回原来的维度。</p>
+<h3 id="33">3.3 为什么要先升维再降维？</h3>
+<p>假设一个 Token 当前只有两个特征：</p>
+<p><code>x = [特征A, 特征B]</code></p>
+<p>通过第一个线性层，可以生成更多中间特征。</p>
+<p>例如：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="特征1=A+B, 特征2=A-B, 特征3=2A+B, 特征4=-A+2B"><mrow><mtext>特征1</mtext><mo>=</mo><mi>A</mi><mo>+</mo><mi>B</mi><mo>,</mo><mspace width="1em"/><mtext>特征2</mtext><mo>=</mo><mi>A</mi><mo>-</mo><mi>B</mi><mo>,</mo><mspace width="1em"/><mtext>特征3</mtext><mo>=</mo><mn>2</mn><mi>A</mi><mo>+</mo><mi>B</mi><mo>,</mo><mspace width="1em"/><mtext>特征4</mtext><mo>=</mo><mo>-</mo><mi>A</mi><mo>+</mo><mn>2</mn><mi>B</mi></mrow></math></span></p>
+<p>然后通过激活函数对这些特征进行非线性处理，再通过第二个线性层将有用的信息组合回原来的维度。</p>
+<p><em>简化的 FFN 网络示意。扩大中间维度为非线性特征变换提供更多容量，但最终仍保持输入输出维度一致。</em></p>
+<p>升维并不是凭空创造新的原始信息，而是提供更大的空间来学习不同的特征组合和非线性映射。</p>
+<p>如果没有激活函数，两个线性层仍然可以合并为一个线性层，扩大中间维度也就无法带来相同的非线性表达能力。</p>
+<h3 id="34-ffn">3.4 手动计算一次 FFN</h3>
+<p>为了便于计算，假设隐藏维度为 2，中间维度为 3，暂时忽略偏置。</p>
+<p>输入：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="x=[1,-2]"><mrow><mi>x</mi><mo>=</mo><mo>[</mo><mn>1</mn><mo>,</mo><mo>-</mo><mn>2</mn><mo>]</mo></mrow></math></span></p>
+<p>第一个权重矩阵：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_1= bmatrix 1&amp;2&amp;-1 1&amp;0&amp;1 bmatrix"><mrow><msub><mi>W</mi><mn>1</mn></msub><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>2</mn></mrow></mtd><mtd><mrow><mo>-</mo><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
+<p>进行升维：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="xW_1=[-1,2,-3]"><mrow><msub><mi>xW</mi><mn>1</mn></msub><mo>=</mo><mo>[</mo><mo>-</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mo>-</mo><mn>3</mn><mo>]</mo></mrow></math></span></p>
+<p>经过 ReLU：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="operatornameReLU([-1,2,-3]) =[0,2,0]"><mrow><mi mathvariant="normal">ReLU</mi><mo>(</mo><mo>[</mo><mo>-</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mo>-</mo><mn>3</mn><mo>]</mo><mo>)</mo><mspace width=".18em"/><mo>=</mo><mo>[</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>0</mn><mo>]</mo></mrow></math></span></p>
+<p>第二个权重矩阵：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_2= bmatrix 1&amp;1 2&amp;3 1&amp;0 bmatrix"><mrow><msub><mi>W</mi><mn>2</mn></msub><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>2</mn></mrow></mtd><mtd><mrow><mn>3</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
+<p>进行降维：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="[0,2,0]W_2=[4,6]"><mrow><mo>[</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>0</mn><mo>]</mo><msub><mi>W</mi><mn>2</mn></msub><mo>=</mo><mo>[</mo><mn>4</mn><mo>,</mo><mn>6</mn><mo>]</mo></mrow></math></span></p>
+<p>完整过程：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    IN["输入 [1, -2]"] --&gt; L1["Linear"]
+    L1 --&gt; MID["中间特征 [-1, 2, -3]"]
+    MID --&gt; R["ReLU"]
+    R --&gt; ACT["激活结果 [0, 2, 0]"]
+    ACT --&gt; L2["Linear"]
+    L2 --&gt; OUT["输出 [4, 6]"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这些权重是教学假设。真实模型中的矩阵由反向传播学习。</p>
+<h3 id="35-ffn-token">3.5 FFN 会让不同 Token 之间进行信息交换吗？</h3>
+<p>不会直接进行。</p>
+<p>假设输入矩阵为：</p>
+<p><code>X.shape = [4, 512]</code></p>
+<p>其中 4 是 Token 数量。</p>
+<p>通过 FFN：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["[4, 512]"]
+    n1["[4, 2048]"]
+    n2["Activation"]
+    n3["[4, 512]"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>每个 Token 的向量独立通过同一个 FFN。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    T1["Token 1"] --&gt; F1["FFN"] --&gt; O1["Token 1'"]
+    T2["Token 2"] --&gt; F2["FFN"] --&gt; O2["Token 2'"]
+    T3["Token 3"] --&gt; F3["FFN"] --&gt; O3["Token 3'"]
+    T4["Token 4"] --&gt; F4["FFN"] --&gt; O4["Token 4'"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>需要注意，图中的四个 FFN 在同一个 Transformer Block 内共享权重；不同 Block 通常拥有各自独立的 FFN 权重。</p>
+<p>因此 FFN 也可以对所有 Token 进行并行矩阵计算。</p>
+<h3 id="36-ffn">3.6 FFN 的参数量有多少？</h3>
+<p>这是一个非常值得关注的知识点。</p>
+<p>假设隐藏维度为 <span class="plain-math" aria-label="d">d</span>，FFN 中间维度为 <span class="plain-math" aria-label="4d">4d</span>，忽略 Bias。</p>
+<p>标准 Attention 的四个投影矩阵为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_Q,W_K,W_V,W_O"><mrow><msub><mi>W</mi><mi>Q</mi></msub><mo>,</mo><msub><mi>W</mi><mi>K</mi></msub><mo>,</mo><msub><mi>W</mi><mi>V</mi></msub><mo>,</mo><msub><mi>W</mi><mi mathvariant="normal">O</mi></msub></mrow></math></span></p>
+<p>参数量为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="4d^2"><mrow><mn>4</mn><msup><mi>d</mi><mn>2</mn></msup></mrow></math></span></p>
+<p>FFN 的两个矩阵参数量为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="dtimes4d+4d× d=8d^2"><mrow><mi>d</mi><mo>×</mo><mn>4</mn><mi>d</mi><mo>+</mo><mn>4</mn><mi>d</mi><mo>×</mo><mspace width=".18em"/><mi>d</mi><mo>=</mo><mn>8</mn><msup><mi>d</mi><mn>2</mn></msup></mrow></math></span></p>
+<p>对于原始 Transformer 的标准设计：</p>
+<h3 id="encoder-block">一个 Encoder Block 的主要权重参数分布</h3>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th>占比</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Attention</td>
+<td>33.3%</td>
+</tr>
+<tr>
+<td>FFN</td>
+<td>66.7%</td>
+</tr>
+</tbody>
+</table>
+<p>按标准 MHA 和 4 倍中间维度 FFN 计算，不包含 Embedding、Bias、LayerNorm 等参数。现代 GQA、SwiGLU 和 MoE 架构的比例可能不同。</p>
+<p>虽然 Transformer 最著名的是 Attention，但在这种经典结构中，FFN 占据了大部分权重参数。</p>
+<p>以隐藏维度 768 为例：</p>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th>参数数量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Attention</td>
+<td>2,359,296</td>
+</tr>
+<tr>
+<td>FFN</td>
+<td>4,718,592</td>
+</tr>
+<tr>
+<td>合计</td>
+<td>7,077,888</td>
+</tr>
+</tbody>
+</table>
+<p>所以现代大模型中的 FFN 也是非常重要的计算和模型容量来源。</p>
+<p>后面学习 MoE 时，你会发现很多 MoE 模型的核心改造，正是将普通 FFN 替换成多个可以按需激活的专家网络。</p>
+<hr />
+<h2 id="residual-connection">四、Residual Connection：为什么要把原始输入加回来？</h2>
+<p>Residual Connection，残差连接，最早因 ResNet 而广为人知，在 Transformer 中同样非常重要。</p>
+<h3 id="41">4.1 深层神经网络存在什么问题？</h3>
+<p>假设一个模型有 100 层网络。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["输入 X"]
+    n1["Layer 1"]
+    n2["Layer 2"]
+    n3["Layer 3"]
+    n4["..."]
+    n5["Layer 100"]
+    n6["输出 Y"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>每一层都在对输入进行变换。</p>
+<p>随着网络越来越深，可能出现信息被过度变换、梯度传播困难、深层网络优化困难等问题。</p>
+<p>因此，人们提出一种思想：</p>
+<p>能不能让每一层在处理信息的同时，为原来的输入保留一条直接通路？</p>
+<h3 id="42">4.2 残差连接的计算方式</h3>
+<p>普通网络：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=F(x)"><mrow><mi>y</mi><mo>=</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math></span></p>
+<p>残差网络：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=x+F(x)"><mrow><mi>y</mi><mo>=</mo><mi>x</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math></span></p>
+<p>其中 <span class="plain-math" aria-label="F(x)">F(x)</span> 可以是一个 Attention 模块，也可以是一个 FFN。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    subgraph normal["普通网络"]
+        A0["输入 X"] --&gt; A1["F(X)"] --&gt; A2["输出 Y"]
+    end
+    subgraph residual["残差网络"]
+        B0["输入 X"] --&gt; B1["F(X)"]
+        B0 --&gt; B2["Add"]
+        B1 --&gt; B2
+        B2 --&gt; B3["输出 X + F(X)"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>例如：</p>
+<p>原始输入 <span class="plain-math" aria-label="X">X</span>：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="X=[1.0, 2.0, 3.0]"><mrow><mi>X</mi><mo>=</mo><mo>[</mo><mn>1.0</mn><mo>,</mo><mspace width=".18em"/><mn>2.0</mn><mo>,</mo><mspace width=".18em"/><mn>3.0</mn><mo>]</mo></mrow></math></span></p>
+<p>Attention 输出 <span class="plain-math" aria-label="F(X)">F(X)</span>：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="F(X)=[0.2, -0.5, 0.8]"><mrow><mi>F</mi><mo>(</mo><mi>X</mi><mo>)</mo><mo>=</mo><mo>[</mo><mn>0.2</mn><mo>,</mo><mspace width=".18em"/><mo>-</mo><mn>0.5</mn><mo>,</mo><mspace width=".18em"/><mn>0.8</mn><mo>]</mo></mrow></math></span></p>
+<p>残差连接：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="X+F(X)=[1.2, 1.5, 3.8]"><mrow><mi>X</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>X</mi><mo>)</mo><mo>=</mo><mo>[</mo><mn>1.2</mn><mo>,</mo><mspace width=".18em"/><mn>1.5</mn><mo>,</mo><mspace width=".18em"/><mn>3.8</mn><mo>]</mo></mrow></math></span></p>
+<p>它不是直接使用 Attention 输出覆盖原来的信息，而是将 Attention 提供的变换结果叠加到原有表示上。</p>
+<h3 id="43">4.3 残差连接如何改善梯度传播？</h3>
+<p>从数学上看：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=x+F(x)"><mrow><mi>y</mi><mo>=</mo><mi>x</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math></span></p>
+<p>对 <span class="plain-math" aria-label="x">x</span> 求导，在标量情况下：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="∂ y∂ x =1+∂ F(x)∂ x"><mrow><mfrac><mrow><mo>∂</mo><mspace width=".18em"/><mi>y</mi></mrow><mrow><mo>∂</mo><mspace width=".18em"/><mi>x</mi></mrow></mfrac><mspace width=".18em"/><mo>=</mo><mn>1</mn><mo>+</mo><mfrac><mrow><mo>∂</mo><mspace width=".18em"/><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mrow><mo>∂</mo><mspace width=".18em"/><mi>x</mi></mrow></mfrac></mrow></math></span></p>
+<p>其中额外的 1 来自残差连接中的直接路径。</p>
+<p>在向量情况下，对应的是单位矩阵 <span class="plain-math" aria-label="I">I</span>。</p>
+<p>这使梯度不必完全依赖复杂网络模块的导数进行传播。</p>
+<p><em>橙色表示反向梯度传播，绿色旁路表示残差连接。残差能够缓解深层网络优化问题，但不保证梯度一定不会消失或爆炸。</em></p>
+<p>残差连接的另一个优势是：如果某一层没有学到有价值的新变换，它可以让 <span class="plain-math" aria-label="F(x)">F(x)</span> 接近 0，使该层整体接近恒等映射。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="x+F(x)≈ x"><mrow><mi>x</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>≈</mo><mspace width=".18em"/><mi>x</mi></mrow></math></span></p>
+<p>这通常比要求整个复杂网络层直接学习恒等映射更加容易优化。</p>
+<h3 id="44-attention-ffn">4.4 为什么 Attention 和 FFN 都要保持输出维度一致？</h3>
+<p>因为残差连接要求：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="x+F(x)"><mrow><mi>x</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math></span></p>
+<p>两者的维度必须兼容。</p>
+<p>例如：</p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>形状</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入 X</td>
+<td>[Batch, SeqLen, 768]</td>
+</tr>
+<tr>
+<td>Attention Output</td>
+<td>[Batch, SeqLen, 768]</td>
+</tr>
+<tr>
+<td>两者相加</td>
+<td>[Batch, SeqLen, 768]</td>
+</tr>
+</tbody>
+</table>
+<p>这也解释了为什么多头 Attention 拼接之后还需要输出投影，以及 FFN 升维之后还需要降维。</p>
+<p>它们都需要回到统一的隐藏维度，以便进行残差连接和后续网络层的计算。</p>
+<hr />
+<h2 id="layernorm">五、LayerNorm：为什么需要层归一化？</h2>
+<p>LayerNorm 全称 Layer Normalization，即层归一化。</p>
+<h3 id="51">5.1 神经网络为什么需要归一化？</h3>
+<p>假设一个神经网络经过不同层之后，隐藏向量的数值不断变化。</p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第1层</td>
+<td>[0.2, 0.5, -0.3]</td>
+</tr>
+<tr>
+<td>第2层</td>
+<td>[2.0, 5.0, -3.0]</td>
+</tr>
+<tr>
+<td>第3层</td>
+<td>[20, 50, -30]</td>
+</tr>
+<tr>
+<td>第4层</td>
+<td>[200, 500, -300]</td>
+</tr>
+</tbody>
+</table>
+<p>这只是说明数值尺度可能不断变化的教学示例，并不是每个深层网络都会发生这种增长。</p>
+<p>如果不同层的数值尺度差异过大，可能导致激活函数进入饱和区域、梯度不稳定以及训练过程难以优化。</p>
+<p>因此需要一种机制，对隐藏向量的数值分布进行调整。</p>
+<h3 id="52-layernorm">5.2 LayerNorm 是怎么计算的？</h3>
+<p>假设一个 Token 的隐藏向量为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="x=[2,4,6,8]"><mrow><mi>x</mi><mo>=</mo><mo>[</mo><mn>2</mn><mo>,</mo><mn>4</mn><mo>,</mo><mn>6</mn><mo>,</mo><mn>8</mn><mo>]</mo></mrow></math></span></p>
+<p>第一步，计算均值：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="μ=2+4+6+84=5"><mrow><mo>μ</mo><mo>=</mo><mfrac><mrow><mn>2</mn><mo>+</mo><mn>4</mn><mo>+</mo><mn>6</mn><mo>+</mo><mn>8</mn></mrow><mrow><mn>4</mn></mrow></mfrac><mo>=</mo><mn>5</mn></mrow></math></span></p>
+<p>第二步，计算方差：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="σ^2= (2-5)^2+(4-5)^2+ (6-5)^2+(8-5)^24 =5"><mrow><msup><mo>σ</mo><mn>2</mn></msup><mo>=</mo><mspace width=".18em"/><mfrac><mrow><mo>(</mo><mn>2</mn><mo>-</mo><mn>5</mn><msup><mo>)</mo><mn>2</mn></msup><mo>+</mo><mo>(</mo><mn>4</mn><mo>-</mo><mn>5</mn><msup><mo>)</mo><mn>2</mn></msup><mo>+</mo><mspace width=".18em"/><mo>(</mo><mn>6</mn><mo>-</mo><mn>5</mn><msup><mo>)</mo><mn>2</mn></msup><mo>+</mo><mo>(</mo><mn>8</mn><mo>-</mo><mn>5</mn><msup><mo>)</mo><mn>2</mn></msup></mrow><mrow><mn>4</mn></mrow></mfrac><mspace width=".18em"/><mo>=</mo><mn>5</mn></mrow></math></span></p>
+<p>第三步，进行标准化：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="hatx=x-μσ^2+ε"><mrow><mover><mrow><mi>x</mi></mrow><mo>^</mo></mover><mo>=</mo><mfrac><mrow><mi>x</mi><mo>-</mo><mo>μ</mo></mrow><mrow><msqrt><mrow><msup><mo>σ</mo><mn>2</mn></msup><mo>+</mo><mo>ε</mo></mrow></msqrt></mrow></mfrac></mrow></math></span></p>
+<p>暂时忽略很小的 <span class="math-inline-wrap"><math class="math-inline" aria-label="ε"><mrow><mo>ε</mo></mrow></math></span>，得到：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="hatx≈ [-1.342,-0.447,0.447,1.342]"><mrow><mover><mrow><mi>x</mi></mrow><mo>^</mo></mover><mo>≈</mo><mspace width=".18em"/><mo>[</mo><mo>-</mo><mn>1.342</mn><mo>,</mo><mo>-</mo><mn>0.447</mn><mo>,</mo><mn>0.447</mn><mo>,</mo><mn>1.342</mn><mo>]</mo></mrow></math></span></p>
+<h3 id="layernorm_1">LayerNorm 的数值变换示意</h3>
+<p><em>标准化后的均值约为 0，方差约为 1。两侧采用不同纵轴尺度，便于展示各分量的变化。</em></p>
+<p>但是完整的 LayerNorm 还包含两个可训练参数：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=γ⊙hatx+β"><mrow><mi>y</mi><mo>=</mo><mo>γ</mo><mo>⊙</mo><mover><mrow><mi>x</mi></mrow><mo>^</mo></mover><mo>+</mo><mo>β</mo></mrow></math></span></p>
+<p>其中：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math-inline-wrap"><math class="math-inline" aria-label="μ"><mrow><mo>μ</mo></mrow></math></span></td>
+<td>当前向量的均值</td>
+</tr>
+<tr>
+<td><span class="math-inline-wrap"><math class="math-inline" aria-label="σ^2"><mrow><msup><mo>σ</mo><mn>2</mn></msup></mrow></math></span></td>
+<td>当前向量的方差</td>
+</tr>
+<tr>
+<td><span class="math-inline-wrap"><math class="math-inline" aria-label="ε"><mrow><mo>ε</mo></mrow></math></span></td>
+<td>防止除零</td>
+</tr>
+<tr>
+<td><span class="math-inline-wrap"><math class="math-inline" aria-label="γ"><mrow><mo>γ</mo></mrow></math></span></td>
+<td>可训练缩放参数</td>
+</tr>
+<tr>
+<td><span class="math-inline-wrap"><math class="math-inline" aria-label="β"><mrow><mo>β</mo></mrow></math></span></td>
+<td>可训练平移参数</td>
+</tr>
+</tbody>
+</table>
+<p>为什么还需要 <span class="math-inline-wrap"><math class="math-inline" aria-label="γ"><mrow><mo>γ</mo></mrow></math></span> 和 <span class="math-inline-wrap"><math class="math-inline" aria-label="β"><mrow><mo>β</mo></mrow></math></span>？</p>
+<p>因为我们并不希望强制所有网络输出始终具有均值 0、方差 1。加入这两个参数，模型可以自行学习合适的特征分布。</p>
+<p>因此，严格来说，是 LayerNorm 中间的标准化结果接近均值 0、方差 1；经过可学习仿射变换后的最终输出不一定如此。</p>
+<h3 id="53-layernorm">5.3 LayerNorm 到底对哪个维度进行归一化？</h3>
+<p>假设：</p>
+<p><code>X.shape = [Batch, SeqLen, HiddenDim] = [2, 4, 768]</code></p>
+<p>标准 Transformer 中的 LayerNorm 对每个 Token 的 768 维隐藏向量独立计算均值和方差。</p>
+<p>第1个样本：</p>
+<ul>
+<li>Token 1：<code>[768维]</code>，单独归一化</li>
+<li>Token 2：<code>[768维]</code>，单独归一化</li>
+<li>Token 3：<code>[768维]</code>，单独归一化</li>
+<li>Token 4：<code>[768维]</code>，单独归一化</li>
+</ul>
+<p>第2个样本：同样独立处理</p>
+<p>所以不需要计算不同 Token 之间或者不同样本之间的共同均值。</p>
+<h3 id="54-layernorm-batchnorm">5.4 LayerNorm 和 BatchNorm 有什么区别？</h3>
+<p>这是深度学习面试中的经典问题。</p>
+<p>假设一个 Batch 有三个样本，每个样本包含四个特征：</p>
+<p>BatchNorm 对同一特征跨样本统计；LayerNorm 对同一个样本跨特征统计。</p>
+<table>
+<thead>
+<tr>
+<th>对比维度</th>
+<th>BatchNorm</th>
+<th>LayerNorm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>归一化方向</td>
+<td>跨样本的相同特征</td>
+<td>单个样本的多个特征</td>
+</tr>
+<tr>
+<td>是否依赖 Batch 统计</td>
+<td>训练时依赖</td>
+<td>不依赖</td>
+</tr>
+<tr>
+<td>小 Batch 适应性</td>
+<td>可能受到影响</td>
+<td>相对稳定</td>
+</tr>
+<tr>
+<td>训练与推理统计</td>
+<td>通常不同</td>
+<td>计算方式一致</td>
+</tr>
+<tr>
+<td>常见使用场景</td>
+<td>CNN、图像网络</td>
+<td>Transformer、语言模型</td>
+</tr>
+</tbody>
+</table>
+<p><em>上图是二维矩阵的简化示例。Transformer 的 LayerNorm 通常只沿最后一个隐藏维度进行计算。</em></p>
+<p>语言模型的输入长度可能不同，推理时甚至可能只有一个样本，LayerNorm 不需要依赖其他样本的统计信息，因此非常适合这类网络。</p>
+<h3 id="55-rmsnorm">5.5 现代大模型为什么使用 RMSNorm？</h3>
+<p>很多现代 Decoder-only 模型使用 RMSNorm（均方根归一化）。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="RMSNorm(x)= γ⊙ x 1dsum_i=1^dx_i^2+ε"><mrow><mi>RMSNorm</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mo>γ</mo><mo>⊙</mo><mspace width=".18em"/><mfrac><mrow><mi>x</mi></mrow><mrow><msqrt><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><mi>d</mi></mrow></mfrac><msup><msub><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow></msub><mrow><mi>d</mi></mrow></msup><msup><msub><mi>x</mi><mi>i</mi></msub><mn>2</mn></msup><mo>+</mo><mo>ε</mo></mrow></msqrt></mrow></mfrac></mrow></math></span></p>
+<p>与 LayerNorm 相比，RMSNorm 不进行均值中心化，主要控制向量的均方根尺度，标准形式也不包含平移参数。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>计算步骤</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LayerNorm</td>
+<td>减均值 → 除以标准差 → 缩放和平移</td>
+</tr>
+<tr>
+<td>RMSNorm</td>
+<td>除以均方根 → 缩放</td>
+</tr>
+</tbody>
+</table>
+<p>它简化了计算，在许多大模型中具有良好的实际表现。</p>
+<p>现在不必深入两者的数学差异，记住它们都属于稳定隐藏表示和训练过程的归一化机制即可。</p>
+<hr />
+<h2 id="transformer-block">六、Transformer Block：把所有模块组装起来</h2>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    I["输入 x"] --&gt; A["Multi-Head Attention"]
+    A --&gt; R1["Add &amp; Norm（残差相加 + LayerNorm）"]
+    I --&gt; R1
+    R1 --&gt; F["Feed Forward：Linear → 激活 → Linear"]
+    F --&gt; R2["Add &amp; Norm"]
+    R1 --&gt; R2
+    R2 --&gt; O["Block 输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>到目前为止，我们已经学习了 Transformer 的核心零件：</p>
+<ul>
+<li>Attention</li>
+<li>FFN</li>
+<li>Residual Connection</li>
+<li>LayerNorm</li>
+</ul>
+<p>现在将这些模块组成一个完整的 Transformer Block。</p>
+<h3 id="61-transformer-block">6.1 原始 Transformer Block</h3>
+<p>原始 Transformer Encoder 中，一个 Block 的计算流程为：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    X["输入 X"] --&gt; MHA["Multi-Head Attention"]
+    X --&gt; ADD1["Add（残差相加）"]
+    MHA --&gt; ADD1
+    ADD1 --&gt; LN1["LayerNorm"]
+    LN1 --&gt; H["H"]
+    H --&gt; FFN["FFN"]
+    H --&gt; ADD2["Add（残差相加）"]
+    FFN --&gt; ADD2
+    ADD2 --&gt; LN2["LayerNorm"]
+    LN2 --&gt; Y["输出 Y"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>对应数学公式：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="H=LayerNorm(X+Attention(X))"><mrow><mi>H</mi><mo>=</mo><mi>LayerNorm</mi><mo>(</mo><mi>X</mi><mo>+</mo><mi>Attention</mi><mo>(</mo><mi>X</mi><mo>)</mo><mo>)</mo></mrow></math></span></p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Y=LayerNorm(H+FFN(H))"><mrow><mi>Y</mi><mo>=</mo><mi>LayerNorm</mi><mo>(</mo><mi>H</mi><mo>+</mo><mi>FFN</mi><mo>(</mo><mi>H</mi><mo>)</mo><mo>)</mo></mrow></math></span></p>
+<p>这里省略了 Dropout，原始 Transformer 也会在训练时使用 Dropout 等正则化机制。</p>
+<p>一次完整计算可以理解为：</p>
+<ul>
+<li>Attention：获取其他Token的信息</li>
+<li>Residual：保留原来的信息</li>
+<li>LayerNorm：调整特征分布</li>
+<li>FFN：非线性加工信息</li>
+<li>Residual：保留加工前的表示</li>
+<li>LayerNorm：再次调整特征分布</li>
+</ul>
+<p>这样，一个 Token 就完成了一轮上下文信息交换和特征加工。</p>
+<h3 id="62-transformer">6.2 为什么要堆叠很多层 Transformer？</h3>
+<p>一个 Attention 层已经可以让各个位置直接交换信息，为什么还需要几十层甚至更多？</p>
+<p>因为能够获取其他位置的信息，并不代表已经完成了对这些信息的复杂理解。</p>
+<p>每一层可以基于上一层已经加工过的表示，进一步学习更复杂的特征关系。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    E["Token Embedding"] --&gt; B1["Transformer Block 1：初步上下文信息交互"]
+    B1 --&gt; B2["Transformer Block 2：进一步组合和加工信息"]
+    B2 --&gt; B3["Transformer Block 3：继续进行上下文建模"]
+    B3 --&gt; DOTS["..."]
+    DOTS --&gt; BN["Transformer Block N"]
+    BN --&gt; OUT["最终上下文化隐藏表示"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>例如，模型可能在不同层逐渐形成对词汇、语法、实体关系和语义的不同表示。</p>
+<p>但不能简单地规定第一层一定学习语法、最后一层一定学习推理。真实模型各层的功能通常存在重叠，也需要通过具体实验分析。</p>
+<p>一个重要的设计是：<strong>通常每层都保持相同的隐藏维度，但每层拥有独立的模型参数。</strong></p>
+<p>例如：</p>
+<ul>
+<li>Block 1：Wq1、Wk1、Wv1、Wo1、FFN1</li>
+<li>Block 2：Wq2、Wk2、Wv2、Wo2、FFN2</li>
+<li>Block 3：Wq3、Wk3、Wv3、Wo3、FFN3</li>
+</ul>
+<p>这与 RNN 在不同时间步共享同一组参数有所区别。</p>
+<h3 id="63-pre-norm-post-norm">6.3 Pre-Norm 和 Post-Norm 有什么区别？</h3>
+<p>前面介绍的是原始 Transformer 使用的 Post-Norm。</p>
+<p>现代很多大模型则采用 Pre-Norm。</p>
+<p><strong>Post-Norm</strong></p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=Norm(x+F(x))"><mrow><mi>y</mi><mo>=</mo><mi>Norm</mi><mo>(</mo><mi>x</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo></mrow></math></span></p>
+<p>先残差相加，再归一化。</p>
+<p><strong>Pre-Norm</strong></p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=x+F(Norm(x))"><mrow><mi>y</mi><mo>=</mo><mi>x</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>Norm</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo></mrow></math></span></p>
+<p>先归一化，再计算模块和残差相加。</p>
+<p>Pre-Norm 的一个重要优势是，它保留了更加直接的残差通路，梯度可以沿着这条路径在深层网络中传播。</p>
+<p>因此，在很多深层 Transformer 中，Pre-Norm 通常更加容易训练。它也常在整个网络堆叠结束后增加一次最终归一化。</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>Post-Norm</th>
+<th>Pre-Norm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>归一化位置</td>
+<td>残差相加之后</td>
+<td>子模块之前</td>
+</tr>
+<tr>
+<td>直接残差路径</td>
+<td>还需要经过 Norm</td>
+<td>可以绕过 Norm</td>
+</tr>
+<tr>
+<td>深层训练</td>
+<td>通常更加敏感</td>
+<td>通常更加稳定</td>
+</tr>
+<tr>
+<td>典型应用</td>
+<td>原始 Transformer</td>
+<td>很多现代 GPT 类模型</td>
+</tr>
+</tbody>
+</table>
+<p>不过，训练稳定性和最终模型质量还受到初始化、优化器、网络深度等因素的影响，并非任何情况下 Pre-Norm 都一定更好。</p>
+<hr />
+<h2 id="encoder">七、Encoder 编码器：如何理解输入文本？</h2>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    Tok["Token Embedding"] --&gt; Pos["+ 位置编码"]
+    Pos --&gt; B1["Encoder Block ×N（双向注意力）"]
+    B1 --&gt; Rep["上下文表示：每个 Token 一个向量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Encoder 本质上就是多个 Encoder Block 的堆叠。</p>
+<h3 id="71-encoder">7.1 Encoder 的完整计算流程</h3>
+<p>假设输入句子为：</p>
+<p><code>我 喜欢 学习 AI</code></p>
+<p>为了方便理解，假设每个词对应一个 Token。</p>
+<p>模型设置为：</p>
+<ul>
+<li>序列长度：4</li>
+<li>隐藏维度：768</li>
+<li>Attention Head：12</li>
+<li>Encoder 层数：6</li>
+<li>FFN 中间维度：3072</li>
+</ul>
+<p>数据流为：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["输入 Token ID [4]"] --&gt; B["Embedding Layer [4, 768]"]
+    B --&gt; C["Position Encoding [4, 768]"]
+    C --&gt; D1["Encoder Block 1 [4, 768]"]
+    D1 --&gt; D2["Encoder Block 2 [4, 768]"]
+    D2 --&gt; DOTS["..."]
+    DOTS --&gt; D6["Encoder Block 6 [4, 768]"]
+    D6 --&gt; E["最终隐藏状态 [4, 768]"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>在整个 Encoder 计算过程中，Token 数量和隐藏维度都保持不变，但向量里面的信息不断被更新。</p>
+<h3 id="72-encoder">7.2 Encoder 的特点：双向注意力</h3>
+<p>经典 Encoder 中的 Self-Attention 可以同时关注当前位置之前和之后的有效 Token。</p>
+<p>例如：</p>
+<p>当前处理：喜欢</p>
+<p>输入：我 喜欢 学习 AI</p>
+<p>可以关注：</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
 <th>说明</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>MCP 全量工具定义</td>
-<td>工具总数 × 200 Token（教学模型假设）</td>
+<td>我</td>
+<td>前面的信息</td>
 </tr>
 <tr>
-<td>CLI 工具定义</td>
-<td>约 1000 Token（Shell 工具 + 基础使用说明）</td>
+<td>喜欢</td>
+<td>自己的信息</td>
+</tr>
+<tr>
+<td>学习</td>
+<td>后面的信息</td>
+</tr>
+<tr>
+<td>AI</td>
+<td>后面的信息</td>
 </tr>
 </tbody>
 </table>
-<p>实际 CLI 也需要读取帮助文档和命令输出；现代 MCP 可以按需加载工具，因此不能简单认为 CLI 一定更节省 Token。</p>
-<p>这里的关键不是 CLI 天生比 MCP 高效，而是 CLI 非常容易采用<strong>渐进式披露（Progressive Disclosure）</strong>：</p>
+<p>因此 Encoder 非常适合需要理解完整输入文本的任务。</p>
+<p>例如 BERT 的掩码语言建模：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    n0["先了解有哪些能力"] --&gt; n1["需要哪个功能"]
-    n1 --&gt; n2["查看该命令的 --help"]
-    n2 --&gt; n3["生成具体命令"]
-    n3 --&gt; n4["执行并获取结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>不需要提前把整个软件的所有操作接口塞进模型上下文。</p>
-<h3 id="3-cli-ai">3. CLI 可以让 AI 用程序控制执行流程</h3>
-<p>例如制作一个包含 20 页 PPT 的报告。</p>
-<p>如果每添加一个文本框、图片、形状，都需要单独发起一次模型工具调用，那么可能会产生数百次操作。</p>
-<p>而代码执行型 Agent 可以先生成完整脚本，再一次性执行。</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">for</span> <span class="n">slide_data</span> <span class="ow">in</span> <span class="n">slides</span><span class="p">:</span>
-    <span class="n">slide</span> <span class="o">=</span> <span class="n">create_slide</span><span class="p">(</span><span class="n">slide_data</span><span class="o">.</span><span class="n">title</span><span class="p">)</span>
-
-    <span class="k">for</span> <span class="n">chart</span> <span class="ow">in</span> <span class="n">slide_data</span><span class="o">.</span><span class="n">charts</span><span class="p">:</span>
-        <span class="n">add_chart</span><span class="p">(</span><span class="n">slide</span><span class="p">,</span> <span class="n">chart</span><span class="p">)</span>
-
-    <span class="k">for</span> <span class="n">image</span> <span class="ow">in</span> <span class="n">slide_data</span><span class="o">.</span><span class="n">images</span><span class="p">:</span>
-        <span class="n">add_image</span><span class="p">(</span><span class="n">slide</span><span class="p">,</span> <span class="n">image</span><span class="p">)</span>
-</code></pre></div>
-<p>这种方式的优势是将循环、条件判断、变量处理等工作交给传统程序，而不是让 LLM 每执行一步都重新推理。</p>
-<p>当然，MCP 也可以提供批量工具，或者通过 Programmatic Tool Calling 实现相同效果。</p>
-<p><strong>真正影响效率的是调用粒度、模型往返次数和执行架构，而不只是接口使用了 CLI 还是 MCP。</strong></p>
-<h2 id="wps-mcp-cli">四、WPS 为什么同时提供 MCP 和 CLI？</h2>
-<p>我查阅了 WPS 官方开放平台和相关开源项目。目前实际上存在几类不同的 WPS 工具，需要区分。</p>
+    A["输入：北京是中国的 [MASK]。"] --&gt; B["同时利用前后文"]
+    B --&gt; C["预测：首都"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这与 GPT 只能使用已经出现的 Token 预测下一个 Token 的方式不同。</p>
+<h3 id="73-encoder">7.3 Encoder 最终输出的是什么？</h3>
+<p>这是一个非常重要的问题。</p>
+<p>Encoder 最终并不会天然输出一句话、分类结果或者一个文本向量。</p>
+<p>它通常输出的是：</p>
+<p><strong>每个 Token 对应的最终隐藏向量。</strong></p>
 <table>
 <thead>
 <tr>
-<th>工具</th>
-<th>来源</th>
-<th>底层实现或用途</th>
+<th>Token</th>
+<th>最终隐藏向量</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>WPS 365 MCP</td>
-<td>官方</td>
-<td>通过 MCP 调用 WPS 云端开放 API</td>
+<td>我</td>
+<td>h1：[768维]</td>
 </tr>
 <tr>
-<td>WPS 365 CLI</td>
-<td>官方</td>
-<td>通过命令行调用 WPS 365 API</td>
+<td>喜欢</td>
+<td>h2：[768维]</td>
 </tr>
 <tr>
-<td>WPS 本地 CLI</td>
-<td>官方</td>
-<td>由本地 WPS Office 引擎驱动</td>
+<td>学习</td>
+<td>h3：[768维]</td>
 </tr>
 <tr>
-<td>kdocs-cli</td>
-<td>金山文档生态</td>
-<td>金山云文档操作及自动化</td>
-</tr>
-<tr>
-<td>wps-cli</td>
-<td>第三方开源</td>
-<td>通过 COM 接口操作本地 WPS</td>
-</tr>
-<tr>
-<td>wps-mcp-server</td>
-<td>第三方开源</td>
-<td>部分项目通过 Python 库直接读写 Office 文件</td>
+<td>AI</td>
+<td>h4：[768维]</td>
 </tr>
 </tbody>
 </table>
-<p>这些工具虽然名称相似，但底层实现并不完全一样。<a href="https://open.wps.cn/documents/app-integration-dev/mcp-server/introduction?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">简介</a>; <a href="https://github.com/wps365-open/cli?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GitHub</a>; <a href="https://www.wps.ai/zh-hk/wps-ai-features/wps-cli/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">WPS CLI</a>; <a href="https://github.com/jjchen17/wps-cli?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GitHub - jjchen17/wps-cli: WPS Office CLI - COM automation for WPS Office (Word/Excel/PPT/PDF)</a>; <a href="https://github.com/Xiao-rx/wps-mcp-server/blob/main/README.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">wps-mcp-server/README.md at main · Xiao-rx/wps-mcp-server</a></p>
-<h3 id="1-wps-365">1. 官方 WPS 365 的实现方式</h3>
+<p>如果需要完成不同任务，就可以在 Encoder 后面增加不同的输出结构。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["支持 MCP 的 Agent"] --&gt; B["WPS 365 MCP"]
-    C["支持 Shell 的 Agent"] --&gt; D["WPS 365 CLI"]
-    B --&gt; E["WPS 365 开放 API&lt;br/&gt;身份认证、业务权限、接口调用"]
-    D --&gt; E</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>WPS 并不需要重新开发两套完整的办公系统，而是可以为底层业务能力提供两种接入方式。</p>
-<p>官方 WPS 365 CLI 甚至支持直接调用开放平台 API，而 MCP 则将相应 API 包装为标准化工具。<a href="https://github.com/wps365-open/cli?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GitHub</a>; <a href="https://open.wps.cn/documents/app-integration-dev/mcp-server/introduction?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">简介</a></p>
-<h3 id="2-mcp-cli">2. 金山文档从 MCP 转向 CLI 的案例</h3>
-<p>一个很有意思的实际案例是，WPS 社区发布的金山文档 Skill 架构分析中，介绍了从 mcporter 向专用 kdocs-cli 迁移的过程。</p>
-<p>旧架构：</p>
+    E["Encoder 输出 [n, 768]"] --&gt; P["Pooling → 文本向量"]
+    E --&gt; C["分类输出层 → 文本类别"]
+    E --&gt; T["Token 分类层 → 实体识别"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这就能与我们之前学习的 RAG 关联起来。</p>
+<h4 id="embedding">Embedding 模型</h4>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    n0["Agent"] --&gt; n1["Shell"]
-    n1 --&gt; n2["mcporter CLI"]
-    n2 --&gt; n3["MCP Server"]
-    n3 --&gt; n4["金山文档 API"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>新架构：</p>
+    n0["文本"]
+    n1["Encoder"]
+    n2["每个 Token 的隐藏向量"]
+    n3["Mean Pooling / CLS Pooling"]
+    n4["L2 Normalization"]
+    n5["固定维度的文本向量"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>再结合对比学习进行训练，就可以获得适用于语义检索的 Embedding 模型。</p>
+<h4 id="reranker">Reranker 模型</h4>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    n0["Agent"] --&gt; n1["Shell"]
-    n1 --&gt; n2["kdocs-cli"]
-    n2 --&gt; n3["金山文档 API"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>新版专用 CLI 可以直接处理认证、参数解析、错误诊断、输出控制和版本升级等问题，减少通用中间层带来的复杂性。<a href="https://forum.wps.cn/topic/86103?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">金山文档 Skill 架构升级：从 mcporter 到 kdocs-cli</a></p>
-<p>不过，这是具体产品的架构选择，并不意味着 WPS 已经全面放弃 MCP，也不能证明所有 CLI 都比 MCP 更高效。</p>
-<h3 id="3-cli-mcp">3. CLI 本身也可以提供 MCP 接口</h3>
-<p>我还查到了一个很典型的第三方开源项目：<a href="https://github.com/jjchen17/wps-cli?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">github.com</a>。</p>
-<p>它既支持正常的 CLI 操作，也内置了 MCP Server。</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash"><span class="c1"># 启动 MCP Server</span>
-wps<span class="w"> </span>mcp<span class="w"> </span>serve
-
-<span class="c1"># 注册到 Claude Code</span>
-wps<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>--target<span class="w"> </span>claude
-
-<span class="c1"># 检查注册状态</span>
-wps<span class="w"> </span>mcp<span class="w"> </span>status
-</code></pre></div>
-<p>也就是说，同一个程序可以同时作为 CLI 工具和 MCP Server 使用。<a href="https://github.com/jjchen17/wps-cli?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GitHub - jjchen17/wps-cli: WPS Office CLI - COM automation for WPS Office (Word/Excel/PPT/PDF)</a></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["MCP Client"] --&gt; B["MCP Adapter"]
-    C["Shell"] --&gt; D["CLI Parser"]
-    B --&gt; E["Core Functions"]
-    D --&gt; E
-    E --&gt; F["WPS COM API"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这是比较合理的软件工程设计：<strong>底层业务逻辑只实现一次，上层提供多种接口。</strong></p>
+    n0["[CLS] Query [SEP] Document [SEP]"]
+    n1["Encoder"]
+    n2["CLS 隐藏向量"]
+    n3["Linear Head"]
+    n4["相关性得分"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>通过相关性学习训练，就可以获得经典 Cross-Encoder Reranker。</p>
+<p>所以 Transformer Encoder 是一种通用的文本表示骨干网络，后面接什么输出结构、采用什么训练目标，决定了模型的具体任务能力。</p>
 <hr />
-<h2 id="ai-ppt">五、AI 制作 PPT 通常使用什么方式？</h2>
-<p>目前没有唯一的实现方案。主流技术路线可以分成六类。</p>
-<p><strong>方案一：代码直接生成 PPTX</strong></p>
-<p>AI 编写 Python 或 JavaScript 代码，通过 python-pptx、PptxGenJS 等库生成文件。</p>
-<p>优势是精确控制布局、支持可编辑元素、容易批量生成。</p>
-<p><strong>方案二：模板填充</strong></p>
-<p>提前准备母版和布局，AI 负责生成结构化内容，再填入相应的模板。</p>
-<p>优势是风格统一、结果稳定、生成速度快。</p>
-<p><strong>方案三：HTML + CSS</strong></p>
-<p>AI 将每一页设计成网页，通过浏览器渲染，再导出 HTML、PDF 或转换成 PPTX。</p>
-<p>优势是布局自由、视觉设计能力强，但转为原生可编辑 PPTX 存在一定难度。</p>
-<p><strong>方案四：图像生成模型</strong></p>
-<p>使用图像模型生成整页幻灯片，或者生成插画、背景、视觉素材后再排版。</p>
-<p>整页生成视觉表现较强，但文字、数据和元素的可编辑性较弱。</p>
-<p><strong>方案五：MCP / CLI / API 操作办公软件</strong></p>
-<p>通过已经封装的工具，控制 WPS、PowerPoint 或云端办公服务。</p>
-<p>适合修改已有文档、保持模板和直接操作办公系统。</p>
-<p><strong>方案六：Computer Use</strong></p>
-<p>AI 通过识别屏幕、移动鼠标、点击菜单和输入文字，像人一样操作 PPT 软件。</p>
-<p>通用性较强，但通常效率和操作稳定性不如直接使用程序接口。</p>
-<p>需要注意，这六种方式并不是严格互斥的。MCP 和 CLI 是接入方式，而代码生成、模板填充和图像生成是具体的内容生产方式。</p>
-<p>一个 MCP 工具内部完全可以使用 PptxGenJS 来生成 PPT。</p>
-<h2 id="chatgptclaude-ai-ppt">六、ChatGPT、Claude 这类 AI 是怎么制作 PPT 的？</h2>
-<p>对于能够执行代码的通用 Agent，<strong>程序化生成 + 渲染检查 + 迭代修改</strong>是一条非常重要的技术路线。</p>
-<p>Anthropic 公开的 PPTX Skill 就包含使用 PptxGenJS 创建演示文稿的方法，OpenAI 公开的报告与幻灯片自动化技能中也涉及 PptxGenJS。<a href="https://github.com/anthropics/skills/blob/main/skills/pptx/SKILL.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">skills/skills/pptx/SKILL.md at main · anthropics/skills</a>; <a href="https://github.com/openai/plugins/blob/main/plugins/build-web-data-visualization/skills/reports-pdfs-and-slide-automation/SKILL.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">plugins/plugins/build-web-data-visualization/skills/reports-pdfs-and-slide-automation/SKILL.md at main · openai/plugins</a></p>
-<p>这类 Agent 并不需要真的打开 PowerPoint 软件。</p>
-<h3 id="1-pptxgenjs">1. PptxGenJS 生成方式</h3>
-<p>例如，AI 可以生成如下 JavaScript 代码：</p>
-<div class="codehilite" data-lang="javascript"><pre><code class="language-javascript"><span class="kd">const</span><span class="w"> </span><span class="nx">pptxgen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">require</span><span class="p">(</span><span class="s2">&quot;pptxgenjs&quot;</span><span class="p">);</span>
-
-<span class="kd">const</span><span class="w"> </span><span class="nx">pptx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">pptxgen</span><span class="p">();</span>
-
-<span class="nx">pptx</span><span class="p">.</span><span class="nx">layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;LAYOUT_WIDE&quot;</span><span class="p">;</span>
-
-<span class="kd">const</span><span class="w"> </span><span class="nx">slide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">pptx</span><span class="p">.</span><span class="nx">addSlide</span><span class="p">();</span>
-
-<span class="nx">slide</span><span class="p">.</span><span class="nx">background</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;F5F7FA&quot;</span>
-<span class="p">};</span>
-
-<span class="nx">slide</span><span class="p">.</span><span class="nx">addText</span><span class="p">(</span><span class="s2">&quot;Agent 工具调用架构&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">x</span><span class="o">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">y</span><span class="o">:</span><span class="w"> </span><span class="mf">0.4</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">w</span><span class="o">:</span><span class="w"> </span><span class="mf">12</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">h</span><span class="o">:</span><span class="w"> </span><span class="mf">0.8</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">fontSize</span><span class="o">:</span><span class="w"> </span><span class="mf">32</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">bold</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;16324F&quot;</span>
-<span class="p">});</span>
-
-<span class="nx">slide</span><span class="p">.</span><span class="nx">addShape</span><span class="p">(</span><span class="nx">pptx</span><span class="p">.</span><span class="nx">ShapeType</span><span class="p">.</span><span class="nx">rect</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">x</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">y</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">w</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">h</span><span class="o">:</span><span class="w"> </span><span class="mf">1.5</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">fill</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;2563EB&quot;</span><span class="w"> </span><span class="p">}</span>
-<span class="p">});</span>
-
-<span class="nx">slide</span><span class="p">.</span><span class="nx">addText</span><span class="p">(</span><span class="s2">&quot;Function Calling&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">x</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">y</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">w</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">h</span><span class="o">:</span><span class="w"> </span><span class="mf">1.5</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">align</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;center&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;FFFFFF&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">fontSize</span><span class="o">:</span><span class="w"> </span><span class="mf">24</span>
-<span class="p">});</span>
-
-<span class="nx">pptx</span><span class="p">.</span><span class="nx">writeFile</span><span class="p">({</span>
-<span class="w">    </span><span class="nx">fileName</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;report.pptx&quot;</span>
-<span class="p">});</span>
-</code></pre></div>
-<p>然后运行：</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">node<span class="w"> </span>generate_ppt.js
-</code></pre></div>
-<p>就可以得到一个原生 PPTX 文件。</p>
-<p>其中的文本框、矩形、文字颜色等，都可以在 WPS 或 PowerPoint 中继续修改。</p>
-<p>你可以看到，AI 制作 PPT 本质上可以转化为一个编程任务：决定每个元素的内容、位置、尺寸、字体和颜色。</p>
-<h3 id="2-ai-ppt">2. 为什么 AI 生成 PPT 有时会出现文字重叠？</h3>
-<p>因为程序接口接受的是数值坐标，并不会天然理解视觉美感。</p>
-<p>例如 AI 生成：</p>
-<ul>
-<li>标题框：x=1, y=1, w=8, h=2</li>
-<li>正文框：x=1, y=2, w=8, h=4</li>
-</ul>
-<p>这两个文本框就存在重叠区域。</p>
-<p>所以更加成熟的 PPT Agent 并不是生成代码后直接交付，而是具有视觉反馈机制。</p>
+<h2 id="decoder">八、Decoder 解码器：如何生成文本？</h2>
+<p>现在回到原始 Transformer 的机器翻译任务。</p>
+<p>Encoder 负责理解中文输入，而 Decoder 负责生成对应的英文输出。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["理解用户需求与原始资料"] --&gt; B["制定大纲及逐页设计方案"]
-    B --&gt; C["生成 PptxGenJS / Python 代码"]
-    C --&gt; D["执行代码，生成 PPTX"]
-    D --&gt; E["渲染每一页为图片&lt;br/&gt;LibreOffice / PowerPoint / 渲染引擎"]
-    E --&gt; F["视觉模型 + 确定性检查&lt;br/&gt;重叠、越界、文字截断、对齐、内容正确性"]
-    F --&gt; G{"是否存在问题"}
-    G --&gt;|"存在问题"| H["修改代码并重新渲染"]
-    H --&gt; C
-    G --&gt;|"检查通过"| I["交付 PPTX"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这实际上就是我们之前学习的 <strong>Plan-and-Execute + Reflection + Tool Calling</strong> 的组合。</p>
-<p>规划器负责大纲和页面结构，代码工具负责执行，视觉模型负责检查，确定性程序负责检测部分布局和结构问题。</p>
+    A["中文输入：我喜欢苹果"] --&gt; B["Encoder 负责理解中文"]
+    B --&gt; C["Encoder Hidden States"]
+    C --&gt; D["Decoder 负责生成英文"]
+    D --&gt; E["I → like → apples → EOS"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Decoder 与 Encoder 的主要区别是多了一个 Cross-Attention 模块，并且其 Self-Attention 使用因果掩码。</p>
+<h3 id="81-decoder-block">8.1 Decoder Block 的完整结构</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    X["Decoder 输入 X"] --&gt; MSA["Masked Self-Attention"]
+    X --&gt; ADD1["Add（残差相加）"]
+    MSA --&gt; ADD1
+    ADD1 --&gt; LN1["LayerNorm"]
+    LN1 --&gt; H1["H1"]
+    H1 --&gt; CA["Cross-Attention"]
+    ENC["Encoder 最终输出"] --&gt; CA
+    H1 --&gt; ADD2["Add（残差相加）"]
+    CA --&gt; ADD2
+    ADD2 --&gt; LN2["LayerNorm"]
+    LN2 --&gt; H2["H2"]
+    H2 --&gt; FFN["FFN"]
+    H2 --&gt; ADD3["Add（残差相加）"]
+    FFN --&gt; ADD3
+    ADD3 --&gt; LN3["LayerNorm"]
+    LN3 --&gt; Y["Decoder 输出 Y"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>可以将 Decoder 的三个核心模块理解为：</p>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th>要解决的问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Masked Self-Attention</td>
+<td>我已经生成了哪些内容？</td>
+</tr>
+<tr>
+<td>Cross-Attention</td>
+<td>原始输入中有哪些相关信息？</td>
+</tr>
+<tr>
+<td>FFN</td>
+<td>如何进一步处理获得的信息？</td>
+</tr>
+</tbody>
+</table>
+<p>其中最值得深入理解的是 Cross-Attention。</p>
 <hr />
-<h2 id="skill-cli-skill">七、Skill 又是什么？为什么现在经常看到 CLI + Skill？</h2>
-<p>在 MCP 和 CLI 之外，还有一个非常重要的概念：Agent Skills。</p>
-<p>它们的职责如下。</p>
-<table>
-<thead>
-<tr>
-<th>技术</th>
-<th>解决的问题</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Function Calling</td>
-<td>AI 如何表达工具调用</td>
-</tr>
-<tr>
-<td>MCP</td>
-<td>如何标准化接入外部工具</td>
-</tr>
-<tr>
-<td>CLI</td>
-<td>如何通过命令行操作程序</td>
-</tr>
-<tr>
-<td>SDK</td>
-<td>如何通过代码调用程序能力</td>
-</tr>
-<tr>
-<td>Skill</td>
-<td>如何指导 AI 完成某一类任务</td>
-</tr>
-<tr>
-<td>Sandbox</td>
-<td>如何安全执行 AI 生成的代码</td>
-</tr>
-<tr>
-<td>Agent Runtime</td>
-<td>如何管理整个执行过程</td>
-</tr>
-</tbody>
-</table>
-<p>例如一个 PPT Skill 可以包含以下目录：</p>
+<h2 id="cross-attention">九、Cross-Attention：如何让两个序列进行信息交互？</h2>
+<h3 id="91-self-attention-cross-attention">9.1 Self-Attention 和 Cross-Attention 的本质区别</h3>
+<p>上一阶段我们学习过：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Q=XW_Q, K=XW_K, V=XW_V"><mrow><mi>Q</mi><mo>=</mo><msub><mi>XW</mi><mi>Q</mi></msub><mo>,</mo><mspace width="1em"/><mi>K</mi><mo>=</mo><msub><mi>XW</mi><mi>K</mi></msub><mo>,</mo><mspace width="1em"/><mi>V</mi><mo>=</mo><msub><mi>XW</mi><mi>V</mi></msub></mrow></math></span></p>
+<p>三个矩阵都来自同一个输入序列，因此称为 Self-Attention。</p>
+<p>Cross-Attention 则不同。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["pptx-skill/"] --&gt; B["SKILL.md"]
-    B --&gt; B1["PPT 制作流程、规范、工具使用说明"]
-    A --&gt; C["scripts/"]
-    C --&gt; C1["render_slides.py"]
-    C --&gt; C2["inspect_pptx.py"]
-    C --&gt; C3["validate_layout.py"]
-    A --&gt; D["templates/"]
-    D --&gt; D1["academic.pptx"]
-    D --&gt; D2["business.pptx"]
-    A --&gt; E["references/"]
-    E --&gt; E1["pptxgenjs.md"]
-    E --&gt; E2["design_guidelines.md"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>其中 <code>SKILL.md</code> 可能包含如下指令：</p>
-<blockquote>
-<p><strong>PPT 制作技能</strong></p>
-<ol>
-<li>分析用户需求和原始文档。</li>
-<li>确定每一页的核心观点。</li>
-<li>根据场景选择适合的模板。</li>
-<li>使用 PptxGenJS 生成 PPTX。</li>
-<li>将每页渲染为图片。</li>
-<li>检查文字重叠与元素越界。</li>
-<li>修复问题并重新生成。</li>
-<li>输出最终文件。</li>
-</ol>
-</blockquote>
-<p>Skill 不仅告诉模型有哪些工具，还告诉模型应该按照什么方法完成任务。</p>
-<p><strong>MCP 和 CLI 提供的是能力，Skill 提供的是使用能力的经验和流程。</strong></p>
-<p>因此现在常见的三种架构是：</p>
-<p><strong>传统工具型</strong></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    A["LLM"] --&gt; B["Function Calling"] --&gt; C["MCP Server&lt;br/&gt;标准化工具接入"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p><strong>代码执行型</strong></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    A["LLM + Skill"] --&gt; B["Shell / Code"] --&gt; C["CLI / SDK&lt;br/&gt;灵活程序化执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p><strong>混合型</strong></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    A["LLM + Skill"] --&gt; B["Runtime"] --&gt; C["MCP + CLI + SDK&lt;br/&gt;按任务选择能力"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h2 id="mcp-cli_1">八、不同场景应该选择 MCP 还是 CLI？</h2>
-<table>
-<thead>
-<tr>
-<th>场景</th>
-<th>优先考虑</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>个人本地代码 Agent</td>
-<td>CLI + Skill</td>
-</tr>
-<tr>
-<td>企业多租户 Agent 平台</td>
-<td>MCP + 工具治理</td>
-</tr>
-<tr>
-<td>大量文件批处理</td>
-<td>CLI / SDK</td>
-</tr>
-<tr>
-<td>从零生成复杂 PPT</td>
-<td>SDK + Skill</td>
-</tr>
-<tr>
-<td>修改已有 PPT 的几个元素</td>
-<td>MCP / CLI</td>
-</tr>
-<tr>
-<td>操作企业云端文档</td>
-<td>MCP / REST / 官方 CLI</td>
-</tr>
-<tr>
-<td>精确控制 PPT 布局</td>
-<td>PptxGenJS / python-pptx</td>
-</tr>
-<tr>
-<td>复用现有软件能力</td>
-<td>MCP / CLI</td>
-</tr>
-<tr>
-<td>开放式复杂科研任务</td>
-<td>Skill + Sandbox + 多种工具</td>
-</tr>
-<tr>
-<td>严格的工具级权限与审计</td>
-<td>结构化 MCP 或其他受控工具接口</td>
-</tr>
-</tbody>
-</table>
-<p>CLI 最大的问题之一是其权限范围可能过于宽泛。</p>
-<p>例如给模型开放一个通用工具 <code>execute_shell(command: str)</code>。</p>
-<p>那么单从这个工具的 Schema 看，Agent Runtime 很难判断模型下一步究竟是在读取文件、生成 PPT、访问网络，还是修改系统配置。</p>
-<p>而细粒度 MCP 工具可以明确区分：</p>
+    subgraph sa["Self-Attention"]
+        X["序列 X"] --&gt; Q1["Q"]
+        X --&gt; K1["K"]
+        X --&gt; V1["V"]
+    end
+    subgraph ca["Cross-Attention"]
+        A["序列 A"] --&gt; Q2["Q"]
+        B["序列 B"] --&gt; K2["K"]
+        B --&gt; V2["V"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>在原始 Transformer Decoder 中：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Q=H_decoderW_Q"><mrow><mi>Q</mi><mo>=</mo><msub><mi>H</mi><mrow><mtext>decoder</mtext></mrow></msub><msub><mi>W</mi><mi>Q</mi></msub></mrow></math></span></p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="K=H_encoderW_K"><mrow><mi>K</mi><mo>=</mo><msub><mi>H</mi><mrow><mtext>encoder</mtext></mrow></msub><msub><mi>W</mi><mi>K</mi></msub></mrow></math></span></p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="V=H_encoderW_V"><mrow><mi>V</mi><mo>=</mo><msub><mi>H</mi><mrow><mtext>encoder</mtext></mrow></msub><msub><mi>W</mi><mi>V</mi></msub></mrow></math></span></p>
+<p>注意力公式本身没有改变：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Z=operatornamesoftmax (QK^Td_k)V"><mrow><mi>Z</mi><mo>=</mo><mi mathvariant="normal">softmax</mi><mspace width=".18em"/><mo>(</mo><mfrac><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mo>)</mo><mi>V</mi></mrow></math></span></p>
+<p>改变的只是 Q、K、V 的来源。</p>
+<h3 id="92-q-decoder">9.2 为什么 Q 来自 Decoder？</h3>
+<p>假设中文输入为：</p>
+<p><code>我 喜欢 苹果</code></p>
+<p>当前英文已经生成：</p>
+<p><code>I like</code></p>
+<p>接下来 Decoder 需要决定生成什么词。</p>
+<p>此时：</p>
+<p><strong>Decoder 的 Query：</strong></p>
+<p>我已经生成了 I like，接下来需要获取什么信息？</p>
+<p><strong>Encoder 的 Key：</strong></p>
 <ul>
-<li><code>read_presentation</code></li>
-<li><code>create_presentation</code></li>
-<li><code>update_slide</code></li>
-<li><code>delete_presentation</code></li>
-<li><code>share_presentation</code></li>
+<li>我：可匹配的特征</li>
+<li>喜欢：可匹配的特征</li>
+<li>苹果：可匹配的特征</li>
 </ul>
-<p>从而分别赋予权限和审批条件。</p>
-<p>当然，也可以将 CLI 包装为受控命令，通过参数白名单、沙箱、文件访问限制等方式实现细粒度治理。MCP 本身也不天然安全。</p>
-<h2 id="agenthub">九、结合你的 AgentHub，未来应该如何设计？</h2>
-<p>你目前已经具备 Built-in、REST、MCP 三类工具接入和比较完整的工具治理机制。如果后续要增加更强的科研智能体、数据分析智能体和办公智能体，可以考虑继续扩展 CLI、代码执行与 Skills。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R["AgentHub"] --&gt; AR["Agent Runtime"]
-    AR --&gt; AR1["ReAct"]
-    AR --&gt; AR2["Planning"]
-    AR --&gt; AR3["Reflection"]
-    R --&gt; CE["Context Engine"]
-    CE --&gt; CE1["RAG"]
-    CE --&gt; CE2["Memory"]
-    CE --&gt; CE3["Tool Retrieval"]
-    CE --&gt; CE4["Skill Loading"]
-    R --&gt; TG["Tool Governance"]
-    TG --&gt; TG1["Permission"]
-    TG --&gt; TG2["Approval"]
-    TG --&gt; TG3["Idempotency"]
-    TG --&gt; TG4["Audit"]
-    R --&gt; TD["Tool Dispatcher"]
-    TD --&gt; TD1["Built-in Adapter"]
-    TD --&gt; TD2["REST Adapter"]
-    TD --&gt; TD3["MCP Adapter"]
-    TD --&gt; TD4["CLI Adapter（可扩展）"]
-    TD --&gt; TD5["Code Sandbox（可扩展）"]
-    R --&gt; EV["Evaluation"]
-    EV --&gt; EV1["工具选择评测"]
-    EV --&gt; EV2["参数正确性评测"]
-    EV --&gt; EV3["执行策略评测"]
-    EV --&gt; EV4["真实执行证据"]
-    EV --&gt; EV5["最终产物质量评测"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这是基于我们此前讨论的项目架构提出的扩展建议，没有重新审查最新源码。</p>
-<p>不过，不建议把 CLI 简单实现成无限制的 Shell 工具。更适合企业平台的设计是将 CLI 操作纳入现有工具派发治理体系，区分允许执行的程序、参数、文件路径、网络范围以及操作副作用。</p>
-<h2 id="_2">十、最后总结</h2>
+<p><strong>Encoder 的 Value：</strong></p>
+<p>这三个中文 Token 对应的实际隐藏信息。</p>
+<p>Cross-Attention 让 Decoder 根据当前需要，从 Encoder 的输出中动态获取有用信息。</p>
+<p><em>示意 Decoder 的 Query 如何从 Encoder 获取相关信息。注意力权重是假设值；实际预测还会经过其他网络层和词表输出层。</em></p>
+<p>所以 Cross-Attention 本质上就是一种跨序列的信息检索和融合。</p>
+<h3 id="93">9.3 两个序列的长度可以不同吗？</h3>
+<p>完全可以。这也是 Cross-Attention 很重要的特点。</p>
+<p>假设：</p>
+<ul>
+<li>Encoder 序列长度：5</li>
+<li>Decoder 序列长度：3</li>
+<li>单头隐藏维度：64</li>
+</ul>
+<p>那么：</p>
+<ul>
+<li><code>Q.shape = [3, 64]</code></li>
+<li><code>K.shape = [5, 64]</code></li>
+<li><code>V.shape = [5, 64]</code></li>
+</ul>
+<p>计算注意力得分：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="underbraceQ_3times64 underbraceK^T_64times5 = underbraceS_3times5"><mrow><mi mathvariant="normal">underbrace</mi><msub><mrow><mi>Q</mi></mrow><mrow><mn>3</mn><mo>×</mo><mn>64</mn></mrow></msub><mspace width=".18em"/><mi mathvariant="normal">underbrace</mi><msub><mrow><msup><mi>K</mi><mi>T</mi></msup></mrow><mrow><mn>64</mn><mo>×</mo><mn>5</mn></mrow></msub><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">underbrace</mi><msub><mrow><mi>S</mi></mrow><mrow><mn>3</mn><mo>×</mo><mn>5</mn></mrow></msub></mrow></math></span></p>
+<p>注意力矩阵：</p>
 <table>
 <thead>
 <tr>
-<th>概念</th>
-<th>类比</th>
+<th></th>
+<th>K1</th>
+<th>K2</th>
+<th>K3</th>
+<th>K4</th>
+<th>K5</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>LLM</td>
-<td>大脑</td>
+<td>Decoder Q1</td>
+<td>a11</td>
+<td>a12</td>
+<td>a13</td>
+<td>a14</td>
+<td>a15</td>
 </tr>
 <tr>
-<td>Function Calling</td>
-<td>表达行动意图的语言</td>
+<td>Decoder Q2</td>
+<td>a21</td>
+<td>a22</td>
+<td>a23</td>
+<td>a24</td>
+<td>a25</td>
 </tr>
 <tr>
-<td>MCP</td>
-<td>标准化设备接口</td>
-</tr>
-<tr>
-<td>CLI</td>
-<td>命令行控制台</td>
-</tr>
-<tr>
-<td>SDK</td>
-<td>可以直接使用的程序零件</td>
-</tr>
-<tr>
-<td>Skill</td>
-<td>工作经验与操作手册</td>
-</tr>
-<tr>
-<td>Sandbox</td>
-<td>受控工作环境</td>
-</tr>
-<tr>
-<td>Runtime</td>
-<td>执行与管理系统</td>
-</tr>
-<tr>
-<td>Evaluation</td>
-<td>质量检验系统</td>
+<td>Decoder Q3</td>
+<td>a31</td>
+<td>a32</td>
+<td>a33</td>
+<td>a34</td>
+<td>a35</td>
 </tr>
 </tbody>
 </table>
-<p>我认为 Agent 开发中值得重点关注的一个趋势，不是 MCP 被 CLI 替代，而是从传统的逐步工具调用，向更加灵活的程序化执行、按需能力加载和技能复用发展。</p>
-<p><strong>传统 Agent</strong></p>
+<p>然后乘以 V：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="underbraceA_3times5 underbraceV_5times64 = underbraceZ_3times64"><mrow><mi mathvariant="normal">underbrace</mi><msub><mrow><mi>A</mi></mrow><mrow><mn>3</mn><mo>×</mo><mn>5</mn></mrow></msub><mspace width=".18em"/><mi mathvariant="normal">underbrace</mi><msub><mrow><mi>V</mi></mrow><mrow><mn>5</mn><mo>×</mo><mn>64</mn></mrow></msub><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">underbrace</mi><msub><mrow><mi>Z</mi></mrow><mrow><mn>3</mn><mo>×</mo><mn>64</mn></mrow></msub></mrow></math></span></p>
+<p>最终输出序列长度由 Query 的数量决定，而不是 Key 和 Value 的数量。</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>Self-Attention</th>
+<th>Cross-Attention</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q 来源</td>
+<td>当前序列</td>
+<td>查询序列</td>
+</tr>
+<tr>
+<td>K、V 来源</td>
+<td>当前序列</td>
+<td>另一个序列</td>
+</tr>
+<tr>
+<td>注意力矩阵</td>
+<td>n × n</td>
+<td>m × n</td>
+</tr>
+<tr>
+<td>主要作用</td>
+<td>序列内部信息交互</td>
+<td>两个序列之间的信息交互</td>
+</tr>
+<tr>
+<td>计算公式</td>
+<td>相同</td>
+<td>相同</td>
+</tr>
+</tbody>
+</table>
+<p>这种机制不仅可以用于机器翻译，还可以用于多模态模型，让文本序列从图像特征序列中获取信息。</p>
+<hr />
+<h2 id="linear-softmax">十、Linear + Softmax：模型是怎么把向量变回文字的？</h2>
+<p>到现在为止，Transformer 的计算结果依然是一堆隐藏向量。</p>
+<p>假设 Decoder 最终得到：</p>
+<ul>
+<li>h1 → [768 维向量]</li>
+<li>h2 → [768 维向量]</li>
+<li>h3 → [768 维向量]</li>
+</ul>
+<p>问题来了：</p>
+<p><strong>一个 768 维的向量，是怎么变成“苹果”或者“apples”这样的文字的？</strong></p>
+<h3 id="101-lm-head">10.1 LM Head：从隐藏空间投影到词表空间</h3>
+<p>假设模型配置为：</p>
+<ul>
+<li>Hidden Size：768</li>
+<li>Vocabulary Size：50000</li>
+</ul>
+<p>模型需要对词表中的 50,000 个 Token 分别给出一个预测得分。</p>
+<p>因此，可以使用一个线性层：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Logits=HW_LM"><mrow><mi>Logits</mi><mo>=</mo><msub><mi>HW</mi><mrow><mtext>LM</mtext></mrow></msub></mrow></math></span></p>
+<p>其中：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_LM∈ mathbbR^768times50000"><mrow><msub><mi>W</mi><mrow><mtext>LM</mtext></mrow></msub><mo>∈</mo><mspace width=".18em"/><msup><mi mathvariant="double-struck">R</mi><mrow><mn>768</mn><mo>×</mo><mn>50000</mn></mrow></msup></mrow></math></span></p>
+<p>数据流如下：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    A["LLM"] --&gt; B["Tool"] --&gt; C["LLM"] --&gt; D["Tool"] --&gt; E["LLM"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p><strong>程序化 Agent</strong></p>
+flowchart TD
+    A["最终隐藏向量 [768]"] --&gt; B["LM Head：Linear(768, 50000)"]
+    B --&gt; C["[50000]：每个数字对应一个候选 Token 的得分"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这个输出层通常称为 Language Modeling Head，简称 LM Head。</p>
+<h3 id="102-logits">10.2 什么是 Logits？</h3>
+<p>Logits 是未经概率归一化的原始预测得分。</p>
+<p>例如我们构造一个只有五个 Token 的词表：</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Logit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>apples</td>
+<td>3.0</td>
+</tr>
+<tr>
+<td>bananas</td>
+<td>2.0</td>
+</tr>
+<tr>
+<td>computer</td>
+<td>0.5</td>
+</tr>
+<tr>
+<td>books</td>
+<td>0.0</td>
+</tr>
+<tr>
+<td>car</td>
+<td>-1.0</td>
+</tr>
+</tbody>
+</table>
+<p>这些分数不是概率，可能为负数，也可能大于 1。</p>
+<p>通过 Softmax 将它们转换成概率分布：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P_i=e^z_isum_j e^z_j"><mrow><msub><mi>P</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><msup><mi>e</mi><mrow><msub><mi>z</mi><mi>i</mi></msub></mrow></msup></mrow><mrow><msub><mo>∑</mo><mi>j</mi></msub><mspace width=".18em"/><msup><mi>e</mi><mrow><msub><mi>z</mi><mi>j</mi></msub></mrow></msup></mrow></mfrac></mrow></math></span></p>
+<h3 id="logits-token">Logits 转换为 Token 概率</h3>
+<p><em>根据假设的五个 Token 的 Logits 计算 Softmax，所有概率之和为 100%（舍入前）。</em></p>
+<p>如果采用 Greedy Decoding（贪心解码），模型会直接选择概率最高的 Token。</p>
+<p>选中：<code>apples</code></p>
+<p>也可以采用概率采样、Temperature、Top-K、Top-P 等方式选择下一个 Token，这些将在后面的阶段详细学习。</p>
+<h3 id="103-attention-softmax-softmax">10.3 Attention 中的 Softmax 和输出层的 Softmax 有什么区别？</h3>
+<p>虽然两个地方都使用 Softmax，但它们的目的完全不同。</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>Attention Softmax</th>
+<th>LM Head Softmax</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td>QK 点积得分</td>
+<td>词表 Logits</td>
+</tr>
+<tr>
+<td>归一化范围</td>
+<td>可以访问的 Key 位置</td>
+<td>整个候选词表</td>
+</tr>
+<tr>
+<td>输出</td>
+<td>注意力权重</td>
+<td>Token 概率分布</td>
+</tr>
+<tr>
+<td>作用</td>
+<td>决定如何聚合上下文</td>
+<td>决定生成什么 Token</td>
+</tr>
+</tbody>
+</table>
+<p>例如一个输入长度为 100、词表大小为 50,000 的模型：</p>
+<p>Attention Softmax：每个 Query 在 100 个位置之间分配权重。</p>
+<p>LM Head Softmax：每个预测位置在 50000 个 Token 之间分配概率。</p>
+<p>数学函数相同，但处理的数据、维度和业务目的不同。</p>
+<h3 id="104-embedding-lm-head">10.4 输入 Embedding 和输出 LM Head 可以共享参数吗？</h3>
+<p>可以，这称为 Weight Tying（权重绑定）。</p>
+<p>输入 Embedding 矩阵：</p>
+<p><code>E.shape = [50000, 768]</code>，作用：Token ID → 768 维向量。</p>
+<p>输出 LM Head 矩阵：</p>
+<p><code>W.shape = [768, 50000]</code>，作用：768 维向量 → Token 得分。</p>
+<p>这两个矩阵恰好互为转置的形状。</p>
+<p>因此可以设计：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_LM=E^T"><mrow><msub><mi>W</mi><mrow><mtext>LM</mtext></mrow></msub><mo>=</mo><msup><mi>E</mi><mi>T</mi></msup></mrow></math></span></p>
+<p>这样就能够共享参数，减少模型存储开销，并将输入和输出的 Token 表示联系起来。</p>
+<p>不过，并不是所有大模型都采用权重绑定。有些模型会让输入 Embedding 和输出 LM Head 分别拥有独立的参数。</p>
+<hr />
+<h2 id="transformer_1">十一、完整走一遍 Transformer 的数据流</h2>
+<p>现在我们将前面所有模块串联起来。</p>
+<p>假设设计一个小型机器翻译 Transformer：</p>
+<table>
+<thead>
+<tr>
+<th>配置</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>中文输入长度</td>
+<td>5 Token</td>
+</tr>
+<tr>
+<td>英文目标长度</td>
+<td>4 Token</td>
+</tr>
+<tr>
+<td>隐藏维度</td>
+<td>512</td>
+</tr>
+<tr>
+<td>注意力头数</td>
+<td>8</td>
+</tr>
+<tr>
+<td>单头维度</td>
+<td>64</td>
+</tr>
+<tr>
+<td>FFN 中间维度</td>
+<td>2048</td>
+</tr>
+<tr>
+<td>Encoder 层数</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Decoder 层数</td>
+<td>6</td>
+</tr>
+<tr>
+<td>目标词表大小</td>
+<td>30,000</td>
+</tr>
+</tbody>
+</table>
+<h3 id="111-encoder">11.1 Encoder 的计算过程</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    A["LLM"] --&gt; B["生成程序"] --&gt; C["批量执行工具"] --&gt; D["LLM"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p><strong>技能增强 Agent</strong></p>
+flowchart TD
+    A["中文 Token ID [5]"] --&gt; B["Embedding + Position [5, 512]"]
+    B --&gt; Q["Q、K、V [8, 5, 64]"]
+    Q --&gt; AT["Attention 矩阵 [8, 5, 5]"]
+    AT --&gt; CAT["多头拼接 [5, 512]"]
+    CAT --&gt; N1["Add &amp; Norm [5, 512]"]
+    N1 --&gt; F1["FFN 升维 [5, 2048]"]
+    F1 --&gt; F2["FFN 降维 [5, 512]"]
+    F2 --&gt; N2["Add &amp; Norm [5, 512]"]
+    N2 --&gt; REP["重复 6 层"]
+    REP --&gt; O["Encoder Output [5, 512]"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Encoder 的所有层计算结束后，得到五个中文 Token 的上下文化隐藏表示。</p>
+<h3 id="112-decoder">11.2 Decoder 的计算过程</h3>
+<p>训练阶段，假设英文目标为：</p>
+<p><code>I like apples EOS</code></p>
+<p>Decoder 输入和标签分别为：</p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>序列</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td>[BOS, I, like, apples]</td>
+</tr>
+<tr>
+<td>标签</td>
+<td>[I, like, apples, EOS]</td>
+</tr>
+</tbody>
+</table>
+<p>也就是将目标序列右移一个位置，作为 Decoder 的输入。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    A["LLM"] --&gt; B["加载 Skill"] --&gt; C["规划"] --&gt; D["执行"] --&gt; E["验证"] --&gt; F["修复"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>三种执行方式未来会长期共存。真正成熟的 Agent 平台，应当能够根据任务复杂度、工具类型和安全要求，选择合适的执行模式，而不是只支持某一种技术。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#cli">一、CLI 是什么？</a></li><li class="lv2"><a href="#mcp-cli">二、MCP 和 CLI 的本质区别</a></li><li class="lv3"><a href="#cli_2">CLI 调用链</a></li><li class="lv3"><a href="#mcp_1">MCP 调用链</a></li><li class="lv2"><a href="#agent-cli">三、为什么现在很多 Agent 开始重新重视 CLI？</a></li><li class="lv3"><a href="#1-cli">1. CLI 更容易进行复杂的工具组合</a></li><li class="lv3"><a href="#2-cli">2. CLI 可以减少工具定义占用的上下文</a></li><li class="lv3"><a href="#_1">工具上下文开销对比</a></li><li class="lv3"><a href="#3-cli-ai">3. CLI 可以让 AI 用程序控制执行流程</a></li><li class="lv2"><a href="#wps-mcp-cli">四、WPS 为什么同时提供 MCP 和 CLI？</a></li><li class="lv3"><a href="#1-wps-365">1. 官方 WPS 365 的实现方式</a></li><li class="lv3"><a href="#2-mcp-cli">2. 金山文档从 MCP 转向 CLI 的案例</a></li><li class="lv3"><a href="#3-cli-mcp">3. CLI 本身也可以提供 MCP 接口</a></li><li class="lv2"><a href="#ai-ppt">五、AI 制作 PPT 通常使用什么方式？</a></li><li class="lv2"><a href="#chatgptclaude-ai-ppt">六、ChatGPT、Claude 这类 AI 是怎么制作 PPT 的？</a></li><li class="lv3"><a href="#1-pptxgenjs">1. PptxGenJS 生成方式</a></li><li class="lv3"><a href="#2-ai-ppt">2. 为什么 AI 生成 PPT 有时会出现文字重叠？</a></li><li class="lv2"><a href="#skill-cli-skill">七、Skill 又是什么？为什么现在经常看到 CLI + Skill？</a></li><li class="lv2"><a href="#mcp-cli_1">八、不同场景应该选择 MCP 还是 CLI？</a></li><li class="lv2"><a href="#agenthub">九、结合你的 AgentHub，未来应该如何设计？</a></li><li class="lv2"><a href="#_2">十、最后总结</a></li></ul></div></aside></div>'
+flowchart TD
+    A["英文 Token ID [4]"] --&gt; B["Embedding + Position [4, 512]"]
+    B --&gt; MSA["Masked Self-Attention：注意力矩阵 [8, 4, 4]，输出 [4, 512]"]
+    MSA --&gt; N1["Add &amp; Norm [4, 512]"]
+    N1 --&gt; CA["Cross-Attention：Q [8, 4, 64]，K、V [8, 5, 64]，注意力矩阵 [8, 4, 5]，输出 [4, 512]"]
+    ENC["Encoder Output [5, 512]"] --&gt; CA
+    CA --&gt; N2["Add &amp; Norm [4, 512]"]
+    N2 --&gt; F1["FFN 升维 [4, 2048]"]
+    F1 --&gt; F2["FFN 降维 [4, 512]"]
+    F2 --&gt; N3["Add &amp; Norm [4, 512]"]
+    N3 --&gt; REP["重复 6 层"]
+    REP --&gt; O["Decoder Output [4, 512]"]
+    O --&gt; LM["LM Head [512, 30000]"]
+    LM --&gt; LG["Logits [4, 30000]"]
+    LG --&gt; P["Token 概率分布 [4, 30000]"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这里忽略了 Batch 维度。</p>
+<p>最终的 <code>[4, 30000]</code> 是什么意思？</p>
+<ul>
+<li>第1行：根据 BOS，预测 I 的概率分布。</li>
+<li>第2行：根据 BOS I，预测 like 的概率分布。</li>
+<li>第3行：根据 BOS I like，预测 apples 的概率分布。</li>
+<li>第4行：根据 BOS I like apples，预测 EOS 的概率分布。</li>
+</ul>
+<p>训练时可以利用这四行预测结果，同时计算四个位置的交叉熵 Loss。</p>
+<p>下一阶段我们会深入学习这个训练过程。</p>
+<h3 id="113">11.3 真正进行翻译时，模型如何运行？</h3>
+<p>推理时没有正确的英文答案作为输入，所以只能进行自回归生成。</p>
+<p>下面可以逐步查看 Encoder 和 Decoder 之间的工作过程。</p>
+<h3 id="transformer_2">Transformer 翻译推理模拟</h3>
+<p><em>教学模拟，预设翻译结果，不调用真实模型。</em></p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+sequenceDiagram
+    participant E as Encoder
+    participant D as Decoder
+    E-&gt;&gt;E: 编码一次（只需编码一次）
+    E-&gt;&gt;D: 通过 Cross-Attention 提供 K、V
+    loop 自回归生成
+        D-&gt;&gt;D: 基于当前已知的目标序列生成下一个 Token
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Encoder 的最终隐藏状态可以重复使用，不需要每生成一个英文 Token 就重新编码整个中文输入。</p>
+<p>而 Decoder 每一步需要利用已经生成的内容继续预测。这也是后来 KV Cache 等推理优化技术发挥作用的地方。</p>
+<hr />
+<h2 id="pytorch-transformer-block">十二、使用 PyTorch 实现 Transformer Block</h2>
+<p>这里我们不直接调用整个 Transformer，而是用已经学过的模块自己搭建一个 Encoder Block。</p>
+<h3 id="121-encoder-block">12.1 手动实现 Encoder Block</h3>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">from</span> <span class="nn">torch</span> <span class="kn">import</span> <span class="n">nn</span>
+
+<span class="k">class</span> <span class="nc">EncoderBlock</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">num_heads</span><span class="p">,</span> <span class="n">d_ff</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+
+        <span class="c1"># 1. 多头注意力</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">attention</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">MultiheadAttention</span><span class="p">(</span>
+            <span class="n">embed_dim</span><span class="o">=</span><span class="n">d_model</span><span class="p">,</span>
+            <span class="n">num_heads</span><span class="o">=</span><span class="n">num_heads</span><span class="p">,</span>
+            <span class="n">batch_first</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span>
+
+        <span class="c1"># 2. 第一次归一化</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">norm1</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">LayerNorm</span><span class="p">(</span><span class="n">d_model</span><span class="p">)</span>
+
+        <span class="c1"># 3. FFN</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ffn</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Sequential</span><span class="p">(</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">d_ff</span><span class="p">),</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">(),</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_ff</span><span class="p">,</span> <span class="n">d_model</span><span class="p">)</span>
+        <span class="p">)</span>
+
+        <span class="c1"># 4. 第二次归一化</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">norm2</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">LayerNorm</span><span class="p">(</span><span class="n">d_model</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+
+        <span class="c1"># Self-Attention</span>
+        <span class="n">attn_out</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">attention</span><span class="p">(</span>
+            <span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span>
+            <span class="n">need_weights</span><span class="o">=</span><span class="kc">False</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Residual + LayerNorm</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">norm1</span><span class="p">(</span><span class="n">x</span> <span class="o">+</span> <span class="n">attn_out</span><span class="p">)</span>
+
+        <span class="c1"># FFN</span>
+        <span class="n">ffn_out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ffn</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+        <span class="c1"># Residual + LayerNorm</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">norm2</span><span class="p">(</span><span class="n">x</span> <span class="o">+</span> <span class="n">ffn_out</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">x</span>
+</code></pre></div>
+<p>最重要的是 <code>forward()</code> 中的逻辑。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">attn_out</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">attention</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+
+<span class="n">x</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">norm1</span><span class="p">(</span><span class="n">x</span> <span class="o">+</span> <span class="n">attn_out</span><span class="p">)</span>
+
+<span class="n">ffn_out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ffn</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+<span class="n">x</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">norm2</span><span class="p">(</span><span class="n">x</span> <span class="o">+</span> <span class="n">ffn_out</span><span class="p">)</span>
+</code></pre></div>
+<p>这就是原始 Post-Norm Encoder Block 的核心计算过程。</p>
+<p>使用这个模型：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># Batch = 2</span>
+<span class="c1"># Token数量 = 5</span>
+<span class="c1"># 隐藏维度 = 512</span>
+
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">512</span><span class="p">)</span>
+
+<span class="n">block</span> <span class="o">=</span> <span class="n">EncoderBlock</span><span class="p">(</span>
+    <span class="n">d_model</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span>
+    <span class="n">num_heads</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+    <span class="n">d_ff</span><span class="o">=</span><span class="mi">2048</span>
+<span class="p">)</span>
+
+<span class="n">output</span> <span class="o">=</span> <span class="n">block</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">output</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+</code></pre></div>
+<p>预期输出：</p>
+<p><code>torch.Size([2, 5, 512])</code></p>
+<p>虽然内部进行了大量的信息交互和特征变换，但是输入输出形状完全一致。</p>
+<p>因此可以很容易地继续堆叠多个 Block。</p>
+<h3 id="122-encoder-block">12.2 堆叠多个 Encoder Block</h3>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">class</span> <span class="nc">Encoder</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">num_layers</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">layers</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">ModuleList</span><span class="p">([</span>
+            <span class="n">EncoderBlock</span><span class="p">(</span>
+                <span class="n">d_model</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span>
+                <span class="n">num_heads</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+                <span class="n">d_ff</span><span class="o">=</span><span class="mi">2048</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_layers</span><span class="p">)</span>
+        <span class="p">])</span>
+
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+
+        <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">:</span>
+            <span class="n">x</span> <span class="o">=</span> <span class="n">layer</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">x</span>
+</code></pre></div>
+<p>使用：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">encoder</span> <span class="o">=</span> <span class="n">Encoder</span><span class="p">(</span><span class="n">num_layers</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
+
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">512</span><span class="p">)</span>
+
+<span class="n">output</span> <span class="o">=</span> <span class="n">encoder</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">output</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+</code></pre></div>
+<p>预期输出仍然是：</p>
+<p><code>torch.Size([2, 5, 512])</code></p>
+<p>这说明 Transformer 的架构具有非常好的模块化特征。</p>
+<h3 id="123-decoder-attention">12.3 Decoder 中的 Attention 如何实现？</h3>
+<p>Decoder 中存在两种 Attention。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># Decoder自己的Masked Self-Attention</span>
+
+<span class="n">self_attn_out</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">self_attention</span><span class="p">(</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span>
+    <span class="n">attn_mask</span><span class="o">=</span><span class="n">causal_mask</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>以及：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># Decoder查询Encoder的输出</span>
+
+<span class="n">cross_attn_out</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cross_attention</span><span class="p">(</span>
+    <span class="n">x</span><span class="p">,</span>
+    <span class="n">encoder_output</span><span class="p">,</span>
+    <span class="n">encoder_output</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>对比这两个调用，就能直观理解 Self-Attention 和 Cross-Attention 的区别。</p>
+<ul>
+<li>Self-Attention：<code>mha(x, x, x)</code>，Q、K、V 输入来源相同。</li>
+<li>Cross-Attention：<code>mha(x, encoder_output, encoder_output)</code>，Q 来自 Decoder，K、V 来自 Encoder。</li>
+</ul>
+<p>上述代码均为原理教学示例，未在本轮实际运行；省略了 Dropout、Padding Mask 等生产实现细节。</p>
+<hr />
+<h2 id="gpt-decoder-encoder">十三、GPT 为什么只有 Decoder，而没有 Encoder？</h2>
+<p>学完原始 Transformer 后，你可能会产生这个疑问。</p>
+<p>我们来看三个不同架构。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    subgraph orig["原始 Transformer（Encoder + Decoder）"]
+        A1["输入序列"] --&gt; A2["Encoder"] --&gt; A3["Decoder"] --&gt; A4["输出序列"]
+    end
+    subgraph bert["BERT（Encoder-only）"]
+        B1["输入序列"] --&gt; B2["Encoder"] --&gt; B3["上下文化表示"]
+    end
+    subgraph gpt["GPT（Decoder-only）"]
+        C1["输入及已有输出"] --&gt; C2["Decoder Blocks"] --&gt; C3["下一个 Token"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>为什么 GPT 可以去掉 Encoder？</p>
+<p>因为 GPT 将用户输入和需要生成的内容统一视为同一个 Token 序列。</p>
+<p>例如：</p>
+<p><strong>用户</strong>：什么是TCP？</p>
+<p><strong>助手</strong>：TCP是一种面向连接的传输层协议。</p>
+<p>在 GPT 看来，可以简化理解为：</p>
+<p><code>[用户问题Token] + [助手回答Token]</code></p>
+<p>通过因果 Self-Attention，回答部分可以直接关注前面的用户输入，不再需要一个独立的 Encoder 提供信息。</p>
+<p>因此现代 GPT 类 Decoder Block 通常也去掉了原始 Transformer Decoder 中的 Cross-Attention。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    subgraph od["原始 Decoder Block"]
+        O1["Masked Self-Attention"] --&gt; O2["Cross-Attention"] --&gt; O3["FFN"]
+    end
+    subgraph gd["GPT Decoder Block"]
+        G1["Masked Self-Attention"] --&gt; G2["FFN"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>两者均包含相应的残差和归一化结构，此处为了对比只展示核心子模块。</p>
+<table>
+<thead>
+<tr>
+<th>模型类型</th>
+<th>Self-Attention</th>
+<th>Cross-Attention</th>
+<th>主要用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Encoder-only</td>
+<td>双向</td>
+<td>无</td>
+<td>文本理解、分类、检索</td>
+</tr>
+<tr>
+<td>Decoder-only</td>
+<td>通常为因果</td>
+<td>通常无</td>
+<td>自回归文本生成</td>
+</tr>
+<tr>
+<td>Encoder-Decoder</td>
+<td>Encoder 双向、Decoder 因果</td>
+<td>有</td>
+<td>翻译、摘要、序列转换</td>
+</tr>
+</tbody>
+</table>
+<p>这里还有一个值得记住的细节：</p>
+<p><strong>GPT 虽然被称为 Decoder-only 模型，但它并不是直接将原始 Transformer 的 Decoder 原封不动地拿出来使用，而是移除了独立 Encoder 相关的交叉注意力结构。</strong></p>
+<p>后面学习 GPT、BERT 时，我们会进一步讲解三种架构的训练目标及能力区别。</p>
+<hr />
+<h2 id="transformer_3">十四、Transformer 中究竟有哪些可训练参数？</h2>
+<p>结合上一阶段的内容，现在我们已经可以理解 Transformer 模型文件中究竟保存了什么。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    P["Transformer 模型参数"]
+    P --&gt; E["Embedding Layer：Token 向量查找矩阵"]
+    P --&gt; POS["Position Embedding（如果可学习）：位置向量矩阵"]
+    P --&gt; B1["Transformer Block 1"]
+    B1 --&gt; ATT["Attention：Wq / Wk / Wv / Wo"]
+    B1 --&gt; FFN["FFN：W1 / b1 / W2 / b2"]
+    B1 --&gt; LN["LayerNorm：gamma / beta"]
+    P --&gt; B2["Transformer Block 2"]
+    P --&gt; B3["Transformer Block 3"]
+    P --&gt; DOTS["..."]
+    P --&gt; LM["LM Head：词表输出投影矩阵"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>下面这些操作本身通常不包含可训练参数：</p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>是否包含可训练参数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Token Embedding</td>
+<td>有</td>
+</tr>
+<tr>
+<td>固定正弦余弦位置编码</td>
+<td>无</td>
+</tr>
+<tr>
+<td>QKV 投影</td>
+<td>有</td>
+</tr>
+<tr>
+<td>QK 点积计算</td>
+<td>无</td>
+</tr>
+<tr>
+<td>Softmax</td>
+<td>无</td>
+</tr>
+<tr>
+<td>Attention Mask</td>
+<td>无</td>
+</tr>
+<tr>
+<td>Attention 输出投影</td>
+<td>有</td>
+</tr>
+<tr>
+<td>FFN 线性层</td>
+<td>有</td>
+</tr>
+<tr>
+<td>ReLU</td>
+<td>无</td>
+</tr>
+<tr>
+<td>残差相加</td>
+<td>无</td>
+</tr>
+<tr>
+<td>标准 LayerNorm</td>
+<td>有</td>
+</tr>
+<tr>
+<td>LM Head</td>
+<td>有</td>
+</tr>
+</tbody>
+</table>
+<p>其中无参数的操作依然可以参与反向传播，并影响整个模型的训练。</p>
+<h3 id="85m-transformer">一个 85M 参数的 Transformer 是如何构成的？</h3>
+<p>我们构造一个简化的 Decoder-only 模型：</p>
+<ul>
+<li>词表大小 V：50000</li>
+<li>隐藏维度 d：768</li>
+<li>FFN维度：3072</li>
+<li>层数 L：12</li>
+<li>Attention：标准MHA</li>
+<li>输入Embedding与LM Head共享权重</li>
+</ul>
+<p>暂时忽略 Bias、LayerNorm 等少量参数，假设没有额外的可学习位置向量。</p>
+<p>每层 Attention：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="4d^2"><mrow><mn>4</mn><msup><mi>d</mi><mn>2</mn></msup></mrow></math></span></p>
+<p>每层 FFN：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="8d^2"><mrow><mn>8</mn><msup><mi>d</mi><mn>2</mn></msup></mrow></math></span></p>
+<p>因此整个模型的主要参数量约为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P=Vd+12Ld^2"><mrow><mi>P</mi><mo>=</mo><mi>Vd</mi><mo>+</mo><mn>12</mn><msup><mi>Ld</mi><mn>2</mn></msup></mrow></math></span></p>
+<p>下面用表格呈现默认配置下的参数量估算。</p>
+<h3 id="_2">参数量估算结果</h3>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>参数量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transformer Block（约 85M，按 <span class="plain-math" aria-label="12Ld^2">12Ld<sup>2</sup></span> 计）</td>
+<td>84.93M</td>
+</tr>
+<tr>
+<td>Embedding（共享权重，<span class="plain-math" aria-label="Vd">Vd</span>）</td>
+<td>38.4M</td>
+</tr>
+<tr>
+<td>合计</td>
+<td>123.33M</td>
+</tr>
+</tbody>
+</table>
+<p>采用标准 MHA、4 倍 FFN 中间维度的简化模型。不包含 Bias、Norm、额外位置参数、KV Cache、激活值及训练优化器状态。</p>
+<p>默认配置下，实际主要参数量约为 <strong>123.33M</strong>，其中 Transformer Block 约为 84.93M，Embedding 约为 38.4M。</p>
+<p>因此，只计算 Transformer Block 得到的约 85M，并不等于完整模型的总参数量。</p>
+<p>这里可以得出一个很重要的结论：</p>
+<ul>
+<li>网络层数增加一倍，Block 参数量大约增加一倍。</li>
+<li>隐藏维度增加一倍，Block 参数量大约增加四倍。</li>
+<li>词表大小增加一倍，Embedding 参数量大约增加一倍。</li>
+</ul>
+<p>这就是为什么模型从几亿参数发展到几十亿、几百亿参数时，隐藏维度和网络深度的设计都十分关键。</p>
+<hr />
+<h2 id="_3">十五、本阶段面试重点</h2>
+<h4 id="q1transformer">Q1：Transformer 由哪些核心模块组成？</h4>
+<p>Transformer 主要由 Token Embedding、位置编码、多头注意力、前馈神经网络、残差连接和层归一化组成。原始 Transformer 采用 Encoder-Decoder 架构，Decoder 还包含 Masked Self-Attention 和 Cross-Attention。</p>
+<h4 id="q2attention-ffn">Q2：Attention 和 FFN 有什么区别？</h4>
+<p>Attention 负责不同 Token 之间的信息交互，根据注意力权重聚合上下文信息。FFN 则对每个 Token 的隐藏向量独立进行非线性变换和特征加工。两者分别承担序列位置间的信息交换和位置内部的特征变换。</p>
+<h4 id="q3-transformer">Q3：为什么 Transformer 需要位置编码？</h4>
+<p>因为普通全局 Self-Attention 本身具有排列等变性，无法仅依靠内容交互表达序列顺序。位置编码为模型引入绝对或相对位置信息，使其能够学习 Token 之间的顺序关系。</p>
+<h4 id="q4-ffn">Q4：为什么 FFN 要先升维再降维？</h4>
+<p>升维能够提供更大的中间表示空间，结合非线性激活函数学习丰富的特征组合。降维则将输出恢复到模型隐藏维度，以便进行残差连接及后续网络层的计算。</p>
+<h4 id="q5">Q5：残差连接有什么作用？</h4>
+<p>残差连接通过 <span class="plain-math" aria-label="x+F(x)">x+F(x)</span> 的形式保留输入信息，并为反向传播提供额外的直接梯度路径，从而改善深层网络的优化和训练稳定性。</p>
+<h4 id="q6-transformer-layernorm-batchnorm">Q6：为什么 Transformer 使用 LayerNorm，而不是 BatchNorm？</h4>
+<p>LayerNorm 对每个 Token 的隐藏特征独立进行归一化，不依赖 Batch 中其他样本的统计信息，因此更适合变长序列、小 Batch 以及逐 Token 的自回归推理。</p>
+<h4 id="q7pre-norm-post-norm">Q7：Pre-Norm 与 Post-Norm 有什么区别？</h4>
+<p>Post-Norm 在残差相加之后进行归一化，而 Pre-Norm 在 Attention 或 FFN 之前进行归一化。Pre-Norm 保留了更加直接的残差通路，通常有助于深层 Transformer 的训练稳定性。</p>
+<h4 id="q8encoder-decoder">Q8：Encoder 和 Decoder 的区别是什么？</h4>
+<p>经典 Encoder 使用双向 Self-Attention 对输入进行上下文编码。原始 Decoder 使用因果 Self-Attention 处理已有输出，并通过 Cross-Attention 获取 Encoder 的信息，最终生成目标序列。</p>
+<h4 id="q9gpt-encoder">Q9：GPT 为什么不需要 Encoder？</h4>
+<p>GPT 将输入和生成内容组织成同一个 Token 序列，通过因果 Self-Attention 让后续 Token 访问前面的用户输入，因此不需要独立的 Encoder 和相应的 Cross-Attention。</p>
+<h4 id="q10transformer">Q10：Transformer 如何从隐藏向量生成文字？</h4>
+<p>通过 LM Head 将隐藏向量投影到词表空间，获得所有候选 Token 的 Logits，再通过 Softmax 获得概率分布，并使用贪心解码或采样策略选择下一个 Token。</p>
+<hr />
+<h2 id="_4">十六、第三阶段知识总结</h2>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th>一句话理解</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Embedding</td>
+<td>文字变成向量</td>
+</tr>
+<tr>
+<td>Position Encoding</td>
+<td>让模型感知顺序</td>
+</tr>
+<tr>
+<td>Attention</td>
+<td>不同 Token 交换信息</td>
+</tr>
+<tr>
+<td>FFN</td>
+<td>每个 Token 加工信息</td>
+</tr>
+<tr>
+<td>Residual</td>
+<td>保留输入并改善梯度传播</td>
+</tr>
+<tr>
+<td>LayerNorm</td>
+<td>调整数值分布</td>
+</tr>
+<tr>
+<td>Transformer Block</td>
+<td>将上述核心计算组织成一个网络层</td>
+</tr>
+<tr>
+<td>Encoder</td>
+<td>生成输入的上下文化表示</td>
+</tr>
+<tr>
+<td>Decoder</td>
+<td>根据已知内容预测输出</td>
+</tr>
+<tr>
+<td>Cross-Attention</td>
+<td>从另一个序列获取信息</td>
+</tr>
+<tr>
+<td>LM Head</td>
+<td>将隐藏向量映射为词表得分</td>
+</tr>
+<tr>
+<td>Softmax</td>
+<td>将得分转换成概率</td>
+</tr>
+</tbody>
+</table>
+<p>如果只记住一张图，那么就记下面这张现代 Decoder-only Transformer 的简化架构。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["用户输入文字"] --&gt; B["Tokenizer"]
+    B --&gt; C["Token ID"]
+    C --&gt; D["Token Embedding"]
+    D --&gt; BLK["Transformer Block（重复 N 层）：Normalization → Masked Self-Attention（结合位置信息）→ Residual → Normalization → FFN → Residual"]
+    BLK --&gt; E["Final Normalization"]
+    E --&gt; F["LM Head"]
+    F --&gt; G["Softmax"]
+    G --&gt; H["下一个 Token"]
+    H --&gt; I["加入已有序列"]
+    I --&gt; J["继续生成"]
+    J -.-&gt; BLK</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>Transformer 的核心就是反复进行 Token 之间的信息交换、Token 内部的特征加工，并通过残差和归一化维持深层网络的稳定性，最终形成可以用于各种任务的隐藏表示。</strong></p>
+<hr />
+<h3 id="transformer_4">下一阶段：Transformer 究竟是如何训练出来的？</h3>
+<p>前三个阶段我们主要学习的是网络结构，相当于已经知道了一台机器有哪些零件，以及各个零件如何配合。</p>
+<p>第四阶段我们将解决这台机器的能力从哪里来。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    R["第四阶段：Transformer 训练原理"]
+    R --&gt; A1["训练语料从哪里来？"]
+    R --&gt; A2["为什么预训练不需要人工标注？"]
+    R --&gt; A3["Tokenizer 本身如何训练？"]
+    R --&gt; A4["Next Token Prediction"]
+    R --&gt; A5["Masked Language Modeling"]
+    R --&gt; A6["如何构造输入和训练标签？"]
+    R --&gt; A7["Cross Entropy Loss 如何计算？"]
+    R --&gt; A8["反向传播如何更新所有模型参数？"]
+    R --&gt; A9["Batch、Epoch、AdamW、学习率"]
+    R --&gt; A10["训练与推理的根本区别"]
+    R --&gt; A11["用 PyTorch 从零训练一个微型语言模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>尤其会重点讲清楚一个非常有意思的问题：<strong>仅仅让模型不断预测下一个 Token，为什么最终能够使它学会语言、知识、代码，甚至表现出一定的推理能力？</strong></p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#transformer">一、先建立 Transformer 的整体认知</a></li><li class="lv2"><a href="#positional-encodingtransformer">二、Positional Encoding：Transformer 如何知道文字顺序？</a></li><li class="lv3"><a href="#21">2.1 为什么需要位置编码？</a></li><li class="lv3"><a href="#22">2.2 最简单的位置编码是什么？</a></li><li class="lv3"><a href="#23-transformer">2.3 原始 Transformer 为什么使用正弦和余弦？</a></li><li class="lv3"><a href="#_1">不同维度使用不同频率的位置编码</a></li><li class="lv3"><a href="#24">2.4 位置编码为什么采用相加而不是拼接？</a></li><li class="lv3"><a href="#25">2.5 现代模型还使用这种位置编码吗？</a></li><li class="lv2"><a href="#ffn-attention">三、FFN：为什么有了 Attention 还需要前馈神经网络？</a></li><li class="lv3"><a href="#31-attention-ffn">3.1 Attention 和 FFN 的分工</a></li><li class="lv3"><a href="#32-ffn">3.2 FFN 的网络结构</a></li><li class="lv3"><a href="#33">3.3 为什么要先升维再降维？</a></li><li class="lv3"><a href="#34-ffn">3.4 手动计算一次 FFN</a></li><li class="lv3"><a href="#35-ffn-token">3.5 FFN 会让不同 Token 之间进行信息交换吗？</a></li><li class="lv3"><a href="#36-ffn">3.6 FFN 的参数量有多少？</a></li><li class="lv3"><a href="#encoder-block">一个 Encoder Block 的主要权重参数分布</a></li><li class="lv2"><a href="#residual-connection">四、Residual Connection：为什么要把原始输入加回来？</a></li><li class="lv3"><a href="#41">4.1 深层神经网络存在什么问题？</a></li><li class="lv3"><a href="#42">4.2 残差连接的计算方式</a></li><li class="lv3"><a href="#43">4.3 残差连接如何改善梯度传播？</a></li><li class="lv3"><a href="#44-attention-ffn">4.4 为什么 Attention 和 FFN 都要保持输出维度一致？</a></li><li class="lv2"><a href="#layernorm">五、LayerNorm：为什么需要层归一化？</a></li><li class="lv3"><a href="#51">5.1 神经网络为什么需要归一化？</a></li><li class="lv3"><a href="#52-layernorm">5.2 LayerNorm 是怎么计算的？</a></li><li class="lv3"><a href="#layernorm_1">LayerNorm 的数值变换示意</a></li><li class="lv3"><a href="#53-layernorm">5.3 LayerNorm 到底对哪个维度进行归一化？</a></li><li class="lv3"><a href="#54-layernorm-batchnorm">5.4 LayerNorm 和 BatchNorm 有什么区别？</a></li><li class="lv3"><a href="#55-rmsnorm">5.5 现代大模型为什么使用 RMSNorm？</a></li><li class="lv2"><a href="#transformer-block">六、Transformer Block：把所有模块组装起来</a></li><li class="lv3"><a href="#61-transformer-block">6.1 原始 Transformer Block</a></li><li class="lv3"><a href="#62-transformer">6.2 为什么要堆叠很多层 Transformer？</a></li><li class="lv3"><a href="#63-pre-norm-post-norm">6.3 Pre-Norm 和 Post-Norm 有什么区别？</a></li><li class="lv2"><a href="#encoder">七、Encoder 编码器：如何理解输入文本？</a></li><li class="lv3"><a href="#71-encoder">7.1 Encoder 的完整计算流程</a></li><li class="lv3"><a href="#72-encoder">7.2 Encoder 的特点：双向注意力</a></li><li class="lv3"><a href="#73-encoder">7.3 Encoder 最终输出的是什么？</a></li><li class="lv2"><a href="#decoder">八、Decoder 解码器：如何生成文本？</a></li><li class="lv3"><a href="#81-decoder-block">8.1 Decoder Block 的完整结构</a></li><li class="lv2"><a href="#cross-attention">九、Cross-Attention：如何让两个序列进行信息交互？</a></li><li class="lv3"><a href="#91-self-attention-cross-attention">9.1 Self-Attention 和 Cross-Attention 的本质区别</a></li><li class="lv3"><a href="#92-q-decoder">9.2 为什么 Q 来自 Decoder？</a></li><li class="lv3"><a href="#93">9.3 两个序列的长度可以不同吗？</a></li><li class="lv2"><a href="#linear-softmax">十、Linear + Softmax：模型是怎么把向量变回文字的？</a></li><li class="lv3"><a href="#101-lm-head">10.1 LM Head：从隐藏空间投影到词表空间</a></li><li class="lv3"><a href="#102-logits">10.2 什么是 Logits？</a></li><li class="lv3"><a href="#logits-token">Logits 转换为 Token 概率</a></li><li class="lv3"><a href="#103-attention-softmax-softmax">10.3 Attention 中的 Softmax 和输出层的 Softmax 有什么区别？</a></li><li class="lv3"><a href="#104-embedding-lm-head">10.4 输入 Embedding 和输出 LM Head 可以共享参数吗？</a></li><li class="lv2"><a href="#transformer_1">十一、完整走一遍 Transformer 的数据流</a></li><li class="lv3"><a href="#111-encoder">11.1 Encoder 的计算过程</a></li><li class="lv3"><a href="#112-decoder">11.2 Decoder 的计算过程</a></li><li class="lv3"><a href="#113">11.3 真正进行翻译时，模型如何运行？</a></li><li class="lv3"><a href="#transformer_2">Transformer 翻译推理模拟</a></li><li class="lv2"><a href="#pytorch-transformer-block">十二、使用 PyTorch 实现 Transformer Block</a></li><li class="lv3"><a href="#121-encoder-block">12.1 手动实现 Encoder Block</a></li><li class="lv3"><a href="#122-encoder-block">12.2 堆叠多个 Encoder Block</a></li><li class="lv3"><a href="#123-decoder-attention">12.3 Decoder 中的 Attention 如何实现？</a></li><li class="lv2"><a href="#gpt-decoder-encoder">十三、GPT 为什么只有 Decoder，而没有 Encoder？</a></li><li class="lv2"><a href="#transformer_3">十四、Transformer 中究竟有哪些可训练参数？</a></li><li class="lv3"><a href="#85m-transformer">一个 85M 参数的 Transformer 是如何构成的？</a></li><li class="lv3"><a href="#_2">参数量估算结果</a></li><li class="lv2"><a href="#_3">十五、本阶段面试重点</a></li><li class="lv2"><a href="#_4">十六、第三阶段知识总结</a></li><li class="lv3"><a href="#transformer_4">下一阶段：Transformer 究竟是如何训练出来的？</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:04",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

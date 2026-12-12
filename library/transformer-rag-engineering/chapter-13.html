@@ -1,926 +1,775 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>RAG 中的 BM25 算法 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
-<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">16 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">Function Calling 与 MCP：从模型调用工具到 Agent 工具生态</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CLI、MCP 与 Skill：Agent 如何操作外部软件</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link current" href="chapter-13.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">RAG 中的 BM25 算法</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">BM25 面试结构化答案</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:13"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">RAG 中的 BM25 算法</span></nav><div class="module-meta">大模型应用 · 第 13 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>RAG 中的 BM25 算法</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>BM25（Best Matching 25）是一种经典的<strong>基于关键词匹配的相关性排序算法</strong>，广泛用于搜索引擎、全文检索和 RAG 系统。</p>
-<p>我们平时在 RAG 中使用 Embedding 模型进行向量检索，而 BM25 属于另一条技术路线：稀疏检索（Sparse Retrieval）。</p>
-<p>BM25 不需要训练神经网络，也不需要调用大模型，它通过统计词语在文档中的分布情况，计算文档与查询问题的相关程度。</p>
-<h2 id="rag-bm25">一、为什么 RAG 需要 BM25？</h2>
-<p>假设知识库中有四个文档：</p>
-<table>
-<thead>
-<tr>
-<th>文档</th>
-<th>内容</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>D1</td>
-<td>TCP通过三次握手建立连接</td>
-</tr>
-<tr>
-<td>D2</td>
-<td>UDP是一种无连接的传输层协议</td>
-</tr>
-<tr>
-<td>D3</td>
-<td>TCP通过四次挥手释放连接</td>
-</tr>
-<tr>
-<td>D4</td>
-<td>传输层负责端到端的数据传输</td>
-</tr>
-</tbody>
-</table>
-<p>用户提出问题：</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>任务编排：从设计范式到 LangGraph · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">14 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">RAG 中的 BM25 算法（含面试结构化答案）</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link current" href="chapter-13.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">Function Calling、MCP 与 CLI/Skill</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:13"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">任务编排：从设计范式到 LangGraph</span></nav><div class="module-meta">大模型应用 · 第 13 / 14 章 · <span class="muted">更新于 2026-12-12</span></div><h1>任务编排：从设计范式到 LangGraph</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p><strong>Agent 的任务编排（Task Orchestration），本质上就是将用户的目标转化为一系列可执行的任务，并管理这些任务的执行顺序、依赖关系、状态、结果和异常。</strong></p>
+<p>任务编排与 Agent 的设计范式密切相关。不同的设计范式，实际上决定了由谁制定计划、由谁决定下一步、任务如何执行以及什么时候结束。</p>
+<p>这也是 Agent 开发面试中非常重要的一部分。</p>
+<h2 id="_1">一、什么是任务编排？</h2>
+<p>假设用户向一个科研 Agent 提出要求：</p>
 <blockquote>
-<p>TCP 三次握手的原理是什么？</p>
+<p>调研近年来 RAG 检索技术的发展，搜索相关论文，对比不同方法的性能，最终生成一份研究报告。</p>
 </blockquote>
-<p>RAG 可以采用两种检索方式。</p>
-<table>
-<thead>
-<tr>
-<th>BM25 关键词检索</th>
-<th>Embedding 向量检索</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>TCP 三次握手</td>
-<td>TCP 三次握手</td>
-</tr>
-<tr>
-<td>TCP、三次握手</td>
-<td>Embedding 模型</td>
-</tr>
-<tr>
-<td>D1：高度匹配</td>
-<td>D1：语义高度相关</td>
-</tr>
-<tr>
-<td>D3：部分匹配</td>
-<td>D3：语义相关</td>
-</tr>
-<tr>
-<td>D2：未匹配</td>
-<td>D4：语义弱相关</td>
-</tr>
-<tr>
-<td>D4：未匹配</td>
-<td>D2：语义弱相关</td>
-</tr>
-<tr>
-<td>关注词语是否匹配</td>
-<td>关注语义是否相似</td>
-</tr>
-</tbody>
-</table>
-<p>两者最大的区别在于：</p>
+<p>这个任务显然不能仅靠一次工具调用完成，而是需要拆分。如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["用户目标"] --&gt; B["理解任务与需求"]
+    B --&gt; C["制定执行计划"]
+    C --&gt; T1["Task 1：检索相关论文"]
+    C --&gt; T2["Task 2：获取论文全文"]
+    C --&gt; T3["Task 3：提取方法与实验数据"]
+    C --&gt; T4["Task 4：对比不同方法"]
+    C --&gt; T5["Task 5：检查证据与引用"]
+    C --&gt; T6["Task 6：生成研究报告"]
+    T6 --&gt; D["最终交付"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>但是任务编排不只是简单地生成一个任务清单，还要解决：</p>
 <ul>
-<li>BM25 关注的是 <strong>Lexical Matching（词汇匹配）</strong>。</li>
-<li>Embedding 关注的是 <strong>Semantic Matching（语义匹配）</strong>。</li>
+<li><strong>任务分解：</strong> 一个复杂目标如何拆分成多个子任务？</li>
+<li><strong>依赖管理：</strong> 哪些任务必须等待其他任务完成？</li>
+<li><strong>执行调度：</strong> 哪些任务串行执行，哪些可以并行执行？</li>
+<li><strong>资源分配：</strong> 使用什么模型、工具或子 Agent？</li>
+<li><strong>状态管理：</strong> 当前执行到哪里了，哪些任务已经完成？</li>
+<li><strong>异常处理：</strong> 工具失败后是重试、替换工具还是重新规划？</li>
+<li><strong>终止判断：</strong> 如何判断用户的目标已经完成？</li>
 </ul>
-<p>上面的检索顺序是教学示意，实际向量排序由模型决定。</p>
-<p>例如，用户搜索一个具体错误码 <code>ERR_CONNECTION_RESET</code>，BM25 往往非常有效，因为它能够精确匹配这个关键词。</p>
-<p>但是用户搜索“为什么网络连接突然断开”，Embedding 可能更容易找到表达方式不同但含义相近的文档。</p>
-<p>因此，BM25 和 Embedding 具有互补性。</p>
-<h2 id="bm25-tf-idf">二、学习 BM25 之前，先理解 TF-IDF</h2>
-<p>BM25 可以理解为在经典 TF-IDF 思想基础上发展出来的更加成熟的相关性排序算法。</p>
-<h3 id="1-tf">1. TF：词频</h3>
-<p>Term Frequency，某个词在一篇文档中出现的频率或次数。</p>
-<p>假设用户搜索 <code>TCP</code>：</p>
+<p>这些共同构成了任务编排。</p>
+<h2 id="_2">二、任务编排与设计范式的关系</h2>
+<p>Agent 的设计范式决定了任务编排的基本方式。</p>
 <table>
 <thead>
 <tr>
-<th>文档</th>
-<th>内容</th>
-<th>TCP 出现次数</th>
+<th>设计范式</th>
+<th>编排方式</th>
+<th>主要决策者</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>A</td>
-<td>TCP是一种传输协议。TCP支持可靠传输。</td>
-<td>2 次</td>
+<td>Workflow</td>
+<td>预定义执行流程</td>
+<td>开发者</td>
 </tr>
 <tr>
-<td>B</td>
-<td>UDP是一种传输协议，与TCP存在区别。</td>
-<td>1 次</td>
-</tr>
-</tbody>
-</table>
-<p>仅从词频来看，文档 A 可能更加相关。</p>
-<p>但是这里存在一个问题：一个词出现得越多，文档就一定越相关吗？</p>
-<p>如果有人在文档中重复写了 100 次 TCP，显然不能认为它比出现 10 次 TCP 的文档重要十倍。</p>
-<p>这就是 BM25 后面要解决的<strong>词频饱和问题</strong>。</p>
-<h3 id="2-idf">2. IDF：逆文档频率</h3>
-<p>Inverse Document Frequency，用于衡量一个词在整个文档集合中的区分能力。</p>
-<p>假设知识库有 10,000 个文档。</p>
-<p>假设数据，IDF 按后文介绍的常见 BM25 公式计算。</p>
-<p>越常见的词，区分能力通常越弱；越罕见的词，区分能力通常越强。</p>
-<p>例如在你的卫星网络知识库中：</p>
-<p>查询：卫星网络 BFD 故障检测机制</p>
-<table>
-<thead>
-<tr>
-<th>词</th>
-<th>区分能力</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>卫星</td>
-<td>相对常见</td>
-</tr>
-<tr>
-<td>网络</td>
-<td>相对常见</td>
-</tr>
-<tr>
-<td>BFD</td>
-<td>比较少见</td>
-</tr>
-<tr>
-<td>故障检测</td>
-<td>具有一定区分能力</td>
-</tr>
-<tr>
-<td>机制</td>
-<td>非常常见</td>
-</tr>
-</tbody>
-</table>
-<p>BM25 会根据整个知识库的统计情况，为这些词赋予不同权重，而不是一视同仁。</p>
-<h3 id="3-tf-idf">3. TF-IDF</h3>
-<p>最基本的思想就是：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="operatornameTFIDF(t,D)=TF(t,D)× IDF(t)"><mrow><mi mathvariant="normal">TFIDF</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>=</mo><mi>TF</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>×</mo><mspace width=".18em"/><mi>IDF</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></math></span></p>
-<p>一个词在当前文档中出现得比较多，同时在整个文档集合中又比较少见，那么这个词就具有较大的权重。</p>
-<p>不过，经典 TF-IDF 存在两个需要进一步解决的问题：</p>
-<p><strong>词频无限增长，以及不同长度文档之间的公平性。</strong></p>
-<p>这正是 BM25 的两个核心改进。</p>
-<hr />
-<h2 id="bm25">三、BM25 的核心公式</h2>
-<p>BM25 的常见计算公式为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="operatornameBM25(Q,D)= sum_t∈ Q IDF(t) · f(t,D)(k_1+1) f(t,D)+k_1(1-b+b|D|avgdl)"><mrow><mi mathvariant="normal">BM25</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><msub><mo>∑</mo><mrow><mi>t</mi><mo>∈</mo><mspace width=".18em"/><mi>Q</mi></mrow></msub><mspace width=".18em"/><mi>IDF</mi><mo>(</mo><mi>t</mi><mo>)</mo><mspace width=".18em"/><mo>·</mo><mspace width=".18em"/><mfrac><mrow><mi>f</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>(</mo><msub><mi>k</mi><mn>1</mn></msub><mo>+</mo><mn>1</mn><mo>)</mo></mrow><mrow><mi>f</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>+</mo><msub><mi>k</mi><mn>1</mn></msub><mo>(</mo><mn>1</mn><mo>-</mo><mi>b</mi><mo>+</mo><mi>b</mi><mfrac><mrow><mo>|</mo><mi>D</mi><mo>|</mo></mrow><mrow><mi>avgdl</mi></mrow></mfrac><mo>)</mo></mrow></mfrac></mrow></math></span></p>
-<p>不用着急记忆公式，先理解每一个参数。</p>
-<table>
-<thead>
-<tr>
-<th>参数</th>
-<th>含义</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><span class="plain-math" aria-label="Q">Q</span></td>
-<td>用户的查询</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="D">D</span></td>
-<td>当前被检索的文档</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="t">t</span></td>
-<td>查询中的某个词</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="f(t,D)">f(t,D)</span></td>
-<td>该词在当前文档中的出现次数</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="IDF(t)">IDF(t)</span></td>
-<td>该词的逆文档频率</td>
-</tr>
-<tr>
-<td><span class="math-inline-wrap">&lt;math class="math-inline" aria-label="</td>
-<td>D</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="avgdl">avgdl</span></td>
-<td>所有文档的平均长度</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="k_1">k<sub>1</sub></span></td>
-<td>控制词频饱和程度</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="b">b</span></td>
-<td>控制文档长度归一化程度</td>
-</tr>
-</tbody>
-</table>
-<p>可以将整个公式拆成三个核心思想：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["BM25"] --&gt; B["IDF：这个关键词有多重要？"]
-    A --&gt; C["TF Saturation：出现多少次才算重要？"]
-    A --&gt; D["Length Normalization：文档长度是否影响公平性？"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h3 id="1-idf">1. IDF：罕见词获得更高权重</h3>
-<p>一种常见的 BM25 IDF 计算方式为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="IDF(t)=ln(1+ N-n(t)+0.5n(t)+0.5)"><mrow><mi>IDF</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mi mathvariant="normal">ln</mi><mo>(</mo><mn>1</mn><mo>+</mo><mspace width=".18em"/><mfrac><mrow><mi>N</mi><mo>-</mo><mi>n</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>+</mo><mn>0.5</mn></mrow><mrow><mi>n</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>+</mo><mn>0.5</mn></mrow></mfrac><mo>)</mo></mrow></math></span></p>
-<p>其中：</p>
-<ul>
-<li><span class="plain-math" aria-label="N">N</span>：文档总数。</li>
-<li><span class="plain-math" aria-label="n(t)">n(t)</span>：包含该词的文档数量。</li>
-<li>0.5：平滑项。</li>
-</ul>
-<p>不同 BM25 实现可能采用略有区别的 IDF 公式。</p>
-<h3 id="2">2. 词频饱和：出现次数越多，边际收益越小</h3>
-<p>假设当前文档长度等于平均文档长度，取 <span class="plain-math" aria-label="k_1=1.5">k<sub>1</sub>=1.5</span>，公式可以简化为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="TF_BM25= ftimes2.5f+1.5"><mrow><msub><mi>TF</mi><mrow><mtext>BM25</mtext></mrow></msub><mo>=</mo><mspace width=".18em"/><mfrac><mrow><mi>f</mi><mo>×</mo><mn>2.5</mn></mrow><mrow><mi>f</mi><mo>+</mo><mn>1.5</mn></mrow></mfrac></mrow></math></span></p>
-<h3 id="bm25_1">BM25 的词频饱和曲线</h3>
-<p>假设文档长度等于平均长度，IDF 为 1。</p>
-<p><span class="plain-math" aria-label="k_1">k<sub>1</sub></span> 越小，词频越快饱和。图中的 2.5 上限对应 <span class="plain-math" aria-label="k_1=1.5">k<sub>1</sub>=1.5</span>，较大的 <span class="plain-math" aria-label="k_1">k<sub>1</sub></span> 具有更高上限。</p>
-<p>当 <span class="plain-math" aria-label="k_1=1.5">k<sub>1</sub>=1.5</span> 时：</p>
-<table>
-<thead>
-<tr>
-<th>词频</th>
-<th>BM25 词频权重</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td>1</td>
-<td>1.000</td>
-</tr>
-<tr>
-<td>2</td>
-<td>1.429</td>
-</tr>
-<tr>
-<td>5</td>
-<td>1.923</td>
-</tr>
-<tr>
-<td>10</td>
-<td>2.174</td>
-</tr>
-<tr>
-<td>100</td>
-<td>2.463</td>
-</tr>
-<tr>
-<td>无限大</td>
-<td>2.500</td>
-</tr>
-</tbody>
-</table>
-<p>可以看到，关键词从出现 1 次增加到 5 次，权重提升明显。</p>
-<p>但从 10 次增加到 100 次，权重提升已经很小了。</p>
-<p><strong>这就是 Saturation（饱和机制），用于防止关键词重复堆积导致相关性得分无限增加。</strong></p>
-<h3 id="3">3. 文档长度归一化</h3>
-<p>假设有两个文档：</p>
-<table>
-<thead>
-<tr>
-<th>文档</th>
-<th>长度</th>
-<th>TCP 出现次数</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>A</td>
-<td>100 个词</td>
-<td>5 次</td>
-</tr>
-<tr>
-<td>B</td>
-<td>10000 个词</td>
-<td>5 次</td>
-</tr>
-</tbody>
-</table>
-<p>显然，文档 A 中 TCP 更可能是核心主题，而文档 B 可能只是偶然提及。</p>
-<p>因此，BM25 引入：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="1-b+b|D|avgdl"><mrow><mn>1</mn><mo>-</mo><mi>b</mi><mo>+</mo><mi>b</mi><mfrac><mrow><mo>|</mo><mi>D</mi><mo>|</mo></mrow><mrow><mi>avgdl</mi></mrow></mfrac></mrow></math></span></p>
-<p>用于根据文档长度调整分数。</p>
-<p>其中 <span class="plain-math" aria-label="b">b</span> 通常在 0 到 1 之间。</p>
-<table>
-<thead>
-<tr>
-<th>b 参数</th>
-<th>含义</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>0</td>
-<td>不进行文档长度归一化</td>
-</tr>
-<tr>
-<td>0.5</td>
-<td>部分长度归一化</td>
-</tr>
-<tr>
-<td>0.75</td>
-<td>常见默认配置</td>
-</tr>
-<tr>
-<td>1</td>
-<td>完全采用长度比例进行归一化</td>
-</tr>
-</tbody>
-</table>
-<p>常见的起始参数设置为：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">k1</span> <span class="o">=</span> <span class="mf">1.5</span>
-<span class="n">b</span> <span class="o">=</span> <span class="mf">0.75</span>
-</code></pre></div>
-<p>具体最优值需要根据语料和检索评测确定。</p>
-<h2 id="bm25_2">四、交互式理解 BM25</h2>
-<p>下面可以调整关键词出现次数、文档长度以及 BM25 的两个参数，观察同一个关键词的得分变化。</p>
-<h3 id="bm25_3">BM25 得分计算器</h3>
-<p>固定文档总数 <span class="plain-math" aria-label="N = 10{,}000">N = 10,000</span>，平均文档长度 <span class="plain-math" aria-label="avgdl = 200">avgdl = 200</span> 个词。</p>
-<p>建议你分别尝试三种情况：不断增加词频、不断增加文档长度、不断增加包含该词的文档数量。这样就能直观理解 BM25 的三个核心机制。</p>
-<hr />
-<h2 id="bm25_4">五、BM25 在工程中是如何实现的？</h2>
-<h3 id="1-inverted-index">1. 倒排索引（Inverted Index）</h3>
-<p>如果知识库有一百万篇文档，每次查询都遍历一百万篇文档计算 BM25，效率显然很低。</p>
-<p>因此，实际的搜索引擎通常使用倒排索引。</p>
-<p>普通索引的思想：</p>
-<table>
-<thead>
-<tr>
-<th>文档 ID</th>
-<th>文档中的词</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>D1</td>
-<td>TCP、三次握手、连接</td>
-</tr>
-<tr>
-<td>D2</td>
-<td>UDP、传输层、协议</td>
-</tr>
-<tr>
-<td>D3</td>
-<td>TCP、四次挥手、连接</td>
-</tr>
-</tbody>
-</table>
-<p>倒排索引则反过来：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    T["TCP"] --&gt; TD1["D1，词频=1"]
-    T --&gt; TD3["D3，词频=1"]
-    S["三次握手"] --&gt; SD1["D1，词频=1"]
-    U["UDP"] --&gt; UD2["D2，词频=1"]
-    L["连接"] --&gt; LD1["D1，词频=1"]
-    L --&gt; LD3["D3，词频=1"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>当用户搜索 <code>TCP 三次握手</code> 时：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["查询分词"] --&gt; B["TCP"]
-    A --&gt; C["三次握手"]
-    B --&gt; D["D1、D3"]
-    C --&gt; E["D1"]
-    D --&gt; F["候选集合 D1、D3"]
-    E --&gt; F
-    F --&gt; G["BM25 打分"]
-    G --&gt; H["D1 &gt; D3"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这样就不需要对完全没有匹配关键词的文档计算分数。</p>
-<p>倒排索引是 Elasticsearch、Lucene 等全文搜索系统的重要基础。</p>
-<p>需要区分：<strong>倒排索引是一种数据结构，BM25 是一种相关性评分算法。</strong></p>
-<h3 id="2-bm25">2. BM25 的完整检索流程</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    subgraph OFFLINE["离线阶段"]
-        A["原始文档"] --&gt; B["Chunk 切分"]
-        B --&gt; C["Tokenizer 分词"]
-        C --&gt; D["统计词频、文档频率、文档长度"]
-        D --&gt; E["构建倒排索引"]
-    end
-    subgraph ONLINE["在线阶段"]
-        F["用户 Query"] --&gt; G["Tokenizer 分词"]
-        G --&gt; H["查询倒排索引"]
-        H --&gt; I["获得候选文档"]
-        I --&gt; J["BM25 相关性打分"]
-        J --&gt; K["排序"]
-        K --&gt; L["返回 Top-K"]
-    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>相比 Dense Retrieval，它不需要在每次查询时调用神经网络 Embedding 模型。</p>
-<h3 id="3-python">3. Python 简单实现</h3>
-<p>安装一个常用的 BM25 教学库和中文分词库：</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">pip<span class="w"> </span>install<span class="w"> </span>rank-bm25<span class="w"> </span>jieba
-</code></pre></div>
-<p>代码如下：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">jieba</span>
-<span class="kn">from</span> <span class="nn">rank_bm25</span> <span class="kn">import</span> <span class="n">BM25Okapi</span>
-
-<span class="n">documents</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="s2">&quot;TCP通过三次握手建立连接&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;UDP是一种无连接的传输层协议&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;TCP通过四次挥手释放连接&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;传输层负责端到端的数据传输&quot;</span>
-<span class="p">]</span>
-
-<span class="c1"># 1. 对文档进行分词</span>
-<span class="n">corpus</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="nb">list</span><span class="p">(</span><span class="n">jieba</span><span class="o">.</span><span class="n">cut</span><span class="p">(</span><span class="n">doc</span><span class="o">.</span><span class="n">lower</span><span class="p">()))</span>
-    <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">documents</span>
-<span class="p">]</span>
-
-<span class="c1"># 2. 初始化 BM25</span>
-<span class="n">bm25</span> <span class="o">=</span> <span class="n">BM25Okapi</span><span class="p">(</span>
-    <span class="n">corpus</span><span class="p">,</span>
-    <span class="n">k1</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span>
-    <span class="n">b</span><span class="o">=</span><span class="mf">0.75</span>
-<span class="p">)</span>
-
-<span class="c1"># 3. 对查询进行分词</span>
-<span class="n">query</span> <span class="o">=</span> <span class="s2">&quot;TCP三次握手&quot;</span>
-<span class="n">tokens</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">jieba</span><span class="o">.</span><span class="n">cut</span><span class="p">(</span><span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">()))</span>
-
-<span class="c1"># 4. 计算每个文档的相关性</span>
-<span class="n">scores</span> <span class="o">=</span> <span class="n">bm25</span><span class="o">.</span><span class="n">get_scores</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span>
-
-<span class="c1"># 5. 获取 Top-2</span>
-<span class="n">results</span> <span class="o">=</span> <span class="n">bm25</span><span class="o">.</span><span class="n">get_top_n</span><span class="p">(</span>
-    <span class="n">tokens</span><span class="p">,</span>
-    <span class="n">documents</span><span class="p">,</span>
-    <span class="n">n</span><span class="o">=</span><span class="mi">2</span>
-<span class="p">)</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="n">scores</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
-</code></pre></div>
-<p>需要注意，<code>rank-bm25</code> 比较适合学习算法和小规模离线评测，其实现并不是完整的生产级倒排索引搜索引擎。另外，它使用的 IDF 计算方式与前面展示的公式存在一定区别。</p>
-<p>生产环境通常会使用 Elasticsearch、OpenSearch、Lucene、Milvus 或 Qdrant 等具有相应检索能力的系统。</p>
-<h2 id="bm25_5">六、BM25 存在哪些问题？</h2>
-<table>
-<thead>
-<tr>
-<th>问题</th>
-<th>示例</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>不理解同义词</td>
-<td>汽车与轿车</td>
-</tr>
-<tr>
-<td>不理解语义</td>
-<td>连接失败与无法联网</td>
-</tr>
-<tr>
-<td>依赖分词质量</td>
-<td>中文专业术语被错误切分</td>
-</tr>
-<tr>
-<td>不擅长跨语言检索</td>
-<td>中文查询匹配英文文献</td>
-</tr>
-<tr>
-<td>不理解否定关系</td>
-<td>支持退款与不支持退款</td>
-</tr>
-<tr>
-<td>不擅长复杂推理</td>
-<td>需要结合多篇文档才能回答</td>
-</tr>
-<tr>
-<td>受语料统计影响</td>
-<td>知识库变化可能影响 IDF 权重</td>
-</tr>
-<tr>
-<td>不直接考虑词序</td>
-<td>经典 BM25 主要采用词袋思想</td>
-</tr>
-</tbody>
-</table>
-<p>尤其需要注意中文分词。</p>
-<p>例如你的科研知识库中可能出现：</p>
-<ul>
-<li>双向转发检测</li>
-<li>星间激光链路</li>
-<li>自适应BFD</li>
-</ul>
-<p>如果分词器将这些专业名词拆得过于零散，就会影响检索质量。</p>
-<p>常见的改进方式包括自定义专业词典、统一大小写、保留错误码和专业标识符、查询扩展、同义词扩展以及混合检索。</p>
-<hr />
-<h2 id="bm25-embedding">七、BM25 和 Embedding 检索的区别</h2>
-<table>
-<thead>
-<tr>
-<th>对比维度</th>
-<th>BM25</th>
-<th>Dense Embedding</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>检索类型</td>
-<td>稀疏检索</td>
-<td>稠密检索</td>
-</tr>
-<tr>
-<td>基本原理</td>
-<td>关键词统计匹配</td>
-<td>向量语义相似度</td>
-</tr>
-<tr>
-<td>是否需要神经网络</td>
-<td>不需要</td>
-<td>通常需要</td>
-</tr>
-<tr>
-<td>是否需要训练</td>
-<td>不需要</td>
-<td>使用预训练模型</td>
-</tr>
-<tr>
-<td>精确术语匹配</td>
-<td>强</td>
-<td>取决于模型</td>
-</tr>
-<tr>
-<td>同义词理解</td>
-<td>较弱</td>
-<td>强</td>
-</tr>
-<tr>
-<td>跨语言检索</td>
-<td>较弱</td>
-<td>取决于模型</td>
-</tr>
-<tr>
-<td>常见索引</td>
-<td>倒排索引</td>
-<td>HNSW、IVF 等</td>
-</tr>
-<tr>
-<td>可解释性</td>
-<td>较强</td>
-<td>相对较弱</td>
-</tr>
-<tr>
-<td>资源消耗</td>
-<td>通常较低</td>
-<td>通常较高</td>
-</tr>
-<tr>
-<td>典型实现</td>
-<td>BM25、Lucene</td>
-<td>BGE、Qwen Embedding</td>
-</tr>
-</tbody>
-</table>
-<h3 id="_1">为什么一个叫稀疏检索，一个叫稠密检索？</h3>
-<p>假设整个词表有 100,000 个词，一篇文档只包含其中 5 个。</p>
-<p>它对应的稀疏表示可以理解为：</p>
-<table>
-<thead>
-<tr>
-<th>项目</th>
-<th>内容</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>词表</td>
-<td>TCP、UDP、BFD、网络、连接……共 100000 维</td>
-</tr>
-<tr>
-<td>稀疏向量</td>
-<td>[2.5, 0, 0, 1.2, 1.8, ...]</td>
-</tr>
-</tbody>
-</table>
-<p>绝大部分维度都是 0，因此称为稀疏向量。</p>
-<p>而 Embedding 模型生成的向量可能是：</p>
-<p>稠密向量：[0.12, -0.35, 0.72, 0.41, -0.16, ...]</p>
-<p>绝大部分维度都有数值，但每一个维度通常没有直接对应的关键词。</p>
-<p><strong>Sparse Vector 稀疏向量</strong></p>
-<p>高维、大量零值、维度通常对应词项或词表元素。</p>
-<hr />
-<p><strong>Dense Vector 稠密向量</strong></p>
-<p>固定维度、通常非零、通过神经网络学习语义特征。</p>
-<p>稀疏检索也不只有 BM25。例如 SPLADE 就是一种利用神经网络学习稀疏词项表示的方法，可以在一定程度上改善传统关键词检索的词汇不匹配问题。</p>
-<h2 id="hybrid-searchbm25">八、Hybrid Search：BM25 如何与向量检索结合？</h2>
-<p>这是 RAG 中非常重要的一种检索架构。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    Q["用户 Query"] --&gt; BM["BM25 检索&lt;br/&gt;关键词匹配"]
-    Q --&gt; DN["Dense 检索&lt;br/&gt;语义匹配"]
-    BM --&gt; T1["Top-20"]
-    DN --&gt; T2["Top-20"]
-    T1 --&gt; F["Fusion 结果融合"]
-    T2 --&gt; F
-    F --&gt; C["候选文档集合"]
-    C --&gt; R["Reranker 重排"]
-    R --&gt; T5["Top-5"]
-    T5 --&gt; LLM["LLM"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>两种检索可以并行执行，最后将结果合并。</p>
-<p>但是这里有一个问题：</p>
-<p>BM25 的得分可能是：</p>
-<table>
-<thead>
-<tr>
-<th>文档</th>
-<th>BM25 得分</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>D1</td>
-<td>15.8</td>
-</tr>
-<tr>
-<td>D2</td>
-<td>10.2</td>
-</tr>
-<tr>
-<td>D3</td>
-<td>7.3</td>
-</tr>
-</tbody>
-</table>
-<p>而余弦相似度可能是：</p>
-<table>
-<thead>
-<tr>
-<th>文档</th>
-<th>余弦相似度</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>D3</td>
-<td>0.92</td>
-</tr>
-<tr>
-<td>D1</td>
-<td>0.85</td>
-</tr>
-<tr>
-<td>D4</td>
-<td>0.81</td>
-</tr>
-</tbody>
-</table>
-<p>两者的分数范围和统计意义不同，不能简单地直接相加。</p>
-<p>常用解决方案是 RRF。</p>
-<h3 id="1-rrf">1. RRF：倒数排名融合</h3>
-<p>Reciprocal Rank Fusion，不关注原始分数，而是关注文档在不同检索结果中的排名。</p>
-<p>公式为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="RRF(d)=sum_i=1^m 1k+rank_i(d)"><mrow><mi>RRF</mi><mo>(</mo><mi>d</mi><mo>)</mo><mo>=</mo><msup><msub><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow></msub><mrow><mi>m</mi></mrow></msup><mspace width=".18em"/><mfrac><mrow><mn>1</mn></mrow><mrow><mi>k</mi><mo>+</mo><msub><mi>rank</mi><mi>i</mi></msub><mo>(</mo><mi>d</mi><mo>)</mo></mrow></mfrac></mrow></math></span></p>
-<p>其中 <span class="plain-math" aria-label="k">k</span> 是平滑常数，常见设置为 60。某个文档没有出现在某一路召回结果中，则该路贡献为 0。</p>
-<h3 id="rrf">RRF 混合检索模拟</h3>
-<p>权重为 1 时是标准的等权 RRF，调整权重后为加权 RRF。两路同时召回的文档通常更容易获得较高的融合排名。</p>
-<p>RRF 的好处是不用对两个检索系统的原始得分进行归一化，工程实现简单。</p>
-<h3 id="2-weighted-score-fusion">2. Weighted Score Fusion：加权分数融合</h3>
-<p>另一种方法是先归一化得分，再进行加权。</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Score=α S_BM25 +(1-α)S_Dense"><mrow><mi>Score</mi><mo>=</mo><mi>α</mi><mspace width=".18em"/><msub><mi>S</mi><mrow><mtext>BM25</mtext></mrow></msub><mspace width=".18em"/><mo>+</mo><mo>(</mo><mn>1</mn><mo>-</mo><mi>α</mi><mo>)</mo><msub><mi>S</mi><mrow><mtext>Dense</mtext></mrow></msub></mrow></math></span></p>
-<p>这里的 <span class="plain-math" aria-label="S">S</span> 是归一化后的分数。</p>
-<p>例如：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">score</span> <span class="o">=</span> <span class="p">(</span>
-    <span class="mf">0.3</span> <span class="o">*</span> <span class="n">normalized_bm25_score</span>
-    <span class="o">+</span> <span class="mf">0.7</span> <span class="o">*</span> <span class="n">normalized_dense_score</span>
-<span class="p">)</span>
-</code></pre></div>
-<p>与 RRF 相比，它保留了一部分原始得分之间的差异，但是需要处理不同检索系统的分数分布，并对权重进行调优。</p>
-<h3 id="3-reranker">3. Reranker 重排序</h3>
-<p>Fusion 与 Reranker 不是一回事。</p>
-<table>
-<thead>
-<tr>
-<th>组件</th>
-<th>负责什么</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>BM25</td>
-<td>关键词初步召回</td>
-</tr>
-<tr>
-<td>Embedding</td>
-<td>语义初步召回</td>
-</tr>
-<tr>
-<td>RRF</td>
-<td>合并不同检索结果</td>
-</tr>
-<tr>
-<td>Reranker</td>
-<td>重新判断 Query 与文档的相关程度</td>
-</tr>
-<tr>
+<td>ReAct</td>
+<td>边推理边执行</td>
 <td>LLM</td>
-<td>根据最终检索结果回答</td>
+</tr>
+<tr>
+<td>Plan-and-Execute</td>
+<td>先规划再执行</td>
+<td>Planner</td>
+</tr>
+<tr>
+<td>DAG</td>
+<td>按任务依赖关系调度</td>
+<td>调度器</td>
+</tr>
+<tr>
+<td>Reflection</td>
+<td>执行、评价、迭代</td>
+<td>LLM + 评价器</td>
+</tr>
+<tr>
+<td>Multi-Agent</td>
+<td>多角色分工协作</td>
+<td>Supervisor 或各 Agent</td>
+</tr>
+<tr>
+<td>Hybrid</td>
+<td>固定流程与动态决策结合</td>
+<td>程序 + LLM</td>
 </tr>
 </tbody>
 </table>
-<p>Reranker 通常使用 Cross-Encoder 等模型，将 Query 和候选文档一起输入模型，更细致地计算相关性。</p>
+<p>严格来说，这些概念并不完全处于同一个抽象层级。例如 DAG 是任务组织方式，Reflection 是反馈机制，Multi-Agent 是协作架构。它们可以相互组合，并不是互斥的。</p>
+<h3 id="1-workflow">1. Workflow：固定工作流编排</h3>
+<p>这是最简单，也是最容易控制的一种方式。</p>
+<p>开发者提前定义好任务执行流程。如下图：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    subgraph DR["Dense Retriever"]
-        Q1["Query"] --&gt; E1["Encoder"]
-        E1 --&gt; V1["向量"]
-        D1["Doc"] --&gt; E2["Encoder"]
-        E2 --&gt; V2["向量"]
-        V1 --&gt; S["相似度"]
-        V2 --&gt; S
+    S["START"] --&gt; A["意图识别"]
+    A --&gt; B["知识库检索"]
+    B --&gt; C["文档重排序"]
+    C --&gt; D["生成答案"]
+    D --&gt; E["质量检查"]
+    E --&gt;|不合格| R["重新检索"]
+    R --&gt; B
+    E --&gt;|合格| Z["END"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>伪代码：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">workflow</span><span class="p">(</span><span class="n">query</span><span class="p">):</span>
+    <span class="n">intent</span> <span class="o">=</span> <span class="n">classify_intent</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+
+    <span class="n">docs</span> <span class="o">=</span> <span class="k">await</span> <span class="n">retrieve</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">intent</span><span class="p">)</span>
+
+    <span class="n">docs</span> <span class="o">=</span> <span class="n">rerank</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">docs</span><span class="p">)</span>
+
+    <span class="n">answer</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">docs</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">answer</span><span class="p">):</span>
+        <span class="n">docs</span> <span class="o">=</span> <span class="k">await</span> <span class="n">retrieve_again</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">docs</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">answer</span>
+</code></pre></div>
+<p>这里执行哪些步骤、什么时候进行分支，主要由程序决定。</p>
+<p>LLM 可以参与其中的意图识别、答案生成和质量检查，但整体流程是开发者设计的。</p>
+<p><strong>优点：</strong> 可控、稳定、容易测试、容易排查问题。</p>
+<p><strong>缺点：</strong> 灵活性有限，难以处理设计之外的复杂任务。</p>
+<p>适合客服、审批、标准 RAG、企业自动化等场景。</p>
+<h3 id="2-react">2. ReAct：动态任务编排</h3>
+<p>ReAct 全称为 Reasoning and Acting，即推理与行动。</p>
+<p>它不要求 Agent 提前制定完整计划，而是根据当前状态决定下一步行动。如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["用户目标"] --&gt; B["LLM 判断下一步"]
+    B --&gt; C["选择并调用工具"]
+    C --&gt; D["获取 Observation"]
+    D --&gt; E["LLM 根据结果重新决策"]
+    E --&gt;|继续调用工具| C
+    E --&gt;|完成任务| Z["END"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>例如，用户要求查询某篇论文：</p>
+<p><strong>Step 1</strong></p>
+<ul>
+<li>行动：搜索论文标题</li>
+<li>观察：获得五篇相关论文</li>
+</ul>
+<p><strong>Step 2</strong></p>
+<ul>
+<li>行动：读取第一篇论文</li>
+<li>观察：没有需要的实验数据</li>
+</ul>
+<p><strong>Step 3</strong></p>
+<ul>
+<li>行动：读取第二篇论文</li>
+<li>观察：获得实验数据，但缺少基线</li>
+</ul>
+<p><strong>Step 4</strong></p>
+<ul>
+<li>行动：搜索基线方法的原始论文</li>
+<li>观察：获得对比数据</li>
+</ul>
+<p><strong>Step 5</strong></p>
+<ul>
+<li>行动：整理结果并回答</li>
+</ul>
+<p>其核心代码可以简化为：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">react_agent</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">tools</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">20</span><span class="p">):</span>
+
+        <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">llm</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+            <span class="n">messages</span><span class="p">,</span>
+            <span class="n">tools</span><span class="o">=</span><span class="n">tools</span>
+        <span class="p">)</span>
+
+        <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">response</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span>
+
+        <span class="k">for</span> <span class="n">call</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">:</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">execute_tool</span><span class="p">(</span><span class="n">call</span><span class="p">)</span>
+
+            <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">build_tool_message</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+            <span class="p">)</span>
+
+    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;超过最大执行步数&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p>这里没有预先定义完整的执行步骤，而是由 LLM 根据工具返回结果动态决定。</p>
+<p>因此，<strong>ReAct 的任务编排是隐式的</strong>。任务计划可能并没有作为一个独立的数据结构存在，而是体现在连续的模型决策中。</p>
+<p>适合开放式问答、探索型任务和工具使用型 Agent。</p>
+<h3 id="3-plan-and-execute">3. Plan-and-Execute：先规划后执行</h3>
+<p>这种范式更接近我们通常理解的复杂任务编排。</p>
+<p>系统首先由 Planner（规划器）生成计划，再交给 Executor（执行器）执行。如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["用户目标"] --&gt; B["Planner 规划器"]
+    B --&gt; C["结构化任务计划"]
+    C --&gt; D["Executor 执行器"]
+    D --&gt; E["执行结果检查"]
+    E --&gt;|需要重新规划| R["Replanner 重新规划"]
+    R --&gt; D
+    E --&gt;|完成任务| Z["完成任务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Planner 可以输出这样的结构化 JSON：</p>
+<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;goal&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;生成RAG技术调研报告&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;tasks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_1&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;search_papers&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;depends_on&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;read_papers&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;depends_on&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;task_1&quot;</span><span class="p">]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_3&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;compare_methods&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;depends_on&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;task_2&quot;</span><span class="p">]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_4&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;generate_report&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;depends_on&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;task_3&quot;</span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>有了显式的任务计划，系统就可以进行任务持久化、进度展示、失败恢复和依赖检查。</p>
+<p>例如，第二个任务执行失败，不必重新执行第一个任务，而是可以在保留已有成果的基础上重新规划。</p>
+<p>与 ReAct 相比：</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>ReAct</th>
+<th>Plan-and-Execute</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>是否提前规划</td>
+<td>不一定</td>
+<td>是</td>
+</tr>
+<tr>
+<td>任务计划</td>
+<td>隐式</td>
+<td>显式</td>
+</tr>
+<tr>
+<td>全局目标管理</td>
+<td>相对较弱</td>
+<td>相对较强</td>
+</tr>
+<tr>
+<td>执行灵活性</td>
+<td>高</td>
+<td>依赖重新规划能力</td>
+</tr>
+<tr>
+<td>任务进度追踪</td>
+<td>相对困难</td>
+<td>容易</td>
+</tr>
+<tr>
+<td>长任务管理</td>
+<td>相对困难</td>
+<td>更适合</td>
+</tr>
+<tr>
+<td>失败恢复</td>
+<td>依赖上下文与状态</td>
+<td>可以基于任务节点恢复</td>
+</tr>
+</tbody>
+</table>
+<p>实际系统也可以使用 Plan-and-Execute 负责全局规划，而每一个子任务内部使用 ReAct 执行。</p>
+<h3 id="4-dag">4. DAG：基于依赖关系的任务编排</h3>
+<p>DAG 全称是 Directed Acyclic Graph，即有向无环图。</p>
+<p>它解决的是多个任务之间的依赖关系以及并行调度问题。</p>
+<p>例如进行技术调研，如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["用户目标"] --&gt; B["任务规划"]
+    B --&gt; C1["搜索论文"]
+    B --&gt; C2["搜索 GitHub"]
+    B --&gt; C3["搜索行业报告"]
+    C1 --&gt; D1["论文分析"]
+    C2 --&gt; D2["代码分析"]
+    C3 --&gt; D3["行业分析"]
+    D1 --&gt; E["综合比较"]
+    D2 --&gt; E
+    D3 --&gt; E
+    E --&gt; F["生成报告"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>三个搜索任务之间没有依赖，因此可以并行执行。</p>
+<p>假设三个任务分别耗时 5 秒、8 秒和 10 秒，串行执行共 23 秒，理想并行执行只需 10 秒：</p>
+<p><img loading="lazy" decoding="async" alt="三个搜索任务" src="assets/eb0125948e-timeline-tasks.svg" /></p>
+<p>DAG 调度的核心逻辑如下：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">while</span> <span class="n">unfinished_tasks</span><span class="p">:</span>
+
+    <span class="n">ready_tasks</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">task</span> <span class="k">for</span> <span class="n">task</span> <span class="ow">in</span> <span class="n">unfinished_tasks</span>
+        <span class="k">if</span> <span class="nb">all</span><span class="p">(</span>
+            <span class="n">dep</span> <span class="ow">in</span> <span class="n">completed_tasks</span>
+            <span class="k">for</span> <span class="n">dep</span> <span class="ow">in</span> <span class="n">task</span><span class="o">.</span><span class="n">dependencies</span>
+        <span class="p">)</span>
+    <span class="p">]</span>
+
+    <span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
+        <span class="o">*</span><span class="p">[</span><span class="n">execute</span><span class="p">(</span><span class="n">task</span><span class="p">)</span> <span class="k">for</span> <span class="n">task</span> <span class="ow">in</span> <span class="n">ready_tasks</span><span class="p">]</span>
+    <span class="p">)</span>
+
+    <span class="n">update_task_states</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
+</code></pre></div>
+<p>实际工程中还需要处理循环依赖、并发限制、任务失败、超时和资源竞争。</p>
+<p>DAG 可以由开发者提前定义，也可以由 Planner 动态生成。</p>
+<p>注意，<strong>DAG 本身不允许循环，但 Agent 的外层控制流程可以包含循环</strong>，例如执行失败后重新生成一个 DAG。</p>
+<h3 id="5-reflection">5. Reflection：基于反馈的迭代编排</h3>
+<p>Reflection 是让 Agent 对自己的执行结果进行反思和改进。如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["用户目标"] --&gt; B["Generator 生成器"]
+    B --&gt; C["Critic 评价器"]
+    C --&gt;|不合格| D["修改建议"]
+    D --&gt; B
+    C --&gt;|合格| Z["输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>例如代码 Agent：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["生成代码"]
+    n1["执行单元测试"]
+    n2["发现三个测试失败"]
+    n3["分析错误"]
+    n4["修改代码"]
+    n5["重新执行测试"]
+    n6["通过"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Reflection 不一定依赖另一个大模型进行主观评价，也可以使用确定性的验证器。</p>
+<p>例如单元测试、Schema 校验、数值检查、证据核验和权限验证。</p>
+<p>对于能够通过程序判断的问题，优先使用确定性验证，而不是让模型自己判断自己是否正确。</p>
+<h3 id="6-multi-agent">6. Multi-Agent：多智能体协作编排</h3>
+<p>多 Agent 将复杂任务分配给具有不同职责的智能体。</p>
+<p>一种常见的方式是 Supervisor 模式，如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    S["Supervisor Agent（总体任务管理）"] --&gt; R1["Research Agent（信息检索）"]
+    S --&gt; R2["Coding Agent（代码执行）"]
+    S --&gt; R3["Analysis Agent（数据分析）"]
+    R1 --&gt; V["Reviewer Agent"]
+    R2 --&gt; V
+    R3 --&gt; V
+    V --&gt; Z["最终结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Supervisor 负责理解用户目标、分配任务、收集子 Agent 的执行结果，并决定是否继续执行。</p>
+<p>而各个子 Agent 可以有独立的 Prompt、工具、模型、上下文、权限和执行状态。</p>
+<p>不过，并不是给每个节点配置一个 LLM 就意味着多 Agent 一定更好。多 Agent 会带来额外的通信开销、上下文传递成本、协调难度和错误传播问题。</p>
+<h2 id="_3">三、任务编排在工程上到底是怎么实现的？</h2>
+<p>前面讲的是设计思想，下面讲真正的工程实现。</p>
+<p>一个完整的任务编排系统通常包含以下模块，如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    U["用户请求"] --&gt; ORCH
+    subgraph ORCH["Agent Orchestrator（任务编排器）"]
+        P["Planner 任务规划"]
+        SC["Scheduler 任务调度"]
+        ST["State 状态管理"]
+        EX["Executor 任务执行"]
+        VF["Verifier 结果验证"]
+        RC["Recovery 异常恢复"]
     end
-    subgraph CE["Cross-Encoder Reranker"]
-        I["Query + Doc"] --&gt; T["共同输入 Transformer"]
-        T --&gt; SC["相关性得分"]
-    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>因此 Reranker 通常更加精细，但计算开销更大，适合对少量候选文档进行重排序。</p>
-<h2 id="agenthub">九、结合你的 AgentHub 项目理解</h2>
-<p>之前你的 AgentHub 做过多轮 RAG 检索评测，包括 BGE-M3、混合检索、BGE Reranker 和 Qwen Embedding。</p>
-<p>其中部分历史实验结果如下：</p>
-<h3 id="agenthub_1">AgentHub 历史检索实验</h3>
+    ORCH --&gt; L["LLM"]
+    ORCH --&gt; T["Tools"]
+    ORCH --&gt; SA["Sub-Agent"]
+    T --&gt; API["REST / MCP / RAG / DB"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h3 id="1">1. 任务数据结构</h3>
+<p>首先需要将任务抽象成程序可以理解的对象。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">dataclasses</span> <span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Any</span>
+
+<span class="nd">@dataclass</span>
+<span class="k">class</span> <span class="nc">Task</span><span class="p">:</span>
+    <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+
+    <span class="n">dependencies</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
+        <span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span>
+    <span class="p">)</span>
+
+    <span class="n">status</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;PENDING&quot;</span>
+
+    <span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="n">output</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="n">retries</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">max_retries</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span>
+</code></pre></div>
+<p>这样任务就不再只是模型生成的一段自然语言，而是一个具有生命周期、输入、输出和依赖关系的执行对象。</p>
+<h3 id="2">2. 状态机</h3>
+<p>每个任务都有自己的生命周期，如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    P["PENDING（等待执行）"] --&gt; R["READY（依赖满足）"]
+    R --&gt; RU["RUNNING（执行中）"]
+    RU --&gt; WA["WAITING_APPROVAL（等待审批）"]
+    WA --&gt; RU
+    RU --&gt; SU["SUCCEEDED（执行成功）"]
+    RU --&gt; F["FAILED（执行失败）"]
+    F --&gt; RT["RETRYING"]
+    RT --&gt; RU
+    RU --&gt; CA["CANCELLED（取消执行）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>状态机的作用是约束合法的状态迁移。</p>
+<p>例如一个已经成功的任务，不能因为重复收到消息就再次执行。</p>
+<p>这也是之前我们学习的幂等性、原子操作、Checkpoint 和状态持久化发挥作用的地方。</p>
+<h3 id="3">3. 上下文与任务结果传递</h3>
+<p>任务之间不仅有执行顺序上的依赖，还有数据依赖。如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    T1["Task 1：搜索论文&lt;br/&gt;output = [论文A, 论文B, 论文C]"]
+    T2["Task 2：阅读论文&lt;br/&gt;input = Task 1.output&lt;br/&gt;output = [实验数据A, B, C]"]
+    T3["Task 3：生成报告&lt;br/&gt;input = Task 2.output"]
+    T1 --&gt; T2 --&gt; T3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>工程上通常不会简单地将所有任务产生的数据全部放入 LLM 的上下文，而是保存结构化结果，根据当前任务的需求按需加载。</p>
+<p>这就是任务编排与上下文工程的结合。</p>
+<h3 id="4">4. 异常处理与重新规划</h3>
 <table>
 <thead>
 <tr>
-<th>数据集</th>
-<th>评测指标</th>
+<th>异常情况</th>
+<th>处理方式</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>SciFact Test 300</td>
-<td>Recall@20</td>
+<td>工具参数错误</td>
+<td>校验参数，让模型重新生成</td>
 </tr>
 <tr>
-<td>SciFact Test 300</td>
-<td>nDCG@10</td>
+<td>网络超时</td>
+<td>有限次数重试、退避</td>
+</tr>
+<tr>
+<td>服务不可用</td>
+<td>熔断、备用工具</td>
+</tr>
+<tr>
+<td>权限不足</td>
+<td>拒绝执行或进入审批</td>
+</tr>
+<tr>
+<td>任务结果不合格</td>
+<td>重新执行或 Reflection</td>
+</tr>
+<tr>
+<td>原计划不可行</td>
+<td>Replan</td>
+</tr>
+<tr>
+<td>上下文过长</td>
+<td>摘要、裁剪、按需加载</td>
+</tr>
+<tr>
+<td>任务长期中断</td>
+<td>Checkpoint 恢复</td>
+</tr>
+<tr>
+<td>写操作结果未知</td>
+<td>状态对账，避免盲目重试</td>
 </tr>
 </tbody>
 </table>
-<p>来自此前讨论的历史实验结果，本次没有重新运行实验或检查最新仓库。</p>
-<p>这些结果实际上反映了一个重要的 RAG 工程问题：</p>
-<p><strong>混合检索并不一定比纯 Dense 检索更好。</strong></p>
-<p>如果 Dense 模型足够强，BM25 可能引入额外的噪声文档，融合算法也可能改变原本较好的排序。</p>
-<p>所以不能只因为 Hybrid Search 架构更复杂，就认为它一定更加先进。</p>
-<p>比较合理的实验设计是：</p>
+<p><strong>Retry 和 Replan 是两个不同的概念。</strong></p>
+<p>Retry 是继续执行原来的任务，Replan 则是修改原来的任务计划。</p>
+<p>例如搜索引擎超时，可以 Retry；如果发现论文根本没有公开，则可能需要 Replan，转而寻找其他证据。</p>
+<h2 id="langgraph">四、LangGraph 是如何实现任务编排的？</h2>
+<p>LangGraph 本质上提供了一套基于图和共享状态的 Agent 工作流执行框架。</p>
+<p>几个重要概念：</p>
 <table>
 <thead>
 <tr>
-<th>实验组</th>
-<th>检索策略</th>
+<th>概念</th>
+<th>作用</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>A</td>
-<td>BM25 Only</td>
+<td>State</td>
+<td>保存当前执行状态</td>
 </tr>
 <tr>
-<td>B</td>
-<td>Dense Only</td>
+<td>Node</td>
+<td>定义一个执行单元</td>
 </tr>
 <tr>
-<td>C</td>
-<td>BM25 + Dense + RRF</td>
+<td>Edge</td>
+<td>定义节点之间的执行关系</td>
 </tr>
 <tr>
-<td>D</td>
-<td>Dense + Reranker</td>
+<td>Conditional Edge</td>
+<td>根据状态动态选择下一节点</td>
 </tr>
 <tr>
-<td>E</td>
-<td>BM25 + Dense + RRF + Reranker</td>
+<td>Checkpointer</td>
+<td>保存执行状态，支持恢复</td>
+</tr>
+<tr>
+<td>Interrupt</td>
+<td>暂停执行，等待外部输入</td>
+</tr>
+<tr>
+<td>Subgraph</td>
+<td>封装复杂的子流程</td>
 </tr>
 </tbody>
 </table>
-<p>控制 Embedding 模型、Chunk 策略、候选数量、数据集和其他相关变量，分别比较 Recall@K、MRR、nDCG@K、延迟及资源开销。</p>
-<p>还应该按照查询类型进行分类评测。</p>
+<p>一个简单的 ReAct Agent 可以通过如下结构实现，如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    S["START"] --&gt; L["LLM Node"]
+    L --&gt; C["Conditional Edge"]
+    C --&gt;|有工具调用| T["Tool Node"]
+    T --&gt; L
+    C --&gt;|无工具调用| Z["END"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>代码示例：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">langgraph.graph</span> <span class="kn">import</span> <span class="n">StateGraph</span>
+<span class="kn">from</span> <span class="nn">langgraph.graph</span> <span class="kn">import</span> <span class="n">START</span><span class="p">,</span> <span class="n">END</span>
+<span class="kn">from</span> <span class="nn">langgraph.graph</span> <span class="kn">import</span> <span class="n">MessagesState</span>
+<span class="kn">from</span> <span class="nn">langgraph.prebuilt</span> <span class="kn">import</span> <span class="n">ToolNode</span><span class="p">,</span> <span class="n">tools_condition</span>
+
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">MessagesState</span><span class="p">)</span>
+
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">&quot;agent&quot;</span><span class="p">,</span> <span class="n">call_model</span><span class="p">)</span>
+
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">&quot;tools&quot;</span><span class="p">,</span> <span class="n">ToolNode</span><span class="p">(</span><span class="n">tools</span><span class="p">))</span>
+
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">&quot;agent&quot;</span><span class="p">)</span>
+
+<span class="n">builder</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span>
+    <span class="s2">&quot;agent&quot;</span><span class="p">,</span>
+    <span class="n">tools_condition</span>
+<span class="p">)</span>
+
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">&quot;tools&quot;</span><span class="p">,</span> <span class="s2">&quot;agent&quot;</span><span class="p">)</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</code></pre></div>
+<p>这就是一种典型的混合控制：</p>
+<ul>
+<li>开发者定义整体执行结构。</li>
+<li>LLM 决定调用什么工具。</li>
+<li>条件边决定进入哪个执行节点。</li>
+<li>LangGraph 管理状态与图的执行。</li>
+</ul>
+<p>所以，<strong>LangGraph 并不是某一种 Agent 设计范式，而是可以用来实现多种 Agent 设计范式的框架。</strong></p>
+<h2 id="_4">五、任务编排、工具编排和工作流编排有什么区别？</h2>
+<p>这三个名词在面试中容易混淆。</p>
 <table>
 <thead>
 <tr>
-<th>查询类型</th>
-<th>可能具有优势的方式</th>
+<th>编排类型</th>
+<th>粒度</th>
+<th>关注的问题</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>精确错误码</td>
-<td>BM25</td>
+<td>任务编排</td>
+<td>用户目标与子任务</td>
+<td>要做什么、先做什么</td>
 </tr>
 <tr>
-<td>专有名词</td>
-<td>BM25 / Hybrid</td>
+<td>工作流编排</td>
+<td>执行节点与流程</td>
+<td>按照什么流程执行</td>
 </tr>
 <tr>
-<td>具体型号</td>
-<td>BM25</td>
-</tr>
-<tr>
-<td>自然语言问题</td>
-<td>Dense</td>
-</tr>
-<tr>
-<td>同义词改写</td>
-<td>Dense</td>
-</tr>
-<tr>
-<td>多跳问题</td>
-<td>Hybrid + 多轮检索等</td>
-</tr>
-<tr>
-<td>企业技术文档</td>
-<td>Hybrid 值得重点评估</td>
+<td>工具编排</td>
+<td>具体工具调用</td>
+<td>使用什么工具、如何执行</td>
 </tr>
 </tbody>
 </table>
-<p>这样才能分析 BM25 究竟在哪些场景下带来增益，而不是仅仅比较一个整体平均分数。</p>
-<h2 id="_2">十、面试中需要掌握的问题</h2>
+<p>例如用户要求修复一个系统故障，三者的粒度对比如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    R["编排粒度对比"]
+    R --&gt; A["任务编排"]
+    A --&gt; A1["分析故障"]
+    A --&gt; A2["制定修复方案"]
+    A --&gt; A3["实施修复"]
+    A --&gt; A4["验证结果"]
+    R --&gt; B["工作流编排"]
+    B --&gt; B1["读取告警"]
+    B --&gt; B2["根因分析"]
+    B --&gt; B3["风险评估"]
+    B --&gt; B4["人工审批"]
+    B --&gt; B5["执行"]
+    B --&gt; B6["验证"]
+    R --&gt; C["工具编排"]
+    C --&gt; C1["query_logs()"]
+    C --&gt; C2["query_metrics()"]
+    C --&gt; C3["get_topology()"]
+    C --&gt; C4["restart_service()"]
+    C --&gt; C5["check_health()"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>三者并不存在绝对的术语边界，但可以通过这种粒度上的区别来理解。</p>
+<h2 id="agenthub">六、结合你的 AgentHub 项目理解</h2>
+<p>根据我们此前讨论的 AgentHub 架构，它可以从以下几个层次理解任务编排，如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["用户业务目标&lt;br/&gt;客服 / 科研 / 代码 / 运维"] --&gt; B["Agent Runtime&lt;br/&gt;模型决策 → 工具调用 → 结果反馈"]
+    B --&gt; C["工具治理层&lt;br/&gt;参数校验 / 权限检查 / 风险评估&lt;br/&gt;人工审批 / 幂等控制 / 状态对账"]
+    C --&gt; D["工具执行层&lt;br/&gt;Built-in / REST / MCP"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>横向支撑能力：</p>
+<ul>
+<li>AgentVersion：配置冻结</li>
+<li>Checkpoint：状态持久化</li>
+<li>Context Engine：上下文管理</li>
+<li>Evaluation：执行质量评测</li>
+<li>Release Gate：版本发布门禁</li>
+</ul>
+<p>从此前讨论的实现来看，你的 AgentHub 的核心特点更接近 <strong>ReAct 动态决策 + 状态机工作流 + 确定性工具治理</strong> 的混合架构。</p>
+<p>模型负责决定下一步应该做什么，而程序负责判断这个操作是否允许执行，以及如何可靠地完成执行。</p>
+<p>这里需要区分一个概念：支持 ReAct 工具循环，并不自动意味着已经实现了完整的 Plan-and-Execute 或 DAG 任务调度系统。后两者还需要显式任务对象、依赖管理、子任务调度和重新规划等能力。这里是基于此前讨论的架构进行归纳，没有重新检查你最新的仓库源码。</p>
+<h2 id="agent">七、企业级 Agent 为什么倾向于混合编排？</h2>
+<p>因为 LLM 擅长处理不确定性，而传统程序擅长处理确定性。</p>
+<table>
+<thead>
+<tr>
+<th>LLM 擅长的事情</th>
+<th>程序擅长的事情</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>理解自然语言</td>
+<td>状态管理</td>
+</tr>
+<tr>
+<td>复杂任务分解</td>
+<td>任务调度</td>
+</tr>
+<tr>
+<td>选择合适工具</td>
+<td>权限校验</td>
+</tr>
+<tr>
+<td>根据观察调整策略</td>
+<td>参数校验</td>
+</tr>
+<tr>
+<td>分析非结构化信息</td>
+<td>幂等控制</td>
+</tr>
+<tr>
+<td>生成解决方案</td>
+<td>事务处理</td>
+</tr>
+<tr>
+<td>动态重新规划</td>
+<td>确定性结果验证</td>
+</tr>
+</tbody>
+</table>
+<p>企业级 Agent 的理想设计不是让 LLM 控制所有事情，而是将二者的能力结合起来。</p>
+<table>
+<thead>
+<tr>
+<th>LLM 的职责</th>
+<th>程序的职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>提出计划</td>
+<td>验证计划</td>
+</tr>
+<tr>
+<td>选择工具</td>
+<td>检查权限</td>
+</tr>
+<tr>
+<td>生成参数</td>
+<td>校验参数</td>
+</tr>
+<tr>
+<td>提出操作</td>
+<td>审批与执行</td>
+</tr>
+<tr>
+<td>分析结果</td>
+<td>验证事实</td>
+</tr>
+<tr>
+<td>调整策略</td>
+<td>维护状态</td>
+</tr>
+</tbody>
+</table>
+<h2 id="_5">八、面试高频问题</h2>
 <table>
 <thead>
 <tr>
 <th>面试问题</th>
-<th>核心回答</th>
+<th>回答关键词</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>BM25 是什么？</td>
-<td>基于词项统计的相关性排序算法</td>
+<td>Agent 如何进行任务编排？</td>
+<td>任务分解、依赖管理、调度、状态、执行、反馈</td>
 </tr>
 <tr>
-<td>BM25 与 TF-IDF 有什么区别？</td>
-<td>引入词频饱和与文档长度归一化</td>
+<td>ReAct 和 Plan-and-Execute 有什么区别？</td>
+<td>隐式规划、显式规划</td>
 </tr>
 <tr>
-<td>BM25 为什么使用 IDF？</td>
-<td>降低常见词权重，提高罕见词区分能力</td>
+<td>如何实现多个任务并行？</td>
+<td>DAG、拓扑依赖、异步调度</td>
 </tr>
 <tr>
-<td>k1 是什么？</td>
-<td>控制词频饱和程度</td>
+<td>如何保证长任务可靠执行？</td>
+<td>Checkpoint、状态机、幂等、恢复</td>
 </tr>
 <tr>
-<td>b 是什么？</td>
-<td>控制文档长度归一化程度</td>
+<td>Agent 如何避免无限循环？</td>
+<td>最大步数、Token 预算、超时、终止条件</td>
 </tr>
 <tr>
-<td>BM25 为什么检索速度快？</td>
-<td>通常配合倒排索引减少候选范围</td>
+<td>任务失败怎么办？</td>
+<td>Retry、Fallback、Replan</td>
 </tr>
 <tr>
-<td>BM25 需要 Embedding 模型吗？</td>
-<td>不需要</td>
+<td>多 Agent 如何协作？</td>
+<td>Supervisor、任务委派、结果聚合</td>
 </tr>
 <tr>
-<td>BM25 的主要缺点是什么？</td>
-<td>缺乏深层语义理解，依赖词项匹配</td>
+<td>LangGraph 和 ReAct 有什么区别？</td>
+<td>执行框架与设计范式</td>
 </tr>
 <tr>
-<td>为什么要做混合检索？</td>
-<td>结合精确词汇匹配与语义匹配</td>
+<td>为什么不让 LLM 控制全部流程？</td>
+<td>确定性、安全性、可靠性</td>
 </tr>
 <tr>
-<td>两种检索结果怎么融合？</td>
-<td>RRF 或归一化加权融合</td>
-</tr>
-<tr>
-<td>RRF 和 Reranker 有什么区别？</td>
-<td>排名融合与相关性重新计算</td>
-</tr>
-<tr>
-<td>混合检索一定更好吗？</td>
-<td>不一定，需要实验验证</td>
+<td>如何评估任务编排的效果？</td>
+<td>任务成功率、工具正确率、执行成本、恢复成功率</td>
 </tr>
 </tbody>
 </table>
-<h2 id="_3">十一、整体知识框架</h2>
-<p>最后，把 RAG 检索相关知识串联起来：</p>
+<p>最后，记住下面这个知识框架，就能把很多 Agent 开发中的概念串联起来，如下图：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    R["RAG Retrieval"] --&gt; S["Sparse Retrieval（稀疏检索）"]
-    R --&gt; D["Dense Retrieval（稠密检索）"]
-    R --&gt; H["Hybrid Retrieval（混合检索）"]
-    R --&gt; RR["Reranking（重排序）"]
-    R --&gt; E["Retrieval Evaluation（检索评测）"]
-    S --&gt; S1["TF-IDF"]
-    S --&gt; S2["BM25"]
-    S --&gt; S3["SPLADE"]
-    S --&gt; S4["Inverted Index 倒排索引"]
-    D --&gt; D1["BGE / Qwen / E5"]
-    D --&gt; D2["Cosine Similarity"]
-    D --&gt; D3["HNSW / IVF"]
-    D --&gt; D4["Qdrant / Milvus"]
-    H --&gt; H1["RRF 排名融合"]
-    H --&gt; H2["Weighted Score Fusion"]
-    RR --&gt; R1["Cross-Encoder"]
-    RR --&gt; R2["BGE Reranker"]
-    RR --&gt; R3["Qwen Reranker"]
-    E --&gt; E1["Recall@K"]
-    E --&gt; E2["Precision@K"]
-    E --&gt; E3["MRR"]
-    E --&gt; E4["nDCG@K"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p><strong>BM25 的本质就是：一个关键词越罕见、在当前文档中出现得越充分、相对于文档长度越集中，那么这个关键词对文档相关性的贡献就越大。</strong></p>
-<p>记住词频饱和、逆文档频率、长度归一化这三个核心思想，就基本掌握了 BM25。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-12.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-14.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#rag-bm25">一、为什么 RAG 需要 BM25？</a></li><li class="lv2"><a href="#bm25-tf-idf">二、学习 BM25 之前，先理解 TF-IDF</a></li><li class="lv3"><a href="#1-tf">1. TF：词频</a></li><li class="lv3"><a href="#2-idf">2. IDF：逆文档频率</a></li><li class="lv3"><a href="#3-tf-idf">3. TF-IDF</a></li><li class="lv2"><a href="#bm25">三、BM25 的核心公式</a></li><li class="lv3"><a href="#1-idf">1. IDF：罕见词获得更高权重</a></li><li class="lv3"><a href="#2">2. 词频饱和：出现次数越多，边际收益越小</a></li><li class="lv3"><a href="#bm25_1">BM25 的词频饱和曲线</a></li><li class="lv3"><a href="#3">3. 文档长度归一化</a></li><li class="lv2"><a href="#bm25_2">四、交互式理解 BM25</a></li><li class="lv3"><a href="#bm25_3">BM25 得分计算器</a></li><li class="lv2"><a href="#bm25_4">五、BM25 在工程中是如何实现的？</a></li><li class="lv3"><a href="#1-inverted-index">1. 倒排索引（Inverted Index）</a></li><li class="lv3"><a href="#2-bm25">2. BM25 的完整检索流程</a></li><li class="lv3"><a href="#3-python">3. Python 简单实现</a></li><li class="lv2"><a href="#bm25_5">六、BM25 存在哪些问题？</a></li><li class="lv2"><a href="#bm25-embedding">七、BM25 和 Embedding 检索的区别</a></li><li class="lv3"><a href="#_1">为什么一个叫稀疏检索，一个叫稠密检索？</a></li><li class="lv2"><a href="#hybrid-searchbm25">八、Hybrid Search：BM25 如何与向量检索结合？</a></li><li class="lv3"><a href="#1-rrf">1. RRF：倒数排名融合</a></li><li class="lv3"><a href="#rrf">RRF 混合检索模拟</a></li><li class="lv3"><a href="#2-weighted-score-fusion">2. Weighted Score Fusion：加权分数融合</a></li><li class="lv3"><a href="#3-reranker">3. Reranker 重排序</a></li><li class="lv2"><a href="#agenthub">九、结合你的 AgentHub 项目理解</a></li><li class="lv3"><a href="#agenthub_1">AgentHub 历史检索实验</a></li><li class="lv2"><a href="#_2">十、面试中需要掌握的问题</a></li><li class="lv2"><a href="#_3">十一、整体知识框架</a></li></ul></div></aside></div>'
+    A["Agent 系统"]
+    A --&gt; B["认知与决策"]
+    B --&gt; B1["ReAct"]
+    B --&gt; B2["Planning"]
+    B --&gt; B3["Reflection"]
+    A --&gt; C["任务组织"]
+    C --&gt; C1["Workflow"]
+    C --&gt; C2["DAG"]
+    C --&gt; C3["Multi-Agent"]
+    A --&gt; D["执行基础设施"]
+    D --&gt; D1["Runtime"]
+    D --&gt; D2["Scheduler"]
+    D --&gt; D3["State Machine"]
+    D --&gt; D4["Checkpoint"]
+    A --&gt; E["能力支持"]
+    E --&gt; E1["Tools"]
+    E --&gt; E2["MCP"]
+    E --&gt; E3["RAG"]
+    E --&gt; E4["Memory"]
+    A --&gt; F["可靠性与治理"]
+    F --&gt; F1["Permission"]
+    F --&gt; F2["Approval"]
+    F --&gt; F3["Idempotency"]
+    F --&gt; F4["Verification"]
+    F --&gt; F5["Evaluation"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>设计范式决定 Agent 如何思考和组织行动，任务编排负责协调这些行动，Runtime 负责真正执行，而治理与评测负责保证执行的安全性、可靠性和质量。</strong></p>
+<p>这四个层次，也是从一个简单的 Agent Demo 走向完整 Agent 平台所需要掌握的核心内容。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-12.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-14.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#_1">一、什么是任务编排？</a></li><li class="lv2"><a href="#_2">二、任务编排与设计范式的关系</a></li><li class="lv3"><a href="#1-workflow">1. Workflow：固定工作流编排</a></li><li class="lv3"><a href="#2-react">2. ReAct：动态任务编排</a></li><li class="lv3"><a href="#3-plan-and-execute">3. Plan-and-Execute：先规划后执行</a></li><li class="lv3"><a href="#4-dag">4. DAG：基于依赖关系的任务编排</a></li><li class="lv3"><a href="#5-reflection">5. Reflection：基于反馈的迭代编排</a></li><li class="lv3"><a href="#6-multi-agent">6. Multi-Agent：多智能体协作编排</a></li><li class="lv2"><a href="#_3">三、任务编排在工程上到底是怎么实现的？</a></li><li class="lv3"><a href="#1">1. 任务数据结构</a></li><li class="lv3"><a href="#2">2. 状态机</a></li><li class="lv3"><a href="#3">3. 上下文与任务结果传递</a></li><li class="lv3"><a href="#4">4. 异常处理与重新规划</a></li><li class="lv2"><a href="#langgraph">四、LangGraph 是如何实现任务编排的？</a></li><li class="lv2"><a href="#_4">五、任务编排、工具编排和工作流编排有什么区别？</a></li><li class="lv2"><a href="#agenthub">六、结合你的 AgentHub 项目理解</a></li><li class="lv2"><a href="#agent">七、企业级 Agent 为什么倾向于混合编排？</a></li><li class="lv2"><a href="#_5">八、面试高频问题</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:13",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

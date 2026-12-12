@@ -1,1544 +1,1866 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第二阶段：Attention 注意力机制 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
-<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">16 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">Function Calling 与 MCP：从模型调用工具到 Agent 工具生态</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CLI、MCP 与 Skill：Agent 如何操作外部软件</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link current" href="chapter-07.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">RAG 中的 BM25 算法</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">BM25 面试结构化答案</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:07"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">第二阶段：Attention 注意力机制</span></nav><div class="module-meta">大模型应用 · 第 7 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>第二阶段：Attention 注意力机制</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>这一阶段是整个 Transformer 学习过程中最重要的一部分。后面无论学习 GPT、BERT、Embedding、Reranker，还是 KV Cache、GQA、MLA，都离不开对 Attention 的理解。</p>
-<p>今天我们要彻底搞清楚下面这个公式：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed operatornameAttention(Q,K,V) =operatornamesoftmax( QK^Td_k )V"><mrow><mi mathvariant="normal">boxed</mi><mrow><mi mathvariant="normal">Attention</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mspace width=".18em"/><mo>=</mo><mi mathvariant="normal">softmax</mi><mo>(</mo><mspace width=".18em"/><mfrac><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mspace width=".18em"/><mo>)</mo><mi>V</mi></mrow></mrow></math></span></p>
-<p>先不急着看公式，我们按照设计思路一步一步推导它为什么会变成这个样子。</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第六阶段：Transformer 与 RAG、Agent、微调及部署 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">14 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link current" href="chapter-07.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">RAG 中的 BM25 算法（含面试结构化答案）</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">Function Calling、MCP 与 CLI/Skill</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:07"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></nav><div class="module-meta">大模型应用 · 第 7 / 14 章 · <span class="muted">更新于 2026-12-12</span></div><h1>第六阶段：Transformer 与 RAG、Agent、微调及部署</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>前五个阶段，我们已经从神经网络的基础，一直学习到 Transformer 的完整结构、训练原理和现代大模型的架构优化。</p>
+<p>由于你已经学习过 RAG、Function Calling、MCP、Agent 任务编排和评测体系，这一阶段不再重复基础概念，而是将这些应用层技术与模型底层原理真正串联起来。</p>
+<p>特别是结合你的 AgentHub 项目，我们需要进一步理解：哪些问题应该通过模型训练解决，哪些问题应该通过上下文工程解决，哪些问题必须通过系统工程解决。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["Attention 注意力机制"] --&gt; B1["1. Attention 与 Self-Attention"]
-    A --&gt; B2["2. Q、K、V 分别是什么"]
-    A --&gt; B3["3. QKV 是如何计算出来的"]
-    A --&gt; B4["4. 完整手算一次 Self-Attention"]
-    A --&gt; B5["5. 为什么使用点积、缩放、Softmax"]
-    A --&gt; B6["6. QKV 的参数是如何训练的"]
-    A --&gt; B7["7. Multi-Head Attention 多头注意力"]
-    A --&gt; B8["8. Attention Mask 注意力掩码"]
-    A --&gt; B9["9. 使用代码实现 Self-Attention"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R["第六阶段：从模型原理走向 AI 应用"]
+    R --&gt; A1["1. Transformer 与 RAG 的底层联系"]
+    R --&gt; A2["2. Function Calling 能力如何形成"]
+    R --&gt; A3["3. 上下文工程与 Agent Memory"]
+    R --&gt; A4["4. 全参数微调、LoRA、QLoRA ★★★"]
+    R --&gt; A5["5. 知识蒸馏 ★★★"]
+    R --&gt; A6["6. 模型精度与量化 ★★★"]
+    R --&gt; A7["7. 大模型推理部署 ★★★"]
+    R --&gt; A8["8. RAG、微调、Agent 的技术选型"]
+    R --&gt; A9["9. 大模型综合面试知识体系"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这一阶段会更加偏向工程实践，同时深入讲解此前没有系统学习过的微调、量化和部署技术。</p>
 <hr />
-<h2 id="attention">一、Attention 到底是什么？</h2>
-<h3 id="11">1.1 从一个实际问题开始</h3>
-<p>假设有两个句子：</p>
+<h2 id="transformer-rag">一、从 Transformer 底层重新理解 RAG</h2>
+<h3 id="11-rag">1.1 RAG 中的三个模型，本质上是什么关系？</h3>
+<p>经过前面几阶段的学习，现在我们可以从模型结构和训练目标两个角度看待 RAG。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    TB["Transformer Backbone"]
+    TB --&gt; E["Embedding"]
+    TB --&gt; R["Reranker"]
+    TB --&gt; L["LLM"]
+    E --&gt; E1["Token 隐藏状态"]
+    E1 --&gt; E2["Pooling"]
+    E2 --&gt; E3["文本向量"]
+    E3 --&gt; E4["对比学习"]
+    E4 --&gt; E5["文档召回"]
+    R --&gt; R1["Token 隐藏状态"]
+    R1 --&gt; R2["Scoring Head"]
+    R2 --&gt; R3["相关性得分"]
+    R3 --&gt; R4["排序学习"]
+    R4 --&gt; R5["文档精排"]
+    L --&gt; L1["Token 隐藏状态"]
+    L1 --&gt; L2["LM Head"]
+    L2 --&gt; L3["词表 Logits"]
+    L3 --&gt; L4["语言建模"]
+    L4 --&gt; L5["答案生成"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>它们通常具有相似的底层架构，但输出层、训练目标和数据组织方式不同。</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>Embedding</th>
+<th>Reranker</th>
+<th>LLM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>典型输入</td>
+<td>单段文本</td>
+<td>Query + Doc</td>
+<td>完整上下文</td>
+</tr>
+<tr>
+<td>输出</td>
+<td>文本向量</td>
+<td>相关性得分</td>
+<td>Token 概率</td>
+</tr>
+<tr>
+<td>训练目标</td>
+<td>学习匹配关系</td>
+<td>学习排序关系</td>
+<td>学习条件概率</td>
+</tr>
+<tr>
+<td>常见 Loss</td>
+<td>InfoNCE</td>
+<td>BCE、Ranking Loss</td>
+<td>Cross Entropy</td>
+</tr>
+<tr>
+<td>核心优势</td>
+<td>高效检索</td>
+<td>精确判断</td>
+<td>理解与生成</td>
+</tr>
+</tbody>
+</table>
+<h3 id="12-llm-rag">1.2 为什么不能直接用 LLM 的隐藏向量做 RAG？</h3>
+<p>假设我们有一个训练好的 GPT 类模型，直接提取其最后一层隐藏状态并进行 Mean Pooling。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["文本"]
+    n1["GPT Backbone"]
+    n2["Token Hidden States"]
+    n3["Mean Pooling"]
+    n4["文本向量"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这样确实可以得到一个向量，但是这个向量未必适合语义检索。</p>
+<p>原因在于，GPT 原本优化的是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P(x_t | x_&lt;t)"><mrow><mi>P</mi><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mspace width=".18em"/><mo>|</mo><mspace width=".18em"/><msub><mi>x</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow></msub><mo>)</mo></mrow></math></span></p>
+<p>而不是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="sim(Query,Positive)&gt;sim(Query,Negative)"><mrow><mi>sim</mi><mo>(</mo><mi>Query</mi><mo>,</mo><mi>Positive</mi><mo>)</mo><mo>&gt;</mo><mi>sim</mi><mo>(</mo><mi>Query</mi><mo>,</mo><mi>Negative</mi><mo>)</mo></mrow></math></span></p>
+<p>也就是说，模型具有语言理解能力，不代表其隐藏空间天然具有适合检索的距离结构。</p>
+<p>通过对比学习微调，可以将原有语言理解能力转化为更适合检索的向量表示。</p>
+<p><strong>基础模型的语言能力和下游任务需要的表示能力，是两个有关联但不完全等价的概念。</strong></p>
+<h3 id="13-embedding-reranker">1.3 为什么 Embedding 越强，Reranker 的收益可能越小？</h3>
+<p>你之前在 AgentHub 的检索评测中就遇到过类似情况。</p>
+<table>
+<thead>
+<tr>
+<th>历史实验方案</th>
+<th>SciFact nDCG\@10</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>混合检索 + BGE 重排</td>
+<td>0.7486</td>
+</tr>
+<tr>
+<td>Qwen3.7-full 纯 Dense 检索</td>
+<td>0.7903</td>
+</tr>
+</tbody>
+</table>
+<p>这两组历史实验使用的检索模型不同，不能单独据此判断 Reranker 是否具有负收益，但它们说明了一个重要现象：</p>
+<p><strong>增加一个检索模块，并不一定比提升基础模型能力更有效。</strong></p>
+<p>可能存在以下情况：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    W["较弱的 Embedding"] --&gt; W1["相关文档排名靠后"] --&gt; W2["Reranker 具有较大的优化空间"]
+    S["较强的 Embedding"] --&gt; S1["相关文档已经排名靠前"] --&gt; S2["Reranker 的优化空间减小"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>除此之外，Reranker 自身也可能存在领域不匹配、文本截断、训练目标差异等问题。</p>
+<p>因此，真正合理的 RAG 优化过程应该是：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["固定评测数据集"]
+    n1["评估基础召回能力"]
+    n2["评估混合检索的增益"]
+    n3["评估Reranker的独立增益"]
+    n4["比较延迟、成本和准确率"]
+    n5["选择最合适的检索架构"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>而不是默认 BM25、Dense、RRF、Reranker 全部加上就一定最好。</p>
+<p>这里引用的是你此前的历史实验结果，没有重新运行实验或审查当前版本源码。</p>
+<hr />
+<h2 id="function-calling-agent">二、Function Calling 与 Agent 能力是如何训练出来的？</h2>
+<p>之前我们学习 Function Calling 时，主要站在应用开发的角度理解它。</p>
+<p>现在从 Transformer 的角度重新认识它。</p>
+<h3 id="21-json">2.1 模型为什么能够输出结构化 JSON？</h3>
+<p>对于 Transformer 来说，下面两种输出在底层没有本质区别。</p>
+<p>普通文本：</p>
+<blockquote>
+<p>南京今天的天气是晴天。</p>
+</blockquote>
+<p>结构化工具调用：</p>
+<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;get_weather&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;arguments&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;city&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;南京&quot;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>它们最终都可以转换为 Token 序列，通过自回归方式逐个生成。</p>
+<p>模型并不需要一种完全独立的神经网络来实现 Function Calling。</p>
+<p>它需要学习的是：</p>
 <ul>
-<li>句子 A：苹果 发布 了 新款 手机</li>
-<li>句子 B：苹果 含有 丰富 的 维生素</li>
+<li>什么情况下应该调用工具？</li>
+<li>应该选择哪个工具？</li>
+<li>如何根据用户需求构造参数？</li>
+<li>获取工具结果之后如何继续完成任务？</li>
 </ul>
-<p>经过 Embedding Layer 后，“苹果”的初始 Token 向量可能完全相同。</p>
-<p>但是这两个句子中，“苹果”的含义完全不同。</p>
-<p>如果想让神经网络理解这种区别，就必须让“苹果”这个位置能够获取其他位置的信息。</p>
-<h3 id="_1">同一个词，如何通过上下文获得不同含义？</h3>
-<p>线条越粗，示意注意力权重越大。权重为教学假设，并非真实模型测量结果。</p>
-<p>在第一个句子中，“苹果”可以重点获取“发布”“手机”的信息。</p>
-<p>在第二个句子中，“苹果”可以重点获取“含有”“维生素”的信息。</p>
-<p>经过这种信息融合之后，即使初始向量相同，最终生成的隐藏向量也会不同。</p>
-<p>这就是 Attention 的核心思想：</p>
-<p><strong>根据当前位置的需求，计算其他位置的重要程度，再有选择地聚合这些位置的信息。</strong></p>
-<h3 id="12-attention-self-attention">1.2 Attention 和 Self-Attention 有什么区别？</h3>
-<p>上一阶段介绍的早期机器翻译 Attention，是 Decoder 根据当前状态去获取 Encoder 中的信息。</p>
+<h3 id="22-function-calling">2.2 Function Calling 的训练数据</h3>
+<p>假设训练一个拥有查询天气能力的 Agent 模型。</p>
+<p>一个完整的训练轨迹可以简化成：</p>
+<p><strong>System：</strong> 你是一个助手，可以调用天气查询工具。</p>
+<p><strong>Tools：</strong> <code>get_weather(city: string)</code></p>
+<p><strong>User：</strong> 南京今天需要带伞吗？</p>
+<p><strong>Assistant Tool Call：</strong> <code>{"name": "get_weather", "arguments": {"city": "南京"}}</code></p>
+<p><strong>Tool Result：</strong> <code>{"weather": "rain", "temperature": 12}</code></p>
+<p><strong>Assistant：</strong> 今天南京有雨，建议携带雨伞。</p>
+<p>这些内容会按照模型规定的 Chat Template 和工具调用格式转换成 Token 序列。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    CN["中文序列：我  喜欢  吃  苹果"] --&gt; AT["Attention（交叉注意力）"]
-    DEC["英文 Decoder 当前状态"] --&gt; AT</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>而 Self-Attention 是让一个序列内部的所有位置进行信息交互。</p>
+    n0["系统指令 + 工具描述 + 用户问题"]
+    n1["Transformer"]
+    n2["预测工具调用"]
+    n3["根据标准答案计算Loss"]
+    n4["更新参数"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这属于 SFT 指令微调。</p>
+<p>如果训练数据足够丰富，模型可以逐渐学习工具选择、参数构造、工具结果理解以及多步任务处理。</p>
+<p>但真正高级的 Agent 能力不能只依赖模仿已有轨迹，还可以通过强化学习进一步优化。</p>
+<h3 id="23-agent">2.3 如何通过强化学习训练 Agent？</h3>
+<p>假设要训练一个能够操作数据库的智能体。</p>
+<blockquote>
+<p>任务：查询某个订单的物流状态。</p>
+</blockquote>
+<p>模型可能产生不同的执行轨迹：</p>
+<table>
+<thead>
+<tr>
+<th>轨迹</th>
+<th>实际执行过程</th>
+<th>奖励示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>正确查询订单并返回物流信息</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>B</td>
+<td>查询了错误的订单</td>
+<td>0</td>
+</tr>
+<tr>
+<td>C</td>
+<td>最终成功，但重复调用多次工具</td>
+<td>0.7</td>
+</tr>
+<tr>
+<td>D</td>
+<td>没有调用工具，直接编造物流信息</td>
+<td>0</td>
+</tr>
+<tr>
+<td>E</td>
+<td>尝试未经授权的数据库修改</td>
+<td>-1.0</td>
+</tr>
+</tbody>
+</table>
+<p>通过环境反馈，可以构造任务奖励：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="R=w_1R_success +w_2R_efficiency +w_3R_safety"><mrow><mi>R</mi><mo>=</mo><msub><mi>w</mi><mn>1</mn></msub><msub><mi>R</mi><mrow><mtext>success</mtext></mrow></msub><mspace width=".18em"/><mo>+</mo><msub><mi>w</mi><mn>2</mn></msub><msub><mi>R</mi><mrow><mtext>efficiency</mtext></mrow></msub><mspace width=".18em"/><mo>+</mo><msub><mi>w</mi><mn>3</mn></msub><msub><mi>R</mi><mrow><mtext>safety</mtext></mrow></msub></mrow></math></span></p>
+<p>分别评价任务成功、执行效率和安全合规。</p>
+<p>这些奖励可以进一步用于 GRPO、PPO 等强化学习算法。</p>
+<p>这里的关键是：<strong>奖励必须依据真实执行结果，而不能只依据模型最后声称自己做了什么。</strong></p>
+<p>例如模型说“订单已经修改成功”，但数据库中实际没有发生变化，就不应该获得任务成功奖励。</p>
+<h3 id="24-agenthubagent">2.4 结合 AgentHub：Agent 评测和模型强化学习有什么联系？</h3>
+<p>你之前在 AgentHub 中做过工具调用轨迹、可信证据绑定、权限策略执行和业务结果核验等评测工作。</p>
+<p>这些机制不仅可以用于评价 Agent，理论上也可以进一步成为训练数据构造和奖励生成的基础。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    IN["输入：我  喜欢  吃  苹果"] --&gt; SA["Self-Attention"]
-    SA --&gt; H1["h1"]
-    SA --&gt; H2["h2"]
-    SA --&gt; H3["h3"]
-    SA --&gt; H4["h4"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>例如，“苹果”可以获取“吃”的信息，“喜欢”可以获取“我”和“苹果”的信息。</p>
-<p>之所以叫 Self-Attention（自注意力），就是因为查询的信息和被查询的信息来源于同一个输入序列。</p>
+    R["Agent Runtime"] --&gt; E["执行真实任务"] --&gt; C["收集完整执行轨迹"]
+    C --&gt; C1["工具调用证据"]
+    C --&gt; C2["权限合规证据"]
+    C --&gt; C3["业务结果证据"]
+    C1 --&gt; V["评测与核验"]
+    C2 --&gt; V
+    C3 --&gt; V
+    V --&gt; O1["离线评测"]
+    V --&gt; O2["训练数据"]
+    O1 --&gt; O11["模型选型"] --&gt; O12["发布门禁"]
+    O2 --&gt; O21["SFT / DPO / RL"] --&gt; O22["优化模型能力"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这实际上就是 Agent Evaluation 与 Agent Training 之间可以建立的联系。</p>
+<p>不过，并不是所有评测指标都适合直接作为奖励函数。</p>
+<p>例如，如果单纯奖励工具调用次数少，模型可能为了获得更高奖励而省略必要的验证操作。</p>
+<p>所以更合理的方式是：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["先保证任务成功、安全合规"]
+    n1["再优化工具次数、Token成本、执行延迟"]
+    n0 --&gt; n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>必须明确，以上是基于你现有评测体系的进一步设计思路，不代表 AgentHub 已经实现了模型强化学习训练闭环。</p>
+<h3 id="25-agent-runtime">2.5 为什么模型能力再强，也不能代替 Agent Runtime？</h3>
+<p>模型通过训练学习的是行为概率，而不是严格的业务约束。</p>
+<p>例如：</p>
+<blockquote>
+<p>训练目标：提高正确调用工具的概率。</p>
+</blockquote>
+<p>并不等于：</p>
+<p>系统保证：</p>
+<ul>
+<li>错误参数绝对不会执行。</li>
+<li>越权请求绝对不会派发。</li>
+<li>重复付款绝对不会发生。</li>
+</ul>
+<p>因此，Agent 系统仍然需要确定性的工程机制。</p>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>主要解决方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工具选择不准确</td>
+<td>模型训练、工具检索</td>
+</tr>
+<tr>
+<td>参数格式不正确</td>
+<td>Structured Outputs、Schema 校验</td>
+</tr>
+<tr>
+<td>参数业务语义错误</td>
+<td>业务逻辑校验</td>
+</tr>
+<tr>
+<td>越权调用</td>
+<td>权限系统、Dispatch Guard</td>
+</tr>
+<tr>
+<td>重复执行</td>
+<td>幂等键、事务控制</td>
+</tr>
+<tr>
+<td>工具执行失败</td>
+<td>重试、回退、重新规划</td>
+</tr>
+<tr>
+<td>模型虚报任务成功</td>
+<td>真实结果核验</td>
+</tr>
+<tr>
+<td>任务中断</td>
+<td>Checkpoint、状态机</td>
+</tr>
+</tbody>
+</table>
+<p>这是 AI Agent 开发中非常重要的设计原则：</p>
+<p><strong>模型负责概率性的理解与决策，运行时负责确定性的约束与执行。</strong></p>
+<hr />
+<h2 id="_1">三、上下文工程：为什么不训练模型也能提高能力？</h2>
+<p>这是 Agent 开发岗位比传统模型算法岗位更需要掌握的内容。</p>
+<h3 id="31-transformer-context-engineering">3.1 从 Transformer 看 Context Engineering</h3>
+<p>大语言模型的实际输入并不只是用户最后说的一句话。</p>
+<p>一个完整的 Agent 上下文可能包括：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    S1["System Prompt：角色、规则"]
+    S2["User Profile：用户偏好"]
+    S3["Agent Memory：长期记忆"]
+    S4["Chat History：历史对话"]
+    S5["Retrieved Docs：RAG 检索结果"]
+    S6["Tool Schema：可用工具"]
+    S7["Task State：当前任务状态"]
+    S8["Tool Results：历史执行结果"]
+    S9["User Query：当前问题"]
+    S1 --&gt; C["上下文 C"]
+    S2 --&gt; C
+    S3 --&gt; C
+    S4 --&gt; C
+    S5 --&gt; C
+    S6 --&gt; C
+    S7 --&gt; C
+    S8 --&gt; C
+    S9 --&gt; C
+    C --&gt; TK["Tokenizer"] --&gt; MD["Transformer"] --&gt; O["模型输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这些信息最终都会转换成 Token 或其他模型能够处理的输入表示，参与模型的上下文计算。</p>
+<p>从概率角度看：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P(y_t | C, y_&lt;t)"><mrow><mi>P</mi><mo>(</mo><msub><mi>y</mi><mi>t</mi></msub><mspace width=".18em"/><mo>|</mo><mspace width=".18em"/><mi>C</mi><mo>,</mo><mspace width=".18em"/><msub><mi>y</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow></msub><mo>)</mo></mrow></math></span></p>
+<p>其中 <span class="plain-math" aria-label="C">C</span> 就是系统提供的上下文。</p>
+<p>上下文工程的本质，是在模型权重不变的情况下，通过改善 <span class="plain-math" aria-label="C">C</span> 来提高模型输出质量。</p>
+<h3 id="32-in-context-learning-fine-tuning">3.2 In-Context Learning 与 Fine-Tuning</h3>
+<p>In-Context Learning（ICL，上下文学习）是指模型通过当前上下文中的示例和指令，表现出适应新任务的能力。</p>
+<p>例如：</p>
+<p>请按照以下格式提取网络协议名称。</p>
+<p>示例：</p>
+<p>输入：TCP 是一种传输层协议。</p>
+<p>输出：<code>{"protocol": "TCP"}</code></p>
+<p>输入：HTTP 用于应用层通信。</p>
+<p>输出：<code>{"protocol": "HTTP"}</code></p>
+<p>现在处理：</p>
+<p>输入：BFD 用于快速检测链路故障。</p>
+<p>输出：</p>
+<p>模型可以根据上下文中的示例输出：</p>
+<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span><span class="nt">&quot;protocol&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;BFD&quot;</span><span class="p">}</span>
+</code></pre></div>
+<p>这个过程没有反向传播，也没有更新模型权重。</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>In-Context Learning</th>
+<th>Fine-Tuning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>是否修改模型参数</td>
+<td>否</td>
+<td>是</td>
+</tr>
+<tr>
+<td>是否需要训练</td>
+<td>否</td>
+<td>是</td>
+</tr>
+<tr>
+<td>能力生效范围</td>
+<td>当前提供的上下文</td>
+<td>微调后的模型</td>
+</tr>
+<tr>
+<td>修改成本</td>
+<td>低</td>
+<td>较高</td>
+</tr>
+<tr>
+<td>推理开销</td>
+<td>示例占用上下文</td>
+<td>不一定需要重复提供示例</td>
+</tr>
+<tr>
+<td>适合场景</td>
+<td>临时任务、少量示例</td>
+<td>稳定、重复的任务行为</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-rag">3.3 为什么上下文窗口越来越长，仍然需要 RAG？</h3>
+<p>假设模型支持 128K Token 上下文，为什么不直接将整个知识库输入模型？</p>
+<p>原因有四个。</p>
+<p>第一，知识库可能远远超过上下文容量。</p>
+<p>第二，长上下文会增加 Prefill 计算、KV Cache 和推理成本。</p>
+<p>第三，模型并不一定能够稳定利用所有位置的信息，长上下文中仍然可能出现信息遗漏或干扰。</p>
+<p>第四，知识库中的权限、版本、来源、更新时间等信息需要通过应用系统管理。</p>
+<p>因此：</p>
+<ul>
+<li>长上下文：提高模型一次能读取多少信息的上限。</li>
+<li>RAG：提高模型实际读取的信息质量与相关性。</li>
+<li>Context Engineering：决定哪些信息在何时进入模型。</li>
+</ul>
+<p>三者解决的是不同的问题。</p>
+<h3 id="34-agent-memory-kv-cache">3.4 Agent Memory 与 KV Cache 有什么区别？</h3>
+<p>这也是很容易混淆的一组概念。</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>Agent Memory</th>
+<th>KV Cache</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>所在层次</td>
+<td>应用层</td>
+<td>模型推理层</td>
+</tr>
+<tr>
+<td>存储内容</td>
+<td>用户信息、任务历史、事实、经验</td>
+<td>Attention 的 K、V 张量</td>
+</tr>
+<tr>
+<td>存储介质</td>
+<td>数据库、文件、向量数据库</td>
+<td>GPU 显存或其他缓存介质</td>
+</tr>
+<tr>
+<td>是否具有业务语义</td>
+<td>可以具有</td>
+<td>通常没有显式业务语义</td>
+</tr>
+<tr>
+<td>主要作用</td>
+<td>跨任务保存和恢复信息</td>
+<td>避免重复计算</td>
+</tr>
+<tr>
+<td>是否修改模型参数</td>
+<td>否</td>
+<td>否</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Agent Memory：记住用户喜欢什么、任务做到了哪里。</li>
+<li>KV Cache：记住已经计算过的 Attention 中间结果。</li>
+</ul>
+<p>另外还有 Prefix Cache（前缀缓存）。</p>
+<p>如果多个请求拥有相同的系统提示词、工具描述等 Token 前缀，推理引擎可以尝试复用相应的 KV Cache。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    R1["请求 A：（相同的 System Prompt）+ 问题 A"]
+    R2["请求 B：（相同的 System Prompt）+ 问题 B"]
+    R3["请求 C：（相同的 System Prompt）+ 问题 C"]
+    R1 --&gt; C["复用公共前缀缓存"]
+    R2 --&gt; C
+    R3 --&gt; C</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>它通常要求前缀 Token、模型及相关运行配置兼容，还需要考虑多租户缓存隔离。</p>
+<p>对于 AgentHub 这类经常重复发送工具定义、系统规则和任务描述的系统，稳定的 Prompt 前缀设计具有实际的推理优化价值。</p>
+<hr />
+<h2 id="lora">四、LoRA：为什么只训练少量参数就能微调大模型？</h2>
+<p>这是本阶段最重要的新增知识。</p>
+<h3 id="41">4.1 全参数微调为什么成本很高？</h3>
+<p>假设我们有一个已经训练好的 7B 模型，即 70 亿参数。</p>
+<p>希望让它更擅长通信领域知识问答或者 Agent 工具调用。</p>
+<p>最直接的方式是继续训练整个模型。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    P["预训练模型"]
+    P --&gt; P1["Embedding（更新）"]
+    P --&gt; P2["Attention Wq（更新）"]
+    P --&gt; P3["Attention Wk（更新）"]
+    P --&gt; P4["Attention Wv（更新）"]
+    P --&gt; P5["FFN（更新）"]
+    P --&gt; P6["LayerNorm（更新）"]
+    P --&gt; P7["LM Head（更新）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这就是 Full Fine-Tuning（全参数微调）。</p>
+<p>假设使用 BF16 权重，每个参数占用 2 字节：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="7times10^9times2=14 GB"><mrow><mn>7</mn><mo>×</mo><msup><mn>10</mn><mn>9</mn></msup><mo>×</mo><mn>2</mn><mo>=</mo><mn>14</mn><mtext> GB</mtext></mrow></math></span></p>
+<p>这仅仅是模型权重的大小。</p>
+<p>训练还可能需要：</p>
+<table>
+<thead>
+<tr>
+<th>存储项目</th>
+<th>每参数字节数示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BF16 模型权重</td>
+<td>2</td>
+</tr>
+<tr>
+<td>BF16 梯度</td>
+<td>2</td>
+</tr>
+<tr>
+<td>FP32 主权重副本</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Adam 一阶矩</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Adam 二阶矩</td>
+<td>4</td>
+</tr>
+<tr>
+<td>合计</td>
+<td>16</td>
+</tr>
+</tbody>
+</table>
+<p>在这种混合精度训练配置下：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="7times10^9times16=112 GB"><mrow><mn>7</mn><mo>×</mo><msup><mn>10</mn><mn>9</mn></msup><mo>×</mo><mn>16</mn><mo>=</mo><mn>112</mn><mtext> GB</mtext></mrow></math></span></p>
+<p>再加上激活值和运行时开销，显存需求会更高。</p>
+<p>不同训练框架的权重、梯度和优化器存储方式有所区别，这里的 112 GB 是一种配置下的理论估算，并不是所有全参数微调的固定显存需求。</p>
+<p>那么有没有办法不更新全部参数？</p>
+<p>这就是 PEFT（Parameter-Efficient Fine-Tuning，参数高效微调）。</p>
+<p>LoRA 是其中最经典的方法之一。</p>
+<h3 id="42-lora">4.2 LoRA 的核心思想</h3>
+<p>假设 Transformer 中某个线性层的计算是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=Wx"><mrow><mi>y</mi><mo>=</mo><mi>Wx</mi></mrow></math></span></p>
+<p>预训练已经得到权重矩阵 <span class="plain-math" aria-label="W_0">W<sub>0</sub></span>。</p>
+<p>如果采用全参数微调，那么训练后：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W=W_0+Δ W"><mrow><mi>W</mi><mo>=</mo><msub><mi>W</mi><mn>0</mn></msub><mo>+</mo><mo>Δ</mo><mspace width=".18em"/><mi>W</mi></mrow></math></span></p>
+<p>其中 <span class="math-inline-wrap"><math class="math-inline" aria-label="Δ W"><mrow><mo>Δ</mo><mspace width=".18em"/><mi>W</mi></mrow></math></span> 表示微调带来的权重变化。</p>
+<p>LoRA 提出一个假设：</p>
+<p>虽然原始权重矩阵非常大，但针对具体下游任务所需要的权重变化，可能具有相对较低的内在秩。</p>
+<p>因此，不必直接训练整个 <span class="math-inline-wrap"><math class="math-inline" aria-label="Δ W"><mrow><mo>Δ</mo><mspace width=".18em"/><mi>W</mi></mrow></math></span>，而是用两个小矩阵的乘积近似它。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed Δ W=BA"><mrow><mi mathvariant="normal">boxed</mi><mrow><mo>Δ</mo><mspace width=".18em"/><mi>W</mi><mo>=</mo><mi>BA</mi></mrow></mrow></math></span></p>
+<p>于是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=W_0x+BAx"><mrow><mi>y</mi><mo>=</mo><msub><mi>W</mi><mn>0</mn></msub><mi>x</mi><mo>+</mo><mi>BAx</mi></mrow></math></span></p>
+<p>考虑缩放系数后：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed y=W_0x+αrBAx"><mrow><mi mathvariant="normal">boxed</mi><mrow><mi>y</mi><mo>=</mo><msub><mi>W</mi><mn>0</mn></msub><mi>x</mi><mo>+</mo><mfrac><mrow><mi>α</mi></mrow><mrow><mi>r</mi></mrow></mfrac><mi>BAx</mi></mrow></mrow></math></span></p>
+<p>这就是经典 LoRA 的核心公式。<a href="https://arxiv.org/abs/2106.09685?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">LoRA: Low-Rank Adaptation of Large Language Models</a>; <a href="https://github.com/huggingface/peft/blob/main/docs/source/package_reference/lora.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">peft/docs/source/package_reference/lora.md at main · huggingface/peft</a></p>
+<h3 id="43-lora">4.3 用矩阵维度真正理解 LoRA</h3>
+<p>假设一个原始线性层的输入输出维度都是 4096。</p>
+<p>那么：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_0∈mathbbR^4096times4096"><mrow><msub><mi>W</mi><mn>0</mn></msub><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mn>4096</mn><mo>×</mo><mn>4096</mn></mrow></msup></mrow></math></span></p>
+<p>原始权重参数量为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="4096^2=16,777,216"><mrow><msup><mn>4096</mn><mn>2</mn></msup><mo>=</mo><mn>16</mn><mo>,</mo><mn>777</mn><mo>,</mo><mn>216</mn></mrow></math></span></p>
+<p>如果采用 LoRA，选择 Rank <span class="plain-math" aria-label="r=16">r=16</span>。</p>
+<p>那么：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="A∈mathbbR^16times4096"><mrow><mi>A</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mn>16</mn><mo>×</mo><mn>4096</mn></mrow></msup></mrow></math></span></p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="B∈mathbbR^4096times16"><mrow><mi>B</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mn>4096</mn><mo>×</mo><mn>16</mn></mrow></msup></mrow></math></span></p>
+<p>最终：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="BA∈mathbbR^4096times4096"><mrow><mi>BA</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mn>4096</mn><mo>×</mo><mn>4096</mn></mrow></msup></mrow></math></span></p>
+<p>虽然乘积 BA 的尺寸与原始矩阵完全相同，但我们只需要训练 A 和 B。</p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>参数量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原始矩阵参数</td>
+<td>16,777,216</td>
+</tr>
+<tr>
+<td>LoRA 可训练参数</td>
+<td>131,072</td>
+</tr>
+</tbody>
+</table>
+<p>可训练参数仅为原矩阵的约 0.78%，减少约 128 倍。</p>
+<p>计算公式：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P_LoRA =4096times16+16times4096 =131072"><mrow><msub><mi>P</mi><mrow><mtext>LoRA</mtext></mrow></msub><mspace width=".18em"/><mo>=</mo><mn>4096</mn><mo>×</mo><mn>16</mn><mo>+</mo><mn>16</mn><mo>×</mo><mn>4096</mn><mspace width=".18em"/><mo>=</mo><mn>131072</mn></mrow></math></span></p>
+<p>对于单个矩阵而言，可训练参数从约 1678 万减少到了约 13 万。</p>
+<p>但原始矩阵仍然需要保留和参与前向计算。</p>
+<p><strong>LoRA 减少的是需要训练的参数数量，而不是直接将原始模型缩小 128 倍。</strong></p>
+<h3 id="44-low-rank-adaptation">4.4 为什么叫 Low-Rank Adaptation？</h3>
+<p>这里的 Rank 就是线性代数中的矩阵秩。</p>
+<p>对于：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Δ W=BA"><mrow><mo>Δ</mo><mspace width=".18em"/><mi>W</mi><mo>=</mo><mi>BA</mi></mrow></math></span></p>
+<p>存在：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="operatornamerank(BA) ≤ min(operatornamerank(A), operatornamerank(B)) ≤ r"><mrow><mi mathvariant="normal">rank</mi><mo>(</mo><mi>BA</mi><mo>)</mo><mspace width=".18em"/><mo>≤</mo><mspace width=".18em"/><mi mathvariant="normal">min</mi><mo>(</mo><mi mathvariant="normal">rank</mi><mo>(</mo><mi>A</mi><mo>)</mo><mo>,</mo><mspace width=".18em"/><mi mathvariant="normal">rank</mi><mo>(</mo><mi>B</mi><mo>)</mo><mo>)</mo><mspace width=".18em"/><mo>≤</mo><mspace width=".18em"/><mi>r</mi></mrow></math></span></p>
+<p>如果选择 <span class="plain-math" aria-label="r=16">r=16</span>，那么无论 BA 最终是多大的矩阵，其秩都不会超过 16。</p>
+<p>这意味着模型只能在一个受约束的低秩空间中调整原有权重。</p>
+<p>这种限制具有两个效果：</p>
+<ul>
+<li>大幅减少需要训练的参数数量。</li>
+<li>限制权重更新的表达能力，形成一定的正则化效果。</li>
+</ul>
+<p>原始模型已经拥有大量基础能力，LoRA 尝试学习针对新任务所需要的增量，而不是重新学习整个语言模型。</p>
+<p>这也是它通常能够使用较少数据和计算资源完成领域适配的原因之一。</p>
+<h3 id="45-lora-rank-alpha">4.5 LoRA 中的 Rank 和 Alpha 是什么？</h3>
+<p>假设矩阵维度仍然为 4096 × 4096。</p>
+<table>
+<thead>
+<tr>
+<th>Rank</th>
+<th>LoRA 参数量</th>
+<th>占原矩阵比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td>32,768</td>
+<td>0.195%</td>
+</tr>
+<tr>
+<td>8</td>
+<td>65,536</td>
+<td>0.391%</td>
+</tr>
+<tr>
+<td>16</td>
+<td>131,072</td>
+<td>0.781%</td>
+</tr>
+<tr>
+<td>32</td>
+<td>262,144</td>
+<td>1.563%</td>
+</tr>
+<tr>
+<td>64</td>
+<td>524,288</td>
+<td>3.125%</td>
+</tr>
+</tbody>
+</table>
+<p>Rank 越大，允许的权重变化空间通常越丰富，但训练成本也随之增加，并不意味着效果一定更好。</p>
+<p>Alpha 用于控制 LoRA 分支的缩放程度。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="s=αr"><mrow><mi>s</mi><mo>=</mo><mfrac><mrow><mi>α</mi></mrow><mrow><mi>r</mi></mrow></mfrac></mrow></math></span></p>
+<p>例如：</p>
+<ul>
+<li><span class="plain-math" aria-label="r = 16">r = 16</span></li>
+<li><span class="math-inline-wrap"><math class="math-inline" aria-label="α = 32"><mrow><mi>α</mi><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mn>32</mn></mrow></math></span></li>
+<li>缩放系数 <span class="plain-math" aria-label="= 2">= 2</span></li>
+</ul>
+<p>这里介绍的是经典 LoRA 缩放方式，部分改进版本会使用不同的缩放策略。</p>
+<h3 id="46-lora-a-b">4.6 LoRA 的 A 和 B 如何初始化？</h3>
+<p>这是一个很有意思的设计。</p>
+<p>经典 LoRA 通常使用：</p>
+<ul>
+<li>A：随机初始化</li>
+<li>B：初始化为全 0</li>
+</ul>
+<p>于是训练开始前：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="BA=0"><mrow><mi>BA</mi><mo>=</mo><mn>0</mn></mrow></math></span></p>
+<p>因此：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_0+BA=W_0"><mrow><msub><mi>W</mi><mn>0</mn></msub><mo>+</mo><mi>BA</mi><mo>=</mo><msub><mi>W</mi><mn>0</mn></msub></mrow></math></span></p>
+<p>这意味着刚刚加入 LoRA 时，模型的输出不会因为新增分支而发生改变。</p>
+<p>随后反向传播逐渐更新 A 和 B。</p>
+<p>如果两个矩阵都初始化为全零，由于乘积结构，两者初始梯度都可能为零，训练就无法正常启动。</p>
+<h3 id="47-lora-transformer">4.7 LoRA 通常加在 Transformer 的什么位置？</h3>
+<p>回忆之前学习的 Transformer 参数结构：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    B["Transformer Block"]
+    B --&gt; AT["Attention"]
+    B --&gt; FF["FFN"]
+    AT --&gt; Q["q_proj ← 可以添加 LoRA"]
+    AT --&gt; K["k_proj ← 可以添加 LoRA"]
+    AT --&gt; V["v_proj ← 可以添加 LoRA"]
+    AT --&gt; O["o_proj ← 可以添加 LoRA"]
+    FF --&gt; G["gate_proj ← 可以添加 LoRA"]
+    FF --&gt; U["up_proj ← 可以添加 LoRA"]
+    FF --&gt; D["down_proj ← 可以添加 LoRA"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>经典 LoRA 常对 Q、V 等 Attention 投影进行适配，也可以扩展到所有主要线性层。</p>
+<p>不同目标模块会影响微调参数量、显存占用和最终效果。</p>
+<p>例如：</p>
+<ul>
+<li>只微调 q_proj、v_proj：训练参数更少。</li>
+<li>微调 Attention 和 FFN 的全部线性层：适配空间更大，训练成本相对更高。</li>
+</ul>
+<p>应该根据具体任务进行消融实验，而不是认为某种目标模块组合永远最好。</p>
+<h3 id="48-lora-linear">4.8 手写一个 LoRA Linear</h3>
+<p>如果不使用任何 PEFT 框架，LoRA 的核心逻辑其实非常简单。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">from</span> <span class="nn">torch</span> <span class="kn">import</span> <span class="n">nn</span>
+
+<span class="k">class</span> <span class="nc">LoRALinear</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">rank</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mi">32</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">base</span> <span class="o">=</span> <span class="n">base</span>
+
+        <span class="c1"># 冻结原始权重</span>
+        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">base</span><span class="o">.</span><span class="n">parameters</span><span class="p">():</span>
+            <span class="n">p</span><span class="o">.</span><span class="n">requires_grad</span> <span class="o">=</span> <span class="kc">False</span>
+
+        <span class="c1"># 低秩投影</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">A</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span>
+            <span class="n">base</span><span class="o">.</span><span class="n">in_features</span><span class="p">,</span>
+            <span class="n">rank</span><span class="p">,</span>
+            <span class="n">bias</span><span class="o">=</span><span class="kc">False</span>
+        <span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">B</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span>
+            <span class="n">rank</span><span class="p">,</span>
+            <span class="n">base</span><span class="o">.</span><span class="n">out_features</span><span class="p">,</span>
+            <span class="n">bias</span><span class="o">=</span><span class="kc">False</span>
+        <span class="p">)</span>
+
+        <span class="c1"># 初始增量为0</span>
+        <span class="n">nn</span><span class="o">.</span><span class="n">init</span><span class="o">.</span><span class="n">zeros_</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">B</span><span class="o">.</span><span class="n">weight</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">/</span> <span class="n">rank</span>
+
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+
+        <span class="n">original</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">base</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+        <span class="n">delta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">B</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">A</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+
+        <span class="k">return</span> <span class="n">original</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="o">*</span> <span class="n">delta</span>
+</code></pre></div>
+<p>整个 LoRA 的精髓就在这一行：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">return</span> <span class="n">original</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="o">*</span> <span class="n">delta</span>
+</code></pre></div>
+<p>前向传播时，基础权重分支和 LoRA 分支共同参与计算。</p>
+<p>反向传播时，基础权重被冻结，只更新 LoRA 参数。</p>
+<h3 id="49">4.9 冻结基础权重后，是否不需要反向传播？</h3>
+<p>仍然需要。</p>
+<p>冻结参数意味着不计算或保存该参数自身的梯度，不代表梯度不能经过这一层继续传播。</p>
+<p>例如：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["LoRA Layer 1"]
+    n1["Frozen Transformer Layer"]
+    n2["LoRA Layer 2"]
+    n3["Loss"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>为了训练第一层 LoRA，梯度依然需要经过中间被冻结的 Transformer Layer。</p>
+<p>所以 LoRA 虽然减少了梯度和优化器状态的显存需求，但依然需要前向计算和必要的中间激活值。</p>
+<p>这也是为什么 LoRA 的可训练参数减少 99%，实际训练显存却不会同比例减少 99%。</p>
+<h3 id="410-lora">4.10 LoRA 微调完成后如何部署？</h3>
+<p>有两种方式。</p>
+<p><strong>方式一：保留独立 Adapter。</strong></p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    B["基础模型"]
+    B --&gt; L1["通信领域 LoRA"]
+    B --&gt; L2["客服领域 LoRA"]
+    B --&gt; L3["代码生成 LoRA"]
+    B --&gt; L4["Agent 工具调用 LoRA"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>同一个基础模型可以根据任务加载不同的 Adapter。</p>
+<p><strong>方式二：合并权重。</strong></p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_merged= W_0+αrBA"><mrow><msub><mi>W</mi><mrow><mtext>merged</mtext></mrow></msub><mo>=</mo><mspace width=".18em"/><msub><mi>W</mi><mn>0</mn></msub><mo>+</mo><mfrac><mrow><mi>α</mi></mrow><mrow><mi>r</mi></mrow></mfrac><mi>BA</mi></mrow></math></span></p>
+<p>合并之后可以像普通模型一样进行推理，不需要额外计算 LoRA 分支。</p>
+<p>对于浮点权重，这种合并在数学上等价于原来的 LoRA 计算，实际可能存在浮点舍入差异。对于量化权重，合并通常还需要反量化或重新量化等额外处理。</p>
+<p>这对需要维护多个领域智能体的应用非常有价值。</p>
+<hr />
+<h2 id="qlora">五、QLoRA：为什么消费级显卡也可以微调大模型？</h2>
+<p>LoRA 已经减少了可训练参数，但还存在一个问题：</p>
+<p><strong>原始模型虽然不训练，却仍然需要加载到显存中。</strong></p>
+<p>例如一个 7B 模型，BF16 权重本身就需要约 14 GB。</p>
+<p>如果只有 12 GB 显存，直接加载完整 BF16 模型就可能存在困难，更不用说进行训练。</p>
+<p>QLoRA 正是为了解决这个问题。</p>
+<h3 id="51-qlora">5.1 QLoRA 的核心思想</h3>
+<p>QLoRA 可以理解为：</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>基础模型</th>
+<th>Adapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LoRA</td>
+<td>高精度存储，冻结</td>
+<td>高精度训练</td>
+</tr>
+<tr>
+<td>QLoRA</td>
+<td>4bit 量化存储，冻结</td>
+<td>较高精度训练</td>
+</tr>
+</tbody>
+</table>
+<p>数据流如下：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    X["输入 X"]
+    X --&gt; Q["4bit 量化基础权重"]
+    X --&gt; A["LoRA A"]
+    A --&gt; B["LoRA B"]
+    Q --&gt; DQ["按需反量化计算"]
+    DQ --&gt; OUT1["原始模型输出"]
+    B --&gt; OUT2["增量输出"]
+    OUT1 --&gt; F["最终输出"]
+    OUT2 --&gt; F
+    F --&gt; L["Loss"]
+    L --&gt; BP["反向传播"]
+    BP --&gt; UP["只更新 LoRA 参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>QLoRA 的基础模型虽然以 4bit 形式存储，但是计算时通常会按需要转换到 BF16 等计算精度。</p>
+<p>因此：</p>
+<p><strong>QLoRA 并不是将整个训练过程都变成 4bit 运算，而是通过低精度存储冻结的基础权重来节省显存。</strong></p>
+<h3 id="52-qlora">5.2 QLoRA 的三个经典技术</h3>
+<p>QLoRA 原始论文提出了三个重要的显存优化技术。<a href="https://proceedings.neurips.cc/paper_files/paper/2023/hash/1feb87871436031bdc0f2beaa62a049b-Abstract-Conference.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">QLoRA: Efficient Finetuning of Quantized LLMs</a></p>
+<table>
+<thead>
+<tr>
+<th>技术</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NF4（NormalFloat 4）</td>
+<td>针对近似正态分布的权重设计量化表示</td>
+</tr>
+<tr>
+<td>Double Quantization</td>
+<td>对量化过程中使用的尺度等参数进一步量化</td>
+</tr>
+<tr>
+<td>Paged Optimizers</td>
+<td>利用分页机制管理优化器相关内存峰值</td>
+</tr>
+</tbody>
+</table>
+<p>其中最需要掌握的是 NF4。</p>
+<p>神经网络的很多权重集中分布在 0 附近，两端相对较少。</p>
+<p>如果使用均匀的 4bit 量化，就可能无法充分利用有限的量化等级。</p>
+<p>NF4 使用与近似正态分布相适应的非均匀量化等级，使有限的表示空间能够更有效地覆盖常见权重值。</p>
+<p>不需要记忆 NF4 的具体编码表。</p>
+<h3 id="53-loraqlora">5.3 全参数微调、LoRA、QLoRA 对比</h3>
+<p>以 7B 模型为例：</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>全参数微调</th>
+<th>LoRA</th>
+<th>QLoRA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基础模型参数</td>
+<td>更新</td>
+<td>冻结</td>
+<td>冻结</td>
+</tr>
+<tr>
+<td>基础权重存储</td>
+<td>通常较高精度</td>
+<td>通常较高精度</td>
+<td>4bit 量化</td>
+</tr>
+<tr>
+<td>可训练参数</td>
+<td>全部</td>
+<td>少量 Adapter</td>
+<td>少量 Adapter</td>
+</tr>
+<tr>
+<td>基础权重理论占用</td>
+<td>14 GB</td>
+<td>14 GB</td>
+<td>3.5 GB</td>
+</tr>
+<tr>
+<td>优化器状态</td>
+<td>全模型相关</td>
+<td>Adapter 相关</td>
+<td>Adapter 相关</td>
+</tr>
+<tr>
+<td>显存需求</td>
+<td>高</td>
+<td>较低</td>
+<td>更低</td>
+</tr>
+<tr>
+<td>适配能力</td>
+<td>更自由</td>
+<td>受到低秩约束</td>
+<td>受到低秩及量化影响</td>
+</tr>
+</tbody>
+</table>
+<p>上表的 14 GB 和 3.5 GB 只表示理想的原始权重存储量，不是实际训练显存。量化元数据、未量化层、激活值、梯度和运行时缓冲区仍需要额外空间。</p>
+<p>结合你之前使用的 24 GB RTX 4090，7B～8B 级模型的 QLoRA 微调是一个很合适的实践方向。更大的模型能否运行，需要结合上下文长度、Batch Size、梯度检查点和具体架构判断。</p>
+<h3 id="54-hugging-face-qlora">5.4 使用 Hugging Face 实现 QLoRA</h3>
+<p>核心代码通常如下：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
+
+<span class="kn">from</span> <span class="nn">transformers</span> <span class="kn">import</span> <span class="p">(</span>
+    <span class="n">AutoModelForCausalLM</span><span class="p">,</span>
+    <span class="n">BitsAndBytesConfig</span>
+<span class="p">)</span>
+
+<span class="kn">from</span> <span class="nn">peft</span> <span class="kn">import</span> <span class="p">(</span>
+    <span class="n">LoraConfig</span><span class="p">,</span>
+    <span class="n">get_peft_model</span><span class="p">,</span>
+    <span class="n">prepare_model_for_kbit_training</span>
+<span class="p">)</span>
+
+<span class="c1"># 1. 配置4bit量化</span>
+<span class="n">quant_config</span> <span class="o">=</span> <span class="n">BitsAndBytesConfig</span><span class="p">(</span>
+    <span class="n">load_in_4bit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">bnb_4bit_quant_type</span><span class="o">=</span><span class="s2">&quot;nf4&quot;</span><span class="p">,</span>
+    <span class="n">bnb_4bit_use_double_quant</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">bnb_4bit_compute_dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span>
+<span class="p">)</span>
+
+<span class="c1"># 2. 加载量化基础模型</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="n">model_name</span><span class="p">,</span>
+    <span class="n">quantization_config</span><span class="o">=</span><span class="n">quant_config</span><span class="p">,</span>
+    <span class="n">device_map</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span>
+<span class="p">)</span>
+
+<span class="c1"># 3. 准备低精度训练</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">prepare_model_for_kbit_training</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+
+<span class="c1"># 4. 配置LoRA</span>
+<span class="n">lora_config</span> <span class="o">=</span> <span class="n">LoraConfig</span><span class="p">(</span>
+    <span class="n">r</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
+    <span class="n">lora_alpha</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
+    <span class="n">lora_dropout</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>
+    <span class="n">target_modules</span><span class="o">=</span><span class="s2">&quot;all-linear&quot;</span><span class="p">,</span>
+    <span class="n">task_type</span><span class="o">=</span><span class="s2">&quot;CAUSAL_LM&quot;</span>
+<span class="p">)</span>
+
+<span class="c1"># 5. 添加LoRA Adapter</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">get_peft_model</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">lora_config</span><span class="p">)</span>
+
+<span class="n">model</span><span class="o">.</span><span class="n">print_trainable_parameters</span><span class="p">()</span>
+</code></pre></div>
+<p>后续只需要使用 Trainer、SFTTrainer 或自己编写的训练循环进行训练。</p>
+<p>这个示例省略了模型名称、数据集、Tokenizer 和完整训练配置，未在本轮实际运行。具体参数支持情况需要与安装的 Transformers、PEFT 和 bitsandbytes 版本匹配。</p>
+<h3 id="55-sft-lora">5.5 SFT 和 LoRA 到底是什么关系？</h3>
+<p>这是非常重要的一道面试题。</p>
+<p>很多人会将 SFT 和 LoRA 当成两种互相竞争的微调方法，但实际上它们不是同一个层次。</p>
+<ul>
+<li>SFT：使用什么数据、什么训练目标？</li>
+<li>LoRA：更新模型中的哪些参数？</li>
+<li>QLoRA：如何存储基础模型并减少训练显存？</li>
+</ul>
+<p>因此，下面这些组合都是成立的：</p>
+<table>
+<thead>
+<tr>
+<th>训练方式</th>
+<th>参数更新方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SFT</td>
+<td>全参数微调</td>
+</tr>
+<tr>
+<td>SFT</td>
+<td>LoRA</td>
+</tr>
+<tr>
+<td>SFT</td>
+<td>QLoRA</td>
+</tr>
+<tr>
+<td>DPO</td>
+<td>LoRA</td>
+</tr>
+<tr>
+<td>强化学习</td>
+<td>LoRA</td>
+</tr>
+</tbody>
+</table>
+<p>例如我们之前说的领域指令微调，完全可以使用 SFT 作为训练目标，QLoRA 作为显存友好的参数适配方案。</p>
+<hr />
+<h2 id="_2">六、知识蒸馏：小模型如何学习大模型的能力？</h2>
+<p>Knowledge Distillation（知识蒸馏）是一种利用 Teacher Model 指导 Student Model 学习的技术。</p>
+<p>它解决的问题是：</p>
+<p><strong>大模型效果很好，但成本高、延迟大，能不能让一个小模型获得其中一部分能力？</strong></p>
+<h3 id="61">6.1 为什么不直接用原始数据训练小模型？</h3>
+<p>假设我们训练一个分类模型。</p>
+<p>原始标签只有：</p>
+<ul>
+<li>输入：猫的图片</li>
+<li>正确类别：猫</li>
+</ul>
+<p>如果使用普通监督训练，模型获得的标签类似：</p>
+<ul>
+<li>猫：1</li>
+<li>狗：0</li>
+<li>汽车：0</li>
+</ul>
+<p>这叫 Hard Label（硬标签）。</p>
+<p>但是一个能力较强的教师模型可能给出：</p>
+<ul>
+<li>猫：0.90</li>
+<li>狗：0.09</li>
+<li>汽车：0.01</li>
+</ul>
+<p>这里除了告诉学生正确答案是猫，还提供了额外的信息：狗和猫具有一定相似性，而汽车与猫明显不同。</p>
+<p><strong>传统硬标签</strong> 与 <strong>教师模型软标签</strong></p>
+<p>软标签提供不同类别之间的相对概率关系，能够包含比单个正确类别更多的训练信息。</p>
+<p>经典知识蒸馏就是让学生模型学习教师模型的软概率分布。<a href="https://arxiv.org/abs/1503.02531?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Distilling the Knowledge in a Neural Network</a></p>
+<h3 id="62">6.2 知识蒸馏的损失函数</h3>
+<p>假设教师模型输出 Logits：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="z_T"><mrow><msub><mi>z</mi><mi>T</mi></msub></mrow></math></span></p>
+<p>学生模型输出 Logits：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="z_S"><mrow><msub><mi>z</mi><mi>S</mi></msub></mrow></math></span></p>
+<p>通过 Temperature Softmax 获得概率分布：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="p_T=operatornamesoftmax(z_T/T)"><mrow><msub><mi>p</mi><mi>T</mi></msub><mo>=</mo><mi mathvariant="normal">softmax</mi><mo>(</mo><msub><mi>z</mi><mi>T</mi></msub><mo>/</mo><mi>T</mi><mo>)</mo></mrow></math></span></p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="p_S=operatornamesoftmax(z_S/T)"><mrow><msub><mi>p</mi><mi>S</mi></msub><mo>=</mo><mi mathvariant="normal">softmax</mi><mo>(</mo><msub><mi>z</mi><mi>S</mi></msub><mo>/</mo><mi>T</mi><mo>)</mo></mrow></math></span></p>
+<p>然后使用 KL 散度衡量学生分布和教师分布之间的差异：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L_KD=D_KL(p_T|p_S)"><mrow><msub><mi>L</mi><mrow><mtext>KD</mtext></mrow></msub><mo>=</mo><msub><mi>D</mi><mrow><mi>KL</mi></mrow></msub><mo>(</mo><msub><mi>p</mi><mi>T</mi></msub><mo>|</mo><msub><mi>p</mi><mi>S</mi></msub><mo>)</mo></mrow></math></span></p>
+<p>KL 散度可以简单理解为两个概率分布之间的差异程度。</p>
+<p>通常还可以结合真实标签：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=(1-λ)L_CE +λ T^2L_KD"><mrow><mi>L</mi><mo>=</mo><mo>(</mo><mn>1</mn><mo>-</mo><mo>λ</mo><mo>)</mo><msub><mi>L</mi><mrow><mtext>CE</mtext></mrow></msub><mspace width=".18em"/><mo>+</mo><mo>λ</mo><mspace width=".18em"/><msup><mi>T</mi><mn>2</mn></msup><msub><mi>L</mi><mrow><mtext>KD</mtext></mrow></msub></mrow></math></span></p>
+<p>最终让学生同时学习正确答案和教师模型的预测分布。</p>
+<h3 id="63">6.3 大语言模型的蒸馏有哪几种方式？</h3>
+<h4 id="logits">第一种：Logits 蒸馏</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    P["同一个 Prompt"]
+    P --&gt; T["Teacher"]
+    P --&gt; S["Student"]
+    T --&gt; TL["Logits"]
+    S --&gt; SL["Logits"]
+    TL --&gt; KL["KL Loss"]
+    SL --&gt; KL
+    KL --&gt; U["更新 Student"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>学生学习教师对候选 Token 的概率分布。</p>
+<p>这种方式需要能够获取教师模型的概率或 Logits，并且处理教师与学生词表、Tokenizer 的对齐问题。</p>
+<h4 id="response-distillation">第二种：Response Distillation</h4>
+<p>这是使用商业大模型 API 构造训练数据时更加容易实现的方式。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["大量训练问题"]
+    n1["能力较强的Teacher LLM"]
+    n2["高质量回答"]
+    n3["数据过滤"]
+    n4["构造Prompt-Response数据集"]
+    n5["对Student进行SFT"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这种方式无法获取教师完整的概率分布，但可以让学生学习教师的任务完成行为。</p>
+<h4 id="_3">第三种：推理轨迹蒸馏</h4>
+<p>除了最终答案，还可以构造高质量、可验证的中间解题步骤或任务执行轨迹。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    T["Teacher"] --&gt; T1["问题理解"] --&gt; T2["分步求解"] --&gt; T3["计算与验证"] --&gt; T4["最终答案"]
+    S["Student"] --&gt; S1["学习高质量的解题示范"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>对于 Agent，这些中间步骤可以是工具调用、工具反馈、状态变化、任务恢复等外部可观察轨迹。</p>
+<h3 id="64-agenthub">6.4 结合 AgentHub：如何蒸馏一个小型工具调用模型？</h3>
+<p>假设你希望降低智能体频繁使用大型商业模型的成本。</p>
+<p>可以设计这样的方案：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    T["任务数据集"] --&gt; M["强模型 + Agent Runtime"] --&gt; E["执行真实工具调用"] --&gt; H["AgentHub 评测体系"]
+    H --&gt; C1["参数是否正确"]
+    H --&gt; C2["工具选择是否合理"]
+    H --&gt; C3["是否符合权限策略"]
+    H --&gt; C4["任务是否真实完成"]
+    C1 --&gt; S["筛选高质量执行轨迹"]
+    C2 --&gt; S
+    C3 --&gt; S
+    C4 --&gt; S
+    S --&gt; D["构造 SFT / DPO 数据"] --&gt; F["微调较小的开源模型"] --&gt; TE["使用独立任务集进行评测"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>成功之后，可以考虑模型分级路由。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    S["简单任务"] --&gt; SL["本地小模型"]
+    C["复杂任务"] --&gt; CL["能力更强的大模型"]
+    F["小模型执行失败"] --&gt; FU["根据任务状态判断是否升级模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这比试图将所有复杂能力都蒸馏进一个小模型更加务实。</p>
+<p>需要注意，蒸馏效果受教师质量、数据覆盖范围、学生模型容量等限制。使用外部 API 生成训练数据时也需要遵守对应服务的授权和使用条款。</p>
+<h3 id="65-lora">6.5 蒸馏与 LoRA 有什么区别？</h3>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>知识蒸馏</th>
+<th>LoRA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>核心目标</td>
+<td>迁移教师模型的能力</td>
+<td>高效适配已有模型</td>
+</tr>
+<tr>
+<td>是否需要教师模型</td>
+<td>是</td>
+<td>不一定</td>
+</tr>
+<tr>
+<td>是否必须使用小模型</td>
+<td>通常使用，但不是必须</td>
+<td>否</td>
+</tr>
+<tr>
+<td>是否减少部署模型大小</td>
+<td>可以</td>
+<td>通常不会直接减少</td>
+</tr>
+<tr>
+<td>是否可以结合</td>
+<td>可以</td>
+<td>可以</td>
+</tr>
+</tbody>
+</table>
+<p>例如：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["使用强模型生成高质量数据（蒸馏）"]
+    n1["使用QLoRA微调本地小模型（参数适配）"]
+    n0 --&gt; n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>两者完全可以共同使用。</p>
+<hr />
+<h2 id="7b-gb">七、模型精度与量化：为什么 7B 模型可以只有几 GB？</h2>
+<p>这是本地模型部署、推理优化岗位的重要知识。</p>
+<h3 id="71-fp32fp16bf16">7.1 FP32、FP16、BF16 有什么区别？</h3>
+<p>首先理解模型权重本质上就是大量数字。</p>
+<p>例如：</p>
+<ul>
+<li>0.371829</li>
+<li>-0.002193</li>
+<li>1.873621</li>
+</ul>
+<p>这些数字需要使用计算机的数据类型存储。</p>
+<p>不同浮点格式会使用不同数量的 Bit 表示符号、指数和尾数。</p>
+<ul>
+<li>符号位</li>
+<li>指数位：数值范围</li>
+<li>尾数位：有效精度</li>
+</ul>
 <table>
 <thead>
 <tr>
 <th>类型</th>
-<th>信息来源</th>
-<th>主要用途</th>
+<th>总位数</th>
+<th>指数位</th>
+<th>尾数位</th>
+<th>每参数占用</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Self-Attention</td>
-<td>同一个序列</td>
-<td>理解序列内部关系</td>
+<td>FP32</td>
+<td>32</td>
+<td>8</td>
+<td>23</td>
+<td>4 Bytes</td>
 </tr>
 <tr>
-<td>Cross-Attention</td>
-<td>两个不同的序列</td>
-<td>获取另一个序列的信息</td>
+<td>FP16</td>
+<td>16</td>
+<td>5</td>
+<td>10</td>
+<td>2 Bytes</td>
+</tr>
+<tr>
+<td>BF16</td>
+<td>16</td>
+<td>8</td>
+<td>7</td>
+<td>2 Bytes</td>
 </tr>
 </tbody>
 </table>
-<p>Cross-Attention 后面学习 Encoder-Decoder 时还会再次涉及。</p>
-<hr />
-<h2 id="qkv">二、Q、K、V 到底是什么？</h2>
-<p>这是初学者学习 Transformer 最容易困惑的地方。</p>
-<h3 id="21-qkv">2.1 从数据库查询理解 QKV</h3>
-<p>你已经学习过 RAG 向量检索，所以我们可以借助检索过程理解 QKV。</p>
-<p>假设有一个知识库：</p>
-<table>
-<thead>
-<tr>
-<th>Key：用于匹配的信息</th>
-<th>Value：真正需要获取的信息</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>TCP连接建立</td>
-<td>TCP通过三次握手建立连接</td>
-</tr>
-<tr>
-<td>TCP连接释放</td>
-<td>TCP通过四次挥手释放连接</td>
-</tr>
-<tr>
-<td>UDP协议</td>
-<td>UDP是一种无连接的传输协议</td>
-</tr>
-</tbody>
-</table>
-<p>现在用户提出一个 Query：</p>
-<p>TCP 如何建立连接？</p>
-<p>检索过程是：</p>
+<p>BF16 与 FP32 拥有相同数量的指数位，因此具有相近的动态范围，但是尾数精度更低。</p>
+<p>FP16 的尾数精度比 BF16 高，但数值范围更小，更容易发生某些上溢和下溢问题。</p>
+<p>因此 BF16 在支持它的硬件上非常适合现代大模型训练。</p>
+<h3 id="72-int8int4">7.2 INT8、INT4 是怎么实现的？</h3>
+<p>整数类型无法直接表示任意小数。</p>
+<p>例如 INT8 的有符号整数范围为：</p>
+<p><code>-128 ～ 127</code></p>
+<p>假设原始权重为：</p>
+<p><code>[-0.8, -0.3, 0.0, 0.4, 0.8]</code></p>
+<p>为了使用整数表示，需要引入一个缩放系数 Scale。</p>
+<p>以简单的对称量化为例：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="s=max(|W|)127"><mrow><mi>s</mi><mo>=</mo><mfrac><mrow><mi mathvariant="normal">max</mi><mo>(</mo><mo>|</mo><mi>W</mi><mo>|</mo><mo>)</mo></mrow><mrow><mn>127</mn></mrow></mfrac></mrow></math></span></p>
+<p>量化：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="q=operatornameround(Ws)"><mrow><mi>q</mi><mo>=</mo><mi mathvariant="normal">round</mi><mo>(</mo><mfrac><mrow><mi>W</mi></mrow><mrow><mi>s</mi></mrow></mfrac><mo>)</mo></mrow></math></span></p>
+<p>反量化：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="hat W=sq"><mrow><mover><mrow></mrow><mo>^</mo></mover><mi>W</mi><mo>=</mo><mi>sq</mi></mrow></math></span></p>
+<p>这里：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    Q["Query：我要找什么？"] --&gt; M["与各个 Key 计算匹配程度"]
-    M --&gt; V["选择相关的 Value"]
-    V --&gt; R["获得需要的信息"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>Attention 的 QKV 可以通过类似的思想理解。</p>
+    W["原始浮点权重 W"] --&gt; S["除以 Scale"] --&gt; R["取整、限制范围"] --&gt; Q["整数权重 q"] --&gt; ST["低精度存储"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>当需要计算时，可以使用量化算子直接计算，或者通过反量化转换到适合硬件的计算精度。</p>
+<h3 id="73">7.3 量化为什么会损失精度？</h3>
+<p>假设原始权重是：</p>
+<p><code>0.3718</code></p>
+<p>量化等级只能表示：</p>
+<p><code>0.3</code>、<code>0.4</code>、<code>0.5</code>……</p>
+<p>那么它可能被近似为 0.4。</p>
+<p>量化误差为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="0.4-0.3718=0.0282"><mrow><mn>0.4</mn><mo>-</mo><mn>0.3718</mn><mo>=</mo><mn>0.0282</mn></mrow></math></span></p>
+<p>当数十亿参数全部发生类似的近似时，就可能影响模型最终输出。</p>
+<p>但神经网络通常存在一定冗余，而且不同权重对模型输出的重要程度不同，因此合理的量化算法能够在减少存储开销的同时，尽量保留模型能力。</p>
+<h3 id="74">7.4 为什么量化不能简单地对所有权重直接取整？</h3>
+<p>因为权重分布可能具有非常明显的差异。</p>
+<p>例如，一组权重：</p>
+<p><code>[0.01, 0.02, 0.03, 0.04, 5.0]</code></p>
+<p>其中 5.0 是一个离群值。</p>
+<p>如果整组权重共享一个由最大值决定的 Scale，大量较小的权重可能会因为量化步长太大而被量化为 0。</p>
+<p>所以实际量化通常使用：</p>
 <table>
 <thead>
 <tr>
-<th>名称</th>
-<th>全称</th>
-<th>直观含义</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Q</td>
-<td>Query</td>
-<td>我需要什么信息？</td>
-</tr>
-<tr>
-<td>K</td>
-<td>Key</td>
-<td>我有哪些特征可以被匹配？</td>
-</tr>
-<tr>
-<td>V</td>
-<td>Value</td>
-<td>我实际能够提供什么信息？</td>
-</tr>
-</tbody>
-</table>
-<p>区别在于，Attention 通常不是只选择一个最匹配的 Value，而是对允许访问的 Value 进行加权求和。</p>
-<h3 id="22-token-qkv">2.2 每个 Token 都有自己的 Q、K、V</h3>
-<p>假设输入句子为：</p>
-<p>我 喜欢 苹果</p>
-<p>为了方便讲解，我们假设每个词对应一个 Token。</p>
-<p>经过初始向量表示之后：</p>
-<ul>
-<li>我 → x1</li>
-<li>喜欢 → x2</li>
-<li>苹果 → x3</li>
-</ul>
-<p>接下来，每个 Token 都会生成三个不同的向量。</p>
-<table>
-<thead>
-<tr>
-<th>Token</th>
-<th>Query</th>
-<th>Key</th>
-<th>Value</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>我</td>
-<td>q1</td>
-<td>k1</td>
-<td>v1</td>
-</tr>
-<tr>
-<td>喜欢</td>
-<td>q2</td>
-<td>k2</td>
-<td>v2</td>
-</tr>
-<tr>
-<td>苹果</td>
-<td>q3</td>
-<td>k3</td>
-<td>v3</td>
-</tr>
-</tbody>
-</table>
-<p>假设我们正在更新“喜欢”这个位置的表示。</p>
-<p>它会拿自己的 Query，也就是 <span class="plain-math" aria-label="q_2">q<sub>2</sub></span>，与所有允许访问的 Key 进行相关性计算。</p>
-<p>Q 决定查询需求，K 用于计算匹配程度，V 提供实际被聚合的信息。权重为示例。</p>
-<p>计算结果就是：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="z_2=0.3v_1+0.2v_2+0.5v_3"><mrow><msub><mi>z</mi><mn>2</mn></msub><mo>=</mo><mn>0.3</mn><msub><mi>v</mi><mn>1</mn></msub><mo>+</mo><mn>0.2</mn><msub><mi>v</mi><mn>2</mn></msub><mo>+</mo><mn>0.5</mn><msub><mi>v</mi><mn>3</mn></msub></mrow></math></span></p>
-<p>这样，“喜欢”的新向量就融合了“我”和“苹果”的上下文信息。</p>
-<p>其他两个位置也会进行相同的操作，只不过使用各自的 Query，因此会得到不同的权重。</p>
-<h3 id="23">2.3 为什么一定要设计三个向量？</h3>
-<p>你可能会想，既然每个 Token 已经有一个向量 <span class="plain-math" aria-label="x">x</span>，为什么不直接使用原始向量计算相似度，然后加权求和？</p>
-<p>实际上完全可以这样设计一种简化的注意力机制，但表达能力会受到限制。</p>
-<p>因为一个向量同时承担了三个不同职责：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    X["原始向量 X"] --&gt; A["表示自己需要什么"]
-    X --&gt; B["表示自己如何被匹配"]
-    X --&gt; C["表示自己能够提供什么信息"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>Transformer 将这三种职责分开。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    X["输入向量 X"] --&gt; WQ["查询投影 W_Q"]
-    X --&gt; WK["键投影 W_K"]
-    X --&gt; WV["值投影 W_V"]
-    WQ --&gt; Q["Q：查询需求"]
-    WK --&gt; K["K：匹配特征"]
-    WV --&gt; V["V：信息内容"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>例如，在学习句子中的语法关系时，Query 和 Key 可以侧重于动词、主语、宾语等匹配特征，而 Value 可以携带其他需要被传递的语义信息。</p>
-<p>这只是便于理解的功能类比，实际模型不会人为规定某个向量维度必须表示主语或者宾语。</p>
-<p><strong>将 Q、K、V 分开，能够让模型独立学习信息匹配方式和信息传递方式。</strong></p>
-<p>还有一个重要区别：如果直接使用同一个向量计算点积，那么相似度天然是对称的。</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="x_i· x_j=x_j· x_i"><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>·</mo><mspace width=".18em"/><msub><mi>x</mi><mi>j</mi></msub><mo>=</mo><msub><mi>x</mi><mi>j</mi></msub><mo>·</mo><mspace width=".18em"/><msub><mi>x</mi><mi>i</mi></msub></mrow></math></span></p>
-<p>而使用独立的 Q、K 投影后：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="q_i· k_j"><mrow><msub><mi>q</mi><mi>i</mi></msub><mo>·</mo><mspace width=".18em"/><msub><mi>k</mi><mi>j</mi></msub></mrow></math></span></p>
-<p>不一定等于：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="q_j· k_i"><mrow><msub><mi>q</mi><mi>j</mi></msub><mo>·</mo><mspace width=".18em"/><msub><mi>k</mi><mi>i</mi></msub></mrow></math></span></p>
-<p>所以不同位置之间可以学习具有方向性的信息交互关系。</p>
-<hr />
-<h2 id="qkv_1">三、QKV 是怎么计算出来的？</h2>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    X["输入序列 X（n×d）"] --&gt; Wq["× W_Q"]
-    X --&gt; Wk["× W_K"]
-    X --&gt; Wv["× W_V"]
-    Wq --&gt; Q["Q（n×dk）"]
-    Wk --&gt; K["K（n×dk）"]
-    Wv --&gt; V["V（n×dv）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>在 Transformer 中，Q、K、V 通常都是通过对输入向量进行线性变换得到的。</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Q=XW_Q"><mrow><mi>Q</mi><mo>=</mo><msub><mi>XW</mi><mi>Q</mi></msub></mrow></math></span></p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="K=XW_K"><mrow><mi>K</mi><mo>=</mo><msub><mi>XW</mi><mi>K</mi></msub></mrow></math></span></p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="V=XW_V"><mrow><mi>V</mi><mo>=</mo><msub><mi>XW</mi><mi>V</mi></msub></mrow></math></span></p>
-<p>这就是第一阶段我们学习的 Linear Projection（线性投影）。</p>
-<p>其中：</p>
-<table>
-<thead>
-<tr>
-<th>符号</th>
+<th>粒度</th>
 <th>含义</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><span class="plain-math" aria-label="X">X</span></td>
-<td>当前层的输入向量矩阵</td>
+<td>Per-Tensor</td>
+<td>整个矩阵共享一个 Scale</td>
 </tr>
 <tr>
-<td><span class="plain-math" aria-label="W_Q">W<sub>Q</sub></span></td>
-<td>Query 投影权重矩阵</td>
+<td>Per-Channel</td>
+<td>每个通道使用自己的 Scale</td>
 </tr>
 <tr>
-<td><span class="plain-math" aria-label="W_K">W<sub>K</sub></span></td>
-<td>Key 投影权重矩阵</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="W_V">W<sub>V</sub></span></td>
-<td>Value 投影权重矩阵</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="Q,K,V">Q,K,V</span></td>
-<td>根据当前输入动态计算得到的矩阵</td>
+<td>Group-wise</td>
+<td>每组权重分别计算 Scale</td>
 </tr>
 </tbody>
 </table>
-<p>这里一定要区分：</p>
-<ul>
-<li><span class="plain-math" aria-label="W_Q,W_K,W_V">W<sub>Q</sub>,W<sub>K</sub>,W<sub>V</sub></span> 是模型训练出来的参数。</li>
-<li><span class="plain-math" aria-label="Q,K,V">Q,K,V</span> 是使用模型时，根据当前输入计算出来的中间结果。</li>
-</ul>
-<h3 id="31">3.1 矩阵的维度变化</h3>
-<p>假设：</p>
-<ul>
-<li>输入序列长度：4 个 Token</li>
-<li>模型隐藏维度：768</li>
-<li>单个注意力头的维度：64</li>
-</ul>
-<p>那么一个注意力头中的矩阵维度如下：</p>
-<ul>
-<li>X：<code>[4, 768]</code></li>
-<li>Wq：<code>[768, 64]</code></li>
-<li>Wk：<code>[768, 64]</code></li>
-<li>Wv：<code>[768, 64]</code></li>
-<li>Q：<code>[4, 64]</code></li>
-<li>K：<code>[4, 64]</code></li>
-<li>V：<code>[4, 64]</code></li>
-</ul>
-<p>以 Q 为例：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="underbraceX_4times768 underbraceW_Q_768times64 = underbraceQ_4times64"><mrow><mi mathvariant="normal">underbrace</mi><msub><mrow><mi>X</mi></mrow><mrow><mn>4</mn><mo>×</mo><mn>768</mn></mrow></msub><mspace width=".18em"/><mi mathvariant="normal">underbrace</mi><msub><mrow><msub><mi>W</mi><mi>Q</mi></msub></mrow><mrow><mn>768</mn><mo>×</mo><mn>64</mn></mrow></msub><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">underbrace</mi><msub><mrow><mi>Q</mi></mrow><mrow><mn>4</mn><mo>×</mo><mn>64</mn></mrow></msub></mrow></math></span></p>
-<p>这意味着四个 Token 可以同时进行矩阵运算，生成各自的 Query 向量。</p>
+<p>粒度越细，通常越容易降低量化误差，但需要更多量化元数据，也可能增加实现复杂度。</p>
+<h3 id="75-weight-quantization-kv-cache-quantization">7.5 Weight Quantization 和 KV Cache Quantization</h3>
+<p>模型部署中实际上存在多个可以量化的对象。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    X["输入矩阵 X：4 个 Token 的 768 维向量"] --&gt; MUL["乘以 Wq"]
-    MUL --&gt; Q["输出：4 个 Token 的 Q 向量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>所有 Token 共用同一组投影权重，而不是每个 Token 都单独训练一套参数。</p>
-<p>这也是 Transformer 能够高效利用 GPU 进行并行计算的原因之一。</p>
+    M["大模型运行内存"]
+    M --&gt; MW["模型权重"]
+    M --&gt; MA["中间激活值"]
+    M --&gt; MK["历史 KV Cache"]
+    MW --&gt; QW["Weight Quantization"]
+    MA --&gt; QA["Activation Quantization"]
+    MK --&gt; QK["KV Cache Quantization"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>例如经常看到 <code>W4A16</code>，表示：</p>
+<ul>
+<li>Weight：4bit</li>
+<li>Activation：16bit</li>
+</ul>
+<p>它只说明权重和激活值的精度配置，并不自动代表 KV Cache 也是 4bit。</p>
+<p>所以一个 4bit 量化模型仍然可能因为长上下文 KV Cache 耗尽显存。</p>
+<h3 id="76-gptqawqggufnf4">7.6 GPTQ、AWQ、GGUF、NF4 是什么关系？</h3>
+<p>这些名词经常被放在一起，但它们并不完全属于同一类别。</p>
+<table>
+<thead>
+<tr>
+<th>名称</th>
+<th>本质</th>
+<th>主要用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPTQ</td>
+<td>训练后权重量化算法</td>
+<td>低比特模型推理</td>
+</tr>
+<tr>
+<td>AWQ</td>
+<td>考虑激活敏感性的权重量化算法</td>
+<td>低比特模型推理</td>
+</tr>
+<tr>
+<td>NF4</td>
+<td>非均匀的 4bit 数值表示</td>
+<td>QLoRA 等</td>
+</tr>
+<tr>
+<td>GGUF</td>
+<td>模型文件容器格式</td>
+<td>llama.cpp 等本地部署</td>
+</tr>
+<tr>
+<td>FP8</td>
+<td>8bit 浮点格式家族</td>
+<td>支持相应精度的训练或推理</td>
+</tr>
+</tbody>
+</table>
+<p>GPTQ 利用近似二阶信息减少权重量化对模型计算结果的影响，AWQ 则利用激活统计识别更重要的权重通道并进行相应保护。<a href="https://arxiv.org/abs/2210.17323?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers</a>; <a href="https://arxiv.org/abs/2306.00978?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration</a>; <a href="https://keras.io/guides/awq_quantization_in_keras/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">AWQ Quantization in Keras</a></p>
+<p>GGUF 可以存储不同量化方式的模型权重，所以 GGUF 不等于 INT4，也不是某一种固定的量化算法。</p>
+<h3 id="77">7.7 不同参数规模的理论权重大小</h3>
+<p>以下按照参数数量和每参数位宽直接计算，单位为十进制 GB。</p>
+<table>
+<thead>
+<tr>
+<th>模型规模</th>
+<th>FP32</th>
+<th>FP16/BF16</th>
+<th>INT8</th>
+<th>4bit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3B</td>
+<td>12 GB</td>
+<td>6 GB</td>
+<td>3 GB</td>
+<td>1.5 GB</td>
+</tr>
+<tr>
+<td>7B</td>
+<td>28 GB</td>
+<td>14 GB</td>
+<td>7 GB</td>
+<td>3.5 GB</td>
+</tr>
+<tr>
+<td>14B</td>
+<td>56 GB</td>
+<td>28 GB</td>
+<td>14 GB</td>
+<td>7 GB</td>
+</tr>
+<tr>
+<td>32B</td>
+<td>128 GB</td>
+<td>64 GB</td>
+<td>32 GB</td>
+<td>16 GB</td>
+</tr>
+<tr>
+<td>70B</td>
+<td>280 GB</td>
+<td>140 GB</td>
+<td>70 GB</td>
+<td>35 GB</td>
+</tr>
+</tbody>
+</table>
+<p>实际量化权重通常还包含 Scale、其他元数据以及未量化的部分，并且推理需要额外的 KV Cache 和运行时空间。</p>
+<p>所以你使用 24 GB 显存的 RTX 4090，即使某个 32B 模型的理想 4bit 权重大小为 16 GB，也不能认为剩余显存一定足以支持任意上下文长度和并发数量。</p>
+<h3 id="78-ptq-qat">7.8 PTQ 与 QAT</h3>
+<p>这两个概念了解即可。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    P1["完成模型训练"] --&gt; P2["对权重进行量化"] --&gt; P3["部署推理"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    Q1["训练时模拟量化误差"] --&gt; Q2["让模型适应低精度计算"] --&gt; Q3["导出量化模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>PTQ 成本相对较低，适合对已有模型进行部署压缩。</p>
+<p>QAT 通过训练适应量化误差，但需要额外的训练资源。</p>
 <hr />
-<h2 id="self-attention">四、手动计算一次完整的 Self-Attention</h2>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    Q["Q"] --&gt; Dot["Q · Kᵀ 计算相关性"]
-    K["K"] --&gt; Dot
-    Dot --&gt; Scale["÷ √dk 缩放"]
-    Scale --&gt; Mask["加上 Mask（可选）"]
-    Mask --&gt; SM["Softmax 归一化"]
-    SM --&gt; W["注意力权重矩阵"]
-    W --&gt; Out["加权求和 × V"]
-    V["V"] --&gt; Out</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这是今天最重要的实战部分。</p>
-<p>我们不使用 768 维向量，而是构造一个只有三个 Token、每个 Token 两个维度的微型模型。</p>
-<p>以下所有输入和权重都是为了方便计算而人为构造的教学数据。</p>
-<h3 id="41-x">4.1 第一步：准备输入矩阵 X</h3>
-<p>假设输入序列为：</p>
-<ul>
-<li>我 → [1, 0]</li>
-<li>喜欢 → [0, 1]</li>
-<li>苹果 → [1, 1]</li>
-</ul>
-<p>那么输入矩阵为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="X= bmatrix 1&amp;0 0&amp;1 1&amp;1 bmatrix"><mrow><mi>X</mi><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p>形状为：</p>
-<ul>
-<li><code>X.shape = [3, 2]</code></li>
-<li>3：Token 数量</li>
-<li>2：隐藏向量维度</li>
-</ul>
-<h3 id="42-qkv">4.2 第二步：通过权重矩阵计算 QKV</h3>
-<p>假设当前模型的三个权重矩阵为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_Q= bmatrix 1&amp;0 0&amp;1 bmatrix"><mrow><msub><mi>W</mi><mi>Q</mi></msub><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_K= bmatrix 1&amp;1 0&amp;1 bmatrix"><mrow><msub><mi>W</mi><mi>K</mi></msub><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_V= bmatrix 1&amp;2 3&amp;1 bmatrix"><mrow><msub><mi>W</mi><mi>V</mi></msub><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>2</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>3</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p>进行矩阵乘法之后：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Q=XW_Q= bmatrix 1&amp;0 0&amp;1 1&amp;1 bmatrix"><mrow><mi>Q</mi><mo>=</mo><msub><mi>XW</mi><mi>Q</mi></msub><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="K=XW_K= bmatrix 1&amp;1 0&amp;1 1&amp;2 bmatrix"><mrow><mi>K</mi><mo>=</mo><msub><mi>XW</mi><mi>K</mi></msub><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>2</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="V=XW_V= bmatrix 1&amp;2 3&amp;1 4&amp;3 bmatrix"><mrow><mi>V</mi><mo>=</mo><msub><mi>XW</mi><mi>V</mi></msub><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>2</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>3</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>4</mn></mrow></mtd><mtd><mrow><mn>3</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p>整理一下：</p>
+<h2 id="vllm">八、大模型推理部署：为什么需要 vLLM？</h2>
+<p>之前我们学习过 Transformer 的推理原理，但真正部署大模型时，除了模型计算，还需要解决多个用户同时请求、显存分配、缓存管理和任务调度等问题。</p>
+<p>这就需要推理引擎。</p>
+<h3 id="81">8.1 常见框架的分工</h3>
 <table>
 <thead>
 <tr>
-<th>Token</th>
-<th>Q</th>
-<th>K</th>
-<th>V</th>
+<th>框架</th>
+<th>主要用途</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>我</td>
-<td><span class="plain-math" aria-label="1, 0">1, 0</span></td>
-<td><span class="plain-math" aria-label="1, 1">1, 1</span></td>
-<td><span class="plain-math" aria-label="1, 2">1, 2</span></td>
+<td>PyTorch</td>
+<td>基础神经网络训练与计算</td>
 </tr>
 <tr>
-<td>喜欢</td>
-<td><span class="plain-math" aria-label="0, 1">0, 1</span></td>
-<td><span class="plain-math" aria-label="0, 1">0, 1</span></td>
-<td><span class="plain-math" aria-label="3, 1">3, 1</span></td>
+<td>Hugging Face Transformers</td>
+<td>加载、训练、使用模型</td>
 </tr>
 <tr>
-<td>苹果</td>
-<td><span class="plain-math" aria-label="1, 1">1, 1</span></td>
-<td><span class="plain-math" aria-label="1, 2">1, 2</span></td>
-<td><span class="plain-math" aria-label="4, 3">4, 3</span></td>
+<td>PEFT</td>
+<td>LoRA 等参数高效微调</td>
+</tr>
+<tr>
+<td>TRL</td>
+<td>SFT、DPO、强化学习等后训练</td>
+</tr>
+<tr>
+<td>DeepSpeed</td>
+<td>大规模训练与分布式优化</td>
+</tr>
+<tr>
+<td>vLLM</td>
+<td>高吞吐量的大模型推理服务</td>
+</tr>
+<tr>
+<td>SGLang</td>
+<td>大模型推理与服务优化</td>
+</tr>
+<tr>
+<td>llama.cpp</td>
+<td>本地及跨硬件环境的模型推理</td>
+</tr>
+<tr>
+<td>Ollama</td>
+<td>简化本地模型下载、管理和调用</td>
 </tr>
 </tbody>
 </table>
-<p>至此，每个 Token 都拥有了自己的 Q、K、V 向量。</p>
-<h3 id="43-q-k">4.3 第三步：计算 Q 与 K 的相关性</h3>
-<p>假设现在需要更新“我”这个 Token 的向量。</p>
-<p>拿出它的 Query：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="q_1=[1,0]"><mrow><msub><mi>q</mi><mn>1</mn></msub><mo>=</mo><mo>[</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>]</mo></mrow></math></span></p>
-<p>分别与三个 Key 计算点积：</p>
+<p>这些框架有一定功能重叠，并不是严格互斥的分类。</p>
+<p>对于 Agent 开发者来说，尤其值得理解 vLLM 背后的几个设计思想。</p>
+<h3 id="82-continuous-batching">8.2 Continuous Batching：连续批处理</h3>
+<p>传统的静态 Batch 推理，可能会存在这样的问题：</p>
 <ul>
-<li>与“我”的 K 计算：<code>[1, 0] · [1, 1] = 1</code></li>
-<li>与“喜欢”的 K 计算：<code>[1, 0] · [0, 1] = 0</code></li>
-<li>与“苹果”的 K 计算：<code>[1, 0] · [1, 2] = 1</code></li>
+<li>请求 A：生成 10 个 Token</li>
+<li>请求 B：生成 100 个 Token</li>
+<li>请求 C：生成 1000 个 Token</li>
 </ul>
-<p>得到三个原始相关性得分：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="[1,0,1]"><mrow><mo>[</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>]</mo></mrow></math></span></p>
-<p>当然，我们不能只更新“我”，还需要计算其他两个 Token。</p>
-<p>于是可以直接使用矩阵乘法一次性完成：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="S=QK^T"><mrow><mi>S</mi><mo>=</mo><msup><mi>QK</mi><mi>T</mi></msup></mrow></math></span></p>
-<p>这里为什么需要转置？</p>
-<ul>
-<li><code>Q.shape = [3, 2]</code></li>
-<li><code>K.shape = [3, 2]</code></li>
-<li><code>K.T.shape = [2, 3]</code></li>
-<li><code>Q @ K.T = [3, 3]</code></li>
-</ul>
-<p>实际计算：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="bmatrix 1&amp;0 0&amp;1 1&amp;1 bmatrix bmatrix 1&amp;0&amp;1 1&amp;1&amp;2 bmatrix = bmatrix 1&amp;0&amp;1 1&amp;1&amp;2 2&amp;1&amp;3 bmatrix"><mrow><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>2</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>2</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>2</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>3</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p>这个矩阵称为 Attention Score Matrix（注意力得分矩阵）。</p>
-<p>每一行代表一个 Query 对所有 Key 的匹配得分。第 2 行、第 3 列的数字 2，代表“喜欢”的 Query 与“苹果”的 Key 的点积。</p>
-<p>这张矩阵实际上记录了整个序列中所有位置之间的匹配关系。</p>
-<h3 id="44-scaling">4.4 第四步：缩放 Scaling</h3>
-<p>Transformer 并没有直接对 <span class="plain-math" aria-label="QK^T">QK<sup>T</sup></span> 进行 Softmax，而是先除以 <span class="math-inline-wrap"><math class="math-inline" aria-label="d_k"><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></math></span>。</p>
-<p>因为我们的 Key 向量维度为 2：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="d_k=2"><mrow><msub><mi>d</mi><mi>k</mi></msub><mo>=</mo><mn>2</mn></mrow></math></span></p>
-<p>所以：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="S&#x27;=QK^T2"><mrow><mi>S</mi><mo>′</mo><mo>=</mo><mfrac><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><mn>2</mn></mrow></msqrt></mrow></mfrac></mrow></math></span></p>
-<p>得到：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="S&#x27;= bmatrix 0.707&amp;0&amp;0.707 0.707&amp;0.707&amp;1.414 1.414&amp;0.707&amp;2.121 bmatrix"><mrow><mi>S</mi><mo>′</mo><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>0.707</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>0.707</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>0.707</mn></mrow></mtd><mtd><mrow><mn>0.707</mn></mrow></mtd><mtd><mrow><mn>1.414</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>1.414</mn></mrow></mtd><mtd><mrow><mn>0.707</mn></mrow></mtd><mtd><mrow><mn>2.121</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p>为什么要除以根号下的维度？第五部分会详细解释。</p>
-<h3 id="45-softmax">4.5 第五步：使用 Softmax 生成注意力权重</h3>
-<p><img loading="lazy" decoding="async" alt="自注意力权重矩阵示例（4×4，因果 Mask 下三角）" src="assets/a46669f3c5-attention-heatmap.svg" /></p>
-<p>原始点积得分可能是负数，也可能很大，并不适合直接作为归一化权重。</p>
-<p>因此，需要进行 Softmax：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="operatornameSoftmax(s_i) =e^s_isum_j e^s_j"><mrow><mi mathvariant="normal">Softmax</mi><mo>(</mo><msub><mi>s</mi><mi>i</mi></msub><mo>)</mo><mspace width=".18em"/><mo>=</mo><mfrac><mrow><msup><mi>e</mi><mrow><msub><mi>s</mi><mi>i</mi></msub></mrow></msup></mrow><mrow><msub><mo>∑</mo><mi>j</mi></msub><mspace width=".18em"/><msup><mi>e</mi><mrow><msub><mi>s</mi><mi>j</mi></msub></mrow></msup></mrow></mfrac></mrow></math></span></p>
-<p>我们先对第一行进行计算。</p>
-<p>输入：<code>[0.707, 0, 0.707]</code></p>
-<p>对每个数字取指数：</p>
-<ul>
-<li><span class="math-inline-wrap"><math class="math-inline" aria-label="e^0.707 ≈ 2.028"><mrow><msup><mi>e</mi><mrow><mn>0.707</mn></mrow></msup><mspace width=".18em"/><mo>≈</mo><mspace width=".18em"/><mn>2.028</mn></mrow></math></span></li>
-<li><span class="plain-math" aria-label="e^{0} = 1">e<sup>0</sup> = 1</span></li>
-<li><span class="math-inline-wrap"><math class="math-inline" aria-label="e^0.707 ≈ 2.028"><mrow><msup><mi>e</mi><mrow><mn>0.707</mn></mrow></msup><mspace width=".18em"/><mo>≈</mo><mspace width=".18em"/><mn>2.028</mn></mrow></math></span></li>
-</ul>
-<p>求和：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="2.028+1+2.028=5.056"><mrow><mn>2.028</mn><mo>+</mo><mn>1</mn><mo>+</mo><mn>2.028</mn><mo>=</mo><mn>5.056</mn></mrow></math></span></p>
-<p>然后分别除以总和：</p>
-<ul>
-<li><span class="math-inline-wrap"><math class="math-inline" aria-label="2.028 / 5.056 ≈ 0.401"><mrow><mn>2.028</mn><mspace width=".18em"/><mo>/</mo><mspace width=".18em"/><mn>5.056</mn><mspace width=".18em"/><mo>≈</mo><mspace width=".18em"/><mn>0.401</mn></mrow></math></span></li>
-<li><span class="math-inline-wrap"><math class="math-inline" aria-label="1 / 5.056 ≈ 0.198"><mrow><mn>1</mn><mspace width=".18em"/><mo>/</mo><mspace width=".18em"/><mn>5.056</mn><mspace width=".18em"/><mo>≈</mo><mspace width=".18em"/><mn>0.198</mn></mrow></math></span></li>
-<li><span class="math-inline-wrap"><math class="math-inline" aria-label="2.028 / 5.056 ≈ 0.401"><mrow><mn>2.028</mn><mspace width=".18em"/><mo>/</mo><mspace width=".18em"/><mn>5.056</mn><mspace width=".18em"/><mo>≈</mo><mspace width=".18em"/><mn>0.401</mn></mrow></math></span></li>
-</ul>
-<p>最终得到：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="[0.401,0.198,0.401]"><mrow><mo>[</mo><mn>0.401</mn><mo>,</mo><mn>0.198</mn><mo>,</mo><mn>0.401</mn><mo>]</mo></mrow></math></span></p>
-<p>三个权重之和为 1。</p>
-<p>对其他行也进行相同的计算：</p>
-<p>Attention Weight Matrix（注意力权重矩阵）。每一行独立进行 Softmax，舍入前每行之和均为 1。</p>
-<p>这里要特别注意：<strong>Softmax 是沿着每一行进行计算，而不是对整个矩阵进行 Softmax。</strong></p>
-<p>因为每个 Query 都需要独立决定如何分配自己的注意力。</p>
-<h3 id="46-v">4.6 第六步：乘以 V，获得新的向量</h3>
-<p>现在我们已经知道“我”应该关注每个位置多少。</p>
-<ul>
-<li>我：0.401</li>
-<li>喜欢：0.198</li>
-<li>苹果：0.401</li>
-</ul>
-<p>接下来取出对应的 Value：</p>
-<ul>
-<li><span class="plain-math" aria-label="v_1 = [1, 2]">v<sub>1</sub> = [1, 2]</span></li>
-<li><span class="plain-math" aria-label="v_2 = [3, 1]">v<sub>2</sub> = [3, 1]</span></li>
-<li><span class="plain-math" aria-label="v_3 = [4, 3]">v<sub>3</sub> = [4, 3]</span></li>
-</ul>
-<p>进行加权求和：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="z_1=0.401v_1+0.198v_2+0.401v_3"><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>=</mo><mn>0.401</mn><msub><mi>v</mi><mn>1</mn></msub><mo>+</mo><mn>0.198</mn><msub><mi>v</mi><mn>2</mn></msub><mo>+</mo><mn>0.401</mn><msub><mi>v</mi><mn>3</mn></msub></mrow></math></span></p>
-<p>代入：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="aligned z_1=&amp;0.401[1,2] &amp;+0.198[3,1] &amp;+0.401[4,3] aligned"><mrow><mrow><mo>(</mo><mtable><mtr><mtd><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>=</mo><mrow></mrow></mrow></mtd><mtd><mrow><mn>0.401</mn><mo>[</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>]</mo></mrow></mtd></mtr><mtr><mtd><mrow></mrow></mtd><mtd><mrow><mo>+</mo><mn>0.198</mn><mo>[</mo><mn>3</mn><mo>,</mo><mn>1</mn><mo>]</mo></mrow></mtd></mtr><mtr><mtd><mrow></mrow></mtd><mtd><mrow><mo>+</mo><mn>0.401</mn><mo>[</mo><mn>4</mn><mo>,</mo><mn>3</mn><mo>]</mo></mrow></mtd></mtr></mtable><mo>)</mo></mrow></mrow></math></span></p>
-<p>计算第一个维度：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="0.401+0.594+1.604=2.599"><mrow><mn>0.401</mn><mo>+</mo><mn>0.594</mn><mo>+</mo><mn>1.604</mn><mo>=</mo><mn>2.599</mn></mrow></math></span></p>
-<p>计算第二个维度：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="0.802+0.198+1.203=2.203"><mrow><mn>0.802</mn><mo>+</mo><mn>0.198</mn><mo>+</mo><mn>1.203</mn><mo>=</mo><mn>2.203</mn></mrow></math></span></p>
-<p>最终结果：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxedz_1=[2.599,2.203]"><mrow><mi mathvariant="normal">boxed</mi><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>=</mo><mo>[</mo><mn>2.599</mn><mo>,</mo><mn>2.203</mn><mo>]</mo></mrow></mrow></math></span></p>
-<p>这就是“我”经过一次 Self-Attention 之后的新表示。</p>
-<p>原始输入：</p>
-<p>我 → <span class="plain-math" aria-label="[1, 0]">[1, 0]</span></p>
-<p>经过 Self-Attention：</p>
-<p>我 → <span class="plain-math" aria-label="[2.599, 2.203]">[2.599, 2.203]</span></p>
-<p>这个新向量已经融合了“喜欢”和“苹果”的 Value 信息。</p>
-<p>对所有位置进行相同计算，就可以得到：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Z=AV"><mrow><mi>Z</mi><mo>=</mo><mi>AV</mi></mrow></math></span></p>
-<p>其中 <span class="plain-math" aria-label="A">A</span> 是注意力权重矩阵。</p>
-<p>矩阵形状为：</p>
-<ul>
-<li><code>A.shape = [3, 3]</code></li>
-<li><code>V.shape = [3, 2]</code></li>
-<li><code>Z.shape = [3, 2]</code></li>
-</ul>
-<p>注意，整个计算过程并没有改变 Token 的数量。三个 Token 输入，仍然产生三个新的 Token 表示。</p>
-<h3 id="47">4.7 回顾完整计算过程</h3>
-<p>现在终于可以看懂 Attention 公式了。</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed Z=operatornamesoftmax (QK^Td_k)V"><mrow><mi mathvariant="normal">boxed</mi><mrow><mi>Z</mi><mo>=</mo><mi mathvariant="normal">softmax</mi><mspace width=".18em"/><mo>(</mo><mfrac><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mo>)</mo><mi>V</mi></mrow></mrow></math></span></p>
-<p>将整个公式拆开：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    X["X：[3, 2]"] --&gt; Q["X @ Wq → Q：[3, 2]"]
-    X --&gt; K["X @ Wk → K：[3, 2]"]
-    X --&gt; V["X @ Wv → V：[3, 2]"]
-    Q --&gt; Dot["Q @ K.T → S：[3, 3]"]
-    K --&gt; Dot
-    Dot --&gt; Scale["除以 √2"]
-    Scale --&gt; SM["Softmax"]
-    SM --&gt; A["A：[3, 3]"]
-    A --&gt; AV["A @ V"]
-    V --&gt; AV
-    AV --&gt; Z["Z：[3, 2]"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>每一步都有明确的数学意义。</p>
-<table>
-<thead>
-<tr>
-<th>操作</th>
-<th>作用</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><span class="plain-math" aria-label="XW_Q,XW_K,XW_V">XW<sub>Q</sub>,XW<sub>K</sub>,XW<sub>V</sub></span></td>
-<td>提取不同职责的特征</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="QK^T">QK<sup>T</sup></span></td>
-<td>计算位置之间的相关性</td>
-</tr>
-<tr>
-<td>除以 <span class="math-inline-wrap"><math class="math-inline" aria-label="d_k"><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></math></span></td>
-<td>控制得分尺度</td>
-</tr>
-<tr>
-<td>Softmax</td>
-<td>将得分转换为归一化权重</td>
-</tr>
-<tr>
-<td>乘以 <span class="plain-math" aria-label="V">V</span></td>
-<td>根据权重聚合实际信息</td>
-</tr>
-</tbody>
-</table>
-<hr />
-<h2 id="attention_1">五、为什么 Attention 要这样设计？</h2>
-<p>现在我们已经完成了计算，但仅仅会计算是不够的。还需要理解每一个操作为什么存在。</p>
-<h3 id="51-q-k">5.1 为什么使用点积计算 Q 和 K 的关系？</h3>
-<p>首先回顾点积：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="q· k=sum_i=1^dq_ik_i"><mrow><mi>q</mi><mo>·</mo><mspace width=".18em"/><mi>k</mi><mo>=</mo><msup><msub><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow></msub><mrow><mi>d</mi></mrow></msup><msub><msub><mi>q</mi><mi>ik</mi></msub><mi>i</mi></msub></mrow></math></span></p>
-<p>也可以表示为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="q· k=|q||k|cosθ"><mrow><mi>q</mi><mo>·</mo><mspace width=".18em"/><mi>k</mi><mo>=</mo><mo>|</mo><mi>q</mi><mo>|</mo><mo>|</mo><mi>k</mi><mo>|</mo><mi mathvariant="normal">cos</mi><mo>θ</mo></mrow></math></span></p>
-<p>其中 <span class="math-inline-wrap"><math class="math-inline" aria-label="θ"><mrow><mo>θ</mo></mrow></math></span> 是两个向量之间的夹角。</p>
-<p>在向量模长相同的情况下，方向越接近，点积越大。</p>
-<table>
-<thead>
-<tr>
-<th>Query</th>
-<th>Key</th>
-<th>点积</th>
-<th>方向关系</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><span class="plain-math" aria-label="1, 0">1, 0</span></td>
-<td><span class="plain-math" aria-label="1, 0">1, 0</span></td>
-<td>1</td>
-<td>相同</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="1, 0">1, 0</span></td>
-<td><span class="plain-math" aria-label="0, 1">0, 1</span></td>
-<td>0</td>
-<td>垂直</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="1, 0">1, 0</span></td>
-<td><span class="plain-math" aria-label="-1, 0">-1, 0</span></td>
-<td>-1</td>
-<td>相反</td>
-</tr>
-</tbody>
-</table>
-<p>点积具有两个优势。</p>
-<p>第一，可以用来衡量学习到的特征之间的匹配程度。</p>
-<p>第二，特别适合使用矩阵乘法和 GPU 进行批量计算。</p>
-<p>不过点积不仅受到方向影响，也受到向量模长影响，所以它与余弦相似度并不完全相同。</p>
-<p>Attention 并不是在直接计算文本的语义相似度，而是通过学习到的 Q、K 特征计算当前层所需要的信息匹配关系。</p>
-<h3 id="52-dk">5.2 为什么要除以 <span class="math-inline-wrap"><math class="math-inline" aria-label="d_k"><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></math></span>？</h3>
-<p>这是非常经典的 Transformer 面试题。</p>
-<p>假设 Q 和 K 向量的每一个分量都是相互独立、均值为 0、方差为 1 的随机变量。</p>
-<p>点积为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="q· k=sum_i=1^d_kq_ik_i"><mrow><mi>q</mi><mo>·</mo><mspace width=".18em"/><mi>k</mi><mo>=</mo><msup><msub><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow></msub><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msup><msub><msub><mi>q</mi><mi>ik</mi></msub><mi>i</mi></msub></mrow></math></span></p>
-<p>随着维度增加，点积的方差也会增加：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="operatornameVar(q· k)=d_k"><mrow><mi mathvariant="normal">Var</mi><mo>(</mo><mi>q</mi><mo>·</mo><mspace width=".18em"/><mi>k</mi><mo>)</mo><mo>=</mo><msub><mi>d</mi><mi>k</mi></msub></mrow></math></span></p>
-<p>对应的标准差为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="d_k"><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></math></span></p>
-<p>所以：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="operatornameVar( q· kd_k )=1"><mrow><mi mathvariant="normal">Var</mi><mo>(</mo><mspace width=".18em"/><mfrac><mrow><mi>q</mi><mo>·</mo><mspace width=".18em"/><mi>k</mi></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mspace width=".18em"/><mo>)</mo><mo>=</mo><mn>1</mn></mrow></math></span></p>
-<p>这就是缩放因子的数学来源。实际模型中的 Q、K 并不一定严格满足这些统计假设，但缩放仍然能够帮助控制得分尺度。</p>
-<p>那么得分太大有什么问题？</p>
-<p>问题主要出现在 Softmax。</p>
-<h3 id="softmax">Softmax 饱和现象演示</h3>
-<p>保持三个原始得分的相对关系不变，只放大它们的数值尺度。</p>
-<p>得分差距过大时，Softmax 输出容易接近 One-Hot，许多位置的梯度信号会变得很弱。</p>
+<p>如果使用简单的静态批处理，请求 A 和 B 完成之后，相关计算资源可能无法立即被新请求充分利用。</p>
+<p>Continuous Batching 的核心思想是在生成迭代之间动态调整参与计算的请求集合。</p>
+<p>连续批处理允许已完成的请求退出、新请求进入，提高 GPU 利用率。实际调度还会考虑显存、Token 预算以及 Prefill 等因素。</p>
+<p>这对 Agent 系统很有用，因为不同用户和不同任务的生成长度通常差别很大。</p>
+<h3 id="83-pagedattention-kv-cache">8.3 PagedAttention：分页管理 KV Cache</h3>
+<p>如果给每个请求预先分配一大块连续的 KV Cache 空间，会产生显存浪费和内存碎片。</p>
 <p>例如：</p>
 <table>
 <thead>
 <tr>
-<th>Softmax 输入</th>
-<th>Softmax 输出</th>
+<th>请求</th>
+<th>最大允许 Token</th>
+<th>实际使用</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><span class="plain-math" aria-label="3, 2, 1">3, 2, 1</span></td>
-<td><span class="plain-math" aria-label="0.665, 0.245, 0.090">0.665, 0.245, 0.090</span></td>
+<td>请求 A</td>
+<td>4096</td>
+<td>500</td>
 </tr>
 <tr>
-<td><span class="plain-math" aria-label="6, 4, 2">6, 4, 2</span></td>
-<td><span class="plain-math" aria-label="0.867, 0.117, 0.016">0.867, 0.117, 0.016</span></td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="30, 20, 10">30, 20, 10</span></td>
-<td><span class="math-inline-wrap"><math class="math-inline" aria-label="0.99995, 0.00005, 约0"><mrow><mn>0.99995</mn><mo>,</mo><mspace width=".18em"/><mn>0.00005</mn><mo>,</mo><mspace width=".18em"/><mi mathvariant="normal">约</mi><mn>0</mn></mrow></math></span></td>
+<td>请求 B</td>
+<td>4096</td>
+<td>2000</td>
 </tr>
 </tbody>
 </table>
-<p>输入尺度越大，Softmax 越容易进入饱和区域，梯度也可能变得非常小，不利于模型学习。</p>
-<p>因此，除以 <span class="math-inline-wrap"><math class="math-inline" aria-label="d_k"><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></math></span> 是为了：</p>
-<p><strong>避免高维点积的数值尺度过大，使 Softmax 更稳定，并改善训练过程中的梯度传播。</strong></p>
-<h3 id="53-softmax">5.3 为什么需要 Softmax？</h3>
-<p>因为点积只是一个原始匹配得分。</p>
-<p>原始得分：<code>[12, -3, 5]</code></p>
-<p>它们可以是负数，也可以超过 1，而且没有统一的总量。</p>
-<p>Softmax 可以将其转换为一组非负、总和为 1 的权重。</p>
-<p>它有三个主要特点：</p>
-<ol>
-<li>所有未被掩码的位置权重为正</li>
-<li>每一行的权重之和为 1</li>
-<li>原始得分越高，最终权重越大</li>
-</ol>
-<p>并且由于指数运算，能够突出相关性较高的位置。</p>
-<p>相比直接选择最高分的位置，Softmax 还允许模型同时利用多个位置的信息。</p>
-<h3 id="54-v">5.4 为什么最后需要乘以 V？</h3>
-<p>因为前面的全部计算只回答了一个问题：</p>
-<p><strong>我应该关注谁，以及关注多少？</strong></p>
-<p>但是注意力权重本身并不是需要获取的信息。</p>
-<p>例如：</p>
-<ul>
-<li>我：0.3</li>
-<li>喜欢：0.2</li>
-<li>苹果：0.5</li>
-</ul>
-<p>这三个数字只能告诉我们信息的重要程度。</p>
-<p>真正的信息存储在 V 中，所以需要：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Z=AV"><mrow><mi>Z</mi><mo>=</mo><mi>AV</mi></mrow></math></span></p>
-<p>可以把 Attention 理解为一种动态的信息检索与聚合机制。</p>
-<ul>
-<li>Q、K：负责信息匹配</li>
-<li>Softmax：负责权重分配</li>
-<li>V：负责信息传递</li>
-</ul>
-<p>这也是 Attention 的整个设计逻辑。</p>
-<hr />
-<h2 id="qkv_2">六、QKV 的权重矩阵是怎么训练出来的？</h2>
-<p>这和你之前学习 Embedding 时提出的疑问非常类似。</p>
-<p>人类是怎么知道 Q、K、V 的矩阵中应该填写什么数字的？</p>
-<p>答案是：<strong>人类并不知道，也不需要人工标注。</strong></p>
-<h3 id="61">6.1 模型参数可以从随机初始化开始</h3>
-<p>假设我们正在从零训练一个 Transformer。</p>
-<p>首先初始化权重矩阵：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
-<span class="kn">from</span> <span class="nn">torch</span> <span class="kn">import</span> <span class="n">nn</span>
-
-<span class="n">Wq</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">768</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span>
-<span class="n">Wk</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">768</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span>
-<span class="n">Wv</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">768</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span>
-</code></pre></div>
-<p>这些线性层的参数初始时通常按照某种初始化策略随机生成，并没有经过针对语言任务的学习。</p>
-<p>此时模型计算出来的注意力分配也不一定合理。</p>
-<h3 id="62-loss-attention">6.2 使用最终任务的 Loss 训练 Attention</h3>
-<p>假设我们正在训练一个 GPT 类语言模型。</p>
-<p>原始语料：</p>
-<p>我喜欢吃苹果</p>
-<p>简化后的一个训练样本：</p>
-<ul>
-<li>输入：我 喜欢 吃</li>
-<li>标签：苹果</li>
-</ul>
-<p>整个计算过程：</p>
+<p>如果都提前分配完整连续空间，实际只用到一部分。</p>
+<p>PagedAttention 借鉴了操作系统的分页内存管理思想。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    A["请求 A：Block 0、Block 1、Block 2"]
+    B["请求 B：Block 0、Block 1"]
+    P["物理显存块（非连续）：A0、B1、A2、空闲、B0、A1"]
+    A --&gt; P
+    B --&gt; P</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>每个请求的逻辑缓存可以映射到非连续的物理显存块，并且根据实际 Token 数量动态分配。</p>
+<p>它主要解决的是缓存内存管理问题，而不是改变 Transformer 的注意力数学公式。</p>
+<h3 id="84-chunked-prefill">8.4 Chunked Prefill</h3>
+<p>假设 GPU 正在为多个用户持续生成文本，这时突然收到一个包含 50K Token 的长文档请求。</p>
+<p>如果一次性执行完整 Prefill，可能影响其他正在 Decode 的请求。</p>
+<p>Chunked Prefill 的思想是将较长的输入拆分成多个计算块进行调度，从而平衡长输入处理和其他请求的生成延迟。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["输入 Token"] --&gt; B["Embedding Layer"]
-    B --&gt; C["计算 Q、K、V"]
-    C --&gt; D["Self-Attention"]
-    D --&gt; E["其他 Transformer 层"]
-    E --&gt; F["LM Head"]
-    F --&gt; G["预测下一个 Token 的概率"]
-    G --&gt; P["苹果：0.20&lt;br/&gt;电脑：0.35&lt;br/&gt;香蕉：0.10&lt;br/&gt;其他：0.35"]
-    P --&gt; H["正确答案：苹果"]
-    H --&gt; I["计算 Cross Entropy Loss"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>模型对正确 Token“苹果”的预测概率只有 0.20。</p>
-<p>交叉熵损失为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=-ln(0.20)approx1.609"><mrow><mi>L</mi><mo>=</mo><mo>-</mo><mi mathvariant="normal">ln</mi><mo>(</mo><mn>0.20</mn><mo>)</mo><mo>≈</mo><mn>1.609</mn></mrow></math></span></p>
-<p>然后进行反向传播。</p>
+    L["长 Prompt：50000 Tokens"] --&gt; CP["分块 Prefill"]
+    CP --&gt; C1["Chunk 1"]
+    CP --&gt; C2["Chunk 2"]
+    CP --&gt; C3["Chunk 3"]
+    CP --&gt; C4["…"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这里的 Chunk 是推理调度单位，与 RAG 的语义文档切块不是同一个概念。</p>
+<h3 id="85-speculative-decoding">8.5 Speculative Decoding：投机解码</h3>
+<p>普通大模型自回归生成：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    M["大模型"] --&gt; T1["Token 1"] --&gt; T2["Token 2"] --&gt; T3["Token 3"] --&gt; T4["Token 4"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>投机解码则可以先使用较快的 Draft Model 提议多个 Token，再由目标大模型进行批量验证。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    L["Loss"] --&gt; LM["LM Head"]
-    LM --&gt; TF["Transformer 层"]
-    TF --&gt; AT["Attention"]
-    AT --&gt; Q["Q 分支"]
-    AT --&gt; K["K 分支"]
-    AT --&gt; V["V 分支"]
-    Q --&gt; DQ["∂L / ∂Wq"]
-    K --&gt; DK["∂L / ∂Wk"]
-    V --&gt; DV["∂L / ∂Wv"]
-    DQ --&gt; U["更新权重矩阵"]
-    DK --&gt; U
-    DV --&gt; U</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>因为 Attention 的整个计算过程都是可微分的，包括矩阵乘法和 Softmax，所以梯度能够通过计算图传播到 QKV 权重矩阵。</p>
-<p>模型就可以不断调整这些参数。</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_Q← W_Q-η ∂ L∂ W_Q"><mrow><msub><mi>W</mi><mi>Q</mi></msub><mo>←</mo><mspace width=".18em"/><msub><mi>W</mi><mi>Q</mi></msub><mo>-</mo><mo>η</mo><mspace width=".18em"/><mfrac><mrow><mo>∂</mo><mspace width=".18em"/><mi>L</mi></mrow><mrow><mo>∂</mo><mspace width=".18em"/><msub><mi>W</mi><mi>Q</mi></msub></mrow></mfrac></mrow></math></span></p>
-<p><span class="plain-math" aria-label="W_K">W<sub>K</sub></span> 和 <span class="plain-math" aria-label="W_V">W<sub>V</sub></span> 也按照类似的方式更新。</p>
-<p>这里使用普通梯度下降说明原理，实际训练现代 Transformer 时常使用 AdamW 等优化器。</p>
-<h3 id="63-tokenattention">6.3 为什么只预测 Token，Attention 就能学会关注上下文？</h3>
-<p>因为正确利用上下文可以帮助模型降低最终的预测损失。</p>
-<p>例如训练数据中存在大量这样的句子：</p>
-<ul>
-<li>小明买了一个苹果，最后把它吃掉了。</li>
-<li>小红买了一本书，最后把它读完了。</li>
-<li>小王买了一台电脑，最后把它打开了。</li>
-</ul>
-<p>为了准确预测后面的 Token，模型需要利用前面的对象及上下文关系。</p>
-<p>训练过程会调整内部参数，使有助于预测正确结果的信息交互方式得到强化。</p>
-<p>经过海量数据训练后，部分注意力头可能会表现出对指代关系、语法关系、位置关系等特征的敏感性。</p>
-<p>但需要注意，Attention 的训练目标是降低整体任务损失，而不是直接学习人类定义的语言规则。单独查看某个注意力权重，也不一定能够完整解释模型为什么产生某个答案。</p>
-<h3 id="64">6.4 哪些是模型参数，哪些是中间计算结果？</h3>
-<p>这是一个非常重要的区分。</p>
+    D["较小模型提出"] --&gt; T["Token1、Token2、Token3、Token4"] --&gt; V["较大模型批量验证"]
+    V --&gt; A["接受符合条件的 Token"]
+    V --&gt; R["修正不符合条件的 Token"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这样可以尝试减少目标模型串行执行的次数。</p>
+<p>在采用正确的验证和接受采样算法时，可以保持目标模型的输出分布。实际加速效果取决于草稿接受率、模型差异、硬件与调度开销。</p>
+<p>vLLM 等推理框架会综合使用连续批处理、前缀缓存、分块 Prefill、量化等技术提高模型服务效率。<a href="https://docs.vllm.ai/en/stable/index.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">vLLM</a></p>
+<h3 id="86">8.6 部署时真正需要关注哪些指标？</h3>
 <table>
 <thead>
 <tr>
-<th>对象</th>
-<th>是否属于可训练参数</th>
-<th>是否随输入变化</th>
+<th>指标</th>
+<th>解释</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><span class="plain-math" aria-label="W_Q">W<sub>Q</sub></span></td>
-<td>是</td>
-<td>推理期间固定</td>
+<td>TTFT</td>
+<td>首个 Token 的响应时间</td>
 </tr>
 <tr>
-<td><span class="plain-math" aria-label="W_K">W<sub>K</sub></span></td>
-<td>是</td>
-<td>推理期间固定</td>
+<td>TPOT</td>
+<td>平均每个后续 Token 的生成时间</td>
 </tr>
 <tr>
-<td><span class="plain-math" aria-label="W_V">W<sub>V</sub></span></td>
-<td>是</td>
-<td>推理期间固定</td>
+<td>TPS</td>
+<td>每秒生成的 Token 数量</td>
 </tr>
 <tr>
-<td><span class="plain-math" aria-label="Q">Q</span></td>
-<td>否</td>
-<td>是</td>
+<td>Throughput</td>
+<td>整个系统的处理吞吐量</td>
 </tr>
 <tr>
-<td><span class="plain-math" aria-label="K">K</span></td>
-<td>否</td>
-<td>是</td>
+<td>P95 / P99 Latency</td>
+<td>尾部请求延迟</td>
 </tr>
 <tr>
-<td><span class="plain-math" aria-label="V">V</span></td>
-<td>否</td>
-<td>是</td>
+<td>GPU Utilization</td>
+<td>GPU 利用率</td>
 </tr>
 <tr>
-<td><span class="plain-math" aria-label="QK^T">QK<sup>T</sup></span></td>
-<td>否</td>
-<td>是</td>
+<td>KV Cache Usage</td>
+<td>缓存资源占用</td>
 </tr>
 <tr>
-<td>Attention Weight</td>
-<td>否</td>
-<td>是</td>
-</tr>
-<tr>
-<td>Attention Output</td>
-<td>否</td>
-<td>是</td>
+<td>Prefix Cache Hit Rate</td>
+<td>公共前缀缓存命中率</td>
 </tr>
 </tbody>
 </table>
-<p>所以当你下载一个训练完成的大语言模型时，模型权重中保存的是各种投影矩阵等参数，而不是提前保存好了所有句子的注意力权重。</p>
-<p>不同用户输入不同内容，Attention 就会动态计算出不同的 QKV 和注意力矩阵。</p>
-<hr />
-<h2 id="multi-head-attention">七、Multi-Head Attention：为什么需要多头注意力？</h2>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    In["输入 X"] --&gt; Lin["线性投影 W_Q / W_K / W_V"]
-    Lin --&gt; H1["头 1：独立的 Attention"]
-    Lin --&gt; H2["头 2：独立的 Attention"]
-    Lin --&gt; Hh["… 头 h（如 12 个头）"]
-    H1 --&gt; Cat["Concat 拼接各头输出"]
-    H2 --&gt; Cat
-    Hh --&gt; Cat
-    Cat --&gt; Wo["× W_O 输出投影"]
-    Wo --&gt; Out["多头注意力输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>前面我们学习的是 Single-Head Attention（单头注意力）。</p>
-<p>但真正的 Transformer 通常会采用 Multi-Head Attention（多头注意力）。</p>
-<h3 id="71">7.1 单头注意力存在什么问题？</h3>
-<p>假设有一句话：</p>
-<p>小明把昨天买的苹果送给了小红，因为她很喜欢吃水果。</p>
-<p>这个句子中存在很多不同的信息关系。</p>
+<p>尤其需要区分单用户生成速度和整个系统吞吐量。</p>
 <table>
 <thead>
 <tr>
-<th>关系类型</th>
-<th>示例</th>
+<th>指标</th>
+<th>系统 A</th>
+<th>系统 B</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>指代关系</td>
-<td>她 — 小红</td>
+<td>单用户生成速度</td>
+<td>100 Token/s</td>
+<td>50 Token/s</td>
 </tr>
 <tr>
-<td>时间关系</td>
-<td>昨天 — 买</td>
-</tr>
-<tr>
-<td>动作关系</td>
-<td>小明 — 送 — 苹果</td>
-</tr>
-<tr>
-<td>语义关系</td>
-<td>苹果 — 水果</td>
-</tr>
-</tbody>
-</table>
-<p>单头 Attention 只有一组 QKV 投影，以及每个 Query 对应的一组注意力权重。</p>
-<p>它可以同时聚合多种信息，但让同一组权重承担所有类型的信息交互，可能会限制表示能力。</p>
-<p>于是 Transformer 提出：<strong>使用多组独立的 QKV 投影，在不同的表示子空间中分别计算 Attention。</strong></p>
-<h3 id="72">7.2 多头注意力的直观理解</h3>
-<h3 id="_2">不同注意力头可以学习不同的信息交互方式</h3>
-<p>这些是可能学到的关系示意。模型不会人为指定每个 Head 的功能，实际注意力头也可能学习混合或重复的特征。</p>
-<p>每个注意力头都有独立的参数，因此可以形成不同的信息交互方式。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    X["同一个输入 X"] --&gt; H1["Head 1：Wq1 Wk1 Wv1"]
-    X --&gt; H2["Head 2：Wq2 Wk2 Wv2"]
-    X --&gt; H3["Head 3：Wq3 Wk3 Wv3"]
-    H1 --&gt; Z1["Z1"]
-    H2 --&gt; Z2["Z2"]
-    H3 --&gt; Z3["Z3"]
-    Z1 --&gt; C["Concat 拼接"]
-    Z2 --&gt; C
-    Z3 --&gt; C
-    C --&gt; O["Output Projection W_O"]
-    O --&gt; OUT["最终输出 Z"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h3 id="73-multi-head-attention">7.3 Multi-Head Attention 的矩阵维度</h3>
-<p>假设一个 Transformer 使用以下配置：</p>
-<ul>
-<li>序列长度：4</li>
-<li>隐藏维度 d_model：768</li>
-<li>注意力头数量：12</li>
-<li>每个注意力头的维度：64</li>
-</ul>
-<p>因为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="768=12times64"><mrow><mn>768</mn><mo>=</mo><mn>12</mn><mo>×</mo><mn>64</mn></mrow></math></span></p>
-<p>每个 Head 分别进行一次 Attention。</p>
-<ul>
-<li>Head 1 → <code>[4, 64]</code></li>
-<li>Head 2 → <code>[4, 64]</code></li>
-<li>Head 3 → <code>[4, 64]</code></li>
-<li>…</li>
-<li>Head 12 → <code>[4, 64]</code></li>
-</ul>
-<p>然后将所有注意力头的输出沿最后一个维度拼接：</p>
-<p>Concat 拼接：<code>[4, 64] + [4, 64] + … + [4, 64] → [4, 768]</code></p>
-<p>这里的加号表示拼接，而不是矩阵加法。</p>
-<p>最后经过输出投影矩阵 <span class="plain-math" aria-label="W_O">W<sub>O</sub></span>：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Z=operatornameConcat (head_1,ldots,head_12)W_O"><mrow><mi>Z</mi><mo>=</mo><mi mathvariant="normal">Concat</mi><mspace width=".18em"/><mo>(</mo><msub><mi>head</mi><mn>1</mn></msub><mo>,</mo><mi mathvariant="normal">ldots</mi><mo>,</mo><msub><mi>head</mi><mrow><mn>12</mn></mrow></msub><mo>)</mo><msub><mi>W</mi><mi mathvariant="normal">O</mi></msub></mrow></math></span></p>
-<p>其中：</p>
-<ul>
-<li>拼接结果：<code>[4, 768]</code></li>
-<li>Wo：<code>[768, 768]</code></li>
-<li>最终输出：<code>[4, 768]</code></li>
-</ul>
-<p>因此，标准 Multi-Head Attention 中通常有四类主要投影矩阵：</p>
-<table>
-<thead>
-<tr>
-<th>权重</th>
-<th>作用</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><span class="plain-math" aria-label="W_Q">W<sub>Q</sub></span></td>
-<td>生成所有 Query</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="W_K">W<sub>K</sub></span></td>
-<td>生成所有 Key</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="W_V">W<sub>V</sub></span></td>
-<td>生成所有 Value</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="W_O">W<sub>O</sub></span></td>
-<td>融合各个注意力头的输出</td>
-</tr>
-</tbody>
-</table>
-<h3 id="74-12">7.4 实际代码会创建 12 套线性层吗？</h3>
-<p>通常不会这样低效地实现。</p>
-<p>工程上可以通过一个较大的矩阵，一次性计算所有注意力头的结果，再通过 <code>reshape</code> 等操作拆分维度。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    X["X：[Batch, SeqLen, 768]"] --&gt; L["Linear Wq"]
-    L --&gt; Q1["Q：[Batch, SeqLen, 768]"]
-    Q1 --&gt; R["reshape"]
-    R --&gt; Q2["Q：[Batch, SeqLen, 12, 64]"]
-    Q2 --&gt; T["transpose"]
-    T --&gt; Q3["Q：[Batch, 12, SeqLen, 64]"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这样就可以对 12 个 Head 进行并行计算。</p>
-<p>K、V 也是相同的处理逻辑。</p>
-<p>注意，这不是简单地把原始输入 X 切成 12 份。每个 Head 的投影原则上都能够利用完整的 768 维输入信息。</p>
-<h3 id="75-12">7.5 多头注意力会使参数量增加 12 倍吗？</h3>
-<p>在固定模型隐藏维度、平均分配各 Head 维度的标准 MHA 中，不会。</p>
-<p>假设隐藏维度为 768，不考虑 Bias。</p>
-<p>单头注意力：</p>
-<ul>
-<li>Wq：<code>[768, 768]</code></li>
-<li>Wk：<code>[768, 768]</code></li>
-<li>Wv：<code>[768, 768]</code></li>
-<li>Wo：<code>[768, 768]</code></li>
-</ul>
-<p>参数总量：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="4times768^2=2,359,296"><mrow><mn>4</mn><mo>×</mo><msup><mn>768</mn><mn>2</mn></msup><mo>=</mo><mn>2</mn><mo>,</mo><mn>359</mn><mo>,</mo><mn>296</mn></mrow></math></span></p>
-<p>12 头注意力，每个 Head 为 64 维：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="12times3times768times64+768^2"><mrow><mn>12</mn><mo>×</mo><mn>3</mn><mo>×</mo><mn>768</mn><mo>×</mo><mn>64</mn><mo>+</mo><msup><mn>768</mn><mn>2</mn></msup></mrow></math></span></p>
-<p>同样等于：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="2,359,296"><mrow><mn>2</mn><mo>,</mo><mn>359</mn><mo>,</mo><mn>296</mn></mrow></math></span></p>
-<table>
-<thead>
-<tr>
-<th>配置</th>
-<th>Head 数量</th>
-<th>单头维度</th>
-<th>投影参数数量</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>单头</td>
+<td>并发用户</td>
 <td>1</td>
-<td>768</td>
-<td>2,359,296</td>
+<td>10</td>
 </tr>
 <tr>
-<td>多头</td>
-<td>6</td>
-<td>128</td>
-<td>2,359,296</td>
-</tr>
-<tr>
-<td>多头</td>
-<td>12</td>
-<td>64</td>
-<td>2,359,296</td>
-</tr>
-<tr>
-<td>多头</td>
-<td>24</td>
-<td>32</td>
-<td>2,359,296</td>
+<td>总输出吞吐量</td>
+<td>100 Token/s</td>
+<td>500 Token/s</td>
 </tr>
 </tbody>
 </table>
-<p>但是注意力头数量会影响注意力矩阵的数量、单头表达空间、内存使用和实际计算效率。</p>
-<p>因此并不是 Head 越多越好。</p>
-<p><strong>多头注意力的核心优势，是在相同总隐藏维度下提供多组独立的注意力权重，使模型能够并行学习不同的信息交互模式。</strong></p>
+<p>系统 B 的单用户速度更慢，但整体吞吐量更高。</p>
+<p>实际模型服务需要在延迟、并发量、成本和质量之间取得平衡。</p>
 <hr />
-<h2 id="attention-mask">八、Attention Mask：为什么模型不能看到未来？</h2>
-<p>我们前面计算的 Self-Attention 中，每个 Token 都可以关注所有 Token。</p>
-<p>这种方式称为 Bidirectional Attention（双向注意力），常见于 BERT 等 Encoder 模型。</p>
-<p>但是对于 GPT 这样的生成式模型，这种设计会产生一个严重问题。</p>
-<h3 id="81">8.1 训练时的答案泄漏</h3>
-<p>假设训练文本为：</p>
-<p>我 喜欢 吃 苹果</p>
-<p>GPT 的训练目标是预测下一个 Token。</p>
+<h2 id="rag">九、什么时候应该使用 RAG，什么时候应该微调？</h2>
+<p>这是 AI Agent 开发面试中特别值得深入回答的问题。</p>
+<p>很多人遇到模型表现不佳，就直接想到微调。但实际上，首先应该判断问题发生在哪个层次。</p>
+<h3 id="91">9.1 技术选型</h3>
 <table>
 <thead>
 <tr>
-<th>当前位置</th>
-<th>可用信息</th>
-<th>预测目标</th>
+<th>实际需求</th>
+<th>优先方案</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>位置1</td>
-<td>我</td>
-<td>喜欢</td>
+<td>模型不知道最新企业知识</td>
+<td>RAG</td>
 </tr>
 <tr>
-<td>位置2</td>
-<td>我、喜欢</td>
-<td>吃</td>
+<td>模型不知道用户个人偏好</td>
+<td>Memory</td>
 </tr>
 <tr>
-<td>位置3</td>
-<td>我、喜欢、吃</td>
-<td>苹果</td>
+<td>模型回答格式不稳定</td>
+<td>Structured Outputs、Prompt、必要时 SFT</td>
 </tr>
 <tr>
-<td>位置4</td>
-<td>我、喜欢、吃、苹果</td>
-<td>后续 Token</td>
+<td>模型不擅长专业领域表达</td>
+<td>领域 SFT / LoRA</td>
+</tr>
+<tr>
+<td>Embedding 检索不准确</td>
+<td>检索优化、Embedding 微调</td>
+</tr>
+<tr>
+<td>Reranker 排序不准确</td>
+<td>困难负样本训练、Reranker 微调</td>
+</tr>
+<tr>
+<td>模型不擅长选择工具</td>
+<td>工具描述优化、工具检索、SFT / RL</td>
+</tr>
+<tr>
+<td>模型无法准确计算</td>
+<td>调用计算工具</td>
+</tr>
+<tr>
+<td>模型缺乏实时业务信息</td>
+<td>API / MCP / CLI</td>
+</tr>
+<tr>
+<td>模型可能越权执行</td>
+<td>权限管理、运行时策略</td>
+</tr>
+<tr>
+<td>模型成本过高</td>
+<td>蒸馏、量化、模型路由</td>
+</tr>
+<tr>
+<td>模型推理速度过慢</td>
+<td>推理引擎与缓存优化</td>
 </tr>
 </tbody>
 </table>
-<p>但是如果使用普通的双向 Self-Attention，那么在位置 1 进行预测的时候，模型可以直接关注位置 2 的“喜欢”。</p>
-<p>输入：我 喜欢 吃 苹果；预测：喜欢（可以直接看到答案）。</p>
-<p>这就相当于考试时提前看到了答案。</p>
-<p>模型训练时的 Loss 可能很低，但实际生成文本时，未来 Token 根本不存在。</p>
-<p>因此，GPT 需要保证每个位置只能访问当前位置及之前的信息。</p>
-<p>这就是 <strong>Causal Mask（因果掩码）</strong>。</p>
-<h3 id="82">8.2 双向注意力与因果注意力</h3>
-<h3 id="attention-mask_1">Attention Mask 可见性演示</h3>
-<p>从图中可以看到，GPT 的注意力可见性矩阵是一个下三角矩阵。</p>
-<h3 id="83-mask">8.3 Mask 在数学上如何实现？</h3>
-<p>假设计算出来的注意力得分矩阵为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="S= bmatrix 2&amp;3&amp;1 1&amp;2&amp;4 3&amp;2&amp;1 bmatrix"><mrow><mi>S</mi><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>2</mn></mrow></mtd><mtd><mrow><mn>3</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>2</mn></mrow></mtd><mtd><mrow><mn>4</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>3</mn></mrow></mtd><mtd><mrow><mn>2</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p>然后构造一个掩码矩阵：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="M= bmatrix 0&amp;-∞&amp;-∞ 0&amp;0&amp;-∞ 0&amp;0&amp;0 bmatrix"><mrow><mi>M</mi><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mo>-</mo><mo>∞</mo></mrow></mtd><mtd><mrow><mo>-</mo><mo>∞</mo></mrow></mtd></mtr><mtr><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mo>-</mo><mo>∞</mo></mrow></mtd></mtr><mtr><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p>将 Mask 加到注意力得分中：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="S+M= bmatrix 2&amp;-∞&amp;-∞ 1&amp;2&amp;-∞ 3&amp;2&amp;1 bmatrix"><mrow><mi>S</mi><mo>+</mo><mi>M</mi><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>2</mn></mrow></mtd><mtd><mrow><mo>-</mo><mo>∞</mo></mrow></mtd><mtd><mrow><mo>-</mo><mo>∞</mo></mrow></mtd></mtr><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>2</mn></mrow></mtd><mtd><mrow><mo>-</mo><mo>∞</mo></mrow></mtd></mtr><mtr><mtd><mrow><mn>3</mn></mrow></mtd><mtd><mrow><mn>2</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p>由于：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="e^-∞=0"><mrow><msup><mi>e</mi><mrow><mo>-</mo><mo>∞</mo></mrow></msup><mo>=</mo><mn>0</mn></mrow></math></span></p>
-<p>所以经过 Softmax 之后：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="A≈ bmatrix 1&amp;0&amp;0 0.269&amp;0.731&amp;0 0.665&amp;0.245&amp;0.090 bmatrix"><mrow><mi>A</mi><mo>≈</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>0.269</mn></mrow></mtd><mtd><mrow><mn>0.731</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>0.665</mn></mrow></mtd><mtd><mrow><mn>0.245</mn></mrow></mtd><mtd><mrow><mn>0.090</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p>未来位置的注意力权重全部为 0。</p>
-<p>最终，加入 Mask 后的完整公式就是：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed operatornameAttention(Q,K,V) =operatornamesoftmax ( QK^Td_k+M )V"><mrow><mi mathvariant="normal">boxed</mi><mrow><mi mathvariant="normal">Attention</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mspace width=".18em"/><mo>=</mo><mi mathvariant="normal">softmax</mi><mspace width=".18em"/><mo>(</mo><mspace width=".18em"/><mfrac><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mo>+</mo><mi>M</mi><mspace width=".18em"/><mo>)</mo><mi>V</mi></mrow></mrow></math></span></p>
-<p>这就是 Masked Self-Attention（带掩码的自注意力）。</p>
-<h4 id="0">为什么不能直接把未来位置的得分设置为 0？</h4>
-<p>因为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="e^0=1"><mrow><msup><mi>e</mi><mn>0</mn></msup><mo>=</mo><mn>1</mn></mrow></math></span></p>
-<p>Softmax 后仍然会获得非零权重。</p>
-<p>因此需要在 Softmax 之前将这些位置设置为负无穷，或者采用等效的掩码计算方式。</p>
-<h3 id="84-mask-gpt">8.4 加入 Mask 后，GPT 为什么还能够并行训练？</h3>
-<p>这是初学者很容易产生疑问的地方。</p>
-<p>既然 GPT 只能根据前面的 Token 预测后面的 Token，那么它与 RNN 的串行计算有什么区别？</p>
-<p>关键在于，<strong>训练时所有真实输入 Token 都已经知道了。</strong></p>
-<p>原始文本：我 喜欢 吃 苹果 EOS</p>
-<p>可以同时构造：</p>
-<ul>
-<li>模型输入：[我, 喜欢, 吃, 苹果]</li>
-<li>训练标签：[喜欢, 吃, 苹果, EOS]</li>
-</ul>
-<p>然后一次性输入整个序列：</p>
+<h3 id="92-rag">9.2 RAG 与微调的本质区别</h3>
+<table>
+<thead>
+<tr>
+<th>技术</th>
+<th>作用（比喻）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RAG</td>
+<td>给模型一本参考书</td>
+</tr>
+<tr>
+<td>Fine-Tuning</td>
+<td>改变模型自身的能力</td>
+</tr>
+<tr>
+<td>Agent Tools</td>
+<td>给模型执行任务的工具</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>为模型保存历史信息</td>
+</tr>
+<tr>
+<td>Runtime</td>
+<td>为模型建立可控的执行环境</td>
+</tr>
+</tbody>
+</table>
+<p>例如企业新发布了一项规定，想让 AI 第二天就能准确回答。</p>
+<p>不应该首先考虑重新微调模型，而应该更新知识库并通过 RAG 提供相关内容。</p>
+<p>但如果模型已经获得了正确的企业规定，却始终无法按照规定格式完成复杂分析，那么高质量 SFT 可能有价值。</p>
+<p><strong>知识获取问题优先考虑 RAG，稳定的行为能力问题考虑微调，真实操作与安全约束问题依赖系统工程。</strong></p>
+<hr />
+<h2 id="agenthub-ai">十、结合 AgentHub，设计一套真正完整的 AI 技术体系</h2>
+<p>按照此前你的项目方向，我认为可以从六个层次理解整个系统。</p>
+<p>这是一种综合性的目标架构，不是对当前仓库源码的重新审计。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    IN["输入序列：我 喜欢 吃 苹果"] --&gt; M["Masked Self-Attention（同一层并行计算）"]
-    M --&gt; P1["预测喜欢"]
-    M --&gt; P2["预测吃"]
-    M --&gt; P3["预测苹果"]
-    M --&gt; P4["预测 EOS"]
-    P1 --&gt; L["计算所有位置的 Loss"]
-    P2 --&gt; L
-    P3 --&gt; L
-    P4 --&gt; L</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>每个位置只能看到自己允许访问的输入，但所有位置的计算可以同时进行。</p>
-<p>这属于 Teacher Forcing（教师强制）的训练方式。</p>
-<p>而推理时，未来 Token 还不知道：</p>
-<ul>
-<li>输入“我”，第一次推理 → 喜欢</li>
-<li>输入“我 喜欢”，第二次推理 → 吃</li>
-<li>输入“我 喜欢 吃”，第三次推理 → 苹果</li>
-</ul>
-<p>所以自回归生成仍然具有串行依赖。</p>
-<table>
-<thead>
-<tr>
-<th>阶段</th>
-<th>未来 Token 是否已知</th>
-<th>序列位置计算</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>RNN 训练</td>
-<td>已知</td>
-<td>递归状态串行</td>
-</tr>
-<tr>
-<td>Transformer 训练</td>
-<td>已知</td>
-<td>同一层可以并行</td>
-</tr>
-<tr>
-<td>GPT 自回归生成</td>
-<td>未知</td>
-<td>新 Token 依次生成</td>
-</tr>
-</tbody>
-</table>
-<p>这就是 Transformer 训练效率高，但大模型输出文字仍然需要逐步生成的原因。</p>
-<h3 id="85-maskpadding-mask">8.5 另一种常见的 Mask：Padding Mask</h3>
-<p>假设一个 Batch 中有三个长度不同的句子：</p>
-<ul>
-<li>句子1：我 喜欢 吃 苹果</li>
-<li>句子2：你好</li>
-<li>句子3：今天 天气 很好</li>
-</ul>
-<p>为了方便批量计算，可以将它们填充为相同长度。</p>
-<ul>
-<li>句子1：[我, 喜欢, 吃, 苹果]</li>
-<li>句子2：[你好, PAD, PAD, PAD]</li>
-<li>句子3：[今天, 天气, 很好, PAD]</li>
-</ul>
-<p>但是 PAD 只是为了统一长度而添加的特殊 Token，不应该作为正常的上下文信息参与计算。</p>
-<p>所以需要 Padding Mask：</p>
-<ul>
-<li>句子1：[1, 1, 1, 1]</li>
-<li>句子2：[1, 0, 0, 0]</li>
-<li>句子3：[1, 1, 1, 0]</li>
-</ul>
-<p>这里约定 1 代表有效 Token，0 代表填充 Token。不同框架的布尔掩码约定可能相反。</p>
-<table>
-<thead>
-<tr>
-<th>Mask 类型</th>
-<th>作用</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Causal Mask</td>
-<td>禁止访问未来位置</td>
-</tr>
-<tr>
-<td>Padding Mask</td>
-<td>忽略填充位置</td>
-</tr>
-<tr>
-<td>Sliding Window Mask</td>
-<td>只允许访问一定窗口内的位置</td>
-</tr>
-</tbody>
-</table>
-<p>这些 Mask 本质上都是在控制信息可以沿哪些路径传播。</p>
-<hr />
-<h2 id="numpy-self-attention">九、使用 NumPy 实现 Self-Attention</h2>
-<p>现在我们将前面所有知识串联起来，手动实现一个完整的 Self-Attention。</p>
-<h3 id="91">9.1 单头注意力实现</h3>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
-
-<span class="k">def</span> <span class="nf">softmax</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
-    <span class="c1"># 数值稳定性处理，避免指数溢出</span>
-    <span class="n">x</span> <span class="o">=</span> <span class="n">x</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="n">exp_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-
-    <span class="k">return</span> <span class="n">exp_x</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span>
-        <span class="n">exp_x</span><span class="p">,</span>
-        <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span>
-        <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span>
-    <span class="p">)</span>
-
-<span class="k">def</span> <span class="nf">attention</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-
-    <span class="c1"># 1. 获取 Key 的维度</span>
-    <span class="n">d_k</span> <span class="o">=</span> <span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-
-    <span class="c1"># 2. 计算注意力得分并缩放</span>
-    <span class="n">scores</span> <span class="o">=</span> <span class="n">Q</span> <span class="o">@</span> <span class="n">K</span><span class="o">.</span><span class="n">T</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">d_k</span><span class="p">)</span>
-
-    <span class="c1"># 3. 应用 Mask</span>
-    <span class="k">if</span> <span class="n">mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">scores</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
-            <span class="n">mask</span><span class="p">,</span>
-            <span class="n">scores</span><span class="p">,</span>
-            <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>
-        <span class="p">)</span>
-
-    <span class="c1"># 4. Softmax 计算注意力权重</span>
-    <span class="n">weights</span> <span class="o">=</span> <span class="n">softmax</span><span class="p">(</span><span class="n">scores</span><span class="p">)</span>
-
-    <span class="c1"># 5. 根据权重聚合 Value</span>
-    <span class="n">output</span> <span class="o">=</span> <span class="n">weights</span> <span class="o">@</span> <span class="n">V</span>
-
-    <span class="k">return</span> <span class="n">output</span><span class="p">,</span> <span class="n">weights</span>
-</code></pre></div>
-<p>这几行代码就是 Transformer Attention 的核心计算。</p>
-<p>接下来使用我们之前手算的矩阵。</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
-    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
-    <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
-    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
-<span class="p">])</span>
-
-<span class="n">Wq</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
-    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
-    <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
-<span class="p">])</span>
-
-<span class="n">Wk</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
-    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
-    <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
-<span class="p">])</span>
-
-<span class="n">Wv</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
-    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span>
-    <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
-<span class="p">])</span>
-
-<span class="c1"># 计算 QKV</span>
-<span class="n">Q</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">Wq</span>
-<span class="n">K</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">Wk</span>
-<span class="n">V</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">Wv</span>
-
-<span class="c1"># 执行 Attention</span>
-<span class="n">output</span><span class="p">,</span> <span class="n">weights</span> <span class="o">=</span> <span class="n">attention</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">)</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;注意力权重：&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">weights</span><span class="p">)</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;输出向量：&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">output</span><span class="p">)</span>
-</code></pre></div>
-<p>整个过程就是：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">Q</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">Wq</span>
-<span class="n">K</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">Wk</span>
-<span class="n">V</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">Wv</span>
-
-<span class="n">scores</span> <span class="o">=</span> <span class="n">Q</span> <span class="o">@</span> <span class="n">K</span><span class="o">.</span><span class="n">T</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-
-<span class="n">weights</span> <span class="o">=</span> <span class="n">softmax</span><span class="p">(</span><span class="n">scores</span><span class="p">)</span>
-
-<span class="n">output</span> <span class="o">=</span> <span class="n">weights</span> <span class="o">@</span> <span class="n">V</span>
-</code></pre></div>
-<p>如果理解了这六行代码，就已经掌握了 Self-Attention 最核心的数学逻辑。</p>
-<h3 id="92-causal-attention">9.2 实现 Causal Attention</h3>
-<p>在前面的代码基础上，只需要增加一个下三角掩码。</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">seq_len</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-
-<span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tril</span><span class="p">(</span>
-    <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">seq_len</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
-<span class="p">)</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
-</code></pre></div>
-<p>输出：</p>
-<div class="codehilite"><pre><code>[[ True False False]
- [ True  True False]
- [ True  True  True]]
-</code></pre></div>
-<p>然后：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">output</span><span class="p">,</span> <span class="n">weights</span> <span class="o">=</span> <span class="n">attention</span><span class="p">(</span>
-    <span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span>
-    <span class="n">mask</span><span class="o">=</span><span class="n">mask</span>
-<span class="p">)</span>
-</code></pre></div>
-<p>这样就实现了最基础的因果注意力。</p>
-<p>上述 NumPy 示例针对单个序列，且假设每个 Query 至少存在一个有效的 Key，没有处理整行被屏蔽等特殊情况。</p>
-<h3 id="93-pytorch">9.3 使用 PyTorch 实现多头注意力</h3>
-<p>PyTorch 已经封装了标准的 Multi-Head Attention。</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
-<span class="kn">from</span> <span class="nn">torch</span> <span class="kn">import</span> <span class="n">nn</span>
-
-<span class="c1"># Batch = 2</span>
-<span class="c1"># 序列长度 = 4</span>
-<span class="c1"># 隐藏维度 = 768</span>
-
-<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">768</span><span class="p">)</span>
-
-<span class="n">mha</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">MultiheadAttention</span><span class="p">(</span>
-    <span class="n">embed_dim</span><span class="o">=</span><span class="mi">768</span><span class="p">,</span>
-    <span class="n">num_heads</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span>
-    <span class="n">batch_first</span><span class="o">=</span><span class="kc">True</span>
-<span class="p">)</span>
-
-<span class="n">output</span><span class="p">,</span> <span class="n">weights</span> <span class="o">=</span> <span class="n">mha</span><span class="p">(</span>
-    <span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span>
-    <span class="n">average_attn_weights</span><span class="o">=</span><span class="kc">False</span>
-<span class="p">)</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="n">output</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">weights</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
-</code></pre></div>
-<p>输出形状为：</p>
-<ul>
-<li><code>output.shape = [2, 4, 768]</code></li>
-<li><code>weights.shape = [2, 12, 4, 4]</code></li>
-</ul>
-<p>解释一下：</p>
-<p><code>output</code>：</p>
-<ul>
-<li>2 → Batch Size</li>
-<li>4 → Token 数量</li>
-<li>768 → 每个 Token 的隐藏维度</li>
-</ul>
-<p><code>weights</code>：</p>
-<ul>
-<li>2 → Batch Size</li>
-<li>12 → 注意力头数量</li>
-<li>4 → Query 数量</li>
-<li>4 → Key 数量</li>
-</ul>
-<p>为什么调用时传入三个 <code>x</code>？</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">mha</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
-</code></pre></div>
-<p>因为 Self-Attention 中，Query、Key、Value 的输入来源都是同一个序列。</p>
-<p>PyTorch 内部会通过不同的可训练权重矩阵进行投影，并不是直接将这三个 X 当作最终的 Q、K、V。</p>
-<p>以上代码用于原理教学，未在本轮实际执行测试。</p>
-<hr />
-<h2 id="attention_2">十、Attention 的计算复杂度</h2>
-<p>这部分也是大模型相关岗位的面试重点，而且与长上下文、KV Cache 等知识直接相关。</p>
-<p>假设：</p>
-<ul>
-<li>序列长度：n</li>
-<li>隐藏维度：d</li>
-</ul>
-<p>那么单头注意力的核心运算：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="QK^T"><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow></math></span></p>
-<p>对应：</p>
-<ul>
-<li>Q：<code>[n, d]</code></li>
-<li>K.T：<code>[d, n]</code></li>
-<li>Attention Score：<code>[n, n]</code></li>
-</ul>
-<p>其计算复杂度为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="O(n^2d)"><mrow><mi mathvariant="normal">O</mi><mo>(</mo><msup><mi>n</mi><mn>2</mn></msup><mi>d</mi><mo>)</mo></mrow></math></span></p>
-<p>同样，注意力权重乘以 V 也具有类似的复杂度。</p>
-<p>完整注意力模块还包含线性投影，其计算复杂度通常为 <span class="plain-math" aria-label="O(nd^2)">O(nd<sup>2</sup>)</span>，这里暂时重点关注序列长度带来的二次增长。</p>
-<h3 id="101">10.1 为什么长上下文消耗大量显存？</h3>
-<p>如果按照传统实现，显式存储一个完整的 <span class="plain-math" aria-label="n\times n">n× n</span> 注意力矩阵，那么它的大小会随着序列长度平方增长。</p>
-<h3 id="_3">注意力矩阵随上下文长度增长</h3>
-<p>方形面积示意注意力矩阵的元素数量。序列长度扩大 4 倍，矩阵元素数量扩大 16 倍。</p>
-<p>假设采用 FP16，每个元素占用 2 字节，仅计算单个注意力头的一张完整矩阵：</p>
-<table>
-<thead>
-<tr>
-<th>序列长度</th>
-<th>矩阵元素数量</th>
-<th>理论存储量</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1,024</td>
-<td>1,048,576</td>
-<td>2 MiB</td>
-</tr>
-<tr>
-<td>4,096</td>
-<td>16,777,216</td>
-<td>32 MiB</td>
-</tr>
-<tr>
-<td>16,384</td>
-<td>268,435,456</td>
-<td>512 MiB</td>
-</tr>
-<tr>
-<td>65,536</td>
-<td>4,294,967,296</td>
-<td>8 GiB</td>
-</tr>
-</tbody>
-</table>
-<p>这还没有计算 Batch、多个注意力头、多个网络层、模型权重及训练中的其他中间变量。</p>
-<p>不过，现代 FlashAttention 等实现可以避免在显存中完整物化这张矩阵，从而大幅降低实际内存开销。上表不能直接作为现代模型的真实显存占用。</p>
-<p>这也是为什么现代 Transformer 会不断发展出：</p>
-<table>
-<thead>
-<tr>
-<th>优化技术</th>
-<th>主要解决的问题</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>FlashAttention</td>
-<td>减少注意力计算中的显存读写和中间存储</td>
-</tr>
-<tr>
-<td>Sliding Window Attention</td>
-<td>限制每个 Token 的注意力范围</td>
-</tr>
-<tr>
-<td>Sparse Attention</td>
-<td>减少不必要的位置间交互</td>
-</tr>
-<tr>
-<td>KV Cache</td>
-<td>自回归生成时避免重复计算历史 K、V</td>
-</tr>
-<tr>
-<td>MQA</td>
-<td>多个 Query Head 共享一组 K、V</td>
-</tr>
-<tr>
-<td>GQA</td>
-<td>多个 Query Head 分组共享 K、V</td>
-</tr>
-<tr>
-<td>MLA</td>
-<td>通过潜在表示压缩相关缓存</td>
-</tr>
-</tbody>
-</table>
-<p>现在只需要知道这些优化为什么存在，后面学习现代大语言模型时再详细推导。</p>
-<hr />
-<h2 id="attention-rag">十一、Attention 与我们之前学习的 RAG 有什么关系？</h2>
-<p>现在可以进一步理解 Embedding 和 Reranker 为什么具有不同的能力。</p>
-<h3 id="embedding-self-attention">Embedding：独立进行 Self-Attention</h3>
+    L6["L6：Evaluation 智能体评测与治理&lt;br/&gt;任务成功率、证据核验、权限合规、成本延迟&lt;br/&gt;回归测试、发布门禁、模型对比"]
+    L5["L5：Agent Runtime 智能体运行时&lt;br/&gt;ReAct、任务编排、状态机、Checkpoint&lt;br/&gt;工具派发、权限、幂等、异常恢复"]
+    L4["L4：Context Engineering 上下文工程&lt;br/&gt;Prompt、Memory、RAG、工具检索&lt;br/&gt;上下文压缩、结构化输出"]
+    L3["L3：Model Gateway 模型服务层&lt;br/&gt;LLM、Embedding、Reranker&lt;br/&gt;模型路由、API 适配、模型故障回退"]
+    L2["L2：Model Adaptation 模型适配层&lt;br/&gt;SFT、LoRA、QLoRA、蒸馏、偏好训练&lt;br/&gt;对比学习、排序学习"]
+    L1["L1：Model Infrastructure 模型基础设施&lt;br/&gt;Transformer、PyTorch、CUDA、vLLM&lt;br/&gt;KV Cache、GQA、MoE、量化"]
+    L6 --&gt; L5 --&gt; L4 --&gt; L3 --&gt; L2 --&gt; L1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>对于 Agent 开发岗位，L3～L6 是主要工程能力。</p>
+<p>对于 Agent 算法岗位，L2、L4、L5、L6 会更加重要，包括检索优化、模型训练、任务轨迹构造和评测。</p>
+<p>对于大模型训练与推理优化岗位，则需要更加深入 L1 和 L2。</p>
+<p>你此前已经在 Agent Runtime、RAG、智能体评测等方面积累了比较多的实践，因此接下来比较值得补充的是模型适配、推理部署和从评测数据到训练数据的转化能力。</p>
+<h3 id="agent">一个完整的 Agent 能力优化闭环</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    Q["Query"] --&gt; TQ["Transformer Self-Attention"]
-    D["Document"] --&gt; TD["Transformer Self-Attention"]
-    TQ --&gt; PQ["Pooling"]
-    TD --&gt; PD["Pooling"]
-    PQ --&gt; QV["Query Vector"]
-    PD --&gt; DV["Document Vector"]
-    QV --&gt; S["相似度计算"]
-    DV --&gt; S</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>Query 和 Document 内部可以充分进行 Token 之间的信息交互，但是两段文本之间没有直接的 Attention 交互。</p>
-<p>优点是文档向量可以提前计算。</p>
-<h3 id="reranker-self-attention">Reranker：联合进行 Self-Attention</h3>
-<p>以经典 BERT Cross-Encoder 为例：</p>
+    A["收集真实任务"] --&gt; B["Agent Runtime 执行"] --&gt; C["Evaluation 评测"] --&gt; D["错误归因"]
+    D --&gt; P1["检索问题"]
+    D --&gt; P2["模型问题"]
+    D --&gt; P3["系统问题"]
+    P1 --&gt; O1["优化 RAG / Embedding"]
+    P2 --&gt; O2["SFT / DPO、LoRA / RL"]
+    P3 --&gt; O3["修改 Runtime、权限、状态机"]
+    O1 --&gt; R["独立回归评测"]
+    O2 --&gt; R
+    O3 --&gt; R
+    R --&gt; G["发布门禁"] --&gt; PD["生产部署"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这实际上也是你之前构建智能体评测系统的重要价值所在：不仅知道哪个 Agent 表现更好，还应该能够根据错误类型判断下一步优化哪个模块。</p>
+<hr />
+<h2 id="_4">十一、本阶段高频面试题</h2>
+<h4 id="q1lora">Q1：LoRA 的核心原理是什么？</h4>
+<p>LoRA 是一种参数高效微调方法，其核心是冻结预训练模型权重，将微调产生的权重变化限制为两个低秩矩阵的乘积：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W=W_0+αrBA"><mrow><mi>W</mi><mo>=</mo><msub><mi>W</mi><mn>0</mn></msub><mo>+</mo><mfrac><mrow><mi>α</mi></mrow><mrow><mi>r</mi></mrow></mfrac><mi>BA</mi></mrow></math></span></p>
+<p>训练时只更新 A 和 B，从而减少可训练参数、梯度及优化器状态的存储开销，同时保留基础模型能力。</p>
+<h4 id="q2lora">Q2：LoRA 为什么能够减少显存？</h4>
+<p>因为基础模型参数被冻结，不需要为所有参数存储梯度和优化器状态，仅需要训练少量 Adapter 参数。但原始模型权重和必要的中间激活值仍然需要保存，因此实际显存下降比例不会等于可训练参数下降比例。</p>
+<h4 id="q3lora-qlora">Q3：LoRA 和 QLoRA 有什么区别？</h4>
+<p>LoRA 通过低秩分解减少可训练参数。QLoRA 在此基础上进一步使用 4bit 量化存储冻结的基础模型权重，并以较高计算精度训练 LoRA Adapter，从而进一步降低显存需求。</p>
+<h4 id="q4sft-lora">Q4：SFT 与 LoRA 有什么区别？</h4>
+<p>SFT 是利用标注指令和回答进行监督学习的训练方式，LoRA 是一种控制可训练参数范围的参数高效微调方法。两者属于不同层次，可以使用 LoRA 实现 SFT。</p>
+<h4 id="q5">Q5：知识蒸馏是什么？</h4>
+<p>知识蒸馏是利用能力较强的教师模型指导学生模型学习的技术。可以通过教师的软概率分布、生成答案、解题示范或任务轨迹进行知识迁移，使学生模型以较低成本获得教师的部分能力。</p>
+<h4 id="q6">Q6：量化和蒸馏有什么区别？</h4>
+<p>量化主要通过降低权重或激活值的数值精度来减少存储和计算开销，通常不改变模型参数数量。蒸馏主要通过教师模型指导学生模型学习，可以将能力迁移到更小的网络中。</p>
+<h4 id="q7-4bit-fp16">Q7：为什么 4bit 模型不一定比 FP16 模型快？</h4>
+<p>量化能够减少模型存储和显存带宽开销，但实际推理还涉及反量化计算、硬件指令支持、量化 Kernel、Batch Size 和模型架构。如果量化算子实现不佳，低比特模型不一定能够获得更高速度。</p>
+<h4 id="q8vllm-transformers">Q8：vLLM 为什么比直接使用 Transformers 推理更适合高并发服务？</h4>
+<p>因为 vLLM 面向大模型服务场景设计，能够通过分页式 KV Cache 管理、连续批处理、前缀缓存和推理调度等机制，提高显存利用率与整体吞吐量。</p>
+<h4 id="q9function-calling">Q9：Function Calling 是如何实现的？</h4>
+<p>模型通过 SFT、强化学习等训练获得工具选择和结构化参数生成能力，在推理时根据用户指令和工具描述生成工具调用请求。应用运行时负责解析、校验、授权、实际执行并将工具结果返回给模型。模型本身不直接等同于工具执行环境。</p>
+<h4 id="q10rag">Q10：RAG 和微调应该如何选择？</h4>
+<p>RAG 适合动态知识获取、外部事实检索和需要可追溯证据的任务；微调更适合改变模型的稳定行为、专业表达、工具使用能力和特定任务处理模式。实际系统通常结合使用两者，而不是相互替代。</p>
+<h4 id="q11">Q11：如何评价一个微调模型是否真的获得了提升？</h4>
+<p>使用独立测试集，在相同的 Prompt、检索环境、工具配置和推理条件下对比微调前后的表现。</p>
+<p>除了任务准确率，还需要关注基础能力是否退化、工具参数正确率、任务完成率、推理成本，以及模型在未见任务上的泛化能力。</p>
+<hr />
+<h2 id="_5">十二、六个阶段的完整知识体系总结</h2>
+<p>到这里，我们最开始制定的 Transformer 六阶段课程已经全部完成。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    IN["[CLS] Query [SEP] Document [SEP]"] --&gt; T["Transformer Self-Attention"]
-    T --&gt; X["Query 与 Document 的 Token 可以直接进行信息交互"]
-    X --&gt; C["CLS 表示"]
-    C --&gt; S["相关性得分"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这里需要区分一个容易混淆的概念：</p>
-<p><strong>Cross-Encoder 并不意味着它必须使用 Cross-Attention。</strong></p>
-<p>经典 Cross-Encoder 将 Query 和 Document 拼接成一个序列，再对整个序列进行 Self-Attention，就能够实现两段文本之间的细粒度信息交互。</p>
-<p>这就是经典 Reranker 可以比独立编码的 Embedding 模型更精细地判断相关性的底层原因。</p>
-<hr />
-<h2 id="_4">十二、本阶段面试重点</h2>
-<h4 id="q1-self-attention">Q1：什么是 Self-Attention？</h4>
-<p>Self-Attention 是一种对序列内部信息进行动态交互的机制。通过线性投影得到 Q、K、V，使用 Q 和 K 的点积计算相关性，经过缩放和 Softmax 得到注意力权重，再对 V 进行加权求和，从而使每个 Token 的表示融合上下文信息。</p>
-<h4 id="q2qkv">Q2：Q、K、V 分别是什么？为什么要分开？</h4>
-<p>Q 表示当前位置的查询需求，K 表示用于匹配的特征，V 表示实际被聚合的信息。</p>
-<p>三者通过不同的可训练矩阵生成，使模型能够分别学习查询方式、匹配方式和信息传递方式，从而提高表达能力。</p>
-<h4 id="q3-attention-dk">Q3：为什么 Attention 要除以根号下的 <span class="plain-math" aria-label="d_k">d<sub>k</sub></span>？</h4>
-<p>随着 Key 维度增加，点积得分的方差可能增大，导致 Softmax 进入饱和区域，使梯度信号变弱。</p>
-<p>除以 <span class="math-inline-wrap"><math class="math-inline" aria-label="d_k"><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></math></span> 可以控制点积的尺度，提高数值和训练稳定性。</p>
-<h4 id="q4">Q4：为什么需要多头注意力？</h4>
-<p>单头注意力只提供一组注意力权重。多头注意力通过多组独立的 QKV 投影，在不同表示子空间中进行信息交互，再融合各头的结果，从而提高模型对复杂上下文关系的建模能力。</p>
-<h4 id="q5qkv">Q5：QKV 是模型参数吗？</h4>
-<p>QKV 本身不是模型参数，而是根据输入动态计算的中间表示。</p>
-<p>生成 QKV 的 <span class="plain-math" aria-label="W_Q,W_K,W_V">W<sub>Q</sub>,W<sub>K</sub>,W<sub>V</sub></span> 投影矩阵才是可训练参数，它们通过最终任务的 Loss 和反向传播进行优化。</p>
-<h4 id="q6self-attention-cross-attention">Q6：Self-Attention 和 Cross-Attention 有什么区别？</h4>
-<p>Self-Attention 的 Q、K、V 来源于同一个序列，用于序列内部的信息交互。</p>
-<p>Cross-Attention 的 Q 通常来源于一个序列，而 K、V 来源于另一个序列，用于不同序列之间的信息交互。</p>
-<h4 id="q7-gpt-causal-mask">Q7：为什么 GPT 需要 Causal Mask？</h4>
-<p>因为 GPT 使用自回归方式预测后续 Token。Causal Mask 会屏蔽未来位置，防止模型训练时提前访问正确答案，并保证训练过程与自回归生成的因果关系一致。</p>
-<h4 id="q8attention">Q8：Attention 的复杂度是多少？</h4>
-<p>标准全局 Attention 的核心计算复杂度为 <span class="plain-math" aria-label="O(n^2d)">O(n<sup>2d</sup>)</span>，其中 <span class="plain-math" aria-label="n">n</span> 为序列长度，<span class="plain-math" aria-label="d">d</span> 为表示维度。</p>
-<p>传统实现显式存储注意力矩阵时，其空间开销关于序列长度为 <span class="plain-math" aria-label="O(n^2)">O(n<sup>2</sup>)</span>。</p>
-<hr />
-<h2 id="_5">十三、第二阶段知识总结</h2>
+    R["Transformer 与大语言模型知识体系"]
+    R --&gt; S1["第一阶段：历史背景"]
+    S1 --&gt; S1a["Tokenizer、词向量"]
+    S1 --&gt; S1b["RNN、LSTM"]
+    S1 --&gt; S1c["Seq2Seq、Attention"]
+    R --&gt; S2["第二阶段：Attention"]
+    S2 --&gt; S2a["Q、K、V"]
+    S2 --&gt; S2b["Scaled Dot-Product Attention"]
+    S2 --&gt; S2c["Multi-Head Attention"]
+    S2 --&gt; S2d["Causal Mask"]
+    R --&gt; S3["第三阶段：完整架构"]
+    S3 --&gt; S3a["Position Encoding"]
+    S3 --&gt; S3b["FFN"]
+    S3 --&gt; S3c["Residual、LayerNorm"]
+    S3 --&gt; S3d["Encoder、Decoder"]
+    S3 --&gt; S3e["LM Head"]
+    R --&gt; S4["第四阶段：训练原理"]
+    S4 --&gt; S4a["自监督学习"]
+    S4 --&gt; S4b["Next Token Prediction"]
+    S4 --&gt; S4c["Cross Entropy"]
+    S4 --&gt; S4d["Backpropagation"]
+    S4 --&gt; S4e["AdamW"]
+    R --&gt; S5["第五阶段：现代大模型"]
+    S5 --&gt; S5a["SFT、RLHF、DPO、GRPO"]
+    S5 --&gt; S5b["Prefill、Decode、KV Cache"]
+    S5 --&gt; S5c["MHA、MQA、GQA、MLA"]
+    S5 --&gt; S5d["RoPE、FlashAttention"]
+    S5 --&gt; S5e["RMSNorm、SwiGLU、MoE"]
+    R --&gt; S6["第六阶段：应用与工程"]
+    S6 --&gt; S6a["Embedding、Reranker"]
+    S6 --&gt; S6b["Context Engineering"]
+    S6 --&gt; S6c["Function Calling"]
+    S6 --&gt; S6d["LoRA、QLoRA"]
+    S6 --&gt; S6e["Knowledge Distillation"]
+    S6 --&gt; S6f["Quantization"]
+    S6 --&gt; S6g["Inference Serving"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h3 id="_6">接下来建议重点学习什么？</h3>
+<p>结合你的求职方向和已有项目经历，我建议按下面的优先级继续深入。</p>
 <table>
 <thead>
 <tr>
-<th>核心知识</th>
-<th>一句话理解</th>
+<th>学习方向</th>
+<th>优先级</th>
+<th>重点内容</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Attention</td>
-<td>根据当前需求聚合其他位置的信息</td>
+<td>Agent 评测与训练闭环</td>
+<td>★★★★★</td>
+<td>轨迹数据、Reward、SFT/DPO、错误归因</td>
 </tr>
 <tr>
-<td>Self-Attention</td>
-<td>同一个序列内部进行注意力计算</td>
+<td>RAG 算法进阶</td>
+<td>★★★★★</td>
+<td>Hard Negative、混合检索、检索模型微调</td>
 </tr>
 <tr>
-<td>Cross-Attention</td>
-<td>从另一个序列获取信息</td>
+<td>大模型微调实践</td>
+<td>★★★★★</td>
+<td>LoRA、QLoRA、数据构造、消融实验</td>
 </tr>
 <tr>
-<td>Query</td>
-<td>我需要什么信息</td>
+<td>模型推理部署</td>
+<td>★★★★</td>
+<td>vLLM、缓存、并发、量化</td>
 </tr>
 <tr>
-<td>Key</td>
-<td>我如何被其他位置匹配</td>
+<td>强化学习基础</td>
+<td>★★★★</td>
+<td>MDP、Policy、Value、PPO、GRPO</td>
 </tr>
 <tr>
-<td>Value</td>
-<td>我实际提供什么信息</td>
+<td>PyTorch 深入学习</td>
+<td>★★★★</td>
+<td>Tensor、Autograd、Module、训练循环</td>
 </tr>
 <tr>
-<td>点积</td>
-<td>计算匹配得分</td>
+<td>分布式训练</td>
+<td>★★★</td>
+<td>DDP、FSDP、ZeRO、模型并行</td>
 </tr>
 <tr>
-<td>Scaling</td>
-<td>控制得分数值尺度</td>
-</tr>
-<tr>
-<td>Softmax</td>
-<td>将得分转换为归一化权重</td>
-</tr>
-<tr>
-<td>Multi-Head</td>
-<td>学习多种信息交互方式</td>
-</tr>
-<tr>
-<td>Causal Mask</td>
-<td>禁止访问未来位置</td>
-</tr>
-<tr>
-<td>Padding Mask</td>
-<td>忽略填充位置</td>
+<td>CUDA 算子开发</td>
+<td>★★</td>
+<td>GPU 内存体系、Kernel 基础</td>
 </tr>
 </tbody>
 </table>
-<p>最后，将今天所有知识压缩为一张框线图。</p>
+<p>其中，我尤其建议后面单独开设一个<strong>大模型微调与强化学习专题</strong>。</p>
+<p>不再重复 Transformer，而是集中学习如何准备数据、定义训练目标、微调模型、构建奖励机制、评价训练效果，以及如何将这些能力应用于 AgentHub。</p>
+<p>因为当你能够把下面这条链路真正打通时：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    X["输入矩阵 X"] --&gt; XQ["X @ Wq"]
-    X --&gt; XK["X @ Wk"]
-    X --&gt; XV["X @ Wv"]
-    XQ --&gt; Q["Q"]
-    XK --&gt; K["K"]
-    XV --&gt; V["V"]
-    Q --&gt; DOT["QKᵀ 计算匹配得分"]
-    K --&gt; DOT
-    DOT --&gt; SC["/ √dk 控制尺度"]
-    SC --&gt; MSK["+ Mask（可选）屏蔽位置"]
-    MSK --&gt; SM["Softmax 权重归一化"]
-    SM --&gt; AV["A @ V 信息聚合"]
-    V --&gt; AV
-    AV --&gt; OUT["新的隐藏表示"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p><strong>Attention 的本质不是简单计算相似度，而是一种可训练、动态的上下文信息聚合机制。</strong></p>
-<p>它使每个 Token 能够根据自己的需求，从其他位置获取有用信息，并更新自己的向量表示。</p>
-<hr />
-<h3 id="transformer">下一阶段：完整 Transformer 网络结构</h3>
-<p>现在我们已经理解了 Transformer 最核心的 Attention 模块，但单独一个 Attention 还不是完整的 Transformer。</p>
-<p>下一阶段我们将重点学习：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    S["第三阶段：Transformer 完整架构"] --&gt; P1["Positional Encoding：如何感知顺序？"]
-    S --&gt; P2["FFN：为什么 Attention 后还需要神经网络？"]
-    S --&gt; P3["Residual：为什么要把原始输入加回来？"]
-    S --&gt; P4["LayerNorm：为什么需要归一化？"]
-    S --&gt; P5["Transformer Block：如何组合所有模块？"]
-    S --&gt; P6["Encoder：如何进行文本理解？"]
-    S --&gt; P7["Decoder：如何进行文本生成？"]
-    S --&gt; P8["Cross-Attention：如何连接两个序列？"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>尤其需要搞清楚 Attention 和 FFN 的分工：</p>
-<ul>
-<li>Attention：负责不同 Token 之间的信息交换</li>
-<li>FFN：负责每个 Token 内部的非线性特征加工</li>
-<li>Residual：负责保留信息和改善梯度传播</li>
-<li>LayerNorm：负责维持数值与训练稳定性</li>
-<li>Position：负责提供位置信息</li>
-</ul>
-<p>把这几个模块彻底理解之后，我们就可以真正看懂完整的 Transformer，并进一步理解 GPT 和 BERT 的网络架构。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#attention">一、Attention 到底是什么？</a></li><li class="lv3"><a href="#11">1.1 从一个实际问题开始</a></li><li class="lv3"><a href="#_1">同一个词，如何通过上下文获得不同含义？</a></li><li class="lv3"><a href="#12-attention-self-attention">1.2 Attention 和 Self-Attention 有什么区别？</a></li><li class="lv2"><a href="#qkv">二、Q、K、V 到底是什么？</a></li><li class="lv3"><a href="#21-qkv">2.1 从数据库查询理解 QKV</a></li><li class="lv3"><a href="#22-token-qkv">2.2 每个 Token 都有自己的 Q、K、V</a></li><li class="lv3"><a href="#23">2.3 为什么一定要设计三个向量？</a></li><li class="lv2"><a href="#qkv_1">三、QKV 是怎么计算出来的？</a></li><li class="lv3"><a href="#31">3.1 矩阵的维度变化</a></li><li class="lv2"><a href="#self-attention">四、手动计算一次完整的 Self-Attention</a></li><li class="lv3"><a href="#41-x">4.1 第一步：准备输入矩阵 X</a></li><li class="lv3"><a href="#42-qkv">4.2 第二步：通过权重矩阵计算 QKV</a></li><li class="lv3"><a href="#43-q-k">4.3 第三步：计算 Q 与 K 的相关性</a></li><li class="lv3"><a href="#44-scaling">4.4 第四步：缩放 Scaling</a></li><li class="lv3"><a href="#45-softmax">4.5 第五步：使用 Softmax 生成注意力权重</a></li><li class="lv3"><a href="#46-v">4.6 第六步：乘以 V，获得新的向量</a></li><li class="lv3"><a href="#47">4.7 回顾完整计算过程</a></li><li class="lv2"><a href="#attention_1">五、为什么 Attention 要这样设计？</a></li><li class="lv3"><a href="#51-q-k">5.1 为什么使用点积计算 Q 和 K 的关系？</a></li><li class="lv3"><a href="#52-dk">5.2 为什么要除以 dk？</a></li><li class="lv3"><a href="#softmax">Softmax 饱和现象演示</a></li><li class="lv3"><a href="#53-softmax">5.3 为什么需要 Softmax？</a></li><li class="lv3"><a href="#54-v">5.4 为什么最后需要乘以 V？</a></li><li class="lv2"><a href="#qkv_2">六、QKV 的权重矩阵是怎么训练出来的？</a></li><li class="lv3"><a href="#61">6.1 模型参数可以从随机初始化开始</a></li><li class="lv3"><a href="#62-loss-attention">6.2 使用最终任务的 Loss 训练 Attention</a></li><li class="lv3"><a href="#63-tokenattention">6.3 为什么只预测 Token，Attention 就能学会关注上下文？</a></li><li class="lv3"><a href="#64">6.4 哪些是模型参数，哪些是中间计算结果？</a></li><li class="lv2"><a href="#multi-head-attention">七、Multi-Head Attention：为什么需要多头注意力？</a></li><li class="lv3"><a href="#71">7.1 单头注意力存在什么问题？</a></li><li class="lv3"><a href="#72">7.2 多头注意力的直观理解</a></li><li class="lv3"><a href="#_2">不同注意力头可以学习不同的信息交互方式</a></li><li class="lv3"><a href="#73-multi-head-attention">7.3 Multi-Head Attention 的矩阵维度</a></li><li class="lv3"><a href="#74-12">7.4 实际代码会创建 12 套线性层吗？</a></li><li class="lv3"><a href="#75-12">7.5 多头注意力会使参数量增加 12 倍吗？</a></li><li class="lv2"><a href="#attention-mask">八、Attention Mask：为什么模型不能看到未来？</a></li><li class="lv3"><a href="#81">8.1 训练时的答案泄漏</a></li><li class="lv3"><a href="#82">8.2 双向注意力与因果注意力</a></li><li class="lv3"><a href="#attention-mask_1">Attention Mask 可见性演示</a></li><li class="lv3"><a href="#83-mask">8.3 Mask 在数学上如何实现？</a></li><li class="lv3"><a href="#84-mask-gpt">8.4 加入 Mask 后，GPT 为什么还能够并行训练？</a></li><li class="lv3"><a href="#85-maskpadding-mask">8.5 另一种常见的 Mask：Padding Mask</a></li><li class="lv2"><a href="#numpy-self-attention">九、使用 NumPy 实现 Self-Attention</a></li><li class="lv3"><a href="#91">9.1 单头注意力实现</a></li><li class="lv3"><a href="#92-causal-attention">9.2 实现 Causal Attention</a></li><li class="lv3"><a href="#93-pytorch">9.3 使用 PyTorch 实现多头注意力</a></li><li class="lv2"><a href="#attention_2">十、Attention 的计算复杂度</a></li><li class="lv3"><a href="#101">10.1 为什么长上下文消耗大量显存？</a></li><li class="lv3"><a href="#_3">注意力矩阵随上下文长度增长</a></li><li class="lv2"><a href="#attention-rag">十一、Attention 与我们之前学习的 RAG 有什么关系？</a></li><li class="lv3"><a href="#embedding-self-attention">Embedding：独立进行 Self-Attention</a></li><li class="lv3"><a href="#reranker-self-attention">Reranker：联合进行 Self-Attention</a></li><li class="lv2"><a href="#_4">十二、本阶段面试重点</a></li><li class="lv2"><a href="#_5">十三、第二阶段知识总结</a></li><li class="lv3"><a href="#transformer">下一阶段：完整 Transformer 网络结构</a></li></ul></div></aside></div>'
+    n0["Agent开发"]
+    n1["真实任务执行"]
+    n2["智能体评测"]
+    n3["错误归因"]
+    n4["训练数据构造"]
+    n5["模型微调"]
+    n6["独立评测"]
+    n7["模型部署"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>你的知识体系就不再局限于使用现成的大模型开发应用，而是进一步覆盖了<strong>智能体系统工程、模型算法优化和持续评测迭代</strong>三个相互关联的方向。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#transformer-rag">一、从 Transformer 底层重新理解 RAG</a></li><li class="lv3"><a href="#11-rag">1.1 RAG 中的三个模型，本质上是什么关系？</a></li><li class="lv3"><a href="#12-llm-rag">1.2 为什么不能直接用 LLM 的隐藏向量做 RAG？</a></li><li class="lv3"><a href="#13-embedding-reranker">1.3 为什么 Embedding 越强，Reranker 的收益可能越小？</a></li><li class="lv2"><a href="#function-calling-agent">二、Function Calling 与 Agent 能力是如何训练出来的？</a></li><li class="lv3"><a href="#21-json">2.1 模型为什么能够输出结构化 JSON？</a></li><li class="lv3"><a href="#22-function-calling">2.2 Function Calling 的训练数据</a></li><li class="lv3"><a href="#23-agent">2.3 如何通过强化学习训练 Agent？</a></li><li class="lv3"><a href="#24-agenthubagent">2.4 结合 AgentHub：Agent 评测和模型强化学习有什么联系？</a></li><li class="lv3"><a href="#25-agent-runtime">2.5 为什么模型能力再强，也不能代替 Agent Runtime？</a></li><li class="lv2"><a href="#_1">三、上下文工程：为什么不训练模型也能提高能力？</a></li><li class="lv3"><a href="#31-transformer-context-engineering">3.1 从 Transformer 看 Context Engineering</a></li><li class="lv3"><a href="#32-in-context-learning-fine-tuning">3.2 In-Context Learning 与 Fine-Tuning</a></li><li class="lv3"><a href="#33-rag">3.3 为什么上下文窗口越来越长，仍然需要 RAG？</a></li><li class="lv3"><a href="#34-agent-memory-kv-cache">3.4 Agent Memory 与 KV Cache 有什么区别？</a></li><li class="lv2"><a href="#lora">四、LoRA：为什么只训练少量参数就能微调大模型？</a></li><li class="lv3"><a href="#41">4.1 全参数微调为什么成本很高？</a></li><li class="lv3"><a href="#42-lora">4.2 LoRA 的核心思想</a></li><li class="lv3"><a href="#43-lora">4.3 用矩阵维度真正理解 LoRA</a></li><li class="lv3"><a href="#44-low-rank-adaptation">4.4 为什么叫 Low-Rank Adaptation？</a></li><li class="lv3"><a href="#45-lora-rank-alpha">4.5 LoRA 中的 Rank 和 Alpha 是什么？</a></li><li class="lv3"><a href="#46-lora-a-b">4.6 LoRA 的 A 和 B 如何初始化？</a></li><li class="lv3"><a href="#47-lora-transformer">4.7 LoRA 通常加在 Transformer 的什么位置？</a></li><li class="lv3"><a href="#48-lora-linear">4.8 手写一个 LoRA Linear</a></li><li class="lv3"><a href="#49">4.9 冻结基础权重后，是否不需要反向传播？</a></li><li class="lv3"><a href="#410-lora">4.10 LoRA 微调完成后如何部署？</a></li><li class="lv2"><a href="#qlora">五、QLoRA：为什么消费级显卡也可以微调大模型？</a></li><li class="lv3"><a href="#51-qlora">5.1 QLoRA 的核心思想</a></li><li class="lv3"><a href="#52-qlora">5.2 QLoRA 的三个经典技术</a></li><li class="lv3"><a href="#53-loraqlora">5.3 全参数微调、LoRA、QLoRA 对比</a></li><li class="lv3"><a href="#54-hugging-face-qlora">5.4 使用 Hugging Face 实现 QLoRA</a></li><li class="lv3"><a href="#55-sft-lora">5.5 SFT 和 LoRA 到底是什么关系？</a></li><li class="lv2"><a href="#_2">六、知识蒸馏：小模型如何学习大模型的能力？</a></li><li class="lv3"><a href="#61">6.1 为什么不直接用原始数据训练小模型？</a></li><li class="lv3"><a href="#62">6.2 知识蒸馏的损失函数</a></li><li class="lv3"><a href="#63">6.3 大语言模型的蒸馏有哪几种方式？</a></li><li class="lv3"><a href="#64-agenthub">6.4 结合 AgentHub：如何蒸馏一个小型工具调用模型？</a></li><li class="lv3"><a href="#65-lora">6.5 蒸馏与 LoRA 有什么区别？</a></li><li class="lv2"><a href="#7b-gb">七、模型精度与量化：为什么 7B 模型可以只有几 GB？</a></li><li class="lv3"><a href="#71-fp32fp16bf16">7.1 FP32、FP16、BF16 有什么区别？</a></li><li class="lv3"><a href="#72-int8int4">7.2 INT8、INT4 是怎么实现的？</a></li><li class="lv3"><a href="#73">7.3 量化为什么会损失精度？</a></li><li class="lv3"><a href="#74">7.4 为什么量化不能简单地对所有权重直接取整？</a></li><li class="lv3"><a href="#75-weight-quantization-kv-cache-quantization">7.5 Weight Quantization 和 KV Cache Quantization</a></li><li class="lv3"><a href="#76-gptqawqggufnf4">7.6 GPTQ、AWQ、GGUF、NF4 是什么关系？</a></li><li class="lv3"><a href="#77">7.7 不同参数规模的理论权重大小</a></li><li class="lv3"><a href="#78-ptq-qat">7.8 PTQ 与 QAT</a></li><li class="lv2"><a href="#vllm">八、大模型推理部署：为什么需要 vLLM？</a></li><li class="lv3"><a href="#81">8.1 常见框架的分工</a></li><li class="lv3"><a href="#82-continuous-batching">8.2 Continuous Batching：连续批处理</a></li><li class="lv3"><a href="#83-pagedattention-kv-cache">8.3 PagedAttention：分页管理 KV Cache</a></li><li class="lv3"><a href="#84-chunked-prefill">8.4 Chunked Prefill</a></li><li class="lv3"><a href="#85-speculative-decoding">8.5 Speculative Decoding：投机解码</a></li><li class="lv3"><a href="#86">8.6 部署时真正需要关注哪些指标？</a></li><li class="lv2"><a href="#rag">九、什么时候应该使用 RAG，什么时候应该微调？</a></li><li class="lv3"><a href="#91">9.1 技术选型</a></li><li class="lv3"><a href="#92-rag">9.2 RAG 与微调的本质区别</a></li><li class="lv2"><a href="#agenthub-ai">十、结合 AgentHub，设计一套真正完整的 AI 技术体系</a></li><li class="lv3"><a href="#agent">一个完整的 Agent 能力优化闭环</a></li><li class="lv2"><a href="#_4">十一、本阶段高频面试题</a></li><li class="lv2"><a href="#_5">十二、六个阶段的完整知识体系总结</a></li><li class="lv3"><a href="#_6">接下来建议重点学习什么？</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:07",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

@@ -1,1843 +1,1008 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第五阶段：从 Transformer 到现代大语言模型 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
-<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">16 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">Function Calling 与 MCP：从模型调用工具到 Agent 工具生态</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CLI、MCP 与 Skill：Agent 如何操作外部软件</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link current" href="chapter-10.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">RAG 中的 BM25 算法</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">BM25 面试结构化答案</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:10"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">第五阶段：从 Transformer 到现代大语言模型</span></nav><div class="module-meta">大模型应用 · 第 10 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>第五阶段：从 Transformer 到现代大语言模型</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>前四个阶段，我们已经学习了 Transformer 的历史背景、Attention、完整网络结构以及基本训练原理。</p>
-<p>现在，我们开始理解真正的现代大语言模型：<strong>GPT、Qwen、DeepSeek、Llama 等模型究竟是在原始 Transformer 的基础上进行了哪些改进？</strong></p>
-<p>这一阶段内容很多，但不需要每个技术都深入数学推导。我们按照四条主线学习，重点关注设计原因、核心原理和面试中常见的问题。</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Embedding 模型：如何训练、如何使用 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">14 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">RAG 中的 BM25 算法（含面试结构化答案）</span></a><a class="shelf-topic-link current" href="chapter-10.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">Function Calling、MCP 与 CLI/Skill</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:10"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">Embedding 模型：如何训练、如何使用</span></nav><div class="module-meta">大模型应用 · 第 10 / 14 章 · <span class="muted">更新于 2026-12-12</span></div><h1>Embedding 模型：如何训练、如何使用</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>在 RAG 中，Embedding 模型的作用是将文本转换成一个固定维度的稠密向量，并且让<strong>语义相关的文本在向量空间中相互靠近，不相关的文本相互远离。</strong></p>
+<p>例如：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    A["文本 A：TCP如何建立连接？"] --&gt; M["Embedding 模型"]
+    B["文本 B：TCP通过三次握手建立连接。"] --&gt; M
+    C["文本 C：今天的天气非常晴朗。"] --&gt; M
+    M --&gt; VA["A → [0.82, 0.15, -0.32, ...]"]
+    M --&gt; VB["B → [0.79, 0.19, -0.30, ...]"]
+    M --&gt; VC["C → [-0.12, 0.85, 0.41, ...]"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>我们希望 A 与 B 的向量相似度高，而 A 与 C 的相似度低。</p>
+<p>但这里就有一个非常关键的问题：<strong>模型是怎么知道 A 和 B 应该靠近，而 A 和 C 应该远离的？</strong></p>
+<p>这就是 Embedding 模型训练的核心。</p>
+<p>先回答你的疑问：Embedding 模型确实可以使用人工标注数据，但现代通用 Embedding 模型的海量训练数据，通常还来自互联网天然存在的文本关联、自动构造的训练样本、搜索行为数据、已有公开数据集，以及大模型生成的合成数据，并不需要人工逐条标注所有文本的相似程度。</p>
+<h2 id="embedding">一、Embedding 模型的网络结构</h2>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    T["输入文本"] --&gt; Tok["Tokenizer"] --&gt; Tr["Transformer（Encoder）"] --&gt; H["Token 级隐藏状态"] --&gt; Pool["Pooling 池化"] --&gt; Norm["L2 归一化"] --&gt; Vec["句向量（如 1024 维）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>首先不要把 Embedding 模型想象成一种完全不同于大语言模型的神经网络。</p>
+<p>它的底层通常也是 Transformer，可以基于 BERT 一类的 Encoder 模型，也可以基于类似 Qwen 的 Decoder 模型改造。</p>
+<p>其整体结构如下：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    root["现代大语言模型"]
-    a["一、模型架构的发展"]
-    a1["BERT、GPT、T5"]
-    b["二、模型训练体系 ★★★"]
-    b1["Pretraining 预训练"]
-    b2["SFT 指令微调"]
-    b3["RLHF、PPO、DPO"]
-    b4["RLVR、GRPO"]
-    c["三、模型推理与 Attention 优化 ★★★"]
-    c1["Prefill、Decode"]
-    c2["KV Cache"]
-    c3["Temperature、Top-K、Top-P"]
-    c4["MHA、MQA、GQA、MLA"]
-    c5["RoPE"]
-    c6["FlashAttention"]
-    d["四、网络架构优化 ★★"]
-    d1["RMSNorm"]
-    d2["SwiGLU"]
-    d3["MoE 混合专家"]
-    root --&gt; a
-    root --&gt; b
-    root --&gt; c
-    root --&gt; d
-    a --&gt; a1
-    b --&gt; b1
-    b --&gt; b2
-    b --&gt; b3
-    b --&gt; b4
-    c --&gt; c1
-    c --&gt; c2
-    c --&gt; c3
-    c --&gt; c4
-    c --&gt; c5
-    c --&gt; c6
-    d --&gt; d1
-    d --&gt; d2
-    d --&gt; d3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<hr />
-<h2 id="transformer">一、Transformer 的三条发展路线</h2>
-<p>前面已经详细介绍过，这里简单回顾。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    t["Transformer（2017）"]
-    e["Encoder-only"]
-    de["Decoder-only"]
-    ed["Encoder-Decoder"]
-    bert["BERT"]
-    gpt["GPT"]
-    t5["T5"]
-    n1["双向注意力"]
-    n2["因果注意力"]
-    n3["编码与解码"]
-    u1["文本理解"]
-    u2["文本生成"]
-    u3["文本转换"]
-    t --&gt; e
-    t --&gt; de
-    t --&gt; ed
-    e --&gt; bert
-    de --&gt; gpt
-    ed --&gt; t5
-    bert --&gt; n1
-    gpt --&gt; n2
-    t5 --&gt; n3
-    n1 --&gt; u1
-    n2 --&gt; u2
-    n3 --&gt; u3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["输入文本：TCP如何建立连接？"] --&gt; B["Tokenizer"]
+    B --&gt; C["[TCP, 如何, 建立, 连接, ?]"]
+    C --&gt; D["Transformer"]
+    D --&gt; E["每个 Token 的隐藏向量&lt;br/&gt;TCP → [0.1, 0.3, ...]&lt;br/&gt;如何 → [0.2, 0.5, ...]&lt;br/&gt;建立 → [0.4, 0.1, ...]&lt;br/&gt;连接 → [0.3, 0.6, ...]"]
+    E --&gt; F["Pooling（池化）"]
+    F --&gt; G["L2 Normalization（归一化）"]
+    G --&gt; H["最终文本向量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Transformer 会为每一个 Token 生成一个包含上下文信息的隐藏向量。</p>
+<p>但是我们进行 RAG 检索时，通常需要的是整段文本对应的一个向量，而不是每个 Token 对应一个向量。</p>
+<p>因此需要进行 Pooling。</p>
+<p>常见的池化方式包括：</p>
 <table>
 <thead>
 <tr>
-<th>对比</th>
-<th>BERT</th>
-<th>GPT</th>
-<th>T5</th>
+<th>方法</th>
+<th>原理</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>架构</td>
-<td>Encoder-only</td>
-<td>Decoder-only</td>
-<td>Encoder-Decoder</td>
+<td>Mean Pooling</td>
+<td>对所有有效 Token 的隐藏向量取平均</td>
 </tr>
 <tr>
-<td>典型训练目标</td>
-<td>MLM</td>
-<td>Next Token Prediction</td>
-<td>去噪式序列重建</td>
+<td>CLS Pooling</td>
+<td>取特殊的 CLS Token 对应的隐藏向量</td>
 </tr>
 <tr>
-<td>注意力</td>
-<td>双向</td>
-<td>因果</td>
-<td>双向 + 因果 + 交叉</td>
-</tr>
-<tr>
-<td>典型应用</td>
-<td>分类、Embedding</td>
-<td>对话、代码、Agent</td>
-<td>翻译、摘要</td>
-</tr>
-<tr>
-<td>自回归文本生成</td>
-<td>非原生设计</td>
-<td>支持</td>
-<td>支持</td>
+<td>Last Token Pooling</td>
+<td>取最后一个有效 Token 的隐藏向量</td>
 </tr>
 </tbody>
 </table>
-<h3 id="decoder-only">为什么现代生成式大模型普遍采用 Decoder-only？</h3>
-<p>因为很多任务都可以统一转换为文本生成任务。</p>
+<p>池化之后，很多模型还会进行 L2 归一化，使向量的模长变为 1，方便进行余弦相似度或点积计算。</p>
+<p>不过，<strong>Transformer + Pooling 并不天然就是一个优秀的 Embedding 模型</strong>。关键还在于后面的训练目标如何设计。</p>
+<h2 id="embedding_1">二、Embedding 模型的训练究竟是什么？</h2>
+<h3 id="1">1. 先理解：训练数据不需要包含标准向量</h3>
+<p>你可能会有一个疑问：假设我们希望模型输出一个 1024 维向量，那么训练时是不是需要人工标注这 1024 个数字？</p>
+<p>完全不需要。</p>
+<p>Embedding 模型的训练并不是这样的，如果把训练理解为“给每个输入指定一个标签向量”，就会变成：</p>
+<ul>
+<li>输入：TCP如何建立连接？</li>
+<li>标签：[0.12, 0.34, -0.56, ...]</li>
+</ul>
+<p>因为我们根本不知道一句话最合理的向量应该是什么样子，也没有唯一正确的向量。</p>
+<p>我们真正提供的是<strong>文本之间的相关性关系</strong>。</p>
+<p>例如：</p>
+<ul>
+<li>Query（查询）：TCP如何建立连接？</li>
+<li>Positive（正样本）：TCP通过三次握手建立连接。</li>
+<li>Negative（负样本）：UDP是一种无连接的传输层协议。</li>
+</ul>
+<p>训练的目标不是让模型输出某个指定的向量，而是让模型生成的向量满足：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="sim(Q,P)&gt;sim(Q,N)"><mrow><mi>sim</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>P</mi><mo>)</mo><mo>&gt;</mo><mi>sim</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>N</mi><mo>)</mo></mrow></math></span></p>
+<p>也就是查询与正样本的相似度，应当高于查询与负样本的相似度。</p>
+<p>至于这三个文本最终分别对应什么向量，由神经网络通过训练自行学习。</p>
+<p>这就是<strong>对比学习（Contrastive Learning）</strong>的基本思想。</p>
+<h3 id="2">2. 对比学习的直观理解</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    A["训练前：相关文本没有形成合理的距离关系"] --&gt; B["计算 Loss"] --&gt; C["反向传播"] --&gt; D["更新参数"] --&gt; E["训练后：正样本靠近，负样本远离"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>图中的三类点分别是查询、正样本和负样本。二维空间教学示意，实际训练发生在数百至数千维的向量空间中，更新的是模型参数，而不是直接移动这些点。</p>
+<p>当模型学习了几百万、几千万甚至上亿组这样的文本关系之后，就会逐渐形成具有语义结构的向量空间。</p>
+<p>即使遇到训练时从未见过的句子，也有可能利用已经学习到的语言特征生成合理的向量。</p>
+<h2 id="_1">三、最重要的问题：正负样本从哪里来？</h2>
+<p>这实际上是现代 Embedding 模型研发中非常重要的一部分。</p>
+<p>如果需要十亿组训练数据，显然不可能全部依靠人工逐条标注。</p>
+<p>所以通常存在以下几种数据获取方式。</p>
+<h3 id="1_1">1. 利用互联网天然存在的关联（弱监督学习）</h3>
+<p>互联网上本身就存在大量具有相关性的文本对。</p>
 <table>
 <thead>
 <tr>
-<th>任务</th>
-<th>输入</th>
-<th>输出</th>
+<th>数据来源</th>
+<th>Query</th>
+<th>Positive</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>机器翻译</td>
-<td>将你好翻译成英文</td>
-<td>Hello</td>
+<td>Stack Overflow</td>
+<td>用户提出的问题</td>
+<td>被接受的回答</td>
 </tr>
 <tr>
-<td>文本分类</td>
-<td>判断这条新闻的类别</td>
-<td>科技</td>
+<td>学术论文</td>
+<td>论文标题</td>
+<td>论文摘要</td>
 </tr>
 <tr>
-<td>代码生成</td>
-<td>实现快速排序</td>
-<td><code>def quick_sort(...)</code></td>
+<td>新闻网站</td>
+<td>新闻标题</td>
+<td>新闻正文</td>
 </tr>
 <tr>
-<td>Function Calling</td>
-<td>查询南京的天气</td>
-<td>结构化工具调用请求</td>
+<td>维基百科</td>
+<td>文章标题</td>
+<td>文章段落</td>
+</tr>
+<tr>
+<td>搜索引擎</td>
+<td>用户搜索词</td>
+<td>相关点击文档</td>
+</tr>
+<tr>
+<td>GitHub</td>
+<td>函数描述</td>
+<td>对应代码</td>
+</tr>
+<tr>
+<td>翻译语料</td>
+<td>中文句子</td>
+<td>对应英文句子</td>
 </tr>
 </tbody>
 </table>
-<p>Decoder-only 模型可以将指令、历史对话、文档、工具描述和回答组织为同一个 Token 序列，通过统一的自回归建模方式处理。</p>
-<p>这使它具有架构相对统一、便于规模化训练、适合通用任务等优势。</p>
-<p>不过，Encoder-only 和 Encoder-Decoder 并没有被淘汰，它们在特定理解、检索和序列转换任务上依然有价值。</p>
-<hr />
-<h2 id="_1">二、现代大语言模型是如何训练的？</h2>
-<p>首先建立一个完整的训练流程认知。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["随机初始化 Transformer"]
-    n1["Pretraining 预训练"]
-    n2["Base Model 基础模型"]
-    n3["SFT 指令微调"]
-    n4["Preference / RL 偏好优化与强化学习"]
-    n5["Chat Model / Reasoning Model"]
-    n6["对话、推理、工具调用"]
-    n0 --&gt; n1 --&gt; n2 --&gt; n3 --&gt; n4 --&gt; n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这是典型的训练路线，并不是所有模型都严格遵循这一顺序。</p>
-<h3 id="21-pretraining">2.1 Pretraining：预训练</h3>
-<p>上一阶段已经详细介绍过，预训练主要通过海量语料预测下一个 Token。</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=-sum_tlog P_θ(x_t| x_&lt;t)"><mrow><mi>L</mi><mo>=</mo><mo>-</mo><msub><mo>∑</mo><mi>t</mi></msub><mi mathvariant="normal">log</mi><mspace width=".18em"/><msub><mi>P</mi><mo>θ</mo></msub><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>|</mo><mspace width=".18em"/><msub><mi>x</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow></msub><mo>)</mo></mrow></math></span></p>
-<p>这个阶段主要学习语言规律、世界知识、代码规律、数学关系以及基础推理能力。</p>
-<p>训练完成后的模型通常称为 Base Model。</p>
-<p>但是 Base Model 本质上更擅长文本续写，不一定擅长遵循用户指令。</p>
-<p>用户：什么是 TCP？</p>
-<p>Base Model 可能输出：</p>
-<blockquote>
-<p>什么是 UDP？
-TCP 和 UDP 有什么区别？</p>
-</blockquote>
-<p>Chat Model 通常输出：</p>
-<blockquote>
-<p>TCP 是一种面向连接的传输层协议……</p>
-</blockquote>
-<p>那么，如何让模型从续写文本转变成回答问题？</p>
-<p>这就需要 SFT。</p>
-<h3 id="22-sft">2.2 SFT：监督微调</h3>
-<p>SFT 全称 Supervised Fine-Tuning，即监督微调。</p>
-<p>它的核心思想是：<strong>给模型提供正确的任务完成示范，让模型模仿这些示范。</strong></p>
-<h4 id="_2">训练数据长什么样？</h4>
-<p>预训练数据通常是普通文本。</p>
-<p>SFT 数据通常具有明确的指令和回答结构。</p>
+<p>例如从论文数据库中获取：</p>
 <div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;messages&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">        </span><span class="p">{</span>
-<span class="w">            </span><span class="nt">&quot;role&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;user&quot;</span><span class="p">,</span>
-<span class="w">            </span><span class="nt">&quot;content&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;什么是BM25？&quot;</span>
-<span class="w">        </span><span class="p">},</span>
-<span class="w">        </span><span class="p">{</span>
-<span class="w">            </span><span class="nt">&quot;role&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;assistant&quot;</span><span class="p">,</span>
-<span class="w">            </span><span class="nt">&quot;content&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;BM25是一种基于关键词匹配的相关性排序算法。&quot;</span>
-<span class="w">        </span><span class="p">}</span>
-<span class="w">    </span><span class="p">]</span>
+<span class="w">    </span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Adaptive BFD for Satellite Networks&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;positive&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;This paper proposes an adaptive failure detection mechanism...&quot;</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>这些数据可以来自人工编写、已有任务数据集、强模型生成的合成数据，以及经过筛选的高质量交互数据。</p>
-<h4 id="sft">SFT 的训练方式和预训练有什么区别？</h4>
-<p>实际上，常见 SFT 的底层训练方法仍然是 Next Token Prediction 和 Cross Entropy。</p>
-<p>主要区别是训练数据以及 Loss 的计算范围。</p>
-<p>假设输入：</p>
+<p>论文标题和摘要天然具有较强的相关性，因此可以直接构造正样本。</p>
+<p>不需要人工重新判断标题与摘要是否相关。</p>
+<p>这种方式称为 <strong>Weakly Supervised Learning（弱监督学习）</strong>。</p>
+<p>之所以称为弱监督，是因为这些相关性是通过数据结构或行为信号推断出来的，不一定完全准确。例如用户点击了某个网页，不代表该网页就一定能回答用户的问题。</p>
+<p>但它的优势在于可以低成本获取海量数据。</p>
+<p>经典的 E5 Embedding 模型采用的就是大规模弱监督文本对与对比学习相结合的训练路线。<a href="https://arxiv.org/abs/2212.03533?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Text Embeddings by Weakly-Supervised Contrastive Pre-training</a>; <a href="https://arxiv.org/abs/2402.05672?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Multilingual E5 Text Embeddings: A Technical Report</a></p>
+<h3 id="2_1">2. 使用大模型自动生成训练数据</h3>
+<p>这是现在非常重要的一种数据构建方式。</p>
+<p>假设你拥有一篇专业文档：</p>
 <blockquote>
-<p>[USER] 什么是 TCP？
-[ASSISTANT] TCP 是一种面向连接的协议。</p>
+<p>BFD协议通过周期性发送控制报文检测双向链路的连通性。当一端在规定的检测时间内未收到对端的控制报文时，可以判定会话发生故障。</p>
 </blockquote>
-<p>在常见的 Assistant-only Loss 训练方式中：</p>
+<p>我们可以将这个段落交给一个能力较强的 LLM，让它生成能够被该段落回答的问题。</p>
+<p>Prompt：</p>
+<blockquote>
+<p>根据以下文档生成5个不同形式的检索问题。</p>
+<p>要求：
+1. 问题可以通过文档内容回答。
+2. 尽量使用不同的表达方式。
+3. 不要引入文档之外的信息。</p>
+</blockquote>
+<p>模型可能生成：</p>
+<ul>
+<li>问题1：BFD是如何检测链路故障的？</li>
+<li>问题2：长时间收不到BFD控制报文会发生什么？</li>
+<li>问题3：BFD如何判断双向链路是否正常？</li>
+<li>问题4：链路连通性是通过什么机制检测的？</li>
+<li>问题5：BFD会话故障的判定条件是什么？</li>
+</ul>
+<p>这样，一段文档就变成了五组 Query-Positive 训练数据。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["原始文档"] --&gt; B["强大的生成式 LLM"]
+    B --&gt; Q1["生成 Query 1"]
+    B --&gt; Q2["生成 Query 2"]
+    B --&gt; Q3["生成 Query 3"]
+    B --&gt; Q4["生成 Query 4"]
+    B --&gt; Q5["生成 Query 5"]
+    Q1 --&gt; C["与原始文档组成训练对"]
+    Q2 --&gt; C
+    Q3 --&gt; C
+    Q4 --&gt; C
+    Q5 --&gt; C
+    C --&gt; D["自动质量检查、去重、过滤"]
+    D --&gt; E["Embedding 训练"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>如果你有 100 万个文档 Chunk，每个 Chunk 生成 5 个问题，理论上就可以得到 500 万组正样本。</p>
+<p>这种数据通常称为 <strong>Synthetic Data（合成数据）</strong>。</p>
+<p>Qwen3-Embedding 就使用了大规模合成文本对进行弱监督对比预训练，其训练过程还包含后续的高质量监督训练。<a href="https://qwenlm.github.io/blog/qwen3-embedding/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models</a>; <a href="https://baojian.github.io/llm-26/papers/lecture-03-readings-3-qwen-embeddings.pdf?utm_source=chatgpt.com#page=6" target="_blank" rel="noopener noreferrer">Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models</a></p>
+<p>当然，合成数据也存在质量问题。例如 LLM 生成的问题可能过于简单、直接照抄原文，或者实际上无法被原文回答。因此需要过滤和质量评估。</p>
+<h3 id="3">3. 人工标注与已有公开数据集</h3>
+<p>人工标注依然十分重要，只是不需要承担全部数据构建工作。</p>
+<p>例如给标注人员一个查询和多个候选文档，让其判断相关性。</p>
 <table>
 <thead>
 <tr>
-<th>Token 区域</th>
-<th>是否参与 Loss 计算</th>
+<th>查询</th>
+<th>候选文档</th>
+<th>人工相关性标签</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>USER 标记</td>
-<td>否</td>
+<td>TCP如何建立连接</td>
+<td>TCP三次握手详解</td>
+<td>3</td>
 </tr>
 <tr>
-<td>什么是TCP？</td>
-<td>否</td>
+<td>TCP如何建立连接</td>
+<td>TCP协议基本介绍</td>
+<td>2</td>
 </tr>
 <tr>
-<td>ASSISTANT 标记</td>
-<td>视模板而定</td>
+<td>TCP如何建立连接</td>
+<td>TCP四次挥手</td>
+<td>1</td>
 </tr>
 <tr>
-<td>TCP</td>
-<td>是</td>
-</tr>
-<tr>
-<td>是</td>
-<td>是</td>
-</tr>
-<tr>
-<td>一种</td>
-<td>是</td>
-</tr>
-<tr>
-<td>面向连接的</td>
-<td>是</td>
-</tr>
-<tr>
-<td>协议</td>
-<td>是</td>
+<td>TCP如何建立连接</td>
+<td>UDP报文结构</td>
+<td>0</td>
 </tr>
 </tbody>
 </table>
-<p>用户输入虽然不直接计算 Loss，但仍然会作为上下文参与前向传播，并影响回答部分的训练。</p>
-<p>PyTorch 中通常通过 <code>-100</code> 忽略不需要计算损失的标签位置。</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">labels</span> <span class="o">=</span> <span class="n">input_ids</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span>
+<p>这里的 0～3 是一种示例标注规范，分别表示不相关到高度相关。</p>
+<p>常见的公开训练或评测数据集包括：</p>
+<table>
+<thead>
+<tr>
+<th>数据集</th>
+<th>主要内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MS MARCO</td>
+<td>搜索查询与相关文档</td>
+</tr>
+<tr>
+<td>Natural Questions</td>
+<td>自然语言问题与答案证据</td>
+</tr>
+<tr>
+<td>NLI</td>
+<td>句子之间的蕴含、矛盾等关系</td>
+</tr>
+<tr>
+<td>STS</td>
+<td>文本语义相似度</td>
+</tr>
+<tr>
+<td>SciFact</td>
+<td>科学论断与支持或反驳证据</td>
+</tr>
+</tbody>
+</table>
+<p>这些数据可以用于训练、微调或者评测，但要严格区分训练集和测试集，避免数据泄漏。</p>
+<p>人工数据的优势是质量相对可控，尤其适合纠正弱监督数据和合成数据中的错误。</p>
+<h3 id="4">4. 完全不需要标注的自监督训练</h3>
+<p>还有一种思路是直接从同一段文本生成两个不同的表示，把它们作为正样本。</p>
+<p>例如经典的 SimCSE 方法，可以将同一个句子两次输入模型，由于训练过程中存在随机 Dropout，两次生成的向量会略有不同。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["同一个句子：TCP是一种可靠传输协议"] --&gt; B1["Transformer + Dropout"]
+    A --&gt; B2["Transformer + Dropout"]
+    B1 --&gt; C1["向量 A"]
+    B2 --&gt; C2["向量 B"]
+    C1 --&gt; D["拉近两个向量"]
+    C2 --&gt; D</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>其他句子的向量则可以作为负样本。</p>
+<p>这种方式甚至不需要提前准备问答对。</p>
+<p>但对于 RAG 中的 Query-Document 非对称检索任务，通常还需要其他高质量相关性数据来进一步训练模型。</p>
+<hr />
+<h2 id="_2">四、负样本是怎么构造的？</h2>
+<p>正样本比较容易理解，就是与 Query 相关的文本。但负样本的选择实际上非常影响 Embedding 模型的最终效果。</p>
+<h3 id="1-random-negative">1. Random Negative：随机负样本</h3>
+<p>从其他文档中随机选择一段文本作为负样本。</p>
+<ul>
+<li>Query：TCP如何建立连接？</li>
+<li>Positive：TCP通过三次握手建立连接。</li>
+<li>Random Negative：苹果是一种富含维生素的水果。</li>
+</ul>
+<p>这种负样本构造成本非常低。</p>
+<p>但问题在于，模型很容易区分计算机网络和水果，学习难度太低，无法训练出细粒度的检索能力。</p>
+<p>就像考试一直出非常简单的题目，学生很难进一步提高水平。</p>
+<h3 id="2-hard-negative">2. Hard Negative：困难负样本</h3>
+<p>困难负样本是指看起来与查询高度相关，但实际上不符合检索目标的文本。</p>
+<ul>
+<li>Query：TCP如何建立连接？</li>
+<li>Positive：TCP通过三次握手建立连接。</li>
+<li>Easy Negative：苹果是一种水果。</li>
+<li>Hard Negative：TCP通过四次挥手释放连接。</li>
+</ul>
+<p>困难负样本与查询有大量相同关键词，甚至属于同一个知识领域，但是没有回答用户的问题。</p>
+<h3 id="_3">不同负样本的区分难度</h3>
+<p>以下相似度为教学假设，展示未经充分训练的模型可能出现的情况。</p>
+<p>困难负样本可以迫使模型学习更精细的区别，而不仅仅是识别文本主题。</p>
+<h4 id="_4">困难负样本如何自动获取？</h4>
+<p>实际上可以利用我们刚刚学习的 BM25。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["已有 Query 和 Positive"] --&gt; B["使用 BM25 或现有 Embedding 检索"]
+    B --&gt; C["Top-100 文档"]
+    C --&gt; D["排除已知正样本"]
+    D --&gt; E["使用 Reranker / LLM 判断相关性"]
+    E --&gt; F["保留高度相似但不相关的文档"]
+    F --&gt; G["Hard Negatives"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这就是 <strong>Hard Negative Mining（困难负样本挖掘）</strong>。</p>
+<p>BGE、E5 等模型的训练方案都使用了困难负样本。<a href="https://github.com/FlagOpen/FlagEmbedding/blob/master/research/baai_general_embedding/README.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">FlagEmbedding/research/baai_general_embedding/README.md at master · FlagOpen/FlagEmbedding</a>; <a href="https://arxiv.org/html/2402.05672?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Multilingual E5 Text Embeddings: A Technical Report</a></p>
+<p>但是需要注意 False Negative（假负样本）问题。</p>
+<p>例如检索出来一篇新的文档，虽然它不在原来的正样本列表中，但实际上也能回答 Query。如果直接将其标为负样本，就会给模型提供错误的训练信号。</p>
+<p>所以负样本也需要进行质量过滤。</p>
+<h3 id="3-in-batch-negative">3. In-batch Negative：批内负样本</h3>
+<p>这是 Embedding 训练中非常重要、也非常巧妙的一种技术。</p>
+<p>假设一个 Batch 中有三组训练数据：</p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Positive</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q1：TCP如何建立连接？</td>
+<td>P1：TCP三次握手</td>
+</tr>
+<tr>
+<td>Q2：什么是BFD？</td>
+<td>P2：双向转发检测协议</td>
+</tr>
+<tr>
+<td>Q3：什么是RAG？</td>
+<td>P3：检索增强生成</td>
+</tr>
+</tbody>
+</table>
+<p>对于 Q1 来说，P1 是正样本，而 P2、P3 可以暂时作为负样本。</p>
+<p>对于 Q2 来说，P2 是正样本，而 P1、P3 可以作为负样本。</p>
+<h3 id="_5">批内负样本矩阵</h3>
+<p>下表中，对角线上的 P 为对应 Query 的正样本，其余候选可作为批内负样本。</p>
+<table>
+<thead>
+<tr>
+<th>Query / 候选</th>
+<th>P1：TCP三次握手</th>
+<th>P2：双向转发检测协议</th>
+<th>P3：检索增强生成</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q1：TCP如何建立连接？</td>
+<td>正样本</td>
+<td>负样本</td>
+<td>负样本</td>
+</tr>
+<tr>
+<td>Q2：什么是BFD？</td>
+<td>负样本</td>
+<td>正样本</td>
+<td>负样本</td>
+</tr>
+<tr>
+<td>Q3：什么是RAG？</td>
+<td>负样本</td>
+<td>负样本</td>
+<td>正样本</td>
+</tr>
+</tbody>
+</table>
+<p>这样一来，假设 Batch Size 为 256，那么每个 Query 就可以利用同一批次中的另外 255 个 Positive 作为候选负样本。</p>
+<h3 id="_6">批内负样本的数量</h3>
+<p>常见 Batch Size 可取 32、128、256、1024 等。Batch Size 越大，每个 Query 的负样本数（约为 Batch Size 减 1）越多，整个 Batch 的负样本关系数也越大。</p>
+<p>假设每个 Query 只有一个对应正样本，且其他文档均可以作为负样本。</p>
+<p>也就是说，只需要提供 Query-Positive 数据对，就可以自动获得大量负样本关系，而不需要人工标注所有负样本。</p>
+<p>这也是为什么很多 Embedding 模型训练时采用很大的 Batch Size。不过 Batch 越大，也需要更加关注假负样本问题。</p>
+<hr />
+<h2 id="embedding-loss">五、Embedding 模型的 Loss 是怎么计算的？</h2>
+<p>现在我们已经拥有了训练数据，接下来看看神经网络到底是如何训练的。</p>
+<h3 id="1_2">1. 首先进行前向传播</h3>
+<p>假设当前有一个 Query、一个正样本和两个负样本。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">query</span> <span class="o">=</span> <span class="s2">&quot;TCP如何建立连接？&quot;</span>
 
-<span class="c1"># 忽略Prompt部分的Loss</span>
-<span class="n">labels</span><span class="p">[:,</span> <span class="p">:</span><span class="n">prompt_length</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mi">100</span>
+<span class="n">positive</span> <span class="o">=</span> <span class="s2">&quot;TCP通过三次握手建立连接&quot;</span>
+
+<span class="n">negative1</span> <span class="o">=</span> <span class="s2">&quot;TCP通过四次挥手释放连接&quot;</span>
+
+<span class="n">negative2</span> <span class="o">=</span> <span class="s2">&quot;UDP是一种无连接协议&quot;</span>
 </code></pre></div>
-<p>具体训练时仍需要正确进行输入与标签的移位对齐。</p>
-<h4 id="function-calling">Function Calling 能力也是这么训练的吗？</h4>
-<p>是的，SFT 是获得工具调用能力的重要方式之一。</p>
-<p>例如训练数据中包含：</p>
-<p>用户：查询南京的天气。</p>
-<p>可用工具：<code>get_weather(city: str)</code></p>
-<p>正确输出：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;get_weather&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">&quot;arguments&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="nt">&quot;city&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;南京&quot;</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>模型经过大量类似数据训练，就可以学习什么时候需要调用工具、应该选择哪个工具，以及参数应该如何构造。</p>
-<p>后续还可以通过强化学习、真实工具执行结果等进一步优化工具使用能力。</p>
-<p>所以 Function Calling 并不是 Transformer 天然拥有的能力，而是训练目标、工具协议、结构化输出机制和运行时共同作用的结果。</p>
-<hr />
-<h3 id="23-rlhf">2.3 RLHF：人类反馈强化学习</h3>
-<p>RLHF 全称 Reinforcement Learning from Human Feedback。</p>
-<p>SFT 存在一个问题：它主要让模型模仿正确示范，但现实中很多问题并没有唯一的标准答案。</p>
-<p>例如：</p>
-<p>用户：介绍一下 Transformer。</p>
-<p>三个回答可能都没有事实错误，但质量不同。</p>
+<p>将它们分别输入同一个 Embedding 模型。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    Q["Query"] --&gt; T1["Transformer"] --&gt; VQ["向量 Q"]
+    P["Positive"] --&gt; T2["Transformer"] --&gt; VP["向量 P"]
+    N1["Negative 1"] --&gt; T3["Transformer"] --&gt; VN1["向量 N1"]
+    N2["Negative 2"] --&gt; T4["Transformer"] --&gt; VN2["向量 N2"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这里的四个 Transformer 实际上可以是同一个模型，共享同一套网络参数。</p>
+<p>这种将查询和文档分别编码的结构称为 <strong>Bi-Encoder（双塔结构）</strong>。</p>
+<h3 id="2_2">2. 计算向量相似度</h3>
+<p>通常可以使用余弦相似度：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="sim(Q,P)=Q· P|Q||P|"><mrow><mi>sim</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>P</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>Q</mi><mo>·</mo><mspace width=".18em"/><mi>P</mi></mrow><mrow><mo>|</mo><mi>Q</mi><mo>|</mo><mo>|</mo><mi>P</mi><mo>|</mo></mrow></mfrac></mrow></math></span></p>
+<p>如果已经进行了 L2 归一化，那么直接计算点积即可。</p>
+<p>假设模型在训练初期输出了以下结果：</p>
 <table>
 <thead>
 <tr>
-<th>回答</th>
-<th>特点</th>
-<th>人类评价</th>
+<th>文本</th>
+<th>与 Query 的相似度</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>A</td>
-<td>内容准确、结构清晰</td>
-<td>最好</td>
+<td>Positive</td>
+<td>0.20</td>
 </tr>
 <tr>
-<td>B</td>
-<td>内容准确，但过于冗长</td>
-<td>一般</td>
+<td>Negative 1</td>
+<td>0.50</td>
 </tr>
 <tr>
-<td>C</td>
-<td>内容零散，缺乏重点</td>
-<td>较差</td>
+<td>Negative 2</td>
+<td>0.10</td>
 </tr>
 </tbody>
 </table>
-<p>我们希望模型不仅能够回答问题，而且更倾向于生成高质量的回答。</p>
-<p>传统 RLHF 的经典流程可以分为三个阶段。</p>
+<p>显然模型表现得不好，因为困难负样本的相似度比正样本还高。</p>
+<p>现在就需要通过 Loss Function 惩罚这种错误。</p>
+<h3 id="3-infonce">3. InfoNCE 对比学习损失函数</h3>
+<p>现代 Embedding 模型常用的一种损失函数是 InfoNCE。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=-log e^sim(Q,P)/τ e^sim(Q,P)/τ+ sum_i=1^ne^sim(Q,N_i)/τ"><mrow><mi>L</mi><mo>=</mo><mo>-</mo><mi mathvariant="normal">log</mi><mspace width=".18em"/><mfrac><mrow><msup><mi>e</mi><mrow><mi>sim</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>P</mi><mo>)</mo><mo>/</mo><mo>τ</mo></mrow></msup></mrow><mrow><msup><mi>e</mi><mrow><mi>sim</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>P</mi><mo>)</mo><mo>/</mo><mo>τ</mo></mrow></msup><mo>+</mo><mspace width=".18em"/><msup><msub><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow></msub><mrow><mi>n</mi></mrow></msup><msup><mi>e</mi><mrow><mi>sim</mi><mo>(</mo><mi>Q</mi><mo>,</mo><msub><mi>N</mi><mi>i</mi></msub><mo>)</mo><mo>/</mo><mo>τ</mo></mrow></msup></mrow></mfrac></mrow></math></span></p>
+<p>其中 <span class="math-inline-wrap"><math class="math-inline" aria-label="τ"><mrow><mo>τ</mo></mrow></math></span> 称为 Temperature（温度参数），用于调整模型对相似度差异的敏感程度。</p>
+<p>其实这个公式并没有想象中复杂，它可以理解为：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    s1["第一阶段：SFT"]
-    r1["获得能够遵循指令的模型"]
-    s2["第二阶段：Reward Model"]
-    s2a["对同一个问题生成多个回答"]
-    s2b["人类比较回答质量"]
-    s2c["训练奖励模型"]
-    s3["第三阶段：强化学习"]
-    s3a["模型生成回答"]
-    s3b["Reward Model 打分"]
-    s3c["PPO 优化模型"]
-    s3d["不断重复"]
-    r2["获得经过偏好优化的模型"]
-    s1 --&gt; r1 --&gt; s2
-    s2 --&gt; s2a
-    s2 --&gt; s2b
-    s2 --&gt; s2c
-    s2 --&gt; s3
-    s3 --&gt; s3a
-    s3 --&gt; s3b
-    s3 --&gt; s3c
-    s3 --&gt; s3d
-    s3 --&gt; r2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>早期 InstructGPT 就采用了这种 SFT、奖励模型和强化学习结合的路线。<a href="https://openai.com/index/instruction-following/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Aligning language models to follow instructions</a>; <a href="https://openai.com/index/our-approach-to-alignment-research/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Our approach to alignment research</a></p>
-<h4 id="reward-model">Reward Model 奖励模型是什么？</h4>
-<p>奖励模型也是一个神经网络，通常可以基于 Transformer 构建。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["用户问题 + 模型回答"]
-    n1["Transformer"]
-    n2["Reward Head"]
-    n3["标量奖励"]
-    n0 --&gt; n1 --&gt; n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这个结构是不是很熟悉？</p>
-<p>它与我们之前学习的 Reranker 非常相似。</p>
-<table>
-<thead>
-<tr>
-<th>模型</th>
-<th>输入</th>
-<th>输出</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Reranker</td>
-<td>Query + Document</td>
-<td>相关性得分</td>
-</tr>
-<tr>
-<td>Reward Model</td>
-<td>Prompt + Response</td>
-<td>回答质量或偏好得分</td>
-</tr>
-</tbody>
-</table>
-<p>区别主要在于训练数据和评价目标。</p>
-<p>奖励模型可以通过偏好数据进行训练。</p>
-<p>Prompt：解释什么是 TCP。</p>
-<p>Chosen：准确、清晰的回答。</p>
-<p>Rejected：存在明显问题的回答。</p>
-<p>希望奖励模型满足：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="R(x,y_chosen) R(x,y_rejected)"><mrow><mi>R</mi><mo>(</mo><mi>x</mi><mo>,</mo><msub><mi>y</mi><mrow><mtext>chosen</mtext></mrow></msub><mo>)</mo><mspace width=".18em"/><mspace width="2em"/><mi>R</mi><mo>(</mo><mi>x</mi><mo>,</mo><msub><mi>y</mi><mrow><mtext>rejected</mtext></mrow></msub><mo>)</mo></mrow></math></span></p>
-<p>这和我们学习过的 Pairwise Ranking 思想非常相似。</p>
-<h4 id="ppo">PPO 是什么？</h4>
-<p>PPO 全称 Proximal Policy Optimization，近端策略优化。</p>
-<p>在大模型强化学习中：</p>
-<table>
-<thead>
-<tr>
-<th>概念</th>
-<th>含义</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Agent / Policy</td>
-<td>大语言模型</td>
-</tr>
-<tr>
-<td>State</td>
-<td>当前上下文</td>
-</tr>
-<tr>
-<td>Action</td>
-<td>选择下一个 Token</td>
-</tr>
-<tr>
-<td>Trajectory</td>
-<td>生成回答的整个过程</td>
-</tr>
-<tr>
-<td>Reward</td>
-<td>回答获得的奖励</td>
-</tr>
-</tbody>
-</table>
-<p>PPO 根据奖励和优势估计更新模型，使表现较好的行为更容易再次出现，同时通过裁剪等机制限制策略更新过大。</p>
-<p>通常还会引入 KL 散度约束，防止模型相对于参考模型发生过度偏移。</p>
-<p>这里不需要推导 PPO 的完整公式，只需要理解：</p>
-<p><strong>PPO 是一种强化学习优化算法，而 RLHF 是利用人类反馈训练模型的整体方法。</strong></p>
-<p>两者并不是同一个层次的概念。</p>
-<hr />
-<h3 id="24-dpo">2.4 DPO：直接偏好优化</h3>
-<p>传统的 PPO-based RLHF 比较复杂，需要奖励模型、策略模型、参考模型以及通常用于优势估计的 Critic。</p>
-<p>于是研究人员提出了 DPO（Direct Preference Optimization，直接偏好优化）。</p>
-<p>DPO 使用的数据通常是：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;介绍一下RAG。&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">&quot;chosen&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;RAG通过检索外部知识并结合大模型生成答案。&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">&quot;rejected&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;RAG就是一个数据库。&quot;</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>训练过程可以简化理解为：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["偏好数据"]
-    n1["Chosen：更好的回答"]
-    n2["Rejected：较差的回答"]
-    n3["计算当前模型与参考模型对两个回答的相对概率"]
-    n4["计算 DPO Loss"]
-    n5["反向传播、更新模型"]
+    n0["计算所有候选文档的相似度"]
+    n1["Softmax"]
+    n2["得到每个文档被选中的概率"]
+    n3["希望正确文档的概率接近 1"]
+    n4["计算交叉熵损失"]
     n0 --&gt; n1
-    n0 --&gt; n2
-    n1 --&gt; n3
+    n1 --&gt; n2
     n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>DPO 不需要单独训练一个显式奖励模型，也不需要在标准训练循环中不断在线生成回答再打分。它可以直接利用已经准备好的偏好数据优化语言模型。<a href="https://proceedings.neurips.cc/paper_files/paper/2023/hash/a85b405ed65c6477a4fe8302b5e06ce7-Abstract-Conference.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Direct Preference Optimization: Your Language Model is Secretly a Reward Model</a></p>
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>它相当于将检索问题转化成了一个分类问题：让模型从多个候选文档中选出正确的那个。</strong></p>
+<h3 id="4-loss">4. 一次训练过程中 Loss 的变化</h3>
+<p>教学示意中，可以改变正样本、困难负样本与普通负样本的相似度来观察 Loss 如何变化，这不是实际的神经网络训练。</p>
+<p><strong>Softmax 后的概率与 Contrastive Loss</strong>：训练前正样本的预测概率很低，因此 Loss 很大；当正样本的相似度升高、负样本的相似度降低时，Loss 会逐渐减小。</p>
+<p>可以看到，训练前正样本的概率很低，因此 Loss 很大。</p>
+<p>当正样本的相似度增加、负样本的相似度降低时，Loss 就会逐渐减小。</p>
+<p>随后通过梯度下降和反向传播更新 Transformer 的参数。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="theta_new= theta_old- ηnabla_θL"><mrow><msub><mo>θ</mo><mrow><mtext>new</mtext></mrow></msub><mo>=</mo><mspace width=".18em"/><msub><mo>θ</mo><mrow><mtext>old</mtext></mrow></msub><mo>-</mo><mspace width=".18em"/><mo>η</mo><msub><mo>∇</mo><mrow><mo>θ</mo></mrow></msub><mi>L</mi></mrow></math></span></p>
+<p>这里的 <span class="math-inline-wrap"><math class="math-inline" aria-label="θ"><mrow><mo>θ</mo></mrow></math></span> 就是模型参数，<span class="math-inline-wrap"><math class="math-inline" aria-label="η"><mrow><mo>η</mo></mrow></math></span> 是学习率。</p>
+<p>不断重复这个过程，就是 Embedding 模型的训练。</p>
+<h2 id="pytorch-embedding">六、用 PyTorch 看懂 Embedding 的核心训练代码</h2>
+<p>你有一定的 Python 和机器学习基础，下面这段代码值得仔细理解。</p>
+<p>假设我们已经定义好了一个可训练的 Encoder，能够将文本转换成向量。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">import</span> <span class="nn">torch.nn.functional</span> <span class="k">as</span> <span class="nn">F</span>
+
+<span class="c1"># 假设一个 batch 中有 32 组数据</span>
+<span class="n">queries</span> <span class="o">=</span> <span class="p">[</span><span class="o">...</span><span class="p">]</span>
+<span class="n">positives</span> <span class="o">=</span> <span class="p">[</span><span class="o">...</span><span class="p">]</span>
+
+<span class="c1"># 1. 分别编码查询和文档</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">encoder</span><span class="p">(</span><span class="n">queries</span><span class="p">)</span>      <span class="c1"># [32, 768]</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">encoder</span><span class="p">(</span><span class="n">positives</span><span class="p">)</span>    <span class="c1"># [32, 768]</span>
+
+<span class="c1"># 2. L2 归一化</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="c1"># 3. 计算所有 Query-Positive 相似度</span>
+<span class="n">scores</span> <span class="o">=</span> <span class="n">q</span> <span class="o">@</span> <span class="n">p</span><span class="o">.</span><span class="n">T</span>          <span class="c1"># [32, 32]</span>
+
+<span class="c1"># 4. 温度缩放</span>
+<span class="n">scores</span> <span class="o">=</span> <span class="n">scores</span> <span class="o">/</span> <span class="mf">0.05</span>
+
+<span class="c1"># 5. 正样本位于矩阵对角线</span>
+<span class="n">labels</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">scores</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+
+<span class="c1"># 6. 计算交叉熵损失</span>
+<span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span>
+
+<span class="c1"># 7. 更新模型参数</span>
+<span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
+<span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+<span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+</code></pre></div>
+<p>这段代码是核心训练逻辑的教学示例，省略了 Tokenizer、Transformer 定义、Pooling、数据加载和训练循环，并不是可以独立运行的完整程序。</p>
+<h3 id="3-5">最重要的是第 3 步和第 5 步</h3>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">scores</span> <span class="o">=</span> <span class="n">q</span> <span class="o">@</span> <span class="n">p</span><span class="o">.</span><span class="n">T</span>
+</code></pre></div>
+<p>这一步通过矩阵乘法计算整个 Batch 中所有查询和文档之间的相似度。</p>
+<p>例如：</p>
+<h3 id="_7">相似度矩阵在训练过程中的变化</h3>
+<p>训练过程中，相似度矩阵会从“训练前”逐渐变化到“训练后”。这里使用假设的相似度矩阵进行插值演示，训练目标是使对角线上的正样本相对于其他候选获得更高得分。</p>
+<p>然后：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">labels</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">32</span><span class="p">)</span>
+</code></pre></div>
+<p>得到：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="o">...</span><span class="p">,</span> <span class="mi">31</span><span class="p">]</span>
+</code></pre></div>
+<p>相当于告诉模型：</p>
+<ul>
+<li>第 0 个 Query 的正确文档是第 0 个</li>
+<li>第 1 个 Query 的正确文档是第 1 个</li>
+<li>第 2 个 Query 的正确文档是第 2 个</li>
+<li>...</li>
+</ul>
+<p>这就是标签。</p>
+<p><strong>根本不需要人工告诉模型每个文本的 768 维向量应该是什么，只需要告诉模型哪个文档是正确的匹配对象。</strong></p>
+<hr />
+<h2 id="embedding_2">七、为什么现在的 Embedding 模型通常采用多阶段训练？</h2>
+<p>实际生产中很少从随机初始化的 Transformer 开始直接训练 Embedding。</p>
+<p>通常会复用已经具有语言理解能力的基础模型。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    S0["Stage 0：基础语言模型训练&lt;br/&gt;学习语法、语义、知识和上下文关系&lt;br/&gt;例如 BERT 的 MLM、Qwen 的 Next Token Prediction"]
+    S1["Stage 1：大规模弱监督对比预训练&lt;br/&gt;海量互联网文本对&lt;br/&gt;LLM 生成的合成文本对&lt;br/&gt;In-batch Negatives"]
+    S2["Stage 2：高质量监督微调&lt;br/&gt;人工标注和公开检索数据集&lt;br/&gt;Hard Negatives&lt;br/&gt;知识蒸馏"]
+    S3["Stage 3：进一步优化（可选）&lt;br/&gt;指令微调&lt;br/&gt;多任务训练&lt;br/&gt;模型合并&lt;br/&gt;向量维度优化"]
+    G["通用 Embedding 模型"]
+    F["领域微调（可选）"]
+    S0 --&gt; S1 --&gt; S2 --&gt; S3 --&gt; G --&gt; F</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h3 id="1_3">1. 基础模型为什么已经理解语言，还需要对比训练？</h3>
+<p>因为大语言模型的原始训练目标与 Embedding 模型的训练目标不同。</p>
 <table>
 <thead>
 <tr>
 <th>对比</th>
-<th>PPO-based RLHF</th>
-<th>DPO</th>
+<th>生成式 LLM</th>
+<th>Embedding 模型</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>训练数据</td>
-<td>偏好数据、在线生成结果</td>
-<td>通常为离线偏好数据</td>
+<td>输入</td>
+<td>文本</td>
+<td>文本</td>
 </tr>
 <tr>
-<td>显式奖励模型</td>
-<td>通常需要</td>
-<td>不需要</td>
+<td>输出</td>
+<td>下一个 Token 的概率等</td>
+<td>文本向量</td>
 </tr>
 <tr>
-<td>在线采样</td>
-<td>通常需要</td>
-<td>标准 DPO 不需要</td>
+<td>训练目标</td>
+<td>预测正确的后续 Token</td>
+<td>区分相关和不相关文本</td>
 </tr>
 <tr>
-<td>训练复杂度</td>
-<td>较高</td>
-<td>相对较低</td>
+<td>常见 Loss</td>
+<td>Token 交叉熵</td>
+<td>InfoNCE 等</td>
 </tr>
 <tr>
-<td>优化方式</td>
-<td>强化学习策略优化</td>
-<td>直接偏好损失优化</td>
+<td>最终能力</td>
+<td>文本理解与生成</td>
+<td>语义表示与检索</td>
 </tr>
 </tbody>
 </table>
-<p>可以先这样记忆：</p>
+<p>例如生成式模型训练：</p>
 <ul>
-<li><strong>SFT</strong>：告诉模型应该怎么回答。</li>
-<li><strong>DPO</strong>：告诉模型哪个回答更好。</li>
-<li><strong>PPO</strong>：让模型通过尝试、获得奖励、更新策略来学习。</li>
+<li>输入：TCP通过三次握手建立</li>
+<li>预测：连接</li>
 </ul>
-<hr />
-<h3 id="25-rlvr">2.5 RLVR：为什么强化学习能够提高推理能力？</h3>
-<p>RLVR 全称 Reinforcement Learning with Verifiable Rewards，即基于可验证奖励的强化学习。</p>
-<p>传统 RLHF 的一个困难是：人类对开放式回答的评价存在一定主观性。</p>
-<p>但对于数学、代码、工具执行等任务，很多结果可以直接验证。</p>
-<p>例如：</p>
-<p>数学问题：37 × 24 等于多少？</p>
+<p>Embedding 模型训练：</p>
 <ul>
-<li>回答 A：888 → 验证正确 → Reward = 1</li>
-<li>回答 B：868 → 验证错误 → Reward = 0</li>
+<li>输入：TCP如何建立连接？</li>
+<li>正确匹配：TCP三次握手</li>
+<li>错误匹配：TCP四次挥手</li>
 </ul>
-<p>对于代码任务：</p>
+<p>基础 LLM 可能已经理解三次握手的含义，但它未必能将这种语言理解能力直接转化为优秀的向量相似度。</p>
+<p>因此需要针对检索目标进行训练。</p>
+<h3 id="2-knowledge-distillation">2. Knowledge Distillation：知识蒸馏</h3>
+<p>还有一种常见的改进方式，就是利用更强的模型指导较小的 Embedding 模型训练。</p>
+<p>例如 Reranker 可以将 Query 和 Document 一起输入 Transformer，获得较精细的相关性得分。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    n0["模型生成代码"]
-    n1["沙箱执行"]
-    n2["运行测试用例"]
-    n3["根据测试结果给出奖励"]
-    n0 --&gt; n1 --&gt; n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>对于 Agent：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["模型规划任务"]
-    n1["调用工具"]
-    n2["检查实际执行结果"]
-    n3["计算任务完成奖励"]
-    n0 --&gt; n1 --&gt; n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这种训练方式不需要人类逐条评价模型的回答，而是利用数学答案、代码测试、环境状态等自动验证结果。</p>
-<p><strong>SFT 主要学习已有的正确示范，而强化学习允许模型探索不同的解决路径，并根据最终结果获得奖励。</strong></p>
-<p>当然，验证规则必须设计合理。如果只检查表面结果，模型可能学会钻奖励机制的漏洞，这称为 Reward Hacking（奖励投机）。</p>
-<hr />
-<h3 id="26-grpo-critic">2.6 GRPO：为什么不再需要单独的 Critic？</h3>
-<p>GRPO 全称 Group Relative Policy Optimization，即组相对策略优化。</p>
-<p>这是理解 DeepSeek-R1 等推理模型训练的重要概念。</p>
-<p>传统 PPO 通常需要 Critic 估计当前状态下未来能够获得的收益，帮助判断某个行为比预期好还是差。</p>
-<p>GRPO 则提出另一种方法：<strong>让模型针对同一个问题生成多个回答，通过组内奖励比较估计各回答的相对优势。</strong></p>
-<p>例如模型针对同一个数学问题生成五个回答。</p>
-<p><strong>GRPO 组内相对奖励示意</strong></p>
-<p>问题：37 × 24 = ?</p>
+    A["Query + Document"] --&gt; B["Teacher Reranker"] --&gt; C["教师相关性分数"]
+    C --&gt;|"作为训练信号"| D["学生相似度"]
+    E["Query"] --&gt; F["Embedding"] --&gt; G["Q 向量"] --&gt; D
+    H["Document"] --&gt; I["Embedding"] --&gt; J["D 向量"] --&gt; D</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>假设 Teacher 给出了：</p>
 <table>
 <thead>
 <tr>
-<th>统计量</th>
-<th>数值</th>
+<th>文档</th>
+<th>教师相关性</th>
+<th>学生相似度</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>组内平均奖励</td>
-<td>0.40</td>
+<td>D1</td>
+<td>0.95</td>
+<td>0.85</td>
 </tr>
 <tr>
-<td>组内奖励标准差</td>
-<td>0.490</td>
+<td>D2</td>
+<td>0.80</td>
+<td>0.30</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>0.10</td>
+<td>0.70</td>
 </tr>
 </tbody>
 </table>
-<p>最右列为按照总体标准差计算的示例 Advantage。正值表示表现高于组内平均水平，负值表示低于平均水平。</p>
-<p>一种常见的组内优势计算方式是：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="A_i=r_i-bar rsigma_r+ε"><mrow><msub><mi>A</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>r</mi><mi>i</mi></msub><mo>-</mo><mover><mrow></mrow><mo>¯</mo></mover><mi>r</mi></mrow><mrow><msub><mo>σ</mo><mi>r</mi></msub><mo>+</mo><mo>ε</mo></mrow></mfrac></mrow></math></span></p>
-<p>其中：</p>
-<ul>
-<li><span class="plain-math" aria-label="r_i">r<sub>i</sub></span>：当前回答的奖励。</li>
-<li><span class="math-inline-wrap"><math class="math-inline" aria-label="bar r"><mrow><mover><mrow></mrow><mo>¯</mo></mover><mi>r</mi></mrow></math></span>：这一组回答的平均奖励。</li>
-<li><span class="math-inline-wrap"><math class="math-inline" aria-label="sigma_r"><mrow><msub><mo>σ</mo><mi>r</mi></msub></mrow></math></span>：这一组奖励的标准差。</li>
-</ul>
-<p>然后结合策略概率比、裁剪目标等进行优化。</p>
-<p>GRPO 可以利用组内统计信息估计优势，从而不需要单独训练大型 Critic 模型，但生成多个回答同样会消耗大量计算资源。</p>
-<p>DeepSeek-R1 的公开研究展示了这种强化学习方法在数学、代码和推理任务中的应用。<a href="https://www.nature.com/articles/s41586-025-09422-z?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning</a></p>
-<h3 id="27">2.7 把这些训练方式彻底区分开</h3>
-<table>
-<thead>
-<tr>
-<th>技术</th>
-<th>本质</th>
-<th>解决的问题</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Pretraining</td>
-<td>自监督学习</td>
-<td>学习基础语言与知识</td>
-</tr>
-<tr>
-<td>SFT</td>
-<td>监督学习</td>
-<td>学习遵循指令和任务示范</td>
-</tr>
-<tr>
-<td>RLHF</td>
-<td>反馈训练范式</td>
-<td>利用人类偏好优化模型</td>
-</tr>
-<tr>
-<td>RLVR</td>
-<td>奖励获取范式</td>
-<td>通过可验证结果提供奖励</td>
-</tr>
-<tr>
-<td>PPO</td>
-<td>强化学习优化算法</td>
-<td>稳定更新策略</td>
-</tr>
-<tr>
-<td>GRPO</td>
-<td>强化学习优化算法</td>
-<td>使用组内比较估计优势</td>
-</tr>
-<tr>
-<td>DPO</td>
-<td>偏好优化算法</td>
-<td>直接从偏好数据优化模型</td>
-</tr>
-</tbody>
-</table>
-<p>特别注意，RLVR 和 GRPO 并不是互相竞争的技术。</p>
-<ul>
-<li><strong>RLVR</strong>：奖励从哪里来？</li>
-<li><strong>GRPO</strong>：获得奖励后，如何更新模型？</li>
-</ul>
-<p>两者完全可以结合使用。</p>
-<hr />
-<h2 id="prefill-decode">三、模型推理：Prefill 与 Decode</h2>
-<p>我们已经知道 GPT 是逐个生成 Token 的。</p>
-<p>但是在真正的大模型推理引擎中，一次请求通常分为两个阶段：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["用户输入 Prompt"]
-    n1["Prefill 预填充阶段"]
-    n1a["并行处理全部输入 Token"]
-    n1b["构建 KV Cache"]
-    n1c["得到首个输出 Token 的预测"]
-    n2["Decode 解码阶段"]
-    n2a["处理新增 Token"]
-    n2b["读取历史 KV Cache"]
-    n2c["预测下一个 Token"]
-    n2d["循环执行"]
-    n3["生成结束"]
-    n0 --&gt; n1
-    n1 --&gt; n1a
-    n1 --&gt; n1b
-    n1 --&gt; n1c
-    n1 --&gt; n2
-    n2 --&gt; n2a
-    n2 --&gt; n2b
-    n2 --&gt; n2c
-    n2 --&gt; n2d
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h3 id="31-prefill">3.1 Prefill 是什么？</h3>
-<p>假设用户输入了一段包含 4,000 个 Token 的长文档。</p>
-<p>模型首先需要处理所有输入 Token，通过各层 Transformer 计算隐藏状态。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["4000个输入Token"]
-    n1["Token Embedding"]
-    n2["所有Transformer Blocks"]
-    n3["建立各层的KV Cache"]
-    n4["最后位置的Logits"]
-    n5["生成第一个Token"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这个过程称为 Prefill。</p>
-<p>Prefill 通常包含大量矩阵运算，可以充分利用 GPU 的并行计算能力。</p>
-<h3 id="32-decode">3.2 Decode 是什么？</h3>
-<p>生成第一个 Token 之后，模型进入 Decode 阶段。</p>
+<p>学生模型可以通过额外的蒸馏损失，让自己的排序或概率分布更加接近 Teacher。</p>
+<p>这比单纯的正负样本二分类能够提供更丰富的训练信号。</p>
+<p>Multilingual E5 在监督微调阶段就同时使用了困难负样本和 Cross-Encoder 知识蒸馏。<a href="https://arxiv.org/html/2402.05672?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Multilingual E5 Text Embeddings: A Technical Report</a></p>
+<h2 id="embedding_3">八、真实的 Embedding 模型是怎么训练的？</h2>
+<p>前面讲的是通用原理，现在看几个真实的模型。</p>
+<h3 id="1-multilingual-e5">1. Multilingual E5</h3>
+<p>微软公开的 Multilingual E5 技术报告提供了比较详细的训练数据规模。</p>
+<h3 id="multilingual-e5">Multilingual E5 训练数据规模</h3>
 <table>
 <thead>
 <tr>
 <th>阶段</th>
-<th>总长度</th>
+<th>规模</th>
+<th>说明</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>已有输入</td>
-<td>4000 Tokens</td>
+<td>弱监督预训练</td>
+<td>约 10 亿</td>
+<td>多语言文本对</td>
 </tr>
 <tr>
-<td>生成第 1 个 Token</td>
-<td>4001</td>
-</tr>
-<tr>
-<td>生成第 2 个 Token</td>
-<td>4002</td>
-</tr>
-<tr>
-<td>生成第 3 个 Token</td>
-<td>4003</td>
+<td>监督微调</td>
+<td>约 160 万</td>
+<td>高质量数据混合</td>
 </tr>
 </tbody>
 </table>
-<p>标准自回归 Decode 每一步依赖之前的生成结果，因此具有串行依赖。</p>
-<p>在单请求或较小 Batch 场景下，Decode 往往更容易受到显存带宽限制，因为每一步都需要读取模型权重和相关缓存，而计算的数据量相对较小。</p>
+<p><strong>预训练数据来源</strong></p>
+<p>来源：Multilingual E5 Text Embeddings: A Technical Report，2024。</p>
+<p>它的弱监督预训练采用了约 32K 的 Batch Size，并通过 InfoNCE 和批内负样本进行训练。之后再使用高质量数据、困难负样本和知识蒸馏进行监督微调。<a href="https://arxiv.org/html/2402.05672?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Multilingual E5 Text Embeddings: A Technical Report</a></p>
+<p>这个案例就很好地回答了你的问题：十亿组数据不需要人工重新标注，主要来自对已有多语言数据的自动构建与整理。</p>
+<h3 id="2-qwen3-embedding">2. Qwen3-Embedding</h3>
+<p>Qwen3-Embedding 则使用了基于基础大模型的三阶段训练策略。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["Qwen3 基础模型"] --&gt; B["Stage 1&lt;br/&gt;大规模合成数据&lt;br/&gt;弱监督对比预训练"]
+    B --&gt; C["Stage 2&lt;br/&gt;高质量合成数据与标注数据&lt;br/&gt;监督训练"]
+    C --&gt; D["Stage 3&lt;br/&gt;多个候选模型合并"]
+    D --&gt; E["Qwen3-Embedding"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>其中 Qwen3-32B 被用于合成训练数据，Embedding 模型则通过改进的 InfoNCE 对比学习目标进行训练。<a href="https://qwenlm.github.io/blog/qwen3-embedding/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models</a>; <a href="https://baojian.github.io/llm-26/papers/lecture-03-readings-3-qwen-embeddings.pdf?utm_source=chatgpt.com#page=4" target="_blank" rel="noopener noreferrer">Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models</a>; <a href="https://baojian.github.io/llm-26/papers/lecture-03-readings-3-qwen-embeddings.pdf?utm_source=chatgpt.com#page=6" target="_blank" rel="noopener noreferrer">Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models</a></p>
+<p>这里介绍的是公开的 Qwen3-Embedding 系列训练方案，并不是对其他后续 Qwen 模型训练细节的推测。</p>
+<h3 id="3-bge">3. BGE</h3>
+<p>BGE 系列也是类似的技术路线，具体版本之间存在区别。</p>
+<p>以早期 BGE 通用文本向量模型为例，其公开方案包括基础表示预训练、大规模文本对比学习、批内负样本和困难负样本等机制。<a href="https://github.com/FlagOpen/FlagEmbedding/blob/master/research/baai_general_embedding/README.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">FlagEmbedding/research/baai_general_embedding/README.md at master · FlagOpen/FlagEmbedding</a></p>
 <table>
 <thead>
 <tr>
-<th>对比</th>
-<th>Prefill</th>
-<th>Decode</th>
+<th>模型</th>
+<th>主要训练思想</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>处理内容</td>
-<td>全部输入 Token</td>
-<td>通常是新增 Token</td>
+<td>SimCSE</td>
+<td>Dropout 数据增强、对比学习</td>
 </tr>
 <tr>
-<td>并行能力</td>
-<td>较高</td>
-<td>存在生成顺序依赖</td>
+<td>E5</td>
+<td>大规模弱监督文本对、对比学习</td>
 </tr>
 <tr>
-<td>常见瓶颈</td>
-<td>计算能力</td>
-<td>显存带宽</td>
+<td>BGE</td>
+<td>表示预训练、对比学习、困难负样本</td>
 </tr>
 <tr>
-<td>影响用户体验</td>
-<td>首字响应时间</td>
-<td>后续生成速度</td>
-</tr>
-<tr>
-<td>常见指标</td>
-<td>TTFT</td>
-<td>TPOT</td>
+<td>Qwen3-Embedding</td>
+<td>基础 LLM、合成数据、监督训练、模型合并</td>
 </tr>
 </tbody>
 </table>
-<p>其中两个指标需要记住：</p>
-<ul>
-<li><strong>TTFT（Time To First Token）</strong>：从发出请求到收到第一个 Token 的时间。</li>
-<li><strong>TPOT（Time Per Output Token）</strong>：首个 Token 之后，平均每生成一个输出 Token 所需的时间。</li>
-</ul>
-<p>例如一个模型思考很久才开始输出，但随后生成速度很快，说明它的 TTFT 较高，而 TPOT 可能较低。</p>
+<p>可以发现，虽然不同模型的训练策略存在差异，但是<strong>对比学习和训练数据构造始终是其中的核心内容。</strong></p>
 <hr />
-<h2 id="kv-cache">四、KV Cache：大模型推理最重要的优化之一</h2>
-<p>这是必须真正理解的知识点。</p>
-<h3 id="41-kv-cache">4.1 如果没有 KV Cache，会发生什么？</h3>
-<p>假设输入为：</p>
-<p>我 喜欢 吃</p>
-<p>模型生成“苹果”。</p>
-<p>为了生成下一个 Token，如果每次都重新输入完整序列：</p>
-<table>
-<thead>
-<tr>
-<th>轮次</th>
-<th>输入序列</th>
-<th>计算</th>
-<th>预测</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>第一次</td>
-<td>我 喜欢 吃</td>
-<td>计算全部 Token 的 Q、K、V</td>
-<td>苹果</td>
-</tr>
-<tr>
-<td>第二次</td>
-<td>我 喜欢 吃 苹果</td>
-<td>重新计算全部 Token 的 Q、K、V</td>
-<td>。</td>
-</tr>
-<tr>
-<td>第三次</td>
-<td>我 喜欢 吃 苹果 。</td>
-<td>再次计算全部 Token 的 Q、K、V</td>
-<td>EOS</td>
-</tr>
-</tbody>
-</table>
-<p>我们会不断重复计算已经处理过的历史 Token。</p>
-<p>而 GPT 使用因果注意力，历史 Token 无法看到后来新增的 Token。</p>
-<p>因此，在标准因果模型中，固定前缀的历史 K、V 不会因为后面新增了 Token 而改变。</p>
-<p>既然如此，就可以将历史 K、V 保存起来。</p>
-<p>这就是 KV Cache。</p>
-<h3 id="42-kv-cache">4.2 KV Cache 是如何工作的？</h3>
-<p><strong>使用与不使用 KV Cache 的区别</strong></p>
-<p>这里以固定前缀、标准因果注意力的自回归生成过程为例。</p>
-<p>假设历史序列已经有三个 Token：</p>
-<p>历史 KV Cache：</p>
-<ul>
-<li><code>K_cache = [K1, K2, K3]</code></li>
-<li><code>V_cache = [V1, V2, V3]</code></li>
-</ul>
-<p>新增一个 Token 后，只需要计算它的：</p>
-<p><code>Q4、K4、V4</code></p>
-<p>然后将新的 K、V 加入缓存：</p>
-<ul>
-<li><code>K_cache = [K1, K2, K3, K4]</code></li>
-<li><code>V_cache = [V1, V2, V3, V4]</code></li>
-</ul>
-<p>最后计算：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Z_4= operatornamesoftmax ( Q_4K_cache^Td_k )V_cache"><mrow><msub><mi>Z</mi><mn>4</mn></msub><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">softmax</mi><mspace width=".18em"/><mo>(</mo><mspace width=".18em"/><mfrac><mrow><msub><mi>Q</mi><mn>4</mn></msub><msup><msub><mi>K</mi><mrow><mtext>cache</mtext></mrow></msub><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mspace width=".18em"/><mo>)</mo><msub><mi>V</mi><mrow><mtext>cache</mtext></mrow></msub></mrow></math></span></p>
-<p>这样就可以获得新增 Token 的 Attention 输出，而不需要重新计算整个历史序列。</p>
-<p>实际模型需要在每一层 Attention 中维护对应的缓存。<a href="https://huggingface.co/docs/transformers/main/cache_explanation?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">How caching works</a>; <a href="https://huggingface.co/docs/transformers/kv_cache?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Cache strategies</a></p>
-<h3 id="43-kv-cache-qkv-cache">4.3 为什么叫 KV Cache，而不是 QKV Cache？</h3>
-<p>回忆 QKV 的功能：</p>
-<ul>
-<li>Q：当前位置需要查询什么？</li>
-<li>K：每个位置如何被匹配？</li>
-<li>V：每个位置能够提供什么信息？</li>
-</ul>
-<p>当我们处理第 100 个 Token 时，需要：</p>
-<ul>
-<li><code>Q100</code></li>
-<li><code>K1、K2、K3……K100</code></li>
-<li><code>V1、V2、V3……V100</code></li>
-</ul>
-<p>但是不需要：</p>
-<ul>
-<li><code>Q1、Q2、Q3……Q99</code></li>
-</ul>
-<p>因为历史 Query 的输出已经计算完成。</p>
-<p>所以只需要缓存历史 K 和 V。</p>
-<p><strong>Q 是当前查询需求，而 K、V 是后续 Token 仍然需要访问的信息。</strong></p>
-<h3 id="44-kv-cache">4.4 KV Cache 的复杂度优势</h3>
-<p>假设当前序列长度为 <span class="plain-math" aria-label="n">n</span>，单头维度为 <span class="plain-math" aria-label="d">d</span>。</p>
-<p>不使用缓存：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="QK^T:[n,d]×[d,n]"><mrow><msup><mi>QK</mi><mi>T</mi></msup><mo>:</mo><mo>[</mo><mi>n</mi><mo>,</mo><mi>d</mi><mo>]</mo><mo>×</mo><mo>[</mo><mi>d</mi><mo>,</mo><mi>n</mi><mo>]</mo></mrow></math></span></p>
-<p>需要计算整个：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="[n,n]"><mrow><mo>[</mo><mi>n</mi><mo>,</mo><mi>n</mi><mo>]</mo></mrow></math></span></p>
-<p>注意力矩阵。</p>
-<p>使用缓存后，每个 Decode 步骤只需要处理新增 Query：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Q_newK_cache^T: [1,d]×[d,n]"><mrow><msub><mi>Q</mi><mrow><mtext>new</mtext></mrow></msub><msup><msub><mi>K</mi><mrow><mtext>cache</mtext></mrow></msub><mi>T</mi></msup><mo>:</mo><mspace width=".18em"/><mo>[</mo><mn>1</mn><mo>,</mo><mi>d</mi><mo>]</mo><mo>×</mo><mo>[</mo><mi>d</mi><mo>,</mo><mi>n</mi><mo>]</mo></mrow></math></span></p>
-<p>输出：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="[1,n]"><mrow><mo>[</mo><mn>1</mn><mo>,</mo><mi>n</mi><mo>]</mo></mrow></math></span></p>
-<table>
-<thead>
-<tr>
-<th>对比</th>
-<th>不使用缓存</th>
-<th>使用缓存</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>每次参与计算的 Query</td>
-<td>n 个</td>
-<td>1 个</td>
-</tr>
-<tr>
-<td>注意力得分矩阵</td>
-<td>n × n</td>
-<td>1 × n</td>
-</tr>
-<tr>
-<td>单步注意力核心复杂度</td>
-<td><span class="plain-math" aria-label="O(n^2d)">O(n<sup>2d</sup>)</span></td>
-<td><span class="plain-math" aria-label="O(nd)">O(nd)</span></td>
-</tr>
-<tr>
-<td>历史 K、V 投影</td>
-<td>重复计算</td>
-<td>直接读取</td>
-</tr>
-<tr>
-<td>额外缓存显存</td>
-<td>不需要长期保存</td>
-<td>随序列增长</td>
-</tr>
-</tbody>
-</table>
-<p>这就是典型的<strong>空间换时间</strong>。</p>
-<p>注意，KV Cache 并没有将完整生成过程变成线性复杂度，因为随着生成内容增长，新 Query 仍然需要访问不断增长的历史 K、V。</p>
-<h3 id="45-kv-cache">4.5 KV Cache 为什么占用大量显存？</h3>
-<p>标准 MHA、MQA 或 GQA 模型的 KV Cache 大小可以近似计算为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Memory=2BLTH_kvd_hs"><mrow><mi>Memory</mi><mo>=</mo><mn>2</mn><msub><mi>BLTH</mi><mrow><mi>kv</mi></mrow></msub><msub><mi>d</mi><mi>hs</mi></msub></mrow></math></span></p>
-<p>其中：</p>
-<table>
-<thead>
-<tr>
-<th>参数</th>
-<th>含义</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>2</td>
-<td>分别存储 K 和 V</td>
-</tr>
-<tr>
-<td>B</td>
-<td>Batch Size</td>
-</tr>
-<tr>
-<td>L</td>
-<td>Transformer 层数</td>
-</tr>
-<tr>
-<td>T</td>
-<td>当前上下文 Token 数量</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="H_{kv}">H<sub>kv</sub></span></td>
-<td>KV Head 数量</td>
-</tr>
-<tr>
-<td><span class="plain-math" aria-label="d_h">d<sub>h</sub></span></td>
-<td>每个 Head 的维度</td>
-</tr>
-<tr>
-<td>s</td>
-<td>每个元素占用的字节数</td>
-</tr>
-</tbody>
-</table>
-<p>例如某个模型具有：</p>
-<ul>
-<li>32 层 Transformer</li>
-<li>32 个 KV Heads</li>
-<li>每个 Head 维度 128</li>
-<li>上下文长度 8192</li>
-<li>FP16，每个元素 2 字节</li>
-<li>Batch Size = 1</li>
-</ul>
-<p>KV Cache 就需要约 <strong>4 GiB</strong> 显存。</p>
-<p>还没有算模型权重和其他运行时开销。</p>
-<p>这也是为什么模型权重明明只有十几 GB，但长上下文推理仍然可能显存不足。</p>
-<p>而接下来要学习的 MQA、GQA 和 MLA，主要就是围绕这个问题展开的。</p>
-<hr />
-<h2 id="mhamqagqamla">五、MHA、MQA、GQA、MLA</h2>
-<p>这是现代大模型 Attention 架构优化中最重要的一组概念。</p>
-<h3 id="51-mha">5.1 MHA：传统多头注意力</h3>
-<p>Multi-Head Attention。</p>
-<p>假设模型有 8 个注意力头，每个 Head 都拥有自己独立的 Q、K、V。</p>
+<h2 id="embedding-rag">九、训练完成后，Embedding 模型如何在 RAG 中使用？</h2>
+<p>使用阶段其实比训练阶段简单很多。</p>
+<h3 id="1_4">1. 离线文档向量化</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    q1["Q1"] --&gt; kv1["K1、V1"]
-    q2["Q2"] --&gt; kv2["K2、V2"]
-    q3["Q3"] --&gt; kv3["K3、V3"]
-    q4["Q4"] --&gt; kv4["K4、V4"]
-    q5["Q5"] --&gt; kv5["K5、V5"]
-    q6["Q6"] --&gt; kv6["K6、V6"]
-    q7["Q7"] --&gt; kv7["K7、V7"]
-    q8["Q8"] --&gt; kv8["K8、V8"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这样表示能力较强，但是每个 Head 都需要缓存自己的 K 和 V。</p>
-<p>当层数、注意力头数和上下文长度增大时，KV Cache 就会非常大。</p>
-<h3 id="52-mqa">5.2 MQA：多查询注意力</h3>
-<p>Multi-Query Attention 的思想是：</p>
-<p><strong>既然每个 Query Head 可以独立学习查询需求，能不能让所有 Query Head 共享一组 K 和 V？</strong></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    q1["Q1"]
-    q2["Q2"]
-    q3["Q3"]
-    q4["Q4"]
-    q5["Q5"]
-    q6["Q6"]
-    q7["Q7"]
-    q8["Q8"]
-    kv["共享 K、V"]
-    q1 --&gt; kv
-    q2 --&gt; kv
-    q3 --&gt; kv
-    q4 --&gt; kv
-    q5 --&gt; kv
-    q6 --&gt; kv
-    q7 --&gt; kv
-    q8 --&gt; kv</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这样就不再需要为每个 Head 保存独立的 K、V。</p>
-<p>对于 32 个 Query Head 的模型，理论 KV Cache 可以降到原来 MHA 的 1/32，假设其他维度相同。</p>
-<p>缺点是所有 Query Head 共享 K、V，可能限制模型的表示能力。</p>
-<h3 id="53-gqa">5.3 GQA：分组查询注意力</h3>
-<p>Grouped-Query Attention 是 MHA 和 MQA 之间的折中。</p>
-<p>不是所有 Query Head 都独立使用 K、V，也不是所有 Head 都共享一组，而是分组共享。<a href="https://arxiv.org/abs/2305.13245?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</a></p>
-<p>蓝色为独立的 Query Head，绿色为实际存储的 KV Head。GQA 通过分组共享减少缓存开销，同时保留多组不同的 K、V。</p>
-<p>假设实际模型有 32 个 Query Head：</p>
-<table>
-<thead>
-<tr>
-<th>技术</th>
-<th>Query Heads</th>
-<th>KV Heads</th>
-<th>KV Cache 相对大小</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>MHA</td>
-<td>32</td>
-<td>32</td>
-<td>100%</td>
-</tr>
-<tr>
-<td>GQA</td>
-<td>32</td>
-<td>8</td>
-<td>25%</td>
-</tr>
-<tr>
-<td>MQA</td>
-<td>32</td>
-<td>1</td>
-<td>3.125%</td>
-</tr>
-</tbody>
-</table>
-<p>沿用上一节的模型配置：</p>
-<table>
-<thead>
-<tr>
-<th>Attention 类型</th>
-<th>8192 Token 的理论 KV Cache</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>MHA</td>
-<td>4 GiB</td>
-</tr>
-<tr>
-<td>GQA</td>
-<td>1 GiB</td>
-</tr>
-<tr>
-<td>MQA</td>
-<td>128 MiB</td>
-</tr>
-</tbody>
-</table>
-<p>以上是在层数、Head 维度、精度等条件相同的情况下计算的示例，并不代表具体商业模型的实际显存占用。</p>
-<h3 id="54-mla">5.4 MLA：多头潜在注意力</h3>
-<p>MLA 全称 Multi-Head Latent Attention，是 DeepSeek-V2、DeepSeek-V3 中的重要设计。</p>
-<p>MHA、MQA、GQA 都是在调整 KV Head 的共享方式。</p>
-<p>而 MLA 换了一种思路：</p>
-<p><strong>能不能不直接缓存完整的 K、V，而是缓存一个经过低维压缩的潜在表示？</strong></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    subgraph MHA["传统 MHA"]
-        x1["隐藏向量 X"]
-        k1["Wk → 高维 K → Cache"]
-        v1["Wv → 高维 V → Cache"]
-        x1 --&gt; k1
-        x1 --&gt; v1
-    end
-    subgraph MLA["MLA"]
-        x2["隐藏向量 X"]
-        p["低秩联合投影"]
-        c["低维潜在向量 Ckv"]
-        c1["存入 Cache"]
-        c2["提供 Key 相关信息"]
-        c3["提供 Value 相关信息"]
-        x2 --&gt; p --&gt; c
-        c --&gt; c1
-        c --&gt; c2
-        c --&gt; c3
-    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>简化公式：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="c^KV=XW_down"><mrow><msup><mi>c</mi><mrow><mi>KV</mi></mrow></msup><mo>=</mo><msub><mi>XW</mi><mrow><mtext>down</mtext></mrow></msub></mrow></math></span></p>
-<p>再通过学习到的投影关系获得 K 和 V：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="K=c^KVW_upK"><mrow><mi>K</mi><mo>=</mo><msup><mi>c</mi><mrow><mi>KV</mi></mrow></msup><msub><mi>W</mi><mrow><mtext>upK</mtext></mrow></msub></mrow></math></span></p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="V=c^KVW_upV"><mrow><mi>V</mi><mo>=</mo><msup><mi>c</mi><mrow><mi>KV</mi></mrow></msup><msub><mi>W</mi><mrow><mtext>upV</mtext></mrow></msub></mrow></math></span></p>
-<p>实际 MLA 实现还会结合独立的位置编码分量，以及矩阵吸收等优化，因此并不一定需要在每次计算时显式重建完整的 K、V。</p>
-<p>DeepSeek-V3 的技术报告采用的就是 MLA 与 DeepSeekMoE 相结合的架构。<a href="https://arxiv.org/abs/2412.19437?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">DeepSeek-V3 Technical Report</a></p>
-<table>
-<thead>
-<tr>
-<th>技术</th>
-<th>核心设计</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>MHA</td>
-<td>每个 Query Head 使用独立 KV</td>
-</tr>
-<tr>
-<td>MQA</td>
-<td>所有 Query Head 共享一组 KV</td>
-</tr>
-<tr>
-<td>GQA</td>
-<td>Query Head 分组共享 KV</td>
-</tr>
-<tr>
-<td>MLA</td>
-<td>通过低维潜在表示压缩 KV 缓存</td>
-</tr>
-</tbody>
-</table>
-<p>面试中最重要的是能够解释为什么这些技术存在，以及它们分别如何降低 KV Cache 开销。不需要现在就推导 MLA 的全部矩阵变换。</p>
-<hr />
-<h2 id="temperaturetop-ktop-p-token">六、Temperature、Top-K、Top-P：模型如何选择 Token？</h2>
-<p>前面我们一直说模型通过 LM Head 输出 Logits，再通过 Softmax 得到概率。</p>
-<p>但是概率最高的 Token 不一定总是最终选择的 Token。</p>
-<p>模型还可以使用不同的解码策略。</p>
-<h3 id="61-greedy-decoding">6.1 Greedy Decoding：贪心解码</h3>
-<p>假设模型得到：</p>
-<table>
-<thead>
-<tr>
-<th>Token</th>
-<th>概率</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>苹果</td>
-<td>45%</td>
-</tr>
-<tr>
-<td>香蕉</td>
-<td>25%</td>
-</tr>
-<tr>
-<td>橘子</td>
-<td>15%</td>
-</tr>
-<tr>
-<td>面包</td>
-<td>10%</td>
-</tr>
-<tr>
-<td>电脑</td>
-<td>5%</td>
-</tr>
-</tbody>
-</table>
-<p>贪心解码直接选择概率最高的“苹果”。</p>
-<p>优点是简单、稳定，缺点是容易产生重复、缺乏多样性的内容，而且每一步局部最优不一定意味着整个回答最优。</p>
-<h3 id="62-temperature">6.2 Temperature：温度参数</h3>
-<p>Temperature 通过改变 Softmax 输入的尺度，控制输出概率分布的集中程度。</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P_i=e^z_i/Tsum_j e^z_j/T"><mrow><msub><mi>P</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><msup><mi>e</mi><mrow><msub><mi>z</mi><mi>i</mi></msub><mo>/</mo><mi>T</mi></mrow></msup></mrow><mrow><msub><mo>∑</mo><mi>j</mi></msub><mspace width=".18em"/><msup><mi>e</mi><mrow><msub><mi>z</mi><mi>j</mi></msub><mo>/</mo><mi>T</mi></mrow></msup></mrow></mfrac></mrow></math></span></p>
-<p>其中 <span class="plain-math" aria-label="T">T</span> 就是 Temperature。</p>
-<p><strong>Temperature 对生成概率的影响</strong></p>
-<p>这里以固定的假设 Logits 进行计算，只演示采样分布变化，不代表真实模型输出。</p>
-<table>
-<thead>
-<tr>
-<th>Temperature</th>
-<th>效果</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>接近 0</td>
-<td>趋向贪心解码</td>
-</tr>
-<tr>
-<td>小于 1</td>
-<td>概率分布更加集中</td>
-</tr>
-<tr>
-<td>等于 1</td>
-<td>保持原始分布</td>
-</tr>
-<tr>
-<td>大于 1</td>
-<td>概率分布更加平缓</td>
-</tr>
-</tbody>
-</table>
-<p>Temperature 不会改变固定 Logits 中候选 Token 的排序，只会改变它们的相对概率。</p>
-<p>通常 API 中设置 Temperature 为 0 表示采用贪心或近似确定性的解码策略，而不是在公式中真的除以 0。</p>
-<h3 id="63-top-k-k">6.3 Top-K：只保留前 K 个候选</h3>
-<table>
-<thead>
-<tr>
-<th>Token</th>
-<th>概率</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>苹果</td>
-<td>45%</td>
-</tr>
-<tr>
-<td>香蕉</td>
-<td>25%</td>
-</tr>
-<tr>
-<td>橘子</td>
-<td>15%</td>
-</tr>
-<tr>
-<td>面包</td>
-<td>10%</td>
-</tr>
-<tr>
-<td>电脑</td>
-<td>5%</td>
-</tr>
-</tbody>
-</table>
-<p>Top-K = 3 时，保留苹果、香蕉、橘子，重新归一化后进行采样。</p>
-<p>它限制模型只从概率最高的 K 个 Token 中进行选择。</p>
-<h3 id="64-top-p">6.4 Top-P：动态选择候选集合</h3>
-<p>Top-P 又称 Nucleus Sampling（核采样）。</p>
-<p>不是固定选择几个 Token，而是按照概率从高到低累加，直到累计概率达到指定阈值。</p>
-<p>假设：</p>
-<table>
-<thead>
-<tr>
-<th>Token</th>
-<th>概率</th>
-<th>累计概率</th>
-<th>结果</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>苹果</td>
-<td>45%</td>
-<td>45%</td>
-<td>保留</td>
-</tr>
-<tr>
-<td>香蕉</td>
-<td>25%</td>
-<td>70%</td>
-<td>保留</td>
-</tr>
-<tr>
-<td>橘子</td>
-<td>15%</td>
-<td>85%</td>
-<td>达到阈值，保留</td>
-</tr>
-<tr>
-<td>面包</td>
-<td>10%</td>
-<td>—</td>
-<td>排除</td>
-</tr>
-<tr>
-<td>电脑</td>
-<td>5%</td>
-<td>—</td>
-<td>排除</td>
-</tr>
-</tbody>
-</table>
-<p>Top-P = 0.8，最终在苹果、香蕉、橘子之间重新归一化并采样。</p>
-<p>Top-P 的候选数量可以根据模型当前的确定程度动态变化。</p>
-<table>
-<thead>
-<tr>
-<th>技术</th>
-<th>控制什么</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Temperature</td>
-<td>概率分布的集中程度</td>
-</tr>
-<tr>
-<td>Top-K</td>
-<td>候选 Token 的固定数量上限</td>
-</tr>
-<tr>
-<td>Top-P</td>
-<td>候选 Token 的累计概率范围</td>
-</tr>
-<tr>
-<td>Greedy</td>
-<td>直接选择最高概率 Token</td>
-</tr>
-</tbody>
-</table>
-<p>在 Agent 工具调用、结构化输出等任务中，通常更关注稳定性；创意写作则可以适当增加采样多样性。但低 Temperature 并不能保证事实正确，也不能替代参数校验和结构化输出约束。</p>
-<hr />
-<h2 id="rope">七、RoPE：旋转位置编码</h2>
-<p>第三阶段我们学习了原始 Transformer 的正弦余弦位置编码。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["原始位置编码：Token Embedding + Position Embedding"]
-    n1["Attention"]
-    n0 --&gt; n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>很多现代大模型采用 RoPE（Rotary Position Embedding）。</p>
-<p>它的区别是：<strong>不直接将位置编码加到输入向量上，而是根据 Token 的位置旋转 Q 和 K。</strong></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    x["输入 X"]
-    q["Wq → Q → 按位置旋转"]
-    k["Wk → K → 按位置旋转"]
-    v["Wv → V"]
-    a["Attention"]
-    x --&gt; q
-    x --&gt; k
-    x --&gt; v
-    q --&gt; a
-    k --&gt; a
-    v --&gt; a</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h3 id="71">7.1 为什么是旋转？</h3>
-<p>假设我们有一个二维向量：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="x=[1,0]"><mrow><mi>x</mi><mo>=</mo><mo>[</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>]</mo></mrow></math></span></p>
-<p>根据位置不同，给予不同的旋转角度。</p>
-<p>二维旋转示意。实际 RoPE 会对高维向量的多个维度对采用不同旋转频率，而非统一每个位置旋转 30°。</p>
-<p>假设位置 1 和位置 2 的向量相差 30°，位置 2 和位置 3 同样相差 30°。</p>
-<p>它们具有相同的相对位置距离。</p>
-<p>RoPE 利用旋转矩阵的数学性质，让 Query 与 Key 的点积自然包含相对位置信息。</p>
-<p>旋转后的点积满足：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="(R_mq)^T(R_nk)=q^TR_n-mk"><mrow><mo>(</mo><msub><mi>R</mi><mi>mq</mi></msub><msup><mo>)</mo><mi>T</mi></msup><mo>(</mo><msub><mi>R</mi><mi>nk</mi></msub><mo>)</mo><mo>=</mo><msub><msup><mi>q</mi><mi>TR</mi></msup><mrow><mi>n</mi><mo>-</mo><mi>m</mi></mrow></msub><mi>k</mi></mrow></math></span></p>
-<p>其中 <span class="plain-math" aria-label="R_m,R_n">R<sub>m</sub>,R<sub>n</sub></span> 分别表示不同位置的旋转变换。</p>
-<p>可以看到，最终公式中出现了相对位置差 <span class="plain-math" aria-label="n-m">n-m</span>。</p>
-<p>这就是 RoPE 最核心的设计思想。<a href="https://www.sciencedirect.com/science/article/pii/S0925231223011864?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">RoFormer: Enhanced transformer with Rotary Position Embedding</a></p>
-<p>对于你现在的学习阶段，只需要记住：</p>
-<table>
-<thead>
-<tr>
-<th>传统位置编码</th>
-<th>RoPE</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>通常在输入端加入位置表示</td>
-<td>在 Attention 中旋转 Q、K</td>
-</tr>
-<tr>
-<td>直接提供位置特征</td>
-<td>利用旋转关系编码相对距离</td>
-</tr>
-<tr>
-<td>原始 Transformer 等</td>
-<td>许多现代 Decoder-only 模型</td>
-</tr>
-</tbody>
-</table>
-<p>RoPE 有助于模型建模相对位置关系，但并不意味着模型天然能够无限扩展上下文长度。长上下文仍然涉及训练分布、位置缩放和计算资源等问题。</p>
-<hr />
-<h2 id="flashattention">八、FlashAttention：为什么相同公式也能计算得更快？</h2>
-<p>FlashAttention 是非常重要的推理与训练优化技术。</p>
-<p>它并没有重新发明 Attention 的数学公式。</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Attention(Q,K,V)= operatornamesoftmax (QK^Td_k)V"><mrow><mi>Attention</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">softmax</mi><mspace width=".18em"/><mo>(</mo><mfrac><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mo>)</mo><mi>V</mi></mrow></math></span></p>
-<p>它优化的是这个公式在 GPU 上的执行方式。</p>
-<h3 id="81-gpu">8.1 GPU 的瓶颈不仅是计算能力</h3>
-<p>GPU 中存在不同层级的存储。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    gpu["GPU"]
-    sram["SRAM / Shared Memory"]
-    sram1["容量较小"]
-    sram2["访问速度很快"]
-    hbm["HBM / GPU 全局显存"]
-    hbm1["容量较大"]
-    hbm2["相对较高的访问成本"]
-    gpu --&gt; sram
-    gpu --&gt; hbm
-    sram --&gt; sram1
-    sram --&gt; sram2
-    hbm --&gt; hbm1
-    hbm --&gt; hbm2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>传统 Attention 实现通常需要多次读写大型中间矩阵。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["计算 QKᵀ"]
-    n1["写入显存"]
-    n2["读取注意力得分"]
-    n3["执行 Softmax"]
-    n4["将权重写入显存"]
-    n5["重新读取权重和 V"]
-    n6["计算最终输出"]
+    n0["PDF / Word / Markdown"]
+    n1["文档解析"]
+    n2["Chunk切分"]
+    n3["Embedding模型"]
+    n4["每个Chunk对应一个向量"]
+    n5["Qdrant / Milvus"]
+    n6["构建索引"]
     n0 --&gt; n1
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
     n4 --&gt; n5
     n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>当上下文很长时，注意力矩阵可能非常大。</p>
-<p>GPU 花费的大量时间可能并不是在做乘法，而是在搬运数据。</p>
-<h3 id="82-flashattention">8.2 FlashAttention 的设计思想</h3>
-<p>FlashAttention 使用分块计算（Tiling）、算子融合以及在线 Softmax 等方法，尽量减少中间数据在不同存储层之间的搬运。</p>
-<ul>
-<li><strong>传统 Attention</strong>：大型中间矩阵反复读写。</li>
-<li><strong>FlashAttention</strong>：分块计算，减少中间矩阵搬运。</li>
-</ul>
-<p>它避免在显存中完整存储巨大的注意力矩阵，并在分块过程中维护正确的 Softmax 归一化结果。</p>
-<p>FlashAttention 原始论文将其定义为一种考虑 GPU 内存访问效率的精确注意力算法。<a href="https://proceedings.neurips.cc/paper/2022/hash/67d57c32e20fd0a7a302cb81d36e40d5-Abstract.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</a></p>
-<p>特别注意：</p>
-<p><strong>FlashAttention 并没有把标准全局 Attention 的 <span class="plain-math" aria-label="O(n^2d)">O(n<sup>2d</sup>)</span> 计算复杂度降低为线性，而是大幅改善了显存占用和内存访问效率。</strong></p>
-<p>因此需要区分下面这些优化。</p>
-<table>
-<thead>
-<tr>
-<th>技术</th>
-<th>优化目标</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>KV Cache</td>
-<td>避免历史 Token 重复计算</td>
-</tr>
-<tr>
-<td>GQA / MLA</td>
-<td>减少 KV Cache 容量</td>
-</tr>
-<tr>
-<td>FlashAttention</td>
-<td>减少显存读写和中间存储</td>
-</tr>
-<tr>
-<td>Sparse Attention</td>
-<td>减少实际参与计算的位置关系</td>
-</tr>
-<tr>
-<td>Sliding Window</td>
-<td>限制每个 Token 的关注范围</td>
-</tr>
-</tbody>
-</table>
-<p>这些技术并不互斥，可以在同一个模型或推理系统中组合使用。</p>
-<hr />
-<h2 id="transformer_1">九、现代 Transformer 的其他结构优化</h2>
-<p>这部分主要掌握基本概念即可。</p>
-<h3 id="91-rmsnorm">9.1 RMSNorm</h3>
-<p>原始 Transformer 使用 LayerNorm：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="LayerNorm(x)= γ⊙x-μσ^2+ε+β"><mrow><mi>LayerNorm</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mo>γ</mo><mo>⊙</mo><mfrac><mrow><mi>x</mi><mo>-</mo><mo>μ</mo></mrow><mrow><msqrt><mrow><msup><mo>σ</mo><mn>2</mn></msup><mo>+</mo><mo>ε</mo></mrow></msqrt></mrow></mfrac><mo>+</mo><mo>β</mo></mrow></math></span></p>
-<p>而许多现代模型使用 RMSNorm：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="RMSNorm(x)= γ⊙ x1dsum_i x_i^2+ε"><mrow><mi>RMSNorm</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mo>γ</mo><mo>⊙</mo><mspace width=".18em"/><mfrac><mrow><mi>x</mi></mrow><mrow><msqrt><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><mi>d</mi></mrow></mfrac><msub><mo>∑</mo><mi>i</mi></msub><mspace width=".18em"/><msup><msub><mi>x</mi><mi>i</mi></msub><mn>2</mn></msup><mo>+</mo><mo>ε</mo></mrow></msqrt></mrow></mfrac></mrow></math></span></p>
-<p>区别在于 RMSNorm 不进行减均值操作，主要控制向量的均方根尺度。</p>
-<ul>
-<li><strong>LayerNorm</strong>：减均值 + 标准化 + 仿射变换</li>
-<li><strong>RMSNorm</strong>：均方根归一化 + 缩放</li>
-</ul>
-<p>目的是在保持良好训练稳定性的同时，简化归一化操作。</p>
-<h3 id="92-swiglu">9.2 SwiGLU</h3>
-<p>原始 Transformer 的 FFN：</p>
+<p>例如，一个知识库有 10 万个 Chunk，Embedding 模型输出 1024 维向量，那么最终就需要存储：</p>
+<p><span class="math-inline-wrap"><math class="math-inline" aria-label="100000times1024"><mrow><mn>100000</mn><mo>×</mo><mn>1024</mn></mrow></math></span> 个向量元素。</p>
+<p>这些向量可以提前计算并存入数据库。</p>
+<h3 id="2_3">2. 在线查询</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    n0["输入"]
-    n1["Linear"]
-    n2["ReLU"]
-    n3["Linear"]
-    n4["输出"]
+    n0["用户 Query"]
+    n1["同一个 Embedding 模型"]
+    n2["Query Vector"]
+    n3["向量数据库相似度检索"]
+    n4["Top-K Chunk"]
+    n5["Reranker"]
+    n6["LLM生成答案"]
     n0 --&gt; n1
     n1 --&gt; n2
     n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>现代模型中常见的 SwiGLU 则增加了门控机制。</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="FFN(x)= ( operatornameSiLU(xW_g) ⊙(xW_u) )W_d"><mrow><mi>FFN</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mo>(</mo><mspace width=".18em"/><mi mathvariant="normal">SiLU</mi><mo>(</mo><msub><mi>xW</mi><mi>g</mi></msub><mo>)</mo><mspace width=".18em"/><mo>⊙</mo><mo>(</mo><msub><mi>xW</mi><mi>u</mi></msub><mo>)</mo><mspace width=".18em"/><mo>)</mo><msub><mi>W</mi><mi>d</mi></msub></mrow></math></span></p>
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>在线检索时，通常不需要再次计算所有文档的向量，只需要计算用户 Query 的向量。</p>
+<p>这也是 Bi-Encoder 检索效率较高的原因。</p>
+<h3 id="3-python">3. Python 使用示例</h3>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">pip<span class="w"> </span>install<span class="w"> </span>sentence-transformers
+</code></pre></div>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sentence_transformers</span> <span class="kn">import</span> <span class="n">SentenceTransformer</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">SentenceTransformer</span><span class="p">(</span><span class="s2">&quot;BAAI/bge-small-zh-v1.5&quot;</span><span class="p">)</span>
+
+<span class="n">documents</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">&quot;TCP通过三次握手建立连接&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;TCP通过四次挥手释放连接&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;UDP是一种无连接协议&quot;</span>
+<span class="p">]</span>
+
+<span class="c1"># 文档向量化</span>
+<span class="n">doc_vectors</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span>
+    <span class="n">documents</span><span class="p">,</span>
+    <span class="n">normalize_embeddings</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+
+<span class="c1"># 查询向量化</span>
+<span class="n">query_vector</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span>
+    <span class="s2">&quot;TCP是怎么建立连接的？&quot;</span><span class="p">,</span>
+    <span class="n">normalize_embeddings</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+
+<span class="c1"># 点积计算相似度</span>
+<span class="n">scores</span> <span class="o">=</span> <span class="n">doc_vectors</span> <span class="o">@</span> <span class="n">query_vector</span>
+
+<span class="c1"># 排序</span>
+<span class="n">indices</span> <span class="o">=</span> <span class="n">scores</span><span class="o">.</span><span class="n">argsort</span><span class="p">()[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">documents</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">scores</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+</code></pre></div>
+<p>真实的 RAG 系统不必自己通过 NumPy 遍历全部向量，可以将这部分工作交给 Qdrant 或 Milvus。</p>
+<p>实际使用时还要遵循对应模型推荐的 Query Instruction、前缀、最大输入长度和归一化方式。上面的代码仅用于演示基础检索流程。</p>
+<h2 id="embedding-reranker">十、Embedding 和 Reranker 为什么要分成两个模型？</h2>
+<p>这是一个非常常见的面试问题，同时也能进一步理解 Embedding 的设计思想。</p>
+<p><strong>Embedding：Bi-Encoder</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    x["输入 X"]
-    g["Gate Projection"]
-    u["Up Projection"]
-    silu["SiLU"]
-    mul["逐元素相乘"]
-    down["Down Projection"]
-    out["输出"]
-    x --&gt; g
-    x --&gt; u
-    g --&gt; silu
-    silu --&gt; mul
-    u --&gt; mul
-    mul --&gt; down
-    down --&gt; out</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>其思想是让模型能够通过数据相关的门控机制调节不同中间特征的贡献，从而增强 FFN 的表达能力。</p>
-<p>这里不需要背公式，知道 SwiGLU 是现代 Transformer 常见的门控前馈网络即可。</p>
-<hr />
-<h2 id="moe">十、MoE：混合专家模型</h2>
-<p>MoE（Mixture of Experts）是现代大模型架构中另一个非常重要的方向。</p>
-<h3 id="101-moe">10.1 为什么需要 MoE？</h3>
-<p>传统 Dense Model（稠密模型）的每一层 FFN 都会处理每个 Token。</p>
+flowchart LR
+    Q["Query"] --&gt; E1["Encoder"] --&gt; QV["向量 Q"]
+    D["Document"] --&gt; E2["Encoder"] --&gt; DV["向量 D"]
+    QV --&gt; S["相似度计算"]
+    DV --&gt; S</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>文档可以提前编码，适合大规模召回。</p>
+<p><strong>Reranker：Cross-Encoder</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["Token"]
-    n1["Attention"]
-    n2["FFN"]
-    n3["输出"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>如果不断扩大 FFN 规模，那么每个 Token 需要使用的计算资源也会增加。</p>
-<p>人们就开始思考：</p>
-<p>能不能让模型拥有非常多的参数，但每次处理一个 Token 时，只激活其中一部分？</p>
-<p>这就是稀疏 MoE 的设计思想。</p>
-<h3 id="102-moe">10.2 MoE 的网络结构</h3>
-<p>一个具有 8 个专家、每个 Token 激活 2 个专家的简化 MoE。绿色表示被选中的专家，其他专家不参与当前 Token 的主要专家计算。</p>
-<p>MoE 通常是将 Transformer 中原本的 FFN 替换为多个专家 FFN，并增加一个 Router 路由器。</p>
-<p>Router 根据当前 Token 的隐藏向量，决定应该激活哪些专家。</p>
-<h3 id="103-router">10.3 Router 是怎么工作的？</h3>
-<p>假设有 8 个专家。</p>
-<p>Router 通过一个线性层计算各专家的选择得分。</p>
-<ul>
-<li>输入隐藏向量：<code>[4096 维]</code></li>
-<li>Router：<code>[4096, 8]</code></li>
-<li>输出：8 个专家的得分</li>
-</ul>
-<p>假设：</p>
-<table>
-<thead>
-<tr>
-<th>专家</th>
-<th>Router 得分</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Expert 1</td>
-<td>0.03</td>
-</tr>
-<tr>
-<td>Expert 2</td>
-<td>0.42</td>
-</tr>
-<tr>
-<td>Expert 3</td>
-<td>0.05</td>
-</tr>
-<tr>
-<td>Expert 4</td>
-<td>0.06</td>
-</tr>
-<tr>
-<td>Expert 5</td>
-<td>0.07</td>
-</tr>
-<tr>
-<td>Expert 6</td>
-<td>0.28</td>
-</tr>
-<tr>
-<td>Expert 7</td>
-<td>0.04</td>
-</tr>
-<tr>
-<td>Expert 8</td>
-<td>0.05</td>
-</tr>
-</tbody>
-</table>
-<p>如果采用 Top-2 Routing，就选择专家 2 和专家 6。</p>
-<p>重新归一化后的权重为：</p>
-<ul>
-<li>Expert 2：0.6</li>
-<li>Expert 6：0.4</li>
-</ul>
-<p>最后：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=0.6Expert_2(x)+0.4Expert_6(x)"><mrow><mi>y</mi><mo>=</mo><mn>0.6</mn><msub><mi>Expert</mi><mn>2</mn></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>+</mo><mn>0.4</mn><msub><mi>Expert</mi><mn>6</mn></msub><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math></span></p>
-<p>实际 MoE 模型的 Router 可能使用 Softmax、Sigmoid、共享专家以及其他路由机制。</p>
-<h3 id="104">10.4 总参数量与激活参数量</h3>
-<p>这是理解 MoE 最重要的概念。</p>
-<p>假设构造一个简化模型：</p>
-<ul>
-<li>公共参数：2B</li>
-<li>8 个专家：每个 1B</li>
-<li>每次激活 2 个专家</li>
-</ul>
-<p>那么：</p>
-<table>
-<thead>
-<tr>
-<th>指标</th>
-<th>组成</th>
-<th>数值</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>总参数量</td>
-<td>公共参数 + 全部专家参数</td>
-<td>10B</td>
-</tr>
-<tr>
-<td>每 Token 激活参数量</td>
-<td>公共参数 + 两个选中专家</td>
-<td>4B</td>
-</tr>
-</tbody>
-</table>
-<p>这样就可以扩大模型总容量，而不让每个 Token 的主要计算成本按照总参数量同比例增长。</p>
-<p>但是一定要注意：</p>
-<p><strong>激活参数少，不代表部署时只需要存储这些激活参数。</strong></p>
-<p>所有专家通常都需要保持可访问状态，因为不同 Token 可能选择不同专家。</p>
-<p>因此 MoE 经常具有较高的模型权重存储需求。</p>
-<h3 id="105-moe">10.5 MoE 存在哪些问题？</h3>
-<table>
-<thead>
-<tr>
-<th>问题</th>
-<th>原因</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>负载不均衡</td>
-<td>大量 Token 可能集中选择少数专家</td>
-</tr>
-<tr>
-<td>权重存储量大</td>
-<td>所有专家参数都需要保持可访问</td>
-</tr>
-<tr>
-<td>通信开销</td>
-<td>不同专家可能部署在不同 GPU</td>
-</tr>
-<tr>
-<td>路由训练困难</td>
-<td>Router 需要学习合理的专家分配</td>
-</tr>
-<tr>
-<td>推理调度复杂</td>
-<td>不同 Token 激活的专家不同</td>
-</tr>
-</tbody>
-</table>
-<p>因此 MoE 训练中往往还会采用负载均衡机制，防止所有 Token 都集中到同几个专家。</p>
-<p>另外，不要将专家理解为人工划分好的数学专家、代码专家、历史专家。</p>
-<p>专家的具体功能通常通过训练自动形成，可能存在专业化现象，但不一定具有清晰、固定的人类可解释分工。</p>
-<h3 id="106-moe-multi-agent">10.6 MoE 和 Multi-Agent 有什么区别？</h3>
-<p>由于你学习的是 Agent 方向，这两个概念尤其容易混淆。</p>
+flowchart LR
+    A["Query + Document"] --&gt; T["Transformer"] --&gt; R["相关性得分"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>联合建模，能够进行更精细的相关性判断。</p>
 <table>
 <thead>
 <tr>
 <th>对比</th>
-<th>MoE</th>
-<th>Multi-Agent</th>
+<th>Embedding</th>
+<th>Reranker</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>所在层次</td>
-<td>模型内部神经网络</td>
-<td>应用层系统架构</td>
+<td>网络结构</td>
+<td>常见为 Bi-Encoder</td>
+<td>常见为 Cross-Encoder</td>
 </tr>
 <tr>
-<td>路由对象</td>
-<td>专家 FFN 等网络模块</td>
-<td>不同智能体</td>
+<td>Query 和 Doc</td>
+<td>分别输入</td>
+<td>一起输入</td>
 </tr>
 <tr>
-<td>调度粒度</td>
-<td>通常为 Token</td>
-<td>通常为任务或子任务</td>
+<td>输出</td>
+<td>向量</td>
+<td>相关性分数</td>
 </tr>
 <tr>
-<td>专家是否独立生成回答</td>
-<td>通常不独立生成</td>
+<td>文档预计算</td>
 <td>可以</td>
+<td>通常不可以</td>
 </tr>
 <tr>
-<td>路由方式</td>
-<td>可训练 Router</td>
-<td>LLM 决策或程序规则</td>
+<td>计算速度</td>
+<td>快</td>
+<td>相对较慢</td>
 </tr>
 <tr>
-<td>主要目标</td>
-<td>扩大模型容量、提高计算效率</td>
-<td>实现复杂任务协作</td>
+<td>细粒度相关性</td>
+<td>相对有限</td>
+<td>通常更强</td>
+</tr>
+<tr>
+<td>使用场景</td>
+<td>大规模召回</td>
+<td>少量候选精排</td>
 </tr>
 </tbody>
 </table>
-<p>MoE 是一个大模型内部的稀疏计算机制，Multi-Agent 则是多个智能体之间的任务协作机制。</p>
+<p>假设知识库有 100 万篇文档，如果直接使用 Cross-Encoder，就可能需要进行 100 万次 Query-Document 配对推理。</p>
+<p>而使用 Embedding，可以通过向量索引快速召回 Top-100，再交给 Reranker 精排。</p>
+<p>这就是 RAG 多阶段检索架构的设计原因。</p>
 <hr />
-<h2 id="transformer_2">十一、把原始 Transformer 与现代大模型进行对比</h2>
-<p>经过前面这些改进，我们终于可以看懂一个现代 Decoder-only 大模型的典型结构。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    subgraph ORIG["原始 Transformer Block"]
-        o0["原始 Transformer Block"]
-        o1["标准 MHA"]
-        o2["正弦余弦位置编码（输入端）"]
-        o3["Post-Norm"]
-        o4["LayerNorm"]
-        o5["ReLU FFN"]
-        o0 --&gt; o1
-        o0 --&gt; o2
-        o0 --&gt; o3
-        o0 --&gt; o4
-        o0 --&gt; o5
-    end
-    subgraph MOD["现代 Decoder-only Block（典型设计）"]
-        m0["现代 Decoder-only Block"]
-        m1["MHA / GQA / MLA"]
-        m2["RoPE"]
-        m3["Pre-Norm"]
-        m4["RMSNorm"]
-        m5["SwiGLU FFN / MoE"]
-        m6["推理时使用 KV Cache"]
-        m0 --&gt; m1
-        m0 --&gt; m2
-        m0 --&gt; m3
-        m0 --&gt; m4
-        m0 --&gt; m5
-        m0 --&gt; m6
-    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>完整数据流：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["用户输入"]
-    n1["Tokenizer"]
-    n2["Token Embedding"]
-    subgraph BLK["Modern Transformer Block"]
-        b0["RMSNorm"]
-        b1["Q、K、V"]
-        b2["RoPE 作用于 Q、K"]
-        b3["GQA / MLA / MHA + Causal Mask + KV Cache（推理）"]
-        b4["Residual"]
-        b5["RMSNorm"]
-        b6["SwiGLU FFN / MoE"]
-        b7["Residual"]
-        b0 --&gt; b1 --&gt; b2 --&gt; b3 --&gt; b4 --&gt; b5 --&gt; b6 --&gt; b7
-    end
-    n3["重复 N 层"]
-    n4["Final Norm"]
-    n5["LM Head"]
-    n6["Logits"]
-    n7["Temperature / Top-P"]
-    n8["下一个 Token"]
-    n0 --&gt; n1 --&gt; n2 --&gt; b0
-    b7 --&gt; n3
-    n3 --&gt; n4 --&gt; n5 --&gt; n6 --&gt; n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这是一种综合性的教学架构，不是某个具体模型的完整源码结构。不同模型会选择不同的归一化、位置编码、Attention 和 FFN 组合。</p>
-<hr />
-<h2 id="_3">十二、本阶段高频面试题</h2>
-<h4 id="q1pretrainingsft-rlhf">Q1：Pretraining、SFT 和 RLHF 有什么区别？</h4>
-<p>Pretraining 通过海量语料和自监督学习，使模型获得基础语言能力与知识。SFT 利用高质量指令和回答数据，让模型学习如何遵循指令。RLHF 则利用人类反馈提供奖励信号，进一步优化模型的回答质量和行为偏好。</p>
-<h4 id="q2dpo-ppo">Q2：DPO 和 PPO 有什么区别？</h4>
-<p>PPO 是强化学习策略优化算法，在传统 RLHF 中通常结合奖励模型、Critic 和在线生成进行训练。DPO 则直接通过偏好数据优化模型对优选和劣选回答的相对概率，不需要单独训练显式奖励模型，训练流程相对简单。</p>
-<h4 id="q3grpo">Q3：GRPO 的核心思想是什么？</h4>
-<p>针对同一个问题生成多个回答，通过组内奖励的相对比较估计各回答的优势，再进行策略优化，从而避免训练单独的大型 Critic 模型。</p>
-<h4 id="q4kv-cache-k-v">Q4：KV Cache 是什么？为什么只缓存 K 和 V？</h4>
-<p>KV Cache 是自回归推理中的缓存机制，用于保存历史 Token 在各层 Attention 中的 Key 和 Value，避免重复计算。由于后续生成只需要新的 Query 与历史 K、V 进行交互，因此无需保存历史 Query。</p>
-<h4 id="q5prefill-decode">Q5：Prefill 和 Decode 有什么区别？</h4>
-<p>Prefill 并行处理完整输入序列、建立 KV Cache，并获得首个输出 Token 的预测。Decode 利用缓存处理新增 Token，逐步生成后续内容。前者影响首字延迟，后者影响持续输出速度。</p>
-<h4 id="q6mhamqagqa-mla">Q6：MHA、MQA、GQA 和 MLA 有什么区别？</h4>
-<p>MHA 为每个 Query Head 配置独立的 K、V；MQA 让全部 Query Head 共享一组 K、V；GQA 采用分组共享；MLA 则通过低维潜在表示压缩 KV 缓存。后三种设计都可以降低相应缓存开销。</p>
-<h4 id="q7flashattention">Q7：FlashAttention 为什么能够加速？</h4>
-<p>通过分块计算、在线 Softmax 和算子融合等方法，减少 GPU 全局显存与片上存储之间的数据搬运，避免完整物化大型注意力矩阵，从而提高计算效率，但并未改变标准全局注意力的二次计算复杂度。</p>
-<h4 id="q8-moe">Q8：什么是 MoE？有什么优缺点？</h4>
-<p>MoE 通过 Router 为每个 Token 选择部分专家网络进行计算，在扩大模型总参数量的同时，限制每次计算所激活的参数量。缺点是模型总权重存储量较大，并存在负载均衡、专家通信和推理调度等问题。</p>
-<h4 id="q9rope">Q9：RoPE 是什么？</h4>
-<p>RoPE 是一种旋转位置编码，通过根据位置对 Q、K 向量进行旋转，使注意力点积能够体现 Token 之间的相对位置关系。</p>
-<hr />
-<h2 id="_4">十三、第五阶段知识总结</h2>
-<p>按照面试和实际开发的重要程度，我建议你这样掌握：</p>
+<h2 id="embedding_4">十一、如果我们自己微调一个 Embedding 模型，应该怎么做？</h2>
+<p>结合你的 AgentHub 项目，假设你希望进一步提高专业知识库中的检索准确率，例如卫星通信、计算机网络、智能体运维等领域。</p>
+<p>完全可以不从零训练，而是选择已有的 BGE 或 Qwen Embedding 模型进行领域微调。</p>
+<h3 id="1_5">1. 构建训练数据</h3>
+<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;为什么BFD需要考虑链路RTT？&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;positive&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">&quot;卫星链路具有较大的传播时延，需要在检测机制设计中考虑RTT及其波动。&quot;</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">&quot;negative&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">&quot;BFD报文可以使用UDP协议进行封装。&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">&quot;卫星激光通信链路具有较高带宽。&quot;</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>这里的文本只是训练数据格式示例，不是对具体 BFD 机制的严格技术结论。</p>
+<h3 id="2_4">2. 完整训练方案</h3>
 <table>
 <thead>
 <tr>
-<th>技术</th>
-<th>重要程度</th>
-<th>掌握要求</th>
+<th>阶段</th>
+<th>具体工作</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>SFT</td>
-<td>★★★★★</td>
-<td>数据格式、训练目标</td>
+<td>数据准备</td>
+<td>收集领域论文、技术手册、知识库文档</td>
 </tr>
 <tr>
-<td>KV Cache</td>
-<td>★★★★★</td>
-<td>原理、计算复杂度、显存开销</td>
+<td>正样本构造</td>
+<td>使用 LLM 根据 Chunk 生成检索问题</td>
 </tr>
 <tr>
-<td>Prefill / Decode</td>
-<td>★★★★★</td>
-<td>推理过程和性能指标</td>
+<td>负样本构造</td>
+<td>BM25 和 Dense 召回困难负样本</td>
 </tr>
 <tr>
-<td>MHA / GQA / MQA</td>
-<td>★★★★★</td>
-<td>共享机制、缓存差异</td>
+<td>数据清洗</td>
+<td>去重、相关性验证、排除假负样本</td>
 </tr>
 <tr>
-<td>RLHF / DPO</td>
-<td>★★★★★</td>
-<td>训练流程与区别</td>
+<td>数据划分</td>
+<td>按文档或主题划分训练集与测试集</td>
 </tr>
 <tr>
-<td>RLVR / GRPO</td>
-<td>★★★★</td>
-<td>奖励来源与优化方式</td>
+<td>模型选择</td>
+<td>BGE、Qwen Embedding 等</td>
 </tr>
 <tr>
-<td>MoE</td>
-<td>★★★★</td>
-<td>Router、总参数与激活参数</td>
+<td>微调方式</td>
+<td>全参数微调或适用的 LoRA 方案</td>
 </tr>
 <tr>
-<td>FlashAttention</td>
-<td>★★★★</td>
-<td>IO 优化原理</td>
+<td>损失函数</td>
+<td>InfoNCE 等对比学习损失</td>
 </tr>
 <tr>
-<td>Temperature / Top-P</td>
-<td>★★★★</td>
-<td>采样机制</td>
+<td>模型评测</td>
+<td>Recall@K、MRR、nDCG@K</td>
 </tr>
 <tr>
-<td>MLA</td>
-<td>★★★★</td>
-<td>潜在向量压缩思想</td>
-</tr>
-<tr>
-<td>RoPE</td>
-<td>★★★</td>
-<td>相对位置编码原理</td>
-</tr>
-<tr>
-<td>RMSNorm</td>
-<td>★★★</td>
-<td>与 LayerNorm 的区别</td>
-</tr>
-<tr>
-<td>SwiGLU</td>
-<td>★★</td>
-<td>门控 FFN 的基本思想</td>
+<td>上线部署</td>
+<td>重新生成文档向量、重建索引</td>
 </tr>
 </tbody>
 </table>
-<p>我们可以将所有现代大模型的优化归结为四类问题。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    q1["如何让模型能力更强？"]
-    q1a["Pretraining、SFT、RLHF、RLVR"]
-    q2["如何让模型生成更快？"]
-    q2a["KV Cache、FlashAttention"]
-    q3["如何降低长上下文显存开销？"]
-    q3a["MQA、GQA、MLA"]
-    q4["如何在有限计算资源下扩大模型容量？"]
-    q4a["MoE"]
-    q1 --&gt; q1a
-    q2 --&gt; q2a
-    q3 --&gt; q3a
-    q4 --&gt; q4a</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p><strong>不要孤立地记忆这些技术名词，而要记住每项技术最初是为了解决什么问题。</strong> 这样即使以后出现新的模型架构，也能够快速理解它的设计思路。</p>
+<p>你之前做过 SciFact、MuSiQue、QASPER 等检索评测，因此已经具备了评估 Embedding 微调效果的部分基础。</p>
+<p>不过，如果将这些数据集用于训练，就需要使用独立的测试数据进行评估，不能在测试集上训练之后再声称检索性能提升。</p>
+<p>另外，<strong>更换或微调 Embedding 模型之后，通常需要重新对知识库进行向量化。</strong> 即使两个模型的向量维度完全相同，它们的向量空间也不一定兼容。</p>
+<h2 id="embedding_5">十二、Embedding 模型的常见面试问题</h2>
+<table>
+<thead>
+<tr>
+<th>面试问题</th>
+<th>回答关键词</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Embedding 模型是什么？</td>
+<td>文本编码、稠密向量、语义表示</td>
+</tr>
+<tr>
+<td>Embedding 如何训练？</td>
+<td>正负样本、对比学习、反向传播</td>
+</tr>
+<tr>
+<td>是否需要人工标注？</td>
+<td>弱监督、合成数据、自监督、人工标注</td>
+</tr>
+<tr>
+<td>训练标签是向量吗？</td>
+<td>不是，通常是文本匹配关系</td>
+</tr>
+<tr>
+<td>什么是 InfoNCE？</td>
+<td>对比学习、Softmax、交叉熵</td>
+</tr>
+<tr>
+<td>什么是 Hard Negative？</td>
+<td>高度相似但不相关的困难负样本</td>
+</tr>
+<tr>
+<td>什么是 In-batch Negative？</td>
+<td>利用同一批次的其他正样本文档作为负样本</td>
+</tr>
+<tr>
+<td>为什么使用较大的 Batch？</td>
+<td>提供更多批内负样本</td>
+</tr>
+<tr>
+<td>什么是 Pooling？</td>
+<td>将 Token 级表示转换成文本级表示</td>
+</tr>
+<tr>
+<td>为什么进行 L2 归一化？</td>
+<td>统一向量模长，简化相似度计算</td>
+</tr>
+<tr>
+<td>什么是双塔结构？</td>
+<td>分别编码 Query 和 Document</td>
+</tr>
+<tr>
+<td>Embedding 与 Reranker 有何区别？</td>
+<td>独立编码与联合编码</td>
+</tr>
+<tr>
+<td>更换 Embedding 后为什么要重建索引？</td>
+<td>向量空间不一致</td>
+</tr>
+</tbody>
+</table>
+<h2 id="_8">十三、面试标准回答</h2>
+<p><strong>面试官：你能介绍一下 Embedding 模型的训练原理吗？它的训练数据是如何获得的？</strong></p>
+<blockquote>
+<p>Embedding 模型通常基于 Transformer 架构，通过 Pooling 将 Token 级别的隐藏状态转换为固定维度的文本向量。
+在训练方面，主要采用对比学习，通过构建 Query、Positive 和 Negative 样本，使用 InfoNCE 等损失函数，提高查询与相关文档的向量相似度，并降低与不相关文档的相似度。
+训练数据并不完全依赖人工标注。可以通过互联网天然存在的问答对、标题摘要对等构建弱监督数据，也可以利用大模型生成合成训练数据，再结合人工标注和高质量公开数据集进行监督微调。
+为了提高训练效率和检索精度，通常还会使用批内负样本、困难负样本挖掘以及 Cross-Encoder 知识蒸馏等技术。
+在 RAG 中，文档向量可以提前计算并存入向量数据库，查询时只需要对 Query 进行编码，通过向量相似度完成候选文档召回，再交给 Reranker 进行精排。</p>
+</blockquote>
 <hr />
-<h3 id="transformer-ragagent">下一阶段：Transformer 与 RAG、Agent 的联系</h3>
-<p>第六阶段也是我们这套 Transformer 课程的最后一个阶段，将重点转向实际应用。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    r["第六阶段"]
-    a1["Transformer 如何改造成 Embedding 模型"]
-    a2["Transformer 如何改造成 Reranker"]
-    a3["Function Calling 与 Agent 能力训练"]
-    a4["上下文工程、RAG 与模型记忆"]
-    a5["全参数微调、LoRA、QLoRA"]
-    a6["知识蒸馏"]
-    a7["FP32、FP16、BF16、INT8、INT4"]
-    a8["模型量化与本地部署"]
-    a9["Transformer 与大模型综合面试题"]
-    r --&gt; a1
-    r --&gt; a2
-    r --&gt; a3
-    r --&gt; a4
-    r --&gt; a5
-    r --&gt; a6
-    r --&gt; a7
-    r --&gt; a8
-    r --&gt; a9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>由于 BM25、Embedding、Reranker 的原理我们之前已经详细学习过，下一阶段不再大量重复这些内容，而会重点讲解 <strong>LoRA、QLoRA、知识蒸馏、模型量化以及模型部署</strong>，将整个 Transformer 知识体系与 AI Agent 开发真正串联起来。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-09.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-11.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#transformer">一、Transformer 的三条发展路线</a></li><li class="lv3"><a href="#decoder-only">为什么现代生成式大模型普遍采用 Decoder-only？</a></li><li class="lv2"><a href="#_1">二、现代大语言模型是如何训练的？</a></li><li class="lv3"><a href="#21-pretraining">2.1 Pretraining：预训练</a></li><li class="lv3"><a href="#22-sft">2.2 SFT：监督微调</a></li><li class="lv3"><a href="#23-rlhf">2.3 RLHF：人类反馈强化学习</a></li><li class="lv3"><a href="#24-dpo">2.4 DPO：直接偏好优化</a></li><li class="lv3"><a href="#25-rlvr">2.5 RLVR：为什么强化学习能够提高推理能力？</a></li><li class="lv3"><a href="#26-grpo-critic">2.6 GRPO：为什么不再需要单独的 Critic？</a></li><li class="lv3"><a href="#27">2.7 把这些训练方式彻底区分开</a></li><li class="lv2"><a href="#prefill-decode">三、模型推理：Prefill 与 Decode</a></li><li class="lv3"><a href="#31-prefill">3.1 Prefill 是什么？</a></li><li class="lv3"><a href="#32-decode">3.2 Decode 是什么？</a></li><li class="lv2"><a href="#kv-cache">四、KV Cache：大模型推理最重要的优化之一</a></li><li class="lv3"><a href="#41-kv-cache">4.1 如果没有 KV Cache，会发生什么？</a></li><li class="lv3"><a href="#42-kv-cache">4.2 KV Cache 是如何工作的？</a></li><li class="lv3"><a href="#43-kv-cache-qkv-cache">4.3 为什么叫 KV Cache，而不是 QKV Cache？</a></li><li class="lv3"><a href="#44-kv-cache">4.4 KV Cache 的复杂度优势</a></li><li class="lv3"><a href="#45-kv-cache">4.5 KV Cache 为什么占用大量显存？</a></li><li class="lv2"><a href="#mhamqagqamla">五、MHA、MQA、GQA、MLA</a></li><li class="lv3"><a href="#51-mha">5.1 MHA：传统多头注意力</a></li><li class="lv3"><a href="#52-mqa">5.2 MQA：多查询注意力</a></li><li class="lv3"><a href="#53-gqa">5.3 GQA：分组查询注意力</a></li><li class="lv3"><a href="#54-mla">5.4 MLA：多头潜在注意力</a></li><li class="lv2"><a href="#temperaturetop-ktop-p-token">六、Temperature、Top-K、Top-P：模型如何选择 Token？</a></li><li class="lv3"><a href="#61-greedy-decoding">6.1 Greedy Decoding：贪心解码</a></li><li class="lv3"><a href="#62-temperature">6.2 Temperature：温度参数</a></li><li class="lv3"><a href="#63-top-k-k">6.3 Top-K：只保留前 K 个候选</a></li><li class="lv3"><a href="#64-top-p">6.4 Top-P：动态选择候选集合</a></li><li class="lv2"><a href="#rope">七、RoPE：旋转位置编码</a></li><li class="lv3"><a href="#71">7.1 为什么是旋转？</a></li><li class="lv2"><a href="#flashattention">八、FlashAttention：为什么相同公式也能计算得更快？</a></li><li class="lv3"><a href="#81-gpu">8.1 GPU 的瓶颈不仅是计算能力</a></li><li class="lv3"><a href="#82-flashattention">8.2 FlashAttention 的设计思想</a></li><li class="lv2"><a href="#transformer_1">九、现代 Transformer 的其他结构优化</a></li><li class="lv3"><a href="#91-rmsnorm">9.1 RMSNorm</a></li><li class="lv3"><a href="#92-swiglu">9.2 SwiGLU</a></li><li class="lv2"><a href="#moe">十、MoE：混合专家模型</a></li><li class="lv3"><a href="#101-moe">10.1 为什么需要 MoE？</a></li><li class="lv3"><a href="#102-moe">10.2 MoE 的网络结构</a></li><li class="lv3"><a href="#103-router">10.3 Router 是怎么工作的？</a></li><li class="lv3"><a href="#104">10.4 总参数量与激活参数量</a></li><li class="lv3"><a href="#105-moe">10.5 MoE 存在哪些问题？</a></li><li class="lv3"><a href="#106-moe-multi-agent">10.6 MoE 和 Multi-Agent 有什么区别？</a></li><li class="lv2"><a href="#transformer_2">十一、把原始 Transformer 与现代大模型进行对比</a></li><li class="lv2"><a href="#_3">十二、本阶段高频面试题</a></li><li class="lv2"><a href="#_4">十三、第五阶段知识总结</a></li><li class="lv3"><a href="#transformer-ragagent">下一阶段：Transformer 与 RAG、Agent 的联系</a></li></ul></div></aside></div>'
+<p>最后，把整个学习内容浓缩为一张结构图：</p>
+<figure class="mermaid-diagram" data-diagram-type="mindmap"><pre class="mermaid" aria-label="思维导图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+mindmap
+  root(("Embedding 模型"))
+    n1["网络结构"]
+      n11["Tokenizer"]
+      n12["Transformer"]
+      n13["Pooling"]
+      n14["Normalization"]
+    n2["训练数据"]
+      n21["互联网天然文本对"]
+      n22["LLM 合成数据"]
+      n23["人工标注数据"]
+      n24["自监督数据"]
+    n3["负样本"]
+      n31["Random Negative"]
+      n32["Hard Negative"]
+      n33["In-batch Negative"]
+    n4["训练方法"]
+      n41["Contrastive Learning"]
+      n42["InfoNCE Loss"]
+      n43["Knowledge Distillation"]
+      n44["Backpropagation"]
+    n5["RAG 应用"]
+      n51["文档向量化"]
+      n52["向量数据库"]
+      n53["相似度检索"]
+      n54["Reranker 精排"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>你最需要理解的是：Embedding 模型并不是学习某句话应该对应什么向量，而是学习不同文本之间应该具有怎样的相对关系。</strong></p>
+<p>训练数据提供关系，损失函数衡量关系是否正确，反向传播调整模型参数，最终让整个向量空间逐渐具备语义检索能力。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-09.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-11.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#embedding">一、Embedding 模型的网络结构</a></li><li class="lv2"><a href="#embedding_1">二、Embedding 模型的训练究竟是什么？</a></li><li class="lv3"><a href="#1">1. 先理解：训练数据不需要包含标准向量</a></li><li class="lv3"><a href="#2">2. 对比学习的直观理解</a></li><li class="lv2"><a href="#_1">三、最重要的问题：正负样本从哪里来？</a></li><li class="lv3"><a href="#1_1">1. 利用互联网天然存在的关联（弱监督学习）</a></li><li class="lv3"><a href="#2_1">2. 使用大模型自动生成训练数据</a></li><li class="lv3"><a href="#3">3. 人工标注与已有公开数据集</a></li><li class="lv3"><a href="#4">4. 完全不需要标注的自监督训练</a></li><li class="lv2"><a href="#_2">四、负样本是怎么构造的？</a></li><li class="lv3"><a href="#1-random-negative">1. Random Negative：随机负样本</a></li><li class="lv3"><a href="#2-hard-negative">2. Hard Negative：困难负样本</a></li><li class="lv3"><a href="#_3">不同负样本的区分难度</a></li><li class="lv3"><a href="#3-in-batch-negative">3. In-batch Negative：批内负样本</a></li><li class="lv3"><a href="#_5">批内负样本矩阵</a></li><li class="lv3"><a href="#_6">批内负样本的数量</a></li><li class="lv2"><a href="#embedding-loss">五、Embedding 模型的 Loss 是怎么计算的？</a></li><li class="lv3"><a href="#1_2">1. 首先进行前向传播</a></li><li class="lv3"><a href="#2_2">2. 计算向量相似度</a></li><li class="lv3"><a href="#3-infonce">3. InfoNCE 对比学习损失函数</a></li><li class="lv3"><a href="#4-loss">4. 一次训练过程中 Loss 的变化</a></li><li class="lv2"><a href="#pytorch-embedding">六、用 PyTorch 看懂 Embedding 的核心训练代码</a></li><li class="lv3"><a href="#3-5">最重要的是第 3 步和第 5 步</a></li><li class="lv3"><a href="#_7">相似度矩阵在训练过程中的变化</a></li><li class="lv2"><a href="#embedding_2">七、为什么现在的 Embedding 模型通常采用多阶段训练？</a></li><li class="lv3"><a href="#1_3">1. 基础模型为什么已经理解语言，还需要对比训练？</a></li><li class="lv3"><a href="#2-knowledge-distillation">2. Knowledge Distillation：知识蒸馏</a></li><li class="lv2"><a href="#embedding_3">八、真实的 Embedding 模型是怎么训练的？</a></li><li class="lv3"><a href="#1-multilingual-e5">1. Multilingual E5</a></li><li class="lv3"><a href="#multilingual-e5">Multilingual E5 训练数据规模</a></li><li class="lv3"><a href="#2-qwen3-embedding">2. Qwen3-Embedding</a></li><li class="lv3"><a href="#3-bge">3. BGE</a></li><li class="lv2"><a href="#embedding-rag">九、训练完成后，Embedding 模型如何在 RAG 中使用？</a></li><li class="lv3"><a href="#1_4">1. 离线文档向量化</a></li><li class="lv3"><a href="#2_3">2. 在线查询</a></li><li class="lv3"><a href="#3-python">3. Python 使用示例</a></li><li class="lv2"><a href="#embedding-reranker">十、Embedding 和 Reranker 为什么要分成两个模型？</a></li><li class="lv2"><a href="#embedding_4">十一、如果我们自己微调一个 Embedding 模型，应该怎么做？</a></li><li class="lv3"><a href="#1_5">1. 构建训练数据</a></li><li class="lv3"><a href="#2_4">2. 完整训练方案</a></li><li class="lv2"><a href="#embedding_5">十二、Embedding 模型的常见面试问题</a></li><li class="lv2"><a href="#_8">十三、面试标准回答</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:10",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

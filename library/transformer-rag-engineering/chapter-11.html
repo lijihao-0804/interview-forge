@@ -1,843 +1,669 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第六阶段：Transformer 与 RAG、Agent、微调及部署 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
-<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">16 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">Function Calling 与 MCP：从模型调用工具到 Agent 工具生态</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CLI、MCP 与 Skill：Agent 如何操作外部软件</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link current" href="chapter-11.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">RAG 中的 BM25 算法</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">BM25 面试结构化答案</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:11"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></nav><div class="module-meta">大模型应用 · 第 11 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>第六阶段：Transformer 与 RAG、Agent、微调及部署</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>前五个阶段，我们已经从神经网络的基础，一直学习到 Transformer 的完整结构、训练原理和现代大模型的架构优化。</p>
-<p>由于你已经学习过 RAG、Function Calling、MCP、Agent 任务编排和评测体系，这一阶段不再重复基础概念，而是将这些应用层技术与模型底层原理真正串联起来。</p>
-<p>特别是结合你的 AgentHub 项目，我们需要进一步理解：哪些问题应该通过模型训练解决，哪些问题应该通过上下文工程解决，哪些问题必须通过系统工程解决。</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Rerank 重排序：Cross-Encoder 精排 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">14 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">RAG 中的 BM25 算法（含面试结构化答案）</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link current" href="chapter-11.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">Function Calling、MCP 与 CLI/Skill</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:11"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">Rerank 重排序：Cross-Encoder 精排</span></nav><div class="module-meta">大模型应用 · 第 11 / 14 章 · <span class="muted">更新于 2026-12-12</span></div><h1>Rerank 重排序：Cross-Encoder 精排</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>我们前面学习了 BM25 和 Embedding，它们主要解决的是 <strong>如何从大量文档中快速找到可能相关的内容</strong>。</p>
+<p>而 Rerank 解决的是：<strong>如何从已经召回的候选文档中，更准确地找出真正能够回答用户问题的文档。</strong></p>
+<p>Rerank 是一种重排序操作，Reranker 则是负责重排序的模型。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    R["第六阶段：从模型原理走向 AI 应用"]
-    R --&gt; A1["1. Transformer 与 RAG 的底层联系"]
-    R --&gt; A2["2. Function Calling 能力如何形成"]
-    R --&gt; A3["3. 上下文工程与 Agent Memory"]
-    R --&gt; A4["4. 全参数微调、LoRA、QLoRA ★★★"]
-    R --&gt; A5["5. 知识蒸馏 ★★★"]
-    R --&gt; A6["6. 模型精度与量化 ★★★"]
-    R --&gt; A7["7. 大模型推理部署 ★★★"]
-    R --&gt; A8["8. RAG、微调、Agent 的技术选型"]
-    R --&gt; A9["9. 大模型综合面试知识体系"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这一阶段会更加偏向工程实践，同时深入讲解此前没有系统学习过的微调、量化和部署技术。</p>
-<hr />
-<h2 id="transformer-rag">一、从 Transformer 底层重新理解 RAG</h2>
-<h3 id="11-rag">1.1 RAG 中的三个模型，本质上是什么关系？</h3>
-<p>经过前面几阶段的学习，现在我们可以从模型结构和训练目标两个角度看待 RAG。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    TB["Transformer Backbone"]
-    TB --&gt; E["Embedding"]
-    TB --&gt; R["Reranker"]
-    TB --&gt; L["LLM"]
-    E --&gt; E1["Token 隐藏状态"]
-    E1 --&gt; E2["Pooling"]
-    E2 --&gt; E3["文本向量"]
-    E3 --&gt; E4["对比学习"]
-    E4 --&gt; E5["文档召回"]
-    R --&gt; R1["Token 隐藏状态"]
-    R1 --&gt; R2["Scoring Head"]
-    R2 --&gt; R3["相关性得分"]
-    R3 --&gt; R4["排序学习"]
-    R4 --&gt; R5["文档精排"]
-    L --&gt; L1["Token 隐藏状态"]
-    L1 --&gt; L2["LM Head"]
-    L2 --&gt; L3["词表 Logits"]
-    L3 --&gt; L4["语言建模"]
-    L4 --&gt; L5["答案生成"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>它们通常具有相似的底层架构，但输出层、训练目标和数据组织方式不同。</p>
+    Q["用户 Query"] --&gt; B["BM25 检索"]
+    Q --&gt; E["Embedding 检索"]
+    B --&gt; R["RRF 融合"]
+    E --&gt; R
+    R --&gt; T50["Top-50"]
+    T50 --&gt; RR["Reranker 重排序"]
+    RR --&gt; T5["Top-5"]
+    T5 --&gt; L["LLM 生成"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>在搜索推荐系统中，这种架构通常称为<strong>召回（Recall）+ 精排（Ranking）</strong>。</p>
+<p>召回阶段追求速度和覆盖率，尽量不要遗漏相关文档；精排阶段追求准确性，尽量将最有价值的文档排在前面。</p>
+<h2 id="embedding-reranker">一、为什么有了 Embedding，还需要 Reranker？</h2>
+<p>假设用户提出问题：</p>
+<blockquote>
+<p>TCP 为什么需要三次握手，而不是两次握手？</p>
+</blockquote>
+<p>Embedding 模型可能召回以下结果：</p>
 <table>
 <thead>
 <tr>
-<th>对比</th>
-<th>Embedding</th>
-<th>Reranker</th>
-<th>LLM</th>
+<th>初始排名</th>
+<th>文档内容</th>
+<th>相似度</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>典型输入</td>
+<td>1</td>
+<td>TCP三次握手的完整流程</td>
+<td>0.92</td>
+</tr>
+<tr>
+<td>2</td>
+<td>TCP与UDP的区别</td>
+<td>0.89</td>
+</tr>
+<tr>
+<td>3</td>
+<td>TCP三次握手的报文结构</td>
+<td>0.87</td>
+</tr>
+<tr>
+<td>4</td>
+<td>两次握手无法充分确认双向通信及初始序列号</td>
+<td>0.85</td>
+</tr>
+<tr>
+<td>5</td>
+<td>TCP四次挥手的原理</td>
+<td>0.81</td>
+</tr>
+</tbody>
+</table>
+<p>这些文档大多与 TCP 有关，但真正能够直接回答用户问题的是第四篇文档。</p>
+<p>经过 Reranker 重排后，排序结果会发生变化。</p>
+<p><em>教学示例，分数与排序并非真实模型测试结果。</em></p>
+<p>为什么 Reranker 能够做到更加精细的判断？这就涉及它与 Embedding 模型在网络结构上的区别。</p>
+<h2 id="reranker-cross-encoder">二、Reranker 的核心架构：Cross-Encoder</h2>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    Q["Query"] --&gt; Cat["拼接 [CLS] Query [SEP] Document [SEP]"]
+    D["Document"] --&gt; Cat
+    Cat --&gt; Tr["Transformer（联合编码，Query 与 Document 充分交互）"] --&gt; CLS["取 [CLS] 隐藏状态"] --&gt; Lin["Linear 线性层"] --&gt; S["相关性得分"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Embedding 模型通常采用 Bi-Encoder（双塔结构），而经典 Reranker 通常采用 Cross-Encoder（交叉编码器）结构。</p>
+<h3 id="1-embedding">1. Embedding：分别编码</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    Q["Query：TCP 为什么需要三次握手？"] --&gt; QT["Transformer"]
+    QT --&gt; QV["Query Vector"]
+    D["Doc：TCP 三次握手的原理"] --&gt; DT["Transformer"]
+    DT --&gt; DV["Document Vector"]
+    QV --&gt; CS["余弦相似度"]
+    DV --&gt; CS</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>可以表示为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Score(Q,D)=cos(E(Q),E(D))"><mrow><mi>Score</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>=</mo><mi mathvariant="normal">cos</mi><mo>(</mo><mi>E</mi><mo>(</mo><mi>Q</mi><mo>)</mo><mo>,</mo><mi>E</mi><mo>(</mo><mi>D</mi><mo>)</mo><mo>)</mo></mrow></math></span></p>
+<p>Query 和 Document 在编码过程中没有直接进行信息交互。</p>
+<p>模型需要分别将两段文本的信息压缩到固定维度的向量中，然后通过向量相似度判断相关性。</p>
+<p>好处是文档向量可以提前计算，检索效率非常高。</p>
+<h3 id="2-reranker">2. Reranker：联合编码</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["Query：TCP 为什么需要三次握手？&lt;br/&gt;Doc：两次握手无法充分确认双向通信及初始序列号"] --&gt; B["[CLS] Query [SEP] Doc [SEP]"]
+    B --&gt; C["Transformer Encoder"]
+    C --&gt; D["Query 与 Doc 进行 Attention 信息交互"]
+    D --&gt; E["CLS 隐藏向量"]
+    E --&gt; F["Linear Layer"]
+    F --&gt; G["相关性得分：0.96"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>可以表示为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Score(Q,D)=f_θ(Q,D)"><mrow><mi>Score</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>=</mo><msub><mi>f</mi><mrow><mo>θ</mo></mrow></msub><mo>(</mo><mi>Q</mi><mo>,</mo><mi>D</mi><mo>)</mo></mrow></math></span></p>
+<p>模型直接接收 Query 和 Document，输出一个相关性分数，而不是分别输出两个向量再进行比较。</p>
+<p>这是经典 Cross-Encoder Reranker 的主要设计思路。<a href="https://sbert.net/examples/cross_encoder/training/rerankers/README.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Rerankers</a>; <a href="https://huggingface.co/BAAI/bge-reranker-base?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">BAAI/bge-reranker-base</a></p>
+<h3 id="3">3. 为什么联合编码效果通常更好？</h3>
+<p>关键在于 Transformer 的 Attention 机制。</p>
+<h3 id="bi-encoder-attention">Bi-Encoder：独立进行 Attention</h3>
+<p>Query 和 Document 内部可以进行上下文交互，但两者之间没有直接的 Token 级交互。</p>
+<hr />
+<h3 id="cross-encoder-attention">Cross-Encoder：联合进行 Attention</h3>
+<p>橙色连线示意跨文本的 Attention 交互，并非真实模型注意力权重。</p>
+<p>Cross-Encoder 在编码文档时已经知道用户在问什么，因此能够更有针对性地判断：</p>
+<ul>
+<li>文档是否真正回答了问题。</li>
+<li>文档描述的是连接建立还是连接释放。</li>
+<li>文档是否存在否定、条件和限制。</li>
+<li>文档虽然主题相关，但是否偏离了查询意图。</li>
+</ul>
+<p><strong>Embedding 学习的是通用的文本表示，Cross-Encoder Reranker 学习的是给定 Query 条件下的文档相关性。</strong></p>
+<p>这就是两者最本质的区别。</p>
+<hr />
+<h2 id="reranker">三、Reranker 模型是怎么训练的？</h2>
+<p>和上一节 Embedding 的训练一样，Reranker 也需要正负样本，但训练目标有所不同。</p>
+<h3 id="1">1. 构建训练数据</h3>
+<p>假设我们有以下数据：</p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Document</th>
+<th>Label</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TCP如何建立连接</td>
+<td>TCP通过三次握手建立连接</td>
+<td>1</td>
+</tr>
+<tr>
+<td>TCP如何建立连接</td>
+<td>TCP通过四次挥手释放连接</td>
+<td>0</td>
+</tr>
+<tr>
+<td>TCP如何建立连接</td>
+<td>苹果富含维生素</td>
+<td>0</td>
+</tr>
+<tr>
+<td>什么是BFD</td>
+<td>BFD是一种双向转发检测协议</td>
+<td>1</td>
+</tr>
+<tr>
+<td>什么是BFD</td>
+<td>OSPF是一种路由协议</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>训练数据同样可以来自人工标注、互联网问答对、公开检索数据集、LLM 合成数据、困难负样本挖掘和知识蒸馏。</p>
+<p>其中困难负样本尤其重要，因为 Reranker 在实际使用时面对的是已经经过初步筛选的文档，而不是大量完全无关的文档。</p>
+<h3 id="2-pointwise">2. Pointwise：逐点训练</h3>
+<p>这是最容易理解的一种训练方式。</p>
+<p>将 Query 和 Document 输入模型，让模型判断它们是否相关。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["Query + Document"] --&gt; B["Transformer"]
+    B --&gt; C["Linear 层"]
+    C --&gt; D["Sigmoid"]
+    D --&gt; E["相关性预测：0.25"]
+    E --&gt; F["真实标签：1"]
+    F --&gt; G["计算交叉熵 Loss"]
+    G --&gt; H["反向传播、更新参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>可以使用二元交叉熵损失（BCE）：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=-[ylog(p)+(1-y)log(1-p)]"><mrow><mi>L</mi><mo>=</mo><mo>-</mo><mo>[</mo><mi>y</mi><mi mathvariant="normal">log</mi><mo>(</mo><mi>p</mi><mo>)</mo><mo>+</mo><mo>(</mo><mn>1</mn><mo>-</mo><mi>y</mi><mo>)</mo><mi mathvariant="normal">log</mi><mo>(</mo><mn>1</mn><mo>-</mo><mi>p</mi><mo>)</mo><mo>]</mo></mrow></math></span></p>
+<p>其中 <span class="plain-math" aria-label="y">y</span> 是真实标签，<span class="plain-math" aria-label="p">p</span> 是模型预测的相关概率。</p>
+<h3 id="reranker_1">Reranker 二分类训练模拟</h3>
+<p>预测越接近真实标签，Loss 越小。实际训练通过反向传播改变模型参数。</p>
+<p>核心训练代码：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch.nn.functional</span> <span class="k">as</span> <span class="nn">F</span>
+
+<span class="c1"># 联合输入 Query 和 Document</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span>
+    <span class="n">queries</span><span class="p">,</span>
+    <span class="n">documents</span><span class="p">,</span>
+    <span class="n">padding</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">truncation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">return_tensors</span><span class="o">=</span><span class="s2">&quot;pt&quot;</span>
+<span class="p">)</span>
+
+<span class="c1"># 每一组文本输出一个相关性 logit</span>
+<span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">)</span><span class="o">.</span><span class="n">logits</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="c1"># labels 为 0 或 1</span>
+<span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">binary_cross_entropy_with_logits</span><span class="p">(</span>
+    <span class="n">logits</span><span class="p">,</span>
+    <span class="n">labels</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
+<span class="p">)</span>
+
+<span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
+<span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+<span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+</code></pre></div>
+<p>这就是一个典型的 Cross-Encoder 二分类训练过程。代码省略了模型初始化和数据加载。</p>
+<p>BCE 至今仍然是训练 Reranker 的一种常见且有效的损失函数。<a href="https://sbert.net/docs/cross_encoder/training_overview.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Training Overview</a>; <a href="https://www.sbert.net/docs/package_reference/cross_encoder/losses.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Losses</a></p>
+<h3 id="3-pairwise">3. Pairwise：成对排序训练</h3>
+<p>Pointwise 关注每个文档是否相关，而 Pairwise 直接关注两个文档之间的排序关系。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["Query"] --&gt; B["Query + Positive"]
+    A --&gt; C["Query + Negative"]
+    B --&gt; D["Reranker"]
+    C --&gt; E["Reranker"]
+    D --&gt; F["Score = 0.4"]
+    E --&gt; G["Score = 0.7"]
+    F --&gt; H["排序错误"]
+    G --&gt; H
+    H --&gt; I["计算 Ranking Loss"]
+    I --&gt; J["更新参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>一种典型的 Pairwise Loss 为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=log(1+e^-(s_p-s_n))"><mrow><mi>L</mi><mo>=</mo><mi mathvariant="normal">log</mi><mo>(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>-</mo><mo>(</mo><msub><mi>s</mi><mi>p</mi></msub><mo>-</mo><msub><mi>s</mi><mi>n</mi></msub><mo>)</mo></mrow></msup><mo>)</mo></mrow></math></span></p>
+<p>其中 <span class="plain-math" aria-label="s_p">s<sub>p</sub></span> 是正样本得分，<span class="plain-math" aria-label="s_n">s<sub>n</sub></span> 是负样本得分。</p>
+<p>训练目标是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="s_p&gt;s_n"><mrow><msub><mi>s</mi><mi>p</mi></msub><mo>&gt;</mo><msub><mi>s</mi><mi>n</mi></msub></mrow></math></span></p>
+<p>模型不一定需要知道正样本应该得多少分，只需要学习正样本应该比负样本排得更靠前。</p>
+<p>这种思想与前面学习的 Embedding 对比学习非常相似。</p>
+<h3 id="4-listwise">4. Listwise：列表排序训练</h3>
+<p>Listwise 则是从整个候选文档列表的角度进行训练。</p>
+<p>例如：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["Query：TCP 如何建立连接？"] --&gt; B["候选文档：D1、D2、D3、D4、D5"]
+    B --&gt; C["期望排序：D3 &gt; D1 &gt; D5 &gt; D2 &gt; D4"]
+    B --&gt; D["模型排序：D1 &gt; D2 &gt; D3 &gt; D5 &gt; D4"]
+    C --&gt; E["计算排序损失"]
+    D --&gt; E
+    E --&gt; F["优化整个列表的排序质量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>ListNet、LambdaLoss 等都属于学习排序领域的相关方法。</p>
+<table>
+<thead>
+<tr>
+<th>训练方式</th>
+<th>学习目标</th>
+<th>训练标签</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pointwise</td>
+<td>单篇文档是否相关</td>
+<td>0/1 或相关性等级</td>
+</tr>
+<tr>
+<td>Pairwise</td>
+<td>哪篇文档应该排在前面</td>
+<td>正负样本对</td>
+</tr>
+<tr>
+<td>Listwise</td>
+<td>整个文档列表如何排序</td>
+<td>排名或相关性等级</td>
+</tr>
+</tbody>
+</table>
+<p>注意，这三种主要是训练目标上的区别。使用 Listwise Loss 训练，并不意味着模型推理时必须将所有文档一起输入。</p>
+<p>这些方法统称为 <strong>Learning to Rank（LTR，学习排序）</strong>，也是传统搜索和推荐系统中的重要技术。<a href="https://sbert.net/docs/cross_encoder/training_overview.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Training Overview</a>; <a href="https://www.sbert.net/docs/package_reference/cross_encoder/losses.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Losses</a></p>
+<hr />
+<h2 id="reranker-bert">四、现在的 Reranker 都是 BERT 架构吗？</h2>
+<p>不是。现在比较常见的 Reranker 实现可以分为三类。</p>
+<h3 id="1-encoder-based-reranker">1. Encoder-based Reranker</h3>
+<p>代表模型：BGE-Reranker、MS MARCO MiniLM。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["Query + Document"]
+    n1["BERT / XLM-R"]
+    n2["Classification Head"]
+    n3["相关性分数"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这种方式比较经典，模型通常较小，推理效率较高。</p>
+<h3 id="2-llm-based-reranker">2. LLM-based Reranker</h3>
+<p>代表模型：Qwen3-Reranker。</p>
+<p>它可以利用生成式大模型判断文档是否满足用户的查询要求。</p>
+<p>例如模型输入：</p>
+<blockquote>
+<p>Instruction：
+判断以下文档是否能够回答用户问题。</p>
+<p>Query：
+TCP 如何建立连接？</p>
+<p>Document：
+TCP 通过三次握手建立连接。</p>
+<p>Answer：</p>
+</blockquote>
+<p>模型被要求判断 <code>yes</code> 或 <code>no</code>，然后根据两个 Token 的 Logit 计算相关性。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Score=e^z_yese^z_yes+e^z_no"><mrow><mi>Score</mi><mo>=</mo><mfrac><mrow><msup><mi>e</mi><mrow><msub><mi>z</mi><mrow><mi>yes</mi></mrow></msub></mrow></msup></mrow><mrow><msup><mi>e</mi><mrow><msub><mi>z</mi><mrow><mi>yes</mi></mrow></msub></mrow></msup><mo>+</mo><msup><mi>e</mi><mrow><msub><mi>z</mi><mrow><mi>no</mi></mrow></msub></mrow></msup></mrow></mfrac></mrow></math></span></p>
+<p>不需要生成一大段分析文字，就可以获得相关性得分。</p>
+<p>Qwen3-Reranker 的公开实现采用了这种思路，并支持自定义任务指令。<a href="https://qwenlm.github.io/blog/qwen3-embedding/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models</a>; <a href="https://github.com/QwenLM/Qwen3-Embedding?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GitHub</a>; <a href="https://docs.vllm.ai/en/latest/models/pooling_models/scoring/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Scoring Usages</a></p>
+<p>这意味着 Reranker 不仅可以判断通用相关性，还可以按照特定任务的要求进行排序，例如优先寻找能够回答问题的证据。</p>
+<h3 id="3-listwise-llm-reranker">3. Listwise LLM Reranker</h3>
+<p>直接让 LLM 读取多个候选文档，并输出排序结果。</p>
+<p>输入：</p>
+<ul>
+<li>Query：如何降低 BFD 误报率？</li>
+<li>D1：物理链路状态预测</li>
+<li>D2：BFD 基本报文格式</li>
+<li>D3：自适应故障检测周期</li>
+<li>D4：卫星轨道参数</li>
+</ul>
+<p>输出：<code>[D3, D1, D2, D4]</code></p>
+<p>这种方式可以对多个候选文档进行全局比较，但上下文开销较大，还可能受到文档输入顺序的影响。</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>优势</th>
+<th>缺点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Encoder Reranker</td>
+<td>速度快、部署成本较低</td>
+<td>复杂语义理解能力相对有限</td>
+</tr>
+<tr>
+<td>LLM Reranker</td>
+<td>语言理解能力强、支持指令</td>
+<td>推理成本较高</td>
+</tr>
+<tr>
+<td>Listwise LLM</td>
+<td>能够进行全局文档比较</td>
+<td>上下文开销大、排序稳定性需要验证</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reranker-rag">五、Reranker 在 RAG 中如何使用？</h2>
+<p>实际使用非常简单。</p>
+<p>安装依赖：</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">pip<span class="w"> </span>install<span class="w"> </span>sentence-transformers
+</code></pre></div>
+<p>调用一个 BGE Reranker 模型：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sentence_transformers</span> <span class="kn">import</span> <span class="n">CrossEncoder</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">CrossEncoder</span><span class="p">(</span><span class="s2">&quot;BAAI/bge-reranker-base&quot;</span><span class="p">)</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="s2">&quot;TCP如何建立连接？&quot;</span>
+
+<span class="n">documents</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">&quot;TCP通过四次挥手释放连接&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;UDP是一种无连接协议&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;TCP通过三次握手建立连接&quot;</span>
+<span class="p">]</span>
+
+<span class="c1"># 构造 Query-Document 对</span>
+<span class="n">pairs</span> <span class="o">=</span> <span class="p">[(</span><span class="n">query</span><span class="p">,</span> <span class="n">doc</span><span class="p">)</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">documents</span><span class="p">]</span>
+
+<span class="c1"># 计算相关性得分</span>
+<span class="n">scores</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">pairs</span><span class="p">)</span>
+
+<span class="c1"># 根据得分排序</span>
+<span class="n">results</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+    <span class="nb">zip</span><span class="p">(</span><span class="n">documents</span><span class="p">,</span> <span class="n">scores</span><span class="p">),</span>
+    <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+    <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+
+<span class="k">for</span> <span class="n">doc</span><span class="p">,</span> <span class="n">score</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">score</span><span class="p">,</span> <span class="n">doc</span><span class="p">)</span>
+</code></pre></div>
+<p>注意，Reranker 的原始得分不一定在 0～1 之间，有的模型输出的是未经 Sigmoid 转换的 Logit。因此不能简单地将得分 0.8 理解为 80% 的正确概率，也不应该直接比较不同模型的原始分数。</p>
+<p>完整的 RAG 检索代码逻辑可以简化为：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">retrieve</span><span class="p">(</span><span class="n">query</span><span class="p">):</span>
+
+    <span class="c1"># 1. 两路初步召回</span>
+    <span class="n">dense_docs</span> <span class="o">=</span> <span class="k">await</span> <span class="n">dense_search</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+    <span class="n">sparse_docs</span> <span class="o">=</span> <span class="k">await</span> <span class="n">bm25_search</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+
+    <span class="c1"># 2. 排名融合</span>
+    <span class="n">candidates</span> <span class="o">=</span> <span class="n">rrf_fusion</span><span class="p">(</span>
+        <span class="n">dense_docs</span><span class="p">,</span>
+        <span class="n">sparse_docs</span>
+    <span class="p">)[:</span><span class="mi">50</span><span class="p">]</span>
+
+    <span class="c1"># 3. Reranker 精排</span>
+    <span class="n">pairs</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">doc</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">candidates</span>
+    <span class="p">]</span>
+
+    <span class="n">scores</span> <span class="o">=</span> <span class="n">reranker</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">pairs</span><span class="p">)</span>
+
+    <span class="c1"># 4. 根据得分排序</span>
+    <span class="n">ranked</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+        <span class="nb">zip</span><span class="p">(</span><span class="n">candidates</span><span class="p">,</span> <span class="n">scores</span><span class="p">),</span>
+        <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+        <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
+
+    <span class="c1"># 5. 返回最终文档</span>
+    <span class="k">return</span> <span class="n">ranked</span><span class="p">[:</span><span class="mi">5</span><span class="p">]</span>
+</code></pre></div>
+<p>这是流程级教学代码，实际项目还需要处理批量推理、异常、超时和异步调度。</p>
+<hr />
+<h2 id="reranker_2">六、为什么不直接使用 Reranker 检索全部文档？</h2>
+<p>主要原因就是计算开销。</p>
+<p>假设知识库中存在 100 万个 Chunk。</p>
+<p>Embedding 可以提前对全部文档计算向量，并构建 HNSW 等索引。</p>
+<p>而 Cross-Encoder 无法提前计算与未知 Query 对应的最终相关性分数。</p>
+<h3 id="embedding-reranker_1">Embedding + Reranker 的计算优势</h3>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>Query-Document 配对数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>直接使用 Cross-Encoder</td>
+<td>文档总数 N</td>
+</tr>
+<tr>
+<td>召回后再 Rerank</td>
+<td>召回数 K（K 远小于 N）</td>
+</tr>
+</tbody>
+</table>
+<p>因此 Cross-Encoder 的配对计算量从 N 降到 K，可能减少一到两个数量级（具体倍数取决于召回数 K）。</p>
+<p>这里只比较配对数量，不代表端到端推理速度提升倍数，也没有计入向量检索开销。</p>
+<p>因此，Embedding 和 Reranker 是一种计算效率与检索精度之间的权衡。</p>
+<table>
+<thead>
+<tr>
+<th>对比维度</th>
+<th>Embedding</th>
+<th>Reranker</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>常见结构</td>
+<td>Bi-Encoder</td>
+<td>Cross-Encoder</td>
+</tr>
+<tr>
+<td>输入</td>
 <td>单段文本</td>
-<td>Query + Doc</td>
-<td>完整上下文</td>
+<td>Query + Document</td>
 </tr>
 <tr>
 <td>输出</td>
-<td>文本向量</td>
+<td>固定维度向量</td>
 <td>相关性得分</td>
-<td>Token 概率</td>
 </tr>
 <tr>
-<td>训练目标</td>
-<td>学习匹配关系</td>
-<td>学习排序关系</td>
-<td>学习条件概率</td>
+<td>文档预计算</td>
+<td>支持</td>
+<td>通常不支持</td>
 </tr>
 <tr>
-<td>常见 Loss</td>
-<td>InfoNCE</td>
-<td>BCE、Ranking Loss</td>
-<td>Cross Entropy</td>
+<td>Token 级跨文本交互</td>
+<td>不支持</td>
+<td>支持</td>
 </tr>
 <tr>
-<td>核心优势</td>
-<td>高效检索</td>
-<td>精确判断</td>
-<td>理解与生成</td>
+<td>推理成本</td>
+<td>较低</td>
+<td>较高</td>
+</tr>
+<tr>
+<td>检索粒度</td>
+<td>粗粒度</td>
+<td>细粒度</td>
+</tr>
+<tr>
+<td>主要训练目标</td>
+<td>学习向量空间</td>
+<td>学习相关性及排序</td>
+</tr>
+<tr>
+<td>主要应用</td>
+<td>召回</td>
+<td>精排</td>
 </tr>
 </tbody>
 </table>
-<h3 id="12-llm-rag">1.2 为什么不能直接用 LLM 的隐藏向量做 RAG？</h3>
-<p>假设我们有一个训练好的 GPT 类模型，直接提取其最后一层隐藏状态并进行 Mean Pooling。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["文本"]
-    n1["GPT Backbone"]
-    n2["Token Hidden States"]
-    n3["Mean Pooling"]
-    n4["文本向量"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这样确实可以得到一个向量，但是这个向量未必适合语义检索。</p>
-<p>原因在于，GPT 原本优化的是：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P(x_t | x_&lt;t)"><mrow><mi>P</mi><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mspace width=".18em"/><mo>|</mo><mspace width=".18em"/><msub><mi>x</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow></msub><mo>)</mo></mrow></math></span></p>
-<p>而不是：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="sim(Query,Positive)&gt;sim(Query,Negative)"><mrow><mi>sim</mi><mo>(</mo><mi>Query</mi><mo>,</mo><mi>Positive</mi><mo>)</mo><mo>&gt;</mo><mi>sim</mi><mo>(</mo><mi>Query</mi><mo>,</mo><mi>Negative</mi><mo>)</mo></mrow></math></span></p>
-<p>也就是说，模型具有语言理解能力，不代表其隐藏空间天然具有适合检索的距离结构。</p>
-<p>通过对比学习微调，可以将原有语言理解能力转化为更适合检索的向量表示。</p>
-<p><strong>基础模型的语言能力和下游任务需要的表示能力，是两个有关联但不完全等价的概念。</strong></p>
-<h3 id="13-embedding-reranker">1.3 为什么 Embedding 越强，Reranker 的收益可能越小？</h3>
-<p>你之前在 AgentHub 的检索评测中就遇到过类似情况。</p>
-<table>
-<thead>
-<tr>
-<th>历史实验方案</th>
-<th>SciFact nDCG\@10</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>混合检索 + BGE 重排</td>
-<td>0.7486</td>
-</tr>
-<tr>
-<td>Qwen3.7-full 纯 Dense 检索</td>
-<td>0.7903</td>
-</tr>
-</tbody>
-</table>
-<p>这两组历史实验使用的检索模型不同，不能单独据此判断 Reranker 是否具有负收益，但它们说明了一个重要现象：</p>
-<p><strong>增加一个检索模块，并不一定比提升基础模型能力更有效。</strong></p>
-<p>可能存在以下情况：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    W["较弱的 Embedding"] --&gt; W1["相关文档排名靠后"] --&gt; W2["Reranker 具有较大的优化空间"]
-    S["较强的 Embedding"] --&gt; S1["相关文档已经排名靠前"] --&gt; S2["Reranker 的优化空间减小"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>除此之外，Reranker 自身也可能存在领域不匹配、文本截断、训练目标差异等问题。</p>
-<p>因此，真正合理的 RAG 优化过程应该是：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["固定评测数据集"]
-    n1["评估基础召回能力"]
-    n2["评估混合检索的增益"]
-    n3["评估Reranker的独立增益"]
-    n4["比较延迟、成本和准确率"]
-    n5["选择最合适的检索架构"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>而不是默认 BM25、Dense、RRF、Reranker 全部加上就一定最好。</p>
-<p>这里引用的是你此前的历史实验结果，没有重新运行实验或审查当前版本源码。</p>
-<hr />
-<h2 id="function-calling-agent">二、Function Calling 与 Agent 能力是如何训练出来的？</h2>
-<p>之前我们学习 Function Calling 时，主要站在应用开发的角度理解它。</p>
-<p>现在从 Transformer 的角度重新认识它。</p>
-<h3 id="21-json">2.1 模型为什么能够输出结构化 JSON？</h3>
-<p>对于 Transformer 来说，下面两种输出在底层没有本质区别。</p>
-<p>普通文本：</p>
-<blockquote>
-<p>南京今天的天气是晴天。</p>
-</blockquote>
-<p>结构化工具调用：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;get_weather&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">&quot;arguments&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="nt">&quot;city&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;南京&quot;</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>它们最终都可以转换为 Token 序列，通过自回归方式逐个生成。</p>
-<p>模型并不需要一种完全独立的神经网络来实现 Function Calling。</p>
-<p>它需要学习的是：</p>
-<ul>
-<li>什么情况下应该调用工具？</li>
-<li>应该选择哪个工具？</li>
-<li>如何根据用户需求构造参数？</li>
-<li>获取工具结果之后如何继续完成任务？</li>
-</ul>
-<h3 id="22-function-calling">2.2 Function Calling 的训练数据</h3>
-<p>假设训练一个拥有查询天气能力的 Agent 模型。</p>
-<p>一个完整的训练轨迹可以简化成：</p>
-<p><strong>System：</strong> 你是一个助手，可以调用天气查询工具。</p>
-<p><strong>Tools：</strong> <code>get_weather(city: string)</code></p>
-<p><strong>User：</strong> 南京今天需要带伞吗？</p>
-<p><strong>Assistant Tool Call：</strong> <code>{"name": "get_weather", "arguments": {"city": "南京"}}</code></p>
-<p><strong>Tool Result：</strong> <code>{"weather": "rain", "temperature": 12}</code></p>
-<p><strong>Assistant：</strong> 今天南京有雨，建议携带雨伞。</p>
-<p>这些内容会按照模型规定的 Chat Template 和工具调用格式转换成 Token 序列。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["系统指令 + 工具描述 + 用户问题"]
-    n1["Transformer"]
-    n2["预测工具调用"]
-    n3["根据标准答案计算Loss"]
-    n4["更新参数"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这属于 SFT 指令微调。</p>
-<p>如果训练数据足够丰富，模型可以逐渐学习工具选择、参数构造、工具结果理解以及多步任务处理。</p>
-<p>但真正高级的 Agent 能力不能只依赖模仿已有轨迹，还可以通过强化学习进一步优化。</p>
-<h3 id="23-agent">2.3 如何通过强化学习训练 Agent？</h3>
-<p>假设要训练一个能够操作数据库的智能体。</p>
-<blockquote>
-<p>任务：查询某个订单的物流状态。</p>
-</blockquote>
-<p>模型可能产生不同的执行轨迹：</p>
-<table>
-<thead>
-<tr>
-<th>轨迹</th>
-<th>实际执行过程</th>
-<th>奖励示例</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>A</td>
-<td>正确查询订单并返回物流信息</td>
-<td>1.0</td>
-</tr>
-<tr>
-<td>B</td>
-<td>查询了错误的订单</td>
-<td>0</td>
-</tr>
-<tr>
-<td>C</td>
-<td>最终成功，但重复调用多次工具</td>
-<td>0.7</td>
-</tr>
-<tr>
-<td>D</td>
-<td>没有调用工具，直接编造物流信息</td>
-<td>0</td>
-</tr>
-<tr>
-<td>E</td>
-<td>尝试未经授权的数据库修改</td>
-<td>-1.0</td>
-</tr>
-</tbody>
-</table>
-<p>通过环境反馈，可以构造任务奖励：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="R=w_1R_success +w_2R_efficiency +w_3R_safety"><mrow><mi>R</mi><mo>=</mo><msub><mi>w</mi><mn>1</mn></msub><msub><mi>R</mi><mrow><mtext>success</mtext></mrow></msub><mspace width=".18em"/><mo>+</mo><msub><mi>w</mi><mn>2</mn></msub><msub><mi>R</mi><mrow><mtext>efficiency</mtext></mrow></msub><mspace width=".18em"/><mo>+</mo><msub><mi>w</mi><mn>3</mn></msub><msub><mi>R</mi><mrow><mtext>safety</mtext></mrow></msub></mrow></math></span></p>
-<p>分别评价任务成功、执行效率和安全合规。</p>
-<p>这些奖励可以进一步用于 GRPO、PPO 等强化学习算法。</p>
-<p>这里的关键是：<strong>奖励必须依据真实执行结果，而不能只依据模型最后声称自己做了什么。</strong></p>
-<p>例如模型说“订单已经修改成功”，但数据库中实际没有发生变化，就不应该获得任务成功奖励。</p>
-<h3 id="24-agenthubagent">2.4 结合 AgentHub：Agent 评测和模型强化学习有什么联系？</h3>
-<p>你之前在 AgentHub 中做过工具调用轨迹、可信证据绑定、权限策略执行和业务结果核验等评测工作。</p>
-<p>这些机制不仅可以用于评价 Agent，理论上也可以进一步成为训练数据构造和奖励生成的基础。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R["Agent Runtime"] --&gt; E["执行真实任务"] --&gt; C["收集完整执行轨迹"]
-    C --&gt; C1["工具调用证据"]
-    C --&gt; C2["权限合规证据"]
-    C --&gt; C3["业务结果证据"]
-    C1 --&gt; V["评测与核验"]
-    C2 --&gt; V
-    C3 --&gt; V
-    V --&gt; O1["离线评测"]
-    V --&gt; O2["训练数据"]
-    O1 --&gt; O11["模型选型"] --&gt; O12["发布门禁"]
-    O2 --&gt; O21["SFT / DPO / RL"] --&gt; O22["优化模型能力"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这实际上就是 Agent Evaluation 与 Agent Training 之间可以建立的联系。</p>
-<p>不过，并不是所有评测指标都适合直接作为奖励函数。</p>
-<p>例如，如果单纯奖励工具调用次数少，模型可能为了获得更高奖励而省略必要的验证操作。</p>
-<p>所以更合理的方式是：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["先保证任务成功、安全合规"]
-    n1["再优化工具次数、Token成本、执行延迟"]
-    n0 --&gt; n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>必须明确，以上是基于你现有评测体系的进一步设计思路，不代表 AgentHub 已经实现了模型强化学习训练闭环。</p>
-<h3 id="25-agent-runtime">2.5 为什么模型能力再强，也不能代替 Agent Runtime？</h3>
-<p>模型通过训练学习的是行为概率，而不是严格的业务约束。</p>
-<p>例如：</p>
-<blockquote>
-<p>训练目标：提高正确调用工具的概率。</p>
-</blockquote>
-<p>并不等于：</p>
-<p>系统保证：</p>
-<ul>
-<li>错误参数绝对不会执行。</li>
-<li>越权请求绝对不会派发。</li>
-<li>重复付款绝对不会发生。</li>
-</ul>
-<p>因此，Agent 系统仍然需要确定性的工程机制。</p>
+<h2 id="reranker_3">七、Reranker 存在哪些问题？</h2>
 <table>
 <thead>
 <tr>
 <th>问题</th>
-<th>主要解决方式</th>
+<th>具体表现</th>
+<th>改进方式</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>工具选择不准确</td>
-<td>模型训练、工具检索</td>
+<td>计算开销较大</td>
+<td>每个候选都需要配对推理</td>
+<td>Batch、模型蒸馏、量化</td>
 </tr>
 <tr>
-<td>参数格式不正确</td>
-<td>Structured Outputs、Schema 校验</td>
+<td>依赖初步召回</td>
+<td>未召回的文档无法重排</td>
+<td>提升 Recall、混合检索</td>
 </tr>
 <tr>
-<td>参数业务语义错误</td>
-<td>业务逻辑校验</td>
+<td>长文本截断</td>
+<td>关键证据可能被截断</td>
+<td>合理切块、长上下文模型</td>
 </tr>
 <tr>
-<td>越权调用</td>
-<td>权限系统、Dispatch Guard</td>
+<td>领域泛化不足</td>
+<td>专业术语理解不准确</td>
+<td>领域微调</td>
 </tr>
 <tr>
-<td>重复执行</td>
-<td>幂等键、事务控制</td>
+<td>假相关文档</td>
+<td>主题相关但不能回答问题</td>
+<td>困难负样本训练</td>
 </tr>
 <tr>
-<td>工具执行失败</td>
-<td>重试、回退、重新规划</td>
+<td>多跳推理不足</td>
+<td>单篇文档不相关，组合后有价值</td>
+<td>多轮检索、联合证据排序</td>
 </tr>
 <tr>
-<td>模型虚报任务成功</td>
-<td>真实结果核验</td>
-</tr>
-<tr>
-<td>任务中断</td>
-<td>Checkpoint、状态机</td>
+<td>分数不可靠</td>
+<td>不同查询的分数难以统一比较</td>
+<td>阈值校准、独立评测</td>
 </tr>
 </tbody>
 </table>
-<p>这是 AI Agent 开发中非常重要的设计原则：</p>
-<p><strong>模型负责概率性的理解与决策，运行时负责确定性的约束与执行。</strong></p>
-<hr />
-<h2 id="_1">三、上下文工程：为什么不训练模型也能提高能力？</h2>
-<p>这是 Agent 开发岗位比传统模型算法岗位更需要掌握的内容。</p>
-<h3 id="31-transformer-context-engineering">3.1 从 Transformer 看 Context Engineering</h3>
-<p>大语言模型的实际输入并不只是用户最后说的一句话。</p>
-<p>一个完整的 Agent 上下文可能包括：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    S1["System Prompt：角色、规则"]
-    S2["User Profile：用户偏好"]
-    S3["Agent Memory：长期记忆"]
-    S4["Chat History：历史对话"]
-    S5["Retrieved Docs：RAG 检索结果"]
-    S6["Tool Schema：可用工具"]
-    S7["Task State：当前任务状态"]
-    S8["Tool Results：历史执行结果"]
-    S9["User Query：当前问题"]
-    S1 --&gt; C["上下文 C"]
-    S2 --&gt; C
-    S3 --&gt; C
-    S4 --&gt; C
-    S5 --&gt; C
-    S6 --&gt; C
-    S7 --&gt; C
-    S8 --&gt; C
-    S9 --&gt; C
-    C --&gt; TK["Tokenizer"] --&gt; MD["Transformer"] --&gt; O["模型输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这些信息最终都会转换成 Token 或其他模型能够处理的输入表示，参与模型的上下文计算。</p>
-<p>从概率角度看：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P(y_t | C, y_&lt;t)"><mrow><mi>P</mi><mo>(</mo><msub><mi>y</mi><mi>t</mi></msub><mspace width=".18em"/><mo>|</mo><mspace width=".18em"/><mi>C</mi><mo>,</mo><mspace width=".18em"/><msub><mi>y</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow></msub><mo>)</mo></mrow></math></span></p>
-<p>其中 <span class="plain-math" aria-label="C">C</span> 就是系统提供的上下文。</p>
-<p>上下文工程的本质，是在模型权重不变的情况下，通过改善 <span class="plain-math" aria-label="C">C</span> 来提高模型输出质量。</p>
-<h3 id="32-in-context-learning-fine-tuning">3.2 In-Context Learning 与 Fine-Tuning</h3>
-<p>In-Context Learning（ICL，上下文学习）是指模型通过当前上下文中的示例和指令，表现出适应新任务的能力。</p>
-<p>例如：</p>
-<p>请按照以下格式提取网络协议名称。</p>
-<p>示例：</p>
-<p>输入：TCP 是一种传输层协议。</p>
-<p>输出：<code>{"protocol": "TCP"}</code></p>
-<p>输入：HTTP 用于应用层通信。</p>
-<p>输出：<code>{"protocol": "HTTP"}</code></p>
-<p>现在处理：</p>
-<p>输入：BFD 用于快速检测链路故障。</p>
-<p>输出：</p>
-<p>模型可以根据上下文中的示例输出：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span><span class="nt">&quot;protocol&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;BFD&quot;</span><span class="p">}</span>
-</code></pre></div>
-<p>这个过程没有反向传播，也没有更新模型权重。</p>
+<p>其中最重要的是第二点。</p>
+<p><strong>Reranker 无法找回没有进入候选集合的文档。</strong></p>
+<p>例如正确文档在整个知识库中排名第 101，但初步检索只召回了 Top-100，那么无论 Reranker 多强，都无法将它找出来。</p>
+<p>所以通常先保证召回率，再优化排序质量。</p>
+<h2 id="rrf-reranker">八、RRF 和 Reranker 有什么区别？</h2>
+<p>这也是面试中很容易被追问的知识点。</p>
 <table>
 <thead>
 <tr>
 <th>对比</th>
-<th>In-Context Learning</th>
-<th>Fine-Tuning</th>
+<th>RRF</th>
+<th>Reranker</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>是否修改模型参数</td>
+<td>本质</td>
+<td>排名融合算法</td>
+<td>相关性排序模型</td>
+</tr>
+<tr>
+<td>输入</td>
+<td>多路文档排名</td>
+<td>Query 和文档内容</td>
+</tr>
+<tr>
+<td>是否理解语义</td>
 <td>否</td>
 <td>是</td>
 </tr>
 <tr>
 <td>是否需要训练</td>
 <td>否</td>
-<td>是</td>
+<td>通常需要</td>
 </tr>
 <tr>
-<td>能力生效范围</td>
-<td>当前提供的上下文</td>
-<td>微调后的模型</td>
+<td>计算开销</td>
+<td>很低</td>
+<td>相对较高</td>
 </tr>
 <tr>
-<td>修改成本</td>
-<td>低</td>
-<td>较高</td>
-</tr>
-<tr>
-<td>推理开销</td>
-<td>示例占用上下文</td>
-<td>不一定需要重复提供示例</td>
-</tr>
-<tr>
-<td>适合场景</td>
-<td>临时任务、少量示例</td>
-<td>稳定、重复的任务行为</td>
+<td>主要目标</td>
+<td>合并多路检索结果</td>
+<td>重新判断文档相关性</td>
 </tr>
 </tbody>
 </table>
-<h3 id="33-rag">3.3 为什么上下文窗口越来越长，仍然需要 RAG？</h3>
-<p>假设模型支持 128K Token 上下文，为什么不直接将整个知识库输入模型？</p>
-<p>原因有四个。</p>
-<p>第一，知识库可能远远超过上下文容量。</p>
-<p>第二，长上下文会增加 Prefill 计算、KV Cache 和推理成本。</p>
-<p>第三，模型并不一定能够稳定利用所有位置的信息，长上下文中仍然可能出现信息遗漏或干扰。</p>
-<p>第四，知识库中的权限、版本、来源、更新时间等信息需要通过应用系统管理。</p>
-<p>因此：</p>
-<ul>
-<li>长上下文：提高模型一次能读取多少信息的上限。</li>
-<li>RAG：提高模型实际读取的信息质量与相关性。</li>
-<li>Context Engineering：决定哪些信息在何时进入模型。</li>
-</ul>
-<p>三者解决的是不同的问题。</p>
-<h3 id="34-agent-memory-kv-cache">3.4 Agent Memory 与 KV Cache 有什么区别？</h3>
-<p>这也是很容易混淆的一组概念。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["BM25 排名"] --&gt; C["RRF：根据已有排名进行融合"]
+    B["Dense 排名"] --&gt; C
+    C --&gt; D["候选文档"]
+    D --&gt; E["Reranker：重新阅读内容"]
+    E --&gt; F["最终排名"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>RRF 不需要读取文档正文，只需要知道文档在各路检索中的排名。</p>
+<p>而 Reranker 会根据 Query 和文档内容重新计算相关性。</p>
+<h2 id="reranker_4">九、如何评估 Reranker 的效果？</h2>
+<p>结合你之前在 AgentHub 中进行的 RAG 检索评测，可以重点关注以下指标。</p>
 <table>
 <thead>
 <tr>
-<th>对比</th>
-<th>Agent Memory</th>
-<th>KV Cache</th>
+<th>指标</th>
+<th>衡量内容</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>所在层次</td>
-<td>应用层</td>
-<td>模型推理层</td>
+<td>Recall\@K</td>
+<td>前 K 个结果覆盖了多少相关文档</td>
 </tr>
 <tr>
-<td>存储内容</td>
-<td>用户信息、任务历史、事实、经验</td>
-<td>Attention 的 K、V 张量</td>
+<td>Precision\@K</td>
+<td>前 K 个结果中有多少是相关文档</td>
 </tr>
 <tr>
-<td>存储介质</td>
-<td>数据库、文件、向量数据库</td>
-<td>GPU 显存或其他缓存介质</td>
+<td>MRR</td>
+<td>第一个相关文档出现得是否足够靠前</td>
 </tr>
 <tr>
-<td>是否具有业务语义</td>
-<td>可以具有</td>
-<td>通常没有显式业务语义</td>
+<td>nDCG\@K</td>
+<td>整体排序质量，考虑位置和相关性等级</td>
 </tr>
 <tr>
-<td>主要作用</td>
-<td>跨任务保存和恢复信息</td>
-<td>避免重复计算</td>
-</tr>
-<tr>
-<td>是否修改模型参数</td>
-<td>否</td>
-<td>否</td>
+<td>Latency</td>
+<td>重排序引入了多少额外延迟</td>
 </tr>
 </tbody>
 </table>
-<ul>
-<li>Agent Memory：记住用户喜欢什么、任务做到了哪里。</li>
-<li>KV Cache：记住已经计算过的 Attention 中间结果。</li>
-</ul>
-<p>另外还有 Prefix Cache（前缀缓存）。</p>
-<p>如果多个请求拥有相同的系统提示词、工具描述等 Token 前缀，推理引擎可以尝试复用相应的 KV Cache。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R1["请求 A：（相同的 System Prompt）+ 问题 A"]
-    R2["请求 B：（相同的 System Prompt）+ 问题 B"]
-    R3["请求 C：（相同的 System Prompt）+ 问题 C"]
-    R1 --&gt; C["复用公共前缀缓存"]
-    R2 --&gt; C
-    R3 --&gt; C</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>它通常要求前缀 Token、模型及相关运行配置兼容，还需要考虑多租户缓存隔离。</p>
-<p>对于 AgentHub 这类经常重复发送工具定义、系统规则和任务描述的系统，稳定的 Prompt 前缀设计具有实际的推理优化价值。</p>
+<p>假设正确文档原本排名第 8，重排序后变成第 1。</p>
+<p>假设只有一个相关文档，重排前后候选集合不变。</p>
+<p>可以看到，Recall\@10 没有变化，但是 MRR 和 nDCG\@10 得到了显著提升。</p>
+<p>这就是为什么评估 Reranker 时，不能只看 Recall，还要重点关注排序指标。</p>
+<p>另外，你此前在 AgentHub 的实验中发现，较强的 Qwen Embedding 纯 Dense 检索可以超过原有混合检索加 BGE 重排的方案。</p>
+<p>这说明 Reranker 并不一定能够带来收益。更合理的方式是在固定 Embedding 模型、候选集合及数据集的条件下，单独比较使用与不使用 Reranker 的效果，进行消融实验。</p>
+<p>这里引用的是此前讨论的历史实验结论，并没有重新运行实验。</p>
 <hr />
-<h2 id="lora">四、LoRA：为什么只训练少量参数就能微调大模型？</h2>
-<p>这是本阶段最重要的新增知识。</p>
-<h3 id="41">4.1 全参数微调为什么成本很高？</h3>
-<p>假设我们有一个已经训练好的 7B 模型，即 70 亿参数。</p>
-<p>希望让它更擅长通信领域知识问答或者 Agent 工具调用。</p>
-<p>最直接的方式是继续训练整个模型。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    P["预训练模型"]
-    P --&gt; P1["Embedding（更新）"]
-    P --&gt; P2["Attention Wq（更新）"]
-    P --&gt; P3["Attention Wk（更新）"]
-    P --&gt; P4["Attention Wv（更新）"]
-    P --&gt; P5["FFN（更新）"]
-    P --&gt; P6["LayerNorm（更新）"]
-    P --&gt; P7["LM Head（更新）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这就是 Full Fine-Tuning（全参数微调）。</p>
-<p>假设使用 BF16 权重，每个参数占用 2 字节：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="7times10^9times2=14 GB"><mrow><mn>7</mn><mo>×</mo><msup><mn>10</mn><mn>9</mn></msup><mo>×</mo><mn>2</mn><mo>=</mo><mn>14</mn><mtext> GB</mtext></mrow></math></span></p>
-<p>这仅仅是模型权重的大小。</p>
-<p>训练还可能需要：</p>
+<h2 id="_1">十、面试标准回答</h2>
+<p><strong>面试官：介绍一下 Reranker，它的原理是什么，为什么 RAG 需要重排序？</strong></p>
+<blockquote>
+<p>Reranker 是 RAG 系统中用于对初步召回文档进行精细排序的模型，主要目的是提高相关文档在检索结果中的排名。
+与 Embedding 模型采用的双塔结构不同，经典 Reranker 通常采用 Cross-Encoder 架构，将 Query 和 Document 拼接后共同输入 Transformer，通过 Attention 实现两者之间细粒度的语义交互，最终直接输出相关性得分。
+在训练方面，通常利用正负样本和困难负样本，通过 Pointwise、Pairwise 或 Listwise 等学习排序方法进行优化。
+由于 Cross-Encoder 无法提前计算面向未知 Query 的文档相关性分数，计算开销相对较大。因此，在 RAG 中通常先使用 BM25 或 Embedding 快速召回候选文档，再使用 Reranker 进行精排，从而兼顾检索效率与准确性。</p>
+</blockquote>
+<h2 id="_2">十一、将三个检索技术串联起来</h2>
 <table>
 <thead>
 <tr>
-<th>存储项目</th>
-<th>每参数字节数示例</th>
+<th>技术</th>
+<th>核心原理</th>
+<th>解决的问题</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>BF16 模型权重</td>
-<td>2</td>
+<td>BM25</td>
+<td>TF、IDF、长度归一化</td>
+<td>关键词是否匹配</td>
 </tr>
 <tr>
-<td>BF16 梯度</td>
-<td>2</td>
+<td>Embedding</td>
+<td>双塔结构、对比学习</td>
+<td>文本语义是否相关</td>
 </tr>
 <tr>
-<td>FP32 主权重副本</td>
-<td>4</td>
+<td>RRF</td>
+<td>倒数排名融合</td>
+<td>如何合并多路检索</td>
 </tr>
 <tr>
-<td>Adam 一阶矩</td>
-<td>4</td>
-</tr>
-<tr>
-<td>Adam 二阶矩</td>
-<td>4</td>
-</tr>
-<tr>
-<td>合计</td>
-<td>16</td>
+<td>Reranker</td>
+<td>交叉编码、学习排序</td>
+<td>文档是否符合具体查询需求</td>
 </tr>
 </tbody>
 </table>
-<p>在这种混合精度训练配置下：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="7times10^9times16=112 GB"><mrow><mn>7</mn><mo>×</mo><msup><mn>10</mn><mn>9</mn></msup><mo>×</mo><mn>16</mn><mo>=</mo><mn>112</mn><mtext> GB</mtext></mrow></math></span></p>
-<p>再加上激活值和运行时开销，显存需求会更高。</p>
-<p>不同训练框架的权重、梯度和优化器存储方式有所区别，这里的 112 GB 是一种配置下的理论估算，并不是所有全参数微调的固定显存需求。</p>
-<p>那么有没有办法不更新全部参数？</p>
-<p>这就是 PEFT（Parameter-Efficient Fine-Tuning，参数高效微调）。</p>
-<p>LoRA 是其中最经典的方法之一。</p>
-<h3 id="42-lora">4.2 LoRA 的核心思想</h3>
-<p>假设 Transformer 中某个线性层的计算是：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=Wx"><mrow><mi>y</mi><mo>=</mo><mi>Wx</mi></mrow></math></span></p>
-<p>预训练已经得到权重矩阵 <span class="plain-math" aria-label="W_0">W<sub>0</sub></span>。</p>
-<p>如果采用全参数微调，那么训练后：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W=W_0+Δ W"><mrow><mi>W</mi><mo>=</mo><msub><mi>W</mi><mn>0</mn></msub><mo>+</mo><mo>Δ</mo><mspace width=".18em"/><mi>W</mi></mrow></math></span></p>
-<p>其中 <span class="math-inline-wrap"><math class="math-inline" aria-label="Δ W"><mrow><mo>Δ</mo><mspace width=".18em"/><mi>W</mi></mrow></math></span> 表示微调带来的权重变化。</p>
-<p>LoRA 提出一个假设：</p>
-<p>虽然原始权重矩阵非常大，但针对具体下游任务所需要的权重变化，可能具有相对较低的内在秩。</p>
-<p>因此，不必直接训练整个 <span class="math-inline-wrap"><math class="math-inline" aria-label="Δ W"><mrow><mo>Δ</mo><mspace width=".18em"/><mi>W</mi></mrow></math></span>，而是用两个小矩阵的乘积近似它。</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed Δ W=BA"><mrow><mi mathvariant="normal">boxed</mi><mrow><mo>Δ</mo><mspace width=".18em"/><mi>W</mi><mo>=</mo><mi>BA</mi></mrow></mrow></math></span></p>
-<p>于是：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=W_0x+BAx"><mrow><mi>y</mi><mo>=</mo><msub><mi>W</mi><mn>0</mn></msub><mi>x</mi><mo>+</mo><mi>BAx</mi></mrow></math></span></p>
-<p>考虑缩放系数后：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed y=W_0x+αrBAx"><mrow><mi mathvariant="normal">boxed</mi><mrow><mi>y</mi><mo>=</mo><msub><mi>W</mi><mn>0</mn></msub><mi>x</mi><mo>+</mo><mfrac><mrow><mi>α</mi></mrow><mrow><mi>r</mi></mrow></mfrac><mi>BAx</mi></mrow></mrow></math></span></p>
-<p>这就是经典 LoRA 的核心公式。<a href="https://arxiv.org/abs/2106.09685?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">LoRA: Low-Rank Adaptation of Large Language Models</a>; <a href="https://github.com/huggingface/peft/blob/main/docs/source/package_reference/lora.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">peft/docs/source/package_reference/lora.md at main · huggingface/peft</a></p>
-<h3 id="43-lora">4.3 用矩阵维度真正理解 LoRA</h3>
-<p>假设一个原始线性层的输入输出维度都是 4096。</p>
-<p>那么：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_0∈mathbbR^4096times4096"><mrow><msub><mi>W</mi><mn>0</mn></msub><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mn>4096</mn><mo>×</mo><mn>4096</mn></mrow></msup></mrow></math></span></p>
-<p>原始权重参数量为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="4096^2=16,777,216"><mrow><msup><mn>4096</mn><mn>2</mn></msup><mo>=</mo><mn>16</mn><mo>,</mo><mn>777</mn><mo>,</mo><mn>216</mn></mrow></math></span></p>
-<p>如果采用 LoRA，选择 Rank <span class="plain-math" aria-label="r=16">r=16</span>。</p>
-<p>那么：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="A∈mathbbR^16times4096"><mrow><mi>A</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mn>16</mn><mo>×</mo><mn>4096</mn></mrow></msup></mrow></math></span></p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="B∈mathbbR^4096times16"><mrow><mi>B</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mn>4096</mn><mo>×</mo><mn>16</mn></mrow></msup></mrow></math></span></p>
-<p>最终：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="BA∈mathbbR^4096times4096"><mrow><mi>BA</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mn>4096</mn><mo>×</mo><mn>4096</mn></mrow></msup></mrow></math></span></p>
-<p>虽然乘积 BA 的尺寸与原始矩阵完全相同，但我们只需要训练 A 和 B。</p>
-<table>
-<thead>
-<tr>
-<th>项目</th>
-<th>参数量</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>原始矩阵参数</td>
-<td>16,777,216</td>
-</tr>
-<tr>
-<td>LoRA 可训练参数</td>
-<td>131,072</td>
-</tr>
-</tbody>
-</table>
-<p>可训练参数仅为原矩阵的约 0.78%，减少约 128 倍。</p>
-<p>计算公式：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P_LoRA =4096times16+16times4096 =131072"><mrow><msub><mi>P</mi><mrow><mtext>LoRA</mtext></mrow></msub><mspace width=".18em"/><mo>=</mo><mn>4096</mn><mo>×</mo><mn>16</mn><mo>+</mo><mn>16</mn><mo>×</mo><mn>4096</mn><mspace width=".18em"/><mo>=</mo><mn>131072</mn></mrow></math></span></p>
-<p>对于单个矩阵而言，可训练参数从约 1678 万减少到了约 13 万。</p>
-<p>但原始矩阵仍然需要保留和参与前向计算。</p>
-<p><strong>LoRA 减少的是需要训练的参数数量，而不是直接将原始模型缩小 128 倍。</strong></p>
-<h3 id="44-low-rank-adaptation">4.4 为什么叫 Low-Rank Adaptation？</h3>
-<p>这里的 Rank 就是线性代数中的矩阵秩。</p>
-<p>对于：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Δ W=BA"><mrow><mo>Δ</mo><mspace width=".18em"/><mi>W</mi><mo>=</mo><mi>BA</mi></mrow></math></span></p>
-<p>存在：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="operatornamerank(BA) ≤ min(operatornamerank(A), operatornamerank(B)) ≤ r"><mrow><mi mathvariant="normal">rank</mi><mo>(</mo><mi>BA</mi><mo>)</mo><mspace width=".18em"/><mo>≤</mo><mspace width=".18em"/><mi mathvariant="normal">min</mi><mo>(</mo><mi mathvariant="normal">rank</mi><mo>(</mo><mi>A</mi><mo>)</mo><mo>,</mo><mspace width=".18em"/><mi mathvariant="normal">rank</mi><mo>(</mo><mi>B</mi><mo>)</mo><mo>)</mo><mspace width=".18em"/><mo>≤</mo><mspace width=".18em"/><mi>r</mi></mrow></math></span></p>
-<p>如果选择 <span class="plain-math" aria-label="r=16">r=16</span>，那么无论 BA 最终是多大的矩阵，其秩都不会超过 16。</p>
-<p>这意味着模型只能在一个受约束的低秩空间中调整原有权重。</p>
-<p>这种限制具有两个效果：</p>
-<ul>
-<li>大幅减少需要训练的参数数量。</li>
-<li>限制权重更新的表达能力，形成一定的正则化效果。</li>
-</ul>
-<p>原始模型已经拥有大量基础能力，LoRA 尝试学习针对新任务所需要的增量，而不是重新学习整个语言模型。</p>
-<p>这也是它通常能够使用较少数据和计算资源完成领域适配的原因之一。</p>
-<h3 id="45-lora-rank-alpha">4.5 LoRA 中的 Rank 和 Alpha 是什么？</h3>
-<p>假设矩阵维度仍然为 4096 × 4096。</p>
-<table>
-<thead>
-<tr>
-<th>Rank</th>
-<th>LoRA 参数量</th>
-<th>占原矩阵比例</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>4</td>
-<td>32,768</td>
-<td>0.195%</td>
-</tr>
-<tr>
-<td>8</td>
-<td>65,536</td>
-<td>0.391%</td>
-</tr>
-<tr>
-<td>16</td>
-<td>131,072</td>
-<td>0.781%</td>
-</tr>
-<tr>
-<td>32</td>
-<td>262,144</td>
-<td>1.563%</td>
-</tr>
-<tr>
-<td>64</td>
-<td>524,288</td>
-<td>3.125%</td>
-</tr>
-</tbody>
-</table>
-<p>Rank 越大，允许的权重变化空间通常越丰富，但训练成本也随之增加，并不意味着效果一定更好。</p>
-<p>Alpha 用于控制 LoRA 分支的缩放程度。</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="s=αr"><mrow><mi>s</mi><mo>=</mo><mfrac><mrow><mi>α</mi></mrow><mrow><mi>r</mi></mrow></mfrac></mrow></math></span></p>
-<p>例如：</p>
-<ul>
-<li><span class="plain-math" aria-label="r = 16">r = 16</span></li>
-<li><span class="math-inline-wrap"><math class="math-inline" aria-label="α = 32"><mrow><mi>α</mi><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mn>32</mn></mrow></math></span></li>
-<li>缩放系数 <span class="plain-math" aria-label="= 2">= 2</span></li>
-</ul>
-<p>这里介绍的是经典 LoRA 缩放方式，部分改进版本会使用不同的缩放策略。</p>
-<h3 id="46-lora-a-b">4.6 LoRA 的 A 和 B 如何初始化？</h3>
-<p>这是一个很有意思的设计。</p>
-<p>经典 LoRA 通常使用：</p>
-<ul>
-<li>A：随机初始化</li>
-<li>B：初始化为全 0</li>
-</ul>
-<p>于是训练开始前：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="BA=0"><mrow><mi>BA</mi><mo>=</mo><mn>0</mn></mrow></math></span></p>
-<p>因此：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_0+BA=W_0"><mrow><msub><mi>W</mi><mn>0</mn></msub><mo>+</mo><mi>BA</mi><mo>=</mo><msub><mi>W</mi><mn>0</mn></msub></mrow></math></span></p>
-<p>这意味着刚刚加入 LoRA 时，模型的输出不会因为新增分支而发生改变。</p>
-<p>随后反向传播逐渐更新 A 和 B。</p>
-<p>如果两个矩阵都初始化为全零，由于乘积结构，两者初始梯度都可能为零，训练就无法正常启动。</p>
-<h3 id="47-lora-transformer">4.7 LoRA 通常加在 Transformer 的什么位置？</h3>
-<p>回忆之前学习的 Transformer 参数结构：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    B["Transformer Block"]
-    B --&gt; AT["Attention"]
-    B --&gt; FF["FFN"]
-    AT --&gt; Q["q_proj ← 可以添加 LoRA"]
-    AT --&gt; K["k_proj ← 可以添加 LoRA"]
-    AT --&gt; V["v_proj ← 可以添加 LoRA"]
-    AT --&gt; O["o_proj ← 可以添加 LoRA"]
-    FF --&gt; G["gate_proj ← 可以添加 LoRA"]
-    FF --&gt; U["up_proj ← 可以添加 LoRA"]
-    FF --&gt; D["down_proj ← 可以添加 LoRA"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>经典 LoRA 常对 Q、V 等 Attention 投影进行适配，也可以扩展到所有主要线性层。</p>
-<p>不同目标模块会影响微调参数量、显存占用和最终效果。</p>
-<p>例如：</p>
-<ul>
-<li>只微调 q_proj、v_proj：训练参数更少。</li>
-<li>微调 Attention 和 FFN 的全部线性层：适配空间更大，训练成本相对更高。</li>
-</ul>
-<p>应该根据具体任务进行消融实验，而不是认为某种目标模块组合永远最好。</p>
-<h3 id="48-lora-linear">4.8 手写一个 LoRA Linear</h3>
-<p>如果不使用任何 PEFT 框架，LoRA 的核心逻辑其实非常简单。</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
-<span class="kn">from</span> <span class="nn">torch</span> <span class="kn">import</span> <span class="n">nn</span>
-
-<span class="k">class</span> <span class="nc">LoRALinear</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
-
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">rank</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mi">32</span><span class="p">):</span>
-        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">base</span> <span class="o">=</span> <span class="n">base</span>
-
-        <span class="c1"># 冻结原始权重</span>
-        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">base</span><span class="o">.</span><span class="n">parameters</span><span class="p">():</span>
-            <span class="n">p</span><span class="o">.</span><span class="n">requires_grad</span> <span class="o">=</span> <span class="kc">False</span>
-
-        <span class="c1"># 低秩投影</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">A</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span>
-            <span class="n">base</span><span class="o">.</span><span class="n">in_features</span><span class="p">,</span>
-            <span class="n">rank</span><span class="p">,</span>
-            <span class="n">bias</span><span class="o">=</span><span class="kc">False</span>
-        <span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">B</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span>
-            <span class="n">rank</span><span class="p">,</span>
-            <span class="n">base</span><span class="o">.</span><span class="n">out_features</span><span class="p">,</span>
-            <span class="n">bias</span><span class="o">=</span><span class="kc">False</span>
-        <span class="p">)</span>
-
-        <span class="c1"># 初始增量为0</span>
-        <span class="n">nn</span><span class="o">.</span><span class="n">init</span><span class="o">.</span><span class="n">zeros_</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">B</span><span class="o">.</span><span class="n">weight</span><span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">/</span> <span class="n">rank</span>
-
-    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
-
-        <span class="n">original</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">base</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-
-        <span class="n">delta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">B</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">A</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
-
-        <span class="k">return</span> <span class="n">original</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="o">*</span> <span class="n">delta</span>
-</code></pre></div>
-<p>整个 LoRA 的精髓就在这一行：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">return</span> <span class="n">original</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="o">*</span> <span class="n">delta</span>
-</code></pre></div>
-<p>前向传播时，基础权重分支和 LoRA 分支共同参与计算。</p>
-<p>反向传播时，基础权重被冻结，只更新 LoRA 参数。</p>
-<h3 id="49">4.9 冻结基础权重后，是否不需要反向传播？</h3>
-<p>仍然需要。</p>
-<p>冻结参数意味着不计算或保存该参数自身的梯度，不代表梯度不能经过这一层继续传播。</p>
-<p>例如：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["LoRA Layer 1"]
-    n1["Frozen Transformer Layer"]
-    n2["LoRA Layer 2"]
-    n3["Loss"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>为了训练第一层 LoRA，梯度依然需要经过中间被冻结的 Transformer Layer。</p>
-<p>所以 LoRA 虽然减少了梯度和优化器状态的显存需求，但依然需要前向计算和必要的中间激活值。</p>
-<p>这也是为什么 LoRA 的可训练参数减少 99%，实际训练显存却不会同比例减少 99%。</p>
-<h3 id="410-lora">4.10 LoRA 微调完成后如何部署？</h3>
-<p>有两种方式。</p>
-<p><strong>方式一：保留独立 Adapter。</strong></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    B["基础模型"]
-    B --&gt; L1["通信领域 LoRA"]
-    B --&gt; L2["客服领域 LoRA"]
-    B --&gt; L3["代码生成 LoRA"]
-    B --&gt; L4["Agent 工具调用 LoRA"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>同一个基础模型可以根据任务加载不同的 Adapter。</p>
-<p><strong>方式二：合并权重。</strong></p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_merged= W_0+αrBA"><mrow><msub><mi>W</mi><mrow><mtext>merged</mtext></mrow></msub><mo>=</mo><mspace width=".18em"/><msub><mi>W</mi><mn>0</mn></msub><mo>+</mo><mfrac><mrow><mi>α</mi></mrow><mrow><mi>r</mi></mrow></mfrac><mi>BA</mi></mrow></math></span></p>
-<p>合并之后可以像普通模型一样进行推理，不需要额外计算 LoRA 分支。</p>
-<p>对于浮点权重，这种合并在数学上等价于原来的 LoRA 计算，实际可能存在浮点舍入差异。对于量化权重，合并通常还需要反量化或重新量化等额外处理。</p>
-<p>这对需要维护多个领域智能体的应用非常有价值。</p>
-<hr />
-<h2 id="qlora">五、QLoRA：为什么消费级显卡也可以微调大模型？</h2>
-<p>LoRA 已经减少了可训练参数，但还存在一个问题：</p>
-<p><strong>原始模型虽然不训练，却仍然需要加载到显存中。</strong></p>
-<p>例如一个 7B 模型，BF16 权重本身就需要约 14 GB。</p>
-<p>如果只有 12 GB 显存，直接加载完整 BF16 模型就可能存在困难，更不用说进行训练。</p>
-<p>QLoRA 正是为了解决这个问题。</p>
-<h3 id="51-qlora">5.1 QLoRA 的核心思想</h3>
-<p>QLoRA 可以理解为：</p>
-<table>
-<thead>
-<tr>
-<th>方案</th>
-<th>基础模型</th>
-<th>Adapter</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>LoRA</td>
-<td>高精度存储，冻结</td>
-<td>高精度训练</td>
-</tr>
-<tr>
-<td>QLoRA</td>
-<td>4bit 量化存储，冻结</td>
-<td>较高精度训练</td>
-</tr>
-</tbody>
-</table>
-<p>数据流如下：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    X["输入 X"]
-    X --&gt; Q["4bit 量化基础权重"]
-    X --&gt; A["LoRA A"]
-    A --&gt; B["LoRA B"]
-    Q --&gt; DQ["按需反量化计算"]
-    DQ --&gt; OUT1["原始模型输出"]
-    B --&gt; OUT2["增量输出"]
-    OUT1 --&gt; F["最终输出"]
-    OUT2 --&gt; F
-    F --&gt; L["Loss"]
-    L --&gt; BP["反向传播"]
-    BP --&gt; UP["只更新 LoRA 参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>QLoRA 的基础模型虽然以 4bit 形式存储，但是计算时通常会按需要转换到 BF16 等计算精度。</p>
-<p>因此：</p>
-<p><strong>QLoRA 并不是将整个训练过程都变成 4bit 运算，而是通过低精度存储冻结的基础权重来节省显存。</strong></p>
-<h3 id="52-qlora">5.2 QLoRA 的三个经典技术</h3>
-<p>QLoRA 原始论文提出了三个重要的显存优化技术。<a href="https://proceedings.neurips.cc/paper_files/paper/2023/hash/1feb87871436031bdc0f2beaa62a049b-Abstract-Conference.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">QLoRA: Efficient Finetuning of Quantized LLMs</a></p>
 <table>
 <thead>
 <tr>
@@ -847,1020 +673,28 @@ flowchart TD
 </thead>
 <tbody>
 <tr>
-<td>NF4（NormalFloat 4）</td>
-<td>针对近似正态分布的权重设计量化表示</td>
+<td>BM25</td>
+<td>找到了相同的关键词</td>
 </tr>
 <tr>
-<td>Double Quantization</td>
-<td>对量化过程中使用的尺度等参数进一步量化</td>
+<td>Embedding</td>
+<td>找到了相似的语义</td>
 </tr>
 <tr>
-<td>Paged Optimizers</td>
-<td>利用分页机制管理优化器相关内存峰值</td>
-</tr>
-</tbody>
-</table>
-<p>其中最需要掌握的是 NF4。</p>
-<p>神经网络的很多权重集中分布在 0 附近，两端相对较少。</p>
-<p>如果使用均匀的 4bit 量化，就可能无法充分利用有限的量化等级。</p>
-<p>NF4 使用与近似正态分布相适应的非均匀量化等级，使有限的表示空间能够更有效地覆盖常见权重值。</p>
-<p>不需要记忆 NF4 的具体编码表。</p>
-<h3 id="53-loraqlora">5.3 全参数微调、LoRA、QLoRA 对比</h3>
-<p>以 7B 模型为例：</p>
-<table>
-<thead>
-<tr>
-<th>对比</th>
-<th>全参数微调</th>
-<th>LoRA</th>
-<th>QLoRA</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>基础模型参数</td>
-<td>更新</td>
-<td>冻结</td>
-<td>冻结</td>
+<td>RRF</td>
+<td>合并不同检索方式的结果</td>
 </tr>
 <tr>
-<td>基础权重存储</td>
-<td>通常较高精度</td>
-<td>通常较高精度</td>
-<td>4bit 量化</td>
+<td>Reranker</td>
+<td>仔细判断哪些文档真正相关</td>
 </tr>
 <tr>
-<td>可训练参数</td>
-<td>全部</td>
-<td>少量 Adapter</td>
-<td>少量 Adapter</td>
-</tr>
-<tr>
-<td>基础权重理论占用</td>
-<td>14 GB</td>
-<td>14 GB</td>
-<td>3.5 GB</td>
-</tr>
-<tr>
-<td>优化器状态</td>
-<td>全模型相关</td>
-<td>Adapter 相关</td>
-<td>Adapter 相关</td>
-</tr>
-<tr>
-<td>显存需求</td>
-<td>高</td>
-<td>较低</td>
-<td>更低</td>
-</tr>
-<tr>
-<td>适配能力</td>
-<td>更自由</td>
-<td>受到低秩约束</td>
-<td>受到低秩及量化影响</td>
+<td>LLM</td>
+<td>利用相关文档生成答案</td>
 </tr>
 </tbody>
 </table>
-<p>上表的 14 GB 和 3.5 GB 只表示理想的原始权重存储量，不是实际训练显存。量化元数据、未量化层、激活值、梯度和运行时缓冲区仍需要额外空间。</p>
-<p>结合你之前使用的 24 GB RTX 4090，7B～8B 级模型的 QLoRA 微调是一个很合适的实践方向。更大的模型能否运行，需要结合上下文长度、Batch Size、梯度检查点和具体架构判断。</p>
-<h3 id="54-hugging-face-qlora">5.4 使用 Hugging Face 实现 QLoRA</h3>
-<p>核心代码通常如下：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
-
-<span class="kn">from</span> <span class="nn">transformers</span> <span class="kn">import</span> <span class="p">(</span>
-    <span class="n">AutoModelForCausalLM</span><span class="p">,</span>
-    <span class="n">BitsAndBytesConfig</span>
-<span class="p">)</span>
-
-<span class="kn">from</span> <span class="nn">peft</span> <span class="kn">import</span> <span class="p">(</span>
-    <span class="n">LoraConfig</span><span class="p">,</span>
-    <span class="n">get_peft_model</span><span class="p">,</span>
-    <span class="n">prepare_model_for_kbit_training</span>
-<span class="p">)</span>
-
-<span class="c1"># 1. 配置4bit量化</span>
-<span class="n">quant_config</span> <span class="o">=</span> <span class="n">BitsAndBytesConfig</span><span class="p">(</span>
-    <span class="n">load_in_4bit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">bnb_4bit_quant_type</span><span class="o">=</span><span class="s2">&quot;nf4&quot;</span><span class="p">,</span>
-    <span class="n">bnb_4bit_use_double_quant</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">bnb_4bit_compute_dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span>
-<span class="p">)</span>
-
-<span class="c1"># 2. 加载量化基础模型</span>
-<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
-    <span class="n">model_name</span><span class="p">,</span>
-    <span class="n">quantization_config</span><span class="o">=</span><span class="n">quant_config</span><span class="p">,</span>
-    <span class="n">device_map</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span>
-<span class="p">)</span>
-
-<span class="c1"># 3. 准备低精度训练</span>
-<span class="n">model</span> <span class="o">=</span> <span class="n">prepare_model_for_kbit_training</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
-
-<span class="c1"># 4. 配置LoRA</span>
-<span class="n">lora_config</span> <span class="o">=</span> <span class="n">LoraConfig</span><span class="p">(</span>
-    <span class="n">r</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
-    <span class="n">lora_alpha</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
-    <span class="n">lora_dropout</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>
-    <span class="n">target_modules</span><span class="o">=</span><span class="s2">&quot;all-linear&quot;</span><span class="p">,</span>
-    <span class="n">task_type</span><span class="o">=</span><span class="s2">&quot;CAUSAL_LM&quot;</span>
-<span class="p">)</span>
-
-<span class="c1"># 5. 添加LoRA Adapter</span>
-<span class="n">model</span> <span class="o">=</span> <span class="n">get_peft_model</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">lora_config</span><span class="p">)</span>
-
-<span class="n">model</span><span class="o">.</span><span class="n">print_trainable_parameters</span><span class="p">()</span>
-</code></pre></div>
-<p>后续只需要使用 Trainer、SFTTrainer 或自己编写的训练循环进行训练。</p>
-<p>这个示例省略了模型名称、数据集、Tokenizer 和完整训练配置，未在本轮实际运行。具体参数支持情况需要与安装的 Transformers、PEFT 和 bitsandbytes 版本匹配。</p>
-<h3 id="55-sft-lora">5.5 SFT 和 LoRA 到底是什么关系？</h3>
-<p>这是非常重要的一道面试题。</p>
-<p>很多人会将 SFT 和 LoRA 当成两种互相竞争的微调方法，但实际上它们不是同一个层次。</p>
-<ul>
-<li>SFT：使用什么数据、什么训练目标？</li>
-<li>LoRA：更新模型中的哪些参数？</li>
-<li>QLoRA：如何存储基础模型并减少训练显存？</li>
-</ul>
-<p>因此，下面这些组合都是成立的：</p>
-<table>
-<thead>
-<tr>
-<th>训练方式</th>
-<th>参数更新方式</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>SFT</td>
-<td>全参数微调</td>
-</tr>
-<tr>
-<td>SFT</td>
-<td>LoRA</td>
-</tr>
-<tr>
-<td>SFT</td>
-<td>QLoRA</td>
-</tr>
-<tr>
-<td>DPO</td>
-<td>LoRA</td>
-</tr>
-<tr>
-<td>强化学习</td>
-<td>LoRA</td>
-</tr>
-</tbody>
-</table>
-<p>例如我们之前说的领域指令微调，完全可以使用 SFT 作为训练目标，QLoRA 作为显存友好的参数适配方案。</p>
-<hr />
-<h2 id="_2">六、知识蒸馏：小模型如何学习大模型的能力？</h2>
-<p>Knowledge Distillation（知识蒸馏）是一种利用 Teacher Model 指导 Student Model 学习的技术。</p>
-<p>它解决的问题是：</p>
-<p><strong>大模型效果很好，但成本高、延迟大，能不能让一个小模型获得其中一部分能力？</strong></p>
-<h3 id="61">6.1 为什么不直接用原始数据训练小模型？</h3>
-<p>假设我们训练一个分类模型。</p>
-<p>原始标签只有：</p>
-<ul>
-<li>输入：猫的图片</li>
-<li>正确类别：猫</li>
-</ul>
-<p>如果使用普通监督训练，模型获得的标签类似：</p>
-<ul>
-<li>猫：1</li>
-<li>狗：0</li>
-<li>汽车：0</li>
-</ul>
-<p>这叫 Hard Label（硬标签）。</p>
-<p>但是一个能力较强的教师模型可能给出：</p>
-<ul>
-<li>猫：0.90</li>
-<li>狗：0.09</li>
-<li>汽车：0.01</li>
-</ul>
-<p>这里除了告诉学生正确答案是猫，还提供了额外的信息：狗和猫具有一定相似性，而汽车与猫明显不同。</p>
-<p><strong>传统硬标签</strong> 与 <strong>教师模型软标签</strong></p>
-<p>软标签提供不同类别之间的相对概率关系，能够包含比单个正确类别更多的训练信息。</p>
-<p>经典知识蒸馏就是让学生模型学习教师模型的软概率分布。<a href="https://arxiv.org/abs/1503.02531?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Distilling the Knowledge in a Neural Network</a></p>
-<h3 id="62">6.2 知识蒸馏的损失函数</h3>
-<p>假设教师模型输出 Logits：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="z_T"><mrow><msub><mi>z</mi><mi>T</mi></msub></mrow></math></span></p>
-<p>学生模型输出 Logits：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="z_S"><mrow><msub><mi>z</mi><mi>S</mi></msub></mrow></math></span></p>
-<p>通过 Temperature Softmax 获得概率分布：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="p_T=operatornamesoftmax(z_T/T)"><mrow><msub><mi>p</mi><mi>T</mi></msub><mo>=</mo><mi mathvariant="normal">softmax</mi><mo>(</mo><msub><mi>z</mi><mi>T</mi></msub><mo>/</mo><mi>T</mi><mo>)</mo></mrow></math></span></p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="p_S=operatornamesoftmax(z_S/T)"><mrow><msub><mi>p</mi><mi>S</mi></msub><mo>=</mo><mi mathvariant="normal">softmax</mi><mo>(</mo><msub><mi>z</mi><mi>S</mi></msub><mo>/</mo><mi>T</mi><mo>)</mo></mrow></math></span></p>
-<p>然后使用 KL 散度衡量学生分布和教师分布之间的差异：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L_KD=D_KL(p_T|p_S)"><mrow><msub><mi>L</mi><mrow><mtext>KD</mtext></mrow></msub><mo>=</mo><msub><mi>D</mi><mrow><mi>KL</mi></mrow></msub><mo>(</mo><msub><mi>p</mi><mi>T</mi></msub><mo>|</mo><msub><mi>p</mi><mi>S</mi></msub><mo>)</mo></mrow></math></span></p>
-<p>KL 散度可以简单理解为两个概率分布之间的差异程度。</p>
-<p>通常还可以结合真实标签：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=(1-λ)L_CE +λ T^2L_KD"><mrow><mi>L</mi><mo>=</mo><mo>(</mo><mn>1</mn><mo>-</mo><mo>λ</mo><mo>)</mo><msub><mi>L</mi><mrow><mtext>CE</mtext></mrow></msub><mspace width=".18em"/><mo>+</mo><mo>λ</mo><mspace width=".18em"/><msup><mi>T</mi><mn>2</mn></msup><msub><mi>L</mi><mrow><mtext>KD</mtext></mrow></msub></mrow></math></span></p>
-<p>最终让学生同时学习正确答案和教师模型的预测分布。</p>
-<h3 id="63">6.3 大语言模型的蒸馏有哪几种方式？</h3>
-<h4 id="logits">第一种：Logits 蒸馏</h4>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    P["同一个 Prompt"]
-    P --&gt; T["Teacher"]
-    P --&gt; S["Student"]
-    T --&gt; TL["Logits"]
-    S --&gt; SL["Logits"]
-    TL --&gt; KL["KL Loss"]
-    SL --&gt; KL
-    KL --&gt; U["更新 Student"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>学生学习教师对候选 Token 的概率分布。</p>
-<p>这种方式需要能够获取教师模型的概率或 Logits，并且处理教师与学生词表、Tokenizer 的对齐问题。</p>
-<h4 id="response-distillation">第二种：Response Distillation</h4>
-<p>这是使用商业大模型 API 构造训练数据时更加容易实现的方式。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["大量训练问题"]
-    n1["能力较强的Teacher LLM"]
-    n2["高质量回答"]
-    n3["数据过滤"]
-    n4["构造Prompt-Response数据集"]
-    n5["对Student进行SFT"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这种方式无法获取教师完整的概率分布，但可以让学生学习教师的任务完成行为。</p>
-<h4 id="_3">第三种：推理轨迹蒸馏</h4>
-<p>除了最终答案，还可以构造高质量、可验证的中间解题步骤或任务执行轨迹。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    T["Teacher"] --&gt; T1["问题理解"] --&gt; T2["分步求解"] --&gt; T3["计算与验证"] --&gt; T4["最终答案"]
-    S["Student"] --&gt; S1["学习高质量的解题示范"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>对于 Agent，这些中间步骤可以是工具调用、工具反馈、状态变化、任务恢复等外部可观察轨迹。</p>
-<h3 id="64-agenthub">6.4 结合 AgentHub：如何蒸馏一个小型工具调用模型？</h3>
-<p>假设你希望降低智能体频繁使用大型商业模型的成本。</p>
-<p>可以设计这样的方案：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    T["任务数据集"] --&gt; M["强模型 + Agent Runtime"] --&gt; E["执行真实工具调用"] --&gt; H["AgentHub 评测体系"]
-    H --&gt; C1["参数是否正确"]
-    H --&gt; C2["工具选择是否合理"]
-    H --&gt; C3["是否符合权限策略"]
-    H --&gt; C4["任务是否真实完成"]
-    C1 --&gt; S["筛选高质量执行轨迹"]
-    C2 --&gt; S
-    C3 --&gt; S
-    C4 --&gt; S
-    S --&gt; D["构造 SFT / DPO 数据"] --&gt; F["微调较小的开源模型"] --&gt; TE["使用独立任务集进行评测"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>成功之后，可以考虑模型分级路由。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    S["简单任务"] --&gt; SL["本地小模型"]
-    C["复杂任务"] --&gt; CL["能力更强的大模型"]
-    F["小模型执行失败"] --&gt; FU["根据任务状态判断是否升级模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这比试图将所有复杂能力都蒸馏进一个小模型更加务实。</p>
-<p>需要注意，蒸馏效果受教师质量、数据覆盖范围、学生模型容量等限制。使用外部 API 生成训练数据时也需要遵守对应服务的授权和使用条款。</p>
-<h3 id="65-lora">6.5 蒸馏与 LoRA 有什么区别？</h3>
-<table>
-<thead>
-<tr>
-<th>对比</th>
-<th>知识蒸馏</th>
-<th>LoRA</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>核心目标</td>
-<td>迁移教师模型的能力</td>
-<td>高效适配已有模型</td>
-</tr>
-<tr>
-<td>是否需要教师模型</td>
-<td>是</td>
-<td>不一定</td>
-</tr>
-<tr>
-<td>是否必须使用小模型</td>
-<td>通常使用，但不是必须</td>
-<td>否</td>
-</tr>
-<tr>
-<td>是否减少部署模型大小</td>
-<td>可以</td>
-<td>通常不会直接减少</td>
-</tr>
-<tr>
-<td>是否可以结合</td>
-<td>可以</td>
-<td>可以</td>
-</tr>
-</tbody>
-</table>
-<p>例如：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["使用强模型生成高质量数据（蒸馏）"]
-    n1["使用QLoRA微调本地小模型（参数适配）"]
-    n0 --&gt; n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>两者完全可以共同使用。</p>
-<hr />
-<h2 id="7b-gb">七、模型精度与量化：为什么 7B 模型可以只有几 GB？</h2>
-<p>这是本地模型部署、推理优化岗位的重要知识。</p>
-<h3 id="71-fp32fp16bf16">7.1 FP32、FP16、BF16 有什么区别？</h3>
-<p>首先理解模型权重本质上就是大量数字。</p>
-<p>例如：</p>
-<ul>
-<li>0.371829</li>
-<li>-0.002193</li>
-<li>1.873621</li>
-</ul>
-<p>这些数字需要使用计算机的数据类型存储。</p>
-<p>不同浮点格式会使用不同数量的 Bit 表示符号、指数和尾数。</p>
-<ul>
-<li>符号位</li>
-<li>指数位：数值范围</li>
-<li>尾数位：有效精度</li>
-</ul>
-<table>
-<thead>
-<tr>
-<th>类型</th>
-<th>总位数</th>
-<th>指数位</th>
-<th>尾数位</th>
-<th>每参数占用</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>FP32</td>
-<td>32</td>
-<td>8</td>
-<td>23</td>
-<td>4 Bytes</td>
-</tr>
-<tr>
-<td>FP16</td>
-<td>16</td>
-<td>5</td>
-<td>10</td>
-<td>2 Bytes</td>
-</tr>
-<tr>
-<td>BF16</td>
-<td>16</td>
-<td>8</td>
-<td>7</td>
-<td>2 Bytes</td>
-</tr>
-</tbody>
-</table>
-<p>BF16 与 FP32 拥有相同数量的指数位，因此具有相近的动态范围，但是尾数精度更低。</p>
-<p>FP16 的尾数精度比 BF16 高，但数值范围更小，更容易发生某些上溢和下溢问题。</p>
-<p>因此 BF16 在支持它的硬件上非常适合现代大模型训练。</p>
-<h3 id="72-int8int4">7.2 INT8、INT4 是怎么实现的？</h3>
-<p>整数类型无法直接表示任意小数。</p>
-<p>例如 INT8 的有符号整数范围为：</p>
-<p><code>-128 ～ 127</code></p>
-<p>假设原始权重为：</p>
-<p><code>[-0.8, -0.3, 0.0, 0.4, 0.8]</code></p>
-<p>为了使用整数表示，需要引入一个缩放系数 Scale。</p>
-<p>以简单的对称量化为例：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="s=max(|W|)127"><mrow><mi>s</mi><mo>=</mo><mfrac><mrow><mi mathvariant="normal">max</mi><mo>(</mo><mo>|</mo><mi>W</mi><mo>|</mo><mo>)</mo></mrow><mrow><mn>127</mn></mrow></mfrac></mrow></math></span></p>
-<p>量化：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="q=operatornameround(Ws)"><mrow><mi>q</mi><mo>=</mo><mi mathvariant="normal">round</mi><mo>(</mo><mfrac><mrow><mi>W</mi></mrow><mrow><mi>s</mi></mrow></mfrac><mo>)</mo></mrow></math></span></p>
-<p>反量化：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="hat W=sq"><mrow><mover><mrow></mrow><mo>^</mo></mover><mi>W</mi><mo>=</mo><mi>sq</mi></mrow></math></span></p>
-<p>这里：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    W["原始浮点权重 W"] --&gt; S["除以 Scale"] --&gt; R["取整、限制范围"] --&gt; Q["整数权重 q"] --&gt; ST["低精度存储"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>当需要计算时，可以使用量化算子直接计算，或者通过反量化转换到适合硬件的计算精度。</p>
-<h3 id="73">7.3 量化为什么会损失精度？</h3>
-<p>假设原始权重是：</p>
-<p><code>0.3718</code></p>
-<p>量化等级只能表示：</p>
-<p><code>0.3</code>、<code>0.4</code>、<code>0.5</code>……</p>
-<p>那么它可能被近似为 0.4。</p>
-<p>量化误差为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="0.4-0.3718=0.0282"><mrow><mn>0.4</mn><mo>-</mo><mn>0.3718</mn><mo>=</mo><mn>0.0282</mn></mrow></math></span></p>
-<p>当数十亿参数全部发生类似的近似时，就可能影响模型最终输出。</p>
-<p>但神经网络通常存在一定冗余，而且不同权重对模型输出的重要程度不同，因此合理的量化算法能够在减少存储开销的同时，尽量保留模型能力。</p>
-<h3 id="74">7.4 为什么量化不能简单地对所有权重直接取整？</h3>
-<p>因为权重分布可能具有非常明显的差异。</p>
-<p>例如，一组权重：</p>
-<p><code>[0.01, 0.02, 0.03, 0.04, 5.0]</code></p>
-<p>其中 5.0 是一个离群值。</p>
-<p>如果整组权重共享一个由最大值决定的 Scale，大量较小的权重可能会因为量化步长太大而被量化为 0。</p>
-<p>所以实际量化通常使用：</p>
-<table>
-<thead>
-<tr>
-<th>粒度</th>
-<th>含义</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Per-Tensor</td>
-<td>整个矩阵共享一个 Scale</td>
-</tr>
-<tr>
-<td>Per-Channel</td>
-<td>每个通道使用自己的 Scale</td>
-</tr>
-<tr>
-<td>Group-wise</td>
-<td>每组权重分别计算 Scale</td>
-</tr>
-</tbody>
-</table>
-<p>粒度越细，通常越容易降低量化误差，但需要更多量化元数据，也可能增加实现复杂度。</p>
-<h3 id="75-weight-quantization-kv-cache-quantization">7.5 Weight Quantization 和 KV Cache Quantization</h3>
-<p>模型部署中实际上存在多个可以量化的对象。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    M["大模型运行内存"]
-    M --&gt; MW["模型权重"]
-    M --&gt; MA["中间激活值"]
-    M --&gt; MK["历史 KV Cache"]
-    MW --&gt; QW["Weight Quantization"]
-    MA --&gt; QA["Activation Quantization"]
-    MK --&gt; QK["KV Cache Quantization"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>例如经常看到 <code>W4A16</code>，表示：</p>
-<ul>
-<li>Weight：4bit</li>
-<li>Activation：16bit</li>
-</ul>
-<p>它只说明权重和激活值的精度配置，并不自动代表 KV Cache 也是 4bit。</p>
-<p>所以一个 4bit 量化模型仍然可能因为长上下文 KV Cache 耗尽显存。</p>
-<h3 id="76-gptqawqggufnf4">7.6 GPTQ、AWQ、GGUF、NF4 是什么关系？</h3>
-<p>这些名词经常被放在一起，但它们并不完全属于同一类别。</p>
-<table>
-<thead>
-<tr>
-<th>名称</th>
-<th>本质</th>
-<th>主要用途</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>GPTQ</td>
-<td>训练后权重量化算法</td>
-<td>低比特模型推理</td>
-</tr>
-<tr>
-<td>AWQ</td>
-<td>考虑激活敏感性的权重量化算法</td>
-<td>低比特模型推理</td>
-</tr>
-<tr>
-<td>NF4</td>
-<td>非均匀的 4bit 数值表示</td>
-<td>QLoRA 等</td>
-</tr>
-<tr>
-<td>GGUF</td>
-<td>模型文件容器格式</td>
-<td>llama.cpp 等本地部署</td>
-</tr>
-<tr>
-<td>FP8</td>
-<td>8bit 浮点格式家族</td>
-<td>支持相应精度的训练或推理</td>
-</tr>
-</tbody>
-</table>
-<p>GPTQ 利用近似二阶信息减少权重量化对模型计算结果的影响，AWQ 则利用激活统计识别更重要的权重通道并进行相应保护。<a href="https://arxiv.org/abs/2210.17323?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers</a>; <a href="https://arxiv.org/abs/2306.00978?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration</a>; <a href="https://keras.io/guides/awq_quantization_in_keras/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">AWQ Quantization in Keras</a></p>
-<p>GGUF 可以存储不同量化方式的模型权重，所以 GGUF 不等于 INT4，也不是某一种固定的量化算法。</p>
-<h3 id="77">7.7 不同参数规模的理论权重大小</h3>
-<p>以下按照参数数量和每参数位宽直接计算，单位为十进制 GB。</p>
-<table>
-<thead>
-<tr>
-<th>模型规模</th>
-<th>FP32</th>
-<th>FP16/BF16</th>
-<th>INT8</th>
-<th>4bit</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>3B</td>
-<td>12 GB</td>
-<td>6 GB</td>
-<td>3 GB</td>
-<td>1.5 GB</td>
-</tr>
-<tr>
-<td>7B</td>
-<td>28 GB</td>
-<td>14 GB</td>
-<td>7 GB</td>
-<td>3.5 GB</td>
-</tr>
-<tr>
-<td>14B</td>
-<td>56 GB</td>
-<td>28 GB</td>
-<td>14 GB</td>
-<td>7 GB</td>
-</tr>
-<tr>
-<td>32B</td>
-<td>128 GB</td>
-<td>64 GB</td>
-<td>32 GB</td>
-<td>16 GB</td>
-</tr>
-<tr>
-<td>70B</td>
-<td>280 GB</td>
-<td>140 GB</td>
-<td>70 GB</td>
-<td>35 GB</td>
-</tr>
-</tbody>
-</table>
-<p>实际量化权重通常还包含 Scale、其他元数据以及未量化的部分，并且推理需要额外的 KV Cache 和运行时空间。</p>
-<p>所以你使用 24 GB 显存的 RTX 4090，即使某个 32B 模型的理想 4bit 权重大小为 16 GB，也不能认为剩余显存一定足以支持任意上下文长度和并发数量。</p>
-<h3 id="78-ptq-qat">7.8 PTQ 与 QAT</h3>
-<p>这两个概念了解即可。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    P1["完成模型训练"] --&gt; P2["对权重进行量化"] --&gt; P3["部署推理"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    Q1["训练时模拟量化误差"] --&gt; Q2["让模型适应低精度计算"] --&gt; Q3["导出量化模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>PTQ 成本相对较低，适合对已有模型进行部署压缩。</p>
-<p>QAT 通过训练适应量化误差，但需要额外的训练资源。</p>
-<hr />
-<h2 id="vllm">八、大模型推理部署：为什么需要 vLLM？</h2>
-<p>之前我们学习过 Transformer 的推理原理，但真正部署大模型时，除了模型计算，还需要解决多个用户同时请求、显存分配、缓存管理和任务调度等问题。</p>
-<p>这就需要推理引擎。</p>
-<h3 id="81">8.1 常见框架的分工</h3>
-<table>
-<thead>
-<tr>
-<th>框架</th>
-<th>主要用途</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>PyTorch</td>
-<td>基础神经网络训练与计算</td>
-</tr>
-<tr>
-<td>Hugging Face Transformers</td>
-<td>加载、训练、使用模型</td>
-</tr>
-<tr>
-<td>PEFT</td>
-<td>LoRA 等参数高效微调</td>
-</tr>
-<tr>
-<td>TRL</td>
-<td>SFT、DPO、强化学习等后训练</td>
-</tr>
-<tr>
-<td>DeepSpeed</td>
-<td>大规模训练与分布式优化</td>
-</tr>
-<tr>
-<td>vLLM</td>
-<td>高吞吐量的大模型推理服务</td>
-</tr>
-<tr>
-<td>SGLang</td>
-<td>大模型推理与服务优化</td>
-</tr>
-<tr>
-<td>llama.cpp</td>
-<td>本地及跨硬件环境的模型推理</td>
-</tr>
-<tr>
-<td>Ollama</td>
-<td>简化本地模型下载、管理和调用</td>
-</tr>
-</tbody>
-</table>
-<p>这些框架有一定功能重叠，并不是严格互斥的分类。</p>
-<p>对于 Agent 开发者来说，尤其值得理解 vLLM 背后的几个设计思想。</p>
-<h3 id="82-continuous-batching">8.2 Continuous Batching：连续批处理</h3>
-<p>传统的静态 Batch 推理，可能会存在这样的问题：</p>
-<ul>
-<li>请求 A：生成 10 个 Token</li>
-<li>请求 B：生成 100 个 Token</li>
-<li>请求 C：生成 1000 个 Token</li>
-</ul>
-<p>如果使用简单的静态批处理，请求 A 和 B 完成之后，相关计算资源可能无法立即被新请求充分利用。</p>
-<p>Continuous Batching 的核心思想是在生成迭代之间动态调整参与计算的请求集合。</p>
-<p>连续批处理允许已完成的请求退出、新请求进入，提高 GPU 利用率。实际调度还会考虑显存、Token 预算以及 Prefill 等因素。</p>
-<p>这对 Agent 系统很有用，因为不同用户和不同任务的生成长度通常差别很大。</p>
-<h3 id="83-pagedattention-kv-cache">8.3 PagedAttention：分页管理 KV Cache</h3>
-<p>如果给每个请求预先分配一大块连续的 KV Cache 空间，会产生显存浪费和内存碎片。</p>
-<p>例如：</p>
-<table>
-<thead>
-<tr>
-<th>请求</th>
-<th>最大允许 Token</th>
-<th>实际使用</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>请求 A</td>
-<td>4096</td>
-<td>500</td>
-</tr>
-<tr>
-<td>请求 B</td>
-<td>4096</td>
-<td>2000</td>
-</tr>
-</tbody>
-</table>
-<p>如果都提前分配完整连续空间，实际只用到一部分。</p>
-<p>PagedAttention 借鉴了操作系统的分页内存管理思想。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    A["请求 A：Block 0、Block 1、Block 2"]
-    B["请求 B：Block 0、Block 1"]
-    P["物理显存块（非连续）：A0、B1、A2、空闲、B0、A1"]
-    A --&gt; P
-    B --&gt; P</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>每个请求的逻辑缓存可以映射到非连续的物理显存块，并且根据实际 Token 数量动态分配。</p>
-<p>它主要解决的是缓存内存管理问题，而不是改变 Transformer 的注意力数学公式。</p>
-<h3 id="84-chunked-prefill">8.4 Chunked Prefill</h3>
-<p>假设 GPU 正在为多个用户持续生成文本，这时突然收到一个包含 50K Token 的长文档请求。</p>
-<p>如果一次性执行完整 Prefill，可能影响其他正在 Decode 的请求。</p>
-<p>Chunked Prefill 的思想是将较长的输入拆分成多个计算块进行调度，从而平衡长输入处理和其他请求的生成延迟。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    L["长 Prompt：50000 Tokens"] --&gt; CP["分块 Prefill"]
-    CP --&gt; C1["Chunk 1"]
-    CP --&gt; C2["Chunk 2"]
-    CP --&gt; C3["Chunk 3"]
-    CP --&gt; C4["…"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这里的 Chunk 是推理调度单位，与 RAG 的语义文档切块不是同一个概念。</p>
-<h3 id="85-speculative-decoding">8.5 Speculative Decoding：投机解码</h3>
-<p>普通大模型自回归生成：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    M["大模型"] --&gt; T1["Token 1"] --&gt; T2["Token 2"] --&gt; T3["Token 3"] --&gt; T4["Token 4"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>投机解码则可以先使用较快的 Draft Model 提议多个 Token，再由目标大模型进行批量验证。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    D["较小模型提出"] --&gt; T["Token1、Token2、Token3、Token4"] --&gt; V["较大模型批量验证"]
-    V --&gt; A["接受符合条件的 Token"]
-    V --&gt; R["修正不符合条件的 Token"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这样可以尝试减少目标模型串行执行的次数。</p>
-<p>在采用正确的验证和接受采样算法时，可以保持目标模型的输出分布。实际加速效果取决于草稿接受率、模型差异、硬件与调度开销。</p>
-<p>vLLM 等推理框架会综合使用连续批处理、前缀缓存、分块 Prefill、量化等技术提高模型服务效率。<a href="https://docs.vllm.ai/en/stable/index.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">vLLM</a></p>
-<h3 id="86">8.6 部署时真正需要关注哪些指标？</h3>
-<table>
-<thead>
-<tr>
-<th>指标</th>
-<th>解释</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>TTFT</td>
-<td>首个 Token 的响应时间</td>
-</tr>
-<tr>
-<td>TPOT</td>
-<td>平均每个后续 Token 的生成时间</td>
-</tr>
-<tr>
-<td>TPS</td>
-<td>每秒生成的 Token 数量</td>
-</tr>
-<tr>
-<td>Throughput</td>
-<td>整个系统的处理吞吐量</td>
-</tr>
-<tr>
-<td>P95 / P99 Latency</td>
-<td>尾部请求延迟</td>
-</tr>
-<tr>
-<td>GPU Utilization</td>
-<td>GPU 利用率</td>
-</tr>
-<tr>
-<td>KV Cache Usage</td>
-<td>缓存资源占用</td>
-</tr>
-<tr>
-<td>Prefix Cache Hit Rate</td>
-<td>公共前缀缓存命中率</td>
-</tr>
-</tbody>
-</table>
-<p>尤其需要区分单用户生成速度和整个系统吞吐量。</p>
-<table>
-<thead>
-<tr>
-<th>指标</th>
-<th>系统 A</th>
-<th>系统 B</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>单用户生成速度</td>
-<td>100 Token/s</td>
-<td>50 Token/s</td>
-</tr>
-<tr>
-<td>并发用户</td>
-<td>1</td>
-<td>10</td>
-</tr>
-<tr>
-<td>总输出吞吐量</td>
-<td>100 Token/s</td>
-<td>500 Token/s</td>
-</tr>
-</tbody>
-</table>
-<p>系统 B 的单用户速度更慢，但整体吞吐量更高。</p>
-<p>实际模型服务需要在延迟、并发量、成本和质量之间取得平衡。</p>
-<hr />
-<h2 id="rag">九、什么时候应该使用 RAG，什么时候应该微调？</h2>
-<p>这是 AI Agent 开发面试中特别值得深入回答的问题。</p>
-<p>很多人遇到模型表现不佳，就直接想到微调。但实际上，首先应该判断问题发生在哪个层次。</p>
-<h3 id="91">9.1 技术选型</h3>
-<table>
-<thead>
-<tr>
-<th>实际需求</th>
-<th>优先方案</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>模型不知道最新企业知识</td>
-<td>RAG</td>
-</tr>
-<tr>
-<td>模型不知道用户个人偏好</td>
-<td>Memory</td>
-</tr>
-<tr>
-<td>模型回答格式不稳定</td>
-<td>Structured Outputs、Prompt、必要时 SFT</td>
-</tr>
-<tr>
-<td>模型不擅长专业领域表达</td>
-<td>领域 SFT / LoRA</td>
-</tr>
-<tr>
-<td>Embedding 检索不准确</td>
-<td>检索优化、Embedding 微调</td>
-</tr>
-<tr>
-<td>Reranker 排序不准确</td>
-<td>困难负样本训练、Reranker 微调</td>
-</tr>
-<tr>
-<td>模型不擅长选择工具</td>
-<td>工具描述优化、工具检索、SFT / RL</td>
-</tr>
-<tr>
-<td>模型无法准确计算</td>
-<td>调用计算工具</td>
-</tr>
-<tr>
-<td>模型缺乏实时业务信息</td>
-<td>API / MCP / CLI</td>
-</tr>
-<tr>
-<td>模型可能越权执行</td>
-<td>权限管理、运行时策略</td>
-</tr>
-<tr>
-<td>模型成本过高</td>
-<td>蒸馏、量化、模型路由</td>
-</tr>
-<tr>
-<td>模型推理速度过慢</td>
-<td>推理引擎与缓存优化</td>
-</tr>
-</tbody>
-</table>
-<h3 id="92-rag">9.2 RAG 与微调的本质区别</h3>
-<table>
-<thead>
-<tr>
-<th>技术</th>
-<th>作用（比喻）</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>RAG</td>
-<td>给模型一本参考书</td>
-</tr>
-<tr>
-<td>Fine-Tuning</td>
-<td>改变模型自身的能力</td>
-</tr>
-<tr>
-<td>Agent Tools</td>
-<td>给模型执行任务的工具</td>
-</tr>
-<tr>
-<td>Memory</td>
-<td>为模型保存历史信息</td>
-</tr>
-<tr>
-<td>Runtime</td>
-<td>为模型建立可控的执行环境</td>
-</tr>
-</tbody>
-</table>
-<p>例如企业新发布了一项规定，想让 AI 第二天就能准确回答。</p>
-<p>不应该首先考虑重新微调模型，而应该更新知识库并通过 RAG 提供相关内容。</p>
-<p>但如果模型已经获得了正确的企业规定，却始终无法按照规定格式完成复杂分析，那么高质量 SFT 可能有价值。</p>
-<p><strong>知识获取问题优先考虑 RAG，稳定的行为能力问题考虑微调，真实操作与安全约束问题依赖系统工程。</strong></p>
-<hr />
-<h2 id="agenthub-ai">十、结合 AgentHub，设计一套真正完整的 AI 技术体系</h2>
-<p>按照此前你的项目方向，我认为可以从六个层次理解整个系统。</p>
-<p>这是一种综合性的目标架构，不是对当前仓库源码的重新审计。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    L6["L6：Evaluation 智能体评测与治理&lt;br/&gt;任务成功率、证据核验、权限合规、成本延迟&lt;br/&gt;回归测试、发布门禁、模型对比"]
-    L5["L5：Agent Runtime 智能体运行时&lt;br/&gt;ReAct、任务编排、状态机、Checkpoint&lt;br/&gt;工具派发、权限、幂等、异常恢复"]
-    L4["L4：Context Engineering 上下文工程&lt;br/&gt;Prompt、Memory、RAG、工具检索&lt;br/&gt;上下文压缩、结构化输出"]
-    L3["L3：Model Gateway 模型服务层&lt;br/&gt;LLM、Embedding、Reranker&lt;br/&gt;模型路由、API 适配、模型故障回退"]
-    L2["L2：Model Adaptation 模型适配层&lt;br/&gt;SFT、LoRA、QLoRA、蒸馏、偏好训练&lt;br/&gt;对比学习、排序学习"]
-    L1["L1：Model Infrastructure 模型基础设施&lt;br/&gt;Transformer、PyTorch、CUDA、vLLM&lt;br/&gt;KV Cache、GQA、MoE、量化"]
-    L6 --&gt; L5 --&gt; L4 --&gt; L3 --&gt; L2 --&gt; L1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>对于 Agent 开发岗位，L3～L6 是主要工程能力。</p>
-<p>对于 Agent 算法岗位，L2、L4、L5、L6 会更加重要，包括检索优化、模型训练、任务轨迹构造和评测。</p>
-<p>对于大模型训练与推理优化岗位，则需要更加深入 L1 和 L2。</p>
-<p>你此前已经在 Agent Runtime、RAG、智能体评测等方面积累了比较多的实践，因此接下来比较值得补充的是模型适配、推理部署和从评测数据到训练数据的转化能力。</p>
-<h3 id="agent">一个完整的 Agent 能力优化闭环</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["收集真实任务"] --&gt; B["Agent Runtime 执行"] --&gt; C["Evaluation 评测"] --&gt; D["错误归因"]
-    D --&gt; P1["检索问题"]
-    D --&gt; P2["模型问题"]
-    D --&gt; P3["系统问题"]
-    P1 --&gt; O1["优化 RAG / Embedding"]
-    P2 --&gt; O2["SFT / DPO、LoRA / RL"]
-    P3 --&gt; O3["修改 Runtime、权限、状态机"]
-    O1 --&gt; R["独立回归评测"]
-    O2 --&gt; R
-    O3 --&gt; R
-    R --&gt; G["发布门禁"] --&gt; PD["生产部署"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这实际上也是你之前构建智能体评测系统的重要价值所在：不仅知道哪个 Agent 表现更好，还应该能够根据错误类型判断下一步优化哪个模块。</p>
-<hr />
-<h2 id="_4">十一、本阶段高频面试题</h2>
-<h4 id="q1lora">Q1：LoRA 的核心原理是什么？</h4>
-<p>LoRA 是一种参数高效微调方法，其核心是冻结预训练模型权重，将微调产生的权重变化限制为两个低秩矩阵的乘积：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W=W_0+αrBA"><mrow><mi>W</mi><mo>=</mo><msub><mi>W</mi><mn>0</mn></msub><mo>+</mo><mfrac><mrow><mi>α</mi></mrow><mrow><mi>r</mi></mrow></mfrac><mi>BA</mi></mrow></math></span></p>
-<p>训练时只更新 A 和 B，从而减少可训练参数、梯度及优化器状态的存储开销，同时保留基础模型能力。</p>
-<h4 id="q2lora">Q2：LoRA 为什么能够减少显存？</h4>
-<p>因为基础模型参数被冻结，不需要为所有参数存储梯度和优化器状态，仅需要训练少量 Adapter 参数。但原始模型权重和必要的中间激活值仍然需要保存，因此实际显存下降比例不会等于可训练参数下降比例。</p>
-<h4 id="q3lora-qlora">Q3：LoRA 和 QLoRA 有什么区别？</h4>
-<p>LoRA 通过低秩分解减少可训练参数。QLoRA 在此基础上进一步使用 4bit 量化存储冻结的基础模型权重，并以较高计算精度训练 LoRA Adapter，从而进一步降低显存需求。</p>
-<h4 id="q4sft-lora">Q4：SFT 与 LoRA 有什么区别？</h4>
-<p>SFT 是利用标注指令和回答进行监督学习的训练方式，LoRA 是一种控制可训练参数范围的参数高效微调方法。两者属于不同层次，可以使用 LoRA 实现 SFT。</p>
-<h4 id="q5">Q5：知识蒸馏是什么？</h4>
-<p>知识蒸馏是利用能力较强的教师模型指导学生模型学习的技术。可以通过教师的软概率分布、生成答案、解题示范或任务轨迹进行知识迁移，使学生模型以较低成本获得教师的部分能力。</p>
-<h4 id="q6">Q6：量化和蒸馏有什么区别？</h4>
-<p>量化主要通过降低权重或激活值的数值精度来减少存储和计算开销，通常不改变模型参数数量。蒸馏主要通过教师模型指导学生模型学习，可以将能力迁移到更小的网络中。</p>
-<h4 id="q7-4bit-fp16">Q7：为什么 4bit 模型不一定比 FP16 模型快？</h4>
-<p>量化能够减少模型存储和显存带宽开销，但实际推理还涉及反量化计算、硬件指令支持、量化 Kernel、Batch Size 和模型架构。如果量化算子实现不佳，低比特模型不一定能够获得更高速度。</p>
-<h4 id="q8vllm-transformers">Q8：vLLM 为什么比直接使用 Transformers 推理更适合高并发服务？</h4>
-<p>因为 vLLM 面向大模型服务场景设计，能够通过分页式 KV Cache 管理、连续批处理、前缀缓存和推理调度等机制，提高显存利用率与整体吞吐量。</p>
-<h4 id="q9function-calling">Q9：Function Calling 是如何实现的？</h4>
-<p>模型通过 SFT、强化学习等训练获得工具选择和结构化参数生成能力，在推理时根据用户指令和工具描述生成工具调用请求。应用运行时负责解析、校验、授权、实际执行并将工具结果返回给模型。模型本身不直接等同于工具执行环境。</p>
-<h4 id="q10rag">Q10：RAG 和微调应该如何选择？</h4>
-<p>RAG 适合动态知识获取、外部事实检索和需要可追溯证据的任务；微调更适合改变模型的稳定行为、专业表达、工具使用能力和特定任务处理模式。实际系统通常结合使用两者，而不是相互替代。</p>
-<h4 id="q11">Q11：如何评价一个微调模型是否真的获得了提升？</h4>
-<p>使用独立测试集，在相同的 Prompt、检索环境、工具配置和推理条件下对比微调前后的表现。</p>
-<p>除了任务准确率，还需要关注基础能力是否退化、工具参数正确率、任务完成率、推理成本，以及模型在未见任务上的泛化能力。</p>
-<hr />
-<h2 id="_5">十二、六个阶段的完整知识体系总结</h2>
-<p>到这里，我们最开始制定的 Transformer 六阶段课程已经全部完成。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R["Transformer 与大语言模型知识体系"]
-    R --&gt; S1["第一阶段：历史背景"]
-    S1 --&gt; S1a["Tokenizer、词向量"]
-    S1 --&gt; S1b["RNN、LSTM"]
-    S1 --&gt; S1c["Seq2Seq、Attention"]
-    R --&gt; S2["第二阶段：Attention"]
-    S2 --&gt; S2a["Q、K、V"]
-    S2 --&gt; S2b["Scaled Dot-Product Attention"]
-    S2 --&gt; S2c["Multi-Head Attention"]
-    S2 --&gt; S2d["Causal Mask"]
-    R --&gt; S3["第三阶段：完整架构"]
-    S3 --&gt; S3a["Position Encoding"]
-    S3 --&gt; S3b["FFN"]
-    S3 --&gt; S3c["Residual、LayerNorm"]
-    S3 --&gt; S3d["Encoder、Decoder"]
-    S3 --&gt; S3e["LM Head"]
-    R --&gt; S4["第四阶段：训练原理"]
-    S4 --&gt; S4a["自监督学习"]
-    S4 --&gt; S4b["Next Token Prediction"]
-    S4 --&gt; S4c["Cross Entropy"]
-    S4 --&gt; S4d["Backpropagation"]
-    S4 --&gt; S4e["AdamW"]
-    R --&gt; S5["第五阶段：现代大模型"]
-    S5 --&gt; S5a["SFT、RLHF、DPO、GRPO"]
-    S5 --&gt; S5b["Prefill、Decode、KV Cache"]
-    S5 --&gt; S5c["MHA、MQA、GQA、MLA"]
-    S5 --&gt; S5d["RoPE、FlashAttention"]
-    S5 --&gt; S5e["RMSNorm、SwiGLU、MoE"]
-    R --&gt; S6["第六阶段：应用与工程"]
-    S6 --&gt; S6a["Embedding、Reranker"]
-    S6 --&gt; S6b["Context Engineering"]
-    S6 --&gt; S6c["Function Calling"]
-    S6 --&gt; S6d["LoRA、QLoRA"]
-    S6 --&gt; S6e["Knowledge Distillation"]
-    S6 --&gt; S6f["Quantization"]
-    S6 --&gt; S6g["Inference Serving"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h3 id="_6">接下来建议重点学习什么？</h3>
-<p>结合你的求职方向和已有项目经历，我建议按下面的优先级继续深入。</p>
-<table>
-<thead>
-<tr>
-<th>学习方向</th>
-<th>优先级</th>
-<th>重点内容</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Agent 评测与训练闭环</td>
-<td>★★★★★</td>
-<td>轨迹数据、Reward、SFT/DPO、错误归因</td>
-</tr>
-<tr>
-<td>RAG 算法进阶</td>
-<td>★★★★★</td>
-<td>Hard Negative、混合检索、检索模型微调</td>
-</tr>
-<tr>
-<td>大模型微调实践</td>
-<td>★★★★★</td>
-<td>LoRA、QLoRA、数据构造、消融实验</td>
-</tr>
-<tr>
-<td>模型推理部署</td>
-<td>★★★★</td>
-<td>vLLM、缓存、并发、量化</td>
-</tr>
-<tr>
-<td>强化学习基础</td>
-<td>★★★★</td>
-<td>MDP、Policy、Value、PPO、GRPO</td>
-</tr>
-<tr>
-<td>PyTorch 深入学习</td>
-<td>★★★★</td>
-<td>Tensor、Autograd、Module、训练循环</td>
-</tr>
-<tr>
-<td>分布式训练</td>
-<td>★★★</td>
-<td>DDP、FSDP、ZeRO、模型并行</td>
-</tr>
-<tr>
-<td>CUDA 算子开发</td>
-<td>★★</td>
-<td>GPU 内存体系、Kernel 基础</td>
-</tr>
-</tbody>
-</table>
-<p>其中，我尤其建议后面单独开设一个<strong>大模型微调与强化学习专题</strong>。</p>
-<p>不再重复 Transformer，而是集中学习如何准备数据、定义训练目标、微调模型、构建奖励机制、评价训练效果，以及如何将这些能力应用于 AgentHub。</p>
-<p>因为当你能够把下面这条链路真正打通时：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["Agent开发"]
-    n1["真实任务执行"]
-    n2["智能体评测"]
-    n3["错误归因"]
-    n4["训练数据构造"]
-    n5["模型微调"]
-    n6["独立评测"]
-    n7["模型部署"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>你的知识体系就不再局限于使用现成的大模型开发应用，而是进一步覆盖了<strong>智能体系统工程、模型算法优化和持续评测迭代</strong>三个相互关联的方向。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-10.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-12.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#transformer-rag">一、从 Transformer 底层重新理解 RAG</a></li><li class="lv3"><a href="#11-rag">1.1 RAG 中的三个模型，本质上是什么关系？</a></li><li class="lv3"><a href="#12-llm-rag">1.2 为什么不能直接用 LLM 的隐藏向量做 RAG？</a></li><li class="lv3"><a href="#13-embedding-reranker">1.3 为什么 Embedding 越强，Reranker 的收益可能越小？</a></li><li class="lv2"><a href="#function-calling-agent">二、Function Calling 与 Agent 能力是如何训练出来的？</a></li><li class="lv3"><a href="#21-json">2.1 模型为什么能够输出结构化 JSON？</a></li><li class="lv3"><a href="#22-function-calling">2.2 Function Calling 的训练数据</a></li><li class="lv3"><a href="#23-agent">2.3 如何通过强化学习训练 Agent？</a></li><li class="lv3"><a href="#24-agenthubagent">2.4 结合 AgentHub：Agent 评测和模型强化学习有什么联系？</a></li><li class="lv3"><a href="#25-agent-runtime">2.5 为什么模型能力再强，也不能代替 Agent Runtime？</a></li><li class="lv2"><a href="#_1">三、上下文工程：为什么不训练模型也能提高能力？</a></li><li class="lv3"><a href="#31-transformer-context-engineering">3.1 从 Transformer 看 Context Engineering</a></li><li class="lv3"><a href="#32-in-context-learning-fine-tuning">3.2 In-Context Learning 与 Fine-Tuning</a></li><li class="lv3"><a href="#33-rag">3.3 为什么上下文窗口越来越长，仍然需要 RAG？</a></li><li class="lv3"><a href="#34-agent-memory-kv-cache">3.4 Agent Memory 与 KV Cache 有什么区别？</a></li><li class="lv2"><a href="#lora">四、LoRA：为什么只训练少量参数就能微调大模型？</a></li><li class="lv3"><a href="#41">4.1 全参数微调为什么成本很高？</a></li><li class="lv3"><a href="#42-lora">4.2 LoRA 的核心思想</a></li><li class="lv3"><a href="#43-lora">4.3 用矩阵维度真正理解 LoRA</a></li><li class="lv3"><a href="#44-low-rank-adaptation">4.4 为什么叫 Low-Rank Adaptation？</a></li><li class="lv3"><a href="#45-lora-rank-alpha">4.5 LoRA 中的 Rank 和 Alpha 是什么？</a></li><li class="lv3"><a href="#46-lora-a-b">4.6 LoRA 的 A 和 B 如何初始化？</a></li><li class="lv3"><a href="#47-lora-transformer">4.7 LoRA 通常加在 Transformer 的什么位置？</a></li><li class="lv3"><a href="#48-lora-linear">4.8 手写一个 LoRA Linear</a></li><li class="lv3"><a href="#49">4.9 冻结基础权重后，是否不需要反向传播？</a></li><li class="lv3"><a href="#410-lora">4.10 LoRA 微调完成后如何部署？</a></li><li class="lv2"><a href="#qlora">五、QLoRA：为什么消费级显卡也可以微调大模型？</a></li><li class="lv3"><a href="#51-qlora">5.1 QLoRA 的核心思想</a></li><li class="lv3"><a href="#52-qlora">5.2 QLoRA 的三个经典技术</a></li><li class="lv3"><a href="#53-loraqlora">5.3 全参数微调、LoRA、QLoRA 对比</a></li><li class="lv3"><a href="#54-hugging-face-qlora">5.4 使用 Hugging Face 实现 QLoRA</a></li><li class="lv3"><a href="#55-sft-lora">5.5 SFT 和 LoRA 到底是什么关系？</a></li><li class="lv2"><a href="#_2">六、知识蒸馏：小模型如何学习大模型的能力？</a></li><li class="lv3"><a href="#61">6.1 为什么不直接用原始数据训练小模型？</a></li><li class="lv3"><a href="#62">6.2 知识蒸馏的损失函数</a></li><li class="lv3"><a href="#63">6.3 大语言模型的蒸馏有哪几种方式？</a></li><li class="lv3"><a href="#64-agenthub">6.4 结合 AgentHub：如何蒸馏一个小型工具调用模型？</a></li><li class="lv3"><a href="#65-lora">6.5 蒸馏与 LoRA 有什么区别？</a></li><li class="lv2"><a href="#7b-gb">七、模型精度与量化：为什么 7B 模型可以只有几 GB？</a></li><li class="lv3"><a href="#71-fp32fp16bf16">7.1 FP32、FP16、BF16 有什么区别？</a></li><li class="lv3"><a href="#72-int8int4">7.2 INT8、INT4 是怎么实现的？</a></li><li class="lv3"><a href="#73">7.3 量化为什么会损失精度？</a></li><li class="lv3"><a href="#74">7.4 为什么量化不能简单地对所有权重直接取整？</a></li><li class="lv3"><a href="#75-weight-quantization-kv-cache-quantization">7.5 Weight Quantization 和 KV Cache Quantization</a></li><li class="lv3"><a href="#76-gptqawqggufnf4">7.6 GPTQ、AWQ、GGUF、NF4 是什么关系？</a></li><li class="lv3"><a href="#77">7.7 不同参数规模的理论权重大小</a></li><li class="lv3"><a href="#78-ptq-qat">7.8 PTQ 与 QAT</a></li><li class="lv2"><a href="#vllm">八、大模型推理部署：为什么需要 vLLM？</a></li><li class="lv3"><a href="#81">8.1 常见框架的分工</a></li><li class="lv3"><a href="#82-continuous-batching">8.2 Continuous Batching：连续批处理</a></li><li class="lv3"><a href="#83-pagedattention-kv-cache">8.3 PagedAttention：分页管理 KV Cache</a></li><li class="lv3"><a href="#84-chunked-prefill">8.4 Chunked Prefill</a></li><li class="lv3"><a href="#85-speculative-decoding">8.5 Speculative Decoding：投机解码</a></li><li class="lv3"><a href="#86">8.6 部署时真正需要关注哪些指标？</a></li><li class="lv2"><a href="#rag">九、什么时候应该使用 RAG，什么时候应该微调？</a></li><li class="lv3"><a href="#91">9.1 技术选型</a></li><li class="lv3"><a href="#92-rag">9.2 RAG 与微调的本质区别</a></li><li class="lv2"><a href="#agenthub-ai">十、结合 AgentHub，设计一套真正完整的 AI 技术体系</a></li><li class="lv3"><a href="#agent">一个完整的 Agent 能力优化闭环</a></li><li class="lv2"><a href="#_4">十一、本阶段高频面试题</a></li><li class="lv2"><a href="#_5">十二、六个阶段的完整知识体系总结</a></li><li class="lv3"><a href="#_6">接下来建议重点学习什么？</a></li></ul></div></aside></div>'
+<p>最值得记住的是：<strong>Embedding 通过独立编码换取检索效率，Reranker 通过联合编码换取判断精度。两者共同构成了现代 RAG 中经典的召回与精排架构。</strong></p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-10.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-12.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#embedding-reranker">一、为什么有了 Embedding，还需要 Reranker？</a></li><li class="lv2"><a href="#reranker-cross-encoder">二、Reranker 的核心架构：Cross-Encoder</a></li><li class="lv3"><a href="#1-embedding">1. Embedding：分别编码</a></li><li class="lv3"><a href="#2-reranker">2. Reranker：联合编码</a></li><li class="lv3"><a href="#3">3. 为什么联合编码效果通常更好？</a></li><li class="lv3"><a href="#bi-encoder-attention">Bi-Encoder：独立进行 Attention</a></li><li class="lv3"><a href="#cross-encoder-attention">Cross-Encoder：联合进行 Attention</a></li><li class="lv2"><a href="#reranker">三、Reranker 模型是怎么训练的？</a></li><li class="lv3"><a href="#1">1. 构建训练数据</a></li><li class="lv3"><a href="#2-pointwise">2. Pointwise：逐点训练</a></li><li class="lv3"><a href="#reranker_1">Reranker 二分类训练模拟</a></li><li class="lv3"><a href="#3-pairwise">3. Pairwise：成对排序训练</a></li><li class="lv3"><a href="#4-listwise">4. Listwise：列表排序训练</a></li><li class="lv2"><a href="#reranker-bert">四、现在的 Reranker 都是 BERT 架构吗？</a></li><li class="lv3"><a href="#1-encoder-based-reranker">1. Encoder-based Reranker</a></li><li class="lv3"><a href="#2-llm-based-reranker">2. LLM-based Reranker</a></li><li class="lv3"><a href="#3-listwise-llm-reranker">3. Listwise LLM Reranker</a></li><li class="lv2"><a href="#reranker-rag">五、Reranker 在 RAG 中如何使用？</a></li><li class="lv2"><a href="#reranker_2">六、为什么不直接使用 Reranker 检索全部文档？</a></li><li class="lv3"><a href="#embedding-reranker_1">Embedding + Reranker 的计算优势</a></li><li class="lv2"><a href="#reranker_3">七、Reranker 存在哪些问题？</a></li><li class="lv2"><a href="#rrf-reranker">八、RRF 和 Reranker 有什么区别？</a></li><li class="lv2"><a href="#reranker_4">九、如何评估 Reranker 的效果？</a></li><li class="lv2"><a href="#_1">十、面试标准回答</a></li><li class="lv2"><a href="#_2">十一、将三个检索技术串联起来</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:11",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

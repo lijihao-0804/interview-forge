@@ -1,775 +1,1503 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>任务编排：从设计范式到 LangGraph · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
-<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">16 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link current" href="chapter-02.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">Function Calling 与 MCP：从模型调用工具到 Agent 工具生态</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CLI、MCP 与 Skill：Agent 如何操作外部软件</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">RAG 中的 BM25 算法</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">BM25 面试结构化答案</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:02"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">任务编排：从设计范式到 LangGraph</span></nav><div class="module-meta">大模型应用 · 第 2 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>任务编排：从设计范式到 LangGraph</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p><strong>Agent 的任务编排（Task Orchestration），本质上就是将用户的目标转化为一系列可执行的任务，并管理这些任务的执行顺序、依赖关系、状态、结果和异常。</strong></p>
-<p>任务编排与 Agent 的设计范式密切相关。不同的设计范式，实际上决定了由谁制定计划、由谁决定下一步、任务如何执行以及什么时候结束。</p>
-<p>这也是 Agent 开发面试中非常重要的一部分。</p>
-<h2 id="_1">一、什么是任务编排？</h2>
-<p>假设用户向一个科研 Agent 提出要求：</p>
-<blockquote>
-<p>调研近年来 RAG 检索技术的发展，搜索相关论文，对比不同方法的性能，最终生成一份研究报告。</p>
-</blockquote>
-<p>这个任务显然不能仅靠一次工具调用完成，而是需要拆分。如下图：</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第一阶段：Transformer 的诞生背景与前置知识 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">14 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link current" href="chapter-02.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">RAG 中的 BM25 算法（含面试结构化答案）</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">Function Calling、MCP 与 CLI/Skill</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:02"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">第一阶段：Transformer 的诞生背景与前置知识</span></nav><div class="module-meta">大模型应用 · 第 2 / 14 章 · <span class="muted">更新于 2026-12-12</span></div><h1>第一阶段：Transformer 的诞生背景与前置知识</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>在正式学习 Transformer 之前，我们首先需要搞清楚一个问题：</p>
+<p><strong>为什么处理自然语言需要设计一种特殊的神经网络？普通神经网络、RNN、LSTM 又有什么不足，最终为什么会发展到 Transformer？</strong></p>
+<p>这一阶段不需要掌握复杂的数学推导，重点是理解技术演进背后的设计思想。我们会按照下面这条主线学习：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["用户目标"] --&gt; B["理解任务与需求"]
-    B --&gt; C["制定执行计划"]
-    C --&gt; T1["Task 1：检索相关论文"]
-    C --&gt; T2["Task 2：获取论文全文"]
-    C --&gt; T3["Task 3：提取方法与实验数据"]
-    C --&gt; T4["Task 4：对比不同方法"]
-    C --&gt; T5["Task 5：检查证据与引用"]
-    C --&gt; T6["Task 6：生成研究报告"]
-    T6 --&gt; D["最终交付"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>但是任务编排不只是简单地生成一个任务清单，还要解决：</p>
-<ul>
-<li><strong>任务分解：</strong> 一个复杂目标如何拆分成多个子任务？</li>
-<li><strong>依赖管理：</strong> 哪些任务必须等待其他任务完成？</li>
-<li><strong>执行调度：</strong> 哪些任务串行执行，哪些可以并行执行？</li>
-<li><strong>资源分配：</strong> 使用什么模型、工具或子 Agent？</li>
-<li><strong>状态管理：</strong> 当前执行到哪里了，哪些任务已经完成？</li>
-<li><strong>异常处理：</strong> 工具失败后是重试、替换工具还是重新规划？</li>
-<li><strong>终止判断：</strong> 如何判断用户的目标已经完成？</li>
-</ul>
-<p>这些共同构成了任务编排。</p>
-<h2 id="_2">二、任务编排与设计范式的关系</h2>
-<p>Agent 的设计范式决定了任务编排的基本方式。</p>
-<table>
-<thead>
-<tr>
-<th>设计范式</th>
-<th>编排方式</th>
-<th>主要决策者</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Workflow</td>
-<td>预定义执行流程</td>
-<td>开发者</td>
-</tr>
-<tr>
-<td>ReAct</td>
-<td>边推理边执行</td>
-<td>LLM</td>
-</tr>
-<tr>
-<td>Plan-and-Execute</td>
-<td>先规划再执行</td>
-<td>Planner</td>
-</tr>
-<tr>
-<td>DAG</td>
-<td>按任务依赖关系调度</td>
-<td>调度器</td>
-</tr>
-<tr>
-<td>Reflection</td>
-<td>执行、评价、迭代</td>
-<td>LLM + 评价器</td>
-</tr>
-<tr>
-<td>Multi-Agent</td>
-<td>多角色分工协作</td>
-<td>Supervisor 或各 Agent</td>
-</tr>
-<tr>
-<td>Hybrid</td>
-<td>固定流程与动态决策结合</td>
-<td>程序 + LLM</td>
-</tr>
-</tbody>
-</table>
-<p>严格来说，这些概念并不完全处于同一个抽象层级。例如 DAG 是任务组织方式，Reflection 是反馈机制，Multi-Agent 是协作架构。它们可以相互组合，并不是互斥的。</p>
-<h3 id="1-workflow">1. Workflow：固定工作流编排</h3>
-<p>这是最简单，也是最容易控制的一种方式。</p>
-<p>开发者提前定义好任务执行流程。如下图：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    S["START"] --&gt; A["意图识别"]
-    A --&gt; B["知识库检索"]
-    B --&gt; C["文档重排序"]
-    C --&gt; D["生成答案"]
-    D --&gt; E["质量检查"]
-    E --&gt;|不合格| R["重新检索"]
-    R --&gt; B
-    E --&gt;|合格| Z["END"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>伪代码：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">workflow</span><span class="p">(</span><span class="n">query</span><span class="p">):</span>
-    <span class="n">intent</span> <span class="o">=</span> <span class="n">classify_intent</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
-
-    <span class="n">docs</span> <span class="o">=</span> <span class="k">await</span> <span class="n">retrieve</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">intent</span><span class="p">)</span>
-
-    <span class="n">docs</span> <span class="o">=</span> <span class="n">rerank</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">docs</span><span class="p">)</span>
-
-    <span class="n">answer</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">docs</span><span class="p">)</span>
-
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">answer</span><span class="p">):</span>
-        <span class="n">docs</span> <span class="o">=</span> <span class="k">await</span> <span class="n">retrieve_again</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
-        <span class="n">answer</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">docs</span><span class="p">)</span>
-
-    <span class="k">return</span> <span class="n">answer</span>
-</code></pre></div>
-<p>这里执行哪些步骤、什么时候进行分支，主要由程序决定。</p>
-<p>LLM 可以参与其中的意图识别、答案生成和质量检查，但整体流程是开发者设计的。</p>
-<p><strong>优点：</strong> 可控、稳定、容易测试、容易排查问题。</p>
-<p><strong>缺点：</strong> 灵活性有限，难以处理设计之外的复杂任务。</p>
-<p>适合客服、审批、标准 RAG、企业自动化等场景。</p>
-<h3 id="2-react">2. ReAct：动态任务编排</h3>
-<p>ReAct 全称为 Reasoning and Acting，即推理与行动。</p>
-<p>它不要求 Agent 提前制定完整计划，而是根据当前状态决定下一步行动。如下图：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["用户目标"] --&gt; B["LLM 判断下一步"]
-    B --&gt; C["选择并调用工具"]
-    C --&gt; D["获取 Observation"]
-    D --&gt; E["LLM 根据结果重新决策"]
-    E --&gt;|继续调用工具| C
-    E --&gt;|完成任务| Z["END"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>例如，用户要求查询某篇论文：</p>
-<p><strong>Step 1</strong></p>
-<ul>
-<li>行动：搜索论文标题</li>
-<li>观察：获得五篇相关论文</li>
-</ul>
-<p><strong>Step 2</strong></p>
-<ul>
-<li>行动：读取第一篇论文</li>
-<li>观察：没有需要的实验数据</li>
-</ul>
-<p><strong>Step 3</strong></p>
-<ul>
-<li>行动：读取第二篇论文</li>
-<li>观察：获得实验数据，但缺少基线</li>
-</ul>
-<p><strong>Step 4</strong></p>
-<ul>
-<li>行动：搜索基线方法的原始论文</li>
-<li>观察：获得对比数据</li>
-</ul>
-<p><strong>Step 5</strong></p>
-<ul>
-<li>行动：整理结果并回答</li>
-</ul>
-<p>其核心代码可以简化为：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">react_agent</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">tools</span><span class="p">):</span>
-    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">20</span><span class="p">):</span>
-
-        <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">llm</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
-            <span class="n">messages</span><span class="p">,</span>
-            <span class="n">tools</span><span class="o">=</span><span class="n">tools</span>
-        <span class="p">)</span>
-
-        <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
-
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">response</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span>
-
-        <span class="k">for</span> <span class="n">call</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">:</span>
-            <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">execute_tool</span><span class="p">(</span><span class="n">call</span><span class="p">)</span>
-
-            <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                <span class="n">build_tool_message</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
-            <span class="p">)</span>
-
-    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;超过最大执行步数&quot;</span><span class="p">)</span>
-</code></pre></div>
-<p>这里没有预先定义完整的执行步骤，而是由 LLM 根据工具返回结果动态决定。</p>
-<p>因此，<strong>ReAct 的任务编排是隐式的</strong>。任务计划可能并没有作为一个独立的数据结构存在，而是体现在连续的模型决策中。</p>
-<p>适合开放式问答、探索型任务和工具使用型 Agent。</p>
-<h3 id="3-plan-and-execute">3. Plan-and-Execute：先规划后执行</h3>
-<p>这种范式更接近我们通常理解的复杂任务编排。</p>
-<p>系统首先由 Planner（规划器）生成计划，再交给 Executor（执行器）执行。如下图：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["用户目标"] --&gt; B["Planner 规划器"]
-    B --&gt; C["结构化任务计划"]
-    C --&gt; D["Executor 执行器"]
-    D --&gt; E["执行结果检查"]
-    E --&gt;|需要重新规划| R["Replanner 重新规划"]
-    R --&gt; D
-    E --&gt;|完成任务| Z["完成任务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>Planner 可以输出这样的结构化 JSON：</p>
-<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;goal&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;生成RAG技术调研报告&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;tasks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">    </span><span class="p">{</span>
-<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_1&quot;</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;search_papers&quot;</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">&quot;depends_on&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
-<span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="p">{</span>
-<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_2&quot;</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;read_papers&quot;</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">&quot;depends_on&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;task_1&quot;</span><span class="p">]</span>
-<span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="p">{</span>
-<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_3&quot;</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;compare_methods&quot;</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">&quot;depends_on&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;task_2&quot;</span><span class="p">]</span>
-<span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="p">{</span>
-<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_4&quot;</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;generate_report&quot;</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">&quot;depends_on&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;task_3&quot;</span><span class="p">]</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="w">  </span><span class="p">]</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>有了显式的任务计划，系统就可以进行任务持久化、进度展示、失败恢复和依赖检查。</p>
-<p>例如，第二个任务执行失败，不必重新执行第一个任务，而是可以在保留已有成果的基础上重新规划。</p>
-<p>与 ReAct 相比：</p>
-<table>
-<thead>
-<tr>
-<th>对比</th>
-<th>ReAct</th>
-<th>Plan-and-Execute</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>是否提前规划</td>
-<td>不一定</td>
-<td>是</td>
-</tr>
-<tr>
-<td>任务计划</td>
-<td>隐式</td>
-<td>显式</td>
-</tr>
-<tr>
-<td>全局目标管理</td>
-<td>相对较弱</td>
-<td>相对较强</td>
-</tr>
-<tr>
-<td>执行灵活性</td>
-<td>高</td>
-<td>依赖重新规划能力</td>
-</tr>
-<tr>
-<td>任务进度追踪</td>
-<td>相对困难</td>
-<td>容易</td>
-</tr>
-<tr>
-<td>长任务管理</td>
-<td>相对困难</td>
-<td>更适合</td>
-</tr>
-<tr>
-<td>失败恢复</td>
-<td>依赖上下文与状态</td>
-<td>可以基于任务节点恢复</td>
-</tr>
-</tbody>
-</table>
-<p>实际系统也可以使用 Plan-and-Execute 负责全局规划，而每一个子任务内部使用 ReAct 执行。</p>
-<h3 id="4-dag">4. DAG：基于依赖关系的任务编排</h3>
-<p>DAG 全称是 Directed Acyclic Graph，即有向无环图。</p>
-<p>它解决的是多个任务之间的依赖关系以及并行调度问题。</p>
-<p>例如进行技术调研，如下图：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["用户目标"] --&gt; B["任务规划"]
-    B --&gt; C1["搜索论文"]
-    B --&gt; C2["搜索 GitHub"]
-    B --&gt; C3["搜索行业报告"]
-    C1 --&gt; D1["论文分析"]
-    C2 --&gt; D2["代码分析"]
-    C3 --&gt; D3["行业分析"]
-    D1 --&gt; E["综合比较"]
-    D2 --&gt; E
-    D3 --&gt; E
-    E --&gt; F["生成报告"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>三个搜索任务之间没有依赖，因此可以并行执行。</p>
-<p>假设三个任务分别耗时 5 秒、8 秒和 10 秒，串行执行共 23 秒，理想并行执行只需 10 秒：</p>
-<p><img loading="lazy" decoding="async" alt="三个搜索任务" src="assets/eb0125948e-timeline-tasks.svg" /></p>
-<p>DAG 调度的核心逻辑如下：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">while</span> <span class="n">unfinished_tasks</span><span class="p">:</span>
-
-    <span class="n">ready_tasks</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="n">task</span> <span class="k">for</span> <span class="n">task</span> <span class="ow">in</span> <span class="n">unfinished_tasks</span>
-        <span class="k">if</span> <span class="nb">all</span><span class="p">(</span>
-            <span class="n">dep</span> <span class="ow">in</span> <span class="n">completed_tasks</span>
-            <span class="k">for</span> <span class="n">dep</span> <span class="ow">in</span> <span class="n">task</span><span class="o">.</span><span class="n">dependencies</span>
-        <span class="p">)</span>
-    <span class="p">]</span>
-
-    <span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
-        <span class="o">*</span><span class="p">[</span><span class="n">execute</span><span class="p">(</span><span class="n">task</span><span class="p">)</span> <span class="k">for</span> <span class="n">task</span> <span class="ow">in</span> <span class="n">ready_tasks</span><span class="p">]</span>
-    <span class="p">)</span>
-
-    <span class="n">update_task_states</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
-</code></pre></div>
-<p>实际工程中还需要处理循环依赖、并发限制、任务失败、超时和资源竞争。</p>
-<p>DAG 可以由开发者提前定义，也可以由 Planner 动态生成。</p>
-<p>注意，<strong>DAG 本身不允许循环，但 Agent 的外层控制流程可以包含循环</strong>，例如执行失败后重新生成一个 DAG。</p>
-<h3 id="5-reflection">5. Reflection：基于反馈的迭代编排</h3>
-<p>Reflection 是让 Agent 对自己的执行结果进行反思和改进。如下图：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["用户目标"] --&gt; B["Generator 生成器"]
-    B --&gt; C["Critic 评价器"]
-    C --&gt;|不合格| D["修改建议"]
-    D --&gt; B
-    C --&gt;|合格| Z["输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>例如代码 Agent：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["生成代码"]
-    n1["执行单元测试"]
-    n2["发现三个测试失败"]
-    n3["分析错误"]
-    n4["修改代码"]
-    n5["重新执行测试"]
-    n6["通过"]
+    n0["文字如何转换为数字？"]
+    n1["神经网络如何处理数字？"]
+    n2["如何处理具有顺序的文本？"]
+    n3["RNN：通过循环传递历史信息"]
+    n4["LSTM：改善长期记忆能力"]
+    n5["Seq2Seq：实现序列到序列的转换"]
+    n6["Attention：按需获取上下文信息"]
+    n7["Transformer：以注意力机制为核心"]
     n0 --&gt; n1
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
     n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>Reflection 不一定依赖另一个大模型进行主观评价，也可以使用确定性的验证器。</p>
-<p>例如单元测试、Schema 校验、数值检查、证据核验和权限验证。</p>
-<p>对于能够通过程序判断的问题，优先使用确定性验证，而不是让模型自己判断自己是否正确。</p>
-<h3 id="6-multi-agent">6. Multi-Agent：多智能体协作编排</h3>
-<p>多 Agent 将复杂任务分配给具有不同职责的智能体。</p>
-<p>一种常见的方式是 Supervisor 模式，如下图：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    S["Supervisor Agent（总体任务管理）"] --&gt; R1["Research Agent（信息检索）"]
-    S --&gt; R2["Coding Agent（代码执行）"]
-    S --&gt; R3["Analysis Agent（数据分析）"]
-    R1 --&gt; V["Reviewer Agent"]
-    R2 --&gt; V
-    R3 --&gt; V
-    V --&gt; Z["最终结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>Supervisor 负责理解用户目标、分配任务、收集子 Agent 的执行结果，并决定是否继续执行。</p>
-<p>而各个子 Agent 可以有独立的 Prompt、工具、模型、上下文、权限和执行状态。</p>
-<p>不过，并不是给每个节点配置一个 LLM 就意味着多 Agent 一定更好。多 Agent 会带来额外的通信开销、上下文传递成本、协调难度和错误传播问题。</p>
-<h2 id="_3">三、任务编排在工程上到底是怎么实现的？</h2>
-<p>前面讲的是设计思想，下面讲真正的工程实现。</p>
-<p>一个完整的任务编排系统通常包含以下模块，如下图：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    U["用户请求"] --&gt; ORCH
-    subgraph ORCH["Agent Orchestrator（任务编排器）"]
-        P["Planner 任务规划"]
-        SC["Scheduler 任务调度"]
-        ST["State 状态管理"]
-        EX["Executor 任务执行"]
-        VF["Verifier 结果验证"]
-        RC["Recovery 异常恢复"]
-    end
-    ORCH --&gt; L["LLM"]
-    ORCH --&gt; T["Tools"]
-    ORCH --&gt; SA["Sub-Agent"]
-    T --&gt; API["REST / MCP / RAG / DB"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h3 id="1">1. 任务数据结构</h3>
-<p>首先需要将任务抽象成程序可以理解的对象。</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">dataclasses</span> <span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
-<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Any</span>
-
-<span class="nd">@dataclass</span>
-<span class="k">class</span> <span class="nc">Task</span><span class="p">:</span>
-    <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
-
-    <span class="n">dependencies</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
-        <span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span>
-    <span class="p">)</span>
-
-    <span class="n">status</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;PENDING&quot;</span>
-
-    <span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
-    <span class="n">output</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
-
-    <span class="n">retries</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="n">max_retries</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span>
-</code></pre></div>
-<p>这样任务就不再只是模型生成的一段自然语言，而是一个具有生命周期、输入、输出和依赖关系的执行对象。</p>
-<h3 id="2">2. 状态机</h3>
-<p>每个任务都有自己的生命周期，如下图：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    P["PENDING（等待执行）"] --&gt; R["READY（依赖满足）"]
-    R --&gt; RU["RUNNING（执行中）"]
-    RU --&gt; WA["WAITING_APPROVAL（等待审批）"]
-    WA --&gt; RU
-    RU --&gt; SU["SUCCEEDED（执行成功）"]
-    RU --&gt; F["FAILED（执行失败）"]
-    F --&gt; RT["RETRYING"]
-    RT --&gt; RU
-    RU --&gt; CA["CANCELLED（取消执行）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>状态机的作用是约束合法的状态迁移。</p>
-<p>例如一个已经成功的任务，不能因为重复收到消息就再次执行。</p>
-<p>这也是之前我们学习的幂等性、原子操作、Checkpoint 和状态持久化发挥作用的地方。</p>
-<h3 id="3">3. 上下文与任务结果传递</h3>
-<p>任务之间不仅有执行顺序上的依赖，还有数据依赖。如下图：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    T1["Task 1：搜索论文&lt;br/&gt;output = [论文A, 论文B, 论文C]"]
-    T2["Task 2：阅读论文&lt;br/&gt;input = Task 1.output&lt;br/&gt;output = [实验数据A, B, C]"]
-    T3["Task 3：生成报告&lt;br/&gt;input = Task 2.output"]
-    T1 --&gt; T2 --&gt; T3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>工程上通常不会简单地将所有任务产生的数据全部放入 LLM 的上下文，而是保存结构化结果，根据当前任务的需求按需加载。</p>
-<p>这就是任务编排与上下文工程的结合。</p>
-<h3 id="4">4. 异常处理与重新规划</h3>
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<hr />
+<h2 id="_1">一、自然语言处理究竟在做什么？</h2>
+<p>NLP（Natural Language Processing，自然语言处理）的核心目标是让计算机能够处理、理解和生成人类语言。</p>
+<p>我们现在熟悉的很多 AI 技术，都属于自然语言处理的发展成果。</p>
 <table>
 <thead>
 <tr>
-<th>异常情况</th>
-<th>处理方式</th>
+<th>任务</th>
+<th>输入</th>
+<th>输出</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>工具参数错误</td>
-<td>校验参数，让模型重新生成</td>
+<td>文本分类</td>
+<td>一条新闻</td>
+<td>体育、科技、财经</td>
 </tr>
 <tr>
-<td>网络超时</td>
-<td>有限次数重试、退避</td>
+<td>情感分析</td>
+<td>一条用户评论</td>
+<td>正面或负面</td>
 </tr>
 <tr>
-<td>服务不可用</td>
-<td>熔断、备用工具</td>
+<td>机器翻译</td>
+<td>中文句子</td>
+<td>英文句子</td>
 </tr>
 <tr>
-<td>权限不足</td>
-<td>拒绝执行或进入审批</td>
+<td>文本摘要</td>
+<td>一篇文章</td>
+<td>文章摘要</td>
 </tr>
 <tr>
-<td>任务结果不合格</td>
-<td>重新执行或 Reflection</td>
+<td>Embedding</td>
+<td>一段文本</td>
+<td>语义向量</td>
 </tr>
 <tr>
-<td>原计划不可行</td>
-<td>Replan</td>
+<td>Reranker</td>
+<td>问题和文档</td>
+<td>相关性得分</td>
 </tr>
 <tr>
-<td>上下文过长</td>
-<td>摘要、裁剪、按需加载</td>
-</tr>
-<tr>
-<td>任务长期中断</td>
-<td>Checkpoint 恢复</td>
-</tr>
-<tr>
-<td>写操作结果未知</td>
-<td>状态对账，避免盲目重试</td>
+<td>文本生成</td>
+<td>用户的问题</td>
+<td>自然语言答案</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Retry 和 Replan 是两个不同的概念。</strong></p>
-<p>Retry 是继续执行原来的任务，Replan 则是修改原来的任务计划。</p>
-<p>例如搜索引擎超时，可以 Retry；如果发现论文根本没有公开，则可能需要 Replan，转而寻找其他证据。</p>
-<h2 id="langgraph">四、LangGraph 是如何实现任务编排的？</h2>
-<p>LangGraph 本质上提供了一套基于图和共享状态的 Agent 工作流执行框架。</p>
-<p>几个重要概念：</p>
+<p>但是计算机处理语言存在三个基本困难。</p>
+<h3 id="1">1. 计算机不认识文字</h3>
+<p>对于人类来说，“苹果”是一个具有含义的词。</p>
+<p>但对于神经网络来说，必须先将其转换成能够进行数学运算的数字。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["苹果"]
+    n1["数字表示"]
+    n2["向量"]
+    n3["神经网络"]
+    n4["预测结果"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h3 id="2">2. 语言具有顺序</h3>
+<p>例如：</p>
+<blockquote>
+<p>我喜欢你</p>
+<p>你喜欢我</p>
+</blockquote>
+<p>这两个句子使用了完全相同的词语，但含义不同。</p>
+<p>如果模型只知道有哪些词，却不知道它们的排列顺序，就无法准确理解句子。</p>
+<h3 id="3">3. 语言具有上下文依赖</h3>
+<p>例如：</p>
+<blockquote>
+<p>句子A：苹果发布了新款手机。</p>
+<p>句子B：苹果是一种常见的水果。</p>
+</blockquote>
+<p>这里的“苹果”虽然是同一个词，但含义完全不同。</p>
+<p>模型必须结合周围的信息，才能判断它指的是公司还是水果。</p>
+<p>更复杂的情况是长距离依赖：</p>
+<blockquote>
+<p>小明昨天在学校附近的超市买了一个苹果，回家之后洗了澡、写了作业、看了一会儿电视，最后把它吃掉了。</p>
+</blockquote>
+<p>模型需要根据前面很远的位置判断“它”指的是苹果。</p>
+<p>因此，自然语言模型至少需要解决三个问题：</p>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>对应技术方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>如何表示文字？</td>
+<td>Tokenizer、Embedding</td>
+</tr>
+<tr>
+<td>如何表示顺序？</td>
+<td>RNN、位置编码</td>
+</tr>
+<tr>
+<td>如何理解上下文？</td>
+<td>RNN、LSTM、Attention</td>
+</tr>
+</tbody>
+</table>
+<p>这三个问题会贯穿整个 Transformer 的学习过程。</p>
+<hr />
+<h2 id="_2">二、计算机如何理解文字？</h2>
+<h3 id="21-one-hot">2.1 One-Hot 编码</h3>
+<p>假设我们只有一个包含五个词的词表。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>词语</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>我</td>
+</tr>
+<tr>
+<td>1</td>
+<td>喜欢</td>
+</tr>
+<tr>
+<td>2</td>
+<td>苹果</td>
+</tr>
+<tr>
+<td>3</td>
+<td>香蕉</td>
+</tr>
+<tr>
+<td>4</td>
+<td>电脑</td>
+</tr>
+</tbody>
+</table>
+<p>最简单的方法是用一个五维向量表示每个词。</p>
+<table>
+<thead>
+<tr>
+<th>词语</th>
+<th>One-Hot 向量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>我</td>
+<td><code>[1, 0, 0, 0, 0]</code></td>
+</tr>
+<tr>
+<td>喜欢</td>
+<td><code>[0, 1, 0, 0, 0]</code></td>
+</tr>
+<tr>
+<td>苹果</td>
+<td><code>[0, 0, 1, 0, 0]</code></td>
+</tr>
+<tr>
+<td>香蕉</td>
+<td><code>[0, 0, 0, 1, 0]</code></td>
+</tr>
+<tr>
+<td>电脑</td>
+<td><code>[0, 0, 0, 0, 1]</code></td>
+</tr>
+</tbody>
+</table>
+<p>只有对应位置为 1，其他位置全部为 0，因此称为 One-Hot 编码（独热编码）。</p>
+<p>它可以让计算机区分不同词语，但是存在两个严重的问题。</p>
+<p><strong>问题一：维度太高。</strong></p>
+<p>如果词表包含 100,000 个词，每个词就需要一个 100,000 维的向量。</p>
+<p><strong>问题二：没有语义关系。</strong></p>
+<table>
+<thead>
+<tr>
+<th>词语</th>
+<th>One-Hot 向量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>苹果</td>
+<td><code>[0, 0, 1, 0, 0]</code></td>
+</tr>
+<tr>
+<td>香蕉</td>
+<td><code>[0, 0, 0, 1, 0]</code></td>
+</tr>
+<tr>
+<td>电脑</td>
+<td><code>[0, 0, 0, 0, 1]</code></td>
+</tr>
+</tbody>
+</table>
+<p>在 One-Hot 表示中，苹果与香蕉的距离，和苹果与电脑的距离完全相同。</p>
+<p>计算机只知道它们是三个不同的词，却不知道苹果和香蕉都属于水果。</p>
+<p>因此，我们需要一种更好的表示方法。</p>
+<h3 id="22-word-embedding">2.2 Word Embedding：词向量</h3>
+<p>词向量的思想是使用一个维度较低的稠密向量表示词语，并通过训练让向量具有一定的语义关系。</p>
+<p>例如：</p>
+<table>
+<thead>
+<tr>
+<th>词语</th>
+<th>词向量（示意）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>苹果</td>
+<td><code>[0.82, 0.75, 0.12]</code></td>
+</tr>
+<tr>
+<td>香蕉</td>
+<td><code>[0.79, 0.81, 0.15]</code></td>
+</tr>
+<tr>
+<td>电脑</td>
+<td><code>[0.13, 0.08, 0.92]</code></td>
+</tr>
+</tbody>
+</table>
+<p>这些数字是教学假设，实际向量由模型训练得到。</p>
+<p>词向量空间的二维示意。实际词向量通常具有数百至数千个维度。</p>
+<p>这就是我们之前学习的 Embedding 思想的早期形式。</p>
+<p>不过这里讲的是<strong>词语级别的 Embedding</strong>，而 RAG 使用的 Embedding 模型通常负责将整个句子或文档转换为向量。</p>
+<h4 id="_3">早期词向量是怎么训练的？</h4>
+<p>以 Word2Vec 的 Skip-Gram 为例，它利用一个非常简单的思想：</p>
+<p><strong>经常出现在相似上下文中的词语，往往具有相似的含义。</strong></p>
+<p>假设训练语料中有：</p>
+<blockquote>
+<p>我喜欢吃苹果。</p>
+<p>我喜欢吃香蕉。</p>
+<p>我喜欢吃橘子。</p>
+</blockquote>
+<p>苹果、香蕉和橘子经常出现在相似的上下文中。</p>
+<p>Skip-Gram 的训练任务是根据中心词预测附近的词语。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    center["苹果"] --&gt; nn["神经网络"]
+    nn --&gt; p1["喜欢"]
+    nn --&gt; p2["吃"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>原始文本本身就能够提供训练标签，因此不需要人工给每个词标注语义向量。</p>
+<p>通过大量语料训练，模型会逐渐学会词语之间的关系。</p>
+<h4 id="_4">静态词向量的问题</h4>
+<p>Word2Vec 的一个局限是同一个词通常只有一个固定向量。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    s1["苹果发布了手机。"] --&gt; v1["苹果 → 向量 A"]
+    s2["苹果富含维生素。"] --&gt; v2["苹果 → 向量 A"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>无论上下文是什么，苹果的初始词向量都相同。</p>
+<p>我们希望模型能够进一步根据上下文，生成具有不同含义的表示：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    a["苹果 + 发布 + 手机"] --&gt; ca["公司语义的苹果向量"]
+    b["苹果 + 水果 + 维生素"] --&gt; cb["水果语义的苹果向量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这种经过上下文处理后的向量，称为 <strong>Contextualized Representation（上下文化表示）</strong>。</p>
+<p>它也是 Transformer 非常重要的能力。</p>
+<h3 id="23-tokenizer">2.3 Tokenizer：现代模型如何处理文字？</h3>
+<p>现代大语言模型一般不是简单地按照完整单词或者汉字处理文本，而是使用 Tokenizer 将文本切分成 Token。</p>
+<p>例如，原始文本为 <code>Transformer is powerful.</code>，一种可能的切分结果是：</p>
+<p><code>["Transform", "er", " is", " powerful", "."]</code></p>
+<p>实际如何切分取决于具体模型的 Tokenizer。</p>
+<p>每个 Token 都对应词表中的一个整数 ID。</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Token ID（示例）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Transform</code></td>
+<td>105</td>
+</tr>
+<tr>
+<td><code>er</code></td>
+<td>82</td>
+</tr>
+<tr>
+<td><code>is</code></td>
+<td>36</td>
+</tr>
+<tr>
+<td><code>powerful</code></td>
+<td>719</td>
+</tr>
+<tr>
+<td><code>.</code></td>
+<td>13</td>
+</tr>
+</tbody>
+</table>
+<p>因此，真正输入模型的首先是一个整数序列。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    t1["原始文本"] --&gt; t2["Tokenizer"]
+    t2 --&gt; t3["Token 序列"]
+    t3 --&gt; t4["Token ID 序列"]
+    t4 --&gt; t5["[105, 82, 36, 719, 13]"]
+    t5 --&gt; t6["Embedding Layer"]
+    t6 --&gt; t7["向量序列"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Tokenizer 解决的是文本如何切分和编号的问题，而 Embedding Layer 负责将这些编号转换成神经网络能够处理的向量。</p>
+<h3 id="24-embedding-layer">2.4 Embedding Layer 本质是什么？</h3>
+<p>其实 Embedding Layer 最初可以理解为一张可训练的向量查找表。</p>
+<p>假设词表大小为 5，向量维度为 3：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="arrayc|ccc Token ID &amp; 维度1 &amp; 维度2 &amp; 维度3 hline 0 &amp; 0.1 &amp; 0.3 &amp; 0.2 1 &amp; 0.4 &amp; 0.2 &amp; -0.1 2 &amp; 0.8 &amp; 0.7 &amp; 0.1 3 &amp; 0.7 &amp; 0.8 &amp; 0.2 4 &amp; 0.1 &amp; 0.2 &amp; 0.9 array"><mrow><mrow><mo>(</mo><mtable><mtr><mtd><mrow><mrow><mi>c</mi><mo>|</mo><mi>ccc</mi></mrow><mspace width=".18em"/><mtext>Token ID</mtext></mrow></mtd><mtd><mrow><mtext>维度1</mtext></mrow></mtd><mtd><mrow><mtext>维度2</mtext></mrow></mtd><mtd><mrow><mtext>维度3</mtext></mrow></mtd></mtr><mtr><mtd><mrow><mi mathvariant="normal">hline</mi><mspace width=".18em"/><mn>0</mn></mrow></mtd><mtd><mrow><mn>0.1</mn></mrow></mtd><mtd><mrow><mn>0.3</mn></mrow></mtd><mtd><mrow><mn>0.2</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0.4</mn></mrow></mtd><mtd><mrow><mn>0.2</mn></mrow></mtd><mtd><mrow><mo>-</mo><mn>0.1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>2</mn></mrow></mtd><mtd><mrow><mn>0.8</mn></mrow></mtd><mtd><mrow><mn>0.7</mn></mrow></mtd><mtd><mrow><mn>0.1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>3</mn></mrow></mtd><mtd><mrow><mn>0.7</mn></mrow></mtd><mtd><mrow><mn>0.8</mn></mrow></mtd><mtd><mrow><mn>0.2</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>4</mn></mrow></mtd><mtd><mrow><mn>0.1</mn></mrow></mtd><mtd><mrow><mn>0.2</mn></mrow></mtd><mtd><mrow><mn>0.9</mn></mrow></mtd></mtr></mtable><mo>)</mo></mrow></mrow></math></span></p>
+<p>当输入 Token ID 为 2 时，直接取出矩阵的第 2 行（从 0 开始编号）。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">embedding</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+
+<span class="c1"># [0.8, 0.7, 0.1]</span>
+</code></pre></div>
+<p>使用 PyTorch 实现：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">from</span> <span class="nn">torch</span> <span class="kn">import</span> <span class="n">nn</span>
+
+<span class="c1"># 5个Token，每个Token对应3维向量</span>
+<span class="n">embedding</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Embedding</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+
+<span class="c1"># 输入3个Token ID</span>
+<span class="n">token_ids</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">embedding</span><span class="p">(</span><span class="n">token_ids</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="c1"># torch.Size([3, 3])</span>
+</code></pre></div>
+<p>Embedding 矩阵中的数字属于神经网络的可训练参数，会随着训练不断更新。</p>
+<p>例如，一个模型的词表大小为 100,000，隐藏维度为 1024，那么仅输入 Embedding 矩阵就包含：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="100000times1024=102400000"><mrow><mn>100000</mn><mo>×</mo><mn>1024</mn><mo>=</mo><mn>102400000</mn></mrow></math></span></p>
+<p>即 1.024 亿个参数。</p>
+<h4 id="_5">注意区分两个概念</h4>
 <table>
 <thead>
 <tr>
 <th>概念</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Embedding Layer</td>
+<td>将 Token ID 转换为初始向量的网络层</td>
+</tr>
+<tr>
+<td>Embedding Model</td>
+<td>将整个文本转换成具有语义检索能力的向量的完整模型</td>
+</tr>
+</tbody>
+</table>
+<p>RAG 中使用的 BGE、E5、Qwen Embedding 属于后者，而它们内部通常也包含前者。</p>
+<hr />
+<h2 id="_6">三、神经网络最基本的计算原理</h2>
+<p>在理解 RNN 和 Transformer 之前，我们只需要掌握几个必要的神经网络知识，不必现在学习整个深度学习体系。</p>
+<h3 id="31-linear-layer">3.1 线性层（Linear Layer）</h3>
+<p>神经网络最基础的计算就是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=Wx+b"><mrow><mi>y</mi><mo>=</mo><mi>Wx</mi><mo>+</mo><mi>b</mi></mrow></math></span></p>
+<p>其中：</p>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="plain-math" aria-label="x">x</span></td>
+<td>输入向量</td>
+</tr>
+<tr>
+<td><span class="plain-math" aria-label="W">W</span></td>
+<td>权重矩阵，可训练参数</td>
+</tr>
+<tr>
+<td><span class="plain-math" aria-label="b">b</span></td>
+<td>偏置向量，可训练参数</td>
+</tr>
+<tr>
+<td><span class="plain-math" aria-label="y">y</span></td>
+<td>输出向量</td>
+</tr>
+</tbody>
+</table>
+<p>例如，输入一个二维向量：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="x= bmatrix 2 3 bmatrix"><mrow><mi>x</mi><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>2</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>3</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
+<p>假设权重矩阵为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W= bmatrix 0.5 &amp; 0.2 0.1 &amp; 0.8 bmatrix"><mrow><mi>W</mi><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>0.5</mn></mrow></mtd><mtd><mrow><mn>0.2</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>0.1</mn></mrow></mtd><mtd><mrow><mn>0.8</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
+<p>暂时忽略偏置，那么：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Wx= bmatrix 0.5times2+0.2times3 0.1times2+0.8times3 bmatrix = bmatrix 1.6 2.6 bmatrix"><mrow><mi>Wx</mi><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>0.5</mn><mo>×</mo><mn>2</mn><mo>+</mo><mn>0.2</mn><mo>×</mo><mn>3</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>0.1</mn><mo>×</mo><mn>2</mn><mo>+</mo><mn>0.8</mn><mo>×</mo><mn>3</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1.6</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>2.6</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
+<p>神经网络通过权重矩阵，将原来的输入特征重新组合成新的特征。</p>
+<p>使用 PyTorch 实现：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">from</span> <span class="nn">torch</span> <span class="kn">import</span> <span class="n">nn</span>
+
+<span class="c1"># 输入2维，输出3维</span>
+<span class="n">linear</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">])</span>
+
+<span class="n">y</span> <span class="o">=</span> <span class="n">linear</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">y</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="c1"># torch.Size([3])</span>
+</code></pre></div>
+<p>这种从一个向量空间映射到另一个向量空间的操作，也经常被称为 <strong>Projection（投影）</strong>。</p>
+<p>后面 Transformer 中的 Q、K、V 矩阵，就是通过类似的线性投影得到的。</p>
+<h3 id="32-activation-function">3.2 激活函数（Activation Function）</h3>
+<p>假设神经网络有三层：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["输入 X"]
+    n1["线性层 W1"]
+    n2["线性层 W2"]
+    n3["线性层 W3"]
+    n4["输出 Y"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>如果不考虑偏置，其计算过程就是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Y=W_3W_2W_1X"><mrow><mi>Y</mi><mo>=</mo><msub><mi>W</mi><mn>3</mn></msub><msub><mi>W</mi><mn>2</mn></msub><msub><mi>W</mi><mn>1</mn></msub><mi>X</mi></mrow></math></span></p>
+<p>但是三个矩阵可以直接合并为一个新的矩阵：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W&#x27;=W_3W_2W_1"><mrow><mi>W</mi><mo>′</mo><mo>=</mo><msub><mi>W</mi><mn>3</mn></msub><msub><mi>W</mi><mn>2</mn></msub><msub><mi>W</mi><mn>1</mn></msub></mrow></math></span></p>
+<p>于是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Y=W&#x27;X"><mrow><mi>Y</mi><mo>=</mo><mi>W</mi><mo>′</mo><mi>X</mi></mrow></math></span></p>
+<p>也就是说，无论堆叠多少个纯线性层，本质上仍然只是一次线性变换。</p>
+<p>为了让神经网络能够学习更加复杂的非线性关系，我们需要加入激活函数。</p>
+<p>最简单的激活函数之一是 ReLU：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="ReLU(x)=max(0,x)"><mrow><mi>ReLU</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi mathvariant="normal">max</mi><mo>(</mo><mn>0</mn><mo>,</mo><mi>x</mi><mo>)</mo></mrow></math></span></p>
+<p><strong>ReLU</strong></p>
+<p>ReLU 的函数图像是一条折线：当 <span class="plain-math" aria-label="x\le 0">x≤ 0</span> 时输出为 0，当 <span class="plain-math" aria-label="x&gt;0">x&gt;0</span> 时输出为 <span class="plain-math" aria-label="y=x">y=x</span>。</p>
+<p>负数变为 0，正数保持不变。</p>
+<p><strong>Sigmoid</strong></p>
+<p>将输入映射到 0～1 之间。</p>
+<p>神经网络就变成了：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["输入"]
+    n1["线性变换"]
+    n2["非线性激活"]
+    n3["线性变换"]
+    n4["非线性激活"]
+    n5["输出"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Transformer 内部的前馈神经网络（FFN）也是类似的结构。</p>
+<h3 id="33">3.3 神经网络是如何训练的？</h3>
+<p>这里先掌握训练的基本流程即可。</p>
+<p>假设我们要训练一个简单模型：输入 <span class="plain-math" aria-label="x=2">x=2</span>，正确输出 <span class="plain-math" aria-label="y=6">y=6</span>。</p>
+<p>定义模型：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="hat y=wx"><mrow><mover><mrow></mrow><mo>^</mo></mover><mi>y</mi><mo>=</mo><mi>wx</mi></mrow></math></span></p>
+<p>假设初始权重 <span class="plain-math" aria-label="w=1">w=1</span>。</p>
+<p>那么模型预测：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="hat y=1times2=2"><mrow><mover><mrow></mrow><mo>^</mo></mover><mi>y</mi><mo>=</mo><mn>1</mn><mo>×</mo><mn>2</mn><mo>=</mo><mn>2</mn></mrow></math></span></p>
+<p>正确答案是 6，说明模型预测有误。</p>
+<p>使用平方误差损失：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=(hat y-y)^2=(2-6)^2=16"><mrow><mi>L</mi><mo>=</mo><mo>(</mo><mover><mrow></mrow><mo>^</mo></mover><mi>y</mi><mo>-</mo><mi>y</mi><msup><mo>)</mo><mn>2</mn></msup><mo>=</mo><mo>(</mo><mn>2</mn><mo>-</mo><mn>6</mn><msup><mo>)</mo><mn>2</mn></msup><mo>=</mo><mn>16</mn></mrow></math></span></p>
+<p>然后计算损失对权重的导数：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="∂ L∂ w =2(wx-y)x=-16"><mrow><mfrac><mrow><mo>∂</mo><mspace width=".18em"/><mi>L</mi></mrow><mrow><mo>∂</mo><mspace width=".18em"/><mi>w</mi></mrow></mfrac><mspace width=".18em"/><mo>=</mo><mn>2</mn><mo>(</mo><mi>wx</mi><mo>-</mo><mi>y</mi><mo>)</mo><mi>x</mi><mo>=</mo><mo>-</mo><mn>16</mn></mrow></math></span></p>
+<p>假设学习率为 0.1，通过梯度下降更新参数：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="w_new=w_old-0.1×(-16)=2.6"><mrow><msub><mi>w</mi><mrow><mi>new</mi></mrow></msub><mo>=</mo><msub><mi>w</mi><mrow><mi>old</mi></mrow></msub><mo>-</mo><mn>0.1</mn><mo>×</mo><mo>(</mo><mo>-</mo><mn>16</mn><mo>)</mo><mo>=</mo><mn>2.6</mn></mrow></math></span></p>
+<p>更新之后再次预测：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="hat y=2.6times2=5.2"><mrow><mover><mrow></mrow><mo>^</mo></mover><mi>y</mi><mo>=</mo><mn>2.6</mn><mo>×</mo><mn>2</mn><mo>=</mo><mn>5.2</mn></mrow></math></span></p>
+<p>损失变成：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=(5.2-6)^2=0.64"><mrow><mi>L</mi><mo>=</mo><mo>(</mo><mn>5.2</mn><mo>-</mo><mn>6</mn><msup><mo>)</mo><mn>2</mn></msup><mo>=</mo><mn>0.64</mn></mrow></math></span></p>
+<table>
+<thead>
+<tr>
+<th>状态</th>
+<th>权重</th>
+<th>预测结果</th>
+<th>Loss</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>初始</td>
+<td>1.0</td>
+<td>2.0</td>
+<td>16.00</td>
+</tr>
+<tr>
+<td>更新一次</td>
+<td>2.6</td>
+<td>5.2</td>
+<td>0.64</td>
+</tr>
+<tr>
+<td>更新两次</td>
+<td>2.92</td>
+<td>5.84</td>
+<td>0.0256</td>
+</tr>
+<tr>
+<td>最终收敛</td>
+<td>3.0</td>
+<td>6.0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>经过不断训练，权重逐渐接近正确值。</p>
+<p>Transformer 的训练也是这个基本思想，只不过它拥有大量权重矩阵，计算图更加复杂。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["训练数据"]
+    n1["前向传播 Forward"]
+    n2["模型预测"]
+    n3["与正确答案比较"]
+    n4["Loss 损失函数"]
+    n5["反向传播 Backward"]
+    n6["Optimizer 更新参数"]
+    n7["重复训练"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>神经网络中的权重不是人类手动设计出来的，而是根据训练目标，通过不断优化 Loss 学习出来的。</strong></p>
+<p>这一点后面理解 Attention 中的 QKV 尤其重要。</p>
+<hr />
+<h2 id="rnn">四、RNN：如何处理具有顺序的文本？</h2>
+<h3 id="41">4.1 为什么普通神经网络不够用？</h3>
+<p>假设我们希望预测下面这句话的下一个词：</p>
+<blockquote>
+<p>我今天早上起床之后，吃了一个 ______</p>
+</blockquote>
+<p>正确答案可能是苹果、鸡蛋或者面包。</p>
+<p>但是如果模型只接收最后一个词“一个”，它显然不知道之前发生了什么。</p>
+<p>它需要理解之前的序列。</p>
+<p>早期一种非常自然的设计就是：让神经网络每处理一个词，都将处理结果传递给下一时刻。</p>
+<p>这就是 RNN。</p>
+<p>RNN 全称 Recurrent Neural Network，即循环神经网络。</p>
+<h3 id="42-rnn">4.2 RNN 的网络结构</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    inp["输入"] --&gt; rnn["RNN"]
+    rnn --&gt; outNode["输出"]
+    rnn --&gt; cyc["循环传递状态"]
+    cyc --&gt; rnn</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>如果将它沿时间维度展开，就会变成：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    h0["h0"] --&gt; r1["RNN"]
+    r1 --&gt; r2["RNN"]
+    r2 --&gt; r3["RNN"]
+    r3 --&gt; r4["RNN"]
+    r1 --&gt; h1["h1"]
+    r2 --&gt; h2["h2"]
+    r3 --&gt; h3["h3"]
+    r4 --&gt; h4["h4"]
+    w1["我"] --&gt; r1
+    w2["喜欢"] --&gt; r2
+    w3["吃"] --&gt; r3
+    w4["苹果"] --&gt; r4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>其中：</p>
+<ul>
+<li><span class="plain-math" aria-label="x_t">x<sub>t</sub></span> 是当前时刻的输入词向量。</li>
+<li><span class="plain-math" aria-label="h_t">h<sub>t</sub></span> 是当前时刻的隐藏状态。</li>
+<li><span class="plain-math" aria-label="h_{t-1}">h<sub>t-1</sub></span> 是前一个时刻传递过来的隐藏状态。</li>
+</ul>
+<p>图中的四个 RNN 单元不是四套独立的网络，而是同一个网络在不同时间步重复使用，共享参数。</p>
+<p>RNN 的核心计算公式是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="h_t=tanh(W_xx_t+W_hh_t-1+b)"><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mi mathvariant="normal">tanh</mi><mo>(</mo><msub><msub><mi>W</mi><mi>xx</mi></msub><mi>t</mi></msub><mo>+</mo><msub><msub><mi>W</mi><mi>hh</mi></msub><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>b</mi><mo>)</mo></mrow></math></span></p>
+<p>当前时刻的隐藏状态由两部分信息共同决定：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    x["当前输入 x(t)"] --&gt; l1["线性变换"]
+    hp["上一状态 h(t-1)"] --&gt; l2["线性变换"]
+    l1 --&gt; add["相加"]
+    l2 --&gt; add
+    add --&gt; th["tanh"]
+    th --&gt; ht["当前状态 h(t)"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这意味着 RNN 不仅处理当前输入，还会携带之前的信息。</p>
+<h3 id="43-rnn">4.3 用数字模拟 RNN 的记忆过程</h3>
+<p>为了便于理解，暂时忽略激活函数，并将向量简化为一个数字：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="h_t=0.5h_t-1+x_t"><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mn>0.5</mn><msub><mi>h</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>x</mi><mi>t</mi></msub></mrow></math></span></p>
+<p>假设输入序列为：<span class="plain-math" aria-label="x_1=2">x<sub>1</sub>=2</span>、<span class="plain-math" aria-label="x_2=3">x<sub>2</sub>=3</span>、<span class="plain-math" aria-label="x_3=4">x<sub>3</sub>=4</span>、<span class="plain-math" aria-label="x_4=5">x<sub>4</sub>=5</span>。</p>
+<p>初始状态 <span class="plain-math" aria-label="h_0=0">h<sub>0</sub>=0</span>。</p>
+<p>计算过程：</p>
+<ul>
+<li><span class="plain-math" aria-label="h_1 = 0.5 \times 0 + 2 = 2">h<sub>1</sub> = 0.5 × 0 + 2 = 2</span></li>
+<li><span class="plain-math" aria-label="h_2 = 0.5 \times 2 + 3 = 4">h<sub>2</sub> = 0.5 × 2 + 3 = 4</span></li>
+<li><span class="plain-math" aria-label="h_3 = 0.5 \times 4 + 4 = 6">h<sub>3</sub> = 0.5 × 4 + 4 = 6</span></li>
+<li><span class="plain-math" aria-label="h_4 = 0.5 \times 6 + 5 = 8">h<sub>4</sub> = 0.5 × 6 + 5 = 8</span></li>
+</ul>
+<p>最终得到 8。</p>
+<p>如果将整个计算过程展开：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="h_4=0.5^3x_1+0.5^2x_2+0.5x_3+x_4"><mrow><msub><mi>h</mi><mn>4</mn></msub><mo>=</mo><msup><mn>0.5</mn><mn>3</mn></msup><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msup><mn>0.5</mn><mn>2</mn></msup><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><mn>0.5</mn><msub><mi>x</mi><mn>3</mn></msub><mo>+</mo><msub><mi>x</mi><mn>4</mn></msub></mrow></math></span></p>
+<p>也就是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="h_4=0.125times2+0.25times3+0.5times4+5"><mrow><msub><mi>h</mi><mn>4</mn></msub><mo>=</mo><mn>0.125</mn><mo>×</mo><mn>2</mn><mo>+</mo><mn>0.25</mn><mo>×</mo><mn>3</mn><mo>+</mo><mn>0.5</mn><mo>×</mo><mn>4</mn><mo>+</mo><mn>5</mn></mrow></math></span></p>
+<p>你会发现，越早输入的信息，在这个简化模型中的影响越小。</p>
+<p><strong>四个输入对最终状态的影响系数</strong></p>
+<p>这是固定递归系数下的简化示例，不代表所有 RNN 都具有完全相同的信息衰减规律。</p>
+<p>这就引出了 RNN 的第一个重要问题：长期依赖。</p>
+<h3 id="44-rnn">4.4 RNN 存在哪些问题？</h3>
+<h4 id="_7">问题一：长期依赖困难</h4>
+<p>例如：</p>
+<blockquote>
+<p>小明买了一个苹果，随后经历了很多事情……</p>
+<p>（中间省略200个词）</p>
+<p>最后他把它吃掉了。</p>
+</blockquote>
+<p>当 RNN 处理到最后一个词时，关于“苹果”的信息已经经过了大量隐藏状态的传递。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    a["苹果"] --&gt; h1["h1"] --&gt; h2["h2"] --&gt; h3["h3"] --&gt; dots["…"] --&gt; h200["h200"] --&gt; it["它"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>早期信息可能逐渐被覆盖或衰减。</p>
+<p>对于长序列，RNN 很难稳定地保留所有重要信息。</p>
+<h4 id="_8">问题二：梯度消失与梯度爆炸</h4>
+<p>RNN 在训练时也需要反向传播，而且需要沿着时间方向传播，称为 BPTT（Backpropagation Through Time，时间反向传播）。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    subgraph FWD["前向传播"]
+        direction LR
+        f1["h1"] --&gt; f2["h2"] --&gt; f3["h3"] --&gt; f4["…"] --&gt; f100["h100"] --&gt; floss["Loss"]
+    end
+    subgraph BWD["反向传播"]
+        direction LR
+        bgrad["梯度"] --&gt; b4["…"] --&gt; b3["h3"] --&gt; b2["h2"] --&gt; b1["h1"]
+    end
+    floss --&gt; bgrad</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>由于梯度传播过程中会涉及连续的矩阵乘法和激活函数导数，当这些因子的乘积不断缩小时，梯度就可能逐渐趋近于 0。</p>
+<p>我们用简单数字理解：</p>
+<table>
+<thead>
+<tr>
+<th>连续相乘次数</th>
+<th>每次乘 0.5</th>
+<th>每次乘 1.5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0.5</td>
+<td>1.5</td>
+</tr>
+<tr>
+<td>5</td>
+<td>0.03125</td>
+<td>7.59</td>
+</tr>
+<tr>
+<td>10</td>
+<td>0.0009766</td>
+<td>57.67</td>
+</tr>
+<tr>
+<td>20</td>
+<td>0.000000954</td>
+<td>3325.26</td>
+</tr>
+</tbody>
+</table>
+<p>前者展示了梯度消失的直观原因，后者展示了梯度爆炸的直观原因。实际 RNN 中的梯度由雅可比矩阵等共同决定，比这个例子更加复杂。</p>
+<p>梯度消失意味着早期位置对损失的梯度信号过弱，模型难以学习长距离关系；梯度爆炸则可能导致训练不稳定。</p>
+<h4 id="_9">问题三：时间维度上难以并行</h4>
+<p>RNN 必须先计算 <span class="plain-math" aria-label="h_1">h<sub>1</sub></span>，才能计算 <span class="plain-math" aria-label="h_2">h<sub>2</sub></span>，再计算 <span class="plain-math" aria-label="h_3">h<sub>3</sub></span>。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    s1["第1步"] --&gt; s2["第2步"] --&gt; s3["第3步"] --&gt; s4["第4步"] --&gt; s5["第5步"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>即使我们使用性能很强的 GPU，也无法让同一序列中的这些递归状态全部同时计算。</p>
+<p>当然，RNN 仍然可以进行 Batch 并行以及其他矩阵运算的并行化，只是时间维度上的递归依赖无法消除。</p>
+<p>这限制了大规模模型的训练效率。</p>
+<p>RNN 的核心问题可以总结为：</p>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>长期依赖</td>
+<td>信息经过多个隐藏状态传递</td>
+</tr>
+<tr>
+<td>梯度消失</td>
+<td>反向传播涉及长链式乘积</td>
+</tr>
+<tr>
+<td>梯度爆炸</td>
+<td>梯度可能不断放大</td>
+</tr>
+<tr>
+<td>并行困难</td>
+<td>后一个时间步依赖前一个时间步</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="lstm-rnn">五、LSTM：如何改善 RNN 的记忆能力？</h2>
+<p>LSTM 全称 Long Short-Term Memory，即长短期记忆网络，最早于 1997 年提出。</p>
+<p>它的核心思想是：</p>
+<p><strong>不要让所有历史信息都混在一个隐藏状态中，而是设计专门的记忆通道，并学习哪些信息需要保留、哪些信息需要遗忘。</strong></p>
+<h3 id="51-rnn-lstm">5.1 RNN 与 LSTM 的区别</h3>
+<p>普通 RNN：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    hp["历史信息 h(t-1)"] --&gt; rnn["RNN"]
+    cur["当前输入"] --&gt; rnn
+    rnn --&gt; hn["新状态 h(t)"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>LSTM：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    cold["上一时刻长期记忆 C(t-1)"] --&gt; forget["遗忘门"]
+    cur["当前输入、上一隐藏状态"] --&gt; forget
+    cur --&gt; ingate["输入门"]
+    forget --&gt; keep["保留的记忆"]
+    ingate --&gt; cand["新候选信息"]
+    keep --&gt; fusion["信息融合"]
+    cand --&gt; fusion
+    fusion --&gt; cnew["新长期记忆 C(t)"]
+    cnew --&gt; outgate["输出门"]
+    outgate --&gt; hnew["新隐藏状态 h(t)"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>LSTM 主要维护两种状态：</p>
+<table>
+<thead>
+<tr>
+<th>状态</th>
 <th>作用</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>State</td>
-<td>保存当前执行状态</td>
+<td>Cell State <span class="plain-math" aria-label="C_t">C<sub>t</sub></span></td>
+<td>专门的记忆状态，便于信息长期传递</td>
 </tr>
 <tr>
-<td>Node</td>
-<td>定义一个执行单元</td>
-</tr>
-<tr>
-<td>Edge</td>
-<td>定义节点之间的执行关系</td>
-</tr>
-<tr>
-<td>Conditional Edge</td>
-<td>根据状态动态选择下一节点</td>
-</tr>
-<tr>
-<td>Checkpointer</td>
-<td>保存执行状态，支持恢复</td>
-</tr>
-<tr>
-<td>Interrupt</td>
-<td>暂停执行，等待外部输入</td>
-</tr>
-<tr>
-<td>Subgraph</td>
-<td>封装复杂的子流程</td>
+<td>Hidden State <span class="plain-math" aria-label="h_t">h<sub>t</sub></span></td>
+<td>当前时刻对外输出的隐藏表示</td>
 </tr>
 </tbody>
 </table>
-<p>一个简单的 ReAct Agent 可以通过如下结构实现，如下图：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    S["START"] --&gt; L["LLM Node"]
-    L --&gt; C["Conditional Edge"]
-    C --&gt;|有工具调用| T["Tool Node"]
-    T --&gt; L
-    C --&gt;|无工具调用| Z["END"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>代码示例：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">langgraph.graph</span> <span class="kn">import</span> <span class="n">StateGraph</span>
-<span class="kn">from</span> <span class="nn">langgraph.graph</span> <span class="kn">import</span> <span class="n">START</span><span class="p">,</span> <span class="n">END</span>
-<span class="kn">from</span> <span class="nn">langgraph.graph</span> <span class="kn">import</span> <span class="n">MessagesState</span>
-<span class="kn">from</span> <span class="nn">langgraph.prebuilt</span> <span class="kn">import</span> <span class="n">ToolNode</span><span class="p">,</span> <span class="n">tools_condition</span>
-
-<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">MessagesState</span><span class="p">)</span>
-
-<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">&quot;agent&quot;</span><span class="p">,</span> <span class="n">call_model</span><span class="p">)</span>
-
-<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">&quot;tools&quot;</span><span class="p">,</span> <span class="n">ToolNode</span><span class="p">(</span><span class="n">tools</span><span class="p">))</span>
-
-<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">&quot;agent&quot;</span><span class="p">)</span>
-
-<span class="n">builder</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span>
-    <span class="s2">&quot;agent&quot;</span><span class="p">,</span>
-    <span class="n">tools_condition</span>
-<span class="p">)</span>
-
-<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">&quot;tools&quot;</span><span class="p">,</span> <span class="s2">&quot;agent&quot;</span><span class="p">)</span>
-
-<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
-</code></pre></div>
-<p>这就是一种典型的混合控制：</p>
+<p>这种双状态设计配合门控机制，改善了普通 RNN 的信息保留能力。</p>
+<h3 id="52">5.2 三个门是什么？</h3>
+<p>LSTM 有三个重要的门控机制。</p>
+<table>
+<thead>
+<tr>
+<th>门</th>
+<th>英文</th>
+<th>负责的问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>遗忘门</td>
+<td>Forget Gate</td>
+<td>旧记忆需要保留多少？</td>
+</tr>
+<tr>
+<td>输入门</td>
+<td>Input Gate</td>
+<td>新信息需要写入多少？</td>
+</tr>
+<tr>
+<td>输出门</td>
+<td>Output Gate</td>
+<td>当前需要输出哪些记忆信息？</td>
+</tr>
+</tbody>
+</table>
+<p>门本身其实就是由神经网络生成的权重，通常使用 Sigmoid 将其限制在 0～1 之间。</p>
+<table>
+<thead>
+<tr>
+<th>门控值</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>完全阻止该维信息通过</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>部分保留该维信息</td>
+</tr>
+<tr>
+<td>1</td>
+<td>完全允许该维信息通过</td>
+</tr>
+</tbody>
+</table>
+<p>例如，模型读到：</p>
+<blockquote>
+<p>小明买了一个苹果，随后他洗澡、写作业、看电视，最后把它吃了。</p>
+</blockquote>
+<p>我们希望模型这样处理这段信息：</p>
+<table>
+<thead>
+<tr>
+<th>信息</th>
+<th>处理方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>苹果</td>
+<td>长期保留</td>
+</tr>
+<tr>
+<td>洗澡、写作业、看电视</td>
+<td>根据任务保留或遗忘</td>
+</tr>
+<tr>
+<td>读到“吃了”</td>
+<td>利用之前保存的信息</td>
+</tr>
+</tbody>
+</table>
+<p>这里并不是程序员事先指定哪个词重要，而是通过训练让模型学习门控权重。</p>
+<h3 id="53-lstm">5.3 LSTM 的核心计算公式</h3>
+<p>不需要记忆全部 LSTM 公式，只需要理解它更新长期记忆的核心方式：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="C_t=f_t⊙ C_t-1 +i_t⊙widetilde C_t"><mrow><msub><mi>C</mi><mi>t</mi></msub><mo>=</mo><msub><mi>f</mi><mi>t</mi></msub><mo>⊙</mo><mspace width=".18em"/><msub><mi>C</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mspace width=".18em"/><mo>+</mo><msub><mi>i</mi><mi>t</mi></msub><mo>⊙</mo><mi mathvariant="normal">widetilde</mi><mspace width=".18em"/><msub><mi>C</mi><mi>t</mi></msub></mrow></math></span></p>
+<p>其中：</p>
 <ul>
-<li>开发者定义整体执行结构。</li>
-<li>LLM 决定调用什么工具。</li>
-<li>条件边决定进入哪个执行节点。</li>
-<li>LangGraph 管理状态与图的执行。</li>
+<li><span class="plain-math" aria-label="f_t">f<sub>t</sub></span>：遗忘门。</li>
+<li><span class="plain-math" aria-label="i_t">i<sub>t</sub></span>：输入门。</li>
+<li><span class="plain-math" aria-label="C_{t-1}">C<sub>t-1</sub></span>：旧记忆。</li>
+<li><span class="math-inline-wrap"><math class="math-inline" aria-label="widetilde C_t"><mrow><mi mathvariant="normal">widetilde</mi><mspace width=".18em"/><msub><mi>C</mi><mi>t</mi></msub></mrow></math></span>：新的候选记忆。</li>
+<li><span class="math-inline-wrap"><math class="math-inline" aria-label="⊙"><mrow><mo>⊙</mo></mrow></math></span>：逐元素相乘。</li>
 </ul>
-<p>所以，<strong>LangGraph 并不是某一种 Agent 设计范式，而是可以用来实现多种 Agent 设计范式的框架。</strong></p>
-<h2 id="_4">五、任务编排、工具编排和工作流编排有什么区别？</h2>
-<p>这三个名词在面试中容易混淆。</p>
+<p>可以理解为：</p>
+<blockquote>
+<p>新记忆 = 保留下来的旧记忆 + 选择写入的新记忆</p>
+</blockquote>
+<p>例如，将记忆简化为一个数字，旧记忆为 0.8，新候选信息为 0.3。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    old["旧记忆 0.8"] --&gt; fg["遗忘门 × 0.9"]
+    cand["新候选信息 0.3"] --&gt; ig["输入门 × 0.2"]
+    fg --&gt; r1["0.72"]
+    ig --&gt; r2["0.06"]
+    r1 --&gt; plus["相加"]
+    r2 --&gt; plus
+    plus --&gt; mem["新记忆 = 0.78"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>实际 LSTM 使用向量进行逐元素门控，这里简化为单个数字。</p>
+<p>LSTM 的长期记忆采用了具有加法路径的更新机制。当遗忘门接近 1 时，旧记忆可以相对稳定地传递，梯度也可以沿记忆路径传播得更远。</p>
+<h3 id="54-lstm">5.4 LSTM 解决了所有问题吗？</h3>
+<p>没有。</p>
 <table>
 <thead>
 <tr>
-<th>编排类型</th>
-<th>粒度</th>
-<th>关注的问题</th>
+<th>问题</th>
+<th>RNN</th>
+<th>LSTM</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>任务编排</td>
-<td>用户目标与子任务</td>
-<td>要做什么、先做什么</td>
+<td>长期信息保留</td>
+<td>较差</td>
+<td>明显改善</td>
 </tr>
 <tr>
-<td>工作流编排</td>
-<td>执行节点与流程</td>
-<td>按照什么流程执行</td>
+<td>梯度消失</td>
+<td>较严重</td>
+<td>得到缓解</td>
 </tr>
 <tr>
-<td>工具编排</td>
-<td>具体工具调用</td>
-<td>使用什么工具、如何执行</td>
+<td>网络复杂度</td>
+<td>较低</td>
+<td>更高</td>
+</tr>
+<tr>
+<td>时间维度并行</td>
+<td>困难</td>
+<td>仍然困难</td>
+</tr>
+<tr>
+<td>超长距离依赖</td>
+<td>较困难</td>
+<td>仍然存在困难</td>
 </tr>
 </tbody>
 </table>
-<p>例如用户要求修复一个系统故障，三者的粒度对比如下图：</p>
+<p>LSTM 虽然改善了记忆机制，但并没有摆脱循环神经网络的基本结构。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R["编排粒度对比"]
-    R --&gt; A["任务编排"]
-    A --&gt; A1["分析故障"]
-    A --&gt; A2["制定修复方案"]
-    A --&gt; A3["实施修复"]
-    A --&gt; A4["验证结果"]
-    R --&gt; B["工作流编排"]
-    B --&gt; B1["读取告警"]
-    B --&gt; B2["根因分析"]
-    B --&gt; B3["风险评估"]
-    B --&gt; B4["人工审批"]
-    B --&gt; B5["执行"]
-    B --&gt; B6["验证"]
-    R --&gt; C["工具编排"]
-    C --&gt; C1["query_logs()"]
-    C --&gt; C2["query_metrics()"]
-    C --&gt; C3["get_topology()"]
-    C --&gt; C4["restart_service()"]
-    C --&gt; C5["check_health()"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>三者并不存在绝对的术语边界，但可以通过这种粒度上的区别来理解。</p>
-<h2 id="agenthub">六、结合你的 AgentHub 项目理解</h2>
-<p>根据我们此前讨论的 AgentHub 架构，它可以从以下几个层次理解任务编排，如下图：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["用户业务目标&lt;br/&gt;客服 / 科研 / 代码 / 运维"] --&gt; B["Agent Runtime&lt;br/&gt;模型决策 → 工具调用 → 结果反馈"]
-    B --&gt; C["工具治理层&lt;br/&gt;参数校验 / 权限检查 / 风险评估&lt;br/&gt;人工审批 / 幂等控制 / 状态对账"]
-    C --&gt; D["工具执行层&lt;br/&gt;Built-in / REST / MCP"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>横向支撑能力：</p>
+flowchart LR
+    c1["C1"] --&gt; c2["C2"] --&gt; c3["C3"] --&gt; c4["C4"] --&gt; dots["…"] --&gt; cn["Cn"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>信息依然需要逐步向后传递。</p>
+<p>人们开始思考：能不能不再让信息经过这么多中间节点，而是直接访问前面需要的信息？</p>
+<p>这正是 Attention 要解决的问题。</p>
+<hr />
+<h2 id="seq2seq">六、Seq2Seq：早期机器翻译如何实现？</h2>
+<p>在 Transformer 出现之前，RNN 和 LSTM 已经被广泛应用于机器翻译。</p>
+<p>机器翻译存在一个特殊的问题：输入和输出的序列长度不一定相同。</p>
+<p>例如：</p>
+<blockquote>
+<p>输入：我 喜欢 学习 人工智能</p>
+<p>输出：I like learning artificial intelligence</p>
+</blockquote>
+<p>如何将一个长度不固定的中文序列转换为另一个长度不固定的英文序列？</p>
+<p>2014 年，基于神经网络的 Seq2Seq 架构得到广泛关注。</p>
+<p>Seq2Seq 全称 Sequence to Sequence，即序列到序列。</p>
+<h3 id="61-encoder-decoder">6.1 Encoder-Decoder 架构</h3>
+<p>Seq2Seq 将整个任务拆分为两个部分：</p>
 <ul>
-<li>AgentVersion：配置冻结</li>
-<li>Checkpoint：状态持久化</li>
-<li>Context Engine：上下文管理</li>
-<li>Evaluation：执行质量评测</li>
-<li>Release Gate：版本发布门禁</li>
+<li><strong>Encoder（编码器）：</strong> 读取并理解输入序列。</li>
+<li><strong>Decoder（解码器）：</strong> 根据编码结果生成输出序列。</li>
 </ul>
-<p>从此前讨论的实现来看，你的 AgentHub 的核心特点更接近 <strong>ReAct 动态决策 + 状态机工作流 + 确定性工具治理</strong> 的混合架构。</p>
-<p>模型负责决定下一步应该做什么，而程序负责判断这个操作是否允许执行，以及如何可靠地完成执行。</p>
-<p>这里需要区分一个概念：支持 ReAct 工具循环，并不自动意味着已经实现了完整的 Plan-and-Execute 或 DAG 任务调度系统。后两者还需要显式任务对象、依赖管理、子任务调度和重新规划等能力。这里是基于此前讨论的架构进行归纳，没有重新检查你最新的仓库源码。</p>
-<h2 id="agent">七、企业级 Agent 为什么倾向于混合编排？</h2>
-<p>因为 LLM 擅长处理不确定性，而传统程序擅长处理确定性。</p>
-<table>
-<thead>
-<tr>
-<th>LLM 擅长的事情</th>
-<th>程序擅长的事情</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>理解自然语言</td>
-<td>状态管理</td>
-</tr>
-<tr>
-<td>复杂任务分解</td>
-<td>任务调度</td>
-</tr>
-<tr>
-<td>选择合适工具</td>
-<td>权限校验</td>
-</tr>
-<tr>
-<td>根据观察调整策略</td>
-<td>参数校验</td>
-</tr>
-<tr>
-<td>分析非结构化信息</td>
-<td>幂等控制</td>
-</tr>
-<tr>
-<td>生成解决方案</td>
-<td>事务处理</td>
-</tr>
-<tr>
-<td>动态重新规划</td>
-<td>确定性结果验证</td>
-</tr>
-</tbody>
-</table>
-<p>企业级 Agent 的理想设计不是让 LLM 控制所有事情，而是将二者的能力结合起来。</p>
-<table>
-<thead>
-<tr>
-<th>LLM 的职责</th>
-<th>程序的职责</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>提出计划</td>
-<td>验证计划</td>
-</tr>
-<tr>
-<td>选择工具</td>
-<td>检查权限</td>
-</tr>
-<tr>
-<td>生成参数</td>
-<td>校验参数</td>
-</tr>
-<tr>
-<td>提出操作</td>
-<td>审批与执行</td>
-</tr>
-<tr>
-<td>分析结果</td>
-<td>验证事实</td>
-</tr>
-<tr>
-<td>调整策略</td>
-<td>维护状态</td>
-</tr>
-</tbody>
-</table>
-<h2 id="_5">八、面试高频问题</h2>
-<table>
-<thead>
-<tr>
-<th>面试问题</th>
-<th>回答关键词</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Agent 如何进行任务编排？</td>
-<td>任务分解、依赖管理、调度、状态、执行、反馈</td>
-</tr>
-<tr>
-<td>ReAct 和 Plan-and-Execute 有什么区别？</td>
-<td>隐式规划、显式规划</td>
-</tr>
-<tr>
-<td>如何实现多个任务并行？</td>
-<td>DAG、拓扑依赖、异步调度</td>
-</tr>
-<tr>
-<td>如何保证长任务可靠执行？</td>
-<td>Checkpoint、状态机、幂等、恢复</td>
-</tr>
-<tr>
-<td>Agent 如何避免无限循环？</td>
-<td>最大步数、Token 预算、超时、终止条件</td>
-</tr>
-<tr>
-<td>任务失败怎么办？</td>
-<td>Retry、Fallback、Replan</td>
-</tr>
-<tr>
-<td>多 Agent 如何协作？</td>
-<td>Supervisor、任务委派、结果聚合</td>
-</tr>
-<tr>
-<td>LangGraph 和 ReAct 有什么区别？</td>
-<td>执行框架与设计范式</td>
-</tr>
-<tr>
-<td>为什么不让 LLM 控制全部流程？</td>
-<td>确定性、安全性、可靠性</td>
-</tr>
-<tr>
-<td>如何评估任务编排的效果？</td>
-<td>任务成功率、工具正确率、执行成本、恢复成功率</td>
-</tr>
-</tbody>
-</table>
-<p>最后，记住下面这个知识框架，就能把很多 Agent 开发中的概念串联起来，如下图：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["Agent 系统"]
-    A --&gt; B["认知与决策"]
-    B --&gt; B1["ReAct"]
-    B --&gt; B2["Planning"]
-    B --&gt; B3["Reflection"]
-    A --&gt; C["任务组织"]
-    C --&gt; C1["Workflow"]
-    C --&gt; C2["DAG"]
-    C --&gt; C3["Multi-Agent"]
-    A --&gt; D["执行基础设施"]
-    D --&gt; D1["Runtime"]
-    D --&gt; D2["Scheduler"]
-    D --&gt; D3["State Machine"]
-    D --&gt; D4["Checkpoint"]
-    A --&gt; E["能力支持"]
-    E --&gt; E1["Tools"]
-    E --&gt; E2["MCP"]
-    E --&gt; E3["RAG"]
-    E --&gt; E4["Memory"]
-    A --&gt; F["可靠性与治理"]
-    F --&gt; F1["Permission"]
-    F --&gt; F2["Approval"]
-    F --&gt; F3["Idempotency"]
-    F --&gt; F4["Verification"]
-    F --&gt; F5["Evaluation"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p><strong>设计范式决定 Agent 如何思考和组织行动，任务编排负责协调这些行动，Runtime 负责真正执行，而治理与评测负责保证执行的安全性、可靠性和质量。</strong></p>
-<p>这四个层次，也是从一个简单的 Agent Demo 走向完整 Agent 平台所需要掌握的核心内容。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-01.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-03.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#_1">一、什么是任务编排？</a></li><li class="lv2"><a href="#_2">二、任务编排与设计范式的关系</a></li><li class="lv3"><a href="#1-workflow">1. Workflow：固定工作流编排</a></li><li class="lv3"><a href="#2-react">2. ReAct：动态任务编排</a></li><li class="lv3"><a href="#3-plan-and-execute">3. Plan-and-Execute：先规划后执行</a></li><li class="lv3"><a href="#4-dag">4. DAG：基于依赖关系的任务编排</a></li><li class="lv3"><a href="#5-reflection">5. Reflection：基于反馈的迭代编排</a></li><li class="lv3"><a href="#6-multi-agent">6. Multi-Agent：多智能体协作编排</a></li><li class="lv2"><a href="#_3">三、任务编排在工程上到底是怎么实现的？</a></li><li class="lv3"><a href="#1">1. 任务数据结构</a></li><li class="lv3"><a href="#2">2. 状态机</a></li><li class="lv3"><a href="#3">3. 上下文与任务结果传递</a></li><li class="lv3"><a href="#4">4. 异常处理与重新规划</a></li><li class="lv2"><a href="#langgraph">四、LangGraph 是如何实现任务编排的？</a></li><li class="lv2"><a href="#_4">五、任务编排、工具编排和工作流编排有什么区别？</a></li><li class="lv2"><a href="#agenthub">六、结合你的 AgentHub 项目理解</a></li><li class="lv2"><a href="#agent">七、企业级 Agent 为什么倾向于混合编排？</a></li><li class="lv2"><a href="#_5">八、面试高频问题</a></li></ul></div></aside></div>'
+    subgraph ENC["Encoder 编码器"]
+        direction LR
+        w1["我"] --&gt; er1["RNN"]
+        w2["喜欢"] --&gt; er2["RNN"]
+        w3["学习"] --&gt; er3["RNN"]
+        w4["人工智能"] --&gt; er4["RNN"]
+        er1 --&gt; er2 --&gt; er3 --&gt; er4
+        er4 --&gt; cv["Context Vector 上下文向量"]
+    end
+    subgraph DEC["Decoder 解码器"]
+        direction LR
+        dr1["RNN"] --&gt; dr2["RNN"] --&gt; dr3["RNN"] --&gt; dr4["RNN"]
+        dr1 --&gt; o1["I"]
+        dr2 --&gt; o2["like"]
+        dr3 --&gt; o3["learning"]
+        dr4 --&gt; o4["artificial"]
+    end
+    cv --&gt; dr1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Encoder 负责将整个输入句子压缩成一个上下文向量，然后将其传给 Decoder。</p>
+<p>Decoder 根据这个向量逐步生成翻译结果。</p>
+<p>这里的 Encoder 和 Decoder 可以使用不同的 RNN 或 LSTM 网络，图中省略了 Decoder 将之前生成的 Token 作为后续输入的过程。</p>
+<h3 id="62-decoder">6.2 Decoder 是怎么逐步生成文本的？</h3>
+<p>假设已经获得了编码后的上下文向量。</p>
+<p>Decoder 首先接收一个特殊的起始符号 <code>&lt;BOS&gt;</code>（Beginning of Sequence）。</p>
+<table>
+<thead>
+<tr>
+<th>输入</th>
+<th>输出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;BOS&gt;</code></td>
+<td>I</td>
+</tr>
+<tr>
+<td>I</td>
+<td>like</td>
+</tr>
+<tr>
+<td>like</td>
+<td>learning</td>
+</tr>
+<tr>
+<td>learning</td>
+<td>artificial</td>
+</tr>
+<tr>
+<td>artificial</td>
+<td>intelligence</td>
+</tr>
+<tr>
+<td>intelligence</td>
+<td><code>&lt;EOS&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>&lt;EOS&gt;</code> 表示序列结束。</p>
+<p>Decoder 在每一步还会携带前面生成过程中的隐藏状态，因此并不是只根据上一个词进行预测。</p>
+<p>这种利用已经生成的结果继续生成后续内容的方式，称为 <strong>Autoregressive Generation（自回归生成）</strong>。</p>
+<p>现代 GPT 类模型依然沿用了自回归生成这一思想。</p>
+<h3 id="63-seq2seq">6.3 Seq2Seq 存在什么问题？</h3>
+<p>传统 Seq2Seq 最明显的问题是：<strong>整个输入序列的信息都需要压缩到一个固定维度的上下文向量中。</strong></p>
+<p>信息瓶颈：无论输入序列多长，传统 Seq2Seq 都试图通过固定大小的上下文表示传递信息。</p>
+<p>如果输入只有十几个词，这种设计可能工作得很好。</p>
+<p>但如果输入是一篇包含几千个词的文章呢？</p>
+<p>固定维度的向量越来越难完整保留所有重要细节。</p>
+<p>这有点像让你读完一本书，然后只允许写一张小纸条，再根据这张纸条回答关于整本书的问题。</p>
+<p>这被称为 <strong>Information Bottleneck（信息瓶颈）</strong>。</p>
+<p>那么，为什么不让 Decoder 在生成每个词的时候，直接查看 Encoder 对各个输入词生成的表示呢？</p>
+<p>由此就引出了 Attention。</p>
+<hr />
+<h2 id="attention">七、Attention：注意力机制的诞生</h2>
+<p>需要注意，Attention 并不是 Transformer 首次发明的。</p>
+<p>在 2014-2015 年，Bahdanau 等人的机器翻译研究已经将注意力机制引入 RNN Encoder-Decoder 架构，用来改善固定长度上下文向量的信息瓶颈。</p>
+<p>Transformer 则在此基础上进一步发展，将注意力机制变成整个序列处理架构的核心。</p>
+<h3 id="71-attention">7.1 Attention 的核心思想</h3>
+<p>假设我们要将下面的中文翻译成英文：</p>
+<blockquote>
+<p>我 喜欢 吃 苹果</p>
+<p>I like eating apples</p>
+</blockquote>
+<p>传统 Seq2Seq：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["我、喜欢、吃、苹果"]
+    n1["固定上下文向量 C"]
+    n2["Decoder 生成 I"]
+    n3["Decoder 生成 like"]
+    n4["Decoder 生成 eating"]
+    n5["Decoder 生成 apples"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>每一步主要依赖从 Encoder 传来的固定上下文信息，以及 Decoder 自身的状态。</p>
+<p>而 Attention 的思想是：<strong>每生成一个词，都重新判断输入序列中哪些位置最重要。</strong></p>
+<p>下面用一张简单的热力图演示翻译过程中可能出现的注意力关系（从低权重到高权重）：</p>
+<table>
+<thead>
+<tr>
+<th>生成词</th>
+<th>重点关注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>I</code></td>
+<td>我</td>
+</tr>
+<tr>
+<td><code>like</code></td>
+<td>喜欢</td>
+</tr>
+<tr>
+<td><code>apples</code></td>
+<td>苹果</td>
+</tr>
+</tbody>
+</table>
+<p>以上为假设的注意力示意，并非真实模型运行结果；真实热力图中每一行的权重之和为 1。</p>
+<p>这就是注意力机制最直观的含义：根据当前任务，有选择地聚合不同位置的信息。</p>
+<h3 id="72-attention">7.2 Attention 究竟是如何计算的？</h3>
+<p>先不引入 QKV，只理解最基础的计算过程。</p>
+<p>假设 Encoder 生成了四个隐藏向量：</p>
+<table>
+<thead>
+<tr>
+<th>词</th>
+<th>隐藏向量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>我</td>
+<td><span class="plain-math" aria-label="h_1">h<sub>1</sub></span></td>
+</tr>
+<tr>
+<td>喜欢</td>
+<td><span class="plain-math" aria-label="h_2">h<sub>2</sub></span></td>
+</tr>
+<tr>
+<td>吃</td>
+<td><span class="plain-math" aria-label="h_3">h<sub>3</sub></span></td>
+</tr>
+<tr>
+<td>苹果</td>
+<td><span class="plain-math" aria-label="h_4">h<sub>4</sub></span></td>
+</tr>
+</tbody>
+</table>
+<p>当 Decoder 需要生成下一个词时，通过一个可学习的相关性计算函数，计算当前状态与这四个隐藏向量的关系。</p>
+<p>假设经过 Softmax 后得到以下权重：</p>
+<table>
+<thead>
+<tr>
+<th>词</th>
+<th>注意力权重</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>我</td>
+<td>0.02</td>
+</tr>
+<tr>
+<td>喜欢</td>
+<td>0.03</td>
+</tr>
+<tr>
+<td>吃</td>
+<td>0.05</td>
+</tr>
+<tr>
+<td>苹果</td>
+<td>0.90</td>
+</tr>
+</tbody>
+</table>
+<p>然后根据权重对四个隐藏向量进行加权求和。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="C=0.02h_1+0.03h_2+0.05h_3+0.90h_4"><mrow><mi>C</mi><mo>=</mo><mn>0.02</mn><msub><mi>h</mi><mn>1</mn></msub><mo>+</mo><mn>0.03</mn><msub><mi>h</mi><mn>2</mn></msub><mo>+</mo><mn>0.05</mn><msub><mi>h</mi><mn>3</mn></msub><mo>+</mo><mn>0.90</mn><msub><mi>h</mi><mn>4</mn></msub></mrow></math></span></p>
+<p>最终得到当前时刻的上下文向量 <span class="plain-math" aria-label="C">C</span>。</p>
+<p>这个向量包含了整个输入序列的信息，但是“苹果”的贡献最大。</p>
+<p>在生成下一个词时，模型还可以重新计算另一组注意力权重，获得另一个上下文向量。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    st["Decoder 当前状态"] --&gt; rel["与所有 Encoder 隐藏状态计算相关性"]
+    rel --&gt; sm["Softmax"]
+    sm --&gt; w["获得每个位置的注意力权重"]
+    w --&gt; sum["对所有隐藏向量加权求和"]
+    sum --&gt; ctx["得到当前需要的上下文信息"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这就是 Attention 的基本过程：</p>
+<p><strong>计算相关性 → 归一化权重 → 加权聚合信息。</strong></p>
+<h3 id="73-attention">7.3 Attention 为什么能够改善长距离依赖？</h3>
+<p>对比两种信息传递方式。</p>
+<p>RNN：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    p1["位置1"] --&gt; p2["位置2"] --&gt; p3["位置3"] --&gt; dots["…"] --&gt; p100["位置100"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>信息需要经过 99 次递归传递。</p>
+<p>而在具有全局注意力的结构中：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    p1["位置1"] --&gt; p100["位置100"]
+    p2["位置2"] --&gt; p100
+    p3["位置3"] --&gt; p100</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>位置 100 可以通过注意力直接获取位置 1 的信息。</p>
+<p>对于早期 RNN + Attention 架构而言，Decoder 可以直接访问较早的 Encoder 隐藏状态，但 Encoder 自身仍然具有循环依赖。</p>
+<p>后来 Transformer 的 Self-Attention 进一步解决了这一问题，使同一序列内部的不同位置也能够直接进行信息交互。</p>
+<h3 id="74-attention">7.4 Attention 权重是人工设计的吗？</h3>
+<p>不是。</p>
+<p>这与我们之前学习 Embedding 模型时的情况非常类似。</p>
+<p>人类不会事先告诉模型：</p>
+<blockquote>
+<p>生成 apples 时：</p>
+<p>苹果的注意力权重必须是 0.90
+其他词语的权重必须是多少</p>
+</blockquote>
+<p>训练数据只需要提供机器翻译的正确结果：</p>
+<blockquote>
+<p>输入：我喜欢吃苹果</p>
+<p>正确输出：I like eating apples</p>
+</blockquote>
+<p>模型在训练过程中：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    n0["计算注意力权重"]
+    n1["生成预测结果"]
+    n2["与正确翻译结果比较"]
+    n3["计算 Loss"]
+    n4["反向传播"]
+    n5["更新注意力计算相关的参数"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>如果某种注意力分配有助于模型生成正确答案，那么训练过程就会推动网络学习相应的信息交互方式。</p>
+<p>因此，注意力权重是模型根据输入和训练得到的参数动态计算出来的。</p>
+<p><strong>注意力参数是训练学习的，注意力权重是推理时计算的。</strong> 这两个概念后面需要特别区分。</p>
+<hr />
+<h2 id="transformer">八、Transformer 为什么会出现？</h2>
+<p>到这里，我们已经知道早期神经网络的发展过程。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    a["普通神经网络"] --&gt;|"无法自然地传递序列历史状态"| b["RNN"]
+    b --&gt;|"长期依赖、梯度消失"| c["LSTM"]
+    c --&gt;|"改善记忆，但仍然依赖串行计算"| d["Seq2Seq + Attention"]
+    d --&gt;|"缓解信息瓶颈，但仍保留 RNN 结构"| e["Transformer"]
+    e --&gt; note["用注意力机制承担主要的序列信息交互"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>2017 年，研究人员发表了著名论文《Attention Is All You Need》，提出了 Transformer 架构。</p>
+<p>它提出了一个非常大胆的设计思想：</p>
+<p><strong>既然 Attention 已经能够直接建立不同位置之间的关系，那么是否可以去掉 RNN，不再依赖循环结构处理序列？</strong></p>
+<p>答案是可以。</p>
+<h3 id="81-transformer-self-attention">8.1 Transformer 的第一个核心改进：Self-Attention</h3>
+<p>传统 RNN 处理句子的方式：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    w1["我"] --&gt; w2["喜欢"] --&gt; w3["吃"] --&gt; w4["苹果"]
+    w1 --&gt; h1["h1"]
+    w2 --&gt; h2["h2"]
+    w3 --&gt; h3["h3"]
+    w4 --&gt; h4["h4"]
+    h1 --&gt; h2 --&gt; h3 --&gt; h4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Self-Attention 则允许同一个序列中的不同位置直接进行信息交互。</p>
+<p><strong>RNN：沿序列逐步传递信息</strong></p>
+<p><strong>Self-Attention：序列内部直接交互</strong></p>
+<p>下图以不使用因果掩码的全局 Self-Attention 为例。每条连线代表可能的信息交互路径。</p>
+<p>对于 Transformer Encoder 来说，“苹果”可以直接关注“我”“喜欢”“吃”等位置，不需要等待一个隐藏状态依次传递过来。</p>
+<p>这使模型能够更方便地学习长距离依赖。</p>
+<h3 id="82-transformer">8.2 Transformer 的第二个核心改进：并行计算</h3>
+<p>RNN 的计算是逐个时间步进行的：</p>
+<ul>
+<li>时间步1：计算位置1</li>
+<li>时间步2：计算位置2</li>
+<li>时间步3：计算位置3</li>
+<li>时间步4：计算位置4</li>
+</ul>
+<p>Transformer 的计算：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    inp["输入序列"] --&gt; x1["x1"]
+    inp --&gt; x2["x2"]
+    inp --&gt; x3["x3"]
+    inp --&gt; x4["x4"]
+    x1 --&gt; att["矩阵化 Attention"]
+    x2 --&gt; att
+    x3 --&gt; att
+    x4 --&gt; att
+    att --&gt; h1["h1"]
+    att --&gt; h2["h2"]
+    att --&gt; h3["h3"]
+    att --&gt; h4["h4"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<blockquote>
+<p>展示序列位置之间的计算依赖，而非实际运行时间。Transformer 仍然需要执行大量矩阵运算，各网络层之间也存在依赖关系。</p>
+</blockquote>
+<p>这种矩阵化的运算方式非常适合 GPU。</p>
+<p>因此，Transformer 相比传统循环架构具有更好的大规模训练潜力。</p>
+<p>不过有一个非常重要的细节：</p>
+<p><strong>Transformer 可以并行处理已知输入序列，但 GPT 自回归生成新 Token 时，仍然需要逐个生成。</strong></p>
+<p>训练阶段：所有训练 Token 已经知道。</p>
+<blockquote>
+<p>输入：我 喜欢 吃 苹果</p>
+<p>目标：喜欢 吃 苹果 EOS</p>
+</blockquote>
+<p>可以在因果掩码约束下并行计算各位置的预测。</p>
+<p>生成阶段：未来 Token 尚不知道。</p>
+<blockquote>
+<p>我 → 喜欢 → 吃 → 苹果</p>
+</blockquote>
+<p>必须先生成前一个 Token，才能继续生成后一个。</p>
+<p>后面学习 Attention Mask 和 KV Cache 时，我们还会详细解释这个问题。</p>
+<h3 id="83-rnn">8.3 去掉 RNN 后，如何知道文字顺序？</h3>
+<p>Transformer 的设计也带来了一个新问题。</p>
+<p>原来 RNN 是按照顺序依次处理文本的，因此网络结构天然包含序列顺序信息。</p>
+<p>但 Self-Attention 可以直接处理所有位置。</p>
+<p>如果只进行普通的全局 Self-Attention，而不引入任何位置信息，那么模型无法仅凭这个机制可靠地区分：</p>
+<blockquote>
+<p>我喜欢你</p>
+<p>你喜欢我</p>
+</blockquote>
+<p>因此 Transformer 需要引入位置编码（Positional Encoding）。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    te["Token Embedding + Position Encoding"] --&gt; rep["包含位置的输入表示"]
+    rep --&gt; sa["Self-Attention"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这样模型不仅知道当前输入是什么 Token，还能够利用 Token 的位置信息。</p>
+<p>原始 Transformer 使用正弦和余弦位置编码，现代很多大语言模型使用 RoPE 等其他位置表示方式。</p>
+<p>第三阶段会详细讲解位置编码。</p>
+<h3 id="84-transformer">8.4 Transformer 有没有缺点？</h3>
+<p>当然有。</p>
+<p>标准全局 Self-Attention 需要计算序列中大量位置之间的关系。</p>
+<p>假设序列长度为 <span class="plain-math" aria-label="n">n</span>，注意力矩阵的尺寸就是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="n× n"><mrow><mi>n</mi><mo>×</mo><mspace width=".18em"/><mi>n</mi></mrow></math></span></p>
+<table>
+<thead>
+<tr>
+<th>序列长度</th>
+<th>注意力矩阵元素数量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100</td>
+<td>10,000</td>
+</tr>
+<tr>
+<td>1,000</td>
+<td>1,000,000</td>
+</tr>
+<tr>
+<td>10,000</td>
+<td>100,000,000</td>
+</tr>
+<tr>
+<td>100,000</td>
+<td>10,000,000,000</td>
+</tr>
+</tbody>
+</table>
+<p>标准全局注意力关于序列长度的计算复杂度为 <span class="plain-math" aria-label="O(n^2)">O(n<sup>2</sup>)</span>（固定隐藏维度时）。</p>
+<p>这意味着上下文长度增长，注意力计算的成本可能快速增加。</p>
+<p>因此，现代模型才会不断探索 FlashAttention、稀疏注意力、滑动窗口注意力等优化技术。</p>
+<p>Transformer 并不是没有代价，而是进行了新的架构权衡：</p>
+<p><strong>用更多的位置间交互计算，换取更短的信息传播路径和更好的并行训练能力。</strong></p>
+<hr />
+<h2 id="transformer_1">九、Transformer 原始架构的初步认识</h2>
+<p>今天不深入拆解 Transformer 内部，只建立整体印象。</p>
+<p>2017 年提出的原始 Transformer 主要用于机器翻译，依然采用 Encoder-Decoder 架构。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    srcIn["输入序列"] --&gt; ie["Input Embedding"]
+    ie --&gt; ipe["Positional Encoding"]
+    srcOut["输出序列（已知部分）"] --&gt; oe["Output Embedding"]
+    oe --&gt; ope["Positional Encoding"]
+
+    subgraph ENC["Encoder（重复 N 层）"]
+        direction TB
+        emha["Multi-Head Attention"] --&gt; ean1["Add &amp; Norm"]
+        ean1 --&gt; effn["Feed Forward Network"]
+        effn --&gt; ean2["Add &amp; Norm"]
+    end
+
+    subgraph DEC["Decoder（重复 N 层）"]
+        direction TB
+        dmsa["Masked Self-Attention"] --&gt; dan1["Add &amp; Norm"]
+        dan1 --&gt; dca["Cross-Attention"]
+        dca --&gt; dan2["Add &amp; Norm"]
+        dan2 --&gt; dffn["Feed Forward Network"]
+        dffn --&gt; dan3["Add &amp; Norm"]
+    end
+
+    ipe --&gt; emha
+    ope --&gt; dmsa
+    ean2 --&gt; dca
+    dan3 --&gt; lin["Linear"]
+    lin --&gt; sm["Softmax"]
+    sm --&gt; nxt["下一个 Token"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>原始论文中的基础 Transformer 使用了 6 层 Encoder 和 6 层 Decoder。</p>
+<p>这里 Encoder 输出的最终表示提供给 Decoder 各层的 Cross-Attention，作为源序列的上下文信息。</p>
+<p>你现在只需要对下面这些模块有一个印象。</p>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th>主要作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Embedding</td>
+<td>将 Token 转换成向量</td>
+</tr>
+<tr>
+<td>Positional Encoding</td>
+<td>提供位置信息</td>
+</tr>
+<tr>
+<td>Self-Attention</td>
+<td>同一序列内部的信息交互</td>
+</tr>
+<tr>
+<td>Multi-Head Attention</td>
+<td>在多个学习到的表示子空间中进行注意力计算</td>
+</tr>
+<tr>
+<td>Cross-Attention</td>
+<td>两个序列之间的信息交互</td>
+</tr>
+<tr>
+<td>FFN</td>
+<td>对每个位置的特征进行非线性变换</td>
+</tr>
+<tr>
+<td>Residual Connection</td>
+<td>保留输入信息、改善梯度传播</td>
+</tr>
+<tr>
+<td>LayerNorm</td>
+<td>归一化隐藏特征，改善训练稳定性</td>
+</tr>
+<tr>
+<td>Linear + Softmax</td>
+<td>将隐藏状态转换成 Token 概率分布</td>
+</tr>
+</tbody>
+</table>
+<p>后面我们会逐一学习为什么要设计这些模块。</p>
+<hr />
+<h2 id="_10">十、整个技术演变过程总结</h2>
+<p>这些技术并不是简单地为了追求更复杂的网络，而是为了解决此前方法遇到的具体问题。</p>
+<table>
+<thead>
+<tr>
+<th>技术</th>
+<th>解决的问题</th>
+<th>主要局限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One-Hot</td>
+<td>文字数字化</td>
+<td>缺乏语义关系</td>
+</tr>
+<tr>
+<td>Word2Vec</td>
+<td>学习词语语义关系</td>
+<td>静态词向量</td>
+</tr>
+<tr>
+<td>RNN</td>
+<td>处理序列和历史信息</td>
+<td>长期依赖、串行计算</td>
+</tr>
+<tr>
+<td>LSTM</td>
+<td>改善长期记忆</td>
+<td>仍依赖循环结构</td>
+</tr>
+<tr>
+<td>Seq2Seq</td>
+<td>不同长度的序列转换</td>
+<td>固定上下文信息瓶颈</td>
+</tr>
+<tr>
+<td>Attention</td>
+<td>按需聚合上下文</td>
+<td>早期仍依赖 RNN</td>
+</tr>
+<tr>
+<td>Transformer</td>
+<td>全局信息交互、并行计算</td>
+<td>全局注意力计算开销较大</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_11">十一、第一阶段面试重点</h2>
+<h3 id="q1-transformer-rnn">Q1：为什么 Transformer 要取代 RNN？</h3>
+<p>RNN 通过递归隐藏状态传递信息，存在长距离依赖困难、梯度消失以及时间维度难以并行的问题。</p>
+<p>Transformer 使用 Self-Attention，让不同序列位置直接进行信息交互，缩短信息传播路径，并支持训练阶段的矩阵化并行计算，因此更加适合大规模序列建模。</p>
+<h3 id="q2lstm-rnn">Q2：LSTM 是怎么解决 RNN 梯度消失问题的？</h3>
+<p>LSTM 引入了 Cell State 长期记忆状态，以及输入门、遗忘门和输出门，通过门控机制控制信息的写入、保留和输出。</p>
+<p>其记忆状态具有加法更新路径，可以缓解长期信息传递中的梯度消失问题，但无法完全消除长距离依赖问题，也没有解决循环结构的串行计算限制。</p>
+<h3 id="q3-attention">Q3：为什么需要 Attention？</h3>
+<p>传统 Seq2Seq 需要将整个输入序列压缩为固定维度的上下文向量，容易产生信息瓶颈。</p>
+<p>Attention 允许模型根据当前任务动态计算不同位置的相关性，并对相应表示进行加权聚合，从而更有效地获取上下文信息。</p>
+<h3 id="q4transformer">Q4：Transformer 可以完全并行计算吗？</h3>
+<p>在训练阶段，已知的输入序列可以在同一网络层内并行处理，因此具有比循环神经网络更好的序列位置并行能力。</p>
+<p>但在 GPT 类模型的自回归推理过程中，未来 Token 尚未生成，因此输出仍然具有串行依赖。</p>
+<h3 id="q5transformer">Q5：Transformer 为什么需要位置编码？</h3>
+<p>因为不包含位置信息的普通全局 Self-Attention 本身不能表达 Token 的排列顺序。</p>
+<p>位置编码使模型能够利用序列顺序和位置关系，从而区分具有相同词语但不同顺序的句子。</p>
+<h3 id="q6attention-transformer">Q6：Attention 是 Transformer 发明的吗？</h3>
+<p>不是。Attention 在 Transformer 出现之前就已经被用于 RNN 等序列模型。</p>
+<p>Transformer 的核心创新是去掉传统的循环结构，以注意力机制作为序列信息交互的核心，并结合位置编码、前馈网络等模块组成完整架构。</p>
+<hr />
+<h2 id="_12">十二、第一阶段必须记住的知识</h2>
+<p>我们今天讲了很多背景，但真正需要牢牢记住的是下面这张结构图。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    root["Transformer 出现之前的三个核心难题"] --&gt; q1["信息如何表示？"]
+    root --&gt; q2["信息如何传递？"]
+    root --&gt; q3["信息如何高效处理？"]
+    q1 --&gt; a1["One-Hot"]
+    q1 --&gt; a2["Word Embedding"]
+    q1 --&gt; a3["Token Embedding"]
+    q2 --&gt; b1["RNN：通过隐藏状态逐步传递"]
+    q2 --&gt; b2["LSTM：通过门控机制保留记忆"]
+    q2 --&gt; b3["Attention：直接访问相关位置"]
+    q3 --&gt; c1["RNN：序列位置串行"]
+    q3 --&gt; c2["Transformer：同一层的位置可并行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>Transformer 最核心的设计思想，是不再依赖循环状态逐步传递上下文，而是通过注意力机制，让不同位置之间直接建立联系。</strong></p>
+<hr />
+<h3 id="attention_1">下一阶段：Attention 注意力机制</h3>
+<p>第二阶段将是整个 Transformer 学习过程中最重要的一部分，我们会集中解决以下问题：</p>
+<ol>
+<li>Attention 和 Self-Attention 的区别</li>
+<li>Q、K、V 到底是什么？</li>
+<li>为什么需要 Q、K、V 三组向量？</li>
+<li>为什么使用 QKᵀ 计算相关性？</li>
+<li>为什么要除以 √dk？</li>
+<li>为什么需要 Softmax？</li>
+<li>为什么最后要乘以 V？</li>
+<li>QKV 权重矩阵是如何训练的？</li>
+<li>Multi-Head Attention 为什么需要多头？</li>
+<li>Attention Mask 如何防止模型看到未来？</li>
+</ol>
+<p>我们会从三个 Token、每个 Token 两到三个维度的小型例子出发，手动计算一次完整的 Self-Attention，再使用 NumPy 实现。</p>
+<p>最终让你真正看懂这个公式，而不是背诵它：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed Attention(Q,K,V)= operatornamesoftmax (QK^Td_k)V"><mrow><mi mathvariant="normal">boxed</mi><mrow><mi>Attention</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">softmax</mi><mspace width=".18em"/><mo>(</mo><mfrac><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mo>)</mo><mi>V</mi></mrow></mrow></math></span></p>
+<p>理解了这个公式的每一步计算及其设计原因，就相当于掌握了 Transformer 最核心的机制。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-01.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-03.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#_1">一、自然语言处理究竟在做什么？</a></li><li class="lv3"><a href="#1">1. 计算机不认识文字</a></li><li class="lv3"><a href="#2">2. 语言具有顺序</a></li><li class="lv3"><a href="#3">3. 语言具有上下文依赖</a></li><li class="lv2"><a href="#_2">二、计算机如何理解文字？</a></li><li class="lv3"><a href="#21-one-hot">2.1 One-Hot 编码</a></li><li class="lv3"><a href="#22-word-embedding">2.2 Word Embedding：词向量</a></li><li class="lv3"><a href="#23-tokenizer">2.3 Tokenizer：现代模型如何处理文字？</a></li><li class="lv3"><a href="#24-embedding-layer">2.4 Embedding Layer 本质是什么？</a></li><li class="lv2"><a href="#_6">三、神经网络最基本的计算原理</a></li><li class="lv3"><a href="#31-linear-layer">3.1 线性层（Linear Layer）</a></li><li class="lv3"><a href="#32-activation-function">3.2 激活函数（Activation Function）</a></li><li class="lv3"><a href="#33">3.3 神经网络是如何训练的？</a></li><li class="lv2"><a href="#rnn">四、RNN：如何处理具有顺序的文本？</a></li><li class="lv3"><a href="#41">4.1 为什么普通神经网络不够用？</a></li><li class="lv3"><a href="#42-rnn">4.2 RNN 的网络结构</a></li><li class="lv3"><a href="#43-rnn">4.3 用数字模拟 RNN 的记忆过程</a></li><li class="lv3"><a href="#44-rnn">4.4 RNN 存在哪些问题？</a></li><li class="lv2"><a href="#lstm-rnn">五、LSTM：如何改善 RNN 的记忆能力？</a></li><li class="lv3"><a href="#51-rnn-lstm">5.1 RNN 与 LSTM 的区别</a></li><li class="lv3"><a href="#52">5.2 三个门是什么？</a></li><li class="lv3"><a href="#53-lstm">5.3 LSTM 的核心计算公式</a></li><li class="lv3"><a href="#54-lstm">5.4 LSTM 解决了所有问题吗？</a></li><li class="lv2"><a href="#seq2seq">六、Seq2Seq：早期机器翻译如何实现？</a></li><li class="lv3"><a href="#61-encoder-decoder">6.1 Encoder-Decoder 架构</a></li><li class="lv3"><a href="#62-decoder">6.2 Decoder 是怎么逐步生成文本的？</a></li><li class="lv3"><a href="#63-seq2seq">6.3 Seq2Seq 存在什么问题？</a></li><li class="lv2"><a href="#attention">七、Attention：注意力机制的诞生</a></li><li class="lv3"><a href="#71-attention">7.1 Attention 的核心思想</a></li><li class="lv3"><a href="#72-attention">7.2 Attention 究竟是如何计算的？</a></li><li class="lv3"><a href="#73-attention">7.3 Attention 为什么能够改善长距离依赖？</a></li><li class="lv3"><a href="#74-attention">7.4 Attention 权重是人工设计的吗？</a></li><li class="lv2"><a href="#transformer">八、Transformer 为什么会出现？</a></li><li class="lv3"><a href="#81-transformer-self-attention">8.1 Transformer 的第一个核心改进：Self-Attention</a></li><li class="lv3"><a href="#82-transformer">8.2 Transformer 的第二个核心改进：并行计算</a></li><li class="lv3"><a href="#83-rnn">8.3 去掉 RNN 后，如何知道文字顺序？</a></li><li class="lv3"><a href="#84-transformer">8.4 Transformer 有没有缺点？</a></li><li class="lv2"><a href="#transformer_1">九、Transformer 原始架构的初步认识</a></li><li class="lv2"><a href="#_10">十、整个技术演变过程总结</a></li><li class="lv2"><a href="#_11">十一、第一阶段面试重点</a></li><li class="lv3"><a href="#q1-transformer-rnn">Q1：为什么 Transformer 要取代 RNN？</a></li><li class="lv3"><a href="#q2lstm-rnn">Q2：LSTM 是怎么解决 RNN 梯度消失问题的？</a></li><li class="lv3"><a href="#q3-attention">Q3：为什么需要 Attention？</a></li><li class="lv3"><a href="#q4transformer">Q4：Transformer 可以完全并行计算吗？</a></li><li class="lv3"><a href="#q5transformer">Q5：Transformer 为什么需要位置编码？</a></li><li class="lv3"><a href="#q6attention-transformer">Q6：Attention 是 Transformer 发明的吗？</a></li><li class="lv2"><a href="#_12">十二、第一阶段必须记住的知识</a></li><li class="lv3"><a href="#attention_1">下一阶段：Attention 注意力机制</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:02",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

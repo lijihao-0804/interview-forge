@@ -1,1199 +1,968 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第四阶段：Transformer 的训练原理 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
-<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">16 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">Function Calling 与 MCP：从模型调用工具到 Agent 工具生态</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CLI、MCP 与 Skill：Agent 如何操作外部软件</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link current" href="chapter-09.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">RAG 中的 BM25 算法</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">BM25 面试结构化答案</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:09"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">第四阶段：Transformer 的训练原理</span></nav><div class="module-meta">大模型应用 · 第 9 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>第四阶段：Transformer 的训练原理</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>前三个阶段，我们已经学习了 Transformer 的诞生背景、Attention 注意力机制以及完整的网络结构。</p>
-<p>但目前我们只是搭建了一台具有大量可训练参数的机器，它还没有真正获得语言理解能力。</p>
-<p>这一阶段，我们重点解决三个问题：</p>
-<p><strong>训练数据是怎么来的？模型参数是怎么训练出来的？为什么预测下一个 Token 能够产生如此丰富的能力？</strong></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R["Transformer 训练原理"]
-    R --&gt; a1["1. 训练数据与 Tokenizer"]
-    R --&gt; a2["2. 自监督学习与训练标签 ★重点"]
-    R --&gt; a3["3. Next Token Prediction ★重点"]
-    R --&gt; a4["4. Masked Language Modeling"]
-    R --&gt; a5["5. Cross Entropy Loss ★重点"]
-    R --&gt; a6["6. 反向传播与参数更新 ★重点"]
-    R --&gt; a7["7. 训练中的基本概念"]
-    R --&gt; a8["8. 训练与推理的区别"]
-    R --&gt; a9["9. 为什么预测 Token 能够学会知识"]
-    R --&gt; a10["10. 从零训练一个微型语言模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>本阶段以 GPT 类 Decoder-only Transformer 为主线，因为它是理解现代生成式大语言模型训练过程的基础。</p>
-<hr />
-<h2 id="_1">一、训练数据是怎么来的？</h2>
-<p>大语言模型的预训练数据通常包括网页、书籍、学术论文、百科知识、代码、数学数据以及合成数据等。</p>
-<p>但是这些数据最初都是普通文本，并没有专门为模型准备好输入和标签。</p>
-<p>例如：</p>
-<p>原始语料：</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>RAG 中的 BM25 算法（含面试结构化答案） · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">14 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link current" href="chapter-09.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">RAG 中的 BM25 算法（含面试结构化答案）</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">Function Calling、MCP 与 CLI/Skill</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:09"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">RAG 中的 BM25 算法（含面试结构化答案）</span></nav><div class="module-meta">大模型应用 · 第 9 / 14 章 · <span class="muted">更新于 2026-12-12</span></div><h1>RAG 中的 BM25 算法（含面试结构化答案）</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>BM25（Best Matching 25）是一种经典的<strong>基于关键词匹配的相关性排序算法</strong>，广泛用于搜索引擎、全文检索和 RAG 系统。</p>
+<p>我们平时在 RAG 中使用 Embedding 模型进行向量检索，而 BM25 属于另一条技术路线：稀疏检索（Sparse Retrieval）。</p>
+<p>BM25 不需要训练神经网络，也不需要调用大模型，它通过统计词语在文档中的分布情况，计算文档与查询问题的相关程度。</p>
+<h2 id="rag-bm25">一、为什么 RAG 需要 BM25？</h2>
+<p>假设知识库中有四个文档：</p>
+<table>
+<thead>
+<tr>
+<th>文档</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>TCP通过三次握手建立连接</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>UDP是一种无连接的传输层协议</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>TCP通过四次挥手释放连接</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>传输层负责端到端的数据传输</td>
+</tr>
+</tbody>
+</table>
+<p>用户提出问题：</p>
 <blockquote>
-<p>TCP是一种面向连接的传输层协议。
-建立TCP连接需要进行三次握手。
-UDP则是一种无连接的传输层协议。</p>
+<p>TCP 三次握手的原理是什么？</p>
 </blockquote>
-<p>训练之前，需要进行数据处理。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["原始语料"]
-    n1["文本提取"]
-    n2["数据清洗、去重"]
-    n3["质量过滤、隐私过滤"]
-    n4["不同类型数据按比例混合"]
-    n5["Tokenizer 分词"]
-    n6["构造训练序列"]
-    n7["输入模型训练"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这里的数据质量非常重要。模型的语言能力、知识范围、代码能力，都与训练数据的质量和分布密切相关。</p>
-<h3 id="11-tokenizer">1.1 Tokenizer 本身是怎么训练的？</h3>
-<p>之前我们一直直接使用 Tokenizer，但实际上 Tokenizer 也可以通过大量语料学习词表。</p>
-<p>以经典的 BPE（Byte Pair Encoding）为例，其基本思想是反复合并出现频率较高的相邻符号。</p>
-<p>初始语料：<code>low</code>、<code>lower</code>、<code>lowest</code>。</p>
-<p>初始切分：<code>l o w</code>、<code>l o w e r</code>、<code>l o w e s t</code>。</p>
-<p>第一次合并：<code>l</code> + <code>o</code> → <code>lo</code>。</p>
-<p>第二次合并：<code>lo</code> + <code>w</code> → <code>low</code>。</p>
-<p>最终可以得到：<code>low</code>、<code>low + er</code>、<code>low + est</code>。</p>
-<p>这只是简化的 BPE 示例。</p>
-<p>这样就可以让常见的字符组合成为一个 Token，而不常见的词则可以拆成多个 Token。</p>
-<p>Tokenizer 的训练通常发生在语言模型预训练之前。</p>
+<p>RAG 可以采用两种检索方式。</p>
 <table>
 <thead>
 <tr>
-<th>组件</th>
-<th>学习的内容</th>
+<th>BM25 关键词检索</th>
+<th>Embedding 向量检索</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Tokenizer</td>
-<td>如何切分文本、构建词表</td>
+<td>TCP 三次握手</td>
+<td>TCP 三次握手</td>
 </tr>
 <tr>
-<td>Embedding Layer</td>
-<td>每个 Token 对应的初始向量</td>
+<td>TCP、三次握手</td>
+<td>Embedding 模型</td>
 </tr>
 <tr>
-<td>Transformer</td>
-<td>Token 之间的上下文关系与特征变换</td>
+<td>D1：高度匹配</td>
+<td>D1：语义高度相关</td>
 </tr>
 <tr>
-<td>LM Head</td>
-<td>如何将隐藏向量映射到词表得分</td>
+<td>D3：部分匹配</td>
+<td>D3：语义相关</td>
+</tr>
+<tr>
+<td>D2：未匹配</td>
+<td>D4：语义弱相关</td>
+</tr>
+<tr>
+<td>D4：未匹配</td>
+<td>D2：语义弱相关</td>
+</tr>
+<tr>
+<td>关注词语是否匹配</td>
+<td>关注语义是否相似</td>
 </tr>
 </tbody>
 </table>
-<p>Tokenizer 通常在语言模型训练期间保持固定，而后面三个部分的参数则可以通过反向传播共同更新。</p>
-<hr />
-<h2 id="_2">二、自监督学习：为什么预训练不需要人工标注？</h2>
-<p>这是理解大模型训练的第一个关键知识点。</p>
-<p>传统监督学习通常需要人工提供标签。</p>
-<p>例如训练垃圾邮件分类模型：</p>
-<table>
-<thead>
-<tr>
-<th>输入</th>
-<th>人工标签</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>恭喜您获得大奖</td>
-<td>垃圾邮件</td>
-</tr>
-<tr>
-<td>请查看今天的会议通知</td>
-<td>正常邮件</td>
-</tr>
-</tbody>
-</table>
-<p>但是对于语言模型，训练目标可以直接从原始文本中自动构造。</p>
-<p>例如：</p>
-<p>原始文本：我喜欢学习人工智能。</p>
-<p>可以构造出：</p>
-<table>
-<thead>
-<tr>
-<th>输入</th>
-<th>训练标签</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>我</td>
-<td>喜欢</td>
-</tr>
-<tr>
-<td>我喜欢</td>
-<td>学习</td>
-</tr>
-<tr>
-<td>我喜欢学习</td>
-<td>人工</td>
-</tr>
-<tr>
-<td>我喜欢学习人工</td>
-<td>智能</td>
-</tr>
-</tbody>
-</table>
-<p>为了便于理解，这里假设每个词恰好对应一个 Token。</p>
-<p>所有标签都来自原始文本本身，不需要人工额外标注。</p>
-<p>这就是 <strong>Self-Supervised Learning（自监督学习）</strong>。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    subgraph S1["监督学习"]
-        a1["原始数据 + 人工提供的标签"] --&gt; a2["训练"]
-    end
-    subgraph S2["自监督学习"]
-        b1["原始数据"] --&gt; b2["自动构造输入和标签"] --&gt; b3["训练"]
-    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>自监督学习非常适合大规模语言模型，因为互联网本身就存在大量文本。</p>
-<p>当然，预训练不需要逐条人工标注，并不意味着大模型的所有训练阶段都不需要人工参与。后续指令微调、偏好学习、安全训练等环节，仍可能使用人工标注或模型生成的数据。</p>
-<hr />
-<h2 id="next-token-predictiongpt">三、Next Token Prediction：GPT 的核心训练任务</h2>
-<p>Next Token Prediction，即下一个 Token 预测，是 GPT 类模型最核心的预训练目标。</p>
-<h3 id="31">3.1 如何构建训练样本？</h3>
-<p>假设我们有一段文本：</p>
-<p>我 喜欢 吃 苹果 EOS</p>
-<p>其中 EOS 是序列结束标记。</p>
-<p>将这段文本错开一个位置，就可以构造出输入和标签。</p>
-<table>
-<thead>
-<tr>
-<th>位置</th>
-<th>1</th>
-<th>2</th>
-<th>3</th>
-<th>4</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>输入</td>
-<td>我</td>
-<td>喜欢</td>
-<td>吃</td>
-<td>苹果</td>
-</tr>
-<tr>
-<td>标签</td>
-<td>喜欢</td>
-<td>吃</td>
-<td>苹果</td>
-<td>EOS</td>
-</tr>
-</tbody>
-</table>
-<p>模型需要学习：</p>
+<p>两者最大的区别在于：</p>
 <ul>
-<li>根据“我”预测“喜欢”</li>
-<li>根据“我 喜欢”预测“吃”</li>
-<li>根据“我 喜欢 吃”预测“苹果”</li>
-<li>根据“我 喜欢 吃 苹果”预测“EOS”</li>
+<li>BM25 关注的是 <strong>Lexical Matching（词汇匹配）</strong>。</li>
+<li>Embedding 关注的是 <strong>Semantic Matching（语义匹配）</strong>。</li>
 </ul>
-<p>从概率的角度看，语言模型学习的是：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P(x_t | x_1,x_2,ldots,x_t-1)"><mrow><mi>P</mi><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mspace width=".18em"/><mo>|</mo><mspace width=".18em"/><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>x</mi><mn>2</mn></msub><mo>,</mo><mi mathvariant="normal">ldots</mi><mo>,</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>)</mo></mrow></math></span></p>
-<p>即给定前面的 Token，预测下一个 Token 的条件概率。</p>
-<p>整个序列的联合概率可以拆解为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P(x_1,ldots,x_n)=prod_t=1^nP(x_t| x_&lt;t)"><mrow><mi>P</mi><mo>(</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi mathvariant="normal">ldots</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>)</mo><mo>=</mo><msup><msub><mo>∏</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow></msub><mrow><mi>n</mi></mrow></msup><mi>P</mi><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>|</mo><mspace width=".18em"/><msub><mi>x</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow></msub><mo>)</mo></mrow></math></span></p>
-<p>这就是自回归语言建模的数学基础。</p>
-<h3 id="32-token">3.2 训练时真的需要一次预测一个 Token 吗？</h3>
-<p><strong>不需要。</strong></p>
-<p>这也是 Transformer 相比 RNN 的重要优势之一。</p>
-<p>训练时整个真实序列已经知道，因此可以一次性输入所有 Token，再使用 Causal Mask 防止模型看到未来。</p>
-<p>一次前向传播可以同时预测四个位置，并计算四个位置的损失，而不必进行四次独立的模型推理。</p>
-<p>这个过程称为 Teacher Forcing（教师强制）：训练时使用真实的历史 Token，而不是模型自己预测出来的 Token，作为后续位置的输入。</p>
-<h3 id="33">3.3 训练过程中的矩阵维度</h3>
-<p>假设模型配置如下：</p>
-<ul>
-<li>Batch Size：8</li>
-<li>序列长度：1024</li>
-<li>隐藏维度：768</li>
-<li>词表大小：50000</li>
-</ul>
-<p>完整数据流：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["原始 Token ID [8, 1024]"] --&gt; B["Embedding Layer [8, 1024, 768]"]
-    B --&gt; C["多个 Transformer Blocks [8, 1024, 768]"]
-    C --&gt; D["LM Head [8, 1024, 50000]"]
-    D --&gt; E["Cross Entropy Loss"]
-    F["真实标签 [8, 1024]"] --&gt; E</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>最后的 <code>[8, 1024, 50000]</code> 表示什么？</p>
-<p>表示这个 Batch 中共有：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="8times1024=8192"><mrow><mn>8</mn><mo>×</mo><mn>1024</mn><mo>=</mo><mn>8192</mn></mrow></math></span></p>
-<p>个预测位置，每个位置都需要对词表中的 50,000 个 Token 给出预测得分。</p>
-<p>理论上，一次前向传播就产生了约 4.096 亿个 Logits。</p>
-<p>这也解释了为什么大模型训练需要大量计算资源和显存。实际训练系统会采用融合损失计算、张量并行等技术优化这些开销。</p>
+<p>上面的检索顺序是教学示意，实际向量排序由模型决定。</p>
+<p>例如，用户搜索一个具体错误码 <code>ERR_CONNECTION_RESET</code>，BM25 往往非常有效，因为它能够精确匹配这个关键词。</p>
+<p>但是用户搜索“为什么网络连接突然断开”，Embedding 可能更容易找到表达方式不同但含义相近的文档。</p>
+<p>因此，BM25 和 Embedding 具有互补性。</p>
+<h2 id="bm25-tf-idf">二、学习 BM25 之前，先理解 TF-IDF</h2>
+<p>BM25 可以理解为在经典 TF-IDF 思想基础上发展出来的更加成熟的相关性排序算法。</p>
+<h3 id="1-tf">1. TF：词频</h3>
+<p>Term Frequency，某个词在一篇文档中出现的频率或次数。</p>
+<p>假设用户搜索 <code>TCP</code>：</p>
+<table>
+<thead>
+<tr>
+<th>文档</th>
+<th>内容</th>
+<th>TCP 出现次数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>TCP是一种传输协议。TCP支持可靠传输。</td>
+<td>2 次</td>
+</tr>
+<tr>
+<td>B</td>
+<td>UDP是一种传输协议，与TCP存在区别。</td>
+<td>1 次</td>
+</tr>
+</tbody>
+</table>
+<p>仅从词频来看，文档 A 可能更加相关。</p>
+<p>但是这里存在一个问题：一个词出现得越多，文档就一定越相关吗？</p>
+<p>如果有人在文档中重复写了 100 次 TCP，显然不能认为它比出现 10 次 TCP 的文档重要十倍。</p>
+<p>这就是 BM25 后面要解决的<strong>词频饱和问题</strong>。</p>
+<h3 id="2-idf">2. IDF：逆文档频率</h3>
+<p>Inverse Document Frequency，用于衡量一个词在整个文档集合中的区分能力。</p>
+<p>假设知识库有 10,000 个文档。</p>
+<p>假设数据，IDF 按后文介绍的常见 BM25 公式计算。</p>
+<p>越常见的词，区分能力通常越弱；越罕见的词，区分能力通常越强。</p>
+<p>例如在你的卫星网络知识库中：</p>
+<p>查询：卫星网络 BFD 故障检测机制</p>
+<table>
+<thead>
+<tr>
+<th>词</th>
+<th>区分能力</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>卫星</td>
+<td>相对常见</td>
+</tr>
+<tr>
+<td>网络</td>
+<td>相对常见</td>
+</tr>
+<tr>
+<td>BFD</td>
+<td>比较少见</td>
+</tr>
+<tr>
+<td>故障检测</td>
+<td>具有一定区分能力</td>
+</tr>
+<tr>
+<td>机制</td>
+<td>非常常见</td>
+</tr>
+</tbody>
+</table>
+<p>BM25 会根据整个知识库的统计情况，为这些词赋予不同权重，而不是一视同仁。</p>
+<h3 id="3-tf-idf">3. TF-IDF</h3>
+<p>最基本的思想就是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="operatornameTFIDF(t,D)=TF(t,D)× IDF(t)"><mrow><mi mathvariant="normal">TFIDF</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>=</mo><mi>TF</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>×</mo><mspace width=".18em"/><mi>IDF</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></math></span></p>
+<p>一个词在当前文档中出现得比较多，同时在整个文档集合中又比较少见，那么这个词就具有较大的权重。</p>
+<p>不过，经典 TF-IDF 存在两个需要进一步解决的问题：</p>
+<p><strong>词频无限增长，以及不同长度文档之间的公平性。</strong></p>
+<p>这正是 BM25 的两个核心改进。</p>
 <hr />
-<h2 id="bert">四、BERT 是怎么训练的？</h2>
-<p>与 GPT 不同，经典 BERT 采用的是 Masked Language Modeling（MLM，掩码语言建模）。</p>
-<p>原始文本：<code>TCP通过三次握手建立连接。</code></p>
-<p>训练输入：<code>TCP通过 [MASK] 握手建立连接。</code></p>
-<p>训练标签：<code>三次</code></p>
-<p>BERT 可以同时利用前后文预测被遮盖的内容。</p>
-<p>原始 BERT 会选取约 15% 的 Token 位置用于 MLM 训练，其中一部分替换为 MASK，一部分替换成随机 Token，还有一部分保持原样。</p>
+<h2 id="bm25">三、BM25 的核心公式</h2>
+<p>BM25 的常见计算公式为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="operatornameBM25(Q,D)= sum_t∈ Q IDF(t) · f(t,D)(k_1+1) f(t,D)+k_1(1-b+b|D|avgdl)"><mrow><mi mathvariant="normal">BM25</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><msub><mo>∑</mo><mrow><mi>t</mi><mo>∈</mo><mspace width=".18em"/><mi>Q</mi></mrow></msub><mspace width=".18em"/><mi>IDF</mi><mo>(</mo><mi>t</mi><mo>)</mo><mspace width=".18em"/><mo>·</mo><mspace width=".18em"/><mfrac><mrow><mi>f</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>(</mo><msub><mi>k</mi><mn>1</mn></msub><mo>+</mo><mn>1</mn><mo>)</mo></mrow><mrow><mi>f</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>+</mo><msub><mi>k</mi><mn>1</mn></msub><mo>(</mo><mn>1</mn><mo>-</mo><mi>b</mi><mo>+</mo><mi>b</mi><mfrac><mrow><mo>|</mo><mi>D</mi><mo>|</mo></mrow><mrow><mi>avgdl</mi></mrow></mfrac><mo>)</mo></mrow></mfrac></mrow></math></span></p>
+<p>不用着急记忆公式，先理解每一个参数。</p>
 <table>
 <thead>
 <tr>
-<th>对比维度</th>
-<th>GPT 的 NTP</th>
-<th>BERT 的 MLM</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>预测目标</td>
-<td>下一个 Token</td>
-<td>被选中遮盖的 Token</td>
-</tr>
-<tr>
-<td>Attention</td>
-<td>因果注意力</td>
-<td>双向注意力</td>
-</tr>
-<tr>
-<td>可利用信息</td>
-<td>历史上下文</td>
-<td>前后文</td>
-</tr>
-<tr>
-<td>标签来源</td>
-<td>原始文本</td>
-<td>原始文本</td>
-</tr>
-<tr>
-<td>主要能力</td>
-<td>自回归生成</td>
-<td>上下文表示与理解</td>
-</tr>
-</tbody>
-</table>
-<p>原始 BERT 还包含 NSP（Next Sentence Prediction，下一句预测）训练任务，但后续许多 Encoder 模型并不使用这一任务。</p>
-<p>目前只需要理解：<strong>GPT 与 BERT 都可以通过自监督学习获得语言能力，只是训练目标和注意力可见范围不同。</strong></p>
-<hr />
-<h2 id="cross-entropy-loss">五、Cross Entropy Loss：模型如何知道自己预测错了？</h2>
-<p>这是整个训练过程的核心。</p>
-<p>Transformer 前向传播之后，会通过 LM Head 输出整个词表的 Logits，再通过 Softmax 转换为概率。</p>
-<p>但模型如何知道自己的预测好不好？应该朝什么方向优化？</p>
-<p>这就需要损失函数（Loss Function）。</p>
-<h3 id="51">5.1 什么是交叉熵损失？</h3>
-<p>假设模型正在训练：</p>
-<p>输入：我喜欢吃</p>
-<p>正确答案：苹果</p>
-<p>为了方便计算，假设词表只有三个 Token。</p>
-<table>
-<thead>
-<tr>
-<th>Token</th>
-<th>Logit</th>
-<th>Softmax 概率</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>香蕉</td>
-<td>2.0</td>
-<td>0.665</td>
-</tr>
-<tr>
-<td>苹果</td>
-<td>1.0</td>
-<td>0.245</td>
-</tr>
-<tr>
-<td>电脑</td>
-<td>0.0</td>
-<td>0.090</td>
-</tr>
-</tbody>
-</table>
-<p>模型认为“香蕉”的概率最高，但训练语料中的真实答案是“苹果”。</p>
-<p>此时交叉熵损失为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=-log P(苹果)"><mrow><mi>L</mi><mo>=</mo><mo>-</mo><mi mathvariant="normal">log</mi><mspace width=".18em"/><mi>P</mi><mo>(</mo><mtext>苹果</mtext><mo>)</mo></mrow></math></span></p>
-<p>代入数字：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=-ln(0.245)approx1.407"><mrow><mi>L</mi><mo>=</mo><mo>-</mo><mi mathvariant="normal">ln</mi><mo>(</mo><mn>0.245</mn><mo>)</mo><mo>≈</mo><mn>1.407</mn></mrow></math></span></p>
-<p>交叉熵的通用公式为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=-sum_i=1^Vy_ilog p_i"><mrow><mi>L</mi><mo>=</mo><mo>-</mo><msup><msub><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow></msub><mrow><mi>V</mi></mrow></msup><msub><mi>y</mi><mi>i</mi></msub><mi mathvariant="normal">log</mi><mspace width=".18em"/><msub><mi>p</mi><mi>i</mi></msub></mrow></math></span></p>
-<p>其中 <span class="plain-math" aria-label="V">V</span> 是词表大小，<span class="plain-math" aria-label="y_i">y<sub>i</sub></span> 是真实标签，<span class="plain-math" aria-label="p_i">p<sub>i</sub></span> 是预测概率。</p>
-<p>由于正确 Token 的标签为 1，其他 Token 为 0，所以对于单个位置，公式可以简化为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxedL=-ln(p_正确Token)"><mrow><mi mathvariant="normal">boxed</mi><mrow><mi>L</mi><mo>=</mo><mo>-</mo><mi mathvariant="normal">ln</mi><mo>(</mo><msub><mi>p</mi><mrow><mtext>正确Token</mtext></mrow></msub><mo>)</mo></mrow></mrow></math></span></p>
-<h3 id="52">5.2 为什么使用负对数？</h3>
-<p>因为它具有一个非常好的性质：当正确答案的预测概率越高，损失越小；当正确答案的概率接近 0 时，损失迅速增大。</p>
-<h3 id="token-loss">正确 Token 概率与交叉熵 Loss 的关系</h3>
-<table>
-<thead>
-<tr>
-<th>正确答案概率</th>
-<th>Loss</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1%</td>
-<td>4.605</td>
-</tr>
-<tr>
-<td>10%</td>
-<td>2.303</td>
-</tr>
-<tr>
-<td>25%</td>
-<td>1.386</td>
-</tr>
-<tr>
-<td>50%</td>
-<td>0.693</td>
-</tr>
-<tr>
-<td>90%</td>
-<td>0.105</td>
-</tr>
-<tr>
-<td>99%</td>
-<td>0.010</td>
-</tr>
-</tbody>
-</table>
-<p>模型训练的目标，就是通过调整参数，不断降低整个训练数据集上的平均损失。</p>
-<h3 id="53-batch-loss">5.3 一个 Batch 的 Loss 如何计算？</h3>
-<p>前面只是计算了一个 Token 的损失。</p>
-<p>实际训练中，每个序列包含多个预测位置。</p>
-<table>
-<thead>
-<tr>
-<th>预测目标</th>
-<th>正确答案概率</th>
-<th>Loss</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>喜欢</td>
-<td>0.80</td>
-<td>0.223</td>
-</tr>
-<tr>
-<td>吃</td>
-<td>0.60</td>
-<td>0.511</td>
-</tr>
-<tr>
-<td>苹果</td>
-<td>0.20</td>
-<td>1.609</td>
-</tr>
-<tr>
-<td>EOS</td>
-<td>0.90</td>
-<td>0.105</td>
-</tr>
-</tbody>
-</table>
-<p>最终取平均：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=0.223+0.511+1.609+0.1054=0.612"><mrow><mi>L</mi><mo>=</mo><mfrac><mrow><mn>0.223</mn><mo>+</mo><mn>0.511</mn><mo>+</mo><mn>1.609</mn><mo>+</mo><mn>0.105</mn></mrow><mrow><mn>4</mn></mrow></mfrac><mo>=</mo><mn>0.612</mn></mrow></math></span></p>
-<p>一般形式为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=-1Nsum_t=1^Nlog P_θ(x_t| x_&lt;t)"><mrow><mi>L</mi><mo>=</mo><mo>-</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>N</mi></mrow></mfrac><msup><msub><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow></msub><mrow><mi>N</mi></mrow></msup><mi mathvariant="normal">log</mi><mspace width=".18em"/><msub><mi>P</mi><mo>θ</mo></msub><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>|</mo><mspace width=".18em"/><msub><mi>x</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow></msub><mo>)</mo></mrow></math></span></p>
-<p>其中 <span class="plain-math" aria-label="N">N</span> 表示参与损失计算的有效预测 Token 数量。</p>
-<p>Padding 等不需要学习的位置可以被排除在 Loss 之外。</p>
-<h3 id="54-pytorch">5.4 PyTorch 中如何计算？</h3>
-<p>其实只需要几行代码。</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
-<span class="kn">import</span> <span class="nn">torch.nn.functional</span> <span class="k">as</span> <span class="nn">F</span>
-
-<span class="c1"># 假设词表中有3个Token</span>
-<span class="n">logits</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]])</span>
-
-<span class="c1"># 正确答案是ID为1的Token，即苹果</span>
-<span class="n">labels</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mi">1</span><span class="p">])</span>
-
-<span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="n">loss</span><span class="o">.</span><span class="n">item</span><span class="p">())</span>
-<span class="c1"># 约为1.4076</span>
-</code></pre></div>
-<p>注意，<code>F.cross_entropy()</code> 内部已经包含 LogSoftmax 等计算，所以不需要提前手动执行 Softmax。</p>
-<p>真实训练中通常写成：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># logits: [Batch, SeqLen, VocabSize]</span>
-<span class="c1"># labels: [Batch, SeqLen]</span>
-
-<span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">cross_entropy</span><span class="p">(</span>
-    <span class="n">logits</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">),</span>
-    <span class="n">labels</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
-<span class="p">)</span>
-</code></pre></div>
-<p>将 Batch 和序列维度展开，对所有预测位置计算交叉熵。</p>
-<h3 id="55-perplexity">5.5 Perplexity 困惑度是什么？</h3>
-<p>困惑度（PPL）是语言模型预训练中常见的评估指标。</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="PPL=e^Loss"><mrow><mi>PPL</mi><mo>=</mo><msup><mi>e</mi><mrow><mi>Loss</mi></mrow></msup></mrow></math></span></p>
-<p>假设平均交叉熵为 2：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="PPL=e^2approx7.39"><mrow><mi>PPL</mi><mo>=</mo><msup><mi>e</mi><mn>2</mn></msup><mo>≈</mo><mn>7.39</mn></mrow></math></span></p>
-<p>可以粗略理解为模型在每次预测时，面对多少个有效的候选选择。</p>
-<p>PPL 越低，通常表示模型对测试语料的预测能力越好。但不同 Tokenizer、不同数据集上的 PPL 不适合直接比较，它也不能完全代表模型的推理、指令遵循等能力。</p>
-<hr />
-<h2 id="transformer">六、反向传播：Transformer 的参数究竟如何更新？</h2>
-<p>我们现在已经有了完整的 Transformer 网络，也能够计算 Loss。</p>
-<p>接下来就是最关键的一步：如何根据最终的 Loss，更新模型内部数以亿计的参数？</p>
-<h3 id="61">6.1 前向传播与反向传播</h3>
-<p>整个训练过程可以拆成两个方向。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["Token ID"] --&gt; B["Embedding Layer"]
-    B --&gt; C["Transformer Block 1"]
-    C --&gt; D["Transformer Block 2"]
-    D --&gt; E["..."]
-    E --&gt; F["LM Head"]
-    F --&gt; G["Logits"]
-    G --&gt; H["Cross Entropy Loss"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>得到 Loss 之后，沿着计算图反向计算梯度：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["Loss"] --&gt; B["计算 LM Head 的梯度"]
-    B --&gt; C["计算最后一层 Transformer 的梯度"]
-    C --&gt; D["..."]
-    D --&gt; E["计算第一层 Transformer 的梯度"]
-    E --&gt; F["计算 Embedding Layer 的梯度"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这些梯度描述了各个参数发生微小变化时，Loss 将如何变化。</p>
-<h3 id="62-loss">6.2 Loss 是如何指导参数更新的？</h3>
-<p>我们继续使用刚刚的例子：</p>
-<p>正确答案：苹果。</p>
-<p>模型预测：</p>
-<ul>
-<li>香蕉：0.665</li>
-<li>苹果：0.245</li>
-<li>电脑：0.090</li>
-</ul>
-<p>对于 Softmax 加交叉熵，有一个非常重要且简洁的梯度公式：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="∂ L∂ z_i=p_i-y_i"><mrow><mfrac><mrow><mo>∂</mo><mspace width=".18em"/><mi>L</mi></mrow><mrow><mo>∂</mo><mspace width=".18em"/><msub><mi>z</mi><mi>i</mi></msub></mrow></mfrac><mo>=</mo><msub><mi>p</mi><mi>i</mi></msub><mo>-</mo><msub><mi>y</mi><mi>i</mi></msub></mrow></math></span></p>
-<p>其中 <span class="plain-math" aria-label="z_i">z<sub>i</sub></span> 是对应 Token 的 Logit。</p>
-<p>真实标签为：</p>
-<ul>
-<li>香蕉：0</li>
-<li>苹果：1</li>
-<li>电脑：0</li>
-</ul>
-<p>因此可以直接计算：</p>
-<table>
-<thead>
-<tr>
-<th>Token</th>
-<th>预测概率</th>
-<th>真实标签</th>
-<th>Logit 梯度</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>香蕉</td>
-<td>0.665</td>
-<td>0</td>
-<td>+0.665</td>
-</tr>
-<tr>
-<td>苹果</td>
-<td>0.245</td>
-<td>1</td>
-<td>-0.755</td>
-</tr>
-<tr>
-<td>电脑</td>
-<td>0.090</td>
-<td>0</td>
-<td>+0.090</td>
-</tr>
-</tbody>
-</table>
-<p>这组梯度非常有意思。</p>
-<p>如果把 Logit 暂时看作可以独立调整的变量，按照梯度下降方向，就应该降低香蕉和电脑的得分，提高苹果的得分。</p>
-<h3 id="_3">一次训练的优化方向</h3>
-<p><strong>优化前</strong></p>
-<p>Loss ≈ 1.408</p>
-<p><strong>理想优化结果</strong></p>
-<p>Loss ≈ 0.170</p>
-<p>右侧是假设优化后的结果，并非一次实际梯度更新的测量值。</p>
-<p>但是 Logits 不是模型中独立保存的参数，而是根据前面的网络计算出来的。</p>
-<p>因此需要继续向前追溯：是什么权重导致了这个 Logit？这些权重应该如何调整？</p>
-<p>这就是反向传播。</p>
-<h3 id="63-attention">6.3 反向传播如何进入 Attention？</h3>
-<p>回忆 Attention 的计算：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Q=XW_Q, K=XW_K, V=XW_V"><mrow><mi>Q</mi><mo>=</mo><msub><mi>XW</mi><mi>Q</mi></msub><mo>,</mo><mspace width="1em"/><mi>K</mi><mo>=</mo><msub><mi>XW</mi><mi>K</mi></msub><mo>,</mo><mspace width="1em"/><mi>V</mi><mo>=</mo><msub><mi>XW</mi><mi>V</mi></msub></mrow></math></span></p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="A=operatornamesoftmax(QK^Td_k)"><mrow><mi>A</mi><mo>=</mo><mi mathvariant="normal">softmax</mi><mo>(</mo><mfrac><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mo>)</mo></mrow></math></span></p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Z=AV"><mrow><mi>Z</mi><mo>=</mo><mi>AV</mi></mrow></math></span></p>
-<p>整个过程由矩阵乘法、Softmax 等可微分操作组成。</p>
-<p>因此，通过链式求导法则，最终 Loss 可以一路反向计算到所有相关权重。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    Loss["Loss"] --&gt; Z["Attention 输出 Z"]
-    Z --&gt; A["注意力矩阵 A"]
-    Z --&gt; V1["V"]
-    A --&gt; SM["Softmax"]
-    SM --&gt; QK["QKᵀ"]
-    QK --&gt; Q["Q"]
-    QK --&gt; K["K"]
-    Q --&gt; Wq["Wq"]
-    K --&gt; Wk["Wk"]
-    V1 --&gt; V2["V"]
-    V2 --&gt; Wv["Wv"]
-    Wq --&gt; G["计算参数梯度"]
-    Wk --&gt; G
-    Wv --&gt; G</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这就是为什么我们不需要人工告诉模型：</p>
-<ul>
-<li>Wq 的第一个数字应该是 0.83</li>
-<li>Wk 的第一个数字应该是 0.15</li>
-<li>Wv 的第一个数字应该是 -0.21</li>
-</ul>
-<p>最终任务的 Loss 会为这些参数提供优化信号。</p>
-<p>不仅 QKV，FFN、Embedding、LayerNorm、LM Head 等可训练参数，也会通过类似的链式求导过程获得梯度。</p>
-<h3 id="64">6.4 梯度计算和参数更新是两件事</h3>
-<p>这一点一定要区分。</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
-
-<span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
-
-<span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
-</code></pre></div>
-<p>这三行代码是几乎所有 PyTorch 模型训练的核心。</p>
-<table>
-<thead>
-<tr>
-<th>操作</th>
-<th>作用</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>zero_grad()</code></td>
-<td>清除之前累积的梯度</td>
-</tr>
-<tr>
-<td><code>loss.backward()</code></td>
-<td>反向传播，计算参数梯度</td>
-</tr>
-<tr>
-<td><code>optimizer.step()</code></td>
-<td>根据梯度实际更新参数</td>
-</tr>
-</tbody>
-</table>
-<p><code>backward()</code> 本身并不会修改模型权重。</p>
-<p>真正修改模型参数的是优化器。</p>
-<p>以最简单的梯度下降为例：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_new=W_old-η∂ L∂ W"><mrow><msub><mi>W</mi><mrow><mtext>new</mtext></mrow></msub><mo>=</mo><msub><mi>W</mi><mrow><mtext>old</mtext></mrow></msub><mo>-</mo><mo>η</mo><mfrac><mrow><mo>∂</mo><mspace width=".18em"/><mi>L</mi></mrow><mrow><mo>∂</mo><mspace width=".18em"/><mi>W</mi></mrow></mfrac></mrow></math></span></p>
-<p>其中 <span class="math-inline-wrap"><math class="math-inline" aria-label="η"><mrow><mo>η</mo></mrow></math></span> 是学习率。</p>
-<p><strong>反向传播负责计算应该怎么调整，优化器负责决定实际如何调整。</strong></p>
-<hr />
-<h2 id="_4">七、训练中需要掌握的基本概念</h2>
-<p>这部分了解工程意义即可，不需要深入推导每个优化算法。</p>
-<h3 id="71-batchstepepoch">7.1 Batch、Step、Epoch</h3>
-<p>假设训练集包含 10,000 条样本，Batch Size 为 100，不使用梯度累积。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    A["100 条样本"] --&gt; B["Forward"] --&gt; C["Backward"] --&gt; D["更新参数"] --&gt; E["重复 100 次，完成 1 个 Epoch"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<table>
-<thead>
-<tr>
-<th>概念</th>
+<th>参数</th>
 <th>含义</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Sample</td>
-<td>一条训练样本</td>
+<td><span class="plain-math" aria-label="Q">Q</span></td>
+<td>用户的查询</td>
 </tr>
 <tr>
-<td>Batch</td>
-<td>一批同时参与计算的样本</td>
+<td><span class="plain-math" aria-label="D">D</span></td>
+<td>当前被检索的文档</td>
 </tr>
 <tr>
-<td>Batch Size</td>
-<td>每批包含的样本数量</td>
+<td><span class="plain-math" aria-label="t">t</span></td>
+<td>查询中的某个词</td>
 </tr>
 <tr>
-<td>Step</td>
-<td>通常指一次优化器参数更新</td>
+<td><span class="plain-math" aria-label="f(t,D)">f(t,D)</span></td>
+<td>该词在当前文档中的出现次数</td>
 </tr>
 <tr>
-<td>Epoch</td>
-<td>完整遍历训练数据集一次</td>
+<td><span class="plain-math" aria-label="IDF(t)">IDF(t)</span></td>
+<td>该词的逆文档频率</td>
+</tr>
+<tr>
+<td><span class="math-inline-wrap">&lt;math class="math-inline" aria-label="</td>
+<td>D</td>
+</tr>
+<tr>
+<td><span class="plain-math" aria-label="avgdl">avgdl</span></td>
+<td>所有文档的平均长度</td>
+</tr>
+<tr>
+<td><span class="plain-math" aria-label="k_1">k<sub>1</sub></span></td>
+<td>控制词频饱和程度</td>
+</tr>
+<tr>
+<td><span class="plain-math" aria-label="b">b</span></td>
+<td>控制文档长度归一化程度</td>
 </tr>
 </tbody>
 </table>
-<p>上面的例子中：</p>
-<p>1 Epoch = 100 Steps</p>
-<p>10 Epochs = 1000 Steps</p>
-<p>大语言模型预训练经常以处理了多少 Token、执行了多少训练 Step 来衡量训练规模，因为原始数据可能非常庞大，训练也不一定按完整 Epoch 组织。</p>
-<h3 id="72-gradient-accumulation">7.2 梯度累积（Gradient Accumulation）</h3>
-<p>假设希望 Batch Size 为 64，但 GPU 显存只能同时容纳 8 条数据。</p>
-<p>可以分成 8 个小 Batch，分别计算梯度，最后统一更新参数。</p>
+<p>可以将整个公式拆成三个核心思想：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    m1["Micro Batch 1 计算梯度"] --&gt; s["optimizer.step()"]
-    m2["Micro Batch 2 累积梯度"] --&gt; s
-    m3["Micro Batch 3 累积梯度"] --&gt; s
-    m4["..."] --&gt; s
-    m8["Micro Batch 8 累积梯度"] --&gt; s</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>代码示例：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
-
-<span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">micro_batches</span><span class="p">:</span>
-
-    <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-
-    <span class="n">loss</span> <span class="o">=</span> <span class="n">criterion</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
-
-    <span class="c1"># 假设有8个等大小的micro batch</span>
-    <span class="n">loss</span> <span class="o">=</span> <span class="n">loss</span> <span class="o">/</span> <span class="mi">8</span>
-
-    <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
-
-<span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
-</code></pre></div>
-<p>梯度累积可以降低单次计算的显存需求，但不会凭空减少总计算量。</p>
-<p>对于等大小、有效 Token 数一致的 Micro Batch，在其他条件相同的情况下，它可以近似实现更大的有效 Batch Size。</p>
-<h3 id="73-learning-rate">7.3 学习率（Learning Rate）</h3>
-<p>学习率控制每次参数更新的幅度。</p>
-<p>简化的一维损失函数示意。学习率过大可能越过最优点，学习率过小则可能导致训练进展缓慢。</p>
-<p>现代 Transformer 训练通常还会使用学习率调度，例如：</p>
+flowchart TD
+    A["BM25"] --&gt; B["IDF：这个关键词有多重要？"]
+    A --&gt; C["TF Saturation：出现多少次才算重要？"]
+    A --&gt; D["Length Normalization：文档长度是否影响公平性？"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h3 id="1-idf">1. IDF：罕见词获得更高权重</h3>
+<p>一种常见的 BM25 IDF 计算方式为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="IDF(t)=ln(1+ N-n(t)+0.5n(t)+0.5)"><mrow><mi>IDF</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mi mathvariant="normal">ln</mi><mo>(</mo><mn>1</mn><mo>+</mo><mspace width=".18em"/><mfrac><mrow><mi>N</mi><mo>-</mo><mi>n</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>+</mo><mn>0.5</mn></mrow><mrow><mi>n</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>+</mo><mn>0.5</mn></mrow></mfrac><mo>)</mo></mrow></math></span></p>
+<p>其中：</p>
 <ul>
-<li>Warmup：逐渐提高学习率</li>
-<li>正常训练：保持或逐渐调整学习率</li>
-<li>Decay：后期逐渐降低学习率</li>
+<li><span class="plain-math" aria-label="N">N</span>：文档总数。</li>
+<li><span class="plain-math" aria-label="n(t)">n(t)</span>：包含该词的文档数量。</li>
+<li>0.5：平滑项。</li>
 </ul>
-<h3 id="74-adamw">7.4 AdamW 优化器</h3>
-<p>普通梯度下降直接使用当前梯度更新参数。</p>
-<p>Adam 则会结合梯度历史的一阶矩和二阶矩估计，为不同参数调整有效更新幅度。</p>
-<p>AdamW 在此基础上采用解耦的权重衰减方式。</p>
-<p>目前只需要记住：</p>
-<ul>
-<li>SGD：根据梯度进行基本更新</li>
-<li>Adam：利用梯度历史，自适应调整更新幅度</li>
-<li>AdamW：Adam + 解耦权重衰减</li>
-</ul>
-<p>AdamW 是训练 Transformer 时常用的优化器之一。</p>
-<h3 id="75">7.5 其他常见训练技术</h3>
+<p>不同 BM25 实现可能采用略有区别的 IDF 公式。</p>
+<h3 id="2">2. 词频饱和：出现次数越多，边际收益越小</h3>
+<p>假设当前文档长度等于平均文档长度，取 <span class="plain-math" aria-label="k_1=1.5">k<sub>1</sub>=1.5</span>，公式可以简化为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="TF_BM25= ftimes2.5f+1.5"><mrow><msub><mi>TF</mi><mrow><mtext>BM25</mtext></mrow></msub><mo>=</mo><mspace width=".18em"/><mfrac><mrow><mi>f</mi><mo>×</mo><mn>2.5</mn></mrow><mrow><mi>f</mi><mo>+</mo><mn>1.5</mn></mrow></mfrac></mrow></math></span></p>
+<h3 id="bm25_1">BM25 的词频饱和曲线</h3>
+<p>假设文档长度等于平均长度，IDF 为 1。</p>
+<p><span class="plain-math" aria-label="k_1">k<sub>1</sub></span> 越小，词频越快饱和。图中的 2.5 上限对应 <span class="plain-math" aria-label="k_1=1.5">k<sub>1</sub>=1.5</span>，较大的 <span class="plain-math" aria-label="k_1">k<sub>1</sub></span> 具有更高上限。</p>
+<p>当 <span class="plain-math" aria-label="k_1=1.5">k<sub>1</sub>=1.5</span> 时：</p>
 <table>
 <thead>
 <tr>
-<th>技术</th>
-<th>主要作用</th>
+<th>词频</th>
+<th>BM25 词频权重</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Dropout</td>
-<td>减少过拟合</td>
+<td>0</td>
+<td>0</td>
 </tr>
 <tr>
-<td>Weight Decay</td>
-<td>约束模型权重，改善泛化</td>
+<td>1</td>
+<td>1.000</td>
 </tr>
 <tr>
-<td>Gradient Clipping</td>
-<td>限制梯度过大，改善训练稳定性</td>
+<td>2</td>
+<td>1.429</td>
 </tr>
 <tr>
-<td>FP16 / BF16</td>
-<td>降低存储和计算开销</td>
+<td>5</td>
+<td>1.923</td>
 </tr>
 <tr>
-<td>Mixed Precision</td>
-<td>在效率与数值稳定性之间取得平衡</td>
+<td>10</td>
+<td>2.174</td>
 </tr>
 <tr>
-<td>Gradient Checkpointing</td>
-<td>用额外计算换取更低的激活值显存</td>
+<td>100</td>
+<td>2.463</td>
 </tr>
 <tr>
-<td>Distributed Training</td>
-<td>使用多个 GPU 分担训练任务</td>
-</tr>
-<tr>
-<td>Model Checkpoint</td>
-<td>保存模型及相关训练状态，便于恢复训练</td>
+<td>无限大</td>
+<td>2.500</td>
 </tr>
 </tbody>
 </table>
-<p>这些属于训练工程的重要知识，但不是理解 Transformer 基本训练原理的前提。</p>
+<p>可以看到，关键词从出现 1 次增加到 5 次，权重提升明显。</p>
+<p>但从 10 次增加到 100 次，权重提升已经很小了。</p>
+<p><strong>这就是 Saturation（饱和机制），用于防止关键词重复堆积导致相关性得分无限增加。</strong></p>
+<h3 id="3">3. 文档长度归一化</h3>
+<p>假设有两个文档：</p>
+<table>
+<thead>
+<tr>
+<th>文档</th>
+<th>长度</th>
+<th>TCP 出现次数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>100 个词</td>
+<td>5 次</td>
+</tr>
+<tr>
+<td>B</td>
+<td>10000 个词</td>
+<td>5 次</td>
+</tr>
+</tbody>
+</table>
+<p>显然，文档 A 中 TCP 更可能是核心主题，而文档 B 可能只是偶然提及。</p>
+<p>因此，BM25 引入：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="1-b+b|D|avgdl"><mrow><mn>1</mn><mo>-</mo><mi>b</mi><mo>+</mo><mi>b</mi><mfrac><mrow><mo>|</mo><mi>D</mi><mo>|</mo></mrow><mrow><mi>avgdl</mi></mrow></mfrac></mrow></math></span></p>
+<p>用于根据文档长度调整分数。</p>
+<p>其中 <span class="plain-math" aria-label="b">b</span> 通常在 0 到 1 之间。</p>
+<table>
+<thead>
+<tr>
+<th>b 参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>不进行文档长度归一化</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>部分长度归一化</td>
+</tr>
+<tr>
+<td>0.75</td>
+<td>常见默认配置</td>
+</tr>
+<tr>
+<td>1</td>
+<td>完全采用长度比例进行归一化</td>
+</tr>
+</tbody>
+</table>
+<p>常见的起始参数设置为：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">k1</span> <span class="o">=</span> <span class="mf">1.5</span>
+<span class="n">b</span> <span class="o">=</span> <span class="mf">0.75</span>
+</code></pre></div>
+<p>具体最优值需要根据语料和检索评测确定。</p>
+<h2 id="bm25_2">四、交互式理解 BM25</h2>
+<p>下面可以调整关键词出现次数、文档长度以及 BM25 的两个参数，观察同一个关键词的得分变化。</p>
+<h3 id="bm25_3">BM25 得分计算器</h3>
+<p>固定文档总数 <span class="plain-math" aria-label="N = 10{,}000">N = 10,000</span>，平均文档长度 <span class="plain-math" aria-label="avgdl = 200">avgdl = 200</span> 个词。</p>
+<p>建议你分别尝试三种情况：不断增加词频、不断增加文档长度、不断增加包含该词的文档数量。这样就能直观理解 BM25 的三个核心机制。</p>
 <hr />
-<h2 id="_5">八、训练和推理究竟有什么区别？</h2>
-<p>这也是面试中非常常见的问题。</p>
-<p>假设我们训练完成了一个 Transformer 模型，之后将其部署为聊天机器人。</p>
-<h3 id="81">8.1 训练阶段</h3>
+<h2 id="bm25_4">五、BM25 在工程中是如何实现的？</h2>
+<h3 id="1-inverted-index">1. 倒排索引（Inverted Index）</h3>
+<p>如果知识库有一百万篇文档，每次查询都遍历一百万篇文档计算 BM25，效率显然很低。</p>
+<p>因此，实际的搜索引擎通常使用倒排索引。</p>
+<p>普通索引的思想：</p>
+<table>
+<thead>
+<tr>
+<th>文档 ID</th>
+<th>文档中的词</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>TCP、三次握手、连接</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>UDP、传输层、协议</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>TCP、四次挥手、连接</td>
+</tr>
+</tbody>
+</table>
+<p>倒排索引则反过来：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
+    T["TCP"] --&gt; TD1["D1，词频=1"]
+    T --&gt; TD3["D3，词频=1"]
+    S["三次握手"] --&gt; SD1["D1，词频=1"]
+    U["UDP"] --&gt; UD2["D2，词频=1"]
+    L["连接"] --&gt; LD1["D1，词频=1"]
+    L --&gt; LD3["D3，词频=1"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>当用户搜索 <code>TCP 三次握手</code> 时：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    n0["训练文本"]
-    n1["Tokenizer"]
-    n2["模型前向传播"]
-    n3["预测结果"]
-    n4["与正确答案比较"]
-    n5["计算 Loss"]
-    n6["反向传播"]
-    n7["优化器更新参数"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h3 id="82">8.2 推理阶段</h3>
+    A["查询分词"] --&gt; B["TCP"]
+    A --&gt; C["三次握手"]
+    B --&gt; D["D1、D3"]
+    C --&gt; E["D1"]
+    D --&gt; F["候选集合 D1、D3"]
+    E --&gt; F
+    F --&gt; G["BM25 打分"]
+    G --&gt; H["D1 &gt; D3"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这样就不需要对完全没有匹配关键词的文档计算分数。</p>
+<p>倒排索引是 Elasticsearch、Lucene 等全文搜索系统的重要基础。</p>
+<p>需要区分：<strong>倒排索引是一种数据结构，BM25 是一种相关性评分算法。</strong></p>
+<h3 id="2-bm25">2. BM25 的完整检索流程</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    n0["用户输入"]
-    n1["Tokenizer"]
-    n2["模型前向传播"]
-    n3["预测下一个 Token"]
-    n4["选择 Token"]
-    n5["加入上下文"]
-    n6["继续预测"]
-    n7["生成结束"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph OFFLINE["离线阶段"]
+        A["原始文档"] --&gt; B["Chunk 切分"]
+        B --&gt; C["Tokenizer 分词"]
+        C --&gt; D["统计词频、文档频率、文档长度"]
+        D --&gt; E["构建倒排索引"]
+    end
+    subgraph ONLINE["在线阶段"]
+        F["用户 Query"] --&gt; G["Tokenizer 分词"]
+        G --&gt; H["查询倒排索引"]
+        H --&gt; I["获得候选文档"]
+        I --&gt; J["BM25 相关性打分"]
+        J --&gt; K["排序"]
+        K --&gt; L["返回 Top-K"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>相比 Dense Retrieval，它不需要在每次查询时调用神经网络 Embedding 模型。</p>
+<h3 id="3-python">3. Python 简单实现</h3>
+<p>安装一个常用的 BM25 教学库和中文分词库：</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">pip<span class="w"> </span>install<span class="w"> </span>rank-bm25<span class="w"> </span>jieba
+</code></pre></div>
+<p>代码如下：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">jieba</span>
+<span class="kn">from</span> <span class="nn">rank_bm25</span> <span class="kn">import</span> <span class="n">BM25Okapi</span>
+
+<span class="n">documents</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">&quot;TCP通过三次握手建立连接&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;UDP是一种无连接的传输层协议&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;TCP通过四次挥手释放连接&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;传输层负责端到端的数据传输&quot;</span>
+<span class="p">]</span>
+
+<span class="c1"># 1. 对文档进行分词</span>
+<span class="n">corpus</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="nb">list</span><span class="p">(</span><span class="n">jieba</span><span class="o">.</span><span class="n">cut</span><span class="p">(</span><span class="n">doc</span><span class="o">.</span><span class="n">lower</span><span class="p">()))</span>
+    <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">documents</span>
+<span class="p">]</span>
+
+<span class="c1"># 2. 初始化 BM25</span>
+<span class="n">bm25</span> <span class="o">=</span> <span class="n">BM25Okapi</span><span class="p">(</span>
+    <span class="n">corpus</span><span class="p">,</span>
+    <span class="n">k1</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span>
+    <span class="n">b</span><span class="o">=</span><span class="mf">0.75</span>
+<span class="p">)</span>
+
+<span class="c1"># 3. 对查询进行分词</span>
+<span class="n">query</span> <span class="o">=</span> <span class="s2">&quot;TCP三次握手&quot;</span>
+<span class="n">tokens</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">jieba</span><span class="o">.</span><span class="n">cut</span><span class="p">(</span><span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">()))</span>
+
+<span class="c1"># 4. 计算每个文档的相关性</span>
+<span class="n">scores</span> <span class="o">=</span> <span class="n">bm25</span><span class="o">.</span><span class="n">get_scores</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span>
+
+<span class="c1"># 5. 获取 Top-2</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">bm25</span><span class="o">.</span><span class="n">get_top_n</span><span class="p">(</span>
+    <span class="n">tokens</span><span class="p">,</span>
+    <span class="n">documents</span><span class="p">,</span>
+    <span class="n">n</span><span class="o">=</span><span class="mi">2</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">scores</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
+</code></pre></div>
+<p>需要注意，<code>rank-bm25</code> 比较适合学习算法和小规模离线评测，其实现并不是完整的生产级倒排索引搜索引擎。另外，它使用的 IDF 计算方式与前面展示的公式存在一定区别。</p>
+<p>生产环境通常会使用 Elasticsearch、OpenSearch、Lucene、Milvus 或 Qdrant 等具有相应检索能力的系统。</p>
+<h2 id="bm25_5">六、BM25 存在哪些问题？</h2>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>不理解同义词</td>
+<td>汽车与轿车</td>
+</tr>
+<tr>
+<td>不理解语义</td>
+<td>连接失败与无法联网</td>
+</tr>
+<tr>
+<td>依赖分词质量</td>
+<td>中文专业术语被错误切分</td>
+</tr>
+<tr>
+<td>不擅长跨语言检索</td>
+<td>中文查询匹配英文文献</td>
+</tr>
+<tr>
+<td>不理解否定关系</td>
+<td>支持退款与不支持退款</td>
+</tr>
+<tr>
+<td>不擅长复杂推理</td>
+<td>需要结合多篇文档才能回答</td>
+</tr>
+<tr>
+<td>受语料统计影响</td>
+<td>知识库变化可能影响 IDF 权重</td>
+</tr>
+<tr>
+<td>不直接考虑词序</td>
+<td>经典 BM25 主要采用词袋思想</td>
+</tr>
+</tbody>
+</table>
+<p>尤其需要注意中文分词。</p>
+<p>例如你的科研知识库中可能出现：</p>
+<ul>
+<li>双向转发检测</li>
+<li>星间激光链路</li>
+<li>自适应BFD</li>
+</ul>
+<p>如果分词器将这些专业名词拆得过于零散，就会影响检索质量。</p>
+<p>常见的改进方式包括自定义专业词典、统一大小写、保留错误码和专业标识符、查询扩展、同义词扩展以及混合检索。</p>
+<hr />
+<h2 id="bm25-embedding">七、BM25 和 Embedding 检索的区别</h2>
 <table>
 <thead>
 <tr>
 <th>对比维度</th>
-<th>训练</th>
-<th>推理</th>
+<th>BM25</th>
+<th>Dense Embedding</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>是否执行前向传播</td>
-<td>是</td>
-<td>是</td>
+<td>检索类型</td>
+<td>稀疏检索</td>
+<td>稠密检索</td>
 </tr>
 <tr>
-<td>是否计算 Loss</td>
-<td>通常是</td>
-<td>通常否</td>
+<td>基本原理</td>
+<td>关键词统计匹配</td>
+<td>向量语义相似度</td>
 </tr>
 <tr>
-<td>是否执行反向传播</td>
-<td>是</td>
-<td>否</td>
+<td>是否需要神经网络</td>
+<td>不需要</td>
+<td>通常需要</td>
 </tr>
 <tr>
-<td>是否更新模型权重</td>
-<td>是</td>
-<td>否</td>
+<td>是否需要训练</td>
+<td>不需要</td>
+<td>使用预训练模型</td>
 </tr>
 <tr>
-<td>是否知道正确答案</td>
-<td>有训练目标</td>
-<td>通常没有</td>
+<td>精确术语匹配</td>
+<td>强</td>
+<td>取决于模型</td>
 </tr>
 <tr>
-<td>是否保存梯度</td>
-<td>是</td>
-<td>否</td>
+<td>同义词理解</td>
+<td>较弱</td>
+<td>强</td>
 </tr>
 <tr>
-<td>是否需要优化器</td>
-<td>是</td>
-<td>否</td>
+<td>跨语言检索</td>
+<td>较弱</td>
+<td>取决于模型</td>
 </tr>
 <tr>
-<td>资源需求</td>
+<td>常见索引</td>
+<td>倒排索引</td>
+<td>HNSW、IVF 等</td>
+</tr>
+<tr>
+<td>可解释性</td>
+<td>较强</td>
+<td>相对较弱</td>
+</tr>
+<tr>
+<td>资源消耗</td>
+<td>通常较低</td>
 <td>通常较高</td>
-<td>相对较低</td>
+</tr>
+<tr>
+<td>典型实现</td>
+<td>BM25、Lucene</td>
+<td>BGE、Qwen Embedding</td>
 </tr>
 </tbody>
 </table>
-<p>训练时除了模型权重，还需要保存梯度、优化器状态以及反向传播所需的中间激活值，因此显存开销通常远大于推理。</p>
-<h3 id="83-ai">8.3 为什么我告诉 AI 一个新知识，它能够记住？</h3>
-<p>例如你告诉模型：</p>
-<blockquote>
-<p>我的项目叫 AgentHub，它是一个智能体开发平台。</p>
-</blockquote>
-<p>随后询问：</p>
-<blockquote>
-<p>我的项目叫什么？</p>
-</blockquote>
-<p>模型能够正确回答，并不意味着它刚刚进行了训练。</p>
-<p>这是因为该信息存在于当前上下文中，模型通过 Attention 获取了这部分信息。</p>
-<ul>
-<li>训练：修改模型参数，实现相对持久的能力变化</li>
-<li>上下文学习：参数不变，根据当前输入调整输出</li>
-<li>RAG：参数不变，从外部知识库获取信息</li>
-<li>Agent Memory：参数不变，保存和重新加载历史信息</li>
-</ul>
-<p>所以在开发 Agent 时，实现知识库和记忆功能，并不一定需要对模型进行微调。</p>
-<hr />
-<h2 id="token">九、为什么仅仅预测下一个 Token，就能学会如此多的能力？</h2>
-<p>这是大语言模型最值得思考的问题之一。</p>
-<p>表面上看，Next Token Prediction 只是一个简单的分类任务：从词表中预测下一个 Token。</p>
-<p>但如果想在大量复杂文本上持续准确预测，就需要利用非常丰富的信息。</p>
-<h3 id="91">9.1 学习语法</h3>
-<blockquote>
-<p>He usually ______ to school.</p>
-</blockquote>
-<p>为了预测 <code>goes</code>，模型需要学习主谓一致、时态等语言规律。</p>
-<h3 id="92">9.2 学习知识</h3>
-<blockquote>
-<p>中华人民共和国的首都是 ______。</p>
-</blockquote>
-<p>为了准确预测“北京”，模型需要在参数中形成能够支持这一预测的知识表示。</p>
-<h3 id="93">9.3 学习代码</h3>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">add</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
-    <span class="k">return</span> <span class="n">a</span> <span class="n">__</span> <span class="n">b</span>
-</code></pre></div>
-<p>为了预测 <code>+</code>，模型需要利用函数名、参数、编程语言语法和代码语义。</p>
-<h3 id="94">9.4 学习一定的推理能力</h3>
-<blockquote>
-<p>一个苹果价值3元，购买5个苹果，
-总共需要支付 ______ 元。</p>
-</blockquote>
-<p>如果训练数据包含大量数学问题、推导过程和正确答案，那么学习数字关系与计算规律，就可能帮助模型更准确地预测后续 Token。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["预测下一个 Token"] --&gt; B["降低预测错误"]
-    B --&gt; C1["学习语法"]
-    B --&gt; C2["学习知识"]
-    B --&gt; C3["学习代码"]
-    B --&gt; C4["学习逻辑"]
-    C1 --&gt; D["形成丰富的内部表示"]
-    C2 --&gt; D
-    C3 --&gt; D
-    C4 --&gt; D
-    D --&gt; E["泛化到新的任务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这也是为什么大模型能够使用一个相对统一的训练目标，学习非常多样化的任务。</p>
-<p><strong>但预测下一个 Token 并不等于掌握了真实世界的规律。</strong></p>
-<p>模型学习到的可能是真实知识，也可能是语料中的统计关联。因此它依然可能产生幻觉、错误推理以及看起来合理但事实错误的答案。</p>
-<p>现代大模型的能力也不只来自预训练，还受到模型规模、数据质量、指令微调、强化学习和推理时计算等因素的影响。</p>
-<h3 id="95">9.5 为什么预训练完成的模型不一定会聊天？</h3>
-<p>假设一个只进行了预训练的基础模型，收到以下输入：</p>
-<blockquote>
-<p>请介绍一下TCP协议。</p>
-</blockquote>
-<p>它可能输出：</p>
-<blockquote>
-<p>请介绍一下UDP协议。
-请比较TCP和UDP协议的区别。</p>
-</blockquote>
-<p>因为训练目标只是续写文本，而不是必须回答用户的问题。</p>
-<p>要让它成为一个真正的聊天助手，还需要后续训练。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["随机初始化 Transformer"] --&gt; B["Pretraining 预训练"]
-    B --&gt; C["学习语言与知识"]
-    C --&gt; D["Base Model 基础模型"]
-    D --&gt; E["SFT 指令微调"]
-    E --&gt; F["学习如何完成任务"]
-    F --&gt; G["RLHF / DPO / RLVR 等"]
-    G --&gt; H["优化偏好及任务表现"]
-    H --&gt; I["Chat Model 对话式模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这里先建立整体认识，第五阶段会专门讲解这些训练方式的区别。</p>
-<hr />
-<h2 id="transformer_1">十、从零训练一个微型 Transformer</h2>
-<p>我们使用 PyTorch 搭建一个非常小的语言模型，让它学习预测下一个字符。</p>
-<p>这个例子不追求模型效果，主要目的是把数据构造、网络定义、Loss 和反向传播全部串联起来。</p>
-<h3 id="101">10.1 构造数据</h3>
-<p>为了减少复杂度，这里直接使用字符级 Tokenizer。</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
-<span class="kn">from</span> <span class="nn">torch</span> <span class="kn">import</span> <span class="n">nn</span>
-<span class="kn">import</span> <span class="nn">torch.nn.functional</span> <span class="k">as</span> <span class="nn">F</span>
-
-<span class="n">text</span> <span class="o">=</span> <span class="s2">&quot;我喜欢学习人工智能。人工智能正在改变世界。&quot;</span> <span class="o">*</span> <span class="mi">100</span>
-
-<span class="c1"># 构建词表</span>
-<span class="n">vocab</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
-<span class="n">stoi</span> <span class="o">=</span> <span class="p">{</span><span class="n">c</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">vocab</span><span class="p">)}</span>
-<span class="n">itos</span> <span class="o">=</span> <span class="p">{</span><span class="n">i</span><span class="p">:</span> <span class="n">c</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">stoi</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-
-<span class="c1"># 文本转换成Token ID</span>
-<span class="n">data</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="n">stoi</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">text</span><span class="p">])</span>
-
-<span class="n">vocab_size</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">vocab</span><span class="p">)</span>
-<span class="n">context_len</span> <span class="o">=</span> <span class="mi">16</span>
-</code></pre></div>
-<p>构造训练样本：</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">get_batch</span><span class="p">(</span><span class="n">batch_size</span><span class="o">=</span><span class="mi">8</span><span class="p">):</span>
-
-    <span class="n">starts</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span>
-        <span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">-</span> <span class="n">context_len</span><span class="p">,</span>
-        <span class="p">(</span><span class="n">batch_size</span><span class="p">,)</span>
-    <span class="p">)</span>
-
-    <span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span>
-        <span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="n">context_len</span><span class="p">]</span>
-        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">starts</span>
-    <span class="p">])</span>
-
-    <span class="n">y</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span>
-        <span class="n">data</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="n">context_len</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
-        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">starts</span>
-    <span class="p">])</span>
-
-    <span class="k">return</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span>
-</code></pre></div>
-<p>核心就是：</p>
-<p>x：我 喜 欢 学 习</p>
-<p>y：喜 欢 学 习 人</p>
-<p>标签相对于输入向后移动一个 Token。</p>
-<h3 id="102-transformer">10.2 定义 Transformer 模型</h3>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">class</span> <span class="nc">TinyGPT</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
-
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
-
-        <span class="c1"># Token Embedding</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">embedding</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Embedding</span><span class="p">(</span><span class="n">vocab_size</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span>
-
-        <span class="c1"># 可学习的位置编码</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Embedding</span><span class="p">(</span><span class="n">context_len</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span>
-
-        <span class="c1"># Transformer Block</span>
-        <span class="n">block</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">TransformerEncoderLayer</span><span class="p">(</span>
-            <span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span>
-            <span class="n">nhead</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
-            <span class="n">dim_feedforward</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span>
-            <span class="n">batch_first</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-            <span class="n">norm_first</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-            <span class="n">dropout</span><span class="o">=</span><span class="mf">0.0</span>
-        <span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">transformer</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">TransformerEncoder</span><span class="p">(</span>
-            <span class="n">block</span><span class="p">,</span>
-            <span class="n">num_layers</span><span class="o">=</span><span class="mi">2</span>
-        <span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">norm</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">LayerNorm</span><span class="p">(</span><span class="mi">64</span><span class="p">)</span>
-
-        <span class="c1"># LM Head</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">head</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">)</span>
-
-    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
-
-        <span class="n">n</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-
-        <span class="n">positions</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">x</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
-
-        <span class="c1"># Token向量 + 位置向量</span>
-        <span class="n">h</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">embedding</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">position</span><span class="p">(</span><span class="n">positions</span><span class="p">)</span>
-
-        <span class="c1"># 上三角掩码：True表示禁止访问</span>
-        <span class="n">mask</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">triu</span><span class="p">(</span>
-            <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span>
-                <span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span>
-                <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">,</span>
-                <span class="n">device</span><span class="o">=</span><span class="n">x</span><span class="o">.</span><span class="n">device</span>
-            <span class="p">),</span>
-            <span class="n">diagonal</span><span class="o">=</span><span class="mi">1</span>
-        <span class="p">)</span>
-
-        <span class="n">h</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">transformer</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)</span>
-
-        <span class="n">h</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
-
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
-</code></pre></div>
-<p>这里有一个有意思的地方：虽然使用的是 PyTorch 的 <code>TransformerEncoderLayer</code>，但加入因果掩码后，就可以构造具有 GPT 式因果注意力结构的语言模型。</p>
-<p>这个教学模型并没有独立的 Encoder 和 Cross-Attention。</p>
-<h3 id="103">10.3 开始训练</h3>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">model</span> <span class="o">=</span> <span class="n">TinyGPT</span><span class="p">()</span>
-
-<span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">AdamW</span><span class="p">(</span>
-    <span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span>
-    <span class="n">lr</span><span class="o">=</span><span class="mf">0.001</span>
-<span class="p">)</span>
-
-<span class="n">model</span><span class="o">.</span><span class="n">train</span><span class="p">()</span>
-
-<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">200</span><span class="p">):</span>
-
-    <span class="c1"># 1. 获取数据</span>
-    <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">get_batch</span><span class="p">()</span>
-
-    <span class="c1"># 2. 前向传播</span>
-    <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-
-    <span class="c1"># 3. 计算Loss</span>
-    <span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">cross_entropy</span><span class="p">(</span>
-        <span class="n">logits</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">),</span>
-        <span class="n">y</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
-    <span class="p">)</span>
-
-    <span class="c1"># 4. 清除旧梯度</span>
-    <span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
-
-    <span class="c1"># 5. 反向传播</span>
-    <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
-
-    <span class="c1"># 6. 更新参数</span>
-    <span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
-
-    <span class="k">if</span> <span class="n">step</span> <span class="o">%</span> <span class="mi">20</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="nb">print</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">loss</span><span class="o">.</span><span class="n">item</span><span class="p">())</span>
-</code></pre></div>
-<p>这就是一个完整的语言模型训练循环。</p>
-<p>你会发现，无论是一个几十万参数的微型模型，还是一个数百亿参数的大语言模型，其最基本的训练逻辑都是一样的。</p>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-<span class="n">loss</span> <span class="o">=</span> <span class="n">criterion</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
-
-<span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
-<span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
-<span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
-</code></pre></div>
-<p>复杂的大规模训练主要是在这套基本流程上增加分布式计算、混合精度、显存管理、数据调度等工程能力。</p>
-<h3 id="104">10.4 使用训练完成的模型生成文字</h3>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">model</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
-
-<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="n">stoi</span><span class="p">[</span><span class="s2">&quot;我&quot;</span><span class="p">]]])</span>
-
-<span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
-
-    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">30</span><span class="p">):</span>
-
-        <span class="c1"># 只保留上下文窗口内的Token</span>
-        <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">x</span><span class="p">[:,</span> <span class="o">-</span><span class="n">context_len</span><span class="p">:])</span>
-
-        <span class="c1"># 取最后一个位置的预测</span>
-        <span class="n">next_logits</span> <span class="o">=</span> <span class="n">logits</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]</span>
-
-        <span class="c1"># 贪心选择下一个Token</span>
-        <span class="n">next_token</span> <span class="o">=</span> <span class="n">next_logits</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span>
-            <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span>
-            <span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span>
-        <span class="p">)</span>
-
-        <span class="c1"># 拼接到原始序列</span>
-        <span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">x</span><span class="p">,</span> <span class="n">next_token</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-
-<span class="n">result</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">itos</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
-</code></pre></div>
-<p>这里使用的是重复的极小训练语料，因此即使模型成功生成类似训练文本的内容，也主要体现了对训练语料规律的拟合，而不是通用语言理解能力。</p>
-<p>上述代码是完整的教学示例，本轮未实际运行测试。</p>
-<hr />
-<h2 id="_6">十一、本阶段最重要的面试问题</h2>
-<h4 id="q1">Q1：大语言模型是怎么训练的？</h4>
-<p>大语言模型通常以 Transformer 为基础，通过海量文本进行自监督预训练。以 GPT 为例，将原始文本错开一个位置构造输入和标签，通过因果注意力预测下一个 Token，使用交叉熵计算预测损失，再通过反向传播和 AdamW 等优化器更新模型参数。预训练完成后，可以继续通过指令微调和偏好优化获得更好的任务处理能力。</p>
-<h4 id="q2">Q2：为什么大模型预训练不需要人工标注？</h4>
-<p>因为语言模型可以采用自监督学习，从原始文本中自动构造训练标签。例如 GPT 使用下一个真实 Token 作为标签，BERT 使用被遮盖位置的原始 Token 作为标签，因此能够直接利用海量无人工标注语料。</p>
-<h4 id="q3transformer-qkv">Q3：Transformer 的 QKV 是如何训练出来的？</h4>
-<p>QKV 是由输入向量与可训练投影矩阵相乘得到的中间表示。模型根据最终任务计算 Loss，再通过反向传播将梯度传递到 QKV 投影矩阵，从而不断优化 Attention 的信息匹配和聚合方式。</p>
-<h4 id="q4-gpt">Q4：为什么 GPT 训练可以并行，但推理不能？</h4>
-<p>训练时真实序列已经知道，可以通过 Causal Mask 保证每个位置只能访问历史信息，同时并行计算所有位置的预测和 Loss。推理时未来 Token 尚未生成，因此标准自回归生成需要逐个生成后续 Token。</p>
-<h4 id="q5">Q5：为什么训练比推理更消耗显存？</h4>
-<p>因为训练不仅需要保存模型参数，还需要保存反向传播使用的中间激活值、参数梯度和优化器状态等，而推理通常不需要这些训练相关数据。</p>
-<h4 id="q6embeddingreranker-gpt">Q6：Embedding、Reranker 和 GPT 的训练有什么联系？</h4>
-<p>它们通常采用相似的 Transformer 骨干网络，也都通过前向传播、损失函数、反向传播和优化器更新参数。</p>
-<p>区别主要在于训练目标。</p>
+<h3 id="_1">为什么一个叫稀疏检索，一个叫稠密检索？</h3>
+<p>假设整个词表有 100,000 个词，一篇文档只包含其中 5 个。</p>
+<p>它对应的稀疏表示可以理解为：</p>
 <table>
 <thead>
 <tr>
-<th>模型</th>
-<th>训练目标</th>
-<th>常见损失函数</th>
+<th>项目</th>
+<th>内容</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>GPT</td>
-<td>预测正确的后续 Token</td>
-<td>Cross Entropy</td>
+<td>词表</td>
+<td>TCP、UDP、BFD、网络、连接……共 100000 维</td>
 </tr>
 <tr>
-<td>BERT</td>
-<td>预测被遮盖的 Token</td>
-<td>Cross Entropy</td>
+<td>稀疏向量</td>
+<td>[2.5, 0, 0, 1.2, 1.8, ...]</td>
+</tr>
+</tbody>
+</table>
+<p>绝大部分维度都是 0，因此称为稀疏向量。</p>
+<p>而 Embedding 模型生成的向量可能是：</p>
+<p>稠密向量：[0.12, -0.35, 0.72, 0.41, -0.16, ...]</p>
+<p>绝大部分维度都有数值，但每一个维度通常没有直接对应的关键词。</p>
+<p><strong>Sparse Vector 稀疏向量</strong></p>
+<p>高维、大量零值、维度通常对应词项或词表元素。</p>
+<hr />
+<p><strong>Dense Vector 稠密向量</strong></p>
+<p>固定维度、通常非零、通过神经网络学习语义特征。</p>
+<p>稀疏检索也不只有 BM25。例如 SPLADE 就是一种利用神经网络学习稀疏词项表示的方法，可以在一定程度上改善传统关键词检索的词汇不匹配问题。</p>
+<h2 id="hybrid-searchbm25">八、Hybrid Search：BM25 如何与向量检索结合？</h2>
+<p>这是 RAG 中非常重要的一种检索架构。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    Q["用户 Query"] --&gt; BM["BM25 检索&lt;br/&gt;关键词匹配"]
+    Q --&gt; DN["Dense 检索&lt;br/&gt;语义匹配"]
+    BM --&gt; T1["Top-20"]
+    DN --&gt; T2["Top-20"]
+    T1 --&gt; F["Fusion 结果融合"]
+    T2 --&gt; F
+    F --&gt; C["候选文档集合"]
+    C --&gt; R["Reranker 重排"]
+    R --&gt; T5["Top-5"]
+    T5 --&gt; LLM["LLM"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>两种检索可以并行执行，最后将结果合并。</p>
+<p>但是这里有一个问题：</p>
+<p>BM25 的得分可能是：</p>
+<table>
+<thead>
+<tr>
+<th>文档</th>
+<th>BM25 得分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>15.8</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>10.2</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>7.3</td>
+</tr>
+</tbody>
+</table>
+<p>而余弦相似度可能是：</p>
+<table>
+<thead>
+<tr>
+<th>文档</th>
+<th>余弦相似度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D3</td>
+<td>0.92</td>
+</tr>
+<tr>
+<td>D1</td>
+<td>0.85</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>0.81</td>
+</tr>
+</tbody>
+</table>
+<p>两者的分数范围和统计意义不同，不能简单地直接相加。</p>
+<p>常用解决方案是 RRF。</p>
+<h3 id="1-rrf">1. RRF：倒数排名融合</h3>
+<p>Reciprocal Rank Fusion，不关注原始分数，而是关注文档在不同检索结果中的排名。</p>
+<p>公式为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="RRF(d)=sum_i=1^m 1k+rank_i(d)"><mrow><mi>RRF</mi><mo>(</mo><mi>d</mi><mo>)</mo><mo>=</mo><msup><msub><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow></msub><mrow><mi>m</mi></mrow></msup><mspace width=".18em"/><mfrac><mrow><mn>1</mn></mrow><mrow><mi>k</mi><mo>+</mo><msub><mi>rank</mi><mi>i</mi></msub><mo>(</mo><mi>d</mi><mo>)</mo></mrow></mfrac></mrow></math></span></p>
+<p>其中 <span class="plain-math" aria-label="k">k</span> 是平滑常数，常见设置为 60。某个文档没有出现在某一路召回结果中，则该路贡献为 0。</p>
+<h3 id="rrf">RRF 混合检索模拟</h3>
+<p>权重为 1 时是标准的等权 RRF，调整权重后为加权 RRF。两路同时召回的文档通常更容易获得较高的融合排名。</p>
+<p>RRF 的好处是不用对两个检索系统的原始得分进行归一化，工程实现简单。</p>
+<h3 id="2-weighted-score-fusion">2. Weighted Score Fusion：加权分数融合</h3>
+<p>另一种方法是先归一化得分，再进行加权。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Score=α S_BM25 +(1-α)S_Dense"><mrow><mi>Score</mi><mo>=</mo><mi>α</mi><mspace width=".18em"/><msub><mi>S</mi><mrow><mtext>BM25</mtext></mrow></msub><mspace width=".18em"/><mo>+</mo><mo>(</mo><mn>1</mn><mo>-</mo><mi>α</mi><mo>)</mo><msub><mi>S</mi><mrow><mtext>Dense</mtext></mrow></msub></mrow></math></span></p>
+<p>这里的 <span class="plain-math" aria-label="S">S</span> 是归一化后的分数。</p>
+<p>例如：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">score</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="mf">0.3</span> <span class="o">*</span> <span class="n">normalized_bm25_score</span>
+    <span class="o">+</span> <span class="mf">0.7</span> <span class="o">*</span> <span class="n">normalized_dense_score</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>与 RRF 相比，它保留了一部分原始得分之间的差异，但是需要处理不同检索系统的分数分布，并对权重进行调优。</p>
+<h3 id="3-reranker">3. Reranker 重排序</h3>
+<p>Fusion 与 Reranker 不是一回事。</p>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>负责什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BM25</td>
+<td>关键词初步召回</td>
 </tr>
 <tr>
 <td>Embedding</td>
-<td>提高相关文本的向量相似度</td>
-<td>InfoNCE</td>
+<td>语义初步召回</td>
+</tr>
+<tr>
+<td>RRF</td>
+<td>合并不同检索结果</td>
 </tr>
 <tr>
 <td>Reranker</td>
-<td>提高相关文档的排序位置</td>
-<td>BCE、Ranking Loss</td>
+<td>重新判断 Query 与文档的相关程度</td>
+</tr>
+<tr>
+<td>LLM</td>
+<td>根据最终检索结果回答</td>
 </tr>
 </tbody>
 </table>
-<p>所以真正决定模型能力方向的，不仅仅是 Transformer 架构，更重要的是训练数据、训练目标和输出结构。</p>
-<hr />
-<h2 id="_7">十二、第四阶段知识总结</h2>
+<p>Reranker 通常使用 Cross-Encoder 等模型，将 Query 和候选文档一起输入模型，更细致地计算相关性。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["大语言模型训练"] --&gt; B["原始语料"]
-    B --&gt; C["Tokenizer"]
-    C --&gt; D["构造输入与标签"]
-    D --&gt; E["Transformer Forward"]
-    E --&gt; F["Logits"]
-    F --&gt; G["Cross Entropy 计算 Loss"]
-    G --&gt; H["Backpropagation 计算梯度"]
-    H --&gt; I["Optimizer 更新参数"]
-    I --&gt; J["重复训练"]
-    J --&gt; K["训练完成的模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>本阶段真正需要牢牢记住的五个知识点：</p>
+    subgraph DR["Dense Retriever"]
+        Q1["Query"] --&gt; E1["Encoder"]
+        E1 --&gt; V1["向量"]
+        D1["Doc"] --&gt; E2["Encoder"]
+        E2 --&gt; V2["向量"]
+        V1 --&gt; S["相似度"]
+        V2 --&gt; S
+    end
+    subgraph CE["Cross-Encoder Reranker"]
+        I["Query + Doc"] --&gt; T["共同输入 Transformer"]
+        T --&gt; SC["相关性得分"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>因此 Reranker 通常更加精细，但计算开销更大，适合对少量候选文档进行重排序。</p>
+<h2 id="agenthub">九、结合你的 AgentHub 项目理解</h2>
+<p>之前你的 AgentHub 做过多轮 RAG 检索评测，包括 BGE-M3、混合检索、BGE Reranker 和 Qwen Embedding。</p>
+<p>其中部分历史实验结果如下：</p>
+<h3 id="agenthub_1">AgentHub 历史检索实验</h3>
 <table>
 <thead>
 <tr>
-<th>知识点</th>
-<th>核心理解</th>
+<th>数据集</th>
+<th>评测指标</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>自监督学习</td>
-<td>从原始数据自动构造训练标签</td>
+<td>SciFact Test 300</td>
+<td>Recall@20</td>
 </tr>
 <tr>
-<td>Next Token Prediction</td>
-<td>根据历史上下文预测下一个 Token</td>
-</tr>
-<tr>
-<td>Cross Entropy</td>
-<td>衡量模型对正确答案的预测效果</td>
-</tr>
-<tr>
-<td>Backpropagation</td>
-<td>计算 Loss 对各模型参数的梯度</td>
-</tr>
-<tr>
-<td>Optimizer</td>
-<td>根据梯度更新模型参数</td>
+<td>SciFact Test 300</td>
+<td>nDCG@10</td>
 </tr>
 </tbody>
 </table>
-<p><strong>训练的本质，就是定义一个能够衡量模型表现的目标函数，然后通过大量数据和反向传播，不断优化模型参数。</strong></p>
-<hr />
-<h3 id="transformer_2">下一阶段：从 Transformer 到现代大语言模型</h3>
-<p>下一阶段将是我们学习现代 AI 技术最实用的部分。</p>
+<p>来自此前讨论的历史实验结果，本次没有重新运行实验或检查最新仓库。</p>
+<p>这些结果实际上反映了一个重要的 RAG 工程问题：</p>
+<p><strong>混合检索并不一定比纯 Dense 检索更好。</strong></p>
+<p>如果 Dense 模型足够强，BM25 可能引入额外的噪声文档，融合算法也可能改变原本较好的排序。</p>
+<p>所以不能只因为 Hybrid Search 架构更复杂，就认为它一定更加先进。</p>
+<p>比较合理的实验设计是：</p>
+<table>
+<thead>
+<tr>
+<th>实验组</th>
+<th>检索策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>BM25 Only</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Dense Only</td>
+</tr>
+<tr>
+<td>C</td>
+<td>BM25 + Dense + RRF</td>
+</tr>
+<tr>
+<td>D</td>
+<td>Dense + Reranker</td>
+</tr>
+<tr>
+<td>E</td>
+<td>BM25 + Dense + RRF + Reranker</td>
+</tr>
+</tbody>
+</table>
+<p>控制 Embedding 模型、Chunk 策略、候选数量、数据集和其他相关变量，分别比较 Recall@K、MRR、nDCG@K、延迟及资源开销。</p>
+<p>还应该按照查询类型进行分类评测。</p>
+<table>
+<thead>
+<tr>
+<th>查询类型</th>
+<th>可能具有优势的方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>精确错误码</td>
+<td>BM25</td>
+</tr>
+<tr>
+<td>专有名词</td>
+<td>BM25 / Hybrid</td>
+</tr>
+<tr>
+<td>具体型号</td>
+<td>BM25</td>
+</tr>
+<tr>
+<td>自然语言问题</td>
+<td>Dense</td>
+</tr>
+<tr>
+<td>同义词改写</td>
+<td>Dense</td>
+</tr>
+<tr>
+<td>多跳问题</td>
+<td>Hybrid + 多轮检索等</td>
+</tr>
+<tr>
+<td>企业技术文档</td>
+<td>Hybrid 值得重点评估</td>
+</tr>
+</tbody>
+</table>
+<p>这样才能分析 BM25 究竟在哪些场景下带来增益，而不是仅仅比较一个整体平均分数。</p>
+<h2 id="_2">十、面试中需要掌握的问题</h2>
+<table>
+<thead>
+<tr>
+<th>面试问题</th>
+<th>核心回答</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BM25 是什么？</td>
+<td>基于词项统计的相关性排序算法</td>
+</tr>
+<tr>
+<td>BM25 与 TF-IDF 有什么区别？</td>
+<td>引入词频饱和与文档长度归一化</td>
+</tr>
+<tr>
+<td>BM25 为什么使用 IDF？</td>
+<td>降低常见词权重，提高罕见词区分能力</td>
+</tr>
+<tr>
+<td>k1 是什么？</td>
+<td>控制词频饱和程度</td>
+</tr>
+<tr>
+<td>b 是什么？</td>
+<td>控制文档长度归一化程度</td>
+</tr>
+<tr>
+<td>BM25 为什么检索速度快？</td>
+<td>通常配合倒排索引减少候选范围</td>
+</tr>
+<tr>
+<td>BM25 需要 Embedding 模型吗？</td>
+<td>不需要</td>
+</tr>
+<tr>
+<td>BM25 的主要缺点是什么？</td>
+<td>缺乏深层语义理解，依赖词项匹配</td>
+</tr>
+<tr>
+<td>为什么要做混合检索？</td>
+<td>结合精确词汇匹配与语义匹配</td>
+</tr>
+<tr>
+<td>两种检索结果怎么融合？</td>
+<td>RRF 或归一化加权融合</td>
+</tr>
+<tr>
+<td>RRF 和 Reranker 有什么区别？</td>
+<td>排名融合与相关性重新计算</td>
+</tr>
+<tr>
+<td>混合检索一定更好吗？</td>
+<td>不一定，需要实验验证</td>
+</tr>
+</tbody>
+</table>
+<h2 id="_3">十一、整体知识框架</h2>
+<p>最后，把 RAG 检索相关知识串联起来：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    R["第五阶段：现代大语言模型"]
-    R --&gt; A["BERT、GPT、T5 架构对比"]
-    R --&gt; B["模型训练"]
-    R --&gt; C["模型推理"]
-    R --&gt; D["Attention 优化"]
-    R --&gt; E["网络架构优化"]
-    B --&gt; B1["Pretraining 预训练"]
-    B --&gt; B2["SFT 指令微调"]
-    B --&gt; B3["RLHF、DPO"]
-    B --&gt; B4["RLVR、GRPO"]
-    C --&gt; C1["Prefill 与 Decode"]
-    C --&gt; C2["KV Cache"]
-    C --&gt; C3["Temperature、Top-K、Top-P"]
-    D --&gt; D1["MHA、MQA、GQA、MLA"]
-    D --&gt; D2["RoPE"]
-    D --&gt; D3["FlashAttention"]
-    E --&gt; E1["RMSNorm"]
-    E --&gt; E2["SwiGLU"]
-    E --&gt; E3["MoE 混合专家"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这一阶段我们会重点讲 <strong>KV Cache、GQA、MLA、MoE、SFT 和强化学习</strong>，因为这些不仅是大模型相关岗位的高频面试知识，也是理解现代模型为什么这样设计、如何部署、为什么具有推理能力的重要基础。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#_1">一、训练数据是怎么来的？</a></li><li class="lv3"><a href="#11-tokenizer">1.1 Tokenizer 本身是怎么训练的？</a></li><li class="lv2"><a href="#_2">二、自监督学习：为什么预训练不需要人工标注？</a></li><li class="lv2"><a href="#next-token-predictiongpt">三、Next Token Prediction：GPT 的核心训练任务</a></li><li class="lv3"><a href="#31">3.1 如何构建训练样本？</a></li><li class="lv3"><a href="#32-token">3.2 训练时真的需要一次预测一个 Token 吗？</a></li><li class="lv3"><a href="#33">3.3 训练过程中的矩阵维度</a></li><li class="lv2"><a href="#bert">四、BERT 是怎么训练的？</a></li><li class="lv2"><a href="#cross-entropy-loss">五、Cross Entropy Loss：模型如何知道自己预测错了？</a></li><li class="lv3"><a href="#51">5.1 什么是交叉熵损失？</a></li><li class="lv3"><a href="#52">5.2 为什么使用负对数？</a></li><li class="lv3"><a href="#token-loss">正确 Token 概率与交叉熵 Loss 的关系</a></li><li class="lv3"><a href="#53-batch-loss">5.3 一个 Batch 的 Loss 如何计算？</a></li><li class="lv3"><a href="#54-pytorch">5.4 PyTorch 中如何计算？</a></li><li class="lv3"><a href="#55-perplexity">5.5 Perplexity 困惑度是什么？</a></li><li class="lv2"><a href="#transformer">六、反向传播：Transformer 的参数究竟如何更新？</a></li><li class="lv3"><a href="#61">6.1 前向传播与反向传播</a></li><li class="lv3"><a href="#62-loss">6.2 Loss 是如何指导参数更新的？</a></li><li class="lv3"><a href="#_3">一次训练的优化方向</a></li><li class="lv3"><a href="#63-attention">6.3 反向传播如何进入 Attention？</a></li><li class="lv3"><a href="#64">6.4 梯度计算和参数更新是两件事</a></li><li class="lv2"><a href="#_4">七、训练中需要掌握的基本概念</a></li><li class="lv3"><a href="#71-batchstepepoch">7.1 Batch、Step、Epoch</a></li><li class="lv3"><a href="#72-gradient-accumulation">7.2 梯度累积（Gradient Accumulation）</a></li><li class="lv3"><a href="#73-learning-rate">7.3 学习率（Learning Rate）</a></li><li class="lv3"><a href="#74-adamw">7.4 AdamW 优化器</a></li><li class="lv3"><a href="#75">7.5 其他常见训练技术</a></li><li class="lv2"><a href="#_5">八、训练和推理究竟有什么区别？</a></li><li class="lv3"><a href="#81">8.1 训练阶段</a></li><li class="lv3"><a href="#82">8.2 推理阶段</a></li><li class="lv3"><a href="#83-ai">8.3 为什么我告诉 AI 一个新知识，它能够记住？</a></li><li class="lv2"><a href="#token">九、为什么仅仅预测下一个 Token，就能学会如此多的能力？</a></li><li class="lv3"><a href="#91">9.1 学习语法</a></li><li class="lv3"><a href="#92">9.2 学习知识</a></li><li class="lv3"><a href="#93">9.3 学习代码</a></li><li class="lv3"><a href="#94">9.4 学习一定的推理能力</a></li><li class="lv3"><a href="#95">9.5 为什么预训练完成的模型不一定会聊天？</a></li><li class="lv2"><a href="#transformer_1">十、从零训练一个微型 Transformer</a></li><li class="lv3"><a href="#101">10.1 构造数据</a></li><li class="lv3"><a href="#102-transformer">10.2 定义 Transformer 模型</a></li><li class="lv3"><a href="#103">10.3 开始训练</a></li><li class="lv3"><a href="#104">10.4 使用训练完成的模型生成文字</a></li><li class="lv2"><a href="#_6">十一、本阶段最重要的面试问题</a></li><li class="lv2"><a href="#_7">十二、第四阶段知识总结</a></li><li class="lv3"><a href="#transformer_2">下一阶段：从 Transformer 到现代大语言模型</a></li></ul></div></aside></div>'
+    R["RAG Retrieval"] --&gt; S["Sparse Retrieval（稀疏检索）"]
+    R --&gt; D["Dense Retrieval（稠密检索）"]
+    R --&gt; H["Hybrid Retrieval（混合检索）"]
+    R --&gt; RR["Reranking（重排序）"]
+    R --&gt; E["Retrieval Evaluation（检索评测）"]
+    S --&gt; S1["TF-IDF"]
+    S --&gt; S2["BM25"]
+    S --&gt; S3["SPLADE"]
+    S --&gt; S4["Inverted Index 倒排索引"]
+    D --&gt; D1["BGE / Qwen / E5"]
+    D --&gt; D2["Cosine Similarity"]
+    D --&gt; D3["HNSW / IVF"]
+    D --&gt; D4["Qdrant / Milvus"]
+    H --&gt; H1["RRF 排名融合"]
+    H --&gt; H2["Weighted Score Fusion"]
+    RR --&gt; R1["Cross-Encoder"]
+    RR --&gt; R2["BGE Reranker"]
+    RR --&gt; R3["Qwen Reranker"]
+    E --&gt; E1["Recall@K"]
+    E --&gt; E2["Precision@K"]
+    E --&gt; E3["MRR"]
+    E --&gt; E4["nDCG@K"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>BM25 的本质就是：一个关键词越罕见、在当前文档中出现得越充分、相对于文档长度越集中，那么这个关键词对文档相关性的贡献就越大。</strong></p>
+<p>记住词频饱和、逆文档频率、长度归一化这三个核心思想，就基本掌握了 BM25。</p>
+<hr />
+<h2 id="1-bm25">1. 什么是 BM25？</h2>
+<p>BM25 是一种经典的<strong>基于关键词匹配的相关性排序算法</strong>，广泛应用于搜索引擎、全文检索以及 RAG 系统中的稀疏检索。</p>
+<p>它不依赖神经网络，而是通过统计查询关键词在文档中的分布情况，计算查询与文档之间的相关性得分，并按照得分进行排序。</p>
+<h2 id="2_1">2. 核心原理</h2>
+<p>BM25 在 TF-IDF 的基础上进行了改进，主要考虑三个因素：</p>
+<ul>
+<li><strong>词频（TF）：</strong> 关键词在当前文档中出现得越多，相关性通常越高，但引入了词频饱和机制，避免关键词重复堆积导致得分无限增长。</li>
+<li><strong>逆文档频率（IDF）：</strong> 关键词在整个文档集合中出现得越少，区分能力越强，因此给予更高的权重。</li>
+<li><strong>文档长度归一化：</strong> 在关键词出现次数相同的情况下，较短的文档通常获得更高的相关性得分，避免长文档天然占据优势。</li>
+</ul>
+<p>其中有两个重要的超参数：<code>k1</code> 控制词频饱和程度，<code>b</code> 控制文档长度归一化程度。</p>
+<h2 id="3_1">3. 大致运行逻辑</h2>
+<p>BM25 在工程中通常配合倒排索引实现，分为离线索引和在线检索两个阶段。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    subgraph "离线索引阶段"
+        A["原始文档"] --&gt; B["文档切块、分词"]
+        B --&gt; C["统计词频、文档频率、平均文档长度"]
+        C --&gt; D["构建倒排索引"]
+    end
+    subgraph "在线检索阶段"
+        E["用户 Query"] --&gt; F["查询分词"]
+        F --&gt; G["通过倒排索引获取候选文档"]
+        G --&gt; H["计算每个关键词的 BM25 得分"]
+        H --&gt; I["累加得到文档相关性总分"]
+        I --&gt; J["降序排序，返回 Top-K"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>倒排索引用于快速找到包含指定关键词的文档，BM25 则负责计算这些文档的相关性并进行排序。</p>
+<h2 id="4-rag">4. 优缺点及在 RAG 中的应用</h2>
+<p>BM25 的优势是计算效率较高、可解释性强，尤其适合专业术语、产品型号、错误码等精确关键词的检索。</p>
+<p>缺点是依赖分词和词汇匹配，缺乏深层语义理解能力，难以处理同义词和自然语言改写。</p>
+<p>因此，在 RAG 系统中，通常可以将 BM25 与 Dense Embedding 进行混合检索，通过 RRF 等算法融合两路召回结果，再使用 Reranker 进行重排序，从而兼顾关键词匹配和语义理解能力。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["Query"] --&gt; B["BM25 检索&lt;br/&gt;关键词匹配"]
+    A --&gt; C["Dense 检索&lt;br/&gt;语义匹配"]
+    B --&gt; D["RRF 融合"]
+    C --&gt; D
+    D --&gt; E["Reranker 重排"]
+    E --&gt; F["LLM 生成"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>面试记忆要点：</strong> 一个定义、三个核心机制、两个运行阶段、一个混合检索应用。按照这个结构回答，大约需要 1～2 分钟，既能说明算法原理，也能体现对 RAG 工程实现的理解。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#rag-bm25">一、为什么 RAG 需要 BM25？</a></li><li class="lv2"><a href="#bm25-tf-idf">二、学习 BM25 之前，先理解 TF-IDF</a></li><li class="lv3"><a href="#1-tf">1. TF：词频</a></li><li class="lv3"><a href="#2-idf">2. IDF：逆文档频率</a></li><li class="lv3"><a href="#3-tf-idf">3. TF-IDF</a></li><li class="lv2"><a href="#bm25">三、BM25 的核心公式</a></li><li class="lv3"><a href="#1-idf">1. IDF：罕见词获得更高权重</a></li><li class="lv3"><a href="#2">2. 词频饱和：出现次数越多，边际收益越小</a></li><li class="lv3"><a href="#bm25_1">BM25 的词频饱和曲线</a></li><li class="lv3"><a href="#3">3. 文档长度归一化</a></li><li class="lv2"><a href="#bm25_2">四、交互式理解 BM25</a></li><li class="lv3"><a href="#bm25_3">BM25 得分计算器</a></li><li class="lv2"><a href="#bm25_4">五、BM25 在工程中是如何实现的？</a></li><li class="lv3"><a href="#1-inverted-index">1. 倒排索引（Inverted Index）</a></li><li class="lv3"><a href="#2-bm25">2. BM25 的完整检索流程</a></li><li class="lv3"><a href="#3-python">3. Python 简单实现</a></li><li class="lv2"><a href="#bm25_5">六、BM25 存在哪些问题？</a></li><li class="lv2"><a href="#bm25-embedding">七、BM25 和 Embedding 检索的区别</a></li><li class="lv3"><a href="#_1">为什么一个叫稀疏检索，一个叫稠密检索？</a></li><li class="lv2"><a href="#hybrid-searchbm25">八、Hybrid Search：BM25 如何与向量检索结合？</a></li><li class="lv3"><a href="#1-rrf">1. RRF：倒数排名融合</a></li><li class="lv3"><a href="#rrf">RRF 混合检索模拟</a></li><li class="lv3"><a href="#2-weighted-score-fusion">2. Weighted Score Fusion：加权分数融合</a></li><li class="lv3"><a href="#3-reranker">3. Reranker 重排序</a></li><li class="lv2"><a href="#agenthub">九、结合你的 AgentHub 项目理解</a></li><li class="lv3"><a href="#agenthub_1">AgentHub 历史检索实验</a></li><li class="lv2"><a href="#_2">十、面试中需要掌握的问题</a></li><li class="lv2"><a href="#_3">十一、整体知识框架</a></li><li class="lv2"><a href="#1-bm25">1. 什么是 BM25？</a></li><li class="lv2"><a href="#2_1">2. 核心原理</a></li><li class="lv2"><a href="#3_1">3. 大致运行逻辑</a></li><li class="lv2"><a href="#4-rag">4. 优缺点及在 RAG 中的应用</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:09",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

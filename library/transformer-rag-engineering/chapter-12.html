@@ -1,217 +1,279 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Transformer 与 Embedding / Reranker / LLM 的关系 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
-<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">16 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">Function Calling 与 MCP：从模型调用工具到 Agent 工具生态</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CLI、MCP 与 Skill：Agent 如何操作外部软件</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link current" href="chapter-12.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">RAG 中的 BM25 算法</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">BM25 面试结构化答案</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:12"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">Transformer 与 Embedding / Reranker / LLM 的关系</span></nav><div class="module-meta">大模型应用 · 第 12 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>Transformer 与 Embedding / Reranker / LLM 的关系</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>对，<strong>目前主流 RAG 系统中的 Embedding 模型和 Reranker 模型，绝大多数都是基于 Transformer 架构训练的。</strong></p>
-<p>甚至我们常用的生成式大语言模型也是基于 Transformer。三者主要区别在于网络结构、训练目标和输出方式。</p>
-<h2 id="_1">一、三类模型的关系</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>向量数据库：Milvus 与 Qdrant · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">14 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">RAG 中的 BM25 算法（含面试结构化答案）</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a><a class="shelf-topic-link current" href="chapter-12.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">Function Calling、MCP 与 CLI/Skill</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:12"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">向量数据库：Milvus 与 Qdrant</span></nav><div class="module-meta">大模型应用 · 第 12 / 14 章 · <span class="muted">更新于 2026-12-12</span></div><h1>向量数据库：Milvus 与 Qdrant</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>你说的应该是 <strong>Milvus</strong> 和 <strong>Qdrant</strong>，它们都是开源向量数据库（Vector Database），主要用于 RAG、语义搜索、推荐系统、多模态检索和 Agent 长期记忆等场景。</p>
+<p>你之前在 AgentHub 中使用的就是 Qdrant。两者解决的问题基本一致，但在架构设计、部署复杂度、数据规模和检索能力上存在区别。</p>
+<h2 id="_1">一、向量数据库是做什么的？</h2>
+<p>传统数据库主要根据精确条件查询，而向量数据库可以根据语义相似度查询。</p>
+<p>例如，在 RAG 系统中：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    T["Transformer"]
-    E["Embedding 向量模型"]
-    R["Reranker 重排序模型"]
-    L["LLM 生成模型"]
-    T --&gt; E
-    T --&gt; R
-    T --&gt; L
-    E --&gt; ET["对比学习"]
-    R --&gt; RT["相关性学习"]
-    L --&gt; LT["文本生成训练"]
-    ET --&gt; EO["文本向量"]
-    RT --&gt; RO["相关性得分"]
-    LT --&gt; LO["自然语言"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<table>
-<thead>
-<tr>
-<th>对比维度</th>
-<th>Embedding</th>
-<th>Reranker</th>
-<th>生成式 LLM</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>底层架构</td>
-<td>Transformer</td>
-<td>Transformer</td>
-<td>Transformer</td>
-</tr>
-<tr>
-<td>输入</td>
-<td>单段文本</td>
-<td>Query + Document</td>
-<td>上下文文本</td>
-</tr>
-<tr>
-<td>输出</td>
-<td>固定维度向量</td>
-<td>相关性得分</td>
-<td>Token 序列</td>
-</tr>
-<tr>
-<td>训练目标</td>
-<td>相关文本向量靠近</td>
-<td>正确文档排名靠前</td>
-<td>预测后续 Token 等</td>
-</tr>
-<tr>
-<td>常见损失函数</td>
-<td>InfoNCE</td>
-<td>BCE、Ranking Loss</td>
-<td>Cross Entropy</td>
-</tr>
-<tr>
-<td>代表模型</td>
-<td>BGE、E5、Qwen Embedding</td>
-<td>BGE Reranker、Qwen Reranker</td>
-<td>GPT、DeepSeek、Qwen</td>
-</tr>
-</tbody>
-</table>
-<h2 id="transformer">二、它们是如何基于 Transformer 改造的？</h2>
-<p>Transformer 本身输出的是每个 Token 对应的隐藏状态，区别主要在于如何利用这些隐藏状态，以及如何进行针对性训练。</p>
-<h3 id="1-embedding">1. Embedding 模型</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["输入文本"]
-    n1["Tokenizer"]
-    n2["Transformer"]
-    n3["Token级隐藏向量"]
-    n4["Pooling 池化"]
-    n5["Normalization 归一化"]
-    n6["1024维文本向量（举例）"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>通过对比学习，让相关文本的向量相互靠近，不相关文本的向量相互远离。</p>
-<h3 id="2-reranker">2. Reranker 模型</h3>
-<p>以经典的 BERT Cross-Encoder 为例：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["Query + Document"]
-    n1["Tokenizer"]
-    n2["Transformer"]
-    n3["CLS隐藏状态"]
-    n4["Linear线性层"]
-    n5["一个相关性得分"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>通过相关性标签或排序关系进行训练，让真正相关的文档获得更高的分数。</p>
-<h3 id="3">3. 生成式大语言模型</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    n0["输入文本"]
-    n1["Tokenizer"]
-    n2["Transformer"]
-    n3["最后位置的隐藏状态"]
-    n4["LM Head"]
-    n5["词表概率分布"]
-    n6["预测下一个Token"]
-    n7["重复生成"]
+    n0["原始文档"]
+    n1["文档解析、Chunk 切分"]
+    n2["Embedding 模型（BGE、Qwen 等）"]
+    n3["生成向量"]
+    n4["存入 Milvus / Qdrant"]
+    n5["用户提出问题"]
+    n6["问题向量化"]
+    n7["检索 Top-K 相似文档"]
+    n8["Reranker 重排序"]
+    n9["LLM 生成答案"]
     n0 --&gt; n1
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
     n4 --&gt; n5
     n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>通过学习预测后续 Token，并结合指令微调、强化学习等训练阶段，获得语言生成和任务处理能力。</p>
-<h2 id="transformer_1">三、它们使用的 Transformer 也有所区别</h2>
-<p>Transformer 主要有三种架构：</p>
+    n6 --&gt; n7
+    n7 --&gt; n8
+    n8 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Milvus 和 Qdrant 都负责其中的向量存储、索引构建、相似度计算、条件过滤和检索等工作，而不是负责生成 Embedding 或回答问题。</p>
+<h2 id="milvus-qdrant">二、Milvus 与 Qdrant 的核心区别</h2>
 <table>
 <thead>
 <tr>
-<th>架构</th>
-<th>代表模型</th>
-<th>典型用途</th>
+<th>对比维度</th>
+<th>Milvus</th>
+<th>Qdrant</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Encoder-only</td>
-<td>BERT、RoBERTa</td>
-<td>文本理解、Embedding、分类、重排</td>
+<td>开发语言</td>
+<td>Go、C++ 等</td>
+<td>Rust</td>
 </tr>
 <tr>
-<td>Decoder-only</td>
-<td>GPT、Qwen、Llama</td>
-<td>文本生成，也可以改造为 Embedding、Reranker</td>
+<td>设计侧重点</td>
+<td>大规模向量检索、分布式架构</td>
+<td>高效向量检索、灵活的数据过滤</td>
 </tr>
 <tr>
-<td>Encoder-Decoder</td>
-<td>T5、BART</td>
-<td>翻译、摘要、文本转换等</td>
+<td>部署难度</td>
+<td>分布式部署相对复杂</td>
+<td>相对简单</td>
+</tr>
+<tr>
+<td>稠密向量索引</td>
+<td>HNSW、IVF、DiskANN、FLAT 等</td>
+<td>主要是 HNSW</td>
+</tr>
+<tr>
+<td>GPU 加速</td>
+<td>支持 GPU 向量索引与检索</td>
+<td>支持 GPU 加速索引构建</td>
+</tr>
+<tr>
+<td>元数据过滤</td>
+<td>支持</td>
+<td>支持，且与向量索引紧密结合</td>
+</tr>
+<tr>
+<td>混合检索</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>BM25</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>分布式部署</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>存算分离</td>
+<td>核心架构特征之一</td>
+<td>主要采用分片和副本架构</td>
+</tr>
+<tr>
+<td>Python SDK</td>
+<td>pymilvus</td>
+<td>qdrant-client</td>
+</tr>
+<tr>
+<td>运维成本</td>
+<td>分布式模式相对较高</td>
+<td>单机及小型集群相对较低</td>
+</tr>
+<tr>
+<td>典型场景</td>
+<td>大规模搜索、推荐系统</td>
+<td>RAG、Agent、语义搜索</td>
 </tr>
 </tbody>
 </table>
-<p>早期的 Embedding 和 Reranker 模型主要基于 BERT 一类的 Encoder-only 架构。</p>
-<p>而现代模型也越来越多地利用已经具有强大语言理解能力的 Decoder-only 大模型进行改造。</p>
-<p>例如：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    B["BERT类基础模型"]
-    B --&gt; B1["对比学习训练 → BGE Embedding"]
-    B --&gt; B2["相关性训练 → BGE Reranker（经典版本）"]
-    Q["Qwen3基础模型"]
-    Q --&gt; Q1["对比学习训练 → Qwen3-Embedding"]
-    Q --&gt; Q2["相关性训练 → Qwen3-Reranker"]
-    Q --&gt; Q3["后训练 → Qwen3-Instruct"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h2 id="rag-transformer">四、是不是 RAG 中所有的检索算法都基于 Transformer？</h2>
-<p>不是。</p>
+<p>两者都是可以用于生产环境的向量数据库，并不是一个企业级、一个玩具级。<a href="https://milvus.io/docs/overview.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">What is Milvus</a>; <a href="https://qdrant.tech/documentation/overview/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Overview</a>; <a href="https://qdrant.tech/documentation/hybrid-queries/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Hybrid Queries</a>; <a href="https://github.com/qdrant/qdrant?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GitHub - qdrant/qdrant: Qdrant - High-performance, massive-scale Vector Database and Vector Search Engine for the next generation of AI. Also available in the cloud https://cloud.qdrant.io/</a></p>
+<h2 id="_2">三、底层架构区别</h2>
+<h3 id="1-qdrant">1. Qdrant</h3>
+<p>Qdrant 的架构相对直接：它将一条数据称为 Point，其中包含 ID、Vector 和 Payload。</p>
+<p>例如，你的知识库可以将一个文档 Chunk 存储为：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="p">{</span>
+    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="mi">1001</span><span class="p">,</span>
+    <span class="s2">&quot;vector&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.12</span><span class="p">,</span> <span class="mf">0.35</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.71</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
+    <span class="s2">&quot;payload&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;tenant_id&quot;</span><span class="p">:</span> <span class="s2">&quot;user_001&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;knowledge_base_id&quot;</span><span class="p">:</span> <span class="s2">&quot;kb_001&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;document_id&quot;</span><span class="p">:</span> <span class="s2">&quot;doc_001&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;content&quot;</span><span class="p">:</span> <span class="s2">&quot;TCP通过三次握手建立连接&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;page&quot;</span><span class="p">:</span> <span class="mi">12</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Qdrant 的一个重要特点就是 <strong>Payload Filtering（元数据过滤）</strong>。</p>
+<p>例如，既需要找到与问题语义相似的文档，又必须满足指定用户、知识库和文档范围的限制。Qdrant 可以将过滤条件与向量检索结合执行，而不是简单地先召回再过滤。<a href="https://qdrant.tech/documentation/overview/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Overview</a>; <a href="https://qdrant.tech/documentation/manage-data/indexing/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Indexing</a></p>
+<p>这对于企业级 RAG 的多租户、知识库隔离和权限控制非常有用，不过应用层仍然需要负责权限校验。</p>
+<h3 id="2-milvus">2. Milvus</h3>
+<p>Milvus 更侧重于大型分布式向量数据库的架构设计，不同版本的组件划分有所区别：它将查询、数据处理、任务协调和持久化存储等职责拆分，使计算和存储可以相对独立地扩展。</p>
+<p>例如，查询压力增加时，可以扩展查询节点；索引构建压力增加时，可以扩展相应的计算资源。</p>
+<p>这种设计更加适合大规模、高并发的向量检索业务，但也增加了系统部署和运维复杂度。<a href="https://milvus.io/docs/architecture_overview.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Milvus Architecture Overview</a>; <a href="https://milvus.io/solutions/distributed-vector-database?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Milvus Architecture: Distributed Vector Database at Scale</a></p>
+<h2 id="_3">四、向量索引有什么区别？</h2>
+<p>这是两者比较重要的技术区别，也是面试中值得了解的内容。</p>
 <table>
 <thead>
 <tr>
-<th>技术</th>
-<th>是否基于 Transformer</th>
+<th>索引算法</th>
+<th>原理</th>
+<th>Milvus</th>
+<th>Qdrant</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>BM25</td>
-<td>否，基于统计学</td>
-</tr>
-<tr>
-<td>TF-IDF</td>
-<td>否，基于统计学</td>
-</tr>
-<tr>
-<td>BGE Embedding</td>
-<td>是</td>
-</tr>
-<tr>
-<td>Qwen Embedding</td>
-<td>是</td>
-</tr>
-<tr>
-<td>BGE Reranker</td>
-<td>是</td>
-</tr>
-<tr>
-<td>Qwen Reranker</td>
-<td>是</td>
-</tr>
-<tr>
-<td>RRF</td>
-<td>否，数学排名融合算法</td>
+<td>FLAT</td>
+<td>暴力遍历计算</td>
+<td>支持</td>
+<td>支持全量扫描</td>
 </tr>
 <tr>
 <td>HNSW</td>
-<td>否，近似最近邻图搜索算法</td>
+<td>分层近邻图搜索</td>
+<td>支持</td>
+<td>支持</td>
 </tr>
 <tr>
 <td>IVF</td>
-<td>否，基于聚类的向量索引算法</td>
+<td>聚类后分区搜索</td>
+<td>支持</td>
+<td>非主要索引</td>
+</tr>
+<tr>
+<td>PQ</td>
+<td>将向量压缩编码</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>SQ</td>
+<td>标量量化压缩</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>DiskANN</td>
+<td>基于磁盘的近邻图检索</td>
+<td>支持</td>
+<td>非主要索引</td>
 </tr>
 </tbody>
 </table>
-<p>Embedding 和 Reranker 也并非必须采用 Transformer，早期的 Word2Vec、Doc2Vec，以及传统机器学习排序模型就不是 Transformer 架构。</p>
-<p><strong>你现在可以建立一个很重要的认知：Transformer 是基础网络架构，而不同的训练数据、损失函数、注意力机制和输出结构，决定了模型最终具备什么能力。</strong></p>
-<p>同样的基础模型，可以被训练成生成模型、向量模型、重排序模型、分类模型，甚至奖励模型。</p>
-<p>所以后面我们学习深度学习时，Transformer 是最值得深入学习的内容之一。一旦理解了 Attention、隐藏状态、Pooling、预训练和微调，你之前学习的 RAG、Embedding、Reranker 和 LLM 就能从底层原理上串联起来。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-11.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-13.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#_1">一、三类模型的关系</a></li><li class="lv2"><a href="#transformer">二、它们是如何基于 Transformer 改造的？</a></li><li class="lv3"><a href="#1-embedding">1. Embedding 模型</a></li><li class="lv3"><a href="#2-reranker">2. Reranker 模型</a></li><li class="lv3"><a href="#3">3. 生成式大语言模型</a></li><li class="lv2"><a href="#transformer_1">三、它们使用的 Transformer 也有所区别</a></li><li class="lv2"><a href="#rag-transformer">四、是不是 RAG 中所有的检索算法都基于 Transformer？</a></li></ul></div></aside></div>'
+<h3 id="hnsw">HNSW：分层近邻图</h3>
+<p>Hierarchical Navigable Small World，分层可导航小世界图。</p>
+<p>从稀疏的高层图快速定位，再进入底层图进行精细搜索。</p>
+<p>不需要遍历所有向量，而是通过图中的邻居逐步逼近目标，具有较好的查询速度和召回率。Qdrant 的稠密向量检索主要围绕这一算法优化。</p>
+<h3 id="ivf">IVF：倒排文件索引</h3>
+<p>Inverted File Index，基本思想是先对向量进行聚类，然后只搜索距离查询向量最近的若干个聚类。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    Q["查询向量"] --&gt; A["全部向量"]
+    A --&gt; B["聚类 A：10000 个向量"]
+    A --&gt; C["聚类 B：10000 个向量（搜索）"]
+    A --&gt; D["聚类 C：10000 个向量（搜索）"]
+    A --&gt; E["聚类 D：10000 个向量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>图注：查询时只搜索最相关的聚类 B 和 C，其余聚类不参与计算。</p>
+<p>Milvus 提供更多的索引选择，可以针对内存、延迟、吞吐量和召回率进行不同的优化。<a href="https://milvus.io/docs/index-explained.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Index Explained</a>; <a href="https://qdrant.tech/documentation/manage-data/indexing/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Indexing</a></p>
+<h2 id="_4">五、哪个检索效果更好？</h2>
+<p>实际上，<strong>向量数据库本身并不决定 RAG 的语义理解能力。</strong></p>
+<p>假设采用相同的：</p>
+<ul>
+<li>Embedding 模型</li>
+<li>文档切块策略</li>
+<li>向量距离计算方式</li>
+<li>检索 Top-K</li>
+<li>Reranker 模型</li>
+<li>元数据过滤条件</li>
+</ul>
+<p>如果两者都执行精确向量检索，除了浮点误差和同分排序等情况，理论上检索结果基本一致。</p>
+<p>使用近似最近邻搜索（ANN）时，两者的索引算法和配置才会带来召回率、延迟以及资源占用方面的差异。</p>
+<p>例如，你的 AgentHub 中曾将 BGE-M3 替换为 Qwen Embedding，在 SciFact Test 300 上，纯 Dense Recall@20 从 83.52% 提高到了 93.00%。</p>
+<p>这种提升主要来自 Embedding 模型，而不是向量数据库。</p>
+<p>所以不能简单地认为将 Qdrant 换成 Milvus，就能够提升 RAG 的准确率。</p>
+<h2 id="_5">六、什么情况下选择哪个？</h2>
+<table>
+<thead>
+<tr>
+<th>应用场景</th>
+<th>优先考虑</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>个人 RAG 项目</td>
+<td>Qdrant</td>
+</tr>
+<tr>
+<td>企业知识库</td>
+<td>Qdrant / Milvus</td>
+</tr>
+<tr>
+<td>多租户 Agent 平台</td>
+<td>Qdrant</td>
+</tr>
+<tr>
+<td>Agent 长期记忆</td>
+<td>Qdrant</td>
+</tr>
+<tr>
+<td>数十亿级向量检索</td>
+<td>重点评估 Milvus</td>
+</tr>
+<tr>
+<td>大型商品推荐系统</td>
+<td>重点评估 Milvus</td>
+</tr>
+<tr>
+<td>GPU 加速向量检索</td>
+<td>Milvus</td>
+</tr>
+<tr>
+<td>低成本服务器部署</td>
+<td>Qdrant</td>
+</tr>
+<tr>
+<td>需要多种索引算法进行实验</td>
+<td>Milvus</td>
+</tr>
+</tbody>
+</table>
+<p>这只是选型倾向，并非严格的规模分界线。实际性能需要在相同硬件、数据集和召回率要求下进行测试。</p>
+<p><strong>对于你的 AgentHub，我建议继续使用 Qdrant。</strong> 当前项目的重点是 Agent Runtime、工具治理、知识库检索、智能体评测和发布门禁，没有必要为了技术栈的丰富程度增加数据库迁移成本。</p>
+<p>不过，完全可以设计统一的向量存储抽象层：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
+    A["Knowledge Retrieval Service"] --&gt; B["VectorStore 接口"]
+    B --&gt; C["Qdrant"]
+    B --&gt; D["Milvus"]
+    B --&gt; E["pgvector"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这样上层业务不需要依赖具体数据库的实现，也方便后续进行数据库性能对比。</p>
+<h2 id="_6">七、面试怎么回答？</h2>
+<p>假如面试官问：<strong>为什么你的 RAG 项目选择 Qdrant，而不是 Milvus？</strong></p>
+<p>可以这样回答：</p>
+<blockquote>
+<p>Qdrant 和 Milvus 都支持向量检索、混合检索以及分布式部署。Milvus 的优势主要在于存算分离架构、多种索引算法以及大规模向量检索能力。Qdrant 则部署相对简单，并且对 Payload 元数据过滤有较好的支持。
+我的项目主要面向企业知识库和多租户 Agent 场景，除了语义相似度检索，还需要按照用户、知识库和文档范围进行过滤，因此选择 Qdrant 可以兼顾检索能力、开发效率和运维成本。如果未来业务规模显著扩大，也可以通过统一存储接口接入 Milvus，并根据实际性能测试进行选型。</p>
+</blockquote>
+<p>对于求职来说，两者的 API 不需要全部背下来，重点掌握 <strong>HNSW、IVF、向量量化、ANN、混合检索、元数据过滤、分片与副本、Recall 与 QPS 的权衡</strong>，这些才是向量数据库中具有普适性的知识。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-11.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-13.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#_1">一、向量数据库是做什么的？</a></li><li class="lv2"><a href="#milvus-qdrant">二、Milvus 与 Qdrant 的核心区别</a></li><li class="lv2"><a href="#_2">三、底层架构区别</a></li><li class="lv3"><a href="#1-qdrant">1. Qdrant</a></li><li class="lv3"><a href="#2-milvus">2. Milvus</a></li><li class="lv2"><a href="#_3">四、向量索引有什么区别？</a></li><li class="lv3"><a href="#hnsw">HNSW：分层近邻图</a></li><li class="lv3"><a href="#ivf">IVF：倒排文件索引</a></li><li class="lv2"><a href="#_4">五、哪个检索效果更好？</a></li><li class="lv2"><a href="#_5">六、什么情况下选择哪个？</a></li><li class="lv2"><a href="#_6">七、面试怎么回答？</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:12",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
