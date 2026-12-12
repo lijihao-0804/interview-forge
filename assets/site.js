@@ -1,3 +1,52 @@
+(function arrangePhoneOutline() {
+  const title = document.querySelector('.hot100-solution h1');
+  const rail = document.querySelector('.sol-rail-right');
+  const toc = rail?.querySelector('.toc');
+  if (!title || !toc) return;
+
+  const phone = matchMedia('(max-width: 640px)');
+  function disclosure(className, label) {
+    const details = document.createElement('details');
+    details.className = className;
+    const summary = document.createElement('summary');
+    summary.textContent = label;
+    details.append(summary);
+    return details;
+  }
+  const outline = disclosure('solution-phone-outline', rail.getAttribute('aria-label') || '本页目录');
+  const progress = document.getElementById('solutionProgress');
+  const progressPosition = document.createComment('original progress position');
+  const mobileProgress = progress && disclosure('solution-phone-progress', '本题学习状态');
+  progress?.before(progressPosition);
+  outline.addEventListener('click', (event) => {
+    if (event.target.closest('.toc a[href^="#"]')) outline.open = false;
+  });
+  let phoneLayout = false;
+  function placeOutline() {
+    if (phone.matches === phoneLayout) return;
+    phoneLayout = phone.matches;
+    if (phoneLayout) {
+      outline.append(toc);
+      title.after(outline);
+      rail.hidden = true;
+      if (mobileProgress) {
+        mobileProgress.append(progress);
+        outline.after(mobileProgress);
+      }
+    } else {
+      rail.append(toc);
+      rail.hidden = false;
+      outline.remove();
+      if (mobileProgress) {
+        progressPosition.after(progress);
+        mobileProgress.remove();
+      }
+    }
+  }
+  placeOutline();
+  window.addEventListener('resize', placeOutline, { passive: true });
+})();
+
 function fallbackCopy(text) {
   const textarea = document.createElement('textarea');
   textarea.value = text;

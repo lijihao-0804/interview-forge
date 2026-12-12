@@ -50,6 +50,31 @@
   function initInteractions() {
     var document = root.document;
     if (!document || !document.body) return;
+    var phone = root.matchMedia("(max-width: 600px)");
+    var placements = Array.from(document.querySelectorAll("[data-phone-before]")).flatMap(function (element) {
+      var destination = document.getElementById(element.dataset.phoneBefore);
+      if (!destination) return [];
+      var originalPosition = document.createComment("original layout position");
+      element.before(originalPosition);
+      return [{ element: element, destination: destination, originalPosition: originalPosition }];
+    });
+    if (placements.length) {
+      var phoneLayout = false;
+      var applyPhoneLayout = function () {
+        if (phone.matches === phoneLayout) return;
+        phoneLayout = phone.matches;
+        var focused = document.activeElement;
+        placements.forEach(function (placement) {
+          if (phoneLayout) placement.destination.before(placement.element);
+          else placement.originalPosition.after(placement.element);
+        });
+        if (focused && focused !== document.activeElement && focused.isConnected) {
+          focused.focus({ preventScroll: true });
+        }
+      };
+      applyPhoneLayout();
+      root.addEventListener("resize", applyPhoneLayout, { passive: true });
+    }
     var reducedMotion = root.matchMedia("(prefers-reduced-motion: reduce)");
     var interactiveSelector = [
       "button",
