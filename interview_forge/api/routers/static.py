@@ -278,7 +278,8 @@ def _inject_html(path: str, body: bytes, *, embedded: bool = False) -> bytes:
         # target has priority over "resume last position".
         head_extra = b'<script>(function(){try{var q=new URLSearchParams(location.search).get("q");if(!q)return;var m=location.pathname.match(/^\\/library\\/([^/]+)\\/chapter-(\\d+)\\.html$/);if(!m)return;var keys=[m[1]+":"+m[2],m[1]+":"+m[1]+":"+m[2]];var raw=localStorage.getItem("readingPos:v1");if(!raw)return;var all=JSON.parse(raw),changed=false;keys.forEach(function(k){if(all&&Object.prototype.hasOwnProperty.call(all,k)){delete all[k];changed=true;}});if(changed)localStorage.setItem("readingPos:v1",JSON.stringify(all));}catch(e){}})();</script>'
     if path.startswith("/books/hot100/05-可视化/") or path == "/docs/面试准备/项目面试报告.html":
-        head_extra += b'<link rel="stylesheet" href="/assets/teaching-surface.css?v=20261118-study">'
+        version = DELIVERED_ASSET_VERSIONS["teaching-surface.css"]
+        head_extra += f'<link rel="stylesheet" href="/assets/teaching-surface.css?v={version}">'.encode()
     head_marker = b"</head>"
     head_index = body.lower().find(head_marker)
     if head_index >= 0 and (icon_html or head_extra):

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script src="assets/time-utils.js?v=2"></script>
 <script src="assets/ui.js?v=1"></script>
@@ -228,6 +228,7 @@ padding:10px;border:1px solid var(--line);border-radius:var(--radius-2);backgrou
     <a class="brand" href="cockpit.html" data-navigation-policy="same-tab" aria-label="Interview Forge 学习中控台"><img src="assets/icons/icon-192.png" width="34" height="34" alt="">Interview Forge</a>
     <a class="quick-jump" href="#learningEntries">全部入口</a>
   </header>
+  <div class="workspace-account" id="workspaceAccount" role="group" aria-label="账号与协作"></div>
   <section class="hero" aria-labelledby="cockpitTitle">
     <div class="hero-grid">
       <div class="hero-time">
@@ -240,6 +241,15 @@ padding:10px;border:1px solid var(--line);border-radius:var(--radius-2);backgrou
           <div class="g-day" id="gday">—</div>
         </div>
       </div>
+      <section class="launchpad" aria-labelledby="launchTitle">
+        <div class="launchpad-head"><h2 id="launchTitle">搜索学习内容</h2></div>
+        <form class="launch-search" id="launchSearch" action="index.html" method="get" role="search">
+          <label for="launchQuery">搜索</label><input id="launchQuery" type="search" name="q" placeholder="题号、题名或知识点" autocomplete="off" maxlength="200">
+          <label for="launchScope">搜索范围</label><select id="launchScope"><option value="index.html">Hot 100 题库</option><option value="library/hot200-extra/index.html">Hot 200 补充卷</option><option value="library/search.html">书架全文</option></select>
+          <button type="submit">查找</button>
+        </form>
+        <p class="launch-recent" id="launchRecent" hidden>本机上次搜索：<a id="launchRecentLink" data-navigation-policy="same-tab"></a><button id="launchClearRecent" type="button">清除</button></p>
+      </section>
       <section class="weather-card auth-private" aria-labelledby="weather-place">
         <div class="weather-head"><span class="weather-place" id="weather-place">南京</span><span class="weather-state" id="weather-state" aria-live="polite">天气加载中…</span></div>
         <div class="weather-main" id="weather-main"><span class="weather-icon" id="weather-icon" aria-hidden="true">🌤️</span><strong class="weather-temp" id="weather-temp">--°</strong><span class="weather-condition"><span class="weather-desc" id="weather-desc">等待天气数据</span><span class="weather-feels" id="weather-feels">体感 --°</span></span></div>
@@ -248,15 +258,6 @@ padding:10px;border:1px solid var(--line);border-radius:var(--radius-2);backgrou
         <div class="weather-actions"><button type="button" id="weather-city">选择城市</button><button type="button" id="weather-geo">⌖ 使用当前位置</button><button class="weather-reset" type="button" id="weather-reset" hidden>恢复南京</button><button class="weather-refresh" type="button" id="weather-refresh" title="刷新天气" aria-label="刷新天气">↻</button></div>
       </section>
     </div>
-    <section class="launchpad" aria-labelledby="launchTitle">
-      <div class="launchpad-head"><h2 id="launchTitle">搜索学习内容</h2></div>
-      <form class="launch-search" id="launchSearch" action="index.html" method="get" role="search">
-        <label for="launchQuery">搜索</label><input id="launchQuery" type="search" name="q" placeholder="题号、题名或知识点" autocomplete="off" maxlength="200">
-        <label for="launchScope">范围</label><select id="launchScope"><option value="index.html">Hot 100 题库</option><option value="library/hot200-extra/index.html">Hot 200 补充卷</option><option value="library/search.html">书架全文</option></select>
-        <button type="submit">查找</button>
-      </form>
-      <p class="launch-recent" id="launchRecent" hidden>本机上次搜索：<a id="launchRecentLink" data-navigation-policy="same-tab"></a><button id="launchClearRecent" type="button">清除</button></p>
-    </section>
   </section>
 
   <section class="guest-mode" id="guestMode" hidden aria-live="polite"><div><strong id="guestModeTitle">游客模式</strong><p id="guestModeCopy">题解和书架可直接阅读，登录后可保存进度。</p></div><div class="guest-mode-actions"><a id="guestLoginLink" href="pages/login.html">登录</a><a class="primary" id="guestRegisterLink" href="pages/register.html">注册</a></div></section>
@@ -385,6 +386,7 @@ padding:10px;border:1px solid var(--line);border-radius:var(--radius-2);backgrou
       <a class="entry" href="pages/tools.html" data-navigation-policy="same-tab" id="entry-tools" hidden><span class="e-ico">🧰</span><span class="e-name">工具箱</span></a>
     </div>
   </nav>
+  <div class="workspace-utilities" id="workspaceUtilities" role="group" aria-label="页面工具"></div>
 </main>
 
 <script>
@@ -647,7 +649,8 @@ padding:10px;border:1px solid var(--line);border-radius:var(--radius-2);backgrou
   document.getElementById("weather-modal").addEventListener("keydown", function (event) {
     if (event.key === "Escape") { event.preventDefault(); closeWeatherModal(); }
     if (event.key === "Tab") {
-      var focusable = this.querySelectorAll("button:not([disabled]),input:not([disabled])");
+      var focusable = Array.from(this.querySelectorAll("button:not(:disabled),input:not(:disabled)"))
+        .filter(function (control) { return control.getClientRects().length > 0; });
       if (!focusable.length) return;
       var first = focusable[0], last = focusable[focusable.length - 1];
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }

@@ -192,6 +192,7 @@ readerVisualFrames.forEach((frame) => {
     bar.querySelectorAll('.forge-lang-chip').forEach((chip) => {
       const availableForChip = available.has(chip.dataset.lang);
       chip.classList.toggle('active', chip.dataset.lang === effectiveLang);
+      chip.setAttribute('aria-pressed', String(chip.dataset.lang === effectiveLang));
       chip.classList.toggle('unavailable', !availableForChip);
       chip.disabled = !availableForChip;
     });
