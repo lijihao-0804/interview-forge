@@ -116,8 +116,7 @@
 <p>两者都是可以用于生产环境的向量数据库，并不是一个企业级、一个玩具级。<a href="https://milvus.io/docs/overview.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">What is Milvus</a>; <a href="https://qdrant.tech/documentation/overview/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Overview</a>; <a href="https://qdrant.tech/documentation/hybrid-queries/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Hybrid Queries</a>; <a href="https://github.com/qdrant/qdrant?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GitHub - qdrant/qdrant: Qdrant - High-performance, massive-scale Vector Database and Vector Search Engine for the next generation of AI. Also available in the cloud https://cloud.qdrant.io/</a></p>
 <h2 id="_2">三、底层架构区别</h2>
 <h3 id="1-qdrant">1. Qdrant</h3>
-<p>Qdrant 的架构相对直接，下面是简化后的逻辑结构。</p>
-<p>Qdrant 将一条数据称为 Point，其中包含 ID、Vector 和 Payload。</p>
+<p>Qdrant 的架构相对直接：它将一条数据称为 Point，其中包含 ID、Vector 和 Payload。</p>
 <p>例如，你的知识库可以将一个文档 Chunk 存储为：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="p">{</span>
     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="mi">1001</span><span class="p">,</span>
@@ -135,9 +134,7 @@
 <p>例如，既需要找到与问题语义相似的文档，又必须满足指定用户、知识库和文档范围的限制。Qdrant 可以将过滤条件与向量检索结合执行，而不是简单地先召回再过滤。<a href="https://qdrant.tech/documentation/overview/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Overview</a>; <a href="https://qdrant.tech/documentation/manage-data/indexing/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Indexing</a></p>
 <p>这对于企业级 RAG 的多租户、知识库隔离和权限控制非常有用，不过应用层仍然需要负责权限校验。</p>
 <h3 id="2-milvus">2. Milvus</h3>
-<p>Milvus 更侧重于大型分布式向量数据库的架构设计。</p>
-<p>Milvus 分布式架构简化示意图，不同版本的组件划分有所区别。</p>
-<p>Milvus 将查询、数据处理、任务协调和持久化存储等职责拆分，使计算和存储可以相对独立地扩展。</p>
+<p>Milvus 更侧重于大型分布式向量数据库的架构设计，不同版本的组件划分有所区别：它将查询、数据处理、任务协调和持久化存储等职责拆分，使计算和存储可以相对独立地扩展。</p>
 <p>例如，查询压力增加时，可以扩展查询节点；索引构建压力增加时，可以扩展相应的计算资源。</p>
 <p>这种设计更加适合大规模、高并发的向量检索业务，但也增加了系统部署和运维复杂度。<a href="https://milvus.io/docs/architecture_overview.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Milvus Architecture Overview</a>; <a href="https://milvus.io/solutions/distributed-vector-database?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Milvus Architecture: Distributed Vector Database at Scale</a></p>
 <h2 id="_3">四、向量索引有什么区别？</h2>
@@ -196,14 +193,13 @@
 <p>不需要遍历所有向量，而是通过图中的邻居逐步逼近目标，具有较好的查询速度和召回率。Qdrant 的稠密向量检索主要围绕这一算法优化。</p>
 <h3 id="ivf">IVF：倒排文件索引</h3>
 <p>Inverted File Index，基本思想是先对向量进行聚类，然后只搜索距离查询向量最近的若干个聚类。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">全部向量
-   ├── 聚类 A：10000 个向量
-   ├── 聚类 B：10000 个向量  ← 搜索
-   ├── 聚类 C：10000 个向量  ← 搜索
-   └── 聚类 D：10000 个向量
-
-查询时只搜索最相关的聚类 B 和 C
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    Q["查询向量"] --&gt; A["全部向量"]
+    A --&gt; B["聚类 A：10000 个向量"]
+    A --&gt; C["聚类 B：10000 个向量（搜索）"]
+    A --&gt; D["聚类 C：10000 个向量（搜索）"]
+    A --&gt; E["聚类 D：10000 个向量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>图注：查询时只搜索最相关的聚类 B 和 C，其余聚类不参与计算。</p>
 <p>Milvus 提供更多的索引选择，可以针对内存、延迟、吞吐量和召回率进行不同的优化。<a href="https://milvus.io/docs/index-explained.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Index Explained</a>; <a href="https://qdrant.tech/documentation/manage-data/indexing/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Indexing</a></p>
 <h2 id="_4">五、哪个检索效果更好？</h2>
 <p>实际上，<strong>向量数据库本身并不决定 RAG 的语义理解能力。</strong></p>
@@ -218,7 +214,7 @@
 </ul>
 <p>如果两者都执行精确向量检索，除了浮点误差和同分排序等情况，理论上检索结果基本一致。</p>
 <p>使用近似最近邻搜索（ANN）时，两者的索引算法和配置才会带来召回率、延迟以及资源占用方面的差异。</p>
-<p>例如，你的 AgentHub 中曾将 BGE-M3 替换为 Qwen Embedding，在 SciFact Test 300 上，纯 Dense Recall\@20 从 83.52% 提高到了 93.00%。</p>
+<p>例如，你的 AgentHub 中曾将 BGE-M3 替换为 Qwen Embedding，在 SciFact Test 300 上，纯 Dense Recall@20 从 83.52% 提高到了 93.00%。</p>
 <p>这种提升主要来自 Embedding 模型，而不是向量数据库。</p>
 <p>所以不能简单地认为将 Qdrant 换成 Milvus，就能够提升 RAG 的准确率。</p>
 <h2 id="_5">六、什么情况下选择哪个？</h2>
@@ -271,14 +267,11 @@
 <p>这只是选型倾向，并非严格的规模分界线。实际性能需要在相同硬件、数据集和召回率要求下进行测试。</p>
 <p><strong>对于你的 AgentHub，我建议继续使用 Qdrant。</strong> 当前项目的重点是 Agent Runtime、工具治理、知识库检索、智能体评测和发布门禁，没有必要为了技术栈的丰富程度增加数据库迁移成本。</p>
 <p>不过，完全可以设计统一的向量存储抽象层：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Knowledge Retrieval Service
-           │
-    VectorStore 接口
-           │
-    ┌──────┼──────┐
-    ↓      ↓      ↓
- Qdrant  Milvus  pgvector
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["Knowledge Retrieval Service"] --&gt; B["VectorStore 接口"]
+    B --&gt; C["Qdrant"]
+    B --&gt; D["Milvus"]
+    B --&gt; E["pgvector"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样上层业务不需要依赖具体数据库的实现，也方便后续进行数据库性能对比。</p>
 <h2 id="_6">七、面试怎么回答？</h2>
 <p>假如面试官问：<strong>为什么你的 RAG 项目选择 Qdrant，而不是 Milvus？</strong></p>

@@ -3,18 +3,20 @@
 <main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:12"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">Transformer 与 Embedding / Reranker / LLM 的关系</span></nav><div class="module-meta">大模型应用 · 第 12 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>Transformer 与 Embedding / Reranker / LLM 的关系</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>对，<strong>目前主流 RAG 系统中的 Embedding 模型和 Reranker 模型，绝大多数都是基于 Transformer 架构训练的。</strong></p>
 <p>甚至我们常用的生成式大语言模型也是基于 Transformer。三者主要区别在于网络结构、训练目标和输出方式。</p>
 <h2 id="_1">一、三类模型的关系</h2>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">                   Transformer
-                        │
-          ┌─────────────┼─────────────┐
-          ▼             ▼             ▼
-      Embedding      Reranker        LLM
-      向量模型        重排序模型      生成模型
-          │             │             │
-      对比学习        相关性学习      文本生成训练
-          │             │             │
-          ▼             ▼             ▼
-      文本向量        相关性得分      自然语言
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    T["Transformer"]
+    E["Embedding 向量模型"]
+    R["Reranker 重排序模型"]
+    L["LLM 生成模型"]
+    T --&gt; E
+    T --&gt; R
+    T --&gt; L
+    E --&gt; ET["对比学习"]
+    R --&gt; RT["相关性学习"]
+    L --&gt; LT["文本生成训练"]
+    ET --&gt; EO["文本向量"]
+    RT --&gt; RO["相关性得分"]
+    LT --&gt; LO["自然语言"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -145,15 +147,14 @@
 <p>早期的 Embedding 和 Reranker 模型主要基于 BERT 一类的 Encoder-only 架构。</p>
 <p>而现代模型也越来越多地利用已经具有强大语言理解能力的 Decoder-only 大模型进行改造。</p>
 <p>例如：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">BERT类基础模型
-    ├── 对比学习训练 → BGE Embedding
-    └── 相关性训练   → BGE Reranker（经典版本）
-
-Qwen3基础模型
-    ├── 对比学习训练 → Qwen3-Embedding
-    ├── 相关性训练   → Qwen3-Reranker
-    └── 后训练       → Qwen3-Instruct
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    B["BERT类基础模型"]
+    B --&gt; B1["对比学习训练 → BGE Embedding"]
+    B --&gt; B2["相关性训练 → BGE Reranker（经典版本）"]
+    Q["Qwen3基础模型"]
+    Q --&gt; Q1["对比学习训练 → Qwen3-Embedding"]
+    Q --&gt; Q2["相关性训练 → Qwen3-Reranker"]
+    Q --&gt; Q3["后训练 → Qwen3-Instruct"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h2 id="rag-transformer">四、是不是 RAG 中所有的检索算法都基于 Transformer？</h2>
 <p>不是。</p>
 <table>

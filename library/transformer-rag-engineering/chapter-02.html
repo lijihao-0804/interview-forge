@@ -8,30 +8,17 @@
 <blockquote>
 <p>调研近年来 RAG 检索技术的发展，搜索相关论文，对比不同方法的性能，最终生成一份研究报告。</p>
 </blockquote>
-<p>这个任务显然不能仅靠一次工具调用完成，而是需要拆分。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">用户目标
-    │
-    ▼
-理解任务与需求
-    │
-    ▼
-制定执行计划
-    │
-    ├── Task 1：检索相关论文
-    │
-    ├── Task 2：获取论文全文
-    │
-    ├── Task 3：提取方法与实验数据
-    │
-    ├── Task 4：对比不同方法
-    │
-    ├── Task 5：检查证据与引用
-    │
-    └── Task 6：生成研究报告
-            │
-            ▼
-         最终交付
-</code></pre></div>
+<p>这个任务显然不能仅靠一次工具调用完成，而是需要拆分。如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["用户目标"] --&gt; B["理解任务与需求"]
+    B --&gt; C["制定执行计划"]
+    C --&gt; T1["Task 1：检索相关论文"]
+    C --&gt; T2["Task 2：获取论文全文"]
+    C --&gt; T3["Task 3：提取方法与实验数据"]
+    C --&gt; T4["Task 4：对比不同方法"]
+    C --&gt; T5["Task 5：检查证据与引用"]
+    C --&gt; T6["Task 6：生成研究报告"]
+    T6 --&gt; D["最终交付"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>但是任务编排不只是简单地生成一个任务清单，还要解决：</p>
 <ul>
 <li><strong>任务分解：</strong> 一个复杂目标如何拆分成多个子任务？</li>
@@ -94,28 +81,16 @@
 <p>严格来说，这些概念并不完全处于同一个抽象层级。例如 DAG 是任务组织方式，Reflection 是反馈机制，Multi-Agent 是协作架构。它们可以相互组合，并不是互斥的。</p>
 <h3 id="1-workflow">1. Workflow：固定工作流编排</h3>
 <p>这是最简单，也是最容易控制的一种方式。</p>
-<p>开发者提前定义好任务执行流程。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">START
-  │
-  ▼
-意图识别
-  │
-  ▼
-知识库检索
-  │
-  ▼
-文档重排序
-  │
-  ▼
-生成答案
-  │
-  ▼
-质量检查
-  │
-  ├── 不合格 ──→ 重新检索
-  │
-  └── 合格 ────→ END
-</code></pre></div>
+<p>开发者提前定义好任务执行流程。如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    S["START"] --&gt; A["意图识别"]
+    A --&gt; B["知识库检索"]
+    B --&gt; C["文档重排序"]
+    C --&gt; D["生成答案"]
+    D --&gt; E["质量检查"]
+    E --&gt;|不合格| R["重新检索"]
+    R --&gt; B
+    E --&gt;|合格| Z["END"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>伪代码：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">workflow</span><span class="p">(</span><span class="n">query</span><span class="p">):</span>
     <span class="n">intent</span> <span class="o">=</span> <span class="n">classify_intent</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
@@ -139,47 +114,39 @@
 <p>适合客服、审批、标准 RAG、企业自动化等场景。</p>
 <h3 id="2-react">2. ReAct：动态任务编排</h3>
 <p>ReAct 全称为 Reasoning and Acting，即推理与行动。</p>
-<p>它不要求 Agent 提前制定完整计划，而是根据当前状态决定下一步行动。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">用户目标
-    │
-    ▼
-LLM 判断下一步
-    │
-    ▼
-选择并调用工具
-    │
-    ▼
-获取 Observation
-    │
-    ▼
-LLM 根据结果重新决策
-    │
-    ├── 继续调用工具 ──┐
-    │                  │
-    │  ←───────────────┘
-    │
-    └── 完成任务 → END
-</code></pre></div>
+<p>它不要求 Agent 提前制定完整计划，而是根据当前状态决定下一步行动。如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["用户目标"] --&gt; B["LLM 判断下一步"]
+    B --&gt; C["选择并调用工具"]
+    C --&gt; D["获取 Observation"]
+    D --&gt; E["LLM 根据结果重新决策"]
+    E --&gt;|继续调用工具| C
+    E --&gt;|完成任务| Z["END"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如，用户要求查询某篇论文：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Step 1
-行动：搜索论文标题
-观察：获得五篇相关论文
-
-Step 2
-行动：读取第一篇论文
-观察：没有需要的实验数据
-
-Step 3
-行动：读取第二篇论文
-观察：获得实验数据，但缺少基线
-
-Step 4
-行动：搜索基线方法的原始论文
-观察：获得对比数据
-
-Step 5
-行动：整理结果并回答
-</code></pre></div>
+<p><strong>Step 1</strong></p>
+<ul>
+<li>行动：搜索论文标题</li>
+<li>观察：获得五篇相关论文</li>
+</ul>
+<p><strong>Step 2</strong></p>
+<ul>
+<li>行动：读取第一篇论文</li>
+<li>观察：没有需要的实验数据</li>
+</ul>
+<p><strong>Step 3</strong></p>
+<ul>
+<li>行动：读取第二篇论文</li>
+<li>观察：获得实验数据，但缺少基线</li>
+</ul>
+<p><strong>Step 4</strong></p>
+<ul>
+<li>行动：搜索基线方法的原始论文</li>
+<li>观察：获得对比数据</li>
+</ul>
+<p><strong>Step 5</strong></p>
+<ul>
+<li>行动：整理结果并回答</li>
+</ul>
 <p>其核心代码可以简化为：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">react_agent</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">tools</span><span class="p">):</span>
     <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">20</span><span class="p">):</span>
@@ -208,28 +175,15 @@ Step 5
 <p>适合开放式问答、探索型任务和工具使用型 Agent。</p>
 <h3 id="3-plan-and-execute">3. Plan-and-Execute：先规划后执行</h3>
 <p>这种范式更接近我们通常理解的复杂任务编排。</p>
-<p>系统首先由 Planner（规划器）生成计划，再交给 Executor（执行器）执行。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">             用户目标
-                │
-                ▼
-          Planner 规划器
-                │
-                ▼
-          结构化任务计划
-                │
-                ▼
-          Executor 执行器
-                │
-                ▼
-           执行结果检查
-                │
-      ┌─────────┴─────────┐
-      ▼                   ▼
-   Replanner           完成任务
-   重新规划
-      │
-      └──→ Executor
-</code></pre></div>
+<p>系统首先由 Planner（规划器）生成计划，再交给 Executor（执行器）执行。如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["用户目标"] --&gt; B["Planner 规划器"]
+    B --&gt; C["结构化任务计划"]
+    C --&gt; D["Executor 执行器"]
+    D --&gt; E["执行结果检查"]
+    E --&gt;|需要重新规划| R["Replanner 重新规划"]
+    R --&gt; D
+    E --&gt;|完成任务| Z["完成任务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Planner 可以输出这样的结构化 JSON：</p>
 <div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
 <span class="w">  </span><span class="nt">&quot;goal&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;生成RAG技术调研报告&quot;</span><span class="p">,</span>
@@ -310,32 +264,33 @@ Step 5
 <h3 id="4-dag">4. DAG：基于依赖关系的任务编排</h3>
 <p>DAG 全称是 Directed Acyclic Graph，即有向无环图。</p>
 <p>它解决的是多个任务之间的依赖关系以及并行调度问题。</p>
-<p>例如进行技术调研：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">                 用户目标
-                     │
-                     ▼
-                 任务规划
-                     │
-         ┌───────────┼───────────┐
-         ▼           ▼           ▼
-     搜索论文     搜索GitHub    搜索行业报告
-         │           │           │
-         ▼           ▼           ▼
-     论文分析      代码分析      行业分析
-         │           │           │
-         └───────────┼───────────┘
-                     ▼
-                 综合比较
-                     │
-                     ▼
-                 生成报告
-</code></pre></div>
+<p>例如进行技术调研，如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["用户目标"] --&gt; B["任务规划"]
+    B --&gt; C1["搜索论文"]
+    B --&gt; C2["搜索 GitHub"]
+    B --&gt; C3["搜索行业报告"]
+    C1 --&gt; D1["论文分析"]
+    C2 --&gt; D2["代码分析"]
+    C3 --&gt; D3["行业分析"]
+    D1 --&gt; E["综合比较"]
+    D2 --&gt; E
+    D3 --&gt; E
+    E --&gt; F["生成报告"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>三个搜索任务之间没有依赖，因此可以并行执行。</p>
-<p>假设三个任务分别耗时 5 秒、8 秒和 10 秒：</p>
-<ul>
-<li>串行执行：23 秒。</li>
-<li>理想并行执行：10 秒。</li>
-</ul>
+<p>假设三个任务分别耗时 5 秒、8 秒和 10 秒，串行执行共 23 秒，理想并行执行只需 10 秒：</p>
+<figure class="mermaid-diagram" data-diagram-type="gantt"><pre class="mermaid" aria-label="图表">gantt
+    title 串行执行 vs 并行执行（三个搜索任务）
+    dateFormat  s
+    axisFormat  %S
+    section 串行执行
+    搜索论文        :s1, 0, 5s
+    搜索 GitHub     :s2, after s1, 8s
+    搜索行业报告    :s3, after s2, 10s
+    section 并行执行
+    搜索论文        :p1, 0, 5s
+    搜索 GitHub     :p2, 0, 8s
+    搜索行业报告    :p3, 0, 10s</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>DAG 调度的核心逻辑如下：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">while</span> <span class="n">unfinished_tasks</span><span class="p">:</span>
 
@@ -357,24 +312,13 @@ Step 5
 <p>DAG 可以由开发者提前定义，也可以由 Planner 动态生成。</p>
 <p>注意，<strong>DAG 本身不允许循环，但 Agent 的外层控制流程可以包含循环</strong>，例如执行失败后重新生成一个 DAG。</p>
 <h3 id="5-reflection">5. Reflection：基于反馈的迭代编排</h3>
-<p>Reflection 是让 Agent 对自己的执行结果进行反思和改进。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">        用户目标
-            │
-            ▼
-      Generator 生成器
-            │
-            ▼
-       Critic 评价器
-            │
-     ┌──────┴──────┐
-     ▼             ▼
-  不合格          合格
-     │             │
-     ▼             ▼
-  修改建议        输出
-     │
-     └──→ Generator
-</code></pre></div>
+<p>Reflection 是让 Agent 对自己的执行结果进行反思和改进。如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["用户目标"] --&gt; B["Generator 生成器"]
+    B --&gt; C["Critic 评价器"]
+    C --&gt;|不合格| D["修改建议"]
+    D --&gt; B
+    C --&gt;|合格| Z["输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如代码 Agent：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n0["生成代码"]
@@ -395,50 +339,35 @@ Step 5
 <p>对于能够通过程序判断的问题，优先使用确定性验证，而不是让模型自己判断自己是否正确。</p>
 <h3 id="6-multi-agent">6. Multi-Agent：多智能体协作编排</h3>
 <p>多 Agent 将复杂任务分配给具有不同职责的智能体。</p>
-<p>一种常见的方式是 Supervisor 模式：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">             Supervisor Agent
-              总体任务管理
-                    │
-       ┌────────────┼────────────┐
-       ▼            ▼            ▼
- Research Agent  Coding Agent  Analysis Agent
-   信息检索        代码执行       数据分析
-       │            │            │
-       └────────────┼────────────┘
-                    ▼
-              Reviewer Agent
-                    │
-                    ▼
-                最终结果
-</code></pre></div>
+<p>一种常见的方式是 Supervisor 模式，如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    S["Supervisor Agent（总体任务管理）"] --&gt; R1["Research Agent（信息检索）"]
+    S --&gt; R2["Coding Agent（代码执行）"]
+    S --&gt; R3["Analysis Agent（数据分析）"]
+    R1 --&gt; V["Reviewer Agent"]
+    R2 --&gt; V
+    R3 --&gt; V
+    V --&gt; Z["最终结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Supervisor 负责理解用户目标、分配任务、收集子 Agent 的执行结果，并决定是否继续执行。</p>
 <p>而各个子 Agent 可以有独立的 Prompt、工具、模型、上下文、权限和执行状态。</p>
 <p>不过，并不是给每个节点配置一个 LLM 就意味着多 Agent 一定更好。多 Agent 会带来额外的通信开销、上下文传递成本、协调难度和错误传播问题。</p>
 <h2 id="_3">三、任务编排在工程上到底是怎么实现的？</h2>
 <p>前面讲的是设计思想，下面讲真正的工程实现。</p>
-<p>一个完整的任务编排系统通常包含以下模块：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">用户请求
-    │
-    ▼
-┌─────────────────────────────┐
-│       Agent Orchestrator    │
-│          任务编排器          │
-│                             │
-│  Planner     任务规划       │
-│  Scheduler   任务调度       │
-│  State       状态管理       │
-│  Executor    任务执行       │
-│  Verifier    结果验证       │
-│  Recovery    异常恢复       │
-└──────────────┬──────────────┘
-               │
-       ┌───────┼────────┐
-       ▼       ▼        ▼
-      LLM     Tools   Sub-Agent
-               │
-               ▼
-       REST / MCP / RAG / DB
-</code></pre></div>
+<p>一个完整的任务编排系统通常包含以下模块，如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    U["用户请求"] --&gt; ORCH
+    subgraph ORCH["Agent Orchestrator（任务编排器）"]
+        P["Planner 任务规划"]
+        SC["Scheduler 任务调度"]
+        ST["State 状态管理"]
+        EX["Executor 任务执行"]
+        VF["Verifier 结果验证"]
+        RC["Recovery 异常恢复"]
+    end
+    ORCH --&gt; L["LLM"]
+    ORCH --&gt; T["Tools"]
+    ORCH --&gt; SA["Sub-Agent"]
+    T --&gt; API["REST / MCP / RAG / DB"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h3 id="1">1. 任务数据结构</h3>
 <p>首先需要将任务抽象成程序可以理解的对象。</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">dataclasses</span> <span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
@@ -463,44 +392,27 @@ Step 5
 </code></pre></div>
 <p>这样任务就不再只是模型生成的一段自然语言，而是一个具有生命周期、输入、输出和依赖关系的执行对象。</p>
 <h3 id="2">2. 状态机</h3>
-<p>每个任务都有自己的生命周期。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">PENDING（等待执行）
-    │
-    ▼
-READY（依赖满足）
-    │
-    ▼
-RUNNING（执行中）
-    │
-    ├──→ WAITING_APPROVAL（等待审批）
-    │           │
-    │           └──→ RUNNING
-    │
-    ├──→ SUCCEEDED（执行成功）
-    │
-    ├──→ FAILED（执行失败）
-    │        │
-    │        └──→ RETRYING ──→ RUNNING
-    │
-    └──→ CANCELLED（取消执行）
-</code></pre></div>
+<p>每个任务都有自己的生命周期，如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    P["PENDING（等待执行）"] --&gt; R["READY（依赖满足）"]
+    R --&gt; RU["RUNNING（执行中）"]
+    RU --&gt; WA["WAITING_APPROVAL（等待审批）"]
+    WA --&gt; RU
+    RU --&gt; SU["SUCCEEDED（执行成功）"]
+    RU --&gt; F["FAILED（执行失败）"]
+    F --&gt; RT["RETRYING"]
+    RT --&gt; RU
+    RU --&gt; CA["CANCELLED（取消执行）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>状态机的作用是约束合法的状态迁移。</p>
 <p>例如一个已经成功的任务，不能因为重复收到消息就再次执行。</p>
 <p>这也是之前我们学习的幂等性、原子操作、Checkpoint 和状态持久化发挥作用的地方。</p>
 <h3 id="3">3. 上下文与任务结果传递</h3>
-<p>任务之间不仅有执行顺序上的依赖，还有数据依赖。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Task 1：搜索论文
-    output = [论文A, 论文B, 论文C]
-                  │
-                  ▼
-Task 2：阅读论文
-    input = Task 1.output
-    output = [实验数据A, B, C]
-                  │
-                  ▼
-Task 3：生成报告
-    input = Task 2.output
-</code></pre></div>
+<p>任务之间不仅有执行顺序上的依赖，还有数据依赖。如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    T1["Task 1：搜索论文&lt;br/&gt;output = [论文A, 论文B, 论文C]"]
+    T2["Task 2：阅读论文&lt;br/&gt;input = Task 1.output&lt;br/&gt;output = [实验数据A, B, C]"]
+    T3["Task 3：生成报告&lt;br/&gt;input = Task 2.output"]
+    T1 --&gt; T2 --&gt; T3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>工程上通常不会简单地将所有任务产生的数据全部放入 LLM 的上下文，而是保存结构化结果，根据当前任务的需求按需加载。</p>
 <p>这就是任务编排与上下文工程的结合。</p>
 <h3 id="4">4. 异常处理与重新规划</h3>
@@ -594,22 +506,13 @@ Task 3：生成报告
 </tr>
 </tbody>
 </table>
-<p>一个简单的 ReAct Agent 可以通过如下结构实现：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">START
-  │
-  ▼
-LLM Node
-  │
-  ▼
-Conditional Edge
-  │
-  ├── 有工具调用 → Tool Node
-  │                    │
-  │                    ▼
-  │                 LLM Node
-  │
-  └── 无工具调用 → END
-</code></pre></div>
+<p>一个简单的 ReAct Agent 可以通过如下结构实现，如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    S["START"] --&gt; L["LLM Node"]
+    L --&gt; C["Conditional Edge"]
+    C --&gt;|有工具调用| T["Tool Node"]
+    T --&gt; L
+    C --&gt;|无工具调用| Z["END"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>代码示例：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">langgraph.graph</span> <span class="kn">import</span> <span class="n">StateGraph</span>
 <span class="kn">from</span> <span class="nn">langgraph.graph</span> <span class="kn">import</span> <span class="n">START</span><span class="p">,</span> <span class="n">END</span>
@@ -669,64 +572,42 @@ Conditional Edge
 </tr>
 </tbody>
 </table>
-<p>例如用户要求修复一个系统故障：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">任务编排
-    ├── 分析故障
-    ├── 制定修复方案
-    ├── 实施修复
-    └── 验证结果
-
-工作流编排
-    ├── 读取告警
-    ├── 根因分析
-    ├── 风险评估
-    ├── 人工审批
-    ├── 执行
-    └── 验证
-
-工具编排
-    ├── query_logs()
-    ├── query_metrics()
-    ├── get_topology()
-    ├── restart_service()
-    └── check_health()
-</code></pre></div>
+<p>例如用户要求修复一个系统故障，三者的粒度对比如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    R["编排粒度对比"]
+    R --&gt; A["任务编排"]
+    A --&gt; A1["分析故障"]
+    A --&gt; A2["制定修复方案"]
+    A --&gt; A3["实施修复"]
+    A --&gt; A4["验证结果"]
+    R --&gt; B["工作流编排"]
+    B --&gt; B1["读取告警"]
+    B --&gt; B2["根因分析"]
+    B --&gt; B3["风险评估"]
+    B --&gt; B4["人工审批"]
+    B --&gt; B5["执行"]
+    B --&gt; B6["验证"]
+    R --&gt; C["工具编排"]
+    C --&gt; C1["query_logs()"]
+    C --&gt; C2["query_metrics()"]
+    C --&gt; C3["get_topology()"]
+    C --&gt; C4["restart_service()"]
+    C --&gt; C5["check_health()"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>三者并不存在绝对的术语边界，但可以通过这种粒度上的区别来理解。</p>
 <h2 id="agenthub">六、结合你的 AgentHub 项目理解</h2>
-<p>根据我们此前讨论的 AgentHub 架构，它可以从以下几个层次理解任务编排。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">┌─────────────────────────────────┐
-│          用户业务目标            │
-│     客服 / 科研 / 代码 / 运维    │
-└────────────────┬────────────────┘
-                 ▼
-┌─────────────────────────────────┐
-│         Agent Runtime           │
-│                                 │
-│  模型决策 → 工具调用 → 结果反馈  │
-│      ↑                    │     │
-│      └────────────────────┘     │
-└────────────────┬────────────────┘
-                 ▼
-┌─────────────────────────────────┐
-│           工具治理层             │
-│                                 │
-│   参数校验 / 权限检查 / 风险评估 │
-│   人工审批 / 幂等控制 / 状态对账 │
-└────────────────┬────────────────┘
-                 ▼
-┌─────────────────────────────────┐
-│           工具执行层             │
-│     Built-in / REST / MCP       │
-└─────────────────────────────────┘
-
-横向支撑能力：
-
-  AgentVersion      配置冻结
-  Checkpoint        状态持久化
-  Context Engine    上下文管理
-  Evaluation        执行质量评测
-  Release Gate      版本发布门禁
-</code></pre></div>
+<p>根据我们此前讨论的 AgentHub 架构，它可以从以下几个层次理解任务编排，如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["用户业务目标&lt;br/&gt;客服 / 科研 / 代码 / 运维"] --&gt; B["Agent Runtime&lt;br/&gt;模型决策 → 工具调用 → 结果反馈"]
+    B --&gt; C["工具治理层&lt;br/&gt;参数校验 / 权限检查 / 风险评估&lt;br/&gt;人工审批 / 幂等控制 / 状态对账"]
+    C --&gt; D["工具执行层&lt;br/&gt;Built-in / REST / MCP"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>横向支撑能力：</p>
+<ul>
+<li>AgentVersion：配置冻结</li>
+<li>Checkpoint：状态持久化</li>
+<li>Context Engine：上下文管理</li>
+<li>Evaluation：执行质量评测</li>
+<li>Release Gate：版本发布门禁</li>
+</ul>
 <p>从此前讨论的实现来看，你的 AgentHub 的核心特点更接近 <strong>ReAct 动态决策 + 状态机工作流 + 确定性工具治理</strong> 的混合架构。</p>
 <p>模型负责决定下一步应该做什么，而程序负责判断这个操作是否允许执行，以及如何可靠地完成执行。</p>
 <p>这里需要区分一个概念：支持 ReAct 工具循环，并不自动意味着已经实现了完整的 Plan-and-Execute 或 DAG 任务调度系统。后两者还需要显式任务对象、依赖管理、子任务调度和重新规划等能力。这里是基于此前讨论的架构进行归纳，没有重新检查你最新的仓库源码。</p>
@@ -771,24 +652,40 @@ Conditional Edge
 </tbody>
 </table>
 <p>企业级 Agent 的理想设计不是让 LLM 控制所有事情，而是将二者的能力结合起来。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">LLM：提出计划
-程序：验证计划
-
-LLM：选择工具
-程序：检查权限
-
-LLM：生成参数
-程序：校验参数
-
-LLM：提出操作
-程序：审批与执行
-
-LLM：分析结果
-程序：验证事实
-
-LLM：调整策略
-程序：维护状态
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>LLM 的职责</th>
+<th>程序的职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>提出计划</td>
+<td>验证计划</td>
+</tr>
+<tr>
+<td>选择工具</td>
+<td>检查权限</td>
+</tr>
+<tr>
+<td>生成参数</td>
+<td>校验参数</td>
+</tr>
+<tr>
+<td>提出操作</td>
+<td>审批与执行</td>
+</tr>
+<tr>
+<td>分析结果</td>
+<td>验证事实</td>
+</tr>
+<tr>
+<td>调整策略</td>
+<td>维护状态</td>
+</tr>
+</tbody>
+</table>
 <h2 id="_5">八、面试高频问题</h2>
 <table>
 <thead>
@@ -840,38 +737,33 @@ LLM：调整策略
 </tr>
 </tbody>
 </table>
-<p>最后，记住下面这个知识框架，就能把很多 Agent 开发中的概念串联起来。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Agent 系统
-│
-├── 认知与决策
-│   ├── ReAct
-│   ├── Planning
-│   └── Reflection
-│
-├── 任务组织
-│   ├── Workflow
-│   ├── DAG
-│   └── Multi-Agent
-│
-├── 执行基础设施
-│   ├── Runtime
-│   ├── Scheduler
-│   ├── State Machine
-│   └── Checkpoint
-│
-├── 能力支持
-│   ├── Tools
-│   ├── MCP
-│   ├── RAG
-│   └── Memory
-│
-└── 可靠性与治理
-    ├── Permission
-    ├── Approval
-    ├── Idempotency
-    ├── Verification
-    └── Evaluation
-</code></pre></div>
+<p>最后，记住下面这个知识框架，就能把很多 Agent 开发中的概念串联起来，如下图：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["Agent 系统"]
+    A --&gt; B["认知与决策"]
+    B --&gt; B1["ReAct"]
+    B --&gt; B2["Planning"]
+    B --&gt; B3["Reflection"]
+    A --&gt; C["任务组织"]
+    C --&gt; C1["Workflow"]
+    C --&gt; C2["DAG"]
+    C --&gt; C3["Multi-Agent"]
+    A --&gt; D["执行基础设施"]
+    D --&gt; D1["Runtime"]
+    D --&gt; D2["Scheduler"]
+    D --&gt; D3["State Machine"]
+    D --&gt; D4["Checkpoint"]
+    A --&gt; E["能力支持"]
+    E --&gt; E1["Tools"]
+    E --&gt; E2["MCP"]
+    E --&gt; E3["RAG"]
+    E --&gt; E4["Memory"]
+    A --&gt; F["可靠性与治理"]
+    F --&gt; F1["Permission"]
+    F --&gt; F2["Approval"]
+    F --&gt; F3["Idempotency"]
+    F --&gt; F4["Verification"]
+    F --&gt; F5["Evaluation"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p><strong>设计范式决定 Agent 如何思考和组织行动，任务编排负责协调这些行动，Runtime 负责真正执行，而治理与评测负责保证执行的安全性、可靠性和质量。</strong></p>
 <p>这四个层次，也是从一个简单的 Agent Demo 走向完整 Agent 平台所需要掌握的核心内容。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-01.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-03.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#_1">一、什么是任务编排？</a></li><li class="lv2"><a href="#_2">二、任务编排与设计范式的关系</a></li><li class="lv3"><a href="#1-workflow">1. Workflow：固定工作流编排</a></li><li class="lv3"><a href="#2-react">2. ReAct：动态任务编排</a></li><li class="lv3"><a href="#3-plan-and-execute">3. Plan-and-Execute：先规划后执行</a></li><li class="lv3"><a href="#4-dag">4. DAG：基于依赖关系的任务编排</a></li><li class="lv3"><a href="#5-reflection">5. Reflection：基于反馈的迭代编排</a></li><li class="lv3"><a href="#6-multi-agent">6. Multi-Agent：多智能体协作编排</a></li><li class="lv2"><a href="#_3">三、任务编排在工程上到底是怎么实现的？</a></li><li class="lv3"><a href="#1">1. 任务数据结构</a></li><li class="lv3"><a href="#2">2. 状态机</a></li><li class="lv3"><a href="#3">3. 上下文与任务结果传递</a></li><li class="lv3"><a href="#4">4. 异常处理与重新规划</a></li><li class="lv2"><a href="#langgraph">四、LangGraph 是如何实现任务编排的？</a></li><li class="lv2"><a href="#_4">五、任务编排、工具编排和工作流编排有什么区别？</a></li><li class="lv2"><a href="#agenthub">六、结合你的 AgentHub 项目理解</a></li><li class="lv2"><a href="#agent">七、企业级 Agent 为什么倾向于混合编排？</a></li><li class="lv2"><a href="#_5">八、面试高频问题</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:02",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
