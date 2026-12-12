@@ -4,7 +4,7 @@
 # The service worker has its own JavaScript constant because it cannot import
 # Python, but the two values intentionally share the same release date.
 ASSET_VERSION = "20261112-guest-python"
-INTERACTION_VERSION = "20261212-narrow-screen"
+INTERACTION_VERSION = "20261212-narrow-screen-2"
 SITE_CSS_VERSION = INTERACTION_VERSION
 LIBRARY_CSS_VERSION = INTERACTION_VERSION
 LIBRARY_DIAGRAM_CSS_VERSION = LIBRARY_CSS_VERSION + "-compact-diagrams"
@@ -29,7 +29,7 @@ DELIVERED_ASSET_VERSIONS = {
     "ai-page-context.js": "4",
     "shelf-filters.js": "3",
 }
-SERVICE_WORKER_VERSION = "hot100-v56-20261212-narrow-screen"
+SERVICE_WORKER_VERSION = "hot100-v57-20261212-narrow-screen"
 
 
 def library_style_version(previous: str) -> str:
