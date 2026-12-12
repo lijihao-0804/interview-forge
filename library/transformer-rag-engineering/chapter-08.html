@@ -4,7 +4,8 @@
 <p>但是，<strong>Attention 只是 Transformer 的一个组成模块，并不是完整的 Transformer。</strong></p>
 <p>这一阶段，我们要把所有模块组装起来，理解一个完整的 Transformer 是如何将输入文字一步步转换成输出结果的。</p>
 <p>本阶段的学习重点：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     R["Transformer 完整架构"]
     R --&gt; A1["1. 整体架构与数据流"]
     R --&gt; A2["2. Positional Encoding：位置编码"]
@@ -20,7 +21,8 @@
 <p>我们仍然以 2017 年原始 Transformer 为基础进行讲解，适当补充现代大模型的改进，但暂时不深入 RoPE、MoE、KV Cache 等进阶技术。</p>
 <hr />
 <h2 id="transformer">一、先建立 Transformer 的整体认知</h2>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TB
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TB
     Input["输入序列 + 位置编码"] --&gt; Enc["Encoder Block ×N：Self-Attention → Add&amp;Norm → FFN → Add&amp;Norm"]
     Enc --&gt; Cross["Cross-Attention：用 Encoder 输出作 K/V"]
     Out["输出序列 + 位置编码"] --&gt; Dec["Decoder Block ×N：Masked Self-Attention → Add&amp;Norm"]
@@ -155,7 +157,8 @@
 </tbody>
 </table>
 <p>将它们逐元素相加：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     TE["Token Embedding [0.2, 0.4, 0.1, 0.5]"]
     PE["Position Encoding [0.0, 1.0, 0.0, 1.0]"]
     SUM["逐元素相加 [0.2, 1.4, 0.1, 1.5]"]
@@ -209,13 +212,15 @@
 <p>Token Embedding：<code>[n, 768]</code></p>
 <p>Position Encoding：<code>[n, 768]</code></p>
 <p>如果采用拼接：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["[n, 768] concat [n, 768]"]
     n1["[n, 1536]"]
     n0 --&gt; n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>那么输入维度就会翻倍，后续 Attention 和 FFN 的计算成本也需要相应调整。</p>
 <p>采用相加：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["[n, 768] + [n, 768]"]
     n1["[n, 768]"]
     n0 --&gt; n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -277,7 +282,8 @@
 </ul>
 <p>但是，收集到信息之后，还需要进一步处理这些信息，提取更复杂的特征。</p>
 <p>这就是 FFN 的作用。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     IN["输入序列 x1  x2  x3"]
     IN --&gt; ATT["Attention：Token 之间信息交换"]
     ATT --&gt; H["h1  h2  h3"]
@@ -294,13 +300,15 @@
 <p>原始 Transformer 中的 FFN 其实就是一个非常简单的两层全连接神经网络。</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="FFN(x)=operatornameReLU(xW_1+b_1)W_2+b_2"><mrow><mi>FFN</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi mathvariant="normal">ReLU</mi><mo>(</mo><msub><mi>xW</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mn>1</mn></msub><mo>)</mo><msub><mi>W</mi><mn>2</mn></msub><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub></mrow></math></span></p>
 <p>其结构如下：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["输入向量 x"] --&gt; L1["Linear 1：升维、组合特征"]
     L1 --&gt; R["ReLU：非线性变换"]
     R --&gt; L2["Linear 2：降维、重新组合特征"]
     L2 --&gt; O["输出向量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>原始 Transformer Base 的维度设置为：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["输入：512 维"] --&gt; L1["Linear(512, 2048)"]
     L1 --&gt; B["2048 维"]
     B --&gt; R["ReLU"]
@@ -332,7 +340,8 @@
 <p>进行降维：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="[0,2,0]W_2=[4,6]"><mrow><mo>[</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>0</mn><mo>]</mo><msub><mi>W</mi><mn>2</mn></msub><mo>=</mo><mo>[</mo><mn>4</mn><mo>,</mo><mn>6</mn><mo>]</mo></mrow></math></span></p>
 <p>完整过程：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     IN["输入 [1, -2]"] --&gt; L1["Linear"]
     L1 --&gt; MID["中间特征 [-1, 2, -3]"]
     MID --&gt; R["ReLU"]
@@ -346,7 +355,8 @@
 <p><code>X.shape = [4, 512]</code></p>
 <p>其中 4 是 Token 数量。</p>
 <p>通过 FFN：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["[4, 512]"]
     n1["[4, 2048]"]
     n2["Activation"]
@@ -355,7 +365,8 @@
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>每个 Token 的向量独立通过同一个 FFN。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
     T1["Token 1"] --&gt; F1["FFN"] --&gt; O1["Token 1'"]
     T2["Token 2"] --&gt; F2["FFN"] --&gt; O2["Token 2'"]
     T3["Token 3"] --&gt; F3["FFN"] --&gt; O3["Token 3'"]
@@ -423,7 +434,8 @@
 <p>Residual Connection，残差连接，最早因 ResNet 而广为人知，在 Transformer 中同样非常重要。</p>
 <h3 id="41">4.1 深层神经网络存在什么问题？</h3>
 <p>假设一个模型有 100 层网络。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["输入 X"]
     n1["Layer 1"]
     n2["Layer 2"]
@@ -447,7 +459,8 @@
 <p>残差网络：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=x+F(x)"><mrow><mi>y</mi><mo>=</mo><mi>x</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math></span></p>
 <p>其中 <span class="plain-math" aria-label="F(x)">F(x)</span> 可以是一个 Attention 模块，也可以是一个 FFN。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     subgraph normal["普通网络"]
         A0["输入 X"] --&gt; A1["F(X)"] --&gt; A2["输出 Y"]
     end
@@ -670,7 +683,8 @@
 <p>现在不必深入两者的数学差异，记住它们都属于稳定隐藏表示和训练过程的归一化机制即可。</p>
 <hr />
 <h2 id="transformer-block">六、Transformer Block：把所有模块组装起来</h2>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     I["输入 x"] --&gt; A["Multi-Head Attention"]
     A --&gt; R1["Add &amp; Norm（残差相加 + LayerNorm）"]
     I --&gt; R1
@@ -688,7 +702,8 @@
 <p>现在将这些模块组成一个完整的 Transformer Block。</p>
 <h3 id="61-transformer-block">6.1 原始 Transformer Block</h3>
 <p>原始 Transformer Encoder 中，一个 Block 的计算流程为：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     X["输入 X"] --&gt; MHA["Multi-Head Attention"]
     X --&gt; ADD1["Add（残差相加）"]
     MHA --&gt; ADD1
@@ -717,7 +732,8 @@
 <p>一个 Attention 层已经可以让各个位置直接交换信息，为什么还需要几十层甚至更多？</p>
 <p>因为能够获取其他位置的信息，并不代表已经完成了对这些信息的复杂理解。</p>
 <p>每一层可以基于上一层已经加工过的表示，进一步学习更复杂的特征关系。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     E["Token Embedding"] --&gt; B1["Transformer Block 1：初步上下文信息交互"]
     B1 --&gt; B2["Transformer Block 2：进一步组合和加工信息"]
     B2 --&gt; B3["Transformer Block 3：继续进行上下文建模"]
@@ -779,7 +795,8 @@
 <p>不过，训练稳定性和最终模型质量还受到初始化、优化器、网络深度等因素的影响，并非任何情况下 Pre-Norm 都一定更好。</p>
 <hr />
 <h2 id="encoder">七、Encoder 编码器：如何理解输入文本？</h2>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
     Tok["Token Embedding"] --&gt; Pos["+ 位置编码"]
     Pos --&gt; B1["Encoder Block ×N（双向注意力）"]
     B1 --&gt; Rep["上下文表示：每个 Token 一个向量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -797,7 +814,8 @@
 <li>FFN 中间维度：3072</li>
 </ul>
 <p>数据流为：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["输入 Token ID [4]"] --&gt; B["Embedding Layer [4, 768]"]
     B --&gt; C["Position Encoding [4, 768]"]
     C --&gt; D1["Encoder Block 1 [4, 768]"]
@@ -840,7 +858,8 @@
 </table>
 <p>因此 Encoder 非常适合需要理解完整输入文本的任务。</p>
 <p>例如 BERT 的掩码语言建模：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["输入：北京是中国的 [MASK]。"] --&gt; B["同时利用前后文"]
     B --&gt; C["预测：首都"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这与 GPT 只能使用已经出现的 Token 预测下一个 Token 的方式不同。</p>
@@ -876,13 +895,15 @@
 </tbody>
 </table>
 <p>如果需要完成不同任务，就可以在 Encoder 后面增加不同的输出结构。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     E["Encoder 输出 [n, 768]"] --&gt; P["Pooling → 文本向量"]
     E --&gt; C["分类输出层 → 文本类别"]
     E --&gt; T["Token 分类层 → 实体识别"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这就能与我们之前学习的 RAG 关联起来。</p>
 <h4 id="embedding">Embedding 模型</h4>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["文本"]
     n1["Encoder"]
     n2["每个 Token 的隐藏向量"]
@@ -896,7 +917,8 @@
     n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>再结合对比学习进行训练，就可以获得适用于语义检索的 Embedding 模型。</p>
 <h4 id="reranker">Reranker 模型</h4>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["[CLS] Query [SEP] Document [SEP]"]
     n1["Encoder"]
     n2["CLS 隐藏向量"]
@@ -912,14 +934,16 @@
 <h2 id="decoder">八、Decoder 解码器：如何生成文本？</h2>
 <p>现在回到原始 Transformer 的机器翻译任务。</p>
 <p>Encoder 负责理解中文输入，而 Decoder 负责生成对应的英文输出。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["中文输入：我喜欢苹果"] --&gt; B["Encoder 负责理解中文"]
     B --&gt; C["Encoder Hidden States"]
     C --&gt; D["Decoder 负责生成英文"]
     D --&gt; E["I → like → apples → EOS"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Decoder 与 Encoder 的主要区别是多了一个 Cross-Attention 模块，并且其 Self-Attention 使用因果掩码。</p>
 <h3 id="81-decoder-block">8.1 Decoder Block 的完整结构</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     X["Decoder 输入 X"] --&gt; MSA["Masked Self-Attention"]
     X --&gt; ADD1["Add（残差相加）"]
     MSA --&gt; ADD1
@@ -967,7 +991,8 @@
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Q=XW_Q, K=XW_K, V=XW_V"><mrow><mi>Q</mi><mo>=</mo><msub><mi>XW</mi><mi>Q</mi></msub><mo>,</mo><mspace width="1em"/><mi>K</mi><mo>=</mo><msub><mi>XW</mi><mi>K</mi></msub><mo>,</mo><mspace width="1em"/><mi>V</mi><mo>=</mo><msub><mi>XW</mi><mi>V</mi></msub></mrow></math></span></p>
 <p>三个矩阵都来自同一个输入序列，因此称为 Self-Attention。</p>
 <p>Cross-Attention 则不同。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     subgraph sa["Self-Attention"]
         X["序列 X"] --&gt; Q1["Q"]
         X --&gt; K1["K"]
@@ -1123,7 +1148,8 @@
 <p>其中：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="W_LM∈ mathbbR^768times50000"><mrow><msub><mi>W</mi><mrow><mtext>LM</mtext></mrow></msub><mo>∈</mo><mspace width=".18em"/><msup><mi mathvariant="double-struck">R</mi><mrow><mn>768</mn><mo>×</mo><mn>50000</mn></mrow></msup></mrow></math></span></p>
 <p>数据流如下：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["最终隐藏向量 [768]"] --&gt; B["LM Head：Linear(768, 50000)"]
     B --&gt; C["[50000]：每个数字对应一个候选 Token 的得分"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这个输出层通常称为 Language Modeling Head，简称 LM Head。</p>
@@ -1267,7 +1293,8 @@
 </tbody>
 </table>
 <h3 id="111-encoder">11.1 Encoder 的计算过程</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["中文 Token ID [5]"] --&gt; B["Embedding + Position [5, 512]"]
     B --&gt; Q["Q、K、V [8, 5, 64]"]
     Q --&gt; AT["Attention 矩阵 [8, 5, 5]"]
@@ -1302,7 +1329,8 @@
 </tbody>
 </table>
 <p>也就是将目标序列右移一个位置，作为 Decoder 的输入。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["英文 Token ID [4]"] --&gt; B["Embedding + Position [4, 512]"]
     B --&gt; MSA["Masked Self-Attention：注意力矩阵 [8, 4, 4]，输出 [4, 512]"]
     MSA --&gt; N1["Add &amp; Norm [4, 512]"]
@@ -1332,7 +1360,8 @@
 <p>下面可以逐步查看 Encoder 和 Decoder 之间的工作过程。</p>
 <h3 id="transformer_2">Transformer 翻译推理模拟</h3>
 <p><em>教学模拟，预设翻译结果，不调用真实模型。</em></p>
-<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+sequenceDiagram
     participant E as Encoder
     participant D as Decoder
     E-&gt;&gt;E: 编码一次（只需编码一次）
@@ -1486,7 +1515,8 @@
 <h2 id="gpt-decoder-encoder">十三、GPT 为什么只有 Decoder，而没有 Encoder？</h2>
 <p>学完原始 Transformer 后，你可能会产生这个疑问。</p>
 <p>我们来看三个不同架构。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     subgraph orig["原始 Transformer（Encoder + Decoder）"]
         A1["输入序列"] --&gt; A2["Encoder"] --&gt; A3["Decoder"] --&gt; A4["输出序列"]
     end
@@ -1505,7 +1535,8 @@
 <p><code>[用户问题Token] + [助手回答Token]</code></p>
 <p>通过因果 Self-Attention，回答部分可以直接关注前面的用户输入，不再需要一个独立的 Encoder 提供信息。</p>
 <p>因此现代 GPT 类 Decoder Block 通常也去掉了原始 Transformer Decoder 中的 Cross-Attention。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     subgraph od["原始 Decoder Block"]
         O1["Masked Self-Attention"] --&gt; O2["Cross-Attention"] --&gt; O3["FFN"]
     end
@@ -1549,7 +1580,8 @@
 <hr />
 <h2 id="transformer_3">十四、Transformer 中究竟有哪些可训练参数？</h2>
 <p>结合上一阶段的内容，现在我们已经可以理解 Transformer 模型文件中究竟保存了什么。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     P["Transformer 模型参数"]
     P --&gt; E["Embedding Layer：Token 向量查找矩阵"]
     P --&gt; POS["Position Embedding（如果可学习）：位置向量矩阵"]
@@ -1755,7 +1787,8 @@
 </tbody>
 </table>
 <p>如果只记住一张图，那么就记下面这张现代 Decoder-only Transformer 的简化架构。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["用户输入文字"] --&gt; B["Tokenizer"]
     B --&gt; C["Token ID"]
     C --&gt; D["Token Embedding"]
@@ -1772,7 +1805,8 @@
 <h3 id="transformer_4">下一阶段：Transformer 究竟是如何训练出来的？</h3>
 <p>前三个阶段我们主要学习的是网络结构，相当于已经知道了一台机器有哪些零件，以及各个零件如何配合。</p>
 <p>第四阶段我们将解决这台机器的能力从哪里来。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     R["第四阶段：Transformer 训练原理"]
     R --&gt; A1["训练语料从哪里来？"]
     R --&gt; A2["为什么预训练不需要人工标注？"]

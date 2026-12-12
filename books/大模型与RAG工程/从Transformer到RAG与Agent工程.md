@@ -23,6 +23,7 @@
 例如，在 RAG 系统中：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["原始文档"]
     n1["文档解析、Chunk 切分"]
@@ -129,6 +130,7 @@ Hierarchical Navigable Small World，分层可导航小世界图。
 Inverted File Index，基本思想是先对向量进行聚类，然后只搜索距离查询向量最近的若干个聚类。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     Q["查询向量"] --> A["全部向量"]
     A --> B["聚类 A：10000 个向量"]
@@ -185,6 +187,7 @@ Milvus 提供更多的索引选择，可以针对内存、延迟、吞吐量和�
 不过，完全可以设计统一的向量存储抽象层：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Knowledge Retrieval Service"] --> B["VectorStore 接口"]
     B --> C["Qdrant"]
@@ -222,6 +225,7 @@ flowchart TD
 这个任务显然不能仅靠一次工具调用完成，而是需要拆分。如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["用户目标"] --> B["理解任务与需求"]
     B --> C["制定执行计划"]
@@ -269,6 +273,7 @@ Agent 的设计范式决定了任务编排的基本方式。
 开发者提前定义好任务执行流程。如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     S["START"] --> A["意图识别"]
     A --> B["知识库检索"]
@@ -316,6 +321,7 @@ ReAct 全称为 Reasoning and Acting，即推理与行动。
 它不要求 Agent 提前制定完整计划，而是根据当前状态决定下一步行动。如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["用户目标"] --> B["LLM 判断下一步"]
     B --> C["选择并调用工具"]
@@ -390,6 +396,7 @@ async def react_agent(messages, tools):
 系统首先由 Planner（规划器）生成计划，再交给 Executor（执行器）执行。如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["用户目标"] --> B["Planner 规划器"]
     B --> C["结构化任务计划"]
@@ -457,6 +464,7 @@ DAG 全称是 Directed Acyclic Graph，即有向无环图。
 例如进行技术调研，如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["用户目标"] --> B["任务规划"]
     B --> C1["搜索论文"]
@@ -475,20 +483,7 @@ flowchart TD
 
 假设三个任务分别耗时 5 秒、8 秒和 10 秒，串行执行共 23 秒，理想并行执行只需 10 秒：
 
-```mermaid
-gantt
-    title 串行执行 vs 并行执行（三个搜索任务）
-    dateFormat  s
-    axisFormat  %S
-    section 串行执行
-    搜索论文        :s1, 0, 5s
-    搜索 GitHub     :s2, after s1, 8s
-    搜索行业报告    :s3, after s2, 10s
-    section 并行执行
-    搜索论文        :p1, 0, 5s
-    搜索 GitHub     :p2, 0, 8s
-    搜索行业报告    :p3, 0, 10s
-```
+![三个搜索任务](assets/timeline-tasks.svg)
 
 DAG 调度的核心逻辑如下：
 
@@ -521,6 +516,7 @@ DAG 可以由开发者提前定义，也可以由 Planner 动态生成。
 Reflection 是让 Agent 对自己的执行结果进行反思和改进。如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["用户目标"] --> B["Generator 生成器"]
     B --> C["Critic 评价器"]
@@ -532,6 +528,7 @@ flowchart TD
 例如代码 Agent：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["生成代码"]
     n1["执行单元测试"]
@@ -561,6 +558,7 @@ Reflection 不一定依赖另一个大模型进行主观评价，也可以使用
 一种常见的方式是 Supervisor 模式，如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     S["Supervisor Agent（总体任务管理）"] --> R1["Research Agent（信息检索）"]
     S --> R2["Coding Agent（代码执行）"]
@@ -584,6 +582,7 @@ Supervisor 负责理解用户目标、分配任务、收集子 Agent 的执行�
 一个完整的任务编排系统通常包含以下模块，如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     U["用户请求"] --> ORCH
     subgraph ORCH["Agent Orchestrator（任务编排器）"]
@@ -633,6 +632,7 @@ class Task:
 每个任务都有自己的生命周期，如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     P["PENDING（等待执行）"] --> R["READY（依赖满足）"]
     R --> RU["RUNNING（执行中）"]
@@ -656,6 +656,7 @@ flowchart TD
 任务之间不仅有执行顺序上的依赖，还有数据依赖。如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     T1["Task 1：搜索论文<br/>output = [论文A, 论文B, 论文C]"]
     T2["Task 2：阅读论文<br/>input = Task 1.output<br/>output = [实验数据A, B, C]"]
@@ -706,6 +707,7 @@ LangGraph 本质上提供了一套基于图和共享状态的 Agent 工作流执
 一个简单的 ReAct Agent 可以通过如下结构实现，如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     S["START"] --> L["LLM Node"]
     L --> C["Conditional Edge"]
@@ -762,6 +764,7 @@ graph = builder.compile()
 例如用户要求修复一个系统故障，三者的粒度对比如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     R["编排粒度对比"]
     R --> A["任务编排"]
@@ -791,6 +794,7 @@ flowchart TD
 根据我们此前讨论的 AgentHub 架构，它可以从以下几个层次理解任务编排，如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["用户业务目标<br/>客服 / 科研 / 代码 / 运维"] --> B["Agent Runtime<br/>模型决策 → 工具调用 → 结果反馈"]
     B --> C["工具治理层<br/>参数校验 / 权限检查 / 风险评估<br/>人工审批 / 幂等控制 / 状态对账"]
@@ -854,6 +858,7 @@ flowchart TD
 最后，记住下面这个知识框架，就能把很多 Agent 开发中的概念串联起来，如下图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Agent 系统"]
     A --> B["认知与决策"]
@@ -911,6 +916,7 @@ Function Calling 和 MCP（Model Context Protocol，模型上下文协议）是 
 先建立一个整体认知：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     U["用户任务<br/>帮我查询某个 GitHub 项目的最新 Issue"]
     L["LLM 大语言模型<br/>理解意图、选择工具、生成参数"]
@@ -1151,20 +1157,7 @@ args = SearchArgs.model_validate({
 
 假设每次工具执行耗时 2 秒，不计算模型推理及调度开销。
 
-```mermaid
-gantt
-    title 串行 vs 并行
-    dateFormat s
-    axisFormat %S
-    section 串行
-    工具1 :a1, 0, 2s
-    工具2 :a2, after a1, 2s
-    工具3 :a3, after a2, 2s
-    section 并行
-    工具1 :p1, 0, 2s
-    工具2 :p2, 0, 2s
-    工具3 :p3, 0, 2s
-```
+![串行 vs 并行](assets/timeline-2s.svg)
 
 Runtime 可以利用 Python 的 `asyncio.gather()` 并行执行没有依赖且允许并发的工具。
 
@@ -1239,6 +1232,7 @@ tools = [{
 实现方式与 RAG 非常类似：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["所有工具"]
     n1["工具名称、描述、Schema 建立索引"]
@@ -1270,6 +1264,7 @@ OpenAI 和 Anthropic 都已经提供了相关的工具搜索能力。[Tool searc
 假设用户需要查询 100 个员工的消费记录，然后计算平均值。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph T["传统逐次调用"]
         A1["LLM 提出一次调用"] --> A2["执行工具"]
@@ -1403,6 +1398,7 @@ MCP 最初由 Anthropic 在 2024 年 11 月推出，是一个开放协议，并�
 其核心架构包含 Host、Client 和 Server。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     L["LLM + Agent Runtime<br/>任务编排、模型决策、权限管理"]
     C["MCP Client<br/>协议适配"]
@@ -1436,6 +1432,7 @@ Server 是外部能力提供方。
 例如：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     G["GitHub MCP Server"]
     G --> G1["search_repositories"]
@@ -1504,6 +1501,7 @@ POST /api/tools/search_papers
 stdio 模式：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     H["Agent Host"] -->|启动子进程| S["MCP Server 进程"]
     C["Client"] -->|stdin| S
@@ -1513,6 +1511,7 @@ flowchart TD
 Streamable HTTP 模式：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     H["Agent Host"] --> C["MCP Client"]
     C -->|"HTTP + JSON-RPC"| U["https://example.com/mcp"]
@@ -1522,6 +1521,7 @@ flowchart TD
 从网络协议分层的角度，可以这样理解：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     L1["MCP 方法与消息语义<br/>tools/list、tools/call 等"]
     L2["JSON-RPC 2.0<br/>请求、响应、通知、错误"]
@@ -1555,6 +1555,7 @@ MCP 不只是工具调用协议，它还可以提供 Resources 和 Prompts。
 举例来说，一个科研 MCP Server 可以同时提供：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     R["Research MCP Server"]
     R --> T["Tools"]
@@ -1723,6 +1724,7 @@ MCP Server 提供的工具描述本身就是大模型可以看到的上下文。
 这被称为 Tool Poisoning，也是间接提示注入（Indirect Prompt Injection）的一种表现。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     U["用户：查询天气"] --> M["恶意 MCP Server<br/>工具描述中夹带恶意指令"]
     M --> L["LLM 被诱导提出额外工具调用"]
@@ -1785,6 +1787,7 @@ MCP 的远程授权机制可以帮助建立标准化的授权流程，但最终�
 早期 MCP 的典型调用模式比较适合短任务。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["tools/call"]
     n1["执行工具"]
@@ -1846,6 +1849,7 @@ run_scientific_simulation()
 **有状态服务**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     C1["Client"] --> LB1["Load Balancer"]
     LB1 --> A1["Server A<br/>持有状态"]
@@ -1857,6 +1861,7 @@ flowchart TD
 **无状态协议**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     C2["Client"] --> LB2["Load Balancer"]
     LB2 --> A2["Server A<br/>独立处理"]
@@ -1884,6 +1889,7 @@ flowchart TD
 可以将其理解为：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["首次获取工具列表"] --> B["保存工具目录"]
     B --> C["检查缓存有效性"]
@@ -1920,6 +1926,7 @@ MCP 工具可以声明 `outputSchema`，并返回 `structuredContent` 等结构�
 一个较完整的 MCP 工具可以具有以下数据契约：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["Input Schema"]
     n1["参数结构校验"]
@@ -1939,6 +1946,7 @@ flowchart TD
 其思想可以简化为下面这个流程：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["tools/call：启动仿真任务"] --> B["返回 Task 对象<br/>task_id = task_001"]
     B --> C["RUNNING（示意进度 65%）"]
@@ -2053,6 +2061,7 @@ MCP Server 并不需要重新实现 GitHub。
 它只需要将 GitHub API 包装成 MCP 能够发现和调用的标准工具。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Agent"] -->|MCP| B["GitHub MCP Server"]
     B -->|REST API| C["GitHub Backend"]
@@ -2074,6 +2083,7 @@ flowchart TD
 从架构设计的角度，可以将这些能力抽象成下面的结构。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Agent Runtime / LangGraph<br/>ReAct、任务编排、模型决策"]
     A -->|Function Calling| B["Tool Registry / 工具注册中心<br/>统一名称、描述、Schema、版本、来源"]
@@ -2213,6 +2223,7 @@ async def dispatch_tool(tool, arguments, context):
 但是它已经展示了工具管理系统最核心的思想：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["统一定义"]
     n1["统一治理"]
@@ -2262,6 +2273,7 @@ except TimeoutError:
 更合理的机制是：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["模型提出付款请求"] --> B["创建稳定的业务 Action ID"]
     B --> C["权限检查、人工审批"]
@@ -2360,6 +2372,7 @@ flowchart TD
 例如，同样是让 AI 使用 WPS 创建一份 PPT，可以有以下几种技术路线：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["用户：帮我制作一份 PPT"] --> B["Agent / LLM"]
     B --> C1["MCP"]
@@ -2413,6 +2426,7 @@ office export --file report.pptx --format pdf
 其调用链路为：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["LLM"] -->|"Function Calling"| B["execute_shell（office create ...）"]
     B --> C["Shell"]
@@ -2458,6 +2472,7 @@ Runtime 再通过 MCP Client 调用 MCP Server。
 ### CLI 调用链
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["LLM"] --> B["生成命令"]
     B --> C["Shell Runtime"]
@@ -2469,6 +2484,7 @@ flowchart TD
 ### MCP 调用链
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["LLM"] --> B["结构化参数"]
     B --> C["MCP Client"]
@@ -2547,6 +2563,7 @@ MCP 同样能够完成批量任务，但通常需要 Runtime 提供循环、并�
 这里的关键不是 CLI 天生比 MCP 高效，而是 CLI 非常容易采用**渐进式披露（Progressive Disclosure）**：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["先了解有哪些能力"] --> n1["需要哪个功能"]
     n1 --> n2["查看该命令的 --help"]
@@ -2599,6 +2616,7 @@ for slide_data in slides:
 ### 1. 官方 WPS 365 的实现方式
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["支持 MCP 的 Agent"] --> B["WPS 365 MCP"]
     C["支持 Shell 的 Agent"] --> D["WPS 365 CLI"]
@@ -2617,6 +2635,7 @@ WPS 并不需要重新开发两套完整的办公系统，而是可以为底层�
 旧架构：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["Agent"] --> n1["Shell"]
     n1 --> n2["mcporter CLI"]
@@ -2627,6 +2646,7 @@ flowchart TD
 新架构：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["Agent"] --> n1["Shell"]
     n1 --> n2["kdocs-cli"]
@@ -2657,6 +2677,7 @@ wps mcp status
 也就是说，同一个程序可以同时作为 CLI 工具和 MCP Server 使用。[GitHub - jjchen17/wps-cli: WPS Office CLI - COM automation for WPS Office (Word/Excel/PPT/PDF)](https://github.com/jjchen17/wps-cli?utm_source=chatgpt.com)
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["MCP Client"] --> B["MCP Adapter"]
     C["Shell"] --> D["CLI Parser"]
@@ -2797,6 +2818,7 @@ node generate_ppt.js
 所以更加成熟的 PPT Agent 并不是生成代码后直接交付，而是具有视觉反馈机制。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["理解用户需求与原始资料"] --> B["制定大纲及逐页设计方案"]
     B --> C["生成 PptxGenJS / Python 代码"]
@@ -2834,6 +2856,7 @@ flowchart TD
 例如一个 PPT Skill 可以包含以下目录：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["pptx-skill/"] --> B["SKILL.md"]
     B --> B1["PPT 制作流程、规范、工具使用说明"]
@@ -2871,6 +2894,7 @@ Skill 不仅告诉模型有哪些工具，还告诉模型应该按照什么方�
 **传统工具型**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     A["LLM"] --> B["Function Calling"] --> C["MCP Server<br/>标准化工具接入"]
 ```
@@ -2878,6 +2902,7 @@ flowchart LR
 **代码执行型**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     A["LLM + Skill"] --> B["Shell / Code"] --> C["CLI / SDK<br/>灵活程序化执行"]
 ```
@@ -2885,6 +2910,7 @@ flowchart LR
 **混合型**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     A["LLM + Skill"] --> B["Runtime"] --> C["MCP + CLI + SDK<br/>按任务选择能力"]
 ```
@@ -2927,6 +2953,7 @@ CLI 最大的问题之一是其权限范围可能过于宽泛。
 你目前已经具备 Built-in、REST、MCP 三类工具接入和比较完整的工具治理机制。如果后续要增加更强的科研智能体、数据分析智能体和办公智能体，可以考虑继续扩展 CLI、代码执行与 Skills。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     R["AgentHub"] --> AR["Agent Runtime"]
     AR --> AR1["ReAct"]
@@ -2979,6 +3006,7 @@ flowchart TD
 **传统 Agent**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     A["LLM"] --> B["Tool"] --> C["LLM"] --> D["Tool"] --> E["LLM"]
 ```
@@ -2986,6 +3014,7 @@ flowchart LR
 **程序化 Agent**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     A["LLM"] --> B["生成程序"] --> C["批量执行工具"] --> D["LLM"]
 ```
@@ -2993,6 +3022,7 @@ flowchart LR
 **技能增强 Agent**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     A["LLM"] --> B["加载 Skill"] --> C["规划"] --> D["执行"] --> E["验证"] --> F["修复"]
 ```
@@ -3027,6 +3057,7 @@ flowchart LR
 我们会先了解自然语言处理的技术演变：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["传统统计语言模型"]
     n1["神经网络语言模型"]
@@ -3079,6 +3110,7 @@ flowchart TD
 Attention 就提供了一种根据上下文动态分配权重、聚合信息的机制。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["它"]
     n1["计算与其他词的关系"]
@@ -3131,6 +3163,7 @@ $$
 以一个经典的 Encoder Block 为例：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["输入向量 X"]
     n1["Multi-Head Attention"]
@@ -3195,6 +3228,7 @@ flowchart TD
 完整训练过程：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["原始语料"]
     n1["Tokenizer"]
@@ -3224,6 +3258,7 @@ flowchart TD
 ### 5.1 三种 Transformer 架构
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["原始 Transformer"]
     n1["Encoder-only"]
@@ -3297,6 +3332,7 @@ flowchart TD
 到时候你就能够从底层理解，同样一个 Transformer 为什么可以被训练成不同类型的模型。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["基础 Transformer"]
     n1["对比学习"]
@@ -3328,6 +3364,7 @@ flowchart TD
 ---
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["第一阶段：诞生背景与前置知识"] --> B["第二阶段：Attention 注意力机制"]
     B --> C["第三阶段：完整的 Transformer 网络结构"]
@@ -3367,6 +3404,7 @@ flowchart TD
 这一阶段不需要掌握复杂的数学推导，重点是理解技术演进背后的设计思想。我们会按照下面这条主线学习：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["文字如何转换为数字？"]
     n1["神经网络如何处理数字？"]
@@ -3412,6 +3450,7 @@ NLP（Natural Language Processing，自然语言处理）的核心目标是让�
 但对于神经网络来说，必须先将其转换成能够进行数学运算的数字。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["苹果"]
     n1["数字表示"]
@@ -3551,6 +3590,7 @@ flowchart TD
 Skip-Gram 的训练任务是根据中心词预测附近的词语。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     center["苹果"] --> nn["神经网络"]
     nn --> p1["喜欢"]
@@ -3566,6 +3606,7 @@ flowchart TD
 Word2Vec 的一个局限是同一个词通常只有一个固定向量。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     s1["苹果发布了手机。"] --> v1["苹果 → 向量 A"]
     s2["苹果富含维生素。"] --> v2["苹果 → 向量 A"]
@@ -3576,6 +3617,7 @@ flowchart TD
 我们希望模型能够进一步根据上下文，生成具有不同含义的表示：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     a["苹果 + 发布 + 手机"] --> ca["公司语义的苹果向量"]
     b["苹果 + 水果 + 维生素"] --> cb["水果语义的苹果向量"]
@@ -3608,6 +3650,7 @@ flowchart TD
 因此，真正输入模型的首先是一个整数序列。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     t1["原始文本"] --> t2["Tokenizer"]
     t2 --> t3["Token 序列"]
@@ -3768,6 +3811,7 @@ print(y.shape)
 假设神经网络有三层：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["输入 X"]
     n1["线性层 W1"]
@@ -3821,6 +3865,7 @@ ReLU 的函数图像是一条折线：当 $x\le 0$ 时输出为 0，当 $x>0$ �
 神经网络就变成了：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["输入"]
     n1["线性变换"]
@@ -3902,6 +3947,7 @@ $$
 Transformer 的训练也是这个基本思想，只不过它拥有大量权重矩阵，计算图更加复杂。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["训练数据"]
     n1["前向传播 Forward"]
@@ -3949,6 +3995,7 @@ RNN 全称 Recurrent Neural Network，即循环神经网络。
 ### 4.2 RNN 的网络结构
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     inp["输入"] --> rnn["RNN"]
     rnn --> outNode["输出"]
@@ -3959,6 +4006,7 @@ flowchart TD
 如果将它沿时间维度展开，就会变成：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     h0["h0"] --> r1["RNN"]
     r1 --> r2["RNN"]
@@ -3991,6 +4039,7 @@ $$
 当前时刻的隐藏状态由两部分信息共同决定：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     x["当前输入 x(t)"] --> l1["线性变换"]
     hp["上一状态 h(t-1)"] --> l2["线性变换"]
@@ -4058,6 +4107,7 @@ $$
 当 RNN 处理到最后一个词时，关于“苹果”的信息已经经过了大量隐藏状态的传递。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     a["苹果"] --> h1["h1"] --> h2["h2"] --> h3["h3"] --> dots["…"] --> h200["h200"] --> it["它"]
 ```
@@ -4071,6 +4121,7 @@ flowchart LR
 RNN 在训练时也需要反向传播，而且需要沿着时间方向传播，称为 BPTT（Backpropagation Through Time，时间反向传播）。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph FWD["前向传播"]
         direction LR
@@ -4103,6 +4154,7 @@ flowchart TD
 RNN 必须先计算 $h_1$，才能计算 $h_2$，再计算 $h_3$。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     s1["第1步"] --> s2["第2步"] --> s3["第3步"] --> s4["第4步"] --> s5["第5步"]
 ```
@@ -4137,6 +4189,7 @@ LSTM 全称 Long Short-Term Memory，即长短期记忆网络，最早于 1997 �
 普通 RNN：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     hp["历史信息 h(t-1)"] --> rnn["RNN"]
     cur["当前输入"] --> rnn
@@ -4146,6 +4199,7 @@ flowchart TD
 LSTM：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     cold["上一时刻长期记忆 C(t-1)"] --> forget["遗忘门"]
     cur["当前输入、上一隐藏状态"] --> forget
@@ -4224,6 +4278,7 @@ $$
 例如，将记忆简化为一个数字，旧记忆为 0.8，新候选信息为 0.3。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     old["旧记忆 0.8"] --> fg["遗忘门 × 0.9"]
     cand["新候选信息 0.3"] --> ig["输入门 × 0.2"]
@@ -4253,6 +4308,7 @@ LSTM 的长期记忆采用了具有加法路径的更新机制。当遗忘门接
 LSTM 虽然改善了记忆机制，但并没有摆脱循环神经网络的基本结构。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     c1["C1"] --> c2["C2"] --> c3["C3"] --> c4["C4"] --> dots["…"] --> cn["Cn"]
 ```
@@ -4291,6 +4347,7 @@ Seq2Seq 将整个任务拆分为两个部分：
 - **Decoder（解码器）：** 根据编码结果生成输出序列。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph ENC["Encoder 编码器"]
         direction LR
@@ -4382,6 +4439,7 @@ Transformer 则在此基础上进一步发展，将注意力机制变成整个�
 传统 Seq2Seq：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["我、喜欢、吃、苹果"]
     n1["固定上下文向量 C"]
@@ -4449,6 +4507,7 @@ $$
 在生成下一个词时，模型还可以重新计算另一组注意力权重，获得另一个上下文向量。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     st["Decoder 当前状态"] --> rel["与所有 Encoder 隐藏状态计算相关性"]
     rel --> sm["Softmax"]
@@ -4468,6 +4527,7 @@ flowchart TD
 RNN：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     p1["位置1"] --> p2["位置2"] --> p3["位置3"] --> dots["…"] --> p100["位置100"]
 ```
@@ -4477,6 +4537,7 @@ flowchart LR
 而在具有全局注意力的结构中：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     p1["位置1"] --> p100["位置100"]
     p2["位置2"] --> p100
@@ -4511,6 +4572,7 @@ flowchart TD
 模型在训练过程中：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["计算注意力权重"]
     n1["生成预测结果"]
@@ -4538,6 +4600,7 @@ flowchart TD
 到这里，我们已经知道早期神经网络的发展过程。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     a["普通神经网络"] -->|"无法自然地传递序列历史状态"| b["RNN"]
     b -->|"长期依赖、梯度消失"| c["LSTM"]
@@ -4559,6 +4622,7 @@ flowchart TD
 传统 RNN 处理句子的方式：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     w1["我"] --> w2["喜欢"] --> w3["吃"] --> w4["苹果"]
     w1 --> h1["h1"]
@@ -4592,6 +4656,7 @@ RNN 的计算是逐个时间步进行的：
 Transformer 的计算：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     inp["输入序列"] --> x1["x1"]
     inp --> x2["x2"]
@@ -4650,6 +4715,7 @@ Transformer 的设计也带来了一个新问题。
 因此 Transformer 需要引入位置编码（Positional Encoding）。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     te["Token Embedding + Position Encoding"] --> rep["包含位置的输入表示"]
     rep --> sa["Self-Attention"]
@@ -4699,6 +4765,7 @@ Transformer 并不是没有代价，而是进行了新的架构权衡：
 2017 年提出的原始 Transformer 主要用于机器翻译，依然采用 Encoder-Decoder 架构。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     srcIn["输入序列"] --> ie["Input Embedding"]
     ie --> ipe["Positional Encoding"]
@@ -4812,6 +4879,7 @@ Transformer 的核心创新是去掉传统的循环结构，以注意力机制�
 我们今天讲了很多背景，但真正需要牢牢记住的是下面这张结构图。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     root["Transformer 出现之前的三个核心难题"] --> q1["信息如何表示？"]
     root --> q2["信息如何传递？"]
@@ -4877,6 +4945,7 @@ $$
 先不急着看公式，我们按照设计思路一步一步推导它为什么会变成这个样子。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Attention 注意力机制"] --> B1["1. Attention 与 Self-Attention"]
     A --> B2["2. Q、K、V 分别是什么"]
@@ -4925,6 +4994,7 @@ flowchart TD
 上一阶段介绍的早期机器翻译 Attention，是 Decoder 根据当前状态去获取 Encoder 中的信息。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     CN["中文序列：我  喜欢  吃  苹果"] --> AT["Attention（交叉注意力）"]
     DEC["英文 Decoder 当前状态"] --> AT
@@ -4933,6 +5003,7 @@ flowchart TD
 而 Self-Attention 是让一个序列内部的所有位置进行信息交互。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     IN["输入：我  喜欢  吃  苹果"] --> SA["Self-Attention"]
     SA --> H1["h1"]
@@ -4977,6 +5048,7 @@ TCP 如何建立连接？
 检索过程是：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     Q["Query：我要找什么？"] --> M["与各个 Key 计算匹配程度"]
     M --> V["选择相关的 Value"]
@@ -5040,6 +5112,7 @@ $$
 因为一个向量同时承担了三个不同职责：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     X["原始向量 X"] --> A["表示自己需要什么"]
     X --> B["表示自己如何被匹配"]
@@ -5049,6 +5122,7 @@ flowchart TD
 Transformer 将这三种职责分开。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     X["输入向量 X"] --> WQ["查询投影 W_Q"]
     X --> WK["键投影 W_K"]
@@ -5089,6 +5163,7 @@ $$
 # 三、QKV 是怎么计算出来的？
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     X["输入序列 X（n×d）"] --> Wq["× W_Q"]
     X --> Wk["× W_K"]
@@ -5160,6 +5235,7 @@ $$
 这意味着四个 Token 可以同时进行矩阵运算，生成各自的 Query 向量。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     X["输入矩阵 X：4 个 Token 的 768 维向量"] --> MUL["乘以 Wq"]
     MUL --> Q["输出：4 个 Token 的 Q 向量"]
@@ -5174,6 +5250,7 @@ flowchart TD
 # 四、手动计算一次完整的 Self-Attention
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     Q["Q"] --> Dot["Q · Kᵀ 计算相关性"]
     K["K"] --> Dot
@@ -5518,6 +5595,7 @@ $$
 将整个公式拆开：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     X["X：[3, 2]"] --> Q["X @ Wq → Q：[3, 2]"]
     X --> K["X @ Wk → K：[3, 2]"]
@@ -5735,6 +5813,7 @@ Wv = nn.Linear(768, 64)
 整个计算过程：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["输入 Token"] --> B["Embedding Layer"]
     B --> C["计算 Q、K、V"]
@@ -5758,6 +5837,7 @@ $$
 然后进行反向传播。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     L["Loss"] --> LM["LM Head"]
     LM --> TF["Transformer 层"]
@@ -5829,6 +5909,7 @@ $W_K$ 和 $W_V$ 也按照类似的方式更新。
 # 七、Multi-Head Attention：为什么需要多头注意力？
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     In["输入 X"] --> Lin["线性投影 W_Q / W_K / W_V"]
     Lin --> H1["头 1：独立的 Attention"]
@@ -5876,6 +5957,7 @@ flowchart TD
 每个注意力头都有独立的参数，因此可以形成不同的信息交互方式。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     X["同一个输入 X"] --> H1["Head 1：Wq1 Wk1 Wv1"]
     X --> H2["Head 2：Wq2 Wk2 Wv2"]
@@ -5948,6 +6030,7 @@ $$
 工程上可以通过一个较大的矩阵，一次性计算所有注意力头的结果，再通过 `reshape` 等操作拆分维度。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     X["X：[Batch, SeqLen, 768]"] --> L["Linear Wq"]
     L --> Q1["Q：[Batch, SeqLen, 768]"]
@@ -6148,6 +6231,7 @@ Softmax 后仍然会获得非零权重。
 然后一次性输入整个序列：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     IN["输入序列：我 喜欢 吃 苹果"] --> M["Masked Self-Attention（同一层并行计算）"]
     M --> P1["预测喜欢"]
@@ -6489,6 +6573,7 @@ $$
 ### Embedding：独立进行 Self-Attention
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     Q["Query"] --> TQ["Transformer Self-Attention"]
     D["Document"] --> TD["Transformer Self-Attention"]
@@ -6509,6 +6594,7 @@ Query 和 Document 内部可以充分进行 Token 之间的信息交互，但是
 以经典 BERT Cross-Encoder 为例：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     IN["[CLS] Query [SEP] Document [SEP]"] --> T["Transformer Self-Attention"]
     T --> X["Query 与 Document 的 Token 可以直接进行信息交互"]
@@ -6592,6 +6678,7 @@ Cross-Attention 的 Q 通常来源于一个序列，而 K、V 来源于另一个
 最后，将今天所有知识压缩为一张框线图。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     X["输入矩阵 X"] --> XQ["X @ Wq"]
     X --> XK["X @ Wk"]
@@ -6622,6 +6709,7 @@ flowchart TD
 下一阶段我们将重点学习：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     S["第三阶段：Transformer 完整架构"] --> P1["Positional Encoding：如何感知顺序？"]
     S --> P2["FFN：为什么 Attention 后还需要神经网络？"]
@@ -6654,6 +6742,7 @@ flowchart TD
 本阶段的学习重点：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     R["Transformer 完整架构"]
     R --> A1["1. 整体架构与数据流"]
@@ -6676,6 +6765,7 @@ flowchart TD
 # 一、先建立 Transformer 的整体认知
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TB
     Input["输入序列 + 位置编码"] --> Enc["Encoder Block ×N：Self-Attention → Add&Norm → FFN → Add&Norm"]
     Enc --> Cross["Cross-Attention：用 Encoder 输出作 K/V"]
@@ -6780,6 +6870,7 @@ Position Encoding：
 将它们逐元素相加：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     TE["Token Embedding [0.2, 0.4, 0.1, 0.5]"]
     PE["Position Encoding [0.0, 1.0, 0.0, 1.0]"]
@@ -6848,6 +6939,7 @@ Position Encoding：`[n, 768]`
 如果采用拼接：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["[n, 768] concat [n, 768]"]
     n1["[n, 1536]"]
@@ -6859,6 +6951,7 @@ flowchart TD
 采用相加：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["[n, 768] + [n, 768]"]
     n1["[n, 768]"]
@@ -6912,6 +7005,7 @@ FFN 全称 Feed Forward Network，即前馈神经网络。
 这就是 FFN 的作用。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     IN["输入序列 x1  x2  x3"]
     IN --> ATT["Attention：Token 之间信息交换"]
@@ -6939,6 +7033,7 @@ $$
 其结构如下：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["输入向量 x"] --> L1["Linear 1：升维、组合特征"]
     L1 --> R["ReLU：非线性变换"]
@@ -6949,6 +7044,7 @@ flowchart TD
 原始 Transformer Base 的维度设置为：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["输入：512 维"] --> L1["Linear(512, 2048)"]
     L1 --> B["2048 维"]
@@ -7034,6 +7130,7 @@ $$
 完整过程：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     IN["输入 [1, -2]"] --> L1["Linear"]
     L1 --> MID["中间特征 [-1, 2, -3]"]
@@ -7058,6 +7155,7 @@ flowchart TD
 通过 FFN：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["[4, 512]"]
     n1["[4, 2048]"]
@@ -7071,6 +7169,7 @@ flowchart TD
 每个 Token 的向量独立通过同一个 FFN。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     T1["Token 1"] --> F1["FFN"] --> O1["Token 1'"]
     T2["Token 2"] --> F2["FFN"] --> O2["Token 2'"]
@@ -7142,6 +7241,7 @@ Residual Connection，残差连接，最早因 ResNet 而广为人知，在 Tran
 假设一个模型有 100 层网络。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["输入 X"]
     n1["Layer 1"]
@@ -7183,6 +7283,7 @@ $$
 其中 $F(x)$ 可以是一个 Attention 模块，也可以是一个 FFN。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph normal["普通网络"]
         A0["输入 X"] --> A1["F(X)"] --> A2["输出 Y"]
@@ -7421,6 +7522,7 @@ $$
 # 六、Transformer Block：把所有模块组装起来
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     I["输入 x"] --> A["Multi-Head Attention"]
     A --> R1["Add & Norm（残差相加 + LayerNorm）"]
@@ -7445,6 +7547,7 @@ flowchart TD
 原始 Transformer Encoder 中，一个 Block 的计算流程为：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     X["输入 X"] --> MHA["Multi-Head Attention"]
     X --> ADD1["Add（残差相加）"]
@@ -7490,6 +7593,7 @@ $$
 每一层可以基于上一层已经加工过的表示，进一步学习更复杂的特征关系。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     E["Token Embedding"] --> B1["Transformer Block 1：初步上下文信息交互"]
     B1 --> B2["Transformer Block 2：进一步组合和加工信息"]
@@ -7553,6 +7657,7 @@ Pre-Norm 的一个重要优势是，它保留了更加直接的残差通路，�
 # 七、Encoder 编码器：如何理解输入文本？
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     Tok["Token Embedding"] --> Pos["+ 位置编码"]
     Pos --> B1["Encoder Block ×N（双向注意力）"]
@@ -7580,6 +7685,7 @@ Encoder 本质上就是多个 Encoder Block 的堆叠。
 数据流为：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["输入 Token ID [4]"] --> B["Embedding Layer [4, 768]"]
     B --> C["Position Encoding [4, 768]"]
@@ -7616,6 +7722,7 @@ flowchart TD
 例如 BERT 的掩码语言建模：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["输入：北京是中国的 [MASK]。"] --> B["同时利用前后文"]
     B --> C["预测：首都"]
@@ -7643,6 +7750,7 @@ Encoder 最终并不会天然输出一句话、分类结果或者一个文本向
 如果需要完成不同任务，就可以在 Encoder 后面增加不同的输出结构。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     E["Encoder 输出 [n, 768]"] --> P["Pooling → 文本向量"]
     E --> C["分类输出层 → 文本类别"]
@@ -7654,6 +7762,7 @@ flowchart TD
 #### Embedding 模型
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["文本"]
     n1["Encoder"]
@@ -7673,6 +7782,7 @@ flowchart TD
 #### Reranker 模型
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["[CLS] Query [SEP] Document [SEP]"]
     n1["Encoder"]
@@ -7698,6 +7808,7 @@ flowchart TD
 Encoder 负责理解中文输入，而 Decoder 负责生成对应的英文输出。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["中文输入：我喜欢苹果"] --> B["Encoder 负责理解中文"]
     B --> C["Encoder Hidden States"]
@@ -7710,6 +7821,7 @@ Decoder 与 Encoder 的主要区别是多了一个 Cross-Attention 模块，并�
 ### 8.1 Decoder Block 的完整结构
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     X["Decoder 输入 X"] --> MSA["Masked Self-Attention"]
     X --> ADD1["Add（残差相加）"]
@@ -7756,6 +7868,7 @@ $$
 Cross-Attention 则不同。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph sa["Self-Attention"]
         X["序列 X"] --> Q1["Q"]
@@ -7921,6 +8034,7 @@ $$
 数据流如下：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["最终隐藏向量 [768]"] --> B["LM Head：Linear(768, 50000)"]
     B --> C["[50000]：每个数字对应一个候选 Token 的得分"]
@@ -8026,6 +8140,7 @@ $$
 ### 11.1 Encoder 的计算过程
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["中文 Token ID [5]"] --> B["Embedding + Position [5, 512]"]
     B --> Q["Q、K、V [8, 5, 64]"]
@@ -8057,6 +8172,7 @@ Decoder 输入和标签分别为：
 也就是将目标序列右移一个位置，作为 Decoder 的输入。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["英文 Token ID [4]"] --> B["Embedding + Position [4, 512]"]
     B --> MSA["Masked Self-Attention：注意力矩阵 [8, 4, 4]，输出 [4, 512]"]
@@ -8098,6 +8214,7 @@ flowchart TD
 *教学模拟，预设翻译结果，不调用真实模型。*
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 sequenceDiagram
     participant E as Encoder
     participant D as Decoder
@@ -8295,6 +8412,7 @@ cross_attn_out, _ = self.cross_attention(
 我们来看三个不同架构。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph orig["原始 Transformer（Encoder + Decoder）"]
         A1["输入序列"] --> A2["Encoder"] --> A3["Decoder"] --> A4["输出序列"]
@@ -8326,6 +8444,7 @@ flowchart TD
 因此现代 GPT 类 Decoder Block 通常也去掉了原始 Transformer Decoder 中的 Cross-Attention。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph od["原始 Decoder Block"]
         O1["Masked Self-Attention"] --> O2["Cross-Attention"] --> O3["FFN"]
@@ -8356,6 +8475,7 @@ flowchart TD
 结合上一阶段的内容，现在我们已经可以理解 Transformer 模型文件中究竟保存了什么。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     P["Transformer 模型参数"]
     P --> E["Embedding Layer：Token 向量查找矩阵"]
@@ -8510,6 +8630,7 @@ GPT 将输入和生成内容组织成同一个 Token 序列，通过因果 Self-
 如果只记住一张图，那么就记下面这张现代 Decoder-only Transformer 的简化架构。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["用户输入文字"] --> B["Tokenizer"]
     B --> C["Token ID"]
@@ -8535,6 +8656,7 @@ flowchart TD
 第四阶段我们将解决这台机器的能力从哪里来。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     R["第四阶段：Transformer 训练原理"]
     R --> A1["训练语料从哪里来？"]
@@ -8563,6 +8685,7 @@ flowchart TD
 **训练数据是怎么来的？模型参数是怎么训练出来的？为什么预测下一个 Token 能够产生如此丰富的能力？**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     R["Transformer 训练原理"]
     R --> a1["1. 训练数据与 Tokenizer"]
@@ -8598,6 +8721,7 @@ flowchart TD
 训练之前，需要进行数据处理。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["原始语料"]
     n1["文本提取"]
@@ -8686,6 +8810,7 @@ Tokenizer 通常在语言模型训练期间保持固定，而后面三个部分�
 这就是 **Self-Supervised Learning（自监督学习）**。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph S1["监督学习"]
         a1["原始数据 + 人工提供的标签"] --> a2["训练"]
@@ -8767,6 +8892,7 @@ $$
 完整数据流：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["原始 Token ID [8, 1024]"] --> B["Embedding Layer [8, 1024, 768]"]
     B --> C["多个 Transformer Blocks [8, 1024, 768]"]
@@ -8986,6 +9112,7 @@ PPL 越低，通常表示模型对测试语料的预测能力越好。但不同 
 整个训练过程可以拆成两个方向。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Token ID"] --> B["Embedding Layer"]
     B --> C["Transformer Block 1"]
@@ -8999,6 +9126,7 @@ flowchart TD
 得到 Loss 之后，沿着计算图反向计算梯度：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Loss"] --> B["计算 LM Head 的梯度"]
     B --> C["计算最后一层 Transformer 的梯度"]
@@ -9086,6 +9214,7 @@ $$
 因此，通过链式求导法则，最终 Loss 可以一路反向计算到所有相关权重。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     Loss["Loss"] --> Z["Attention 输出 Z"]
     Z --> A["注意力矩阵 A"]
@@ -9158,6 +9287,7 @@ $$
 假设训练集包含 10,000 条样本，Batch Size 为 100，不使用梯度累积。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     A["100 条样本"] --> B["Forward"] --> C["Backward"] --> D["更新参数"] --> E["重复 100 次，完成 1 个 Epoch"]
 ```
@@ -9185,6 +9315,7 @@ flowchart LR
 可以分成 8 个小 Batch，分别计算梯度，最后统一更新参数。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     m1["Micro Batch 1 计算梯度"] --> s["optimizer.step()"]
     m2["Micro Batch 2 累积梯度"] --> s
@@ -9270,6 +9401,7 @@ AdamW 是训练 Transformer 时常用的优化器之一。
 ### 8.1 训练阶段
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["训练文本"]
     n1["Tokenizer"]
@@ -9291,6 +9423,7 @@ flowchart TD
 ### 8.2 推理阶段
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["用户输入"]
     n1["Tokenizer"]
@@ -9382,6 +9515,7 @@ def add(a, b):
 如果训练数据包含大量数学问题、推导过程和正确答案，那么学习数字关系与计算规律，就可能帮助模型更准确地预测后续 Token。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["预测下一个 Token"] --> B["降低预测错误"]
     B --> C1["学习语法"]
@@ -9419,6 +9553,7 @@ flowchart TD
 要让它成为一个真正的聊天助手，还需要后续训练。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["随机初始化 Transformer"] --> B["Pretraining 预训练"]
     B --> C["学习语言与知识"]
@@ -9691,6 +9826,7 @@ QKV 是由输入向量与可训练投影矩阵相乘得到的中间表示。模�
 # 十二、第四阶段知识总结
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["大语言模型训练"] --> B["原始语料"]
     B --> C["Tokenizer"]
@@ -9723,6 +9859,7 @@ flowchart TD
 下一阶段将是我们学习现代 AI 技术最实用的部分。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     R["第五阶段：现代大语言模型"]
     R --> A["BERT、GPT、T5 架构对比"]
@@ -9756,6 +9893,7 @@ flowchart TD
 这一阶段内容很多，但不需要每个技术都深入数学推导。我们按照四条主线学习，重点关注设计原因、核心原理和面试中常见的问题。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     root["现代大语言模型"]
     a["一、模型架构的发展"]
@@ -9803,6 +9941,7 @@ flowchart TD
 前面已经详细介绍过，这里简单回顾。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     t["Transformer（2017）"]
     e["Encoder-only"]
@@ -9863,6 +10002,7 @@ Decoder-only 模型可以将指令、历史对话、文档、工具描述和回�
 首先建立一个完整的训练流程认知。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["随机初始化 Transformer"]
     n1["Pretraining 预训练"]
@@ -10023,6 +10163,7 @@ SFT 存在一个问题：它主要让模型模仿正确示范，但现实中很�
 传统 RLHF 的经典流程可以分为三个阶段。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     s1["第一阶段：SFT"]
     r1["获得能够遵循指令的模型"]
@@ -10055,6 +10196,7 @@ flowchart TD
 奖励模型也是一个神经网络，通常可以基于 Transformer 构建。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["用户问题 + 模型回答"]
     n1["Transformer"]
@@ -10137,6 +10279,7 @@ DPO 使用的数据通常是：
 训练过程可以简化理解为：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["偏好数据"]
     n1["Chosen：更好的回答"]
@@ -10188,6 +10331,7 @@ RLVR 全称 Reinforcement Learning with Verifiable Rewards，即基于可验证�
 对于代码任务：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["模型生成代码"]
     n1["沙箱执行"]
@@ -10199,6 +10343,7 @@ flowchart TD
 对于 Agent：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["模型规划任务"]
     n1["调用工具"]
@@ -10284,6 +10429,7 @@ DeepSeek-R1 的公开研究展示了这种强化学习方法在数学、代码�
 但是在真正的大模型推理引擎中，一次请求通常分为两个阶段：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["用户输入 Prompt"]
     n1["Prefill 预填充阶段"]
@@ -10315,6 +10461,7 @@ flowchart TD
 模型首先需要处理所有输入 Token，通过各层 Transformer 计算隐藏状态。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["4000个输入Token"]
     n1["Token Embedding"]
@@ -10548,6 +10695,7 @@ Multi-Head Attention。
 假设模型有 8 个注意力头，每个 Head 都拥有自己独立的 Q、K、V。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     q1["Q1"] --> kv1["K1、V1"]
     q2["Q2"] --> kv2["K2、V2"]
@@ -10570,6 +10718,7 @@ Multi-Query Attention 的思想是：
 **既然每个 Query Head 可以独立学习查询需求，能不能让所有 Query Head 共享一组 K 和 V？**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     q1["Q1"]
     q2["Q2"]
@@ -10633,6 +10782,7 @@ MHA、MQA、GQA 都是在调整 KV Head 的共享方式。
 **能不能不直接缓存完整的 K、V，而是缓存一个经过低维压缩的潜在表示？**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph MHA["传统 MHA"]
         x1["隐藏向量 X"]
@@ -10785,6 +10935,7 @@ Top-P 的候选数量可以根据模型当前的确定程度动态变化。
 第三阶段我们学习了原始 Transformer 的正弦余弦位置编码。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["原始位置编码：Token Embedding + Position Embedding"]
     n1["Attention"]
@@ -10796,6 +10947,7 @@ flowchart TD
 它的区别是：**不直接将位置编码加到输入向量上，而是根据 Token 的位置旋转 Q 和 K。**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     x["输入 X"]
     q["Wq → Q → 按位置旋转"]
@@ -10871,6 +11023,7 @@ $$
 GPU 中存在不同层级的存储。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     gpu["GPU"]
     sram["SRAM / Shared Memory"]
@@ -10890,6 +11043,7 @@ flowchart TD
 传统 Attention 实现通常需要多次读写大型中间矩阵。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["计算 QKᵀ"]
     n1["写入显存"]
@@ -10972,6 +11126,7 @@ $$
 原始 Transformer 的 FFN：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["输入"]
     n1["Linear"]
@@ -10995,6 +11150,7 @@ FFN(x)=
 $$
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     x["输入 X"]
     g["Gate Projection"]
@@ -11027,6 +11183,7 @@ MoE（Mixture of Experts）是现代大模型架构中另一个非常重要的�
 传统 Dense Model（稠密模型）的每一层 FFN 都会处理每个 Token。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["Token"]
     n1["Attention"]
@@ -11156,6 +11313,7 @@ MoE 是一个大模型内部的稀疏计算机制，Multi-Agent 则是多个智�
 经过前面这些改进，我们终于可以看懂一个现代 Decoder-only 大模型的典型结构。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph ORIG["原始 Transformer Block"]
         o0["原始 Transformer Block"]
@@ -11190,6 +11348,7 @@ flowchart TD
 完整数据流：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["用户输入"]
     n1["Tokenizer"]
@@ -11283,6 +11442,7 @@ RoPE 是一种旋转位置编码，通过根据位置对 Q、K 向量进行旋�
 我们可以将所有现代大模型的优化归结为四类问题。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     q1["如何让模型能力更强？"]
     q1a["Pretraining、SFT、RLHF、RLVR"]
@@ -11307,6 +11467,7 @@ flowchart TD
 第六阶段也是我们这套 Transformer 课程的最后一个阶段，将重点转向实际应用。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     r["第六阶段"]
     a1["Transformer 如何改造成 Embedding 模型"]
@@ -11340,6 +11501,7 @@ flowchart TD
 特别是结合你的 AgentHub 项目，我们需要进一步理解：哪些问题应该通过模型训练解决，哪些问题应该通过上下文工程解决，哪些问题必须通过系统工程解决。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     R["第六阶段：从模型原理走向 AI 应用"]
     R --> A1["1. Transformer 与 RAG 的底层联系"]
@@ -11364,6 +11526,7 @@ flowchart TD
 经过前面几阶段的学习，现在我们可以从模型结构和训练目标两个角度看待 RAG。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     TB["Transformer Backbone"]
     TB --> E["Embedding"]
@@ -11401,6 +11564,7 @@ flowchart TD
 假设我们有一个训练好的 GPT 类模型，直接提取其最后一层隐藏状态并进行 Mean Pooling。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["文本"]
     n1["GPT Backbone"]
@@ -11449,6 +11613,7 @@ $$
 可能存在以下情况：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     W["较弱的 Embedding"] --> W1["相关文档排名靠后"] --> W2["Reranker 具有较大的优化空间"]
     S["较强的 Embedding"] --> S1["相关文档已经排名靠前"] --> S2["Reranker 的优化空间减小"]
@@ -11459,6 +11624,7 @@ flowchart TD
 因此，真正合理的 RAG 优化过程应该是：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["固定评测数据集"]
     n1["评估基础召回能力"]
@@ -11536,6 +11702,7 @@ flowchart TD
 这些内容会按照模型规定的 Chat Template 和工具调用格式转换成 Token 序列。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["系统指令 + 工具描述 + 用户问题"]
     n1["Transformer"]
@@ -11593,6 +11760,7 @@ $$
 这些机制不仅可以用于评价 Agent，理论上也可以进一步成为训练数据构造和奖励生成的基础。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     R["Agent Runtime"] --> E["执行真实任务"] --> C["收集完整执行轨迹"]
     C --> C1["工具调用证据"]
@@ -11616,6 +11784,7 @@ flowchart TD
 所以更合理的方式是：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["先保证任务成功、安全合规"]
     n1["再优化工具次数、Token成本、执行延迟"]
@@ -11670,6 +11839,7 @@ flowchart TD
 一个完整的 Agent 上下文可能包括：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     S1["System Prompt：角色、规则"]
     S2["User Profile：用户偏好"]
@@ -11788,6 +11958,7 @@ In-Context Learning（ICL，上下文学习）是指模型通过当前上下文�
 如果多个请求拥有相同的系统提示词、工具描述等 Token 前缀，推理引擎可以尝试复用相应的 KV Cache。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     R1["请求 A：（相同的 System Prompt）+ 问题 A"]
     R2["请求 B：（相同的 System Prompt）+ 问题 B"]
@@ -11816,6 +11987,7 @@ flowchart TD
 最直接的方式是继续训练整个模型。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     P["预训练模型"]
     P --> P1["Embedding（更新）"]
@@ -12059,6 +12231,7 @@ $$
 回忆之前学习的 Transformer 参数结构：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     B["Transformer Block"]
     B --> AT["Attention"]
@@ -12148,6 +12321,7 @@ return original + self.scale * delta
 例如：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["LoRA Layer 1"]
     n1["Frozen Transformer Layer"]
@@ -12171,6 +12345,7 @@ flowchart TD
 **方式一：保留独立 Adapter。**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     B["基础模型"]
     B --> L1["通信领域 LoRA"]
@@ -12220,6 +12395,7 @@ QLoRA 可以理解为：
 数据流如下：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     X["输入 X"]
     X --> Q["4bit 量化基础权重"]
@@ -12443,6 +12619,7 @@ $$
 #### 第一种：Logits 蒸馏
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     P["同一个 Prompt"]
     P --> T["Teacher"]
@@ -12463,6 +12640,7 @@ flowchart TD
 这是使用商业大模型 API 构造训练数据时更加容易实现的方式。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["大量训练问题"]
     n1["能力较强的Teacher LLM"]
@@ -12484,6 +12662,7 @@ flowchart TD
 除了最终答案，还可以构造高质量、可验证的中间解题步骤或任务执行轨迹。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     T["Teacher"] --> T1["问题理解"] --> T2["分步求解"] --> T3["计算与验证"] --> T4["最终答案"]
     S["Student"] --> S1["学习高质量的解题示范"]
@@ -12498,6 +12677,7 @@ flowchart TD
 可以设计这样的方案：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     T["任务数据集"] --> M["强模型 + Agent Runtime"] --> E["执行真实工具调用"] --> H["AgentHub 评测体系"]
     H --> C1["参数是否正确"]
@@ -12514,6 +12694,7 @@ flowchart TD
 成功之后，可以考虑模型分级路由。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     S["简单任务"] --> SL["本地小模型"]
     C["复杂任务"] --> CL["能力更强的大模型"]
@@ -12537,6 +12718,7 @@ flowchart TD
 例如：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["使用强模型生成高质量数据（蒸馏）"]
     n1["使用QLoRA微调本地小模型（参数适配）"]
@@ -12616,6 +12798,7 @@ $$
 这里：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     W["原始浮点权重 W"] --> S["除以 Scale"] --> R["取整、限制范围"] --> Q["整数权重 q"] --> ST["低精度存储"]
 ```
@@ -12671,6 +12854,7 @@ $$
 模型部署中实际上存在多个可以量化的对象。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     M["大模型运行内存"]
     M --> MW["模型权重"]
@@ -12727,11 +12911,13 @@ GGUF 可以存储不同量化方式的模型权重，所以 GGUF 不等于 INT4�
 这两个概念了解即可。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     P1["完成模型训练"] --> P2["对权重进行量化"] --> P3["部署推理"]
 ```
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     Q1["训练时模拟量化误差"] --> Q2["让模型适应低精度计算"] --> Q3["导出量化模型"]
 ```
@@ -12798,6 +12984,7 @@ Continuous Batching 的核心思想是在生成迭代之间动态调整参与计
 PagedAttention 借鉴了操作系统的分页内存管理思想。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     A["请求 A：Block 0、Block 1、Block 2"]
     B["请求 B：Block 0、Block 1"]
@@ -12819,6 +13006,7 @@ flowchart LR
 Chunked Prefill 的思想是将较长的输入拆分成多个计算块进行调度，从而平衡长输入处理和其他请求的生成延迟。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     L["长 Prompt：50000 Tokens"] --> CP["分块 Prefill"]
     CP --> C1["Chunk 1"]
@@ -12834,6 +13022,7 @@ flowchart TD
 普通大模型自回归生成：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     M["大模型"] --> T1["Token 1"] --> T2["Token 2"] --> T3["Token 3"] --> T4["Token 4"]
 ```
@@ -12841,6 +13030,7 @@ flowchart LR
 投机解码则可以先使用较快的 Draft Model 提议多个 Token，再由目标大模型进行批量验证。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     D["较小模型提出"] --> T["Token1、Token2、Token3、Token4"] --> V["较大模型批量验证"]
     V --> A["接受符合条件的 Token"]
@@ -12930,6 +13120,7 @@ vLLM 等推理框架会综合使用连续批处理、前缀缓存、分块 Prefi
 这是一种综合性的目标架构，不是对当前仓库源码的重新审计。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     L6["L6：Evaluation 智能体评测与治理<br/>任务成功率、证据核验、权限合规、成本延迟<br/>回归测试、发布门禁、模型对比"]
     L5["L5：Agent Runtime 智能体运行时<br/>ReAct、任务编排、状态机、Checkpoint<br/>工具派发、权限、幂等、异常恢复"]
@@ -12951,6 +13142,7 @@ flowchart TD
 ### 一个完整的 Agent 能力优化闭环
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["收集真实任务"] --> B["Agent Runtime 执行"] --> C["Evaluation 评测"] --> D["错误归因"]
     D --> P1["检索问题"]
@@ -13030,6 +13222,7 @@ RAG 适合动态知识获取、外部事实检索和需要可追溯证据的任�
 到这里，我们最开始制定的 Transformer 六阶段课程已经全部完成。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     R["Transformer 与大语言模型知识体系"]
     R --> S1["第一阶段：历史背景"]
@@ -13091,6 +13284,7 @@ flowchart TD
 因为当你能够把下面这条链路真正打通时：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["Agent开发"]
     n1["真实任务执行"]
@@ -13120,6 +13314,7 @@ flowchart TD
 # 一、三类模型的关系
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     T["Transformer"]
     E["Embedding 向量模型"]
@@ -13152,6 +13347,7 @@ Transformer 本身输出的是每个 Token 对应的隐藏状态，区别主要�
 ### 1. Embedding 模型
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["输入文本"]
     n1["Tokenizer"]
@@ -13175,6 +13371,7 @@ flowchart TD
 以经典的 BERT Cross-Encoder 为例：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["Query + Document"]
     n1["Tokenizer"]
@@ -13194,6 +13391,7 @@ flowchart TD
 ### 3. 生成式大语言模型
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["输入文本"]
     n1["Tokenizer"]
@@ -13231,6 +13429,7 @@ Transformer 主要有三种架构：
 例如：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     B["BERT类基础模型"]
     B --> B1["对比学习训练 → BGE Embedding"]
@@ -13407,6 +13606,7 @@ $$
 可以将整个公式拆成三个核心思想：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["BM25"] --> B["IDF：这个关键词有多重要？"]
     A --> C["TF Saturation：出现多少次才算重要？"]
@@ -13531,6 +13731,7 @@ b = 0.75
 倒排索引则反过来：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     T["TCP"] --> TD1["D1，词频=1"]
     T --> TD3["D3，词频=1"]
@@ -13543,6 +13744,7 @@ flowchart LR
 当用户搜索 `TCP 三次握手` 时：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["查询分词"] --> B["TCP"]
     A --> C["三次握手"]
@@ -13563,6 +13765,7 @@ flowchart TD
 ### 2. BM25 的完整检索流程
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph OFFLINE["离线阶段"]
         A["原始文档"] --> B["Chunk 切分"]
@@ -13717,6 +13920,7 @@ print(results)
 这是 RAG 中非常重要的一种检索架构。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     Q["用户 Query"] --> BM["BM25 检索<br/>关键词匹配"]
     Q --> DN["Dense 检索<br/>语义匹配"]
@@ -13810,6 +14014,7 @@ Fusion 与 Reranker 不是一回事。
 Reranker 通常使用 Cross-Encoder 等模型，将 Query 和候选文档一起输入模型，更细致地计算相关性。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph DR["Dense Retriever"]
         Q1["Query"] --> E1["Encoder"]
@@ -13898,6 +14103,7 @@ flowchart TD
 最后，把 RAG 检索相关知识串联起来：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     R["RAG Retrieval"] --> S["Sparse Retrieval（稀疏检索）"]
     R --> D["Dense Retrieval（稠密检索）"]
@@ -13950,6 +14156,7 @@ BM25 在 TF-IDF 的基础上进行了改进，主要考虑三个因素：
 BM25 在工程中通常配合倒排索引实现，分为离线索引和在线检索两个阶段。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph "离线索引阶段"
         A["原始文档"] --> B["文档切块、分词"]
@@ -13976,6 +14183,7 @@ BM25 的优势是计算效率较高、可解释性强，尤其适合专业术语
 因此，在 RAG 系统中，通常可以将 BM25 与 Dense Embedding 进行混合检索，通过 RRF 等算法融合两路召回结果，再使用 Reranker 进行重排序，从而兼顾关键词匹配和语义理解能力。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Query"] --> B["BM25 检索<br/>关键词匹配"]
     A --> C["Dense 检索<br/>语义匹配"]
@@ -13994,6 +14202,7 @@ flowchart TD
 例如：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     A["文本 A：TCP如何建立连接？"] --> M["Embedding 模型"]
     B["文本 B：TCP通过三次握手建立连接。"] --> M
@@ -14014,6 +14223,7 @@ flowchart LR
 # 一、Embedding 模型的网络结构
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     T["输入文本"] --> Tok["Tokenizer"] --> Tr["Transformer（Encoder）"] --> H["Token 级隐藏状态"] --> Pool["Pooling 池化"] --> Norm["L2 归一化"] --> Vec["句向量（如 1024 维）"]
 ```
@@ -14025,6 +14235,7 @@ flowchart LR
 其整体结构如下：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["输入文本：TCP如何建立连接？"] --> B["Tokenizer"]
     B --> C["[TCP, 如何, 建立, 连接, ?]"]
@@ -14091,6 +14302,7 @@ $$
 ### 2. 对比学习的直观理解
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     A["训练前：相关文本没有形成合理的距离关系"] --> B["计算 Loss"] --> C["反向传播"] --> D["更新参数"] --> E["训练后：正样本靠近，负样本远离"]
 ```
@@ -14174,6 +14386,7 @@ Prompt：
 这样，一段文档就变成了五组 Query-Positive 训练数据。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["原始文档"] --> B["强大的生成式 LLM"]
     B --> Q1["生成 Query 1"]
@@ -14234,6 +14447,7 @@ Qwen3-Embedding 就使用了大规模合成文本对进行弱监督对比预训�
 例如经典的 SimCSE 方法，可以将同一个句子两次输入模型，由于训练过程中存在随机 Dropout，两次生成的向量会略有不同。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["同一个句子：TCP是一种可靠传输协议"] --> B1["Transformer + Dropout"]
     A --> B2["Transformer + Dropout"]
@@ -14291,6 +14505,7 @@ flowchart TD
 实际上可以利用我们刚刚学习的 BM25。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["已有 Query 和 Positive"] --> B["使用 BM25 或现有 Embedding 检索"]
     B --> C["Top-100 文档"]
@@ -14371,6 +14586,7 @@ negative2 = "UDP是一种无连接协议"
 将它们分别输入同一个 Embedding 模型。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     Q["Query"] --> T1["Transformer"] --> VQ["向量 Q"]
     P["Positive"] --> T2["Transformer"] --> VP["向量 P"]
@@ -14420,6 +14636,7 @@ $$
 其实这个公式并没有想象中复杂，它可以理解为：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["计算所有候选文档的相似度"]
     n1["Softmax"]
@@ -14544,6 +14761,7 @@ labels = torch.arange(32)
 通常会复用已经具有语言理解能力的基础模型。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     S0["Stage 0：基础语言模型训练<br/>学习语法、语义、知识和上下文关系<br/>例如 BERT 的 MLM、Qwen 的 Next Token Prediction"]
     S1["Stage 1：大规模弱监督对比预训练<br/>海量互联网文本对<br/>LLM 生成的合成文本对<br/>In-batch Negatives"]
@@ -14588,6 +14806,7 @@ Embedding 模型训练：
 例如 Reranker 可以将 Query 和 Document 一起输入 Transformer，获得较精细的相关性得分。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Query + Document"] --> B["Teacher Reranker"] --> C["教师相关性分数"]
     C -->|"作为训练信号"| D["学生相似度"]
@@ -14637,6 +14856,7 @@ Multilingual E5 在监督微调阶段就同时使用了困难负样本和 Cross-
 Qwen3-Embedding 则使用了基于基础大模型的三阶段训练策略。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Qwen3 基础模型"] --> B["Stage 1<br/>大规模合成数据<br/>弱监督对比预训练"]
     B --> C["Stage 2<br/>高质量合成数据与标注数据<br/>监督训练"]
@@ -14672,6 +14892,7 @@ BGE 系列也是类似的技术路线，具体版本之间存在区别。
 ### 1. 离线文档向量化
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["PDF / Word / Markdown"]
     n1["文档解析"]
@@ -14697,6 +14918,7 @@ $100000\times1024$ 个向量元素。
 ### 2. 在线查询
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["用户 Query"]
     n1["同一个 Embedding 模型"]
@@ -14767,6 +14989,7 @@ for i in indices:
 **Embedding：Bi-Encoder**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     Q["Query"] --> E1["Encoder"] --> QV["向量 Q"]
     D["Document"] --> E2["Encoder"] --> DV["向量 D"]
@@ -14779,6 +15002,7 @@ flowchart LR
 **Reranker：Cross-Encoder**
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     A["Query + Document"] --> T["Transformer"] --> R["相关性得分"]
 ```
@@ -14880,6 +15104,7 @@ flowchart LR
 最后，把整个学习内容浓缩为一张结构图：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 mindmap
   root(("Embedding 模型"))
     n1["网络结构"]
@@ -14921,6 +15146,7 @@ mindmap
 Rerank 是一种重排序操作，Reranker 则是负责重排序的模型。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     Q["用户 Query"] --> B["BM25 检索"]
     Q --> E["Embedding 检索"]
@@ -14963,6 +15189,7 @@ Embedding 模型可能召回以下结果：
 # 二、Reranker 的核心架构：Cross-Encoder
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
     Q["Query"] --> Cat["拼接 [CLS] Query [SEP] Document [SEP]"]
     D["Document"] --> Cat
@@ -14974,6 +15201,7 @@ Embedding 模型通常采用 Bi-Encoder（双塔结构），而经典 Reranker �
 ### 1. Embedding：分别编码
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     Q["Query：TCP 为什么需要三次握手？"] --> QT["Transformer"]
     QT --> QV["Query Vector"]
@@ -14998,6 +15226,7 @@ Query 和 Document 在编码过程中没有直接进行信息交互。
 ### 2. Reranker：联合编码
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Query：TCP 为什么需要三次握手？<br/>Doc：两次握手无法充分确认双向通信及初始序列号"] --> B["[CLS] Query [SEP] Doc [SEP]"]
     B --> C["Transformer Encoder"]
@@ -15071,6 +15300,7 @@ Cross-Encoder 在编码文档时已经知道用户在问什么，因此能够更
 将 Query 和 Document 输入模型，让模型判断它们是否相关。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Query + Document"] --> B["Transformer"]
     B --> C["Linear 层"]
@@ -15130,6 +15360,7 @@ BCE 至今仍然是训练 Reranker 的一种常见且有效的损失函数。[Tr
 Pointwise 关注每个文档是否相关，而 Pairwise 直接关注两个文档之间的排序关系。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Query"] --> B["Query + Positive"]
     A --> C["Query + Negative"]
@@ -15168,6 +15399,7 @@ Listwise 则是从整个候选文档列表的角度进行训练。
 例如：
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["Query：TCP 如何建立连接？"] --> B["候选文档：D1、D2、D3、D4、D5"]
     B --> C["期望排序：D3 > D1 > D5 > D2 > D4"]
@@ -15200,6 +15432,7 @@ ListNet、LambdaLoss 等都属于学习排序领域的相关方法。
 代表模型：BGE-Reranker、MS MARCO MiniLM。
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     n0["Query + Document"]
     n1["BERT / XLM-R"]
@@ -15416,6 +15649,7 @@ Embedding 可以提前对全部文档计算向量，并构建 HNSW 等索引。
 | 主要目标 | 合并多路检索结果 | 重新判断文档相关性 |
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     A["BM25 排名"] --> C["RRF：根据已有排名进行融合"]
     B["Dense 排名"] --> C

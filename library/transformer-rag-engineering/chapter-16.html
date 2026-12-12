@@ -3,7 +3,8 @@
 <main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:16"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">Rerank 重排序：Cross-Encoder 精排</span></nav><div class="module-meta">大模型应用 · 第 16 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>Rerank 重排序：Cross-Encoder 精排</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>我们前面学习了 BM25 和 Embedding，它们主要解决的是 <strong>如何从大量文档中快速找到可能相关的内容</strong>。</p>
 <p>而 Rerank 解决的是：<strong>如何从已经召回的候选文档中，更准确地找出真正能够回答用户问题的文档。</strong></p>
 <p>Rerank 是一种重排序操作，Reranker 则是负责重排序的模型。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     Q["用户 Query"] --&gt; B["BM25 检索"]
     Q --&gt; E["Embedding 检索"]
     B --&gt; R["RRF 融合"]
@@ -61,13 +62,15 @@
 <p><em>教学示例，分数与排序并非真实模型测试结果。</em></p>
 <p>为什么 Reranker 能够做到更加精细的判断？这就涉及它与 Embedding 模型在网络结构上的区别。</p>
 <h2 id="reranker-cross-encoder">二、Reranker 的核心架构：Cross-Encoder</h2>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
     Q["Query"] --&gt; Cat["拼接 [CLS] Query [SEP] Document [SEP]"]
     D["Document"] --&gt; Cat
     Cat --&gt; Tr["Transformer（联合编码，Query 与 Document 充分交互）"] --&gt; CLS["取 [CLS] 隐藏状态"] --&gt; Lin["Linear 线性层"] --&gt; S["相关性得分"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Embedding 模型通常采用 Bi-Encoder（双塔结构），而经典 Reranker 通常采用 Cross-Encoder（交叉编码器）结构。</p>
 <h3 id="1-embedding">1. Embedding：分别编码</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     Q["Query：TCP 为什么需要三次握手？"] --&gt; QT["Transformer"]
     QT --&gt; QV["Query Vector"]
     D["Doc：TCP 三次握手的原理"] --&gt; DT["Transformer"]
@@ -80,7 +83,8 @@
 <p>模型需要分别将两段文本的信息压缩到固定维度的向量中，然后通过向量相似度判断相关性。</p>
 <p>好处是文档向量可以提前计算，检索效率非常高。</p>
 <h3 id="2-reranker">2. Reranker：联合编码</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["Query：TCP 为什么需要三次握手？&lt;br/&gt;Doc：两次握手无法充分确认双向通信及初始序列号"] --&gt; B["[CLS] Query [SEP] Doc [SEP]"]
     B --&gt; C["Transformer Encoder"]
     C --&gt; D["Query 与 Doc 进行 Attention 信息交互"]
@@ -153,7 +157,8 @@
 <h3 id="2-pointwise">2. Pointwise：逐点训练</h3>
 <p>这是最容易理解的一种训练方式。</p>
 <p>将 Query 和 Document 输入模型，让模型判断它们是否相关。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["Query + Document"] --&gt; B["Transformer"]
     B --&gt; C["Linear 层"]
     C --&gt; D["Sigmoid"]
@@ -195,7 +200,8 @@
 <p>BCE 至今仍然是训练 Reranker 的一种常见且有效的损失函数。<a href="https://sbert.net/docs/cross_encoder/training_overview.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Training Overview</a>; <a href="https://www.sbert.net/docs/package_reference/cross_encoder/losses.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Losses</a></p>
 <h3 id="3-pairwise">3. Pairwise：成对排序训练</h3>
 <p>Pointwise 关注每个文档是否相关，而 Pairwise 直接关注两个文档之间的排序关系。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["Query"] --&gt; B["Query + Positive"]
     A --&gt; C["Query + Negative"]
     B --&gt; D["Reranker"]
@@ -216,7 +222,8 @@
 <h3 id="4-listwise">4. Listwise：列表排序训练</h3>
 <p>Listwise 则是从整个候选文档列表的角度进行训练。</p>
 <p>例如：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["Query：TCP 如何建立连接？"] --&gt; B["候选文档：D1、D2、D3、D4、D5"]
     B --&gt; C["期望排序：D3 &gt; D1 &gt; D5 &gt; D2 &gt; D4"]
     B --&gt; D["模型排序：D1 &gt; D2 &gt; D3 &gt; D5 &gt; D4"]
@@ -257,7 +264,8 @@
 <p>不是。现在比较常见的 Reranker 实现可以分为三类。</p>
 <h3 id="1-encoder-based-reranker">1. Encoder-based Reranker</h3>
 <p>代表模型：BGE-Reranker、MS MARCO MiniLM。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["Query + Document"]
     n1["BERT / XLM-R"]
     n2["Classification Head"]
@@ -567,7 +575,8 @@ TCP 通过三次握手建立连接。</p>
 </tr>
 </tbody>
 </table>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["BM25 排名"] --&gt; C["RRF：根据已有排名进行融合"]
     B["Dense 排名"] --&gt; C
     C --&gt; D["候选文档"]

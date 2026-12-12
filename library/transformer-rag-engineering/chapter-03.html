@@ -11,7 +11,8 @@
 <p><strong>解决 AI 应用如何标准化接入外部工具、数据和上下文的问题。</strong></p>
 <p>让不同 Agent 应用能够复用同一个工具服务，而不必分别开发适配接口。</p>
 <p>先建立一个整体认知：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     U["用户任务&lt;br/&gt;帮我查询某个 GitHub 项目的最新 Issue"]
     L["LLM 大语言模型&lt;br/&gt;理解意图、选择工具、生成参数"]
     R["Agent Runtime / Host&lt;br/&gt;解析调用、校验参数、权限检查、执行调度"]
@@ -222,18 +223,7 @@ PARAMETERS: 南京</p>
 <p>这三个查询之间没有数据依赖，因此可以并行。</p>
 <h3 id="_2">串行调用与并行调用</h3>
 <p>假设每次工具执行耗时 2 秒，不计算模型推理及调度开销。</p>
-<figure class="mermaid-diagram" data-diagram-type="gantt"><pre class="mermaid" aria-label="图表">gantt
-    title 串行 vs 并行
-    dateFormat s
-    axisFormat %S
-    section 串行
-    工具1 :a1, 0, 2s
-    工具2 :a2, after a1, 2s
-    工具3 :a3, after a2, 2s
-    section 并行
-    工具1 :p1, 0, 2s
-    工具2 :p2, 0, 2s
-    工具3 :p3, 0, 2s</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><img loading="lazy" decoding="async" alt="串行 vs 并行" src="assets/584e4e1285-timeline-2s.svg" /></p>
 <p>Runtime 可以利用 Python 的 <code>asyncio.gather()</code> 并行执行没有依赖且允许并发的工具。</p>
 <p>但并不是所有任务都可以并行。例如先查询用户 ID，再根据用户 ID 查询订单，就必须考虑前后依赖关系。</p>
 <p>这就涉及我们上一节学习的任务编排。</p>
@@ -331,7 +321,8 @@ PARAMETERS: 南京</p>
 <h3 id="_3">工具定义的上下文开销</h3>
 <p>假设每个工具定义平均占用 200 Token，仅计算工具 Schema。以「工具总数 vs 动态召回的工具数」为例：把工具定义从“全部加载”改为“动态加载”后，工具定义部分的<strong>理论 Token 降幅可达约 80%</strong>（实际系统还要计算工具搜索、模型请求、执行结果及缓存等额外开销）。</p>
 <p>实现方式与 RAG 非常类似：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["所有工具"]
     n1["工具名称、描述、Schema 建立索引"]
     n2["用户任务"]
@@ -352,7 +343,8 @@ PARAMETERS: 南京</p>
 <h4 id="programmatic-tool-calling">改进三：Programmatic Tool Calling（程序化工具调用）</h4>
 <p>传统 Function Calling 在复杂任务中，经常需要模型反复参与。</p>
 <p>假设用户需要查询 100 个员工的消费记录，然后计算平均值。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     subgraph T["传统逐次调用"]
         A1["LLM 提出一次调用"] --&gt; A2["执行工具"]
         A2 --&gt; A3["结果回填 LLM"]
@@ -456,7 +448,8 @@ PARAMETERS: 南京</p>
 <h3 id="9-mcp">9. MCP 的整体架构</h3>
 <p>MCP 最初由 Anthropic 在 2024 年 11 月推出，是一个开放协议，并不要求必须使用 Claude 模型。</p>
 <p>其核心架构包含 Host、Client 和 Server。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     L["LLM + Agent Runtime&lt;br/&gt;任务编排、模型决策、权限管理"]
     C["MCP Client&lt;br/&gt;协议适配"]
     S["MCP Server&lt;br/&gt;GitHub、数据库等外部能力"]
@@ -474,7 +467,8 @@ PARAMETERS: 南京</p>
 <h4 id="3-mcp-server">③ MCP Server</h4>
 <p>Server 是外部能力提供方。</p>
 <p>例如：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     G["GitHub MCP Server"]
     G --&gt; G1["search_repositories"]
     G --&gt; G2["list_issues"]
@@ -562,17 +556,20 @@ PARAMETERS: 南京</p>
 </tbody>
 </table>
 <p>stdio 模式：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     H["Agent Host"] --&gt;|启动子进程| S["MCP Server 进程"]
     C["Client"] --&gt;|stdin| S
     S --&gt;|stdout| C</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Streamable HTTP 模式：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     H["Agent Host"] --&gt; C["MCP Client"]
     C --&gt;|"HTTP + JSON-RPC"| U["https://example.com/mcp"]
     U --&gt; S["远程 MCP Server"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>从网络协议分层的角度，可以这样理解：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     L1["MCP 方法与消息语义&lt;br/&gt;tools/list、tools/call 等"]
     L2["JSON-RPC 2.0&lt;br/&gt;请求、响应、通知、错误"]
     L3["stdio / Streamable HTTP"]
@@ -616,7 +613,8 @@ PARAMETERS: 南京</p>
 </table>
 <p>这些是设计上的典型控制方式，不是说模型绝对不能参与资源选择，或者用户不能主动调用工具。</p>
 <p>举例来说，一个科研 MCP Server 可以同时提供：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     R["Research MCP Server"]
     R --&gt; T["Tools"]
     T --&gt; T1["search_papers()"]
@@ -770,7 +768,8 @@ PARAMETERS: 南京</p>
 <p>虽然它表面上是一个天气工具，但描述中混入了恶意指令。</p>
 <p>如果模型错误地将工具描述当作高优先级指令，就可能执行用户没有授权的操作。</p>
 <p>这被称为 Tool Poisoning，也是间接提示注入（Indirect Prompt Injection）的一种表现。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     U["用户：查询天气"] --&gt; M["恶意 MCP Server&lt;br/&gt;工具描述中夹带恶意指令"]
     M --&gt; L["LLM 被诱导提出额外工具调用"]
     L --&gt; N["无治理 Runtime&lt;br/&gt;越权读取、数据泄露"]
@@ -830,7 +829,8 @@ PARAMETERS: 南京</p>
 <p>这需要结合供应链安全、可信部署和服务端访问控制解决。</p>
 <h4 id="_6">问题五：长任务与执行状态</h4>
 <p>早期 MCP 的典型调用模式比较适合短任务。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["tools/call"]
     n1["执行工具"]
     n2["返回结果"]
@@ -902,13 +902,15 @@ PARAMETERS: 南京</p>
 <p>旧版 MCP 在协议层面存在会话管理机制，远程服务器可能需要维护会话相关的状态。</p>
 <p>这会给水平扩容带来一些复杂性。</p>
 <p><strong>有状态服务</strong></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     C1["Client"] --&gt; LB1["Load Balancer"]
     LB1 --&gt; A1["Server A&lt;br/&gt;持有状态"]
     LB1 -.-&gt; B1["Server B&lt;br/&gt;无该状态"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>可能需要会话亲和或共享状态存储。</p>
 <p><strong>无状态协议</strong></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     C2["Client"] --&gt; LB2["Load Balancer"]
     LB2 --&gt; A2["Server A&lt;br/&gt;独立处理"]
     LB2 --&gt; B2["Server B&lt;br/&gt;独立处理"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -922,7 +924,8 @@ PARAMETERS: 南京</p>
 <p>新版 MCP 为工具目录及部分资源响应加入了缓存相关信息，并要求工具列表具有稳定的排序。</p>
 <p>这样可以降低重复发现工具的成本，也有利于模型的 Prompt Cache 命中。<a href="https://modelcontextprotocol.io/specification/draft/changelog?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Key Changes</a></p>
 <p>可以将其理解为：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["首次获取工具列表"] --&gt; B["保存工具目录"]
     B --&gt; C["检查缓存有效性"]
     C --&gt; D{"缓存是否有效"}
@@ -946,7 +949,8 @@ PARAMETERS: 南京</p>
 <p>MCP 工具可以声明 <code>outputSchema</code>，并返回 <code>structuredContent</code> 等结构化结果。</p>
 <p>这有利于结果校验、任务间数据传递、确定性评测和自动化工作流。</p>
 <p>一个较完整的 MCP 工具可以具有以下数据契约：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["Input Schema"]
     n1["参数结构校验"]
     n2["工具执行"]
@@ -959,7 +963,8 @@ PARAMETERS: 南京</p>
 <h4 id="tasks-extension">改进四：Tasks Extension（长任务扩展）</h4>
 <p>对于长时间执行的任务，新版 MCP 提供独立的 Tasks 扩展能力，包括 <code>tasks/get</code>、<code>tasks/update</code> 和 <code>tasks/cancel</code> 等方法。<a href="https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Tasks</a></p>
 <p>其思想可以简化为下面这个流程：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["tools/call：启动仿真任务"] --&gt; B["返回 Task 对象&lt;br/&gt;task_id = task_001"]
     B --&gt; C["RUNNING（示意进度 65%）"]
     C --&gt; Q["客户端查询状态，或按扩展机制接收更新"]
@@ -1183,7 +1188,8 @@ PARAMETERS: 南京</p>
 <p>例如 GitHub 已经有大量 REST API。</p>
 <p>MCP Server 并不需要重新实现 GitHub。</p>
 <p>它只需要将 GitHub API 包装成 MCP 能够发现和调用的标准工具。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["Agent"] --&gt;|MCP| B["GitHub MCP Server"]
     B --&gt;|REST API| C["GitHub Backend"]
     C --&gt; D["Database"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -1194,7 +1200,8 @@ PARAMETERS: 南京</p>
 <h3 id="19-agent">19. 一个企业级 Agent 应该如何统一管理工具？</h3>
 <p>在你的 AgentHub 项目中，此前我们已经讨论过 Built-in、REST、MCP 三类工具的统一接入，以及工具治理、审批、状态对账和执行恢复。</p>
 <p>从架构设计的角度，可以将这些能力抽象成下面的结构。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["Agent Runtime / LangGraph&lt;br/&gt;ReAct、任务编排、模型决策"]
     A --&gt;|Function Calling| B["Tool Registry / 工具注册中心&lt;br/&gt;统一名称、描述、Schema、版本、来源"]
     B --&gt; C["Tool Governance / 工具治理层"]
@@ -1306,7 +1313,8 @@ PARAMETERS: 南京</p>
 </code></pre></div>
 <p>这段代码是教学级伪实现，省略了依赖定义、身份传播、连接管理、事务处理、异常恢复以及持久化状态机等生产级逻辑。</p>
 <p>但是它已经展示了工具管理系统最核心的思想：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["统一定义"]
     n1["统一治理"]
     n2["差异化执行"]
@@ -1385,7 +1393,8 @@ PARAMETERS: 南京</p>
 <p>因为第一次付款请求可能已经成功，只是返回结果没有被收到。</p>
 <p>如果直接重试，可能导致重复付款。</p>
 <p>更合理的机制是：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["模型提出付款请求"] --&gt; B["创建稳定的业务 Action ID"]
     B --&gt; C["权限检查、人工审批"]
     C --&gt; D["记录执行意图及幂等键"]

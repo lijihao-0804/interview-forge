@@ -3,7 +3,8 @@
 <main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:11"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></nav><div class="module-meta">大模型应用 · 第 11 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>第六阶段：Transformer 与 RAG、Agent、微调及部署</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>前五个阶段，我们已经从神经网络的基础，一直学习到 Transformer 的完整结构、训练原理和现代大模型的架构优化。</p>
 <p>由于你已经学习过 RAG、Function Calling、MCP、Agent 任务编排和评测体系，这一阶段不再重复基础概念，而是将这些应用层技术与模型底层原理真正串联起来。</p>
 <p>特别是结合你的 AgentHub 项目，我们需要进一步理解：哪些问题应该通过模型训练解决，哪些问题应该通过上下文工程解决，哪些问题必须通过系统工程解决。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     R["第六阶段：从模型原理走向 AI 应用"]
     R --&gt; A1["1. Transformer 与 RAG 的底层联系"]
     R --&gt; A2["2. Function Calling 能力如何形成"]
@@ -19,7 +20,8 @@
 <h2 id="transformer-rag">一、从 Transformer 底层重新理解 RAG</h2>
 <h3 id="11-rag">1.1 RAG 中的三个模型，本质上是什么关系？</h3>
 <p>经过前面几阶段的学习，现在我们可以从模型结构和训练目标两个角度看待 RAG。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     TB["Transformer Backbone"]
     TB --&gt; E["Embedding"]
     TB --&gt; R["Reranker"]
@@ -84,7 +86,8 @@
 </table>
 <h3 id="12-llm-rag">1.2 为什么不能直接用 LLM 的隐藏向量做 RAG？</h3>
 <p>假设我们有一个训练好的 GPT 类模型，直接提取其最后一层隐藏状态并进行 Mean Pooling。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["文本"]
     n1["GPT Backbone"]
     n2["Token Hidden States"]
@@ -125,12 +128,14 @@
 <p>这两组历史实验使用的检索模型不同，不能单独据此判断 Reranker 是否具有负收益，但它们说明了一个重要现象：</p>
 <p><strong>增加一个检索模块，并不一定比提升基础模型能力更有效。</strong></p>
 <p>可能存在以下情况：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     W["较弱的 Embedding"] --&gt; W1["相关文档排名靠后"] --&gt; W2["Reranker 具有较大的优化空间"]
     S["较强的 Embedding"] --&gt; S1["相关文档已经排名靠前"] --&gt; S2["Reranker 的优化空间减小"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>除此之外，Reranker 自身也可能存在领域不匹配、文本截断、训练目标差异等问题。</p>
 <p>因此，真正合理的 RAG 优化过程应该是：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["固定评测数据集"]
     n1["评估基础召回能力"]
     n2["评估混合检索的增益"]
@@ -181,7 +186,8 @@
 <p><strong>Tool Result：</strong> <code>{"weather": "rain", "temperature": 12}</code></p>
 <p><strong>Assistant：</strong> 今天南京有雨，建议携带雨伞。</p>
 <p>这些内容会按照模型规定的 Chat Template 和工具调用格式转换成 Token 序列。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["系统指令 + 工具描述 + 用户问题"]
     n1["Transformer"]
     n2["预测工具调用"]
@@ -245,7 +251,8 @@
 <h3 id="24-agenthubagent">2.4 结合 AgentHub：Agent 评测和模型强化学习有什么联系？</h3>
 <p>你之前在 AgentHub 中做过工具调用轨迹、可信证据绑定、权限策略执行和业务结果核验等评测工作。</p>
 <p>这些机制不仅可以用于评价 Agent，理论上也可以进一步成为训练数据构造和奖励生成的基础。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     R["Agent Runtime"] --&gt; E["执行真实任务"] --&gt; C["收集完整执行轨迹"]
     C --&gt; C1["工具调用证据"]
     C --&gt; C2["权限合规证据"]
@@ -261,7 +268,8 @@
 <p>不过，并不是所有评测指标都适合直接作为奖励函数。</p>
 <p>例如，如果单纯奖励工具调用次数少，模型可能为了获得更高奖励而省略必要的验证操作。</p>
 <p>所以更合理的方式是：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["先保证任务成功、安全合规"]
     n1["再优化工具次数、Token成本、执行延迟"]
     n0 --&gt; n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -330,7 +338,8 @@
 <h3 id="31-transformer-context-engineering">3.1 从 Transformer 看 Context Engineering</h3>
 <p>大语言模型的实际输入并不只是用户最后说的一句话。</p>
 <p>一个完整的 Agent 上下文可能包括：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     S1["System Prompt：角色、规则"]
     S2["User Profile：用户偏好"]
     S3["Agent Memory：长期记忆"]
@@ -475,7 +484,8 @@
 </ul>
 <p>另外还有 Prefix Cache（前缀缓存）。</p>
 <p>如果多个请求拥有相同的系统提示词、工具描述等 Token 前缀，推理引擎可以尝试复用相应的 KV Cache。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     R1["请求 A：（相同的 System Prompt）+ 问题 A"]
     R2["请求 B：（相同的 System Prompt）+ 问题 B"]
     R3["请求 C：（相同的 System Prompt）+ 问题 C"]
@@ -491,7 +501,8 @@
 <p>假设我们有一个已经训练好的 7B 模型，即 70 亿参数。</p>
 <p>希望让它更擅长通信领域知识问答或者 Agent 工具调用。</p>
 <p>最直接的方式是继续训练整个模型。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     P["预训练模型"]
     P --&gt; P1["Embedding（更新）"]
     P --&gt; P2["Attention Wq（更新）"]
@@ -678,7 +689,8 @@
 <p>如果两个矩阵都初始化为全零，由于乘积结构，两者初始梯度都可能为零，训练就无法正常启动。</p>
 <h3 id="47-lora-transformer">4.7 LoRA 通常加在 Transformer 的什么位置？</h3>
 <p>回忆之前学习的 Transformer 参数结构：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     B["Transformer Block"]
     B --&gt; AT["Attention"]
     B --&gt; FF["FFN"]
@@ -748,7 +760,8 @@
 <p>仍然需要。</p>
 <p>冻结参数意味着不计算或保存该参数自身的梯度，不代表梯度不能经过这一层继续传播。</p>
 <p>例如：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["LoRA Layer 1"]
     n1["Frozen Transformer Layer"]
     n2["LoRA Layer 2"]
@@ -762,7 +775,8 @@
 <h3 id="410-lora">4.10 LoRA 微调完成后如何部署？</h3>
 <p>有两种方式。</p>
 <p><strong>方式一：保留独立 Adapter。</strong></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     B["基础模型"]
     B --&gt; L1["通信领域 LoRA"]
     B --&gt; L2["客服领域 LoRA"]
@@ -805,7 +819,8 @@
 </tbody>
 </table>
 <p>数据流如下：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     X["输入 X"]
     X --&gt; Q["4bit 量化基础权重"]
     X --&gt; A["LoRA A"]
@@ -1042,7 +1057,8 @@
 <p>最终让学生同时学习正确答案和教师模型的预测分布。</p>
 <h3 id="63">6.3 大语言模型的蒸馏有哪几种方式？</h3>
 <h4 id="logits">第一种：Logits 蒸馏</h4>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     P["同一个 Prompt"]
     P --&gt; T["Teacher"]
     P --&gt; S["Student"]
@@ -1055,7 +1071,8 @@
 <p>这种方式需要能够获取教师模型的概率或 Logits，并且处理教师与学生词表、Tokenizer 的对齐问题。</p>
 <h4 id="response-distillation">第二种：Response Distillation</h4>
 <p>这是使用商业大模型 API 构造训练数据时更加容易实现的方式。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["大量训练问题"]
     n1["能力较强的Teacher LLM"]
     n2["高质量回答"]
@@ -1070,14 +1087,16 @@
 <p>这种方式无法获取教师完整的概率分布，但可以让学生学习教师的任务完成行为。</p>
 <h4 id="_3">第三种：推理轨迹蒸馏</h4>
 <p>除了最终答案，还可以构造高质量、可验证的中间解题步骤或任务执行轨迹。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     T["Teacher"] --&gt; T1["问题理解"] --&gt; T2["分步求解"] --&gt; T3["计算与验证"] --&gt; T4["最终答案"]
     S["Student"] --&gt; S1["学习高质量的解题示范"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于 Agent，这些中间步骤可以是工具调用、工具反馈、状态变化、任务恢复等外部可观察轨迹。</p>
 <h3 id="64-agenthub">6.4 结合 AgentHub：如何蒸馏一个小型工具调用模型？</h3>
 <p>假设你希望降低智能体频繁使用大型商业模型的成本。</p>
 <p>可以设计这样的方案：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     T["任务数据集"] --&gt; M["强模型 + Agent Runtime"] --&gt; E["执行真实工具调用"] --&gt; H["AgentHub 评测体系"]
     H --&gt; C1["参数是否正确"]
     H --&gt; C2["工具选择是否合理"]
@@ -1089,7 +1108,8 @@
     C4 --&gt; S
     S --&gt; D["构造 SFT / DPO 数据"] --&gt; F["微调较小的开源模型"] --&gt; TE["使用独立任务集进行评测"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>成功之后，可以考虑模型分级路由。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     S["简单任务"] --&gt; SL["本地小模型"]
     C["复杂任务"] --&gt; CL["能力更强的大模型"]
     F["小模型执行失败"] --&gt; FU["根据任务状态判断是否升级模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -1133,7 +1153,8 @@
 </tbody>
 </table>
 <p>例如：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["使用强模型生成高质量数据（蒸馏）"]
     n1["使用QLoRA微调本地小模型（参数适配）"]
     n0 --&gt; n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -1207,7 +1228,8 @@
 <p>反量化：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="hat W=sq"><mrow><mover><mrow></mrow><mo>^</mo></mover><mi>W</mi><mo>=</mo><mi>sq</mi></mrow></math></span></p>
 <p>这里：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     W["原始浮点权重 W"] --&gt; S["除以 Scale"] --&gt; R["取整、限制范围"] --&gt; Q["整数权重 q"] --&gt; ST["低精度存储"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>当需要计算时，可以使用量化算子直接计算，或者通过反量化转换到适合硬件的计算精度。</p>
 <h3 id="73">7.3 量化为什么会损失精度？</h3>
@@ -1252,7 +1274,8 @@
 <p>粒度越细，通常越容易降低量化误差，但需要更多量化元数据，也可能增加实现复杂度。</p>
 <h3 id="75-weight-quantization-kv-cache-quantization">7.5 Weight Quantization 和 KV Cache Quantization</h3>
 <p>模型部署中实际上存在多个可以量化的对象。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     M["大模型运行内存"]
     M --&gt; MW["模型权重"]
     M --&gt; MA["中间激活值"]
@@ -1361,9 +1384,11 @@
 <p>所以你使用 24 GB 显存的 RTX 4090，即使某个 32B 模型的理想 4bit 权重大小为 16 GB，也不能认为剩余显存一定足以支持任意上下文长度和并发数量。</p>
 <h3 id="78-ptq-qat">7.8 PTQ 与 QAT</h3>
 <p>这两个概念了解即可。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     P1["完成模型训练"] --&gt; P2["对权重进行量化"] --&gt; P3["部署推理"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     Q1["训练时模拟量化误差"] --&gt; Q2["让模型适应低精度计算"] --&gt; Q3["导出量化模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>PTQ 成本相对较低，适合对已有模型进行部署压缩。</p>
 <p>QAT 通过训练适应量化误差，但需要额外的训练资源。</p>
@@ -1457,7 +1482,8 @@
 </table>
 <p>如果都提前分配完整连续空间，实际只用到一部分。</p>
 <p>PagedAttention 借鉴了操作系统的分页内存管理思想。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
     A["请求 A：Block 0、Block 1、Block 2"]
     B["请求 B：Block 0、Block 1"]
     P["物理显存块（非连续）：A0、B1、A2、空闲、B0、A1"]
@@ -1469,7 +1495,8 @@
 <p>假设 GPU 正在为多个用户持续生成文本，这时突然收到一个包含 50K Token 的长文档请求。</p>
 <p>如果一次性执行完整 Prefill，可能影响其他正在 Decode 的请求。</p>
 <p>Chunked Prefill 的思想是将较长的输入拆分成多个计算块进行调度，从而平衡长输入处理和其他请求的生成延迟。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     L["长 Prompt：50000 Tokens"] --&gt; CP["分块 Prefill"]
     CP --&gt; C1["Chunk 1"]
     CP --&gt; C2["Chunk 2"]
@@ -1478,10 +1505,12 @@
 <p>这里的 Chunk 是推理调度单位，与 RAG 的语义文档切块不是同一个概念。</p>
 <h3 id="85-speculative-decoding">8.5 Speculative Decoding：投机解码</h3>
 <p>普通大模型自回归生成：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
     M["大模型"] --&gt; T1["Token 1"] --&gt; T2["Token 2"] --&gt; T3["Token 3"] --&gt; T4["Token 4"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>投机解码则可以先使用较快的 Draft Model 提议多个 Token，再由目标大模型进行批量验证。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     D["较小模型提出"] --&gt; T["Token1、Token2、Token3、Token4"] --&gt; V["较大模型批量验证"]
     V --&gt; A["接受符合条件的 Token"]
     V --&gt; R["修正不符合条件的 Token"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -1662,7 +1691,8 @@
 <h2 id="agenthub-ai">十、结合 AgentHub，设计一套真正完整的 AI 技术体系</h2>
 <p>按照此前你的项目方向，我认为可以从六个层次理解整个系统。</p>
 <p>这是一种综合性的目标架构，不是对当前仓库源码的重新审计。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     L6["L6：Evaluation 智能体评测与治理&lt;br/&gt;任务成功率、证据核验、权限合规、成本延迟&lt;br/&gt;回归测试、发布门禁、模型对比"]
     L5["L5：Agent Runtime 智能体运行时&lt;br/&gt;ReAct、任务编排、状态机、Checkpoint&lt;br/&gt;工具派发、权限、幂等、异常恢复"]
     L4["L4：Context Engineering 上下文工程&lt;br/&gt;Prompt、Memory、RAG、工具检索&lt;br/&gt;上下文压缩、结构化输出"]
@@ -1675,7 +1705,8 @@
 <p>对于大模型训练与推理优化岗位，则需要更加深入 L1 和 L2。</p>
 <p>你此前已经在 Agent Runtime、RAG、智能体评测等方面积累了比较多的实践，因此接下来比较值得补充的是模型适配、推理部署和从评测数据到训练数据的转化能力。</p>
 <h3 id="agent">一个完整的 Agent 能力优化闭环</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["收集真实任务"] --&gt; B["Agent Runtime 执行"] --&gt; C["Evaluation 评测"] --&gt; D["错误归因"]
     D --&gt; P1["检索问题"]
     D --&gt; P2["模型问题"]
@@ -1718,7 +1749,8 @@
 <hr />
 <h2 id="_5">十二、六个阶段的完整知识体系总结</h2>
 <p>到这里，我们最开始制定的 Transformer 六阶段课程已经全部完成。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     R["Transformer 与大语言模型知识体系"]
     R --&gt; S1["第一阶段：历史背景"]
     S1 --&gt; S1a["Tokenizer、词向量"]
@@ -1811,7 +1843,8 @@
 <p>其中，我尤其建议后面单独开设一个<strong>大模型微调与强化学习专题</strong>。</p>
 <p>不再重复 Transformer，而是集中学习如何准备数据、定义训练目标、微调模型、构建奖励机制、评价训练效果，以及如何将这些能力应用于 AgentHub。</p>
 <p>因为当你能够把下面这条链路真正打通时：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     n0["Agent开发"]
     n1["真实任务执行"]
     n2["智能体评测"]

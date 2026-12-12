@@ -4,7 +4,8 @@
 <p>今天我们要彻底搞清楚下面这个公式：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed operatornameAttention(Q,K,V) =operatornamesoftmax( QK^Td_k )V"><mrow><mi mathvariant="normal">boxed</mi><mrow><mi mathvariant="normal">Attention</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mspace width=".18em"/><mo>=</mo><mi mathvariant="normal">softmax</mi><mo>(</mo><mspace width=".18em"/><mfrac><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mspace width=".18em"/><mo>)</mo><mi>V</mi></mrow></mrow></math></span></p>
 <p>先不急着看公式，我们按照设计思路一步一步推导它为什么会变成这个样子。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["Attention 注意力机制"] --&gt; B1["1. Attention 与 Self-Attention"]
     A --&gt; B2["2. Q、K、V 分别是什么"]
     A --&gt; B3["3. QKV 是如何计算出来的"]
@@ -34,11 +35,13 @@
 <p><strong>根据当前位置的需求，计算其他位置的重要程度，再有选择地聚合这些位置的信息。</strong></p>
 <h3 id="12-attention-self-attention">1.2 Attention 和 Self-Attention 有什么区别？</h3>
 <p>上一阶段介绍的早期机器翻译 Attention，是 Decoder 根据当前状态去获取 Encoder 中的信息。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     CN["中文序列：我  喜欢  吃  苹果"] --&gt; AT["Attention（交叉注意力）"]
     DEC["英文 Decoder 当前状态"] --&gt; AT</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>而 Self-Attention 是让一个序列内部的所有位置进行信息交互。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     IN["输入：我  喜欢  吃  苹果"] --&gt; SA["Self-Attention"]
     SA --&gt; H1["h1"]
     SA --&gt; H2["h2"]
@@ -99,7 +102,8 @@
 <p>现在用户提出一个 Query：</p>
 <p>TCP 如何建立连接？</p>
 <p>检索过程是：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     Q["Query：我要找什么？"] --&gt; M["与各个 Key 计算匹配程度"]
     M --&gt; V["选择相关的 Value"]
     V --&gt; R["获得需要的信息"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -183,12 +187,14 @@
 <p>你可能会想，既然每个 Token 已经有一个向量 <span class="plain-math" aria-label="x">x</span>，为什么不直接使用原始向量计算相似度，然后加权求和？</p>
 <p>实际上完全可以这样设计一种简化的注意力机制，但表达能力会受到限制。</p>
 <p>因为一个向量同时承担了三个不同职责：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     X["原始向量 X"] --&gt; A["表示自己需要什么"]
     X --&gt; B["表示自己如何被匹配"]
     X --&gt; C["表示自己能够提供什么信息"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Transformer 将这三种职责分开。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     X["输入向量 X"] --&gt; WQ["查询投影 W_Q"]
     X --&gt; WK["键投影 W_K"]
     X --&gt; WV["值投影 W_V"]
@@ -207,7 +213,8 @@
 <p>所以不同位置之间可以学习具有方向性的信息交互关系。</p>
 <hr />
 <h2 id="qkv_1">三、QKV 是怎么计算出来的？</h2>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart LR
     X["输入序列 X（n×d）"] --&gt; Wq["× W_Q"]
     X --&gt; Wk["× W_K"]
     X --&gt; Wv["× W_V"]
@@ -275,14 +282,16 @@
 <p>以 Q 为例：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="underbraceX_4times768 underbraceW_Q_768times64 = underbraceQ_4times64"><mrow><mi mathvariant="normal">underbrace</mi><msub><mrow><mi>X</mi></mrow><mrow><mn>4</mn><mo>×</mo><mn>768</mn></mrow></msub><mspace width=".18em"/><mi mathvariant="normal">underbrace</mi><msub><mrow><msub><mi>W</mi><mi>Q</mi></msub></mrow><mrow><mn>768</mn><mo>×</mo><mn>64</mn></mrow></msub><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">underbrace</mi><msub><mrow><mi>Q</mi></mrow><mrow><mn>4</mn><mo>×</mo><mn>64</mn></mrow></msub></mrow></math></span></p>
 <p>这意味着四个 Token 可以同时进行矩阵运算，生成各自的 Query 向量。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     X["输入矩阵 X：4 个 Token 的 768 维向量"] --&gt; MUL["乘以 Wq"]
     MUL --&gt; Q["输出：4 个 Token 的 Q 向量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>所有 Token 共用同一组投影权重，而不是每个 Token 都单独训练一套参数。</p>
 <p>这也是 Transformer 能够高效利用 GPU 进行并行计算的原因之一。</p>
 <hr />
 <h2 id="self-attention">四、手动计算一次完整的 Self-Attention</h2>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     Q["Q"] --&gt; Dot["Q · Kᵀ 计算相关性"]
     K["K"] --&gt; Dot
     Dot --&gt; Scale["÷ √dk 缩放"]
@@ -457,7 +466,8 @@
 <p>现在终于可以看懂 Attention 公式了。</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed Z=operatornamesoftmax (QK^Td_k)V"><mrow><mi mathvariant="normal">boxed</mi><mrow><mi>Z</mi><mo>=</mo><mi mathvariant="normal">softmax</mi><mspace width=".18em"/><mo>(</mo><mfrac><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mo>)</mo><mi>V</mi></mrow></mrow></math></span></p>
 <p>将整个公式拆开：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     X["X：[3, 2]"] --&gt; Q["X @ Wq → Q：[3, 2]"]
     X --&gt; K["X @ Wk → K：[3, 2]"]
     X --&gt; V["X @ Wv → V：[3, 2]"]
@@ -648,7 +658,8 @@
 <li>标签：苹果</li>
 </ul>
 <p>整个计算过程：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     A["输入 Token"] --&gt; B["Embedding Layer"]
     B --&gt; C["计算 Q、K、V"]
     C --&gt; D["Self-Attention"]
@@ -662,7 +673,8 @@
 <p>交叉熵损失为：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=-ln(0.20)approx1.609"><mrow><mi>L</mi><mo>=</mo><mo>-</mo><mi mathvariant="normal">ln</mi><mo>(</mo><mn>0.20</mn><mo>)</mo><mo>≈</mo><mn>1.609</mn></mrow></math></span></p>
 <p>然后进行反向传播。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     L["Loss"] --&gt; LM["LM Head"]
     LM --&gt; TF["Transformer 层"]
     TF --&gt; AT["Attention"]
@@ -754,7 +766,8 @@
 <p>不同用户输入不同内容，Attention 就会动态计算出不同的 QKV 和注意力矩阵。</p>
 <hr />
 <h2 id="multi-head-attention">七、Multi-Head Attention：为什么需要多头注意力？</h2>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     In["输入 X"] --&gt; Lin["线性投影 W_Q / W_K / W_V"]
     Lin --&gt; H1["头 1：独立的 Attention"]
     Lin --&gt; H2["头 2：独立的 Attention"]
@@ -803,7 +816,8 @@
 <h3 id="_2">不同注意力头可以学习不同的信息交互方式</h3>
 <p>这些是可能学到的关系示意。模型不会人为指定每个 Head 的功能，实际注意力头也可能学习混合或重复的特征。</p>
 <p>每个注意力头都有独立的参数，因此可以形成不同的信息交互方式。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     X["同一个输入 X"] --&gt; H1["Head 1：Wq1 Wk1 Wv1"]
     X --&gt; H2["Head 2：Wq2 Wk2 Wv2"]
     X --&gt; H3["Head 3：Wq3 Wk3 Wv3"]
@@ -874,7 +888,8 @@
 <h3 id="74-12">7.4 实际代码会创建 12 套线性层吗？</h3>
 <p>通常不会这样低效地实现。</p>
 <p>工程上可以通过一个较大的矩阵，一次性计算所有注意力头的结果，再通过 <code>reshape</code> 等操作拆分维度。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     X["X：[Batch, SeqLen, 768]"] --&gt; L["Linear Wq"]
     L --&gt; Q1["Q：[Batch, SeqLen, 768]"]
     Q1 --&gt; R["reshape"]
@@ -1019,7 +1034,8 @@
 <li>训练标签：[喜欢, 吃, 苹果, EOS]</li>
 </ul>
 <p>然后一次性输入整个序列：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     IN["输入序列：我 喜欢 吃 苹果"] --&gt; M["Masked Self-Attention（同一层并行计算）"]
     M --&gt; P1["预测喜欢"]
     M --&gt; P2["预测吃"]
@@ -1374,7 +1390,8 @@
 <h2 id="attention-rag">十一、Attention 与我们之前学习的 RAG 有什么关系？</h2>
 <p>现在可以进一步理解 Embedding 和 Reranker 为什么具有不同的能力。</p>
 <h3 id="embedding-self-attention">Embedding：独立进行 Self-Attention</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     Q["Query"] --&gt; TQ["Transformer Self-Attention"]
     D["Document"] --&gt; TD["Transformer Self-Attention"]
     TQ --&gt; PQ["Pooling"]
@@ -1387,7 +1404,8 @@
 <p>优点是文档向量可以提前计算。</p>
 <h3 id="reranker-self-attention">Reranker：联合进行 Self-Attention</h3>
 <p>以经典 BERT Cross-Encoder 为例：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     IN["[CLS] Query [SEP] Document [SEP]"] --&gt; T["Transformer Self-Attention"]
     T --&gt; X["Query 与 Document 的 Token 可以直接进行信息交互"]
     X --&gt; C["CLS 表示"]
@@ -1480,7 +1498,8 @@
 </tbody>
 </table>
 <p>最后，将今天所有知识压缩为一张框线图。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     X["输入矩阵 X"] --&gt; XQ["X @ Wq"]
     X --&gt; XK["X @ Wk"]
     X --&gt; XV["X @ Wv"]
@@ -1501,7 +1520,8 @@
 <h3 id="transformer">下一阶段：完整 Transformer 网络结构</h3>
 <p>现在我们已经理解了 Transformer 最核心的 Attention 模块，但单独一个 Attention 还不是完整的 Transformer。</p>
 <p>下一阶段我们将重点学习：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
+flowchart TD
     S["第三阶段：Transformer 完整架构"] --&gt; P1["Positional Encoding：如何感知顺序？"]
     S --&gt; P2["FFN：为什么 Attention 后还需要神经网络？"]
     S --&gt; P3["Residual：为什么要把原始输入加回来？"]
