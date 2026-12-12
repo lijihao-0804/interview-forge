@@ -50,6 +50,7 @@
   function initInteractions() {
     var document = root.document;
     if (!document || !document.body) return;
+    var reducedMotion = root.matchMedia("(prefers-reduced-motion: reduce)");
     var interactiveSelector = [
       "button",
       "summary",
@@ -59,6 +60,8 @@
       ".chip",
       ".round-button",
       ".btn",
+      ".card h3 a",
+      ".practice-links a",
       ".page-nav a",
       ".dashboard-nav a",
       ".study-nav a",
@@ -78,6 +81,7 @@
       "body[data-forge-page='favorites'] .toolbar"
     ].join(",");
     var boundTracks = new WeakSet();
+    var visibleChoices = new WeakMap();
     var surfaces = [];
 
     function directChoices(track) {
@@ -111,12 +115,20 @@
         surface.classList.remove("is-ready");
         return;
       }
-      var trackRect = track.getBoundingClientRect();
-      var itemRect = active.getBoundingClientRect();
-      var x = itemRect.left - trackRect.left + track.scrollLeft;
-      var y = itemRect.top - trackRect.top + track.scrollTop;
-      surface.style.width = itemRect.width + "px";
-      surface.style.height = itemRect.height + "px";
+      // Measure layout coordinates so the button's press transform cannot shrink the pill.
+      var x = active.offsetLeft;
+      var y = active.offsetTop;
+      if (track.classList.contains("study-nav") && visibleChoices.get(track) !== active) {
+        visibleChoices.set(track, active);
+        var left = track.scrollLeft;
+        var end = x + active.offsetWidth;
+        var nextLeft = Math.min(x, Math.max(left, end - track.clientWidth));
+        if (nextLeft !== left) {
+          track.scrollTo({ left: nextLeft, behavior: reducedMotion.matches ? "auto" : "smooth" });
+        }
+      }
+      surface.style.width = active.offsetWidth + "px";
+      surface.style.height = active.offsetHeight + "px";
       surface.style.transform = "translate3d(" + x + "px," + y + "px,0)";
       surface.classList.add("is-ready");
     }
@@ -196,11 +208,13 @@
 
     function springTarget(target) {
       if (!(target instanceof root.Element)) return null;
-      return target.closest(interactiveSelector);
+      var control = target.closest(interactiveSelector);
+      return control && !control.matches(":disabled,[aria-disabled='true']") ? control : null;
     }
 
     var pointerPresses = new Map();
     var keyboardPresses = new Map();
+    var releaseAnimations = new WeakMap();
 
     function hasPress(control) {
       return Array.from(pointerPresses.values()).includes(control) ||
@@ -238,6 +252,7 @@
       if (event.button !== 0) return;
       var control = springTarget(event.target);
       if (control) {
+        releaseAnimations.get(control)?.cancel();
         pointerPresses.set(event.pointerId, control);
         control.classList.add("is-pressing");
       }
@@ -248,6 +263,18 @@
     document.addEventListener("pointercancel", function (event) {
       releasePointer(event.pointerId);
     }, { passive: true });
+    document.addEventListener("click", function (event) {
+      if (!event.isTrusted || reducedMotion.matches) return;
+      var control = springTarget(event.target);
+      if (!control || typeof control.animate !== "function") return;
+      releaseAnimations.get(control)?.cancel();
+      var bounce = control.animate([
+        { scale: ".94", easing: "cubic-bezier(.15,.8,.3,1)" },
+        { scale: "1.035", offset: .55, easing: "ease-out" },
+        { scale: "1" }
+      ], { duration: 265 });
+      releaseAnimations.set(control, bounce);
+    });
     document.addEventListener("keydown", function (event) {
       if (event.key !== " " && event.key !== "Enter") return;
       var control = springTarget(event.target);

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Hot 200 补充题库 · Interview Forge</title>
 <link rel="manifest" href="../../manifest.webmanifest">
@@ -336,6 +336,7 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
 .workspace{padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--panel-soft)}
 .catalog-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .catalog-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.catalog-sort{display:contents}
 .catalog-tools label{font-size:12px;color:var(--muted)}
 .catalog-tools select,.catalog-tools button,.filter-reset{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--text);background:var(--panel);cursor:pointer}
 .catalog-tools button[aria-pressed="true"]{color:var(--brand-strong);border-color:var(--brand);background:var(--brand-soft)}
@@ -386,6 +387,7 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
       </details>
     </nav>
   </header>
+  <div class="workspace-account" id="workspaceAccount" role="group" aria-label="账号与协作"></div>
   <section class="hero" aria-labelledby="dashboardTitle">
     <div class="hero-copy">
       <h1 id="dashboardTitle">Hot 200 补充题库</h1>
@@ -455,7 +457,7 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
       <p class="filter-summary" id="filterSummary">题单顺序</p>
       <div class="catalog-tools">
         <button id="resetFilters" class="filter-reset" type="button" hidden>清除筛选</button>
-        <label for="sortOrder">排序</label><select id="sortOrder"><option value="topic">题单顺序</option><option value="number">题号升序</option><option value="difficulty">由易到难</option></select>
+        <div class="catalog-sort"><label for="sortOrder">排序</label><select id="sortOrder"><option value="topic">题单顺序</option><option value="number">题号升序</option><option value="difficulty">由易到难</option></select></div>
         <div role="group" aria-label="题目显示方式"><button type="button" id="cardView" aria-pressed="true">卡片</button> <button type="button" id="compactView" aria-pressed="false">列表</button></div>
       </div>
     </div>
@@ -508,6 +510,7 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
   </div>
   <div id="toast" class="toast" aria-live="polite"></div>
 <footer><a href="../../guide.html">完整使用指南</a> · <a href="../../pages/leetcode-connect.html">力扣连接</a> · <span id="lcStatus" class="muted">力扣：检测中…</span> · <span id="connection" class="connection">正在确认账号状态</span> · <a href="https://leetcode.cn/problem-list/qg88wci/">力扣精选算法 200 题 · 官方题单</a> · <a href="LICENSE-walkccc.txt">参考代码许可</a></footer>
+  <div class="workspace-utilities" id="workspaceUtilities" role="group" aria-label="页面工具"></div>
 </main>
 <script src="../../assets/ui.js?v=20261112-guest-python"></script>
 <script src="../../assets/uplot.min.js?v=20261112-guest-python"></script>
@@ -1579,10 +1582,15 @@ window.addEventListener('storage',event=>{if(event.key===LAST_OPENED_KEY)renderR
 let sectionNavFrame=0;
 let sectionNavPinned=null;
 function activateSectionLink(active){
-  document.querySelectorAll('.study-nav a[href^="#"]').forEach(item=>{
-    if(item===active)item.setAttribute('aria-current','location');
-    else item.removeAttribute('aria-current');
-  });
+  const nav=active?.closest('.study-nav');
+  const previous=nav?.querySelector('[aria-current="location"]');
+  if(!nav||previous===active)return;
+  previous?.removeAttribute('aria-current');
+  active.setAttribute('aria-current','location');
+  const navBounds=nav.getBoundingClientRect();
+  const itemBounds=active.getBoundingClientRect();
+  if(itemBounds.left<navBounds.left)nav.scrollLeft+=itemBounds.left-navBounds.left-5;
+  if(itemBounds.right>navBounds.right)nav.scrollLeft+=itemBounds.right-navBounds.right+5;
 }
 document.querySelectorAll('.study-nav a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{
   sectionNavPinned=link;
@@ -1598,7 +1606,10 @@ function updateSectionNav(){
     return;
   }
   sectionNavPinned=null;
-  const reached=visible.filter(item=>item.target.getBoundingClientRect().top<=100).sort((a,b)=>b.target.getBoundingClientRect().top-a.target.getBoundingClientRect().top);
+  const nav=links[0]?.parentElement;
+  const stickyTop=nav?parseFloat(getComputedStyle(nav).top)||0:0;
+  const sectionThreshold=Math.max(100,stickyTop+(nav?.offsetHeight||0)+16);
+  const reached=visible.filter(item=>item.target.getBoundingClientRect().top<=sectionThreshold).sort((a,b)=>b.target.getBoundingClientRect().top-a.target.getBoundingClientRect().top);
   const atBottom=innerHeight+scrollY>=document.documentElement.scrollHeight-2;
   let hashId='';try{hashId=location.hash.length>1?decodeURIComponent(location.hash.slice(1)):''}catch(_error){}
   const hashItem=atBottom?visible.find(item=>{const rect=item.target.getBoundingClientRect();return item.target.id===hashId&&rect.bottom>0&&rect.top<innerHeight}):null;
@@ -1608,6 +1619,7 @@ function updateSectionNav(){
 function scheduleSectionNav(){if(!sectionNavFrame)sectionNavFrame=requestAnimationFrame(updateSectionNav)}
 window.addEventListener('scroll',scheduleSectionNav,{passive:true});
 window.addEventListener('resize',scheduleSectionNav);
+window.addEventListener('hashchange',scheduleSectionNav);
 window.addEventListener('wheel',releaseSectionNavPin,{passive:true});
 window.addEventListener('touchstart',releaseSectionNavPin,{passive:true});
 document.addEventListener('pointerdown',event=>{if(!event.target.closest('.study-nav'))releaseSectionNavPin()},true);

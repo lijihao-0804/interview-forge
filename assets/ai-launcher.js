@@ -50,7 +50,7 @@
     button.className = "if-ai-launcher";
     button.setAttribute("aria-label", "打开 AI 助手");
     button.innerHTML = '<span class="if-ai-launcher-icon" aria-hidden="true">✦</span><span>AI</span>';
-    document.body.appendChild(button);
+    (document.getElementById("workspaceAccount") || document.body).appendChild(button);
 
     var drawer = null;
     var frame = null;
@@ -79,8 +79,8 @@
         sendContext();
       });
     }
-    function close() {
-      if (!drawer) return;
+    function finishClose(closingDrawer) {
+      if (drawer !== closingDrawer) return;
       if (drawer.open) drawer.close();
       drawer.remove();
       drawer = null;
@@ -88,8 +88,23 @@
       clearDrawerOpenState();
       button.hidden = false;
       document.body.style.overflow = previousOverflow;
-      if (opener && opener.isConnected) opener.focus();
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
       opener = null;
+    }
+    function close() {
+      if (!drawer || drawer.classList.contains("is-closing")) return;
+      var closingDrawer = drawer;
+      closingDrawer.classList.add("is-closing");
+      closingDrawer.classList.remove("is-visible");
+
+      var animations = Array.from(closingDrawer.querySelectorAll(".if-ai-drawer,.if-ai-drawer-backdrop"))
+        .flatMap(function (element) { return element.getAnimations(); });
+      if (!animations.length) {
+        finishClose(closingDrawer);
+        return;
+      }
+      Promise.allSettled(animations.map(function (animation) { return animation.finished; }))
+        .then(function () { finishClose(closingDrawer); });
     }
     function open() {
       if (drawer) { sendContext(); return; }
@@ -99,7 +114,6 @@
         drawer = document.createElement("dialog");
         drawer.className = "if-ai-drawer-wrap";
         drawer.setAttribute("aria-label", "学习助手");
-        drawer.style.cssText = "position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent";
         drawer.innerHTML = '<button class="if-ai-drawer-backdrop" type="button" tabindex="-1" aria-hidden="true"></button>' +
           '<aside class="if-ai-drawer"><header class="if-ai-drawer-head"><div class="if-ai-origin"><small>当前学习页</small><span></span></div>' +
           '<div class="if-ai-drawer-actions"><button type="button" class="if-ai-expand" aria-pressed="false">展开</button>' +
@@ -121,6 +135,7 @@
         var closeButton = drawer.querySelector(".if-ai-close");
         closeButton.addEventListener("click", close);
         drawer.addEventListener("cancel", function (event) { event.preventDefault(); close(); });
+        drawer.addEventListener("close", function (event) { finishClose(event.currentTarget); });
         frame.addEventListener("load", function () {
           sendContext();
           // Keyboard events in the same-origin conversation do not bubble into the outer document.
@@ -133,11 +148,14 @@
           });
         });
         drawer.showModal();
-        closeButton.focus();
         document.body.style.overflow = "hidden";
+        // Commit the offscreen state while the dialog is already in the top layer.
+        drawer.getBoundingClientRect();
+        drawer.classList.add("is-visible");
+        closeButton.focus({ preventScroll: true });
         sendContext();
       } catch (error) {
-        close();
+        if (drawer) finishClose(drawer);
         throw error;
       }
     }
