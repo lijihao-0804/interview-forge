@@ -372,8 +372,9 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
         <a href="../../library/search.html">全文搜索</a>
       </div>
       <details class="nav-more" id="navMore">
-        <summary>更多入口</summary>
+        <summary>更多</summary>
         <div class="nav-menu">
+          <a href="../../index.html" data-navigation-policy="same-tab">Hot 100 题库</a>
           <a href="#problemGrid">补充题目录</a>
           <a href="../../books/hot100/00-总览/02-算法模式地图.html">模式地图</a>
           <a href="../../books/hot100/00-总览/03-复习清单.html">复习清单</a>
@@ -387,14 +388,10 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
   </header>
   <section class="hero" aria-labelledby="dashboardTitle">
     <div class="hero-copy">
-      <p class="hero-eyebrow">LEARN · PRACTICE · REVIEW</p>
       <h1 id="dashboardTitle">Hot 200 补充题库</h1>
-      <p class="sub">100 道补充题（原题单第 101–200 题），涵盖 21 个算法专题，附解题思路与代码实现。</p>
       <div class="hero-actions">
-        <a class="hero-cta" href="#problemGrid">开始刷题 →</a>
+        <a class="hero-cta" href="#problemGrid">浏览题目</a>
         <button class="lc-button" id="leetcodeSyncBtn" data-online-action type="button" disabled>一键同步</button>
-        <a class="hero-route" href="#problemGrid" data-navigation-policy="same-tab">按题单顺序练习</a>
-        <a class="hero-route" href="../../index.html" data-navigation-policy="same-tab">返回 Hot 100 →</a>
       </div>
     </div>
     <a class="example" href="chapter-01.html" data-navigation-policy="user-preference" aria-label="查看反转字符串中的单词 II 题解">
@@ -413,7 +410,7 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
     <a href="#practice" class="auth-private">限时模拟</a>
     <a href="#weakness" class="auth-private">薄弱清单</a>
     <a href="#activity" class="auth-private">学习轨迹</a>
-    <a href="../../library/index.html">学习书架 ↗</a>
+    <a href="../../library/index.html">学习书架</a>
   </nav>
   <div class="stats auth-private" aria-busy="true">
       <div class="stat"><span>今日学习</span><strong id="goalText">0 / 3</strong><span class="metric-note"><b id="todayRounds">0</b> 轮完成 · 看题 <b id="todayViewed">0</b> · AC/提交 <b id="acTodayText">0 / 0</b></span><div class="goal-line"><span class="goal-hint">每日目标</span><input id="goalInput" data-online-action type="number" min="1" max="50" value="3" aria-label="每日目标轮次"></div></div>
@@ -455,7 +452,7 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
       <div class="field auth-private" id="statusField"><label for="status">学习轮次</label><select id="status" disabled><option value="">全部轮次</option><option value="new">尚未完成（0 轮）</option><option value="once">完成 1 轮</option><option value="repeat">完成 2 轮及以上</option><option value="due">待复习（整题）</option><option value="weak">薄弱（整题）</option></select></div>
     </section>
     <div class="catalog-toolbar">
-      <p class="filter-summary" id="filterSummary">按题单顺序浏览，选择一道题开始学习。</p>
+      <p class="filter-summary" id="filterSummary">题单顺序</p>
       <div class="catalog-tools">
         <button id="resetFilters" class="filter-reset" type="button" hidden>清除筛选</button>
         <label for="sortOrder">排序</label><select id="sortOrder"><option value="topic">题单顺序</option><option value="number">题号升序</option><option value="difficulty">由易到难</option></select>
@@ -1076,7 +1073,7 @@ function renderCards(){
   }
   const hasFilters=!!(query||category.value||difficulty.value||(personal&&(status.value||progressLanguage.value)));
   document.getElementById('resetFilters').hidden=!hasFilters;
-  document.getElementById('filterSummary').textContent=hasFilters?'已应用筛选 · 清除后可浏览全部题目':`${sortOrder.selectedOptions[0].textContent} · 选择一道题开始学习。`;
+  document.getElementById('filterSummary').textContent=hasFilters?'已筛选':sortOrder.selectedOptions[0].textContent;
   grid.classList.toggle('is-compact',catalogCompact);
   const shown=list.slice(0,visibleLimit);
   document.getElementById('catalogPagination').hidden=list.length===0;
@@ -1579,22 +1576,42 @@ document.getElementById('clearResume').addEventListener('click',()=>{
   document.querySelector('.hero-cta').focus({preventScroll:true});
 });
 window.addEventListener('storage',event=>{if(event.key===LAST_OPENED_KEY)renderResume()});
-document.querySelectorAll('.study-nav a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{
-  document.querySelectorAll('.study-nav a').forEach(item=>item.removeAttribute('aria-current'));
-  link.setAttribute('aria-current','location');
-}));
 let sectionNavFrame=0;
+let sectionNavPinned=null;
+function activateSectionLink(active){
+  document.querySelectorAll('.study-nav a[href^="#"]').forEach(item=>{
+    if(item===active)item.setAttribute('aria-current','location');
+    else item.removeAttribute('aria-current');
+  });
+}
+document.querySelectorAll('.study-nav a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{
+  sectionNavPinned=link;
+  activateSectionLink(link);
+}));
+function releaseSectionNavPin(){sectionNavPinned=null}
 function updateSectionNav(){
   sectionNavFrame=0;
   const links=[...document.querySelectorAll('.study-nav a[href^="#"]')];
   const visible=links.map(link=>({link,target:document.querySelector(link.getAttribute('href'))})).filter(item=>item.target&&item.target.getClientRects().length);
+  if(sectionNavPinned&&visible.some(item=>item.link===sectionNavPinned)){
+    activateSectionLink(sectionNavPinned);
+    return;
+  }
+  sectionNavPinned=null;
   const reached=visible.filter(item=>item.target.getBoundingClientRect().top<=100).sort((a,b)=>b.target.getBoundingClientRect().top-a.target.getBoundingClientRect().top);
-  const active=reached[0]?.link||links[0];
-  links.forEach(link=>{if(link===active)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current')});
+  const atBottom=innerHeight+scrollY>=document.documentElement.scrollHeight-2;
+  let hashId='';try{hashId=location.hash.length>1?decodeURIComponent(location.hash.slice(1)):''}catch(_error){}
+  const hashItem=atBottom?visible.find(item=>{const rect=item.target.getBoundingClientRect();return item.target.id===hashId&&rect.bottom>0&&rect.top<innerHeight}):null;
+  const active=hashItem?.link||reached[0]?.link||(atBottom?visible.at(-1)?.link:null)||links[0];
+  activateSectionLink(active);
 }
 function scheduleSectionNav(){if(!sectionNavFrame)sectionNavFrame=requestAnimationFrame(updateSectionNav)}
 window.addEventListener('scroll',scheduleSectionNav,{passive:true});
 window.addEventListener('resize',scheduleSectionNav);
+window.addEventListener('wheel',releaseSectionNavPin,{passive:true});
+window.addEventListener('touchstart',releaseSectionNavPin,{passive:true});
+document.addEventListener('pointerdown',event=>{if(!event.target.closest('.study-nav'))releaseSectionNavPin()},true);
+window.addEventListener('keydown',event=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key))releaseSectionNavPin()});
 document.addEventListener('interviewforge:auth-change',scheduleSectionNav);
 scheduleSectionNav();
 readCatalogLocation();
