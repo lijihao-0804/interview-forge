@@ -133,7 +133,7 @@ class ProblemLeetCodeLinkTests(unittest.TestCase):
     def test_cockpit_exposes_both_catalogs_and_leaves_analysis_help_collapsed(self):
         page = BeautifulSoup((ROOT / "cockpit.html").read_text(encoding="utf-8"), "html.parser")
         catalogs = {"index.html", "library/hot200-extra/index.html"}
-        self.assertTrue(catalogs <= {a["href"] for a in page.select(".hero-links a")})
+        self.assertTrue(catalogs <= {a["href"] for a in page.select(".hero-links a[href]")})
         self.assertTrue(catalogs <= {o["value"] for o in page.select("#launchScope option")})
         help_panel = page.select_one("#ai-coach-card details.ai-guide")
         self.assertTrue(help_panel.find("summary").get_text(strip=True))

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Hot 100 算法题库 · Interview Forge</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -336,6 +336,7 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
 .workspace{padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--panel-soft)}
 .catalog-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .catalog-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.catalog-sort{display:contents}
 .catalog-tools label{font-size:12px;color:var(--muted)}
 .catalog-tools select,.catalog-tools button,.filter-reset{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--text);background:var(--panel);cursor:pointer}
 .catalog-tools button[aria-pressed="true"]{color:var(--brand-strong);border-color:var(--brand);background:var(--brand-soft)}
@@ -372,8 +373,9 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
         <a href="library/search.html">全文搜索</a>
       </div>
       <details class="nav-more" id="navMore">
-        <summary>更多入口</summary>
+        <summary>更多</summary>
         <div class="nav-menu">
+          <a href="library/hot200-extra/index.html" data-navigation-policy="same-tab">Hot 200 补充题</a>
           <a href="books/hot100/00-总览/01-学习路线.html">学习路线</a>
           <a href="books/hot100/00-总览/02-算法模式地图.html">模式地图</a>
           <a href="books/hot100/00-总览/03-复习清单.html">复习清单</a>
@@ -385,16 +387,13 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
       </details>
     </nav>
   </header>
+  <div class="workspace-account" id="workspaceAccount" role="group" aria-label="账号与协作"></div>
   <section class="hero" aria-labelledby="dashboardTitle">
     <div class="hero-copy">
-      <p class="hero-eyebrow">LEARN · PRACTICE · REVIEW</p>
       <h1 id="dashboardTitle">Hot 100 算法题库</h1>
-      <p class="sub">__PROBLEM_COUNT__ 道高频面试题，涵盖 __TOPIC_COUNT__ 个算法专题，附解题思路与代码实现。</p>
       <div class="hero-actions">
-        <a class="hero-cta" href="#problemGrid">开始刷题 →</a>
+        <a class="hero-cta" href="#problemGrid">浏览题目</a>
         <button class="lc-button" id="leetcodeSyncBtn" data-online-action type="button" disabled>一键同步</button>
-        <a class="hero-route" href="books/hot100/00-总览/01-学习路线.html" data-navigation-policy="same-tab">查看学习路线</a>
-        <a class="hero-route" href="library/hot200-extra/index.html" data-navigation-policy="same-tab">练 Hot 200 补充题 →</a>
       </div>
     </div>
     <a class="example" href="books/hot100/03-题解/01-哈希表/0001-两数之和.html" data-navigation-policy="user-preference" aria-label="查看两数之和题解。数组 2、7、11、15 中，2 与 7 的和等于目标值 9。">
@@ -413,9 +412,10 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
     <a href="#practice" class="auth-private">限时模拟</a>
     <a href="#weakness" class="auth-private">薄弱清单</a>
     <a href="#activity" class="auth-private">学习轨迹</a>
-    <a href="library/index.html">学习书架 ↗</a>
+    <a href="library/index.html">学习书架</a>
   </nav>
-  <div class="stats auth-private" aria-busy="true">
+  <div class="stats auth-private" aria-busy="true" data-phone-before="personalWorkspace">
+    <h2 class="phone-progress-heading">学习进度</h2>
       <div class="stat"><span>今日学习</span><strong id="goalText">0 / 3</strong><span class="metric-note"><b id="todayRounds">0</b> 轮完成 · 看题 <b id="todayViewed">0</b> · AC/提交 <b id="acTodayText">0 / 0</b></span><div class="goal-line"><span class="goal-hint">每日目标</span><input id="goalInput" data-online-action type="number" min="1" max="50" value="3" aria-label="每日目标轮次"></div></div>
       <div class="stat" title="至少 AC 一次的 Hot 100 题目进度"><span>首轮完成</span><strong><span id="completedCount">0</span> 题</strong><section class="progress-section metric-progress" aria-labelledby="progressLabel"><div class="progress-head"><span id="progressLabel">Hot 100 首轮进度</span><strong id="progressText">0 / __PROBLEM_COUNT__</strong></div><div id="progressBar" class="bar" role="progressbar" aria-label="至少完成一轮的题目" aria-valuemin="0" aria-valuemax="__PROBLEM_COUNT__" aria-valuenow="0"><div id="progress"></div></div></section><span class="metric-note">累计 AC/已解决 <b id="acTotalText">0 / 0</b> · 完整轮次 <b id="totalRounds">0</b></span></div>
       <div class="stat"><span>连续学习</span><strong><span id="streakCount">0</span> 天</strong><span class="metric-note" id="streakMessage">今天完成一轮，继续保持</span></div>
@@ -434,7 +434,7 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
     <div class="guest-copy"><strong id="guestModeTitle">游客模式</strong><p id="guestModeCopy">可直接查看全部题解，登录后可保存学习进度。</p></div>
     <div class="guest-mode-actions"><a id="guestLoginLink" href="pages/login.html" data-navigation-policy="same-tab">登录</a><a class="primary" id="guestRegisterLink" href="pages/register.html" data-navigation-policy="same-tab">注册</a></div>
   </section>
-  <div class="quick-cards auth-private">
+  <div class="quick-cards auth-private" data-phone-before="personalWorkspace">
   <section class="review-section" aria-labelledby="reviewTitle" id="review">
     <div class="review-head"><h2 id="reviewTitle">今日待复习</h2><span id="reviewSummary" class="review-summary">正在读取…</span><a id="shelfDueLink" class="shelf-due-link" href="library/index.html" data-navigation-policy="same-tab" title="去书架查看各模块待复习章节">书架待复习 0 项 →</a><button id="remindButton" class="round-button" type="button">开启复习提醒</button></div>
     <div id="reviewForecast" class="review-forecast" role="img" aria-label="未来七天复习负荷"></div>
@@ -448,17 +448,17 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
   <section class="workspace" id="problemGrid" aria-labelledby="catalogTitle" tabindex="-1">
     <div class="catalog-head"><h2 id="catalogTitle">题目目录</h2><span class="result-count" id="resultCount" role="status" aria-atomic="true">共 __PROBLEM_COUNT__ 道题</span></div>
     <section class="controls" aria-label="筛选题目">
-      <div class="field"><label for="search">搜索</label><input id="search" type="search" placeholder="题号、题名或核心方法（/ 快速搜索）" aria-keyshortcuts="/" autocomplete="off"></div>
+      <div class="field"><label for="search">搜索</label><input id="search" type="search" placeholder="题号、题名或方法" aria-keyshortcuts="/" autocomplete="off"></div>
       <div class="field"><label for="difficulty">难度</label><select id="difficulty"><option value="">全部难度</option><option>简单</option><option>中等</option><option>困难</option></select></div>
       <div class="field"><label for="category">专题</label><select id="category"><option value="">全部专题</option></select></div>
       <div class="field auth-private"><label for="progressLanguage">刷题语言</label><select id="progressLanguage" title="同题同语言按北京时间计轮，同一天多次通过算一轮" disabled><option value="">全部语言</option><option value="java">Java</option><option value="python">Python</option><option value="cpp">C++</option><option value="go">Go</option><option value="c">C</option></select></div>
       <div class="field auth-private" id="statusField"><label for="status">学习轮次</label><select id="status" disabled><option value="">全部轮次</option><option value="new">尚未完成（0 轮）</option><option value="once">完成 1 轮</option><option value="repeat">完成 2 轮及以上</option><option value="due">待复习（整题）</option><option value="weak">薄弱（整题）</option></select></div>
     </section>
     <div class="catalog-toolbar">
-      <p class="filter-summary" id="filterSummary">按专题顺序浏览，选择一道题开始学习。</p>
+      <p class="filter-summary" id="filterSummary">专题顺序</p>
       <div class="catalog-tools">
         <button id="resetFilters" class="filter-reset" type="button" hidden>清除筛选</button>
-        <label for="sortOrder">排序</label><select id="sortOrder"><option value="topic">专题顺序</option><option value="number">题号升序</option><option value="difficulty">由易到难</option></select>
+        <div class="catalog-sort"><label for="sortOrder">排序</label><select id="sortOrder"><option value="topic">专题顺序</option><option value="number">题号升序</option><option value="difficulty">由易到难</option></select></div>
         <div role="group" aria-label="题目显示方式"><button type="button" id="cardView" aria-pressed="true">卡片</button> <button type="button" id="compactView" aria-pressed="false">列表</button></div>
       </div>
     </div>
@@ -467,7 +467,7 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
     <div id="empty" class="empty" hidden><strong>没有找到匹配的题目</strong><p>试试更短的关键词，或清除筛选查看全部题目。</p><button id="emptyReset" class="filter-reset" type="button">清除筛选，浏览全部题目</button></div>
     <div id="catalogPagination" class="catalog-pagination" hidden><span id="visibleCount"></span><button id="loadMore" type="button">再显示 24 道</button><button id="showAll" type="button">显示全部</button></div>
   </section>
-  <div class="more-section auth-private">
+  <div class="more-section auth-private" id="personalWorkspace">
   <section class="review-section" aria-labelledby="weakTitle" id="weakness" tabindex="-1">
     <div class="review-head"><h2 id="weakTitle">薄弱清单</h2><a class="review-summary" href="books/hot100/00-总览/05-错题本.html" target="_blank" rel="noopener noreferrer">错题本页 →</a>
       <div class="export-buttons">
@@ -511,6 +511,7 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
   </div>
   <div id="toast" class="toast" aria-live="polite"></div>
 <footer><a href="guide.html">完整使用指南</a> · <a href="pages/leetcode-connect.html">力扣连接</a> · <span id="lcStatus" class="muted">力扣：检测中…</span> · <span id="connection" class="connection">正在确认账号状态</span></footer>
+  <div class="workspace-utilities" id="workspaceUtilities" role="group" aria-label="页面工具"></div>
 </main>
 <script src="assets/ui.js?v=__ASSET_VERSION__"></script>
 <script src="assets/uplot.min.js?v=__ASSET_VERSION__"></script>
@@ -1076,7 +1077,7 @@ function renderCards(){
   }
   const hasFilters=!!(query||category.value||difficulty.value||(personal&&(status.value||progressLanguage.value)));
   document.getElementById('resetFilters').hidden=!hasFilters;
-  document.getElementById('filterSummary').textContent=hasFilters?'已应用筛选 · 清除后可浏览全部题目':`${sortOrder.selectedOptions[0].textContent} · 选择一道题开始学习。`;
+  document.getElementById('filterSummary').textContent=hasFilters?'已筛选':sortOrder.selectedOptions[0].textContent;
   grid.classList.toggle('is-compact',catalogCompact);
   const shown=list.slice(0,visibleLimit);
   document.getElementById('catalogPagination').hidden=list.length===0;
@@ -1576,27 +1577,62 @@ grid.addEventListener('click',event=>{
 document.getElementById('clearResume').addEventListener('click',()=>{
   try{localStorage.removeItem(LAST_OPENED_KEY)}catch(_error){}
   document.getElementById('resumeStrip').hidden=true;
-  document.querySelector('.hero-cta').focus({preventScroll:true});
+  const browse=document.querySelector('.hero-cta');
+  const focusTarget=browse.getClientRects().length?browse:document.querySelector('.study-nav a[href="#problemGrid"]');
+  focusTarget.focus({preventScroll:true});
 });
 window.addEventListener('storage',event=>{if(event.key===LAST_OPENED_KEY)renderResume()});
-document.querySelectorAll('.study-nav a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{
-  document.querySelectorAll('.study-nav a').forEach(item=>item.removeAttribute('aria-current'));
-  link.setAttribute('aria-current','location');
-}));
 let sectionNavFrame=0;
+let sectionNavPinned=null;
+function activateSectionLink(active){
+  const nav=active?.closest('.study-nav');
+  const previous=nav?.querySelector('[aria-current="location"]');
+  if(!nav||previous===active)return;
+  previous?.removeAttribute('aria-current');
+  active.setAttribute('aria-current','location');
+  const navBounds=nav.getBoundingClientRect();
+  const itemBounds=active.getBoundingClientRect();
+  if(itemBounds.left<navBounds.left)nav.scrollLeft+=itemBounds.left-navBounds.left-5;
+  if(itemBounds.right>navBounds.right)nav.scrollLeft+=itemBounds.right-navBounds.right+5;
+}
+document.querySelectorAll('.study-nav a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{
+  sectionNavPinned=link;
+  activateSectionLink(link);
+}));
+function releaseSectionNavPin(){sectionNavPinned=null}
 function updateSectionNav(){
   sectionNavFrame=0;
   const links=[...document.querySelectorAll('.study-nav a[href^="#"]')];
   const visible=links.map(link=>({link,target:document.querySelector(link.getAttribute('href'))})).filter(item=>item.target&&item.target.getClientRects().length);
-  const reached=visible.filter(item=>item.target.getBoundingClientRect().top<=100).sort((a,b)=>b.target.getBoundingClientRect().top-a.target.getBoundingClientRect().top);
-  const active=reached[0]?.link||links[0];
-  links.forEach(link=>{if(link===active)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current')});
+  if(sectionNavPinned&&visible.some(item=>item.link===sectionNavPinned)){
+    activateSectionLink(sectionNavPinned);
+    return;
+  }
+  sectionNavPinned=null;
+  const nav=links[0]?.parentElement;
+  const stickyTop=nav?parseFloat(getComputedStyle(nav).top)||0:0;
+  const sectionThreshold=Math.max(100,stickyTop+(nav?.offsetHeight||0)+16);
+  const reached=visible.filter(item=>item.target.getBoundingClientRect().top<=sectionThreshold).sort((a,b)=>b.target.getBoundingClientRect().top-a.target.getBoundingClientRect().top);
+  const atBottom=innerHeight+scrollY>=document.documentElement.scrollHeight-2;
+  let hashId='';try{hashId=location.hash.length>1?decodeURIComponent(location.hash.slice(1)):''}catch(_error){}
+  const hashItem=atBottom?visible.find(item=>{const rect=item.target.getBoundingClientRect();return item.target.id===hashId&&rect.bottom>0&&rect.top<innerHeight}):null;
+  const active=hashItem?.link||reached[0]?.link||(atBottom?visible.at(-1)?.link:null)||links[0];
+  activateSectionLink(active);
 }
 function scheduleSectionNav(){if(!sectionNavFrame)sectionNavFrame=requestAnimationFrame(updateSectionNav)}
 window.addEventListener('scroll',scheduleSectionNav,{passive:true});
 window.addEventListener('resize',scheduleSectionNav);
+function selectSectionFromHash(){
+  sectionNavPinned=[...document.querySelectorAll('.study-nav a[href^="#"]')].find(link=>link.hash===location.hash)||null;
+  scheduleSectionNav();
+}
+window.addEventListener('hashchange',selectSectionFromHash);
+window.addEventListener('wheel',releaseSectionNavPin,{passive:true});
+window.addEventListener('touchstart',releaseSectionNavPin,{passive:true});
+document.addEventListener('pointerdown',event=>{if(!event.target.closest('.study-nav'))releaseSectionNavPin()},true);
+window.addEventListener('keydown',event=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key))releaseSectionNavPin()});
 document.addEventListener('interviewforge:auth-change',scheduleSectionNav);
-scheduleSectionNav();
+selectSectionFromHash();
 readCatalogLocation();
 try{setCatalogView(localStorage.getItem('forge-catalog-view')==='list')}catch(_error){}
 renderResume();

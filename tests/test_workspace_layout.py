@@ -20,7 +20,8 @@ class WorkspaceLayoutTests(unittest.TestCase):
             with self.subTest(path=path):
                 text=(ROOT/path).read_text()
                 self.assertIn('data-forge-page=',text)
-                self.assertIn('assets/workspace-layout.css',text)
+                stylesheet = 'cockpit-layout.css' if path == 'cockpit.html' else 'workspace-layout.css'
+                self.assertIn(f'assets/{stylesheet}', text)
 
     def test_chat_owns_its_full_height_layout(self):
         text = (ROOT / 'pages/ai-assistant.html').read_text(encoding='utf-8')

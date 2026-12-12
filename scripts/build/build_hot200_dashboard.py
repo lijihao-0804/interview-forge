@@ -37,7 +37,7 @@ def render_dashboard(root):
     page = page.replace("const acmBank='hot100'", "const acmBank='hot200'")
     page = page.replace(
         'href="library/hot200-extra/index.html"', 'href="index.html"'
-    ).replace("练 Hot 200 补充题 →", "返回 Hot 100 →")
+    ).replace(">Hot 200 补充题<", ">Hot 100 题库<")
     page = re.sub(
         r'((?:href|src)="|url\(")(?!#)(assets/|pages/|books/|library/|index\.html|cockpit\.html|guide\.html|manifest\.webmanifest)',
         r"\1../../\2",
