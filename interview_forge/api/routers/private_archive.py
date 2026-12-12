@@ -55,6 +55,17 @@ AGENTHUB_STUDY_DIR = ROOT / "library" / "agenthub-study"
 AGENTHUB_STUDY_URL = "/library/agenthub-study/index.html"
 VOLTEDU_DIR = ROOT / "library" / "voltedu-study"
 VOLTEDU_URL = "/library/voltedu-study/index.html"
+INTERVIEW_QA_URL = "/library/interview-qa-study/index.html"
+
+
+def _interview_qa_dir() -> Path | None:
+    value = os.environ.get("INTERVIEW_FORGE_INTERVIEW_QA_DIR", "").strip()
+    if not value:
+        return None
+    try:
+        return private_directory(value)
+    except ValueError:
+        return None
 
 
 def _project_file(directory: Path, path: str) -> Path:
@@ -148,6 +159,31 @@ def _reader_resource(request: Request, directory: Path, path: str):
     return Response(content=body, media_type=media_type, headers=REPORT_HEADERS)
 
 
+@router.api_route("/library/interview-qa-study/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
+def interview_qa_resource(request: Request, path: str):
+    denied = _denied(request)
+    if denied is not None:
+        return denied
+    qa = _interview_qa_dir()
+    if qa is None:
+        return support.error_response("私有面试笔记尚未配置", 503, headers=REPORT_HEADERS)
+    if path == "index.html" or re.fullmatch(r"chapter-\d{2}\.html", path):
+        media_type = "text/html"
+    elif path == "assets/reader.css":
+        media_type = "text/css"
+    else:
+        return support.error_response("Not Found", 404, headers=REPORT_HEADERS)
+    try:
+        body = b"" if request.method == "HEAD" else read_directory_member(qa, path)
+    except FileNotFoundError:
+        return support.error_response("Not Found", 404, headers=REPORT_HEADERS)
+    except (OSError, ValueError):
+        return support.error_response("私有面试笔记暂不可用", 503, headers=REPORT_HEADERS)
+    if media_type == "text/html" and body:
+        body = _integrate_reader(request, body)
+    return Response(content=body, media_type=media_type, headers=REPORT_HEADERS)
+
+
 @router.get("/api/private-archive-status")
 def archive_status(request: Request):
     denied = _denied(request)
@@ -175,6 +211,12 @@ def archive_status(request: Request):
         entries.append({"title": "AgentHub 从 0 到 1 深度课程",
                         "description": "20 讲全栈源码演进 + 220 道面试问答 · 一节一页书架版",
                         "url": AGENTHUB_STUDY_URL})
+    qa = _interview_qa_dir()
+    if qa is not None and (qa / "index.html").is_file():
+        entries = result.setdefault("entries", [result["entry"]] if available else [])
+        entries.append({"title": "吉豪 · 智能体开发与 AI 后端 面试知识库",
+                        "description": "个人结构化面试答案与项目深挖 · 分章 · P0/P1/P2 重点标注 · 仅本人可见",
+                        "url": INTERVIEW_QA_URL})
     return support.json_response(result, headers=HEADERS)
 
 

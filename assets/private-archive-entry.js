@@ -75,7 +75,8 @@
       if (version !== generation) return;
       const entries = Array.isArray(status.entries) ? status.entries : (status.available ? [status.entry] : []);
       const permitted = new Set(['/api/private-archive/index.html', '/library/development-history/index.html',
-        '/library/voltedu-study/index.html', '/library/agenthub-study/index.html']);
+        '/library/voltedu-study/index.html', '/library/agenthub-study/index.html',
+        '/library/interview-qa-study/index.html']);
       const books = entries.filter(entry => entry && permitted.delete(entry.url) &&
         typeof entry.title === 'string' && typeof entry.description === 'string');
       if (!books.length) {
