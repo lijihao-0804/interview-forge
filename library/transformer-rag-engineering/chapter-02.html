@@ -1,0 +1,1201 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>任务编排：从设计范式到 LangGraph · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">16 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link current" href="chapter-02.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">Function Calling 与 MCP：从模型调用工具到 Agent 工具生态</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CLI、MCP 与 Skill：Agent 如何操作外部软件</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">RAG 中的 BM25 算法</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">BM25 面试结构化答案</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:02"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">任务编排：从设计范式到 LangGraph</span></nav><div class="module-meta">大模型应用 · 第 2 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>任务编排：从设计范式到 LangGraph</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p><strong>Agent 的任务编排（Task Orchestration），本质上就是将用户的目标转化为一系列可执行的任务，并管理这些任务的执行顺序、依赖关系、状态、结果和异常。</strong></p>
+<p>任务编排与 Agent 的设计范式密切相关。不同的设计范式，实际上决定了由谁制定计划、由谁决定下一步、任务如何执行以及什么时候结束。</p>
+<p>这也是 Agent 开发面试中非常重要的一部分。</p>
+<h2 id="_1">一、什么是任务编排？</h2>
+<p>假设用户向一个科研 Agent 提出要求：</p>
+<blockquote>
+<p>调研近年来 RAG 检索技术的发展，搜索相关论文，对比不同方法的性能，最终生成一份研究报告。</p>
+</blockquote>
+<p>这个任务显然不能仅靠一次工具调用完成，而是需要拆分。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户目标
+    │
+    ▼
+理解任务与需求
+    │
+    ▼
+制定执行计划
+    │
+    ├── Task 1：检索相关论文
+    │
+    ├── Task 2：获取论文全文
+    │
+    ├── Task 3：提取方法与实验数据
+    │
+    ├── Task 4：对比不同方法
+    │
+    ├── Task 5：检查证据与引用
+    │
+    └── Task 6：生成研究报告
+            │
+            ▼
+         最终交付
+</code></pre></div>
+<p>但是任务编排不只是简单地生成一个任务清单，还要解决：</p>
+<ul>
+<li><strong>任务分解：</strong> 一个复杂目标如何拆分成多个子任务？</li>
+<li><strong>依赖管理：</strong> 哪些任务必须等待其他任务完成？</li>
+<li><strong>执行调度：</strong> 哪些任务串行执行，哪些可以并行执行？</li>
+<li><strong>资源分配：</strong> 使用什么模型、工具或子 Agent？</li>
+<li><strong>状态管理：</strong> 当前执行到哪里了，哪些任务已经完成？</li>
+<li><strong>异常处理：</strong> 工具失败后是重试、替换工具还是重新规划？</li>
+<li><strong>终止判断：</strong> 如何判断用户的目标已经完成？</li>
+</ul>
+<p>这些共同构成了任务编排。</p>
+<h2 id="_2">二、任务编排与设计范式的关系</h2>
+<p>Agent 的设计范式决定了任务编排的基本方式。</p>
+<table>
+<thead>
+<tr>
+<th>设计范式</th>
+<th>编排方式</th>
+<th>主要决策者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Workflow</td>
+<td>预定义执行流程</td>
+<td>开发者</td>
+</tr>
+<tr>
+<td>ReAct</td>
+<td>边推理边执行</td>
+<td>LLM</td>
+</tr>
+<tr>
+<td>Plan-and-Execute</td>
+<td>先规划再执行</td>
+<td>Planner</td>
+</tr>
+<tr>
+<td>DAG</td>
+<td>按任务依赖关系调度</td>
+<td>调度器</td>
+</tr>
+<tr>
+<td>Reflection</td>
+<td>执行、评价、迭代</td>
+<td>LLM + 评价器</td>
+</tr>
+<tr>
+<td>Multi-Agent</td>
+<td>多角色分工协作</td>
+<td>Supervisor 或各 Agent</td>
+</tr>
+<tr>
+<td>Hybrid</td>
+<td>固定流程与动态决策结合</td>
+<td>程序 + LLM</td>
+</tr>
+</tbody>
+</table>
+<p>严格来说，这些概念并不完全处于同一个抽象层级。例如 DAG 是任务组织方式，Reflection 是反馈机制，Multi-Agent 是协作架构。它们可以相互组合，并不是互斥的。</p>
+<h3 id="1-workflow">1. Workflow：固定工作流编排</h3>
+<p>这是最简单，也是最容易控制的一种方式。</p>
+<p>开发者提前定义好任务执行流程。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">START
+  │
+  ▼
+意图识别
+  │
+  ▼
+知识库检索
+  │
+  ▼
+文档重排序
+  │
+  ▼
+生成答案
+  │
+  ▼
+质量检查
+  │
+  ├── 不合格 ──→ 重新检索
+  │
+  └── 合格 ────→ END
+</code></pre></div>
+<p>伪代码：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">workflow</span><span class="p">(</span><span class="n">query</span><span class="p">):</span>
+    <span class="n">intent</span> <span class="o">=</span> <span class="n">classify_intent</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+
+    <span class="n">docs</span> <span class="o">=</span> <span class="k">await</span> <span class="n">retrieve</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">intent</span><span class="p">)</span>
+
+    <span class="n">docs</span> <span class="o">=</span> <span class="n">rerank</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">docs</span><span class="p">)</span>
+
+    <span class="n">answer</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">docs</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">answer</span><span class="p">):</span>
+        <span class="n">docs</span> <span class="o">=</span> <span class="k">await</span> <span class="n">retrieve_again</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">docs</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">answer</span>
+</code></pre></div>
+<p>这里执行哪些步骤、什么时候进行分支，主要由程序决定。</p>
+<p>LLM 可以参与其中的意图识别、答案生成和质量检查，但整体流程是开发者设计的。</p>
+<p><strong>优点：</strong> 可控、稳定、容易测试、容易排查问题。</p>
+<p><strong>缺点：</strong> 灵活性有限，难以处理设计之外的复杂任务。</p>
+<p>适合客服、审批、标准 RAG、企业自动化等场景。</p>
+<h3 id="2-react">2. ReAct：动态任务编排</h3>
+<p>ReAct 全称为 Reasoning and Acting，即推理与行动。</p>
+<p>它不要求 Agent 提前制定完整计划，而是根据当前状态决定下一步行动。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户目标
+    │
+    ▼
+LLM 判断下一步
+    │
+    ▼
+选择并调用工具
+    │
+    ▼
+获取 Observation
+    │
+    ▼
+LLM 根据结果重新决策
+    │
+    ├── 继续调用工具 ──┐
+    │                  │
+    │  ←───────────────┘
+    │
+    └── 完成任务 → END
+</code></pre></div>
+<p>例如，用户要求查询某篇论文：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Step 1
+行动：搜索论文标题
+观察：获得五篇相关论文
+
+Step 2
+行动：读取第一篇论文
+观察：没有需要的实验数据
+
+Step 3
+行动：读取第二篇论文
+观察：获得实验数据，但缺少基线
+
+Step 4
+行动：搜索基线方法的原始论文
+观察：获得对比数据
+
+Step 5
+行动：整理结果并回答
+</code></pre></div>
+<p>其核心代码可以简化为：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">react_agent</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">tools</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">20</span><span class="p">):</span>
+
+        <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">llm</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+            <span class="n">messages</span><span class="p">,</span>
+            <span class="n">tools</span><span class="o">=</span><span class="n">tools</span>
+        <span class="p">)</span>
+
+        <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">response</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span>
+
+        <span class="k">for</span> <span class="n">call</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">:</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">execute_tool</span><span class="p">(</span><span class="n">call</span><span class="p">)</span>
+
+            <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">build_tool_message</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+            <span class="p">)</span>
+
+    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;超过最大执行步数&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p>这里没有预先定义完整的执行步骤，而是由 LLM 根据工具返回结果动态决定。</p>
+<p>因此，<strong>ReAct 的任务编排是隐式的</strong>。任务计划可能并没有作为一个独立的数据结构存在，而是体现在连续的模型决策中。</p>
+<p>适合开放式问答、探索型任务和工具使用型 Agent。</p>
+<h3 id="3-plan-and-execute">3. Plan-and-Execute：先规划后执行</h3>
+<p>这种范式更接近我们通常理解的复杂任务编排。</p>
+<p>系统首先由 Planner（规划器）生成计划，再交给 Executor（执行器）执行。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">             用户目标
+                │
+                ▼
+          Planner 规划器
+                │
+                ▼
+          结构化任务计划
+                │
+                ▼
+          Executor 执行器
+                │
+                ▼
+           执行结果检查
+                │
+      ┌─────────┴─────────┐
+      ▼                   ▼
+   Replanner           完成任务
+   重新规划
+      │
+      └──→ Executor
+</code></pre></div>
+<p>Planner 可以输出这样的结构化 JSON：</p>
+<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;goal&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;生成RAG技术调研报告&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;tasks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_1&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;search_papers&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;depends_on&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;read_papers&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;depends_on&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;task_1&quot;</span><span class="p">]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_3&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;compare_methods&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;depends_on&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;task_2&quot;</span><span class="p">]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_4&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;generate_report&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;depends_on&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;task_3&quot;</span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>有了显式的任务计划，系统就可以进行任务持久化、进度展示、失败恢复和依赖检查。</p>
+<p>例如，第二个任务执行失败，不必重新执行第一个任务，而是可以在保留已有成果的基础上重新规划。</p>
+<p>与 ReAct 相比：</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>ReAct</th>
+<th>Plan-and-Execute</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>是否提前规划</td>
+<td>不一定</td>
+<td>是</td>
+</tr>
+<tr>
+<td>任务计划</td>
+<td>隐式</td>
+<td>显式</td>
+</tr>
+<tr>
+<td>全局目标管理</td>
+<td>相对较弱</td>
+<td>相对较强</td>
+</tr>
+<tr>
+<td>执行灵活性</td>
+<td>高</td>
+<td>依赖重新规划能力</td>
+</tr>
+<tr>
+<td>任务进度追踪</td>
+<td>相对困难</td>
+<td>容易</td>
+</tr>
+<tr>
+<td>长任务管理</td>
+<td>相对困难</td>
+<td>更适合</td>
+</tr>
+<tr>
+<td>失败恢复</td>
+<td>依赖上下文与状态</td>
+<td>可以基于任务节点恢复</td>
+</tr>
+</tbody>
+</table>
+<p>实际系统也可以使用 Plan-and-Execute 负责全局规划，而每一个子任务内部使用 ReAct 执行。</p>
+<h3 id="4-dag">4. DAG：基于依赖关系的任务编排</h3>
+<p>DAG 全称是 Directed Acyclic Graph，即有向无环图。</p>
+<p>它解决的是多个任务之间的依赖关系以及并行调度问题。</p>
+<p>例如进行技术调研：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                 用户目标
+                     │
+                     ▼
+                 任务规划
+                     │
+         ┌───────────┼───────────┐
+         ▼           ▼           ▼
+     搜索论文     搜索GitHub    搜索行业报告
+         │           │           │
+         ▼           ▼           ▼
+     论文分析      代码分析      行业分析
+         │           │           │
+         └───────────┼───────────┘
+                     ▼
+                 综合比较
+                     │
+                     ▼
+                 生成报告
+</code></pre></div>
+<p>三个搜索任务之间没有依赖，因此可以并行执行。</p>
+<p>假设三个任务分别耗时 5 秒、8 秒和 10 秒：</p>
+<ul>
+<li>串行执行：23 秒。</li>
+<li>理想并行执行：10 秒。</li>
+</ul>
+<p>DAG 调度的核心逻辑如下：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">while</span> <span class="n">unfinished_tasks</span><span class="p">:</span>
+
+    <span class="n">ready_tasks</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">task</span> <span class="k">for</span> <span class="n">task</span> <span class="ow">in</span> <span class="n">unfinished_tasks</span>
+        <span class="k">if</span> <span class="nb">all</span><span class="p">(</span>
+            <span class="n">dep</span> <span class="ow">in</span> <span class="n">completed_tasks</span>
+            <span class="k">for</span> <span class="n">dep</span> <span class="ow">in</span> <span class="n">task</span><span class="o">.</span><span class="n">dependencies</span>
+        <span class="p">)</span>
+    <span class="p">]</span>
+
+    <span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
+        <span class="o">*</span><span class="p">[</span><span class="n">execute</span><span class="p">(</span><span class="n">task</span><span class="p">)</span> <span class="k">for</span> <span class="n">task</span> <span class="ow">in</span> <span class="n">ready_tasks</span><span class="p">]</span>
+    <span class="p">)</span>
+
+    <span class="n">update_task_states</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
+</code></pre></div>
+<p>实际工程中还需要处理循环依赖、并发限制、任务失败、超时和资源竞争。</p>
+<p>DAG 可以由开发者提前定义，也可以由 Planner 动态生成。</p>
+<p>注意，<strong>DAG 本身不允许循环，但 Agent 的外层控制流程可以包含循环</strong>，例如执行失败后重新生成一个 DAG。</p>
+<h3 id="5-reflection">5. Reflection：基于反馈的迭代编排</h3>
+<p>Reflection 是让 Agent 对自己的执行结果进行反思和改进。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">        用户目标
+            │
+            ▼
+      Generator 生成器
+            │
+            ▼
+       Critic 评价器
+            │
+     ┌──────┴──────┐
+     ▼             ▼
+  不合格          合格
+     │             │
+     ▼             ▼
+  修改建议        输出
+     │
+     └──→ Generator
+</code></pre></div>
+<p>例如代码 Agent：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n0["生成代码"]
+    n1["执行单元测试"]
+    n2["发现三个测试失败"]
+    n3["分析错误"]
+    n4["修改代码"]
+    n5["重新执行测试"]
+    n6["通过"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Reflection 不一定依赖另一个大模型进行主观评价，也可以使用确定性的验证器。</p>
+<p>例如单元测试、Schema 校验、数值检查、证据核验和权限验证。</p>
+<p>对于能够通过程序判断的问题，优先使用确定性验证，而不是让模型自己判断自己是否正确。</p>
+<h3 id="6-multi-agent">6. Multi-Agent：多智能体协作编排</h3>
+<p>多 Agent 将复杂任务分配给具有不同职责的智能体。</p>
+<p>一种常见的方式是 Supervisor 模式：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">             Supervisor Agent
+              总体任务管理
+                    │
+       ┌────────────┼────────────┐
+       ▼            ▼            ▼
+ Research Agent  Coding Agent  Analysis Agent
+   信息检索        代码执行       数据分析
+       │            │            │
+       └────────────┼────────────┘
+                    ▼
+              Reviewer Agent
+                    │
+                    ▼
+                最终结果
+</code></pre></div>
+<p>Supervisor 负责理解用户目标、分配任务、收集子 Agent 的执行结果，并决定是否继续执行。</p>
+<p>而各个子 Agent 可以有独立的 Prompt、工具、模型、上下文、权限和执行状态。</p>
+<p>不过，并不是给每个节点配置一个 LLM 就意味着多 Agent 一定更好。多 Agent 会带来额外的通信开销、上下文传递成本、协调难度和错误传播问题。</p>
+<h2 id="_3">三、任务编排在工程上到底是怎么实现的？</h2>
+<p>前面讲的是设计思想，下面讲真正的工程实现。</p>
+<p>一个完整的任务编排系统通常包含以下模块：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户请求
+    │
+    ▼
+┌─────────────────────────────┐
+│       Agent Orchestrator    │
+│          任务编排器          │
+│                             │
+│  Planner     任务规划       │
+│  Scheduler   任务调度       │
+│  State       状态管理       │
+│  Executor    任务执行       │
+│  Verifier    结果验证       │
+│  Recovery    异常恢复       │
+└──────────────┬──────────────┘
+               │
+       ┌───────┼────────┐
+       ▼       ▼        ▼
+      LLM     Tools   Sub-Agent
+               │
+               ▼
+       REST / MCP / RAG / DB
+</code></pre></div>
+<h3 id="1">1. 任务数据结构</h3>
+<p>首先需要将任务抽象成程序可以理解的对象。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">dataclasses</span> <span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Any</span>
+
+<span class="nd">@dataclass</span>
+<span class="k">class</span> <span class="nc">Task</span><span class="p">:</span>
+    <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+
+    <span class="n">dependencies</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
+        <span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span>
+    <span class="p">)</span>
+
+    <span class="n">status</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;PENDING&quot;</span>
+
+    <span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="n">output</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="n">retries</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">max_retries</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span>
+</code></pre></div>
+<p>这样任务就不再只是模型生成的一段自然语言，而是一个具有生命周期、输入、输出和依赖关系的执行对象。</p>
+<h3 id="2">2. 状态机</h3>
+<p>每个任务都有自己的生命周期。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">PENDING（等待执行）
+    │
+    ▼
+READY（依赖满足）
+    │
+    ▼
+RUNNING（执行中）
+    │
+    ├──→ WAITING_APPROVAL（等待审批）
+    │           │
+    │           └──→ RUNNING
+    │
+    ├──→ SUCCEEDED（执行成功）
+    │
+    ├──→ FAILED（执行失败）
+    │        │
+    │        └──→ RETRYING ──→ RUNNING
+    │
+    └──→ CANCELLED（取消执行）
+</code></pre></div>
+<p>状态机的作用是约束合法的状态迁移。</p>
+<p>例如一个已经成功的任务，不能因为重复收到消息就再次执行。</p>
+<p>这也是之前我们学习的幂等性、原子操作、Checkpoint 和状态持久化发挥作用的地方。</p>
+<h3 id="3">3. 上下文与任务结果传递</h3>
+<p>任务之间不仅有执行顺序上的依赖，还有数据依赖。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Task 1：搜索论文
+    output = [论文A, 论文B, 论文C]
+                  │
+                  ▼
+Task 2：阅读论文
+    input = Task 1.output
+    output = [实验数据A, B, C]
+                  │
+                  ▼
+Task 3：生成报告
+    input = Task 2.output
+</code></pre></div>
+<p>工程上通常不会简单地将所有任务产生的数据全部放入 LLM 的上下文，而是保存结构化结果，根据当前任务的需求按需加载。</p>
+<p>这就是任务编排与上下文工程的结合。</p>
+<h3 id="4">4. 异常处理与重新规划</h3>
+<table>
+<thead>
+<tr>
+<th>异常情况</th>
+<th>处理方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工具参数错误</td>
+<td>校验参数，让模型重新生成</td>
+</tr>
+<tr>
+<td>网络超时</td>
+<td>有限次数重试、退避</td>
+</tr>
+<tr>
+<td>服务不可用</td>
+<td>熔断、备用工具</td>
+</tr>
+<tr>
+<td>权限不足</td>
+<td>拒绝执行或进入审批</td>
+</tr>
+<tr>
+<td>任务结果不合格</td>
+<td>重新执行或 Reflection</td>
+</tr>
+<tr>
+<td>原计划不可行</td>
+<td>Replan</td>
+</tr>
+<tr>
+<td>上下文过长</td>
+<td>摘要、裁剪、按需加载</td>
+</tr>
+<tr>
+<td>任务长期中断</td>
+<td>Checkpoint 恢复</td>
+</tr>
+<tr>
+<td>写操作结果未知</td>
+<td>状态对账，避免盲目重试</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Retry 和 Replan 是两个不同的概念。</strong></p>
+<p>Retry 是继续执行原来的任务，Replan 则是修改原来的任务计划。</p>
+<p>例如搜索引擎超时，可以 Retry；如果发现论文根本没有公开，则可能需要 Replan，转而寻找其他证据。</p>
+<h2 id="langgraph">四、LangGraph 是如何实现任务编排的？</h2>
+<p>LangGraph 本质上提供了一套基于图和共享状态的 Agent 工作流执行框架。</p>
+<p>几个重要概念：</p>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>State</td>
+<td>保存当前执行状态</td>
+</tr>
+<tr>
+<td>Node</td>
+<td>定义一个执行单元</td>
+</tr>
+<tr>
+<td>Edge</td>
+<td>定义节点之间的执行关系</td>
+</tr>
+<tr>
+<td>Conditional Edge</td>
+<td>根据状态动态选择下一节点</td>
+</tr>
+<tr>
+<td>Checkpointer</td>
+<td>保存执行状态，支持恢复</td>
+</tr>
+<tr>
+<td>Interrupt</td>
+<td>暂停执行，等待外部输入</td>
+</tr>
+<tr>
+<td>Subgraph</td>
+<td>封装复杂的子流程</td>
+</tr>
+</tbody>
+</table>
+<p>一个简单的 ReAct Agent 可以通过如下结构实现：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">START
+  │
+  ▼
+LLM Node
+  │
+  ▼
+Conditional Edge
+  │
+  ├── 有工具调用 → Tool Node
+  │                    │
+  │                    ▼
+  │                 LLM Node
+  │
+  └── 无工具调用 → END
+</code></pre></div>
+<p>代码示例：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">langgraph.graph</span> <span class="kn">import</span> <span class="n">StateGraph</span>
+<span class="kn">from</span> <span class="nn">langgraph.graph</span> <span class="kn">import</span> <span class="n">START</span><span class="p">,</span> <span class="n">END</span>
+<span class="kn">from</span> <span class="nn">langgraph.graph</span> <span class="kn">import</span> <span class="n">MessagesState</span>
+<span class="kn">from</span> <span class="nn">langgraph.prebuilt</span> <span class="kn">import</span> <span class="n">ToolNode</span><span class="p">,</span> <span class="n">tools_condition</span>
+
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">MessagesState</span><span class="p">)</span>
+
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">&quot;agent&quot;</span><span class="p">,</span> <span class="n">call_model</span><span class="p">)</span>
+
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">&quot;tools&quot;</span><span class="p">,</span> <span class="n">ToolNode</span><span class="p">(</span><span class="n">tools</span><span class="p">))</span>
+
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">&quot;agent&quot;</span><span class="p">)</span>
+
+<span class="n">builder</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span>
+    <span class="s2">&quot;agent&quot;</span><span class="p">,</span>
+    <span class="n">tools_condition</span>
+<span class="p">)</span>
+
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">&quot;tools&quot;</span><span class="p">,</span> <span class="s2">&quot;agent&quot;</span><span class="p">)</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</code></pre></div>
+<p>这就是一种典型的混合控制：</p>
+<ul>
+<li>开发者定义整体执行结构。</li>
+<li>LLM 决定调用什么工具。</li>
+<li>条件边决定进入哪个执行节点。</li>
+<li>LangGraph 管理状态与图的执行。</li>
+</ul>
+<p>所以，<strong>LangGraph 并不是某一种 Agent 设计范式，而是可以用来实现多种 Agent 设计范式的框架。</strong></p>
+<h2 id="_4">五、任务编排、工具编排和工作流编排有什么区别？</h2>
+<p>这三个名词在面试中容易混淆。</p>
+<table>
+<thead>
+<tr>
+<th>编排类型</th>
+<th>粒度</th>
+<th>关注的问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>任务编排</td>
+<td>用户目标与子任务</td>
+<td>要做什么、先做什么</td>
+</tr>
+<tr>
+<td>工作流编排</td>
+<td>执行节点与流程</td>
+<td>按照什么流程执行</td>
+</tr>
+<tr>
+<td>工具编排</td>
+<td>具体工具调用</td>
+<td>使用什么工具、如何执行</td>
+</tr>
+</tbody>
+</table>
+<p>例如用户要求修复一个系统故障：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">任务编排
+    ├── 分析故障
+    ├── 制定修复方案
+    ├── 实施修复
+    └── 验证结果
+
+工作流编排
+    ├── 读取告警
+    ├── 根因分析
+    ├── 风险评估
+    ├── 人工审批
+    ├── 执行
+    └── 验证
+
+工具编排
+    ├── query_logs()
+    ├── query_metrics()
+    ├── get_topology()
+    ├── restart_service()
+    └── check_health()
+</code></pre></div>
+<p>三者并不存在绝对的术语边界，但可以通过这种粒度上的区别来理解。</p>
+<h2 id="agenthub">六、结合你的 AgentHub 项目理解</h2>
+<p>根据我们此前讨论的 AgentHub 架构，它可以从以下几个层次理解任务编排。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">┌─────────────────────────────────┐
+│          用户业务目标            │
+│     客服 / 科研 / 代码 / 运维    │
+└────────────────┬────────────────┘
+                 ▼
+┌─────────────────────────────────┐
+│         Agent Runtime           │
+│                                 │
+│  模型决策 → 工具调用 → 结果反馈  │
+│      ↑                    │     │
+│      └────────────────────┘     │
+└────────────────┬────────────────┘
+                 ▼
+┌─────────────────────────────────┐
+│           工具治理层             │
+│                                 │
+│   参数校验 / 权限检查 / 风险评估 │
+│   人工审批 / 幂等控制 / 状态对账 │
+└────────────────┬────────────────┘
+                 ▼
+┌─────────────────────────────────┐
+│           工具执行层             │
+│     Built-in / REST / MCP       │
+└─────────────────────────────────┘
+
+横向支撑能力：
+
+  AgentVersion      配置冻结
+  Checkpoint        状态持久化
+  Context Engine    上下文管理
+  Evaluation        执行质量评测
+  Release Gate      版本发布门禁
+</code></pre></div>
+<p>从此前讨论的实现来看，你的 AgentHub 的核心特点更接近 <strong>ReAct 动态决策 + 状态机工作流 + 确定性工具治理</strong> 的混合架构。</p>
+<p>模型负责决定下一步应该做什么，而程序负责判断这个操作是否允许执行，以及如何可靠地完成执行。</p>
+<p>这里需要区分一个概念：支持 ReAct 工具循环，并不自动意味着已经实现了完整的 Plan-and-Execute 或 DAG 任务调度系统。后两者还需要显式任务对象、依赖管理、子任务调度和重新规划等能力。这里是基于此前讨论的架构进行归纳，没有重新检查你最新的仓库源码。</p>
+<h2 id="agent">七、企业级 Agent 为什么倾向于混合编排？</h2>
+<p>因为 LLM 擅长处理不确定性，而传统程序擅长处理确定性。</p>
+<table>
+<thead>
+<tr>
+<th>LLM 擅长的事情</th>
+<th>程序擅长的事情</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>理解自然语言</td>
+<td>状态管理</td>
+</tr>
+<tr>
+<td>复杂任务分解</td>
+<td>任务调度</td>
+</tr>
+<tr>
+<td>选择合适工具</td>
+<td>权限校验</td>
+</tr>
+<tr>
+<td>根据观察调整策略</td>
+<td>参数校验</td>
+</tr>
+<tr>
+<td>分析非结构化信息</td>
+<td>幂等控制</td>
+</tr>
+<tr>
+<td>生成解决方案</td>
+<td>事务处理</td>
+</tr>
+<tr>
+<td>动态重新规划</td>
+<td>确定性结果验证</td>
+</tr>
+</tbody>
+</table>
+<p>企业级 Agent 的理想设计不是让 LLM 控制所有事情，而是将二者的能力结合起来。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">LLM：提出计划
+程序：验证计划
+
+LLM：选择工具
+程序：检查权限
+
+LLM：生成参数
+程序：校验参数
+
+LLM：提出操作
+程序：审批与执行
+
+LLM：分析结果
+程序：验证事实
+
+LLM：调整策略
+程序：维护状态
+</code></pre></div>
+<h2 id="_5">八、面试高频问题</h2>
+<table>
+<thead>
+<tr>
+<th>面试问题</th>
+<th>回答关键词</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agent 如何进行任务编排？</td>
+<td>任务分解、依赖管理、调度、状态、执行、反馈</td>
+</tr>
+<tr>
+<td>ReAct 和 Plan-and-Execute 有什么区别？</td>
+<td>隐式规划、显式规划</td>
+</tr>
+<tr>
+<td>如何实现多个任务并行？</td>
+<td>DAG、拓扑依赖、异步调度</td>
+</tr>
+<tr>
+<td>如何保证长任务可靠执行？</td>
+<td>Checkpoint、状态机、幂等、恢复</td>
+</tr>
+<tr>
+<td>Agent 如何避免无限循环？</td>
+<td>最大步数、Token 预算、超时、终止条件</td>
+</tr>
+<tr>
+<td>任务失败怎么办？</td>
+<td>Retry、Fallback、Replan</td>
+</tr>
+<tr>
+<td>多 Agent 如何协作？</td>
+<td>Supervisor、任务委派、结果聚合</td>
+</tr>
+<tr>
+<td>LangGraph 和 ReAct 有什么区别？</td>
+<td>执行框架与设计范式</td>
+</tr>
+<tr>
+<td>为什么不让 LLM 控制全部流程？</td>
+<td>确定性、安全性、可靠性</td>
+</tr>
+<tr>
+<td>如何评估任务编排的效果？</td>
+<td>任务成功率、工具正确率、执行成本、恢复成功率</td>
+</tr>
+</tbody>
+</table>
+<p>最后，记住下面这个知识框架，就能把很多 Agent 开发中的概念串联起来。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Agent 系统
+│
+├── 认知与决策
+│   ├── ReAct
+│   ├── Planning
+│   └── Reflection
+│
+├── 任务组织
+│   ├── Workflow
+│   ├── DAG
+│   └── Multi-Agent
+│
+├── 执行基础设施
+│   ├── Runtime
+│   ├── Scheduler
+│   ├── State Machine
+│   └── Checkpoint
+│
+├── 能力支持
+│   ├── Tools
+│   ├── MCP
+│   ├── RAG
+│   └── Memory
+│
+└── 可靠性与治理
+    ├── Permission
+    ├── Approval
+    ├── Idempotency
+    ├── Verification
+    └── Evaluation
+</code></pre></div>
+<p><strong>设计范式决定 Agent 如何思考和组织行动，任务编排负责协调这些行动，Runtime 负责真正执行，而治理与评测负责保证执行的安全性、可靠性和质量。</strong></p>
+<p>这四个层次，也是从一个简单的 Agent Demo 走向完整 Agent 平台所需要掌握的核心内容。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-01.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-03.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#_1">一、什么是任务编排？</a></li><li class="lv2"><a href="#_2">二、任务编排与设计范式的关系</a></li><li class="lv3"><a href="#1-workflow">1. Workflow：固定工作流编排</a></li><li class="lv3"><a href="#2-react">2. ReAct：动态任务编排</a></li><li class="lv3"><a href="#3-plan-and-execute">3. Plan-and-Execute：先规划后执行</a></li><li class="lv3"><a href="#4-dag">4. DAG：基于依赖关系的任务编排</a></li><li class="lv3"><a href="#5-reflection">5. Reflection：基于反馈的迭代编排</a></li><li class="lv3"><a href="#6-multi-agent">6. Multi-Agent：多智能体协作编排</a></li><li class="lv2"><a href="#_3">三、任务编排在工程上到底是怎么实现的？</a></li><li class="lv3"><a href="#1">1. 任务数据结构</a></li><li class="lv3"><a href="#2">2. 状态机</a></li><li class="lv3"><a href="#3">3. 上下文与任务结果传递</a></li><li class="lv3"><a href="#4">4. 异常处理与重新规划</a></li><li class="lv2"><a href="#langgraph">四、LangGraph 是如何实现任务编排的？</a></li><li class="lv2"><a href="#_4">五、任务编排、工具编排和工作流编排有什么区别？</a></li><li class="lv2"><a href="#agenthub">六、结合你的 AgentHub 项目理解</a></li><li class="lv2"><a href="#agent">七、企业级 Agent 为什么倾向于混合编排？</a></li><li class="lv2"><a href="#_5">八、面试高频问题</a></li></ul></div></aside></div>'
+<script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:02",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
+// ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
+(function(){
+  // 仅章节页：页面上必须有章节导航容器
+  if(!document.querySelector('.chapter-nav'))return;
+  function isTyping(){
+    var el=document.activeElement;
+    if(!el)return false;
+    var tag=(el.tagName||'').toLowerCase();
+    return tag==='input'||tag==='textarea'||tag==='select'||el.isContentEditable;
+  }
+  document.addEventListener('keydown',function(e){
+    if(!(e.ctrlKey||e.metaKey))return;
+    if(e.altKey||e.shiftKey)return;
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    if(isTyping())return;
+    var dir=e.key==='ArrowRight'?'next':'prev';
+    var link=document.querySelector('[data-chapter-nav="'+dir+'"]');
+    // 没有上一章/下一章时不拦截、不跳转
+    if(!link||!link.getAttribute('href'))return;
+    e.preventDefault();
+    link.click();
+  });
+})();
+document.querySelectorAll('.reader-body pre:not(.mermaid)').forEach(function(pre){
+pre.style.position='relative';
+var btn=document.createElement('button');btn.type='button';btn.className='copy-btn';btn.textContent='复制';
+btn.addEventListener('click',function(){
+var code=pre.querySelector('code');var text=(code||pre).innerText;
+var done=function(ok){btn.textContent=ok?'已复制':'复制失败';setTimeout(function(){btn.textContent='复制'},1200)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(false)})}
+else{var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');ta.remove();done(ok)}
+});
+pre.appendChild(btn);
+});
+var otpLinks=[].slice.call(document.querySelectorAll('.sol-rail-right .toc a[href^="#"]'));
+if(otpLinks.length){var otpMap=new Map(otpLinks.map(function(a){return [a.getAttribute('href').slice(1),a]}));
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){otpLinks.forEach(function(a){a.classList.remove('active')});var a=otpMap.get(e.target.id);if(a)a.classList.add('active')}})},{rootMargin:'-12% 0px -78% 0px'});
+otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(h)});}
+
+// ---- 记住上次浏览位置 ----
+// 只存滚动位置，不存正文；用 localStorage 按「模块:章节」记录。
+// 上限：最近 30 条 + 7 天有效期，两者任一超出即清理，避免无限增长。
+(function(){
+  if(!document.querySelector('.reader-body'))return;
+  var KEY='readingPos:v1';
+  var MAX_ITEMS=30;
+  var MAX_AGE_MS=7*24*60*60*1000;
+  var here=moduleId+':'+contentId;
+  var saveTimer=null, restored=false, hintEl=null, fixTimer=null;
+  var totalCache=0, totalCacheAt=0, ignoreScrollUntil=0;
+
+  function readAll(){
+    try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):{};}catch(e){return {};}
+  }
+  function writeAll(obj){
+    try{
+      var now=Date.now();
+      var entries=Object.keys(obj).map(function(k){return [k,obj[k]];})
+        .filter(function(e){return e[1]&&typeof e[1].ratio==='number'&&(now-(e[1].ts||0))<MAX_AGE_MS;})
+        .sort(function(a,b){return (b[1].ts||0)-(a[1].ts||0);})
+        .slice(0,MAX_ITEMS);
+      if(!entries.length){localStorage.removeItem(KEY);return;}
+      var out={};
+      entries.forEach(function(e){out[e[0]]=e[1];});
+      localStorage.setItem(KEY,JSON.stringify(out));
+    }catch(e){}
+  }
+  function docTotal(){
+    var now=Date.now();
+    if(!totalCache || now-totalCacheAt>1000){
+      totalCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      totalCacheAt=now;
+    }
+    return totalCache;
+  }
+  function currentPos(){
+    var total=docTotal();
+    return {y:Math.round(window.scrollY),ratio:Math.min(1,Math.max(0,window.scrollY/total))};
+  }
+  function save(){
+    if(!restored)return;
+    var p=currentPos();
+    var all=readAll();
+    if(p.y<40){ if(all[here]){delete all[here];writeAll(all);} return; }
+    all[here]={y:p.y,ratio:p.ratio,ts:Date.now()};
+    writeAll(all);
+  }
+  function scheduleSave(){
+    if(!restored)return;
+    if(saveTimer)clearTimeout(saveTimer);
+    saveTimer=setTimeout(save,600);
+  }
+  function scrollToQuiet(y){
+    // 页面全局的 scroll-behavior:smooth 会让 scrollTo 变成动画，
+    // 恢复位置与「回到顶部」都需要瞬时跳转，故显式用 instant 并兜底。
+    ignoreScrollUntil=Date.now()+120;  // 这段滚动是程序触发的，不算用户操作
+    try{
+      window.scrollTo({top:y,left:0,behavior:'instant'});
+    }catch(e){
+      var el=document.documentElement;
+      var prev=el.style.scrollBehavior;
+      el.style.scrollBehavior='auto';
+      window.scrollTo(0,y);
+      el.style.scrollBehavior=prev;
+    }
+  }
+  function showHint(){
+    if(hintEl||!document.body)return;
+    hintEl=document.createElement('div');
+    hintEl.className='reading-pos-hint';
+    hintEl.innerHTML='<span>已回到上次阅读位置</span><button type="button">回到顶部</button>';
+    hintEl.querySelector('button').addEventListener('click',function(){
+      if(fixTimer){clearInterval(fixTimer);fixTimer=null;}
+      window.__readingPosRestoreUntil=0;   // 恢复结束，后续滚动正常计进度
+      scrollToQuiet(0);
+      hintEl.classList.remove('show');
+    });
+    document.body.appendChild(hintEl);
+    requestAnimationFrame(function(){hintEl.classList.add('show');});
+    var hintHideTimer=setTimeout(function(){ if(hintEl) hintEl.classList.remove('show'); },10000);
+    var hintStartY=window.scrollY;
+    function hintHideNow(){ if(hintHideTimer){clearTimeout(hintHideTimer);hintHideTimer=null;} if(hintEl)hintEl.classList.remove('show'); }
+    function hintOnScroll(){ if(Date.now()<=ignoreScrollUntil)return; if(Math.abs(window.scrollY-hintStartY)>80)hintHideNow(); }
+    window.addEventListener('wheel',hintHideNow,{passive:true,once:true});
+    window.addEventListener('touchmove',hintHideNow,{passive:true,once:true});
+    window.addEventListener('pointerdown',hintHideNow,{once:true});
+    window.addEventListener('scroll',hintOnScroll,{passive:true});
+  }
+
+  function restore(){
+    var all=readAll();
+    var rec=all[here];
+    if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
+    if(Date.now()-(rec.ts||0)>MAX_AGE_MS){restored=true;return;}
+    var total=docTotal();
+    var target=Math.round((rec.ratio||0)*total);
+    // 图片懒加载会让 scrollHeight 变化；若按像素与按比例差太多，优先按比例
+    if(target<40){restored=true;return;}
+    // 标记：恢复期间的滚动不计入自动判定的阅读进度
+    window.__readingPosRestoreUntil=Date.now()+1600;
+    scrollToQuiet(target);
+    restored=true;
+    showHint();
+    // 图片陆续加载后高度会变，短时间内多次校正，直到稳定或用户主动滚动
+    var tries=0, userScrolled=false;
+    function onUserScroll(){userScrolled=true;}
+    window.addEventListener('pointerdown',onUserScroll,{passive:true});
+    window.addEventListener('keydown',onUserScroll);
+    window.addEventListener('wheel',onUserScroll,{passive:true,once:true});
+    window.addEventListener('touchmove',onUserScroll,{passive:true,once:true});
+    window.addEventListener('scroll',function(){
+      // scrollToQuiet 自身触发的滚动不算用户拖动，避免刚恢复就被误取消
+      if(Date.now()>ignoreScrollUntil)userScrolled=true;
+    },{passive:true});
+    fixTimer=setInterval(function(){
+      tries++;
+      if(userScrolled||tries>8){clearInterval(fixTimer);fixTimer=null;return;}
+      var t2=Math.round((rec.ratio||0)*docTotal());
+      if(Math.abs(window.scrollY-t2)>60)scrollToQuiet(t2);
+    },250);
+  }
+
+  window.addEventListener('scroll',scheduleSave,{passive:true});
+  window.addEventListener('resize',function(){totalCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(document.hidden)save(); });
+  window.addEventListener('pagehide',save);
+  restore();
+})();
+
+// ---- 自动判定「已看过」：停留满 3 分钟 + 滚动到 80% ----
+(function(){
+  if(!document.querySelector('.chapter-status'))return;
+  // 短章节 3 分钟读不完，改为 20 秒：只要认真读完就自动记一轮
+  var READ_MS=20*1000;        // 需要累计可见阅读时长
+  var SCROLL_GOAL=0.8;        // 需要滚动到的文档深度
+  var visibleMs=0, lastTick=0, maxScroll=0, done=false, autoTried=false;
+
+  var docCache=0, docCacheAt=0, scrollRaf=0;
+  function docDepth(){
+    var now=Date.now();
+    // 缓存文档总高度：滚动事件里不再每帧读取 scrollHeight 触发强制布局。
+    if(!docCache || now-docCacheAt>1000){
+      docCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      docCacheAt=now;
+    }
+    return Math.min(1,Math.max(0,window.scrollY/docCache));
+  }
+  function scheduleProgress(){
+    if(scrollRaf)return;
+    scrollRaf=requestAnimationFrame(function(){scrollRaf=0;progress();});
+  }
+  function progress(){
+    // 若刚由「上次浏览位置」恢复滚动，这一次不算用户阅读进度，
+    // 否则一进页面就满足 80% 会立刻误判已读。
+    if(window.__readingPosRestoreUntil && Date.now() < window.__readingPosRestoreUntil)return;
+    maxScroll=Math.max(maxScroll,docDepth());
+  }
+
+  // 可见性：隐藏时暂停累计
+  function tick(){
+    var now=Date.now();
+    if(!document.hidden&&lastTick)visibleMs+=now-lastTick;
+    lastTick=now;
+  }
+  function maybeAuto(){
+    if(authStatus!=='authenticated'||done||autoTried)return;
+    if(visibleMs<READ_MS||maxScroll<SCROLL_GOAL)return;
+    autoTried=true;
+    var btn=document.getElementById('completeChapter');
+    var toast=document.getElementById('chapterToast');
+    // 已手动点过（按钮禁用中）就不重复
+    if(!btn||btn.disabled)return;
+    guestAuth.request('/api/content/complete',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({module_id:moduleId,content_id:contentId})
+    }).then(function(r){return r.ok?r.json():Promise.reject();})
+      .then(function(res){
+        done=true;
+        if(toast){toast.style.color='var(--success)';
+          toast.textContent='已读满 '+Math.round(READ_MS/1000)+' 秒且读到文末，自动记为第 '+res.round_no+' 轮';}
+        if(typeof loadStatus==='function')loadStatus();
+      })
+      .catch(function(){autoTried=false;});
+  }
+
+  // 每 5 秒累计一次可见时长，并检查是否达标
+  lastTick=Date.now();
+  setInterval(function(){
+    tick();progress();maybeAuto();
+  },5000);
+  window.addEventListener('scroll',scheduleProgress,{passive:true});
+  window.addEventListener('resize',function(){docCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){tick();lastTick=0;}else{lastTick=Date.now();}
+  });
+  window.addEventListener('beforeunload',function(){tick();});
+  progress();
+})();
+
+// ---- 章节收藏：写入 favorites 表，收藏中心按模块筛选 ----
+(function(){
+  var btn=document.getElementById('favoriteChapter');
+  if(!btn)return;
+  var URL_KEY='/library/'+moduleId+'/chapter-'+(contentId.indexOf(':')>=0?contentId.split(':').pop():contentId)+'.html';
+  function paint(on){
+    btn.setAttribute('aria-pressed',on?'true':'false');
+    btn.textContent=on?'⭐ 已收藏':'⭐ 收藏';
+  }
+  function key(){ return 'content:'+moduleId+':'+contentId; }
+  // 初始状态只在账号确认后读取；游客不会发起私有请求。
+  guestAuth.ready().then(function(session){
+    if(session.status!=='authenticated')return;
+    return fetch('/api/favorites',{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(d){
+        var k='content:'+contentId;
+        var list=Array.isArray(d.ids)?d.ids:[];
+        paint(list.indexOf('content:'+moduleId+':'+contentId)>=0 || list.indexOf(k)>=0);
+      });
+  }).catch(function(){});
+  btn.addEventListener('click',async function(){
+    if(!await requireChapterAuth('收藏本章'))return;
+    btn.disabled=true;
+    var h1=document.querySelector('.reader h1')||document.querySelector('h1');
+    guestAuth.request('/api/favorites/toggle',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        target_type:'content',
+        target_id:moduleId+':'+contentId,
+        module_id:moduleId,
+        module_title:(document.querySelector('.breadcrumb a:nth-of-type(3)')||{}).textContent||moduleId,
+        title:h1?h1.textContent.trim():contentId,
+        url:URL_KEY
+      })
+    },'收藏本章').then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(res){
+        paint(res.favorited);
+        var t=document.getElementById('chapterToast');
+        if(t){t.style.color=res.favorited?'var(--success)':'';t.textContent=res.favorited?'已收藏，可在「我的收藏」中找到':'已取消收藏';}
+      })
+      .catch(function(error){var t=document.getElementById('chapterToast');if(t)t.textContent=error&&error.category==='unauthorized'?'登录状态已失效，请重新登录后收藏':'收藏失败，请重试';})
+      .finally(function(){btn.disabled=false;});
+  });
+})();
+
+// 底部「完成本章」按钮：与顶部状态条按钮行为一致，点击后同步状态
+(function(){
+  var bottom=document.getElementById('completeChapterBottom');
+  var topBtn=document.getElementById('completeChapter');
+  if(!bottom||!topBtn)return;
+  bottom.addEventListener('click',function(){ topBtn.click(); });
+  // 顶部按钮状态变化时同步底部（进行中/已完成/禁用）
+  var obs=new MutationObserver(function(){
+    bottom.disabled=topBtn.disabled;
+    bottom.textContent=topBtn.textContent.indexOf('完成')>=0?'✓ 完成本章一轮':'已完成 ✓';
+    bottom.classList.toggle('done',topBtn.textContent.indexOf('完成')<0);
+  });
+  obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
+})();
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+<script>
+/* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
+(function(){
+  function parentOf(){
+    var path=location.pathname;
+    // 顺序很重要：先匹配更具体的章节页，再搜模块页，最后才是搜索页
+    // 章节页：/library/<module>/chapter-NN.html → 同目录模块首页
+    if(/\/library\/[^/]+\/chapter-\d+\.html$/.test(path))return 'index.html';
+    // 搜索页：/library/search.html → 书架
+    if(/\/library\/search\.html$/.test(path))return 'index.html';
+    // 模块首页：/library/<module>/index.html → 书架（注意是两层）
+    if(/\/library\/[^/]+\/index\.html$/.test(path))return '../index.html';
+    return null;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(document.querySelector('[role="dialog"]:not([hidden])'))return;
+    var el=document.activeElement,tag=el?(el.tagName||'').toLowerCase():'';
+    if(tag==='input'||tag==='textarea'||tag==='select'||(el&&el.isContentEditable))return;
+    var target=parentOf();
+    if(target){e.preventDefault();location.href=target;}
+  });
+})();
+</script>
+<script src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script src="../assets/library-mermaid.js?v=20261010-compact-flowcharts"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

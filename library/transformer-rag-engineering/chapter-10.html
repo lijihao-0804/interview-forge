@@ -1,0 +1,2006 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第五阶段：从 Transformer 到现代大语言模型 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><style>.reader-body .codehilite{content-visibility:auto;contain-intrinsic-size:auto 310px;margin:16px 0;}.reader-body .codehilite pre{margin:0;}@media(max-width:560px){.reader-body .codehilite{contain-intrinsic-size:auto 520px;}}</style><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">16 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">Function Calling 与 MCP：从模型调用工具到 Agent 工具生态</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CLI、MCP 与 Skill：Agent 如何操作外部软件</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link current" href="chapter-10.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">RAG 中的 BM25 算法</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">BM25 面试结构化答案</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:10"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">第五阶段：从 Transformer 到现代大语言模型</span></nav><div class="module-meta">大模型应用 · 第 10 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>第五阶段：从 Transformer 到现代大语言模型</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>前四个阶段，我们已经学习了 Transformer 的历史背景、Attention、完整网络结构以及基本训练原理。</p>
+<p>现在，我们开始理解真正的现代大语言模型：<strong>GPT、Qwen、DeepSeek、Llama 等模型究竟是在原始 Transformer 的基础上进行了哪些改进？</strong></p>
+<p>这一阶段内容很多，但不需要每个技术都深入数学推导。我们按照四条主线学习，重点关注设计原因、核心原理和面试中常见的问题。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">现代大语言模型
+│
+├── 一、模型架构的发展
+│   └── BERT、GPT、T5
+│
+├── 二、模型训练体系                 ★★★
+│   ├── Pretraining 预训练
+│   ├── SFT 指令微调
+│   ├── RLHF、PPO、DPO
+│   └── RLVR、GRPO
+│
+├── 三、模型推理与 Attention 优化     ★★★
+│   ├── Prefill、Decode
+│   ├── KV Cache
+│   ├── Temperature、Top-K、Top-P
+│   ├── MHA、MQA、GQA、MLA
+│   ├── RoPE
+│   └── FlashAttention
+│
+└── 四、网络架构优化                 ★★
+    ├── RMSNorm
+    ├── SwiGLU
+    └── MoE 混合专家
+</code></pre></div>
+<hr />
+<h2 id="transformer">一、Transformer 的三条发展路线</h2>
+<p>前面已经详细介绍过，这里简单回顾。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                 Transformer（2017）
+                         │
+        ┌────────────────┼────────────────┐
+        ▼                ▼                ▼
+   Encoder-only     Decoder-only    Encoder-Decoder
+        │                │                │
+      BERT              GPT              T5
+        │                │                │
+    双向注意力         因果注意力       编码与解码
+        │                │                │
+    文本理解          文本生成          文本转换
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>BERT</th>
+<th>GPT</th>
+<th>T5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>架构</td>
+<td>Encoder-only</td>
+<td>Decoder-only</td>
+<td>Encoder-Decoder</td>
+</tr>
+<tr>
+<td>典型训练目标</td>
+<td>MLM</td>
+<td>Next Token Prediction</td>
+<td>去噪式序列重建</td>
+</tr>
+<tr>
+<td>注意力</td>
+<td>双向</td>
+<td>因果</td>
+<td>双向 + 因果 + 交叉</td>
+</tr>
+<tr>
+<td>典型应用</td>
+<td>分类、Embedding</td>
+<td>对话、代码、Agent</td>
+<td>翻译、摘要</td>
+</tr>
+<tr>
+<td>自回归文本生成</td>
+<td>非原生设计</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+</tbody>
+</table>
+<h3 id="decoder-only">为什么现代生成式大模型普遍采用 Decoder-only？</h3>
+<p>因为很多任务都可以统一转换为文本生成任务。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">机器翻译：
+
+输入：将你好翻译成英文
+输出：Hello
+
+文本分类：
+
+输入：判断这条新闻的类别
+输出：科技
+
+代码生成：
+
+输入：实现快速排序
+输出：def quick_sort(...)
+
+Function Calling：
+
+输入：查询南京的天气
+输出：结构化工具调用请求
+</code></pre></div>
+<p>Decoder-only 模型可以将指令、历史对话、文档、工具描述和回答组织为同一个 Token 序列，通过统一的自回归建模方式处理。</p>
+<p>这使它具有架构相对统一、便于规模化训练、适合通用任务等优势。</p>
+<p>不过，Encoder-only 和 Encoder-Decoder 并没有被淘汰，它们在特定理解、检索和序列转换任务上依然有价值。</p>
+<hr />
+<h2 id="_1">二、现代大语言模型是如何训练的？</h2>
+<p>首先建立一个完整的训练流程认知。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">随机初始化 Transformer
+          │
+          ▼
+      Pretraining
+        预训练
+          │
+          ▼
+       Base Model
+        基础模型
+          │
+          ▼
+         SFT
+       指令微调
+          │
+          ▼
+    Preference / RL
+    偏好优化与强化学习
+          │
+          ▼
+       Chat Model
+       Reasoning Model
+          │
+          ▼
+    对话、推理、工具调用
+</code></pre></div>
+<p>这是典型的训练路线，并不是所有模型都严格遵循这一顺序。</p>
+<h3 id="21-pretraining">2.1 Pretraining：预训练</h3>
+<p>上一阶段已经详细介绍过，预训练主要通过海量语料预测下一个 Token。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=-sum_tlog P_θ(x_t| x_&lt;t)"><mrow><mi>L</mi><mo>=</mo><mo>-</mo><msub><mo>∑</mo><mi>t</mi></msub><mi mathvariant="normal">log</mi><mspace width=".18em"/><msub><mi>P</mi><mo>θ</mo></msub><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>|</mo><mspace width=".18em"/><msub><mi>x</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow></msub><mo>)</mo></mrow></math></span></p>
+<p>这个阶段主要学习语言规律、世界知识、代码规律、数学关系以及基础推理能力。</p>
+<p>训练完成后的模型通常称为 Base Model。</p>
+<p>但是 Base Model 本质上更擅长文本续写，不一定擅长遵循用户指令。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户：什么是TCP？
+
+Base Model可能输出：
+
+什么是UDP？
+TCP和UDP有什么区别？
+
+Chat Model通常输出：
+
+TCP是一种面向连接的传输层协议……
+</code></pre></div>
+<p>那么，如何让模型从续写文本转变成回答问题？</p>
+<p>这就需要 SFT。</p>
+<h3 id="22-sft">2.2 SFT：监督微调</h3>
+<p>SFT 全称 Supervised Fine-Tuning，即监督微调。</p>
+<p>它的核心思想是：<strong>给模型提供正确的任务完成示范，让模型模仿这些示范。</strong></p>
+<h4 id="_2">训练数据长什么样？</h4>
+<p>预训练数据通常是普通文本。</p>
+<p>SFT 数据通常具有明确的指令和回答结构。</p>
+<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;messages&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;role&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;user&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;content&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;什么是BM25？&quot;</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;role&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;assistant&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;content&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;BM25是一种基于关键词匹配的相关性排序算法。&quot;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>这些数据可以来自人工编写、已有任务数据集、强模型生成的合成数据，以及经过筛选的高质量交互数据。</p>
+<h4 id="sft">SFT 的训练方式和预训练有什么区别？</h4>
+<p>实际上，常见 SFT 的底层训练方法仍然是 Next Token Prediction 和 Cross Entropy。</p>
+<p>主要区别是训练数据以及 Loss 的计算范围。</p>
+<p>假设输入：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">[USER] 什么是TCP？
+[ASSISTANT] TCP是一种面向连接的协议。
+</code></pre></div>
+<p>在常见的 Assistant-only Loss 训练方式中：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Token区域          是否参与Loss计算
+
+USER标记                否
+什么是TCP？             否
+ASSISTANT标记           视模板而定
+TCP                     是
+是                      是
+一种                    是
+面向连接的              是
+协议                    是
+</code></pre></div>
+<p>用户输入虽然不直接计算 Loss，但仍然会作为上下文参与前向传播，并影响回答部分的训练。</p>
+<p>PyTorch 中通常通过 <code>-100</code> 忽略不需要计算损失的标签位置。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">labels</span> <span class="o">=</span> <span class="n">input_ids</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span>
+
+<span class="c1"># 忽略Prompt部分的Loss</span>
+<span class="n">labels</span><span class="p">[:,</span> <span class="p">:</span><span class="n">prompt_length</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mi">100</span>
+</code></pre></div>
+<p>具体训练时仍需要正确进行输入与标签的移位对齐。</p>
+<h4 id="function-calling">Function Calling 能力也是这么训练的吗？</h4>
+<p>是的，SFT 是获得工具调用能力的重要方式之一。</p>
+<p>例如训练数据中包含：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户：
+查询南京的天气。
+
+可用工具：
+get_weather(city: str)
+
+正确输出：
+{
+    &quot;name&quot;: &quot;get_weather&quot;,
+    &quot;arguments&quot;: {
+        &quot;city&quot;: &quot;南京&quot;
+    }
+}
+</code></pre></div>
+<p>模型经过大量类似数据训练，就可以学习什么时候需要调用工具、应该选择哪个工具，以及参数应该如何构造。</p>
+<p>后续还可以通过强化学习、真实工具执行结果等进一步优化工具使用能力。</p>
+<p>所以 Function Calling 并不是 Transformer 天然拥有的能力，而是训练目标、工具协议、结构化输出机制和运行时共同作用的结果。</p>
+<hr />
+<h3 id="23-rlhf">2.3 RLHF：人类反馈强化学习</h3>
+<p>RLHF 全称 Reinforcement Learning from Human Feedback。</p>
+<p>SFT 存在一个问题：它主要让模型模仿正确示范，但现实中很多问题并没有唯一的标准答案。</p>
+<p>例如：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户：介绍一下Transformer。
+</code></pre></div>
+<p>三个回答可能都没有事实错误，但质量不同。</p>
+<table>
+<thead>
+<tr>
+<th>回答</th>
+<th>特点</th>
+<th>人类评价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>内容准确、结构清晰</td>
+<td>最好</td>
+</tr>
+<tr>
+<td>B</td>
+<td>内容准确，但过于冗长</td>
+<td>一般</td>
+</tr>
+<tr>
+<td>C</td>
+<td>内容零散，缺乏重点</td>
+<td>较差</td>
+</tr>
+</tbody>
+</table>
+<p>我们希望模型不仅能够回答问题，而且更倾向于生成高质量的回答。</p>
+<p>传统 RLHF 的经典流程可以分为三个阶段。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">第一阶段：SFT
+    │
+    ▼
+获得能够遵循指令的模型
+    │
+    ▼
+第二阶段：Reward Model
+    │
+    ├── 对同一个问题生成多个回答
+    ├── 人类比较回答质量
+    └── 训练奖励模型
+    │
+    ▼
+第三阶段：强化学习
+    │
+    ├── 模型生成回答
+    ├── Reward Model打分
+    ├── PPO优化模型
+    └── 不断重复
+    │
+    ▼
+获得经过偏好优化的模型
+</code></pre></div>
+<p>早期 InstructGPT 就采用了这种 SFT、奖励模型和强化学习结合的路线。<a href="https://openai.com/index/instruction-following/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Aligning language models to follow instructions</a>; <a href="https://openai.com/index/our-approach-to-alignment-research/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Our approach to alignment research</a></p>
+<h4 id="reward-model">Reward Model 奖励模型是什么？</h4>
+<p>奖励模型也是一个神经网络，通常可以基于 Transformer 构建。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户问题 + 模型回答
+          │
+          ▼
+      Transformer
+          │
+          ▼
+      Reward Head
+          │
+          ▼
+       标量奖励
+</code></pre></div>
+<p>这个结构是不是很熟悉？</p>
+<p>它与我们之前学习的 Reranker 非常相似。</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>输入</th>
+<th>输出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reranker</td>
+<td>Query + Document</td>
+<td>相关性得分</td>
+</tr>
+<tr>
+<td>Reward Model</td>
+<td>Prompt + Response</td>
+<td>回答质量或偏好得分</td>
+</tr>
+</tbody>
+</table>
+<p>区别主要在于训练数据和评价目标。</p>
+<p>奖励模型可以通过偏好数据进行训练。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Prompt：解释什么是TCP。
+
+Chosen：准确、清晰的回答。
+
+Rejected：存在明显问题的回答。
+</code></pre></div>
+<p>希望奖励模型满足：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="R(x,y_chosen) R(x,y_rejected)"><mrow><mi>R</mi><mo>(</mo><mi>x</mi><mo>,</mo><msub><mi>y</mi><mrow><mtext>chosen</mtext></mrow></msub><mo>)</mo><mspace width=".18em"/><mi>R</mi><mo>(</mo><mi>x</mi><mo>,</mo><msub><mi>y</mi><mrow><mtext>rejected</mtext></mrow></msub><mo>)</mo></mrow></math></span></p>
+<p>这和我们学习过的 Pairwise Ranking 思想非常相似。</p>
+<h4 id="ppo">PPO 是什么？</h4>
+<p>PPO 全称 Proximal Policy Optimization，近端策略优化。</p>
+<p>在大模型强化学习中：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Agent / Policy：大语言模型
+
+State：当前上下文
+
+Action：选择下一个Token
+
+Trajectory：生成回答的整个过程
+
+Reward：回答获得的奖励
+</code></pre></div>
+<p>PPO 根据奖励和优势估计更新模型，使表现较好的行为更容易再次出现，同时通过裁剪等机制限制策略更新过大。</p>
+<p>通常还会引入 KL 散度约束，防止模型相对于参考模型发生过度偏移。</p>
+<p>这里不需要推导 PPO 的完整公式，只需要理解：</p>
+<p><strong>PPO 是一种强化学习优化算法，而 RLHF 是利用人类反馈训练模型的整体方法。</strong></p>
+<p>两者并不是同一个层次的概念。</p>
+<hr />
+<h3 id="24-dpo">2.4 DPO：直接偏好优化</h3>
+<p>传统的 PPO-based RLHF 比较复杂，需要奖励模型、策略模型、参考模型以及通常用于优势估计的 Critic。</p>
+<p>于是研究人员提出了 DPO（Direct Preference Optimization，直接偏好优化）。</p>
+<p>DPO 使用的数据通常是：</p>
+<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;介绍一下RAG。&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;chosen&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;RAG通过检索外部知识并结合大模型生成答案。&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;rejected&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;RAG就是一个数据库。&quot;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>训练过程可以简化理解为：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">偏好数据
+   │
+   ├── Chosen：更好的回答
+   │
+   └── Rejected：较差的回答
+   │
+   ▼
+计算当前模型与参考模型
+对两个回答的相对概率
+   │
+   ▼
+计算DPO Loss
+   │
+   ▼
+反向传播、更新模型
+</code></pre></div>
+<p>DPO 不需要单独训练一个显式奖励模型，也不需要在标准训练循环中不断在线生成回答再打分。它可以直接利用已经准备好的偏好数据优化语言模型。<a href="https://proceedings.neurips.cc/paper_files/paper/2023/hash/a85b405ed65c6477a4fe8302b5e06ce7-Abstract-Conference.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Direct Preference Optimization: Your Language Model is Secretly a Reward Model</a></p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>PPO-based RLHF</th>
+<th>DPO</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>训练数据</td>
+<td>偏好数据、在线生成结果</td>
+<td>通常为离线偏好数据</td>
+</tr>
+<tr>
+<td>显式奖励模型</td>
+<td>通常需要</td>
+<td>不需要</td>
+</tr>
+<tr>
+<td>在线采样</td>
+<td>通常需要</td>
+<td>标准 DPO 不需要</td>
+</tr>
+<tr>
+<td>训练复杂度</td>
+<td>较高</td>
+<td>相对较低</td>
+</tr>
+<tr>
+<td>优化方式</td>
+<td>强化学习策略优化</td>
+<td>直接偏好损失优化</td>
+</tr>
+</tbody>
+</table>
+<p>可以先这样记忆：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">SFT：告诉模型应该怎么回答。
+
+DPO：告诉模型哪个回答更好。
+
+PPO：让模型通过尝试、获得奖励、更新策略来学习。
+</code></pre></div>
+<hr />
+<h3 id="25-rlvr">2.5 RLVR：为什么强化学习能够提高推理能力？</h3>
+<p>RLVR 全称 Reinforcement Learning with Verifiable Rewards，即基于可验证奖励的强化学习。</p>
+<p>传统 RLHF 的一个困难是：人类对开放式回答的评价存在一定主观性。</p>
+<p>但对于数学、代码、工具执行等任务，很多结果可以直接验证。</p>
+<p>例如：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">数学问题：
+
+37 × 24 等于多少？
+
+回答A：888  → 验证正确 → Reward = 1
+
+回答B：868  → 验证错误 → Reward = 0
+</code></pre></div>
+<p>对于代码任务：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">模型生成代码
+      │
+      ▼
+沙箱执行
+      │
+      ▼
+运行测试用例
+      │
+      ▼
+根据测试结果给出奖励
+</code></pre></div>
+<p>对于 Agent：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">模型规划任务
+      │
+      ▼
+调用工具
+      │
+      ▼
+检查实际执行结果
+      │
+      ▼
+计算任务完成奖励
+</code></pre></div>
+<p>这种训练方式不需要人类逐条评价模型的回答，而是利用数学答案、代码测试、环境状态等自动验证结果。</p>
+<p><strong>SFT 主要学习已有的正确示范，而强化学习允许模型探索不同的解决路径，并根据最终结果获得奖励。</strong></p>
+<p>当然，验证规则必须设计合理。如果只检查表面结果，模型可能学会钻奖励机制的漏洞，这称为 Reward Hacking（奖励投机）。</p>
+<hr />
+<h3 id="26-grpo-critic">2.6 GRPO：为什么不再需要单独的 Critic？</h3>
+<p>GRPO 全称 Group Relative Policy Optimization，即组相对策略优化。</p>
+<p>这是理解 DeepSeek-R1 等推理模型训练的重要概念。</p>
+<p>传统 PPO 通常需要 Critic 估计当前状态下未来能够获得的收益，帮助判断某个行为比预期好还是差。</p>
+<p>GRPO 则提出另一种方法：<strong>让模型针对同一个问题生成多个回答，通过组内奖励比较估计各回答的相对优势。</strong></p>
+<p>例如模型针对同一个数学问题生成五个回答。</p>
+<h3 id="grpo">GRPO 组内相对奖励示意</h3>
+<p>问题：37 × 24 = ?</p>
+<hr />
+<p>组内平均奖励</p>
+<p>0.40</p>
+<p>组内奖励标准差</p>
+<p>0.490</p>
+<p>最右列为按照总体标准差计算的示例 Advantage。正值表示表现高于组内平均水平，负值表示低于平均水平。</p>
+<p>一种常见的组内优势计算方式是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="A_i=r_i-bar rsigma_r+ε"><mrow><msub><mi>A</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>r</mi><mi>i</mi></msub><mo>-</mo><mover><mrow></mrow><mo>¯</mo></mover><mi>r</mi></mrow><mrow><msub><mo>σ</mo><mi>r</mi></msub><mo>+</mo><mo>ε</mo></mrow></mfrac></mrow></math></span></p>
+<p>其中：</p>
+<ul>
+<li><span class="plain-math" aria-label="r_i">r<sub>i</sub></span>：当前回答的奖励。</li>
+<li><span class="math-inline-wrap"><math class="math-inline" aria-label="bar r"><mrow><mover><mrow></mrow><mo>¯</mo></mover><mi>r</mi></mrow></math></span>：这一组回答的平均奖励。</li>
+<li><span class="math-inline-wrap"><math class="math-inline" aria-label="sigma_r"><mrow><msub><mo>σ</mo><mi>r</mi></msub></mrow></math></span>：这一组奖励的标准差。</li>
+</ul>
+<p>然后结合策略概率比、裁剪目标等进行优化。</p>
+<p>GRPO 可以利用组内统计信息估计优势，从而不需要单独训练大型 Critic 模型，但生成多个回答同样会消耗大量计算资源。</p>
+<p>DeepSeek-R1 的公开研究展示了这种强化学习方法在数学、代码和推理任务中的应用。<a href="https://www.nature.com/articles/s41586-025-09422-z?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning</a></p>
+<h3 id="27">2.7 把这些训练方式彻底区分开</h3>
+<table>
+<thead>
+<tr>
+<th>技术</th>
+<th>本质</th>
+<th>解决的问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pretraining</td>
+<td>自监督学习</td>
+<td>学习基础语言与知识</td>
+</tr>
+<tr>
+<td>SFT</td>
+<td>监督学习</td>
+<td>学习遵循指令和任务示范</td>
+</tr>
+<tr>
+<td>RLHF</td>
+<td>反馈训练范式</td>
+<td>利用人类偏好优化模型</td>
+</tr>
+<tr>
+<td>RLVR</td>
+<td>奖励获取范式</td>
+<td>通过可验证结果提供奖励</td>
+</tr>
+<tr>
+<td>PPO</td>
+<td>强化学习优化算法</td>
+<td>稳定更新策略</td>
+</tr>
+<tr>
+<td>GRPO</td>
+<td>强化学习优化算法</td>
+<td>使用组内比较估计优势</td>
+</tr>
+<tr>
+<td>DPO</td>
+<td>偏好优化算法</td>
+<td>直接从偏好数据优化模型</td>
+</tr>
+</tbody>
+</table>
+<p>特别注意，RLVR 和 GRPO 并不是互相竞争的技术。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">RLVR：奖励从哪里来？
+
+GRPO：获得奖励后，如何更新模型？
+</code></pre></div>
+<p>两者完全可以结合使用。</p>
+<hr />
+<h2 id="prefill-decode">三、模型推理：Prefill 与 Decode</h2>
+<p>我们已经知道 GPT 是逐个生成 Token 的。</p>
+<p>但是在真正的大模型推理引擎中，一次请求通常分为两个阶段：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户输入 Prompt
+       │
+       ▼
+    Prefill
+    预填充阶段
+       │
+       ├── 并行处理全部输入Token
+       ├── 构建KV Cache
+       └── 得到首个输出Token的预测
+       │
+       ▼
+     Decode
+     解码阶段
+       │
+       ├── 处理新增Token
+       ├── 读取历史KV Cache
+       ├── 预测下一个Token
+       └── 循环执行
+       │
+       ▼
+     生成结束
+</code></pre></div>
+<h3 id="31-prefill">3.1 Prefill 是什么？</h3>
+<p>假设用户输入了一段包含 4,000 个 Token 的长文档。</p>
+<p>模型首先需要处理所有输入 Token，通过各层 Transformer 计算隐藏状态。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n0["4000个输入Token"]
+    n1["Token Embedding"]
+    n2["所有Transformer Blocks"]
+    n3["建立各层的KV Cache"]
+    n4["最后位置的Logits"]
+    n5["生成第一个Token"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这个过程称为 Prefill。</p>
+<p>Prefill 通常包含大量矩阵运算，可以充分利用 GPU 的并行计算能力。</p>
+<h3 id="32-decode">3.2 Decode 是什么？</h3>
+<p>生成第一个 Token 之后，模型进入 Decode 阶段。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">已有输入：4000 Tokens
+
+生成第1个Token → 总长度4001
+
+生成第2个Token → 总长度4002
+
+生成第3个Token → 总长度4003
+</code></pre></div>
+<p>标准自回归 Decode 每一步依赖之前的生成结果，因此具有串行依赖。</p>
+<p>在单请求或较小 Batch 场景下，Decode 往往更容易受到显存带宽限制，因为每一步都需要读取模型权重和相关缓存，而计算的数据量相对较小。</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>Prefill</th>
+<th>Decode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>处理内容</td>
+<td>全部输入 Token</td>
+<td>通常是新增 Token</td>
+</tr>
+<tr>
+<td>并行能力</td>
+<td>较高</td>
+<td>存在生成顺序依赖</td>
+</tr>
+<tr>
+<td>常见瓶颈</td>
+<td>计算能力</td>
+<td>显存带宽</td>
+</tr>
+<tr>
+<td>影响用户体验</td>
+<td>首字响应时间</td>
+<td>后续生成速度</td>
+</tr>
+<tr>
+<td>常见指标</td>
+<td>TTFT</td>
+<td>TPOT</td>
+</tr>
+</tbody>
+</table>
+<p>其中两个指标需要记住：</p>
+<ul>
+<li><strong>TTFT（Time To First Token）</strong>：从发出请求到收到第一个 Token 的时间。</li>
+<li><strong>TPOT（Time Per Output Token）</strong>：首个 Token 之后，平均每生成一个输出 Token 所需的时间。</li>
+</ul>
+<p>例如一个模型思考很久才开始输出，但随后生成速度很快，说明它的 TTFT 较高，而 TPOT 可能较低。</p>
+<hr />
+<h2 id="kv-cache">四、KV Cache：大模型推理最重要的优化之一</h2>
+<p>这是必须真正理解的知识点。</p>
+<h3 id="41-kv-cache">4.1 如果没有 KV Cache，会发生什么？</h3>
+<p>假设输入为：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">我 喜欢 吃
+</code></pre></div>
+<p>模型生成“苹果”。</p>
+<p>为了生成下一个 Token，如果每次都重新输入完整序列：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">第一次：
+
+我 喜欢 吃
+    ↓
+计算全部Token的Q、K、V
+    ↓
+预测 苹果
+
+第二次：
+
+我 喜欢 吃 苹果
+    ↓
+重新计算全部Token的Q、K、V
+    ↓
+预测 。
+
+第三次：
+
+我 喜欢 吃 苹果 。
+    ↓
+再次计算全部Token的Q、K、V
+    ↓
+预测 EOS
+</code></pre></div>
+<p>我们会不断重复计算已经处理过的历史 Token。</p>
+<p>而 GPT 使用因果注意力，历史 Token 无法看到后来新增的 Token。</p>
+<p>因此，在标准因果模型中，固定前缀的历史 K、V 不会因为后面新增了 Token 而改变。</p>
+<p>既然如此，就可以将历史 K、V 保存起来。</p>
+<p>这就是 KV Cache。</p>
+<h3 id="42-kv-cache">4.2 KV Cache 是如何工作的？</h3>
+<h3 id="kv-cache_1">使用与不使用 KV Cache 的区别</h3>
+<p>重新计算</p>
+<p>使用缓存</p>
+<p>这里以固定前缀、标准因果注意力的自回归生成过程为例。</p>
+<p>假设历史序列已经有三个 Token：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">历史KV Cache：
+
+K_cache = [K1, K2, K3]
+
+V_cache = [V1, V2, V3]
+</code></pre></div>
+<p>新增一个 Token 后，只需要计算它的：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Q4、K4、V4
+</code></pre></div>
+<p>然后将新的 K、V 加入缓存：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">K_cache = [K1, K2, K3, K4]
+
+V_cache = [V1, V2, V3, V4]
+</code></pre></div>
+<p>最后计算：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Z_4= operatornamesoftmax ( Q_4K_cache^Td_k )V_cache"><mrow><msub><mi>Z</mi><mn>4</mn></msub><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">softmax</mi><mspace width=".18em"/><mo>(</mo><mspace width=".18em"/><mfrac><mrow><msub><mi>Q</mi><mn>4</mn></msub><msup><msub><mi>K</mi><mrow><mtext>cache</mtext></mrow></msub><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mspace width=".18em"/><mo>)</mo><msub><mi>V</mi><mrow><mtext>cache</mtext></mrow></msub></mrow></math></span></p>
+<p>这样就可以获得新增 Token 的 Attention 输出，而不需要重新计算整个历史序列。</p>
+<p>实际模型需要在每一层 Attention 中维护对应的缓存。<a href="https://huggingface.co/docs/transformers/main/cache_explanation?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">How caching works</a>; <a href="https://huggingface.co/docs/transformers/kv_cache?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Cache strategies</a></p>
+<h3 id="43-kv-cache-qkv-cache">4.3 为什么叫 KV Cache，而不是 QKV Cache？</h3>
+<p>回忆 QKV 的功能：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Q：当前位置需要查询什么？
+
+K：每个位置如何被匹配？
+
+V：每个位置能够提供什么信息？
+</code></pre></div>
+<p>当我们处理第 100 个 Token 时，需要：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Q100
+
+K1、K2、K3……K100
+
+V1、V2、V3……V100
+</code></pre></div>
+<p>但是不需要：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Q1、Q2、Q3……Q99
+</code></pre></div>
+<p>因为历史 Query 的输出已经计算完成。</p>
+<p>所以只需要缓存历史 K 和 V。</p>
+<p><strong>Q 是当前查询需求，而 K、V 是后续 Token 仍然需要访问的信息。</strong></p>
+<h3 id="44-kv-cache">4.4 KV Cache 的复杂度优势</h3>
+<p>假设当前序列长度为 <span class="plain-math" aria-label="n">n</span>，单头维度为 <span class="plain-math" aria-label="d">d</span>。</p>
+<p>不使用缓存：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="QK^T:[n,d]×[d,n]"><mrow><msup><mi>QK</mi><mi>T</mi></msup><mo>:</mo><mo>[</mo><mi>n</mi><mo>,</mo><mi>d</mi><mo>]</mo><mo>×</mo><mo>[</mo><mi>d</mi><mo>,</mo><mi>n</mi><mo>]</mo></mrow></math></span></p>
+<p>需要计算整个：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="[n,n]"><mrow><mo>[</mo><mi>n</mi><mo>,</mo><mi>n</mi><mo>]</mo></mrow></math></span></p>
+<p>注意力矩阵。</p>
+<p>使用缓存后，每个 Decode 步骤只需要处理新增 Query：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Q_newK_cache^T: [1,d]×[d,n]"><mrow><msub><mi>Q</mi><mrow><mtext>new</mtext></mrow></msub><msup><msub><mi>K</mi><mrow><mtext>cache</mtext></mrow></msub><mi>T</mi></msup><mo>:</mo><mspace width=".18em"/><mo>[</mo><mn>1</mn><mo>,</mo><mi>d</mi><mo>]</mo><mo>×</mo><mo>[</mo><mi>d</mi><mo>,</mo><mi>n</mi><mo>]</mo></mrow></math></span></p>
+<p>输出：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="[1,n]"><mrow><mo>[</mo><mn>1</mn><mo>,</mo><mi>n</mi><mo>]</mo></mrow></math></span></p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>不使用缓存</th>
+<th>使用缓存</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每次参与计算的 Query</td>
+<td>n 个</td>
+<td>1 个</td>
+</tr>
+<tr>
+<td>注意力得分矩阵</td>
+<td>n × n</td>
+<td>1 × n</td>
+</tr>
+<tr>
+<td>单步注意力核心复杂度</td>
+<td><span class="plain-math" aria-label="O(n^2d)">O(n<sup>2d</sup>)</span></td>
+<td><span class="plain-math" aria-label="O(nd)">O(nd)</span></td>
+</tr>
+<tr>
+<td>历史 K、V 投影</td>
+<td>重复计算</td>
+<td>直接读取</td>
+</tr>
+<tr>
+<td>额外缓存显存</td>
+<td>不需要长期保存</td>
+<td>随序列增长</td>
+</tr>
+</tbody>
+</table>
+<p>这就是典型的<strong>空间换时间</strong>。</p>
+<p>注意，KV Cache 并没有将完整生成过程变成线性复杂度，因为随着生成内容增长，新 Query 仍然需要访问不断增长的历史 K、V。</p>
+<h3 id="45-kv-cache">4.5 KV Cache 为什么占用大量显存？</h3>
+<p>标准 MHA、MQA 或 GQA 模型的 KV Cache 大小可以近似计算为：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Memory=2BLTH_kvd_hs"><mrow><mi>Memory</mi><mo>=</mo><mn>2</mn><msub><mi>BLTH</mi><mrow><mi>kv</mi></mrow></msub><msub><mi>d</mi><mi>hs</mi></msub></mrow></math></span></p>
+<p>其中：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>分别存储 K 和 V</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Batch Size</td>
+</tr>
+<tr>
+<td>L</td>
+<td>Transformer 层数</td>
+</tr>
+<tr>
+<td>T</td>
+<td>当前上下文 Token 数量</td>
+</tr>
+<tr>
+<td><span class="plain-math" aria-label="H_{kv}">H<sub>kv</sub></span></td>
+<td>KV Head 数量</td>
+</tr>
+<tr>
+<td><span class="plain-math" aria-label="d_h">d<sub>h</sub></span></td>
+<td>每个 Head 的维度</td>
+</tr>
+<tr>
+<td>s</td>
+<td>每个元素占用的字节数</td>
+</tr>
+</tbody>
+</table>
+<p>例如某个模型具有：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">32层 Transformer
+
+32个KV Heads
+
+每个Head维度128
+
+上下文长度8192
+
+FP16，每个元素2字节
+
+Batch Size = 1
+</code></pre></div>
+<p>KV Cache 就需要约 <strong>4 GiB</strong> 显存。</p>
+<p>还没有算模型权重和其他运行时开销。</p>
+<p>这也是为什么模型权重明明只有十几 GB，但长上下文推理仍然可能显存不足。</p>
+<p>而接下来要学习的 MQA、GQA 和 MLA，主要就是围绕这个问题展开的。</p>
+<hr />
+<h2 id="mhamqagqamla">五、MHA、MQA、GQA、MLA</h2>
+<p>这是现代大模型 Attention 架构优化中最重要的一组概念。</p>
+<h3 id="51-mha">5.1 MHA：传统多头注意力</h3>
+<p>Multi-Head Attention。</p>
+<p>假设模型有 8 个注意力头，每个 Head 都拥有自己独立的 Q、K、V。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Q1 ── K1、V1
+
+Q2 ── K2、V2
+
+Q3 ── K3、V3
+
+...
+
+Q8 ── K8、V8
+</code></pre></div>
+<p>这样表示能力较强，但是每个 Head 都需要缓存自己的 K 和 V。</p>
+<p>当层数、注意力头数和上下文长度增大时，KV Cache 就会非常大。</p>
+<h3 id="52-mqa">5.2 MQA：多查询注意力</h3>
+<p>Multi-Query Attention 的思想是：</p>
+<p><strong>既然每个 Query Head 可以独立学习查询需求，能不能让所有 Query Head 共享一组 K 和 V？</strong></p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Q1 ──┐
+Q2 ──┤
+Q3 ──┤
+Q4 ──┼── 共享 K、V
+Q5 ──┤
+Q6 ──┤
+Q7 ──┤
+Q8 ──┘
+</code></pre></div>
+<p>这样就不再需要为每个 Head 保存独立的 K、V。</p>
+<p>对于 32 个 Query Head 的模型，理论 KV Cache 可以降到原来 MHA 的 1/32，假设其他维度相同。</p>
+<p>缺点是所有 Query Head 共享 K、V，可能限制模型的表示能力。</p>
+<h3 id="53-gqa">5.3 GQA：分组查询注意力</h3>
+<p>Grouped-Query Attention 是 MHA 和 MQA 之间的折中。</p>
+<p>不是所有 Query Head 都独立使用 K、V，也不是所有 Head 都共享一组，而是分组共享。<a href="https://arxiv.org/abs/2305.13245?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</a></p>
+<p>蓝色为独立的 Query Head，绿色为实际存储的 KV Head。GQA 通过分组共享减少缓存开销，同时保留多组不同的 K、V。</p>
+<p>假设实际模型有 32 个 Query Head：</p>
+<table>
+<thead>
+<tr>
+<th>技术</th>
+<th>Query Heads</th>
+<th>KV Heads</th>
+<th>KV Cache 相对大小</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MHA</td>
+<td>32</td>
+<td>32</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>GQA</td>
+<td>32</td>
+<td>8</td>
+<td>25%</td>
+</tr>
+<tr>
+<td>MQA</td>
+<td>32</td>
+<td>1</td>
+<td>3.125%</td>
+</tr>
+</tbody>
+</table>
+<p>沿用上一节的模型配置：</p>
+<table>
+<thead>
+<tr>
+<th>Attention 类型</th>
+<th>8192 Token 的理论 KV Cache</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MHA</td>
+<td>4 GiB</td>
+</tr>
+<tr>
+<td>GQA</td>
+<td>1 GiB</td>
+</tr>
+<tr>
+<td>MQA</td>
+<td>128 MiB</td>
+</tr>
+</tbody>
+</table>
+<p>以上是在层数、Head 维度、精度等条件相同的情况下计算的示例，并不代表具体商业模型的实际显存占用。</p>
+<h3 id="54-mla">5.4 MLA：多头潜在注意力</h3>
+<p>MLA 全称 Multi-Head Latent Attention，是 DeepSeek-V2、DeepSeek-V3 中的重要设计。</p>
+<p>MHA、MQA、GQA 都是在调整 KV Head 的共享方式。</p>
+<p>而 MLA 换了一种思路：</p>
+<p><strong>能不能不直接缓存完整的 K、V，而是缓存一个经过低维压缩的潜在表示？</strong></p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">传统MHA：
+
+隐藏向量 X
+     │
+     ├── Wk → 高维 K → Cache
+     │
+     └── Wv → 高维 V → Cache
+
+MLA：
+
+隐藏向量 X
+     │
+     ▼
+低秩联合投影
+     │
+     ▼
+低维潜在向量 Ckv
+     │
+     ├── 存入Cache
+     │
+     ├── 提供Key相关信息
+     │
+     └── 提供Value相关信息
+</code></pre></div>
+<p>简化公式：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="c^KV=XW_down"><mrow><msup><mi>c</mi><mrow><mi>KV</mi></mrow></msup><mo>=</mo><msub><mi>XW</mi><mrow><mtext>down</mtext></mrow></msub></mrow></math></span></p>
+<p>再通过学习到的投影关系获得 K 和 V：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="K=c^KVW_upK"><mrow><mi>K</mi><mo>=</mo><msup><mi>c</mi><mrow><mi>KV</mi></mrow></msup><msub><mi>W</mi><mrow><mtext>upK</mtext></mrow></msub></mrow></math></span></p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="V=c^KVW_upV"><mrow><mi>V</mi><mo>=</mo><msup><mi>c</mi><mrow><mi>KV</mi></mrow></msup><msub><mi>W</mi><mrow><mtext>upV</mtext></mrow></msub></mrow></math></span></p>
+<p>实际 MLA 实现还会结合独立的位置编码分量，以及矩阵吸收等优化，因此并不一定需要在每次计算时显式重建完整的 K、V。</p>
+<p>DeepSeek-V3 的技术报告采用的就是 MLA 与 DeepSeekMoE 相结合的架构。<a href="https://arxiv.org/abs/2412.19437?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">DeepSeek-V3 Technical Report</a></p>
+<table>
+<thead>
+<tr>
+<th>技术</th>
+<th>核心设计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MHA</td>
+<td>每个 Query Head 使用独立 KV</td>
+</tr>
+<tr>
+<td>MQA</td>
+<td>所有 Query Head 共享一组 KV</td>
+</tr>
+<tr>
+<td>GQA</td>
+<td>Query Head 分组共享 KV</td>
+</tr>
+<tr>
+<td>MLA</td>
+<td>通过低维潜在表示压缩 KV 缓存</td>
+</tr>
+</tbody>
+</table>
+<p>面试中最重要的是能够解释为什么这些技术存在，以及它们分别如何降低 KV Cache 开销。不需要现在就推导 MLA 的全部矩阵变换。</p>
+<hr />
+<h2 id="temperaturetop-ktop-p-token">六、Temperature、Top-K、Top-P：模型如何选择 Token？</h2>
+<p>前面我们一直说模型通过 LM Head 输出 Logits，再通过 Softmax 得到概率。</p>
+<p>但是概率最高的 Token 不一定总是最终选择的 Token。</p>
+<p>模型还可以使用不同的解码策略。</p>
+<h3 id="61-greedy-decoding">6.1 Greedy Decoding：贪心解码</h3>
+<p>假设模型得到：</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>概率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>苹果</td>
+<td>45%</td>
+</tr>
+<tr>
+<td>香蕉</td>
+<td>25%</td>
+</tr>
+<tr>
+<td>橘子</td>
+<td>15%</td>
+</tr>
+<tr>
+<td>面包</td>
+<td>10%</td>
+</tr>
+<tr>
+<td>电脑</td>
+<td>5%</td>
+</tr>
+</tbody>
+</table>
+<p>贪心解码直接选择概率最高的“苹果”。</p>
+<p>优点是简单、稳定，缺点是容易产生重复、缺乏多样性的内容，而且每一步局部最优不一定意味着整个回答最优。</p>
+<h3 id="62-temperature">6.2 Temperature：温度参数</h3>
+<p>Temperature 通过改变 Softmax 输入的尺度，控制输出概率分布的集中程度。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P_i=e^z_i/Tsum_j e^z_j/T"><mrow><msub><mi>P</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><msup><mi>e</mi><mrow><msub><mi>z</mi><mi>i</mi></msub><mo>/</mo><mi>T</mi></mrow></msup></mrow><mrow><msub><mo>∑</mo><mi>j</mi></msub><mspace width=".18em"/><msup><mi>e</mi><mrow><msub><mi>z</mi><mi>j</mi></msub><mo>/</mo><mi>T</mi></mrow></msup></mrow></mfrac></mrow></math></span></p>
+<p>其中 <span class="plain-math" aria-label="T">T</span> 就是 Temperature。</p>
+<h3 id="temperature">Temperature 对生成概率的影响</h3>
+<p>Temperature</p>
+<p>更集中、更确定 更平缓、更多样</p>
+<hr />
+<p>这里以固定的假设 Logits 进行计算，只演示采样分布变化，不代表真实模型输出。</p>
+<p>[恢复默认温度]</p>
+<table>
+<thead>
+<tr>
+<th>Temperature</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>接近 0</td>
+<td>趋向贪心解码</td>
+</tr>
+<tr>
+<td>小于 1</td>
+<td>概率分布更加集中</td>
+</tr>
+<tr>
+<td>等于 1</td>
+<td>保持原始分布</td>
+</tr>
+<tr>
+<td>大于 1</td>
+<td>概率分布更加平缓</td>
+</tr>
+</tbody>
+</table>
+<p>Temperature 不会改变固定 Logits 中候选 Token 的排序，只会改变它们的相对概率。</p>
+<p>通常 API 中设置 Temperature 为 0 表示采用贪心或近似确定性的解码策略，而不是在公式中真的除以 0。</p>
+<h3 id="63-top-k-k">6.3 Top-K：只保留前 K 个候选</h3>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">原始候选：
+
+苹果     45%
+香蕉     25%
+橘子     15%
+面包     10%
+电脑      5%
+
+Top-K = 3
+
+保留：
+
+苹果
+香蕉
+橘子
+
+重新归一化后进行采样。
+</code></pre></div>
+<p>它限制模型只从概率最高的 K 个 Token 中进行选择。</p>
+<h3 id="64-top-p">6.4 Top-P：动态选择候选集合</h3>
+<p>Top-P 又称 Nucleus Sampling（核采样）。</p>
+<p>不是固定选择几个 Token，而是按照概率从高到低累加，直到累计概率达到指定阈值。</p>
+<p>假设：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Top-P = 0.8
+
+苹果  45%    累计45%
+
+香蕉  25%    累计70%
+
+橘子  15%    累计85%  ← 达到阈值
+
+面包  10%    排除
+
+电脑   5%    排除
+</code></pre></div>
+<p>最终在苹果、香蕉、橘子之间重新归一化并采样。</p>
+<p>Top-P 的候选数量可以根据模型当前的确定程度动态变化。</p>
+<table>
+<thead>
+<tr>
+<th>技术</th>
+<th>控制什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Temperature</td>
+<td>概率分布的集中程度</td>
+</tr>
+<tr>
+<td>Top-K</td>
+<td>候选 Token 的固定数量上限</td>
+</tr>
+<tr>
+<td>Top-P</td>
+<td>候选 Token 的累计概率范围</td>
+</tr>
+<tr>
+<td>Greedy</td>
+<td>直接选择最高概率 Token</td>
+</tr>
+</tbody>
+</table>
+<p>在 Agent 工具调用、结构化输出等任务中，通常更关注稳定性；创意写作则可以适当增加采样多样性。但低 Temperature 并不能保证事实正确，也不能替代参数校验和结构化输出约束。</p>
+<hr />
+<h2 id="rope">七、RoPE：旋转位置编码</h2>
+<p>第三阶段我们学习了原始 Transformer 的正弦余弦位置编码。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">原始位置编码：
+
+Token Embedding + Position Embedding
+                  ↓
+              Attention
+</code></pre></div>
+<p>很多现代大模型采用 RoPE（Rotary Position Embedding）。</p>
+<p>它的区别是：<strong>不直接将位置编码加到输入向量上，而是根据 Token 的位置旋转 Q 和 K。</strong></p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入 X
+   │
+   ├── Wq → Q → 按位置旋转 ──┐
+   │                         │
+   ├── Wk → K → 按位置旋转 ──┤→ Attention
+   │                         │
+   └── Wv → V ───────────────┘
+</code></pre></div>
+<h3 id="71">7.1 为什么是旋转？</h3>
+<p>假设我们有一个二维向量：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="x=[1,0]"><mrow><mi>x</mi><mo>=</mo><mo>[</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>]</mo></mrow></math></span></p>
+<p>根据位置不同，给予不同的旋转角度。</p>
+<p>二维旋转示意。实际 RoPE 会对高维向量的多个维度对采用不同旋转频率，而非统一每个位置旋转 30°。</p>
+<p>假设位置 1 和位置 2 的向量相差 30°，位置 2 和位置 3 同样相差 30°。</p>
+<p>它们具有相同的相对位置距离。</p>
+<p>RoPE 利用旋转矩阵的数学性质，让 Query 与 Key 的点积自然包含相对位置信息。</p>
+<p>旋转后的点积满足：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="(R_mq)^T(R_nk)=q^TR_n-mk"><mrow><mo>(</mo><msub><mi>R</mi><mi>mq</mi></msub><msup><mo>)</mo><mi>T</mi></msup><mo>(</mo><msub><mi>R</mi><mi>nk</mi></msub><mo>)</mo><mo>=</mo><msub><msup><mi>q</mi><mi>TR</mi></msup><mrow><mi>n</mi><mo>-</mo><mi>m</mi></mrow></msub><mi>k</mi></mrow></math></span></p>
+<p>其中 <span class="plain-math" aria-label="R_m,R_n">R<sub>m</sub>,R<sub>n</sub></span> 分别表示不同位置的旋转变换。</p>
+<p>可以看到，最终公式中出现了相对位置差 <span class="plain-math" aria-label="n-m">n-m</span>。</p>
+<p>这就是 RoPE 最核心的设计思想。<a href="https://www.sciencedirect.com/science/article/pii/S0925231223011864?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">RoFormer: Enhanced transformer with Rotary Position Embedding</a></p>
+<p>对于你现在的学习阶段，只需要记住：</p>
+<table>
+<thead>
+<tr>
+<th>传统位置编码</th>
+<th>RoPE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>通常在输入端加入位置表示</td>
+<td>在 Attention 中旋转 Q、K</td>
+</tr>
+<tr>
+<td>直接提供位置特征</td>
+<td>利用旋转关系编码相对距离</td>
+</tr>
+<tr>
+<td>原始 Transformer 等</td>
+<td>许多现代 Decoder-only 模型</td>
+</tr>
+</tbody>
+</table>
+<p>RoPE 有助于模型建模相对位置关系，但并不意味着模型天然能够无限扩展上下文长度。长上下文仍然涉及训练分布、位置缩放和计算资源等问题。</p>
+<hr />
+<h2 id="flashattention">八、FlashAttention：为什么相同公式也能计算得更快？</h2>
+<p>FlashAttention 是非常重要的推理与训练优化技术。</p>
+<p>它并没有重新发明 Attention 的数学公式。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Attention(Q,K,V)= operatornamesoftmax (QK^Td_k)V"><mrow><mi>Attention</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">softmax</mi><mspace width=".18em"/><mo>(</mo><mfrac><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mo>)</mo><mi>V</mi></mrow></math></span></p>
+<p>它优化的是这个公式在 GPU 上的执行方式。</p>
+<h3 id="81-gpu">8.1 GPU 的瓶颈不仅是计算能力</h3>
+<p>GPU 中存在不同层级的存储。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">GPU
+│
+├── SRAM / Shared Memory
+│   ├── 容量较小
+│   └── 访问速度很快
+│
+└── HBM / GPU全局显存
+    ├── 容量较大
+    └── 相对较高的访问成本
+</code></pre></div>
+<p>传统 Attention 实现通常需要多次读写大型中间矩阵。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n0["计算 QKᵀ"]
+    n1["写入显存"]
+    n2["读取注意力得分"]
+    n3["执行 Softmax"]
+    n4["将权重写入显存"]
+    n5["重新读取权重和 V"]
+    n6["计算最终输出"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>当上下文很长时，注意力矩阵可能非常大。</p>
+<p>GPU 花费的大量时间可能并不是在做乘法，而是在搬运数据。</p>
+<h3 id="82-flashattention">8.2 FlashAttention 的设计思想</h3>
+<p>FlashAttention 使用分块计算（Tiling）、算子融合以及在线 Softmax 等方法，尽量减少中间数据在不同存储层之间的搬运。</p>
+<p><strong>传统 Attention</strong></p>
+<p>大型中间矩阵反复读写。</p>
+<p><strong>FlashAttention</strong></p>
+<p>分块计算，减少中间矩阵搬运。</p>
+<p>它避免在显存中完整存储巨大的注意力矩阵，并在分块过程中维护正确的 Softmax 归一化结果。</p>
+<p>FlashAttention 原始论文将其定义为一种考虑 GPU 内存访问效率的精确注意力算法。<a href="https://proceedings.neurips.cc/paper/2022/hash/67d57c32e20fd0a7a302cb81d36e40d5-Abstract.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</a></p>
+<p>特别注意：</p>
+<p><strong>FlashAttention 并没有把标准全局 Attention 的 <span class="plain-math" aria-label="O(n^2d)">O(n<sup>2d</sup>)</span> 计算复杂度降低为线性，而是大幅改善了显存占用和内存访问效率。</strong></p>
+<p>因此需要区分下面这些优化。</p>
+<table>
+<thead>
+<tr>
+<th>技术</th>
+<th>优化目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KV Cache</td>
+<td>避免历史 Token 重复计算</td>
+</tr>
+<tr>
+<td>GQA / MLA</td>
+<td>减少 KV Cache 容量</td>
+</tr>
+<tr>
+<td>FlashAttention</td>
+<td>减少显存读写和中间存储</td>
+</tr>
+<tr>
+<td>Sparse Attention</td>
+<td>减少实际参与计算的位置关系</td>
+</tr>
+<tr>
+<td>Sliding Window</td>
+<td>限制每个 Token 的关注范围</td>
+</tr>
+</tbody>
+</table>
+<p>这些技术并不互斥，可以在同一个模型或推理系统中组合使用。</p>
+<hr />
+<h2 id="transformer_1">九、现代 Transformer 的其他结构优化</h2>
+<p>这部分主要掌握基本概念即可。</p>
+<h3 id="91-rmsnorm">9.1 RMSNorm</h3>
+<p>原始 Transformer 使用 LayerNorm：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="LayerNorm(x)= γ⊙x-μσ^2+ε+β"><mrow><mi>LayerNorm</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mo>γ</mo><mo>⊙</mo><mfrac><mrow><mi>x</mi><mo>-</mo><mo>μ</mo></mrow><mrow><msqrt><mrow><msup><mo>σ</mo><mn>2</mn></msup><mo>+</mo><mo>ε</mo></mrow></msqrt></mrow></mfrac><mo>+</mo><mo>β</mo></mrow></math></span></p>
+<p>而许多现代模型使用 RMSNorm：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="RMSNorm(x)= γ⊙ x1dsum_i x_i^2+ε"><mrow><mi>RMSNorm</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mo>γ</mo><mo>⊙</mo><mspace width=".18em"/><mfrac><mrow><mi>x</mi></mrow><mrow><msqrt><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><mi>d</mi></mrow></mfrac><msub><mo>∑</mo><mi>i</mi></msub><mspace width=".18em"/><msup><msub><mi>x</mi><mi>i</mi></msub><mn>2</mn></msup><mo>+</mo><mo>ε</mo></mrow></msqrt></mrow></mfrac></mrow></math></span></p>
+<p>区别在于 RMSNorm 不进行减均值操作，主要控制向量的均方根尺度。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">LayerNorm：减均值 + 标准化 + 仿射变换
+
+RMSNorm：均方根归一化 + 缩放
+</code></pre></div>
+<p>目的是在保持良好训练稳定性的同时，简化归一化操作。</p>
+<h3 id="92-swiglu">9.2 SwiGLU</h3>
+<p>原始 Transformer 的 FFN：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n0["输入"]
+    n1["Linear"]
+    n2["ReLU"]
+    n3["Linear"]
+    n4["输出"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>现代模型中常见的 SwiGLU 则增加了门控机制。</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="FFN(x)= ( operatornameSiLU(xW_g) ⊙(xW_u) )W_d"><mrow><mi>FFN</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mo>(</mo><mspace width=".18em"/><mi mathvariant="normal">SiLU</mi><mo>(</mo><msub><mi>xW</mi><mi>g</mi></msub><mo>)</mo><mspace width=".18em"/><mo>⊙</mo><mo>(</mo><msub><mi>xW</mi><mi>u</mi></msub><mo>)</mo><mspace width=".18em"/><mo>)</mo><msub><mi>W</mi><mi>d</mi></msub></mrow></math></span></p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                  输入 X
+                     │
+          ┌──────────┴──────────┐
+          ▼                     ▼
+      Gate Projection      Up Projection
+          │                     │
+         SiLU                   │
+          │                     │
+          └──────────┬──────────┘
+                     ▼
+                逐元素相乘
+                     │
+               Down Projection
+                     │
+                     ▼
+                   输出
+</code></pre></div>
+<p>其思想是让模型能够通过数据相关的门控机制调节不同中间特征的贡献，从而增强 FFN 的表达能力。</p>
+<p>这里不需要背公式，知道 SwiGLU 是现代 Transformer 常见的门控前馈网络即可。</p>
+<hr />
+<h2 id="moe">十、MoE：混合专家模型</h2>
+<p>MoE（Mixture of Experts）是现代大模型架构中另一个非常重要的方向。</p>
+<h3 id="101-moe">10.1 为什么需要 MoE？</h3>
+<p>传统 Dense Model（稠密模型）的每一层 FFN 都会处理每个 Token。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n0["Token"]
+    n1["Attention"]
+    n2["FFN"]
+    n3["输出"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>如果不断扩大 FFN 规模，那么每个 Token 需要使用的计算资源也会增加。</p>
+<p>人们就开始思考：</p>
+<p>能不能让模型拥有非常多的参数，但每次处理一个 Token 时，只激活其中一部分？</p>
+<p>这就是稀疏 MoE 的设计思想。</p>
+<h3 id="102-moe">10.2 MoE 的网络结构</h3>
+<p>一个具有8个专家、每个 Token 激活2个专家的简化 MoE。绿色表示被选中的专家，其他专家不参与当前 Token 的主要专家计算。</p>
+<p>MoE 通常是将 Transformer 中原本的 FFN 替换为多个专家 FFN，并增加一个 Router 路由器。</p>
+<p>Router 根据当前 Token 的隐藏向量，决定应该激活哪些专家。</p>
+<h3 id="103-router">10.3 Router 是怎么工作的？</h3>
+<p>假设有 8 个专家。</p>
+<p>Router 通过一个线性层计算各专家的选择得分。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入隐藏向量：[4096维]
+
+Router：[4096, 8]
+
+输出8个专家的得分
+</code></pre></div>
+<p>假设：</p>
+<table>
+<thead>
+<tr>
+<th>专家</th>
+<th>Router 得分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expert 1</td>
+<td>0.03</td>
+</tr>
+<tr>
+<td>Expert 2</td>
+<td>0.42</td>
+</tr>
+<tr>
+<td>Expert 3</td>
+<td>0.05</td>
+</tr>
+<tr>
+<td>Expert 4</td>
+<td>0.06</td>
+</tr>
+<tr>
+<td>Expert 5</td>
+<td>0.07</td>
+</tr>
+<tr>
+<td>Expert 6</td>
+<td>0.28</td>
+</tr>
+<tr>
+<td>Expert 7</td>
+<td>0.04</td>
+</tr>
+<tr>
+<td>Expert 8</td>
+<td>0.05</td>
+</tr>
+</tbody>
+</table>
+<p>如果采用 Top-2 Routing，就选择专家 2 和专家 6。</p>
+<p>重新归一化后的权重为：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Expert 2：0.6
+
+Expert 6：0.4
+</code></pre></div>
+<p>最后：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=0.6Expert_2(x)+0.4Expert_6(x)"><mrow><mi>y</mi><mo>=</mo><mn>0.6</mn><msub><mi>Expert</mi><mn>2</mn></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>+</mo><mn>0.4</mn><msub><mi>Expert</mi><mn>6</mn></msub><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math></span></p>
+<p>实际 MoE 模型的 Router 可能使用 Softmax、Sigmoid、共享专家以及其他路由机制。</p>
+<h3 id="104">10.4 总参数量与激活参数量</h3>
+<p>这是理解 MoE 最重要的概念。</p>
+<p>假设构造一个简化模型：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">公共参数：2B
+
+8个专家：每个1B
+
+每次激活2个专家
+</code></pre></div>
+<p>那么：</p>
+<p>总参数量</p>
+<h2 id="10b">10B</h2>
+<p>公共参数 + 全部专家参数</p>
+<p>每 Token 激活参数量</p>
+<h2 id="4b">4B</h2>
+<p>公共参数 + 两个选中专家</p>
+<p>这样就可以扩大模型总容量，而不让每个 Token 的主要计算成本按照总参数量同比例增长。</p>
+<p>但是一定要注意：</p>
+<p><strong>激活参数少，不代表部署时只需要存储这些激活参数。</strong></p>
+<p>所有专家通常都需要保持可访问状态，因为不同 Token 可能选择不同专家。</p>
+<p>因此 MoE 经常具有较高的模型权重存储需求。</p>
+<h3 id="105-moe">10.5 MoE 存在哪些问题？</h3>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>负载不均衡</td>
+<td>大量 Token 可能集中选择少数专家</td>
+</tr>
+<tr>
+<td>权重存储量大</td>
+<td>所有专家参数都需要保持可访问</td>
+</tr>
+<tr>
+<td>通信开销</td>
+<td>不同专家可能部署在不同 GPU</td>
+</tr>
+<tr>
+<td>路由训练困难</td>
+<td>Router 需要学习合理的专家分配</td>
+</tr>
+<tr>
+<td>推理调度复杂</td>
+<td>不同 Token 激活的专家不同</td>
+</tr>
+</tbody>
+</table>
+<p>因此 MoE 训练中往往还会采用负载均衡机制，防止所有 Token 都集中到同几个专家。</p>
+<p>另外，不要将专家理解为人工划分好的数学专家、代码专家、历史专家。</p>
+<p>专家的具体功能通常通过训练自动形成，可能存在专业化现象，但不一定具有清晰、固定的人类可解释分工。</p>
+<h3 id="106-moe-multi-agent">10.6 MoE 和 Multi-Agent 有什么区别？</h3>
+<p>由于你学习的是 Agent 方向，这两个概念尤其容易混淆。</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>MoE</th>
+<th>Multi-Agent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>所在层次</td>
+<td>模型内部神经网络</td>
+<td>应用层系统架构</td>
+</tr>
+<tr>
+<td>路由对象</td>
+<td>专家 FFN 等网络模块</td>
+<td>不同智能体</td>
+</tr>
+<tr>
+<td>调度粒度</td>
+<td>通常为 Token</td>
+<td>通常为任务或子任务</td>
+</tr>
+<tr>
+<td>专家是否独立生成回答</td>
+<td>通常不独立生成</td>
+<td>可以</td>
+</tr>
+<tr>
+<td>路由方式</td>
+<td>可训练 Router</td>
+<td>LLM 决策或程序规则</td>
+</tr>
+<tr>
+<td>主要目标</td>
+<td>扩大模型容量、提高计算效率</td>
+<td>实现复杂任务协作</td>
+</tr>
+</tbody>
+</table>
+<p>MoE 是一个大模型内部的稀疏计算机制，Multi-Agent 则是多个智能体之间的任务协作机制。</p>
+<hr />
+<h2 id="transformer_2">十一、把原始 Transformer 与现代大模型进行对比</h2>
+<p>经过前面这些改进，我们终于可以看懂一个现代 Decoder-only 大模型的典型结构。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">原始 Transformer Block
+│
+├── 标准 MHA
+├── 正弦余弦位置编码（输入端）
+├── Post-Norm
+├── LayerNorm
+└── ReLU FFN
+
+现代 Decoder-only Block（典型设计）
+│
+├── MHA / GQA / MLA
+├── RoPE
+├── Pre-Norm
+├── RMSNorm
+├── SwiGLU FFN / MoE
+└── 推理时使用 KV Cache
+</code></pre></div>
+<p>完整数据流：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                  用户输入
+                      │
+                   Tokenizer
+                      │
+                 Token Embedding
+                      │
+                      ▼
+    ┌────────────────────────────────┐
+    │    Modern Transformer Block    │
+    │                                │
+    │           RMSNorm              │
+    │               ↓                │
+    │           Q、K、V              │
+    │               ↓                │
+    │         RoPE作用于Q、K         │
+    │               ↓                │
+    │      GQA / MLA / MHA           │
+    │         + Causal Mask          │
+    │         + KV Cache（推理）     │
+    │               ↓                │
+    │          Residual              │
+    │               ↓                │
+    │           RMSNorm              │
+    │               ↓                │
+    │        SwiGLU FFN / MoE        │
+    │               ↓                │
+    │          Residual              │
+    └───────────────┬────────────────┘
+                    │
+                 重复 N 层
+                    │
+                Final Norm
+                    │
+                 LM Head
+                    │
+                  Logits
+                    │
+            Temperature / Top-P
+                    │
+                下一个Token
+</code></pre></div>
+<p>这是一种综合性的教学架构，不是某个具体模型的完整源码结构。不同模型会选择不同的归一化、位置编码、Attention 和 FFN 组合。</p>
+<hr />
+<h2 id="_3">十二、本阶段高频面试题</h2>
+<h4 id="q1pretrainingsft-rlhf">Q1：Pretraining、SFT 和 RLHF 有什么区别？</h4>
+<p>Pretraining 通过海量语料和自监督学习，使模型获得基础语言能力与知识。SFT 利用高质量指令和回答数据，让模型学习如何遵循指令。RLHF 则利用人类反馈提供奖励信号，进一步优化模型的回答质量和行为偏好。</p>
+<h4 id="q2dpo-ppo">Q2：DPO 和 PPO 有什么区别？</h4>
+<p>PPO 是强化学习策略优化算法，在传统 RLHF 中通常结合奖励模型、Critic 和在线生成进行训练。DPO 则直接通过偏好数据优化模型对优选和劣选回答的相对概率，不需要单独训练显式奖励模型，训练流程相对简单。</p>
+<h4 id="q3grpo">Q3：GRPO 的核心思想是什么？</h4>
+<p>针对同一个问题生成多个回答，通过组内奖励的相对比较估计各回答的优势，再进行策略优化，从而避免训练单独的大型 Critic 模型。</p>
+<h4 id="q4kv-cache-k-v">Q4：KV Cache 是什么？为什么只缓存 K 和 V？</h4>
+<p>KV Cache 是自回归推理中的缓存机制，用于保存历史 Token 在各层 Attention 中的 Key 和 Value，避免重复计算。由于后续生成只需要新的 Query 与历史 K、V 进行交互，因此无需保存历史 Query。</p>
+<h4 id="q5prefill-decode">Q5：Prefill 和 Decode 有什么区别？</h4>
+<p>Prefill 并行处理完整输入序列、建立 KV Cache，并获得首个输出 Token 的预测。Decode 利用缓存处理新增 Token，逐步生成后续内容。前者影响首字延迟，后者影响持续输出速度。</p>
+<h4 id="q6mhamqagqa-mla">Q6：MHA、MQA、GQA 和 MLA 有什么区别？</h4>
+<p>MHA 为每个 Query Head 配置独立的 K、V；MQA 让全部 Query Head 共享一组 K、V；GQA 采用分组共享；MLA 则通过低维潜在表示压缩 KV 缓存。后三种设计都可以降低相应缓存开销。</p>
+<h4 id="q7flashattention">Q7：FlashAttention 为什么能够加速？</h4>
+<p>通过分块计算、在线 Softmax 和算子融合等方法，减少 GPU 全局显存与片上存储之间的数据搬运，避免完整物化大型注意力矩阵，从而提高计算效率，但并未改变标准全局注意力的二次计算复杂度。</p>
+<h4 id="q8-moe">Q8：什么是 MoE？有什么优缺点？</h4>
+<p>MoE 通过 Router 为每个 Token 选择部分专家网络进行计算，在扩大模型总参数量的同时，限制每次计算所激活的参数量。缺点是模型总权重存储量较大，并存在负载均衡、专家通信和推理调度等问题。</p>
+<h4 id="q9rope">Q9：RoPE 是什么？</h4>
+<p>RoPE 是一种旋转位置编码，通过根据位置对 Q、K 向量进行旋转，使注意力点积能够体现 Token 之间的相对位置关系。</p>
+<hr />
+<h2 id="_4">十三、第五阶段知识总结</h2>
+<p>按照面试和实际开发的重要程度，我建议你这样掌握：</p>
+<table>
+<thead>
+<tr>
+<th>技术</th>
+<th>重要程度</th>
+<th>掌握要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SFT</td>
+<td>★★★★★</td>
+<td>数据格式、训练目标</td>
+</tr>
+<tr>
+<td>KV Cache</td>
+<td>★★★★★</td>
+<td>原理、计算复杂度、显存开销</td>
+</tr>
+<tr>
+<td>Prefill / Decode</td>
+<td>★★★★★</td>
+<td>推理过程和性能指标</td>
+</tr>
+<tr>
+<td>MHA / GQA / MQA</td>
+<td>★★★★★</td>
+<td>共享机制、缓存差异</td>
+</tr>
+<tr>
+<td>RLHF / DPO</td>
+<td>★★★★★</td>
+<td>训练流程与区别</td>
+</tr>
+<tr>
+<td>RLVR / GRPO</td>
+<td>★★★★</td>
+<td>奖励来源与优化方式</td>
+</tr>
+<tr>
+<td>MoE</td>
+<td>★★★★</td>
+<td>Router、总参数与激活参数</td>
+</tr>
+<tr>
+<td>FlashAttention</td>
+<td>★★★★</td>
+<td>IO 优化原理</td>
+</tr>
+<tr>
+<td>Temperature / Top-P</td>
+<td>★★★★</td>
+<td>采样机制</td>
+</tr>
+<tr>
+<td>MLA</td>
+<td>★★★★</td>
+<td>潜在向量压缩思想</td>
+</tr>
+<tr>
+<td>RoPE</td>
+<td>★★★</td>
+<td>相对位置编码原理</td>
+</tr>
+<tr>
+<td>RMSNorm</td>
+<td>★★★</td>
+<td>与 LayerNorm 的区别</td>
+</tr>
+<tr>
+<td>SwiGLU</td>
+<td>★★</td>
+<td>门控 FFN 的基本思想</td>
+</tr>
+</tbody>
+</table>
+<p>我们可以将所有现代大模型的优化归结为四类问题。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">如何让模型能力更强？
+    └── Pretraining、SFT、RLHF、RLVR
+
+如何让模型生成更快？
+    └── KV Cache、FlashAttention
+
+如何降低长上下文显存开销？
+    └── MQA、GQA、MLA
+
+如何在有限计算资源下扩大模型容量？
+    └── MoE
+</code></pre></div>
+<p><strong>不要孤立地记忆这些技术名词，而要记住每项技术最初是为了解决什么问题。</strong> 这样即使以后出现新的模型架构，也能够快速理解它的设计思路。</p>
+<hr />
+<h3 id="transformer-ragagent">下一阶段：Transformer 与 RAG、Agent 的联系</h3>
+<p>第六阶段也是我们这套 Transformer 课程的最后一个阶段，将重点转向实际应用。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">第六阶段
+│
+├── Transformer 如何改造成 Embedding 模型
+├── Transformer 如何改造成 Reranker
+├── Function Calling 与 Agent 能力训练
+├── 上下文工程、RAG 与模型记忆
+├── 全参数微调、LoRA、QLoRA
+├── 知识蒸馏
+├── FP32、FP16、BF16、INT8、INT4
+├── 模型量化与本地部署
+└── Transformer 与大模型综合面试题
+</code></pre></div>
+<p>由于 BM25、Embedding、Reranker 的原理我们之前已经详细学习过，下一阶段不再大量重复这些内容，而会重点讲解 <strong>LoRA、QLoRA、知识蒸馏、模型量化以及模型部署</strong>，将整个 Transformer 知识体系与 AI Agent 开发真正串联起来。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-09.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-11.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#transformer">一、Transformer 的三条发展路线</a></li><li class="lv3"><a href="#decoder-only">为什么现代生成式大模型普遍采用 Decoder-only？</a></li><li class="lv2"><a href="#_1">二、现代大语言模型是如何训练的？</a></li><li class="lv3"><a href="#21-pretraining">2.1 Pretraining：预训练</a></li><li class="lv3"><a href="#22-sft">2.2 SFT：监督微调</a></li><li class="lv3"><a href="#23-rlhf">2.3 RLHF：人类反馈强化学习</a></li><li class="lv3"><a href="#24-dpo">2.4 DPO：直接偏好优化</a></li><li class="lv3"><a href="#25-rlvr">2.5 RLVR：为什么强化学习能够提高推理能力？</a></li><li class="lv3"><a href="#26-grpo-critic">2.6 GRPO：为什么不再需要单独的 Critic？</a></li><li class="lv3"><a href="#grpo">GRPO 组内相对奖励示意</a></li><li class="lv3"><a href="#27">2.7 把这些训练方式彻底区分开</a></li><li class="lv2"><a href="#prefill-decode">三、模型推理：Prefill 与 Decode</a></li><li class="lv3"><a href="#31-prefill">3.1 Prefill 是什么？</a></li><li class="lv3"><a href="#32-decode">3.2 Decode 是什么？</a></li><li class="lv2"><a href="#kv-cache">四、KV Cache：大模型推理最重要的优化之一</a></li><li class="lv3"><a href="#41-kv-cache">4.1 如果没有 KV Cache，会发生什么？</a></li><li class="lv3"><a href="#42-kv-cache">4.2 KV Cache 是如何工作的？</a></li><li class="lv3"><a href="#kv-cache_1">使用与不使用 KV Cache 的区别</a></li><li class="lv3"><a href="#43-kv-cache-qkv-cache">4.3 为什么叫 KV Cache，而不是 QKV Cache？</a></li><li class="lv3"><a href="#44-kv-cache">4.4 KV Cache 的复杂度优势</a></li><li class="lv3"><a href="#45-kv-cache">4.5 KV Cache 为什么占用大量显存？</a></li><li class="lv2"><a href="#mhamqagqamla">五、MHA、MQA、GQA、MLA</a></li><li class="lv3"><a href="#51-mha">5.1 MHA：传统多头注意力</a></li><li class="lv3"><a href="#52-mqa">5.2 MQA：多查询注意力</a></li><li class="lv3"><a href="#53-gqa">5.3 GQA：分组查询注意力</a></li><li class="lv3"><a href="#54-mla">5.4 MLA：多头潜在注意力</a></li><li class="lv2"><a href="#temperaturetop-ktop-p-token">六、Temperature、Top-K、Top-P：模型如何选择 Token？</a></li><li class="lv3"><a href="#61-greedy-decoding">6.1 Greedy Decoding：贪心解码</a></li><li class="lv3"><a href="#62-temperature">6.2 Temperature：温度参数</a></li><li class="lv3"><a href="#temperature">Temperature 对生成概率的影响</a></li><li class="lv3"><a href="#63-top-k-k">6.3 Top-K：只保留前 K 个候选</a></li><li class="lv3"><a href="#64-top-p">6.4 Top-P：动态选择候选集合</a></li><li class="lv2"><a href="#rope">七、RoPE：旋转位置编码</a></li><li class="lv3"><a href="#71">7.1 为什么是旋转？</a></li><li class="lv2"><a href="#flashattention">八、FlashAttention：为什么相同公式也能计算得更快？</a></li><li class="lv3"><a href="#81-gpu">8.1 GPU 的瓶颈不仅是计算能力</a></li><li class="lv3"><a href="#82-flashattention">8.2 FlashAttention 的设计思想</a></li><li class="lv2"><a href="#transformer_1">九、现代 Transformer 的其他结构优化</a></li><li class="lv3"><a href="#91-rmsnorm">9.1 RMSNorm</a></li><li class="lv3"><a href="#92-swiglu">9.2 SwiGLU</a></li><li class="lv2"><a href="#moe">十、MoE：混合专家模型</a></li><li class="lv3"><a href="#101-moe">10.1 为什么需要 MoE？</a></li><li class="lv3"><a href="#102-moe">10.2 MoE 的网络结构</a></li><li class="lv3"><a href="#103-router">10.3 Router 是怎么工作的？</a></li><li class="lv3"><a href="#104">10.4 总参数量与激活参数量</a></li><li class="lv2"><a href="#10b">10B</a></li><li class="lv2"><a href="#4b">4B</a></li><li class="lv3"><a href="#105-moe">10.5 MoE 存在哪些问题？</a></li><li class="lv3"><a href="#106-moe-multi-agent">10.6 MoE 和 Multi-Agent 有什么区别？</a></li><li class="lv2"><a href="#transformer_2">十一、把原始 Transformer 与现代大模型进行对比</a></li><li class="lv2"><a href="#_3">十二、本阶段高频面试题</a></li><li class="lv2"><a href="#_4">十三、第五阶段知识总结</a></li><li class="lv3"><a href="#transformer-ragagent">下一阶段：Transformer 与 RAG、Agent 的联系</a></li></ul></div></aside></div>'
+<script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:10",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
+// ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
+(function(){
+  // 仅章节页：页面上必须有章节导航容器
+  if(!document.querySelector('.chapter-nav'))return;
+  function isTyping(){
+    var el=document.activeElement;
+    if(!el)return false;
+    var tag=(el.tagName||'').toLowerCase();
+    return tag==='input'||tag==='textarea'||tag==='select'||el.isContentEditable;
+  }
+  document.addEventListener('keydown',function(e){
+    if(!(e.ctrlKey||e.metaKey))return;
+    if(e.altKey||e.shiftKey)return;
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    if(isTyping())return;
+    var dir=e.key==='ArrowRight'?'next':'prev';
+    var link=document.querySelector('[data-chapter-nav="'+dir+'"]');
+    // 没有上一章/下一章时不拦截、不跳转
+    if(!link||!link.getAttribute('href'))return;
+    e.preventDefault();
+    link.click();
+  });
+})();
+document.querySelectorAll('.reader-body pre:not(.mermaid)').forEach(function(pre){
+pre.style.position='relative';
+var btn=document.createElement('button');btn.type='button';btn.className='copy-btn';btn.textContent='复制';
+btn.addEventListener('click',function(){
+var code=pre.querySelector('code');var text=(code||pre).innerText;
+var done=function(ok){btn.textContent=ok?'已复制':'复制失败';setTimeout(function(){btn.textContent='复制'},1200)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(false)})}
+else{var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');ta.remove();done(ok)}
+});
+pre.appendChild(btn);
+});
+var otpLinks=[].slice.call(document.querySelectorAll('.sol-rail-right .toc a[href^="#"]'));
+if(otpLinks.length){var otpMap=new Map(otpLinks.map(function(a){return [a.getAttribute('href').slice(1),a]}));
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){otpLinks.forEach(function(a){a.classList.remove('active')});var a=otpMap.get(e.target.id);if(a)a.classList.add('active')}})},{rootMargin:'-12% 0px -78% 0px'});
+otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(h)});}
+
+// ---- 记住上次浏览位置 ----
+// 只存滚动位置，不存正文；用 localStorage 按「模块:章节」记录。
+// 上限：最近 30 条 + 7 天有效期，两者任一超出即清理，避免无限增长。
+(function(){
+  if(!document.querySelector('.reader-body'))return;
+  var KEY='readingPos:v1';
+  var MAX_ITEMS=30;
+  var MAX_AGE_MS=7*24*60*60*1000;
+  var here=moduleId+':'+contentId;
+  var saveTimer=null, restored=false, hintEl=null, fixTimer=null;
+  var totalCache=0, totalCacheAt=0, ignoreScrollUntil=0;
+
+  function readAll(){
+    try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):{};}catch(e){return {};}
+  }
+  function writeAll(obj){
+    try{
+      var now=Date.now();
+      var entries=Object.keys(obj).map(function(k){return [k,obj[k]];})
+        .filter(function(e){return e[1]&&typeof e[1].ratio==='number'&&(now-(e[1].ts||0))<MAX_AGE_MS;})
+        .sort(function(a,b){return (b[1].ts||0)-(a[1].ts||0);})
+        .slice(0,MAX_ITEMS);
+      if(!entries.length){localStorage.removeItem(KEY);return;}
+      var out={};
+      entries.forEach(function(e){out[e[0]]=e[1];});
+      localStorage.setItem(KEY,JSON.stringify(out));
+    }catch(e){}
+  }
+  function docTotal(){
+    var now=Date.now();
+    if(!totalCache || now-totalCacheAt>1000){
+      totalCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      totalCacheAt=now;
+    }
+    return totalCache;
+  }
+  function currentPos(){
+    var total=docTotal();
+    return {y:Math.round(window.scrollY),ratio:Math.min(1,Math.max(0,window.scrollY/total))};
+  }
+  function save(){
+    if(!restored)return;
+    var p=currentPos();
+    var all=readAll();
+    if(p.y<40){ if(all[here]){delete all[here];writeAll(all);} return; }
+    all[here]={y:p.y,ratio:p.ratio,ts:Date.now()};
+    writeAll(all);
+  }
+  function scheduleSave(){
+    if(!restored)return;
+    if(saveTimer)clearTimeout(saveTimer);
+    saveTimer=setTimeout(save,600);
+  }
+  function scrollToQuiet(y){
+    // 页面全局的 scroll-behavior:smooth 会让 scrollTo 变成动画，
+    // 恢复位置与「回到顶部」都需要瞬时跳转，故显式用 instant 并兜底。
+    ignoreScrollUntil=Date.now()+120;  // 这段滚动是程序触发的，不算用户操作
+    try{
+      window.scrollTo({top:y,left:0,behavior:'instant'});
+    }catch(e){
+      var el=document.documentElement;
+      var prev=el.style.scrollBehavior;
+      el.style.scrollBehavior='auto';
+      window.scrollTo(0,y);
+      el.style.scrollBehavior=prev;
+    }
+  }
+  function showHint(){
+    if(hintEl||!document.body)return;
+    hintEl=document.createElement('div');
+    hintEl.className='reading-pos-hint';
+    hintEl.innerHTML='<span>已回到上次阅读位置</span><button type="button">回到顶部</button>';
+    hintEl.querySelector('button').addEventListener('click',function(){
+      if(fixTimer){clearInterval(fixTimer);fixTimer=null;}
+      window.__readingPosRestoreUntil=0;   // 恢复结束，后续滚动正常计进度
+      scrollToQuiet(0);
+      hintEl.classList.remove('show');
+    });
+    document.body.appendChild(hintEl);
+    requestAnimationFrame(function(){hintEl.classList.add('show');});
+    var hintHideTimer=setTimeout(function(){ if(hintEl) hintEl.classList.remove('show'); },10000);
+    var hintStartY=window.scrollY;
+    function hintHideNow(){ if(hintHideTimer){clearTimeout(hintHideTimer);hintHideTimer=null;} if(hintEl)hintEl.classList.remove('show'); }
+    function hintOnScroll(){ if(Date.now()<=ignoreScrollUntil)return; if(Math.abs(window.scrollY-hintStartY)>80)hintHideNow(); }
+    window.addEventListener('wheel',hintHideNow,{passive:true,once:true});
+    window.addEventListener('touchmove',hintHideNow,{passive:true,once:true});
+    window.addEventListener('pointerdown',hintHideNow,{once:true});
+    window.addEventListener('scroll',hintOnScroll,{passive:true});
+  }
+
+  function restore(){
+    var all=readAll();
+    var rec=all[here];
+    if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
+    if(Date.now()-(rec.ts||0)>MAX_AGE_MS){restored=true;return;}
+    var total=docTotal();
+    var target=Math.round((rec.ratio||0)*total);
+    // 图片懒加载会让 scrollHeight 变化；若按像素与按比例差太多，优先按比例
+    if(target<40){restored=true;return;}
+    // 标记：恢复期间的滚动不计入自动判定的阅读进度
+    window.__readingPosRestoreUntil=Date.now()+1600;
+    scrollToQuiet(target);
+    restored=true;
+    showHint();
+    // 图片陆续加载后高度会变，短时间内多次校正，直到稳定或用户主动滚动
+    var tries=0, userScrolled=false;
+    function onUserScroll(){userScrolled=true;}
+    window.addEventListener('pointerdown',onUserScroll,{passive:true});
+    window.addEventListener('keydown',onUserScroll);
+    window.addEventListener('wheel',onUserScroll,{passive:true,once:true});
+    window.addEventListener('touchmove',onUserScroll,{passive:true,once:true});
+    window.addEventListener('scroll',function(){
+      // scrollToQuiet 自身触发的滚动不算用户拖动，避免刚恢复就被误取消
+      if(Date.now()>ignoreScrollUntil)userScrolled=true;
+    },{passive:true});
+    fixTimer=setInterval(function(){
+      tries++;
+      if(userScrolled||tries>8){clearInterval(fixTimer);fixTimer=null;return;}
+      var t2=Math.round((rec.ratio||0)*docTotal());
+      if(Math.abs(window.scrollY-t2)>60)scrollToQuiet(t2);
+    },250);
+  }
+
+  window.addEventListener('scroll',scheduleSave,{passive:true});
+  window.addEventListener('resize',function(){totalCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(document.hidden)save(); });
+  window.addEventListener('pagehide',save);
+  restore();
+})();
+
+// ---- 自动判定「已看过」：停留满 3 分钟 + 滚动到 80% ----
+(function(){
+  if(!document.querySelector('.chapter-status'))return;
+  // 短章节 3 分钟读不完，改为 20 秒：只要认真读完就自动记一轮
+  var READ_MS=20*1000;        // 需要累计可见阅读时长
+  var SCROLL_GOAL=0.8;        // 需要滚动到的文档深度
+  var visibleMs=0, lastTick=0, maxScroll=0, done=false, autoTried=false;
+
+  var docCache=0, docCacheAt=0, scrollRaf=0;
+  function docDepth(){
+    var now=Date.now();
+    // 缓存文档总高度：滚动事件里不再每帧读取 scrollHeight 触发强制布局。
+    if(!docCache || now-docCacheAt>1000){
+      docCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      docCacheAt=now;
+    }
+    return Math.min(1,Math.max(0,window.scrollY/docCache));
+  }
+  function scheduleProgress(){
+    if(scrollRaf)return;
+    scrollRaf=requestAnimationFrame(function(){scrollRaf=0;progress();});
+  }
+  function progress(){
+    // 若刚由「上次浏览位置」恢复滚动，这一次不算用户阅读进度，
+    // 否则一进页面就满足 80% 会立刻误判已读。
+    if(window.__readingPosRestoreUntil && Date.now() < window.__readingPosRestoreUntil)return;
+    maxScroll=Math.max(maxScroll,docDepth());
+  }
+
+  // 可见性：隐藏时暂停累计
+  function tick(){
+    var now=Date.now();
+    if(!document.hidden&&lastTick)visibleMs+=now-lastTick;
+    lastTick=now;
+  }
+  function maybeAuto(){
+    if(authStatus!=='authenticated'||done||autoTried)return;
+    if(visibleMs<READ_MS||maxScroll<SCROLL_GOAL)return;
+    autoTried=true;
+    var btn=document.getElementById('completeChapter');
+    var toast=document.getElementById('chapterToast');
+    // 已手动点过（按钮禁用中）就不重复
+    if(!btn||btn.disabled)return;
+    guestAuth.request('/api/content/complete',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({module_id:moduleId,content_id:contentId})
+    }).then(function(r){return r.ok?r.json():Promise.reject();})
+      .then(function(res){
+        done=true;
+        if(toast){toast.style.color='var(--success)';
+          toast.textContent='已读满 '+Math.round(READ_MS/1000)+' 秒且读到文末，自动记为第 '+res.round_no+' 轮';}
+        if(typeof loadStatus==='function')loadStatus();
+      })
+      .catch(function(){autoTried=false;});
+  }
+
+  // 每 5 秒累计一次可见时长，并检查是否达标
+  lastTick=Date.now();
+  setInterval(function(){
+    tick();progress();maybeAuto();
+  },5000);
+  window.addEventListener('scroll',scheduleProgress,{passive:true});
+  window.addEventListener('resize',function(){docCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){tick();lastTick=0;}else{lastTick=Date.now();}
+  });
+  window.addEventListener('beforeunload',function(){tick();});
+  progress();
+})();
+
+// ---- 章节收藏：写入 favorites 表，收藏中心按模块筛选 ----
+(function(){
+  var btn=document.getElementById('favoriteChapter');
+  if(!btn)return;
+  var URL_KEY='/library/'+moduleId+'/chapter-'+(contentId.indexOf(':')>=0?contentId.split(':').pop():contentId)+'.html';
+  function paint(on){
+    btn.setAttribute('aria-pressed',on?'true':'false');
+    btn.textContent=on?'⭐ 已收藏':'⭐ 收藏';
+  }
+  function key(){ return 'content:'+moduleId+':'+contentId; }
+  // 初始状态只在账号确认后读取；游客不会发起私有请求。
+  guestAuth.ready().then(function(session){
+    if(session.status!=='authenticated')return;
+    return fetch('/api/favorites',{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(d){
+        var k='content:'+contentId;
+        var list=Array.isArray(d.ids)?d.ids:[];
+        paint(list.indexOf('content:'+moduleId+':'+contentId)>=0 || list.indexOf(k)>=0);
+      });
+  }).catch(function(){});
+  btn.addEventListener('click',async function(){
+    if(!await requireChapterAuth('收藏本章'))return;
+    btn.disabled=true;
+    var h1=document.querySelector('.reader h1')||document.querySelector('h1');
+    guestAuth.request('/api/favorites/toggle',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        target_type:'content',
+        target_id:moduleId+':'+contentId,
+        module_id:moduleId,
+        module_title:(document.querySelector('.breadcrumb a:nth-of-type(3)')||{}).textContent||moduleId,
+        title:h1?h1.textContent.trim():contentId,
+        url:URL_KEY
+      })
+    },'收藏本章').then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(res){
+        paint(res.favorited);
+        var t=document.getElementById('chapterToast');
+        if(t){t.style.color=res.favorited?'var(--success)':'';t.textContent=res.favorited?'已收藏，可在「我的收藏」中找到':'已取消收藏';}
+      })
+      .catch(function(error){var t=document.getElementById('chapterToast');if(t)t.textContent=error&&error.category==='unauthorized'?'登录状态已失效，请重新登录后收藏':'收藏失败，请重试';})
+      .finally(function(){btn.disabled=false;});
+  });
+})();
+
+// 底部「完成本章」按钮：与顶部状态条按钮行为一致，点击后同步状态
+(function(){
+  var bottom=document.getElementById('completeChapterBottom');
+  var topBtn=document.getElementById('completeChapter');
+  if(!bottom||!topBtn)return;
+  bottom.addEventListener('click',function(){ topBtn.click(); });
+  // 顶部按钮状态变化时同步底部（进行中/已完成/禁用）
+  var obs=new MutationObserver(function(){
+    bottom.disabled=topBtn.disabled;
+    bottom.textContent=topBtn.textContent.indexOf('完成')>=0?'✓ 完成本章一轮':'已完成 ✓';
+    bottom.classList.toggle('done',topBtn.textContent.indexOf('完成')<0);
+  });
+  obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
+})();
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+<script>
+/* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
+(function(){
+  function parentOf(){
+    var path=location.pathname;
+    // 顺序很重要：先匹配更具体的章节页，再搜模块页，最后才是搜索页
+    // 章节页：/library/<module>/chapter-NN.html → 同目录模块首页
+    if(/\/library\/[^/]+\/chapter-\d+\.html$/.test(path))return 'index.html';
+    // 搜索页：/library/search.html → 书架
+    if(/\/library\/search\.html$/.test(path))return 'index.html';
+    // 模块首页：/library/<module>/index.html → 书架（注意是两层）
+    if(/\/library\/[^/]+\/index\.html$/.test(path))return '../index.html';
+    return null;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(document.querySelector('[role="dialog"]:not([hidden])'))return;
+    var el=document.activeElement,tag=el?(el.tagName||'').toLowerCase():'';
+    if(tag==='input'||tag==='textarea'||tag==='select'||(el&&el.isContentEditable))return;
+    var target=parentOf();
+    if(target){e.preventDefault();location.href=target;}
+  });
+})();
+</script>
+<script src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script src="../assets/library-mermaid.js?v=20261010-compact-flowcharts"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

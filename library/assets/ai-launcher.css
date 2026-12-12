@@ -36,22 +36,51 @@ html.if-ai-drawer-open .forge-panel {
   opacity: 0 !important;
   pointer-events: none !important;
 }
-.if-ai-drawer-backdrop {
+.if-ai-drawer-wrap {
+  --drawer-travel: translateX(100%);
+  --drawer-duration: 300ms;
   position: fixed;
   inset: 0;
-  z-index: 10020;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
   border: 0;
-  background: rgba(15, 19, 27, .28);
+  overflow: hidden;
+  background: transparent;
+}
+.if-ai-drawer-wrap::backdrop { background: transparent; }
+.if-ai-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: rgba(10, 14, 22, .56);
+  opacity: 0;
+  transition: opacity 260ms ease;
 }
 .if-ai-drawer {
-  position: fixed;
+  position: absolute;
   inset: 0 0 0 auto;
-  z-index: 10021;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
   width: min(clamp(420px, 32vw, 560px), 100%);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
   background: var(--bg, #f5f7fb);
-  box-shadow: -12px 0 36px rgba(33, 45, 73, .22);
+  box-shadow: -12px 0 36px rgba(12, 17, 30, .26);
+  transform: var(--drawer-travel);
+  transition: transform var(--drawer-duration) cubic-bezier(.22, 1.035, .36, 1);
+}
+.if-ai-drawer-wrap.is-visible .if-ai-drawer { transform: translate(0); }
+.if-ai-drawer-wrap.is-visible .if-ai-drawer-backdrop { opacity: 1; }
+.if-ai-drawer-wrap.is-closing .if-ai-drawer {
+  transition: transform 260ms cubic-bezier(.45, 0, .7, 1);
 }
 .if-ai-wide .if-ai-drawer { width: min(1040px, 94%); }
 .if-ai-origin { display: grid; gap: 2px; min-width: 0; }
@@ -90,11 +119,25 @@ html.if-ai-drawer-open .forge-panel {
 .if-ai-drawer-actions .if-ai-close { min-width: 38px; color: var(--muted, #647188); font-size: 22px; line-height: 1; }
 .if-ai-drawer iframe { width: 100%; flex: 1; min-height: 0; border: 0; background: var(--bg, #f5f7fb); }
 @media (max-width: 640px) {
-  /* 移动端入口并入认证胶囊，彻底移除压住进度/待复习内容的独立悬浮球。 */
+  /* The account pill provides the mobile AI entry. */
   .if-ai-launcher { display: none !important; }
-  .if-ai-drawer, .if-ai-wide .if-ai-drawer { width: 100%; }
+  .if-ai-drawer-wrap {
+    --drawer-travel: translateY(calc(100% + 28px));
+    --drawer-duration: 320ms;
+  }
+  .if-ai-drawer, .if-ai-wide .if-ai-drawer {
+    inset: max(10px, env(safe-area-inset-top)) 0 0;
+    width: 100%;
+    padding-top: 0;
+    padding-left: env(safe-area-inset-left);
+    overflow: hidden;
+    border-radius: 18px 18px 0 0;
+  }
+  .if-ai-drawer-head { flex: none; padding: 4px 8px 4px 12px; }
+  .if-ai-drawer-actions :is(a, button) { min-height: 44px; }
+  .if-ai-drawer-actions .if-ai-close { min-width: 44px; }
   .if-ai-drawer-actions .if-ai-expand { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .if-ai-drawer, .if-ai-drawer-backdrop { animation: none; }
+  .if-ai-drawer-wrap :is(.if-ai-drawer, .if-ai-drawer-backdrop) { transition: none; }
 }

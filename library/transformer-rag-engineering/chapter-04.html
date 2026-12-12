@@ -1,0 +1,1017 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>CLI、MCP 与 Skill：Agent 如何操作外部软件 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">16 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">Function Calling 与 MCP：从模型调用工具到 Agent 工具生态</span></a><a class="shelf-topic-link current" href="chapter-04.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CLI、MCP 与 Skill：Agent 如何操作外部软件</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">RAG 中的 BM25 算法</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">BM25 面试结构化答案</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:04"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">CLI、MCP 与 Skill：Agent 如何操作外部软件</span></nav><div class="module-meta">大模型应用 · 第 4 / 16 章 · <span class="muted">更新于 2026-12-12</span></div><h1>CLI、MCP 与 Skill：Agent 如何操作外部软件</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p><strong>MCP 和 CLI 都可以让 AI 操作外部软件，但它们的接口形式、工具发现机制、执行方式以及适用场景不同。</strong></p>
+<p>例如，同样是让 AI 使用 WPS 创建一份 PPT，可以有以下几种技术路线：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                       用户：帮我制作一份PPT
+                                │
+                                ▼
+                           Agent / LLM
+                                │
+         ┌──────────┬───────────┼───────────┬──────────┐
+         ▼          ▼           ▼           ▼          ▼
+       MCP         CLI       Python库     REST API   GUI操作
+         │          │           │           │          │
+     MCP Server   Shell    python-pptx    云服务    模拟鼠标键盘
+         │          │           │           │          │
+         └──────────┴───────────┴───────────┴──────────┘
+                                │
+                                ▼
+                           PPTX 文件
+</code></pre></div>
+<p>这些方式可以独立使用，也可以相互组合。近年来 Agent 开发中重新重视 CLI，也是因为它与代码执行型 Agent 的能力非常契合。</p>
+<h2 id="cli">一、CLI 是什么？</h2>
+<p>CLI 全称是 Command Line Interface，即命令行接口。</p>
+<p>你之前学习过的 Linux 指令、Git、Docker、Python 等，都属于 CLI 的典型应用。</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">git<span class="w"> </span>status
+docker<span class="w"> </span>ps
+python<span class="w"> </span>main.py
+pip<span class="w"> </span>install<span class="w"> </span>numpy
+</code></pre></div>
+<p>CLI 本质上是通过命令行参数向程序传递操作指令。</p>
+<p>假设一个办公软件提供以下 CLI（教学假设，并非 WPS 的真实命令）：</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">office<span class="w"> </span>create<span class="w"> </span>--type<span class="w"> </span>pptx<span class="w"> </span>--output<span class="w"> </span>report.pptx
+
+office<span class="w"> </span>slide<span class="w"> </span>add<span class="w"> </span>--file<span class="w"> </span>report.pptx<span class="w"> </span>--title<span class="w"> </span><span class="s2">&quot;研究背景&quot;</span>
+
+office<span class="w"> </span>slide<span class="w"> </span>add<span class="w"> </span>--file<span class="w"> </span>report.pptx<span class="w"> </span>--title<span class="w"> </span><span class="s2">&quot;实验结果&quot;</span>
+
+office<span class="w"> </span><span class="nb">export</span><span class="w"> </span>--file<span class="w"> </span>report.pptx<span class="w"> </span>--format<span class="w"> </span>pdf
+</code></pre></div>
+<p>那么 AI 就可以通过生成并执行这些命令完成 PPT 制作。</p>
+<p>其调用链路为：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">LLM
+  ↓ Function Calling
+execute_shell(command=&quot;office create ...&quot;)
+  ↓
+Shell
+  ↓
+办公软件 CLI
+  ↓
+生成 PPT 文件
+</code></pre></div>
+<p>注意，CLI 和 Function Calling 也不是互斥关系。AI 可以通过 Function Calling 调用一个 Shell 工具，再通过 Shell 操作各种 CLI 程序。</p>
+<h2 id="mcp-cli">二、MCP 和 CLI 的本质区别</h2>
+<p>假设同样需要读取 PPT 的第一页内容。</p>
+<h4 id="cli_1">使用 CLI</h4>
+<p>AI 生成命令：</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">wps<span class="w"> </span>impress<span class="w"> </span>get<span class="w"> </span>report.pptx<span class="w"> </span><span class="s2">&quot;/slide[1]/shape[2]&quot;</span>
+</code></pre></div>
+<p>操作系统启动对应程序，解析命令行参数，执行操作，并通过标准输出返回结果。</p>
+<h4 id="mcp">使用 MCP</h4>
+<p>AI 生成结构化工具调用：</p>
+<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;get_slide_shape&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;arguments&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;file&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;report.pptx&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;slide&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;shape&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Runtime 再通过 MCP Client 调用 MCP Server。</p>
+<p>这里的 CLI 命令来自实际的开源 <code>wps-cli</code> 项目，MCP 参数则是用于对比的简化示例。<a href="https://github.com/jjchen17/wps-cli?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GitHub - jjchen17/wps-cli: WPS Office CLI - COM automation for WPS Office (Word/Excel/PPT/PDF)</a></p>
+<h3 id="cli_2">CLI 调用链</h3>
+<p>LLM</p>
+<p>生成命令</p>
+<p>Shell Runtime</p>
+<p>命令行参数</p>
+<p>WPS CLI</p>
+<p>底层办公接口</p>
+<h3 id="mcp_1">MCP 调用链</h3>
+<p>LLM</p>
+<p>结构化参数</p>
+<p>MCP Client</p>
+<p>JSON-RPC</p>
+<p>MCP Server</p>
+<p>底层办公接口</p>
+<p>注意，二者完全可以调用相同的底层代码，因此最终生成的 PPT 可以没有任何区别。</p>
+<table>
+<thead>
+<tr>
+<th>对比维度</th>
+<th>CLI</th>
+<th>MCP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本质</td>
+<td>命令行交互接口</td>
+<td>标准化能力交互协议</td>
+</tr>
+<tr>
+<td>输入方式</td>
+<td>命令与参数</td>
+<td>结构化 JSON</td>
+</tr>
+<tr>
+<td>输出方式</td>
+<td>stdout、stderr、退出码</td>
+<td>标准协议响应</td>
+</tr>
+<tr>
+<td>工具发现</td>
+<td><code>--help</code>、文档、Skill</td>
+<td><code>tools/list</code></td>
+</tr>
+<tr>
+<td>参数约束</td>
+<td>命令行参数解析器</td>
+<td>JSON Schema</td>
+</tr>
+<tr>
+<td>通信方式</td>
+<td>进程调用、Shell 等</td>
+<td>stdio、HTTP 等</td>
+</tr>
+<tr>
+<td>批量执行</td>
+<td>Shell 脚本非常方便</td>
+<td>取决于客户端及工具设计</td>
+</tr>
+<tr>
+<td>管道与组合</td>
+<td>原生支持</td>
+<td>需要客户端或编排器组织</td>
+</tr>
+<tr>
+<td>远程服务</td>
+<td>通过 SSH、HTTP 客户端等实现</td>
+<td>原生支持远程传输</td>
+</tr>
+<tr>
+<td>权限控制</td>
+<td>操作系统、沙箱、程序权限</td>
+<td>协议授权及应用层治理</td>
+</tr>
+<tr>
+<td>工具级审计</td>
+<td>需要额外设计</td>
+<td>更容易按结构化调用记录</td>
+</tr>
+<tr>
+<td>跨 Agent 复用</td>
+<td>依赖命令行环境和说明</td>
+<td>统一协议接入</td>
+</tr>
+</tbody>
+</table>
+<h2 id="agent-cli">三、为什么现在很多 Agent 开始重新重视 CLI？</h2>
+<p>MCP 流行之后，许多人认为未来所有工具都会以 MCP Server 的形式提供。但随着代码执行型 Agent 的发展，CLI 的优势越来越受到重视。</p>
+<h3 id="1-cli">1. CLI 更容易进行复杂的工具组合</h3>
+<p>例如 AI 需要查找某个目录下的所有 PPT 文件，统计数量，筛选最近修改的文件。</p>
+<p>在 Linux 中可以直接生成：</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">find<span class="w"> </span>./reports<span class="w"> </span>-name<span class="w"> </span><span class="s2">&quot;*.pptx&quot;</span><span class="w"> </span>-mtime<span class="w"> </span>-7
+</code></pre></div>
+<p>还可以通过管道进行组合：</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">find<span class="w"> </span>./reports<span class="w"> </span>-name<span class="w"> </span><span class="s2">&quot;*.pptx&quot;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-n<span class="w"> </span><span class="m">10</span>
+</code></pre></div>
+<p>对于代码能力较强的大模型，Shell 本身就是一种非常灵活的任务编排语言。</p>
+<p>如果工具支持批处理，还可以使用循环：</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash"><span class="k">for</span><span class="w"> </span>file<span class="w"> </span><span class="k">in</span><span class="w"> </span>./reports/*.pptx<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="c1"># 执行转换、检查或其他操作</span>
+<span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$file</span><span class="s2">&quot;</span>
+<span class="k">done</span>
+</code></pre></div>
+<p>MCP 同样能够完成批量任务，但通常需要 Runtime 提供循环、并发执行或者程序化工具调用能力。</p>
+<h3 id="2-cli">2. CLI 可以减少工具定义占用的上下文</h3>
+<p>假设某个办公系统拥有 200 个操作接口。</p>
+<p>传统 MCP 接入方式可能将全部工具定义发送给大模型。而 CLI 方式可以只向模型提供一个 <code>execute_shell</code> 工具，以及必要的命令使用说明。</p>
+<h3 id="_1">工具上下文开销对比</h3>
+<p>教学模型：每个工具定义平均 200 Token，Shell 工具与基础使用说明合计假设为 1000 Token。</p>
+<p>工具总数</p>
+<p>MCP 动态召回工具数</p>
+<hr />
+<p>实际 CLI 也需要读取帮助文档和命令输出；现代 MCP 可以按需加载工具，因此不能简单认为 CLI 一定更节省 Token。</p>
+<p>这里的关键不是 CLI 天生比 MCP 高效，而是 CLI 非常容易采用<strong>渐进式披露（Progressive Disclosure）</strong>：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n0["先了解有哪些能力"]
+    n1["需要哪个功能"]
+    n2["查看该命令的 --help"]
+    n3["生成具体命令"]
+    n4["执行并获取结果"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>不需要提前把整个软件的所有操作接口塞进模型上下文。</p>
+<h3 id="3-cli-ai">3. CLI 可以让 AI 用程序控制执行流程</h3>
+<p>例如制作一个包含 20 页 PPT 的报告。</p>
+<p>如果每添加一个文本框、图片、形状，都需要单独发起一次模型工具调用，那么可能会产生数百次操作。</p>
+<p>而代码执行型 Agent 可以先生成完整脚本，再一次性执行。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">for</span> <span class="n">slide_data</span> <span class="ow">in</span> <span class="n">slides</span><span class="p">:</span>
+    <span class="n">slide</span> <span class="o">=</span> <span class="n">create_slide</span><span class="p">(</span><span class="n">slide_data</span><span class="o">.</span><span class="n">title</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">chart</span> <span class="ow">in</span> <span class="n">slide_data</span><span class="o">.</span><span class="n">charts</span><span class="p">:</span>
+        <span class="n">add_chart</span><span class="p">(</span><span class="n">slide</span><span class="p">,</span> <span class="n">chart</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">image</span> <span class="ow">in</span> <span class="n">slide_data</span><span class="o">.</span><span class="n">images</span><span class="p">:</span>
+        <span class="n">add_image</span><span class="p">(</span><span class="n">slide</span><span class="p">,</span> <span class="n">image</span><span class="p">)</span>
+</code></pre></div>
+<p>这种方式的优势是将循环、条件判断、变量处理等工作交给传统程序，而不是让 LLM 每执行一步都重新推理。</p>
+<p>当然，MCP 也可以提供批量工具，或者通过 Programmatic Tool Calling 实现相同效果。</p>
+<p><strong>真正影响效率的是调用粒度、模型往返次数和执行架构，而不只是接口使用了 CLI 还是 MCP。</strong></p>
+<h2 id="wps-mcp-cli">四、WPS 为什么同时提供 MCP 和 CLI？</h2>
+<p>我查阅了 WPS 官方开放平台和相关开源项目。目前实际上存在几类不同的 WPS 工具，需要区分。</p>
+<table>
+<thead>
+<tr>
+<th>工具</th>
+<th>来源</th>
+<th>底层实现或用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WPS 365 MCP</td>
+<td>官方</td>
+<td>通过 MCP 调用 WPS 云端开放 API</td>
+</tr>
+<tr>
+<td>WPS 365 CLI</td>
+<td>官方</td>
+<td>通过命令行调用 WPS 365 API</td>
+</tr>
+<tr>
+<td>WPS 本地 CLI</td>
+<td>官方</td>
+<td>由本地 WPS Office 引擎驱动</td>
+</tr>
+<tr>
+<td>kdocs-cli</td>
+<td>金山文档生态</td>
+<td>金山云文档操作及自动化</td>
+</tr>
+<tr>
+<td>wps-cli</td>
+<td>第三方开源</td>
+<td>通过 COM 接口操作本地 WPS</td>
+</tr>
+<tr>
+<td>wps-mcp-server</td>
+<td>第三方开源</td>
+<td>部分项目通过 Python 库直接读写 Office 文件</td>
+</tr>
+</tbody>
+</table>
+<p>这些工具虽然名称相似，但底层实现并不完全一样。<a href="https://open.wps.cn/documents/app-integration-dev/mcp-server/introduction?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">简介</a>; <a href="https://github.com/wps365-open/cli?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GitHub</a>; <a href="https://www.wps.ai/zh-hk/wps-ai-features/wps-cli/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">WPS CLI</a>; <a href="https://github.com/jjchen17/wps-cli?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GitHub - jjchen17/wps-cli: WPS Office CLI - COM automation for WPS Office (Word/Excel/PPT/PDF)</a>; <a href="https://github.com/Xiao-rx/wps-mcp-server/blob/main/README.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">wps-mcp-server/README.md at main · Xiao-rx/wps-mcp-server</a></p>
+<h3 id="1-wps-365">1. 官方 WPS 365 的实现方式</h3>
+<p>支持 MCP 的 Agent</p>
+<p>支持 Shell 的 Agent</p>
+<p>WPS 365 MCP</p>
+<p>WPS 365 CLI</p>
+<div class="codehilite" data-lang="svg"><pre><code class="language-svg">&lt;svg viewBox=&quot;0 0 340 35&quot; width=&quot;100%&quot; height=&quot;35px&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;path d=&quot;M85 0 V13 H170 V33 M255 0 V13 H170&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-opacity=&quot;.5&quot; stroke-width=&quot;1.5&quot; /&gt;&lt;path d=&quot;M165 27 L170 33 L175 27&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-opacity=&quot;.5&quot; /&gt;&lt;/svg&gt;
+</code></pre></div>
+<p><strong>WPS 365 开放 API</strong></p>
+<p>身份认证、业务权限、接口调用</p>
+<p>WPS 并不需要重新开发两套完整的办公系统，而是可以为底层业务能力提供两种接入方式。</p>
+<p>官方 WPS 365 CLI 甚至支持直接调用开放平台 API，而 MCP 则将相应 API 包装为标准化工具。<a href="https://github.com/wps365-open/cli?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GitHub</a>; <a href="https://open.wps.cn/documents/app-integration-dev/mcp-server/introduction?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">简介</a></p>
+<h3 id="2-mcp-cli">2. 金山文档从 MCP 转向 CLI 的案例</h3>
+<p>一个很有意思的实际案例是，WPS 社区发布的金山文档 Skill 架构分析中，介绍了从 mcporter 向专用 kdocs-cli 迁移的过程。</p>
+<p>旧架构：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n0["Agent"]
+    n1["Shell"]
+    n2["mcporter CLI"]
+    n3["MCP Server"]
+    n4["金山文档 API"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>新架构：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n0["Agent"]
+    n1["Shell"]
+    n2["kdocs-cli"]
+    n3["金山文档 API"]
+    n0 --&gt; n1
+    n1 --&gt; n2
+    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>新版专用 CLI 可以直接处理认证、参数解析、错误诊断、输出控制和版本升级等问题，减少通用中间层带来的复杂性。<a href="https://forum.wps.cn/topic/86103?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">金山文档 Skill 架构升级：从 mcporter 到 kdocs-cli</a></p>
+<p>不过，这是具体产品的架构选择，并不意味着 WPS 已经全面放弃 MCP，也不能证明所有 CLI 都比 MCP 更高效。</p>
+<h3 id="3-cli-mcp">3. CLI 本身也可以提供 MCP 接口</h3>
+<p>我还查到了一个很典型的第三方开源项目：<a href="https://github.com/jjchen17/wps-cli?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">github.com</a>。</p>
+<p>它既支持正常的 CLI 操作，也内置了 MCP Server。</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash"><span class="c1"># 启动 MCP Server</span>
+wps<span class="w"> </span>mcp<span class="w"> </span>serve
+
+<span class="c1"># 注册到 Claude Code</span>
+wps<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>--target<span class="w"> </span>claude
+
+<span class="c1"># 检查注册状态</span>
+wps<span class="w"> </span>mcp<span class="w"> </span>status
+</code></pre></div>
+<p>也就是说，同一个程序可以同时作为 CLI 工具和 MCP Server 使用。<a href="https://github.com/jjchen17/wps-cli?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">GitHub - jjchen17/wps-cli: WPS Office CLI - COM automation for WPS Office (Word/Excel/PPT/PDF)</a></p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">        MCP Client             Shell
+             │                   │
+             ▼                   ▼
+       MCP Adapter          CLI Parser
+             │                   │
+             └─────────┬─────────┘
+                       ▼
+                 Core Functions
+                       │
+                       ▼
+                  WPS COM API
+</code></pre></div>
+<p>这是比较合理的软件工程设计：<strong>底层业务逻辑只实现一次，上层提供多种接口。</strong></p>
+<hr />
+<h2 id="ai-ppt">五、AI 制作 PPT 通常使用什么方式？</h2>
+<p>目前没有唯一的实现方案。主流技术路线可以分成六类。</p>
+<p><strong>方案一：代码直接生成 PPTX</strong></p>
+<p>AI 编写 Python 或 JavaScript 代码，通过 python-pptx、PptxGenJS 等库生成文件。</p>
+<p>优势是精确控制布局、支持可编辑元素、容易批量生成。</p>
+<hr />
+<p><strong>方案二：模板填充</strong></p>
+<p>提前准备母版和布局，AI 负责生成结构化内容，再填入相应的模板。</p>
+<p>优势是风格统一、结果稳定、生成速度快。</p>
+<hr />
+<p><strong>方案三：HTML + CSS</strong></p>
+<p>AI 将每一页设计成网页，通过浏览器渲染，再导出 HTML、PDF 或转换成 PPTX。</p>
+<p>优势是布局自由、视觉设计能力强，但转为原生可编辑 PPTX 存在一定难度。</p>
+<hr />
+<p><strong>方案四：图像生成模型</strong></p>
+<p>使用图像模型生成整页幻灯片，或者生成插画、背景、视觉素材后再排版。</p>
+<p>整页生成视觉表现较强，但文字、数据和元素的可编辑性较弱。</p>
+<hr />
+<p><strong>方案五：MCP / CLI / API 操作办公软件</strong></p>
+<p>通过已经封装的工具，控制 WPS、PowerPoint 或云端办公服务。</p>
+<p>适合修改已有文档、保持模板和直接操作办公系统。</p>
+<hr />
+<p><strong>方案六：Computer Use</strong></p>
+<p>AI 通过识别屏幕、移动鼠标、点击菜单和输入文字，像人一样操作 PPT 软件。</p>
+<p>通用性较强，但通常效率和操作稳定性不如直接使用程序接口。</p>
+<p>需要注意，这六种方式并不是严格互斥的。MCP 和 CLI 是接入方式，而代码生成、模板填充和图像生成是具体的内容生产方式。</p>
+<p>一个 MCP 工具内部完全可以使用 PptxGenJS 来生成 PPT。</p>
+<h2 id="chatgptclaude-ai-ppt">六、ChatGPT、Claude 这类 AI 是怎么制作 PPT 的？</h2>
+<p>对于能够执行代码的通用 Agent，<strong>程序化生成 + 渲染检查 + 迭代修改</strong>是一条非常重要的技术路线。</p>
+<p>Anthropic 公开的 PPTX Skill 就包含使用 PptxGenJS 创建演示文稿的方法，OpenAI 公开的报告与幻灯片自动化技能中也涉及 PptxGenJS。<a href="https://github.com/anthropics/skills/blob/main/skills/pptx/SKILL.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">skills/skills/pptx/SKILL.md at main · anthropics/skills</a>; <a href="https://github.com/openai/plugins/blob/main/plugins/build-web-data-visualization/skills/reports-pdfs-and-slide-automation/SKILL.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">plugins/plugins/build-web-data-visualization/skills/reports-pdfs-and-slide-automation/SKILL.md at main · openai/plugins</a></p>
+<p>这类 Agent 并不需要真的打开 PowerPoint 软件。</p>
+<h3 id="1-pptxgenjs">1. PptxGenJS 生成方式</h3>
+<p>例如，AI 可以生成如下 JavaScript 代码：</p>
+<div class="codehilite" data-lang="javascript"><pre><code class="language-javascript"><span class="kd">const</span><span class="w"> </span><span class="nx">pptxgen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">require</span><span class="p">(</span><span class="s2">&quot;pptxgenjs&quot;</span><span class="p">);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">pptx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">pptxgen</span><span class="p">();</span>
+
+<span class="nx">pptx</span><span class="p">.</span><span class="nx">layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;LAYOUT_WIDE&quot;</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">slide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">pptx</span><span class="p">.</span><span class="nx">addSlide</span><span class="p">();</span>
+
+<span class="nx">slide</span><span class="p">.</span><span class="nx">background</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;F5F7FA&quot;</span>
+<span class="p">};</span>
+
+<span class="nx">slide</span><span class="p">.</span><span class="nx">addText</span><span class="p">(</span><span class="s2">&quot;Agent 工具调用架构&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">x</span><span class="o">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">y</span><span class="o">:</span><span class="w"> </span><span class="mf">0.4</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">w</span><span class="o">:</span><span class="w"> </span><span class="mf">12</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">h</span><span class="o">:</span><span class="w"> </span><span class="mf">0.8</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">fontSize</span><span class="o">:</span><span class="w"> </span><span class="mf">32</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">bold</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;16324F&quot;</span>
+<span class="p">});</span>
+
+<span class="nx">slide</span><span class="p">.</span><span class="nx">addShape</span><span class="p">(</span><span class="nx">pptx</span><span class="p">.</span><span class="nx">ShapeType</span><span class="p">.</span><span class="nx">rect</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">x</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">y</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">w</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">h</span><span class="o">:</span><span class="w"> </span><span class="mf">1.5</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">fill</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;2563EB&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">});</span>
+
+<span class="nx">slide</span><span class="p">.</span><span class="nx">addText</span><span class="p">(</span><span class="s2">&quot;Function Calling&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">x</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">y</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">w</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">h</span><span class="o">:</span><span class="w"> </span><span class="mf">1.5</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">align</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;center&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;FFFFFF&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">fontSize</span><span class="o">:</span><span class="w"> </span><span class="mf">24</span>
+<span class="p">});</span>
+
+<span class="nx">pptx</span><span class="p">.</span><span class="nx">writeFile</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">fileName</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;report.pptx&quot;</span>
+<span class="p">});</span>
+</code></pre></div>
+<p>然后运行：</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">node<span class="w"> </span>generate_ppt.js
+</code></pre></div>
+<p>就可以得到一个原生 PPTX 文件。</p>
+<p>其中的文本框、矩形、文字颜色等，都可以在 WPS 或 PowerPoint 中继续修改。</p>
+<h3 id="ppt">程序化生成 PPT 的原理演示</h3>
+<p>调整下面的代码参数，观察幻灯片中的元素如何变化。</p>
+<p>X 坐标</p>
+<p>Y 坐标</p>
+<p>形状宽度</p>
+<p>字体大小  pt</p>
+<p>填充颜色</p>
+<p><code>slide.addText("Function Calling", {
+    x: , y: ,
+    w: , h: 1.5,
+    fontSize: ,
+    fill: { color: "" },
+    color: "FFFFFF",
+    align: "center"
+});</code></p>
+<p>[恢复默认参数]</p>
+<p>这是布局机制的交互式模拟，不会真正生成 PPTX 文件。</p>
+<p>你可以看到，AI 制作 PPT 本质上可以转化为一个编程任务：决定每个元素的内容、位置、尺寸、字体和颜色。</p>
+<h3 id="2-ai-ppt">2. 为什么 AI 生成 PPT 有时会出现文字重叠？</h3>
+<p>因为程序接口接受的是数值坐标，并不会天然理解视觉美感。</p>
+<p>例如 AI 生成：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">标题框</span><span class="err">：</span><span class="n">x</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">w</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">h</span><span class="o">=</span><span class="mi">2</span>
+<span class="n">正文框</span><span class="err">：</span><span class="n">x</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">w</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">h</span><span class="o">=</span><span class="mi">4</span>
+</code></pre></div>
+<p>这两个文本框就存在重叠区域。</p>
+<p>所以更加成熟的 PPT Agent 并不是生成代码后直接交付，而是具有视觉反馈机制。</p>
+<p>理解用户需求与原始资料</p>
+<p>制定大纲及逐页设计方案</p>
+<p>生成 PptxGenJS / Python 代码</p>
+<p>执行代码，生成 PPTX</p>
+<p><strong>渲染每一页为图片</strong></p>
+<p>LibreOffice / PowerPoint / 渲染引擎</p>
+<p><strong>视觉模型 + 确定性检查</strong></p>
+<p>重叠、越界、文字截断、对齐、内容正确性</p>
+<p>存在问题</p>
+<p>修改代码并重新渲染</p>
+<p>检查通过</p>
+<p>交付 PPTX</p>
+<p>这实际上就是我们之前学习的 <strong>Plan-and-Execute + Reflection + Tool Calling</strong> 的组合。</p>
+<p>规划器负责大纲和页面结构，代码工具负责执行，视觉模型负责检查，确定性程序负责检测部分布局和结构问题。</p>
+<hr />
+<h2 id="skill-cli-skill">七、Skill 又是什么？为什么现在经常看到 CLI + Skill？</h2>
+<p>在 MCP 和 CLI 之外，还有一个非常重要的概念：Agent Skills。</p>
+<p>它们的职责如下。</p>
+<table>
+<thead>
+<tr>
+<th>技术</th>
+<th>解决的问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Function Calling</td>
+<td>AI 如何表达工具调用</td>
+</tr>
+<tr>
+<td>MCP</td>
+<td>如何标准化接入外部工具</td>
+</tr>
+<tr>
+<td>CLI</td>
+<td>如何通过命令行操作程序</td>
+</tr>
+<tr>
+<td>SDK</td>
+<td>如何通过代码调用程序能力</td>
+</tr>
+<tr>
+<td>Skill</td>
+<td>如何指导 AI 完成某一类任务</td>
+</tr>
+<tr>
+<td>Sandbox</td>
+<td>如何安全执行 AI 生成的代码</td>
+</tr>
+<tr>
+<td>Agent Runtime</td>
+<td>如何管理整个执行过程</td>
+</tr>
+</tbody>
+</table>
+<p>例如一个 PPT Skill 可以包含以下目录：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">pptx-skill/
+│
+├── SKILL.md
+│   └── PPT制作流程、规范、工具使用说明
+│
+├── scripts/
+│   ├── render_slides.py
+│   ├── inspect_pptx.py
+│   └── validate_layout.py
+│
+├── templates/
+│   ├── academic.pptx
+│   └── business.pptx
+│
+└── references/
+    ├── pptxgenjs.md
+    └── design_guidelines.md
+</code></pre></div>
+<p>其中 <code>SKILL.md</code> 可能包含如下指令：</p>
+<div class="codehilite" data-lang="markdown"><pre><code class="language-markdown"><span class="gh"># PPT 制作技能</span>
+
+<span class="k">1.</span> 分析用户需求和原始文档。
+<span class="k">2.</span> 确定每一页的核心观点。
+<span class="k">3.</span> 根据场景选择适合的模板。
+<span class="k">4.</span> 使用 PptxGenJS 生成 PPTX。
+<span class="k">5.</span> 将每页渲染为图片。
+<span class="k">6.</span> 检查文字重叠与元素越界。
+<span class="k">7.</span> 修复问题并重新生成。
+<span class="k">8.</span> 输出最终文件。
+</code></pre></div>
+<p>Skill 不仅告诉模型有哪些工具，还告诉模型应该按照什么方法完成任务。</p>
+<p><strong>MCP 和 CLI 提供的是能力，Skill 提供的是使用能力的经验和流程。</strong></p>
+<p>因此现在常见的三种架构是：</p>
+<p><strong>传统工具型</strong></p>
+<p>LLM</p>
+<p>Function Calling</p>
+<p>MCP Server</p>
+<p>标准化工具接入</p>
+<p><strong>代码执行型</strong></p>
+<p>LLM + Skill</p>
+<p>Shell / Code</p>
+<p>CLI / SDK</p>
+<p>灵活程序化执行</p>
+<p><strong>混合型</strong></p>
+<p>LLM + Skill</p>
+<p>Runtime</p>
+<p>MCP + CLI + SDK</p>
+<p>按任务选择能力</p>
+<h2 id="mcp-cli_1">八、不同场景应该选择 MCP 还是 CLI？</h2>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>优先考虑</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>个人本地代码 Agent</td>
+<td>CLI + Skill</td>
+</tr>
+<tr>
+<td>企业多租户 Agent 平台</td>
+<td>MCP + 工具治理</td>
+</tr>
+<tr>
+<td>大量文件批处理</td>
+<td>CLI / SDK</td>
+</tr>
+<tr>
+<td>从零生成复杂 PPT</td>
+<td>SDK + Skill</td>
+</tr>
+<tr>
+<td>修改已有 PPT 的几个元素</td>
+<td>MCP / CLI</td>
+</tr>
+<tr>
+<td>操作企业云端文档</td>
+<td>MCP / REST / 官方 CLI</td>
+</tr>
+<tr>
+<td>精确控制 PPT 布局</td>
+<td>PptxGenJS / python-pptx</td>
+</tr>
+<tr>
+<td>复用现有软件能力</td>
+<td>MCP / CLI</td>
+</tr>
+<tr>
+<td>开放式复杂科研任务</td>
+<td>Skill + Sandbox + 多种工具</td>
+</tr>
+<tr>
+<td>严格的工具级权限与审计</td>
+<td>结构化 MCP 或其他受控工具接口</td>
+</tr>
+</tbody>
+</table>
+<p>CLI 最大的问题之一是其权限范围可能过于宽泛。</p>
+<p>例如给模型开放一个通用工具：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">execute_shell</span><span class="p">(</span><span class="n">command</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span>
+</code></pre></div>
+<p>那么单从这个工具的 Schema 看，Agent Runtime 很难判断模型下一步究竟是在读取文件、生成 PPT、访问网络，还是修改系统配置。</p>
+<p>而细粒度 MCP 工具可以明确区分：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">read_presentation
+create_presentation
+update_slide
+delete_presentation
+share_presentation
+</code></pre></div>
+<p>从而分别赋予权限和审批条件。</p>
+<p>当然，也可以将 CLI 包装为受控命令，通过参数白名单、沙箱、文件访问限制等方式实现细粒度治理。MCP 本身也不天然安全。</p>
+<h2 id="agenthub">九、结合你的 AgentHub，未来应该如何设计？</h2>
+<p>你目前已经具备 Built-in、REST、MCP 三类工具接入和比较完整的工具治理机制。如果后续要增加更强的科研智能体、数据分析智能体和办公智能体，可以考虑继续扩展 CLI、代码执行与 Skills。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">AgentHub
+│
+├── Agent Runtime
+│   ├── ReAct
+│   ├── Planning
+│   └── Reflection
+│
+├── Context Engine
+│   ├── RAG
+│   ├── Memory
+│   ├── Tool Retrieval
+│   └── Skill Loading
+│
+├── Tool Governance
+│   ├── Permission
+│   ├── Approval
+│   ├── Idempotency
+│   └── Audit
+│
+├── Tool Dispatcher
+│   ├── Built-in Adapter
+│   ├── REST Adapter
+│   ├── MCP Adapter
+│   ├── CLI Adapter          ← 可扩展
+│   └── Code Sandbox         ← 可扩展
+│
+└── Evaluation
+    ├── 工具选择评测
+    ├── 参数正确性评测
+    ├── 执行策略评测
+    ├── 真实执行证据
+    └── 最终产物质量评测
+</code></pre></div>
+<p>这是基于我们此前讨论的项目架构提出的扩展建议，没有重新审查最新源码。</p>
+<p>不过，不建议把 CLI 简单实现成无限制的 Shell 工具。更适合企业平台的设计是将 CLI 操作纳入现有工具派发治理体系，区分允许执行的程序、参数、文件路径、网络范围以及操作副作用。</p>
+<h2 id="_2">十、最后总结</h2>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>类比</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LLM</td>
+<td>大脑</td>
+</tr>
+<tr>
+<td>Function Calling</td>
+<td>表达行动意图的语言</td>
+</tr>
+<tr>
+<td>MCP</td>
+<td>标准化设备接口</td>
+</tr>
+<tr>
+<td>CLI</td>
+<td>命令行控制台</td>
+</tr>
+<tr>
+<td>SDK</td>
+<td>可以直接使用的程序零件</td>
+</tr>
+<tr>
+<td>Skill</td>
+<td>工作经验与操作手册</td>
+</tr>
+<tr>
+<td>Sandbox</td>
+<td>受控工作环境</td>
+</tr>
+<tr>
+<td>Runtime</td>
+<td>执行与管理系统</td>
+</tr>
+<tr>
+<td>Evaluation</td>
+<td>质量检验系统</td>
+</tr>
+</tbody>
+</table>
+<p>我认为 Agent 开发中值得重点关注的一个趋势，不是 MCP 被 CLI 替代，而是从传统的逐步工具调用，向更加灵活的程序化执行、按需能力加载和技能复用发展。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">传统 Agent
+    LLM → Tool → LLM → Tool → LLM
+
+程序化 Agent
+    LLM → 生成程序 → 批量执行工具 → LLM
+
+技能增强 Agent
+    LLM → 加载 Skill → 规划 → 执行 → 验证 → 修复
+</code></pre></div>
+<p>三种执行方式未来会长期共存。真正成熟的 Agent 平台，应当能够根据任务复杂度、工具类型和安全要求，选择合适的执行模式，而不是只支持某一种技术。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#cli">一、CLI 是什么？</a></li><li class="lv2"><a href="#mcp-cli">二、MCP 和 CLI 的本质区别</a></li><li class="lv3"><a href="#cli_2">CLI 调用链</a></li><li class="lv3"><a href="#mcp_1">MCP 调用链</a></li><li class="lv2"><a href="#agent-cli">三、为什么现在很多 Agent 开始重新重视 CLI？</a></li><li class="lv3"><a href="#1-cli">1. CLI 更容易进行复杂的工具组合</a></li><li class="lv3"><a href="#2-cli">2. CLI 可以减少工具定义占用的上下文</a></li><li class="lv3"><a href="#_1">工具上下文开销对比</a></li><li class="lv3"><a href="#3-cli-ai">3. CLI 可以让 AI 用程序控制执行流程</a></li><li class="lv2"><a href="#wps-mcp-cli">四、WPS 为什么同时提供 MCP 和 CLI？</a></li><li class="lv3"><a href="#1-wps-365">1. 官方 WPS 365 的实现方式</a></li><li class="lv3"><a href="#2-mcp-cli">2. 金山文档从 MCP 转向 CLI 的案例</a></li><li class="lv3"><a href="#3-cli-mcp">3. CLI 本身也可以提供 MCP 接口</a></li><li class="lv2"><a href="#ai-ppt">五、AI 制作 PPT 通常使用什么方式？</a></li><li class="lv2"><a href="#chatgptclaude-ai-ppt">六、ChatGPT、Claude 这类 AI 是怎么制作 PPT 的？</a></li><li class="lv3"><a href="#1-pptxgenjs">1. PptxGenJS 生成方式</a></li><li class="lv3"><a href="#ppt">程序化生成 PPT 的原理演示</a></li><li class="lv3"><a href="#2-ai-ppt">2. 为什么 AI 生成 PPT 有时会出现文字重叠？</a></li><li class="lv2"><a href="#skill-cli-skill">七、Skill 又是什么？为什么现在经常看到 CLI + Skill？</a></li><li class="lv2"><a href="#mcp-cli_1">八、不同场景应该选择 MCP 还是 CLI？</a></li><li class="lv2"><a href="#agenthub">九、结合你的 AgentHub，未来应该如何设计？</a></li><li class="lv2"><a href="#_2">十、最后总结</a></li></ul></div></aside></div>'
+<script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:04",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
+// ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
+(function(){
+  // 仅章节页：页面上必须有章节导航容器
+  if(!document.querySelector('.chapter-nav'))return;
+  function isTyping(){
+    var el=document.activeElement;
+    if(!el)return false;
+    var tag=(el.tagName||'').toLowerCase();
+    return tag==='input'||tag==='textarea'||tag==='select'||el.isContentEditable;
+  }
+  document.addEventListener('keydown',function(e){
+    if(!(e.ctrlKey||e.metaKey))return;
+    if(e.altKey||e.shiftKey)return;
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    if(isTyping())return;
+    var dir=e.key==='ArrowRight'?'next':'prev';
+    var link=document.querySelector('[data-chapter-nav="'+dir+'"]');
+    // 没有上一章/下一章时不拦截、不跳转
+    if(!link||!link.getAttribute('href'))return;
+    e.preventDefault();
+    link.click();
+  });
+})();
+document.querySelectorAll('.reader-body pre:not(.mermaid)').forEach(function(pre){
+pre.style.position='relative';
+var btn=document.createElement('button');btn.type='button';btn.className='copy-btn';btn.textContent='复制';
+btn.addEventListener('click',function(){
+var code=pre.querySelector('code');var text=(code||pre).innerText;
+var done=function(ok){btn.textContent=ok?'已复制':'复制失败';setTimeout(function(){btn.textContent='复制'},1200)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(false)})}
+else{var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');ta.remove();done(ok)}
+});
+pre.appendChild(btn);
+});
+var otpLinks=[].slice.call(document.querySelectorAll('.sol-rail-right .toc a[href^="#"]'));
+if(otpLinks.length){var otpMap=new Map(otpLinks.map(function(a){return [a.getAttribute('href').slice(1),a]}));
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){otpLinks.forEach(function(a){a.classList.remove('active')});var a=otpMap.get(e.target.id);if(a)a.classList.add('active')}})},{rootMargin:'-12% 0px -78% 0px'});
+otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(h)});}
+
+// ---- 记住上次浏览位置 ----
+// 只存滚动位置，不存正文；用 localStorage 按「模块:章节」记录。
+// 上限：最近 30 条 + 7 天有效期，两者任一超出即清理，避免无限增长。
+(function(){
+  if(!document.querySelector('.reader-body'))return;
+  var KEY='readingPos:v1';
+  var MAX_ITEMS=30;
+  var MAX_AGE_MS=7*24*60*60*1000;
+  var here=moduleId+':'+contentId;
+  var saveTimer=null, restored=false, hintEl=null, fixTimer=null;
+  var totalCache=0, totalCacheAt=0, ignoreScrollUntil=0;
+
+  function readAll(){
+    try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):{};}catch(e){return {};}
+  }
+  function writeAll(obj){
+    try{
+      var now=Date.now();
+      var entries=Object.keys(obj).map(function(k){return [k,obj[k]];})
+        .filter(function(e){return e[1]&&typeof e[1].ratio==='number'&&(now-(e[1].ts||0))<MAX_AGE_MS;})
+        .sort(function(a,b){return (b[1].ts||0)-(a[1].ts||0);})
+        .slice(0,MAX_ITEMS);
+      if(!entries.length){localStorage.removeItem(KEY);return;}
+      var out={};
+      entries.forEach(function(e){out[e[0]]=e[1];});
+      localStorage.setItem(KEY,JSON.stringify(out));
+    }catch(e){}
+  }
+  function docTotal(){
+    var now=Date.now();
+    if(!totalCache || now-totalCacheAt>1000){
+      totalCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      totalCacheAt=now;
+    }
+    return totalCache;
+  }
+  function currentPos(){
+    var total=docTotal();
+    return {y:Math.round(window.scrollY),ratio:Math.min(1,Math.max(0,window.scrollY/total))};
+  }
+  function save(){
+    if(!restored)return;
+    var p=currentPos();
+    var all=readAll();
+    if(p.y<40){ if(all[here]){delete all[here];writeAll(all);} return; }
+    all[here]={y:p.y,ratio:p.ratio,ts:Date.now()};
+    writeAll(all);
+  }
+  function scheduleSave(){
+    if(!restored)return;
+    if(saveTimer)clearTimeout(saveTimer);
+    saveTimer=setTimeout(save,600);
+  }
+  function scrollToQuiet(y){
+    // 页面全局的 scroll-behavior:smooth 会让 scrollTo 变成动画，
+    // 恢复位置与「回到顶部」都需要瞬时跳转，故显式用 instant 并兜底。
+    ignoreScrollUntil=Date.now()+120;  // 这段滚动是程序触发的，不算用户操作
+    try{
+      window.scrollTo({top:y,left:0,behavior:'instant'});
+    }catch(e){
+      var el=document.documentElement;
+      var prev=el.style.scrollBehavior;
+      el.style.scrollBehavior='auto';
+      window.scrollTo(0,y);
+      el.style.scrollBehavior=prev;
+    }
+  }
+  function showHint(){
+    if(hintEl||!document.body)return;
+    hintEl=document.createElement('div');
+    hintEl.className='reading-pos-hint';
+    hintEl.innerHTML='<span>已回到上次阅读位置</span><button type="button">回到顶部</button>';
+    hintEl.querySelector('button').addEventListener('click',function(){
+      if(fixTimer){clearInterval(fixTimer);fixTimer=null;}
+      window.__readingPosRestoreUntil=0;   // 恢复结束，后续滚动正常计进度
+      scrollToQuiet(0);
+      hintEl.classList.remove('show');
+    });
+    document.body.appendChild(hintEl);
+    requestAnimationFrame(function(){hintEl.classList.add('show');});
+    var hintHideTimer=setTimeout(function(){ if(hintEl) hintEl.classList.remove('show'); },10000);
+    var hintStartY=window.scrollY;
+    function hintHideNow(){ if(hintHideTimer){clearTimeout(hintHideTimer);hintHideTimer=null;} if(hintEl)hintEl.classList.remove('show'); }
+    function hintOnScroll(){ if(Date.now()<=ignoreScrollUntil)return; if(Math.abs(window.scrollY-hintStartY)>80)hintHideNow(); }
+    window.addEventListener('wheel',hintHideNow,{passive:true,once:true});
+    window.addEventListener('touchmove',hintHideNow,{passive:true,once:true});
+    window.addEventListener('pointerdown',hintHideNow,{once:true});
+    window.addEventListener('scroll',hintOnScroll,{passive:true});
+  }
+
+  function restore(){
+    var all=readAll();
+    var rec=all[here];
+    if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
+    if(Date.now()-(rec.ts||0)>MAX_AGE_MS){restored=true;return;}
+    var total=docTotal();
+    var target=Math.round((rec.ratio||0)*total);
+    // 图片懒加载会让 scrollHeight 变化；若按像素与按比例差太多，优先按比例
+    if(target<40){restored=true;return;}
+    // 标记：恢复期间的滚动不计入自动判定的阅读进度
+    window.__readingPosRestoreUntil=Date.now()+1600;
+    scrollToQuiet(target);
+    restored=true;
+    showHint();
+    // 图片陆续加载后高度会变，短时间内多次校正，直到稳定或用户主动滚动
+    var tries=0, userScrolled=false;
+    function onUserScroll(){userScrolled=true;}
+    window.addEventListener('pointerdown',onUserScroll,{passive:true});
+    window.addEventListener('keydown',onUserScroll);
+    window.addEventListener('wheel',onUserScroll,{passive:true,once:true});
+    window.addEventListener('touchmove',onUserScroll,{passive:true,once:true});
+    window.addEventListener('scroll',function(){
+      // scrollToQuiet 自身触发的滚动不算用户拖动，避免刚恢复就被误取消
+      if(Date.now()>ignoreScrollUntil)userScrolled=true;
+    },{passive:true});
+    fixTimer=setInterval(function(){
+      tries++;
+      if(userScrolled||tries>8){clearInterval(fixTimer);fixTimer=null;return;}
+      var t2=Math.round((rec.ratio||0)*docTotal());
+      if(Math.abs(window.scrollY-t2)>60)scrollToQuiet(t2);
+    },250);
+  }
+
+  window.addEventListener('scroll',scheduleSave,{passive:true});
+  window.addEventListener('resize',function(){totalCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(document.hidden)save(); });
+  window.addEventListener('pagehide',save);
+  restore();
+})();
+
+// ---- 自动判定「已看过」：停留满 3 分钟 + 滚动到 80% ----
+(function(){
+  if(!document.querySelector('.chapter-status'))return;
+  // 短章节 3 分钟读不完，改为 20 秒：只要认真读完就自动记一轮
+  var READ_MS=20*1000;        // 需要累计可见阅读时长
+  var SCROLL_GOAL=0.8;        // 需要滚动到的文档深度
+  var visibleMs=0, lastTick=0, maxScroll=0, done=false, autoTried=false;
+
+  var docCache=0, docCacheAt=0, scrollRaf=0;
+  function docDepth(){
+    var now=Date.now();
+    // 缓存文档总高度：滚动事件里不再每帧读取 scrollHeight 触发强制布局。
+    if(!docCache || now-docCacheAt>1000){
+      docCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      docCacheAt=now;
+    }
+    return Math.min(1,Math.max(0,window.scrollY/docCache));
+  }
+  function scheduleProgress(){
+    if(scrollRaf)return;
+    scrollRaf=requestAnimationFrame(function(){scrollRaf=0;progress();});
+  }
+  function progress(){
+    // 若刚由「上次浏览位置」恢复滚动，这一次不算用户阅读进度，
+    // 否则一进页面就满足 80% 会立刻误判已读。
+    if(window.__readingPosRestoreUntil && Date.now() < window.__readingPosRestoreUntil)return;
+    maxScroll=Math.max(maxScroll,docDepth());
+  }
+
+  // 可见性：隐藏时暂停累计
+  function tick(){
+    var now=Date.now();
+    if(!document.hidden&&lastTick)visibleMs+=now-lastTick;
+    lastTick=now;
+  }
+  function maybeAuto(){
+    if(authStatus!=='authenticated'||done||autoTried)return;
+    if(visibleMs<READ_MS||maxScroll<SCROLL_GOAL)return;
+    autoTried=true;
+    var btn=document.getElementById('completeChapter');
+    var toast=document.getElementById('chapterToast');
+    // 已手动点过（按钮禁用中）就不重复
+    if(!btn||btn.disabled)return;
+    guestAuth.request('/api/content/complete',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({module_id:moduleId,content_id:contentId})
+    }).then(function(r){return r.ok?r.json():Promise.reject();})
+      .then(function(res){
+        done=true;
+        if(toast){toast.style.color='var(--success)';
+          toast.textContent='已读满 '+Math.round(READ_MS/1000)+' 秒且读到文末，自动记为第 '+res.round_no+' 轮';}
+        if(typeof loadStatus==='function')loadStatus();
+      })
+      .catch(function(){autoTried=false;});
+  }
+
+  // 每 5 秒累计一次可见时长，并检查是否达标
+  lastTick=Date.now();
+  setInterval(function(){
+    tick();progress();maybeAuto();
+  },5000);
+  window.addEventListener('scroll',scheduleProgress,{passive:true});
+  window.addEventListener('resize',function(){docCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){tick();lastTick=0;}else{lastTick=Date.now();}
+  });
+  window.addEventListener('beforeunload',function(){tick();});
+  progress();
+})();
+
+// ---- 章节收藏：写入 favorites 表，收藏中心按模块筛选 ----
+(function(){
+  var btn=document.getElementById('favoriteChapter');
+  if(!btn)return;
+  var URL_KEY='/library/'+moduleId+'/chapter-'+(contentId.indexOf(':')>=0?contentId.split(':').pop():contentId)+'.html';
+  function paint(on){
+    btn.setAttribute('aria-pressed',on?'true':'false');
+    btn.textContent=on?'⭐ 已收藏':'⭐ 收藏';
+  }
+  function key(){ return 'content:'+moduleId+':'+contentId; }
+  // 初始状态只在账号确认后读取；游客不会发起私有请求。
+  guestAuth.ready().then(function(session){
+    if(session.status!=='authenticated')return;
+    return fetch('/api/favorites',{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(d){
+        var k='content:'+contentId;
+        var list=Array.isArray(d.ids)?d.ids:[];
+        paint(list.indexOf('content:'+moduleId+':'+contentId)>=0 || list.indexOf(k)>=0);
+      });
+  }).catch(function(){});
+  btn.addEventListener('click',async function(){
+    if(!await requireChapterAuth('收藏本章'))return;
+    btn.disabled=true;
+    var h1=document.querySelector('.reader h1')||document.querySelector('h1');
+    guestAuth.request('/api/favorites/toggle',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        target_type:'content',
+        target_id:moduleId+':'+contentId,
+        module_id:moduleId,
+        module_title:(document.querySelector('.breadcrumb a:nth-of-type(3)')||{}).textContent||moduleId,
+        title:h1?h1.textContent.trim():contentId,
+        url:URL_KEY
+      })
+    },'收藏本章').then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(res){
+        paint(res.favorited);
+        var t=document.getElementById('chapterToast');
+        if(t){t.style.color=res.favorited?'var(--success)':'';t.textContent=res.favorited?'已收藏，可在「我的收藏」中找到':'已取消收藏';}
+      })
+      .catch(function(error){var t=document.getElementById('chapterToast');if(t)t.textContent=error&&error.category==='unauthorized'?'登录状态已失效，请重新登录后收藏':'收藏失败，请重试';})
+      .finally(function(){btn.disabled=false;});
+  });
+})();
+
+// 底部「完成本章」按钮：与顶部状态条按钮行为一致，点击后同步状态
+(function(){
+  var bottom=document.getElementById('completeChapterBottom');
+  var topBtn=document.getElementById('completeChapter');
+  if(!bottom||!topBtn)return;
+  bottom.addEventListener('click',function(){ topBtn.click(); });
+  // 顶部按钮状态变化时同步底部（进行中/已完成/禁用）
+  var obs=new MutationObserver(function(){
+    bottom.disabled=topBtn.disabled;
+    bottom.textContent=topBtn.textContent.indexOf('完成')>=0?'✓ 完成本章一轮':'已完成 ✓';
+    bottom.classList.toggle('done',topBtn.textContent.indexOf('完成')<0);
+  });
+  obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
+})();
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+<script>
+/* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
+(function(){
+  function parentOf(){
+    var path=location.pathname;
+    // 顺序很重要：先匹配更具体的章节页，再搜模块页，最后才是搜索页
+    // 章节页：/library/<module>/chapter-NN.html → 同目录模块首页
+    if(/\/library\/[^/]+\/chapter-\d+\.html$/.test(path))return 'index.html';
+    // 搜索页：/library/search.html → 书架
+    if(/\/library\/search\.html$/.test(path))return 'index.html';
+    // 模块首页：/library/<module>/index.html → 书架（注意是两层）
+    if(/\/library\/[^/]+\/index\.html$/.test(path))return '../index.html';
+    return null;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(document.querySelector('[role="dialog"]:not([hidden])'))return;
+    var el=document.activeElement,tag=el?(el.tagName||'').toLowerCase():'';
+    if(tag==='input'||tag==='textarea'||tag==='select'||(el&&el.isContentEditable))return;
+    var target=parentOf();
+    if(target){e.preventDefault();location.href=target;}
+  });
+})();
+</script>
+<script src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script src="../assets/library-mermaid.js?v=20261010-compact-flowcharts"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

@@ -1,0 +1,2940 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第五阶段：应用层 HTTP、HTTPS、DNS 与实时通信 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><style>.reader-body .codehilite{content-visibility:auto;contain-intrinsic-size:auto 310px;margin:16px 0;}.reader-body .codehilite pre{margin:0;}@media(max-width:560px){.reader-body .codehilite{contain-intrinsic-size:auto 520px;}}</style><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">8 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">计算机网络八股学习计划</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">第一、二、三阶段：网络基础、物理层与数据链路层、网络层</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">第四阶段：传输层 TCP 与 UDP</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">第四阶段补充：UDP 协议</span></a><a class="shelf-topic-link current" href="chapter-05.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">第五阶段：应用层 HTTP、HTTPS、DNS 与实时通信</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第六阶段：网络编程与 I/O 模型</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第七阶段：互联网网络架构与服务通信</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第八阶段：网络安全与工程可靠性</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="computer-network-deep:05"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">计算机网络：从物理层到工程可靠性（深度精讲）</a><span aria-hidden="true">›</span><span aria-current="page">第五阶段：应用层 HTTP、HTTPS、DNS 与实时通信</span></nav><div class="module-meta">计算机基础 · 第 5 / 8 章 · <span class="muted">更新于 2026-12-12</span></div><h1>第五阶段：应用层 HTTP、HTTPS、DNS 与实时通信</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>上一阶段的 TCP、UDP 主要解决数据如何在进程之间传输，而应用层解决的是：<strong>通信双方应该按照什么规则组织数据、发起请求、返回结果以及完成业务交互。</strong></p>
+<p>对于 AI Agent 开发和 Python 后端岗位，这一阶段的重要性甚至超过传输层。平时使用的 FastAPI、HTTPX、大模型 API、MCP、SSE、WebSocket，都与应用层协议密切相关。</p>
+<p>本阶段按照以下知识体系展开，已经在 TCP 和 UDP 阶段详细讲过的内容不再重复。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">应用层
+│
+├── HTTP 基础
+│   ├── 请求与响应结构
+│   ├── 请求方法
+│   ├── 状态码
+│   ├── 安全性与幂等性
+│   └── 常见请求头与响应头
+│
+├── HTTP 进阶
+│   ├── Cookie、Session、Token、JWT
+│   ├── 强缓存与协商缓存
+│   ├── 长连接与短连接
+│   └── HTTP/1.0、1.1、2、3
+│
+├── HTTPS 与网络安全
+│   ├── 对称加密与非对称加密
+│   ├── 数字签名与数字证书
+│   └── TLS 握手
+│
+├── DNS 域名解析
+│   ├── DNS 查询过程
+│   ├── 递归查询与迭代查询
+│   └── DNS 缓存与记录类型
+│
+├── 实时通信
+│   ├── 轮询与长轮询
+│   ├── SSE
+│   ├── WebSocket
+│   └── 大模型流式输出
+│
+└── 综合工程问题
+    ├── CORS 跨域
+    ├── 输入 URL 到网页显示
+    └── Agent 项目相关面试题
+</code></pre></div>
+<hr />
+<h2 id="http">一、HTTP 基础</h2>
+<h3 id="51-http">5.1 HTTP 是什么？</h3>
+<p>HTTP（Hypertext Transfer Protocol）是超文本传输协议，用于定义客户端和服务端之间的请求、响应及其语义。</p>
+<p>HTTP 不仅可以传输网页，还可以传输 JSON、图片、视频、文件以及大模型生成的 Token 等数据。</p>
+<p>HTTP 具有三个重要特点：</p>
+<ul>
+<li><strong>请求响应模型：</strong> 通常由客户端发起请求，服务端返回响应。</li>
+<li><strong>无状态：</strong> 协议本身不要求服务器记住客户端之前的业务请求。</li>
+<li><strong>可扩展：</strong> 可以通过请求头、响应头等机制实现认证、缓存、内容协商等功能。</li>
+</ul>
+<h4 id="http_1">HTTP 无状态是什么意思？</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端                         服务端
+
+   │──── 请求1：登录 ───────────&gt;│
+   │&lt;──── 登录成功 ─────────────│
+   │                             │
+   │──── 请求2：查询订单 ───────&gt;│
+   │                             │
+   │                   如何知道你是谁？
+</code></pre></div>
+<p>HTTP 本身不要求第二次请求自动继承第一次请求的登录状态。</p>
+<p>因此需要 Cookie、Session、Token 等机制来识别用户。</p>
+<p>注意，<strong>HTTP 无状态不等于 HTTP 无连接。</strong></p>
+<p>HTTP 可以使用持续存在的 TCP 连接，只是底层连接复用不代表应用层业务状态自动继承。</p>
+<hr />
+<h3 id="52-http">5.2 HTTP 请求与响应结构</h3>
+<p>以 HTTP/1.1 的文本报文格式为例，一个完整的 HTTP 请求由四部分组成：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="nf">POST</span> <span class="nn">/api/agent/run</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+<span class="na">Host</span><span class="o">:</span> <span class="l">example.com</span>
+<span class="na">Content-Type</span><span class="o">:</span> <span class="l">application/json</span>
+<span class="na">Authorization</span><span class="o">:</span> <span class="l">Bearer your_token</span>
+<span class="na">Content-Length</span><span class="o">:</span> <span class="l">16</span>
+
+<span class="p">{</span><span class="nt">&quot;message&quot;</span><span class="p">:</span><span class="s2">&quot;hi&quot;</span><span class="p">}</span>
+</code></pre></div>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">┌──────────────────────────────────────┐
+│ 请求行 Request Line                   │
+│ POST /api/agent/run HTTP/1.1          │
+├──────────────────────────────────────┤
+│ 请求头 Request Headers                │
+│ Host、Content-Type、Authorization... │
+├──────────────────────────────────────┤
+│ 空行                                 │
+├──────────────────────────────────────┤
+│ 请求体 Request Body                   │
+│ {&quot;message&quot;:&quot;hi&quot;}                     │
+└──────────────────────────────────────┘
+</code></pre></div>
+<p>服务端响应：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span> <span class="m">200</span> <span class="ne">OK</span>
+<span class="na">Content-Type</span><span class="o">:</span> <span class="l">application/json</span>
+<span class="na">Content-Length</span><span class="o">:</span> <span class="l">11</span>
+
+<span class="p">{</span><span class="nt">&quot;ok&quot;</span><span class="p">:</span><span class="kc">true</span><span class="p">}</span>
+</code></pre></div>
+<p>响应由状态行、响应头、空行、响应体组成。</p>
+<h4 id="http-header">常见 HTTP Header</h4>
+<table>
+<thead>
+<tr>
+<th>Header</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Host</td>
+<td>指明请求的目标主机</td>
+</tr>
+<tr>
+<td>Content-Type</td>
+<td>当前报文内容的数据类型</td>
+</tr>
+<tr>
+<td>Content-Length</td>
+<td>报文内容长度，单位为字节</td>
+</tr>
+<tr>
+<td>Accept</td>
+<td>客户端希望接收的数据类型</td>
+</tr>
+<tr>
+<td>Authorization</td>
+<td>携带认证凭据</td>
+</tr>
+<tr>
+<td>Cookie</td>
+<td>携带客户端保存的 Cookie</td>
+</tr>
+<tr>
+<td>Set-Cookie</td>
+<td>服务端要求客户端设置 Cookie</td>
+</tr>
+<tr>
+<td>User-Agent</td>
+<td>标识客户端程序</td>
+</tr>
+<tr>
+<td>Cache-Control</td>
+<td>控制缓存行为</td>
+</tr>
+<tr>
+<td>Content-Encoding</td>
+<td>内容压缩方式，例如 gzip</td>
+</tr>
+<tr>
+<td>Location</td>
+<td>指示重定向目标或新资源地址</td>
+</tr>
+<tr>
+<td>Origin</td>
+<td>发起请求的来源</td>
+</tr>
+<tr>
+<td>Referer</td>
+<td>请求来源页面相关信息</td>
+</tr>
+</tbody>
+</table>
+<h4 id="content-type-accept">Content-Type 和 Accept 有什么区别？</h4>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">Content-Type: application/json</span>
+<span class="err">Accept: application/json</span>
+</code></pre></div>
+<p><code>Content-Type</code> 表示我现在发送给你的内容是什么格式。</p>
+<p><code>Accept</code> 表示我希望你返回给我的内容是什么格式。</p>
+<p>例如调用大模型流式 API：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">Content-Type: application/json</span>
+<span class="err">Accept: text/event-stream</span>
+</code></pre></div>
+<p>表示客户端发送 JSON 数据，并希望获得 SSE 格式的事件流。</p>
+<h4 id="content-type">常见 Content-Type</h4>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>application/json</td>
+<td>JSON API</td>
+</tr>
+<tr>
+<td>text/html</td>
+<td>HTML 页面</td>
+</tr>
+<tr>
+<td>text/plain</td>
+<td>普通文本</td>
+</tr>
+<tr>
+<td>multipart/form-data</td>
+<td>文件上传、表单</td>
+</tr>
+<tr>
+<td>application/x-www-form-urlencoded</td>
+<td>表单提交</td>
+</tr>
+<tr>
+<td>application/octet-stream</td>
+<td>通用二进制数据</td>
+</tr>
+<tr>
+<td>text/event-stream</td>
+<td>SSE 事件流</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="53-http">5.3 HTTP 请求方法（必考）</h3>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>主要用途</th>
+<th>安全性</th>
+<th>幂等性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td>获取资源</td>
+<td>是</td>
+<td>是</td>
+</tr>
+<tr>
+<td>HEAD</td>
+<td>获取与 GET 对应的响应头，不返回内容</td>
+<td>是</td>
+<td>是</td>
+</tr>
+<tr>
+<td>POST</td>
+<td>提交数据、创建资源、执行操作</td>
+<td>否</td>
+<td>通常否</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td>创建或完整替换指定资源</td>
+<td>否</td>
+<td>是</td>
+</tr>
+<tr>
+<td>PATCH</td>
+<td>部分修改资源</td>
+<td>否</td>
+<td>不一定</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td>删除资源</td>
+<td>否</td>
+<td>是</td>
+</tr>
+<tr>
+<td>OPTIONS</td>
+<td>查询通信选项</td>
+<td>是</td>
+<td>是</td>
+</tr>
+<tr>
+<td>CONNECT</td>
+<td>建立通信隧道</td>
+<td>否</td>
+<td>否</td>
+</tr>
+<tr>
+<td>TRACE</td>
+<td>请求诊断</td>
+<td>是</td>
+<td>是</td>
+</tr>
+</tbody>
+</table>
+<p>结合 RESTful API 理解：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">GET    /agents           查询所有 Agent
+GET    /agents/123       查询 Agent 123
+POST   /agents           创建 Agent
+PUT    /agents/123       完整替换 Agent 配置
+PATCH  /agents/123       修改部分 Agent 配置
+DELETE /agents/123       删除 Agent
+</code></pre></div>
+<h4 id="get-post">GET 和 POST 有什么区别？</h4>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>GET</th>
+<th>POST</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>语义</td>
+<td>获取资源</td>
+<td>提交数据、执行操作</td>
+</tr>
+<tr>
+<td>常见参数位置</td>
+<td>URL 查询参数</td>
+<td>请求体</td>
+</tr>
+<tr>
+<td>是否安全</td>
+<td>是</td>
+<td>否</td>
+</tr>
+<tr>
+<td>是否幂等</td>
+<td>是</td>
+<td>不一定</td>
+</tr>
+<tr>
+<td>缓存</td>
+<td>通常支持</td>
+<td>特定条件下可以缓存</td>
+</tr>
+</tbody>
+</table>
+<p>注意几个常见误区：</p>
+<p>GET 并不是绝对不能携带请求体，但请求体没有通用定义的语义，很多客户端和服务端不支持这种用法。</p>
+<p>POST 也不是天然比 GET 安全。如果不使用 HTTPS，两者的数据都可能以明文传输。</p>
+<p>HTTP 协议没有统一规定 GET 请求的 URL 最大长度，实际限制主要来自浏览器、服务器和代理软件。</p>
+<hr />
+<h3 id="54-http">5.4 HTTP 的安全性与幂等性（重点）</h3>
+<h4 id="safe">什么是安全性 Safe？</h4>
+<p>这里的安全性不是指数据是否加密，而是指请求的语义是否要求修改服务端资源状态。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">GET /users/123
+
+查询用户信息，不要求修改用户状态。
+属于安全方法。
+</code></pre></div>
+<p>服务端即使记录访问日志、统计访问次数，也不影响 GET 在协议语义上的安全性。</p>
+<h4 id="idempotency">什么是幂等性 Idempotency？</h4>
+<p>同一个操作执行一次和执行多次，预期产生的最终效果相同。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># 幂等操作</span>
+<span class="n">balance</span> <span class="o">=</span> <span class="mi">100</span>
+<span class="n">balance</span> <span class="o">=</span> <span class="mi">100</span>
+<span class="n">balance</span> <span class="o">=</span> <span class="mi">100</span>
+
+<span class="c1"># 非幂等操作</span>
+<span class="n">balance</span> <span class="o">+=</span> <span class="mi">100</span>
+<span class="n">balance</span> <span class="o">+=</span> <span class="mi">100</span>
+<span class="n">balance</span> <span class="o">+=</span> <span class="mi">100</span>
+</code></pre></div>
+<h4 id="delete">为什么 DELETE 是幂等的？</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">第一次请求：
+
+DELETE /users/123
+
+用户存在 → 删除成功 → 返回 204
+
+第二次请求：
+
+DELETE /users/123
+
+用户不存在 → 可能返回 404
+</code></pre></div>
+<p>虽然响应状态码可能不同，但是最终效果都是用户 123 不存在。</p>
+<p><strong>幂等性关注操作结果，而不是每次返回的响应完全相同。</strong></p>
+<h4 id="post">如何让 POST 实现幂等？</h4>
+<p>例如创建 Agent Run：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">POST /api/runs</span>
+<span class="err">Idempotency-Key: run-create-123456</span>
+<span class="err">Content-Type: application/json</span>
+</code></pre></div>
+<p>服务端保存幂等键与执行记录之间的关系：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端提交请求
+       │
+       ▼
+查询 Idempotency-Key
+       │
+ ┌─────┴─────┐
+ ▼           ▼
+不存在       已存在
+ │           │
+原子登记     检查请求内容和执行状态
+ │           │
+执行任务     返回原结果或处理中状态
+ │
+保存结果
+</code></pre></div>
+<p>实际工程中还需要处理并发请求、请求内容不一致、执行失败、结果未知等情况。</p>
+<p>通常会使用数据库唯一约束、事务、原子状态更新等方式，避免两个并发请求同时通过幂等检查。</p>
+<p>这与之前学习的原子操作、幂等键以及 Agent 工具治理可以直接联系起来。</p>
+<hr />
+<h3 id="55-http">5.5 HTTP 常见状态码（必考）</h3>
+<p>HTTP 状态码分为五类。</p>
+<table>
+<thead>
+<tr>
+<th>分类</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1xx</td>
+<td>信息性响应</td>
+</tr>
+<tr>
+<td>2xx</td>
+<td>请求成功</td>
+</tr>
+<tr>
+<td>3xx</td>
+<td>重定向或缓存相关</td>
+</tr>
+<tr>
+<td>4xx</td>
+<td>客户端请求相关错误</td>
+</tr>
+<tr>
+<td>5xx</td>
+<td>服务端相关错误</td>
+</tr>
+</tbody>
+</table>
+<h4 id="_1">必须掌握的状态码</h4>
+<table>
+<thead>
+<tr>
+<th>状态码</th>
+<th>含义</th>
+<th>典型场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200</td>
+<td>OK</td>
+<td>请求成功</td>
+</tr>
+<tr>
+<td>201</td>
+<td>Created</td>
+<td>创建资源成功</td>
+</tr>
+<tr>
+<td>202</td>
+<td>Accepted</td>
+<td>已接受任务，但尚未执行完成</td>
+</tr>
+<tr>
+<td>204</td>
+<td>No Content</td>
+<td>请求成功，无响应内容</td>
+</tr>
+<tr>
+<td>301</td>
+<td>Moved Permanently</td>
+<td>永久重定向</td>
+</tr>
+<tr>
+<td>302</td>
+<td>Found</td>
+<td>临时重定向</td>
+</tr>
+<tr>
+<td>304</td>
+<td>Not Modified</td>
+<td>缓存资源未修改</td>
+</tr>
+<tr>
+<td>307</td>
+<td>Temporary Redirect</td>
+<td>临时重定向，保留方法和请求体</td>
+</tr>
+<tr>
+<td>308</td>
+<td>Permanent Redirect</td>
+<td>永久重定向，保留方法和请求体</td>
+</tr>
+<tr>
+<td>400</td>
+<td>Bad Request</td>
+<td>请求格式或内容存在问题</td>
+</tr>
+<tr>
+<td>401</td>
+<td>Unauthorized</td>
+<td>缺少有效认证凭据</td>
+</tr>
+<tr>
+<td>403</td>
+<td>Forbidden</td>
+<td>服务端拒绝访问</td>
+</tr>
+<tr>
+<td>404</td>
+<td>Not Found</td>
+<td>资源不存在或不公开其存在</td>
+</tr>
+<tr>
+<td>405</td>
+<td>Method Not Allowed</td>
+<td>不支持该请求方法</td>
+</tr>
+<tr>
+<td>408</td>
+<td>Request Timeout</td>
+<td>服务端未及时收到完整请求</td>
+</tr>
+<tr>
+<td>409</td>
+<td>Conflict</td>
+<td>请求与当前资源状态冲突</td>
+</tr>
+<tr>
+<td>413</td>
+<td>Content Too Large</td>
+<td>请求内容过大</td>
+</tr>
+<tr>
+<td>415</td>
+<td>Unsupported Media Type</td>
+<td>不支持的数据类型</td>
+</tr>
+<tr>
+<td>422</td>
+<td>Unprocessable Content</td>
+<td>内容语法正确，但无法按其语义处理</td>
+</tr>
+<tr>
+<td>429</td>
+<td>Too Many Requests</td>
+<td>请求过于频繁，被限流</td>
+</tr>
+<tr>
+<td>500</td>
+<td>Internal Server Error</td>
+<td>服务端内部错误</td>
+</tr>
+<tr>
+<td>502</td>
+<td>Bad Gateway</td>
+<td>网关收到无效的上游响应</td>
+</tr>
+<tr>
+<td>503</td>
+<td>Service Unavailable</td>
+<td>服务暂时不可用</td>
+</tr>
+<tr>
+<td>504</td>
+<td>Gateway Timeout</td>
+<td>网关等待上游响应超时</td>
+</tr>
+</tbody>
+</table>
+<h4 id="401-403">401 和 403 的区别</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">401：缺少有效身份证明。
+     例如 API Key 无效、Token 过期。
+
+403：服务端拒绝你执行这个操作。
+     例如普通用户尝试调用管理员工具。
+</code></pre></div>
+<p>403 不一定意味着用户已经登录，但在认证授权场景中，通常可以这样理解。</p>
+<h4 id="502503504">502、503、504 有什么区别？</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端 ──&gt; Nginx ──&gt; FastAPI ──&gt; LLM API
+</code></pre></div>
+<p>假设 Nginx 是网关：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">502：网关收到无效上游响应，或者连接上游失败等。
+
+503：服务过载、维护或暂时无法提供服务。
+
+504：网关等待上游响应超过允许的时间。
+</code></pre></div>
+<h4 id="202-agent">202 为什么适合 Agent 异步任务？</h4>
+<p>例如创建一个需要执行几分钟的科研 Agent：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">POST /api/runs</span>
+</code></pre></div>
+<p>服务器返回：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span> <span class="m">202</span> <span class="ne">Accepted</span>
+<span class="na">Content-Type</span><span class="o">:</span> <span class="l">application/json</span>
+</code></pre></div>
+<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;run_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;run_123&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pending&quot;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>随后客户端可以查询：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">GET /api/runs/run_123</span>
+</code></pre></div>
+<p>或者建立 SSE 连接订阅任务进度。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">创建任务
+   │
+   ▼
+202 Accepted + Run ID
+   │
+   ├── 查询执行状态
+   ├── 订阅事件流
+   ├── 请求取消
+   └── 获取最终结果
+</code></pre></div>
+<p>这是一种将 HTTP 请求生命周期与长时间业务任务生命周期分离的常见设计。</p>
+<hr />
+<h2 id="http_2">二、HTTP 状态管理与缓存</h2>
+<h3 id="56-cookiesessiontokenjwt">5.6 Cookie、Session、Token、JWT（必考）</h3>
+<p>这几个概念经常一起出现，但它们并不是同一个层次的东西。</p>
+<h4 id="1-cookie">1. Cookie</h4>
+<p>Cookie 是浏览器根据服务端要求保存的小型数据，可以在后续符合条件的 HTTP 请求中自动携带。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">浏览器                              服务端
+
+   │──── POST /login ────────────────&gt;│
+   │                                  │
+   │&lt;── Set-Cookie: session_id=abc ───│
+   │                                  │
+保存 Cookie                            │
+   │                                  │
+   │──── GET /profile ───────────────&gt;│
+   │     Cookie: session_id=abc       │
+   │                                  │
+   │&lt;──── 返回用户信息 ───────────────│
+</code></pre></div>
+<p>常见 Cookie 属性：</p>
+<table>
+<thead>
+<tr>
+<th>属性</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Domain</td>
+<td>限制 Cookie 所属域名范围</td>
+</tr>
+<tr>
+<td>Path</td>
+<td>限制发送 Cookie 的请求路径</td>
+</tr>
+<tr>
+<td>Expires / Max-Age</td>
+<td>设置有效期限</td>
+</tr>
+<tr>
+<td>HttpOnly</td>
+<td>禁止 JavaScript 直接读取 Cookie</td>
+</tr>
+<tr>
+<td>Secure</td>
+<td>限制通过安全连接发送</td>
+</tr>
+<tr>
+<td>SameSite</td>
+<td>限制跨站请求携带 Cookie 的行为</td>
+</tr>
+</tbody>
+</table>
+<p><code>HttpOnly</code> 可以降低 Cookie 被 JavaScript 直接窃取的风险；<code>SameSite</code> 有助于防御 CSRF。</p>
+<p>但它们都不是万能的安全机制。</p>
+<h4 id="2-session">2. Session</h4>
+<p>Session 通常指服务端维护的用户会话状态。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">浏览器                       服务端 / Redis
+
+Cookie:
+session_id=abc ─────────────&gt; 查询 Session
+                                  │
+                                  ▼
+                         {
+                           &quot;user_id&quot;: 123,
+                           &quot;role&quot;: &quot;admin&quot;,
+                           &quot;expires&quot;: ...
+                         }
+</code></pre></div>
+<p>浏览器只需要保存 Session ID，真正的登录状态保存在服务端。</p>
+<p>如果后端存在多个实例：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                  用户
+                   │
+                Nginx
+             ┌─────┴─────┐
+             ▼           ▼
+          服务 A       服务 B
+             │           │
+             └─────┬─────┘
+                   ▼
+             Redis Session
+</code></pre></div>
+<p>可以通过共享 Redis 等方式实现多个实例共享登录状态。</p>
+<p>否则用户第一次访问服务 A 登录成功，第二次请求被负载均衡到服务 B，服务 B 可能无法找到对应的 Session。</p>
+<h4 id="3-token">3. Token</h4>
+<p>Token 是客户端用于证明身份或授权范围的凭据。</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">Authorization: Bearer eyJhbGciOi...</span>
+</code></pre></div>
+<p>通信过程：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端登录
+     │
+     ▼
+服务端验证用户名、密码
+     │
+     ▼
+签发 Token
+     │
+     ▼
+客户端保存 Token
+     │
+     ▼
+后续请求携带 Token
+     │
+     ▼
+服务端验证 Token
+</code></pre></div>
+<p>Token 可以是没有内在结构的随机字符串，也可以是具有特定结构的 JWT。</p>
+<h4 id="4-jwt">4. JWT</h4>
+<p>JWT（JSON Web Token）是一种标准化的 Token 格式。</p>
+<p>常见的签名型 JWT 由三部分组成：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Header.Payload.Signature
+</code></pre></div>
+<p>Header：</p>
+<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;alg&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;HS256&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;typ&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;JWT&quot;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Payload：</p>
+<div class="codehilite" data-lang="json"><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;sub&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;123&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;role&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;admin&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;exp&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1800000000</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Signature：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">使用密钥对编码后的 Header 和 Payload
+进行签名，防止内容被篡改。
+</code></pre></div>
+<p>服务端验证 JWT 时，通常需要检查签名、过期时间、签发者、受众等信息，并执行实际的权限检查。</p>
+<h4 id="jwt">JWT 是加密的吗？</h4>
+<p><strong>常见的签名型 JWT 并没有加密 Payload。</strong></p>
+<p>Header 和 Payload 通常只是经过 Base64URL 编码，任何拿到 Token 的人都可以解码查看。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">base64</span>
+
+<span class="n">payload</span> <span class="o">=</span> <span class="s2">&quot;eyJzdWIiOiIxMjMifQ&quot;</span>
+
+<span class="n">padding</span> <span class="o">=</span> <span class="s2">&quot;=&quot;</span> <span class="o">*</span> <span class="p">(</span><span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span> <span class="o">%</span> <span class="mi">4</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">base64</span><span class="o">.</span><span class="n">urlsafe_b64decode</span><span class="p">(</span><span class="n">payload</span> <span class="o">+</span> <span class="n">padding</span><span class="p">))</span>
+
+<span class="c1"># b&#39;{&quot;sub&quot;:&quot;123&quot;}&#39;</span>
+</code></pre></div>
+<p>签名保证的是完整性和真实性，而不是保密性。</p>
+<p>因此不能因为使用 JWT 就把密码等敏感信息直接放进 Payload。</p>
+<h4 id="cookiesessiontokenjwt">Cookie、Session、Token、JWT 的关系</h4>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>本质</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cookie</td>
+<td>浏览器数据存储及自动携带机制</td>
+</tr>
+<tr>
+<td>Session</td>
+<td>会话状态管理机制</td>
+</tr>
+<tr>
+<td>Token</td>
+<td>身份或授权凭据</td>
+</tr>
+<tr>
+<td>JWT</td>
+<td>一种标准化 Token 格式</td>
+</tr>
+</tbody>
+</table>
+<p>它们之间可以自由组合。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Cookie + Session ID
+
+Cookie + JWT
+
+Authorization Header + JWT
+
+Authorization Header + 随机 Token
+</code></pre></div>
+<p>并不是使用 JWT 就不能使用 Cookie。</p>
+<h4 id="session-jwt">Session 和 JWT 有什么区别？</h4>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>传统 Session</th>
+<th>自包含 JWT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用户会话状态</td>
+<td>主要保存在服务端</td>
+<td>部分信息保存在 Token 中</td>
+</tr>
+<tr>
+<td>验证方式</td>
+<td>查询会话记录</td>
+<td>验证签名和声明</td>
+</tr>
+<tr>
+<td>多实例部署</td>
+<td>通常需要共享会话存储</td>
+<td>可共享验证密钥独立验证</td>
+</tr>
+<tr>
+<td>主动注销</td>
+<td>删除会话即可</td>
+<td>可能需要撤销列表等机制</td>
+</tr>
+<tr>
+<td>权限变化</td>
+<td>可以立即更新会话</td>
+<td>旧 Token 可能仍然有效</td>
+</tr>
+</tbody>
+</table>
+<p>实际项目中经常采用 Access Token 和 Refresh Token。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Access Token
+    │
+    ├── 有效期较短
+    └── 用于访问业务 API
+
+Refresh Token
+    │
+    ├── 有效期较长
+    └── 用于申请新的 Access Token
+</code></pre></div>
+<p>这样可以减少访问凭据泄露后的影响，同时避免用户频繁重新登录。</p>
+<hr />
+<h3 id="57-http">5.7 HTTP 缓存机制（高频）</h3>
+<p>HTTP 缓存主要分为强缓存和协商缓存。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">浏览器准备请求资源
+         │
+         ▼
+   检查本地缓存
+         │
+   缓存是否新鲜？
+    ┌────┴────┐
+    ▼         ▼
+    是         否
+    │         │
+直接使用    向服务器验证
+强缓存         │
+          ┌────┴────┐
+          ▼         ▼
+       未修改       已修改
+       304          200
+          │         │
+      使用缓存     下载新内容
+</code></pre></div>
+<h4 id="1">1. 强缓存</h4>
+<p>资源仍然有效时，浏览器可以直接使用本地缓存，不必发送网络请求。</p>
+<p>主要通过两个响应头控制：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">Cache-Control: max-age=3600</span>
+</code></pre></div>
+<p>表示资源的新鲜有效期为 3600 秒。</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">Expires: Thu, 03 Dec 2026 15:00:00 GMT</span>
+</code></pre></div>
+<p>表示资源过期时间。</p>
+<p>通常 <code>Cache-Control: max-age</code> 优先于 <code>Expires</code>。</p>
+<h4 id="2">2. 协商缓存</h4>
+<p>缓存不再新鲜时，客户端向服务器确认资源是否发生变化。</p>
+<p>第一种方式：Last-Modified。</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">Last-Modified: Thu, 03 Dec 2026 10:00:00 GMT</span>
+</code></pre></div>
+<p>下一次请求：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">If-Modified-Since: Thu, 03 Dec 2026 10:00:00 GMT</span>
+</code></pre></div>
+<p>第二种方式：ETag。</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">ETag: &quot;version-123&quot;</span>
+</code></pre></div>
+<p>下一次请求：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">If-None-Match: &quot;version-123&quot;</span>
+</code></pre></div>
+<p>如果资源没有变化，服务端可以返回：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span> <span class="m">304</span> <span class="ne">Not Modified</span>
+</code></pre></div>
+<p>客户端继续使用缓存内容，避免重复下载整个资源。</p>
+<h4 id="etag-last-modified">ETag 和 Last-Modified 的区别</h4>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>Last-Modified</th>
+<th>ETag</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>判断依据</td>
+<td>最后修改时间</td>
+<td>资源表示的标识符</td>
+</tr>
+<tr>
+<td>精度</td>
+<td>通常为秒级</td>
+<td>可以更精细</td>
+</tr>
+<tr>
+<td>是否能够识别同一秒内修改</td>
+<td>可能不能</td>
+<td>合理生成时可以</td>
+</tr>
+<tr>
+<td>生成方式</td>
+<td>文件时间等</td>
+<td>哈希、版本号或其他标识</td>
+</tr>
+<tr>
+<td>优先级</td>
+<td>较低</td>
+<td>同时进行条件验证时优先</td>
+</tr>
+</tbody>
+</table>
+<h4 id="no-cache-no-store">no-cache 和 no-store 有什么区别？</h4>
+<p>这是很容易答错的面试题。</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">Cache-Control: no-cache</span>
+</code></pre></div>
+<p>允许存储缓存，但再次使用之前通常需要向服务端验证。</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">Cache-Control: no-store</span>
+</code></pre></div>
+<p>要求缓存不存储该请求或响应的相关内容。</p>
+<p>因此，<code>no-cache</code> 并不等于完全禁止缓存。</p>
+<h4 id="http-prompt-cache">HTTP 缓存和大模型 Prompt Cache 是一回事吗？</h4>
+<p>不是。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">HTTP 缓存
+    缓存 HTTP 资源及响应内容
+    减少网络传输和服务端请求
+
+应用层缓存
+    Redis / 数据库 / 内存
+    减少重复查询和计算
+
+LLM Prompt Cache
+    复用模型对相同输入前缀的计算
+    降低推理开销和输入处理成本
+</code></pre></div>
+<p>它们都是缓存思想，但位于完全不同的系统层次。</p>
+<hr />
+<h2 id="http_3">三、HTTP 连接管理与协议演进</h2>
+<h3 id="58-http">5.8 HTTP 长连接与短连接</h3>
+<h4 id="_2">短连接</h4>
+<p>一次请求完成后关闭 TCP 连接。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">TCP 握手 → HTTP 请求 → HTTP 响应 → TCP 关闭
+
+TCP 握手 → HTTP 请求 → HTTP 响应 → TCP 关闭
+
+TCP 握手 → HTTP 请求 → HTTP 响应 → TCP 关闭
+</code></pre></div>
+<h4 id="_3">长连接</h4>
+<p>多个 HTTP 请求可以复用同一个 TCP 连接。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">TCP 握手
+    │
+    ├── HTTP 请求1 → 响应1
+    ├── HTTP 请求2 → 响应2
+    ├── HTTP 请求3 → 响应3
+    │
+TCP 关闭
+</code></pre></div>
+<p>HTTP/1.1 默认支持持久连接，除非通过 <code>Connection: close</code> 等方式指示关闭。</p>
+<h4 id="http-keep-alive-tcp-keepalive">HTTP Keep-Alive 和 TCP Keepalive 有什么区别？</h4>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>HTTP Keep-Alive</th>
+<th>TCP Keepalive</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>所在层次</td>
+<td>应用层</td>
+<td>传输层</td>
+</tr>
+<tr>
+<td>主要目的</td>
+<td>复用连接</td>
+<td>检测空闲连接是否失效</td>
+</tr>
+<tr>
+<td>解决问题</td>
+<td>避免重复建立连接</td>
+<td>判断 TCP 对端是否仍然可达</td>
+</tr>
+</tbody>
+</table>
+<p>名称很相似，但完全不是同一个机制。</p>
+<hr />
+<h3 id="59-http10http11http2http3">5.9 HTTP/1.0、HTTP/1.1、HTTP/2、HTTP/3（必考）</h3>
+<p>这是互联网面试非常经典的一组问题。</p>
+<h4 id="1-http10">1. HTTP/1.0</h4>
+<p>主要特点：</p>
+<p>默认采用非持久连接，可以通过扩展机制使用持久连接；报文头使用文本格式；资源请求通常需要较多独立连接。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">请求 HTML  → TCP 连接1
+请求 CSS   → TCP 连接2
+请求 JS    → TCP 连接3
+请求图片   → TCP 连接4
+</code></pre></div>
+<p>频繁建立和释放连接，会带来额外的网络开销。</p>
+<h4 id="2-http11">2. HTTP/1.1</h4>
+<p>主要改进包括默认持久连接、Host 请求头、分块传输编码、更加完善的缓存机制等。</p>
+<p>HTTP/1.1 还支持 Pipeline（流水线），即不等待前一个响应就发送后续请求。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端                            服务端
+
+   │──── Request A ───────────────&gt;│
+   │──── Request B ───────────────&gt;│
+   │──── Request C ───────────────&gt;│
+   │                                │
+   │&lt;──── Response A ──────────────│
+   │&lt;──── Response B ──────────────│
+   │&lt;──── Response C ──────────────│
+</code></pre></div>
+<p>但同一连接中的响应需要按照请求顺序返回。</p>
+<p>如果请求 A 处理很慢，即使 B、C 已经处理完成，也可能需要等待 A。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Response A：耗时 5 秒
+Response B：耗时 0.1 秒
+Response C：耗时 0.1 秒
+
+返回顺序：
+
+[A...................][B][C]
+</code></pre></div>
+<p>这就是 HTTP/1.1 的应用层队头阻塞问题。</p>
+<p>实际浏览器很少使用 HTTP/1.1 Pipeline，通常通过建立多个连接提高并行请求能力。</p>
+<h4 id="3-http2">3. HTTP/2</h4>
+<p>HTTP/2 的核心改进是：</p>
+<ul>
+<li>二进制分帧。</li>
+<li>多路复用。</li>
+<li>HPACK 请求头压缩。</li>
+<li>流级别的管理与控制。</li>
+</ul>
+<h5 id="_4">二进制分帧</h5>
+<p>HTTP/2 将 HTTP 消息拆分成带有 Stream ID 的帧。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">HTTP 消息 A
+    │
+    ├── Frame A1
+    ├── Frame A2
+    └── Frame A3
+
+HTTP 消息 B
+    │
+    ├── Frame B1
+    └── Frame B2
+</code></pre></div>
+<h5 id="_5">多路复用</h5>
+<p>多个请求和响应可以在同一个 TCP 连接中交错传输。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">一个 TCP 连接：
+
+[A1][B1][A2][B2][C1][A3][C2]
+</code></pre></div>
+<p>接收方根据 Stream ID 将帧重新组织成不同的 HTTP 消息。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">              一个 TCP 连接
+                     │
+         ┌───────────┼───────────┐
+         ▼           ▼           ▼
+      Stream 1    Stream 3    Stream 5
+       请求 A       请求 B       请求 C
+</code></pre></div>
+<p>请求 B 不必等待请求 A 的完整响应才能返回。</p>
+<h5 id="http2">HTTP/2 完全解决队头阻塞了吗？</h5>
+<p>没有。</p>
+<p>HTTP/2 解决了 HTTP/1.1 中请求与响应顺序导致的应用层队头阻塞，但底层仍然使用 TCP。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">TCP 字节流：
+
+[A1][B1][A2][B2][C1][A3]
+          ×
+         丢失
+</code></pre></div>
+<p>后面的字节即使已经到达，也需要等待 TCP 补齐缺失数据后才能按序交付。</p>
+<p>因此不同 HTTP/2 流仍然可能相互影响。</p>
+<h4 id="4-http3">4. HTTP/3</h4>
+<p>HTTP/3 不再使用 TCP 作为底层传输协议，而是使用基于 UDP 的 QUIC。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">常见 HTTPS 协议栈
+
+HTTP/1.1       HTTP/2         HTTP/3
+
+┌────────┐    ┌────────┐     ┌────────┐
+│HTTP/1.1│    │ HTTP/2 │     │ HTTP/3 │
+├────────┤    ├────────┤     ├────────┤
+│  TLS   │    │  TLS   │     │  QUIC  │
+├────────┤    ├────────┤     │含TLS1.3│
+│  TCP   │    │  TCP   │     ├────────┤
+├────────┤    ├────────┤     │  UDP   │
+│   IP   │    │   IP   │     ├────────┤
+└────────┘    └────────┘     │   IP   │
+                             └────────┘
+</code></pre></div>
+<p>QUIC 本身提供多流可靠传输。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Stream A：[A1][A2 丢失][A3 等待]
+
+Stream B：[B1][B2][B3 正常交付]
+
+Stream C：[C1][C2][C3 正常交付]
+</code></pre></div>
+<p>这样可以减少跨流的传输层队头阻塞，同时支持更快的连接建立和连接迁移。</p>
+<p>不过，同一流内部仍然存在有序交付要求，所有流也可能共享连接级拥塞控制。</p>
+<h4 id="http_4">HTTP 版本总结</h4>
+<table>
+<thead>
+<tr>
+<th>特征</th>
+<th>HTTP/1.0</th>
+<th>HTTP/1.1</th>
+<th>HTTP/2</th>
+<th>HTTP/3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>底层传输</td>
+<td>TCP</td>
+<td>TCP</td>
+<td>TCP</td>
+<td>QUIC/UDP</td>
+</tr>
+<tr>
+<td>默认长连接</td>
+<td>否</td>
+<td>是</td>
+<td>是</td>
+<td>是</td>
+</tr>
+<tr>
+<td>原生多路复用</td>
+<td>否</td>
+<td>否</td>
+<td>是</td>
+<td>是</td>
+</tr>
+<tr>
+<td>报文格式</td>
+<td>文本首部</td>
+<td>文本首部</td>
+<td>二进制分帧</td>
+<td>二进制帧</td>
+</tr>
+<tr>
+<td>首部压缩</td>
+<td>无专用机制</td>
+<td>无专用机制</td>
+<td>HPACK</td>
+<td>QPACK</td>
+</tr>
+<tr>
+<td>传输层跨流阻塞</td>
+<td>-</td>
+<td>-</td>
+<td>存在</td>
+<td>显著减少</td>
+</tr>
+<tr>
+<td>连接迁移</td>
+<td>不支持</td>
+<td>不支持</td>
+<td>不支持</td>
+<td>支持</td>
+</tr>
+</tbody>
+</table>
+<h4 id="http3-tcp">面试题：为什么 HTTP/3 不直接改进 TCP？</h4>
+<p>主要是因为传统 TCP 协议栈往往由操作系统内核实现，协议行为受到操作系统和中间网络设备的限制，部署新机制的成本较高。</p>
+<p>QUIC 基于 UDP，通常可以在用户空间实现独立的流管理、可靠传输、拥塞控制、加密和连接迁移。</p>
+<p><strong>HTTP/3 并不是放弃可靠传输，而是将可靠传输机制从 TCP 转移到了 QUIC。</strong></p>
+<hr />
+<h2 id="https-tls">四、HTTPS 与 TLS（核心重点）</h2>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant C as 客户端
+    participant S as 服务器
+    C-&gt;&gt;S: ClientHello（支持的版本 / 加密套件 / 随机数）
+    S-&gt;&gt;C: ServerHello + 证书（含公钥）
+    C-&gt;&gt;C: 校验证书链，生成会话密钥
+    C-&gt;&gt;S: 用服务器公钥加密的密钥材料
+    S-&gt;&gt;C: Finished
+    Note over C,S: 握手完成，之后使用对称密钥加密通信</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h3 id="510-http-https">5.10 HTTP 和 HTTPS 的区别</h3>
+<p>HTTPS 可以理解为通过安全传输机制保护的 HTTP。在传统 TCP 场景中：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">HTTP：
+
+应用程序
+    │
+   HTTP
+    │
+   TCP
+    │
+    IP
+
+HTTPS：
+
+应用程序
+    │
+   HTTP
+    │
+   TLS
+    │
+   TCP
+    │
+    IP
+</code></pre></div>
+<p>HTTPS 主要解决三个问题：</p>
+<table>
+<thead>
+<tr>
+<th>安全目标</th>
+<th>解决的问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>机密性 Confidentiality</td>
+<td>防止通信内容被窃听</td>
+</tr>
+<tr>
+<td>完整性 Integrity</td>
+<td>防止通信内容被篡改</td>
+</tr>
+<tr>
+<td>身份认证 Authentication</td>
+<td>确认通信对方的身份</td>
+</tr>
+</tbody>
+</table>
+<p>例如普通 HTTP：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端 ───── password=123456 ─────&gt; 服务端
+                     │
+                     ▼
+               可能被第三方读取
+</code></pre></div>
+<p>HTTPS：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端 ───── 加密后的数据 ─────────&gt; 服务端
+                    │
+                    ▼
+             第三方无法直接读取
+</code></pre></div>
+<p>HTTPS 的默认端口是 443，HTTP 的默认端口是 80，但也可以使用其他端口。</p>
+<hr />
+<h3 id="511">5.11 对称加密、非对称加密、哈希与数字签名</h3>
+<p>这四个概念必须区分清楚。</p>
+<h4 id="1_1">1. 对称加密</h4>
+<p>加密和解密使用相同的密钥。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">              共享密钥 K
+                   │
+                   ▼
+明文 ──&gt; 加密 ──&gt; 密文 ──&gt; 解密 ──&gt; 明文
+                            ▲
+                            │
+                       共享密钥 K
+</code></pre></div>
+<p>常见算法：AES、ChaCha20。</p>
+<p>优点是性能高，适合大量数据的加密。</p>
+<p>问题是双方如何安全地获得共享密钥。</p>
+<h4 id="2_1">2. 非对称密码技术</h4>
+<p>使用公钥和私钥组成的密钥对。</p>
+<p>以支持公钥加密的 RSA 为例：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">明文 ── 公钥加密 ──&gt; 密文 ── 私钥解密 ──&gt; 明文
+</code></pre></div>
+<p>公钥可以公开，私钥必须妥善保管。</p>
+<p>非对称密码技术可以用于加密、数字签名和密钥协商等场景，但不同算法支持的功能并不完全相同。</p>
+<h4 id="3">3. 哈希算法</h4>
+<p>哈希函数将任意长度的数据映射为固定长度的摘要。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">原始数据 ─── SHA-256 ───&gt; 256 位摘要
+</code></pre></div>
+<p>主要特点是确定性、难以逆向、难以找到碰撞。</p>
+<p>哈希不是加密，没有对应的解密过程。</p>
+<p>不过，普通哈希本身不能防止恶意篡改，因为攻击者可以修改原文并重新计算哈希。还需要结合可信摘要、消息认证码或者数字签名。</p>
+<h4 id="4">4. 数字签名</h4>
+<p>数字签名主要用于验证数据真实性和完整性。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">发送方：
+
+原始数据 + 私钥
+        │
+        ▼
+     生成签名
+        │
+        ▼
+发送 原始数据 + 签名
+
+接收方：
+
+原始数据 + 签名 + 发送方公钥
+                  │
+                  ▼
+               验证签名
+</code></pre></div>
+<p>签名不是为了隐藏原始数据，而是为了验证数据确实由对应私钥持有者签署，并且未被篡改。</p>
+<h4 id="_6">四种技术总结</h4>
+<table>
+<thead>
+<tr>
+<th>技术</th>
+<th>核心用途</th>
+<th>代表算法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>对称加密</td>
+<td>高效保护大量数据</td>
+<td>AES</td>
+</tr>
+<tr>
+<td>公钥加密</td>
+<td>使用公钥保护数据</td>
+<td>RSA-OAEP</td>
+</tr>
+<tr>
+<td>密钥协商</td>
+<td>建立共享密钥</td>
+<td>ECDHE</td>
+</tr>
+<tr>
+<td>哈希</td>
+<td>计算数据摘要</td>
+<td>SHA-256</td>
+</tr>
+<tr>
+<td>数字签名</td>
+<td>身份与完整性验证</td>
+<td>ECDSA、Ed25519</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="512-ca">5.12 数字证书与 CA</h3>
+<p>假设服务端将自己的公钥直接发送给客户端。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端 ──────&gt; 攻击者 ──────&gt; 服务器
+                 │
+                 ▼
+            替换服务器公钥
+</code></pre></div>
+<p>客户端如何知道这个公钥确实属于目标服务器，而不是攻击者的？</p>
+<p>解决方案是数字证书。</p>
+<p>数字证书通常包含域名、服务器公钥、有效期限、签发机构、签名等信息。</p>
+<p>CA（Certificate Authority，证书颁发机构）负责按照相应流程验证身份或域名控制权，并签发证书。</p>
+<h4 id="_7">证书信任链</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">操作系统 / 浏览器信任的根 CA
+                 │
+              签发证书
+                 ▼
+             中间 CA
+                 │
+              签发证书
+                 ▼
+            服务器证书
+                 │
+                 ▼
+          example.com 公钥
+</code></pre></div>
+<p>浏览器收到服务器证书之后，通常会检查：</p>
+<ul>
+<li>证书信任链是否有效。</li>
+<li>数字签名是否正确。</li>
+<li>域名是否匹配。</li>
+<li>证书是否在有效期内。</li>
+<li>证书用途、算法及其他安全要求是否满足。</li>
+</ul>
+<p>仅仅收到一个合法 CA 签发的证书还不够，还必须验证证书与当前访问域名相匹配。</p>
+<h4 id="ca">为什么客户端能够信任 CA？</h4>
+<p>因为操作系统或浏览器预先维护了一组受信任的根证书。</p>
+<p>服务端证书可以通过中间证书逐级验证，最终连接到本地信任的根证书。</p>
+<h4 id="_8">自签名证书能不能使用？</h4>
+<p>可以，但客户端默认通常不会信任它。</p>
+<p>在企业内部服务、自部署系统、测试环境中，可以通过安全方式配置自建 CA 或显式信任相应证书。</p>
+<p>不推荐为了绕过证书错误，直接在生产环境关闭验证：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># 不推荐</span>
+<span class="n">httpx</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+    <span class="s2">&quot;https://example.com&quot;</span><span class="p">,</span>
+    <span class="n">verify</span><span class="o">=</span><span class="kc">False</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>关闭证书验证后，虽然连接可能仍然加密，但客户端无法正常确认对方身份，会增加中间人攻击风险。</p>
+<hr />
+<h3 id="513-tls">5.13 TLS 握手过程（必考）</h3>
+<p>TLS 握手的主要目的：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">协商密码参数
+      +
+验证服务器身份
+      +
+建立共享会话密钥
+      ↓
+后续安全传输 HTTP 数据
+</code></pre></div>
+<p>这里重点学习 TLS 1.3，而不是只背诵早期基于 RSA 密钥传输的握手过程。</p>
+<h4 id="tcp">第一步：TCP 三次握手</h4>
+<p>传统 HTTPS over TCP 首先建立 TCP 连接。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端                         服务端
+
+   │──── SYN ───────────────────&gt;│
+   │&lt;─── SYN+ACK ────────────────│
+   │──── ACK ───────────────────&gt;│
+</code></pre></div>
+<h4 id="tls-13">第二步：TLS 1.3 握手</h4>
+<p>以常见的证书认证与 ECDHE 密钥协商为例：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端                             服务端
+   │                                 │
+   │──── ClientHello ───────────────&gt;│
+   │     TLS版本、密码套件            │
+   │     客户端密钥份额               │
+   │                                 │
+   │&lt;──── ServerHello ───────────────│
+   │      选定的密码参数              │
+   │      服务端密钥份额              │
+   │                                 │
+   │      双方计算握手密钥             │
+   │                                 │
+   │&lt;──── EncryptedExtensions ───────│
+   │&lt;──── Certificate ───────────────│
+   │&lt;──── CertificateVerify ─────────│
+   │&lt;──── Finished ──────────────────│
+   │                                 │
+   │       验证证书及签名              │
+   │                                 │
+   │──── Finished ──────────────────&gt;│
+   │                                 │
+   │&lt;════ 加密的应用层数据 ══════════&gt;│
+</code></pre></div>
+<p>从 ServerHello 之后，图中的主要后续握手消息已经受到握手密钥保护。</p>
+<h4 id="ecdhe">ECDHE 如何生成共享密钥？</h4>
+<p>可以用一个简化的 Diffie-Hellman 思想理解：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端拥有临时私钥 a
+服务端拥有临时私钥 b
+
+客户端生成公开参数 A
+服务端生成公开参数 B
+
+客户端发送 A
+服务端发送 B
+
+客户端根据 a 和 B 计算共享秘密
+服务端根据 b 和 A 计算共享秘密
+
+最终得到相同的共享秘密
+</code></pre></div>
+<p>共享秘密本身没有直接通过网络发送。</p>
+<p>双方再结合握手内容，通过密钥派生函数生成实际用于通信的密钥。</p>
+<h4 id="https">为什么 HTTPS 使用混合密码机制？</h4>
+<p>因为非对称密码技术适合身份认证和密钥建立，而对称加密适合高效保护大量业务数据。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">连接建立阶段
+    │
+    ├── 数字证书：身份认证
+    ├── 数字签名：证明私钥持有与握手完整性
+    └── ECDHE：建立共享秘密
+    │
+    ▼
+数据传输阶段
+    │
+    └── AES-GCM / ChaCha20-Poly1305
+        对称认证加密
+</code></pre></div>
+<h4 id="forward-secrecy">什么是前向保密 Forward Secrecy？</h4>
+<p>假设攻击者今天记录了所有 HTTPS 加密流量，几个月后获得了服务器的长期证书私钥。</p>
+<p>如果历史连接采用正确实现的临时 ECDHE 密钥协商，攻击者通常仍然无法仅凭长期私钥解密历史会话。</p>
+<p>原因是每次连接使用的临时密钥已经独立生成，并在不再需要时被销毁。</p>
+<h4 id="tls-12-tls-13">TLS 1.2 和 TLS 1.3 的区别</h4>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>TLS 1.2</th>
+<th>TLS 1.3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>常规完整握手</td>
+<td>通常约 2 RTT</td>
+<td>通常约 1 RTT</td>
+</tr>
+<tr>
+<td>RSA 密钥传输</td>
+<td>支持</td>
+<td>已移除</td>
+</tr>
+<tr>
+<td>临时密钥协商</td>
+<td>支持</td>
+<td>常见证书认证握手采用</td>
+</tr>
+<tr>
+<td>密码套件</td>
+<td>包含较多历史算法</td>
+<td>仅保留更现代的设计</td>
+</tr>
+<tr>
+<td>会话恢复</td>
+<td>支持</td>
+<td>支持，部分场景允许 0-RTT</td>
+</tr>
+</tbody>
+</table>
+<p>0-RTT 数据可能面临重放风险，因此不能无条件用于支付、订单创建等非幂等操作。</p>
+<hr />
+<h2 id="dns">五、DNS 域名解析</h2>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["浏览器缓存 / hosts"] --&gt; B{"命中？"}
+    B -- 是 --&gt; Done["返回 IP"]
+    B -- 否 --&gt; C["本地 DNS 解析器（递归查询）"]
+    C --&gt; R["根域名服务器"]
+    R --&gt; T["顶级域服务器（如 .com）"]
+    T --&gt; Auth["权威域名服务器"]
+    Auth --&gt; C
+    C --&gt; Done</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h3 id="514-dns">5.14 DNS 是什么？</h3>
+<p>DNS（Domain Name System）是域名系统，是一个分布式、分层的命名系统。</p>
+<p>主要功能是将域名解析为 IP 地址，也支持邮件服务器发现、域名别名等其他功能。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">example.com
+     │
+     ▼
+DNS 查询
+     │
+     ▼
+203.0.113.20
+     │
+     ▼
+建立网络连接
+</code></pre></div>
+<h4 id="dns_1">DNS 为什么采用分层结构？</h4>
+<p>互联网中的域名数量非常庞大，如果全部由一台服务器维护，会产生容量、性能和单点故障等问题。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                       根域 .
+                        │
+         ┌──────────────┼──────────────┐
+         ▼              ▼              ▼
+        .com           .org           .cn
+         │                             │
+    ┌────┴────┐                   ┌────┴────┐
+    ▼         ▼                   ▼         ▼
+example.com  ...                edu.cn     ...
+    │
+ ┌──┴──┐
+ ▼     ▼
+www   api
+</code></pre></div>
+<p>不同层级负责相应的域名管理和委派。</p>
+<hr />
+<h3 id="515-dns">5.15 DNS 完整解析流程（必考）</h3>
+<p>假设访问：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">api.example.com
+</code></pre></div>
+<p>典型解析流程：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">浏览器
+  │
+  ▼
+浏览器 DNS 缓存
+  │ 未命中
+  ▼
+操作系统缓存 / hosts 等本地解析来源
+  │ 未命中
+  ▼
+递归 DNS 解析器
+  │
+  ├── 查询根 DNS 服务器
+  │       └── 告知 .com 顶级域服务器
+  │
+  ├── 查询 .com 顶级域 DNS 服务器
+  │       └── 告知 example.com 权威服务器
+  │
+  ├── 查询 example.com 权威 DNS 服务器
+  │       └── 返回 api.example.com 的记录
+  │
+  ▼
+缓存并返回解析结果
+  │
+  ▼
+客户端获得 IP 地址
+</code></pre></div>
+<p>如果递归解析器已有有效缓存，就不需要每次从根服务器开始查询。</p>
+<p>具体的本地解析顺序取决于操作系统和浏览器配置。</p>
+<h4 id="_9">递归查询和迭代查询的区别</h4>
+<p>递归查询：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端 ──&gt; DNS 解析器
+
+请帮我查询 api.example.com，
+并最终告诉我结果。
+</code></pre></div>
+<p>迭代查询：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">递归解析器 ──&gt; 根服务器
+
+请问这个域名在哪里？
+
+根服务器：
+我没有最终结果，你去问 .com 服务器。
+</code></pre></div>
+<p>通常客户端向递归解析器发起递归查询，而递归解析器再向各级 DNS 服务器进行迭代查询。</p>
+<h4 id="dns_2">常见 DNS 记录</h4>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>域名映射到 IPv4 地址</td>
+</tr>
+<tr>
+<td>AAAA</td>
+<td>域名映射到 IPv6 地址</td>
+</tr>
+<tr>
+<td>CNAME</td>
+<td>域名别名</td>
+</tr>
+<tr>
+<td>MX</td>
+<td>邮件服务器</td>
+</tr>
+<tr>
+<td>NS</td>
+<td>域名对应的权威名称服务器</td>
+</tr>
+<tr>
+<td>TXT</td>
+<td>文本记录，常用于域名验证等</td>
+</tr>
+<tr>
+<td>PTR</td>
+<td>反向 DNS 查询</td>
+</tr>
+<tr>
+<td>SRV</td>
+<td>服务发现相关记录</td>
+</tr>
+</tbody>
+</table>
+<p>例如：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">api.example.com
+
+CNAME → gateway.example.com
+
+gateway.example.com
+
+A → 203.0.113.20
+</code></pre></div>
+<h4 id="dns-tcp-udp">DNS 使用 TCP 还是 UDP？</h4>
+<p>两者都使用。</p>
+<p>传统 DNS 普通查询通常使用 UDP 53 端口。</p>
+<p>当响应被截断时，可以使用 TCP 重新查询，区域传送通常也采用 TCP。</p>
+<p>加密 DNS 还有以下形式：</p>
+<table>
+<thead>
+<tr>
+<th>协议</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DoT</td>
+<td>DNS over TLS</td>
+</tr>
+<tr>
+<td>DoH</td>
+<td>DNS over HTTPS</td>
+</tr>
+<tr>
+<td>DoQ</td>
+<td>DNS over QUIC</td>
+</tr>
+</tbody>
+</table>
+<h4 id="dns-ttl">DNS 的 TTL 是什么？</h4>
+<p>表示一条 DNS 记录可以被缓存的时间。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">api.example.com
+
+IP  = 203.0.113.20
+TTL = 300 秒
+</code></pre></div>
+<p>解析器通常可以在剩余有效期内复用这个结果。</p>
+<p>DNS TTL 和 IP 报文中的 TTL 不是一回事：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">DNS TTL：缓存记录的有效时间，单位为秒。
+
+IP TTL：限制数据包在网络中的转发寿命。
+</code></pre></div>
+<h4 id="dns_3">常用 DNS 排查指令</h4>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash"><span class="c1"># 查询域名</span>
+nslookup<span class="w"> </span>example.com
+
+<span class="c1"># 查询 IPv4 地址</span>
+dig<span class="w"> </span>example.com<span class="w"> </span>A
+
+<span class="c1"># 查询 IPv6 地址</span>
+dig<span class="w"> </span>example.com<span class="w"> </span>AAAA
+
+<span class="c1"># 查询别名</span>
+dig<span class="w"> </span>example.com<span class="w"> </span>CNAME
+
+<span class="c1"># 指定 DNS 服务器进行查询</span>
+dig<span class="w"> </span>@8.8.8.8<span class="w"> </span>example.com
+
+<span class="c1"># 从 DNS 根开始追踪委派过程</span>
+dig<span class="w"> </span>+trace<span class="w"> </span>example.com
+</code></pre></div>
+<h4 id="dns_4">DNS 如何实现负载均衡？</h4>
+<p>一个域名可以返回多个 IP 地址：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">api.example.com
+      │
+      ├── 203.0.113.10
+      ├── 203.0.113.11
+      └── 203.0.113.12
+</code></pre></div>
+<p>DNS 可以根据策略调整返回结果，使不同客户端访问不同的服务器。</p>
+<p>但 DNS 缓存会影响调度实时性，而且返回多个地址不意味着客户端一定会均匀使用它们。</p>
+<p>因此 DNS 负载均衡常与 Nginx、网关及其他负载均衡系统结合使用。</p>
+<hr />
+<h2 id="sse-websocket">六、实时通信：轮询、SSE 与 WebSocket</h2>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    P["短轮询：客户端反复请求"] --&gt; SSE["SSE：服务器单向持续推送"] --&gt; WS["WebSocket：全双工长连接"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这是整个应用层中与你的 AI Agent 开发方向最直接相关的一部分。</p>
+<h3 id="516">5.16 短轮询与长轮询</h3>
+<h4 id="1-polling">1. 短轮询 Polling</h4>
+<p>客户端每隔固定时间主动向服务端查询一次。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端                         服务端
+
+   │──── 查询任务状态 ──────────&gt;│
+   │&lt;─── running ───────────────│
+   │                             │
+   │       等待 3 秒             │
+   │                             │
+   │──── 查询任务状态 ──────────&gt;│
+   │&lt;─── running ───────────────│
+   │                             │
+   │       等待 3 秒             │
+   │                             │
+   │──── 查询任务状态 ──────────&gt;│
+   │&lt;─── completed ─────────────│
+</code></pre></div>
+<p>Python 示例：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">time</span>
+<span class="kn">import</span> <span class="nn">requests</span>
+
+<span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+        <span class="s2">&quot;http://localhost:8000/runs/123&quot;</span>
+    <span class="p">)</span>
+
+    <span class="n">status</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">&quot;status&quot;</span><span class="p">]</span>
+
+    <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="s2">&quot;completed&quot;</span><span class="p">:</span>
+        <span class="k">break</span>
+
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+</code></pre></div>
+<p>优点是实现简单，兼容性好，服务端无需长时间维持请求。</p>
+<p>缺点是存在大量无效请求，实时性受查询周期限制。</p>
+<h4 id="2-long-polling">2. 长轮询 Long Polling</h4>
+<p>客户端发送请求后，如果服务器暂时没有新数据，不立即返回，而是保持请求，直到出现新数据或者超时。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端                         服务端
+
+   │──── 查询新事件 ────────────&gt;│
+   │                             │
+   │         等待事件             │
+   │                             │
+   │&lt;──── 返回新事件 ────────────│
+   │                             │
+   │──── 再次查询 ──────────────&gt;│
+   │                             │
+   │         等待事件             │
+   │                             │
+   │&lt;──── 返回新事件 ────────────│
+</code></pre></div>
+<p>相比短轮询，可以减少无效请求，提高实时性。</p>
+<p>不过每次返回响应后，客户端通常仍然需要重新发送请求。</p>
+<hr />
+<h3 id="517-sseai-agent">5.17 SSE（AI Agent 开发重点）</h3>
+<p>SSE（Server-Sent Events）是服务端事件推送机制。</p>
+<p>它允许客户端通过一个持续的 HTTP 响应，不断接收服务端发送的事件。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端                           服务端
+
+   │──── HTTP Request ────────────&gt;│
+   │                               │
+   │&lt;──── Event 1 ────────────────│
+   │&lt;──── Event 2 ────────────────│
+   │&lt;──── Event 3 ────────────────│
+   │&lt;──── Event 4 ────────────────│
+   │                               │
+   │       HTTP 响应持续存在        │
+</code></pre></div>
+<p>与长轮询的区别是，一个 SSE 响应可以持续传输多条事件，不必每收到一条事件就重新发送请求。</p>
+<h4 id="sse">SSE 报文格式</h4>
+<p>响应头：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span> <span class="m">200</span> <span class="ne">OK</span>
+<span class="na">Content-Type</span><span class="o">:</span> <span class="l">text/event-stream</span>
+<span class="na">Cache-Control</span><span class="o">:</span> <span class="l">no-cache</span>
+</code></pre></div>
+<p>响应体：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">id: 1
+event: token
+data: {&quot;text&quot;:&quot;你好&quot;}
+
+id: 2
+event: token
+data: {&quot;text&quot;:&quot;，我是&quot;}
+
+id: 3
+event: token
+data: {&quot;text&quot;:&quot;智能助手&quot;}
+
+id: 4
+event: done
+data: {&quot;status&quot;:&quot;completed&quot;}
+</code></pre></div>
+<p>每条事件通过空行进行分隔。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>data</td>
+<td>事件数据</td>
+</tr>
+<tr>
+<td>event</td>
+<td>自定义事件类型</td>
+</tr>
+<tr>
+<td>id</td>
+<td>事件标识</td>
+</tr>
+<tr>
+<td>retry</td>
+<td>建议的重连等待时间，单位为毫秒</td>
+</tr>
+</tbody>
+</table>
+<h4 id="fastapi-sse">FastAPI 如何实现 SSE？</h4>
+<p>可以使用 <code>StreamingResponse</code> 和异步生成器。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">asyncio</span>
+<span class="kn">import</span> <span class="nn">json</span>
+
+<span class="kn">from</span> <span class="nn">fastapi</span> <span class="kn">import</span> <span class="n">FastAPI</span>
+<span class="kn">from</span> <span class="nn">fastapi.responses</span> <span class="kn">import</span> <span class="n">StreamingResponse</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">generate_events</span><span class="p">():</span>
+    <span class="n">tokens</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;你好&quot;</span><span class="p">,</span> <span class="s2">&quot;，我是&quot;</span><span class="p">,</span> <span class="s2">&quot;智能助手&quot;</span><span class="p">]</span>
+
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">token</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tokens</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span>
+            <span class="p">{</span><span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="n">token</span><span class="p">},</span>
+            <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span>
+        <span class="p">)</span>
+
+        <span class="k">yield</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;id: </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;event: token</span><span class="se">\n</span><span class="s2">&quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;data: </span><span class="si">{</span><span class="n">data</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+
+        <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
+
+    <span class="k">yield</span> <span class="s1">&#39;event: done</span><span class="se">\n</span><span class="s1">data: {&quot;status&quot;:&quot;completed&quot;}</span><span class="se">\n\n</span><span class="s1">&#39;</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/stream&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">stream</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">StreamingResponse</span><span class="p">(</span>
+        <span class="n">generate_events</span><span class="p">(),</span>
+        <span class="n">media_type</span><span class="o">=</span><span class="s2">&quot;text/event-stream&quot;</span><span class="p">,</span>
+        <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;Cache-Control&quot;</span><span class="p">:</span> <span class="s2">&quot;no-cache&quot;</span><span class="p">}</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>这里的核心是 <code>yield</code>。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">普通函数 return：
+
+生成全部结果
+      │
+      ▼
+一次性返回
+
+异步生成器 yield：
+
+生成部分结果 → 返回
+生成部分结果 → 返回
+生成部分结果 → 返回
+</code></pre></div>
+<p>不过 <code>yield</code> 不保证每次都会形成独立的 TCP 报文，代理服务器和网络缓冲也可能影响客户端实际收到数据的时间。</p>
+<h4 id="sse_1">浏览器如何接收 SSE？</h4>
+<div class="codehilite" data-lang="javascript"><pre><code class="language-javascript"><span class="kd">const</span><span class="w"> </span><span class="nx">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">EventSource</span><span class="p">(</span><span class="s2">&quot;/stream&quot;</span><span class="p">);</span>
+
+<span class="nx">source</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">&quot;token&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">data</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">data</span><span class="p">.</span><span class="nx">text</span><span class="p">);</span>
+<span class="p">});</span>
+
+<span class="nx">source</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">&quot;done&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">source</span><span class="p">.</span><span class="nx">close</span><span class="p">();</span>
+<span class="p">});</span>
+</code></pre></div>
+<p>浏览器原生 <code>EventSource</code> 支持 GET 请求和自动重连，但不能自由设置请求方法及自定义请求头。</p>
+<p>因此许多需要 POST 请求和 Authorization Header 的大模型 API，会通过 <code>fetch</code>、HTTPX 等方式接收和解析 SSE 格式的响应，而不是直接使用 EventSource。</p>
+<h4 id="sse_2">SSE 断线重连如何实现？</h4>
+<p>浏览器原生 EventSource 支持自动重连，并可以携带最后接收的事件 ID：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">Last-Event-ID: 105</span>
+</code></pre></div>
+<p>服务端根据这个 ID，继续发送后续事件。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Agent Run 123
+
+事件101：任务开始
+事件102：模型思考
+事件103：调用工具
+事件104：工具执行完成
+事件105：生成答案
+            │
+            × 网络断开
+            │
+事件106：继续生成
+事件107：任务完成
+            │
+客户端重新连接
+Last-Event-ID: 105
+            │
+            ▼
+重新发送事件106、107
+</code></pre></div>
+<p>但 SSE 协议本身不负责保存历史事件。要实现真正的断线恢复，服务端仍然需要事件持久化、事件序号、重放机制和必要的去重逻辑。</p>
+<h4 id="sse_3">SSE 为什么需要心跳？</h4>
+<p>如果 Agent 正在执行一个耗时很长的工具，几十秒没有生成任何事件，中间代理可能会因为连接空闲而关闭它。</p>
+<p>SSE 可以周期性发送注释作为心跳：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">: heartbeat
+</code></pre></div>
+<p>这类注释不会作为普通事件交付给 EventSource 的事件监听器，但可以帮助维持传输通道的活跃。</p>
+<hr />
+<h3 id="518-websocket">5.18 WebSocket（高频）</h3>
+<p>WebSocket 是一种支持客户端与服务端全双工通信的应用层协议。</p>
+<p>连接建立后，双方都可以主动发送消息，不必遵循普通 HTTP 的请求响应模式。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端                           服务端
+
+   │══════ 建立 WebSocket ═════════│
+   │                               │
+   │──── 消息 A ──────────────────&gt;│
+   │&lt;──── 消息 B ──────────────────│
+   │&lt;──── 消息 C ──────────────────│
+   │──── 消息 D ──────────────────&gt;│
+   │──── 消息 E ──────────────────&gt;│
+   │                               │
+   │══════ 双向持续通信 ═══════════│
+</code></pre></div>
+<h4 id="websocket">WebSocket 如何建立连接？</h4>
+<p>经典 HTTP/1.1 WebSocket 握手利用 HTTP Upgrade 机制。</p>
+<p>客户端发送：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="nf">GET</span> <span class="nn">/ws</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+<span class="na">Host</span><span class="o">:</span> <span class="l">example.com</span>
+<span class="na">Upgrade</span><span class="o">:</span> <span class="l">websocket</span>
+<span class="na">Connection</span><span class="o">:</span> <span class="l">Upgrade</span>
+<span class="na">Sec-WebSocket-Key</span><span class="o">:</span> <span class="l">dGhlIHNhbXBsZSBub25jZQ==</span>
+<span class="na">Sec-WebSocket-Version</span><span class="o">:</span> <span class="l">13</span>
+</code></pre></div>
+<p>服务端返回：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span> <span class="m">101</span> <span class="ne">Switching Protocols</span>
+<span class="na">Upgrade</span><span class="o">:</span> <span class="l">websocket</span>
+<span class="na">Connection</span><span class="o">:</span> <span class="l">Upgrade</span>
+<span class="na">Sec-WebSocket-Accept</span><span class="o">:</span> <span class="l">s3pPLMBiTxaQ9kYGzzhZRbK+xOo=</span>
+</code></pre></div>
+<p>随后双方切换到 WebSocket 帧通信。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">TCP 连接建立
+      │
+      ▼
+HTTP Upgrade 握手
+      │
+      ▼
+101 Switching Protocols
+      │
+      ▼
+WebSocket 帧通信
+</code></pre></div>
+<p>HTTP/2 和 HTTP/3 也可以通过扩展 CONNECT 机制承载 WebSocket，并不都采用经典的 101 升级流程。</p>
+<h4 id="fastapi-websocket">FastAPI 实现 WebSocket</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">fastapi</span> <span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">WebSocket</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">websocket</span><span class="p">(</span><span class="s2">&quot;/ws&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">websocket_endpoint</span><span class="p">(</span><span class="n">ws</span><span class="p">:</span> <span class="n">WebSocket</span><span class="p">):</span>
+    <span class="k">await</span> <span class="n">ws</span><span class="o">.</span><span class="n">accept</span><span class="p">()</span>
+
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">message</span> <span class="o">=</span> <span class="k">await</span> <span class="n">ws</span><span class="o">.</span><span class="n">receive_text</span><span class="p">()</span>
+
+        <span class="k">await</span> <span class="n">ws</span><span class="o">.</span><span class="n">send_text</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;收到消息：</span><span class="si">{</span><span class="n">message</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+</code></pre></div>
+<p>客户端：</p>
+<div class="codehilite" data-lang="javascript"><pre><code class="language-javascript"><span class="kd">const</span><span class="w"> </span><span class="nx">ws</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">WebSocket</span><span class="p">(</span><span class="s2">&quot;ws://localhost:8000/ws&quot;</span><span class="p">);</span>
+
+<span class="nx">ws</span><span class="p">.</span><span class="nx">onopen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">ws</span><span class="p">.</span><span class="nx">send</span><span class="p">(</span><span class="s2">&quot;Hello Agent&quot;</span><span class="p">);</span>
+<span class="p">};</span>
+
+<span class="nx">ws</span><span class="p">.</span><span class="nx">onmessage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">data</span><span class="p">);</span>
+<span class="p">};</span>
+</code></pre></div>
+<p>WebSocket 支持文本帧、二进制帧，以及 Ping、Pong、Close 等控制帧。</p>
+<p>其中 Ping/Pong 可以用于连接心跳检测。</p>
+<h4 id="ws-wss">ws 和 wss 有什么区别？</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">ws://      普通 WebSocket
+
+wss://     使用 TLS 保护的 WebSocket
+</code></pre></div>
+<p>类似于 HTTP 和 HTTPS 的区别。</p>
+<hr />
+<h3 id="519-sse-websocket-agent">5.19 SSE 与 WebSocket 的区别（Agent 面试必考）</h3>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>SSE</th>
+<th>WebSocket</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>通信方向</td>
+<td>服务端向客户端推送</td>
+<td>全双工</td>
+</tr>
+<tr>
+<td>协议形式</td>
+<td>HTTP 响应中的事件流</td>
+<td>独立的消息帧协议</td>
+</tr>
+<tr>
+<td>数据类型</td>
+<td>UTF-8 文本</td>
+<td>文本和二进制</td>
+</tr>
+<tr>
+<td>浏览器自动重连</td>
+<td>EventSource 支持</td>
+<td>通常自行实现</td>
+</tr>
+<tr>
+<td>消息恢复</td>
+<td>支持事件 ID，需服务端配合</td>
+<td>通常自行设计</td>
+</tr>
+<tr>
+<td>实现复杂度</td>
+<td>相对较低</td>
+<td>相对较高</td>
+</tr>
+<tr>
+<td>典型应用</td>
+<td>LLM 输出、任务进度</td>
+<td>聊天、实时协作、游戏</td>
+</tr>
+</tbody>
+</table>
+<h4 id="api-sse-websocket">为什么大模型 API 经常使用 SSE 而不是 WebSocket？</h4>
+<p>因为大模型生成任务通常具有这样的特点：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户一次性提交 Prompt
+          │
+          ▼
+大模型持续生成 Token
+          │
+          ▼
+服务端持续向客户端输出
+</code></pre></div>
+<p>主要的数据流动方向是服务端到客户端。</p>
+<p>SSE 已经能够满足需求，同时可以直接复用 HTTP 认证、网关和其他基础设施，减少额外的通信协议管理。</p>
+<p>如果是实时语音交互、持续的双向数据输入、用户随时打断等场景，WebSocket 或其他双向实时通信机制可能更加合适。</p>
+<h4 id="agent">Agent 系统如何选择通信方案？</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">普通查询接口
+    └── HTTP REST API
+
+模型 Token 流式输出
+    └── SSE
+
+Agent 执行进度、工具调用事件
+    └── SSE
+
+审批、取消、修改任务
+    └── HTTP POST / PATCH
+
+高频双向实时控制
+    └── WebSocket
+
+实时语音、音视频通信
+    └── WebRTC 等实时通信方案
+</code></pre></div>
+<p>单纯因为 Agent 需要人工审批，并不意味着必须使用 WebSocket。</p>
+<p>完全可以通过 HTTP 接收审批请求，通过 SSE 推送任务状态。</p>
+<hr />
+<h3 id="520-http-streaming-sse">5.20 HTTP Streaming 和 SSE 是一回事吗？</h3>
+<p>不是。这也是实际开发中容易混淆的概念。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">HTTP Streaming
+│
+├── 普通文本流
+├── 二进制文件流
+├── NDJSON
+└── SSE 事件流
+</code></pre></div>
+<p>HTTP Streaming 是持续传输响应内容的一种方式。</p>
+<p>SSE 则在流式响应的基础上定义了事件格式、事件 ID、事件类型和重连相关规则。</p>
+<h4 id="http11-chunked">HTTP/1.1 分块传输 Chunked</h4>
+<p>如果服务端在开始响应时不知道最终响应长度，可以使用：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">Transfer-Encoding: chunked</span>
+</code></pre></div>
+<p>发送过程类似：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">5
+Hello
+5
+World
+0
+</code></pre></div>
+<p>上面是简化后的显示形式，实际分块编码使用规定的 CRLF 分隔。</p>
+<p>每个块包含长度及数据，最后用零长度块表示结束。</p>
+<p>HTTP/2 和 HTTP/3 使用自身的帧机制传输响应，不使用 HTTP/1.1 的 chunked 编码。</p>
+<h4 id="_10">需要区分四种边界</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">大模型 Token
+      │
+      ▼
+SSE Event
+      │
+      ▼
+HTTP Chunk / Frame
+      │
+      ▼
+TCP Segment 或 QUIC Packet
+</code></pre></div>
+<p>这四种边界不一定一一对应。</p>
+<p>一个 SSE 事件可能包含多个 Token，也可能被拆分到多个网络数据块中。</p>
+<p>因此解析大模型流式响应时，不能认为每次从网络读取的数据就是一条完整 JSON 消息。</p>
+<hr />
+<h2 id="cors">七、CORS 跨域问题</h2>
+<h3 id="521">5.21 什么是同源策略？</h3>
+<p>浏览器的同源策略用于限制不同来源的网页脚本相互访问受保护的数据。</p>
+<p>两个 URL 要满足同源，需要三个条件相同：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">协议 + 域名 + 端口
+</code></pre></div>
+<p>例如：</p>
+<table>
+<thead>
+<tr>
+<th>URL A</th>
+<th>URL B</th>
+<th>是否同源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="http://localhost:8000/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">localhost</a></td>
+<td><a href="http://localhost:8000/api?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">localhost</a></td>
+<td>是</td>
+</tr>
+<tr>
+<td><a href="http://localhost:3000/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">localhost</a></td>
+<td><a href="http://localhost:8000/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">localhost</a></td>
+<td>否</td>
+</tr>
+<tr>
+<td><a href="http://example.com/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">example.com</a></td>
+<td><a href="https://example.com/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">example.com</a></td>
+<td>否</td>
+</tr>
+<tr>
+<td><a href="https://api.example.com/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">api.example.com</a></td>
+<td><a href="https://www.example.com/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">example.com</a></td>
+<td>否</td>
+</tr>
+</tbody>
+</table>
+<p>前后端分离开发时，经常出现：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">前端 React / Vue
+localhost:3000
+      │
+      │ 请求 API
+      ▼
+FastAPI
+localhost:8000
+</code></pre></div>
+<p>因为端口不同，属于跨域请求。</p>
+<h3 id="522-cors">5.22 CORS 如何解决跨域？</h3>
+<p>CORS（Cross-Origin Resource Sharing）允许服务端声明哪些来源可以跨域访问资源。</p>
+<p>例如服务端返回：</p>
+<div class="codehilite" data-lang="http"><pre><code class="language-http"><span class="err">Access-Control-Allow-Origin: http://localhost:3000</span>
+</code></pre></div>
+<p>浏览器据此决定是否允许前端 JavaScript 读取响应。</p>
+<h4 id="preflight">什么是预检请求 Preflight？</h4>
+<p>某些跨域请求正式发送之前，浏览器会先发送 OPTIONS 请求，询问服务端是否允许。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">浏览器                           FastAPI
+
+   │──── OPTIONS /api/runs ───────&gt;│
+   │                               │
+   │&lt;──── 允许来源、方法、请求头 ───│
+   │                               │
+   │──── POST /api/runs ──────────&gt;│
+   │&lt;──── 正式响应 ───────────────│
+</code></pre></div>
+<p>例如包含 <code>Authorization</code> 请求头，或者使用 <code>application/json</code> 的常见跨域 POST 请求，通常需要预检。</p>
+<h4 id="fastapi">FastAPI 如何解决跨域？</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">fastapi</span> <span class="kn">import</span> <span class="n">FastAPI</span>
+<span class="kn">from</span> <span class="nn">fastapi.middleware.cors</span> <span class="kn">import</span> <span class="n">CORSMiddleware</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+
+<span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span>
+    <span class="n">CORSMiddleware</span><span class="p">,</span>
+    <span class="n">allow_origins</span><span class="o">=</span><span class="p">[</span>
+        <span class="s2">&quot;http://localhost:3000&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;https://example.com&quot;</span>
+    <span class="p">],</span>
+    <span class="n">allow_credentials</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">allow_methods</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;GET&quot;</span><span class="p">,</span> <span class="s2">&quot;POST&quot;</span><span class="p">,</span> <span class="s2">&quot;PATCH&quot;</span><span class="p">,</span> <span class="s2">&quot;DELETE&quot;</span><span class="p">],</span>
+    <span class="n">allow_headers</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;Authorization&quot;</span><span class="p">,</span> <span class="s2">&quot;Content-Type&quot;</span><span class="p">]</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>对于需要携带 Cookie 等凭据的请求，应当明确配置允许的来源，不应简单使用通配符。</p>
+<h4 id="cors-api">CORS 能够防止别人调用我的 API 吗？</h4>
+<p>不能。</p>
+<p>CORS 主要是浏览器执行的安全机制，而不是服务端身份认证机制。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">浏览器 JavaScript
+    └── 受到同源策略和 CORS 约束
+
+Python requests
+    └── 不受浏览器 CORS 约束
+
+curl
+    └── 不受浏览器 CORS 约束
+</code></pre></div>
+<p>因此真正的 API 安全仍然依赖认证、权限检查、限流等服务端机制。</p>
+<hr />
+<h2 id="url">八、综合题：从输入 URL 到网页显示发生了什么？</h2>
+<p>这是计算机网络最经典的综合面试题，能够将前五个阶段串联起来。</p>
+<p>假设浏览器访问一个尚未缓存、没有可复用连接的 HTTPS 网站，并采用 HTTP over TCP：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入 https://example.com
+             │
+             ▼
+┌─────────────────────────────┐
+│ 1. URL 解析                  │
+│    协议、域名、端口、路径     │
+└──────────────┬──────────────┘
+               ▼
+┌─────────────────────────────┐
+│ 2. 检查浏览器缓存            │
+│    强缓存、已有资源等         │
+└──────────────┬──────────────┘
+               ▼
+┌─────────────────────────────┐
+│ 3. DNS 解析                  │
+│    获取目标 IP 地址          │
+└──────────────┬──────────────┘
+               ▼
+┌─────────────────────────────┐
+│ 4. 查询路由与下一跳 MAC      │
+│    路由表、ARP / NDP         │
+└──────────────┬──────────────┘
+               ▼
+┌─────────────────────────────┐
+│ 5. TCP 三次握手              │
+│    建立可靠传输连接           │
+└──────────────┬──────────────┘
+               ▼
+┌─────────────────────────────┐
+│ 6. TLS 握手                  │
+│    证书验证、密钥协商         │
+└──────────────┬──────────────┘
+               ▼
+┌─────────────────────────────┐
+│ 7. 发送 HTTP 请求            │
+│    方法、请求头、请求体       │
+└──────────────┬──────────────┘
+               ▼
+┌─────────────────────────────┐
+│ 8. 服务端处理                │
+│    网关、应用、数据库等       │
+└──────────────┬──────────────┘
+               ▼
+┌─────────────────────────────┐
+│ 9. 返回 HTTP 响应            │
+│    状态码、响应头、响应体     │
+└──────────────┬──────────────┘
+               ▼
+┌─────────────────────────────┐
+│ 10. 浏览器解析与渲染         │
+│     HTML、CSS、JS、布局绘制   │
+└──────────────┬──────────────┘
+               ▼
+          网页显示完成
+</code></pre></div>
+<p>浏览器渲染过程中还可能发现新的 CSS、JavaScript、图片等资源，并继续发起网络请求。</p>
+<p>连接也不一定立即关闭，可以继续复用。</p>
+<p>如果采用 HTTP/3，则传统 TCP 握手与 TLS 握手部分会由 QUIC 的连接建立过程替代。</p>
+<hr />
+<h2 id="agenthub">九、结合 AgentHub 的工程面试题</h2>
+<h3 id="1-agent-api">1. 如何设计一个支持流式输出和人工审批的 Agent API？</h3>
+<p>可以采用普通 HTTP API + SSE。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">POST /runs
+    创建 Agent Run
+
+GET /runs/{run_id}
+    查询执行状态
+
+GET /runs/{run_id}/events
+    SSE 订阅执行事件
+
+POST /runs/{run_id}/approve
+    审批工具调用
+
+POST /runs/{run_id}/cancel
+    请求取消任务
+</code></pre></div>
+<p>整体架构：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">              前端
+                │
+       ┌────────┴────────┐
+       │                 │
+    HTTP API          SSE 订阅
+       │                 ▲
+       ▼                 │
+     FastAPI          事件服务
+       │                 ▲
+       ▼                 │
+   Agent Runtime ──&gt; Event Store
+       │
+       ├── 模型调用
+       ├── 工具调用
+       ├── 人工审批
+       └── Checkpoint
+</code></pre></div>
+<p>普通 HTTP API 负责控制，SSE 负责观察，Runtime 负责执行。</p>
+<p>这样可以避免将业务执行过度绑定在某个前端网络连接上。</p>
+<h3 id="2_2">2. 大模型流式输出过程中网络断开怎么办？</h3>
+<p>需要区分两种不同的连接：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">前端 ←── SSE ── Agent Backend ←── SSE ── LLM API
+         │                            │
+      连接 A                        连接 B
+</code></pre></div>
+<p>连接 A 断开：如果 Agent Runtime 与前端连接生命周期分离，可以继续执行任务，前端重连后恢复事件订阅。</p>
+<p>连接 B 断开：需要判断模型服务是否支持恢复生成、是否已经产生工具调用，以及当前执行状态是否可以安全重试。</p>
+<p>尤其是在工具已经执行完成的情况下，不能简单地从头重新运行整个 Agent。</p>
+<h3 id="3-nginx-sse-token">3. 为什么 Nginx 代理 SSE 时，可能出现一次性输出大量 Token？</h3>
+<p>因为代理服务器可能开启响应缓冲，将部分响应内容积累后再发送给客户端。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">模型实时生成：
+
+T1 → T2 → T3 → T4
+              │
+              ▼
+         Nginx 缓冲区
+              │
+              ▼
+客户端一次收到 T1、T2、T3、T4
+</code></pre></div>
+<p>常见的 Nginx SSE 代理配置思路：</p>
+<div class="codehilite" data-lang="nginx"><pre><code class="language-nginx"><span class="k">location</span><span class="w"> </span><span class="s">/api/stream</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://backend</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">proxy_http_version</span><span class="w"> </span><span class="mi">1</span><span class="s">.1</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">proxy_buffering</span><span class="w"> </span><span class="no">off</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">proxy_cache</span><span class="w"> </span><span class="no">off</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">proxy_read_timeout</span><span class="w"> </span><span class="s">300s</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>需要根据业务设置合理的读取超时，并配合服务端事件刷新、心跳和客户端处理机制。</p>
+<h3 id="4-http-429500504">4. 收到 HTTP 429、500、504 怎么办？</h3>
+<table>
+<thead>
+<tr>
+<th>错误</th>
+<th>建议处理方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400、422</td>
+<td>检查参数及请求结构</td>
+</tr>
+<tr>
+<td>401</td>
+<td>检查 API Key 或刷新 Token</td>
+</tr>
+<tr>
+<td>403</td>
+<td>检查权限，不应盲目重试</td>
+</tr>
+<tr>
+<td>429</td>
+<td>限流处理、指数退避、遵守 Retry-After</td>
+</tr>
+<tr>
+<td>500</td>
+<td>判断是否为临时异常，有限重试</td>
+</tr>
+<tr>
+<td>502</td>
+<td>检查上游服务及连接</td>
+</tr>
+<tr>
+<td>503</td>
+<td>退避、降级、切换服务</td>
+</tr>
+<tr>
+<td>504</td>
+<td>判断执行结果是否未知，再决定如何恢复</td>
+</tr>
+</tbody>
+</table>
+<p>对于有副作用的操作，即使出现 500、502、504，也不能默认服务端没有执行成功。</p>
+<h3 id="5-http-200">5. HTTP 流式请求已经返回 200，后续执行失败怎么办？</h3>
+<p>HTTP 状态码通常在响应开始时就已经发送。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">HTTP 200 OK
+      │
+      ├── Token 1
+      ├── Token 2
+      ├── Tool Call
+      │
+      × 工具执行异常
+</code></pre></div>
+<p>此时已经不能将 HTTP 状态码重新改成 500。</p>
+<p>因此流式 API 应当设计应用层错误事件：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">event: error
+data: {&quot;code&quot;:&quot;TOOL_TIMEOUT&quot;,&quot;retryable&quot;:true}
+</code></pre></div>
+<p>并在后台持久化最终任务状态。</p>
+<p>客户端不能只根据 HTTP 200 就认为整个 Agent 任务成功，还需要检查结束事件或查询最终执行状态。</p>
+<p>这也是 Agent Runtime 设计中非常重要的可靠性问题。</p>
+<hr />
+<h2 id="_11">十、应用层高频面试题汇总</h2>
+<table>
+<thead>
+<tr>
+<th>面试题</th>
+<th>核心回答关键词</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP 为什么是无状态的？</td>
+<td>请求之间不自动继承业务状态</td>
+</tr>
+<tr>
+<td>GET 和 POST 的区别？</td>
+<td>语义、安全性、幂等性</td>
+</tr>
+<tr>
+<td>PUT 和 PATCH 的区别？</td>
+<td>完整替换、部分修改</td>
+</tr>
+<tr>
+<td>为什么 DELETE 是幂等的？</td>
+<td>最终资源状态相同</td>
+</tr>
+<tr>
+<td>POST 如何实现幂等？</td>
+<td>幂等键、原子登记、执行记录</td>
+</tr>
+<tr>
+<td>401 和 403 的区别？</td>
+<td>认证失败、访问被拒绝</td>
+</tr>
+<tr>
+<td>502 和 504 的区别？</td>
+<td>上游响应异常、上游响应超时</td>
+</tr>
+<tr>
+<td>Cookie 和 Session 的区别？</td>
+<td>客户端携带机制、服务端会话</td>
+</tr>
+<tr>
+<td>JWT 的组成是什么？</td>
+<td>Header、Payload、Signature</td>
+</tr>
+<tr>
+<td>JWT 是否进行了加密？</td>
+<td>常见签名型 JWT 未加密</td>
+</tr>
+<tr>
+<td>JWT 如何实现主动注销？</td>
+<td>短有效期、撤销列表、版本控制</td>
+</tr>
+<tr>
+<td>强缓存和协商缓存的区别？</td>
+<td>直接使用、服务端验证</td>
+</tr>
+<tr>
+<td>no-cache 和 no-store 的区别？</td>
+<td>使用前验证、禁止存储</td>
+</tr>
+<tr>
+<td>HTTP 长连接有什么作用？</td>
+<td>连接复用、减少握手</td>
+</tr>
+<tr>
+<td>HTTP/2 如何实现多路复用？</td>
+<td>二进制分帧、Stream ID</td>
+</tr>
+<tr>
+<td>HTTP/2 为什么仍存在队头阻塞？</td>
+<td>TCP 有序字节流交付</td>
+</tr>
+<tr>
+<td>HTTP/3 为什么使用 UDP？</td>
+<td>基于 QUIC 实现新传输机制</td>
+</tr>
+<tr>
+<td>HTTP 和 HTTPS 的区别？</td>
+<td>TLS、机密性、完整性、认证</td>
+</tr>
+<tr>
+<td>HTTPS 为什么使用对称加密？</td>
+<td>批量数据加密效率高</td>
+</tr>
+<tr>
+<td>数字证书解决什么问题？</td>
+<td>公钥与身份之间的可信绑定</td>
+</tr>
+<tr>
+<td>TLS 1.3 握手过程？</td>
+<td>参数协商、密钥协商、身份验证</td>
+</tr>
+<tr>
+<td>什么是前向保密？</td>
+<td>长期私钥泄露不直接危及历史会话</td>
+</tr>
+<tr>
+<td>DNS 解析过程？</td>
+<td>本地缓存、递归解析器、各级服务器</td>
+</tr>
+<tr>
+<td>DNS 使用 TCP 还是 UDP？</td>
+<td>两者都使用</td>
+</tr>
+<tr>
+<td>DNS TTL 和 IP TTL 的区别？</td>
+<td>缓存时间、转发寿命</td>
+</tr>
+<tr>
+<td>SSE 与 WebSocket 的区别？</td>
+<td>单向推送、全双工</td>
+</tr>
+<tr>
+<td>SSE 如何实现断线恢复？</td>
+<td>Last-Event-ID、事件持久化</td>
+</tr>
+<tr>
+<td>大模型 API 为什么使用 SSE？</td>
+<td>单向持续输出、HTTP 兼容性</td>
+</tr>
+<tr>
+<td>Streaming 和 SSE 的区别？</td>
+<td>流式传输方式、标准化事件格式</td>
+</tr>
+<tr>
+<td>CORS 跨域是什么？</td>
+<td>浏览器同源策略、服务端授权来源</td>
+</tr>
+<tr>
+<td>OPTIONS 预检请求有什么用？</td>
+<td>检查跨域请求是否被允许</td>
+</tr>
+<tr>
+<td>输入 URL 后发生了什么？</td>
+<td>DNS、TCP、TLS、HTTP、渲染</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_12">十一、本阶段学习重点</h2>
+<p>考虑到你的求职方向，不需要在所有知识点上平均分配精力。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">★★★★★ 必须熟练掌握
+
+HTTP 请求方法与状态码
+HTTP 幂等性
+Cookie、Session、Token、JWT
+HTTP/1.1、HTTP/2、HTTP/3
+HTTPS 与 TLS 握手
+SSE 与 WebSocket
+流式响应及断线恢复
+
+★★★★☆ 理解原理并能够回答追问
+
+DNS 解析过程
+HTTP 缓存
+数字证书与 CA
+对称加密、非对称加密
+HTTP 长连接与连接复用
+CORS 跨域
+轮询与长轮询
+
+★★★☆☆ 了解概念即可
+
+HPACK、QPACK 的具体编码
+密码学算法的数学推导
+DNS 各类扩展记录
+HTTP/2 帧的具体二进制结构
+</code></pre></div>
+<p>前五个阶段至此已经覆盖了完整的计算机网络协议栈。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">物理层        如何传输比特
+    ↑
+数据链路层    如何进行相邻节点通信
+    ↑
+网络层        如何实现跨网络寻址和转发
+    ↑
+传输层        如何实现进程之间的数据传输
+    ↑
+应用层        如何定义业务通信规则
+</code></pre></div>
+<p><strong>下一阶段是网络编程与 I/O 模型。</strong></p>
+<p>这部分将从协议原理进入操作系统和代码实现，重点讲解 Socket、阻塞与非阻塞、同步与异步、select、poll、epoll、Reactor、asyncio，以及 FastAPI 为什么能够支持高并发网络请求。</p>
+<p>对于 Python 后端和 AI Agent 开发岗位，这也是非常值得深入掌握的一章。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#http">一、HTTP 基础</a></li><li class="lv3"><a href="#51-http">5.1 HTTP 是什么？</a></li><li class="lv3"><a href="#52-http">5.2 HTTP 请求与响应结构</a></li><li class="lv3"><a href="#53-http">5.3 HTTP 请求方法（必考）</a></li><li class="lv3"><a href="#54-http">5.4 HTTP 的安全性与幂等性（重点）</a></li><li class="lv3"><a href="#55-http">5.5 HTTP 常见状态码（必考）</a></li><li class="lv2"><a href="#http_2">二、HTTP 状态管理与缓存</a></li><li class="lv3"><a href="#56-cookiesessiontokenjwt">5.6 Cookie、Session、Token、JWT（必考）</a></li><li class="lv3"><a href="#57-http">5.7 HTTP 缓存机制（高频）</a></li><li class="lv2"><a href="#http_3">三、HTTP 连接管理与协议演进</a></li><li class="lv3"><a href="#58-http">5.8 HTTP 长连接与短连接</a></li><li class="lv3"><a href="#59-http10http11http2http3">5.9 HTTP/1.0、HTTP/1.1、HTTP/2、HTTP/3（必考）</a></li><li class="lv2"><a href="#https-tls">四、HTTPS 与 TLS（核心重点）</a></li><li class="lv3"><a href="#510-http-https">5.10 HTTP 和 HTTPS 的区别</a></li><li class="lv3"><a href="#511">5.11 对称加密、非对称加密、哈希与数字签名</a></li><li class="lv3"><a href="#512-ca">5.12 数字证书与 CA</a></li><li class="lv3"><a href="#513-tls">5.13 TLS 握手过程（必考）</a></li><li class="lv2"><a href="#dns">五、DNS 域名解析</a></li><li class="lv3"><a href="#514-dns">5.14 DNS 是什么？</a></li><li class="lv3"><a href="#515-dns">5.15 DNS 完整解析流程（必考）</a></li><li class="lv2"><a href="#sse-websocket">六、实时通信：轮询、SSE 与 WebSocket</a></li><li class="lv3"><a href="#516">5.16 短轮询与长轮询</a></li><li class="lv3"><a href="#517-sseai-agent">5.17 SSE（AI Agent 开发重点）</a></li><li class="lv3"><a href="#518-websocket">5.18 WebSocket（高频）</a></li><li class="lv3"><a href="#519-sse-websocket-agent">5.19 SSE 与 WebSocket 的区别（Agent 面试必考）</a></li><li class="lv3"><a href="#520-http-streaming-sse">5.20 HTTP Streaming 和 SSE 是一回事吗？</a></li><li class="lv2"><a href="#cors">七、CORS 跨域问题</a></li><li class="lv3"><a href="#521">5.21 什么是同源策略？</a></li><li class="lv3"><a href="#522-cors">5.22 CORS 如何解决跨域？</a></li><li class="lv2"><a href="#url">八、综合题：从输入 URL 到网页显示发生了什么？</a></li><li class="lv2"><a href="#agenthub">九、结合 AgentHub 的工程面试题</a></li><li class="lv3"><a href="#1-agent-api">1. 如何设计一个支持流式输出和人工审批的 Agent API？</a></li><li class="lv3"><a href="#2_2">2. 大模型流式输出过程中网络断开怎么办？</a></li><li class="lv3"><a href="#3-nginx-sse-token">3. 为什么 Nginx 代理 SSE 时，可能出现一次性输出大量 Token？</a></li><li class="lv3"><a href="#4-http-429500504">4. 收到 HTTP 429、500、504 怎么办？</a></li><li class="lv3"><a href="#5-http-200">5. HTTP 流式请求已经返回 200，后续执行失败怎么办？</a></li><li class="lv2"><a href="#_11">十、应用层高频面试题汇总</a></li><li class="lv2"><a href="#_12">十一、本阶段学习重点</a></li></ul></div></aside></div>'
+<script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="computer-network-deep:05",moduleId="computer-network-deep";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
+// ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
+(function(){
+  // 仅章节页：页面上必须有章节导航容器
+  if(!document.querySelector('.chapter-nav'))return;
+  function isTyping(){
+    var el=document.activeElement;
+    if(!el)return false;
+    var tag=(el.tagName||'').toLowerCase();
+    return tag==='input'||tag==='textarea'||tag==='select'||el.isContentEditable;
+  }
+  document.addEventListener('keydown',function(e){
+    if(!(e.ctrlKey||e.metaKey))return;
+    if(e.altKey||e.shiftKey)return;
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    if(isTyping())return;
+    var dir=e.key==='ArrowRight'?'next':'prev';
+    var link=document.querySelector('[data-chapter-nav="'+dir+'"]');
+    // 没有上一章/下一章时不拦截、不跳转
+    if(!link||!link.getAttribute('href'))return;
+    e.preventDefault();
+    link.click();
+  });
+})();
+document.querySelectorAll('.reader-body pre:not(.mermaid)').forEach(function(pre){
+pre.style.position='relative';
+var btn=document.createElement('button');btn.type='button';btn.className='copy-btn';btn.textContent='复制';
+btn.addEventListener('click',function(){
+var code=pre.querySelector('code');var text=(code||pre).innerText;
+var done=function(ok){btn.textContent=ok?'已复制':'复制失败';setTimeout(function(){btn.textContent='复制'},1200)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(false)})}
+else{var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');ta.remove();done(ok)}
+});
+pre.appendChild(btn);
+});
+var otpLinks=[].slice.call(document.querySelectorAll('.sol-rail-right .toc a[href^="#"]'));
+if(otpLinks.length){var otpMap=new Map(otpLinks.map(function(a){return [a.getAttribute('href').slice(1),a]}));
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){otpLinks.forEach(function(a){a.classList.remove('active')});var a=otpMap.get(e.target.id);if(a)a.classList.add('active')}})},{rootMargin:'-12% 0px -78% 0px'});
+otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(h)});}
+
+// ---- 记住上次浏览位置 ----
+// 只存滚动位置，不存正文；用 localStorage 按「模块:章节」记录。
+// 上限：最近 30 条 + 7 天有效期，两者任一超出即清理，避免无限增长。
+(function(){
+  if(!document.querySelector('.reader-body'))return;
+  var KEY='readingPos:v1';
+  var MAX_ITEMS=30;
+  var MAX_AGE_MS=7*24*60*60*1000;
+  var here=moduleId+':'+contentId;
+  var saveTimer=null, restored=false, hintEl=null, fixTimer=null;
+  var totalCache=0, totalCacheAt=0, ignoreScrollUntil=0;
+
+  function readAll(){
+    try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):{};}catch(e){return {};}
+  }
+  function writeAll(obj){
+    try{
+      var now=Date.now();
+      var entries=Object.keys(obj).map(function(k){return [k,obj[k]];})
+        .filter(function(e){return e[1]&&typeof e[1].ratio==='number'&&(now-(e[1].ts||0))<MAX_AGE_MS;})
+        .sort(function(a,b){return (b[1].ts||0)-(a[1].ts||0);})
+        .slice(0,MAX_ITEMS);
+      if(!entries.length){localStorage.removeItem(KEY);return;}
+      var out={};
+      entries.forEach(function(e){out[e[0]]=e[1];});
+      localStorage.setItem(KEY,JSON.stringify(out));
+    }catch(e){}
+  }
+  function docTotal(){
+    var now=Date.now();
+    if(!totalCache || now-totalCacheAt>1000){
+      totalCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      totalCacheAt=now;
+    }
+    return totalCache;
+  }
+  function currentPos(){
+    var total=docTotal();
+    return {y:Math.round(window.scrollY),ratio:Math.min(1,Math.max(0,window.scrollY/total))};
+  }
+  function save(){
+    if(!restored)return;
+    var p=currentPos();
+    var all=readAll();
+    if(p.y<40){ if(all[here]){delete all[here];writeAll(all);} return; }
+    all[here]={y:p.y,ratio:p.ratio,ts:Date.now()};
+    writeAll(all);
+  }
+  function scheduleSave(){
+    if(!restored)return;
+    if(saveTimer)clearTimeout(saveTimer);
+    saveTimer=setTimeout(save,600);
+  }
+  function scrollToQuiet(y){
+    // 页面全局的 scroll-behavior:smooth 会让 scrollTo 变成动画，
+    // 恢复位置与「回到顶部」都需要瞬时跳转，故显式用 instant 并兜底。
+    ignoreScrollUntil=Date.now()+120;  // 这段滚动是程序触发的，不算用户操作
+    try{
+      window.scrollTo({top:y,left:0,behavior:'instant'});
+    }catch(e){
+      var el=document.documentElement;
+      var prev=el.style.scrollBehavior;
+      el.style.scrollBehavior='auto';
+      window.scrollTo(0,y);
+      el.style.scrollBehavior=prev;
+    }
+  }
+  function showHint(){
+    if(hintEl||!document.body)return;
+    hintEl=document.createElement('div');
+    hintEl.className='reading-pos-hint';
+    hintEl.innerHTML='<span>已回到上次阅读位置</span><button type="button">回到顶部</button>';
+    hintEl.querySelector('button').addEventListener('click',function(){
+      if(fixTimer){clearInterval(fixTimer);fixTimer=null;}
+      window.__readingPosRestoreUntil=0;   // 恢复结束，后续滚动正常计进度
+      scrollToQuiet(0);
+      hintEl.classList.remove('show');
+    });
+    document.body.appendChild(hintEl);
+    requestAnimationFrame(function(){hintEl.classList.add('show');});
+    var hintHideTimer=setTimeout(function(){ if(hintEl) hintEl.classList.remove('show'); },10000);
+    var hintStartY=window.scrollY;
+    function hintHideNow(){ if(hintHideTimer){clearTimeout(hintHideTimer);hintHideTimer=null;} if(hintEl)hintEl.classList.remove('show'); }
+    function hintOnScroll(){ if(Date.now()<=ignoreScrollUntil)return; if(Math.abs(window.scrollY-hintStartY)>80)hintHideNow(); }
+    window.addEventListener('wheel',hintHideNow,{passive:true,once:true});
+    window.addEventListener('touchmove',hintHideNow,{passive:true,once:true});
+    window.addEventListener('pointerdown',hintHideNow,{once:true});
+    window.addEventListener('scroll',hintOnScroll,{passive:true});
+  }
+
+  function restore(){
+    var all=readAll();
+    var rec=all[here];
+    if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
+    if(Date.now()-(rec.ts||0)>MAX_AGE_MS){restored=true;return;}
+    var total=docTotal();
+    var target=Math.round((rec.ratio||0)*total);
+    // 图片懒加载会让 scrollHeight 变化；若按像素与按比例差太多，优先按比例
+    if(target<40){restored=true;return;}
+    // 标记：恢复期间的滚动不计入自动判定的阅读进度
+    window.__readingPosRestoreUntil=Date.now()+1600;
+    scrollToQuiet(target);
+    restored=true;
+    showHint();
+    // 图片陆续加载后高度会变，短时间内多次校正，直到稳定或用户主动滚动
+    var tries=0, userScrolled=false;
+    function onUserScroll(){userScrolled=true;}
+    window.addEventListener('pointerdown',onUserScroll,{passive:true});
+    window.addEventListener('keydown',onUserScroll);
+    window.addEventListener('wheel',onUserScroll,{passive:true,once:true});
+    window.addEventListener('touchmove',onUserScroll,{passive:true,once:true});
+    window.addEventListener('scroll',function(){
+      // scrollToQuiet 自身触发的滚动不算用户拖动，避免刚恢复就被误取消
+      if(Date.now()>ignoreScrollUntil)userScrolled=true;
+    },{passive:true});
+    fixTimer=setInterval(function(){
+      tries++;
+      if(userScrolled||tries>8){clearInterval(fixTimer);fixTimer=null;return;}
+      var t2=Math.round((rec.ratio||0)*docTotal());
+      if(Math.abs(window.scrollY-t2)>60)scrollToQuiet(t2);
+    },250);
+  }
+
+  window.addEventListener('scroll',scheduleSave,{passive:true});
+  window.addEventListener('resize',function(){totalCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(document.hidden)save(); });
+  window.addEventListener('pagehide',save);
+  restore();
+})();
+
+// ---- 自动判定「已看过」：停留满 3 分钟 + 滚动到 80% ----
+(function(){
+  if(!document.querySelector('.chapter-status'))return;
+  // 短章节 3 分钟读不完，改为 20 秒：只要认真读完就自动记一轮
+  var READ_MS=20*1000;        // 需要累计可见阅读时长
+  var SCROLL_GOAL=0.8;        // 需要滚动到的文档深度
+  var visibleMs=0, lastTick=0, maxScroll=0, done=false, autoTried=false;
+
+  var docCache=0, docCacheAt=0, scrollRaf=0;
+  function docDepth(){
+    var now=Date.now();
+    // 缓存文档总高度：滚动事件里不再每帧读取 scrollHeight 触发强制布局。
+    if(!docCache || now-docCacheAt>1000){
+      docCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      docCacheAt=now;
+    }
+    return Math.min(1,Math.max(0,window.scrollY/docCache));
+  }
+  function scheduleProgress(){
+    if(scrollRaf)return;
+    scrollRaf=requestAnimationFrame(function(){scrollRaf=0;progress();});
+  }
+  function progress(){
+    // 若刚由「上次浏览位置」恢复滚动，这一次不算用户阅读进度，
+    // 否则一进页面就满足 80% 会立刻误判已读。
+    if(window.__readingPosRestoreUntil && Date.now() < window.__readingPosRestoreUntil)return;
+    maxScroll=Math.max(maxScroll,docDepth());
+  }
+
+  // 可见性：隐藏时暂停累计
+  function tick(){
+    var now=Date.now();
+    if(!document.hidden&&lastTick)visibleMs+=now-lastTick;
+    lastTick=now;
+  }
+  function maybeAuto(){
+    if(authStatus!=='authenticated'||done||autoTried)return;
+    if(visibleMs<READ_MS||maxScroll<SCROLL_GOAL)return;
+    autoTried=true;
+    var btn=document.getElementById('completeChapter');
+    var toast=document.getElementById('chapterToast');
+    // 已手动点过（按钮禁用中）就不重复
+    if(!btn||btn.disabled)return;
+    guestAuth.request('/api/content/complete',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({module_id:moduleId,content_id:contentId})
+    }).then(function(r){return r.ok?r.json():Promise.reject();})
+      .then(function(res){
+        done=true;
+        if(toast){toast.style.color='var(--success)';
+          toast.textContent='已读满 '+Math.round(READ_MS/1000)+' 秒且读到文末，自动记为第 '+res.round_no+' 轮';}
+        if(typeof loadStatus==='function')loadStatus();
+      })
+      .catch(function(){autoTried=false;});
+  }
+
+  // 每 5 秒累计一次可见时长，并检查是否达标
+  lastTick=Date.now();
+  setInterval(function(){
+    tick();progress();maybeAuto();
+  },5000);
+  window.addEventListener('scroll',scheduleProgress,{passive:true});
+  window.addEventListener('resize',function(){docCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){tick();lastTick=0;}else{lastTick=Date.now();}
+  });
+  window.addEventListener('beforeunload',function(){tick();});
+  progress();
+})();
+
+// ---- 章节收藏：写入 favorites 表，收藏中心按模块筛选 ----
+(function(){
+  var btn=document.getElementById('favoriteChapter');
+  if(!btn)return;
+  var URL_KEY='/library/'+moduleId+'/chapter-'+(contentId.indexOf(':')>=0?contentId.split(':').pop():contentId)+'.html';
+  function paint(on){
+    btn.setAttribute('aria-pressed',on?'true':'false');
+    btn.textContent=on?'⭐ 已收藏':'⭐ 收藏';
+  }
+  function key(){ return 'content:'+moduleId+':'+contentId; }
+  // 初始状态只在账号确认后读取；游客不会发起私有请求。
+  guestAuth.ready().then(function(session){
+    if(session.status!=='authenticated')return;
+    return fetch('/api/favorites',{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(d){
+        var k='content:'+contentId;
+        var list=Array.isArray(d.ids)?d.ids:[];
+        paint(list.indexOf('content:'+moduleId+':'+contentId)>=0 || list.indexOf(k)>=0);
+      });
+  }).catch(function(){});
+  btn.addEventListener('click',async function(){
+    if(!await requireChapterAuth('收藏本章'))return;
+    btn.disabled=true;
+    var h1=document.querySelector('.reader h1')||document.querySelector('h1');
+    guestAuth.request('/api/favorites/toggle',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        target_type:'content',
+        target_id:moduleId+':'+contentId,
+        module_id:moduleId,
+        module_title:(document.querySelector('.breadcrumb a:nth-of-type(3)')||{}).textContent||moduleId,
+        title:h1?h1.textContent.trim():contentId,
+        url:URL_KEY
+      })
+    },'收藏本章').then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(res){
+        paint(res.favorited);
+        var t=document.getElementById('chapterToast');
+        if(t){t.style.color=res.favorited?'var(--success)':'';t.textContent=res.favorited?'已收藏，可在「我的收藏」中找到':'已取消收藏';}
+      })
+      .catch(function(error){var t=document.getElementById('chapterToast');if(t)t.textContent=error&&error.category==='unauthorized'?'登录状态已失效，请重新登录后收藏':'收藏失败，请重试';})
+      .finally(function(){btn.disabled=false;});
+  });
+})();
+
+// 底部「完成本章」按钮：与顶部状态条按钮行为一致，点击后同步状态
+(function(){
+  var bottom=document.getElementById('completeChapterBottom');
+  var topBtn=document.getElementById('completeChapter');
+  if(!bottom||!topBtn)return;
+  bottom.addEventListener('click',function(){ topBtn.click(); });
+  // 顶部按钮状态变化时同步底部（进行中/已完成/禁用）
+  var obs=new MutationObserver(function(){
+    bottom.disabled=topBtn.disabled;
+    bottom.textContent=topBtn.textContent.indexOf('完成')>=0?'✓ 完成本章一轮':'已完成 ✓';
+    bottom.classList.toggle('done',topBtn.textContent.indexOf('完成')<0);
+  });
+  obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
+})();
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+<script>
+/* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
+(function(){
+  function parentOf(){
+    var path=location.pathname;
+    // 顺序很重要：先匹配更具体的章节页，再搜模块页，最后才是搜索页
+    // 章节页：/library/<module>/chapter-NN.html → 同目录模块首页
+    if(/\/library\/[^/]+\/chapter-\d+\.html$/.test(path))return 'index.html';
+    // 搜索页：/library/search.html → 书架
+    if(/\/library\/search\.html$/.test(path))return 'index.html';
+    // 模块首页：/library/<module>/index.html → 书架（注意是两层）
+    if(/\/library\/[^/]+\/index\.html$/.test(path))return '../index.html';
+    return null;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(document.querySelector('[role="dialog"]:not([hidden])'))return;
+    var el=document.activeElement,tag=el?(el.tagName||'').toLowerCase():'';
+    if(tag==='input'||tag==='textarea'||tag==='select'||(el&&el.isContentEditable))return;
+    var target=parentOf();
+    if(target){e.preventDefault();location.href=target;}
+  });
+})();
+</script>
+<script src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script src="../assets/library-mermaid.js?v=20261010-compact-flowcharts"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

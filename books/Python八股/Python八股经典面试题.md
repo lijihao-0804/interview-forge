@@ -179,6 +179,8 @@ print(isinstance(a,list))  # True
 d = {key: value for (key, value) in iterable.items()}
 ```
 
+字典推导式与列表推导式的思路一致，只是把结果组织成键值对。上面的写法等价于先建空字典再循环赋值，但更紧凑；需要注意 `iterable.items()` 要能同时解包出 `(key, value)`。若只想按条件筛选，可以写成 `{k: v for k, v in d.items() if v > 0}`，比手写循环更清晰。
+
 ## 7 Python中单下划线和双下划线
 
 ```python
@@ -655,9 +657,13 @@ Python默认定义了三代对象集合，索引数越大，对象存活时间�
 
 推荐: http://www.jianshu.com/p/J4U6rR
 
+Python 的 `list` 是可变、有序、可重复的序列。常用操作包括：`append(x)` 尾部追加、`insert(i, x)` 指定位置插入、`pop()`/`pop(i)` 删除并返回元素、`remove(x)` 删除首个匹配值、`extend(iterable)` 批量追加、`sort()` 原地排序、`sorted()` 返回新列表；切片 `a[i:j:k]` 可读出子列表，`len()`、`in`、`+`、`*` 分别用于长度、成员判断、拼接和重复。理解“列表存的是对象引用”能避开 `b = a` 后改 `b` 却影响 `a` 的坑，需要独立副本时用 `a.copy()` 或 `a[:]`。
+
 ## 26 Python的is
 
 is是对比地址,==是对比值
+
+`is` 比较两个变量是否指向同一个对象（内存地址），`==` 比较两者的值是否相等。小整数和短字符串可能因解释器缓存而 `is` 为真，但这属于实现细节，不应依赖；判断“值相同”永远用 `==`，只有判断 `None` 时才推荐 `x is None`。例如 `a = [1, 2]; b = [1, 2]` 时 `a == b` 为真而 `a is b` 为假。
 
 ## 27 read,readline和readlines
 
@@ -665,8 +671,12 @@ is是对比地址,==是对比值
 * readline    读取下一行,使用生成器方法
 * readlines   读取整个文件到一个迭代器以供我们遍历
 
+`read()` 一次性读入全部内容并返回字符串（可传参限制字节数），`readline()` 每次读一行、适合逐行处理大文件，`readlines()` 返回包含所有行的列表、会一次性占用内存。大文件场景更推荐直接 `for line in f:` 迭代，既省内存又简洁；处理后记得用 `with open(...) as f:` 自动关闭文件。
+
 ## 28 Python2和3的区别
 推荐：[Python 2.7.x 与 Python 3.x 的主要差异](http://chenqx.github.io/2014/11/10/Key-differences-between-Python-2-7-x-and-Python-3-x/)
+
+常见的关键差异包括：`print` 由语句变为函数（`print(x)`）；字符串默认是 Unicode（`str`），字节串为 `bytes`；整数除法 `/` 返回浮点、整除用 `//`；`range()` 返回惰性对象而非列表；`input()` 统一读取字符串（Python 2 中的 `raw_input`）；异常语法为 `except E as e`；字典的 `keys()/values()/items()` 返回视图对象。迁移旧代码时优先核对这几处即可覆盖大多数问题。
 
 ## 29 super init
 super() lets you avoid referring to the base class explicitly, which can be nice. But the main advantage comes with multiple inheritance, where all sorts of fun stuff can happen. See the standard docs on super if you haven't already.

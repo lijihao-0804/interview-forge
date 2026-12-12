@@ -1,0 +1,2460 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第六阶段：网络编程与 I/O 模型 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><style>.reader-body .codehilite{content-visibility:auto;contain-intrinsic-size:auto 310px;margin:16px 0;}.reader-body .codehilite pre{margin:0;}@media(max-width:560px){.reader-body .codehilite{contain-intrinsic-size:auto 520px;}}</style><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">8 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">计算机网络八股学习计划</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">第一、二、三阶段：网络基础、物理层与数据链路层、网络层</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">第四阶段：传输层 TCP 与 UDP</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">第四阶段补充：UDP 协议</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">第五阶段：应用层 HTTP、HTTPS、DNS 与实时通信</span></a><a class="shelf-topic-link current" href="chapter-06.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第六阶段：网络编程与 I/O 模型</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第七阶段：互联网网络架构与服务通信</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">第八阶段：网络安全与工程可靠性</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="computer-network-deep:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">计算机网络：从物理层到工程可靠性（深度精讲）</a><span aria-hidden="true">›</span><span aria-current="page">第六阶段：网络编程与 I/O 模型</span></nav><div class="module-meta">计算机基础 · 第 6 / 8 章 · <span class="muted">更新于 2026-12-12</span></div><h1>第六阶段：网络编程与 I/O 模型</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>前面学习的 TCP、UDP、HTTP、HTTPS，主要讲的是网络协议如何工作。</p>
+<p>这一阶段我们从<strong>操作系统和程序开发的视角</strong>理解网络通信，重点解决以下问题：</p>
+<ul>
+<li>Python 程序如何通过 Socket 使用 TCP/IP 协议栈？</li>
+<li>阻塞、非阻塞、同步、异步到底有什么区别？</li>
+<li>为什么一个线程能够处理成千上万个网络连接？</li>
+<li>select、poll、epoll 分别是什么？</li>
+<li>asyncio、FastAPI、Uvicorn 为什么能够实现高并发？</li>
+</ul>
+<p>这一阶段与之前学习的 Python 异步编程、FastAPI、操作系统知识存在交叉，我们重点讲底层原理，不再重复基本语法。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">网络编程与 I/O 模型
+│
+├── Socket 网络编程
+│   ├── Socket 的本质
+│   ├── TCP 客户端与服务端
+│   └── 用户空间与内核空间
+│
+├── I/O 模型
+│   ├── 阻塞与非阻塞
+│   ├── 同步与异步
+│   └── 五种经典 I/O 模型
+│
+├── I/O 多路复用（核心）
+│   ├── select
+│   ├── poll
+│   ├── epoll
+│   └── 水平触发与边缘触发
+│
+├── 高并发网络架构
+│   ├── Reactor
+│   ├── Proactor
+│   └── 事件循环
+│
+└── Python 后端实践
+    ├── asyncio 底层原理
+    ├── FastAPI、ASGI、Uvicorn
+    ├── HTTPX 与连接池
+    └── Agent 并发工具调用
+</code></pre></div>
+<hr />
+<h2 id="socket">一、Socket 网络编程</h2>
+<h3 id="61-socket">6.1 Socket 到底是什么？</h3>
+<p>Socket（套接字）是操作系统提供给应用程序的一种通信接口。</p>
+<p>应用程序不需要自己实现 TCP 三次握手、数据重传、拥塞控制等机制，只需要通过 Socket 调用操作系统的网络协议栈。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">             用户空间
+┌─────────────────────────────┐
+│      Python / Java 程序      │
+│              │              │
+│   socket / requests / HTTPX │
+│              │              │
+└──────────────┼──────────────┘
+               │ 系统调用
+═══════════════╪═══════════════
+               │
+             内核空间
+┌──────────────┼──────────────┐
+│          Socket 对象         │
+│              │              │
+│      TCP / UDP 协议栈        │
+│              │              │
+│          IP 协议栈           │
+│              │              │
+│          网卡驱动            │
+└──────────────┼──────────────┘
+               ▼
+             网络
+</code></pre></div>
+<p>在 Linux 中，应用程序通常通过文件描述符（File Descriptor，FD）引用 Socket。</p>
+<p>例如：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">socket</span>
+
+<span class="n">sock</span> <span class="o">=</span> <span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">(</span>
+    <span class="n">socket</span><span class="o">.</span><span class="n">AF_INET</span><span class="p">,</span>
+    <span class="n">socket</span><span class="o">.</span><span class="n">SOCK_STREAM</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">sock</span><span class="o">.</span><span class="n">fileno</span><span class="p">())</span>
+<span class="c1"># 例如：3</span>
+</code></pre></div>
+<p>这里的 <code>3</code> 是文件描述符，操作系统可以通过它找到对应的内核 Socket 对象。</p>
+<p>Linux 中常见的文件描述符：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">FD 0：标准输入 stdin
+FD 1：标准输出 stdout
+FD 2：标准错误 stderr
+FD 3：可能是一个 TCP Socket
+FD 4：可能是一个文件
+FD 5：可能是另一个 Socket
+</code></pre></div>
+<p>这就是 Linux 中“一切皆文件”思想的一种体现：网络连接和普通文件都可以通过文件描述符进行管理。</p>
+<h4 id="socket-tcp">Socket 和 TCP 是什么关系？</h4>
+<p>Socket 是编程接口，TCP 是通信协议。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Socket
+  │
+  ├── SOCK_STREAM    通常用于 TCP
+  ├── SOCK_DGRAM     通常用于 UDP
+  └── SOCK_RAW       原始套接字
+</code></pre></div>
+<p>Socket 并不等于 TCP，它也可以用于 UDP、本地进程间通信等场景。</p>
+<hr />
+<h3 id="62-tcp-socket">6.2 TCP Socket 编程流程</h3>
+<h4 id="_1">服务端与客户端</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">TCP 服务端                         TCP 客户端
+
+socket()                          socket()
+   │                                 │
+bind()                               │
+   │                                 │
+listen()                             │
+   │                                 │
+accept() &lt;────── 三次握手 ─────── connect()
+   │                                 │
+recv()   &lt;──────── 数据 ────────── send()
+   │                                 │
+send()   ───────── 数据 ─────────&gt; recv()
+   │                                 │
+close()                           close()
+</code></pre></div>
+<h4 id="tcp">TCP 服务端代码</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">socket</span>
+
+<span class="k">with</span> <span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">(</span>
+    <span class="n">socket</span><span class="o">.</span><span class="n">AF_INET</span><span class="p">,</span>
+    <span class="n">socket</span><span class="o">.</span><span class="n">SOCK_STREAM</span>
+<span class="p">)</span> <span class="k">as</span> <span class="n">server</span><span class="p">:</span>
+
+    <span class="n">server</span><span class="o">.</span><span class="n">bind</span><span class="p">((</span><span class="s2">&quot;0.0.0.0&quot;</span><span class="p">,</span> <span class="mi">8000</span><span class="p">))</span>
+
+    <span class="n">server</span><span class="o">.</span><span class="n">listen</span><span class="p">(</span><span class="mi">128</span><span class="p">)</span>
+
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">conn</span><span class="p">,</span> <span class="n">addr</span> <span class="o">=</span> <span class="n">server</span><span class="o">.</span><span class="n">accept</span><span class="p">()</span>
+
+        <span class="k">with</span> <span class="n">conn</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;客户端：&quot;</span><span class="p">,</span> <span class="n">addr</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;收到：&quot;</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+
+            <span class="n">conn</span><span class="o">.</span><span class="n">sendall</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;Hello Client&quot;</span><span class="p">)</span>
+</code></pre></div>
+<h4 id="tcp_1">TCP 客户端代码</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">socket</span>
+
+<span class="k">with</span> <span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">(</span>
+    <span class="n">socket</span><span class="o">.</span><span class="n">AF_INET</span><span class="p">,</span>
+    <span class="n">socket</span><span class="o">.</span><span class="n">SOCK_STREAM</span>
+<span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+
+    <span class="n">client</span><span class="o">.</span><span class="n">connect</span><span class="p">((</span><span class="s2">&quot;127.0.0.1&quot;</span><span class="p">,</span> <span class="mi">8000</span><span class="p">))</span>
+
+    <span class="n">client</span><span class="o">.</span><span class="n">sendall</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;Hello Server&quot;</span><span class="p">)</span>
+
+    <span class="n">data</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">decode</span><span class="p">())</span>
+</code></pre></div>
+<p>核心函数需要记住：</p>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>socket()</code></td>
+<td>创建 Socket</td>
+</tr>
+<tr>
+<td><code>bind()</code></td>
+<td>绑定本地 IP 和端口</td>
+</tr>
+<tr>
+<td><code>listen()</code></td>
+<td>将 Socket 设置为监听状态</td>
+</tr>
+<tr>
+<td><code>accept()</code></td>
+<td>获取一个已经建立的连接</td>
+</tr>
+<tr>
+<td><code>connect()</code></td>
+<td>主动建立连接</td>
+</tr>
+<tr>
+<td><code>send()</code></td>
+<td>发送数据，可能只发送部分</td>
+</tr>
+<tr>
+<td><code>sendall()</code></td>
+<td>尝试发送全部数据</td>
+</tr>
+<tr>
+<td><code>recv()</code></td>
+<td>接收数据</td>
+</tr>
+<tr>
+<td><code>close()</code></td>
+<td>释放 Socket 资源</td>
+</tr>
+</tbody>
+</table>
+<h4 id="accept">面试题：accept() 返回的是什么？</h4>
+<p>监听 Socket 和实际负责通信的 Socket 是不同的。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">监听 Socket：FD 3
+监听端口：8000
+       │
+       ├── accept() → FD 4 → 客户端 A
+       │
+       ├── accept() → FD 5 → 客户端 B
+       │
+       └── accept() → FD 6 → 客户端 C
+</code></pre></div>
+<p>监听 Socket 负责接收新的连接，已经建立的连接由各自的通信 Socket 管理。</p>
+<p>所以服务器可以只监听一个端口，却同时维护大量客户端连接。</p>
+<hr />
+<h3 id="63">6.3 用户空间、内核空间与网络缓冲区</h3>
+<p>这是理解后面所有 I/O 模型的基础。</p>
+<p>操作系统将内存和执行环境划分为用户空间与内核空间，普通应用程序不能直接操作内核中的网卡、协议栈等资源。</p>
+<p>应用程序通过系统调用请求内核提供服务。</p>
+<p>假设客户端发送：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">sock</span><span class="o">.</span><span class="n">sendall</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;Hello&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p>典型数据传输过程如下：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">发送端应用程序
+       │
+       │ send()
+       ▼
+┌──────────────────┐
+│ 内核 Socket 发送缓冲区 │
+└────────┬─────────┘
+         │
+     TCP/IP 协议栈
+         │
+         ▼
+       网卡
+         │
+       网络
+         │
+         ▼
+       网卡
+         │
+     TCP/IP 协议栈
+         │
+┌────────▼─────────┐
+│ 内核 Socket 接收缓冲区 │
+└────────┬─────────┘
+         │ recv()
+         ▼
+接收端应用程序
+</code></pre></div>
+<h4 id="send">send() 返回成功意味着什么？</h4>
+<p>通常只意味着对应数据已经被本地 Socket 发送机制接受，并不意味着：</p>
+<ul>
+<li>数据已经到达对端。</li>
+<li>对端应用程序已经读取数据。</li>
+<li>对端业务已经执行成功。</li>
+</ul>
+<p>即使收到 TCP ACK，也不能证明对端应用已经完成业务处理。</p>
+<h4 id="recv4096">recv(4096) 是什么意思？</h4>
+<p>表示本次最多读取 4096 字节，而不是必须等到 4096 字节才返回。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+</code></pre></div>
+<p>对于普通阻塞 TCP Socket：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">缓冲区有 100 字节：
+    可能立即返回 100 字节。
+
+缓冲区暂时没有数据：
+    等待数据到达。
+
+对端正常关闭发送方向：
+    已有数据读取完毕后，返回 b&quot;&quot;。
+</code></pre></div>
+<p>其中 <code>b""</code> 通常代表 TCP 字节流已经到达 EOF，而不是暂时没有数据。</p>
+<hr />
+<h2 id="_2">二、阻塞、非阻塞、同步、异步</h2>
+<p>这是整个网络编程章节最容易混淆的四个概念。</p>
+<h3 id="64-io-io">6.4 阻塞 I/O 与非阻塞 I/O</h3>
+<h4 id="io">阻塞 I/O</h4>
+<p>当应用程序调用 <code>recv()</code> 时，如果数据尚未准备好，当前线程会等待，直到数据到达、发生错误或者超时。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">应用程序                    操作系统内核
+
+调用 recv() ──────────────────&gt;
+    │                           │
+    │                       等待数据
+    │                           │
+  线程阻塞                   数据到达
+    │                           │
+    │                       复制数据
+    │&lt;──────────────────────────│
+    ▼
+继续执行
+</code></pre></div>
+<p>Python 默认创建的 Socket 通常是阻塞模式。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;继续执行&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p>如果没有数据到达，下面的 <code>print()</code> 就无法执行。</p>
+<p>需要注意：<strong>阻塞不代表线程在持续消耗 CPU。</strong> 操作系统通常会挂起等待中的线程，待条件满足后再唤醒它。</p>
+<h4 id="io_1">非阻塞 I/O</h4>
+<p>如果数据没有准备好，系统调用立即返回，而不是让当前线程等待。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">sock</span><span class="o">.</span><span class="n">setblocking</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+
+<span class="k">except</span> <span class="ne">BlockingIOError</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;数据尚未准备好&quot;</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;继续执行其他任务&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p>执行过程：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">应用程序                    操作系统内核
+
+调用 recv() ──────────────────&gt;
+    │                          │
+    │&lt;──── 数据未准备好 ────────│
+    ▼
+执行其他任务
+
+再次 recv() ──────────────────&gt;
+    │&lt;──── 数据未准备好 ────────│
+    ▼
+执行其他任务
+
+再次 recv() ──────────────────&gt;
+    │&lt;──── 返回数据 ───────────│
+    ▼
+处理数据
+</code></pre></div>
+<p>非阻塞模式的问题是：如果应用程序不停地询问数据是否到达，就会产生大量无效系统调用，甚至造成 CPU 空转。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># 不推荐：忙轮询</span>
+
+<span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+        <span class="k">break</span>
+
+    <span class="k">except</span> <span class="ne">BlockingIOError</span><span class="p">:</span>
+        <span class="k">pass</span>
+</code></pre></div>
+<p>因此需要进一步引入 I/O 多路复用。</p>
+<hr />
+<h3 id="65">6.5 同步与异步有什么区别？</h3>
+<p>从经典操作系统 I/O 模型的角度理解：</p>
+<p><strong>同步 I/O：</strong> 应用程序需要主动发起实际的 I/O 读写操作，并在该操作完成后获得结果。</p>
+<p><strong>异步 I/O：</strong> 应用程序提交 I/O 请求，内核或相关运行时负责执行操作，完成后通过通知、事件或完成队列告知应用程序。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">同步 I/O：
+
+应用程序发起读取
+       │
+       ▼
+等待就绪、执行读取
+       │
+       ▼
+获得数据
+
+异步 I/O：
+
+应用程序提交读取任务
+       │
+       ▼
+继续执行其他工作
+
+内核执行读取任务
+       │
+       ▼
+操作完成后通知应用程序
+</code></pre></div>
+<p>最关键的区别：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">阻塞 / 非阻塞：
+    调用时，当前执行线程是否需要等待？
+
+同步 / 异步：
+    I/O 操作如何完成，完成结果如何通知？
+</code></pre></div>
+<p>因此，非阻塞 I/O 不一定是异步 I/O。</p>
+<p>例如：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">sock</span><span class="o">.</span><span class="n">setblocking</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+</code></pre></div>
+<p>虽然不会一直阻塞等待数据，但仍然需要程序主动调用 <code>recv()</code> 读取数据，属于经典意义上的同步非阻塞 I/O。</p>
+<p>这里还要区分两个语境：Python 中的异步编程是协程和事件循环层面的概念，不代表底层每一次 I/O 都使用操作系统意义上的真正异步 I/O。</p>
+<p>Linux 上的 asyncio 网络编程通常就是通过非阻塞 Socket 和 I/O 多路复用实现的。</p>
+<hr />
+<h2 id="io_2">三、五种经典 I/O 模型</h2>
+<h3 id="66-linux-io">6.6 Linux 网络 I/O 的五种模型</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    Q["一次网络读取"] --&gt; A["阻塞 I/O：进程一直等待"]
+    Q --&gt; B["非阻塞 I/O：反复轮询重试"]
+    Q --&gt; C["I/O 多路复用：select/poll/epoll 统一等待"]
+    Q --&gt; D["信号驱动 I/O：数据就绪时发信号"]
+    Q --&gt; E["异步 I/O：内核完成后通知"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>一次典型的网络读取可以分成两个阶段：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">第一阶段：等待数据准备好
+
+网卡 → 内核协议栈 → Socket 接收缓冲区
+
+第二阶段：读取数据
+
+内核接收缓冲区 → 用户空间缓冲区
+</code></pre></div>
+<p>经典 I/O 模型主要就是围绕这两个阶段进行设计。</p>
+<h4 id="1-ioblocking-io">1. 阻塞 I/O（Blocking I/O）</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">应用程序             内核
+
+ recv() ────────────&gt;
+   │                 等待数据
+   │                     │
+   │                 数据准备好
+   │                     │
+   │                 复制数据
+   │&lt;────────────────────│
+继续执行
+</code></pre></div>
+<p>应用线程在等待数据和读取数据的过程中无法执行其他工作。</p>
+<p>优点是实现简单，缺点是一个阻塞线程难以同时处理大量连接。</p>
+<h4 id="2-ionon-blocking-io">2. 非阻塞 I/O（Non-blocking I/O）</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">应用程序             内核
+
+ recv() ────────────&gt;
+       &lt;── EAGAIN ───
+
+ recv() ────────────&gt;
+       &lt;── EAGAIN ───
+
+ recv() ────────────&gt;
+                     数据准备好
+                     复制数据
+       &lt;── 数据 ─────
+</code></pre></div>
+<p>程序不必阻塞等待数据，但需要主动检查数据是否已经就绪。</p>
+<p>缺点是不断轮询会增加系统调用和 CPU 开销。</p>
+<h4 id="3-io-io-multiplexing">3. I/O 多路复用（I/O Multiplexing）</h4>
+<p>应用程序将多个 Socket 注册给操作系统，由操作系统统一等待这些 Socket 的事件。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">              应用程序
+                  │
+            epoll_wait()
+                  │
+                  ▼
+        ┌───────────────────┐
+        │ 操作系统统一监听    │
+        ├───────────────────┤
+        │ Socket A：未就绪   │
+        │ Socket B：已就绪   │
+        │ Socket C：未就绪   │
+        │ Socket D：已就绪   │
+        └─────────┬─────────┘
+                  │
+          返回 Socket B、D
+                  │
+                  ▼
+         应用程序读取 B、D
+</code></pre></div>
+<p>典型机制就是 select、poll、epoll。</p>
+<p>这是目前高并发网络服务非常重要的实现思路。</p>
+<h4 id="4-iosignal-driven-io">4. 信号驱动 I/O（Signal-driven I/O）</h4>
+<p>应用程序向操作系统注册信号通知机制。</p>
+<p>数据就绪后，操作系统通过信号通知应用程序，应用程序再执行实际读取。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">注册 SIGIO 通知
+       │
+       ▼
+执行其他任务
+       │
+       │&lt;── 内核通知：数据已经就绪
+       ▼
+调用 recv()
+       │
+       ▼
+读取数据
+</code></pre></div>
+<p>这种方式在普通互联网后端开发中比较少见，了解即可。</p>
+<h4 id="5-ioasynchronous-io">5. 异步 I/O（Asynchronous I/O）</h4>
+<p>应用程序提交读取任务后，可以继续工作。</p>
+<p>操作系统负责等待数据以及执行读取操作，并在操作完成后通知应用程序。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">应用程序                    内核
+
+提交异步读取请求 ────────────&gt;
+    │                         │
+继续其他工作                等待数据
+    │                         │
+    │                       数据就绪
+    │                         │
+    │                       完成读取
+    │&lt;──── I/O 完成通知 ───────│
+    ▼
+处理读取结果
+</code></pre></div>
+<p>典型的完成通知机制包括 Windows IOCP 等。Linux 的 <code>io_uring</code> 也提供了基于提交队列和完成队列的 I/O 接口。</p>
+<h4 id="_3">五种模型总结</h4>
+<table>
+<thead>
+<tr>
+<th>I/O 模型</th>
+<th>等待数据阶段</th>
+<th>数据读取阶段</th>
+<th>核心特征</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>阻塞 I/O</td>
+<td>阻塞等待</td>
+<td>同步读取</td>
+<td>简单直接</td>
+</tr>
+<tr>
+<td>非阻塞 I/O</td>
+<td>主动轮询</td>
+<td>同步读取</td>
+<td>不等待就绪</td>
+</tr>
+<tr>
+<td>I/O 多路复用</td>
+<td>统一等待多个 FD</td>
+<td>同步读取</td>
+<td>高并发连接</td>
+</tr>
+<tr>
+<td>信号驱动 I/O</td>
+<td>信号通知</td>
+<td>同步读取</td>
+<td>就绪后通知</td>
+</tr>
+<tr>
+<td>异步 I/O</td>
+<td>内核或运行时处理</td>
+<td>提交后异步完成</td>
+<td>完成后通知</td>
+</tr>
+</tbody>
+</table>
+<p><strong>面试时重点掌握前三种以及真正异步 I/O 与 I/O 多路复用的区别。</strong></p>
+<hr />
+<h2 id="io_3">四、I/O 多路复用（本阶段核心）</h2>
+<h3 id="67-io">6.7 为什么需要 I/O 多路复用？</h3>
+<p>假设你需要实现一个服务器，同时维持 10000 个 TCP 连接。</p>
+<h4 id="_4">方案一：一个线程处理一个连接</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Server
+  │
+  ├── Thread 1     → Socket 1
+  ├── Thread 2     → Socket 2
+  ├── Thread 3     → Socket 3
+  ├── ...
+  └── Thread 10000 → Socket 10000
+</code></pre></div>
+<p>这种方案容易理解，但大量线程会带来线程栈内存开销、线程调度、上下文切换等成本。</p>
+<p>而且这些连接可能绝大多数时间都在等待网络数据。</p>
+<h4 id="_5">方案二：一个线程不断轮询所有连接</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">sock</span> <span class="ow">in</span> <span class="n">sockets</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">BlockingIOError</span><span class="p">:</span>
+            <span class="k">continue</span>
+</code></pre></div>
+<p>假设 10000 个连接中只有两个连接收到数据，程序仍然需要检查全部连接。</p>
+<p>效率很低。</p>
+<h4 id="io_4">方案三：I/O 多路复用</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">一个线程
+    │
+    ▼
+监听 10000 个 Socket
+    │
+    ▼
+操作系统通知：
+Socket 17、Socket 3256 已经就绪
+    │
+    ▼
+只处理 Socket 17、Socket 3256
+</code></pre></div>
+<p>这就是 I/O 多路复用的基本思想。</p>
+<p>所谓“多路”，指多个网络连接；所谓“复用”，指多个连接复用同一个线程或少量线程的事件处理能力。</p>
+<hr />
+<h3 id="68-select">6.8 select 的工作原理</h3>
+<p>select 是一种经典的 I/O 多路复用机制。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">应用程序：
+
+监听 FD 3、4、5、6、7
+          │
+          ▼
+        select()
+          │
+          ▼
+内核检查这些文件描述符
+          │
+          ▼
+发现 FD 4 和 FD 7 就绪
+          │
+          ▼
+返回就绪的文件描述符集合
+          │
+          ▼
+应用程序遍历集合并处理
+</code></pre></div>
+<p>Python 示例：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">select</span>
+
+<span class="n">readable</span><span class="p">,</span> <span class="n">writable</span><span class="p">,</span> <span class="n">exceptional</span> <span class="o">=</span> <span class="n">select</span><span class="o">.</span><span class="n">select</span><span class="p">(</span>
+    <span class="n">sockets</span><span class="p">,</span>  <span class="c1"># 关注可读事件</span>
+    <span class="p">[],</span>       <span class="c1"># 关注可写事件</span>
+    <span class="p">[],</span>       <span class="c1"># 关注异常事件</span>
+    <span class="mf">1.0</span>       <span class="c1"># 等待超时时间</span>
+<span class="p">)</span>
+
+<span class="k">for</span> <span class="n">sock</span> <span class="ow">in</span> <span class="n">readable</span><span class="p">:</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+</code></pre></div>
+<h4 id="select">select 有什么缺点？</h4>
+<p>第一，每次调用通常需要重新向内核传递需要监听的文件描述符集合。</p>
+<p>第二，内核需要检查监听集合，应用程序也需要识别就绪项，开销会随着监听范围增加而增长。</p>
+<p>第三，存在文件描述符集合大小限制。在常见 Linux C 库实现中，<code>FD_SETSIZE</code> 通常为 1024。</p>
+<p>因此 select 不太适合大量并发连接。</p>
+<hr />
+<h3 id="69-poll">6.9 poll 的工作原理</h3>
+<p>poll 与 select 的思想相似，但使用文件描述符数组描述监听事件，而不是使用固定大小的位图集合。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">pollfd 数组
+
+┌─────┬────────────┬────────────┐
+│ FD  │ 监听事件    │ 返回事件    │
+├─────┼────────────┼────────────┤
+│  3  │ POLLIN     │ 0          │
+│  4  │ POLLIN     │ POLLIN     │
+│  5  │ POLLIN     │ 0          │
+│  6  │ POLLIN     │ POLLIN     │
+└─────┴────────────┴────────────┘
+</code></pre></div>
+<p>Python 示例：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">select</span>
+
+<span class="n">poller</span> <span class="o">=</span> <span class="n">select</span><span class="o">.</span><span class="n">poll</span><span class="p">()</span>
+
+<span class="n">poller</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
+    <span class="n">sock</span><span class="o">.</span><span class="n">fileno</span><span class="p">(),</span>
+    <span class="n">select</span><span class="o">.</span><span class="n">POLLIN</span>
+<span class="p">)</span>
+
+<span class="n">events</span> <span class="o">=</span> <span class="n">poller</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="mi">1000</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">fd</span><span class="p">,</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">events</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span>
+</code></pre></div>
+<p>poll 不受 select 那种固定大小位图的限制，但仍受操作系统资源限制。</p>
+<p>它依然需要在每次等待时传递、检查文件描述符数组，因此大量连接场景中的扫描开销仍然存在。</p>
+<hr />
+<h3 id="610-epoll">6.10 epoll 的工作原理（必考）</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    App["应用调用 epoll_wait"] --&gt; Ep["epoll 实例：红黑树 + 就绪链表"]
+    Socks["大量 socket"] --&gt; Ep
+    Ep --&gt; Ready["就绪 fd 链表"]
+    Ready --&gt; App</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>epoll 是 Linux 提供的一种更适合大量并发网络连接的 I/O 多路复用机制。</p>
+<p>它最重要的改进是：</p>
+<p><strong>将文件描述符注册与事件等待分离，并维护就绪事件集合。</strong></p>
+<p>epoll 主要提供三个系统调用：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">epoll_create1()
+    创建 epoll 实例
+
+epoll_ctl()
+    添加、修改、删除监听对象
+
+epoll_wait()
+    等待并获取就绪事件
+</code></pre></div>
+<h4 id="epoll">epoll 内部结构</h4>
+<p>从经典 Linux 实现的角度理解：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                epoll 实例
+                     │
+        ┌────────────┴────────────┐
+        ▼                         ▼
+   监听集合（红黑树）          就绪链表
+        │                         │
+   保存已注册的 FD             保存已就绪的事件
+        │                         │
+     FD 1                      FD 17
+     FD 2                      FD 3256
+     FD 3
+     ...
+     FD 10000
+</code></pre></div>
+<p>工作流程：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">1. 应用程序通过 epoll_ctl 注册 Socket
+                    │
+                    ▼
+2. 内核维护监听集合及事件回调关系
+                    │
+                    ▼
+3. 某个 Socket 收到数据，产生就绪事件
+                    │
+                    ▼
+4. 对应事件进入就绪队列
+                    │
+                    ▼
+5. epoll_wait() 返回就绪事件
+                    │
+                    ▼
+6. 应用程序调用 recv() 读取数据
+</code></pre></div>
+<p>与 select、poll 相比，epoll 不需要每次等待时重新传入全部监听对象，也不需要每次都遍历所有已注册连接。</p>
+<h4 id="python-epoll">Python epoll 示例</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">select</span>
+
+<span class="n">epoll</span> <span class="o">=</span> <span class="n">select</span><span class="o">.</span><span class="n">epoll</span><span class="p">()</span>
+
+<span class="n">sock</span><span class="o">.</span><span class="n">setblocking</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">epoll</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
+    <span class="n">sock</span><span class="o">.</span><span class="n">fileno</span><span class="p">(),</span>
+    <span class="n">select</span><span class="o">.</span><span class="n">EPOLLIN</span>
+<span class="p">)</span>
+
+<span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="n">events</span> <span class="o">=</span> <span class="n">epoll</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">fd</span><span class="p">,</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">events</span><span class="p">:</span>
+
+        <span class="k">if</span> <span class="n">event</span> <span class="o">&amp;</span> <span class="n">select</span><span class="o">.</span><span class="n">EPOLLIN</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+</code></pre></div>
+<p>这是用于说明核心原理的简化示例。完整服务还需要维护 FD 与 Socket 的映射、处理关闭、异常、部分写入等情况。</p>
+<h4 id="selectpollepoll">select、poll、epoll 的区别（必考）</h4>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>select</th>
+<th>poll</th>
+<th>epoll</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>监听结构</td>
+<td>位图集合</td>
+<td>数组</td>
+<td>内核持久化监听集合</td>
+</tr>
+<tr>
+<td>文件描述符数量</td>
+<td>常见实现有限制</td>
+<td>受系统资源限制</td>
+<td>受系统资源限制</td>
+</tr>
+<tr>
+<td>每次等待是否重新传入全部 FD</td>
+<td>是</td>
+<td>是</td>
+<td>否</td>
+</tr>
+<tr>
+<td>内核是否扫描全部监听对象</td>
+<td>通常是</td>
+<td>通常是</td>
+<td>通常不需要</td>
+</tr>
+<tr>
+<td>返回方式</td>
+<td>就绪集合</td>
+<td>数组中的事件状态</td>
+<td>就绪事件列表</td>
+</tr>
+<tr>
+<td>典型适用场景</td>
+<td>少量连接</td>
+<td>一般连接场景</td>
+<td>大量并发连接</td>
+</tr>
+<tr>
+<td>可移植性</td>
+<td>较好</td>
+<td>较好</td>
+<td>Linux</td>
+</tr>
+</tbody>
+</table>
+<h4 id="epoll-o1">epoll 的时间复杂度是 O(1) 吗？</h4>
+<p>不能简单这么回答。</p>
+<p>很多八股资料会写：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">select：O(n)
+poll：  O(n)
+epoll： O(1)
+</code></pre></div>
+<p>这个说法过度简化。</p>
+<p>更准确的理解是：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">select / poll：
+    扫描开销与监听范围或监听对象数量有关。
+
+epoll：
+    注册和删除操作存在相应的数据结构维护开销。
+    获取事件的主要处理开销与返回的就绪事件数量有关。
+</code></pre></div>
+<p>假设监听 10000 个连接，只有 2 个连接就绪：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">select / poll：
+    需要检查大量监听对象。
+
+epoll：
+    主要返回并处理这 2 个就绪事件。
+</code></pre></div>
+<p>但如果 10000 个连接同时就绪，epoll 也不可能以常数时间完成全部事件处理。</p>
+<p><strong>epoll 的优势主要体现在连接数量大、活跃连接比例相对较低的场景。</strong></p>
+<hr />
+<h3 id="611-lt-et">6.11 水平触发 LT 与边缘触发 ET</h3>
+<p>epoll 支持两种主要事件触发模式。</p>
+<h4 id="level-triggered">水平触发 Level Triggered</h4>
+<p>只要 Socket 仍然满足就绪条件，就可以继续报告事件。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">接收缓冲区存在 1000 字节数据
+
+第一次 epoll_wait：
+通知可读
+
+应用程序读取 400 字节
+
+剩余 600 字节
+
+第二次 epoll_wait：
+继续通知可读
+</code></pre></div>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">缓冲区：
+
+[██████████]  1000 字节 → 通知
+
+[██████    ]   600 字节 → 继续通知
+
+[██        ]   200 字节 → 继续通知
+
+[          ]     0 字节 → 不再报告普通数据可读
+</code></pre></div>
+<p>LT 是 epoll 的默认模式，实现相对简单。</p>
+<h4 id="edge-triggered">边缘触发 Edge Triggered</h4>
+<p>ET 更关注就绪状态发生变化等事件，而不是只要仍有数据就持续报告。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">缓冲区原本没有数据
+
+新数据到达：0 → 1000 字节
+
+产生可读通知
+
+应用程序只读取 400 字节
+
+剩余 600 字节
+
+如果没有新的事件，
+不能指望 epoll 再次提醒读取这 600 字节。
+</code></pre></div>
+<p>所以在 ET 模式下，通常使用非阻塞 Socket，并循环读取，直到返回 <code>EAGAIN</code> 或 <code>EWOULDBLOCK</code>。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span><span class="p">:</span>
+            <span class="n">sock</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="k">break</span>
+
+        <span class="n">process</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+
+    <span class="k">except</span> <span class="ne">BlockingIOError</span><span class="p">:</span>
+        <span class="k">break</span>
+</code></pre></div>
+<h4 id="lt-et">LT 和 ET 的区别</h4>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>LT 水平触发</th>
+<th>ET 边缘触发</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>通知机制</td>
+<td>持续满足就绪条件即可通知</td>
+<td>关注就绪事件或状态变化</td>
+</tr>
+<tr>
+<td>未读取完数据</td>
+<td>通常可以再次通知</td>
+<td>不能依赖再次通知</td>
+</tr>
+<tr>
+<td>编程难度</td>
+<td>较低</td>
+<td>较高</td>
+</tr>
+<tr>
+<td>是否默认</td>
+<td>是</td>
+<td>否</td>
+</tr>
+<tr>
+<td>通常搭配非阻塞 Socket</td>
+<td>推荐</td>
+<td>尤其重要</td>
+</tr>
+</tbody>
+</table>
+<p>ET 可能减少重复事件通知，但不代表在任何场景下都一定比 LT 更快。</p>
+<hr />
+<h2 id="reactor-proactor">五、Reactor 与 Proactor 网络架构</h2>
+<h3 id="612-reactor">6.12 Reactor 模式</h3>
+<p>Reactor 是一种事件驱动的网络编程架构。</p>
+<p>它将网络事件的监听与具体业务处理分离。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">             多个客户端
+                  │
+                  ▼
+         ┌────────────────┐
+         │  I/O 多路复用器  │
+         │  select/epoll  │
+         └───────┬────────┘
+                 │ 就绪事件
+                 ▼
+         ┌────────────────┐
+         │    Reactor     │
+         │   事件分发器    │
+         └───────┬────────┘
+                 │
+       ┌─────────┼─────────┐
+       ▼         ▼         ▼
+    Accept     Read      Write
+    Handler   Handler    Handler
+</code></pre></div>
+<p>例如：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">监听 Socket 就绪：
+    调用 accept() 接收新连接。
+
+客户端 Socket 可读：
+    调用 recv() 读取数据。
+
+客户端 Socket 可写：
+    调用 send() 发送数据。
+</code></pre></div>
+<p>Reactor 的关键是：<strong>操作系统通知哪个 I/O 已经就绪，应用程序负责执行实际的读写操作。</strong></p>
+<h4 id="reactor">单 Reactor 单线程</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">一个线程
+   │
+   ├── 监听网络事件
+   ├── 接收连接
+   ├── 读取数据
+   ├── 处理业务
+   └── 返回响应
+</code></pre></div>
+<p>优点是结构简单，线程竞争少。</p>
+<p>缺点是如果某个业务处理耗时很长，就会阻塞整个事件循环。</p>
+<h4 id="reactor_1">单 Reactor 多线程</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">             Reactor 线程
+                  │
+             网络事件处理
+                  │
+                  ▼
+              任务队列
+                  │
+       ┌──────────┼──────────┐
+       ▼          ▼          ▼
+    Worker 1   Worker 2   Worker 3
+       │          │          │
+    业务处理    业务处理    业务处理
+</code></pre></div>
+<p>将耗时业务交给工作线程，Reactor 继续监听网络事件。</p>
+<h4 id="reactor_2">主从 Reactor 多线程</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">              Main Reactor
+              接收新连接
+                   │
+       ┌───────────┼───────────┐
+       ▼           ▼           ▼
+   Sub Reactor  Sub Reactor  Sub Reactor
+     线程 1       线程 2       线程 3
+       │           │           │
+    多个连接     多个连接     多个连接
+</code></pre></div>
+<p>主 Reactor 负责接收连接，从 Reactor 负责管理各自的网络 I/O 事件。</p>
+<p>这种思路常见于 Netty 等高性能网络框架。</p>
+<hr />
+<h3 id="613-proactor">6.13 Proactor 模式</h3>
+<p>Proactor 与 Reactor 的主要区别是事件通知的时机不同。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Reactor：
+
+内核：数据已经准备好了。
+应用：好的，我现在调用 recv() 读取。
+
+Proactor：
+
+应用：请帮我读取这些数据。
+内核：好的。
+
+应用继续执行其他工作。
+
+内核：数据已经读取完成。
+应用：好的，我直接处理结果。
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>Reactor</th>
+<th>Proactor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>通知时机</td>
+<td>I/O 就绪</td>
+<td>I/O 完成</td>
+</tr>
+<tr>
+<td>读写操作</td>
+<td>应用发起并同步完成</td>
+<td>异步提交并等待完成通知</td>
+</tr>
+<tr>
+<td>典型机制</td>
+<td>epoll</td>
+<td>IOCP</td>
+</tr>
+<tr>
+<td>核心思想</td>
+<td>就绪事件驱动</td>
+<td>完成事件驱动</td>
+</tr>
+</tbody>
+</table>
+<p>对于 Python 后端面试，能够解释 Reactor 与 epoll 的关系即可，不需要深入研究复杂的主从线程模型实现。</p>
+<hr />
+<h2 id="python-asyncio">六、Python asyncio 底层原理</h2>
+<h3 id="614-asyncio">6.14 asyncio 为什么能够实现高并发？</h3>
+<p>之前学习 Python 时，我们已经接触过：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">task</span><span class="p">():</span>
+    <span class="k">await</span> <span class="n">something</span><span class="p">()</span>
+</code></pre></div>
+<p>现在从网络 I/O 的角度理解它。</p>
+<p>假设 Agent 需要同时调用三个外部服务：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">工具 A：搜索服务，耗时 2 秒
+工具 B：知识库服务，耗时 3 秒
+工具 C：计算服务，耗时 1 秒
+</code></pre></div>
+<h4 id="_6">同步串行执行</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">result_a</span> <span class="o">=</span> <span class="n">call_tool_a</span><span class="p">()</span>
+<span class="n">result_b</span> <span class="o">=</span> <span class="n">call_tool_b</span><span class="p">()</span>
+<span class="n">result_c</span> <span class="o">=</span> <span class="n">call_tool_c</span><span class="p">()</span>
+</code></pre></div>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">时间 →
+
+工具 A：████████
+工具 B：        ████████████
+工具 C：                    ████
+
+总耗时：约 6 秒
+</code></pre></div>
+<h4 id="_7">异步并发执行</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
+    <span class="n">call_tool_a</span><span class="p">(),</span>
+    <span class="n">call_tool_b</span><span class="p">(),</span>
+    <span class="n">call_tool_c</span><span class="p">()</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">时间 →
+
+工具 A：████████
+工具 B：████████████
+工具 C：████
+
+总耗时：约 3 秒
+</code></pre></div>
+<p>前提是这些工具之间没有依赖关系，并且底层使用真正支持异步等待的调用方式。</p>
+<h4 id="asyncio">asyncio 的底层工作流程</h4>
+<p>以 Linux 上常见的 asyncio 网络实现为例：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">┌──────────────────────────────┐
+│       Python Event Loop      │
+│           事件循环            │
+│                              │
+│   Task A    Task B    Task C │
+└───────────────┬──────────────┘
+                │
+         非阻塞 Socket
+                │
+                ▼
+         epoll 等待事件
+                │
+                ▼
+       操作系统网络协议栈
+</code></pre></div>
+<p>具体过程：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Task A 开始运行
+    │
+    ▼
+await 网络请求
+    │
+数据尚未准备好，挂起 Task A
+    │
+    ▼
+运行 Task B
+    │
+await 网络请求
+    │
+挂起 Task B
+    │
+    ▼
+运行 Task C
+    │
+挂起 Task C
+    │
+    ▼
+事件循环等待 I/O 事件
+    │
+    ▼
+Task B 的网络数据已经到达
+    │
+    ▼
+恢复 Task B，继续执行
+</code></pre></div>
+<p>核心在于，协程等待网络数据时，可以主动让出执行权，避免占用整个线程。</p>
+<h4 id="await">await 到底做了什么？</h4>
+<p>可以将其理解为：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">如果等待对象已经完成：
+    直接获得结果，继续执行。
+
+如果等待对象尚未完成：
+    当前协程可能挂起，
+    将执行权交还给事件循环。
+
+当等待对象完成：
+    将协程重新安排到可执行队列。
+</code></pre></div>
+<p>因此，并不是所有 <code>await</code> 都一定发生协程切换。</p>
+<hr />
+<h3 id="615-coroutinetaskfutureevent-loop">6.15 Coroutine、Task、Future、Event Loop</h3>
+<p>这几个概念经常一起出现。</p>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coroutine</td>
+<td>协程对象，描述可暂停和恢复的执行过程</td>
+</tr>
+<tr>
+<td>Task</td>
+<td>对协程进行包装，使其能够被事件循环调度</td>
+</tr>
+<tr>
+<td>Future</td>
+<td>表示一个尚未完成或已经完成的异步结果</td>
+</tr>
+<tr>
+<td>Event Loop</td>
+<td>负责调度任务、处理 I/O 事件和定时器</td>
+</tr>
+</tbody>
+</table>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">async def 定义协程函数
+           │
+           ▼
+调用函数，获得 Coroutine
+           │
+           ▼
+asyncio.create_task()
+           │
+           ▼
+          Task
+           │
+           ▼
+Event Loop 调度执行
+           │
+           ▼
+等待 Future / I/O 结果
+           │
+           ▼
+结果就绪，恢复 Task
+</code></pre></div>
+<p>Python 示例：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">asyncio</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">work</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;开始&quot;</span><span class="p">)</span>
+
+    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;结束&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="mi">100</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">main</span><span class="p">():</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="n">work</span><span class="p">())</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;执行其他任务&quot;</span><span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">task</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</code></pre></div>
+<p>这里 <code>create_task()</code> 将协程安排给事件循环执行，<code>await task</code> 则等待任务完成并获取结果。</p>
+<h4 id="asyncio_1">asyncio 在不同操作系统上的实现一样吗？</h4>
+<p>不完全一样。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Linux：
+    通常使用 epoll 等就绪通知机制。
+
+macOS：
+    通常使用 kqueue。
+
+Windows：
+    默认事件循环通常使用 IOCP 相关机制。
+</code></pre></div>
+<p>asyncio 对底层差异进行了封装，应用程序通常不需要直接调用 epoll 或 IOCP。</p>
+<hr />
+<h3 id="616">6.16 并发与并行的区别</h3>
+<p>这是 Python 和操作系统面试中的共同考点。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">并发 Concurrency：
+
+单个 CPU 核心
+时间 →
+[A][B][C][A][C][B][A]
+
+多个任务交替推进。
+
+并行 Parallelism：
+
+CPU 核心 1：[A][A][A][A]
+CPU 核心 2：[B][B][B][B]
+CPU 核心 3：[C][C][C][C]
+
+多个任务同时执行。
+</code></pre></div>
+<p>asyncio 通常是在单个事件循环线程内实现并发，而不是让多个 Python 协程同时在多个 CPU 核心上执行。</p>
+<p>对于不同任务类型：</p>
+<table>
+<thead>
+<tr>
+<th>任务类型</th>
+<th>常见方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>大模型 API 调用</td>
+<td>asyncio</td>
+</tr>
+<tr>
+<td>HTTP 网络请求</td>
+<td>asyncio</td>
+</tr>
+<tr>
+<td>数据库异步查询</td>
+<td>asyncio</td>
+</tr>
+<tr>
+<td>阻塞式第三方 SDK</td>
+<td>线程池</td>
+</tr>
+<tr>
+<td>大量纯 Python 数值计算</td>
+<td>进程池</td>
+</tr>
+<tr>
+<td>GPU 模型推理</td>
+<td>GPU 推理框架及任务调度</td>
+</tr>
+</tbody>
+</table>
+<p>Agent 开发中，大量时间花在等待模型、数据库和外部工具服务返回结果，因此非常适合异步并发编程。</p>
+<hr />
+<h2 id="fastapiuvicorn-asgi">七、FastAPI、Uvicorn 与 ASGI</h2>
+<h3 id="617">6.17 三者到底是什么关系？</h3>
+<p>这是之前 FastAPI 学习中非常重要的底层知识。</p>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FastAPI</td>
+<td>Web 应用框架，处理路由、参数校验和业务逻辑</td>
+</tr>
+<tr>
+<td>Uvicorn</td>
+<td>ASGI 服务器，处理网络连接和协议通信</td>
+</tr>
+<tr>
+<td>ASGI</td>
+<td>定义服务器与异步 Python 应用之间的接口规范</td>
+</tr>
+<tr>
+<td>asyncio</td>
+<td>提供事件循环和异步任务调度能力</td>
+</tr>
+<tr>
+<td>Pydantic</td>
+<td>数据模型与参数校验</td>
+</tr>
+</tbody>
+</table>
+<p>整体架构：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">浏览器 / Agent Client
+           │
+         HTTP
+           │
+           ▼
+┌───────────────────────────┐
+│          Uvicorn          │
+│                           │
+│ Socket、HTTP 解析、连接管理 │
+│ asyncio / uvloop 事件循环  │
+└─────────────┬─────────────┘
+              │
+           ASGI 接口
+              │
+┌─────────────▼─────────────┐
+│          FastAPI          │
+│                           │
+│ 路由匹配                   │
+│ 中间件                     │
+│ Pydantic 参数验证          │
+│ 依赖注入                   │
+│ 业务函数                   │
+└─────────────┬─────────────┘
+              │
+              ▼
+     LLM / PostgreSQL / Redis
+</code></pre></div>
+<p>FastAPI 主要负责应用逻辑，而不是直接负责实现 TCP 网络服务器。</p>
+<p>Uvicorn 接收网络数据、解析 HTTP 请求，然后按照 ASGI 接口将请求交给 FastAPI。</p>
+<hr />
+<h3 id="618-wsgi-asgi">6.18 WSGI 和 ASGI 的区别</h3>
+<p>WSGI（Web Server Gateway Interface）是传统 Python Web 服务器与应用之间的接口规范。</p>
+<p>ASGI（Asynchronous Server Gateway Interface）则面向异步通信，并支持 HTTP、WebSocket 等场景。</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>WSGI</th>
+<th>ASGI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>接口模型</td>
+<td>同步请求响应</td>
+<td>异步事件驱动</td>
+</tr>
+<tr>
+<td>HTTP</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>WebSocket</td>
+<td>标准接口不支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>流式响应</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>长时间异步通信</td>
+<td>不够灵活</td>
+<td>更适合</td>
+</tr>
+<tr>
+<td>典型应用框架</td>
+<td>Flask、传统 Django</td>
+<td>FastAPI、Starlette</td>
+</tr>
+</tbody>
+</table>
+<p>ASGI 应用的核心接口：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">app</span><span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="n">receive</span><span class="p">,</span> <span class="n">send</span><span class="p">):</span>
+    <span class="o">...</span>
+</code></pre></div>
+<p>三个参数的含义：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">scope：
+    当前连接或请求的基本信息。
+    例如 HTTP 方法、路径、请求头。
+
+receive：
+    接收请求体、客户端断开等事件。
+
+send：
+    发送响应头、响应体等事件。
+</code></pre></div>
+<p>一个极简 ASGI 应用：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">app</span><span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="n">receive</span><span class="p">,</span> <span class="n">send</span><span class="p">):</span>
+
+    <span class="k">await</span> <span class="n">send</span><span class="p">({</span>
+        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;http.response.start&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="mi">200</span><span class="p">,</span>
+        <span class="s2">&quot;headers&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">(</span><span class="sa">b</span><span class="s2">&quot;content-type&quot;</span><span class="p">,</span> <span class="sa">b</span><span class="s2">&quot;text/plain&quot;</span><span class="p">)</span>
+        <span class="p">]</span>
+    <span class="p">})</span>
+
+    <span class="k">await</span> <span class="n">send</span><span class="p">({</span>
+        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;http.response.body&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;body&quot;</span><span class="p">:</span> <span class="sa">b</span><span class="s2">&quot;Hello World&quot;</span>
+    <span class="p">})</span>
+</code></pre></div>
+<p>FastAPI 在这一接口规范之上提供了更完整的业务开发能力。</p>
+<hr />
+<h3 id="619-fastapi-async-def-def">6.19 FastAPI 的 async def 和 def 有什么区别？（必考）</h3>
+<h4 id="_8">异步路由</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/async&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">async_api</span><span class="p">():</span>
+
+    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ok&quot;</span><span class="p">}</span>
+</code></pre></div>
+<p>在等待过程中，当前协程可以挂起，事件循环能够继续处理其他请求。</p>
+<h4 id="_9">同步路由</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">time</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/sync&quot;</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">sync_api</span><span class="p">():</span>
+
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ok&quot;</span><span class="p">}</span>
+</code></pre></div>
+<p>FastAPI 通常会将普通 <code>def</code> 路由交给线程池执行，避免直接阻塞事件循环。</p>
+<h4 id="_10">最容易写错的方式</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/bad&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">bad_api</span><span class="p">():</span>
+
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ok&quot;</span><span class="p">}</span>
+</code></pre></div>
+<p>虽然函数定义使用了 <code>async def</code>，但内部调用了阻塞函数 <code>time.sleep()</code>。</p>
+<p>结果是当前事件循环线程被直接阻塞。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">事件循环
+
+请求 A：time.sleep(3)
+          │
+          ▼
+       阻塞 3 秒
+          │
+          ├── 请求 B 等待
+          ├── 请求 C 等待
+          └── 请求 D 等待
+</code></pre></div>
+<p>正确写法：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/good&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">good_api</span><span class="p">():</span>
+
+    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ok&quot;</span><span class="p">}</span>
+</code></pre></div>
+<h4 id="sdk">如果第三方 SDK 只有同步接口怎么办？</h4>
+<p>可以使用 <code>asyncio.to_thread()</code> 将阻塞操作交给线程执行。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">asyncio</span>
+<span class="kn">import</span> <span class="nn">requests</span>
+
+<span class="k">def</span> <span class="nf">call_external_api</span><span class="p">():</span>
+
+    <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+        <span class="s2">&quot;https://example.com&quot;</span><span class="p">,</span>
+        <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">main</span><span class="p">():</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">to_thread</span><span class="p">(</span>
+        <span class="n">call_external_api</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">result</span>
+</code></pre></div>
+<p>这样主事件循环仍然可以处理其他异步任务。</p>
+<p>需要注意，取消等待 <code>to_thread()</code> 的协程，并不一定能够立即终止已经开始执行的工作线程。</p>
+<h4 id="_11">面试标准回答</h4>
+<p>FastAPI 中的异步路由通常运行在事件循环中，适合使用异步 HTTP 客户端、异步数据库驱动等进行 I/O 密集型操作。普通同步路由则通常通过线程池执行。如果在 <code>async def</code> 中直接调用阻塞函数，会阻塞整个事件循环，因此应使用异步库，或者通过线程池、进程池隔离阻塞操作。</p>
+<hr />
+<h3 id="620-fastapi">6.20 FastAPI 为什么能够同时处理大量请求？</h3>
+<p>假设有四个请求：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">请求 A：等待 LLM API 返回
+请求 B：等待数据库查询
+请求 C：等待向量数据库检索
+请求 D：查询本地配置
+</code></pre></div>
+<p>采用异步架构：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">事件循环
+   │
+   ├── A：发起模型调用 → 挂起
+   │
+   ├── B：发起数据库查询 → 挂起
+   │
+   ├── C：发起向量检索 → 挂起
+   │
+   ├── D：读取本地配置 → 返回
+   │
+   ├── B：数据库返回 → 恢复 → 返回
+   │
+   ├── C：检索完成 → 恢复 → 返回
+   │
+   └── A：模型返回 → 恢复 → 返回
+</code></pre></div>
+<p>大量请求不需要各自长期占用一个线程。</p>
+<p>但高并发不等于无限并发，依然受到以下资源限制：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">CPU、内存
+    +
+Socket 文件描述符数量
+    +
+数据库连接池
+    +
+模型 API 限流
+    +
+网络带宽
+    +
+线程池容量
+</code></pre></div>
+<p>还可以通过多个 Uvicorn Worker 利用多个 CPU 核心：</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">uvicorn<span class="w"> </span>main:app<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--workers<span class="w"> </span><span class="m">4</span>
+</code></pre></div>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">              HTTP 请求
+                  │
+       ┌──────────┼──────────┐
+       ▼          ▼          ▼
+    Worker 1   Worker 2   Worker 3 ...
+       │          │          │
+   Event Loop Event Loop Event Loop
+       │          │          │
+   多个协程     多个协程     多个协程
+</code></pre></div>
+<p>每个 Worker 通常是独立进程，有自己的内存和事件循环。</p>
+<p>因此多个 Worker 之间不能直接共享普通 Python 全局变量，也不能将全局字典当作可靠的 Agent 任务状态存储。</p>
+<hr />
+<h2 id="httpxrequests">八、HTTPX、Requests 与连接池</h2>
+<h3 id="621-requests-httpx">6.21 Requests 和 HTTPX 有什么区别？</h3>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>Requests</th>
+<th>HTTPX</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同步 HTTP 请求</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>异步 HTTP 请求</td>
+<td>原生不支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>HTTP/2</td>
+<td>原生不支持</td>
+<td>可配置支持</td>
+</tr>
+<tr>
+<td>连接池</td>
+<td>Session 支持</td>
+<td>Client、AsyncClient 支持</td>
+</tr>
+<tr>
+<td>常见场景</td>
+<td>同步脚本</td>
+<td>同步及异步后端服务</td>
+</tr>
+</tbody>
+</table>
+<p>同步请求：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">requests</span>
+
+<span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+    <span class="s2">&quot;https://example.com&quot;</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>异步请求：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">httpx</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">request</span><span class="p">():</span>
+
+    <span class="k">async</span> <span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">()</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+
+        <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="s2">&quot;https://example.com&quot;</span>
+        <span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span>
+</code></pre></div>
+<p>如果只是偶尔调用一次外部服务，两个库都可以。</p>
+<p>但是在异步 FastAPI 路由中频繁调用模型 API，通常更适合使用 <code>httpx.AsyncClient</code> 等异步客户端。</p>
+<hr />
+<h3 id="622">6.22 连接池是什么？</h3>
+<p>连接池是提前建立或按需建立一组连接，并在多个请求之间进行管理和复用。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                 Agent Runtime
+                       │
+                       ▼
+              ┌────────────────┐
+              │ HTTP 连接池      │
+              ├────────────────┤
+              │ Connection 1   │ 空闲
+              │ Connection 2   │ 使用中
+              │ Connection 3   │ 空闲
+              │ Connection 4   │ 使用中
+              └────────┬───────┘
+                       │
+                       ▼
+                   LLM API
+</code></pre></div>
+<p>当需要发起请求时，连接池会尽可能复用适合当前请求的空闲连接。如果没有可用连接，可以在容量允许的情况下创建新连接，否则需要等待或超时。</p>
+<p>前面学习过的 HTTP 长连接是协议能力，而连接池则是应用程序管理和复用连接的一种工程机制。</p>
+<h4 id="fastapi">FastAPI 中如何正确创建连接池？</h4>
+<p>使用应用生命周期管理一个长期复用的 HTTPX Client。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">httpx</span>
+
+<span class="kn">from</span> <span class="nn">contextlib</span> <span class="kn">import</span> <span class="n">asynccontextmanager</span>
+<span class="kn">from</span> <span class="nn">fastapi</span> <span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">Request</span>
+
+<span class="nd">@asynccontextmanager</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">):</span>
+
+    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">http_client</span> <span class="o">=</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">(</span>
+        <span class="n">timeout</span><span class="o">=</span><span class="n">httpx</span><span class="o">.</span><span class="n">Timeout</span><span class="p">(</span>
+            <span class="n">connect</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+            <span class="n">read</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span>
+            <span class="n">write</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+            <span class="n">pool</span><span class="o">=</span><span class="mi">5</span>
+        <span class="p">),</span>
+        <span class="n">limits</span><span class="o">=</span><span class="n">httpx</span><span class="o">.</span><span class="n">Limits</span><span class="p">(</span>
+            <span class="n">max_connections</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+            <span class="n">max_keepalive_connections</span><span class="o">=</span><span class="mi">20</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">yield</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">http_client</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">)</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/proxy&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">proxy</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">):</span>
+
+    <span class="n">client</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">http_client</span>
+
+    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+        <span class="s2">&quot;https://example.com&quot;</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;result&quot;</span><span class="p">:</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span><span class="p">}</span>
+</code></pre></div>
+<p>整个 Worker 生命周期内可以复用这个客户端。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">FastAPI 启动
+      │
+创建 AsyncClient
+      │
+      ├── 请求 A：复用连接池
+      ├── 请求 B：复用连接池
+      ├── 请求 C：复用连接池
+      └── 请求 D：复用连接池
+      │
+FastAPI 关闭
+      │
+关闭 AsyncClient
+</code></pre></div>
+<p>多个 Worker 会分别创建各自的连接池，因此配置连接池大小时也要考虑进程数量。</p>
+<hr />
+<h3 id="623">6.23 四种网络超时（非常实用）</h3>
+<p>HTTPX 将网络操作超时划分为几类。</p>
+<table>
+<thead>
+<tr>
+<th>超时类型</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connect Timeout</td>
+<td>建立网络连接超时</td>
+</tr>
+<tr>
+<td>Read Timeout</td>
+<td>等待接收下一批响应数据超时</td>
+</tr>
+<tr>
+<td>Write Timeout</td>
+<td>等待发送下一批请求数据超时</td>
+</tr>
+<tr>
+<td>Pool Timeout</td>
+<td>等待从连接池获取连接超时</td>
+</tr>
+</tbody>
+</table>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Agent
+  │
+  ├── 等待获取连接 ─── Pool Timeout
+  │
+  ├── 建立连接 ────── Connect Timeout
+  │
+  ├── 发送请求 ────── Write Timeout
+  │
+  └── 接收响应 ────── Read Timeout
+</code></pre></div>
+<h4 id="read-timeout">大模型调用中的 Read Timeout 为什么很特殊？</h4>
+<p>假设模型持续输出 3 分钟，每隔 1 秒产生一些数据。</p>
+<p>即使配置：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">read_timeout</span> <span class="o">=</span> <span class="mi">30</span>
+</code></pre></div>
+<p>请求也可能正常持续 3 分钟。</p>
+<p>因为 Read Timeout 通常限制的是等待下一批数据的时间，而不是整个请求的总执行时间。</p>
+<p>如果希望整个模型调用不能超过 120 秒，还需要设置独立的总任务超时：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">with</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">timeout</span><span class="p">(</span><span class="mi">120</span><span class="p">):</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_model</span><span class="p">()</span>
+</code></pre></div>
+<p>这是 Python 3.11 及以上版本提供的用法。</p>
+<p>实际系统中建议区分：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">连接超时：建立连接最多等待多久？
+
+读取超时：两次数据到达之间最多等待多久？
+
+总任务超时：整个业务最多允许执行多久？
+</code></pre></div>
+<hr />
+<h2 id="agenthub">九、结合 AgentHub 的工程实践</h2>
+<h3 id="624-agent">6.24 Agent 如何实现并发工具调用？</h3>
+<p>假设用户要求：</p>
+<blockquote>
+<p>检索相关论文、查询企业知识库，并获取实时业务数据。</p>
+</blockquote>
+<p>如果这三个工具之间不存在前置依赖，就可以并发执行。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">asyncio</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">run_tools</span><span class="p">():</span>
+
+    <span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
+        <span class="n">search_papers</span><span class="p">(),</span>
+        <span class="n">search_knowledge_base</span><span class="p">(),</span>
+        <span class="n">query_business_data</span><span class="p">(),</span>
+        <span class="n">return_exceptions</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="ne">Exception</span><span class="p">):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;工具调用失败&quot;</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;工具调用成功&quot;</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+</code></pre></div>
+<p><code>return_exceptions=True</code> 可以让单个工具的普通异常作为对应结果返回，而不是直接由 <code>gather()</code> 向调用方抛出异常。</p>
+<p>但生产环境不能让模型生成的所有工具调用无限并发。</p>
+<hr />
+<h3 id="625-agent">6.25 如何限制 Agent 并发调用数量？</h3>
+<p>假设同时有 100 个 Agent，每个 Agent 并行调用 10 个工具。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">100 Agent × 10 Tools
+
+= 1000 个并发工具调用
+</code></pre></div>
+<p>可能导致数据库连接池耗尽、外部服务限流、模型 API 返回 429 等问题。</p>
+<p>可以使用信号量 <code>Semaphore</code>。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">asyncio</span>
+
+<span class="n">semaphore</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Semaphore</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">call_tool</span><span class="p">(</span><span class="n">tool</span><span class="p">,</span> <span class="n">params</span><span class="p">):</span>
+
+    <span class="k">async</span> <span class="k">with</span> <span class="n">semaphore</span><span class="p">:</span>
+
+        <span class="k">return</span> <span class="k">await</span> <span class="n">tool</span><span class="p">(</span><span class="o">**</span><span class="n">params</span><span class="p">)</span>
+</code></pre></div>
+<p>其工作原理：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Semaphore = 3
+
+任务 A：执行中
+任务 B：执行中
+任务 C：执行中
+
+任务 D：等待
+任务 E：等待
+
+任务 A 完成
+      │
+      ▼
+任务 D 获得执行资格
+</code></pre></div>
+<h4 id="semaphore-lock">Semaphore 和 Lock 有什么区别？</h4>
+<table>
+<thead>
+<tr>
+<th>机制</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lock</td>
+<td>同一时间只允许一个任务进入临界区</td>
+</tr>
+<tr>
+<td>Semaphore</td>
+<td>同一时间允许指定数量的任务执行</td>
+</tr>
+<tr>
+<td>Queue</td>
+<td>缓存任务、协调生产者与消费者</td>
+</tr>
+<tr>
+<td>Rate Limiter</td>
+<td>控制单位时间内允许发起的请求数量</td>
+</tr>
+</tbody>
+</table>
+<p>尤其要注意：</p>
+<p><strong>并发限制不等于速率限制。</strong></p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">并发限制：
+    同时最多执行 10 个请求。
+
+速率限制：
+    每秒最多发起 10 个请求。
+</code></pre></div>
+<p>如果请求只需要 10ms，那么并发限制为 10 时，每秒仍可能发起远超过 10 个请求。</p>
+<p>另外，<code>asyncio.Semaphore</code> 通常只能限制当前进程中使用该信号量的任务。多 Worker 或分布式 Agent 系统需要额外的全局限流机制。</p>
+<hr />
+<h3 id="626">6.26 什么是生产者消费者模型？</h3>
+<p>Agent 执行任务时，Runtime 不断产生 Token、工具调用结果和状态事件，前端通过 SSE 消费这些事件。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">生产者 Producer
+Agent Runtime
+      │
+      ▼
+┌────────────────────┐
+│ Event Queue        │
+│ Token 1            │
+│ Token 2            │
+│ Tool Call          │
+│ Tool Result        │
+└─────────┬──────────┘
+          │
+          ▼
+消费者 Consumer
+SSE / WebSocket
+</code></pre></div>
+<p>Python 中可以使用异步队列：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">queue</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Queue</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">producer</span><span class="p">():</span>
+
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1000</span><span class="p">):</span>
+
+        <span class="k">await</span> <span class="n">queue</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span> <span class="nf">consumer</span><span class="p">():</span>
+
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+
+        <span class="n">item</span> <span class="o">=</span> <span class="k">await</span> <span class="n">queue</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">await</span> <span class="n">process</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">queue</span><span class="o">.</span><span class="n">task_done</span><span class="p">()</span>
+</code></pre></div>
+<p>为什么设置 <code>maxsize=100</code>？</p>
+<p>因为如果生产者一直生成数据，而消费者处理速度太慢，无界队列会持续占用内存。</p>
+<p>设置有界队列后：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">消费者处理过慢
+      │
+      ▼
+队列逐渐填满
+      │
+      ▼
+生产者 await queue.put()
+      │
+      ▼
+生产者暂时挂起
+      │
+      ▼
+消费者释放空间
+      │
+      ▼
+生产者恢复执行
+</code></pre></div>
+<p>这就是前面提到的应用层背压机制。</p>
+<p>对于需要可靠断线恢复的 Agent 系统，内存队列不能替代持久化事件存储，两者的职责不同。</p>
+<hr />
+<h2 id="_12">十、高频面试场景</h2>
+<h3 id="1-tcp">1. 为什么一个线程可以维护上万个 TCP 连接？</h3>
+<p>因为大量连接主要处于等待网络数据的状态，不需要始终占用 CPU。</p>
+<p>通过非阻塞 Socket、I/O 多路复用和事件循环，一个线程可以统一监听大量连接，仅在连接发生就绪事件时进行处理，从而减少线程创建和上下文切换成本。</p>
+<h3 id="2-epoll-io">2. epoll 本身是异步 I/O 吗？</h3>
+<p>不是经典意义上的完成通知式异步 I/O。</p>
+<p>epoll 主要负责通知文件描述符已经就绪，应用程序仍然需要调用 <code>recv()</code> 或 <code>send()</code> 完成实际读写，因此通常归类为 I/O 多路复用。</p>
+<h3 id="3-asyncio">3. asyncio 是多线程吗？</h3>
+<p>不是。</p>
+<p>asyncio 通常在单个事件循环线程中调度多个协程。协程在等待 I/O 时让出执行权，实现并发。</p>
+<p>不过 asyncio 也可以配合线程池和进程池执行其他类型的任务。</p>
+<h3 id="4-requests">4. 为什么异步代码中不能使用 requests？</h3>
+<p>不是不能使用，而是不应该在事件循环线程中直接执行耗时的同步网络请求。</p>
+<p>Requests 默认采用同步阻塞方式，可能阻塞其他协程。可以改用 HTTPX 异步客户端，或者将同步调用交给线程池。</p>
+<h3 id="5-agent">5. 一个 Agent 的多个工具应该全部并行吗？</h3>
+<p>不应该。</p>
+<p>需要根据任务依赖、工具副作用、资源容量和业务一致性判断。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">         用户任务
+            │
+            ▼
+        查询用户信息
+            │
+      ┌─────┴─────┐
+      ▼           ▼
+   查询订单     查询库存
+      │           │
+      └─────┬─────┘
+            ▼
+        生成处理方案
+            │
+            ▼
+        人工审批
+            │
+            ▼
+        执行写操作
+</code></pre></div>
+<p>互相独立的只读工具适合并行调用；存在数据依赖或修改相同资源的工具，可能需要串行执行、事务保护或者其他并发控制机制。</p>
+<p>这也是 Agent Runtime 与简单大模型工具调用脚本之间的重要工程区别。</p>
+<h3 id="6">6. 异步任务超时或者取消，外部工具会停止执行吗？</h3>
+<p>不一定。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Agent 发起外部 HTTP 请求
+             │
+             ▼
+        外部工具开始执行
+             │
+Agent 任务超时、取消
+             │
+             ▼
+本地停止等待结果
+
+外部服务可能仍在继续执行
+</code></pre></div>
+<p>取消本地协程不代表远程操作已经撤销。</p>
+<p>对于 AgentHub 中具有副作用的工具，应当结合动作 ID、执行记录、幂等机制以及状态对账判断实际执行情况，而不是把网络调用失败直接视为业务执行失败。</p>
+<hr />
+<h2 id="_13">十一、本阶段高频八股汇总</h2>
+<table>
+<thead>
+<tr>
+<th>面试题</th>
+<th>核心回答</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Socket 是什么？</td>
+<td>操作系统提供的通信接口</td>
+</tr>
+<tr>
+<td>文件描述符是什么？</td>
+<td>进程引用内核资源的整数标识</td>
+</tr>
+<tr>
+<td>listen 和 accept 有什么区别？</td>
+<td>进入监听状态、获取已建立连接</td>
+</tr>
+<tr>
+<td>send 成功代表对方收到吗？</td>
+<td>不代表，通常只是本地发送机制接受数据</td>
+</tr>
+<tr>
+<td>阻塞和非阻塞有什么区别？</td>
+<td>当前调用是否等待数据就绪</td>
+</tr>
+<tr>
+<td>同步和异步有什么区别？</td>
+<td>I/O 完成方式与通知机制</td>
+</tr>
+<tr>
+<td>五种 I/O 模型是什么？</td>
+<td>阻塞、非阻塞、多路复用、信号驱动、异步</td>
+</tr>
+<tr>
+<td>什么是 I/O 多路复用？</td>
+<td>统一监听多个文件描述符</td>
+</tr>
+<tr>
+<td>select 和 poll 的区别？</td>
+<td>位图集合与数组</td>
+</tr>
+<tr>
+<td>epoll 为什么性能好？</td>
+<td>持久化注册、就绪事件集合</td>
+</tr>
+<tr>
+<td>epoll 的三个核心函数？</td>
+<td>create、ctl、wait</td>
+</tr>
+<tr>
+<td>epoll 是 O(1) 吗？</td>
+<td>不能笼统认为是常数复杂度</td>
+</tr>
+<tr>
+<td>LT 和 ET 的区别？</td>
+<td>持续就绪通知、关注就绪事件变化</td>
+</tr>
+<tr>
+<td>ET 为什么需要非阻塞 Socket？</td>
+<td>便于循环读取到 EAGAIN 而不阻塞</td>
+</tr>
+<tr>
+<td>Reactor 是什么？</td>
+<td>就绪事件驱动的处理架构</td>
+</tr>
+<tr>
+<td>Reactor 和 Proactor 的区别？</td>
+<td>就绪通知与完成通知</td>
+</tr>
+<tr>
+<td>asyncio 的底层原理？</td>
+<td>事件循环、协程、非阻塞 I/O</td>
+</tr>
+<tr>
+<td>await 会阻塞线程吗？</td>
+<td>正常异步等待通常只挂起当前协程</td>
+</tr>
+<tr>
+<td>FastAPI 与 Uvicorn 的区别？</td>
+<td>应用框架与 ASGI 服务器</td>
+</tr>
+<tr>
+<td>WSGI 与 ASGI 的区别？</td>
+<td>同步接口与异步事件接口</td>
+</tr>
+<tr>
+<td>FastAPI 的 def 和 async def？</td>
+<td>线程池执行与事件循环执行</td>
+</tr>
+<tr>
+<td>为什么需要连接池？</td>
+<td>连接复用、降低握手开销、管理资源</td>
+</tr>
+<tr>
+<td>如何限制并发任务数量？</td>
+<td>Semaphore、任务队列</td>
+</tr>
+<tr>
+<td>如何解决生产者过快？</td>
+<td>有界队列、背压</td>
+</tr>
+<tr>
+<td>并发限制和限流的区别？</td>
+<td>同时执行数量、单位时间请求数量</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_14">十二、本阶段重点复习</h2>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">★★★★★ 必须熟练掌握
+
+阻塞、非阻塞、同步、异步
+I/O 多路复用
+select、poll、epoll 的区别
+asyncio 事件循环
+FastAPI 的 def 与 async def
+连接池与网络超时
+
+★★★★☆ 需要理解原理
+
+Socket 与文件描述符
+用户空间与内核空间
+五种 I/O 模型
+LT 与 ET
+Reactor 模式
+Semaphore 与有界队列
+并发与并行
+
+★★★☆☆ 了解即可
+
+信号驱动 I/O
+Proactor 的具体实现
+epoll 内核数据结构细节
+主从 Reactor 线程模型
+io_uring
+</code></pre></div>
+<p>最后，将这一阶段的知识串联起来：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">TCP/IP
+    提供网络通信能力
+      │
+      ▼
+Socket
+    将网络能力暴露给应用程序
+      │
+      ▼
+非阻塞 I/O
+    避免线程长期等待
+      │
+      ▼
+epoll
+    高效监听多个网络连接
+      │
+      ▼
+事件循环 / Reactor
+    调度网络事件与任务
+      │
+      ▼
+asyncio
+    提供 Python 异步编程能力
+      │
+      ▼
+Uvicorn + ASGI
+    提供异步 Web 服务能力
+      │
+      ▼
+FastAPI
+    实现具体业务接口
+      │
+      ▼
+Agent Runtime
+    模型调用、工具调用、任务编排
+</code></pre></div>
+<p><strong>下一阶段：互联网网络架构。</strong></p>
+<p>主要学习正向代理、反向代理、Nginx、四层与七层负载均衡、CDN、API 网关、RPC、REST、gRPC、Docker 容器网络以及 MCP 通信机制。</p>
+<p>相比前面几章，下一阶段更偏向系统架构和工程部署，也是互联网企业项目面试中经常涉及的内容。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#socket">一、Socket 网络编程</a></li><li class="lv3"><a href="#61-socket">6.1 Socket 到底是什么？</a></li><li class="lv3"><a href="#62-tcp-socket">6.2 TCP Socket 编程流程</a></li><li class="lv3"><a href="#63">6.3 用户空间、内核空间与网络缓冲区</a></li><li class="lv2"><a href="#_2">二、阻塞、非阻塞、同步、异步</a></li><li class="lv3"><a href="#64-io-io">6.4 阻塞 I/O 与非阻塞 I/O</a></li><li class="lv3"><a href="#65">6.5 同步与异步有什么区别？</a></li><li class="lv2"><a href="#io_2">三、五种经典 I/O 模型</a></li><li class="lv3"><a href="#66-linux-io">6.6 Linux 网络 I/O 的五种模型</a></li><li class="lv2"><a href="#io_3">四、I/O 多路复用（本阶段核心）</a></li><li class="lv3"><a href="#67-io">6.7 为什么需要 I/O 多路复用？</a></li><li class="lv3"><a href="#68-select">6.8 select 的工作原理</a></li><li class="lv3"><a href="#69-poll">6.9 poll 的工作原理</a></li><li class="lv3"><a href="#610-epoll">6.10 epoll 的工作原理（必考）</a></li><li class="lv3"><a href="#611-lt-et">6.11 水平触发 LT 与边缘触发 ET</a></li><li class="lv2"><a href="#reactor-proactor">五、Reactor 与 Proactor 网络架构</a></li><li class="lv3"><a href="#612-reactor">6.12 Reactor 模式</a></li><li class="lv3"><a href="#613-proactor">6.13 Proactor 模式</a></li><li class="lv2"><a href="#python-asyncio">六、Python asyncio 底层原理</a></li><li class="lv3"><a href="#614-asyncio">6.14 asyncio 为什么能够实现高并发？</a></li><li class="lv3"><a href="#615-coroutinetaskfutureevent-loop">6.15 Coroutine、Task、Future、Event Loop</a></li><li class="lv3"><a href="#616">6.16 并发与并行的区别</a></li><li class="lv2"><a href="#fastapiuvicorn-asgi">七、FastAPI、Uvicorn 与 ASGI</a></li><li class="lv3"><a href="#617">6.17 三者到底是什么关系？</a></li><li class="lv3"><a href="#618-wsgi-asgi">6.18 WSGI 和 ASGI 的区别</a></li><li class="lv3"><a href="#619-fastapi-async-def-def">6.19 FastAPI 的 async def 和 def 有什么区别？（必考）</a></li><li class="lv3"><a href="#620-fastapi">6.20 FastAPI 为什么能够同时处理大量请求？</a></li><li class="lv2"><a href="#httpxrequests">八、HTTPX、Requests 与连接池</a></li><li class="lv3"><a href="#621-requests-httpx">6.21 Requests 和 HTTPX 有什么区别？</a></li><li class="lv3"><a href="#622">6.22 连接池是什么？</a></li><li class="lv3"><a href="#623">6.23 四种网络超时（非常实用）</a></li><li class="lv2"><a href="#agenthub">九、结合 AgentHub 的工程实践</a></li><li class="lv3"><a href="#624-agent">6.24 Agent 如何实现并发工具调用？</a></li><li class="lv3"><a href="#625-agent">6.25 如何限制 Agent 并发调用数量？</a></li><li class="lv3"><a href="#626">6.26 什么是生产者消费者模型？</a></li><li class="lv2"><a href="#_12">十、高频面试场景</a></li><li class="lv3"><a href="#1-tcp">1. 为什么一个线程可以维护上万个 TCP 连接？</a></li><li class="lv3"><a href="#2-epoll-io">2. epoll 本身是异步 I/O 吗？</a></li><li class="lv3"><a href="#3-asyncio">3. asyncio 是多线程吗？</a></li><li class="lv3"><a href="#4-requests">4. 为什么异步代码中不能使用 requests？</a></li><li class="lv3"><a href="#5-agent">5. 一个 Agent 的多个工具应该全部并行吗？</a></li><li class="lv3"><a href="#6">6. 异步任务超时或者取消，外部工具会停止执行吗？</a></li><li class="lv2"><a href="#_13">十一、本阶段高频八股汇总</a></li><li class="lv2"><a href="#_14">十二、本阶段重点复习</a></li></ul></div></aside></div>'
+<script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="computer-network-deep:06",moduleId="computer-network-deep";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
+// ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
+(function(){
+  // 仅章节页：页面上必须有章节导航容器
+  if(!document.querySelector('.chapter-nav'))return;
+  function isTyping(){
+    var el=document.activeElement;
+    if(!el)return false;
+    var tag=(el.tagName||'').toLowerCase();
+    return tag==='input'||tag==='textarea'||tag==='select'||el.isContentEditable;
+  }
+  document.addEventListener('keydown',function(e){
+    if(!(e.ctrlKey||e.metaKey))return;
+    if(e.altKey||e.shiftKey)return;
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    if(isTyping())return;
+    var dir=e.key==='ArrowRight'?'next':'prev';
+    var link=document.querySelector('[data-chapter-nav="'+dir+'"]');
+    // 没有上一章/下一章时不拦截、不跳转
+    if(!link||!link.getAttribute('href'))return;
+    e.preventDefault();
+    link.click();
+  });
+})();
+document.querySelectorAll('.reader-body pre:not(.mermaid)').forEach(function(pre){
+pre.style.position='relative';
+var btn=document.createElement('button');btn.type='button';btn.className='copy-btn';btn.textContent='复制';
+btn.addEventListener('click',function(){
+var code=pre.querySelector('code');var text=(code||pre).innerText;
+var done=function(ok){btn.textContent=ok?'已复制':'复制失败';setTimeout(function(){btn.textContent='复制'},1200)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(false)})}
+else{var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');ta.remove();done(ok)}
+});
+pre.appendChild(btn);
+});
+var otpLinks=[].slice.call(document.querySelectorAll('.sol-rail-right .toc a[href^="#"]'));
+if(otpLinks.length){var otpMap=new Map(otpLinks.map(function(a){return [a.getAttribute('href').slice(1),a]}));
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){otpLinks.forEach(function(a){a.classList.remove('active')});var a=otpMap.get(e.target.id);if(a)a.classList.add('active')}})},{rootMargin:'-12% 0px -78% 0px'});
+otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(h)});}
+
+// ---- 记住上次浏览位置 ----
+// 只存滚动位置，不存正文；用 localStorage 按「模块:章节」记录。
+// 上限：最近 30 条 + 7 天有效期，两者任一超出即清理，避免无限增长。
+(function(){
+  if(!document.querySelector('.reader-body'))return;
+  var KEY='readingPos:v1';
+  var MAX_ITEMS=30;
+  var MAX_AGE_MS=7*24*60*60*1000;
+  var here=moduleId+':'+contentId;
+  var saveTimer=null, restored=false, hintEl=null, fixTimer=null;
+  var totalCache=0, totalCacheAt=0, ignoreScrollUntil=0;
+
+  function readAll(){
+    try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):{};}catch(e){return {};}
+  }
+  function writeAll(obj){
+    try{
+      var now=Date.now();
+      var entries=Object.keys(obj).map(function(k){return [k,obj[k]];})
+        .filter(function(e){return e[1]&&typeof e[1].ratio==='number'&&(now-(e[1].ts||0))<MAX_AGE_MS;})
+        .sort(function(a,b){return (b[1].ts||0)-(a[1].ts||0);})
+        .slice(0,MAX_ITEMS);
+      if(!entries.length){localStorage.removeItem(KEY);return;}
+      var out={};
+      entries.forEach(function(e){out[e[0]]=e[1];});
+      localStorage.setItem(KEY,JSON.stringify(out));
+    }catch(e){}
+  }
+  function docTotal(){
+    var now=Date.now();
+    if(!totalCache || now-totalCacheAt>1000){
+      totalCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      totalCacheAt=now;
+    }
+    return totalCache;
+  }
+  function currentPos(){
+    var total=docTotal();
+    return {y:Math.round(window.scrollY),ratio:Math.min(1,Math.max(0,window.scrollY/total))};
+  }
+  function save(){
+    if(!restored)return;
+    var p=currentPos();
+    var all=readAll();
+    if(p.y<40){ if(all[here]){delete all[here];writeAll(all);} return; }
+    all[here]={y:p.y,ratio:p.ratio,ts:Date.now()};
+    writeAll(all);
+  }
+  function scheduleSave(){
+    if(!restored)return;
+    if(saveTimer)clearTimeout(saveTimer);
+    saveTimer=setTimeout(save,600);
+  }
+  function scrollToQuiet(y){
+    // 页面全局的 scroll-behavior:smooth 会让 scrollTo 变成动画，
+    // 恢复位置与「回到顶部」都需要瞬时跳转，故显式用 instant 并兜底。
+    ignoreScrollUntil=Date.now()+120;  // 这段滚动是程序触发的，不算用户操作
+    try{
+      window.scrollTo({top:y,left:0,behavior:'instant'});
+    }catch(e){
+      var el=document.documentElement;
+      var prev=el.style.scrollBehavior;
+      el.style.scrollBehavior='auto';
+      window.scrollTo(0,y);
+      el.style.scrollBehavior=prev;
+    }
+  }
+  function showHint(){
+    if(hintEl||!document.body)return;
+    hintEl=document.createElement('div');
+    hintEl.className='reading-pos-hint';
+    hintEl.innerHTML='<span>已回到上次阅读位置</span><button type="button">回到顶部</button>';
+    hintEl.querySelector('button').addEventListener('click',function(){
+      if(fixTimer){clearInterval(fixTimer);fixTimer=null;}
+      window.__readingPosRestoreUntil=0;   // 恢复结束，后续滚动正常计进度
+      scrollToQuiet(0);
+      hintEl.classList.remove('show');
+    });
+    document.body.appendChild(hintEl);
+    requestAnimationFrame(function(){hintEl.classList.add('show');});
+    var hintHideTimer=setTimeout(function(){ if(hintEl) hintEl.classList.remove('show'); },10000);
+    var hintStartY=window.scrollY;
+    function hintHideNow(){ if(hintHideTimer){clearTimeout(hintHideTimer);hintHideTimer=null;} if(hintEl)hintEl.classList.remove('show'); }
+    function hintOnScroll(){ if(Date.now()<=ignoreScrollUntil)return; if(Math.abs(window.scrollY-hintStartY)>80)hintHideNow(); }
+    window.addEventListener('wheel',hintHideNow,{passive:true,once:true});
+    window.addEventListener('touchmove',hintHideNow,{passive:true,once:true});
+    window.addEventListener('pointerdown',hintHideNow,{once:true});
+    window.addEventListener('scroll',hintOnScroll,{passive:true});
+  }
+
+  function restore(){
+    var all=readAll();
+    var rec=all[here];
+    if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
+    if(Date.now()-(rec.ts||0)>MAX_AGE_MS){restored=true;return;}
+    var total=docTotal();
+    var target=Math.round((rec.ratio||0)*total);
+    // 图片懒加载会让 scrollHeight 变化；若按像素与按比例差太多，优先按比例
+    if(target<40){restored=true;return;}
+    // 标记：恢复期间的滚动不计入自动判定的阅读进度
+    window.__readingPosRestoreUntil=Date.now()+1600;
+    scrollToQuiet(target);
+    restored=true;
+    showHint();
+    // 图片陆续加载后高度会变，短时间内多次校正，直到稳定或用户主动滚动
+    var tries=0, userScrolled=false;
+    function onUserScroll(){userScrolled=true;}
+    window.addEventListener('pointerdown',onUserScroll,{passive:true});
+    window.addEventListener('keydown',onUserScroll);
+    window.addEventListener('wheel',onUserScroll,{passive:true,once:true});
+    window.addEventListener('touchmove',onUserScroll,{passive:true,once:true});
+    window.addEventListener('scroll',function(){
+      // scrollToQuiet 自身触发的滚动不算用户拖动，避免刚恢复就被误取消
+      if(Date.now()>ignoreScrollUntil)userScrolled=true;
+    },{passive:true});
+    fixTimer=setInterval(function(){
+      tries++;
+      if(userScrolled||tries>8){clearInterval(fixTimer);fixTimer=null;return;}
+      var t2=Math.round((rec.ratio||0)*docTotal());
+      if(Math.abs(window.scrollY-t2)>60)scrollToQuiet(t2);
+    },250);
+  }
+
+  window.addEventListener('scroll',scheduleSave,{passive:true});
+  window.addEventListener('resize',function(){totalCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(document.hidden)save(); });
+  window.addEventListener('pagehide',save);
+  restore();
+})();
+
+// ---- 自动判定「已看过」：停留满 3 分钟 + 滚动到 80% ----
+(function(){
+  if(!document.querySelector('.chapter-status'))return;
+  // 短章节 3 分钟读不完，改为 20 秒：只要认真读完就自动记一轮
+  var READ_MS=20*1000;        // 需要累计可见阅读时长
+  var SCROLL_GOAL=0.8;        // 需要滚动到的文档深度
+  var visibleMs=0, lastTick=0, maxScroll=0, done=false, autoTried=false;
+
+  var docCache=0, docCacheAt=0, scrollRaf=0;
+  function docDepth(){
+    var now=Date.now();
+    // 缓存文档总高度：滚动事件里不再每帧读取 scrollHeight 触发强制布局。
+    if(!docCache || now-docCacheAt>1000){
+      docCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      docCacheAt=now;
+    }
+    return Math.min(1,Math.max(0,window.scrollY/docCache));
+  }
+  function scheduleProgress(){
+    if(scrollRaf)return;
+    scrollRaf=requestAnimationFrame(function(){scrollRaf=0;progress();});
+  }
+  function progress(){
+    // 若刚由「上次浏览位置」恢复滚动，这一次不算用户阅读进度，
+    // 否则一进页面就满足 80% 会立刻误判已读。
+    if(window.__readingPosRestoreUntil && Date.now() < window.__readingPosRestoreUntil)return;
+    maxScroll=Math.max(maxScroll,docDepth());
+  }
+
+  // 可见性：隐藏时暂停累计
+  function tick(){
+    var now=Date.now();
+    if(!document.hidden&&lastTick)visibleMs+=now-lastTick;
+    lastTick=now;
+  }
+  function maybeAuto(){
+    if(authStatus!=='authenticated'||done||autoTried)return;
+    if(visibleMs<READ_MS||maxScroll<SCROLL_GOAL)return;
+    autoTried=true;
+    var btn=document.getElementById('completeChapter');
+    var toast=document.getElementById('chapterToast');
+    // 已手动点过（按钮禁用中）就不重复
+    if(!btn||btn.disabled)return;
+    guestAuth.request('/api/content/complete',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({module_id:moduleId,content_id:contentId})
+    }).then(function(r){return r.ok?r.json():Promise.reject();})
+      .then(function(res){
+        done=true;
+        if(toast){toast.style.color='var(--success)';
+          toast.textContent='已读满 '+Math.round(READ_MS/1000)+' 秒且读到文末，自动记为第 '+res.round_no+' 轮';}
+        if(typeof loadStatus==='function')loadStatus();
+      })
+      .catch(function(){autoTried=false;});
+  }
+
+  // 每 5 秒累计一次可见时长，并检查是否达标
+  lastTick=Date.now();
+  setInterval(function(){
+    tick();progress();maybeAuto();
+  },5000);
+  window.addEventListener('scroll',scheduleProgress,{passive:true});
+  window.addEventListener('resize',function(){docCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){tick();lastTick=0;}else{lastTick=Date.now();}
+  });
+  window.addEventListener('beforeunload',function(){tick();});
+  progress();
+})();
+
+// ---- 章节收藏：写入 favorites 表，收藏中心按模块筛选 ----
+(function(){
+  var btn=document.getElementById('favoriteChapter');
+  if(!btn)return;
+  var URL_KEY='/library/'+moduleId+'/chapter-'+(contentId.indexOf(':')>=0?contentId.split(':').pop():contentId)+'.html';
+  function paint(on){
+    btn.setAttribute('aria-pressed',on?'true':'false');
+    btn.textContent=on?'⭐ 已收藏':'⭐ 收藏';
+  }
+  function key(){ return 'content:'+moduleId+':'+contentId; }
+  // 初始状态只在账号确认后读取；游客不会发起私有请求。
+  guestAuth.ready().then(function(session){
+    if(session.status!=='authenticated')return;
+    return fetch('/api/favorites',{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(d){
+        var k='content:'+contentId;
+        var list=Array.isArray(d.ids)?d.ids:[];
+        paint(list.indexOf('content:'+moduleId+':'+contentId)>=0 || list.indexOf(k)>=0);
+      });
+  }).catch(function(){});
+  btn.addEventListener('click',async function(){
+    if(!await requireChapterAuth('收藏本章'))return;
+    btn.disabled=true;
+    var h1=document.querySelector('.reader h1')||document.querySelector('h1');
+    guestAuth.request('/api/favorites/toggle',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        target_type:'content',
+        target_id:moduleId+':'+contentId,
+        module_id:moduleId,
+        module_title:(document.querySelector('.breadcrumb a:nth-of-type(3)')||{}).textContent||moduleId,
+        title:h1?h1.textContent.trim():contentId,
+        url:URL_KEY
+      })
+    },'收藏本章').then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(res){
+        paint(res.favorited);
+        var t=document.getElementById('chapterToast');
+        if(t){t.style.color=res.favorited?'var(--success)':'';t.textContent=res.favorited?'已收藏，可在「我的收藏」中找到':'已取消收藏';}
+      })
+      .catch(function(error){var t=document.getElementById('chapterToast');if(t)t.textContent=error&&error.category==='unauthorized'?'登录状态已失效，请重新登录后收藏':'收藏失败，请重试';})
+      .finally(function(){btn.disabled=false;});
+  });
+})();
+
+// 底部「完成本章」按钮：与顶部状态条按钮行为一致，点击后同步状态
+(function(){
+  var bottom=document.getElementById('completeChapterBottom');
+  var topBtn=document.getElementById('completeChapter');
+  if(!bottom||!topBtn)return;
+  bottom.addEventListener('click',function(){ topBtn.click(); });
+  // 顶部按钮状态变化时同步底部（进行中/已完成/禁用）
+  var obs=new MutationObserver(function(){
+    bottom.disabled=topBtn.disabled;
+    bottom.textContent=topBtn.textContent.indexOf('完成')>=0?'✓ 完成本章一轮':'已完成 ✓';
+    bottom.classList.toggle('done',topBtn.textContent.indexOf('完成')<0);
+  });
+  obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
+})();
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+<script>
+/* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
+(function(){
+  function parentOf(){
+    var path=location.pathname;
+    // 顺序很重要：先匹配更具体的章节页，再搜模块页，最后才是搜索页
+    // 章节页：/library/<module>/chapter-NN.html → 同目录模块首页
+    if(/\/library\/[^/]+\/chapter-\d+\.html$/.test(path))return 'index.html';
+    // 搜索页：/library/search.html → 书架
+    if(/\/library\/search\.html$/.test(path))return 'index.html';
+    // 模块首页：/library/<module>/index.html → 书架（注意是两层）
+    if(/\/library\/[^/]+\/index\.html$/.test(path))return '../index.html';
+    return null;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(document.querySelector('[role="dialog"]:not([hidden])'))return;
+    var el=document.activeElement,tag=el?(el.tagName||'').toLowerCase():'';
+    if(tag==='input'||tag==='textarea'||tag==='select'||(el&&el.isContentEditable))return;
+    var target=parentOf();
+    if(target){e.preventDefault();location.href=target;}
+  });
+})();
+</script>
+<script src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script src="../assets/library-mermaid.js?v=20261010-compact-flowcharts"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
