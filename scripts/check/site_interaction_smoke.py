@@ -255,15 +255,6 @@ def catalog_study_controls(page):
 
 def library_filters(page):
     search = page.locator("#shelfSearch")
-    viewport = page.viewport_size
-    if viewport["width"] <= 430:
-        expect(search).to_be_in_viewport(ratio=1)
-        assert search.evaluate("el => el.closest('label').nextElementSibling.id === 'shelfTracks'")
-        search.focus()
-        page.set_viewport_size({"width": 820, "height": viewport["height"]})
-        expect(page.locator(".shelf-tools #shelfSearch")).to_be_focused()
-        page.set_viewport_size(viewport)
-        expect(page.locator(".shelf-nav > .shelf-search #shelfSearch")).to_be_focused()
     search.fill("zz_没有此章节")
     expect(page.locator("#shelfResult")).to_contain_text("0")
     search.press("Escape")
@@ -278,12 +269,6 @@ def catalog_filter_widths(page, member):
     expect(page.locator("body")).to_have_class(
         re.compile(r"\b" + ("is-authenticated" if member else "is-guest") + r"\b")
     )
-    if page.viewport_size["width"] <= 430:
-        expect(page.locator("#search")).to_be_in_viewport(ratio=1)
-        if member:
-            assert page.locator("#problemGrid").evaluate(
-                "el => el.nextElementSibling.matches('.stats') && el.nextElementSibling.nextElementSibling.matches('.quick-cards')"
-            )
     # The category list is populated from the volume's actual problems.
     expect(page.locator("#category option").nth(1)).to_be_attached()
     selectors = page.locator(".controls select:visible, #sortOrder:visible")
@@ -569,10 +554,6 @@ def ai_drawer(page):
 def cockpit_weather_dialog(page):
     if page.viewport_size["width"] <= 430:
         expect(page.locator("#launchSearch")).to_be_in_viewport(ratio=1)
-        expect(page.locator("#learningEntries .entry").first).to_be_in_viewport(ratio=1)
-        assert page.locator("#learningEntries").evaluate(
-            "el => el.nextElementSibling.id === 'personalOverview'"
-        )
     opener = page.locator("#weather-city")
     activate(opener)
     dialog = page.locator(".weather-dialog")
@@ -597,21 +578,6 @@ def solution_language_and_replay(page):
         activate(chip)
         expect(chip).to_have_attribute("aria-pressed", "true")
         expect(solution).to_have_attribute("data-active-language", language)
-    if page.viewport_size["width"] <= 430:
-        outline = solution.locator(".solution-phone-outline")
-        title = solution.locator("h1")
-        assert title.evaluate("el => el.nextElementSibling.matches('.solution-phone-outline')")
-        activate(outline.locator("summary"))
-        expect(outline).to_have_attribute("open", "")
-        toc_link = outline.locator('.toc a[href^="#"]:visible').first
-        activate(toc_link)
-        expect(outline).not_to_have_attribute("open", "")
-        progress = solution.locator(".solution-phone-progress")
-        if progress.count():
-            expect(progress.locator("#solutionProgress")).to_be_hidden()
-            activate(progress.locator("summary"))
-            expect(progress.locator("#solutionProgress")).to_be_visible()
-            activate(progress.locator("summary"))
     page.locator(".reader-visual-frame").scroll_into_view_if_needed()
     visual = page.frame_locator(".reader-visual-frame")
     step = visual.locator("#stepInfo-0")

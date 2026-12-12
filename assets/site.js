@@ -1,52 +1,3 @@
-(function arrangePhoneOutline() {
-  const title = document.querySelector('.hot100-solution h1');
-  const rail = document.querySelector('.sol-rail-right');
-  const toc = rail?.querySelector('.toc');
-  if (!title || !toc) return;
-
-  const phone = matchMedia('(max-width: 640px)');
-  function disclosure(className, label) {
-    const details = document.createElement('details');
-    details.className = className;
-    const summary = document.createElement('summary');
-    summary.textContent = label;
-    details.append(summary);
-    return details;
-  }
-  const outline = disclosure('solution-phone-outline', rail.getAttribute('aria-label') || '本页目录');
-  const progress = document.getElementById('solutionProgress');
-  const progressPosition = document.createComment('original progress position');
-  const mobileProgress = progress && disclosure('solution-phone-progress', '本题学习状态');
-  progress?.before(progressPosition);
-  outline.addEventListener('click', (event) => {
-    if (event.target.closest('.toc a[href^="#"]')) outline.open = false;
-  });
-  let phoneLayout = false;
-  function placeOutline() {
-    if (phone.matches === phoneLayout) return;
-    phoneLayout = phone.matches;
-    if (phoneLayout) {
-      outline.append(toc);
-      title.after(outline);
-      rail.hidden = true;
-      if (mobileProgress) {
-        mobileProgress.append(progress);
-        outline.after(mobileProgress);
-      }
-    } else {
-      rail.append(toc);
-      rail.hidden = false;
-      outline.remove();
-      if (mobileProgress) {
-        progressPosition.after(progress);
-        mobileProgress.remove();
-      }
-    }
-  }
-  placeOutline();
-  window.addEventListener('resize', placeOutline, { passive: true });
-})();
-
 function fallbackCopy(text) {
   const textarea = document.createElement('textarea');
   textarea.value = text;
@@ -122,40 +73,27 @@ document.querySelectorAll('.markdown-body pre').forEach((pre) => {
 });
 
 const readerVisualFrames = [...document.querySelectorAll('iframe.reader-visual-frame')];
-const narrowVisualLayout = matchMedia('(max-width: 520px)');
-const measuredVisualHeights = new WeakMap();
 const pendingVisualHeights = new Map();
 let visualHeightFrame = 0;
 const flushVisualHeights = () => {
   visualHeightFrame = 0;
   pendingVisualHeights.forEach((nextHeight, frame) => {
-    const currentHeight = frame.getBoundingClientRect().height;
-    // A shorter replay step should not move the controls under a finger near the end of the page.
-    if (narrowVisualLayout.matches && document.activeElement === frame && nextHeight < currentHeight) return;
-    if (Math.abs(currentHeight - nextHeight) > 2) {
+    if (Math.abs(frame.getBoundingClientRect().height - nextHeight) > 2) {
       frame.style.height = `${nextHeight}px`;
     }
   });
   pendingVisualHeights.clear();
 };
-function queueVisualHeight(frame, height) {
-  pendingVisualHeights.set(frame, height);
-  if (!visualHeightFrame) visualHeightFrame = requestAnimationFrame(flushVisualHeights);
-}
 window.addEventListener('message', (event) => {
   if (event.data?.type !== 'hot100:visual-height') return;
   const frame = readerVisualFrames.find((item) => item.contentWindow === event.source);
   const height = Math.ceil(Number(event.data.height));
   if (!frame || !Number.isFinite(height) || height < 240) return;
   const nextHeight = height + 2;
-  measuredVisualHeights.set(frame, nextHeight);
-  queueVisualHeight(frame, nextHeight);
+  pendingVisualHeights.set(frame, nextHeight);
+  if (!visualHeightFrame) visualHeightFrame = requestAnimationFrame(flushVisualHeights);
 });
 readerVisualFrames.forEach((frame) => {
-  frame.addEventListener('blur', () => {
-    const height = measuredVisualHeights.get(frame);
-    if (height) queueVisualHeight(frame, height);
-  });
   frame.addEventListener('load', () => {
     frame.contentWindow?.postMessage({ type: 'hot100:measure' }, '*');
   });
