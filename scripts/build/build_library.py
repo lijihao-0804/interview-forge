@@ -3021,7 +3021,6 @@ def build_bookshelf(modules: list[dict[str, object]]) -> None:
     # 原子替换，避免直接截断写入偶发 OSError 后留下半个页面。
     # 书架首页也要加载埋点脚本（搜索关键词上报）
     index_body += (
-        f'<script src="../assets/ui.js?v={DELIVERED_ASSET_VERSIONS["ui.js"]}" defer></script>'
         f'<script src="assets/engagement-tracker.js?v={ASSET_VERSION}" defer></script>'
     )
     index_path = OUTPUT_ROOT / "index.html"

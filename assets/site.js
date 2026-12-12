@@ -122,27 +122,40 @@ document.querySelectorAll('.markdown-body pre').forEach((pre) => {
 });
 
 const readerVisualFrames = [...document.querySelectorAll('iframe.reader-visual-frame')];
+const narrowVisualLayout = matchMedia('(max-width: 520px)');
+const measuredVisualHeights = new WeakMap();
 const pendingVisualHeights = new Map();
 let visualHeightFrame = 0;
 const flushVisualHeights = () => {
   visualHeightFrame = 0;
   pendingVisualHeights.forEach((nextHeight, frame) => {
-    if (Math.abs(frame.getBoundingClientRect().height - nextHeight) > 2) {
+    const currentHeight = frame.getBoundingClientRect().height;
+    // A shorter replay step should not move the controls under a finger near the end of the page.
+    if (narrowVisualLayout.matches && document.activeElement === frame && nextHeight < currentHeight) return;
+    if (Math.abs(currentHeight - nextHeight) > 2) {
       frame.style.height = `${nextHeight}px`;
     }
   });
   pendingVisualHeights.clear();
 };
+function queueVisualHeight(frame, height) {
+  pendingVisualHeights.set(frame, height);
+  if (!visualHeightFrame) visualHeightFrame = requestAnimationFrame(flushVisualHeights);
+}
 window.addEventListener('message', (event) => {
   if (event.data?.type !== 'hot100:visual-height') return;
   const frame = readerVisualFrames.find((item) => item.contentWindow === event.source);
   const height = Math.ceil(Number(event.data.height));
   if (!frame || !Number.isFinite(height) || height < 240) return;
   const nextHeight = height + 2;
-  pendingVisualHeights.set(frame, nextHeight);
-  if (!visualHeightFrame) visualHeightFrame = requestAnimationFrame(flushVisualHeights);
+  measuredVisualHeights.set(frame, nextHeight);
+  queueVisualHeight(frame, nextHeight);
 });
 readerVisualFrames.forEach((frame) => {
+  frame.addEventListener('blur', () => {
+    const height = measuredVisualHeights.get(frame);
+    if (height) queueVisualHeight(frame, height);
+  });
   frame.addEventListener('load', () => {
     frame.contentWindow?.postMessage({ type: 'hot100:measure' }, '*');
   });
