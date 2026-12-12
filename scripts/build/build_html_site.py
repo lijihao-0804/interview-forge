@@ -488,6 +488,21 @@ body{overflow-x:clip}
   .reader-visual-frame { border-radius: var(--radius-2); }
 }
 
+@media screen and (max-width: 520px) {
+  .reader-visual { overflow-anchor: none; }
+  body:has(.reader-visual-frame) > :is(#forge-theme-btn,#forge-fb-btn,#forge-auth-pill,.glossary-ctl):not([hidden]) {
+    position: relative !important;
+    inset: auto !important;
+    display: inline-flex;
+    max-width: calc(100% - 24px);
+    margin: 8px 0 8px 12px;
+  }
+  body:has(.reader-visual-frame) > .glossary-ctl .gc-panel {
+    left: 0;
+    right: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }
 }

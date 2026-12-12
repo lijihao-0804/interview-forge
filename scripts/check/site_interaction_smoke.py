@@ -583,6 +583,9 @@ def solution_language_and_replay(page):
     step = visual.locator("#stepInfo-0")
     first_step = visual.locator(".btn-first[data-idx='0']")
     expect(first_step).to_be_visible()
+    if page.viewport_size["width"] <= 430:
+        theme_button = page.locator("#forge-theme-btn")
+        expect(theme_button).to_have_css("position", "relative")
     if first_step.is_enabled():
         activate(first_step)
     expect(step).to_have_text(re.compile(r"步骤 0 / \d+"))
@@ -595,6 +598,7 @@ def solution_language_and_replay(page):
     expect(next_step).to_be_disabled()
     activate(first_step)
     expect(next_step).to_be_enabled()
+    expect(step).to_have_text(re.compile(r"步骤 0 / \d+"))
 
 
 def panel(page, launcher, panel_id):
