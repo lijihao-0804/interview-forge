@@ -200,7 +200,7 @@ def build(source: Path, outdir: Path):
     text = source.read_text(encoding="utf-8")
     raw = split_chapters(text)
     # 1–5 节是导读/维护/目录/入口题/知识衍生关系等“非学习正文”，按用户要求不显示。
-    HIDE_PREFIX = ("更新与长期维护", "使用说明", "第一轮：32", "模块目录与题量", "核心知识的衍生关系")
+    HIDE_PREFIX = ("更新与长期维护", "使用说明", "第一轮：32", "模块目录与题量", "核心知识的衍生关系", "逐章归并索引")
     raw = [(t, b) for (t, b) in raw if not any(p in t for p in HIDE_PREFIX)]
     chapters = []
     # build chapter metadata first (for rail/href)
