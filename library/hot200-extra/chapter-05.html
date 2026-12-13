@@ -67,18 +67,50 @@
 <h2 id="_1">题目与约束</h2>
 <p>在整数坐标矩形内计数船只，只能询问某个闭矩形里是否至少有一艘船；每个坐标最多一艘。</p>
 <p>参数为 Sea 接口与整数坐标矩形的两个对角点，边界包含在内。每个位置最多一艘，只能从 hasShips 的布尔回答推断数量。</p>
-<h3 id="_2">示例</h3>
+<h3 id="_2">官方题面</h3>
+<p><em>(此题是 </em><em>交互式问题</em><em>)</em></p>
+<p>在用笛卡尔坐标系表示的二维海平面上，有一些船。每一艘船都在一个整数点上，且每一个整数点最多只有 1 艘船。</p>
+<p>有一个函数 <code>Sea.hasShips(topRight, bottomLeft)</code> ，输入参数为右上角和左下角两个点的坐标，当且仅当这两个点所表示的矩形区域（包含边界）内至少有一艘船时，这个函数才返回 <code>true</code> ，否则返回 <code>false</code> 。</p>
+<p>给你矩形的右上角 <code>topRight</code> 和左下角 <code>bottomLeft</code> 的坐标，请你返回此矩形内船只的数目。题目保证矩形内 <strong>至多只有 10 艘船</strong>。</p>
+<p>调用函数 <code>hasShips</code> <strong>超过400次</strong>的提交将被判为 <em>错误答案（Wrong Answer）</em> 。同时，任何尝试绕过评测系统的行为都将被取消比赛资格。</p>
+<p><strong>示例 1：</strong></p>
+<p><img alt="" decoding="async" loading="lazy" src="../../assets/leetcode/lc-4533a3bab416a7.png"/></p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>输入：
+
+ships = [[1,1],[2,2],[3,3],[5,5]], topRight = [4,4], bottomLeft = [0,0]
+
+输出：
+3
+
+解释：
+在 [0,0] 到 [4,4] 的范围内总共有 3 艘船。
+</code></pre></div>
+<p><strong>示例 2:</strong></p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>输入：
+ans = [[1,1],[2,2],[3,3]], topRight = [1000,1000], bottomLeft = [0,0]
+
+输出：
+3
+</code></pre></div>
+<p><strong>提示：</strong></p>
+<ul>
+<li><code>ships</code> 数组只用于评测系统内部初始化。你必须“蒙着眼睛”解决这个问题。你无法得知 <code>ships</code> 的信息，所以只能通过调用 <code>hasShips</code> 接口来求解。</li>
+<li><code>0 &lt;= bottomLeft[0] &lt;= topRight[0] &lt;= 1000</code></li>
+<li><code>0 &lt;= bottomLeft[1] &lt;= topRight[1] &lt;= 1000</code></li>
+<li><code>topRight != bottomLeft</code></li>
+</ul>
+<h3 id="_3">示例</h3>
 <p>区域 (0,0) 到 (3,1) 仅在 (1,0)、(3,1) 有船。两个含船的小区继续细分，各得到一个非空单点，合计 2。</p>
-<p><a href="https://leetcode.cn/problems/number-of-ships-in-a-rectangle/" target="_blank" rel="noopener noreferrer">🔗 前往力扣原题验证 →</a></p>
+<p><a href="/books/ai-exam/acm-playground.html?id=hot200-1274" target="_blank" rel="noopener noreferrer">▶ 在站内判题（只需补全函数，无需写输入输出）</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_4">核心不变量</h3>
 <p>每个非空矩形的船数，等于互不重叠且恰好覆盖它的子矩形船数之和。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">思路推导</h3>
 <p>先排空区，再把非空区沿两轴各分成互不重叠的两半。非空单点贡献 1；若边界颠倒直接返回，不浪费查询。</p>
 <p>接口只能回答“至少一艘”，不能直接给出数量。一次阴性查询却能排除整片海面，所以沿非空区域递归，直到结论从“至少一艘”变成“恰好一艘”。每层至多有 s 个非空区继续分裂，深度由最长边反复折半的次数决定。</p>
 <p>Java 以两个 int[] 表示右上和左下角。短轴无法再切时，有的子调用会产生反向坐标，必须先比较两个端点再请求 Sea；这样不会向接口提交无效矩形。</p>
-<h4 id="_5">把长方形缩到两个单点</h4>
+<h4 id="_6">把长方形缩到两个单点</h4>
 <table>
 <thead>
 <tr>
@@ -131,25 +163,25 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_7">复杂度</h3>
 <p>s 艘船，长边 L；调用和时间 O(1+s log(L+1))，栈空间 O(log(L+1))。</p>
 <p>递归每层至多有 s 个含船区域继续展开，另有常数倍空区域被一次查询剪枝，区域长边经对半划分后深度为对数级。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
 <p>沿中线把闭区间切成两段时，右半段从中点加一开始。这样中线上的船只归一边，宽或高只有一格时也能使递归终止。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_9">反例推演</h3>
 <p>闭矩形 [0,1]×[0,1] 中若仅 (0,0) 有船，沿 x=0 划分应让右区从 x=1 开始。两个子区间都包含中线将导致重复查询甚至不收缩。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
 <p><strong>能不能碰到非空区就加一？</strong> 在示例根区这么做会把两艘船算成一艘。单点和非空两个条件同时成立，才能利用“每个坐标最多一艘”终止。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_11">核心不变量</h3>
 <p>每个非空矩形的船数，等于互不重叠且恰好覆盖它的子矩形船数之和。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_12">思路推导</h3>
 <p>先排空区，再把非空区沿两轴各分成互不重叠的两半。非空单点贡献 1；若边界颠倒直接返回，不浪费查询。</p>
 <p>接口只能回答“至少一艘”，不能直接给出数量。一次阴性查询却能排除整片海面，所以沿非空区域递归，直到结论从“至少一艘”变成“恰好一艘”。每层至多有 s 个非空区继续分裂，深度由最长边反复折半的次数决定。</p>
 <p>Python 用 Point 的 x、y 构建四个子区。每个递归返回该闭矩形的精确船数，ans 直接求和；相邻子区分别以 mx 和 mx+1 结尾、起步，纵轴同理。</p>
-<h4 id="_12">把长方形缩到两个单点</h4>
+<h4 id="_13">把长方形缩到两个单点</h4>
 <table>
 <thead>
 <tr>
@@ -209,18 +241,17 @@
         <span class="n">ans</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">countShips</span><span class="p">(</span><span class="n">sea</span><span class="p">,</span> <span class="n">Point</span><span class="p">(</span><span class="n">mx</span><span class="p">,</span> <span class="n">my</span><span class="p">),</span> <span class="n">bottomLeft</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">ans</span>
 </code></pre></div>
-<h3 id="_13">复杂度</h3>
+<h3 id="_14">复杂度</h3>
 <p>s 艘船，长边 L；调用和时间 O(1+s log(L+1))，栈空间 O(log(L+1))。</p>
 <p>递归每层至多有 s 个含船区域继续展开，另有常数倍空区域被一次查询剪枝，区域长边经对半划分后深度为对数级。</p>
-<div class="aside aside-warn" id="_14"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_15"><span class="aside-title">易错点</span>
 <p>沿中线把闭区间切成两段时，右半段从中点加一开始。这样中线上的船只归一边，宽或高只有一格时也能使递归终止。</p>
-</div><h3 id="_15">反例推演</h3>
+</div><h3 id="_16">反例推演</h3>
 <p>闭矩形 [0,1]×[0,1] 中若仅 (0,0) 有船，沿 x=0 划分应让右区从 x=1 开始。两个子区间都包含中线将导致重复查询甚至不收缩。</p>
-<div class="aside aside-note" id="_16"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_17"><span class="aside-title">面试追问</span>
 <p><strong>能不能碰到非空区就加一？</strong> 在示例根区这么做会把两艘船算成一艘。单点和非空两个条件同时成立，才能利用“每个坐标最多一艘”终止。</p>
 </div></section>
-<h2 id="_17">力扣原题</h2>
-<p><a href="https://leetcode.cn/problems/number-of-ships-in-a-rectangle/" target="_blank" rel="noopener noreferrer">力扣原题 · LC 1274</a> · <a href="https://leetcode.cn/problem-list/qg88wci/" target="_blank" rel="noopener noreferrer">原题单第 105 位</a></p>
+<h2 id="_18">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/1274.%20Number%20of%20Ships%20in%20a%20Rectangle/1274.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/1274.%20Number%20of%20Ships%20in%20a%20Rectangle/1274.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -231,36 +262,37 @@
 </main><aside aria-label="本页目录" class="sol-rail sol-rail-right"><div class="sol-rail-title">本页目录</div><div class="toc">
 <ul>
 <li><a href="#_1">题目与约束</a><ul>
-<li><a href="#_2">示例</a></li>
+<li><a href="#_2">官方题面</a></li>
+<li><a href="#_3">示例</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">把长方形缩到两个单点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">把长方形缩到两个单点</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">把长方形缩到两个单点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">把长方形缩到两个单点</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_17">力扣原题</a></li>
+<li><a href="#_18">题目来源</a></li>
 </ul>
 </div>
 </aside>

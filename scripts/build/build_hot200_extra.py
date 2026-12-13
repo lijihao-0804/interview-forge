@@ -29,6 +29,15 @@ def sections(markdown):
     return result
 
 
+LEETCODE_LINK = re.compile(r"\[[^\]]*\]\(https?://leetcode\.cn/[^)]*\)[ \t]*(?:·[ \t]*)?")
+IMAGE_ROOT_PREFIX = "https://__LC_IMG_ROOT__/"
+
+
+def strip_leetcode_links(text):
+    """Remove LeetCode hyperlinks (premium-gated) while keeping other attribution."""
+    return LEETCODE_LINK.sub("", text).strip(" ·\n\t")
+
+
 def prepare_body(markdown, problem, existing_path):
     parts = sections(markdown)
     sources = parts["来源"].replace("](/library/hot200-extra/", "](").replace(
@@ -36,6 +45,16 @@ def prepare_body(markdown, problem, existing_path):
     if existing_path and "../../books/company-solutions/" not in sources:
         href = quote(existing_path.with_suffix(".html").as_posix(), safe="/")
         sources += f' · [本站企业高频题解](../../{href})'
+    sources = strip_leetcode_links(sources)
+    statement_path = Path(__file__).resolve().parents[2] / "books" / "hot200-extra" / "statements" / f"{problem['id']}.md"
+    official = ""
+    if statement_path.is_file():
+        official = statement_path.read_text(encoding="utf-8-sig").strip().replace(
+            IMAGE_ROOT_PREFIX, "../../assets/leetcode/")
+    judge_link = (
+        f"[▶ 在站内判题（只需补全函数，无需写输入输出）]"
+        f"(/books/ai-exam/acm-playground.html?id=hot200-{problem['id']})"
+    )
     intro = [
         f"# {problem['id']}. {problem['title']}",
         ("| 题目信息 | 内容 |\n| --- | --- |\n"
@@ -51,8 +70,10 @@ def prepare_body(markdown, problem, existing_path):
             f'<span class="mb"><span class="mb-k">{language} 主方法</span><b>{html.escape(method[1].replace(chr(96), ""))}</b></span>'
             f'<span class="mb"><span class="mb-k">复杂度</span><b>{html.escape(parts["复杂度"].splitlines()[0].replace(chr(96), ""))}</b></span></div>'
         )
-    intro.extend(["## 题目与约束", parts["题意"], parts["输入与约束"], "### 示例", parts["示例"],
-                  f"[🔗 前往力扣原题验证 →](https://leetcode.cn/problems/{problem['slug']}/)"])
+    intro.extend(["## 题目与约束", parts["题意"], parts["输入与约束"]])
+    if official:
+        intro.extend(["### 官方题面", official])
+    intro.extend(["### 示例", parts["示例"], judge_link])
     for language in ("Java", "Python"):
         lang = language.lower()
         text = parts[language]
@@ -73,7 +94,7 @@ def prepare_body(markdown, problem, existing_path):
             "### 反例推演", parts["反例推演"],
             "### 面试追问", parts["面试追问"], "</section>",
         ])
-    intro.extend(["## 力扣原题", sources])
+    intro.extend(["## 题目来源", sources])
     return "\n\n".join(filter(None, intro)), parts["示例"]
 
 

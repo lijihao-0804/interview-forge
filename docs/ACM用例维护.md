@@ -43,7 +43,7 @@ python scripts/check/check_acm_cases.py --language both
 
 ## Hot 100 两卷的站内提交评测
 
-`data/acm/hot100.json` 和 `data/acm/hot200-extra.json` 分别提供第一卷和第二卷的正式判题用例。两卷各 100 题，目前分别有 332 和 200 组输入。每一行输入是一个 JSON 参数，每次运行输出一个 JSON 值；链表、树、操作序列和多解排序等约定见各题的 `case_note`。
+`data/acm/hot100.json` 和 `data/acm/hot200-extra.json` 分别提供第一卷和第二卷的正式判题用例。两卷各 100 题；Hot 100 现有 332 组输入，Hot 200 补充题约 600 组（含力扣公开示例和经差分校验的随机用例）。每一行输入是一个 JSON 参数，每次运行输出一个 JSON 值；链表、树、操作序列和多解排序等约定见各题的 `case_note`。
 
 ```powershell
 python -m scripts.check.check_native_acm_references --report logs/native-acm-check/full.jsonl
@@ -53,3 +53,31 @@ python -m scripts.check.check_native_acm_references --id hot100-5 --language jav
 命令从正式题页读取 Java、Python 的主解法，按约定补上平台提供的节点、交互接口和输入输出入口。同一题的程序与样例数据分别构造，各用例均在独立进程中从 stdin 读取实际输入，再将原始 stdout 交给提交接口使用的 `native_acm.matches`。Java 在本机按题编译一次，目标为 JDK 17。报告逐例记录程序 SHA-256、输入、期望、stdout、stderr 和判定，用 `--volume hot100` 或 `--volume hot200` 可单独复跑一卷。
 
 生产 Linux 主机使用部署版本的 Python 运行 `python -m scripts.check.check_native_acm_references --engine sandbox --workers 1 --report <报告路径>`。使用与 `practice-runner.service` 相同的系统用户及 bwrap、Python、JDK 配置，安排在独立低优先级进程或 systemd 单元中。每组调用正式执行器，使用线上编译、运行、隔离和输出限制。该路径只读取题库与题页，报告写入指定文件。退出码 0 表示所选的每一题、每种语言、每一例均通过。
+
+## Hot 200：核心代码判题（无需自己写输入输出）
+
+Hot 200 补充题全部是力扣会员题，原站链接对普通用户不可用，因此题解页不再依赖力扣原题链接，而是把「在站内判题」指向本站判题页。补充题默认采用**核心代码模式**：编辑器只给出 `class Solution`（或设计类）的方法骨架，用户只补全方法体；服务端用 `scripts/check/native_acm_python.py`、`Hot200Judge.java`、`NativeAcmInput.java` 适配器把用户类包装成完整程序，逐例读入 JSON 参数、调用方法并输出 JSON，再复用 `native_acm.matches` 判定，和力扣一样不需要写 `input()` 或打印结果。
+
+- 骨架目录：`data/acm/hot200-core.json`，由 `python -m scripts.build.build_hot200_core` 从已发布题解生成。
+- 判题接口：`POST /api/practice/hot100/submit`，请求体带 `"mode": "core"` 时服务端才包装用户代码；不带或为 `acm` 时走原有 stdin/stdout 模式，互不影响。
+- 页面：`/books/ai-exam/acm-playground.html?id=hot200-<题号>`。检测到 `judge_mode=core` 时隐藏输入/输出/期望面板，只保留「提交评测」。
+
+## 题面配图、补充用例与递归
+
+- `python -m scripts.maintenance.enrich_hot200 --statements --examples` 从 doocs/leetcode 镜像取官方中文题面（有图才写入 `books/hot200-extra/statements/<题号>.md`，图片下载到 `assets/leetcode/`），并用力扣公开 `exampleTestcases` 追加补充用例，期望值由本站 Python 参考解现算。
+- **Python 允许并鼓励使用递归**：不存在「Python 不许递归」的约束。需要深链时提高 `sys.setrecursionlimit`，不要为了规避递归而改写成显式栈。`tests/test_core_judge.py::test_recursion_is_allowed_in_python_solutions` 守卫该约定；250、298、333 等树题已改回递归写法作为示范。
+
+## 题解正确性交叉验证与用例扩容
+
+单靠“参考解跑自己生成的期望值”无法发现参考解自身的 bug，因此补充了独立的差分校验：
+
+- `scripts/check/doocs_crosscheck.py`：把每题本站 Python 参考解与 doocs/leetcode 的**另一套独立实现**在全部公开用例上逐例比对，输出不一致项。
+- `scripts/check/fuzz_hot200.py`：按题目参数形状随机生成合法输入，做差分 fuzz。默认每个问题在自己子进程里运行（`--timeout` 隔离死循环），只有两边结果一致（`--harvest` 时）才作为可信用例写回 `data/acm/hot200-extra.json`，`source` 标记为 `generated`。约束严格的问题（有序数组、区间、计数、BST 等）使用专门生成器构造合法实例；设计类/交互类/多解编码题不做自动生成。
+- 交叉验证结论：在本站全部合法用例（含新增生成用例）上，本站 Python 参考解与 doocs 独立实现仅少量不一致，均为题目允许多个合法答案（271 编码方案、471 最短编码并列），非参考解 bug；`check_native_acm_references --volume hot200 --language java` 用本站 Java 参考解（第三种实现）逐例复核全部用例并通过（含 271/281 新增官方示例的定向复核）。随机 fuzz 中出现的所有差异都用合法输入复核过，确认是非法实例（负数窗口、未排序数组、非 BST、词不在词典等）导致，而非题解错误。
+- 安全题随机用例只在两侧实现一致时才写回题库（`source:"generated"`）。设计类/交互类/多解编码题不做自动生成，保留人工审核用例或用「题面样例」补足。
+
+```powershell
+python -m scripts.check.doocs_crosscheck --report logs/doocs.jsonl
+python -m scripts.check.fuzz_hot200 --cases 60 --report logs/fuzz.jsonl
+python -m scripts.check.fuzz_hot200 --harvest --cases 100 --add 6 --pid 250 --pid 711
+```

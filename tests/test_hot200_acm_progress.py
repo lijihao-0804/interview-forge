@@ -39,8 +39,11 @@ def test_both_dashboards_link_to_their_registered_acm_and_original_problems():
             pid = card["id"]
             assert pid not in seen
             seen.add(pid)
-            original = urlsplit(card["original"])
-            assert original.hostname == "leetcode.cn" and original.path.rstrip("/") == "/problems/" + slugs[pid]
+            if bank == "hot200":
+                assert card["original"] == f"/books/ai-exam/acm-playground.html?id=hot200-{pid}"
+            else:
+                original = urlsplit(card["original"])
+                assert original.hostname == "leetcode.cn" and original.path.rstrip("/") == "/problems/" + slugs[pid]
             key = f"{bank}-{pid}"
             registered = client.get(f"{API}/problem/{key}")
             assert registered.status_code == 200 and registered.json()["id"] == key
@@ -198,8 +201,13 @@ public class Main {
                 page.locator("#progressLanguage").select_option("")
                 ids = cards.locator('a:has-text("本站 ACM")').evaluate_all("(xs) => xs.map(x => x.href)")
                 assert len(set(ids)) == 100 and all(f"id={bank}-" in link for link in ids)
-                assert all(link.startswith("https://leetcode.cn/problems/") for link in
-                           cards.locator('a:has-text("力扣原题")').evaluate_all("(xs) => xs.map(x => x.href)"))
+                if bank == "hot200":
+                    original_hrefs = cards.locator('a:has-text("站内判题")').evaluate_all("(xs) => xs.map(x => x.href)")
+                    assert len(original_hrefs) == 100 and all(
+                        "acm-playground.html?id=hot200-" in link for link in original_hrefs)
+                else:
+                    assert all(link.startswith("https://leetcode.cn/problems/") for link in
+                               cards.locator('a:has-text("力扣原题")').evaluate_all("(xs) => xs.map(x => x.href)"))
                 badge = page.locator(f'[data-acm-problem="{pid}"]')
                 expect(badge).to_have_text("ACM 未提交")
                 link = badge.locator("..").get_by_text("本站 ACM")

@@ -434,7 +434,7 @@ def export(db, kind):
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(
-            ["题号", "题名", "核心方法", "时间/空间复杂度", "题解链接", "力扣链接"]
+            ["题号", "题名", "核心方法", "时间/空间复杂度", "题解链接", "站内判题"]
         )
         for p in catalog().values():
             source = (ROOT / f"books/hot200-extra/solutions/{p['id']}.md").read_text(
@@ -452,7 +452,7 @@ def export(db, kind):
                     para("思路"),
                     para("复杂度"),
                     p["note"],
-                    f"https://leetcode.cn/problems/{p['slug']}/",
+                    f"/books/ai-exam/acm-playground.html?id=hot200-{p['id']}",
                 ]
             )
         return "\ufeff" + buf.getvalue(), "csv"

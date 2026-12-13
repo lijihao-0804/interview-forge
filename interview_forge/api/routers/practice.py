@@ -19,7 +19,7 @@ from interview_forge.api.support import (
 )
 from interview_forge.observability.logging import log_event
 
-from interview_forge.services import native_acm
+from interview_forge.services import core_judge, native_acm
 
 router = APIRouter()
 
@@ -129,7 +129,16 @@ async def hot100_status(request: Request):
 @router.get("/api/practice/hot100/problem/{key}")
 def native_problem(key: str):
     item = native_acm.problem(key)
-    return json_response(item) if item else error_response("题目不存在", 404)
+    if not item:
+        return error_response("题目不存在", 404)
+    item = dict(item)
+    # Hot 200 supplement problems default to LeetCode-style core-code mode:
+    # the editor shows a class/method skeleton and the user never writes stdin
+    # parsing.  ``native_acm.problem`` stays pure for the contract tests.
+    core = core_judge.problem(key)
+    if core:
+        item.update(core)
+    return json_response(item)
 
 
 @router.post("/api/practice/hot100/submit")
@@ -142,6 +151,7 @@ async def hot100_submit(request: Request):
     except (ApiError, ValueError) as exc:
         return error_response(str(exc), 400)
     key, language, code = data.get("id"), data.get("language"), data.get("code")
+    mode = data.get("mode") or "acm"
     if not isinstance(key, str) or not isinstance(language, str) or language not in {"python", "java"}:
         return error_response("题目或语言无效", 400)
     if not isinstance(code, str) or not code.strip() or len(code.encode("utf-8")) > _MAX_CODE:
@@ -149,9 +159,20 @@ async def hot100_submit(request: Request):
     item = native_acm.problem(key)
     if not item or not item["samples"]:
         return error_response("题目不存在", 404)
+    if mode == "core":
+        if core_judge.problem(key) is None:
+            return error_response("该题暂未开放核心代码判题", 400)
+        try:
+            code_to_run = core_judge.build_program(key, language, code)
+        except ValueError as exc:
+            return error_response(str(exc), 400)
+        if len(code_to_run.encode("utf-8")) > _MAX_CODE:
+            return error_response("代码过长，无法封装判题", 400)
+    else:
+        code_to_run = code
     results = []
     for sample in item["samples"]:
-        http, result = await asyncio.to_thread(_call_runner, {"language": language, "code": code, "stdin": sample["input"]})
+        http, result = await asyncio.to_thread(_call_runner, {"language": language, "code": code_to_run, "stdin": sample["input"]})
         status = result.get("status")
         if http != 200 or status not in {"ok", "runtime_error", "compile_error", "timeout", "output_limit"}:
             if http == 429:

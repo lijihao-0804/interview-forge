@@ -67,18 +67,76 @@
 <h2 id="_1">题目与约束</h2>
 <p>每滴水从下标 k 落下，优先流向左侧可达的更低处，其次向右，否则留在原位，求最终高度。</p>
 <p>输入一维高度数组、非负水量和合法投放下标 k，按一滴一滴的顺序更新高度。可沿平台前进寻找低处，优先向左。</p>
-<h3 id="_2">示例</h3>
+<h3 id="_2">官方题面</h3>
+<p>给定一个地形高度图，用一个整数数组 <code>heights</code> 表示，其中 <code>heights[i]</code> 表示索引 <code>i</code> 处的地形高度。每个位置的宽度为 <code>1</code>。同时给定两个整数 <code>volume</code> 和 <code>k</code>，表示有 <code>volume</code> 单位的水将落在索引 <code>k</code> 处。</p>
+<p>水首先落在索引 <code>k</code> 处，并停留在该位置当前的最高高度（地形或已有水）之上。然后，它会按照以下规则流动：</p>
+<ul>
+<li>如果水滴向左移动最终会下降，则向左移动。</li>
+<li>否则，如果水滴向右移动最终会下降，则向右移动。</li>
+<li>否则，停留在当前位置并堆积。</li>
+</ul>
+<p>这里，“<strong>最终会下降</strong>”指的是水滴如果沿该方向移动，最终会到达一个更低的高度位置。这里的“高度”是指地形高度加上该位置已有的水量。</p>
+<p>可以假设数组两侧边界之外是无限高的地形。此外，每一单位水必须完全位于某一个格子中，不会被均匀分散到多个格子。</p>
+<p><strong>示例 1：</strong></p>
+<p><img alt="" decoding="async" loading="lazy" src="../../assets/leetcode/lc-775c786935ed6d.jpg"/></p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>输入：
+heights = [2,1,1,2,1,2,2], V = 4, K = 3
+
+输出：
+[2,2,2,3,2,2,2]
+
+解释：
+
+第一个水滴降落在索引 K = 3 上。当向左或向右移动时，水可以移动到相同或更低的高度。（从水平上看，意思是该列的地形高度加上水的高度）
+由于向左移动可以最终下落，因此向左移动。（一个水滴 “下落” 的意思是可以相比之前可以进入更低的高度）
+由于向左移动不会使其降落，所以停在该位置上。
+
+
+下一个水滴降落在索引 K = 3 上。由于新水滴向左移动可以最终下落，因此向左移动。注意水滴仍然是优先选择向左移动，尽管可以向右移动（而且向右移动可以下落更快）
+
+
+经过刚才的阶段后，第三个水滴下落。由于向左移动不会最终下落，因此尝试向右移动。由于向右移动可以最终下落，因此向右移动。
+
+
+最终，第四个水滴下落。由于向左移动不会最终下落，因此尝试向右移动。由于向右移动不会最终下落，因此停在当前位置：
+</code></pre></div>
+<p><strong>示例 2：</strong></p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>输入：
+heights = [1,2,3,4], V = 2, K = 2
+
+输出：
+[2,3,3,4]
+
+解释：
+
+最后的水滴落在索引 1 位置，因为继续向左移动不会使其下降到更低的高度。
+</code></pre></div>
+<p><strong>示例 3：</strong></p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>输入：
+heights = [3,1,3], V = 5, K = 1
+
+输出：
+[4,4,4]
+</code></pre></div>
+<p><strong>提示：</strong></p>
+<ul>
+<li><code>1 &lt;= heights.length &lt;= 100</code></li>
+<li><code>0 &lt;= heights[i] &lt;= 99</code></li>
+<li><code>0 &lt;= volume &lt;= 2000</code></li>
+<li><code>0 &lt;= k &lt; heights.length</code></li>
+</ul>
+<h3 id="_3">示例</h3>
 <p>高度 [2,1,2]，从最左边倒两滴。第一滴填平中间，第二滴停在起点，结果 [3,2,2]。</p>
-<p><a href="https://leetcode.cn/problems/pour-water/" target="_blank" rel="noopener noreferrer">🔗 前往力扣原题验证 →</a></p>
+<p><a href="/books/ai-exam/acm-playground.html?id=hot200-755" target="_blank" rel="noopener noreferrer">▶ 在站内判题（只需补全函数，无需写输入输出）</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_4">核心不变量</h3>
 <p>每次增高前，i 已在当前地形上完成可达性及等高回退检查；已落下的每滴水只使一个位置增高一单位。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">思路推导</h3>
 <p>在不越过高坡的条件下寻找落点。可以横穿平台找更低处；若所有可达位置等高，水仍落在距起点应选的最近位置。</p>
 <p>把一滴水的可达范围画成不升高的路径。左侧先遇到的低谷优先；若谷底是平台，应该回到平台上靠近投放点的一端。代码先向左探，再向右，最后把越过 k 的等高偏移收回来。加一改变了地形，下一滴必须依据新高度继续定位。</p>
 <p>Java 用 i 记录上一滴的落点。三段 while 处理向左探底、向右找到可停位置和消除右侧平台的多走步数；只有这一整套移动完成，才修改 heights[i]。</p>
-<h4 id="_5">两滴水怎样选择不同落点</h4>
+<h4 id="_6">两滴水怎样选择不同落点</h4>
 <table>
 <thead>
 <tr>
@@ -124,25 +182,25 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_7">复杂度</h3>
 <p>n 个位置、v 滴水；时间 O(nv)，辅助空间 O(1)。</p>
 <p>一滴水至多做常数趟长度 n 的左右扫描，共 v 滴；高度直接写回输入，额外只有几个下标。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
 <p>一滴水的移动取决于本滴落下前的高度。遇到平台，要沿着平台继续找更低的位置；如果整侧都没有更低处，就不能把水留在远处的等高格。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_9">反例推演</h3>
 <p>地形 [2,1,1,2]，从下标 3 倒一滴，落到下标 2。两个低点等高时应选离落水点较近者；扫到同高度就更新候选会误选下标 1。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
 <p><strong>为什么不能把所有水一次加在初始最低处？</strong> 每滴水都会改变可达的坡面。示例第一滴填平中间后，第二滴已经找不到更低处，落点随之改变。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_11">核心不变量</h3>
 <p>每次增高前，i 已在当前地形上完成可达性及等高回退检查；已落下的每滴水只使一个位置增高一单位。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_12">思路推导</h3>
 <p>在不越过高坡的条件下寻找落点。可以横穿平台找更低处；若所有可达位置等高，水仍落在距起点应选的最近位置。</p>
 <p>把一滴水的可达范围画成不升高的路径。左侧先遇到的低谷优先；若谷底是平台，应该回到平台上靠近投放点的一端。代码先向左探，再向右，最后把越过 k 的等高偏移收回来。加一改变了地形，下一滴必须依据新高度继续定位。</p>
 <p>Python 的比较使用 &gt;=，因此允许经过等高格。最后向左退只在 i&gt;k 且相邻两格等高时发生；如果已经在 k 的左侧低谷，程序不会为了回到投放点而爬坡。</p>
-<h4 id="_12">两滴水怎样选择不同落点</h4>
+<h4 id="_13">两滴水怎样选择不同落点</h4>
 <table>
 <thead>
 <tr>
@@ -190,18 +248,17 @@
 
         <span class="k">return</span> <span class="n">heights</span>
 </code></pre></div>
-<h3 id="_13">复杂度</h3>
+<h3 id="_14">复杂度</h3>
 <p>n 个位置、v 滴水；时间 O(nv)，辅助空间 O(1)。</p>
 <p>一滴水至多做常数趟长度 n 的左右扫描，共 v 滴；高度直接写回输入，额外只有几个下标。</p>
-<div class="aside aside-warn" id="_14"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_15"><span class="aside-title">易错点</span>
 <p>一滴水的移动取决于本滴落下前的高度。遇到平台，要沿着平台继续找更低的位置；如果整侧都没有更低处，就不能把水留在远处的等高格。</p>
-</div><h3 id="_15">反例推演</h3>
+</div><h3 id="_16">反例推演</h3>
 <p>地形 [2,1,1,2]，从下标 3 倒一滴，落到下标 2。两个低点等高时应选离落水点较近者；扫到同高度就更新候选会误选下标 1。</p>
-<div class="aside aside-note" id="_16"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_17"><span class="aside-title">面试追问</span>
 <p><strong>为什么不能把所有水一次加在初始最低处？</strong> 每滴水都会改变可达的坡面。示例第一滴填平中间后，第二滴已经找不到更低处，落点随之改变。</p>
 </div></section>
-<h2 id="_17">力扣原题</h2>
-<p><a href="https://leetcode.cn/problems/pour-water/" target="_blank" rel="noopener noreferrer">力扣原题 · LC 755</a> · <a href="https://leetcode.cn/problem-list/qg88wci/" target="_blank" rel="noopener noreferrer">原题单第 108 位</a></p>
+<h2 id="_18">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/755.%20Pour%20Water/755.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/755.%20Pour%20Water/755.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -212,36 +269,37 @@
 </main><aside aria-label="本页目录" class="sol-rail sol-rail-right"><div class="sol-rail-title">本页目录</div><div class="toc">
 <ul>
 <li><a href="#_1">题目与约束</a><ul>
-<li><a href="#_2">示例</a></li>
+<li><a href="#_2">官方题面</a></li>
+<li><a href="#_3">示例</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">两滴水怎样选择不同落点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">两滴水怎样选择不同落点</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">两滴水怎样选择不同落点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">两滴水怎样选择不同落点</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_17">力扣原题</a></li>
+<li><a href="#_18">题目来源</a></li>
 </ul>
 </div>
 </aside>
