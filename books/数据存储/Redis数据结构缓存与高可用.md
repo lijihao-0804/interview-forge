@@ -769,9 +769,11 @@ r.sinter("agent:A:tools", "agent:B:tools")
 # {'search', 'sql'}
 ```
 
-```svg
-<svg viewBox="0 0 340 170" width="100%" xmlns="http://www.w3.org/2000/svg"><circle cx="117" cy="83" r="71" fill="#3b82f6" fill-opacity=".13" stroke="#3b82f6" /><circle cx="223" cy="83" r="71" fill="#16a34a" fill-opacity=".13" stroke="#16a34a" /><text x="84" y="46" fill="currentColor" font-size="11" text-anchor="middle">Agent A</text><text x="256" y="46" fill="currentColor" font-size="11" text-anchor="middle">Agent B</text><text x="98" y="88" fill="currentColor" font-size="13" text-anchor="middle">python</text><text x="243" y="88" fill="currentColor" font-size="13" text-anchor="middle">weather</text><text x="170" y="75" fill="currentColor" font-size="12" text-anchor="middle" font-weight="bold">search</text><text x="170" y="95" fill="currentColor" font-size="12" text-anchor="middle" font-weight="bold">sql</text><text x="170" y="166" fill="currentColor" font-size="11" text-anchor="middle">交集：共同支持的工具</text></svg>
-```
+
+
+<figure class="book-figure"><img src="/assets/charts/ai-ml-dl-hierarchy-v2.svg?v=20261215a" alt="人工智能、机器学习、深度学习与大语言模型的关系" loading="lazy"><figcaption>人工智能、机器学习、深度学习与大语言模型的关系</figcaption></figure>
+
+
 
 Set 的核心价值就是**去重、快速判断成员是否存在，以及集合运算**。
 
@@ -3643,18 +3645,13 @@ with r.lock(
 解决方案之一是自动续期。
 
 
-
-```mermaid
-flowchart TD
-    n1["时间 0s 10s 20s 30s 40s"]
-    n2["任务 开始"]
-    n3["锁 获取 续期 续期 续期"]
-    n4["TTL 30s 恢复30s 恢复30s 恢复30s"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-```
-
+| 时间 | 0s | 10s | 20s | 30s | 40s |
+|---|---|---|---|---|---|
+| │ | │ | │ | │ | │ |  |
+| 任务 | 开始 ───────────────────────────────→ |  |  |  |  |
+| │ | │ | │ | │ |  |  |
+| 锁 | 获取 | 续期 | 续期 | 续期 |  |
+| TTL | 30s | 恢复30s | 恢复30s | 恢复30s |  |
 
 
 后台线程或协程定期检查任务是否仍在运行，以及锁是否仍然属于当前持有者。
@@ -6567,7 +6564,12 @@ RDB（Redis Database）通过生成数据快照，将某一时刻的 Redis 数�
 
 
 
-10:00   生成快照，保存1000个Key 10:05   Redis新增200个Key 10:10   生成快照，保存1200个Key 10:15   Redis新增100个Key 10:16   Redis宕机
+| 10:00 | 生成快照，保存1000个Key |
+|---|---|
+| 10:05 | Redis新增200个Key |
+| 10:10 | 生成快照，保存1200个Key |
+| 10:15 | Redis新增100个Key |
+| 10:16 | Redis宕机 |
 
 
 
@@ -7558,18 +7560,14 @@ Quicklist 将数据划分为多个紧凑存储块，通过双向链表连接这�
 跳表通过增加多层索引，提高查找效率。
 
 
-
-```mermaid
-flowchart TD
-    n1["Level 3: 1 15"]
-    n2["Level 2: 1 7 15"]
-    n3["Level 1: 1 3 7 11 15"]
-    n4["Level 0: 1 3 5 7 9 11 13 15"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-```
-
+| Level 3: | 1 ─────────────────────→ 15 |  |  |  |
+|---|---|---|---|---|
+| │ | │ |  |  |  |
+| Level 2: | 1 ─────→ 7 ────────────→ 15 |  |  |  |
+| │ | │ | │ |  |  |
+| Level 1: | 1 → 3 → | 7 ───→ 11 ────→ 15 |  |  |
+| │ | │ | │ | │ | │ |
+| Level 0: | 1 → 3 → 5 → 7 → 9 → 11 → 13 → 15 |  |  |  |
 
 
 查找时，从最高层开始，尽可能向右跳跃，无法继续前进时再下降一层。

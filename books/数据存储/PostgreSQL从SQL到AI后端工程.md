@@ -986,7 +986,9 @@ WHERE name LIKE 'Research%';
 
 
 
-%    匹配任意数量的字符 _    匹配单个字符
+| % | 匹配任意数量的字符 |
+|---|---|
+| _ | 匹配单个字符 |
 
 
 
@@ -2632,12 +2634,12 @@ CREATE TABLE agents (
 
 表之间的关系：
 
-```text
-users                         agents
 
-id = 1001  ◀──────────────── user_id = 1001
-id = 1002  ◀──────────────── user_id = 1002
-```
+| users | agents |
+|---|---|
+| id = 1001 | ◀──────────────── user_id = 1001 |
+| id = 1002 | ◀──────────────── user_id = 1002 |
+
 
 如果尝试创建一个属于不存在用户的 Agent，数据库会拒绝插入。
 
@@ -2870,20 +2872,12 @@ email：业务唯一键，负责保证邮箱不重复
 例如用户与用户详细资料：
 
 
-
-```mermaid
-flowchart TD
-    n1["users user_profiles"]
-    n2["┌ ┐ ┌ ┐"]
-    n3["user 001 profile 001"]
-    n4["user 002 profile 002"]
-    n5["└ ┘ └ ┘"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-```
-
+| users | user_profiles |
+|---|---|
+| ┌──────────┐ | ┌──────────────┐ |
+| │ user 001 │ ──────── │ profile 001 | │ |
+| │ user 002 │ ──────── │ profile 002 | │ |
+| └──────────┘ | └──────────────┘ |
 
 
 实现方式是在外键上增加唯一约束：
@@ -2973,15 +2967,14 @@ CREATE TABLE agent_tools (
 
 数据关系：
 
-```text
-agents          agent_tools          tools
 
-Agent A ──┐     agent_id | tool_id
-          ├──── 1        | 101 ───── Search
-          └──── 1        | 102 ───── Python
+| agents | agent_tools | tools |
+|---|---|---|
+| Agent A ──┐ | agent_id | tool_id |  |
+| ├──── 1 | | 101 ───── Search |  |
+| └──── 1 | | 102 ───── Python |  |
+| Agent B ─────── 2 | | 101 ───── Search |  |
 
-Agent B ─────── 2        | 101 ───── Search
-```
 
 中间表不仅可以保存关联关系，还可以保存关系本身的属性：
 
@@ -10200,15 +10193,12 @@ PITR（Point-in-Time Recovery）可以将数据库恢复到特定历史时间点
 
 
 
-08:00   完成基础备份
-
-09:00   创建评测任务
-
-10:00   保存评测结果
-
-10:30   误删除所有评测结果
-
-11:00   发现问题
+| 08:00 | 完成基础备份 |
+|---|---|
+| 09:00 | 创建评测任务 |
+| 10:00 | 保存评测结果 |
+| 10:30 | 误删除所有评测结果 |
+| 11:00 | 发现问题 |
 
 
 
@@ -10887,20 +10877,12 @@ print(agent.name)
 ORM 自动将数据库记录转换为 Python 对象。
 
 
-
-```mermaid
-flowchart TD
-    n1["Python PostgreSQL"]
-    n2["Agent 类 agents 表"]
-    n3["Agent 对象 一条数据记录"]
-    n4["agent.name name 字段"]
-    n5["agent.id id 字段"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-```
-
+| Python | PostgreSQL |  |
+|---|---|---|
+| Agent 类 | ←──────→ | agents 表 |
+| Agent 对象 | ←──────→ | 一条数据记录 |
+| agent.name | ←──────→ | name 字段 |
+| agent.id | ←──────→ | id 字段 |
 
 
 ##### 2. ORM 解决什么问题？

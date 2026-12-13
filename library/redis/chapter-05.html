@@ -786,14 +786,60 @@ EXEC
 <h5 id="5-watchdog">5. 锁续期与 Watchdog 看门狗机制</h5>
 <p>如果一个 Agent 任务需要执行 60 秒，但锁的有效期只有 30 秒，就会产生锁提前失效的问题。</p>
 <p>解决方案之一是自动续期。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["时间 0s 10s 20s 30s 40s"]
-    n2["任务 开始"]
-    n3["锁 获取 续期 续期 续期"]
-    n4["TTL 30s 恢复30s 恢复30s 恢复30s"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>0s</th>
+<th>10s</th>
+<th>20s</th>
+<th>30s</th>
+<th>40s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>│</td>
+<td>│</td>
+<td>│</td>
+<td>│</td>
+<td>│</td>
+<td></td>
+</tr>
+<tr>
+<td>任务</td>
+<td>开始 ───────────────────────────────→</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>│</td>
+<td>│</td>
+<td>│</td>
+<td>│</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>锁</td>
+<td>获取</td>
+<td>续期</td>
+<td>续期</td>
+<td>续期</td>
+<td></td>
+</tr>
+<tr>
+<td>TTL</td>
+<td>30s</td>
+<td>恢复30s</td>
+<td>恢复30s</td>
+<td>恢复30s</td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>后台线程或协程定期检查任务是否仍在运行，以及锁是否仍然属于当前持有者。</p>
 <p>如果满足条件，就延长锁的有效期。</p>
 <p>续期同样需要原子地完成身份验证和过期时间更新：</p>

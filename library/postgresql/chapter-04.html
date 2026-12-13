@@ -166,11 +166,24 @@
 <span class="p">);</span>
 </code></pre></div>
 <p>表之间的关系：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">users                         agents
-
-id = 1001  ◀──────────────── user_id = 1001
-id = 1002  ◀──────────────── user_id = 1002
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>users</th>
+<th>agents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id = 1001</td>
+<td>◀──────────────── user_id = 1001</td>
+</tr>
+<tr>
+<td>id = 1002</td>
+<td>◀──────────────── user_id = 1002</td>
+</tr>
+</tbody>
+</table>
 <p>如果尝试创建一个属于不存在用户的 Agent，数据库会拒绝插入。</p>
 <p>外键的核心价值是保证<strong>引用完整性（Referential Integrity）</strong>，避免产生没有关联主体的孤儿数据。</p>
 <h5 id="5">5. 外键的删除策略</h5>
@@ -421,16 +434,32 @@ Request ID
 <h5 id="1-one-to-one">1. 一对一（One-to-One）</h5>
 <p>一条记录最多对应另一张表中的一条记录。</p>
 <p>例如用户与用户详细资料：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["users user_profiles"]
-    n2["┌ ┐ ┌ ┐"]
-    n3["user 001 profile 001"]
-    n4["user 002 profile 002"]
-    n5["└ ┘ └ ┘"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>users</th>
+<th>user_profiles</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>┌──────────┐</td>
+<td>┌──────────────┐</td>
+</tr>
+<tr>
+<td>│ user 001 │ ──────── │ profile 001</td>
+<td>│</td>
+</tr>
+<tr>
+<td>│ user 002 │ ──────── │ profile 002</td>
+<td>│</td>
+</tr>
+<tr>
+<td>└──────────┘</td>
+<td>└──────────────┘</td>
+</tr>
+</tbody>
+</table>
 <p>实现方式是在外键上增加唯一约束：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">user_profiles</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="n">user_id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">users</span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
@@ -490,14 +519,37 @@ Request ID
 <span class="p">);</span>
 </code></pre></div>
 <p>数据关系：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">agents          agent_tools          tools
-
-Agent A ──┐     agent_id | tool_id
-          ├──── 1        | 101 ───── Search
-          └──── 1        | 102 ───── Python
-
-Agent B ─────── 2        | 101 ───── Search
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>agents</th>
+<th>agent_tools</th>
+<th>tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agent A ──┐</td>
+<td>agent_id</td>
+<td>tool_id</td>
+</tr>
+<tr>
+<td>├──── 1</td>
+<td></td>
+<td>101 ───── Search</td>
+</tr>
+<tr>
+<td>└──── 1</td>
+<td></td>
+<td>102 ───── Python</td>
+</tr>
+<tr>
+<td>Agent B ─────── 2</td>
+<td></td>
+<td>101 ───── Search</td>
+</tr>
+</tbody>
+</table>
 <p>中间表不仅可以保存关联关系，还可以保存关系本身的属性：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">agent_tools</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="n">agent_id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">agents</span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
