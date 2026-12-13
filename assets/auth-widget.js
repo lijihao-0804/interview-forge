@@ -275,6 +275,10 @@
     var me = session && session.user;
     if (!me || document.getElementById("forge-auth-pill")) return;
     installAuthStyles();
+    // 主题切换已放入「昵称与头像」卡片；登录后隐藏左下角悬浮主题按钮。
+    var _tb = document.getElementById("forge-theme-btn");
+    if (_tb) _tb.style.display = "none";
+    setTimeout(function () { var t = document.getElementById("forge-theme-btn"); if (t) t.style.display = "none"; }, 800);
 
       var style = document.createElement("style");
       style.textContent =
@@ -691,6 +695,10 @@
       '<label style="font-size:12px;color:#334155;cursor:pointer"><input type="radio" name="fpr-nav-mode" value="new-tab"> 新标签页</label>' +
       '<div style="font-size:11px;line-height:1.5;color:#8a96a8;margin-top:5px">仅影响从中控台、书架、搜索等入口打开的独立学习内容；下一题等连续学习操作仍在当前页。</div>' +
       '</div>' +
+      '<div style="border-top:1px solid #eef1f7;padding-top:10px;margin-top:4px;margin-bottom:10px">' +
+      '<div style="font-size:12px;color:#66748a;margin-bottom:6px">主题（深浅色）</div>' +
+      '<div id="fpr-theme" style="display:flex;gap:6px;flex-wrap:wrap"></div>' +
+      '</div>' +
       '<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">' +
           '<input type="text" id="fpr-nick" maxlength="16" placeholder="昵称（1~16 字，留空显示用户名）" style="flex:1;min-width:0;padding:7px 10px;border:1px solid #dfe4ee;border-radius:8px;font:inherit;background:#fbfcff">' +
           '<button id="fpr-save" style="border:0;border-radius:8px;padding:7px 13px;font:inherit;font-weight:600;cursor:pointer;background:#5654d4;color:#fff">保存</button>' +
@@ -722,6 +730,40 @@
           });
         });
         renderNavigationMode();
+
+        /* 主题（深浅色）三态：跟随系统 / 浅色 / 深色 —— 与 theme-toggle.js 共用 forge-theme */
+        var THEME_PILLS = [["system", "跟随系统"], ["light", "浅色"], ["dark", "深色"]];
+        var themeBox = panel.querySelector("#fpr-theme");
+        function getThemeMode() {
+          try { var v = localStorage.getItem("forge-theme"); return v === "light" || v === "dark" ? v : "system"; }
+          catch (e) { return "system"; }
+        }
+        function paintTheme() {
+          var cur = getThemeMode();
+          Array.prototype.forEach.call(themeBox.children, function (b) {
+            var on = b.getAttribute("data-theme-val") === cur;
+            b.style.background = on ? "#5654d4" : "#fbfcff";
+            b.style.color = on ? "#fff" : "#334155";
+            b.style.borderColor = on ? "#5654d4" : "#dfe4ee";
+          });
+        }
+        function applyThemeMode(mode) {
+          var root = document.documentElement;
+          if (mode === "light" || mode === "dark") root.setAttribute("data-theme", mode);
+          else root.removeAttribute("data-theme");
+          try { localStorage.setItem("forge-theme", mode); } catch (e) { }
+          paintTheme();
+        }
+        THEME_PILLS.forEach(function (pair) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.textContent = pair[1];
+          b.setAttribute("data-theme-val", pair[0]);
+          b.style.cssText = "border:1px solid #dfe4ee;background:#fbfcff;color:#334155;border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;cursor:pointer";
+          b.addEventListener("click", function () { applyThemeMode(pair[0]); });
+          themeBox.appendChild(b);
+        });
+        paintTheme();
 
         function renderAva(url) {
           avaBox.textContent = "";

@@ -175,6 +175,7 @@ def private_reader_widget_tags(body: bytes) -> bytes:
     scripts = tuple(s + "&amp;ui=session" if s.startswith("/assets/auth-widget.") else s
                     for s in _WIDGET_SCRIPTS if s.startswith((
                         "/assets/auth-widget.", "/assets/feedback-widget.", "/assets/ai-",
+                        "/assets/theme-toggle.",
                     )))
     return _widget_tags(body, (*scripts, _TOC_SCRIPT), _WIDGET_STYLES)
 

@@ -18,7 +18,7 @@ DELIVERED_ASSET_VERSIONS = {
     "library.css": LIBRARY_CSS_VERSION,
     "site.js": SITE_JS_VERSION,
     "solution-progress.js": SOLUTION_PROGRESS_VERSION,
-    "auth-widget.js": "11",
+    "auth-widget.js": "12",
     "feedback-widget.js": "8",
     "theme-toggle.js": "4",
     "guest-auth.js": "3",
