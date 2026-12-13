@@ -31,8 +31,8 @@
 <li>Agent 工具调用、任务调度和数据库幂等设计。</li>
 </ul>
 <h3 id="_2">第一部分：核心知识学习</h3>
-<h3 id="transaction">一、数据库事务（Transaction）</h3>
-<h4 id="1">1. 什么是事务？</h4>
+<h4 id="transaction">一、数据库事务（Transaction）</h4>
+<h5 id="1">1. 什么是事务？</h5>
 <p>事务是由一个或多个数据库操作组成的逻辑工作单元，这些操作作为一个整体提交或回滚。</p>
 <p>例如 AgentHub 中，用户创建一次评测任务，需要完成三个操作：</p>
 <div class="codehilite"><pre><code>1. 创建评测任务记录
@@ -56,23 +56,20 @@ VALUES (1001, &#39;task.created&#39;);
 COMMIT;
 </code></pre></div>
 <p>执行流程：</p>
-<div class="codehilite"><pre><code>BEGIN
-  │
-  ▼
-创建评测任务
-  │
-  ▼
-扣减用户额度
-  │
-  ▼
-创建任务事件
-  │
-  ├── 全部成功 → COMMIT
-  │
-  └── 出现错误 → ROLLBACK
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["BEGIN"]
+    n2["▼"]
+    n3["创建评测任务"]
+    n4["▼"]
+    n5["扣减用户额度"]
+    n6["▼"]
+    n7["创建任务事件"]
+    n8["全部成功 → COMMIT"]
+    n7 --&gt; n8
+    n9["出现错误 → ROLLBACK"]
+    n7 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这里假设用户额度已经通过可靠的条件更新或约束检查。</p>
-<h4 id="2">2. 事务常用命令</h4>
+<h5 id="2">2. 事务常用命令</h5>
 <table>
 <thead>
 <tr>
@@ -119,7 +116,7 @@ ROLLBACK TO SAVEPOINT sp1;
 COMMIT;
 </code></pre></div>
 <p>最终 Agent 记录被保留，工具关联记录被回滚。</p>
-<h4 id="3-autocommit">3. 自动提交（Autocommit）</h4>
+<h5 id="3-autocommit">3. 自动提交（Autocommit）</h5>
 <p>如果没有显式开启事务，PostgreSQL 服务端通常会将单条 SQL 放在一个隐式事务中执行。</p>
 <div class="codehilite"><pre><code>UPDATE users
 SET quota = quota + 100
@@ -133,8 +130,7 @@ WHERE id = 1;
 Python驱动 / ORM的事务管理方式
 </code></pre></div>
 <p>SQLAlchemy 的事务生命周期将在第六阶段详细学习。</p>
-<hr />
-<h3 id="acid">二、ACID：数据库事务的四大特性</h3>
+<h4 id="acid">二、ACID：数据库事务的四大特性</h4>
 <p>ACID 是描述数据库事务核心性质的四个概念。</p>
 <table>
 <thead>
@@ -167,7 +163,7 @@ Python驱动 / ORM的事务管理方式
 </tr>
 </tbody>
 </table>
-<h4 id="1-atomicity">1. 原子性（Atomicity）</h4>
+<h5 id="1-atomicity">1. 原子性（Atomicity）</h5>
 <p>例如账户转账：</p>
 <div class="codehilite"><pre><code>账户A扣减100元
 账户B增加100元
@@ -186,7 +182,7 @@ WHERE id = 2;
 COMMIT;
 </code></pre></div>
 <p>PostgreSQL 通过事务状态、MVCC 和日志恢复等机制实现事务原子性；MySQL InnoDB 则主要通过 Undo Log 等机制支持事务回滚。</p>
-<h4 id="2-consistency">2. 一致性（Consistency）</h4>
+<h5 id="2-consistency">2. 一致性（Consistency）</h5>
 <p>一致性要求事务执行前后的数据满足数据库约束和业务规则。</p>
 <p>例如：</p>
 <div class="codehilite"><pre><code>账户余额不能为负数。
@@ -206,7 +202,7 @@ Agent运行记录必须关联有效的Agent。
      +
 正确的业务逻辑
 </code></pre></div>
-<h4 id="3-isolation">3. 隔离性（Isolation）</h4>
+<h5 id="3-isolation">3. 隔离性（Isolation）</h5>
 <p>当多个事务同时操作数据库时，需要控制它们之间的相互影响。</p>
 <div class="codehilite"><pre><code>事务A：修改用户额度
 
@@ -216,12 +212,12 @@ Agent运行记录必须关联有效的Agent。
 </code></pre></div>
 <p>数据库通过 MVCC、锁和事务隔离级别管理这些并发操作。</p>
 <p>隔离级别越严格，允许出现的并发现象通常越少，但也可能增加等待、冲突或事务重试成本。</p>
-<h4 id="4-durability">4. 持久性（Durability）</h4>
+<h5 id="4-durability">4. 持久性（Durability）</h5>
 <p>事务提交后，即使数据库进程崩溃，也应该能够根据持久化机制恢复已经提交的数据。</p>
 <p>PostgreSQL 主要依赖 WAL（Write-Ahead Logging，预写日志）。</p>
 <p>MySQL InnoDB 主要通过 Redo Log 等机制实现崩溃恢复。</p>
 <p>下一阶段将专门讲解 WAL、Redo Log、Undo Log 和 Binlog。</p>
-<h4 id="acid_1">ACID 的整体关系</h4>
+<h5 id="acid_1">ACID 的整体关系</h5>
 <div class="codehilite"><pre><code>原子性：保证操作作为整体完成
 
 隔离性：保证并发操作符合隔离规则
@@ -230,69 +226,79 @@ Agent运行记录必须关联有效的Agent。
 
 一致性：保证数据最终满足约束与业务规则
 </code></pre></div>
-<hr />
-<h3 id="_3">三、并发事务可能产生哪些问题？</h3>
+<h4 id="_3">三、并发事务可能产生哪些问题？</h4>
 <p>这是理解事务隔离级别和 MVCC 的前提。</p>
-<h4 id="1-dirty-read">1. 脏读（Dirty Read）</h4>
+<h5 id="1-dirty-read">1. 脏读（Dirty Read）</h5>
 <p>一个事务读取到了另一个事务尚未提交的数据。</p>
 <p>假设初始余额为 1000：</p>
-<div class="codehilite"><pre><code>时间       事务 A                 事务 B
-─────────────────────────────────────────
- T1       BEGIN
- T2       余额修改为800
- T3                              读取余额800
- T4       ROLLBACK
-─────────────────────────────────────────
-
-最终余额：1000
-事务B读取的800从未正式提交。
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["时间 事务 A 事务 B"]
+    n2["T1 BEGIN"]
+    n3["T2 余额修改为800"]
+    n4["T3 读取余额800"]
+    n5["T4 ROLLBACK"]
+    n6["最终余额：1000"]
+    n7["事务B读取的800从未正式提交。"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>事务 B 读取了一个后来被回滚的数据，这就是脏读。</p>
-<h4 id="2-non-repeatable-read">2. 不可重复读（Non-repeatable Read）</h4>
+<h5 id="2-non-repeatable-read">2. 不可重复读（Non-repeatable Read）</h5>
 <p>同一个事务两次读取同一条记录，得到不同的结果。</p>
-<div class="codehilite"><pre><code>时间       事务 A                 事务 B
-─────────────────────────────────────────
- T1       BEGIN
- T2       读取余额1000
- T3                              修改余额为800
- T4                              COMMIT
- T5       再次读取余额800
-─────────────────────────────────────────
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["时间 事务 A 事务 B"]
+    n2["T1 BEGIN"]
+    n3["T2 读取余额1000"]
+    n4["T3 修改余额为800"]
+    n5["T4 COMMIT"]
+    n6["T5 再次读取余额800"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>第一次读取 1000，第二次读取 800。</p>
 <p>不可重复读关注的是<strong>同一条记录的内容发生变化</strong>。</p>
-<h4 id="3-phantom-read">3. 幻读（Phantom Read）</h4>
+<h5 id="3-phantom-read">3. 幻读（Phantom Read）</h5>
 <p>同一个事务使用相同的查询条件执行两次查询，发现满足条件的记录集合发生变化。</p>
 <p>例如：</p>
 <div class="codehilite"><pre><code>SELECT *
 FROM agent_runs
 WHERE status = &#39;pending&#39;;
 </code></pre></div>
-<div class="codehilite"><pre><code>时间       事务 A                 事务 B
-─────────────────────────────────────────
- T1       查询待执行任务：10条
- T2                              新增待执行任务
- T3                              COMMIT
- T4       再次查询：11条
-─────────────────────────────────────────
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["时间 事务 A 事务 B"]
+    n2["T1 查询待执行任务：10条"]
+    n3["T2 新增待执行任务"]
+    n4["T3 COMMIT"]
+    n5["T4 再次查询：11条"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>幻读关注的是<strong>满足查询条件的数据集合发生变化</strong>。</p>
-<h4 id="4-lost-update">4. 更新丢失（Lost Update）</h4>
+<h5 id="4-lost-update">4. 更新丢失（Lost Update）</h5>
 <p>两个事务根据同一个旧值进行计算，后提交的更新覆盖前一个更新。</p>
 <p>假设 Token 使用量初始为 1000：</p>
-<div class="codehilite"><pre><code>时间       事务 A                 事务 B
-─────────────────────────────────────────
- T1       读取1000
- T2                              读取1000
- T3       计算1000+500
- T4                              计算1000+300
- T5       写入1500并提交
- T6                              写入1300并提交
-─────────────────────────────────────────
-
-最终结果：1300
-正确结果：1800
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["时间 事务 A 事务 B"]
+    n2["T1 读取1000"]
+    n3["T2 读取1000"]
+    n4["T3 计算1000+500"]
+    n5["T4 计算1000+300"]
+    n6["T5 写入1500并提交"]
+    n7["T6 写入1300并提交"]
+    n8["最终结果：1300"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>解决方案包括原子更新：</p>
 <div class="codehilite"><pre><code>UPDATE users
 SET token_usage = token_usage + 500
@@ -300,7 +306,7 @@ WHERE id = 1;
 </code></pre></div>
 <p>也可以使用行锁、乐观锁和更严格的事务隔离机制。</p>
 <p>这与 Redis 中 <code>GET + SET</code> 和 <code>INCRBY</code> 的区别属于同一种并发问题。</p>
-<h4 id="5-write-skew">5. 写偏斜（Write Skew）</h4>
+<h5 id="5-write-skew">5. 写偏斜（Write Skew）</h5>
 <p>这是理解 MVCC 和 Serializable 隔离级别时非常有价值的进阶知识。</p>
 <p>假设系统要求至少有一个模型 Provider 保持启用。</p>
 <div class="codehilite"><pre><code>Provider A：启用
@@ -321,7 +327,7 @@ Provider B：关闭
 违反了至少一个Provider启用的业务规则。
 </code></pre></div>
 <p>写偏斜通常涉及跨记录的业务约束。可以通过锁定相关资源、数据库约束或 Serializable 隔离级别等方式处理。</p>
-<h4 id="_4">并发异常总结</h4>
+<h5 id="_4">并发异常总结</h5>
 <table>
 <thead>
 <tr>
@@ -352,8 +358,7 @@ Provider B：关闭
 </tr>
 </tbody>
 </table>
-<hr />
-<h3 id="_5">四、事务隔离级别</h3>
+<h4 id="_5">四、事务隔离级别</h4>
 <p>SQL 标准定义了四种事务隔离级别。</p>
 <table>
 <thead>
@@ -397,10 +402,10 @@ Provider B：关闭
 </tbody>
 </table>
 <p>这是 SQL 标准规定的最低隔离要求，具体数据库实现可能提供更严格的保障。</p>
-<h4 id="1-read-uncommitted">1. Read Uncommitted：读未提交</h4>
+<h5 id="1-read-uncommitted">1. Read Uncommitted：读未提交</h5>
 <p>允许事务读取其他事务尚未提交的数据，隔离程度最低。</p>
 <p>PostgreSQL 虽然接受该隔离级别的设置，但实际按照 Read Committed 执行，因此不会产生脏读。</p>
-<h4 id="2-read-committed">2. Read Committed：读已提交</h4>
+<h5 id="2-read-committed">2. Read Committed：读已提交</h5>
 <p>每条普通查询只能读取查询开始时已经提交的数据，以及当前事务自身的修改。</p>
 <div class="codehilite"><pre><code>事务A开启
     │
@@ -412,7 +417,7 @@ Provider B：关闭
 </code></pre></div>
 <p>两次查询使用不同的快照，因此可能读取到不同的结果。</p>
 <p><strong>这是 PostgreSQL 的默认事务隔离级别。</strong></p>
-<h4 id="3-repeatable-read">3. Repeatable Read：可重复读</h4>
+<h5 id="3-repeatable-read">3. Repeatable Read：可重复读</h5>
 <p>事务中的普通查询使用相对固定的事务快照。</p>
 <div class="codehilite"><pre><code>事务A
     │
@@ -425,21 +430,23 @@ Provider B：关闭
 <p>因此事务内可以看到一致的历史数据视图。</p>
 <p>PostgreSQL 的 Repeatable Read 基于快照隔离，可以避免脏读、不可重复读和幻读，但仍然可能出现写偏斜等序列化异常。</p>
 <p><strong>MySQL InnoDB 默认使用 Repeatable Read。</strong></p>
-<h4 id="4-serializable">4. Serializable：可串行化</h4>
+<h5 id="4-serializable">4. Serializable：可串行化</h5>
 <p>最高的标准事务隔离级别。</p>
 <p>其目标是让多个并发事务的执行结果，等价于这些事务按照某种顺序串行执行的结果。</p>
-<div class="codehilite"><pre><code>实际执行：
-
-事务A ────────────
-事务B    ────────────
-事务C        ────────────
-
-最终效果等价于：
-
-事务A → 事务B → 事务C
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["实际执行："]
+    n2["事务A"]
+    n3["事务B"]
+    n4["事务C"]
+    n5["最终效果等价于："]
+    n6["事务A 事务B 事务C"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>PostgreSQL 使用 SSI（Serializable Snapshot Isolation，可串行化快照隔离），在快照隔离基础上检测危险的事务读写依赖关系，必要时中止某个事务，要求应用重新执行。</p>
-<h4 id="5-postgresql-mysql">5. PostgreSQL 与 MySQL 隔离级别对比</h4>
+<h5 id="5-postgresql-mysql">5. PostgreSQL 与 MySQL 隔离级别对比</h5>
 <table>
 <thead>
 <tr>
@@ -481,7 +488,7 @@ Provider B：关闭
 </tr>
 </tbody>
 </table>
-<h4 id="6">6. 如何设置隔离级别？</h4>
+<h5 id="6">6. 如何设置隔离级别？</h5>
 <p>PostgreSQL：</p>
 <div class="codehilite"><pre><code>BEGIN ISOLATION LEVEL REPEATABLE READ;
 
@@ -494,10 +501,9 @@ COMMIT;
 <div class="codehilite"><pre><code>SHOW transaction_isolation;
 </code></pre></div>
 <p>对于普通 Web 后端业务，PostgreSQL 默认的 Read Committed 通常已经足够。复杂的并发业务可以结合原子 SQL、行锁或更严格的隔离级别解决。</p>
-<hr />
-<h3 id="mvcc">五、MVCC：多版本并发控制</h3>
+<h4 id="mvcc">五、MVCC：多版本并发控制</h4>
 <p>MVCC（Multi-Version Concurrency Control）是关系型数据库中非常重要的并发控制机制。</p>
-<h4 id="1-mvcc">1. 为什么需要 MVCC？</h4>
+<h5 id="1-mvcc">1. 为什么需要 MVCC？</h5>
 <p>假设一个事务正在修改用户余额，另一个事务需要查询余额。</p>
 <p>如果完全依靠锁进行并发控制：</p>
 <div class="codehilite"><pre><code>事务A：获取写锁，修改数据
@@ -526,28 +532,32 @@ COMMIT;
 事务C的快照 → 读取V3
 </code></pre></div>
 <p>这样，普通读取操作就可以与写入操作并发执行。</p>
-<h4 id="2-mvcc">2. MVCC 的核心组成</h4>
-<div class="codehilite"><pre><code>MVCC
-│
-├── 数据版本
-│   └── 保存数据修改前后的不同状态
-│
-├── 事务标识
-│   └── 识别创建或修改版本的事务
-│
-├── Snapshot / Read View
-│   └── 描述事务能够看到的数据范围
-│
-├── 可见性判断
-│   └── 选择当前事务应该读取的版本
-│
-└── 历史版本清理
-    └── 回收不再被需要的版本
-</code></pre></div>
+<h5 id="2-mvcc">2. MVCC 的核心组成</h5>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["MVCC"]
+    n2["数据版本"]
+    n1 --&gt; n2
+    n3["保存数据修改前后的不同状态"]
+    n2 --&gt; n3
+    n4["事务标识"]
+    n1 --&gt; n4
+    n5["识别创建或修改版本的事务"]
+    n4 --&gt; n5
+    n6["Snapshot / Read View"]
+    n1 --&gt; n6
+    n7["描述事务能够看到的数据范围"]
+    n6 --&gt; n7
+    n8["可见性判断"]
+    n1 --&gt; n8
+    n9["选择当前事务应该读取的版本"]
+    n8 --&gt; n9
+    n10["历史版本清理"]
+    n1 --&gt; n10
+    n11["回收不再被需要的版本"]
+    n10 --&gt; n11</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>PostgreSQL 和 MySQL InnoDB 都使用 MVCC，但具体实现方式存在较大区别。</p>
-<hr />
-<h3 id="postgresql-mvcc">六、PostgreSQL 的 MVCC 实现</h3>
-<h4 id="1-tuple">1. Tuple：元组版本</h4>
+<h4 id="postgresql-mvcc">六、PostgreSQL 的 MVCC 实现</h4>
+<h5 id="1-tuple">1. Tuple：元组版本</h5>
 <p>PostgreSQL 的一条逻辑记录可以对应多个物理元组版本。</p>
 <p>例如初始数据：</p>
 <div class="codehilite"><pre><code>id = 1
@@ -559,20 +569,16 @@ SET balance = 800
 WHERE id = 1;
 </code></pre></div>
 <p>PostgreSQL 通常不会直接覆盖原来的元组，而是创建一个新的元组版本。</p>
-<div class="codehilite"><pre><code>Heap Table
-
-旧版本：
-┌──────────────────────────┐
-│ id=1 | balance=1000      │
-└──────────────────────────┘
-
-新版本：
-┌──────────────────────────┐
-│ id=1 | balance=800       │
-└──────────────────────────┘
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Heap Table"]
+    n2["旧版本："]
+    n3["id=1 | balance=1000"]
+    n2 --&gt; n3
+    n4["新版本："]
+    n5["id=1 | balance=800"]
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>旧版本会继续保留一段时间，供仍然需要读取旧数据的事务使用。</p>
-<h4 id="2-xmin-xmax">2. xmin 与 xmax</h4>
+<h5 id="2-xmin-xmax">2. xmin 与 xmax</h5>
 <p>PostgreSQL 的每个元组具有一些系统字段。</p>
 <table>
 <thead>
@@ -609,23 +615,24 @@ xmin    = 100
 xmax    = 0
 </code></pre></div>
 <p>事务 200 修改该记录后，可以简化理解为：</p>
-<div class="codehilite"><pre><code>旧版本 V1
-┌──────────────────────┐
-│ balance = 1000       │
-│ xmin = 100           │
-│ xmax = 200           │
-└──────────────────────┘
-
-新版本 V2
-┌──────────────────────┐
-│ balance = 800        │
-│ xmin = 200           │
-│ xmax = 0             │
-└──────────────────────┘
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["旧版本 V1"]
+    n2["balance = 1000"]
+    n1 --&gt; n2
+    n3["xmin = 100"]
+    n1 --&gt; n3
+    n4["xmax = 200"]
+    n1 --&gt; n4
+    n5["新版本 V2"]
+    n6["balance = 800"]
+    n5 --&gt; n6
+    n7["xmin = 200"]
+    n5 --&gt; n7
+    n8["xmax = 0"]
+    n5 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>数据库根据事务提交状态、快照和这些版本信息，判断当前事务应该读取哪个版本。</p>
 <p>实际的 xmax 还可能包含行锁相关信息，因此数据库需要结合元组状态进行判断。[<a href="https://www.postgresql.org/docs/18/ddl-system-columns.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 5.6. System Columns</a>; <a href="https://www.postgresql.org/docs/18/glossary.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: Appendix M. Glossary</a>]</p>
-<h4 id="3-snapshot">3. Snapshot：事务快照</h4>
+<h5 id="3-snapshot">3. Snapshot：事务快照</h5>
 <p>快照并不是将整张数据库复制一份。</p>
 <p>它记录的是判断数据版本是否可见所需的事务信息，主要包括：</p>
 <ul>
@@ -653,16 +660,20 @@ xmax    = 0
 是否属于当前事务自己的修改？
 </code></pre></div>
 <p>通过这些判断确定应该读取哪个元组版本。</p>
-<h4 id="4-rc-rr-mvcc">4. RC 与 RR 如何通过 MVCC 实现？</h4>
+<h5 id="4-rc-rr-mvcc">4. RC 与 RR 如何通过 MVCC 实现？</h5>
 <p>假设初始余额为 1000。</p>
-<div class="codehilite"><pre><code>时间         事务A                     事务B
-──────────────────────────────────────────────
- T1         第一次SELECT
-            读取1000
- T2                                   UPDATE为800
- T3                                   COMMIT
- T4         第二次SELECT
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["时间 事务A 事务B"]
+    n2["T1 第一次SELECT"]
+    n3["读取1000"]
+    n4["T2 UPDATE为800"]
+    n5["T3 COMMIT"]
+    n6["T4 第二次SELECT"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>在 Read Committed 下：</p>
 <div class="codehilite"><pre><code>第一次SELECT → Snapshot 1 → 1000
 
@@ -697,7 +708,7 @@ xmax    = 0
 </tbody>
 </table>
 <p>[<a href="https://www.postgresql.org/docs/18/transaction-iso.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 13.2. Transaction Isolation</a>]</p>
-<h4 id="5">5. 历史版本如何清理？</h4>
+<h5 id="5">5. 历史版本如何清理？</h5>
 <p>随着数据不断更新，PostgreSQL 中可能积累大量历史版本。</p>
 <div class="codehilite"><pre><code>V1 → V2 → V3 → V4 → V5
 </code></pre></div>
@@ -719,23 +730,25 @@ VACUUM清理
 </code></pre></div>
 <p>如果一个事务长时间不结束，可能导致部分历史版本无法及时回收，进而造成表膨胀。</p>
 <p>这也是 PostgreSQL 实际开发中需要避免长事务的重要原因。</p>
-<hr />
-<h3 id="mysql-innodb-mvcc">七、MySQL InnoDB 的 MVCC 实现</h3>
+<h4 id="mysql-innodb-mvcc">七、MySQL InnoDB 的 MVCC 实现</h4>
 <p>MySQL InnoDB 与 PostgreSQL 的主要区别在于历史版本的存储位置。</p>
-<h4 id="1-undo-log">1. Undo Log</h4>
+<h5 id="1-undo-log">1. Undo Log</h5>
 <p>InnoDB 的聚簇索引记录保存当前版本，历史版本可以通过 Undo Log 中的信息重建。</p>
-<div class="codehilite"><pre><code>当前数据记录
-┌─────────────────────────┐
-│ balance = 600           │
-│ DB_TRX_ID = 300         │
-│ DB_ROLL_PTR ────────────┼──┐
-└─────────────────────────┘  │
-                             ▼
-                     Undo版本：800
-                             │
-                             ▼
-                     Undo版本：1000
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>balance = 600</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DB_TRX_ID = 300</td>
+</tr>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>InnoDB 记录中的重要隐藏字段：</p>
 <table>
 <thead>
@@ -760,7 +773,7 @@ VACUUM清理
 </tbody>
 </table>
 <p>如果当前版本对于某个事务不可见，就可以沿着 Undo 版本链重建更早的数据状态。[<a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-multi-versioning.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.3 InnoDB Multi-Versioning</a>]</p>
-<h4 id="2-read-view">2. Read View</h4>
+<h5 id="2-read-view">2. Read View</h5>
 <p>Read View 是 InnoDB 用于一致性读的可见性判断结构。</p>
 <p>常见源码和面试资料中涉及以下字段：</p>
 <table>
@@ -790,19 +803,20 @@ VACUUM清理
 </tbody>
 </table>
 <p>简化判断逻辑：</p>
-<div class="codehilite"><pre><code>当前版本由自己的事务创建？
-    ├── 是 → 可见
-    └── 否
-         │
-         ▼
-根据事务ID边界和活跃事务集合判断
-         │
-         ├── 可见 → 返回当前版本
-         │
-         └── 不可见 → 沿Undo版本链查找
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["当前版本由自己的事务创建？"]
+    n2["是 → 可见"]
+    n1 --&gt; n2
+    n3["否"]
+    n1 --&gt; n3
+    n4["▼"]
+    n5["根据事务ID边界和活跃事务集合判断"]
+    n6["可见 → 返回当前版本"]
+    n3 --&gt; n6
+    n7["不可见 → 沿Undo版本链查找"]
+    n3 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>重点理解 Read View 的作用，不需要背诵源码中的全部判断条件。</p>
-<h4 id="3-mysql">3. MySQL 的快照读与当前读</h4>
+<h5 id="3-mysql">3. MySQL 的快照读与当前读</h5>
 <p>这是 MySQL 高频面试知识。</p>
 <p><strong>快照读（Snapshot Read）：</strong> 普通 SELECT，通过 MVCC 读取符合当前 Read View 的数据版本。</p>
 <div class="codehilite"><pre><code>SELECT balance
@@ -817,7 +831,7 @@ FOR UPDATE;
 </code></pre></div>
 <p>UPDATE、DELETE 等写操作也需要对相关记录进行加锁和修改。</p>
 <p>因此，在 MySQL 的 Repeatable Read 隔离级别下，普通 SELECT 和锁定读可能看到不同的数据状态。</p>
-<h4 id="4-postgresql-mysql-mvcc">4. PostgreSQL 与 MySQL MVCC 对比</h4>
+<h5 id="4-postgresql-mysql-mvcc">4. PostgreSQL 与 MySQL MVCC 对比</h5>
 <table>
 <thead>
 <tr>
@@ -870,10 +884,9 @@ FOR UPDATE;
 </tbody>
 </table>
 <p><strong>两者的核心思想完全相同：保留多个数据版本，通过事务快照控制版本可见性，从而减少普通读写操作之间的阻塞。</strong></p>
-<hr />
-<h3 id="_6">八、数据库锁</h3>
+<h4 id="_6">八、数据库锁</h4>
 <p>MVCC 主要优化读取与写入之间的并发关系，而多个事务同时修改相同资源时，数据库仍然需要使用锁进行协调。</p>
-<h4 id="1_1">1. 共享锁与排他锁</h4>
+<h5 id="1_1">1. 共享锁与排他锁</h5>
 <p>共享锁（Shared Lock，S Lock）允许多个事务共同持有，通常用于保护需要读取且保持稳定的数据。</p>
 <p>排他锁（Exclusive Lock，X Lock）用于排他性修改，阻止其他事务获取不兼容的锁。</p>
 <p>简化兼容关系：</p>
@@ -899,7 +912,7 @@ FOR UPDATE;
 </tbody>
 </table>
 <p>普通 MVCC 查询通常不需要获取这种行级共享锁，所以可以读取正在被其他事务修改的记录的可见历史版本。</p>
-<h4 id="2_1">2. 表锁与行锁</h4>
+<h5 id="2_1">2. 表锁与行锁</h5>
 <table>
 <thead>
 <tr>
@@ -932,7 +945,7 @@ Row 2 ← Worker B 持有行锁
 Row 3 ← Worker C 持有行锁
 </code></pre></div>
 <p>三个 Worker 可以并行修改不同记录。</p>
-<h4 id="3-postgresql">3. PostgreSQL 的行级锁</h4>
+<h5 id="3-postgresql">3. PostgreSQL 的行级锁</h5>
 <p>PostgreSQL 支持四种显式行级锁定模式。</p>
 <table>
 <thead>
@@ -976,7 +989,7 @@ COMMIT;
 </code></pre></div>
 <p>执行过程中，其他事务如果尝试获取同一记录上的不兼容锁，就需要等待当前事务结束。</p>
 <p>PostgreSQL 的普通 SELECT 仍然可以通过 MVCC 读取相应的可见版本。[<a href="https://www.postgresql.org/docs/17/explicit-locking.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 17: 13.3. Explicit Locking</a>]</p>
-<h4 id="4-postgresql">4. PostgreSQL 的表级锁</h4>
+<h5 id="4-postgresql">4. PostgreSQL 的表级锁</h5>
 <p>PostgreSQL 会根据 SQL 操作自动获取相应的表级锁。</p>
 <p>例如：</p>
 <table>
@@ -1012,10 +1025,9 @@ COMMIT;
 <p>表级锁并不意味着整张表上的所有其他操作都会被阻塞，不同锁模式具有不同的兼容关系。</p>
 <p>例如普通 SELECT 与 UPDATE 可以同时进行，而 ACCESS EXCLUSIVE 会阻塞普通读取。</p>
 <p>因此大型数据库迁移需要考虑 DDL 操作获取表锁所造成的影响。</p>
-<hr />
-<h3 id="mysql-next-key-lock">九、MySQL 的记录锁、间隙锁与 Next-Key Lock</h3>
+<h4 id="mysql-next-key-lock">九、MySQL 的记录锁、间隙锁与 Next-Key Lock</h4>
 <p>这部分属于 MySQL 面试的重点补充。</p>
-<h4 id="1-record-lock">1. Record Lock：记录锁</h4>
+<h5 id="1-record-lock">1. Record Lock：记录锁</h5>
 <p>Record Lock 锁定的是索引中的具体记录。</p>
 <p>假设索引中存在：</p>
 <div class="codehilite"><pre><code>10    20    30    40
@@ -1023,29 +1035,25 @@ COMMIT;
 </code></pre></div>
 <p>锁定 20 对应的索引记录，可以阻止其他事务对该记录进行冲突修改。</p>
 <p>InnoDB 的行级锁本质上与索引记录密切相关。</p>
-<h4 id="2-gap-lock">2. Gap Lock：间隙锁</h4>
+<h5 id="2-gap-lock">2. Gap Lock：间隙锁</h5>
 <p>间隙锁用于锁定两个索引记录之间的区间，主要用于阻止其他事务向该区间插入新记录。</p>
-<div class="codehilite"><pre><code>10          20          30
-  └──────────┘
-
-锁定间隙：(10, 20)
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["10          20          30"]
+    n2["锁定间隙：(10, 20)"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>此时其他事务尝试插入 15，可能需要等待。</p>
 <p>Gap Lock 的主要目标是限制区间内的新数据插入。</p>
-<h4 id="3-next-key-lock">3. Next-Key Lock：临键锁</h4>
+<h5 id="3-next-key-lock">3. Next-Key Lock：临键锁</h5>
 <p>Next-Key Lock 是记录锁和该记录前方间隙锁的组合。</p>
-<div class="codehilite"><pre><code>10           20           30
-  └───────────┘
-
-Next-Key Lock：(10, 20]
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["10           20           30"]
+    n2["Next-Key Lock：(10, 20)"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>它同时保护：</p>
 <div class="codehilite"><pre><code>记录20
 
 以及10与20之间的间隙
 </code></pre></div>
 <p>这样既可以控制现有记录的修改，也可以防止其他事务在被保护的索引范围内插入新数据。</p>
-<h4 id="4-mysql">4. MySQL 如何解决幻读？</h4>
+<h5 id="4-mysql">4. MySQL 如何解决幻读？</h5>
 <p>在 InnoDB 的 Repeatable Read 隔离级别下，需要区分两种情况：</p>
 <ul>
 <li>普通快照读：通过 MVCC 和相对固定的 Read View 保持查询视图一致。</li>
@@ -1059,15 +1067,14 @@ FOR UPDATE;
 </code></pre></div>
 <p>具体锁定范围与索引结构、扫描路径和查询条件有关。</p>
 <p>对于通过唯一索引精确定位已经存在的一条记录的情况，通常只需要记录锁，不需要额外锁定间隙。[<a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.7.1 InnoDB Locking</a>; <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html?ff=nopfpls&amp;utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.7.1 InnoDB Locking</a>]</p>
-<h4 id="5-postgresql">5. PostgreSQL 为什么不采用相同的间隙锁机制？</h4>
+<h5 id="5-postgresql">5. PostgreSQL 为什么不采用相同的间隙锁机制？</h5>
 <p>PostgreSQL 的 Repeatable Read 通过事务快照避免普通查询中的幻读。</p>
 <p>Serializable 则通过 SSI 和谓词锁相关机制跟踪事务的读写依赖关系，在检测到可能产生序列化异常的执行过程时中止事务。</p>
 <p>PostgreSQL 中用于 SSI 的谓词锁主要用于冲突检测，而不是像 InnoDB 的间隙锁一样直接阻止区间内的插入。</p>
 <p>两种数据库采用了不同的并发控制策略。</p>
-<hr />
-<h3 id="_7">十、乐观锁与悲观锁</h3>
+<h4 id="_7">十、乐观锁与悲观锁</h4>
 <p>乐观锁和悲观锁属于两种并发控制思想。</p>
-<h4 id="1-pessimistic-lock">1. 悲观锁（Pessimistic Lock）</h4>
+<h5 id="1-pessimistic-lock">1. 悲观锁（Pessimistic Lock）</h5>
 <p>悲观锁假设并发冲突可能经常发生，因此在操作之前先锁定资源。</p>
 <div class="codehilite"><pre><code>获取锁
    │
@@ -1099,7 +1106,7 @@ WHERE id = 1001
 COMMIT;
 </code></pre></div>
 <p>适合并发冲突较多，或者需要读取数据后完成多个相关数据库操作的场景。</p>
-<h4 id="2-optimistic-lock">2. 乐观锁（Optimistic Lock）</h4>
+<h5 id="2-optimistic-lock">2. 乐观锁（Optimistic Lock）</h5>
 <p>乐观锁假设并发冲突相对较少，因此读取时不提前锁定资源，而是在更新时检查数据是否发生变化。</p>
 <p>常用版本号实现：</p>
 <div class="codehilite"><pre><code>SELECT id, name, version
@@ -1117,7 +1124,7 @@ RETURNING version;
 </code></pre></div>
 <p>如果更新成功，版本变为 6。</p>
 <p>如果其他请求已经修改记录，条件就无法匹配，应用需要提示冲突或者重新读取数据。</p>
-<h4 id="3-cascompare-and-swap">3. CAS：Compare And Swap</h4>
+<h5 id="3-cascompare-and-swap">3. CAS：Compare And Swap</h5>
 <p>CAS 是比较并交换的思想。</p>
 <div class="codehilite"><pre><code>Expected Value：期望旧值
 
@@ -1129,7 +1136,7 @@ New Value：准备写入的新值
 </code></pre></div>
 <p>数据库中的版本号条件更新与 CAS 思想非常相似。</p>
 <p>Redis 中的 WATCH、Java 中的原子变量以及 PostgreSQL 中的条件 UPDATE，都可以用于实现类似的乐观并发控制。</p>
-<h4 id="4">4. 乐观锁与悲观锁的选型</h4>
+<h5 id="4">4. 乐观锁与悲观锁的选型</h5>
 <table>
 <thead>
 <tr>
@@ -1167,34 +1174,35 @@ New Value：准备写入的新值
 </tbody>
 </table>
 <p>需要注意，乐观锁的最终 UPDATE 仍然会使用数据库内部的写入锁机制。乐观锁指的是应用层的冲突检测策略。</p>
-<hr />
-<h3 id="deadlock">十一、死锁（Deadlock）</h3>
-<h4 id="1_2">1. 什么是死锁？</h4>
+<h4 id="deadlock">十一、死锁（Deadlock）</h4>
+<h5 id="1_2">1. 什么是死锁？</h5>
 <p>死锁指多个事务分别持有其他事务需要的资源，并且相互等待，导致所有相关事务都无法继续执行。</p>
-<div class="codehilite"><pre><code>事务A持有资源1
-    │
-    └── 等待资源2
-               ▲
-               │
-事务B持有资源2
-    │
-    └── 等待资源1
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["事务A持有资源1"]
+    n2["等待资源2"]
+    n1 --&gt; n2
+    n3["▲"]
+    n4["事务B持有资源2"]
+    n5["等待资源1"]
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如：</p>
-<div class="codehilite"><pre><code>时间       事务A                  事务B
-────────────────────────────────────────
- T1       锁定账户1
- T2                             锁定账户2
- T3       请求锁定账户2
- T4                             请求锁定账户1
-────────────────────────────────────────
-
-事务A等待事务B
-事务B等待事务A
-
-形成循环等待
-</code></pre></div>
-<h4 id="2_2">2. 死锁产生的四个必要条件</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["时间 事务A 事务B"]
+    n2["T1 锁定账户1"]
+    n3["T2 锁定账户2"]
+    n4["T3 请求锁定账户2"]
+    n5["T4 请求锁定账户1"]
+    n6["事务A等待事务B"]
+    n7["事务B等待事务A"]
+    n8["形成循环等待"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h5 id="2_2">2. 死锁产生的四个必要条件</h5>
 <p>这与操作系统中的死锁知识相同。</p>
 <table>
 <thead>
@@ -1222,13 +1230,13 @@ New Value：准备写入的新值
 </tr>
 </tbody>
 </table>
-<h4 id="3-postgresql_1">3. PostgreSQL 如何处理死锁？</h4>
+<h5 id="3-postgresql_1">3. PostgreSQL 如何处理死锁？</h5>
 <p>PostgreSQL 会自动检测死锁，并选择中止其中一个事务，使其他事务能够继续执行。</p>
 <p>应用程序可能收到 SQLSTATE：</p>
 <div class="codehilite"><pre><code>40P01：deadlock_detected
 </code></pre></div>
 <p>此时需要回滚失败事务，并根据业务情况重新执行整个事务。</p>
-<h4 id="4_1">4. 如何减少死锁？</h4>
+<h5 id="4_1">4. 如何减少死锁？</h5>
 <p>最有效的方式之一是统一资源访问顺序。</p>
 <div class="codehilite"><pre><code>事务A：先锁账户1，再锁账户2
 
@@ -1243,10 +1251,9 @@ New Value：准备写入的新值
 <li>将大型事务合理拆分。</li>
 <li>对可重试事务采用有限次数的退避重试。</li>
 </ul>
-<hr />
-<h3 id="_8">十二、锁等待与长事务排查</h3>
+<h4 id="_8">十二、锁等待与长事务排查</h4>
 <p>这是实际后端开发中非常重要的一部分。</p>
-<h4 id="1_3">1. 如何查看正在运行的事务？</h4>
+<h5 id="1_3">1. 如何查看正在运行的事务？</h5>
 <div class="codehilite"><pre><code>SELECT
     pid,
     state,
@@ -1289,7 +1296,7 @@ ORDER BY xact_start;
 </tr>
 </tbody>
 </table>
-<h4 id="2_3">2. 如何找到阻塞者？</h4>
+<h5 id="2_3">2. 如何找到阻塞者？</h5>
 <p>PostgreSQL 提供 <code>pg_blocking_pids()</code>：</p>
 <div class="codehilite"><pre><code>SELECT
     pid,
@@ -1299,7 +1306,7 @@ FROM pg_stat_activity
 WHERE cardinality(pg_blocking_pids(pid)) &gt; 0;
 </code></pre></div>
 <p>通过它可以找到正在等待锁的事务及其阻塞进程。</p>
-<h4 id="3">3. 常用超时配置</h4>
+<h5 id="3">3. 常用超时配置</h5>
 <table>
 <thead>
 <tr>
@@ -1335,7 +1342,7 @@ WHERE id = :run_id;
 COMMIT;
 </code></pre></div>
 <p>这些配置可以防止请求无限等待，并帮助应用及时进行错误处理。</p>
-<h4 id="4-agent">4. 为什么 Agent 项目特别需要避免长事务？</h4>
+<h5 id="4-agent">4. 为什么 Agent 项目特别需要避免长事务？</h5>
 <p>不合理的方式：</p>
 <div class="codehilite"><pre><code>with db.transaction():
 
@@ -1359,16 +1366,15 @@ COMMIT;
          保存结果并提交
 </code></pre></div>
 <p><strong>数据库事务应该围绕数据操作设计，而不是覆盖整个 Agent 执行生命周期。</strong></p>
-<hr />
-<h3 id="sql">十三、原子 SQL：数据库并发控制的实用方案</h3>
+<h4 id="sql">十三、原子 SQL：数据库并发控制的实用方案</h4>
 <p>很多实际开发中的并发问题，可以直接通过一条 SQL 解决。</p>
-<h4 id="1_4">1. 原子计数</h4>
+<h5 id="1_4">1. 原子计数</h5>
 <div class="codehilite"><pre><code>UPDATE users
 SET token_usage = token_usage + 100
 WHERE id = 1001;
 </code></pre></div>
 <p>数据库会对冲突写入进行协调，避免两个请求读取相同旧值后分别覆盖。</p>
-<h4 id="2_4">2. 原子额度扣减</h4>
+<h5 id="2_4">2. 原子额度扣减</h5>
 <div class="codehilite"><pre><code>UPDATE users
 SET quota = quota - 100
 WHERE id = 1001
@@ -1381,7 +1387,7 @@ RETURNING quota;
 额度不足 → 不修改数据，返回空结果
 </code></pre></div>
 <p>这与 Redis 使用 Lua 完成判断和额度扣减具有相似的效果。</p>
-<h4 id="3_1">3. 原子状态转换</h4>
+<h5 id="3_1">3. 原子状态转换</h5>
 <div class="codehilite"><pre><code>UPDATE agent_runs
 SET status = &#39;running&#39;,
     worker_id = :worker_id
@@ -1391,7 +1397,7 @@ RETURNING id;
 </code></pre></div>
 <p>在 PostgreSQL 默认的 Read Committed 下，多个 Worker 竞争同一任务时，后执行的事务会等待冲突更新完成，并重新检查更新条件。</p>
 <p>因此只能有一个 Worker 成功完成该次 pending 到 running 的状态转换。</p>
-<h4 id="4_2">4. 原子插入与幂等登记</h4>
+<h5 id="4_2">4. 原子插入与幂等登记</h5>
 <div class="codehilite"><pre><code>INSERT INTO tool_actions (
     tenant_id,
     logical_action_id,
@@ -1407,7 +1413,7 @@ DO NOTHING
 RETURNING id;
 </code></pre></div>
 <p>通过数据库唯一约束解决并发插入竞争。</p>
-<h4 id="5_1">5. 常见并发控制方案归纳</h4>
+<h5 id="5_1">5. 常见并发控制方案归纳</h5>
 <table>
 <thead>
 <tr>
@@ -1447,10 +1453,9 @@ RETURNING id;
 </tbody>
 </table>
 <p>对于同一个数据库内部的业务操作，优先考虑数据库提供的原子操作和事务能力。</p>
-<hr />
-<h3 id="for-update-skip-locked">十四、FOR UPDATE SKIP LOCKED：并发任务领取</h3>
+<h4 id="for-update-skip-locked">十四、FOR UPDATE SKIP LOCKED：并发任务领取</h4>
 <p>这是 PostgreSQL 与 AI Agent 项目结合最有价值的语法之一。</p>
-<h4 id="1-for-update">1. 普通 FOR UPDATE 的问题</h4>
+<h5 id="1-for-update">1. 普通 FOR UPDATE 的问题</h5>
 <p>假设数据库中有三个待执行任务。</p>
 <div class="codehilite"><pre><code>Task 001
 Task 002
@@ -1464,7 +1469,7 @@ Worker B → Task 001 → 等待
 Task 002、Task 003仍然空闲
 </code></pre></div>
 <p>这可能降低任务领取效率。</p>
-<h4 id="2-skip-locked">2. SKIP LOCKED</h4>
+<h5 id="2-skip-locked">2. SKIP LOCKED</h5>
 <p>使用 <code>SKIP LOCKED</code> 可以让 Worker 跳过已经被其他事务锁定的记录。</p>
 <div class="codehilite"><pre><code>SELECT id
 FROM agent_runs
@@ -1483,7 +1488,7 @@ Task 002 ← Worker B 跳过001，领取002
 Task 003 ← Worker C 跳过前两项，领取003
 </code></pre></div>
 <p>这样多个 Worker 就可以并发领取不同任务。</p>
-<h4 id="3-sql">3. 完整的原子任务领取 SQL</h4>
+<h5 id="3-sql">3. 完整的原子任务领取 SQL</h5>
 <div class="codehilite"><pre><code>WITH next_task AS (
     SELECT id
     FROM agent_runs
@@ -1502,7 +1507,7 @@ WHERE r.id = next_task.id
 RETURNING r.*;
 </code></pre></div>
 <p>这条 SQL 将查找任务、锁定任务和更新任务状态组合在一起。</p>
-<h4 id="4-nowait-skip-locked">4. NOWAIT 与 SKIP LOCKED</h4>
+<h5 id="4-nowait-skip-locked">4. NOWAIT 与 SKIP LOCKED</h5>
 <table>
 <thead>
 <tr>
@@ -1526,7 +1531,7 @@ RETURNING r.*;
 </tbody>
 </table>
 <p>SKIP LOCKED 特别适合任务队列式消费，但可能跳过暂时被锁定的任务，因此不保证严格的全局 FIFO 顺序。[<a href="https://www.postgresql.org/docs/current/sql-select.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: SELECT</a>]</p>
-<h4 id="5_2">5. 结合上一阶段的索引</h4>
+<h5 id="5_2">5. 结合上一阶段的索引</h5>
 <div class="codehilite"><pre><code>CREATE INDEX idx_pending_runs
 ON agent_runs(created_at, id)
 WHERE status = &#39;pending&#39;;
@@ -1548,11 +1553,10 @@ Worker执行
     └── 独立运行Agent
 </code></pre></div>
 <p>对于任务规模不大的系统，PostgreSQL 本身就可以实现可靠的任务领取机制，再根据吞吐量和调度需求决定是否引入 Redis 或其他消息中间件。</p>
-<hr />
 <h3 id="ai-agent">第二部分：结合自己的 AI Agent 项目</h3>
-<h3 id="agenthub-fencing-token">十五、AgentHub 的执行租约与 Fencing Token</h3>
+<h4 id="agenthub-fencing-token">十五、AgentHub 的执行租约与 Fencing Token</h4>
 <p>之前 Redis 阶段已经学习过执行租约和 Fencing Token，现在使用数据库实现这套机制。</p>
-<h4 id="1-running">1. 为什么仅有 running 状态还不够？</h4>
+<h5 id="1-running">1. 为什么仅有 running 状态还不够？</h5>
 <div class="codehilite"><pre><code>Worker A 领取任务
        │
        ▼
@@ -1588,7 +1592,7 @@ Worker执行
 </tr>
 </tbody>
 </table>
-<h4 id="2_5">2. 原子领取与故障恢复</h4>
+<h5 id="2_5">2. 原子领取与故障恢复</h5>
 <div class="codehilite"><pre><code>WITH candidate AS (
     SELECT id
     FROM agent_runs
@@ -1613,7 +1617,7 @@ WHERE r.id = candidate.id
 RETURNING r.id, r.lease_fence;
 </code></pre></div>
 <p>Worker 获得任务 ID 和本次执行资格对应的 fence。</p>
-<h4 id="3_2">3. 任务执行期间续期</h4>
+<h5 id="3_2">3. 任务执行期间续期</h5>
 <div class="codehilite"><pre><code>UPDATE agent_runs
 SET lease_until = NOW() + INTERVAL &#39;60 seconds&#39;
 WHERE id = :run_id
@@ -1624,7 +1628,7 @@ WHERE id = :run_id
 RETURNING id;
 </code></pre></div>
 <p>如果没有更新任何记录，说明当前 Worker 已经无法继续维持原有执行资格。</p>
-<h4 id="4_3">4. 提交最终结果</h4>
+<h5 id="4_3">4. 提交最终结果</h5>
 <div class="codehilite"><pre><code>UPDATE agent_runs
 SET status = &#39;succeeded&#39;,
     finished_at = NOW()
@@ -1655,8 +1659,7 @@ Worker A 恢复并尝试提交
 </code></pre></div>
 <p>这与 AgentHub 评测体系中的可信执行绑定、<code>lease_fence</code> 和执行证据控制直接相关。</p>
 <p>如果任务还会写入独立的评测结果表，应当在同一事务中验证执行资格并保存结果；如果涉及外部工具副作用，还需要下游幂等或资源端的执行资格校验。</p>
-<hr />
-<h3 id="agent">十六、Agent 工具调用的事务边界</h3>
+<h4 id="agent">十六、Agent 工具调用的事务边界</h4>
 <p>假设 Agent 需要调用外部服务创建工单。</p>
 <div class="codehilite"><pre><code>数据库事务
      │
@@ -1672,25 +1675,30 @@ Worker A 恢复并尝试提交
 <p>问题在于数据库事务只能控制数据库内部操作。</p>
 <p>如果外部工单已经创建成功，但数据库提交失败，数据库回滚不会自动删除外部工单。</p>
 <p>因此更合理的架构是：</p>
-<div class="codehilite"><pre><code>事务1
-├── 创建逻辑工具调用记录
-├── 保存幂等键
-└── 提交待执行事件
-
-         ↓
-
-Worker
-├── 调用外部API
-└── 核验真实业务结果
-
-         ↓
-
-事务2
-├── 保存工具执行结果
-├── 保存核验证据
-├── 更新执行状态
-└── 提交事务
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["事务1"]
+    n2["创建逻辑工具调用记录"]
+    n1 --&gt; n2
+    n3["保存幂等键"]
+    n1 --&gt; n3
+    n4["提交待执行事件"]
+    n1 --&gt; n4
+    n5["↓"]
+    n6["Worker"]
+    n7["调用外部API"]
+    n6 --&gt; n7
+    n8["核验真实业务结果"]
+    n6 --&gt; n8
+    n9["↓"]
+    n10["事务2"]
+    n11["保存工具执行结果"]
+    n10 --&gt; n11
+    n12["保存核验证据"]
+    n10 --&gt; n12
+    n13["更新执行状态"]
+    n10 --&gt; n13
+    n14["提交事务"]
+    n10 --&gt; n14</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>需要处理的业务状态：</p>
 <table>
 <thead>
@@ -1724,8 +1732,7 @@ Worker
 </table>
 <p>对于 UNKNOWN 状态，可以查询外部业务记录、使用原有幂等键安全重试，或者进入补偿流程。</p>
 <p>这就是数据库事务、消息队列、幂等性和 Agent 执行核验相互配合的原因。</p>
-<hr />
-<h3 id="postgresql-redis">十七、PostgreSQL 行锁与 Redis 分布式锁如何选择？</h3>
+<h4 id="postgresql-redis">十七、PostgreSQL 行锁与 Redis 分布式锁如何选择？</h4>
 <p>经过 Redis 和 PostgreSQL 两门课程的学习，现在可以系统理解两者的定位。</p>
 <table>
 <thead>
@@ -1791,105 +1798,103 @@ Worker
     └── Redis分布式锁
 </code></pre></div>
 <p>掌握这种选型能力，比单纯记住锁的定义更加重要。</p>
-<hr />
 <h3 id="_9">第三部分：高频面试题与结构化回答</h3>
-<h3 id="q1-acid">Q1. 什么是数据库事务？ACID 是什么？</h3>
+<h4 id="q1-acid">Q1. 什么是数据库事务？ACID 是什么？</h4>
 <p>数据库事务是由一个或多个数据库操作组成的逻辑工作单元，主要具有 ACID 四种特性。</p>
 <p>原子性保证事务中的操作作为整体提交或回滚。</p>
 <p>一致性保证事务执行前后的数据满足完整性约束和业务规则。</p>
 <p>隔离性控制并发事务之间的相互影响，使其符合相应的隔离级别。</p>
 <p>持久性保证已经提交的事务结果能够在故障后恢复。</p>
 <p>数据库通过事务状态管理、MVCC、锁、约束及持久化日志等机制共同实现这些特性。</p>
-<h3 id="q2">Q2. 什么是脏读、不可重复读和幻读？</h3>
+<h4 id="q2">Q2. 什么是脏读、不可重复读和幻读？</h4>
 <p>脏读是指一个事务读取到了另一个事务尚未提交的数据。</p>
 <p>不可重复读是指同一个事务多次读取同一条记录时，由于其他事务修改并提交，导致读取结果不同。</p>
 <p>幻读是指同一个事务多次执行相同范围查询时，满足条件的记录集合发生变化。</p>
 <p>三者分别关注未提交数据的可见性、单条记录的变化以及查询结果集合的变化。</p>
-<h3 id="q3">Q3. 数据库的事务隔离级别有哪些？</h3>
+<h4 id="q3">Q3. 数据库的事务隔离级别有哪些？</h4>
 <p>SQL 标准定义了读未提交、读已提交、可重复读和可串行化四种隔离级别。</p>
 <p>读未提交允许读取尚未提交的数据；读已提交只允许读取已经提交的数据，但可能发生不可重复读和幻读；可重复读进一步保障事务内的重复读取一致性；可串行化要求并发事务的结果等价于某种串行执行顺序。</p>
 <p>具体数据库的实现可能提供比 SQL 标准更严格的保障。</p>
 <p>PostgreSQL 默认使用 Read Committed，MySQL InnoDB 默认使用 Repeatable Read。</p>
-<h3 id="q4-mvcc-mvcc">Q4. 什么是 MVCC？为什么需要 MVCC？</h3>
+<h4 id="q4-mvcc-mvcc">Q4. 什么是 MVCC？为什么需要 MVCC？</h4>
 <p>MVCC 是多版本并发控制，通过保留数据的多个版本，使不同事务能够根据自己的快照读取对应的可见数据。</p>
 <p>其核心组成包括数据版本、事务标识、事务快照、版本可见性判断和历史版本清理机制。</p>
 <p>MVCC 的主要作用是减少普通读取操作与写入操作之间的锁竞争，提高数据库并发处理能力，同时支持不同事务隔离级别。</p>
-<h3 id="q5-postgresql-mvcc">Q5. PostgreSQL 如何实现 MVCC？</h3>
+<h4 id="q5-postgresql-mvcc">Q5. PostgreSQL 如何实现 MVCC？</h4>
 <p>PostgreSQL 通过堆表中的多个元组版本实现 MVCC。</p>
 <p>数据更新时通常会创建新的元组版本，旧版本继续保留，并通过 xmin、xmax 和事务状态等信息描述版本的生命周期。</p>
 <p>事务读取数据时，根据当前快照和元组可见性规则选择可以读取的版本。</p>
 <p>当旧版本不再被任何相关事务需要时，由 VACUUM 回收相应空间。</p>
-<h3 id="q6-mysql-mvcc">Q6. MySQL 如何实现 MVCC？</h3>
+<h4 id="q6-mysql-mvcc">Q6. MySQL 如何实现 MVCC？</h4>
 <p>MySQL InnoDB 主要通过隐藏事务字段、Undo Log 和 Read View 实现 MVCC。</p>
 <p>记录中的 DB_TRX_ID 标识最近修改记录的事务，DB_ROLL_PTR 用于定位 Undo Log 中的历史信息。</p>
 <p>读取数据时，根据 Read View 判断当前版本是否可见。如果不可见，则通过 Undo 版本链重建符合可见性要求的历史版本。</p>
 <p>不再被事务需要的历史信息由 Purge 机制逐步清理。</p>
-<h3 id="q7-postgresql-mysql-mvcc">Q7. PostgreSQL 与 MySQL 的 MVCC 有什么区别？</h3>
+<h4 id="q7-postgresql-mysql-mvcc">Q7. PostgreSQL 与 MySQL 的 MVCC 有什么区别？</h4>
 <p>两者都通过多版本数据和事务快照实现并发控制，主要区别在于历史版本的存储和管理方式。</p>
 <p>PostgreSQL 将不同元组版本保存在堆表中，通过 xmin、xmax 和 Snapshot 进行可见性判断，并通过 VACUUM 清理旧版本。</p>
 <p>MySQL InnoDB 通过 Undo Log 保存历史版本信息，使用事务隐藏字段和 Read View 进行可见性判断，并通过 Purge 清理历史信息。</p>
 <p>此外，两者默认隔离级别也不同，PostgreSQL 默认 RC，MySQL InnoDB 默认 RR。</p>
-<h3 id="q8-read-committed-repeatable-read">Q8. Read Committed 与 Repeatable Read 的核心区别是什么？</h3>
+<h4 id="q8-read-committed-repeatable-read">Q8. Read Committed 与 Repeatable Read 的核心区别是什么？</h4>
 <p>两者最核心的区别是普通读取操作使用快照的时机。</p>
 <p>Read Committed 通常为每次查询建立新的快照，因此同一个事务中的两次查询可能看到其他事务已经提交的不同结果。</p>
 <p>Repeatable Read 通常在事务内复用一致的快照，使普通重复查询能够看到相对稳定的数据视图。</p>
 <p>PostgreSQL 的 Repeatable Read 可以避免幻读，但仍可能存在写偏斜等序列化异常。</p>
-<h3 id="q9-postgresql-mysql">Q9. PostgreSQL 与 MySQL 如何解决幻读？</h3>
+<h4 id="q9-postgresql-mysql">Q9. PostgreSQL 与 MySQL 如何解决幻读？</h4>
 <p>PostgreSQL 的 Repeatable Read 通过事务级快照，使普通查询在事务内保持一致的数据视图，从而避免幻读。</p>
 <p>MySQL InnoDB 在 Repeatable Read 下，普通快照读通过 MVCC 保持视图一致，锁定范围查询则可以通过间隙锁和 Next-Key Lock 阻止相关范围内的并发插入。</p>
 <p>PostgreSQL 在 Serializable 下还通过 SSI 检测可能产生序列化异常的事务依赖关系，必要时中止并重试事务。</p>
-<h3 id="q10">Q10. 什么是快照读和当前读？</h3>
+<h4 id="q10">Q10. 什么是快照读和当前读？</h4>
 <p>在 MySQL InnoDB 中，快照读是通过 MVCC 读取符合当前 Read View 的数据版本，典型操作是普通 SELECT。</p>
 <p>当前读则读取符合当前锁定语义的数据，并对相关记录进行加锁，典型操作包括 SELECT FOR UPDATE 以及相关写操作。</p>
 <p>快照读主要用于提高读取并发能力，当前读主要用于需要基于当前数据状态进行修改或锁定的业务场景。</p>
-<h3 id="q11-next-key-lock">Q11. 什么是记录锁、间隙锁和 Next-Key Lock？</h3>
+<h4 id="q11-next-key-lock">Q11. 什么是记录锁、间隙锁和 Next-Key Lock？</h4>
 <p>记录锁用于锁定索引中的具体记录，防止其他事务对该记录进行冲突操作。</p>
 <p>间隙锁用于保护索引记录之间的区间，主要阻止其他事务在该区间插入新记录。</p>
 <p>Next-Key Lock 是记录锁和前方间隙锁的组合，同时保护现有记录与相邻插入范围。</p>
 <p>InnoDB 在相应隔离级别下通过这些锁机制实现并发写入控制和范围数据保护。</p>
-<h3 id="q12-mvcc">Q12. MVCC 能完全替代数据库锁吗？</h3>
+<h4 id="q12-mvcc">Q12. MVCC 能完全替代数据库锁吗？</h4>
 <p>MVCC 主要通过多版本数据减少普通读取与写入之间的相互阻塞。</p>
 <p>但多个事务同时修改相同记录时，仍然需要锁协调写入操作。</p>
 <p>对于跨记录的业务约束、复杂状态转换和资源竞争，还可能需要显式行锁、表锁或者更严格的事务隔离机制。</p>
 <p>因此 MVCC 和锁是相互配合的并发控制技术。</p>
-<h3 id="q13">Q13. 乐观锁和悲观锁有什么区别？</h3>
+<h4 id="q13">Q13. 乐观锁和悲观锁有什么区别？</h4>
 <p>悲观锁假设并发冲突可能频繁发生，因此在操作之前锁定资源，典型实现是 SELECT FOR UPDATE。</p>
 <p>乐观锁假设冲突相对较少，读取时不提前锁定资源，而是在更新时通过版本号或旧值条件检查是否发生并发修改。</p>
 <p>悲观锁适合冲突较多或者需要多步骤操作的场景，乐观锁适合并发冲突较少、允许失败重试的业务。</p>
-<h3 id="q14">Q14. 什么是死锁？如何解决？</h3>
+<h4 id="q14">Q14. 什么是死锁？如何解决？</h4>
 <p>死锁是指多个事务分别持有其他事务所需的资源，并形成循环等待，导致相关事务无法继续执行。</p>
 <p>数据库通常通过死锁检测机制发现循环等待，并选择中止其中一个事务，使其他事务继续执行。</p>
 <p>在应用设计中，可以通过统一资源访问顺序、缩短事务时间、优化索引和减少不必要的锁竞争降低死锁概率。</p>
 <p>发生死锁后，应回滚失败事务，并根据业务情况进行有限重试。</p>
-<h3 id="q15">Q15. 什么是长事务？为什么需要避免长事务？</h3>
+<h4 id="q15">Q15. 什么是长事务？为什么需要避免长事务？</h4>
 <p>长事务是指持续时间较长、长期占用数据库事务资源的操作。</p>
 <p>它可能导致数据库连接和锁资源长期占用，增加其他事务的等待时间。</p>
 <p>在 MVCC 数据库中，长事务还可能阻止历史版本及时清理，使 PostgreSQL 出现表膨胀，或者使 MySQL 的 Undo 历史信息不断积累。</p>
 <p>对于 Agent 系统，我会将任务领取、外部模型调用和结果保存分离，使用短事务完成数据库状态修改。</p>
-<h3 id="q16">Q16. 如何防止并发更新丢失？</h3>
+<h4 id="q16">Q16. 如何防止并发更新丢失？</h4>
 <p>主要有三种方法。</p>
 <p>第一，通过原子 UPDATE 直接在数据库中完成计算和修改，避免应用层读取旧值后覆盖。</p>
 <p>第二，通过 SELECT FOR UPDATE 获取行锁，将读取与修改放在同一事务中执行。</p>
 <p>第三，通过版本号和条件 UPDATE 实现乐观锁，在提交时检查数据是否已经发生变化。</p>
 <p>具体选型取决于业务逻辑复杂度和并发冲突频率。</p>
-<h3 id="q17">Q17. 如何实现数据库任务的并发领取？</h3>
+<h4 id="q17">Q17. 如何实现数据库任务的并发领取？</h4>
 <p>在 PostgreSQL 中，可以通过 FOR UPDATE SKIP LOCKED 实现多个 Worker 的并发任务领取。</p>
 <p>首先查询符合条件的待执行任务，并跳过已经被其他事务锁定的记录。</p>
 <p>然后在同一个事务中将任务状态原子更新为 running，并记录 Worker 身份。</p>
 <p>对于耗时任务，可以进一步增加执行租约与 Fencing Token，支持 Worker 故障后的重新领取，并防止旧执行者覆盖新结果。</p>
-<h3 id="q18-postgresql-redis">Q18. PostgreSQL 行锁与 Redis 分布式锁有什么区别？</h3>
+<h4 id="q18-postgresql-redis">Q18. PostgreSQL 行锁与 Redis 分布式锁有什么区别？</h4>
 <p>PostgreSQL 行锁主要用于控制数据库记录的并发访问，可以与数据库事务直接结合，适合核心业务数据的修改。</p>
 <p>Redis 分布式锁主要用于跨进程、跨服务器的共享资源协调，例如缓存重建和分布式计算任务。</p>
 <p>对于数据库内部能够通过原子 SQL、唯一约束或事务完成的操作，我会优先使用数据库自身的并发控制机制。</p>
 <p>对于跨服务资源协调，则可以结合 Redis 锁、执行租约和幂等机制进行设计。</p>
-<h3 id="q19-serializable">Q19. 什么是写偏斜？Serializable 如何解决？</h3>
+<h4 id="q19-serializable">Q19. 什么是写偏斜？Serializable 如何解决？</h4>
 <p>写偏斜指多个事务根据相同或相近的业务状态，分别修改不同的数据记录，最终共同违反某个跨记录业务约束。</p>
 <p>由于事务修改的记录不同，普通行级写锁可能无法直接发现冲突。</p>
 <p>PostgreSQL 的 Serializable 通过 SSI 检测事务之间可能导致序列化异常的读写依赖，在必要时中止其中一个事务，并要求应用重新执行。</p>
 <p>对于涉及跨记录业务约束的操作，也可以根据具体场景通过显式资源锁定或数据库约束实现并发控制。</p>
-<hr />
 <h3 id="_10">第四部分：本阶段重点总结</h3>
-<h3 id="_11">一、知识掌握优先级</h3>
+<h4 id="_11">一、知识掌握优先级</h4>
 <table>
 <thead>
 <tr>
@@ -1981,7 +1986,7 @@ Worker
 </tr>
 </tbody>
 </table>
-<h3 id="_12">二、容易混淆的概念</h3>
+<h4 id="_12">二、容易混淆的概念</h4>
 <table>
 <thead>
 <tr>
@@ -2048,7 +2053,7 @@ Worker
 </tr>
 </tbody>
 </table>
-<h3 id="_13">三、本阶段知识体系</h3>
+<h4 id="_13">三、本阶段知识体系</h4>
 <div class="codehilite"><pre><code>数据库事务与并发控制
 │
 ├── 事务基础
@@ -2102,7 +2107,7 @@ Worker
 <p>至此，第四阶段完成。</p>
 <p><strong>第五阶段：数据库存储、日志与高可用。</strong></p>
 <p>下一阶段主要学习 PostgreSQL 的 Heap Page、Shared Buffers、WAL、Checkpoint、VACUUM、Autovacuum、主从复制和数据库恢复，同时补充 MySQL 的 Buffer Pool、Redo Log、Undo Log、Binlog 和两阶段提交。</p>
-<p>相比第三、第四阶段，第五阶段可以适当降低学习深度，重点理解数据库如何存储数据、如何保证持久性、为什么需要多种日志，以及数据库发生故障后如何恢复。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#transaction">一、数据库事务（Transaction）</a></li><li class="lv3"><a href="#acid">二、ACID：数据库事务的四大特性</a></li><li class="lv3"><a href="#_3">三、并发事务可能产生哪些问题？</a></li><li class="lv3"><a href="#_5">四、事务隔离级别</a></li><li class="lv3"><a href="#mvcc">五、MVCC：多版本并发控制</a></li><li class="lv3"><a href="#postgresql-mvcc">六、PostgreSQL 的 MVCC 实现</a></li><li class="lv3"><a href="#mysql-innodb-mvcc">七、MySQL InnoDB 的 MVCC 实现</a></li><li class="lv3"><a href="#_6">八、数据库锁</a></li><li class="lv3"><a href="#mysql-next-key-lock">九、MySQL 的记录锁、间隙锁与 Next-Key Lock</a></li><li class="lv3"><a href="#_7">十、乐观锁与悲观锁</a></li><li class="lv3"><a href="#deadlock">十一、死锁（Deadlock）</a></li><li class="lv3"><a href="#_8">十二、锁等待与长事务排查</a></li><li class="lv3"><a href="#sql">十三、原子 SQL：数据库并发控制的实用方案</a></li><li class="lv3"><a href="#for-update-skip-locked">十四、FOR UPDATE SKIP LOCKED：并发任务领取</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#agenthub-fencing-token">十五、AgentHub 的执行租约与 Fencing Token</a></li><li class="lv3"><a href="#agent">十六、Agent 工具调用的事务边界</a></li><li class="lv3"><a href="#postgresql-redis">十七、PostgreSQL 行锁与 Redis 分布式锁如何选择？</a></li><li class="lv3"><a href="#_9">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#q1-acid">Q1. 什么是数据库事务？ACID 是什么？</a></li><li class="lv3"><a href="#q2">Q2. 什么是脏读、不可重复读和幻读？</a></li><li class="lv3"><a href="#q3">Q3. 数据库的事务隔离级别有哪些？</a></li><li class="lv3"><a href="#q4-mvcc-mvcc">Q4. 什么是 MVCC？为什么需要 MVCC？</a></li><li class="lv3"><a href="#q5-postgresql-mvcc">Q5. PostgreSQL 如何实现 MVCC？</a></li><li class="lv3"><a href="#q6-mysql-mvcc">Q6. MySQL 如何实现 MVCC？</a></li><li class="lv3"><a href="#q7-postgresql-mysql-mvcc">Q7. PostgreSQL 与 MySQL 的 MVCC 有什么区别？</a></li><li class="lv3"><a href="#q8-read-committed-repeatable-read">Q8. Read Committed 与 Repeatable Read 的核心区别是什么？</a></li><li class="lv3"><a href="#q9-postgresql-mysql">Q9. PostgreSQL 与 MySQL 如何解决幻读？</a></li><li class="lv3"><a href="#q10">Q10. 什么是快照读和当前读？</a></li><li class="lv3"><a href="#q11-next-key-lock">Q11. 什么是记录锁、间隙锁和 Next-Key Lock？</a></li><li class="lv3"><a href="#q12-mvcc">Q12. MVCC 能完全替代数据库锁吗？</a></li><li class="lv3"><a href="#q13">Q13. 乐观锁和悲观锁有什么区别？</a></li><li class="lv3"><a href="#q14">Q14. 什么是死锁？如何解决？</a></li><li class="lv3"><a href="#q15">Q15. 什么是长事务？为什么需要避免长事务？</a></li><li class="lv3"><a href="#q16">Q16. 如何防止并发更新丢失？</a></li><li class="lv3"><a href="#q17">Q17. 如何实现数据库任务的并发领取？</a></li><li class="lv3"><a href="#q18-postgresql-redis">Q18. PostgreSQL 行锁与 Redis 分布式锁有什么区别？</a></li><li class="lv3"><a href="#q19-serializable">Q19. 什么是写偏斜？Serializable 如何解决？</a></li><li class="lv3"><a href="#_10">第四部分：本阶段重点总结</a></li><li class="lv3"><a href="#_11">一、知识掌握优先级</a></li><li class="lv3"><a href="#_12">二、容易混淆的概念</a></li><li class="lv3"><a href="#_13">三、本阶段知识体系</a></li></ul></div></aside></div>'
+<p>相比第三、第四阶段，第五阶段可以适当降低学习深度，重点理解数据库如何存储数据、如何保证持久性、为什么需要多种日志，以及数据库发生故障后如何恢复。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_9">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#_10">第四部分：本阶段重点总结</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="postgresql:06",moduleId="postgresql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

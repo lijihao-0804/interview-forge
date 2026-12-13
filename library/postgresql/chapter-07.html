@@ -31,24 +31,30 @@
 <p>本阶段以 PostgreSQL 为主，同时补充 MySQL InnoDB 的存储与日志机制。</p>
 <p>相比前面的索引和事务章节，这一阶段适当降低学习深度，重点掌握原理、技术之间的关系以及高频面试知识，不需要深入数据库内核和专业 DBA 运维。</p>
 <h3 id="_2">第一部分：核心知识学习</h3>
-<h3 id="_3">一、数据库的物理存储结构</h3>
-<h4 id="1-page">1. Page：数据页</h4>
+<h4 id="_3">一、数据库的物理存储结构</h4>
+<h5 id="1-page">1. Page：数据页</h5>
 <p>之前学习索引时提到过，数据库通常以页（Page）为单位管理数据，而不是每次单独从磁盘读取一条记录。</p>
 <p>PostgreSQL 默认的数据页大小为 8KB，MySQL InnoDB 默认是 16KB。</p>
-<div class="codehilite"><pre><code>Database
-   │
-   ├── Table A
-   │     ├── Page 0
-   │     │     ├── Tuple 1
-   │     │     ├── Tuple 2
-   │     │     └── Tuple 3
-   │     │
-   │     └── Page 1
-   │           ├── Tuple 4
-   │           └── Tuple 5
-   │
-   └── Table B
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Database"]
+    n2["Table A"]
+    n1 --&gt; n2
+    n3["Page 0"]
+    n2 --&gt; n3
+    n4["Tuple 1"]
+    n3 --&gt; n4
+    n5["Tuple 2"]
+    n3 --&gt; n5
+    n6["Tuple 3"]
+    n3 --&gt; n6
+    n7["Page 1"]
+    n2 --&gt; n7
+    n8["Tuple 4"]
+    n7 --&gt; n8
+    n9["Tuple 5"]
+    n7 --&gt; n9
+    n10["Table B"]
+    n1 --&gt; n10</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -80,28 +86,23 @@
 </tbody>
 </table>
 <p>当查询某条记录时，数据库通常需要将对应的数据页加载到内存，再从页中获取目标记录。</p>
-<h4 id="2-postgresql">2. PostgreSQL 数据页的内部结构</h4>
+<h5 id="2-postgresql">2. PostgreSQL 数据页的内部结构</h5>
 <p>可以将一个数据页简化理解为：</p>
-<div class="codehilite"><pre><code>┌─────────────────────────────┐
-│ Page Header     页头信息     │
-├─────────────────────────────┤
-│ Item 1          元组位置     │
-│ Item 2          元组位置     │
-│ Item 3          元组位置     │
-├─────────────────────────────┤
-│                             │
-│        Free Space           │
-│          空闲空间            │
-│                             │
-├─────────────────────────────┤
-│ Tuple 3         实际记录     │
-│ Tuple 2         实际记录     │
-│ Tuple 1         实际记录     │
-└─────────────────────────────┘
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Page Header     页头信息"]
+    n2["Item 1          元组位置"]
+    n3["Item 2          元组位置"]
+    n4["Item 3          元组位置"]
+    n5["Free Space"]
+    n4 --&gt; n5
+    n6["空闲空间"]
+    n4 --&gt; n6
+    n7["Tuple 3         实际记录"]
+    n8["Tuple 2         实际记录"]
+    n9["Tuple 1         实际记录"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>索引通过 TID 定位数据页及其中的条目，进而找到实际元组。</p>
 <p>结合上一阶段的 MVCC，可以理解为什么 PostgreSQL 更新一条记录之后，可能同时存在新旧两个元组版本。</p>
-<h4 id="3-toast">3. TOAST：如何存储大型字段？</h4>
+<h5 id="3-toast">3. TOAST：如何存储大型字段？</h5>
 <p>Agent 项目经常需要存储较大的数据，例如：</p>
 <ul>
 <li>System Prompt 和模型回答。</li>
@@ -111,40 +112,40 @@
 </ul>
 <p>这些数据可能远远超过一个普通数据页能够容纳的大小。</p>
 <p>PostgreSQL 使用 TOAST（The Oversized-Attribute Storage Technique）机制，对较大的字段进行压缩或行外存储。</p>
-<div class="codehilite"><pre><code>主表中的记录
-┌──────────────────────┐
-│ id                   │
-│ status               │
-│ created_at           │
-│ 大型JSONB字段的引用 ──┼──┐
-└──────────────────────┘  │
-                          ▼
-                      TOAST表
-                  保存大型字段数据
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>status</td>
+</tr>
+<tr>
+<td>created_at</td>
+</tr>
+</tbody>
+</table>
 <p>这样可以让主表保持相对紧凑，并在需要时读取大型字段。</p>
 <p>这也是为什么实际项目中查询任务列表时，应该尽量避免直接使用 <code>SELECT *</code>。如果页面只需要任务 ID、状态和创建时间，就没有必要同时读取完整 Prompt、工具输出和执行日志。</p>
-<hr />
-<h3 id="shared-buffers-buffer-pool">二、Shared Buffers 与 Buffer Pool</h3>
-<h4 id="1">1. 数据库为什么需要缓冲区？</h4>
+<h4 id="shared-buffers-buffer-pool">二、Shared Buffers 与 Buffer Pool</h4>
+<h5 id="1">1. 数据库为什么需要缓冲区？</h5>
 <p>虽然关系型数据库主要将数据持久化到磁盘，但如果每次查询都直接访问磁盘，性能会受到严重影响。</p>
 <p>因此数据库会在内存中缓存经常访问的数据页。</p>
 <p>PostgreSQL 称为 <strong>Shared Buffers（共享缓冲区）</strong>，MySQL InnoDB 称为 <strong>Buffer Pool（缓冲池）</strong>。</p>
-<div class="codehilite"><pre><code>SQL 查询
-   │
-   ▼
-数据库共享缓冲区
-   │
-   ├── 命中 → 直接读取内存数据页
-   │
-   └── 未命中
-          │
-          ▼
-     操作系统 Page Cache
-          │
-          ▼
-        磁盘
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["SQL 查询"]
+    n2["▼"]
+    n3["数据库共享缓冲区"]
+    n4["命中 → 直接读取内存数据页"]
+    n3 --&gt; n4
+    n5["未命中"]
+    n3 --&gt; n5
+    n6["▼"]
+    n7["操作系统 Page Cache"]
+    n8["▼"]
+    n9["磁盘"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这与你之前学习的 Redis 缓存具有相似的设计思想，但两者缓存的对象不同。</p>
 <table>
 <thead>
@@ -173,7 +174,7 @@
 </tbody>
 </table>
 <p>Redis 缓存的是业务计算结果，而数据库缓冲区缓存的是底层数据页面。</p>
-<h4 id="2-dirty-page">2. 什么是脏页（Dirty Page）？</h4>
+<h5 id="2-dirty-page">2. 什么是脏页（Dirty Page）？</h5>
 <p>当数据库修改内存中的数据页，但对应磁盘页面尚未更新时，这个内存页就称为脏页。</p>
 <div class="codehilite"><pre><code>磁盘数据页：balance = 1000
 
@@ -189,10 +190,9 @@
 <p>但此时产生了一个关键问题：</p>
 <p><strong>如果事务已经提交，而脏页还没有写入磁盘，数据库突然宕机，如何保证数据不丢失？</strong></p>
 <p>这就是 WAL 和 Redo Log 存在的重要原因。</p>
-<hr />
-<h3 id="walpostgresql">三、WAL：PostgreSQL 最核心的日志机制</h3>
+<h4 id="walpostgresql">三、WAL：PostgreSQL 最核心的日志机制</h4>
 <p>WAL（Write-Ahead Logging，预写日志）是 PostgreSQL 实现数据持久化、崩溃恢复和数据复制的重要基础。</p>
-<h4 id="1-wal">1. WAL 的基本原理</h4>
+<h5 id="1-wal">1. WAL 的基本原理</h5>
 <p>WAL 的核心规则是：<strong>在修改后的数据页写入持久化存储之前，必须先将对应的日志持久化。</strong></p>
 <p>假设执行：</p>
 <div class="codehilite"><pre><code>UPDATE users
@@ -220,7 +220,7 @@ WHERE id = 1;
 后续由数据库刷入磁盘
 </code></pre></div>
 <p>在默认同步提交配置下，数据库只需要保证相关 WAL 已经持久化，就可以确认事务提交，而不需要等待所有修改后的数据页写入磁盘。</p>
-<h4 id="2">2. 为什么先写日志比直接写数据页更快？</h4>
+<h5 id="2">2. 为什么先写日志比直接写数据页更快？</h5>
 <p>数据库中的数据可能分布在不同磁盘位置。</p>
 <div class="codehilite"><pre><code>修改数据A → Page 10
 
@@ -243,7 +243,7 @@ WHERE id = 1;
 <li>降低事务提交时的 I/O 开销。</li>
 <li>为数据库崩溃恢复提供依据。</li>
 </ul>
-<h4 id="3">3. 数据库宕机后如何恢复？</h4>
+<h5 id="3">3. 数据库宕机后如何恢复？</h5>
 <p>假设某个事务已经提交：</p>
 <div class="codehilite"><pre><code>WAL 日志：已经持久化 ✓
 
@@ -268,7 +268,7 @@ WHERE id = 1;
 数据库达到一致状态
 </code></pre></div>
 <p>PostgreSQL 还会结合事务提交状态和 MVCC 可见性机制，使未提交事务产生的记录不会被当作正常提交的数据读取。[<a href="https://www.postgresql.org/docs/17/wal-intro.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 17: 28.3. Write-Ahead Logging (WAL)</a>; <a href="https://www.postgresql.org/docs/18/continuous-archiving.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)</a>]</p>
-<h4 id="4-wal">4. WAL 的三大用途</h4>
+<h5 id="4-wal">4. WAL 的三大用途</h5>
 <table>
 <thead>
 <tr>
@@ -292,7 +292,7 @@ WHERE id = 1;
 </tbody>
 </table>
 <p>后面学习的主从复制、备份和 CDC，其基础都与 WAL 有关。</p>
-<h4 id="5-lsn">5. LSN：日志序列号</h4>
+<h5 id="5-lsn">5. LSN：日志序列号</h5>
 <p>LSN（Log Sequence Number）用于标识 WAL 流中的位置。</p>
 <div class="codehilite"><pre><code>WAL Stream
 
@@ -305,23 +305,20 @@ WHERE id = 1;
 <div class="codehilite"><pre><code>SELECT pg_current_wal_lsn();
 </code></pre></div>
 <p>LSN 经常用于数据库恢复、复制进度和 CDC 消费进度管理。</p>
-<hr />
-<h3 id="checkpoint">四、Checkpoint：检查点机制</h3>
-<h4 id="1-checkpoint">1. 为什么需要 Checkpoint？</h4>
+<h4 id="checkpoint">四、Checkpoint：检查点机制</h4>
+<h5 id="1-checkpoint">1. 为什么需要 Checkpoint？</h5>
 <p>假设数据库已经连续运行一年，期间不断产生 WAL。</p>
 <p>如果每次数据库重启都必须从一年前开始重放全部日志，恢复时间将非常长。</p>
 <p>因此 PostgreSQL 使用 Checkpoint（检查点）机制。</p>
-<div class="codehilite"><pre><code>WAL时间线
-
-修改A → 修改B → 修改C → 修改D → 修改E
-                   │
-               Checkpoint
-                   │
-                   └── 后续恢复范围
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["WAL时间线"]
+    n2["修改A → 修改B → 修改C → 修改D → 修改E"]
+    n3["Checkpoint"]
+    n4["后续恢复范围"]
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Checkpoint 会将相关脏数据页写入持久化存储，并记录后续崩溃恢复所需要的日志起点。</p>
 <p>数据库发生故障时，可以从最近成功完成的检查点所记录的 redo 起点开始恢复，而不需要重放全部历史 WAL。</p>
-<h4 id="2-checkpoint">2. Checkpoint 的主要作用</h4>
+<h5 id="2-checkpoint">2. Checkpoint 的主要作用</h5>
 <table>
 <thead>
 <tr>
@@ -344,7 +341,7 @@ WHERE id = 1;
 </tr>
 </tbody>
 </table>
-<h4 id="3-checkpoint">3. Checkpoint 是否越频繁越好？</h4>
+<h5 id="3-checkpoint">3. Checkpoint 是否越频繁越好？</h5>
 <p>不是。</p>
 <table>
 <thead>
@@ -368,22 +365,22 @@ WHERE id = 1;
 </tbody>
 </table>
 <p>PostgreSQL 通过 <code>checkpoint_timeout</code>、<code>max_wal_size</code>、<code>checkpoint_completion_target</code> 等参数控制检查点及其写入过程。[<a href="https://www.postgresql.org/docs/18/wal-configuration.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 28.5. WAL Configuration</a>]</p>
-<h4 id="4-wal-checkpoint">4. WAL 与 Checkpoint 的关系</h4>
-<div class="codehilite"><pre><code>WAL
- └── 保证数据库修改能够被恢复
-
-Checkpoint
- └── 将恢复所需的日志范围控制在合理大小
-
-Shared Buffers
- └── 提高数据页访问与修改效率
-</code></pre></div>
+<h5 id="4-wal-checkpoint">4. WAL 与 Checkpoint 的关系</h5>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["WAL"]
+    n2["保证数据库修改能够被恢复"]
+    n1 --&gt; n2
+    n3["Checkpoint"]
+    n4["将恢复所需的日志范围控制在合理大小"]
+    n3 --&gt; n4
+    n5["Shared Buffers"]
+    n6["提高数据页访问与修改效率"]
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>三者共同构成 PostgreSQL 的主要写入与恢复机制。</p>
-<hr />
-<h3 id="mysql">五、MySQL 的三种核心日志</h3>
+<h4 id="mysql">五、MySQL 的三种核心日志</h4>
 <p>MySQL 面试经常询问 Redo Log、Undo Log 和 Binlog。</p>
 <p>理解这三种日志，重点不是记住它们的文件格式，而是搞清楚各自解决什么问题。</p>
-<h4 id="1-redo-log">1. Redo Log：重做日志</h4>
+<h5 id="1-redo-log">1. Redo Log：重做日志</h5>
 <p>Redo Log 属于 InnoDB 存储引擎，主要用于崩溃恢复。</p>
 <div class="codehilite"><pre><code>更新数据
     │
@@ -401,7 +398,7 @@ Shared Buffers
 </code></pre></div>
 <p>如果数据库宕机时部分脏页尚未写入磁盘，可以利用 Redo Log 恢复相应的数据页修改。</p>
 <p>它与 PostgreSQL WAL 在崩溃恢复方面的设计思想非常相似。</p>
-<h4 id="2-undo-log">2. Undo Log：回滚日志</h4>
+<h5 id="2-undo-log">2. Undo Log：回滚日志</h5>
 <p>Undo Log 主要承担两个功能：</p>
 <ul>
 <li>事务回滚。</li>
@@ -425,16 +422,19 @@ Undo Log 保存恢复旧版本所需的信息
 </code></pre></div>
 <p>如果其他事务的 Read View 需要读取旧版本，也可以通过 Undo 版本链重建余额为 1000 的数据。</p>
 <p>PostgreSQL 则通过堆表元组版本和事务状态等机制实现相应的 MVCC 与回滚语义，经典堆表实现不需要 InnoDB 这种独立的 Undo Log 版本链。[<a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-recovery.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.18.2 InnoDB Recovery</a>; <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-multi-versioning.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.3 InnoDB Multi-Versioning</a>]</p>
-<h4 id="3-binlog">3. Binlog：二进制日志</h4>
+<h5 id="3-binlog">3. Binlog：二进制日志</h5>
 <p>Binlog 属于 MySQL Server 层，主要用于记录数据库变化事件。</p>
 <p>其主要用途：</p>
-<div class="codehilite"><pre><code>Binlog
-│
-├── 主从复制
-├── 增量数据恢复
-├── CDC 数据变更捕获
-└── 数据同步
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Binlog"]
+    n2["主从复制"]
+    n1 --&gt; n2
+    n3["增量数据恢复"]
+    n1 --&gt; n3
+    n4["CDC 数据变更捕获"]
+    n1 --&gt; n4
+    n5["数据同步"]
+    n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>MySQL Binlog 主要有三种记录格式：</p>
 <table>
 <thead>
@@ -465,7 +465,7 @@ SET quota = 900
 WHERE id = 1;
 </code></pre></div>
 <p>ROW 格式会记录相应的数据行变更信息，而不是要求从库重新执行完全相同的原始 SQL 文本。</p>
-<h4 id="4">4. 三种日志对比</h4>
+<h5 id="4">4. 三种日志对比</h5>
 <table>
 <thead>
 <tr>
@@ -517,10 +517,9 @@ Binlog：数据库发生了哪些变化？
 
 PostgreSQL WAL：崩溃恢复、复制、增量恢复等基础。
 </code></pre></div>
-<hr />
-<h3 id="mysql_1">六、MySQL 为什么需要两阶段提交？</h3>
+<h4 id="mysql_1">六、MySQL 为什么需要两阶段提交？</h4>
 <p>这是 MySQL 日志体系中的经典面试题。</p>
-<h4 id="1-redo-log-binlog">1. Redo Log 与 Binlog 的一致性问题</h4>
+<h5 id="1-redo-log-binlog">1. Redo Log 与 Binlog 的一致性问题</h5>
 <p>假设 MySQL 执行：</p>
 <div class="codehilite"><pre><code>UPDATE users
 SET quota = 900
@@ -536,7 +535,7 @@ Binlog 尚未写入
 </code></pre></div>
 <p>可能导致主库恢复后包含这次修改，但从库无法通过 Binlog 获得相应变化。</p>
 <p>反过来，如果 Binlog 已经持久化，而 Redo Log 对应事务还没有进入可恢复的提交状态，同样可能出现一致性问题。</p>
-<h4 id="2-two-phase-commit">2. 两阶段提交（Two-Phase Commit）</h4>
+<h5 id="2-two-phase-commit">2. 两阶段提交（Two-Phase Commit）</h5>
 <p>MySQL 通过内部两阶段提交机制协调 InnoDB 和 Binlog。</p>
 <div class="codehilite"><pre><code>事务执行
     │
@@ -582,10 +581,9 @@ Redo Log：COMMIT
 <p>上述过程以正常的持久化配置为前提，例如 <code>innodb_flush_log_at_trx_commit=1</code> 和 <code>sync_binlog=1</code>。[<a href="https://dev.mysql.com/doc/refman/8.4/en/binary-log.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 7.4.4 The Binary Log</a>; <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.14 InnoDB Startup Options and System Variables</a>]</p>
 <p>这套机制的核心目的是保证<strong>存储引擎事务提交状态与 Binlog 中的事务记录一致</strong>。</p>
 <p>需要区分的是，这里讲的是 MySQL 内部日志协调的两阶段提交，与微服务之间的分布式事务 2PC 具有相似思想，但应用范围不同。</p>
-<hr />
-<h3 id="vacuumpostgresql">七、VACUUM：PostgreSQL 为什么需要清理历史版本？</h3>
+<h4 id="vacuumpostgresql">七、VACUUM：PostgreSQL 为什么需要清理历史版本？</h4>
 <p>这是 PostgreSQL 特别重要的面试知识，需要与上一阶段的 MVCC 一起理解。</p>
-<h4 id="1-dead-tuple">1. 什么是死元组（Dead Tuple）？</h4>
+<h5 id="1-dead-tuple">1. 什么是死元组（Dead Tuple）？</h5>
 <p>PostgreSQL 更新数据时通常会生成新的元组版本。</p>
 <p>例如连续修改 Agent 状态：</p>
 <div class="codehilite"><pre><code>V1：pending
@@ -617,7 +615,7 @@ V3：succeeded
 <li>缓冲区利用率下降。</li>
 </ul>
 <p>这种现象通常称为 <strong>Table Bloat（表膨胀）</strong>。</p>
-<h4 id="2-vacuum">2. VACUUM 的作用</h4>
+<h5 id="2-vacuum">2. VACUUM 的作用</h5>
 <p>VACUUM 主要承担四项工作。</p>
 <table>
 <thead>
@@ -649,7 +647,7 @@ V3：succeeded
 <div class="codehilite"><pre><code>VACUUM agent_runs;
 </code></pre></div>
 <p>普通 VACUUM 回收的空间通常用于数据库内部重新使用，并不会立即使整个表文件明显缩小。</p>
-<h4 id="3-vacuum-vacuum-full">3. VACUUM 与 VACUUM FULL</h4>
+<h5 id="3-vacuum-vacuum-full">3. VACUUM 与 VACUUM FULL</h5>
 <table>
 <thead>
 <tr>
@@ -687,7 +685,7 @@ V3：succeeded
 </tbody>
 </table>
 <p>VACUUM FULL 会阻塞其他业务访问，因此不能作为普通的日常清理手段。</p>
-<h4 id="4-autovacuum">4. Autovacuum：自动清理</h4>
+<h5 id="4-autovacuum">4. Autovacuum：自动清理</h5>
 <p>PostgreSQL 提供 Autovacuum 机制，根据数据修改情况和事务 ID 使用情况，自动执行 VACUUM 和 ANALYZE。</p>
 <div class="codehilite"><pre><code>大量 INSERT / UPDATE / DELETE
                 │
@@ -701,7 +699,7 @@ V3：succeeded
 </code></pre></div>
 <p>一般项目应该保持 Autovacuum 开启。</p>
 <p>对于频繁修改任务状态、运行进度和执行统计的数据表，需要关注其清理效率。[<a href="https://www.postgresql.org/docs/18/routine-vacuuming.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 24.1. Routine Vacuuming</a>; <a href="https://www.postgresql.org/docs/17/routine-vacuuming.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 17: 24.1. Routine Vacuuming</a>]</p>
-<h4 id="5">5. 如何查看表的死元组数量？</h4>
+<h5 id="5">5. 如何查看表的死元组数量？</h5>
 <div class="codehilite"><pre><code>SELECT
     relname,
     n_live_tup,
@@ -738,7 +736,7 @@ ORDER BY n_dead_tup DESC;
 </tbody>
 </table>
 <p>如果某张表长期积累大量死元组，可以检查长事务、更新频率和 Autovacuum 配置。</p>
-<h4 id="6-hot-update">6. HOT Update：减少索引更新开销</h4>
+<h5 id="6-hot-update">6. HOT Update：减少索引更新开销</h5>
 <p>PostgreSQL 通常需要为新元组版本维护索引，但某些更新实际上并不涉及索引字段。</p>
 <p>例如：</p>
 <div class="codehilite"><pre><code>UPDATE agent_runs
@@ -758,8 +756,7 @@ HOT更新：
 </code></pre></div>
 <p>这可以降低索引维护和写入开销。[<a href="https://www.postgresql.org/docs/18/storage-hot.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 66.7. Heap-Only Tuples (HOT)</a>]</p>
 <p>这也解释了为什么不应该给频繁变化的进度字段、计数器和运行时元数据随意建立索引。</p>
-<hr />
-<h3 id="analyze">八、ANALYZE：数据库如何了解数据分布？</h3>
+<h4 id="analyze">八、ANALYZE：数据库如何了解数据分布？</h4>
 <p>上一阶段学习过查询优化器，它需要根据数据分布选择执行计划。</p>
 <p>ANALYZE 就是负责收集这些统计信息的机制。</p>
 <div class="codehilite"><pre><code>ANALYZE agent_runs;
@@ -804,7 +801,7 @@ pending：0.5%
 </code></pre></div>
 <p>查询 succeeded 时可能更适合顺序扫描，而查询 pending 时可能更适合索引扫描。</p>
 <p>优化器通过统计信息进行这种判断。</p>
-<h4 id="vacuum-analyze">VACUUM 与 ANALYZE 的区别</h4>
+<h5 id="vacuum-analyze">VACUUM 与 ANALYZE 的区别</h5>
 <table>
 <thead>
 <tr>
@@ -827,8 +824,7 @@ pending：0.5%
 </tr>
 </tbody>
 </table>
-<hr />
-<h3 id="postgresql">九、PostgreSQL 的进程模型</h3>
+<h4 id="postgresql">九、PostgreSQL 的进程模型</h4>
 <p>Redis 主要使用事件驱动的网络模型，而 PostgreSQL 传统上采用多进程架构。</p>
 <div class="codehilite"><pre><code>FastAPI 客户端A ──→ Backend Process A
 
@@ -880,7 +876,7 @@ FastAPI 客户端C ──→ Backend Process C
 </tr>
 </tbody>
 </table>
-<h4 id="_4">为什么数据库需要连接池？</h4>
+<h5 id="_4">为什么数据库需要连接池？</h5>
 <p>如果每一个 HTTP 请求都创建新的 PostgreSQL 连接，就会产生连接建立、认证和后端进程资源开销。</p>
 <p>因此应用通常通过连接池复用数据库连接。</p>
 <div class="codehilite"><pre><code>1000个HTTP请求
@@ -900,24 +896,25 @@ PostgreSQL：处理数据库操作
 总连接数可能达到80个
 </code></pre></div>
 <p>SQLAlchemy 连接池、PgBouncer 和异步连接管理将在下一阶段重点学习。</p>
-<hr />
-<h3 id="postgresql_1">十、PostgreSQL 主从复制</h3>
+<h4 id="postgresql_1">十、PostgreSQL 主从复制</h4>
 <p>持久化解决的是数据库重启后的数据恢复，而复制解决的是多个数据库节点之间的数据冗余与同步。</p>
-<h4 id="1-physical-streaming-replication">1. 物理流复制（Physical Streaming Replication）</h4>
+<h5 id="1-physical-streaming-replication">1. 物理流复制（Physical Streaming Replication）</h5>
 <p>PostgreSQL 可以通过流式传输 WAL，将主库的数据变化同步到备用节点。</p>
-<div class="codehilite"><pre><code>                   Primary 主库
-                       │
-                  处理读写请求
-                       │
-                   生成 WAL
-                       │
-            ┌──────────┴──────────┐
-            ▼                     ▼
-        Standby A             Standby B
-        接收WAL               接收WAL
-        重放WAL               重放WAL
-        提供只读查询           故障备用
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>基本流程：</p>
 <div class="codehilite"><pre><code>1. 建立主库的基础数据副本
 
@@ -928,7 +925,7 @@ PostgreSQL：处理数据库操作
 4. 使主从数据逐渐保持同步
 </code></pre></div>
 <p>支持只读查询的备用节点通常称为 Hot Standby。</p>
-<h4 id="2_1">2. 异步复制与同步复制</h4>
+<h5 id="2_1">2. 异步复制与同步复制</h5>
 <p><strong>异步复制：</strong></p>
 <div class="codehilite"><pre><code>主库执行事务
       │
@@ -950,7 +947,7 @@ PostgreSQL：处理数据库操作
 </code></pre></div>
 <p>同步复制通过等待从库确认提高数据可靠性，但也会增加事务提交延迟，并可能受到同步从库故障的影响。</p>
 <p>PostgreSQL 流复制默认采用异步方式。[<a href="https://www.postgresql.org/docs/current/warm-standby.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 19: 26.2. Log-Shipping Standby Servers</a>; <a href="https://www.postgresql.org/docs/16/warm-standby.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 16: 27.2. Log-Shipping Standby Servers</a>]</p>
-<h4 id="3-synchronous_commit">3. synchronous_commit</h4>
+<h5 id="3-synchronous_commit">3. synchronous_commit</h5>
 <p>PostgreSQL 可以控制提交时等待的持久化或复制程度。</p>
 <table>
 <thead>
@@ -983,16 +980,20 @@ PostgreSQL：处理数据库操作
 </tbody>
 </table>
 <p>对于正常业务系统，理解默认提交行为以及同步、异步复制的区别即可，无需背诵所有配置。</p>
-<h4 id="4_1">4. 读写分离与复制延迟</h4>
+<h5 id="4_1">4. 读写分离与复制延迟</h5>
 <p>主从复制允许主库负责写入，从库承担部分读取流量。</p>
-<div class="codehilite"><pre><code>                  FastAPI
-                     │
-           ┌─────────┴─────────┐
-           ▼                   ▼
-         写请求              普通读请求
-           │                   │
-         Primary             Standby
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>但是异步复制可能存在延迟。</p>
 <p>例如：</p>
 <div class="codehilite"><pre><code>用户创建Agent
@@ -1015,9 +1016,8 @@ PostgreSQL：处理数据库操作
 <li>对关键业务采用适当的同步复制策略。</li>
 </ul>
 <p>对于 Agent 执行资格、权限校验、审批结果和任务状态转换，通常更适合访问权威主库。</p>
-<hr />
-<h3 id="cdc">十一、逻辑复制与 CDC</h3>
-<h4 id="1_1">1. 物理复制与逻辑复制</h4>
+<h4 id="cdc">十一、逻辑复制与 CDC</h4>
+<h5 id="1_1">1. 物理复制与逻辑复制</h5>
 <p>物理复制主要同步数据库底层 WAL 变化，逻辑复制则从 WAL 中提取具有业务意义的数据变更。</p>
 <div class="codehilite"><pre><code>物理复制：
 
@@ -1062,23 +1062,23 @@ Primary → 逻辑解码 → INSERT / UPDATE / DELETE事件
 </tbody>
 </table>
 <p>PostgreSQL 逻辑复制采用 Publication（发布）和 Subscription（订阅）机制。[<a href="https://www.postgresql.org/docs/18/logical-replication.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: Chapter 29. Logical Replication</a>; <a href="https://www.postgresql.org/docs/18/different-replication-solutions.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 26.1. Comparison of Different Solutions</a>]</p>
-<h4 id="2-cdc">2. CDC 是什么？</h4>
+<h5 id="2-cdc">2. CDC 是什么？</h5>
 <p>CDC（Change Data Capture，变更数据捕获）用于将数据库中的数据变化转换为可被其他系统消费的事件。</p>
-<div class="codehilite"><pre><code>PostgreSQL
-     │
-     ▼
-    WAL
-     │
-  逻辑解码
-     │
-     ▼
-CDC Connector
-     │
-     ├──→ Kafka
-     ├──→ 搜索引擎
-     ├──→ 数据仓库
-     └──→ 缓存失效服务
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["PostgreSQL"]
+    n2["▼"]
+    n3["WAL"]
+    n4["逻辑解码"]
+    n5["▼"]
+    n6["CDC Connector"]
+    n7["→ Kafka"]
+    n6 --&gt; n7
+    n8["→ 搜索引擎"]
+    n6 --&gt; n8
+    n9["→ 数据仓库"]
+    n6 --&gt; n9
+    n10["→ 缓存失效服务"]
+    n6 --&gt; n10</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如之前学习 Redis 缓存一致性时提到的方案：</p>
 <div class="codehilite"><pre><code>修改数据库中的Agent配置
           │
@@ -1093,7 +1093,7 @@ Redis 删除对应配置缓存
 </code></pre></div>
 <p>在 RAG 系统中，也可以通过 CDC 捕获文档元数据变化，再触发向量索引更新任务。</p>
 <p>MySQL 通常基于 Binlog 实现 CDC，PostgreSQL 通常基于 WAL 逻辑解码实现。</p>
-<h4 id="3-replication-slot">3. Replication Slot：复制槽</h4>
+<h5 id="3-replication-slot">3. Replication Slot：复制槽</h5>
 <p>复制槽用于跟踪复制消费者仍然需要哪些 WAL 数据，使数据库能够保留尚未被相关消费者处理的日志。</p>
 <div class="codehilite"><pre><code>主库最新LSN：10000
 
@@ -1103,8 +1103,7 @@ Redis 删除对应配置缓存
 </code></pre></div>
 <p>如果 CDC 消费者长时间停止，而复制槽仍然要求保留历史 WAL，就可能造成磁盘空间持续增长。</p>
 <p>因此使用 CDC 或复制槽时，需要监控消费进度和 WAL 保留量。[<a href="https://www.postgresql.org/docs/18/runtime-config-replication.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 19.6. Replication</a>]</p>
-<hr />
-<h3 id="_5">十二、数据库备份与故障恢复</h3>
+<h4 id="_5">十二、数据库备份与故障恢复</h4>
 <p>需要区分四个经常被混淆的概念。</p>
 <table>
 <thead>
@@ -1137,7 +1136,7 @@ Redis 删除对应配置缓存
 </code></pre></div>
 <p>这次删除操作会产生 WAL，并可能同步到所有从库。</p>
 <p>因此主从复制不能替代独立备份。</p>
-<h4 id="1-pg_dump">1. 逻辑备份：pg_dump</h4>
+<h5 id="1-pg_dump">1. 逻辑备份：pg_dump</h5>
 <p>PostgreSQL 可以通过 <code>pg_dump</code> 导出数据库结构和数据。</p>
 <div class="codehilite"><pre><code>pg_dump -U postgres -d agenthub -Fc -f agenthub.dump
 </code></pre></div>
@@ -1146,7 +1145,7 @@ Redis 删除对应配置缓存
 <div class="codehilite"><pre><code>pg_restore -U postgres -d agenthub_restore agenthub.dump
 </code></pre></div>
 <p>这种方式非常适合个人项目的数据库备份、环境迁移和测试数据恢复。</p>
-<h4 id="2-pg_basebackup">2. 物理备份：pg_basebackup</h4>
+<h5 id="2-pg_basebackup">2. 物理备份：pg_basebackup</h5>
 <p>物理备份主要保存数据库集群的实际存储文件及恢复所需信息。</p>
 <p>PostgreSQL 提供 <code>pg_basebackup</code> 工具，可以用于建立物理基础备份以及初始化备用服务器。</p>
 <table>
@@ -1185,7 +1184,7 @@ Redis 删除对应配置缓存
 </tr>
 </tbody>
 </table>
-<h4 id="3-pitr">3. PITR：时间点恢复</h4>
+<h5 id="3-pitr">3. PITR：时间点恢复</h5>
 <p>PITR（Point-in-Time Recovery）可以将数据库恢复到特定历史时间点。</p>
 <p>其核心机制是：</p>
 <div class="codehilite"><pre><code>基础物理备份
@@ -1207,9 +1206,8 @@ Redis 删除对应配置缓存
 </code></pre></div>
 <p>可以在独立恢复环境中加载基础备份，并重放 WAL 至误删除之前的时间点，再根据业务需要恢复相关数据。</p>
 <p>PITR 是数据库灾难恢复中非常重要的能力，需要基础物理备份和完整的相关 WAL 归档。[<a href="https://www.postgresql.org/docs/18/continuous-archiving.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)</a>; <a href="https://www.postgresql.org/docs/18/continuous-archiving.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)</a>]</p>
-<hr />
-<h3 id="_6">十三、数据库高可用与扩展</h3>
-<h4 id="1-high-availability">1. 高可用（High Availability）</h4>
+<h4 id="_6">十三、数据库高可用与扩展</h4>
+<h5 id="1-high-availability">1. 高可用（High Availability）</h5>
 <p>高可用的目标是尽可能减少服务故障造成的业务中断。</p>
 <div class="codehilite"><pre><code>正常状态：
 
@@ -1229,7 +1227,7 @@ FastAPI → Primary B
 </code></pre></div>
 <p>PostgreSQL 本身提供复制和备用节点提升能力，自动故障检测、选主、客户端路由和防脑裂通常需要额外的协调机制。</p>
 <p>常见方案包括 Patroni、etcd、HAProxy 等组件的组合。</p>
-<h4 id="2-rpo-rto">2. RPO 与 RTO</h4>
+<h5 id="2-rpo-rto">2. RPO 与 RTO</h5>
 <p>之前学习 Redis 时已经接触过这两个指标。</p>
 <table>
 <thead>
@@ -1259,19 +1257,21 @@ RTO = 1分钟
 希望数据库故障后1分钟内恢复服务。
 </code></pre></div>
 <p>同步复制、异步复制、备份频率和故障转移机制都会影响这两个指标。</p>
-<hr />
-<h3 id="_7">十四、分区、分库分表与数据库扩展</h3>
+<h4 id="_7">十四、分区、分库分表与数据库扩展</h4>
 <p>这部分了解设计思想即可，目前没有必要深入复杂分布式数据库架构。</p>
-<h4 id="1-partitioning">1. 表分区（Partitioning）</h4>
+<h5 id="1-partitioning">1. 表分区（Partitioning）</h5>
 <p>PostgreSQL 支持将一张逻辑表拆分为多个物理分区。</p>
 <p>例如 AgentHub 的执行日志不断增长，可以按照月份进行分区。</p>
-<div class="codehilite"><pre><code>agent_events
-│
-├── agent_events_2026_10
-├── agent_events_2026_11
-├── agent_events_2026_12
-└── agent_events_2027_01
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["agent_events"]
+    n2["agent_events_2026_10"]
+    n1 --&gt; n2
+    n3["agent_events_2026_11"]
+    n1 --&gt; n3
+    n4["agent_events_2026_12"]
+    n1 --&gt; n4
+    n5["agent_events_2027_01"]
+    n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>SQL 示例：</p>
 <div class="codehilite"><pre><code>CREATE TABLE agent_events (
     id BIGINT,
@@ -1296,21 +1296,24 @@ TO (&#39;2027-01-01 00:00:00+08&#39;);
 只访问 agent_events_2026_12
 </code></pre></div>
 <p>分区还可以方便历史日志归档和批量清理。</p>
-<h4 id="2-sharding">2. 分库分表（Sharding）</h4>
+<h5 id="2-sharding">2. 分库分表（Sharding）</h5>
 <p>分库分表是将数据分散到多个表或数据库节点中。</p>
 <p>例如根据 tenant_id 进行分片：</p>
-<div class="codehilite"><pre><code>              应用服务
-                  │
-              分片路由
-                  │
-       ┌──────────┼──────────┐
-       ▼          ▼          ▼
-   Database A  Database B  Database C
-   部分租户      部分租户     部分租户
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>优点是扩展存储容量和并发处理能力。</p>
 <p>代价是跨分片事务、关联查询、全局唯一标识、数据迁移和运维管理变得更加复杂。</p>
-<h4 id="3_1">3. 几种扩展方式对比</h4>
+<h5 id="3_1">3. 几种扩展方式对比</h5>
 <table>
 <thead>
 <tr>
@@ -1346,9 +1349,8 @@ TO (&#39;2027-01-01 00:00:00+08&#39;);
 </tbody>
 </table>
 <p>通常优先考虑 SQL 优化、合理索引、连接池和缓存。当单实例确实成为容量或吞吐量瓶颈后，再考虑更加复杂的扩展架构。</p>
-<hr />
 <h3 id="ai-agent">第二部分：结合自己的 AI Agent 项目</h3>
-<h3 id="agenthub">十五、AgentHub 的数据库存储优化</h3>
+<h4 id="agenthub">十五、AgentHub 的数据库存储优化</h4>
 <p>AgentHub 中不同类型的数据，具有不同的读写特征。</p>
 <table>
 <thead>
@@ -1401,7 +1403,7 @@ TO (&#39;2027-01-01 00:00:00+08&#39;);
 </tr>
 </tbody>
 </table>
-<h4 id="1-postgresql">1. 减少 PostgreSQL 高频更新压力</h4>
+<h5 id="1-postgresql">1. 减少 PostgreSQL 高频更新压力</h5>
 <p>假设 Agent 执行一个任务，需要不断更新实时进度：</p>
 <div class="codehilite"><pre><code>progress = 1
 progress = 2
@@ -1411,17 +1413,17 @@ progress = 100
 </code></pre></div>
 <p>如果每次进度变化都写入 PostgreSQL，就会增加 WAL、元组版本、索引维护和 VACUUM 压力。</p>
 <p>可以进行分层设计：</p>
-<div class="codehilite"><pre><code>Agent Worker
-     │
-     ├── 实时进度 → Redis Hash
-     │
-     ├── 关键阶段变化 → PostgreSQL
-     │
-     └── 最终结果与证据 → PostgreSQL
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Agent Worker"]
+    n2["实时进度 → Redis Hash"]
+    n1 --&gt; n2
+    n3["关键阶段变化 → PostgreSQL"]
+    n1 --&gt; n3
+    n4["最终结果与证据 → PostgreSQL"]
+    n1 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>将高频、可重建的临时状态与需要可靠持久化的业务状态分离。</p>
 <p>这就是 PostgreSQL 与 Redis 协同工作的典型场景。</p>
-<h4 id="2_2">2. 批量评测结果写入</h4>
+<h5 id="2_2">2. 批量评测结果写入</h5>
 <p>假设一次评测产生 1000 条用例结果。</p>
 <p>逐条提交：</p>
 <div class="codehilite"><pre><code>INSERT → COMMIT
@@ -1441,19 +1443,23 @@ VALUES
 </code></pre></div>
 <p>对于大规模数据导入，PostgreSQL 还提供 <code>COPY</code>，通常比逐条 INSERT 更高效。</p>
 <p>需要实时恢复的独立用例可以及时提交，批量导入历史数据集则更适合集中写入。</p>
-<hr />
-<h3 id="_8">十六、个人项目的数据库部署建议</h3>
+<h4 id="_8">十六、个人项目的数据库部署建议</h4>
 <p>对于目前的 AgentHub 和 Interview-Forge，可以先使用比较简单的部署架构。</p>
-<div class="codehilite"><pre><code>               Docker Compose
-                     │
-       ┌─────────────┼─────────────┐
-       ▼             ▼             ▼
-    FastAPI       PostgreSQL      Redis
-                     │
-               持久化数据卷
-                     │
-                  定期备份
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>现阶段最值得做的事情：</p>
 <table>
 <thead>
@@ -1503,80 +1509,78 @@ VALUES
 </table>
 <p>对于当前个人项目，不需要为了简历技术栈而部署复杂数据库集群。单实例 PostgreSQL 配合可靠备份、合理索引和连接管理，通常已经能够满足开发和实验需求。</p>
 <p>这里的部署方案是根据你的项目类型给出的参考架构，具体资源配置需要根据实际数据规模和并发量确定。</p>
-<hr />
 <h3 id="_9">第三部分：高频面试题与结构化回答</h3>
-<h3 id="q1-wal">Q1. 数据库为什么需要 WAL？</h3>
+<h4 id="q1-wal">Q1. 数据库为什么需要 WAL？</h4>
 <p>WAL 是预写日志机制，其核心原则是在修改后的数据页写入持久化存储之前，先保证对应日志已经持久化。</p>
 <p>通过这种方式，数据库在事务提交时不需要立即将所有脏数据页写入磁盘，而可以通过顺序日志写入降低提交开销。</p>
 <p>发生崩溃时，可以通过日志重放恢复尚未写入磁盘的数据修改。</p>
 <p>PostgreSQL 的 WAL 同时也是物理复制、逻辑解码和时间点恢复的重要基础。</p>
-<h3 id="q2">Q2. 什么是脏页？为什么不立即刷盘？</h3>
+<h4 id="q2">Q2. 什么是脏页？为什么不立即刷盘？</h4>
 <p>脏页是指内存中已经被修改，但相应磁盘数据页尚未完成同步的页面。</p>
 <p>数据库通过缓存和延迟刷盘，将多次数据修改合并处理，减少频繁随机 I/O。</p>
 <p>为了保证事务持久性，数据库采用 WAL 或 Redo Log 记录修改，在发生崩溃时通过日志恢复未完成的数据页写入。</p>
-<h3 id="q3-checkpoint">Q3. 什么是 Checkpoint？有什么作用？</h3>
+<h4 id="q3-checkpoint">Q3. 什么是 Checkpoint？有什么作用？</h4>
 <p>Checkpoint 是数据库用于管理脏数据页写入和崩溃恢复范围的机制。</p>
 <p>它通过持久化相关数据页并记录恢复起点，使数据库重启时不需要重放全部历史日志。</p>
 <p>检查点还可以帮助数据库回收不再需要的日志空间。</p>
 <p>检查点过于频繁可能增加磁盘写入压力，间隔过长则可能增加恢复时间和日志空间占用，因此需要在性能和恢复成本之间进行平衡。</p>
-<h3 id="q4-mysql-redo-logundo-logbinlog">Q4. MySQL 的 Redo Log、Undo Log、Binlog 有什么区别？</h3>
+<h4 id="q4-mysql-redo-logundo-logbinlog">Q4. MySQL 的 Redo Log、Undo Log、Binlog 有什么区别？</h4>
 <p>三种日志分别解决不同的问题。</p>
 <p>Redo Log 属于 InnoDB，主要用于崩溃恢复，保证尚未刷盘的数据页修改能够恢复。</p>
 <p>Undo Log 同样属于 InnoDB，主要用于事务回滚和 MVCC 历史版本管理。</p>
 <p>Binlog 属于 MySQL Server 层，主要记录数据库变更事件，用于主从复制、增量恢复和 CDC。</p>
 <p>三者共同支持事务管理、数据持久化与分布式数据同步。</p>
-<h3 id="q5-mysql">Q5. MySQL 为什么需要两阶段提交？</h3>
+<h4 id="q5-mysql">Q5. MySQL 为什么需要两阶段提交？</h4>
 <p>因为 Redo Log 和 Binlog 分别属于存储引擎层和 Server 层，两者都需要准确反映事务的提交结果。</p>
 <p>如果分别独立提交，数据库在中间阶段宕机，就可能造成存储引擎数据状态与 Binlog 记录不一致。</p>
 <p>MySQL 通过 Redo Log Prepare、Binlog 写入和 Redo Log Commit 等阶段协调事务提交，并在崩溃恢复时根据事务状态决定提交或回滚，从而保障两种日志的一致性。</p>
-<h3 id="q6-postgresql-wal-mysql-redo-logbinlog">Q6. PostgreSQL 的 WAL 与 MySQL 的 Redo Log、Binlog 有什么区别？</h3>
+<h4 id="q6-postgresql-wal-mysql-redo-logbinlog">Q6. PostgreSQL 的 WAL 与 MySQL 的 Redo Log、Binlog 有什么区别？</h4>
 <p>PostgreSQL 的 WAL 主要记录数据库存储层的修改，用于崩溃恢复，同时支持物理复制、时间点恢复和逻辑解码。</p>
 <p>MySQL 则将相关职责分配给不同日志，Redo Log 主要用于 InnoDB 崩溃恢复，Binlog 主要用于复制和增量恢复。</p>
 <p>两者都采用预写日志思想实现可靠的数据存储，但日志分层和数据复制架构有所不同。</p>
-<h3 id="q7-postgresql-vacuum">Q7. PostgreSQL 为什么需要 VACUUM？</h3>
+<h4 id="q7-postgresql-vacuum">Q7. PostgreSQL 为什么需要 VACUUM？</h4>
 <p>PostgreSQL 通过保存在堆表中的多个元组版本实现 MVCC，数据更新和删除后可能产生不再需要的历史版本。</p>
 <p>VACUUM 用于清理这些历史版本、回收可复用空间、维护可见性映射，并防止事务 ID 回卷问题。</p>
 <p>如果长期无法有效清理旧版本，可能导致表膨胀、索引膨胀和查询性能下降。</p>
-<h3 id="q8-vacuumvacuum-full-analyze">Q8. VACUUM、VACUUM FULL 和 ANALYZE 有什么区别？</h3>
+<h4 id="q8-vacuumvacuum-full-analyze">Q8. VACUUM、VACUUM FULL 和 ANALYZE 有什么区别？</h4>
 <p>VACUUM 主要清理不再需要的元组版本，使相应空间可以重新使用。</p>
 <p>VACUUM FULL 通过重写整张表回收磁盘空间，但需要较强的表锁，执行成本和业务影响较大。</p>
 <p>ANALYZE 则用于收集数据分布和行数等统计信息，帮助查询优化器选择合适的执行计划。</p>
 <p>PostgreSQL 通常通过 Autovacuum 自动执行常规 VACUUM 和 ANALYZE。</p>
-<h3 id="q9-postgresql">Q9. 为什么长事务会导致 PostgreSQL 表膨胀？</h3>
+<h4 id="q9-postgresql">Q9. 为什么长事务会导致 PostgreSQL 表膨胀？</h4>
 <p>PostgreSQL 通过 MVCC 保留多个数据版本。</p>
 <p>当长事务仍然需要访问旧版本时，VACUUM 无法安全清理这些元组。</p>
 <p>如果数据库持续产生更新和删除操作，历史版本就可能不断累积，导致表膨胀和空间利用率下降。</p>
 <p>因此在应用开发中，应尽量缩短事务持续时间，避免在数据库事务中执行长时间的模型调用和网络请求。</p>
-<h3 id="q10-postgresql">Q10. PostgreSQL 如何实现主从复制？</h3>
+<h4 id="q10-postgresql">Q10. PostgreSQL 如何实现主从复制？</h4>
 <p>PostgreSQL 通常通过 WAL 流复制建立主从关系。</p>
 <p>主库执行写操作并生成 WAL，从库持续接收并重放 WAL，从而建立与主库对应的数据副本。</p>
 <p>异步复制具有较低的事务提交延迟，但可能存在复制延迟和故障时的数据丢失。</p>
 <p>同步复制通过等待指定从库确认提高数据可靠性，但需要承担额外的提交延迟和可用性成本。</p>
-<h3 id="q11">Q11. 什么是读写分离？如何解决主从复制延迟？</h3>
+<h4 id="q11">Q11. 什么是读写分离？如何解决主从复制延迟？</h4>
 <p>读写分离是将写请求交给主库，将部分读取请求分配给从库，以提高系统的读取能力。</p>
 <p>由于异步复制存在延迟，写入成功后立即访问从库可能读到旧数据。</p>
 <p>常见解决方案包括关键读取访问主库、写后读访问主库、等待从库达到指定复制进度，以及采用适当的同步复制策略。</p>
-<h3 id="q12-cdcpostgresql-mysql-cdc">Q12. 什么是 CDC？PostgreSQL 和 MySQL 如何实现 CDC？</h3>
+<h4 id="q12-cdcpostgresql-mysql-cdc">Q12. 什么是 CDC？PostgreSQL 和 MySQL 如何实现 CDC？</h4>
 <p>CDC 是数据库变更数据捕获技术，用于将 INSERT、UPDATE 和 DELETE 等数据变化转换为可被外部系统消费的事件。</p>
 <p>PostgreSQL 通常通过 WAL 逻辑解码实现 CDC，MySQL 通常基于 Binlog 实现。</p>
 <p>CDC 可以用于缓存失效、搜索索引更新、数据仓库同步和事件驱动架构。</p>
-<h3 id="q13">Q13. 数据库持久化、复制、高可用与备份有什么区别？</h3>
+<h4 id="q13">Q13. 数据库持久化、复制、高可用与备份有什么区别？</h4>
 <p>持久化解决数据库重启后的数据恢复问题。</p>
 <p>复制通过多个数据库节点保存数据副本，提高数据冗余能力。</p>
 <p>高可用通过故障检测、节点提升和流量切换缩短服务中断时间。</p>
 <p>备份则保存可用于历史恢复的数据副本，主要应对误删除、逻辑错误和严重灾难。</p>
 <p>四种机制分别解决不同层次的可靠性问题，需要结合使用。</p>
-<h3 id="q14-pitr">Q14. 什么是 PITR？数据库误删除后如何恢复？</h3>
+<h4 id="q14-pitr">Q14. 什么是 PITR？数据库误删除后如何恢复？</h4>
 <p>PITR 是时间点恢复，通过加载基础物理备份并重放连续归档的 WAL，将数据库恢复到指定历史时间点。</p>
 <p>发生误删除时，可以选择误操作之前的时间作为恢复目标，在独立环境中恢复数据库，并提取需要找回的数据。</p>
 <p>其前提是拥有有效的基础备份以及完整的相关日志归档。</p>
-<h3 id="q15">Q15. 数据库分区与分库分表有什么区别？</h3>
+<h4 id="q15">Q15. 数据库分区与分库分表有什么区别？</h4>
 <p>数据库分区主要将一张逻辑表拆分为多个物理分区，便于大型表的查询裁剪、数据管理和历史归档。</p>
 <p>分库分表则将数据分散到不同表或数据库节点，以扩展存储容量和系统处理能力。</p>
 <p>分区通常由数据库内部管理，而跨节点分片还需要处理路由、跨分片事务和分布式查询等问题，因此系统复杂度更高。</p>
-<hr />
 <h3 id="_10">第四部分：本阶段重点总结</h3>
-<h3 id="postgresql-mysql">一、PostgreSQL 与 MySQL 核心知识对照</h3>
+<h4 id="postgresql-mysql">一、PostgreSQL 与 MySQL 核心知识对照</h4>
 <table>
 <thead>
 <tr>
@@ -1643,7 +1647,7 @@ VALUES
 </tr>
 </tbody>
 </table>
-<h3 id="_11">二、知识学习优先级</h3>
+<h4 id="_11">二、知识学习优先级</h4>
 <table>
 <thead>
 <tr>
@@ -1715,45 +1719,71 @@ VALUES
 </tr>
 </tbody>
 </table>
-<h3 id="_12">三、本阶段知识体系</h3>
-<div class="codehilite"><pre><code>数据库存储、日志与高可用
-│
-├── 存储机制
-│   ├── Page / Tuple
-│   ├── Heap Table
-│   ├── TOAST
-│   ├── Shared Buffers
-│   └── Dirty Page
-│
-├── 日志机制
-│   ├── PostgreSQL WAL
-│   ├── Checkpoint
-│   ├── MySQL Redo Log
-│   ├── Undo Log
-│   ├── Binlog
-│   └── 两阶段提交
-│
-├── 数据维护
-│   ├── VACUUM
-│   ├── Autovacuum
-│   ├── ANALYZE
-│   ├── HOT Update
-│   └── 表膨胀
-│
-├── 数据复制
-│   ├── 物理流复制
-│   ├── 同步 / 异步复制
-│   ├── 读写分离
-│   ├── 逻辑复制
-│   └── CDC
-│
-└── 可靠性与扩展
-    ├── 逻辑备份 / 物理备份
-    ├── PITR
-    ├── 高可用
-    ├── RPO / RTO
-    └── 分区与分库分表
-</code></pre></div>
+<h4 id="_12">三、本阶段知识体系</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["数据库存储、日志与高可用"]
+    n2["存储机制"]
+    n1 --&gt; n2
+    n3["Page / Tuple"]
+    n2 --&gt; n3
+    n4["Heap Table"]
+    n2 --&gt; n4
+    n5["TOAST"]
+    n2 --&gt; n5
+    n6["Shared Buffers"]
+    n2 --&gt; n6
+    n7["Dirty Page"]
+    n2 --&gt; n7
+    n8["日志机制"]
+    n1 --&gt; n8
+    n9["PostgreSQL WAL"]
+    n8 --&gt; n9
+    n10["Checkpoint"]
+    n8 --&gt; n10
+    n11["MySQL Redo Log"]
+    n8 --&gt; n11
+    n12["Undo Log"]
+    n8 --&gt; n12
+    n13["Binlog"]
+    n8 --&gt; n13
+    n14["两阶段提交"]
+    n8 --&gt; n14
+    n15["数据维护"]
+    n1 --&gt; n15
+    n16["VACUUM"]
+    n15 --&gt; n16
+    n17["Autovacuum"]
+    n15 --&gt; n17
+    n18["ANALYZE"]
+    n15 --&gt; n18
+    n19["HOT Update"]
+    n15 --&gt; n19
+    n20["表膨胀"]
+    n15 --&gt; n20
+    n21["数据复制"]
+    n1 --&gt; n21
+    n22["物理流复制"]
+    n21 --&gt; n22
+    n23["同步 / 异步复制"]
+    n21 --&gt; n23
+    n24["读写分离"]
+    n21 --&gt; n24
+    n25["逻辑复制"]
+    n21 --&gt; n25
+    n26["CDC"]
+    n21 --&gt; n26
+    n27["可靠性与扩展"]
+    n1 --&gt; n27
+    n28["逻辑备份 / 物理备份"]
+    n27 --&gt; n28
+    n29["PITR"]
+    n27 --&gt; n29
+    n30["高可用"]
+    n27 --&gt; n30
+    n31["RPO / RTO"]
+    n27 --&gt; n31
+    n32["分区与分库分表"]
+    n27 --&gt; n32</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>至此，第五阶段完成。数据库的主要理论知识已经基本覆盖。</p>
 <p><strong>第六阶段：Python、SQLAlchemy 与 FastAPI 数据库开发。</strong></p>
 <p>下一阶段将从数据库理论转向实际工程开发，也是与你的就业方向最直接相关的章节。重点学习：</p>
@@ -1768,7 +1798,7 @@ VALUES
 <li>N+1 查询、懒加载与预加载。</li>
 <li>Repository、Service 与事务边界。</li>
 </ul>
-<p>这一阶段需要重点理解 Python 应用究竟是如何与 PostgreSQL 进行交互的，以及如何编写可靠、规范的数据库访问代码。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#_3">一、数据库的物理存储结构</a></li><li class="lv3"><a href="#shared-buffers-buffer-pool">二、Shared Buffers 与 Buffer Pool</a></li><li class="lv3"><a href="#walpostgresql">三、WAL：PostgreSQL 最核心的日志机制</a></li><li class="lv3"><a href="#checkpoint">四、Checkpoint：检查点机制</a></li><li class="lv3"><a href="#mysql">五、MySQL 的三种核心日志</a></li><li class="lv3"><a href="#mysql_1">六、MySQL 为什么需要两阶段提交？</a></li><li class="lv3"><a href="#vacuumpostgresql">七、VACUUM：PostgreSQL 为什么需要清理历史版本？</a></li><li class="lv3"><a href="#analyze">八、ANALYZE：数据库如何了解数据分布？</a></li><li class="lv3"><a href="#postgresql">九、PostgreSQL 的进程模型</a></li><li class="lv3"><a href="#postgresql_1">十、PostgreSQL 主从复制</a></li><li class="lv3"><a href="#cdc">十一、逻辑复制与 CDC</a></li><li class="lv3"><a href="#_5">十二、数据库备份与故障恢复</a></li><li class="lv3"><a href="#_6">十三、数据库高可用与扩展</a></li><li class="lv3"><a href="#_7">十四、分区、分库分表与数据库扩展</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#agenthub">十五、AgentHub 的数据库存储优化</a></li><li class="lv3"><a href="#_8">十六、个人项目的数据库部署建议</a></li><li class="lv3"><a href="#_9">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#q1-wal">Q1. 数据库为什么需要 WAL？</a></li><li class="lv3"><a href="#q2">Q2. 什么是脏页？为什么不立即刷盘？</a></li><li class="lv3"><a href="#q3-checkpoint">Q3. 什么是 Checkpoint？有什么作用？</a></li><li class="lv3"><a href="#q4-mysql-redo-logundo-logbinlog">Q4. MySQL 的 Redo Log、Undo Log、Binlog 有什么区别？</a></li><li class="lv3"><a href="#q5-mysql">Q5. MySQL 为什么需要两阶段提交？</a></li><li class="lv3"><a href="#q6-postgresql-wal-mysql-redo-logbinlog">Q6. PostgreSQL 的 WAL 与 MySQL 的 Redo Log、Binlog 有什么区别？</a></li><li class="lv3"><a href="#q7-postgresql-vacuum">Q7. PostgreSQL 为什么需要 VACUUM？</a></li><li class="lv3"><a href="#q8-vacuumvacuum-full-analyze">Q8. VACUUM、VACUUM FULL 和 ANALYZE 有什么区别？</a></li><li class="lv3"><a href="#q9-postgresql">Q9. 为什么长事务会导致 PostgreSQL 表膨胀？</a></li><li class="lv3"><a href="#q10-postgresql">Q10. PostgreSQL 如何实现主从复制？</a></li><li class="lv3"><a href="#q11">Q11. 什么是读写分离？如何解决主从复制延迟？</a></li><li class="lv3"><a href="#q12-cdcpostgresql-mysql-cdc">Q12. 什么是 CDC？PostgreSQL 和 MySQL 如何实现 CDC？</a></li><li class="lv3"><a href="#q13">Q13. 数据库持久化、复制、高可用与备份有什么区别？</a></li><li class="lv3"><a href="#q14-pitr">Q14. 什么是 PITR？数据库误删除后如何恢复？</a></li><li class="lv3"><a href="#q15">Q15. 数据库分区与分库分表有什么区别？</a></li><li class="lv3"><a href="#_10">第四部分：本阶段重点总结</a></li><li class="lv3"><a href="#postgresql-mysql">一、PostgreSQL 与 MySQL 核心知识对照</a></li><li class="lv3"><a href="#_11">二、知识学习优先级</a></li><li class="lv3"><a href="#_12">三、本阶段知识体系</a></li></ul></div></aside></div>'
+<p>这一阶段需要重点理解 Python 应用究竟是如何与 PostgreSQL 进行交互的，以及如何编写可靠、规范的数据库访问代码。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_9">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#_10">第四部分：本阶段重点总结</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="postgresql:07",moduleId="postgresql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

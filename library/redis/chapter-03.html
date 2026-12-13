@@ -15,17 +15,19 @@
 <li>如何在 Python、FastAPI 和 AI Agent 项目中使用 Redis？</li>
 </ul>
 <p>不需要刻意背诵命令，重点是理解每种数据结构的设计目的，以及什么时候应该使用它。</p>
-<hr />
 <h3 id="redis">一、Redis 是什么？</h3>
 <p>Redis 是一个基于内存的键值型数据存储系统，支持多种数据结构、数据持久化、原子操作、消息传递等能力，通常用于缓存、计数器、临时状态存储和并发控制。</p>
 <p>Redis 最基础的存储方式就是 Key-Value。</p>
-<div class="codehilite"><pre><code>Key                         Value
-──────────────────────────────────────
-user:1001:name              &quot;Alice&quot;
-user:1001:token_usage       12000
-agent:task:001:status       &quot;running&quot;
-agent:session:001           {...}
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Key Value"]
+    n2["user:1001:name 'Alice'"]
+    n3["user:1001:token_usage 12000"]
+    n4["agent:task:001:status 'running'"]
+    n5["agent:session:001 (...)"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>从使用方式上，可以暂时把 Redis 理解为一个独立运行、支持网络访问、多个进程可以共享的高级字典。</p>
 <p>不过，与 Python 的 <code>dict</code> 相比，Redis 支持过期时间、持久化、丰富的数据类型和原子命令，也能够被多个服务实例同时访问。</p>
 <h4 id="1-redis">1. 为什么已经有数据库，还需要 Redis？</h4>
@@ -83,20 +85,22 @@ agent:session:001           {...}
 </table>
 <p>两者通常不是替代关系，而是配合使用。</p>
 <p>以 AgentHub 为例，可以采用以下架构：</p>
-<div class="codehilite"><pre><code>                 FastAPI 后端
-                      │
-          ┌───────────┼───────────┐
-          ▼           ▼           ▼
-        Redis      PostgreSQL    向量数据库
-          │           │           │
-      会话缓存      用户信息      文档向量
-      接口限流      评测结果      知识检索
-      临时状态      审批记录      相似度计算
-      任务队列      执行证据
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>这里是可采用的设计方案，并不代表你当前的项目已经实现了这些 Redis 功能。</p>
 <p><strong>基本设计原则：重要业务数据交给持久化数据库，高频访问数据和临时状态可以交给 Redis。</strong></p>
-<hr />
 <h3 id="redis_1">二、Redis 为什么快？</h3>
 <p>这是 Redis 最经典的面试问题之一，主要从四个方面理解。</p>
 <h4 id="1">1. 基于内存存储</h4>
@@ -136,31 +140,36 @@ agent:session:001           {...}
 <p>现在只需要知道 Redis 并不是简单地把数据放进内存，还针对不同数据类型优化了存储和访问效率。底层实现放到第五阶段再学习。</p>
 <h4 id="3">3. 核心命令采用单线程执行</h4>
 <p>Redis 的常规核心命令主要由主线程串行执行，减少了多线程竞争共享数据时产生的锁开销和线程切换开销。</p>
-<div class="codehilite"><pre><code>客户端 A ── 请求 A ──┐
-客户端 B ── 请求 B ──┼──→ 命令执行线程
-客户端 C ── 请求 C ──┘
-
-                       请求 A
-                          ↓
-                       请求 B
-                          ↓
-                       请求 C
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["客户端 A 请求 A"]
+    n2["客户端 B 请求 B ┼ 命令执行线程"]
+    n3["客户端 C 请求 C"]
+    n4["请求 A"]
+    n5["请求 B"]
+    n6["请求 C"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这也是 Redis 的许多单条命令天然具有原子性的原因之一。</p>
 <p>但需要注意，<strong>Redis 的单线程并不意味着整个 Redis 进程只有一个线程。</strong> 网络 I/O、后台持久化、异步释放内存等工作可以由其他线程或进程承担。</p>
 <h4 id="4-io">4. I/O 多路复用</h4>
 <p>结合我们之前学习的计算机网络，I/O 多路复用允许一个线程同时监听多个 Socket，避免为了每个连接都创建一个线程。</p>
-<div class="codehilite"><pre><code>Socket 1 ───┐
-Socket 2 ───┤
-Socket 3 ───┼──→ I/O 多路复用器
-Socket 4 ───┤       epoll 等
-Socket 5 ───┘          │
-                       ▼
-                  就绪事件处理
-                       │
-                       ▼
-                    执行命令
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Socket 1"]
+    n2["Socket 2"]
+    n3["Socket 3 ┼ I/O 多路复用器"]
+    n4["Socket 4 ┤ epoll 等"]
+    n5["Socket 5"]
+    n6["就绪事件处理"]
+    n7["执行命令"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>没有数据到达的连接不需要占用一个线程持续等待，只有发生就绪事件的连接才需要处理。</p>
 <p>因此，Redis 可以同时管理大量客户端连接，同时保持核心命令执行的高效率。</p>
 <h4 id="redis_2">面试题：Redis 为什么这么快？</h4>
@@ -180,7 +189,6 @@ Socket 5 ───┘          │
 <p>因此，实际开发中应该避免大 Key、复杂计算以及一次性扫描大量数据等操作。[<a href="https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Diagnosing latency issues</a>; <a href="https://redis.io/docs/latest/management/optimization/benchmarks/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis benchmark</a>]</p>
 <p>还需要区分两个概念：</p>
 <p><strong>并发是同时管理多个任务，并行是同时执行多个任务。</strong> Redis 可以支持大量并发连接，但核心命令主要是串行执行的。</p>
-<hr />
 <h3 id="redis_3">三、Redis 的安装与基本使用</h3>
 <p>如果你已经安装 Docker，可以直接启动一个 Redis 实例进行学习。</p>
 <div class="codehilite"><pre><code>docker run -d --name redis -p 127.0.0.1:6379:6379 redis:8
@@ -246,7 +254,6 @@ print(r.get(&quot;name&quot;))
 </tbody>
 </table>
 <p>后面的代码示例均使用这个 <code>r</code> 对象。</p>
-<hr />
 <h3 id="redis_4">四、Redis 五种核心数据类型</h3>
 <p>Redis 最重要的特点之一，就是 Value 不仅可以是字符串，还可以是多种数据结构。</p>
 <p>String：单值；Hash：字段映射；List：有序可重复；Set：无序不重复；ZSet：按分数排序且成员不重复。</p>
@@ -338,15 +345,18 @@ r.set(&quot;tokens&quot;, tokens)
 </code></pre></div>
 <p>因为读取和写入之间可能插入其他客户端的操作。</p>
 <p>这与我们之前学习的原子操作是相通的，第三阶段会详细讲解。</p>
-<hr />
 <h4 id="2-hash">2. Hash：哈希</h4>
 <p>Hash 用于存储具有多个字段的对象，类似于 Python 中的字典。</p>
-<div class="codehilite"><pre><code>agent:task:001
-    ├── status   : running
-    ├── progress : 60
-    ├── model    : deepseek
-    └── user_id  : 1001
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["agent:task:001"]
+    n2["status   : running"]
+    n1 --&gt; n2
+    n3["progress : 60"]
+    n1 --&gt; n3
+    n4["model    : deepseek"]
+    n1 --&gt; n4
+    n5["user_id  : 1001"]
+    n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>基本操作：</p>
 <div class="codehilite"><pre><code>r.hset(&quot;agent:task:001&quot;, mapping={
     &quot;status&quot;: &quot;running&quot;,
@@ -448,7 +458,6 @@ r.hincrby(&quot;agent:task:001&quot;, &quot;progress&quot;, 10)
 <div class="codehilite"><pre><code>r.hset(&quot;eval:task:001&quot;, &quot;progress&quot;, 75)
 </code></pre></div>
 <p>因此，<strong>完整对象缓存优先考虑 String，频繁修改独立字段的对象优先考虑 Hash。</strong></p>
-<hr />
 <h4 id="3-list">3. List：列表</h4>
 <p>List 是一个有序、允许重复的元素集合，支持从两端插入和删除元素。</p>
 <div class="codehilite"><pre><code>           Redis List
@@ -531,7 +540,6 @@ messages = r.lrange(key, 0, -1)
 </code></pre></div>
 <p>这里需要注意，<code>RPUSH</code> 和 <code>LTRIM</code> 是两个独立命令，如果需要严格保证两者作为整体执行，就要使用事务或 Lua 脚本。</p>
 <p>此外，List 可以实现简单的任务队列，但直接弹出任务后，如果 Worker 宕机，任务可能丢失。因此可靠任务队列更适合使用 Redis Streams 或成熟的消息队列框架。</p>
-<hr />
 <h4 id="4-set">4. Set：集合</h4>
 <p>Set 是无序、不重复的元素集合，支持交集、并集和差集等操作。</p>
 <p>与 Python 的 <code>set</code> 很相似。</p>
@@ -609,7 +617,6 @@ r.sinter(&quot;agent:A:tools&quot;, &quot;agent:B:tools&quot;)
 <div class="codehilite"><pre><code>&lt;svg viewBox=&quot;0 0 340 170&quot; width=&quot;100%&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;circle cx=&quot;117&quot; cy=&quot;83&quot; r=&quot;71&quot; fill=&quot;#3b82f6&quot; fill-opacity=&quot;.13&quot; stroke=&quot;#3b82f6&quot; /&gt;&lt;circle cx=&quot;223&quot; cy=&quot;83&quot; r=&quot;71&quot; fill=&quot;#16a34a&quot; fill-opacity=&quot;.13&quot; stroke=&quot;#16a34a&quot; /&gt;&lt;text x=&quot;84&quot; y=&quot;46&quot; fill=&quot;currentColor&quot; font-size=&quot;11&quot; text-anchor=&quot;middle&quot;&gt;Agent A&lt;/text&gt;&lt;text x=&quot;256&quot; y=&quot;46&quot; fill=&quot;currentColor&quot; font-size=&quot;11&quot; text-anchor=&quot;middle&quot;&gt;Agent B&lt;/text&gt;&lt;text x=&quot;98&quot; y=&quot;88&quot; fill=&quot;currentColor&quot; font-size=&quot;13&quot; text-anchor=&quot;middle&quot;&gt;python&lt;/text&gt;&lt;text x=&quot;243&quot; y=&quot;88&quot; fill=&quot;currentColor&quot; font-size=&quot;13&quot; text-anchor=&quot;middle&quot;&gt;weather&lt;/text&gt;&lt;text x=&quot;170&quot; y=&quot;75&quot; fill=&quot;currentColor&quot; font-size=&quot;12&quot; text-anchor=&quot;middle&quot; font-weight=&quot;bold&quot;&gt;search&lt;/text&gt;&lt;text x=&quot;170&quot; y=&quot;95&quot; fill=&quot;currentColor&quot; font-size=&quot;12&quot; text-anchor=&quot;middle&quot; font-weight=&quot;bold&quot;&gt;sql&lt;/text&gt;&lt;text x=&quot;170&quot; y=&quot;166&quot; fill=&quot;currentColor&quot; font-size=&quot;11&quot; text-anchor=&quot;middle&quot;&gt;交集：共同支持的工具&lt;/text&gt;&lt;/svg&gt;
 </code></pre></div>
 <p>Set 的核心价值就是<strong>去重、快速判断成员是否存在，以及集合运算</strong>。</p>
-<hr />
 <h4 id="5-sorted-setzset">5. Sorted Set：有序集合（ZSet）</h4>
 <p>ZSet 与 Set 一样不允许成员重复，但每个成员都关联一个 <code>score</code>，Redis 根据 score 进行排序。</p>
 <p>例如在 AgentHub 中，根据评测得分构建 Agent 排行榜。</p>
@@ -723,7 +730,6 @@ r.zincrby(&quot;agent:ranking&quot;, 5, &quot;Agent B&quot;)
 </tbody>
 </table>
 <p>这五种数据类型是基础，但 Redis 还有 Stream、Bitmap、HyperLogLog、GEO 等其他类型，后续只学习与你的项目相关的部分。[<a href="https://redis.io/docs/latest/develop/data-types/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis data types</a>]</p>
-<hr />
 <h3 id="key-ttl">五、Key 的管理与过期机制（TTL）</h3>
 <p>TTL（Time To Live）表示一个 Key 的剩余生存时间。</p>
 <p>这是 Redis 相比普通字典非常重要的功能，也是实现缓存、临时会话、分布式锁等功能的基础。</p>
@@ -847,7 +853,6 @@ r.set(&quot;session&quot;, &quot;value2&quot;)
 </code></pre></div>
 <p>而像 <code>HSET</code>、<code>INCR</code> 这类修改已有值的命令，通常不会清除 Key 原本的 TTL。</p>
 <p>这些细节在实现会话管理、限流和临时任务状态时非常重要。</p>
-<hr />
 <h3 id="redis-fastapi">六、Redis 如何集成 FastAPI？</h3>
 <p>对于你的就业方向，掌握 Python 异步客户端比掌握大量 Redis 命令更加重要。</p>
 <h4 id="1_2">1. 同步与异步客户端</h4>
@@ -870,15 +875,16 @@ result = await r.get(&quot;key&quot;)
 <h4 id="2_1">2. 为什么需要连接池？</h4>
 <p>如果每次 HTTP 请求都重新创建 Redis TCP 连接，就会产生额外的网络开销。</p>
 <p>连接池通过复用已经建立的连接来解决这个问题。</p>
-<div class="codehilite"><pre><code>           FastAPI 请求
-
-Request A ──┐
-Request B ──┤
-Request C ──┼──→ Redis 连接池
-Request D ──┘     ├── TCP连接1 ──┐
-                  ├── TCP连接2 ──┼──→ Redis
-                  └── TCP连接3 ──┘
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["FastAPI 请求"]
+    n2["Request A"]
+    n3["Request B"]
+    n4["Request C ──┼──→ Redis 连接池"]
+    n5["Request D ──┘     ├── TCP连接1"]
+    n6["TCP连接2 ──┼──→ Redis"]
+    n5 --&gt; n6
+    n7["TCP连接3"]
+    n5 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>处理流程：</p>
 <div class="codehilite"><pre><code>获取连接
    ↓
@@ -961,7 +967,6 @@ async def visit(request: Request):
 </table>
 <p>异步客户端的初始化和关闭方式也符合 redis-py 官方推荐的资源管理模式。[<a href="https://redis.io/docs/latest/develop/clients/redis-py/async/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Asynchronous operations with redis-py</a>]</p>
 <p>这里的代码属于基础教学版本，Redis 连接失败时会导致应用启动失败。实际项目需要根据 Redis 承担的是可选缓存还是关键业务功能，决定是否允许降级运行，并补充超时、异常处理和监控。</p>
-<hr />
 <h3 id="redis_5">七、结合自己的项目理解 Redis</h3>
 <p>对于 AgentHub 和 Interview-Forge，第一阶段学完之后，你已经能够初步判断哪些功能适合引入 Redis。</p>
 <table>
@@ -1027,23 +1032,31 @@ async def visit(request: Request):
 </table>
 <h4 id="redis_6">哪些数据不应该只存储在 Redis？</h4>
 <p>结合 AgentHub 的评测体系，尤其需要注意数据的权威性。</p>
-<div class="codehilite"><pre><code>PostgreSQL：业务事实与权威记录
-├── Agent评测最终结果
-├── 工具调用执行证据
-├── 人工审批记录
-├── 用户权限配置
-└── 任务最终执行状态
-
-Redis：运行时辅助数据
-├── 任务实时进度
-├── 临时缓存
-├── 请求计数
-├── 并发控制
-└── 可重建的临时状态
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["PostgreSQL：业务事实与权威记录"]
+    n2["Agent评测最终结果"]
+    n1 --&gt; n2
+    n3["工具调用执行证据"]
+    n1 --&gt; n3
+    n4["人工审批记录"]
+    n1 --&gt; n4
+    n5["用户权限配置"]
+    n1 --&gt; n5
+    n6["任务最终执行状态"]
+    n1 --&gt; n6
+    n7["Redis：运行时辅助数据"]
+    n8["任务实时进度"]
+    n7 --&gt; n8
+    n9["临时缓存"]
+    n7 --&gt; n9
+    n10["请求计数"]
+    n7 --&gt; n10
+    n11["并发控制"]
+    n7 --&gt; n11
+    n12["可重建的临时状态"]
+    n7 --&gt; n12</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如 Redis 中的 <code>status=success</code>，不能直接作为 Agent 已经完成真实业务操作的证明。真正的成功需要由执行结果和核验证据确定。</p>
 <p>这与你之前 AgentHub 评测体系中强调的证据核验、执行结果和业务成功判定是相通的。</p>
-<hr />
 <h3 id="_6">八、第一阶段高频面试题</h3>
 <p>以下采用面试式结构化回答，不再进行教学式展开。</p>
 <h4 id="q1redis">Q1：Redis 是什么？主要应用场景有哪些？</h4>
@@ -1083,7 +1096,6 @@ Redis：运行时辅助数据
 <p>第三，并发控制，实现接口限流、原子计数和辅助幂等控制。</p>
 <p>第四，异步任务处理，支持 Agent 批量评测、知识库处理和后台任务调度。</p>
 <p>同时，核心业务数据和可审计的执行证据仍由持久化数据库管理，避免将 Redis 临时状态作为业务事实的唯一依据。</p>
-<hr />
 <h3 id="_7">九、本阶段需要掌握到什么程度？</h3>
 <table>
 <thead>

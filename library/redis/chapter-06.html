@@ -36,8 +36,8 @@
 <li>Redis、Kafka、RabbitMQ 的技术选型。</li>
 </ul>
 <h3 id="_2">第一部分：核心知识学习</h3>
-<h3 id="_3">一、为什么需要消息队列？</h3>
-<h4 id="1">1. 同步任务与异步任务</h4>
+<h4 id="_3">一、为什么需要消息队列？</h4>
+<h5 id="1">1. 同步任务与异步任务</h5>
 <p>假设 AgentHub 提供一个批量评测接口，需要对 100 个测试用例进行 Agent 执行与结果评分，整个过程需要几分钟。</p>
 <p>如果采用同步处理：</p>
 <div class="codehilite"><pre><code>用户提交评测请求
@@ -61,33 +61,31 @@ FastAPI 接收请求
 </code></pre></div>
 <p>这种方式存在几个问题：HTTP 连接长期占用、请求可能超时、客户端断开后任务管理困难，并且大量耗时任务会增加服务压力。</p>
 <p>使用消息队列后：</p>
-<div class="codehilite"><pre><code>用户提交评测请求
-       │
-       ▼
-FastAPI 创建任务
-       │
-       ├── 返回 task_id ──→ 用户
-       │
-       ▼
-    消息队列
-       │
-       ▼
-     Worker
-       │
-       ▼
-执行评测并保存结果
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["用户提交评测请求"]
+    n2["▼"]
+    n3["FastAPI 创建任务"]
+    n4["返回 task_id ──→ 用户"]
+    n3 --&gt; n4
+    n5["▼"]
+    n6["消息队列"]
+    n7["▼"]
+    n8["Worker"]
+    n9["▼"]
+    n10["执行评测并保存结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>用户提交任务后立即获得任务 ID，后台 Worker 独立执行任务，前端可以通过轮询、SSE 或 WebSocket 获取任务进度。</p>
-<h4 id="2">2. 消息队列的三个核心作用</h4>
+<h5 id="2">2. 消息队列的三个核心作用</h5>
 <p><strong>① 异步处理</strong></p>
 <p>将耗时操作移出 HTTP 请求处理链路，缩短接口响应时间。</p>
 <p>例如文档解析、批量评测、发送邮件、在线判题。</p>
 <p><strong>② 系统解耦</strong></p>
 <p>生产者只需要发送任务，不需要关心消费者如何实现任务。</p>
-<div class="codehilite"><pre><code>FastAPI ──→ 消息队列 ──→ Python Worker
-                    ├──→ Java Worker
-                    └──→ GPU Worker
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["FastAPI ──→ 消息队列 ──→ Python Worker"]
+    n2["→ Java Worker"]
+    n1 --&gt; n2
+    n3["→ GPU Worker"]
+    n1 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>API 服务和任务执行服务可以独立开发、部署和扩容。</p>
 <p><strong>③ 流量削峰</strong></p>
 <p>假设在线判题系统瞬间收到 1000 个提交，但服务器每秒只能处理 20 个任务。</p>
@@ -103,17 +101,17 @@ FastAPI 创建任务
       判题服务
 </code></pre></div>
 <p>消息队列将瞬时流量转化为可控的任务处理速度，防止大量任务同时争抢 CPU、GPU 和内存资源。</p>
-<h3 id="_4">二、消息队列的基本概念</h3>
-<div class="codehilite"><pre><code>Producer                 Broker                 Consumer
- 生产者                  消息中间件                消费者
-   │                        │                       │
-   └────── 发送消息 ──────→│                       │
-                            └────── 投递消息 ─────→│
-                                                    │
-                                                 执行任务
-                                                    │
-                            │←────── ACK确认 ───────┘
-</code></pre></div>
+<h4 id="_4">二、消息队列的基本概念</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Producer                 Broker               "]
+    n2["生产者                  消息中间件                消费者"]
+    n3["发送消息 ──────→"]
+    n2 --&gt; n3
+    n4["投递消息 ─────→"]
+    n3 --&gt; n4
+    n5["执行任务"]
+    n6["←────── ACK确认"]
+    n3 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -160,7 +158,7 @@ FastAPI 创建任务
 </tr>
 </tbody>
 </table>
-<h4 id="_5">异步编程与异步任务的区别</h4>
+<h5 id="_5">异步编程与异步任务的区别</h5>
 <p>之前学习的 Python <code>async/await</code> 主要解决等待 I/O 时的线程利用效率问题，而消息队列解决的是任务与请求生命周期解耦的问题。</p>
 <table>
 <thead>
@@ -201,10 +199,9 @@ FastAPI 创建任务
 <p>例如 FastAPI 使用 <code>await llm.ainvoke()</code>，虽然等待期间可以处理其他请求，但当前 HTTP 请求仍然需要等待 LLM 返回。</p>
 <p>消息队列则可以让 HTTP 请求提前结束，任务继续由独立 Worker 执行。</p>
 <p>两种技术可以同时使用：Worker 内部也可以通过 <code>asyncio</code> 并发执行多个 I/O 密集型任务。</p>
-<hr />
-<h3 id="redis-list">三、Redis List：最简单的消息队列</h3>
+<h4 id="redis-list">三、Redis List：最简单的消息队列</h4>
 <p>第一阶段学习过 List，它支持从两端插入和删除元素，因此天然适合实现 FIFO 队列。</p>
-<h4 id="1_1">1. 基本实现</h4>
+<h5 id="1_1">1. 基本实现</h5>
 <div class="codehilite"><pre><code>生产者                                 消费者
   │                                      ▲
   ▼                                      │
@@ -227,7 +224,7 @@ task = r.lpop(&quot;task_queue&quot;)
 print(task)
 # task_001
 </code></pre></div>
-<h4 id="2_1">2. 阻塞式消费</h4>
+<h5 id="2_1">2. 阻塞式消费</h5>
 <p>如果队列中暂时没有任务，<code>LPOP</code> 会立即返回空值。</p>
 <p>消费者如果不断循环查询，就会产生大量无效请求，这种方式称为忙轮询。</p>
 <p>Redis 提供了阻塞式命令 <code>BLPOP</code>。</p>
@@ -253,7 +250,7 @@ BLPOP 阻塞等待
 执行任务
 </code></pre></div>
 <p>阻塞的是当前客户端连接，Redis 仍然能够处理其他客户端的请求。</p>
-<h4 id="3-list">3. List 的消息丢失问题</h4>
+<h5 id="3-list">3. List 的消息丢失问题</h5>
 <p>普通 List 队列在消费者取出消息时，就已经将消息从 Redis 中删除。</p>
 <div class="codehilite"><pre><code>队列中存在 task_001
          │
@@ -270,16 +267,27 @@ Worker 突然宕机
 任务尚未执行，但消息已经丢失
 </code></pre></div>
 <p>一种改进方案是引入处理中队列。</p>
-<div class="codehilite"><pre><code>待处理队列              处理中队列
-┌──────────┐           ┌──────────┐
-│  task_1  │ ────────→ │  task_1  │
-│  task_2  │  原子移动  │          │
-│  task_3  │           └────┬─────┘
-└──────────┘                │
-                         执行成功
-                            │
-                         删除任务
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>task_1</th>
+<th>────────→</th>
+<th>task_1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>task_2</td>
+<td>原子移动</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>使用 <code>BLMOVE</code> 原子地将任务从待处理队列移动到处理中队列：</p>
 <div class="codehilite"><pre><code>task = r.blmove(
     &quot;task_queue&quot;,
@@ -297,25 +305,24 @@ if task:
 </code></pre></div>
 <p>再增加超时检测机制，将长时间没有完成的任务重新放回待处理队列，就可以实现基本的故障恢复。</p>
 <p>不过这种方式需要自行维护任务领取时间、重试次数、任务身份等信息。Redis Stream 已经提供了更完整的消息消费机制。[<a href="https://redis.io/docs/latest/commands/LMOVE/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">LMOVE</a>; <a href="https://redis.io/docs/latest/develop/use-cases/job-queue/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis job queue</a>]</p>
-<hr />
-<h3 id="redis-pubsub">四、Redis Pub/Sub：发布订阅机制</h3>
+<h4 id="redis-pubsub">四、Redis Pub/Sub：发布订阅机制</h4>
 <p>Pub/Sub 是 Publish/Subscribe 的缩写，表示发布订阅。</p>
 <p>与 List 的竞争消费不同，Pub/Sub 可以将同一条消息广播给多个订阅者。</p>
-<h4 id="1_2">1. 工作原理</h4>
-<div class="codehilite"><pre><code>                       Publisher
-                         发布者
-                            │
-                            ▼
-                    Channel: events
-                            │
-              ┌─────────────┼─────────────┐
-              ▼             ▼             ▼
-          Subscriber A  Subscriber B  Subscriber C
-
-              三个订阅者都收到同一条消息
-</code></pre></div>
+<h5 id="1_2">1. 工作原理</h5>
+<table>
+<thead>
+<tr>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>发布者不需要知道具体有哪些订阅者，只需要向指定 Channel 发布消息。</p>
-<h4 id="2-python">2. Python 实现</h4>
+<h5 id="2-python">2. Python 实现</h5>
 <p>发布者：</p>
 <div class="codehilite"><pre><code>import json
 
@@ -375,18 +382,22 @@ for message in pubsub.listen():
 <div class="codehilite"><pre><code>pubsub.psubscribe(&quot;agent:task:*&quot;)
 </code></pre></div>
 <p>可以订阅所有符合该模式的频道。</p>
-<h4 id="3-pubsub">3. Pub/Sub 的核心特点</h4>
+<h5 id="3-pubsub">3. Pub/Sub 的核心特点</h5>
 <p>Pub/Sub 采用即时消息广播机制，不会为离线订阅者保存历史消息。</p>
-<div class="codehilite"><pre><code>时间       发布者                 订阅者
-─────────────────────────────────────────
- T1       发布消息A               在线，收到A
- T2                              断开连接
- T3       发布消息B               离线，错过B
- T4                              重新连接
- T5       发布消息C               在线，收到C
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["时间 发布者 订阅者"]
+    n2["T1 发布消息A 在线，收到A"]
+    n3["T2 断开连接"]
+    n4["T3 发布消息B 离线，错过B"]
+    n5["T4 重新连接"]
+    n6["T5 发布消息C 在线，收到C"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>因此 Pub/Sub 没有可靠的消息确认、历史消息回放和失败重试机制，属于 <strong>At-most-once（最多一次）</strong> 的消息投递方式。[<a href="https://redis.io/docs/latest/develop/pubsub/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis Pub/sub</a>]</p>
-<h4 id="4-pubsub">4. Pub/Sub 的实际应用</h4>
+<h5 id="4-pubsub">4. Pub/Sub 的实际应用</h5>
 <p>Pub/Sub 适合实时通知类场景：</p>
 <table>
 <thead>
@@ -423,19 +434,14 @@ for message in pubsub.listen():
 </tbody>
 </table>
 <p>例如多个 FastAPI 实例之间的 WebSocket 通信：</p>
-<div class="codehilite"><pre><code>Worker
-   │
-   ▼
-Redis Pub/Sub
-   │
-   ├──────────────┐
-   ▼              ▼
-FastAPI A      FastAPI B
-   │              │
-WebSocket      WebSocket
-   │              │
-用户 A          用户 B
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Worker"]
+    n2["▼"]
+    n3["Redis Pub/Sub"]
+    n4["▼              ▼"]
+    n5["FastAPI A      FastAPI B"]
+    n6["WebSocket      WebSocket"]
+    n7["用户 A          用户 B"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>即使任务由 Worker 执行，用户连接到任意一个 FastAPI 实例，都可以收到实时通知。</p>
 <p>对于任务进度，通常采用：</p>
 <div class="codehilite"><pre><code>Hash / 数据库：保存最新进度
@@ -444,27 +450,29 @@ Pub/Sub：通知进度发生变化
 </code></pre></div>
 <p>这样用户重新连接时，可以主动查询最新状态，不依赖历史通知。</p>
 <p><strong>Pub/Sub 适合传递通知，Stream 更适合承载需要可靠处理的任务。</strong></p>
-<hr />
-<h3 id="redis-stream">五、Redis Stream：可靠消息队列</h3>
+<h4 id="redis-stream">五、Redis Stream：可靠消息队列</h4>
 <p>Stream 是 Redis 专门为消息流和事件处理设计的数据类型，支持消息存储、历史读取、消费者组、消息确认和失败任务重新领取。</p>
 <p>这是本阶段最重要的 Redis 数据结构。</p>
-<h4 id="1-stream">1. Stream 的数据结构</h4>
+<h5 id="1-stream">1. Stream 的数据结构</h5>
 <p>Stream 可以理解为一个不断追加的消息日志。</p>
-<div class="codehilite"><pre><code>Stream: eval:tasks
-
-消息ID                 消息内容
-────────────────────────────────────────────
-1800000000000-0       task_id=001, type=eval
-1800000000001-0       task_id=002, type=eval
-1800000000001-1       task_id=003, type=eval
-1800000000002-0       task_id=004, type=eval
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Stream: eval:tasks"]
+    n2["消息ID 消息内容"]
+    n3["1800000000000-0 task_id=001, type=eval"]
+    n4["1800000000001-0 task_id=002, type=eval"]
+    n5["1800000000001-1 task_id=003, type=eval"]
+    n6["1800000000002-0 task_id=004, type=eval"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>每条消息包含一个唯一的 Stream ID，以及多个 Field-Value 字段。</p>
 <p>消息 ID 通常采用：</p>
 <div class="codehilite"><pre><code>毫秒时间戳-序列号
 </code></pre></div>
 <p>例如同一毫秒内产生多条消息，就通过序列号进行区分。</p>
-<h4 id="2_2">2. 基本操作</h4>
+<h5 id="2_2">2. 基本操作</h5>
 <p>添加消息：</p>
 <div class="codehilite"><pre><code>message_id = r.xadd(
     &quot;eval:tasks&quot;,
@@ -492,7 +500,7 @@ print(message_id)
 )
 </code></pre></div>
 <p><code>XREAD</code> 根据指定 ID 读取之后的消息，本身不会删除消息。</p>
-<h4 id="3-stream">3. Stream 常用命令</h4>
+<h5 id="3-stream">3. Stream 常用命令</h5>
 <table>
 <thead>
 <tr>
@@ -552,41 +560,41 @@ print(message_id)
 </tbody>
 </table>
 <p>重点掌握 <code>XADD</code>、<code>XREADGROUP</code>、<code>XACK</code>、<code>XPENDING</code>、<code>XAUTOCLAIM</code>。</p>
-<hr />
-<h3 id="consumer-group">六、消费者组（Consumer Group）</h3>
-<h4 id="1_3">1. 为什么需要消费者组？</h4>
+<h4 id="consumer-group">六、消费者组（Consumer Group）</h4>
+<h5 id="1_3">1. 为什么需要消费者组？</h5>
 <p>假设 AgentHub 有三个 Worker，负责执行批量评测任务。</p>
 <p>如果三个 Worker 独立使用 <code>XREAD</code>，可能分别读取到相同的任务。</p>
 <p>消费者组可以协调这些 Worker，让它们共同分担任务。</p>
-<div class="codehilite"><pre><code>              Stream: eval:tasks
-
-             [T1][T2][T3][T4][T5][T6]
-                         │
-                         ▼
-                Consumer Group
-                  eval_workers
-                         │
-            ┌────────────┼────────────┐
-            ▼            ▼            ▼
-         Worker A     Worker B     Worker C
-          T1 T4        T2 T5        T3 T6
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>在同一个消费者组中，一条新消息通常只分配给其中一个消费者，失败后可以重新分配。</p>
-<h4 id="2_3">2. 同组消费与不同组消费</h4>
+<h5 id="2_3">2. 同组消费与不同组消费</h5>
 <p>同一个 Stream 可以拥有多个独立的消费者组。</p>
-<div class="codehilite"><pre><code>               Stream: agent:events
-                  [E1][E2][E3]
-                         │
-          ┌──────────────┴──────────────┐
-          ▼                             ▼
-    Consumer Group A              Consumer Group B
-      执行统计组                      审计处理组
-          │                             │
-      A1      A2                    B1      B2
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>同一组内部进行任务分担，不同组之间独立消费，各自维护读取进度。</p>
 <p>例如 Agent 执行事件可以同时用于运行统计、监控告警和审计处理。</p>
-<h4 id="3">3. 创建消费者组</h4>
+<h5 id="3">3. 创建消费者组</h5>
 <div class="codehilite"><pre><code>r.xgroup_create(
     name=&quot;eval:tasks&quot;,
     groupname=&quot;eval_workers&quot;,
@@ -626,7 +634,7 @@ print(message_id)
 </tbody>
 </table>
 <p>消费者组通常在系统初始化时创建一次。</p>
-<h4 id="4">4. 消费者读取任务</h4>
+<h5 id="4">4. 消费者读取任务</h5>
 <div class="codehilite"><pre><code>messages = r.xreadgroup(
     groupname=&quot;eval_workers&quot;,
     consumername=&quot;worker_01&quot;,
@@ -637,10 +645,9 @@ print(message_id)
 </code></pre></div>
 <p>其中 <code>&gt;</code> 表示读取尚未分配给该消费者组的新增消息。</p>
 <p>每个 Worker 应拥有独立的消费者名称。</p>
-<hr />
-<h3 id="ack-pending-list">七、ACK 与 Pending List</h3>
+<h4 id="ack-pending-list">七、ACK 与 Pending List</h4>
 <p>这是理解可靠消息队列最关键的一部分。</p>
-<h4 id="1-ack">1. ACK 消息确认</h4>
+<h5 id="1-ack">1. ACK 消息确认</h5>
 <p>ACK（Acknowledgement）表示消费者确认消息已经处理完成。</p>
 <p>Stream 与 List 最大的区别之一，就是消费者读取消息后，消息不会立即从 Stream 中删除。</p>
 <div class="codehilite"><pre><code>Stream 中存在 task_001
@@ -683,26 +690,21 @@ for stream_name, entries in messages:
             message_id
         )
 </code></pre></div>
-<h4 id="2-pelpending-entries-list">2. PEL（Pending Entries List）</h4>
+<h5 id="2-pelpending-entries-list">2. PEL（Pending Entries List）</h5>
 <p>Redis 会为消费者组维护 PEL，即待确认消息列表。</p>
 <p>它用于记录已经分配给消费者、但尚未确认完成的消息。</p>
-<div class="codehilite"><pre><code>Stream
-┌───────────────────────────────────────┐
-│ T1   T2   T3   T4   T5   T6           │
-└───────────────────────────────────────┘
-
-Consumer Group: eval_workers
-
-已确认：T1、T2
-
-Pending Entries List：
-┌───────────────────────────────────────┐
-│ T3  → Worker A                        │
-│ T4  → Worker B                        │
-└───────────────────────────────────────┘
-
-尚未分配：T5、T6
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Stream"]
+    n2["T1   T2   T3   T4   T5   T6"]
+    n1 --&gt; n2
+    n3["Consumer Group: eval_workers"]
+    n4["已确认：T1、T2"]
+    n5["Pending Entries List："]
+    n6["T3  → Worker A"]
+    n5 --&gt; n6
+    n7["T4  → Worker B"]
+    n5 --&gt; n7
+    n8["尚未分配：T5、T6"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>通过 PEL，系统可以知道哪些消息还没有完成、由哪个消费者负责、已经被投递过多少次。</p>
 <p>查询待确认消息：</p>
 <div class="codehilite"><pre><code>pending = r.xpending(
@@ -713,8 +715,7 @@ Pending Entries List：
 print(pending)
 </code></pre></div>
 <p><code>XACK</code> 只会删除当前消费者组中的 PEL 记录，原始消息仍然保存在 Stream 中，因此可以继续被其他消费者组读取。[<a href="https://redis.io/docs/latest/commands/xack/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">XACK</a>; <a href="https://redis.io/docs/latest/commands/xpending/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">XPENDING</a>]</p>
-<hr />
-<h3 id="worker">八、Worker 宕机与任务恢复</h3>
+<h4 id="worker">八、Worker 宕机与任务恢复</h4>
 <p>假设 Worker A 领取了任务，但在执行过程中宕机。</p>
 <div class="codehilite"><pre><code>Worker A 获取 Task 001
           │
@@ -758,8 +759,7 @@ PEL 中仍然记录 Task 001 属于 Worker A
 <p>Stream 不会仅因为消息超时就自动完成任务重新分配，需要消费者或独立恢复服务主动执行领取操作。[<a href="https://redis.io/docs/latest/commands/XAUTOCLAIM/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">XAUTOCLAIM</a>; <a href="https://redis.io/docs/latest/commands/XCLAIM/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">XCLAIM</a>]</p>
 <p>对于耗时较长的 Agent 任务，可以配合任务心跳、执行租约和数据库任务状态，区分正常运行的任务与已经失联的任务。</p>
 <p>这与第三阶段学习的租约、分布式锁和 Fencing Token 可以结合起来。</p>
-<hr />
-<h3 id="_6">九、三种消息传递机制对比</h3>
+<h4 id="_6">九、三种消息传递机制对比</h4>
 <table>
 <thead>
 <tr>
@@ -827,15 +827,16 @@ PEL 中仍然记录 Task 001 属于 Worker A
 </tbody>
 </table>
 <p>直接记住三者的核心定位：</p>
-<div class="codehilite"><pre><code>List
-    └── 简单排队
-
-Pub/Sub
-    └── 实时广播
-
-Stream
-    └── 保存消息 + 消费者组 + 确认 + 恢复
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["List"]
+    n2["简单排队"]
+    n1 --&gt; n2
+    n3["Pub/Sub"]
+    n4["实时广播"]
+    n3 --&gt; n4
+    n5["Stream"]
+    n6["保存消息 + 消费者组 + 确认 + 恢复"]
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于 Agent 项目，最有价值的组合通常是：</p>
 <div class="codehilite"><pre><code>Stream：后台任务调度
 
@@ -845,10 +846,9 @@ Pub/Sub：实时进度通知
 
 PostgreSQL：最终业务结果
 </code></pre></div>
-<hr />
-<h3 id="_7">十、消息队列的三种投递语义</h3>
+<h4 id="_7">十、消息队列的三种投递语义</h4>
 <p>消息系统通常涉及三种重要的投递语义。</p>
-<h4 id="1-at-most-once">1. At-most-once（最多一次）</h4>
+<h5 id="1-at-most-once">1. At-most-once（最多一次）</h5>
 <p>每条消息最多被投递一次。</p>
 <div class="codehilite"><pre><code>消息发送 → 消费者收到 → 执行
                         │
@@ -856,20 +856,19 @@ PostgreSQL：最终业务结果
 </code></pre></div>
 <p>特点是不会因为消息重投而重复消费，但可能丢失消息。</p>
 <p>Redis Pub/Sub 就采用这种投递语义。</p>
-<h4 id="2-at-least-once">2. At-least-once（至少一次）</h4>
+<h5 id="2-at-least-once">2. At-least-once（至少一次）</h5>
 <p>通过消息确认、失败重投等机制，使消息能够被重新处理。</p>
-<div class="codehilite"><pre><code>消息发送
-   │
-   ▼
-消费者执行
-   │
-   ├── ACK成功 → 结束
-   │
-   └── 未确认 → 重新投递
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["消息发送"]
+    n2["▼"]
+    n3["消费者执行"]
+    n4["ACK成功 → 结束"]
+    n3 --&gt; n4
+    n5["未确认 → 重新投递"]
+    n3 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>优点是降低消息丢失风险，缺点是可能重复执行。</p>
 <p>Redis Stream 配合消费者组、ACK、故障恢复和适当的持久化配置，可以实现至少一次投递。</p>
-<h4 id="3-exactly-once">3. Exactly-once（恰好一次）</h4>
+<h5 id="3-exactly-once">3. Exactly-once（恰好一次）</h5>
 <p>目标是每条消息只产生一次有效业务结果，既不丢失，也不重复产生业务副作用。</p>
 <p>实现难点在于消息确认和业务执行通常属于两个独立系统。</p>
 <p>例如：</p>
@@ -926,14 +925,13 @@ PostgreSQL：最终业务结果
 </tbody>
 </table>
 <p><strong>实际后端开发最常见的设计思路是至少一次投递，加上消费者幂等处理。</strong></p>
-<hr />
-<h3 id="_8">十一、消息队列的常见问题</h3>
-<h4 id="1_4">1. 如何防止消息丢失？</h4>
+<h4 id="_8">十一、消息队列的常见问题</h4>
+<h5 id="1_4">1. 如何防止消息丢失？</h5>
 <p>从消息的生命周期来看，可能发生丢失的地方有三个。</p>
-<div class="codehilite"><pre><code>Producer ─────────→ Broker ─────────→ Consumer
-    │                  │                  │
-发送阶段             存储阶段            消费阶段
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Producer Broker Consumer"]
+    n2["发送阶段 存储阶段 消费阶段"]
+    n1 --&gt; n2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -961,18 +959,18 @@ PostgreSQL：最终业务结果
 </tbody>
 </table>
 <p>其中生产者阶段可以结合第二阶段学习的 Outbox 模式。</p>
-<div class="codehilite"><pre><code>数据库事务
-    ├── 创建评测任务
-    └── 写入Outbox事件
-           │
-           ▼
-      后台事件发布器
-           │
-           ▼
-      Redis Stream
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["数据库事务"]
+    n2["创建评测任务"]
+    n1 --&gt; n2
+    n3["写入Outbox事件"]
+    n1 --&gt; n3
+    n4["▼"]
+    n5["后台事件发布器"]
+    n6["▼"]
+    n7["Redis Stream"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样可以避免数据库已经创建了任务，但消息尚未发送就发生进程崩溃的问题。</p>
-<h4 id="2_4">2. 如何防止重复消费？</h4>
+<h5 id="2_4">2. 如何防止重复消费？</h5>
 <p>消息重新投递、生产者重试、Worker 超时，都可能导致重复消费。</p>
 <p>因此每条消息应该包含稳定的业务任务 ID。</p>
 <div class="codehilite"><pre><code>{
@@ -998,7 +996,7 @@ PostgreSQL：最终业务结果
 <div class="codehilite"><pre><code>CREATE UNIQUE INDEX uq_eval_result
 ON evaluation_results(task_id, test_case_id);
 </code></pre></div>
-<h4 id="3_1">3. 消息重试与退避机制</h4>
+<h5 id="3_1">3. 消息重试与退避机制</h5>
 <p>任务失败后，不应该立即无限重复执行。</p>
 <p>假设模型 API 暂时不可用，可以采用指数退避：</p>
 <div class="codehilite"><pre><code>第一次失败 → 1秒后重试
@@ -1050,29 +1048,24 @@ delay += random.uniform(0, 1)
 </tr>
 </tbody>
 </table>
-<h4 id="4-dlq">4. 死信队列（DLQ）</h4>
+<h5 id="4-dlq">4. 死信队列（DLQ）</h5>
 <p>当消息超过最大重试次数，仍然无法处理时，可以将它转移至死信队列。</p>
-<div class="codehilite"><pre><code>正常任务队列
-      │
-      ▼
-    Worker
-      │
-      ├── 成功 → ACK
-      │
-      └── 失败
-            │
-            ▼
-          重试
-            │
-            ▼
-       超过最大次数
-            │
-            ▼
-         死信队列
-            │
-            ▼
-      排查 / 修复 / 重新执行
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["正常任务队列"]
+    n2["▼"]
+    n3["Worker"]
+    n4["成功 → ACK"]
+    n3 --&gt; n4
+    n5["失败"]
+    n3 --&gt; n5
+    n6["▼"]
+    n7["重试"]
+    n8["▼"]
+    n9["超过最大次数"]
+    n10["▼"]
+    n11["死信队列"]
+    n12["▼"]
+    n13["排查 / 修复 / 重新执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Redis Stream 可以通过独立的 Stream 实现死信队列：</p>
 <div class="codehilite"><pre><code>eval:tasks
 eval:tasks:retry
@@ -1080,7 +1073,7 @@ eval:tasks:dead_letter
 </code></pre></div>
 <p>在死信消息成功保存之后，再确认原始消息。</p>
 <p>死信记录通常包含任务 ID、原始参数、错误原因、重试次数和失败时间。</p>
-<h4 id="5-message-backlog">5. 消息积压（Message Backlog）</h4>
+<h5 id="5-message-backlog">5. 消息积压（Message Backlog）</h5>
 <p>当消息生产速度长期高于消费速度，就会产生消息积压。</p>
 <p>假设：</p>
 <div class="codehilite"><pre><code>任务生产速度：100个/秒
@@ -1117,7 +1110,7 @@ eval:tasks:dead_letter
 </tbody>
 </table>
 <p>对于 LLM 任务，如果下游模型服务已经达到 RPM 或 TPM 配额，仅增加 Worker 无法提高实际吞吐量，还需要结合模型路由、任务限流和配额管理。</p>
-<h4 id="6">6. 如何保证消息顺序？</h4>
+<h5 id="6">6. 如何保证消息顺序？</h5>
 <p>消息进入队列的顺序和实际执行完成的顺序可能不同。</p>
 <div class="codehilite"><pre><code>任务进入顺序：A → B → C
 
@@ -1129,32 +1122,38 @@ Worker C：执行任务C，耗时5秒
 </code></pre></div>
 <p>如果业务需要同一个 Agent 会话内的任务严格顺序执行，可以按照 <code>session_id</code> 进行分组或分区，同一会话串行执行，不同会话并行执行。</p>
 <p>这是兼顾局部顺序与系统吞吐量的常见设计。</p>
-<hr />
-<h3 id="celerypython">十二、Celery：Python 后台任务框架</h3>
+<h4 id="celerypython">十二、Celery：Python 后台任务框架</h4>
 <p>前面学习的 Redis Stream，需要自行编写 Worker、消息确认、重试、调度和状态管理逻辑。</p>
 <p>实际 Python 项目中，可以使用成熟的任务队列框架 Celery。</p>
-<h4 id="1-celery">1. Celery 是什么？</h4>
+<h5 id="1-celery">1. Celery 是什么？</h5>
 <p>Celery 是一个分布式异步任务框架，主要负责后台任务的调度、执行、重试和结果管理。</p>
 <p>Redis 是消息中间件，Celery 是建立在消息中间件之上的任务执行框架。</p>
-<div class="codehilite"><pre><code>                 FastAPI
-                    │
-                    ▼
-               Celery Client
-                    │
-                    ▼
-              Redis Broker
-                    │
-          ┌─────────┼─────────┐
-          ▼         ▼         ▼
-       Worker A  Worker B  Worker C
-          │         │         │
-          └─────────┼─────────┘
-                    ▼
-              Result Backend
-                    │
-                    ▼
-                任务结果
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>Celery 的几个主要组件：</p>
 <table>
 <thead>
@@ -1187,7 +1186,7 @@ Worker C：执行任务C，耗时5秒
 </tbody>
 </table>
 <p>Redis 可以同时作为 Broker 和 Result Backend。Celery 使用 Redis 作为 Broker 时，通常通过 Kombu 的 Redis transport 实现消息传递，并不是直接使用 Redis Stream。</p>
-<h4 id="2-celery">2. Celery 基本使用</h4>
+<h5 id="2-celery">2. Celery 基本使用</h5>
 <p>安装：</p>
 <div class="codehilite"><pre><code>pip install &quot;celery[redis]&quot;
 </code></pre></div>
@@ -1223,13 +1222,14 @@ if result.ready():
     print(result.result)
 </code></pre></div>
 <p>Celery 常见任务状态：</p>
-<div class="codehilite"><pre><code>PENDING → STARTED → SUCCESS
-             │
-             ├── RETRY
-             └── FAILURE
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["PENDING → STARTED → SUCCESS"]
+    n2["RETRY"]
+    n1 --&gt; n2
+    n3["FAILURE"]
+    n1 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>其中 <code>STARTED</code> 需要开启相应的状态跟踪配置，<code>PENDING</code> 也可能表示结果后端没有该任务的状态记录。</p>
-<h4 id="3-celery">3. Celery 自动重试</h4>
+<h5 id="3-celery">3. Celery 自动重试</h5>
 <div class="codehilite"><pre><code>@app.task(
     autoretry_for=(TimeoutError,),
     retry_backoff=True,
@@ -1240,7 +1240,7 @@ def evaluate_agent(task_id):
     return run_evaluation(task_id)
 </code></pre></div>
 <p>Celery 会根据配置对指定异常进行自动重试，并加入退避和随机抖动机制。</p>
-<h4 id="4-celery">4. Celery 的消息确认机制</h4>
+<h5 id="4-celery">4. Celery 的消息确认机制</h5>
 <p>Celery 默认通常在任务执行前确认消息。</p>
 <p>对于具备幂等性的任务，可以启用延迟确认：</p>
 <div class="codehilite"><pre><code>@app.task(
@@ -1253,7 +1253,7 @@ def evaluate_agent(task_id):
 <p>这样可以在任务正常完成后确认消息，并对部分 Worker 异常退出场景进行重新投递。</p>
 <p>Redis Broker 还有一个重要参数：<code>visibility_timeout</code>，表示消息未被确认后，允许重新投递的等待时间。</p>
 <p>对于长时间运行的 Agent 任务，需要合理配置该参数，否则任务仍在执行时，可能再次被投递。[<a href="https://docs.celeryq.dev/en/stable/getting-started/backends-and-brokers/redis.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Using Redis</a>; <a href="https://docs.celeryq.dev/en/stable/userguide/tasks.html?highlight=acks_late&amp;utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Tasks</a>]</p>
-<h4 id="5-celery-fastapi">5. Celery 与 FastAPI 集成</h4>
+<h5 id="5-celery-fastapi">5. Celery 与 FastAPI 集成</h5>
 <div class="codehilite"><pre><code>from fastapi import FastAPI
 from celery.result import AsyncResult
 from tasks import app as celery_app
@@ -1296,8 +1296,7 @@ Redis：传递任务消息
 Celery Worker：执行后台任务
 </code></pre></div>
 <p>这是非常典型的 Python AI 后端架构。</p>
-<hr />
-<h3 id="celery-fastapi-backgroundtasks">十三、Celery 与 FastAPI BackgroundTasks 的区别</h3>
+<h4 id="celery-fastapi-backgroundtasks">十三、Celery 与 FastAPI BackgroundTasks 的区别</h4>
 <p>FastAPI 本身也提供了后台任务功能。</p>
 <div class="codehilite"><pre><code>from fastapi import FastAPI, BackgroundTasks
 
@@ -1374,36 +1373,36 @@ def submit(background_tasks: BackgroundTasks):
 </tbody>
 </table>
 <p>技术选型：</p>
-<div class="codehilite"><pre><code>轻量、短时间、允许失败的后台任务
-    └── BackgroundTasks
-
-需要独立执行、失败恢复、状态管理的任务
-    └── Celery + Redis / RabbitMQ
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["轻量、短时间、允许失败的后台任务"]
+    n2["BackgroundTasks"]
+    n1 --&gt; n2
+    n3["需要独立执行、失败恢复、状态管理的任务"]
+    n4["Celery + Redis / RabbitMQ"]
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如记录普通访问日志可以使用 BackgroundTasks，而执行数百个 Agent 评测任务更适合 Celery。FastAPI 官方也建议将重型后台计算交给此类独立任务框架。[<a href="https://fastapi.tiangolo.com/tutorial/background-tasks/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Background Tasks</a>]</p>
-<hr />
-<h3 id="redisrabbitmqkafka">十四、Redis、RabbitMQ、Kafka 有什么区别？</h3>
+<h4 id="redisrabbitmqkafka">十四、Redis、RabbitMQ、Kafka 有什么区别？</h4>
 <p>这是消息队列相关的高频知识点，暂时掌握技术定位即可。</p>
-<h4 id="1-redis">1. Redis</h4>
+<h5 id="1-redis">1. Redis</h5>
 <p>Redis 本质上是内存数据存储系统，同时提供 List、Pub/Sub、Stream 等消息传递机制。</p>
 <p>特点是轻量、低延迟，适合已经使用 Redis 的应用快速增加后台任务和实时通信能力。</p>
-<h4 id="2-rabbitmq">2. RabbitMQ</h4>
+<h5 id="2-rabbitmq">2. RabbitMQ</h5>
 <p>RabbitMQ 是专门的消息中间件，擅长消息路由、任务分发和可靠消息处理。</p>
-<div class="codehilite"><pre><code>Producer
-    │
-    ▼
-Exchange（交换机）
-    │
-    ├── Routing Key A ──→ Queue A
-    ├── Routing Key B ──→ Queue B
-    └── Routing Key C ──→ Queue C
-                               │
-                               ▼
-                            Consumer
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Producer"]
+    n2["▼"]
+    n3["Exchange（交换机）"]
+    n4["Routing Key A ──→ Queue A"]
+    n3 --&gt; n4
+    n5["Routing Key B ──→ Queue B"]
+    n3 --&gt; n5
+    n6["Routing Key C ──→ Queue C"]
+    n3 --&gt; n6
+    n7["▼"]
+    n8["Consumer"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Exchange 根据路由规则，将消息分发到不同队列。</p>
 <p>RabbitMQ 提供生产者确认、消费者 ACK、消息持久化、死信交换机等机制，适合复杂业务消息和任务调度。[<a href="https://www.rabbitmq.com/docs/confirms?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Consumer Acknowledgements and Publisher Confirms</a>; <a href="https://www.rabbitmq.com/docs/publishers?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Publishers</a>]</p>
-<h4 id="3-kafka">3. Kafka</h4>
+<h5 id="3-kafka">3. Kafka</h5>
 <p>Kafka 是分布式事件流平台，核心思想是将消息组织为可持久化、可重复读取的分区日志。</p>
 <div class="codehilite"><pre><code>Topic: agent_events
 
@@ -1413,7 +1412,7 @@ Partition 2: [E3][E6][E9][E12]
 </code></pre></div>
 <p>消费者通过 Offset 记录消费进度，消息在消费完成后仍可以按照保留策略继续保存，支持历史回放。</p>
 <p>Kafka 通过分区和消费者组实现横向扩展，适合大规模日志采集、实时数据处理和事件流分析。[<a href="https://kafka.apache.org/43/design/design/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Design</a>]</p>
-<h4 id="4_1">4. 三者对比</h4>
+<h5 id="4_1">4. 三者对比</h5>
 <table>
 <thead>
 <tr>
@@ -1476,50 +1475,60 @@ RabbitMQ             理解基本架构
 Kafka                理解核心概念与选型
 </code></pre></div>
 <p>目前没有必要专门深入 Kafka 和 RabbitMQ 的底层实现。</p>
-<hr />
 <h3 id="ai-agent">第二部分：结合自己的 AI Agent 项目</h3>
-<h3 id="agenthub">十五、AgentHub 批量评测系统设计</h3>
+<h4 id="agenthub">十五、AgentHub 批量评测系统设计</h4>
 <p>一个完整的 Agent 评测任务可以拆分成多个阶段。</p>
-<div class="codehilite"><pre><code>                    用户提交评测
-                          │
-                          ▼
-                    FastAPI API
-                          │
-                          ▼
-                  创建 Evaluation Run
-                          │
-                          ▼
-                     任务拆分
-                          │
-             ┌────────────┼────────────┐
-             ▼            ▼            ▼
-          Case 001     Case 002     Case 003
-             │            │            │
-             └────────────┼────────────┘
-                          ▼
-                     消息队列
-                          │
-             ┌────────────┼────────────┐
-             ▼            ▼            ▼
-          Worker A     Worker B     Worker C
-             │            │            │
-             ▼            ▼            ▼
-          Agent执行    Agent执行    Agent执行
-             │            │            │
-             ▼            ▼            ▼
-          证据核验      证据核验      证据核验
-             │            │            │
-             ▼            ▼            ▼
-          指标评分      指标评分      指标评分
-             │            │            │
-             └────────────┼────────────┘
-                          ▼
-                     结果聚合
-                          │
-                          ▼
-                     评测报告
-</code></pre></div>
-<h4 id="1_5">1. 为什么要进行任务拆分？</h4>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h5 id="1_5">1. 为什么要进行任务拆分？</h5>
 <p>如果整个评测数据集作为一个任务执行，那么第 99 个测试用例发生异常时，可能需要重新运行整个评测。</p>
 <p>拆分为独立测试用例后，可以实现：</p>
 <ul>
@@ -1529,7 +1538,7 @@ Kafka                理解核心概念与选型
 <li>支持任务取消与中断恢复。</li>
 <li>根据模型 API 配额动态调整并发量。</li>
 </ul>
-<h4 id="2-redis">2. Redis 数据设计</h4>
+<h5 id="2-redis">2. Redis 数据设计</h5>
 <table>
 <thead>
 <tr>
@@ -1597,18 +1606,17 @@ Kafka                理解核心概念与选型
 )
 </code></pre></div>
 <p>进一步结合 <code>SADD</code> 和 Lua，可以避免同一个测试用例重复消费时，造成进度被重复累加。</p>
-<h4 id="3_2">3. 任务状态机</h4>
-<div class="codehilite"><pre><code>PENDING
-   │
-   ▼
-RUNNING ──────────→ CANCELLED
-   │
-   ├──→ RETRYING ──→ RUNNING
-   │
-   ├──→ FAILED
-   │
-   └──→ SUCCEEDED
-</code></pre></div>
+<h5 id="3_2">3. 任务状态机</h5>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["PENDING"]
+    n2["▼"]
+    n3["RUNNING ──────────→ CANCELLED"]
+    n4["→ RETRYING ──→ RUNNING"]
+    n3 --&gt; n4
+    n5["→ FAILED"]
+    n3 --&gt; n5
+    n6["→ SUCCEEDED"]
+    n3 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>结合 AgentHub 已有的执行策略、证据核验和评分体系，可以进一步区分任务执行成功与真实业务目标成功。</p>
 <p>例如：</p>
 <div class="codehilite"><pre><code>消息处理状态：ACKED
@@ -1624,37 +1632,46 @@ Agent 执行状态：COMPLETED
 <p>这些状态分别属于消息传递层、执行层、证据层和评测层。</p>
 <p><strong>消息被成功消费，不等于 Agent 已经完成业务目标。</strong></p>
 <p>这是 Agent 评测架构中很有价值的分层思想。</p>
-<hr />
-<h3 id="interview-forge">十六、Interview-Forge 在线判题系统</h3>
+<h4 id="interview-forge">十六、Interview-Forge 在线判题系统</h4>
 <p>在线判题系统也是非常典型的生产者消费者模型。</p>
-<div class="codehilite"><pre><code>              用户提交代码
-                    │
-                    ▼
-               FastAPI
-                    │
-                    ▼
-            创建 Submission
-                    │
-                    ▼
-              Redis 队列
-                    │
-        ┌───────────┼───────────┐
-        ▼           ▼           ▼
-     Worker A    Worker B    Worker C
-        │           │           │
-        ▼           ▼           ▼
-    Bubblewrap  Bubblewrap  Bubblewrap
-        │           │           │
-        ▼           ▼           ▼
-      判题         判题         判题
-        │           │           │
-        └───────────┼───────────┘
-                    ▼
-               保存判题结果
-                    │
-                    ▼
-               通知用户
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>消息队列在这个项目中主要解决以下问题：</p>
 <table>
 <thead>
@@ -1700,8 +1717,7 @@ Agent 执行状态：COMPLETED
 </table>
 <p>其中 Redis 负责调度和状态管理，Bubblewrap 负责执行环境隔离，Worker 负责执行判题流程。</p>
 <p>这三个组件分别承担调度层、执行层和隔离层的功能。</p>
-<hr />
-<h3 id="ai">十七、AI 后端中三种不同类型的任务</h3>
+<h4 id="ai">十七、AI 后端中三种不同类型的任务</h4>
 <p>结合 AI 应用，可以按照任务的执行特征进行架构选型。</p>
 <table>
 <thead>
@@ -1751,126 +1767,154 @@ Agent 执行状态：COMPLETED
 </table>
 <p>不需要将所有 AI 请求都放入消息队列。</p>
 <p>例如普通聊天追求首 Token 延迟和实时流式体验，可以采用直接异步调用；大规模知识库构建和批量评测，则更强调任务持久化、并发管理和故障恢复。</p>
-<hr />
 <h3 id="_9">第三部分：高频面试题与结构化回答</h3>
-<h3 id="q1">Q1：为什么需要消息队列？</h3>
+<h4 id="q1">Q1：为什么需要消息队列？</h4>
 <p>消息队列主要解决异步处理、系统解耦和流量削峰三个问题。</p>
 <p>第一，异步处理可以将耗时任务移出 HTTP 请求链路，提高接口响应速度。</p>
 <p>第二，系统解耦使生产者和消费者通过消息进行通信，可以独立开发、部署和扩容。</p>
 <p>第三，流量削峰通过队列缓冲瞬时请求，将高并发流量转换为后端能够承受的处理速度。</p>
 <p>典型应用包括后台任务处理、订单处理、日志采集和 AI 批量推理。</p>
-<h3 id="q2redis">Q2：Redis 如何实现消息队列？</h3>
+<h4 id="q2redis">Q2：Redis 如何实现消息队列？</h4>
 <p>Redis 主要可以通过 List、Pub/Sub 和 Stream 三种方式实现消息传递。</p>
 <p>List 支持从两端插入和删除元素，可以实现简单的 FIFO 任务队列。</p>
 <p>Pub/Sub 支持发布订阅和消息广播，适合实时通知，但不保存历史消息。</p>
 <p>Stream 支持消息存储、消费者组、ACK 和失败任务重新领取，更适合可靠的异步任务处理。</p>
-<h3 id="q3redis-stream-pubsub">Q3：Redis Stream 和 Pub/Sub 有什么区别？</h3>
+<h4 id="q3redis-stream-pubsub">Q3：Redis Stream 和 Pub/Sub 有什么区别？</h4>
 <p>两者的核心区别在于消息存储和消费机制。</p>
 <p>Pub/Sub 采用实时广播模式，消息发送给当前在线的订阅者，不保存历史消息，也不提供可靠的消费确认。</p>
 <p>Stream 采用追加式消息日志，支持历史读取、消费者组、消息确认以及失败任务恢复。</p>
 <p>因此 Pub/Sub 适合实时通知，Stream 适合需要可靠处理和历史回放的任务或事件。</p>
-<h3 id="q4">Q4：什么是消费者组？</h3>
+<h4 id="q4">Q4：什么是消费者组？</h4>
 <p>消费者组是一种协调多个消费者共同处理消息的机制。</p>
 <p>同一个消费者组中的消费者可以分担消息处理任务，避免每个消费者都重复读取全部消息。</p>
 <p>不同消费者组之间则独立维护消费进度，可以分别处理同一个消息流中的消息。</p>
 <p>消费者组能够实现水平扩容，同时支持消息确认和失败任务的重新分配。</p>
-<h3 id="q5redis-stream-worker">Q5：Redis Stream 如何处理 Worker 宕机？</h3>
+<h4 id="q5redis-stream-worker">Q5：Redis Stream 如何处理 Worker 宕机？</h4>
 <p>Redis Stream 通过 PEL 记录已经分配给消费者、但尚未确认的消息。</p>
 <p>当 Worker 宕机时，未确认的消息仍然保存在 Stream 和 PEL 中。</p>
 <p>其他 Worker 可以使用 XPENDING 查询待确认消息，并通过 XCLAIM 或 XAUTOCLAIM 重新领取长时间未处理的任务。</p>
 <p>任务执行成功后，通过 XACK 完成消息确认。</p>
-<h3 id="q6">Q6：如何保证消息不丢失？</h3>
+<h4 id="q6">Q6：如何保证消息不丢失？</h4>
 <p>可以从生产者、消息中间件和消费者三个阶段进行设计。</p>
 <p>生产者通过发送确认、失败重试和 Outbox 模式保证消息能够可靠提交。</p>
 <p>消息中间件通过持久化、数据复制和高可用机制降低数据丢失风险。</p>
 <p>消费者在业务执行完成并持久化结果后进行 ACK，未确认的任务可以重新投递。</p>
 <p>三个阶段共同构成消息可靠性保障体系。</p>
-<h3 id="q7">Q7：如何解决消息重复消费？</h3>
+<h4 id="q7">Q7：如何解决消息重复消费？</h4>
 <p>首先，为每条业务消息设置稳定且唯一的业务标识。</p>
 <p>其次，在消费者执行前通过数据库唯一约束、幂等状态检查或原子任务领取识别重复消息。</p>
 <p>最后，将业务结果与处理状态进行可靠持久化，使重复消息可以直接返回已有结果。</p>
 <p>对于涉及外部业务副作用的任务，还需要结合下游幂等接口和执行结果核验。</p>
-<h3 id="q8-exactly-once">Q8：消息队列如何实现 Exactly-once？</h3>
+<h4 id="q8-exactly-once">Q8：消息队列如何实现 Exactly-once？</h4>
 <p>Exactly-once 的核心是保证每条逻辑消息只产生一次有效业务结果。</p>
 <p>单独依赖消息中间件通常难以保证端到端的 Exactly-once，因为业务执行和消息确认可能跨越多个系统。</p>
 <p>常见方案是使用至少一次投递机制保证消息可以恢复，再通过消费者幂等、数据库事务、唯一约束和外部服务幂等实现业务效果上的恰好一次。</p>
-<h3 id="q9">Q9：消息积压了怎么办？</h3>
+<h4 id="q9">Q9：消息积压了怎么办？</h4>
 <p>首先需要分析生产速度、消费速度、任务耗时和下游资源瓶颈，定位积压原因。</p>
 <p>如果消费能力不足，可以通过增加消费者数量、批量处理和优化慢任务提高吞吐量。</p>
 <p>如果下游服务容量有限，则需要通过生产者限流、任务优先级和流量降级控制新增任务。</p>
 <p>同时应监控队列长度、最老待处理消息的等待时间和任务处理速率，及时发现积压问题。</p>
-<h3 id="q10">Q10：什么是死信队列？</h3>
+<h4 id="q10">Q10：什么是死信队列？</h4>
 <p>死信队列用于保存无法正常处理的消息，例如超过最大重试次数、任务参数无效或者持续执行失败的消息。</p>
 <p>它可以避免异常任务无限重试并占用正常消费资源，同时保留失败现场，方便进行问题排查、人工处理和任务重新执行。</p>
 <p>Redis Stream 可以通过独立的 Stream 实现死信队列。</p>
-<h3 id="q11celery-redis">Q11：Celery 是什么？与 Redis 有什么关系？</h3>
+<h4 id="q11celery-redis">Q11：Celery 是什么？与 Redis 有什么关系？</h4>
 <p>Celery 是 Python 的分布式异步任务框架，提供任务提交、Worker 执行、失败重试、定时调度和结果管理等功能。</p>
 <p>Redis 可以作为 Celery 的消息中间件，负责传递任务，也可以作为结果后端保存执行状态和结果。</p>
 <p>Celery 负责任务管理与执行，Redis 负责数据存储与消息传递，两者属于不同的架构层次。</p>
-<h3 id="q12celery-fastapi-backgroundtasks">Q12：Celery 和 FastAPI BackgroundTasks 有什么区别？</h3>
+<h4 id="q12celery-fastapi-backgroundtasks">Q12：Celery 和 FastAPI BackgroundTasks 有什么区别？</h4>
 <p>BackgroundTasks 是 FastAPI 提供的进程内后台任务机制，适合轻量、短时间的后台操作。</p>
 <p>Celery 是独立的分布式任务框架，通过消息中间件将任务交给独立 Worker 执行，支持跨进程、跨服务器、失败重试、状态管理和独立扩容。</p>
 <p>因此轻量任务可以使用 BackgroundTasks，而长时间运行、计算密集或者需要可靠恢复的业务任务更适合 Celery。</p>
-<h3 id="q13redisrabbitmqkafka">Q13：Redis、RabbitMQ、Kafka 如何选型？</h3>
+<h4 id="q13redisrabbitmqkafka">Q13：Redis、RabbitMQ、Kafka 如何选型？</h4>
 <p>主要根据消息处理场景、可靠性要求、数据规模和部署成本进行选择。</p>
 <p>Redis 的优势是轻量、低延迟、容易集成，适合中小型应用的后台任务和实时事件处理。</p>
 <p>RabbitMQ 擅长可靠消息投递和复杂消息路由，适合业务系统之间的异步通信。</p>
 <p>Kafka 采用分布式分区日志架构，擅长高吞吐量、历史消息回放和大规模事件流处理，适合日志采集、实时数据分析等场景。</p>
-<h3 id="q14-agent">Q14：如何设计一个 Agent 异步任务系统？</h3>
+<h4 id="q14-agent">Q14：如何设计一个 Agent 异步任务系统？</h4>
 <p>可以从接口层、调度层、执行层和持久化层进行设计。</p>
 <p>接口层接收请求，创建任务并立即返回任务 ID。</p>
 <p>调度层使用消息队列管理待执行任务，并结合限流、优先级和并发控制分配资源。</p>
 <p>执行层通过独立 Worker 运行 Agent、调用模型与工具，并负责超时处理、失败重试和执行结果核验。</p>
 <p>持久化层保存任务状态、执行证据和最终业务结果，同时通过 Redis 缓存实时进度，通过 Pub/Sub 或 SSE 向用户推送状态变化。</p>
-<hr />
-<h3 id="_10">本阶段知识体系总结</h3>
-<div class="codehilite"><pre><code>Redis 消息队列与异步任务
-│
-├── 消息队列基础
-│   ├── 异步处理           ★★★★★
-│   ├── 系统解耦
-│   └── 流量削峰
-│
-├── Redis 消息传递
-│   ├── List              ★★★☆☆
-│   ├── Pub/Sub           ★★★★★
-│   └── Stream            ★★★★★
-│       ├── Consumer Group
-│       ├── ACK
-│       ├── PEL
-│       └── XAUTOCLAIM
-│
-├── 消息可靠性
-│   ├── 消息丢失           ★★★★★
-│   ├── 重复消费           ★★★★★
-│   ├── 至少一次投递
-│   ├── 幂等消费
-│   ├── 重试与退避
-│   ├── 死信队列
-│   └── 消息积压
-│
-├── Python 任务框架
-│   ├── Celery            ★★★★★
-│   ├── Broker
-│   ├── Worker
-│   ├── Result Backend
-│   └── BackgroundTasks
-│
-├── 消息中间件选型
-│   ├── Redis
-│   ├── RabbitMQ
-│   └── Kafka
-│
-└── 项目应用
-    ├── Agent 批量评测
-    ├── 知识库文档处理
-    ├── 在线代码判题
-    ├── 模型并发调度
-    └── 实时任务进度推送
-</code></pre></div>
+<h4 id="_10">本阶段知识体系总结</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Redis 消息队列与异步任务"]
+    n2["消息队列基础"]
+    n1 --&gt; n2
+    n3["异步处理           ★★★★★"]
+    n2 --&gt; n3
+    n4["系统解耦"]
+    n2 --&gt; n4
+    n5["流量削峰"]
+    n2 --&gt; n5
+    n6["Redis 消息传递"]
+    n1 --&gt; n6
+    n7["List              ★★★☆☆"]
+    n6 --&gt; n7
+    n8["Pub/Sub           ★★★★★"]
+    n6 --&gt; n8
+    n9["Stream            ★★★★★"]
+    n6 --&gt; n9
+    n10["Consumer Group"]
+    n9 --&gt; n10
+    n11["ACK"]
+    n9 --&gt; n11
+    n12["PEL"]
+    n9 --&gt; n12
+    n13["XAUTOCLAIM"]
+    n9 --&gt; n13
+    n14["消息可靠性"]
+    n1 --&gt; n14
+    n15["消息丢失           ★★★★★"]
+    n14 --&gt; n15
+    n16["重复消费           ★★★★★"]
+    n14 --&gt; n16
+    n17["至少一次投递"]
+    n14 --&gt; n17
+    n18["幂等消费"]
+    n14 --&gt; n18
+    n19["重试与退避"]
+    n14 --&gt; n19
+    n20["死信队列"]
+    n14 --&gt; n20
+    n21["消息积压"]
+    n14 --&gt; n21
+    n22["Python 任务框架"]
+    n1 --&gt; n22
+    n23["Celery            ★★★★★"]
+    n22 --&gt; n23
+    n24["Broker"]
+    n22 --&gt; n24
+    n25["Worker"]
+    n22 --&gt; n25
+    n26["Result Backend"]
+    n22 --&gt; n26
+    n27["BackgroundTasks"]
+    n22 --&gt; n27
+    n28["消息中间件选型"]
+    n1 --&gt; n28
+    n29["Redis"]
+    n28 --&gt; n29
+    n30["RabbitMQ"]
+    n28 --&gt; n30
+    n31["Kafka"]
+    n28 --&gt; n31
+    n32["项目应用"]
+    n1 --&gt; n32
+    n33["Agent 批量评测"]
+    n32 --&gt; n33
+    n34["知识库文档处理"]
+    n32 --&gt; n34
+    n35["在线代码判题"]
+    n32 --&gt; n35
+    n36["模型并发调度"]
+    n32 --&gt; n36
+    n37["实时任务进度推送"]
+    n32 --&gt; n37</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>至此，第四阶段完成。前四个阶段已经覆盖了 AI 后端项目中绝大部分常见的 Redis 应用。</p>
 <p><strong>第五阶段：持久化、高可用与底层原理。</strong></p>
-<p>主要学习 RDB、AOF、混合持久化、主从复制、哨兵模式、Redis Cluster、SDS、跳表、Listpack 等内容。这一阶段偏向原理和面试知识，不需要深入源码与复杂集群运维。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#_3">一、为什么需要消息队列？</a></li><li class="lv3"><a href="#_4">二、消息队列的基本概念</a></li><li class="lv3"><a href="#redis-list">三、Redis List：最简单的消息队列</a></li><li class="lv3"><a href="#redis-pubsub">四、Redis Pub/Sub：发布订阅机制</a></li><li class="lv3"><a href="#redis-stream">五、Redis Stream：可靠消息队列</a></li><li class="lv3"><a href="#consumer-group">六、消费者组（Consumer Group）</a></li><li class="lv3"><a href="#ack-pending-list">七、ACK 与 Pending List</a></li><li class="lv3"><a href="#worker">八、Worker 宕机与任务恢复</a></li><li class="lv3"><a href="#_6">九、三种消息传递机制对比</a></li><li class="lv3"><a href="#_7">十、消息队列的三种投递语义</a></li><li class="lv3"><a href="#_8">十一、消息队列的常见问题</a></li><li class="lv3"><a href="#celerypython">十二、Celery：Python 后台任务框架</a></li><li class="lv3"><a href="#celery-fastapi-backgroundtasks">十三、Celery 与 FastAPI BackgroundTasks 的区别</a></li><li class="lv3"><a href="#redisrabbitmqkafka">十四、Redis、RabbitMQ、Kafka 有什么区别？</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#agenthub">十五、AgentHub 批量评测系统设计</a></li><li class="lv3"><a href="#interview-forge">十六、Interview-Forge 在线判题系统</a></li><li class="lv3"><a href="#ai">十七、AI 后端中三种不同类型的任务</a></li><li class="lv3"><a href="#_9">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#q1">Q1：为什么需要消息队列？</a></li><li class="lv3"><a href="#q2redis">Q2：Redis 如何实现消息队列？</a></li><li class="lv3"><a href="#q3redis-stream-pubsub">Q3：Redis Stream 和 Pub/Sub 有什么区别？</a></li><li class="lv3"><a href="#q4">Q4：什么是消费者组？</a></li><li class="lv3"><a href="#q5redis-stream-worker">Q5：Redis Stream 如何处理 Worker 宕机？</a></li><li class="lv3"><a href="#q6">Q6：如何保证消息不丢失？</a></li><li class="lv3"><a href="#q7">Q7：如何解决消息重复消费？</a></li><li class="lv3"><a href="#q8-exactly-once">Q8：消息队列如何实现 Exactly-once？</a></li><li class="lv3"><a href="#q9">Q9：消息积压了怎么办？</a></li><li class="lv3"><a href="#q10">Q10：什么是死信队列？</a></li><li class="lv3"><a href="#q11celery-redis">Q11：Celery 是什么？与 Redis 有什么关系？</a></li><li class="lv3"><a href="#q12celery-fastapi-backgroundtasks">Q12：Celery 和 FastAPI BackgroundTasks 有什么区别？</a></li><li class="lv3"><a href="#q13redisrabbitmqkafka">Q13：Redis、RabbitMQ、Kafka 如何选型？</a></li><li class="lv3"><a href="#q14-agent">Q14：如何设计一个 Agent 异步任务系统？</a></li><li class="lv3"><a href="#_10">本阶段知识体系总结</a></li></ul></div></aside></div>'
+<p>主要学习 RDB、AOF、混合持久化、主从复制、哨兵模式、Redis Cluster、SDS、跳表、Listpack 等内容。这一阶段偏向原理和面试知识，不需要深入源码与复杂集群运维。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_9">第三部分：高频面试题与结构化回答</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="redis:06",moduleId="redis";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

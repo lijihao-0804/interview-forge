@@ -32,7 +32,6 @@
 <li><strong>系统设计：</strong> 将数据库与已经学习的 Redis、FastAPI、消息队列、Agent 执行系统串联起来。</li>
 </ul>
 <p>建议划分为 <strong>七个阶段</strong>。</p>
-<hr />
 <h3 id="sql">第一阶段：关系型数据库基础与 SQL</h3>
 <p><strong>重要程度：★★★★★｜项目开发基础</strong></p>
 <p>首先掌握数据库的基本概念和常用 SQL，建立对关系型数据库的整体认识。</p>
@@ -98,7 +97,6 @@ ORDER BY avg_score DESC;
 </code></pre></div>
 <p>重点掌握如何使用 SQL 完成数据查询、关联、统计和分析。</p>
 <p><strong>MySQL 穿插内容：</strong> 基本 SQL 语法差异、自增主键、UPSERT、数据类型差异。</p>
-<hr />
 <h3 id="_2">第二阶段：数据库表设计与数据建模</h3>
 <p><strong>重要程度：★★★★★｜实际项目开发重点</strong></p>
 <p>这一阶段解决如何设计一个结构合理、便于维护和扩展的数据库。</p>
@@ -153,27 +151,30 @@ ORDER BY avg_score DESC;
 </tbody>
 </table>
 <p>结合你的 AgentHub，可以使用以下业务模型进行学习：</p>
-<div class="codehilite"><pre><code>User 用户
- │
- ├── Agent 智能体
- │     │
- │     └── AgentRun 运行记录
- │           │
- │           ├── ToolCall 工具调用
- │           ├── Evidence 执行证据
- │           └── Approval 审批记录
- │
- ├── KnowledgeBase 知识库
- │     └── Document 文档
- │
- └── EvaluationRun 评测任务
-       └── EvaluationResult 评测结果
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["User 用户"]
+    n2["Agent 智能体"]
+    n1 --&gt; n2
+    n3["AgentRun 运行记录"]
+    n2 --&gt; n3
+    n4["ToolCall 工具调用"]
+    n3 --&gt; n4
+    n5["Evidence 执行证据"]
+    n3 --&gt; n5
+    n6["Approval 审批记录"]
+    n3 --&gt; n6
+    n7["KnowledgeBase 知识库"]
+    n1 --&gt; n7
+    n8["Document 文档"]
+    n7 --&gt; n8
+    n9["EvaluationRun 评测任务"]
+    n1 --&gt; n9
+    n10["EvaluationResult 评测结果"]
+    n9 --&gt; n10</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>尤其需要掌握 PostgreSQL 的 <strong>JSONB</strong>。</p>
 <p>Agent 工具调用参数、模型配置、执行轨迹和评测指标通常具有动态结构，JSONB 能够很好地支持这类数据。</p>
 <p>但关系型字段与 JSONB 字段应该如何分配，也是数据库设计的重要内容。</p>
 <p><strong>MySQL 穿插内容：</strong> JSON 与 JSONB 的区别、自增主键设计、约束机制。</p>
-<hr />
 <h3 id="sql_1">第三阶段：索引与 SQL 查询优化</h3>
 <p><strong>重要程度：★★★★★｜数据库面试核心</strong></p>
 <p>这是整个数据库学习中最重要的阶段之一。</p>
@@ -260,7 +261,7 @@ ON agent_runs (
 <div class="codehilite"><pre><code>EXPLAIN ANALYZE
 SELECT ...;
 </code></pre></div>
-<h4 id="postgresql-mysql">PostgreSQL 与 MySQL 的重点区别</h4>
+<h5 id="postgresql-mysql">PostgreSQL 与 MySQL 的重点区别</h5>
 <table>
 <thead>
 <tr>
@@ -298,7 +299,6 @@ SELECT ...;
 </tbody>
 </table>
 <p>这一阶段会重点讲清楚聚簇索引、非聚簇索引、回表、覆盖索引等 MySQL 高频面试概念，以及它们在 PostgreSQL 中的对应机制。</p>
-<hr />
 <h3 id="mvcc">第四阶段：事务、锁与 MVCC</h3>
 <p><strong>重要程度：★★★★★｜数据库原理最核心的部分</strong></p>
 <p>这一阶段将与之前学习的 Redis 原子操作、分布式锁和幂等性形成完整的知识体系。</p>
@@ -365,22 +365,28 @@ SELECT ...;
 </tbody>
 </table>
 <p>重点理解数据库如何在多个用户同时读写数据的情况下保证正确性。</p>
-<div class="codehilite"><pre><code>                 并发访问
-                     │
-          ┌──────────┼──────────┐
-          ▼          ▼          ▼
-        事务A       事务B       事务C
-          │          │          │
-          └──────────┼──────────┘
-                     ▼
-               并发控制机制
-                     │
-           ┌─────────┴─────────┐
-           ▼                   ▼
-          MVCC                 锁
-           │                   │
-       多版本读取           写入冲突控制
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>结合你的项目，这部分尤其重要：</p>
 <div class="codehilite"><pre><code>UPDATE agent_runs
 SET status = &#39;running&#39;,
@@ -391,7 +397,7 @@ RETURNING id;
 </code></pre></div>
 <p>这条 SQL 可以原子地完成任务状态检查与执行资格领取。</p>
 <p>后续会详细讨论为什么有些场景直接使用数据库原子更新，比额外引入 Redis 分布式锁更加合适。</p>
-<h4 id="postgresql-mysql_1">PostgreSQL 与 MySQL 重点对比</h4>
+<h5 id="postgresql-mysql_1">PostgreSQL 与 MySQL 重点对比</h5>
 <table>
 <thead>
 <tr>
@@ -429,7 +435,6 @@ RETURNING id;
 </tbody>
 </table>
 <p>这将是整个课程中原理讲解最深入的一个阶段。</p>
-<hr />
 <h3 id="_3">第五阶段：数据库存储、日志与高可用</h3>
 <p><strong>重要程度：★★★★☆｜原理与面试补充</strong></p>
 <p>主要理解数据库如何存储数据，以及如何在服务器宕机后恢复数据。</p>
@@ -492,24 +497,29 @@ RETURNING id;
 </tbody>
 </table>
 <p>核心知识框架：</p>
-<div class="codehilite"><pre><code>PostgreSQL 存储体系
-│
-├── Shared Buffers
-│   └── 内存数据页
-│
-├── Data Files
-│   └── 持久化数据
-│
-├── WAL
-│   └── 预写日志与故障恢复
-│
-├── Checkpoint
-│   └── 控制恢复范围
-│
-└── VACUUM
-    └── 清理历史版本
-</code></pre></div>
-<h4 id="mysql">MySQL 重点补充</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["PostgreSQL 存储体系"]
+    n2["Shared Buffers"]
+    n1 --&gt; n2
+    n3["内存数据页"]
+    n2 --&gt; n3
+    n4["Data Files"]
+    n1 --&gt; n4
+    n5["持久化数据"]
+    n4 --&gt; n5
+    n6["WAL"]
+    n1 --&gt; n6
+    n7["预写日志与故障恢复"]
+    n6 --&gt; n7
+    n8["Checkpoint"]
+    n1 --&gt; n8
+    n9["控制恢复范围"]
+    n8 --&gt; n9
+    n10["VACUUM"]
+    n1 --&gt; n10
+    n11["清理历史版本"]
+    n10 --&gt; n11</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h5 id="mysql">MySQL 重点补充</h5>
 <table>
 <thead>
 <tr>
@@ -538,7 +548,6 @@ RETURNING id;
 </table>
 <p>重点理解不同日志为什么存在、分别解决什么问题，不需要研究日志的二进制格式。</p>
 <p>VACUUM、WAL 和 MVCC 是 PostgreSQL 区别于传统 MySQL 八股学习的重点。</p>
-<hr />
 <h3 id="pythonsqlalchemy-fastapi">第六阶段：Python、SQLAlchemy 与 FastAPI 数据库开发</h3>
 <p><strong>重要程度：★★★★★｜直接服务于项目开发</strong></p>
 <p>这一阶段偏工程实践，对于你的就业方向非常重要。</p>
@@ -673,7 +682,6 @@ PostgreSQL
 </tbody>
 </table>
 <p>这一阶段将直接串联我们之前学习的 Python、FastAPI、Pydantic 和后端架构知识。</p>
-<hr />
 <h3 id="ai-agent">第七阶段：AI Agent 项目实战与综合面试</h3>
 <p><strong>重要程度：★★★★★｜形成完整工程能力</strong></p>
 <p>最后一个阶段不再大量学习新概念，而是将 PostgreSQL、Redis、FastAPI、消息队列和 Agent 工程整合起来。</p>
@@ -736,30 +744,33 @@ PostgreSQL
 </tbody>
 </table>
 <p>最终形成如下系统架构：</p>
-<div class="codehilite"><pre><code>                      AI Agent 平台
-                            │
-                         FastAPI
-                            │
-                       Service Layer
-                            │
-              ┌─────────────┼─────────────┐
-              ▼             ▼             ▼
-         PostgreSQL       Redis         Qdrant
-              │             │             │
-         核心业务数据     高频缓存       向量检索
-         用户与权限       接口限流       语义记忆
-         任务状态         临时状态       知识检索
-         执行证据         消息队列
-         评测结果         分布式协调
-              │
-              ├── SQLAlchemy
-              ├── 事务与MVCC
-              ├── 索引优化
-              ├── WAL与持久化
-              └── Alembic迁移
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>结合你已经做过的 AgentHub 评测体系、工具执行控制、证据核验和 Interview-Forge 在线判题系统，这一阶段将重点讨论真实业务中的数据一致性、状态管理与执行可靠性。</p>
-<hr />
 <h3 id="_4">整体学习优先级</h3>
 <table>
 <thead>
@@ -818,35 +829,56 @@ PostgreSQL
 <p>其中，<strong>第三、第四、第六阶段是整个课程的重中之重</strong>，分别对应查询性能、数据正确性和工程开发能力。</p>
 <h3 id="postgresql-mysql_2">PostgreSQL 与 MySQL 如何一起学习？</h3>
 <p>我建议采用主线学习与横向对比相结合的方式。</p>
-<div class="codehilite"><pre><code>关系型数据库通用知识
-│
-├── SQL
-├── 数据建模
-├── 索引
-├── 事务与锁
-├── MVCC
-├── 查询优化
-└── ORM
-       │
-       ├── PostgreSQL（主线）
-       │   ├── JSONB
-       │   ├── GIN索引
-       │   ├── Heap Table
-       │   ├── WAL
-       │   ├── VACUUM
-       │   ├── RETURNING
-       │   └── pgvector
-       │
-       └── MySQL（面试补充）
-           ├── InnoDB
-           ├── 聚簇索引
-           ├── 回表
-           ├── Undo Log
-           ├── Redo Log
-           ├── Binlog
-           ├── Read View
-           └── Next-Key Lock
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["关系型数据库通用知识"]
+    n2["SQL"]
+    n1 --&gt; n2
+    n3["数据建模"]
+    n1 --&gt; n3
+    n4["索引"]
+    n1 --&gt; n4
+    n5["事务与锁"]
+    n1 --&gt; n5
+    n6["MVCC"]
+    n1 --&gt; n6
+    n7["查询优化"]
+    n1 --&gt; n7
+    n8["ORM"]
+    n1 --&gt; n8
+    n9["PostgreSQL（主线）"]
+    n8 --&gt; n9
+    n10["JSONB"]
+    n9 --&gt; n10
+    n11["GIN索引"]
+    n9 --&gt; n11
+    n12["Heap Table"]
+    n9 --&gt; n12
+    n13["WAL"]
+    n9 --&gt; n13
+    n14["VACUUM"]
+    n9 --&gt; n14
+    n15["RETURNING"]
+    n9 --&gt; n15
+    n16["pgvector"]
+    n9 --&gt; n16
+    n17["MySQL（面试补充）"]
+    n8 --&gt; n17
+    n18["InnoDB"]
+    n17 --&gt; n18
+    n19["聚簇索引"]
+    n17 --&gt; n19
+    n20["回表"]
+    n17 --&gt; n20
+    n21["Undo Log"]
+    n17 --&gt; n21
+    n22["Redo Log"]
+    n17 --&gt; n22
+    n23["Binlog"]
+    n17 --&gt; n23
+    n24["Read View"]
+    n17 --&gt; n24
+    n25["Next-Key Lock"]
+    n17 --&gt; n25</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样既能够真正学会自己项目使用的 PostgreSQL，又能覆盖互联网企业常见的 MySQL 面试问题。</p>
 <h3 id="_5">哪些内容暂时不需要深入？</h3>
 <table>
@@ -901,21 +933,28 @@ PostgreSQL
 </table>
 <h3 id="_6">后续统一教学方式</h3>
 <p>继续沿用 Redis 课程中确定的学习方式：</p>
-<div class="codehilite"><pre><code>第一部分：纯知识讲解
-    ├── 核心概念
-    ├── 工作原理
-    ├── 设计原因
-    ├── 简短SQL或Python代码
-    └── PostgreSQL与MySQL对比
-
-第二部分：结合项目
-    ├── AgentHub
-    ├── Interview-Forge
-    └── 通用AI后端开发
-
-第三部分：高频面试题
-    └── 结构化面试回答
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["第一部分：纯知识讲解"]
+    n2["核心概念"]
+    n1 --&gt; n2
+    n3["工作原理"]
+    n1 --&gt; n3
+    n4["设计原因"]
+    n1 --&gt; n4
+    n5["简短SQL或Python代码"]
+    n1 --&gt; n5
+    n6["PostgreSQL与MySQL对比"]
+    n1 --&gt; n6
+    n7["第二部分：结合项目"]
+    n8["AgentHub"]
+    n7 --&gt; n8
+    n9["Interview-Forge"]
+    n7 --&gt; n9
+    n10["通用AI后端开发"]
+    n7 --&gt; n10
+    n11["第三部分：高频面试题"]
+    n12["结构化面试回答"]
+    n11 --&gt; n12</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>每次直接讲完一个完整阶段，重要内容深入一些，次要内容快速带过。正文不穿插面试题，减少防御性表达，统一使用文字、表格、代码和文本框线图。</p>
 <p>七个阶段结束后，再进行一次整体查漏补缺，整理一套去重后的 PostgreSQL 与 MySQL 高频面试题。</p>
 <p><strong>最终目标是掌握关系型数据库的通用原理，具备 PostgreSQL 的实际开发能力，同时能够应对 MySQL 相关的主流互联网面试。</strong></p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-01.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-03.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#sql">第一阶段：关系型数据库基础与 SQL</a></li><li class="lv3"><a href="#_2">第二阶段：数据库表设计与数据建模</a></li><li class="lv3"><a href="#sql_1">第三阶段：索引与 SQL 查询优化</a></li><li class="lv3"><a href="#mvcc">第四阶段：事务、锁与 MVCC</a></li><li class="lv3"><a href="#_3">第五阶段：数据库存储、日志与高可用</a></li><li class="lv3"><a href="#pythonsqlalchemy-fastapi">第六阶段：Python、SQLAlchemy 与 FastAPI 数据库开发</a></li><li class="lv3"><a href="#ai-agent">第七阶段：AI Agent 项目实战与综合面试</a></li><li class="lv3"><a href="#_4">整体学习优先级</a></li><li class="lv3"><a href="#postgresql-mysql_2">PostgreSQL 与 MySQL 如何一起学习？</a></li><li class="lv3"><a href="#_5">哪些内容暂时不需要深入？</a></li><li class="lv3"><a href="#_6">后续统一教学方式</a></li></ul></div></aside></div>'

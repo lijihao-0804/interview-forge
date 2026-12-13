@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>缓存机制与数据一致性 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><style>.reader-body .codehilite{content-visibility:auto;contain-intrinsic-size:auto 310px;margin:16px 0;}.reader-body .codehilite pre{margin:0;}@media(max-width:560px){.reader-body .codehilite{contain-intrinsic-size:auto 520px;}}</style><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>缓存机制与数据一致性 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">9 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：Redis 面试考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">基础认知与五种数据类型</span></a><a class="shelf-topic-link current" href="chapter-04.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">缓存机制与数据一致性</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">原子操作、分布式锁与限流</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">消息队列与异步任务（Stream / PubSub / Celery）</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">持久化、高可用与底层原理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">AI Agent 项目实战与系统设计</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">高频自测与面试题（查漏补缺）</span></a></nav></details>
 <main class="reader" data-page-type="library/chapter" data-content-id="redis:04"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Redis：数据结构、缓存与高可用</a><span aria-hidden="true">›</span><span aria-current="page">缓存机制与数据一致性</span></nav><div class="module-meta">数据存储 · 第 4 / 9 章 · <span class="muted">更新于 2026-12-13</span></div><h1>缓存机制与数据一致性</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><h3 id="_1">本章结构图</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -29,29 +29,26 @@
 <li>热 Key、大 Key 问题。</li>
 <li>AgentHub 中的缓存设计。</li>
 </ul>
-<hr />
-<h3 id="_2">一、缓存的基本原理</h3>
+<h4 id="_2">一、缓存的基本原理</h4>
 <p>缓存的核心思想是：<strong>将访问成本较高、需要重复访问的数据，存储到访问成本较低的介质中，以空间换时间。</strong></p>
 <p>在 AI 应用中，访问成本不仅包括数据库查询，还包括向量检索、Embedding 计算、LLM 推理以及外部 API 调用。</p>
-<div class="codehilite"><pre><code>                       用户请求
-                          │
-                          ▼
-                     FastAPI 后端
-                          │
-                          ▼
-                     Redis 缓存
-                     /         \
-                  命中          未命中
-                   │              │
-                   │              ▼
-                   │       数据库 / RAG / LLM
-                   │              │
-                   │         写入 Redis
-                   │              │
-                   ▼              ▼
-                       返回结果
-</code></pre></div>
-<h4 id="1">1. 缓存的核心指标</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["用户请求"]
+    n2["FastAPI 后端"]
+    n3["Redis 缓存"]
+    n4["/ \"]
+    n5["命中 未命中"]
+    n6["数据库 / RAG / LLM"]
+    n7["写入 Redis"]
+    n8["返回结果"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h5 id="1">1. 缓存的核心指标</h5>
 <table>
 <thead>
 <tr>
@@ -93,7 +90,7 @@
 <p>缓存命中率的计算公式：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="HitRate=HitHit+Miss"><mrow><mi>HitRate</mi><mo>=</mo><mfrac><mrow><mi>Hit</mi></mrow><mrow><mi>Hit</mi><mo>+</mo><mi>Miss</mi></mrow></mfrac></mrow></math></span></p>
 <p>假设系统每秒处理 10000 次查询，缓存命中率为 95%，那么理论上只有约 500 次查询需要访问后端数据源。</p>
-<h4 id="2">2. 缓存为什么有效？</h4>
+<h5 id="2">2. 缓存为什么有效？</h5>
 <p>缓存主要利用了数据访问的<strong>局部性原理</strong>。</p>
 <ul>
 <li><strong>时间局部性：</strong> 最近访问过的数据，未来可能再次被访问。</li>
@@ -131,30 +128,25 @@
 </tr>
 </tbody>
 </table>
-<hr />
-<h3 id="_3">二、常见缓存模式</h3>
+<h4 id="_3">二、常见缓存模式</h4>
 <p>缓存模式主要解决两个问题：什么时候读取缓存，以及什么时候更新缓存。</p>
-<h4 id="1-cache-aside">1. Cache Aside（旁路缓存）</h4>
+<h5 id="1-cache-aside">1. Cache Aside（旁路缓存）</h5>
 <p>这是互联网后端开发中最常用的缓存模式，也是本阶段最需要掌握的模式。</p>
 <p><strong>读取流程：</strong></p>
-<div class="codehilite"><pre><code>读取请求
-   │
-   ▼
-查询 Redis
-   │
-   ├── 命中 ──────────→ 返回结果
-   │
-   └── 未命中
-          │
-          ▼
-       查询数据库
-          │
-          ▼
-       写入 Redis
-          │
-          ▼
-       返回结果
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["读取请求"]
+    n2["▼"]
+    n3["查询 Redis"]
+    n4["命中 ──────────→ 返回结果"]
+    n3 --&gt; n4
+    n5["未命中"]
+    n3 --&gt; n5
+    n6["▼"]
+    n7["查询数据库"]
+    n8["▼"]
+    n9["写入 Redis"]
+    n10["▼"]
+    n11["返回结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Python 实现：</p>
 <div class="codehilite"><pre><code>import json
 
@@ -194,32 +186,31 @@ def get_user(user_id):
 </code></pre></div>
 <p>下一次读取时，缓存未命中，重新从数据库加载最新数据。</p>
 <p>Cache Aside 的核心特征是：<strong>业务应用负责管理缓存，数据库负责保存权威数据。</strong></p>
-<h4 id="2-read-through">2. Read Through（读穿透模式）</h4>
+<h5 id="2-read-through">2. Read Through（读穿透模式）</h5>
 <p>应用只访问缓存层，由缓存层负责在未命中时加载数据库数据。</p>
-<div class="codehilite"><pre><code>应用
- │
- ▼
-缓存层
- │
- ├── 命中 → 返回
- │
- └── 未命中 → 自动查询数据库
-                    │
-                 填充缓存
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["应用"]
+    n2["▼"]
+    n3["缓存层"]
+    n4["命中 → 返回"]
+    n3 --&gt; n4
+    n5["未命中 → 自动查询数据库"]
+    n3 --&gt; n5
+    n6["填充缓存"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>它与 Cache Aside 的主要区别是：缓存加载逻辑由谁负责。</p>
 <p>Cache Aside 由业务代码负责，Read Through 由缓存组件或封装层负责。</p>
-<h4 id="3-write-through">3. Write Through（直写模式）</h4>
+<h5 id="3-write-through">3. Write Through（直写模式）</h5>
 <p>写入请求经过缓存层，由缓存层同步更新后端存储和缓存，完成后再返回结果。</p>
-<div class="codehilite"><pre><code>应用写入
-    │
-    ▼
-  缓存层
-    ├── 同步更新数据库
-    └── 更新缓存
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["应用写入"]
+    n2["▼"]
+    n3["缓存层"]
+    n4["同步更新数据库"]
+    n3 --&gt; n4
+    n5["更新缓存"]
+    n3 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>优点是写入管理集中，缺点是写入链路更长，而且跨系统更新仍然需要处理失败和一致性问题。</p>
-<h4 id="4-write-back">4. Write Back（回写模式）</h4>
+<h5 id="4-write-back">4. Write Back（回写模式）</h5>
 <p>写入时先更新缓存，之后异步批量写入数据库。</p>
 <div class="codehilite"><pre><code>应用写入
     │
@@ -230,7 +221,7 @@ def get_user(user_id):
 异步批量写入数据库
 </code></pre></div>
 <p>这种模式能够提高写入性能，但缓存故障可能导致尚未持久化的数据丢失。</p>
-<h4 id="_4">四种缓存模式对比</h4>
+<h5 id="_4">四种缓存模式对比</h5>
 <table>
 <thead>
 <tr>
@@ -263,11 +254,10 @@ def get_user(user_id):
 </tbody>
 </table>
 <p>对于 Python 后端和 Agent 应用，<strong>优先掌握 Cache Aside 即可。</strong></p>
-<hr />
-<h3 id="_5">三、缓存穿透、缓存击穿、缓存雪崩</h3>
+<h4 id="_5">三、缓存穿透、缓存击穿、缓存雪崩</h4>
 <p>这是缓存系统最经典的三类问题。</p>
 <p>它们的共同点是大量请求绕过缓存，直接访问后端数据源，但发生原因不同。</p>
-<h4 id="1-cache-penetration">1. 缓存穿透（Cache Penetration）</h4>
+<h5 id="1-cache-penetration">1. 缓存穿透（Cache Penetration）</h5>
 <p>缓存穿透指请求的数据在缓存和数据库中都不存在，导致请求反复访问数据库。</p>
 <div class="codehilite"><pre><code>请求不存在的 user:9999
           │
@@ -283,7 +273,7 @@ def get_user(user_id):
        返回空值
 </code></pre></div>
 <p>如果大量请求不断查询不存在的用户 ID，Redis 就无法发挥缓存作用。</p>
-<h5 id="_6">解决方案一：缓存空值</h5>
+<h6 id="_6">解决方案一：缓存空值</h6>
 <p>即使数据库没有查询到结果，也将空结果写入 Redis，并设置较短的 TTL。</p>
 <div class="codehilite"><pre><code>def get_user(user_id):
     key = f&quot;user:{user_id}&quot;
@@ -303,21 +293,23 @@ def get_user(user_id):
 </code></pre></div>
 <p>第一次查询不存在的用户时访问数据库，后续查询直接命中缓存中的 <code>null</code>。</p>
 <p>空值的过期时间通常设置得较短，避免数据库新增数据后仍然长期返回空值。</p>
-<h5 id="bloom-filter">解决方案二：布隆过滤器（Bloom Filter）</h5>
+<h6 id="bloom-filter">解决方案二：布隆过滤器（Bloom Filter）</h6>
 <p>布隆过滤器是一种空间效率较高的概率型数据结构，用于快速判断某个元素是否可能存在于集合中。</p>
 <p>它由位数组和多个哈希函数组成。</p>
-<div class="codehilite"><pre><code>                user:1001
-                    │
-         ┌──────────┼──────────┐
-         ▼          ▼          ▼
-       Hash1      Hash2      Hash3
-         │          │          │
-         ▼          ▼          ▼
-位置     2          5          8
-
-索引  0 1 2 3 4 5 6 7 8 9
-位值  0 0 1 0 0 1 0 0 1 0
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>插入元素时，通过多个哈希函数计算位置，将对应位置设置为 1。</p>
 <p>查询元素时，再计算相同的位置：</p>
 <ul>
@@ -325,55 +317,54 @@ def get_user(user_id):
 <li>如果所有位置均为 1，则该元素可能存在。</li>
 </ul>
 <p>因为不同元素可能产生哈希冲突，所以布隆过滤器存在一定的误判率。</p>
-<div class="codehilite"><pre><code>请求
- │
- ▼
-布隆过滤器
- │
- ├── 确定不存在 → 直接返回
- │
- └── 可能存在
-        │
-        ▼
-      Redis
-        │
-        ▼
-      数据库
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["请求"]
+    n2["▼"]
+    n3["布隆过滤器"]
+    n4["确定不存在 → 直接返回"]
+    n3 --&gt; n4
+    n5["可能存在"]
+    n3 --&gt; n5
+    n6["▼"]
+    n7["Redis"]
+    n8["▼"]
+    n9["数据库"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>布隆过滤器适合数据规模较大、需要快速排除不存在对象的场景。普通布隆过滤器不支持直接删除元素，新增业务数据时也需要同步维护过滤器。</p>
 <p>对于 AgentHub，例如系统拥有大量文档 ID，需要过滤针对不存在文档的高频查询，就可以考虑使用布隆过滤器。</p>
-<hr />
-<h4 id="2-cache-breakdown">2. 缓存击穿（Cache Breakdown）</h4>
+<h5 id="2-cache-breakdown">2. 缓存击穿（Cache Breakdown）</h5>
 <p>缓存击穿指某个高频访问的热点 Key 突然失效，大量并发请求同时查询后端数据源。</p>
-<div class="codehilite"><pre><code>         热点缓存失效
-               │
-请求1 ─────────┤
-请求2 ─────────┤
-请求3 ─────────┼──→ Redis Miss
-请求4 ─────────┤         │
-请求5 ─────────┘         ▼
-                    同时查询数据库
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["热点缓存失效"]
+    n2["请求1"]
+    n3["请求2"]
+    n4["请求3 ┼ Redis Miss"]
+    n5["请求4"]
+    n6["请求5"]
+    n7["同时查询数据库"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如 AgentHub 中一个热门知识库的检索缓存过期，100 个用户同时发起相同查询。</p>
 <p>如果每个请求都重新进行 Embedding 和向量检索，就会产生大量重复计算。</p>
-<h5 id="mutex-lock">解决方案一：互斥锁（Mutex Lock）</h5>
+<h6 id="mutex-lock">解决方案一：互斥锁（Mutex Lock）</h6>
 <p>当缓存未命中时，只允许一个请求负责重建缓存，其他请求等待缓存重建完成。</p>
-<div class="codehilite"><pre><code>100 个并发请求
-       │
-       ▼
-   缓存未命中
-       │
-       ▼
-   竞争互斥锁
-       │
-       ├── 获取成功 → 查询数据源
-       │                  │
-       │               重建缓存
-       │                  │
-       │                释放锁
-       │
-       └── 获取失败 → 等待并重新读取缓存
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["100 个并发请求"]
+    n2["▼"]
+    n3["缓存未命中"]
+    n4["▼"]
+    n5["竞争互斥锁"]
+    n6["获取成功 → 查询数据源"]
+    n5 --&gt; n6
+    n7["重建缓存"]
+    n6 --&gt; n7
+    n8["释放锁"]
+    n7 --&gt; n8
+    n9["获取失败 → 等待并重新读取缓存"]
+    n5 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>核心流程：</p>
 <div class="codehilite"><pre><code>def get_data(key):
     data = r.get(key)
@@ -400,7 +391,7 @@ def get_user(user_id):
 <p>其中非常重要的设计是<strong>双重检查（Double Check）</strong>。</p>
 <p>第一次检查发生在获取锁之前，避免所有请求都竞争锁；第二次检查发生在获取锁之后，避免前一个请求已经重建缓存，后续请求又重复查询数据库。</p>
 <p>分布式锁的原理与实现将在第三阶段详细讲解。</p>
-<h5 id="_7">解决方案二：逻辑过期</h5>
+<h6 id="_7">解决方案二：逻辑过期</h6>
 <p>逻辑过期是不依赖 Redis 自动删除 Key，而是在 Value 中保存业务过期时间。</p>
 <div class="codehilite"><pre><code>{
     &quot;data&quot;: &quot;缓存内容&quot;,
@@ -408,17 +399,19 @@ def get_user(user_id):
 }
 </code></pre></div>
 <p>读取时根据时间判断缓存是否过期。</p>
-<div class="codehilite"><pre><code>读取缓存
-    │
-    ├── 未过期 → 返回当前数据
-    │
-    └── 已过期
-           ├── 返回旧数据
-           └── 后台异步重建缓存
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["读取缓存"]
+    n2["未过期 → 返回当前数据"]
+    n1 --&gt; n2
+    n3["已过期"]
+    n1 --&gt; n3
+    n4["返回旧数据"]
+    n3 --&gt; n4
+    n5["后台异步重建缓存"]
+    n3 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这种方式可以让请求不必等待缓存重建，但短时间内可能返回旧数据。</p>
 <p>特别适合热门排行榜、统计数据、公开知识检索等允许短暂陈旧的场景。</p>
-<h5 id="_8">两种方案对比</h5>
+<h6 id="_8">两种方案对比</h6>
 <table>
 <thead>
 <tr>
@@ -455,20 +448,23 @@ def get_user(user_id):
 </tr>
 </tbody>
 </table>
-<hr />
-<h4 id="3-cache-avalanche">3. 缓存雪崩（Cache Avalanche）</h4>
+<h5 id="3-cache-avalanche">3. 缓存雪崩（Cache Avalanche）</h5>
 <p>缓存雪崩指大量缓存 Key 在同一时间段失效，或者 Redis 整体不可用，导致大量请求直接访问后端数据源。</p>
-<div class="codehilite"><pre><code>Key A ── 失效 ──┐
-Key B ── 失效 ──┤
-Key C ── 失效 ──┼──→ 大量缓存未命中
-Key D ── 失效 ──┤           │
-Key E ── 失效 ──┘           ▼
-                         数据库过载
-                             │
-                             ▼
-                         服务异常
-</code></pre></div>
-<h5 id="ttl">解决方案一：TTL 随机化</h5>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Key A 失效"]
+    n2["Key B 失效"]
+    n3["Key C 失效 ┼ 大量缓存未命中"]
+    n4["Key D 失效"]
+    n5["Key E 失效"]
+    n6["数据库过载"]
+    n7["服务异常"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h6 id="ttl">解决方案一：TTL 随机化</h6>
 <p>避免大量缓存使用完全相同的过期时间。</p>
 <div class="codehilite"><pre><code>import random
 
@@ -478,7 +474,7 @@ r.set(key, value, ex=ttl)
 </code></pre></div>
 <p>原本所有数据都在 600 秒后失效，现在过期时间分布在 600～720 秒之间。</p>
 <p>这可以将缓存重建压力分散到不同时间。</p>
-<h5 id="_9">解决方案二：多级缓存</h5>
+<h6 id="_9">解决方案二：多级缓存</h6>
 <p>在 Redis 之前增加应用进程内部的本地缓存。</p>
 <div class="codehilite"><pre><code>用户请求
     │
@@ -500,13 +496,12 @@ local_cache = TTLCache(
 )
 </code></pre></div>
 <p>本地缓存访问不需要网络通信，速度更快；Redis 则负责跨进程、跨实例的数据共享。</p>
-<h5 id="_10">解决方案三：限流、熔断与降级</h5>
+<h6 id="_10">解决方案三：限流、熔断与降级</h6>
 <p>当 Redis 不可用时，控制流向数据库和外部服务的请求数量，避免故障扩散。</p>
 <p>例如 AgentHub 的 Embedding 服务每秒最多处理 100 个请求，如果缓存故障导致请求量突然增加到每秒 1000 个，就需要限制并发、排队等待或者降级处理。</p>
-<h5 id="redis">解决方案四：Redis 高可用</h5>
+<h6 id="redis">解决方案四：Redis 高可用</h6>
 <p>通过主从复制、Sentinel 或 Redis Cluster，降低 Redis 整体不可用的风险。这部分在第五阶段学习。</p>
-<hr />
-<h4 id="4">4. 三种缓存问题的区别</h4>
+<h5 id="4">4. 三种缓存问题的区别</h5>
 <table>
 <thead>
 <tr>
@@ -545,8 +540,7 @@ local_cache = TTLCache(
 </table>
 <p>可以用一句话记忆：</p>
 <p><strong>穿透是查不到，击穿是热点失效，雪崩是大面积失效。</strong></p>
-<hr />
-<h3 id="_11">四、缓存与数据库的数据一致性</h3>
+<h4 id="_11">四、缓存与数据库的数据一致性</h4>
 <p>这是 Redis 缓存设计中最重要、也最容易产生争议的问题。</p>
 <p>当同一份数据同时存储在 Redis 和数据库中，就会产生两个数据副本。</p>
 <div class="codehilite"><pre><code>Redis                    MySQL / PostgreSQL
@@ -554,7 +548,7 @@ user:1001                user:1001
 name = Alice             name = Alice
 </code></pre></div>
 <p>如果用户修改了姓名，就需要考虑如何保证两个系统中的数据一致。</p>
-<h4 id="1_1">1. 四种更新策略</h4>
+<h5 id="1_1">1. 四种更新策略</h5>
 <p>理论上存在四种常见操作顺序：</p>
 <table>
 <thead>
@@ -583,7 +577,7 @@ name = Alice             name = Alice
 </tbody>
 </table>
 <p>下面分别理解原因。</p>
-<h4 id="2_1">2. 先更新缓存，再更新数据库</h4>
+<h5 id="2_1">2. 先更新缓存，再更新数据库</h5>
 <div class="codehilite"><pre><code>更新 Redis 成功
       │
       ▼
@@ -591,38 +585,45 @@ name = Alice             name = Alice
 </code></pre></div>
 <p>此时缓存已经是新数据，数据库仍然是旧数据。</p>
 <p>用户可能读取到一个实际上没有成功提交的修改结果。</p>
-<h4 id="3">3. 先更新数据库，再更新缓存</h4>
+<h5 id="3">3. 先更新数据库，再更新缓存</h5>
 <p>这种方式在并发写入时可能产生数据覆盖问题。</p>
 <p>假设请求 A 将数据修改为 10，请求 B 将数据修改为 20。</p>
-<div class="codehilite"><pre><code>时间        请求 A           请求 B
-────────────────────────────────────
- T1       数据库 = 10
- T2                        数据库 = 20
- T3                        缓存 = 20
- T4       缓存 = 10
-────────────────────────────────────
-
-最终数据库 = 20
-最终缓存   = 10
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["时间 请求 A 请求 B"]
+    n2["T1 数据库 = 10"]
+    n3["T2 数据库 = 20"]
+    n4["T3 缓存 = 20"]
+    n5["T4 缓存 = 10"]
+    n6["最终数据库 = 20"]
+    n7["最终缓存 = 10"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>数据库更新顺序和缓存更新顺序不一致，导致旧数据覆盖新数据。</p>
 <p>此外，直接更新缓存还会产生额外的计算成本。对于修改频繁、读取较少的数据，更新后的缓存可能根本不会被使用。</p>
-<h4 id="4_1">4. 先删除缓存，再更新数据库</h4>
+<h5 id="4_1">4. 先删除缓存，再更新数据库</h5>
 <p>这种方式容易受到并发读请求的影响。</p>
-<div class="codehilite"><pre><code>时间        写请求 A           读请求 B
-────────────────────────────────────────
- T1       删除缓存
- T2                          查询缓存未命中
- T3                          查询数据库旧值10
- T4       数据库更新为20
- T5                          缓存写入旧值10
-────────────────────────────────────────
-
-最终数据库 = 20
-最终缓存   = 10
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["时间 写请求 A 读请求 B"]
+    n2["T1 删除缓存"]
+    n3["T2 查询缓存未命中"]
+    n4["T3 查询数据库旧值10"]
+    n5["T4 数据库更新为20"]
+    n6["T5 缓存写入旧值10"]
+    n7["最终数据库 = 20"]
+    n8["最终缓存 = 10"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>读请求在数据库完成更新之前读取了旧数据，并重新写入缓存。</p>
-<h4 id="5">5. 先更新数据库，再删除缓存</h4>
+<h5 id="5">5. 先更新数据库，再删除缓存</h5>
 <p>这是 Cache Aside 模式中最常见的写入策略。</p>
 <div class="codehilite"><pre><code>数据库事务提交
        │
@@ -641,31 +642,34 @@ name = Alice             name = Alice
 <p>相比直接更新缓存，删除操作具有两个优势：</p>
 <p>第一，避免多个写请求因缓存更新顺序不同而产生旧值覆盖新值的问题。</p>
 <p>第二，采用按需加载，只有后续真正读取数据时才重建缓存，减少不必要的计算。</p>
-<h4 id="6">6. 先更新数据库，再删除缓存就一定一致吗？</h4>
+<h5 id="6">6. 先更新数据库，再删除缓存就一定一致吗？</h5>
 <p>仍然存在一种并发竞争情况。</p>
-<div class="codehilite"><pre><code>时间        读请求 A           写请求 B
-────────────────────────────────────────
- T1       缓存未命中
- T2       读取数据库旧值10
- T3                          数据库更新为20
- T4                          删除缓存
- T5       将旧值10写入缓存
-────────────────────────────────────────
-
-最终数据库 = 20
-最终缓存   = 10
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["时间 读请求 A 写请求 B"]
+    n2["T1 缓存未命中"]
+    n3["T2 读取数据库旧值10"]
+    n4["T3 数据库更新为20"]
+    n5["T4 删除缓存"]
+    n6["T5 将旧值10写入缓存"]
+    n7["最终数据库 = 20"]
+    n8["最终缓存 = 10"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这种情况通常需要读请求的缓存回填发生延迟，使其跨越整个数据库更新和缓存删除过程。</p>
 <p>因此，Cache Aside 通常提供的是<strong>最终一致性，而不是严格的强一致性</strong>。</p>
-<hr />
-<h3 id="_12">五、如何进一步保证缓存一致性？</h3>
-<h4 id="1-ttl">1. TTL 兜底</h4>
+<h4 id="_12">五、如何进一步保证缓存一致性？</h4>
+<h5 id="1-ttl">1. TTL 兜底</h5>
 <p>为缓存设置合理的过期时间。</p>
 <div class="codehilite"><pre><code>r.set(key, value, ex=300)
 </code></pre></div>
 <p>即使某次并发竞争导致旧数据进入缓存，它也会在 TTL 到期后失效，后续读取重新加载数据库。</p>
 <p>TTL 是降低数据不一致持续时间最简单的方法。</p>
-<h4 id="2_2">2. 延迟双删</h4>
+<h5 id="2_2">2. 延迟双删</h5>
 <p>在传统缓存一致性方案中，也经常使用延迟双删。</p>
 <div class="codehilite"><pre><code>第一次删除缓存
        │
@@ -681,7 +685,7 @@ name = Alice             name = Alice
 <p>第二次删除主要用于清理数据库更新期间，被并发读请求重新写入的旧数据。</p>
 <p>它的主要难点是延迟时间难以准确确定。延迟太短可能无法清除旧数据，延迟太长会增加缓存失效和系统开销。</p>
 <p>因此，延迟双删属于降低不一致概率的方案，而不是严格的一致性保证。</p>
-<h4 id="3_1">3. 删除失败与可靠重试</h4>
+<h5 id="3_1">3. 删除失败与可靠重试</h5>
 <p>考虑下面的情况：</p>
 <div class="codehilite"><pre><code>数据库更新成功
        │
@@ -693,24 +697,20 @@ Redis 删除失败
 </code></pre></div>
 <p>Redis 网络异常、服务宕机或者应用进程崩溃，都可能导致删除失败。</p>
 <p>可以使用持久化任务和消息队列实现可靠重试。</p>
-<div class="codehilite"><pre><code>更新数据库
-     │
-     ▼
-记录缓存失效事件
-     │
-     ▼
-提交数据库事务
-     │
-     ▼
-后台 Worker 消费事件
-     │
-     ▼
-删除 Redis 缓存
-     │
-     ├── 成功 → 确认完成
-     │
-     └── 失败 → 重试
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["更新数据库"]
+    n2["▼"]
+    n3["记录缓存失效事件"]
+    n4["▼"]
+    n5["提交数据库事务"]
+    n6["▼"]
+    n7["后台 Worker 消费事件"]
+    n8["▼"]
+    n9["删除 Redis 缓存"]
+    n10["成功 → 确认完成"]
+    n9 --&gt; n10
+    n11["失败 → 重试"]
+    n9 --&gt; n11</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>其中一个成熟的设计叫作 <strong>Transactional Outbox（事务发件箱模式）</strong>。</p>
 <p>其核心思想是将业务数据更新和待发送事件放在同一个数据库事务中。</p>
 <div class="codehilite"><pre><code>with db.transaction():
@@ -724,7 +724,7 @@ Redis 删除失败
 </code></pre></div>
 <p>这样即使应用在数据库事务提交后立即崩溃，后台 Worker 仍然能够从数据库中找到待处理的缓存失效事件。</p>
 <p>这与之前学习的数据库事务、原子操作和可靠异步任务是相通的。</p>
-<h4 id="4-cdc">4. CDC：数据库变更捕获</h4>
+<h5 id="4-cdc">4. CDC：数据库变更捕获</h5>
 <p>CDC（Change Data Capture）通过监听数据库的变更日志，获取数据变化事件。</p>
 <p>例如 MySQL 的 Binlog 或 PostgreSQL 的逻辑解码机制。</p>
 <div class="codehilite"><pre><code>业务系统
@@ -749,7 +749,7 @@ CDC 组件
 </code></pre></div>
 <p>常见的 CDC 工具有 Canal、Debezium。</p>
 <p>这种方式将业务代码与缓存失效逻辑解耦，适合多个业务系统共同修改数据库、缓存规模较大的场景。</p>
-<h4 id="5_1">5. 版本化缓存</h4>
+<h5 id="5_1">5. 版本化缓存</h5>
 <p>这个方案对于你的 RAG 项目尤其重要。</p>
 <p>假设知识库当前版本为 V1：</p>
 <div class="codehilite"><pre><code>rag:kb001:v1:query_hash
@@ -758,19 +758,21 @@ CDC 组件
 <div class="codehilite"><pre><code>rag:kb001:v2:query_hash
 </code></pre></div>
 <p>此时系统自然不会命中旧版本的缓存，旧缓存等待 TTL 到期即可。</p>
-<div class="codehilite"><pre><code>知识库 V1
-    ├── query_A → cache_A_v1
-    └── query_B → cache_B_v1
-
-          ↓ 知识库更新
-
-知识库 V2
-    ├── query_A → cache_A_v2
-    └── query_B → cache_B_v2
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["知识库 V1"]
+    n2["query_A → cache_A_v1"]
+    n1 --&gt; n2
+    n3["query_B → cache_B_v1"]
+    n1 --&gt; n3
+    n4["↓ 知识库更新"]
+    n5["知识库 V2"]
+    n6["query_A → cache_A_v2"]
+    n5 --&gt; n6
+    n7["query_B → cache_B_v2"]
+    n5 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>版本化缓存特别适合知识库、Embedding 模型、Prompt 模板、Agent 配置等具有明确版本的数据。</p>
 <p>相比逐个删除大量旧缓存，直接切换版本更加高效。</p>
-<h4 id="_13">一致性方案总结</h4>
+<h5 id="_13">一致性方案总结</h5>
 <table>
 <thead>
 <tr>
@@ -817,50 +819,48 @@ CDC 组件
 </tr>
 </tbody>
 </table>
-<hr />
-<h3 id="redis_1">六、Redis 的过期删除策略</h3>
+<h4 id="redis_1">六、Redis 的过期删除策略</h4>
 <p>第一阶段学习了 TTL，但还没有解释 Key 到期后 Redis 是如何删除它的。</p>
 <p>理论上存在三种过期删除策略。</p>
-<h4 id="1_2">1. 定时删除</h4>
+<h5 id="1_2">1. 定时删除</h5>
 <p>为每个设置过期时间的 Key 创建定时任务，到期立即删除。</p>
 <p>优点是内存释放及时，缺点是大量定时任务会带来 CPU 和管理开销。</p>
-<h4 id="2-lazy-expiration">2. 惰性删除（Lazy Expiration）</h4>
+<h5 id="2-lazy-expiration">2. 惰性删除（Lazy Expiration）</h5>
 <p>只有访问某个 Key 时，才检查它是否过期。</p>
-<div class="codehilite"><pre><code>GET key
-   │
-   ▼
-检查过期时间
-   │
-   ├── 未过期 → 返回数据
-   │
-   └── 已过期 → 删除并返回空值
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["GET key"]
+    n2["▼"]
+    n3["检查过期时间"]
+    n4["未过期 → 返回数据"]
+    n3 --&gt; n4
+    n5["已过期 → 删除并返回空值"]
+    n3 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>优点是 CPU 开销较小，缺点是长期无人访问的过期 Key 可能持续占用内存。</p>
-<h4 id="3-active-expiration">3. 定期删除（Active Expiration）</h4>
+<h5 id="3-active-expiration">3. 定期删除（Active Expiration）</h5>
 <p>Redis 周期性地检查一部分设置了过期时间的 Key，删除其中已经过期的数据，并根据过期情况调整清理力度。</p>
-<div class="codehilite"><pre><code>所有设置TTL的Key
-        │
-        ▼
-     抽样检查
-        │
-        ├── 未过期 → 保留
-        │
-        └── 已过期 → 删除
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["所有设置TTL的Key"]
+    n2["▼"]
+    n3["抽样检查"]
+    n4["未过期 → 保留"]
+    n3 --&gt; n4
+    n5["已过期 → 删除"]
+    n3 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这种方式在内存回收效率和 CPU 开销之间取得平衡。</p>
-<h4 id="redis_2">Redis 实际采用什么策略？</h4>
+<h5 id="redis_2">Redis 实际采用什么策略？</h5>
 <p><strong>惰性删除 + 定期删除。</strong></p>
-<div class="codehilite"><pre><code>Redis 过期删除机制
-        │
-        ├── 被动检查
-        │     └── 访问Key时检查是否过期
-        │
-        └── 主动检查
-              └── 周期性抽样并清理过期Key
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Redis 过期删除机制"]
+    n2["被动检查"]
+    n1 --&gt; n2
+    n3["访问Key时检查是否过期"]
+    n2 --&gt; n3
+    n4["主动检查"]
+    n1 --&gt; n4
+    n5["周期性抽样并清理过期Key"]
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>两种方式相互补充，既避免创建大量定时任务，又减少过期数据长期占用内存的问题。</p>
-<hr />
-<h3 id="redis_3">七、Redis 的内存淘汰策略</h3>
+<h4 id="redis_3">七、Redis 的内存淘汰策略</h4>
 <p>过期删除与内存淘汰是两个不同的机制。</p>
 <table>
 <thead>
@@ -885,7 +885,7 @@ CDC 组件
 CONFIG SET maxmemory-policy allkeys-lru
 </code></pre></div>
 <p>当内存达到上限并需要继续写入数据时，Redis 会根据配置的策略决定是否淘汰现有 Key。</p>
-<h4 id="redis_4">Redis 的八种常见内存淘汰策略</h4>
+<h5 id="redis_4">Redis 的八种常见内存淘汰策略</h5>
 <table>
 <thead>
 <tr>
@@ -940,10 +940,9 @@ CONFIG SET maxmemory-policy allkeys-lru
 <p>记住三个前缀即可：</p>
 <p><code>allkeys</code> 表示所有 Key 都可以参与淘汰，<code>volatile</code> 表示只有设置了过期时间的 Key 才可以参与淘汰，<code>noeviction</code> 表示不主动进行内存淘汰。</p>
 <p>重点掌握 <code>allkeys-lru</code>、<code>allkeys-lfu</code> 和 <code>noeviction</code>。</p>
-<hr />
-<h3 id="lru-lfu">八、LRU 与 LFU 算法</h3>
+<h4 id="lru-lfu">八、LRU 与 LFU 算法</h4>
 <p>这部分可以直接结合你之前刷过的力扣 LRU Cache 题目进行理解。</p>
-<h4 id="1-lruleast-recently-used">1. LRU（Least Recently Used）</h4>
+<h5 id="1-lruleast-recently-used">1. LRU（Least Recently Used）</h5>
 <p>最近最少使用算法。</p>
 <p>核心思想是：<strong>优先淘汰距离上一次访问时间最久的数据。</strong></p>
 <p>假设缓存容量为 4：</p>
@@ -966,7 +965,7 @@ CONFIG SET maxmemory-policy allkeys-lru
 </code></pre></div>
 <p>这就是力扣第 146 题 LRU Cache 的经典实现。</p>
 <p>Redis 使用的是<strong>近似 LRU 算法</strong>。它通过记录访问时间信息并抽样选择淘汰候选，避免维护全局精确访问顺序所带来的额外开销。</p>
-<h4 id="2-lfuleast-frequently-used">2. LFU（Least Frequently Used）</h4>
+<h5 id="2-lfuleast-frequently-used">2. LFU（Least Frequently Used）</h5>
 <p>最不经常使用算法。</p>
 <p>核心思想是：<strong>优先淘汰访问频率较低的数据。</strong></p>
 <p>假设缓存中存在以下数据：</p>
@@ -1000,7 +999,7 @@ CONFIG SET maxmemory-policy allkeys-lru
 <p>标准 LFU 可以通过哈希表、频率分组和双向链表实现 O(1) 操作，对应力扣第 460 题 LFU Cache。</p>
 <p>Redis 实际采用的是近似 LFU，主要通过概率计数器和时间衰减机制估计访问频率。</p>
 <p>时间衰减非常重要，否则过去的热点数据可能因为历史访问次数很高而长期无法被淘汰。</p>
-<h4 id="3-lru-lfu">3. LRU 和 LFU 的区别</h4>
+<h5 id="3-lru-lfu">3. LRU 和 LFU 的区别</h5>
 <p>假设：</p>
 <table>
 <thead>
@@ -1035,7 +1034,6 @@ CONFIG SET maxmemory-policy allkeys-lru
 </table>
 <p>LRU：按照最近访问时间判断</p>
 <p>淘汰 A，因为距离上次访问最久。</p>
-<hr />
 <p>LFU：按照访问频率判断</p>
 <p>淘汰 D，因为访问频率最低。</p>
 <table>
@@ -1075,9 +1073,8 @@ CONFIG SET maxmemory-policy allkeys-lru
 </tbody>
 </table>
 <p>一般业务缓存可以优先考虑 LRU，长期热点比较稳定的数据可以考虑 LFU。</p>
-<hr />
-<h3 id="key-key">九、热 Key 与大 Key</h3>
-<h4 id="1-keyhot-key">1. 热 Key（Hot Key）</h4>
+<h4 id="key-key">九、热 Key 与大 Key</h4>
+<h5 id="1-keyhot-key">1. 热 Key（Hot Key）</h5>
 <p>热 Key 指短时间内访问频率特别高的 Key。</p>
 <div class="codehilite"><pre><code>Key A：每秒 50000 次访问
 Key B：每秒   100 次访问
@@ -1100,7 +1097,7 @@ Key D：每秒    20 次访问
        向所有请求返回结果
 </code></pre></div>
 <p>不仅可以降低 Redis 压力，还可以减少昂贵的 AI 计算开销。</p>
-<h4 id="2-keybig-key">2. 大 Key（Big Key）</h4>
+<h5 id="2-keybig-key">2. 大 Key（Big Key）</h5>
 <p>大 Key 指单个 Key 对应的数据体积过大，或者包含过多集合元素。</p>
 <p>例如：</p>
 <div class="codehilite"><pre><code>String：一个10MB的JSON对象
@@ -1131,7 +1128,7 @@ r.unlink(&quot;large_key&quot;)
 </code></pre></div>
 <p>对于 Agent 项目，如果把用户全部历史对话、所有工具调用轨迹和执行日志存入一个 JSON，就容易形成大 Key。</p>
 <p>更合理的设计是 Redis 保存最近消息和必要运行状态，完整历史记录由 PostgreSQL 等持久化存储管理。</p>
-<h4 id="key-key_1">热 Key 与大 Key 的区别</h4>
+<h5 id="key-key_1">热 Key 与大 Key 的区别</h5>
 <table>
 <thead>
 <tr>
@@ -1163,9 +1160,8 @@ r.unlink(&quot;large_key&quot;)
 </tr>
 </tbody>
 </table>
-<hr />
 <h3 id="agent">第二部分：结合 Agent 项目理解缓存设计</h3>
-<h3 id="agenthub">十、AgentHub 的多级缓存体系</h3>
+<h4 id="agenthub">十、AgentHub 的多级缓存体系</h4>
 <p>AI 应用与普通 CRUD 系统最大的区别之一，是大量操作具有较高的计算成本。</p>
 <p>因此 Redis 不仅可以缓存数据库查询，还可以缓存模型计算和检索结果。</p>
 <div class="codehilite"><pre><code>                    用户问题
@@ -1191,7 +1187,7 @@ r.unlink(&quot;large_key&quot;)
                        ▼
                    LLM 生成
 </code></pre></div>
-<h4 id="1-embedding">1. Embedding 缓存</h4>
+<h5 id="1-embedding">1. Embedding 缓存</h5>
 <p>相同的文本使用相同的模型版本和处理参数进行向量化，通常可以复用已有计算结果。</p>
 <p>缓存 Key 可以设计为：</p>
 <div class="codehilite"><pre><code>embedding:{model_version}:{params_hash}:{text_hash}
@@ -1222,7 +1218,7 @@ def get_embedding(text):
 </code></pre></div>
 <p>模型版本发生变化后，缓存 Key 自动变化，避免不同模型版本之间错误复用向量。</p>
 <p>如果向量规模很大，还可以使用二进制序列化，减少 JSON 带来的空间开销。</p>
-<h4 id="2-rag">2. RAG 检索结果缓存</h4>
+<h5 id="2-rag">2. RAG 检索结果缓存</h5>
 <p>RAG 检索结果不仅取决于查询文本，还取决于知识库、索引版本、权限范围、检索方式、TopK 和重排序模型。</p>
 <p>推荐的缓存 Key 结构：</p>
 <div class="codehilite"><pre><code>rag:search
@@ -1235,7 +1231,7 @@ def get_embedding(text):
 </code></pre></div>
 <p>这类缓存可以减少重复的向量搜索、关键词搜索和 Rerank 计算。</p>
 <p>结合 AgentHub 的多知识库检索功能，可以将知识库集合及其版本统一纳入缓存 Key，实现准确的缓存隔离。</p>
-<h4 id="3-llm">3. LLM 响应缓存</h4>
+<h5 id="3-llm">3. LLM 响应缓存</h5>
 <p>LLM 响应缓存分为两种。</p>
 <p><strong>精确缓存（Exact Cache）：</strong> 根据完整请求内容生成哈希，相同请求复用结果。</p>
 <div class="codehilite"><pre><code>完整输入 + 模型版本 + 生成参数
@@ -1247,18 +1243,16 @@ def get_embedding(text):
          Redis 查询
 </code></pre></div>
 <p><strong>语义缓存（Semantic Cache）：</strong> 将用户问题转换为向量，通过语义相似度查找历史回答。</p>
-<div class="codehilite"><pre><code>用户问题
-   │
-   ▼
-Embedding
-   │
-   ▼
-搜索历史问题向量
-   │
-   ├── 相似度满足阈值 → 复用历史答案
-   │
-   └── 未命中 → 调用LLM生成
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["用户问题"]
+    n2["▼"]
+    n3["Embedding"]
+    n4["▼"]
+    n5["搜索历史问题向量"]
+    n6["相似度满足阈值 → 复用历史答案"]
+    n5 --&gt; n6
+    n7["未命中 → 调用LLM生成"]
+    n5 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如：</p>
 <div class="codehilite"><pre><code>问题A：Redis为什么这么快？
 
@@ -1302,7 +1296,7 @@ Embedding
 </tbody>
 </table>
 <p>语义缓存尤其适合 FAQ 客服、标准知识问答等答案相对稳定的场景。涉及实时工具执行、个性化数据、审批和外部业务操作时，应重新执行相应业务逻辑。</p>
-<h4 id="4-agenthub">4. AgentHub 缓存设计汇总</h4>
+<h5 id="4-agenthub">4. AgentHub 缓存设计汇总</h5>
 <table>
 <thead>
 <tr>
@@ -1394,110 +1388,132 @@ Embedding
 </tr>
 </tbody>
 </table>
-<hr />
 <h3 id="_14">第三部分：高频面试题与结构化回答</h3>
-<h3 id="q1-cache-aside">Q1：什么是 Cache Aside 模式？</h3>
+<h4 id="q1-cache-aside">Q1：什么是 Cache Aside 模式？</h4>
 <p>Cache Aside 是一种由业务应用主动管理缓存的设计模式。</p>
 <p>读取时优先查询缓存，缓存未命中则查询数据库，并将结果写入缓存；写入时先更新数据库，再删除对应缓存。</p>
 <p>它的优势在于实现简单、缓存按需加载，并且能够减少数据库访问压力，因此广泛应用于互联网后端系统。</p>
 <p>其主要问题是缓存与数据库之间存在一致性窗口，通常需要通过 TTL、可靠失效机制等方式实现最终一致性。</p>
-<h3 id="q2">Q2：什么是缓存穿透、击穿和雪崩？如何解决？</h3>
+<h4 id="q2">Q2：什么是缓存穿透、击穿和雪崩？如何解决？</h4>
 <p>三者都可能导致大量请求直接访问数据库，但产生原因不同。</p>
 <p><strong>缓存穿透</strong>是查询缓存和数据库中都不存在的数据，通常通过缓存空值和布隆过滤器解决。</p>
 <p><strong>缓存击穿</strong>是热点 Key 失效后，大量并发请求同时访问数据库，通常通过互斥锁、逻辑过期和请求合并解决。</p>
 <p><strong>缓存雪崩</strong>是大量缓存集中失效或者 Redis 整体不可用，通常通过随机 TTL、多级缓存、高可用、限流和降级解决。</p>
-<h3 id="q3">Q3：布隆过滤器的原理是什么？为什么存在误判？</h3>
+<h4 id="q3">Q3：布隆过滤器的原理是什么？为什么存在误判？</h4>
 <p>布隆过滤器是一种基于位数组和多个哈希函数的概率型数据结构，用于快速判断元素是否可能存在。</p>
 <p>插入时，通过多个哈希函数计算位置，并将对应位置设置为 1；查询时检查这些位置，如果存在 0，则元素一定不在已登记集合中，如果全部为 1，则元素可能存在。</p>
 <p>由于不同元素可能产生哈希冲突，因此可能将不存在的元素判断为存在，但正常维护的布隆过滤器不会将已经插入的元素判断为不存在。</p>
 <p>它的主要优势是空间占用较小、查询效率较高，适合海量数据的存在性判断。</p>
-<h3 id="q4">Q4：为什么推荐先更新数据库，再删除缓存？</h3>
+<h4 id="q4">Q4：为什么推荐先更新数据库，再删除缓存？</h4>
 <p>主要有两个原因。</p>
 <p>第一，直接更新缓存可能在并发写入时出现顺序不一致，导致旧值覆盖新值，而删除操作可以降低这种风险。</p>
 <p>第二，删除缓存采用按需重建的方式，避免为后续可能不会被访问的数据进行重复计算。</p>
 <p>先更新数据库再删除缓存，也是 Cache Aside 模式中最常见的写入策略。</p>
-<h3 id="q5">Q5：先更新数据库再删除缓存，能保证强一致性吗？</h3>
+<h4 id="q5">Q5：先更新数据库再删除缓存，能保证强一致性吗？</h4>
 <p>不能。</p>
 <p>如果读请求在数据库更新之前读取了旧数据，但在写请求删除缓存之后才完成缓存回填，就可能将旧数据重新写入 Redis。</p>
 <p>此外，数据库更新成功后，缓存删除失败也可能造成数据不一致。</p>
 <p>实际系统通常使用 TTL 限制旧数据的存活时间，通过可靠消息、Outbox 或 CDC 保证缓存失效事件得到处理。对于具有明确版本的数据，还可以采用版本化缓存。</p>
 <p>强一致性要求较高的业务通常直接访问权威数据源。</p>
-<h3 id="q6redis">Q6：Redis 的过期删除策略是什么？</h3>
+<h4 id="q6redis">Q6：Redis 的过期删除策略是什么？</h4>
 <p>Redis 主要采用惰性删除和定期删除相结合的方式。</p>
 <p>惰性删除是在访问 Key 时检查其是否过期，可以减少无效的 CPU 开销，但可能导致长期未访问的过期数据占用内存。</p>
 <p>定期删除是周期性抽样检查具有 TTL 的 Key，主动清理过期数据。</p>
 <p>两种策略相互补充，在 CPU 开销和内存回收效率之间取得平衡。</p>
-<h3 id="q7redis">Q7：Redis 的内存淘汰策略有哪些？</h3>
+<h4 id="q7redis">Q7：Redis 的内存淘汰策略有哪些？</h4>
 <p>Redis 常见的内存淘汰策略可以分为三类。</p>
 <p>第一类是针对所有 Key 的淘汰策略，例如 allkeys-lru、allkeys-lfu 和 allkeys-random。</p>
 <p>第二类是针对设置了 TTL 的 Key 的淘汰策略，例如 volatile-lru、volatile-lfu、volatile-random 和 volatile-ttl。</p>
 <p>第三类是 noeviction，即不主动淘汰数据，当内存不足时拒绝相关写入。</p>
 <p>普通缓存场景通常使用 LRU 或 LFU，需要保留关键状态的场景则需要独立规划内存和淘汰策略。</p>
-<h3 id="q8lru-lfu-redis">Q8：LRU 和 LFU 有什么区别？Redis 如何实现？</h3>
+<h4 id="q8lru-lfu-redis">Q8：LRU 和 LFU 有什么区别？Redis 如何实现？</h4>
 <p>LRU 根据最近访问时间进行淘汰，优先删除距离上一次访问时间最久的数据；LFU 根据访问频率进行淘汰，优先删除访问频率较低的数据。</p>
 <p>标准 LRU 通常使用哈希表和双向链表实现，标准 LFU 通常使用哈希表、频率分组和双向链表实现。</p>
 <p>Redis 为了减少精确维护全局访问顺序和频率的开销，采用近似 LRU 和近似 LFU，通过访问时间、概率计数、时间衰减和抽样机制选择淘汰对象。</p>
 <p>LRU 更适合热点变化较快的场景，LFU 更适合长期存在稳定热点的场景。</p>
-<h3 id="q9-key-key">Q9：什么是热 Key 和大 Key？如何解决？</h3>
+<h4 id="q9-key-key">Q9：什么是热 Key 和大 Key？如何解决？</h4>
 <p>热 Key 是访问频率过高的 Key，容易导致单个 Redis 节点的 CPU、网络带宽和请求处理压力过大。通常通过本地缓存、多级缓存、请求合并和读请求分流解决。</p>
 <p>大 Key 是数据体积过大或集合元素过多的 Key，容易导致单次命令执行时间较长、网络传输开销较大以及内存分布不均衡。通常通过数据拆分、分页访问、限制集合大小和异步删除解决。</p>
 <p>二者的核心区别是热 Key 的问题来自访问频率，而大 Key 的问题来自数据规模。</p>
-<h3 id="q10redis">Q10：Redis 宕机后如何防止数据库被打垮？</h3>
+<h4 id="q10redis">Q10：Redis 宕机后如何防止数据库被打垮？</h4>
 <p>主要从四个层面进行设计。</p>
 <p>第一，高可用层，通过主从复制、哨兵或集群降低 Redis 整体不可用的概率。</p>
 <p>第二，缓存层，通过本地缓存和多级缓存维持部分热点数据的访问能力。</p>
 <p>第三，流量控制层，通过限流、熔断、请求合并和降级控制访问数据库的流量。</p>
 <p>第四，恢复层，通过热点数据预加载、分批重建缓存等方式避免 Redis 恢复后再次产生集中回源压力。</p>
-<h3 id="q11-rag">Q11：在 RAG 系统中如何设计缓存？</h3>
+<h4 id="q11-rag">Q11：在 RAG 系统中如何设计缓存？</h4>
 <p>RAG 系统可以从三个层次设计缓存。</p>
 <p>第一是 Embedding 缓存，通过文本哈希和模型版本复用向量计算结果。</p>
 <p>第二是检索与重排序缓存，通过查询内容、知识库版本、权限范围和检索配置生成缓存 Key，减少重复检索和重排序开销。</p>
 <p>第三是响应缓存，通过精确匹配或语义相似度匹配复用历史回答，降低 LLM 调用次数和 Token 消耗。</p>
 <p>在一致性方面，可以使用版本化缓存隔离不同知识库和模型版本，并通过 TTL 管理数据生命周期。</p>
 <p>评估时除了缓存命中率，还需要关注检索延迟、模型调用成本、答案质量和缓存错误复用率。</p>
-<hr />
-<h3 id="_15">本阶段知识体系总结</h3>
-<div class="codehilite"><pre><code>Redis 缓存机制
-│
-├── 缓存模式
-│   ├── Cache Aside     ★★★★★
-│   ├── Read Through
-│   ├── Write Through
-│   └── Write Back
-│
-├── 缓存异常
-│   ├── 缓存穿透         ★★★★★
-│   ├── 缓存击穿         ★★★★★
-│   └── 缓存雪崩         ★★★★★
-│
-├── 数据一致性
-│   ├── 更新数据库后删除缓存 ★★★★★
-│   ├── TTL 兜底
-│   ├── 延迟双删
-│   ├── Outbox / CDC
-│   └── 版本化缓存       ★★★★★
-│
-├── 内存管理
-│   ├── 惰性删除
-│   ├── 定期删除
-│   ├── 内存淘汰策略
-│   ├── LRU             ★★★★★
-│   └── LFU             ★★★★★
-│
-├── 性能问题
-│   ├── 热 Key
-│   └── 大 Key
-│
-└── AI 项目应用
-    ├── Embedding 缓存
-    ├── RAG 检索缓存
-    ├── Rerank 缓存
-    ├── LLM 精确缓存
-    └── LLM 语义缓存
-</code></pre></div>
+<h4 id="_15">本阶段知识体系总结</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Redis 缓存机制"]
+    n2["缓存模式"]
+    n1 --&gt; n2
+    n3["Cache Aside     ★★★★★"]
+    n2 --&gt; n3
+    n4["Read Through"]
+    n2 --&gt; n4
+    n5["Write Through"]
+    n2 --&gt; n5
+    n6["Write Back"]
+    n2 --&gt; n6
+    n7["缓存异常"]
+    n1 --&gt; n7
+    n8["缓存穿透         ★★★★★"]
+    n7 --&gt; n8
+    n9["缓存击穿         ★★★★★"]
+    n7 --&gt; n9
+    n10["缓存雪崩         ★★★★★"]
+    n7 --&gt; n10
+    n11["数据一致性"]
+    n1 --&gt; n11
+    n12["更新数据库后删除缓存 ★★★★★"]
+    n11 --&gt; n12
+    n13["TTL 兜底"]
+    n11 --&gt; n13
+    n14["延迟双删"]
+    n11 --&gt; n14
+    n15["Outbox / CDC"]
+    n11 --&gt; n15
+    n16["版本化缓存       ★★★★★"]
+    n11 --&gt; n16
+    n17["内存管理"]
+    n1 --&gt; n17
+    n18["惰性删除"]
+    n17 --&gt; n18
+    n19["定期删除"]
+    n17 --&gt; n19
+    n20["内存淘汰策略"]
+    n17 --&gt; n20
+    n21["LRU             ★★★★★"]
+    n17 --&gt; n21
+    n22["LFU             ★★★★★"]
+    n17 --&gt; n22
+    n23["性能问题"]
+    n1 --&gt; n23
+    n24["热 Key"]
+    n23 --&gt; n24
+    n25["大 Key"]
+    n23 --&gt; n25
+    n26["AI 项目应用"]
+    n1 --&gt; n26
+    n27["Embedding 缓存"]
+    n26 --&gt; n27
+    n28["RAG 检索缓存"]
+    n26 --&gt; n28
+    n29["Rerank 缓存"]
+    n26 --&gt; n29
+    n30["LLM 精确缓存"]
+    n26 --&gt; n30
+    n31["LLM 语义缓存"]
+    n26 --&gt; n31</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>至此，第二阶段完成。</p>
 <p><strong>第三阶段：原子操作、分布式锁与限流。</strong></p>
-<p>下一阶段会将 Redis 与之前学习的并发控制、数据库事务、幂等操作串联起来，重点掌握 <code>SET NX EX</code>、Pipeline、MULTI/EXEC、WATCH、Lua 脚本、分布式锁、固定窗口、滑动窗口、令牌桶，以及 Agent 工具调用的幂等控制。这一阶段与实际后端开发的结合会更加紧密。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">一、缓存的基本原理</a></li><li class="lv3"><a href="#_3">二、常见缓存模式</a></li><li class="lv3"><a href="#_5">三、缓存穿透、缓存击穿、缓存雪崩</a></li><li class="lv3"><a href="#_11">四、缓存与数据库的数据一致性</a></li><li class="lv3"><a href="#_12">五、如何进一步保证缓存一致性？</a></li><li class="lv3"><a href="#redis_1">六、Redis 的过期删除策略</a></li><li class="lv3"><a href="#redis_3">七、Redis 的内存淘汰策略</a></li><li class="lv3"><a href="#lru-lfu">八、LRU 与 LFU 算法</a></li><li class="lv3"><a href="#key-key">九、热 Key 与大 Key</a></li><li class="lv3"><a href="#agent">第二部分：结合 Agent 项目理解缓存设计</a></li><li class="lv3"><a href="#agenthub">十、AgentHub 的多级缓存体系</a></li><li class="lv3"><a href="#_14">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#q1-cache-aside">Q1：什么是 Cache Aside 模式？</a></li><li class="lv3"><a href="#q2">Q2：什么是缓存穿透、击穿和雪崩？如何解决？</a></li><li class="lv3"><a href="#q3">Q3：布隆过滤器的原理是什么？为什么存在误判？</a></li><li class="lv3"><a href="#q4">Q4：为什么推荐先更新数据库，再删除缓存？</a></li><li class="lv3"><a href="#q5">Q5：先更新数据库再删除缓存，能保证强一致性吗？</a></li><li class="lv3"><a href="#q6redis">Q6：Redis 的过期删除策略是什么？</a></li><li class="lv3"><a href="#q7redis">Q7：Redis 的内存淘汰策略有哪些？</a></li><li class="lv3"><a href="#q8lru-lfu-redis">Q8：LRU 和 LFU 有什么区别？Redis 如何实现？</a></li><li class="lv3"><a href="#q9-key-key">Q9：什么是热 Key 和大 Key？如何解决？</a></li><li class="lv3"><a href="#q10redis">Q10：Redis 宕机后如何防止数据库被打垮？</a></li><li class="lv3"><a href="#q11-rag">Q11：在 RAG 系统中如何设计缓存？</a></li><li class="lv3"><a href="#_15">本阶段知识体系总结</a></li></ul></div></aside></div>'
+<p>下一阶段会将 Redis 与之前学习的并发控制、数据库事务、幂等操作串联起来，重点掌握 <code>SET NX EX</code>、Pipeline、MULTI/EXEC、WATCH、Lua 脚本、分布式锁、固定窗口、滑动窗口、令牌桶，以及 Agent 工具调用的幂等控制。这一阶段与实际后端开发的结合会更加紧密。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#agent">第二部分：结合 Agent 项目理解缓存设计</a></li><li class="lv3"><a href="#_14">第三部分：高频面试题与结构化回答</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="redis:04",moduleId="redis";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

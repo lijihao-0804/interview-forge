@@ -32,8 +32,8 @@
 <li>Agent 工具调用、任务调度与模型调用的并发控制。</li>
 </ul>
 <h3 id="_2">第一部分：核心知识学习</h3>
-<h3 id="redis">一、Redis 原子操作</h3>
-<h4 id="1">1. 什么是原子操作？</h4>
+<h4 id="redis">一、Redis 原子操作</h4>
+<h5 id="1">1. 什么是原子操作？</h5>
 <p>原子操作是指一个操作在执行过程中不可被其他并发操作插入，从外部观察表现为一个不可分割的整体。</p>
 <p>例如，Redis 中的 <code>INCR</code>：</p>
 <div class="codehilite"><pre><code>r.incr(&quot;count&quot;)
@@ -53,25 +53,29 @@ r.set(&quot;count&quot;, count)
 </code></pre></div>
 <p>就可能出现并发更新丢失。</p>
 <p>假设初始 count = 10：</p>
-<div class="codehilite"><pre><code>时间       请求 A          请求 B
-──────────────────────────────────
- T1       读取 10
- T2                      读取 10
- T3       计算 11
- T4                      计算 11
- T5       写入 11
- T6                      写入 11
-──────────────────────────────────
-最终结果：11
-正确结果：12
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["时间 请求 A 请求 B"]
+    n2["T1 读取 10"]
+    n3["T2 读取 10"]
+    n4["T3 计算 11"]
+    n5["T4 计算 11"]
+    n6["T5 写入 11"]
+    n7["T6 写入 11"]
+    n8["最终结果：11"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>而使用 <code>INCR</code>：</p>
 <div class="codehilite"><pre><code>请求 A：INCR → 11
 请求 B：INCR → 12
 
 最终结果：12
 </code></pre></div>
-<h4 id="2-redis">2. Redis 常见原子命令</h4>
+<h5 id="2-redis">2. Redis 常见原子命令</h5>
 <table>
 <thead>
 <tr>
@@ -133,7 +137,7 @@ r.set(&quot;count&quot;, count)
 </tr>
 </tbody>
 </table>
-<h4 id="3-set-nx-ex">3. SET NX EX</h4>
+<h5 id="3-set-nx-ex">3. SET NX EX</h5>
 <p>这是本阶段最重要的一条 Redis 命令。</p>
 <div class="codehilite"><pre><code>SET task:001:lock worker_a NX EX 30
 </code></pre></div>
@@ -183,33 +187,35 @@ Worker C → SET NX EX → 失败
 </code></pre></div>
 <p>Redis 保证只有一个请求能够成功创建这个 Key。</p>
 <p>它将判断 Key 是否存在、写入数据、设置过期时间合并为一条原子命令，是实现分布式锁的基础。</p>
-<hr />
-<h3 id="pipeline">二、Pipeline：批量执行命令</h3>
-<h4 id="1-pipeline">1. 为什么需要 Pipeline？</h4>
+<h4 id="pipeline">二、Pipeline：批量执行命令</h4>
+<h5 id="1-pipeline">1. 为什么需要 Pipeline？</h5>
 <p>客户端每次执行 Redis 命令，都需要经过一次网络请求与响应。</p>
-<div class="codehilite"><pre><code>普通执行：
-
-客户端 ── SET A ──→ Redis
-客户端 ←── OK ───── Redis
-
-客户端 ── SET B ──→ Redis
-客户端 ←── OK ───── Redis
-
-客户端 ── SET C ──→ Redis
-客户端 ←── OK ───── Redis
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["普通执行："]
+    n2["客户端 SET A Redis"]
+    n3["客户端 OK Redis"]
+    n4["客户端 SET B Redis"]
+    n5["客户端 SET C Redis"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果执行 1000 条命令，就可能产生 1000 次网络往返。</p>
 <p>Pipeline 将多个命令批量发送给 Redis，再批量读取结果。</p>
-<div class="codehilite"><pre><code>Pipeline：
-
-客户端 ── SET A ──┐
-        ── SET B ──┼──→ Redis
-        ── SET C ──┘
-
-客户端 ←── OK ─────┐
-        ←── OK ─────┼── Redis
-        ←── OK ─────┘
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Pipeline："]
+    n2["客户端 SET A"]
+    n3["SET B ┼ Redis"]
+    n4["SET C"]
+    n5["客户端 OK"]
+    n6["OK ┼ Redis"]
+    n7["OK"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Python 实现：</p>
 <div class="codehilite"><pre><code>with r.pipeline(transaction=False) as pipe:
     for i in range(1000):
@@ -217,7 +223,7 @@ Worker C → SET NX EX → 失败
 
     results = pipe.execute()
 </code></pre></div>
-<h4 id="2-pipeline">2. Pipeline 性能提升的原因</h4>
+<h5 id="2-pipeline">2. Pipeline 性能提升的原因</h5>
 <p>假设一次网络往返 RTT 为 1ms，每条 Redis 命令的处理时间为 0.01ms。</p>
 <p>执行 1000 条命令：</p>
 <table>
@@ -240,7 +246,7 @@ Worker C → SET NX EX → 失败
 </table>
 <p>Pipeline 主要降低的是网络往返开销，而不是单条命令的计算复杂度。</p>
 <p>这与之前学习计算机网络时的流水线传输思想是相通的：不必等待上一条请求的响应，再发送下一条请求。</p>
-<h4 id="3-pipeline-mgetmset">3. Pipeline 与 MGET、MSET 的区别</h4>
+<h5 id="3-pipeline-mgetmset">3. Pipeline 与 MGET、MSET 的区别</h5>
 <div class="codehilite"><pre><code># 一条Redis命令，批量获取
 r.mget([&quot;key1&quot;, &quot;key2&quot;, &quot;key3&quot;])
 
@@ -284,10 +290,9 @@ with r.pipeline(transaction=False) as pipe:
 </table>
 <p>redis-py 的 <code>pipeline()</code> 默认开启事务模式。如果只需要普通批量传输，可以设置 <code>transaction=False</code>。</p>
 <p><strong>Pipeline 解决性能问题，事务解决多个命令的整体执行问题。</strong></p>
-<hr />
-<h3 id="redis_1">三、Redis 事务</h3>
+<h4 id="redis_1">三、Redis 事务</h4>
 <p>Redis 事务可以将多条命令组织在一起，执行期间不会被其他客户端的命令插入。</p>
-<h4 id="1-multi-exec-discard">1. MULTI / EXEC / DISCARD</h4>
+<h5 id="1-multi-exec-discard">1. MULTI / EXEC / DISCARD</h5>
 <p>Redis 事务主要涉及三个命令：</p>
 <table>
 <thead>
@@ -320,20 +325,18 @@ INCRBY token_count 500
 EXEC
 </code></pre></div>
 <p>执行流程：</p>
-<div class="codehilite"><pre><code>MULTI
-  │
-  ▼
-INCR request_count  → 进入队列
-INCRBY token_count  → 进入队列
-  │
-  ▼
-EXEC
-  │
-  ├── 执行命令1
-  └── 执行命令2
-
-执行过程中不插入其他客户端命令
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["MULTI"]
+    n2["▼"]
+    n3["INCR request_count  → 进入队列"]
+    n4["INCRBY token_count  → 进入队列"]
+    n5["▼"]
+    n6["EXEC"]
+    n7["执行命令1"]
+    n6 --&gt; n7
+    n8["执行命令2"]
+    n6 --&gt; n8
+    n9["执行过程中不插入其他客户端命令"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Python 实现：</p>
 <div class="codehilite"><pre><code>with r.pipeline(transaction=True) as pipe:
     pipe.incr(&quot;request_count&quot;)
@@ -341,7 +344,7 @@ EXEC
 
     results = pipe.execute()
 </code></pre></div>
-<h4 id="2-redis_1">2. Redis 事务与数据库事务的区别</h4>
+<h5 id="2-redis_1">2. Redis 事务与数据库事务的区别</h5>
 <p>Redis 事务与 MySQL、PostgreSQL 中的事务存在较大区别。</p>
 <p>例如：</p>
 <div class="codehilite"><pre><code>MULTI
@@ -385,7 +388,7 @@ EXEC
 </tbody>
 </table>
 <p>因此，Redis 事务提供的是一组命令的隔离执行，而不是关系型数据库完整的 ACID 事务语义。</p>
-<h4 id="3-watch">3. WATCH：乐观锁机制</h4>
+<h5 id="3-watch">3. WATCH：乐观锁机制</h5>
 <p>假设我们需要实现一个资源额度扣减功能：</p>
 <div class="codehilite"><pre><code>quota = int(r.get(&quot;quota&quot;))
 
@@ -394,24 +397,20 @@ if quota &gt;= 1:
 </code></pre></div>
 <p>判断和扣减分成了多个命令，可能发生并发超额使用。</p>
 <p>Redis 提供了 <code>WATCH</code>，用于监控指定 Key 是否发生变化。</p>
-<div class="codehilite"><pre><code>WATCH quota
-     │
-     ▼
-读取 quota
-     │
-     ▼
-MULTI
-     │
-     ▼
-提交更新命令
-     │
-     ▼
-EXEC
-     │
-     ├── quota 未被修改 → 执行成功
-     │
-     └── quota 已被修改 → 事务取消，重新尝试
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["WATCH quota"]
+    n2["▼"]
+    n3["读取 quota"]
+    n4["▼"]
+    n5["MULTI"]
+    n6["▼"]
+    n7["提交更新命令"]
+    n8["▼"]
+    n9["EXEC"]
+    n10["quota 未被修改 → 执行成功"]
+    n9 --&gt; n10
+    n11["quota 已被修改 → 事务取消，重新尝试"]
+    n9 --&gt; n11</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Python 实现：</p>
 <div class="codehilite"><pre><code>from redis.exceptions import WatchError
 
@@ -468,11 +467,10 @@ def consume_quota():
 </tr>
 </tbody>
 </table>
-<hr />
-<h3 id="lua">四、Lua 脚本：服务端复合原子操作</h3>
+<h4 id="lua">四、Lua 脚本：服务端复合原子操作</h4>
 <p>Redis 单条命令具有原子性，但实际业务经常需要组合读取、判断和写入。</p>
 <p>Lua 脚本可以将这些逻辑直接交给 Redis 服务端执行。</p>
-<h4 id="1-lua">1. 为什么需要 Lua？</h4>
+<h5 id="1-lua">1. 为什么需要 Lua？</h5>
 <p>例如，扣减资源额度需要执行：</p>
 <div class="codehilite"><pre><code>读取剩余额度
       ↓
@@ -483,7 +481,7 @@ def consume_quota():
 返回结果
 </code></pre></div>
 <p>Lua 可以将上述操作作为一个整体执行，避免其他客户端在判断与扣减之间修改数据。</p>
-<h4 id="2-lua">2. Lua 实现原子额度扣减</h4>
+<h5 id="2-lua">2. Lua 实现原子额度扣减</h5>
 <div class="codehilite"><pre><code>local quota = tonumber(redis.call(&quot;GET&quot;, KEYS[1]) or &quot;0&quot;)
 local amount = tonumber(ARGV[1])
 
@@ -554,21 +552,23 @@ print(r.get(&quot;quota&quot;)) # 80
 </tr>
 </tbody>
 </table>
-<h4 id="3-lua">3. Lua 的工作原理</h4>
-<div class="codehilite"><pre><code>Python 客户端
-      │
-      │ 发送 Lua 脚本
-      ▼
-Redis 服务端
-      │
-      ├── GET
-      ├── 条件判断
-      ├── DECRBY
-      └── RETURN
-      │
-      ▼
-返回执行结果
-</code></pre></div>
+<h5 id="3-lua">3. Lua 的工作原理</h5>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Python 客户端"]
+    n2["发送 Lua 脚本"]
+    n1 --&gt; n2
+    n3["▼"]
+    n4["Redis 服务端"]
+    n5["GET"]
+    n4 --&gt; n5
+    n6["条件判断"]
+    n4 --&gt; n6
+    n7["DECRBY"]
+    n4 --&gt; n7
+    n8["RETURN"]
+    n4 --&gt; n8
+    n9["▼"]
+    n10["返回执行结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>执行脚本期间，Redis 不会插入其他客户端的数据操作。</p>
 <p>Lua 同时解决了三个问题：</p>
 <ul>
@@ -577,7 +577,7 @@ Redis 服务端
 <li>复杂条件判断与数据更新的组合执行。</li>
 </ul>
 <p>Lua 脚本应保持短小，因为执行时间过长会影响 Redis 对其他请求的处理。脚本运行时错误也不会自动回滚此前已经完成的写入。</p>
-<h4 id="4-pipelinewatchlua">4. Pipeline、事务、WATCH、Lua 的区别</h4>
+<h5 id="4-pipelinewatchlua">4. Pipeline、事务、WATCH、Lua 的区别</h5>
 <table>
 <thead>
 <tr>
@@ -615,19 +615,20 @@ Redis 服务端
 </tbody>
 </table>
 <p>实际开发中可以按照以下方式选型：</p>
-<div class="codehilite"><pre><code>只需要批量执行命令
-    └── Pipeline
-
-需要连续执行多个固定操作
-    └── MULTI / EXEC
-
-需要读取、判断、修改
-    ├── WATCH + 事务
-    └── Lua（复杂原子逻辑优先考虑）
-</code></pre></div>
-<hr />
-<h3 id="_3">五、分布式锁</h3>
-<h4 id="1_1">1. 为什么需要分布式锁？</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["只需要批量执行命令"]
+    n2["Pipeline"]
+    n1 --&gt; n2
+    n3["需要连续执行多个固定操作"]
+    n4["MULTI / EXEC"]
+    n3 --&gt; n4
+    n5["需要读取、判断、修改"]
+    n6["WATCH + 事务"]
+    n5 --&gt; n6
+    n7["Lua（复杂原子逻辑优先考虑）"]
+    n5 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h4 id="_3">五、分布式锁</h4>
+<h5 id="1_1">1. 为什么需要分布式锁？</h5>
 <p>之前学习 Python 时，我们接触过线程锁：</p>
 <div class="codehilite"><pre><code>import threading
 
@@ -638,32 +639,41 @@ with lock:
 </code></pre></div>
 <p>它可以控制同一进程内的多个线程访问共享资源。</p>
 <p>但在实际后端部署中，通常存在多个进程，甚至多台服务器。</p>
-<div class="codehilite"><pre><code>                 用户请求
-                    │
-                 负载均衡
-                    │
-        ┌───────────┼───────────┐
-        ▼           ▼           ▼
-     FastAPI A   FastAPI B   FastAPI C
-        │           │           │
-      Lock A      Lock B      Lock C
-        │           │           │
-        └───────────┼───────────┘
-                    ▼
-                 共享资源
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>每个进程内部的 Lock 相互独立，因此无法实现跨进程的互斥访问。</p>
 <p>分布式锁通过一个所有服务实例都能够访问的共享组件，实现跨进程、跨服务器的并发控制。</p>
-<div class="codehilite"><pre><code>FastAPI A ──────┐
-FastAPI B ──────┼──→ Redis 分布式锁
-FastAPI C ──────┘           │
-                            ▼
-                     获取锁的实例
-                            │
-                            ▼
-                         共享资源
-</code></pre></div>
-<h4 id="2">2. 分布式锁的基本要求</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["FastAPI A"]
+    n2["FastAPI B ┼ Redis 分布式锁"]
+    n3["FastAPI C"]
+    n4["获取锁的实例"]
+    n5["共享资源"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h5 id="2">2. 分布式锁的基本要求</h5>
 <table>
 <thead>
 <tr>
@@ -694,7 +704,7 @@ FastAPI C ──────┘           │
 </tr>
 </tbody>
 </table>
-<h4 id="3-set-nx-ex_1">3. 基础实现：SET NX EX</h4>
+<h5 id="3-set-nx-ex_1">3. 基础实现：SET NX EX</h5>
 <div class="codehilite"><pre><code>success = r.set(
     &quot;lock:task:001&quot;,
     &quot;worker_a&quot;,
@@ -713,23 +723,26 @@ r.expire(&quot;lock:task:001&quot;, 30)
 </code></pre></div>
 <p>如果第一条命令执行成功，应用在第二条命令执行之前宕机，就可能产生一个没有过期时间的锁，导致后续任务一直无法获取锁。</p>
 <p>因此需要通过 <code>SET NX EX</code> 原子地完成加锁和过期时间设置。</p>
-<h4 id="4">4. 如何正确释放锁？</h4>
+<h5 id="4">4. 如何正确释放锁？</h5>
 <p>最简单的释放方式是：</p>
 <div class="codehilite"><pre><code>r.delete(&quot;lock:task:001&quot;)
 </code></pre></div>
 <p>但这种写法存在误删其他 Worker 锁的风险。</p>
 <p>假设锁的过期时间是 10 秒：</p>
-<div class="codehilite"><pre><code>时间        Worker A              Worker B
-──────────────────────────────────────────────
- 0s        获取锁，开始执行
-10s        锁自动过期
-11s                              获取新锁
-12s        执行完成
-13s        DEL 删除锁
-──────────────────────────────────────────────
-
-结果：Worker A 删除了 Worker B 的锁
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["时间 Worker A Worker B"]
+    n2["0s 获取锁，开始执行"]
+    n3["10s 锁自动过期"]
+    n4["11s 获取新锁"]
+    n5["12s 执行完成"]
+    n6["13s DEL 删除锁"]
+    n7["结果：Worker A 删除了 Worker B 的锁"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>解决方法是为每次加锁生成唯一的身份标识，例如 UUID。</p>
 <div class="codehilite"><pre><code>import uuid
 
@@ -795,17 +808,17 @@ def run_task():
     execute_task()
 </code></pre></div>
 <p>其中 <code>timeout</code> 是锁的有效时间，<code>blocking_timeout</code> 是等待获取锁的最长时间。</p>
-<hr />
-<h4 id="5-watchdog">5. 锁续期与 Watchdog 看门狗机制</h4>
+<h5 id="5-watchdog">5. 锁续期与 Watchdog 看门狗机制</h5>
 <p>如果一个 Agent 任务需要执行 60 秒，但锁的有效期只有 30 秒，就会产生锁提前失效的问题。</p>
 <p>解决方案之一是自动续期。</p>
-<div class="codehilite"><pre><code>时间     0s       10s      20s      30s      40s
-        │         │        │        │        │
-任务    开始 ───────────────────────────────→
-        │         │        │        │
-锁      获取      续期     续期     续期
-TTL     30s      恢复30s   恢复30s   恢复30s
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["时间 0s 10s 20s 30s 40s"]
+    n2["任务 开始"]
+    n3["锁 获取 续期 续期 续期"]
+    n4["TTL 30s 恢复30s 恢复30s 恢复30s"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>后台线程或协程定期检查任务是否仍在运行，以及锁是否仍然属于当前持有者。</p>
 <p>如果满足条件，就延长锁的有效期。</p>
 <p>续期同样需要原子地完成身份验证和过期时间更新：</p>
@@ -816,19 +829,19 @@ return 0
 </code></pre></div>
 <p>这种自动续期机制通常称为 Watchdog（看门狗）。</p>
 <p>Java 生态中的 Redisson 提供了成熟的分布式锁及 Watchdog 功能；Python 中可以使用 redis-py 的锁扩展接口配合后台续期机制。</p>
-<h4 id="6-fencing-token">6. Fencing Token：防止过期持有者继续操作</h4>
+<h5 id="6-fencing-token">6. Fencing Token：防止过期持有者继续操作</h5>
 <p>这是分布式锁中非常有价值的一个进阶知识点，尤其适用于 Agent 工具执行和分布式任务调度。</p>
 <p>即使实现了自动续期，如果 Worker 发生长时间暂停或网络异常，仍然可能失去锁。</p>
-<div class="codehilite"><pre><code>Worker A 获取锁
-       │
-       ├── 进程暂停
-       │
-       │   锁过期
-       │
-       │   Worker B 获取锁并完成操作
-       │
-       └── Worker A 恢复并继续执行旧操作
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Worker A 获取锁"]
+    n2["进程暂停"]
+    n1 --&gt; n2
+    n3["锁过期"]
+    n2 --&gt; n3
+    n4["Worker B 获取锁并完成操作"]
+    n2 --&gt; n4
+    n5["Worker A 恢复并继续执行旧操作"]
+    n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>此时，虽然 Redis 中只有 Worker B 曾持有新锁，但 Worker A 恢复后仍然可能操作数据库或外部资源。</p>
 <p>Fencing Token 的解决思路是：每次授予锁时，同时分配一个单调递增的令牌。</p>
 <div class="codehilite"><pre><code>Worker A → 获取锁，令牌 101
@@ -873,28 +886,27 @@ WHERE id = :task_id
   AND fence &lt; :new_fence;
 </code></pre></div>
 <p>这与你之前 AgentHub 评测系统中的 <code>lease_fence</code> 机制属于同一类并发控制思想。</p>
-<h4 id="7-redlock">7. Redlock 是什么？</h4>
+<h5 id="7-redlock">7. Redlock 是什么？</h5>
 <p>普通 Redis 分布式锁通常依赖一个主节点。如果主节点在锁尚未复制到从节点时发生故障，新主节点可能再次授予同一把锁。</p>
 <p>Redlock 是一种尝试通过多个独立 Redis 节点提高锁可靠性的算法。</p>
 <p>其基本思想是：</p>
-<div class="codehilite"><pre><code>           尝试获取同一把锁
-                   │
-      ┌─────┬──────┼──────┬─────┐
-      ▼     ▼      ▼      ▼     ▼
-    Redis1 Redis2 Redis3 Redis4 Redis5
-      ✓     ✓      ✓      ✗     ✗
-
-在有效时间内获取多数节点的锁
-                │
-                ▼
-             加锁成功
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>Redlock 的正确性依赖时间、故障模型等条件，业界对它是否适用于严格一致性场景存在争议。</p>
 <p>对于一般缓存重建、减少重复任务等场景，普通 Redis 锁通常已经足够；对于严格的资源所有权和关键业务写入，应结合数据库约束、Fencing Token 或具有更强一致性保证的协调服务。</p>
 <p>这部分掌握设计思想即可，不需要深入 Redlock 算法证明。</p>
-<hr />
-<h3 id="redis_2">六、Redis 限流</h3>
-<h4 id="1_2">1. 什么是限流？</h4>
+<h4 id="redis_2">六、Redis 限流</h4>
+<h5 id="1_2">1. 什么是限流？</h5>
 <p>限流（Rate Limiting）是指限制单位时间内允许进入系统的请求数量，防止系统资源被过度消耗。</p>
 <p>在 AI 应用中，限流尤其重要，因为 LLM 请求涉及：</p>
 <ul>
@@ -931,13 +943,22 @@ WHERE id = :task_id
 </tr>
 </tbody>
 </table>
-<h4 id="2-fixed-window">2. 固定窗口限流（Fixed Window）</h4>
+<h5 id="2-fixed-window">2. 固定窗口限流（Fixed Window）</h5>
 <p>假设每个用户每分钟最多调用 API 100 次。</p>
-<div class="codehilite"><pre><code>时间      12:00        12:01        12:02
-           │             │             │
-           ├── 窗口1 ────┼── 窗口2 ────┤
-           │  最大100次   │  最大100次   │
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>最大100次</td>
+<td>最大100次</td>
+</tr>
+</tbody>
+</table>
 <p>每次请求到达后，将对应时间窗口的计数器加一。</p>
 <div class="codehilite"><pre><code>import time
 
@@ -970,52 +991,55 @@ def allow_request(user_id):
 
     return count &lt;= 100
 </code></pre></div>
-<h5 id="_4">固定窗口的缺点：临界突发流量</h5>
-<div class="codehilite"><pre><code>12:00:59                 12:01:00
-   │                        │
-100个请求                 100个请求
-   │                        │
-   └────── 约1秒内200个 ────┘
-</code></pre></div>
+<h6 id="_4">固定窗口的缺点：临界突发流量</h6>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["12:00:59                 12:01:00"]
+    n2["100个请求                 100个请求"]
+    n3["约1秒内200个"]
+    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>两个窗口各自都没有超过限制，但在窗口交界处，短时间内可以出现两倍的请求量。</p>
 <p>固定窗口实现简单、内存开销低，适合普通用户接口限流。</p>
-<hr />
-<h4 id="3-sliding-window">3. 滑动窗口限流（Sliding Window）</h4>
+<h5 id="3-sliding-window">3. 滑动窗口限流（Sliding Window）</h5>
 <p>滑动窗口统计的不是固定时间段，而是从当前时刻向前推一段时间内的请求数量。</p>
-<div class="codehilite"><pre><code>                         当前时刻
-                            │
-  ──────────────────────────┼────→ 时间
-         │                  │
-         └── 最近60秒 ──────┘
-               最多100次
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>随着时间推移，窗口不断向前移动。</p>
 <p>Redis 可以使用 ZSet 实现精确的滑动窗口日志：</p>
-<div class="codehilite"><pre><code>Key：rate_limit:user:1001
-
-Member          Score（请求时间戳）
-─────────────────────────────────
-request_001     1001
-request_002     1005
-request_003     1020
-request_004     1035
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Key：rate_limit:user:1001"]
+    n2["Member Score（请求时间戳）"]
+    n3["request_001 1001"]
+    n4["request_002 1005"]
+    n5["request_003 1020"]
+    n6["request_004 1035"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>每次请求到达时：</p>
-<div class="codehilite"><pre><code>删除窗口之外的历史记录
-          │
-          ▼
-统计当前窗口中的请求数量
-          │
-          ├── 已达上限 → 拒绝请求
-          │
-          └── 未达上限
-                  │
-                  ▼
-             添加当前请求
-                  │
-                  ▼
-               允许访问
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["删除窗口之外的历史记录"]
+    n2["▼"]
+    n3["统计当前窗口中的请求数量"]
+    n4["已达上限 → 拒绝请求"]
+    n3 --&gt; n4
+    n5["未达上限"]
+    n3 --&gt; n5
+    n6["▼"]
+    n7["添加当前请求"]
+    n8["▼"]
+    n9["允许访问"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>使用 Lua 实现原子操作：</p>
 <div class="codehilite"><pre><code>local now = tonumber(ARGV[1])
 local window = tonumber(ARGV[2])
@@ -1037,44 +1061,53 @@ return 1
 </code></pre></div>
 <p>这里时间戳和窗口长度使用毫秒，<code>request_id</code> 使用唯一标识，多实例部署时可以采用 Redis 服务端时间作为统一时间来源。</p>
 <p>滑动窗口相比固定窗口更加精确，但需要保存窗口内的请求记录，内存开销更高。</p>
-<hr />
-<h4 id="4-leaky-bucket">4. 漏桶算法（Leaky Bucket）</h4>
+<h5 id="4-leaky-bucket">4. 漏桶算法（Leaky Bucket）</h5>
 <p>漏桶可以理解为一个容量有限、按照固定速率流出的桶。</p>
-<div class="codehilite"><pre><code>      不均匀的请求流量
-      ↓↓↓↓↓    ↓↓    ↓↓↓
-     ┌──────────────────┐
-     │                  │
-     │     请求队列      │ ← 桶容量有限
-     │                  │
-     └────────┬─────────┘
-              │
-              ↓
-        固定速率流出
-        10个请求/秒
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>当请求数量过多，桶已经装满时，新请求会被拒绝。</p>
 <p>漏桶的核心目的是<strong>流量整形</strong>，将不均匀的输入流量转换为相对平稳的输出流量。</p>
 <p>例如，某个 Embedding 服务适合以稳定的速率处理任务，可以通过队列和固定处理速率实现类似效果。</p>
-<h4 id="5-token-bucket">5. 令牌桶算法（Token Bucket）</h4>
+<h5 id="5-token-bucket">5. 令牌桶算法（Token Bucket）</h5>
 <p>令牌桶是实际后端系统中非常常见的一种限流方式。</p>
 <p>系统按照固定速率向桶中放入令牌，每个请求需要消耗一个或多个令牌。</p>
-<div class="codehilite"><pre><code>         固定速率生成令牌
-             10个/秒
-                 │
-                 ▼
-        ┌────────────────┐
-        │ ● ● ● ● ● ● ● │
-        │ ● ● ● ● ● ● ● │
-        │                │
-        └────────┬───────┘
-                 │
-       请求到达并获取令牌
-                 │
-        ┌────────┴────────┐
-        ▼                 ▼
-     令牌充足           令牌不足
-     允许请求           拒绝或等待
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>● ● ● ● ● ● ●</td>
+</tr>
+<tr>
+<td>● ● ● ● ● ● ●</td>
+</tr>
+<tr>
+<td></td>
+</tr>
+<tr>
+<td></td>
+</tr>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>假设：</p>
 <div class="codehilite"><pre><code>桶容量：100个令牌
 生成速率：每秒10个令牌
@@ -1082,12 +1115,14 @@ return 1
 </code></pre></div>
 <p>如果系统已经空闲了一段时间，桶中积累了 100 个令牌，就可以立即处理 100 个突发请求。</p>
 <p>令牌耗尽后，长期平均请求速率会受到每秒 10 个令牌的补充速度限制。</p>
-<h5 id="redis_3">Redis 如何实现令牌桶？</h5>
+<h6 id="redis_3">Redis 如何实现令牌桶？</h6>
 <p>通过 Hash 保存两个字段：</p>
-<div class="codehilite"><pre><code>rate_limit:user:1001
-    ├── tokens: 80
-    └── last_refill: 1800000000
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["rate_limit:user:1001"]
+    n2["tokens: 80"]
+    n1 --&gt; n2
+    n3["last_refill: 1800000000"]
+    n1 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>每次请求到达时，根据距离上一次更新时间的时间差计算新增令牌：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="tokens=min(capacity, tokens+rate×Δ t)"><mrow><mi>tokens</mi><mo>=</mo><mi mathvariant="normal">min</mi><mo>(</mo><mi mathvariant="normal">capacity</mi><mo>,</mo><mspace width=".17em"/><mi>tokens</mi><mo>+</mo><mi>rate</mi><mo>×</mo><mo>Δ</mo><mspace width=".18em"/><mi>t</mi><mo>)</mo></mrow></math></span></p>
 <p>Python 伪代码：</p>
@@ -1106,7 +1141,7 @@ else:
 </code></pre></div>
 <p>将计算新增令牌、判断令牌数量、扣减令牌和更新最后时间放进 Lua 脚本，就可以实现 Redis 分布式令牌桶。</p>
 <p>这种实现方式属于<strong>惰性补充</strong>，不需要后台任务每秒向 Redis 写入令牌，只在请求到达时计算当前应该拥有多少令牌。</p>
-<h4 id="6">6. 四种限流算法对比</h4>
+<h5 id="6">6. 四种限流算法对比</h5>
 <table>
 <thead>
 <tr>
@@ -1163,8 +1198,7 @@ else:
 </tbody>
 </table>
 <p>对于你的就业方向，重点掌握固定窗口、滑动窗口和令牌桶，漏桶理解基本思想即可。</p>
-<hr />
-<h3 id="_5">七、限流、并发限制、熔断与降级</h3>
+<h4 id="_5">七、限流、并发限制、熔断与降级</h4>
 <p>这四个概念在后端开发中经常一起出现，但解决的问题不同。</p>
 <table>
 <thead>
@@ -1214,9 +1248,8 @@ async def call_llm(prompt):
 </code></pre></div>
 <p>如果 FastAPI 有多个 Worker，每个 Worker 都拥有独立的信号量，则整体并发量可能超过 10。</p>
 <p>跨进程、跨服务器的并发限制，可以通过 Redis 原子计数、带租约的分布式信号量或集中式任务队列实现。</p>
-<hr />
-<h3 id="_6">八、幂等性与重复请求处理</h3>
-<h4 id="1_3">1. 什么是幂等性？</h4>
+<h4 id="_6">八、幂等性与重复请求处理</h4>
+<h5 id="1_3">1. 什么是幂等性？</h5>
 <p>幂等性（Idempotency）指同一个逻辑操作执行一次与重复执行多次，产生的目标业务效果一致。</p>
 <p>例如：</p>
 <div class="codehilite"><pre><code>设置订单状态为已取消
@@ -1264,7 +1297,7 @@ async def call_llm(prompt):
 </tbody>
 </table>
 <p>POST 接口可以通过业务设计实现幂等性。</p>
-<h4 id="2-agent">2. 为什么 Agent 系统特别需要幂等性？</h4>
+<h5 id="2-agent">2. 为什么 Agent 系统特别需要幂等性？</h5>
 <p>Agent 系统中可能出现以下情况：</p>
 <div class="codehilite"><pre><code>Agent 调用工具
        │
@@ -1282,7 +1315,7 @@ Agent 自动重试
 </code></pre></div>
 <p>如果工具只是查询天气，重复执行的影响通常较小。</p>
 <p>如果工具涉及发送邮件、提交工单、修改数据库、启动评测任务或者创建外部业务资源，就可能产生重复副作用。</p>
-<h4 id="3-redis">3. 使用 Redis 实现简单的防重复请求</h4>
+<h5 id="3-redis">3. 使用 Redis 实现简单的防重复请求</h5>
 <div class="codehilite"><pre><code>def submit_task(request_id):
     key = f&quot;idempotency:{request_id}&quot;
 
@@ -1303,16 +1336,15 @@ Agent 自动重试
     return result
 </code></pre></div>
 <p>其基本流程是：</p>
-<div class="codehilite"><pre><code>收到请求
-   │
-   ▼
-根据幂等键进行 SET NX
-   │
-   ├── 成功 → 执行业务
-   │
-   └── 失败 → 识别为重复请求
-</code></pre></div>
-<h4 id="4_1">4. 幂等键如何设计？</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["收到请求"]
+    n2["▼"]
+    n3["根据幂等键进行 SET NX"]
+    n4["成功 → 执行业务"]
+    n3 --&gt; n4
+    n5["失败 → 识别为重复请求"]
+    n3 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h5 id="4_1">4. 幂等键如何设计？</h5>
 <p>幂等键用于标识同一个逻辑业务操作。</p>
 <p>常见方式：</p>
 <div class="codehilite"><pre><code>客户端生成唯一请求ID
@@ -1333,7 +1365,7 @@ judge:submit:{user_id}:{submission_id}
 同一个幂等键 + 不同参数
     → 拒绝请求，防止错误复用
 </code></pre></div>
-<h4 id="5">5. 更完整的幂等状态机</h4>
+<h5 id="5">5. 更完整的幂等状态机</h5>
 <p>仅仅记录某个请求是否存在是不够的，因为任务可能仍在执行、已经完成或执行失败。</p>
 <div class="codehilite"><pre><code>                首次请求
                    │
@@ -1379,7 +1411,7 @@ judge:submit:{user_id}:{submission_id}
 ON tool_actions (tenant_id, idempotency_key);
 </code></pre></div>
 <p>Redis 用于快速判断、减少重复执行和缓存状态，数据库负责持久化唯一性，外部服务的幂等接口或结果核验负责控制真实副作用。</p>
-<h4 id="6_1">6. 分布式锁与幂等性的区别</h4>
+<h5 id="6_1">6. 分布式锁与幂等性的区别</h5>
 <p>这是非常容易混淆的两个概念。</p>
 <div class="codehilite"><pre><code>分布式锁：控制同一时间谁能执行。
 
@@ -1427,38 +1459,25 @@ ON tool_actions (tenant_id, idempotency_key);
 </tr>
 </tbody>
 </table>
-<hr />
 <h3 id="ai-agent">第二部分：结合自己的 AI Agent 项目</h3>
-<h3 id="agenthub">九、AgentHub 的工具调用幂等控制</h3>
+<h4 id="agenthub">九、AgentHub 的工具调用幂等控制</h4>
 <p>Agent 工具调用可以按照以下流程进行设计：</p>
-<div class="codehilite"><pre><code>                 LLM 生成工具调用
-                         │
-                         ▼
-                   参数格式校验
-                         │
-                         ▼
-                   权限与策略校验
-                         │
-                         ▼
-                   生成幂等标识
-                         │
-                         ▼
-                 查询已有执行状态
-                /                 \
-            首次执行              重复执行
-                │                    │
-                ▼                    ▼
-           获取执行资格          返回已有状态
-                │
-                ▼
-            执行真实工具
-                │
-                ▼
-            核验执行结果
-                │
-                ▼
-           持久化执行证据
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["LLM 生成工具调用"]
+    n2["参数格式校验"]
+    n3["权限与策略校验"]
+    n4["生成幂等标识"]
+    n5["查询已有执行状态"]
+    n6["/ \"]
+    n7["首次执行 重复执行"]
+    n8["获取执行资格 返回已有状态"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>其中 Redis 可以承担以下功能：</p>
 <table>
 <thead>
@@ -1504,8 +1523,7 @@ ON tool_actions (tenant_id, idempotency_key);
 </table>
 <p>这里可以与 AgentHub 的工具派发层、执行策略、可信绑定、Permit 重放防护和证据核验机制结合起来。</p>
 <p>一个相对完整的系统应该将<strong>权限控制、执行控制、幂等控制、结果核验</strong>分别设计，而不是全部交给分布式锁处理。</p>
-<hr />
-<h3 id="llm-api">十、LLM API 的多维度限流</h3>
+<h4 id="llm-api">十、LLM API 的多维度限流</h4>
 <p>AI 应用的模型调用通常需要同时考虑多种资源限制。</p>
 <table>
 <thead>
@@ -1602,8 +1620,7 @@ usage:user:1001:daily_tokens
 <p>这样可以避免多个请求同时读取剩余 Token 额度后，造成模型调用超额。</p>
 <p>多个配额需要整体预留时，可以通过 Lua 统一判断和扣减。</p>
 <p>这部分可以直接应用到 AgentHub 的多模型 Provider 管理和模型调用网关。</p>
-<hr />
-<h3 id="interview-forge">十一、Interview-Forge 在线判题系统</h3>
+<h4 id="interview-forge">十一、Interview-Forge 在线判题系统</h4>
 <p>在线判题系统的核心问题是计算资源有限，而用户可能同时提交大量代码。</p>
 <p>Redis 可以帮助实现三层控制：</p>
 <div class="codehilite"><pre><code>                用户提交代码
@@ -1672,120 +1689,145 @@ usage:user:1001:daily_tokens
 </tbody>
 </table>
 <p>在第四阶段学习消息队列之后，就可以将 Redis 并发控制与后台 Worker 任务调度串联成一个完整的系统。</p>
-<hr />
 <h3 id="_7">第三部分：高频面试题与结构化回答</h3>
-<h3 id="q1redis">Q1：Redis 如何保证原子性？</h3>
+<h4 id="q1redis">Q1：Redis 如何保证原子性？</h4>
 <p>Redis 的核心命令主要采用单线程串行执行，因此单条命令执行过程中不会被其他客户端命令插入，天然具有原子性。</p>
 <p>对于多个命令组成的复合操作，Redis 提供了 MULTI/EXEC 事务、WATCH 乐观锁和 Lua 脚本等机制。</p>
 <p>其中 Lua 可以将读取、条件判断和数据更新放在 Redis 服务端统一执行，适合实现复杂的原子操作。</p>
-<h3 id="q2pipeline-redis">Q2：Pipeline 和 Redis 事务有什么区别？</h3>
+<h4 id="q2pipeline-redis">Q2：Pipeline 和 Redis 事务有什么区别？</h4>
 <p>Pipeline 和事务解决的是两个不同的问题。</p>
 <p>Pipeline 通过批量发送命令和接收响应，减少客户端与 Redis 之间的网络往返开销，主要用于提高性能。</p>
 <p>事务通过 MULTI 和 EXEC 将多个命令组织起来连续执行，避免其他客户端命令插入，主要用于保证复合操作的执行隔离性。</p>
 <p>普通 Pipeline 不保证整体原子性，两者也可以结合使用。</p>
-<h3 id="q3redis-mysql">Q3：Redis 事务与 MySQL 事务有什么区别？</h3>
+<h4 id="q3redis-mysql">Q3：Redis 事务与 MySQL 事务有什么区别？</h4>
 <p>Redis 事务主要提供多条命令的隔离执行能力，事务中的命令会连续执行，不会被其他客户端命令插入。</p>
 <p>MySQL 事务则通过锁、MVCC、Undo Log、Redo Log 等机制实现完整的事务管理。</p>
 <p>两者最重要的区别是 Redis 不支持命令运行时错误后的自动回滚，而 MySQL 支持事务回滚。因此 Redis 事务更适合简单的复合数据操作，关系型数据库事务更适合复杂业务一致性管理。</p>
-<h3 id="q4-redis-lua">Q4：为什么 Redis 中经常使用 Lua 脚本？</h3>
+<h4 id="q4-redis-lua">Q4：为什么 Redis 中经常使用 Lua 脚本？</h4>
 <p>主要有三个原因。</p>
 <p>第一，Lua 脚本可以在 Redis 服务端原子执行多个命令，避免并发竞争。</p>
 <p>第二，可以支持条件判断、循环和复杂数据操作，实现单条 Redis 命令无法完成的业务逻辑。</p>
 <p>第三，可以减少客户端与 Redis 之间的多次网络通信，降低网络开销。</p>
 <p>典型应用包括分布式锁释放、接口限流、库存扣减和资源配额管理。</p>
-<h3 id="q5-redis">Q5：如何使用 Redis 实现分布式锁？</h3>
+<h4 id="q5-redis">Q5：如何使用 Redis 实现分布式锁？</h4>
 <p>Redis 分布式锁主要从加锁、解锁和生命周期管理三个方面实现。</p>
 <p>加锁时使用 <code>SET NX EX</code>，保证只有一个客户端能够获取锁，同时通过过期时间避免客户端宕机后锁长期无法释放。</p>
 <p>解锁时为每次加锁设置唯一标识，并通过 Lua 原子地验证持有者身份和删除锁，防止误删其他客户端持有的锁。</p>
 <p>生命周期管理方面，可以通过自动续期处理长时间任务，并结合 Fencing Token 防止过期持有者继续修改共享资源。</p>
-<h3 id="q6-lua">Q6：为什么释放分布式锁需要使用 Lua？</h3>
+<h4 id="q6-lua">Q6：为什么释放分布式锁需要使用 Lua？</h4>
 <p>因为释放锁需要同时完成持有者身份验证和删除操作。</p>
 <p>如果分别使用 GET 和 DEL，锁可能在两条命令之间过期，并被其他客户端重新获取，从而导致旧持有者误删新持有者的锁。</p>
 <p>Lua 可以将身份验证和删除操作合并为一个原子过程，保证只有当前锁的持有者能够释放锁。</p>
-<h3 id="q7">Q7：分布式锁过期了，但业务还没有执行完成，怎么办？</h3>
+<h4 id="q7">Q7：分布式锁过期了，但业务还没有执行完成，怎么办？</h4>
 <p>首先，可以通过合理设置锁的有效时间和 Watchdog 自动续期机制，降低锁提前失效的概率。</p>
 <p>其次，任务执行过程中应监控锁的持有状态，失去锁后停止后续操作。</p>
 <p>对于已经暂停、恢复后仍可能继续执行的旧持有者，可以使用单调递增的 Fencing Token，并由资源端拒绝过期令牌对应的写入请求。</p>
-<h3 id="q8redis">Q8：Redis 分布式锁能保证严格互斥吗？</h3>
+<h4 id="q8redis">Q8：Redis 分布式锁能保证严格互斥吗？</h4>
 <p>在单个正常运行的 Redis 实例上，SET NX 可以保证同一个锁 Key 的互斥获取。</p>
 <p>但在分布式环境中，锁过期、网络异常、进程暂停以及主从故障转移等情况，都可能导致多个客户端先后获得锁并同时执行实际业务操作。</p>
 <p>因此 Redis 锁适合一般并发协调场景，对于严格一致性要求较高的业务，还需要结合 Fencing Token、数据库条件更新、唯一约束或具有更强一致性保证的协调服务。</p>
-<h3 id="q9">Q9：常见限流算法有哪些？</h3>
+<h4 id="q9">Q9：常见限流算法有哪些？</h4>
 <p>常见限流算法有四种。</p>
 <p>固定窗口通过固定时间段内的计数实现限流，结构简单，但存在窗口边界突发流量问题。</p>
 <p>滑动窗口统计最近一段时间内的请求数量，限流更加精确，但需要额外的存储和计算开销。</p>
 <p>漏桶通过固定速率输出请求实现流量整形，适合平滑处理任务。</p>
 <p>令牌桶按照固定速率生成令牌，请求消耗令牌，可以控制长期平均流量，同时允许一定程度的突发请求。</p>
-<h3 id="q10-redis">Q10：如何使用 Redis 实现滑动窗口限流？</h3>
+<h4 id="q10-redis">Q10：如何使用 Redis 实现滑动窗口限流？</h4>
 <p>可以利用 ZSet 按照时间戳排序的特性实现。</p>
 <p>将每次请求的唯一标识作为成员，请求时间戳作为 Score。每次请求到达时，首先删除窗口之外的历史记录，然后统计当前窗口内的请求数量。</p>
 <p>如果请求数量达到上限则拒绝请求，否则添加当前请求并允许访问。</p>
 <p>整个删除、统计、判断和新增过程可以通过 Lua 原子执行，避免多个并发请求同时通过限流判断。</p>
-<h3 id="q11">Q11：令牌桶为什么能够允许突发流量？</h3>
+<h4 id="q11">Q11：令牌桶为什么能够允许突发流量？</h4>
 <p>令牌桶按照固定速率生成令牌，并允许未使用的令牌在一定容量内累积。</p>
 <p>当系统长时间处于空闲状态时，桶中会积累较多令牌，因此可以在短时间内处理多个突发请求。</p>
 <p>当令牌耗尽后，请求处理速度又受到令牌生成速率限制。</p>
 <p>因此令牌桶能够同时控制长期平均流量和短期突发流量。</p>
-<h3 id="q12">Q12：如何保证接口幂等性？</h3>
+<h4 id="q12">Q12：如何保证接口幂等性？</h4>
 <p>接口幂等性主要通过唯一业务标识、原子登记和执行状态管理实现。</p>
 <p>首先，为同一个逻辑请求生成稳定的幂等键。</p>
 <p>其次，通过 Redis SET NX 或数据库唯一约束原子登记请求，防止重复创建业务操作。</p>
 <p>最后，记录请求的执行状态和执行结果，重复请求根据已有状态返回结果、等待执行完成或者按照策略重试。</p>
 <p>对于具有外部副作用的操作，还需要结合下游服务幂等机制和执行结果核验，避免网络超时导致重复业务操作。</p>
-<h3 id="q13">Q13：分布式锁和幂等性有什么区别？</h3>
+<h4 id="q13">Q13：分布式锁和幂等性有什么区别？</h4>
 <p>分布式锁解决的是并发访问共享资源时的互斥执行问题，控制同一时间哪些客户端可以执行操作。</p>
 <p>幂等性解决的是同一个逻辑操作被重复执行时的业务一致性问题，保证重复请求不会产生额外的业务副作用。</p>
 <p>分布式锁关注资源所有权和执行时序，幂等性关注业务操作身份和历史执行结果。</p>
 <p>两者可以结合使用，但不能相互替代。</p>
-<h3 id="q14-agent">Q14：如何避免 Agent 重复执行有副作用的工具？</h3>
+<h4 id="q14-agent">Q14：如何避免 Agent 重复执行有副作用的工具？</h4>
 <p>可以从执行前、执行中和执行后三个阶段进行控制。</p>
 <p>执行前，通过参数校验、权限校验和幂等键检查，判断工具调用是否合法以及是否已经执行过。</p>
 <p>执行中，通过原子状态更新、分布式锁或数据库唯一约束，避免多个 Worker 重复领取和执行同一个逻辑操作。</p>
 <p>执行后，持久化工具执行结果和核验证据。当发生网络超时或结果不明确时，优先查询真实业务状态，再决定是否重试。</p>
 <p>通过这种方式，将工具调用的并发控制、幂等控制和业务结果核验形成完整闭环。</p>
-<hr />
-<h3 id="_8">本阶段知识体系总结</h3>
-<div class="codehilite"><pre><code>Redis 并发控制与限流
-│
-├── 原子操作
-│   ├── INCR / DECR         ★★★★★
-│   ├── SET NX EX           ★★★★★
-│   └── 条件更新
-│
-├── 复合操作
-│   ├── Pipeline            ★★★★☆
-│   ├── MULTI / EXEC        ★★★★☆
-│   ├── WATCH 乐观锁        ★★★★☆
-│   └── Lua 脚本            ★★★★★
-│
-├── 分布式锁
-│   ├── 原子加锁            ★★★★★
-│   ├── UUID 身份标识
-│   ├── Lua 原子解锁        ★★★★★
-│   ├── Watchdog 续期
-│   ├── Fencing Token
-│   └── Redlock
-│
-├── 限流
-│   ├── 固定窗口            ★★★★★
-│   ├── 滑动窗口            ★★★★★
-│   ├── 漏桶
-│   ├── 令牌桶              ★★★★★
-│   └── 并发限制
-│
-├── 幂等性
-│   ├── 幂等键              ★★★★★
-│   ├── 原子登记
-│   ├── 数据库唯一约束
-│   ├── 执行状态机
-│   └── 结果核验
-│
-└── AI 项目应用
-    ├── Agent 工具调用控制
-    ├── LLM RPM / TPM 限流
-    ├── 模型资源配额管理
-    └── 在线判题并发控制
-</code></pre></div>
+<h4 id="_8">本阶段知识体系总结</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Redis 并发控制与限流"]
+    n2["原子操作"]
+    n1 --&gt; n2
+    n3["INCR / DECR         ★★★★★"]
+    n2 --&gt; n3
+    n4["SET NX EX           ★★★★★"]
+    n2 --&gt; n4
+    n5["条件更新"]
+    n2 --&gt; n5
+    n6["复合操作"]
+    n1 --&gt; n6
+    n7["Pipeline            ★★★★☆"]
+    n6 --&gt; n7
+    n8["MULTI / EXEC        ★★★★☆"]
+    n6 --&gt; n8
+    n9["WATCH 乐观锁        ★★★★☆"]
+    n6 --&gt; n9
+    n10["Lua 脚本            ★★★★★"]
+    n6 --&gt; n10
+    n11["分布式锁"]
+    n1 --&gt; n11
+    n12["原子加锁            ★★★★★"]
+    n11 --&gt; n12
+    n13["UUID 身份标识"]
+    n11 --&gt; n13
+    n14["Lua 原子解锁        ★★★★★"]
+    n11 --&gt; n14
+    n15["Watchdog 续期"]
+    n11 --&gt; n15
+    n16["Fencing Token"]
+    n11 --&gt; n16
+    n17["Redlock"]
+    n11 --&gt; n17
+    n18["限流"]
+    n1 --&gt; n18
+    n19["固定窗口            ★★★★★"]
+    n18 --&gt; n19
+    n20["滑动窗口            ★★★★★"]
+    n18 --&gt; n20
+    n21["漏桶"]
+    n18 --&gt; n21
+    n22["令牌桶              ★★★★★"]
+    n18 --&gt; n22
+    n23["并发限制"]
+    n18 --&gt; n23
+    n24["幂等性"]
+    n1 --&gt; n24
+    n25["幂等键              ★★★★★"]
+    n24 --&gt; n25
+    n26["原子登记"]
+    n24 --&gt; n26
+    n27["数据库唯一约束"]
+    n24 --&gt; n27
+    n28["执行状态机"]
+    n24 --&gt; n28
+    n29["结果核验"]
+    n24 --&gt; n29
+    n30["AI 项目应用"]
+    n1 --&gt; n30
+    n31["Agent 工具调用控制"]
+    n30 --&gt; n31
+    n32["LLM RPM / TPM 限流"]
+    n30 --&gt; n32
+    n33["模型资源配额管理"]
+    n30 --&gt; n33
+    n34["在线判题并发控制"]
+    n30 --&gt; n34</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>本阶段最值得掌握的是四组技术之间的区别：</p>
 <table>
 <thead>
@@ -1814,7 +1856,7 @@ usage:user:1001:daily_tokens
 </tbody>
 </table>
 <p><strong>第四阶段：消息队列与异步任务。</strong></p>
-<p>下一阶段主要学习 Redis List、Pub/Sub、Stream、消费者组、ACK、消息重试、重复消费、Celery、Worker 以及 Redis 与 Kafka、RabbitMQ 的区别，重点理解 Agent 批量评测、知识库文档处理和在线代码判题系统的异步任务架构。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#redis">一、Redis 原子操作</a></li><li class="lv3"><a href="#pipeline">二、Pipeline：批量执行命令</a></li><li class="lv3"><a href="#redis_1">三、Redis 事务</a></li><li class="lv3"><a href="#lua">四、Lua 脚本：服务端复合原子操作</a></li><li class="lv3"><a href="#_3">五、分布式锁</a></li><li class="lv3"><a href="#redis_2">六、Redis 限流</a></li><li class="lv3"><a href="#_5">七、限流、并发限制、熔断与降级</a></li><li class="lv3"><a href="#_6">八、幂等性与重复请求处理</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#agenthub">九、AgentHub 的工具调用幂等控制</a></li><li class="lv3"><a href="#llm-api">十、LLM API 的多维度限流</a></li><li class="lv3"><a href="#interview-forge">十一、Interview-Forge 在线判题系统</a></li><li class="lv3"><a href="#_7">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#q1redis">Q1：Redis 如何保证原子性？</a></li><li class="lv3"><a href="#q2pipeline-redis">Q2：Pipeline 和 Redis 事务有什么区别？</a></li><li class="lv3"><a href="#q3redis-mysql">Q3：Redis 事务与 MySQL 事务有什么区别？</a></li><li class="lv3"><a href="#q4-redis-lua">Q4：为什么 Redis 中经常使用 Lua 脚本？</a></li><li class="lv3"><a href="#q5-redis">Q5：如何使用 Redis 实现分布式锁？</a></li><li class="lv3"><a href="#q6-lua">Q6：为什么释放分布式锁需要使用 Lua？</a></li><li class="lv3"><a href="#q7">Q7：分布式锁过期了，但业务还没有执行完成，怎么办？</a></li><li class="lv3"><a href="#q8redis">Q8：Redis 分布式锁能保证严格互斥吗？</a></li><li class="lv3"><a href="#q9">Q9：常见限流算法有哪些？</a></li><li class="lv3"><a href="#q10-redis">Q10：如何使用 Redis 实现滑动窗口限流？</a></li><li class="lv3"><a href="#q11">Q11：令牌桶为什么能够允许突发流量？</a></li><li class="lv3"><a href="#q12">Q12：如何保证接口幂等性？</a></li><li class="lv3"><a href="#q13">Q13：分布式锁和幂等性有什么区别？</a></li><li class="lv3"><a href="#q14-agent">Q14：如何避免 Agent 重复执行有副作用的工具？</a></li><li class="lv3"><a href="#_8">本阶段知识体系总结</a></li></ul></div></aside></div>'
+<p>下一阶段主要学习 Redis List、Pub/Sub、Stream、消费者组、ACK、消息重试、重复消费、Celery、Worker 以及 Redis 与 Kafka、RabbitMQ 的区别，重点理解 Agent 批量评测、知识库文档处理和在线代码判题系统的异步任务架构。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_7">第三部分：高频面试题与结构化回答</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="redis:05",moduleId="redis";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

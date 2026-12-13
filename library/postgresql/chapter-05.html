@@ -32,7 +32,7 @@
 </ul>
 <p>本阶段以 PostgreSQL 为主，同时重点补充 MySQL InnoDB 的 B+ 树、聚簇索引、回表、覆盖索引和最左前缀原则。这些知识在互联网面试中出现的频率很高。</p>
 <h3 id="_2">第一部分：核心知识学习</h3>
-<h3 id="_3">一、索引的本质</h3>
+<h4 id="_3">一、索引的本质</h4>
 <p>索引（Index）是一种辅助数据库快速定位数据的数据结构，本质上是通过额外的存储空间和维护成本，减少查询时需要访问的数据量。</p>
 <p>假设 AgentHub 的运行记录表中有 100 万条数据。</p>
 <div class="codehilite"><pre><code>SELECT *
@@ -40,15 +40,20 @@ FROM agent_runs
 WHERE id = 952700;
 </code></pre></div>
 <p>没有索引时，数据库可能需要扫描整张表。</p>
-<div class="codehilite"><pre><code>数据表
-│
-├── 第1条记录       ×
-├── 第2条记录       ×
-├── 第3条记录       ×
-├── ...
-├── 第952700条记录  ✓
-└── ...
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["数据表"]
+    n2["第1条记录       ×"]
+    n1 --&gt; n2
+    n3["第2条记录       ×"]
+    n1 --&gt; n3
+    n4["第3条记录       ×"]
+    n1 --&gt; n4
+    n5["..."]
+    n1 --&gt; n5
+    n6["第952700条记录  ✓"]
+    n1 --&gt; n6
+    n7["..."]
+    n1 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这种方式称为全表扫描（Sequential Scan / Full Table Scan）。</p>
 <p>建立索引后：</p>
 <div class="codehilite"><pre><code>查询条件 id = 952700
@@ -68,7 +73,7 @@ ON agent_runs(agent_id);
 <p>删除索引：</p>
 <div class="codehilite"><pre><code>DROP INDEX idx_runs_agent_id;
 </code></pre></div>
-<h4 id="_4">索引的收益与代价</h4>
+<h5 id="_4">索引的收益与代价</h5>
 <table>
 <thead>
 <tr>
@@ -96,26 +101,30 @@ ON agent_runs(agent_id);
 </tbody>
 </table>
 <p>因此，索引设计的核心是：<strong>根据高频查询方式建立索引，而不是为每个字段都建立索引。</strong></p>
-<hr />
-<h3 id="b">二、为什么数据库索引通常采用 B+ 树？</h3>
+<h4 id="b">二、为什么数据库索引通常采用 B+ 树？</h4>
 <p>要理解数据库索引为什么采用 B+ 树，需要先理解数据库与普通内存数据结构的区别。</p>
 <p>数据库中的大量数据保存在磁盘中，访问磁盘数据通常以页（Page）为单位。</p>
 <p>PostgreSQL 的默认数据页大小为 8KB，MySQL InnoDB 的默认页大小为 16KB。</p>
-<div class="codehilite"><pre><code>磁盘文件
-│
-├── Page 1
-│   ├── Record A
-│   ├── Record B
-│   └── Record C
-│
-├── Page 2
-│   ├── Record D
-│   └── Record E
-│
-└── Page 3
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["磁盘文件"]
+    n2["Page 1"]
+    n1 --&gt; n2
+    n3["Record A"]
+    n2 --&gt; n3
+    n4["Record B"]
+    n2 --&gt; n4
+    n5["Record C"]
+    n2 --&gt; n5
+    n6["Page 2"]
+    n1 --&gt; n6
+    n7["Record D"]
+    n6 --&gt; n7
+    n8["Record E"]
+    n6 --&gt; n8
+    n9["Page 3"]
+    n1 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>数据库索引设计不仅要考虑算法时间复杂度，还需要尽可能减少访问的数据页数量。</p>
-<h4 id="1">1. 哈希表</h4>
+<h5 id="1">1. 哈希表</h5>
 <div class="codehilite"><pre><code>Key
  │
 Hash函数
@@ -132,7 +141,7 @@ Hash函数
 ORDER BY created_at DESC
 </code></pre></div>
 <p>因此哈希索引虽然有价值，但无法满足关系型数据库的大部分查询需求。</p>
-<h4 id="2">2. 二叉搜索树与红黑树</h4>
+<h5 id="2">2. 二叉搜索树与红黑树</h5>
 <p>红黑树是一种平衡二叉搜索树，查找、插入和删除的时间复杂度都是 O(log N)。</p>
 <div class="codehilite"><pre><code>           50
          /    \
@@ -143,7 +152,7 @@ ORDER BY created_at DESC
 <p>但二叉树的每个节点最多只有两个子节点。当数据量非常大时，树的高度也会增加。</p>
 <p>假设存在 100 万条数据，理想平衡二叉树的高度约为 20 层。</p>
 <p>如果树节点分散在不同磁盘页中，就可能产生较多的页面访问。</p>
-<h4 id="3-b-b-tree">3. B 树（B-Tree）</h4>
+<h5 id="3-b-b-tree">3. B 树（B-Tree）</h5>
 <p>B 树是一种多路平衡搜索树，每个节点可以保存多个关键字，并拥有多个子节点。</p>
 <div class="codehilite"><pre><code>               [30 | 60]
              /     |      \
@@ -152,16 +161,14 @@ ORDER BY created_at DESC
 </code></pre></div>
 <p>与二叉树相比，B 树拥有更高的分支数量，可以显著降低树的高度。</p>
 <p>数据库可以让一个树节点对应一个数据页，在一次页面读取中获得多个索引关键字。</p>
-<h4 id="4-b-b-tree">4. B+ 树（B+ Tree）</h4>
+<h5 id="4-b-b-tree">4. B+ 树（B+ Tree）</h5>
 <p>B+ 树是数据库索引中广泛采用的多路平衡树结构。</p>
-<div class="codehilite"><pre><code>                  [30 | 60]
-                 /    |    \
-                /     |     \
-          [10|20]  [30|40|50]  [60|70|80]
-              │         │           │
-              └─────────┴───────────┘
-                    叶子节点链
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["(30 | 60)"]
+    n2["/    |    \"]
+    n3["/     |     \"]
+    n4["(10|20)  (30|40|50)  (60|70|80)"]
+    n5["叶子节点链"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>B+ 树具有三个重要特征：</p>
 <p><strong>内部节点主要保存索引关键字和子节点指针。</strong> 一个页面可以容纳更多索引项，从而提高树的分支数量。</p>
 <p><strong>数据记录或对应的数据定位信息集中在叶子节点。</strong> 查询路径相对稳定。</p>
@@ -172,7 +179,7 @@ FROM agent_runs
 WHERE id BETWEEN 1000 AND 2000;
 </code></pre></div>
 <p>B+ 树可以先定位到 1000，再沿着叶子节点顺序查找后续数据。</p>
-<h4 id="5">5. 四种数据结构对比</h4>
+<h5 id="5">5. 四种数据结构对比</h5>
 <table>
 <thead>
 <tr>
@@ -211,25 +218,25 @@ WHERE id BETWEEN 1000 AND 2000;
 </table>
 <p>数据库选择 B+ 树类结构的核心原因是：</p>
 <p><strong>高分支数量降低树的高度，有序叶子节点支持范围查询，基于页的组织方式能够减少磁盘 I/O。</strong></p>
-<hr />
-<h3 id="_5">三、聚簇索引、非聚簇索引与回表</h3>
+<h4 id="_5">三、聚簇索引、非聚簇索引与回表</h4>
 <p>这是 PostgreSQL 和 MySQL 在底层存储机制上非常重要的区别。</p>
 <p>虽然两者都广泛使用 B-tree 类索引，但表数据的组织方式不同。</p>
-<h4 id="1-mysql-innodb">1. MySQL InnoDB：聚簇索引</h4>
+<h5 id="1-mysql-innodb">1. MySQL InnoDB：聚簇索引</h5>
 <p>聚簇索引（Clustered Index）是指索引结构与完整数据记录组织在一起。</p>
 <p>MySQL InnoDB 通常使用主键作为聚簇索引。</p>
-<div class="codehilite"><pre><code>                 主键索引
-                    │
-               [100 | 200]
-                /       \
-               /         \
-       ┌───────────┐  ┌───────────┐
-       │ id: 101   │  │ id: 201   │
-       │ name: A   │  │ name: B   │
-       │ status: 1 │  │ status: 0 │
-       │ 完整记录   │  │ 完整记录   │
-       └───────────┘  └───────────┘
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["主键索引"]
+    n2["(100 | 200)"]
+    n3["/       \"]
+    n4["/         \"]
+    n5["id: 101   │  │ id: 201"]
+    n4 --&gt; n5
+    n6["name: A   │  │ name: B"]
+    n4 --&gt; n6
+    n7["status: 1 │  │ status: 0"]
+    n4 --&gt; n7
+    n8["完整记录   │  │ 完整记录"]
+    n4 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>叶子节点保存完整的数据行。</p>
 <p>因此，按照主键查询：</p>
 <div class="codehilite"><pre><code>SELECT *
@@ -239,7 +246,7 @@ WHERE id = 1001;
 <p>找到主键索引的叶子节点，就找到了完整记录。</p>
 <p>一张 InnoDB 表只能拥有一个聚簇索引，因为完整数据行只能按照一种聚簇结构组织。</p>
 <p>如果没有显式主键，InnoDB 会尝试选择合适的非空唯一索引；如果仍然没有，则生成隐藏的行标识作为聚簇索引。</p>
-<h4 id="2-mysql-secondary-index">2. MySQL 二级索引（Secondary Index）</h4>
+<h5 id="2-mysql-secondary-index">2. MySQL 二级索引（Secondary Index）</h5>
 <p>假设为邮箱字段创建索引：</p>
 <div class="codehilite"><pre><code>CREATE INDEX idx_users_email
 ON users(email);
@@ -270,23 +277,24 @@ WHERE email = &#39;alice@example.com&#39;;
 <li>根据主键 ID 查询聚簇索引，获得完整记录。</li>
 </ol>
 <p>第二次查找就是 MySQL 面试中经常提到的<strong>回表（Table Lookup）</strong>。[<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-index-types.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.0 Reference Manual :: 17.6.2.1 Clustered and Secondary Indexes</a>]</p>
-<h4 id="3-postgresqlheap-table">3. PostgreSQL：Heap Table 堆表</h4>
+<h5 id="3-postgresqlheap-table">3. PostgreSQL：Heap Table 堆表</h5>
 <p>PostgreSQL 的组织方式与 InnoDB 不同。</p>
 <p>它将表数据和索引数据分开存储。</p>
-<div class="codehilite"><pre><code>主键索引           Email索引
-   │                  │
-   ▼                  ▼
-id = 1001         alice@test.com
-TID = (5, 3)      TID = (5, 3)
-   │                  │
-   └────────┬─────────┘
-            ▼
-         Heap Table
-       第5页第3个位置
-            │
-            ▼
-         完整数据行
-</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>TID（Tuple Identifier）用于定位堆表中的元组位置，包含数据块编号和块内条目编号。</p>
 <p>在 PostgreSQL 中，主键索引和普通索引通常都通过 TID 定位堆表记录。</p>
 <p>因此：</p>
@@ -299,7 +307,7 @@ PostgreSQL：
 索引 → TID → 堆表数据
 </code></pre></div>
 <p>PostgreSQL 也提供 <code>CLUSTER</code> 命令，可以按照指定索引重新组织表数据，但后续写入不会持续自动维持这种物理排序。</p>
-<h4 id="4-postgresql-mysql">4. PostgreSQL 与 MySQL 存储对比</h4>
+<h5 id="4-postgresql-mysql">4. PostgreSQL 与 MySQL 存储对比</h5>
 <table>
 <thead>
 <tr>
@@ -342,9 +350,8 @@ PostgreSQL：
 </tbody>
 </table>
 <p>这也是 MySQL InnoDB 经常推荐使用紧凑、趋势递增主键的原因之一。</p>
-<hr />
-<h3 id="_6">四、单列索引与联合索引</h3>
-<h4 id="1_1">1. 单列索引</h4>
+<h4 id="_6">四、单列索引与联合索引</h4>
+<h5 id="1_1">1. 单列索引</h5>
 <p>单列索引只包含一个索引字段。</p>
 <div class="codehilite"><pre><code>CREATE INDEX idx_runs_tenant
 ON agent_runs(tenant_id);
@@ -363,7 +370,7 @@ ORDER BY created_at DESC
 LIMIT 20;
 </code></pre></div>
 <p>如果只对 tenant_id 建立索引，数据库可能仍然需要筛选大量运行记录，然后进行排序。</p>
-<h4 id="2-composite-index">2. 联合索引（Composite Index）</h4>
+<h5 id="2-composite-index">2. 联合索引（Composite Index）</h5>
 <p>联合索引包含多个索引字段。</p>
 <div class="codehilite"><pre><code>CREATE INDEX idx_runs_tenant_status_time
 ON agent_runs (
@@ -374,16 +381,22 @@ ON agent_runs (
 </code></pre></div>
 <p>联合索引按照字段顺序组织数据。</p>
 <p>例如：</p>
-<div class="codehilite"><pre><code>tenant_id    status       created_at
-──────────────────────────────────────
-1001         failed       12-13
-1001         failed       12-12
-1001         running      12-13
-1001         running      12-11
-1001         succeeded    12-12
-1002         failed       12-13
-1002         running      12-12
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["tenant_id status created_at"]
+    n2["1001 failed 12-13"]
+    n3["1001 failed 12-12"]
+    n4["1001 running 12-13"]
+    n5["1001 running 12-11"]
+    n6["1001 succeeded 12-12"]
+    n7["1002 failed 12-13"]
+    n8["1002 running 12-12"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>排序规则为：</p>
 <div class="codehilite"><pre><code>先按照 tenant_id 排序
           ↓
@@ -392,7 +405,7 @@ tenant_id 相同，再按照 status 排序
 前两者相同，再按照 created_at 排序
 </code></pre></div>
 <p>因此联合索引的字段顺序非常重要。</p>
-<h4 id="3">3. 最左前缀原则</h4>
+<h5 id="3">3. 最左前缀原则</h5>
 <p>假设存在联合 B-tree 索引：</p>
 <div class="codehilite"><pre><code>CREATE INDEX idx_abc ON demo(a, b, c);
 </code></pre></div>
@@ -433,7 +446,7 @@ tenant_id 相同，再按照 status 排序
 </table>
 <p>最左前缀原则的本质是：联合索引首先按照最左侧字段排序，缺少前导字段条件时，后续字段通常无法直接形成连续的搜索范围。</p>
 <p>需要理解的是，现代 PostgreSQL 和 MySQL 还存在 Skip Scan（跳跃扫描）等优化机制。PostgreSQL 18 引入了多列 B-tree 的 Skip Scan，可以在前导列不同值较少等情况下有效利用后续列。最终是否使用索引由查询优化器决定。[<a href="https://www.postgresql.org/docs/19/indexes-multicolumn.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 19: 11.3. Multicolumn Indexes</a>; <a href="https://www.postgresql.org/about/featurematrix/detail/skip-scan-on-multicolumn-b-tree-indexes/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Feature Description</a>; <a href="https://www.postgresql.org/docs/15/indexes-multicolumn.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 15: 11.3. Multicolumn Indexes</a>]</p>
-<h4 id="4-where">4. WHERE 条件顺序会影响联合索引吗？</h4>
+<h5 id="4-where">4. WHERE 条件顺序会影响联合索引吗？</h5>
 <p>以下两条 SQL 通常能够使用相同的索引：</p>
 <div class="codehilite"><pre><code>WHERE tenant_id = 1001
   AND status = &#39;running&#39;
@@ -448,7 +461,7 @@ tenant_id 相同，再按照 status 排序
 <p>而不是：</p>
 <div class="codehilite"><pre><code>WHERE 中条件的书写顺序
 </code></pre></div>
-<h4 id="5_1">5. 联合索引遇到范围查询</h4>
+<h5 id="5_1">5. 联合索引遇到范围查询</h5>
 <p>假设索引为：</p>
 <div class="codehilite"><pre><code>CREATE INDEX idx_abc ON demo(a, b, c);
 </code></pre></div>
@@ -464,7 +477,7 @@ WHERE a = 1
 <p>数据库仍然可以利用索引中的 c 值进行过滤，减少不必要的数据访问。</p>
 <p>可以归纳为：</p>
 <p><strong>等值条件通常放在联合索引前面，范围查询和排序字段根据查询需求放在后面。</strong></p>
-<h4 id="6">6. 联合索引字段如何排序？</h4>
+<h5 id="6">6. 联合索引字段如何排序？</h5>
 <p>需要综合考虑三个因素：</p>
 <ul>
 <li>查询中经常出现的等值条件。</li>
@@ -488,9 +501,8 @@ ON agent_runs (
 </code></pre></div>
 <p>虽然 tenant_id 的区分度可能没有 agent_id 高，但它是多租户查询的常用过滤条件，放在前面能够服务更多查询。</p>
 <p>因此联合索引设计不能简单地按照字段区分度从高到低排列。</p>
-<hr />
-<h3 id="_7">五、覆盖索引与索引下推</h3>
-<h4 id="1-covering-index">1. 覆盖索引（Covering Index）</h4>
+<h4 id="_7">五、覆盖索引与索引下推</h4>
+<h5 id="1-covering-index">1. 覆盖索引（Covering Index）</h5>
 <p>如果查询所需的数据全部包含在索引中，就可能直接从索引获取结果，避免额外访问完整数据行。</p>
 <p>假设存在索引：</p>
 <div class="codehilite"><pre><code>CREATE INDEX idx_runs_agent_status
@@ -511,7 +523,7 @@ WHERE agent_id = 1001;
 索引 → 直接返回结果
 </code></pre></div>
 <p>覆盖索引可以显著减少数据页访问次数。</p>
-<h4 id="2-postgresqlindex-only-scan">2. PostgreSQL：Index Only Scan</h4>
+<h5 id="2-postgresqlindex-only-scan">2. PostgreSQL：Index Only Scan</h5>
 <p>PostgreSQL 支持通过 <code>INCLUDE</code> 将一些只用于返回结果的字段附加到索引中。</p>
 <div class="codehilite"><pre><code>CREATE INDEX idx_runs_query
 ON agent_runs(agent_id, created_at DESC)
@@ -542,7 +554,7 @@ status、token_usage
 Heap Fetches: 0
 </code></pre></div>
 <p><code>Heap Fetches: 0</code> 表示本次扫描没有为了确认可见性而访问堆表。[<a href="https://www.postgresql.org/docs/current/indexes-index-only-scans.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 11.9. Index-Only Scans and Covering Indexes</a>; <a href="https://www.postgresql.org/docs/15/indexes-index-only-scans.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 15: 11.9. Index-Only Scans and Covering Indexes</a>]</p>
-<h4 id="3-mysqlicp">3. MySQL：索引条件下推（ICP）</h4>
+<h5 id="3-mysqlicp">3. MySQL：索引条件下推（ICP）</h5>
 <p>ICP（Index Condition Pushdown）是 MySQL InnoDB 的一个重要查询优化机制。</p>
 <p>假设存在二级索引：</p>
 <div class="codehilite"><pre><code>CREATE INDEX idx_abc
@@ -595,8 +607,7 @@ WHERE a = 1
 </table>
 <p>两者的核心区别是：</p>
 <p><strong>覆盖索引尽可能消除回表，索引条件下推减少不必要的回表。</strong> [<a href="https://dev.mysql.com/doc/refman/8.0/en/index-condition-pushdown-optimization.html?ff=nopfpls&amp;utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.0 Reference Manual :: 10.2.1.6 Index Condition Pushdown Optimization</a>; <a href="https://dev.mysql.com/doc/refman/8.4/en/explain-output.html?trk=article-ssr-frontend-pulse_little-text-block&amp;utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 10.8.2 EXPLAIN Output Format</a>]</p>
-<hr />
-<h3 id="postgresql">六、PostgreSQL 的索引类型</h3>
+<h4 id="postgresql">六、PostgreSQL 的索引类型</h4>
 <p>PostgreSQL 支持多种索引结构，可以根据数据特征选择不同索引。</p>
 <table>
 <thead>
@@ -640,7 +651,7 @@ WHERE a = 1
 </tbody>
 </table>
 <p>现阶段最需要掌握的是 <strong>B-tree 和 GIN</strong>，其次了解 BRIN、GiST 的用途。[<a href="https://www.postgresql.org/docs/18/indexes-types.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 11.2. Index Types</a>]</p>
-<h4 id="1-b-tree">1. B-tree 索引</h4>
+<h5 id="1-b-tree">1. B-tree 索引</h5>
 <p>PostgreSQL 默认的索引类型。</p>
 <div class="codehilite"><pre><code>CREATE INDEX idx_runs_time
 ON agent_runs(created_at);
@@ -655,7 +666,7 @@ WHERE created_at BETWEEN :start AND :end
 ORDER BY created_at DESC
 </code></pre></div>
 <p>绝大多数普通业务字段使用 B-tree 就可以满足需求。</p>
-<h4 id="2-gin">2. GIN：倒排索引</h4>
+<h5 id="2-gin">2. GIN：倒排索引</h5>
 <p>GIN（Generalized Inverted Index）特别适合一个字段包含多个可检索元素的场景。</p>
 <p>其核心思想与你之前学习的 RAG 稀疏检索和倒排索引非常相似。</p>
 <div class="codehilite"><pre><code>原始文档：
@@ -697,16 +708,19 @@ WHERE to_tsvector(&#39;english&#39;, content)
 </code></pre></div>
 <p>这可以作为 PostgreSQL 实现全文检索的基础。中文文本则需要结合相应分词方案。</p>
 <p>GIN 的代价是一个数据行可能生成多个索引项，因此写入和更新成本可能较高。[<a href="https://www.postgresql.org/docs/current/gin.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 65.4. GIN Indexes</a>]</p>
-<h4 id="3-brin">3. BRIN：块范围索引</h4>
+<h5 id="3-brin">3. BRIN：块范围索引</h5>
 <p>BRIN（Block Range Index）适合特别大的、数据值与物理存储位置具有较强相关性的表。</p>
 <p>例如按照时间不断追加的 Agent 执行日志：</p>
-<div class="codehilite"><pre><code>数据块范围       时间范围摘要
-──────────────────────────────
-Block 0~127     12月01日~12月03日
-Block 128~255   12月04日~12月06日
-Block 256~383   12月07日~12月10日
-Block 384~511   12月11日~12月13日
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["数据块范围 时间范围摘要"]
+    n2["Block 0~127 12月01日~12月03日"]
+    n3["Block 128~255 12月04日~12月06日"]
+    n4["Block 256~383 12月07日~12月10日"]
+    n5["Block 384~511 12月11日~12月13日"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>查询最近两天的日志时，可以直接排除前面大部分数据块。</p>
 <div class="codehilite"><pre><code>CREATE INDEX idx_events_time_brin
 ON agent_events USING BRIN(created_at);
@@ -743,7 +757,7 @@ ON agent_events USING BRIN(created_at);
 </tr>
 </tbody>
 </table>
-<h4 id="4-gist">4. GiST 与向量索引</h4>
+<h5 id="4-gist">4. GiST 与向量索引</h5>
 <p>GiST 是一种通用索引框架，常用于地理空间、区间重叠等复杂查询。</p>
 <p>AI 应用中常见的向量索引 HNSW、IVFFlat，则可以通过 PostgreSQL 的 pgvector 扩展提供。</p>
 <div class="codehilite"><pre><code>普通业务查询     → B-tree
@@ -757,10 +771,9 @@ ON agent_events USING BRIN(created_at);
 向量相似度检索   → pgvector HNSW / IVFFlat
 </code></pre></div>
 <p>向量索引将在第七阶段与 Qdrant 的检索方案一起学习。</p>
-<hr />
-<h3 id="_8">七、部分索引与表达式索引</h3>
+<h4 id="_8">七、部分索引与表达式索引</h4>
 <p>这两个功能是 PostgreSQL 非常实用的特色。</p>
-<h4 id="1-partial-index">1. 部分索引（Partial Index）</h4>
+<h5 id="1-partial-index">1. 部分索引（Partial Index）</h5>
 <p>普通索引会为表中所有满足索引定义的记录建立索引项。</p>
 <p>部分索引只对满足指定条件的数据建立索引。</p>
 <p>例如 AgentHub 有 100 万条任务记录：</p>
@@ -789,7 +802,7 @@ LIMIT 20;
 ON agents(tenant_id, name)
 WHERE deleted_at IS NULL;
 </code></pre></div>
-<h4 id="2-expression-index">2. 表达式索引（Expression Index）</h4>
+<h5 id="2-expression-index">2. 表达式索引（Expression Index）</h5>
 <p>假设用户邮箱不区分大小写：</p>
 <div class="codehilite"><pre><code>SELECT *
 FROM users
@@ -811,14 +824,13 @@ WHERE arguments -&gt;&gt; &#39;language&#39; = &#39;python&#39;;
 </code></pre></div>
 <p>如果经常查询某一个 JSONB 字段，表达式 B-tree 索引可能比为整个 JSONB 建立 GIN 索引更加紧凑。</p>
 <p>这体现了索引设计的一个重要原则：<strong>让索引结构与实际查询表达式匹配。</strong></p>
-<hr />
-<h3 id="_9">八、索引失效与索引选择</h3>
+<h4 id="_9">八、索引失效与索引选择</h4>
 <p>面试中经常听到“哪些情况会导致索引失效”，实际上需要区分两类问题：</p>
 <div class="codehilite"><pre><code>第一类：查询条件无法有效匹配索引结构。
 
 第二类：索引可以使用，但优化器认为全表扫描成本更低。
 </code></pre></div>
-<h4 id="1_2">1. 对索引字段进行函数计算</h4>
+<h5 id="1_2">1. 对索引字段进行函数计算</h5>
 <p>例如 created_at 已经建立普通 B-tree 索引：</p>
 <div class="codehilite"><pre><code>SELECT *
 FROM agent_runs
@@ -833,13 +845,13 @@ WHERE created_at &gt;= &#39;2026-12-13 00:00:00+08&#39;
 </code></pre></div>
 <p>这样可以直接利用时间索引进行范围查询。</p>
 <p>对于 TIMESTAMPTZ 字段，需要按照业务所使用的时区确定时间边界。</p>
-<h4 id="2_1">2. 隐式类型转换</h4>
+<h5 id="2_1">2. 隐式类型转换</h5>
 <p>假设 external_id 是字符串字段：</p>
 <div class="codehilite"><pre><code>WHERE external_id = &#39;1001&#39;
 </code></pre></div>
 <p>如果查询中使用不同类型的数据，可能产生隐式类型转换，导致索引无法有效使用。在 PostgreSQL 中，某些不兼容类型的比较甚至会直接报错。</p>
 <p>解决方式是保证查询参数与数据库字段类型一致，尤其是在 SQLAlchemy 中正确绑定参数类型。</p>
-<h4 id="3-like">3. LIKE 前导通配符</h4>
+<h5 id="3-like">3. LIKE 前导通配符</h5>
 <div class="codehilite"><pre><code>WHERE name LIKE &#39;Research%&#39;
 </code></pre></div>
 <p>这种查询具有确定的字符串前缀，在合适的排序规则或索引操作符类下可以利用 B-tree 索引。</p>
@@ -855,7 +867,7 @@ ON agents USING GIN(name gin_trgm_ops);
 </code></pre></div>
 <p>这样可以加速很多包含式 LIKE、ILIKE 查询。</p>
 <p>适合 Agent 名称搜索、题库搜索、文档标题搜索等场景。</p>
-<h4 id="4">4. 不满足联合索引前导条件</h4>
+<h5 id="4">4. 不满足联合索引前导条件</h5>
 <p>例如存在：</p>
 <div class="codehilite"><pre><code>CREATE INDEX idx_runs
 ON agent_runs(tenant_id, status, created_at);
@@ -865,7 +877,7 @@ ON agent_runs(tenant_id, status, created_at);
 </code></pre></div>
 <p>通常无法充分发挥联合索引的搜索效率。</p>
 <p>如果系统存在大量跨租户的时间范围统计，可以单独建立时间索引，或者根据数据规模考虑 BRIN。</p>
-<h4 id="5_2">5. 查询结果占整张表比例过高</h4>
+<h5 id="5_2">5. 查询结果占整张表比例过高</h5>
 <p>假设 100 万条任务中，有 98 万条是 succeeded。</p>
 <p>执行：</p>
 <div class="codehilite"><pre><code>SELECT *
@@ -895,14 +907,14 @@ WHERE status = &#39;succeeded&#39;;
 </table>
 <p>能够过滤掉大量记录的查询条件通常更适合使用索引。</p>
 <p>低基数字段也有建立索引的价值，例如只有 1% 的任务处于 pending 状态，此时根据 pending 查询仍然具有很好的过滤效果。</p>
-<h4 id="6-ornot-inis-null">6. OR、NOT IN、IS NULL 是否会导致索引失效？</h4>
+<h5 id="6-ornot-inis-null">6. OR、NOT IN、IS NULL 是否会导致索引失效？</h5>
 <p>这些条件都可能使用索引。</p>
 <p>例如 PostgreSQL 可以将多个单列索引的查询结果通过 BitmapOr 或 BitmapAnd 组合起来。</p>
 <div class="codehilite"><pre><code>WHERE agent_id = 1001
    OR user_id = 2001;
 </code></pre></div>
 <p>对于此类问题，应结合索引类型、数据分布和执行计划进行判断。</p>
-<h4 id="_10">常见问题归纳</h4>
+<h5 id="_10">常见问题归纳</h5>
 <table>
 <thead>
 <tr>
@@ -938,10 +950,9 @@ WHERE status = &#39;succeeded&#39;;
 </tbody>
 </table>
 <p>真正判断索引是否发挥作用的方法，是查看 SQL 执行计划。</p>
-<hr />
-<h3 id="explain-explain-analyze">九、EXPLAIN 与 EXPLAIN ANALYZE</h3>
+<h4 id="explain-explain-analyze">九、EXPLAIN 与 EXPLAIN ANALYZE</h4>
 <p>这是本阶段最重要的实战工具。</p>
-<h4 id="1_3">1. 查询优化器是什么？</h4>
+<h5 id="1_3">1. 查询优化器是什么？</h5>
 <p>当我们编写一条 SQL：</p>
 <div class="codehilite"><pre><code>SELECT *
 FROM agent_runs
@@ -950,32 +961,28 @@ WHERE tenant_id = 1001
 </code></pre></div>
 <p>我们只描述需要什么数据，没有明确规定数据库必须如何查找。</p>
 <p>查询优化器（Query Optimizer）负责选择执行方式。</p>
-<div class="codehilite"><pre><code>SQL
- │
- ▼
-语法解析
- │
- ▼
-语义分析与查询重写
- │
- ▼
-查询优化器
- │
- ├── 方案A：全表扫描
- ├── 方案B：索引扫描
- └── 方案C：位图扫描
- │
- ▼
-选择估计成本较低的执行计划
- │
- ▼
-执行器
- │
- ▼
-返回结果
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["SQL"]
+    n2["▼"]
+    n3["语法解析"]
+    n4["▼"]
+    n5["语义分析与查询重写"]
+    n6["▼"]
+    n7["查询优化器"]
+    n8["方案A：全表扫描"]
+    n7 --&gt; n8
+    n9["方案B：索引扫描"]
+    n7 --&gt; n9
+    n10["方案C：位图扫描"]
+    n7 --&gt; n10
+    n11["▼"]
+    n12["选择估计成本较低的执行计划"]
+    n13["▼"]
+    n14["执行器"]
+    n15["▼"]
+    n16["返回结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>优化器需要根据表大小、索引、数据分布、预计返回行数以及 I/O 成本等因素进行决策。</p>
-<h4 id="2-explain">2. EXPLAIN</h4>
+<h5 id="2-explain">2. EXPLAIN</h5>
 <p>EXPLAIN 可以查看数据库预计采用的执行计划。</p>
 <div class="codehilite"><pre><code>EXPLAIN
 SELECT *
@@ -1022,7 +1029,7 @@ WHERE tenant_id = 1001;
 </tbody>
 </table>
 <p>这里的 cost 是数据库内部估算的相对成本单位，不能直接理解为毫秒。</p>
-<h4 id="3-explain-analyze">3. EXPLAIN ANALYZE</h4>
+<h5 id="3-explain-analyze">3. EXPLAIN ANALYZE</h5>
 <p>EXPLAIN ANALYZE 会实际执行 SQL，并记录真实执行情况。</p>
 <div class="codehilite"><pre><code>EXPLAIN (ANALYZE, BUFFERS)
 SELECT *
@@ -1089,7 +1096,7 @@ WHERE id = :run_id;
 
 ROLLBACK;
 </code></pre></div>
-<h4 id="4_1">4. 如何阅读执行计划？</h4>
+<h5 id="4_1">4. 如何阅读执行计划？</h5>
 <p>重点观察以下五个方面。</p>
 <table>
 <thead>
@@ -1132,19 +1139,21 @@ Execution Time: 850.10 ms
 </code></pre></div>
 <p>这意味着为了获取 20 条记录，数据库扫描了约 100 万条数据。</p>
 <p>如果 pending 记录占比很低，可以考虑 B-tree 索引或部分索引。</p>
-<hr />
-<h3 id="postgresql_1">十、PostgreSQL 四种常见扫描方式</h3>
-<h4 id="1-sequential-scan">1. Sequential Scan：顺序扫描</h4>
-<div class="codehilite"><pre><code>Heap Table
-    │
-    ├── 扫描Page 1
-    ├── 扫描Page 2
-    ├── 扫描Page 3
-    └── ...
-</code></pre></div>
+<h4 id="postgresql_1">十、PostgreSQL 四种常见扫描方式</h4>
+<h5 id="1-sequential-scan">1. Sequential Scan：顺序扫描</h5>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Heap Table"]
+    n2["扫描Page 1"]
+    n1 --&gt; n2
+    n3["扫描Page 2"]
+    n1 --&gt; n3
+    n4["扫描Page 3"]
+    n1 --&gt; n4
+    n5["..."]
+    n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>直接按照数据页遍历整张表。</p>
 <p>适合小表、查询大量记录以及缺乏有效索引的场景。</p>
-<h4 id="2-index-scan">2. Index Scan：索引扫描</h4>
+<h5 id="2-index-scan">2. Index Scan：索引扫描</h5>
 <div class="codehilite"><pre><code>B-tree 索引
      │
      ▼
@@ -1154,7 +1163,7 @@ Execution Time: 850.10 ms
 访问对应堆表记录
 </code></pre></div>
 <p>适合少量数据的精确查询、范围查询和利用索引顺序获取少量结果的场景。</p>
-<h4 id="3-index-only-scan">3. Index Only Scan：仅索引扫描</h4>
+<h5 id="3-index-only-scan">3. Index Only Scan：仅索引扫描</h5>
 <div class="codehilite"><pre><code>索引包含全部所需字段
           │
           ▼
@@ -1164,7 +1173,7 @@ Execution Time: 850.10 ms
     尽可能直接返回结果
 </code></pre></div>
 <p>适合覆盖查询，尤其是变化频率较低、可见性映射较为完整的数据。</p>
-<h4 id="4-bitmap-heap-scan">4. Bitmap Heap Scan：位图堆表扫描</h4>
+<h5 id="4-bitmap-heap-scan">4. Bitmap Heap Scan：位图堆表扫描</h5>
 <p>这是 PostgreSQL 中很有特点的一种扫描方式。</p>
 <p>假设索引查找发现目标记录分布在多个数据页中：</p>
 <div class="codehilite"><pre><code>索引扫描顺序：
@@ -1177,30 +1186,29 @@ Page 3
 </code></pre></div>
 <p>如果逐条回表，可能重复访问同一个数据页。</p>
 <p>Bitmap Scan 会先将需要访问的位置整理成位图，再按照数据块组织堆表访问。</p>
-<div class="codehilite"><pre><code>Bitmap Index Scan
-          │
-          ▼
-  收集需要访问的位置
-          │
-          ▼
-Bitmap Heap Scan
-          │
-          ├── Page 3
-          ├── Page 5
-          └── Page 10
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Bitmap Index Scan"]
+    n2["▼"]
+    n3["收集需要访问的位置"]
+    n4["▼"]
+    n5["Bitmap Heap Scan"]
+    n6["Page 3"]
+    n5 --&gt; n6
+    n7["Page 5"]
+    n5 --&gt; n7
+    n8["Page 10"]
+    n5 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样可以减少重复访问和随机 I/O 开销。</p>
 <p>它还可以组合多个索引：</p>
-<div class="codehilite"><pre><code>tenant_id 索引 ──→ Bitmap A
-                        │
-                    Bitmap AND
-                        │
-status 索引 ─────→ Bitmap B
-                        │
-                        ▼
-                  访问目标数据页
-</code></pre></div>
-<h4 id="_11">扫描方式总结</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["tenant_id 索引 Bitmap A"]
+    n2["Bitmap AND"]
+    n3["status 索引 Bitmap B"]
+    n4["访问目标数据页"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h5 id="_11">扫描方式总结</h5>
 <table>
 <thead>
 <tr>
@@ -1228,11 +1236,10 @@ status 索引 ─────→ Bitmap B
 </tbody>
 </table>
 <p>可以将它们理解为数据库针对不同数据访问规模所采用的不同策略。</p>
-<hr />
-<h3 id="join">十一、JOIN 的三种底层执行算法</h3>
+<h4 id="join">十一、JOIN 的三种底层执行算法</h4>
 <p>第一阶段学习了 INNER JOIN 和 LEFT JOIN，那些属于 SQL 的逻辑连接类型。</p>
 <p>这一阶段学习 JOIN 在数据库内部如何真正执行。</p>
-<h4 id="1-nested-loop-join">1. Nested Loop Join：嵌套循环连接</h4>
+<h5 id="1-nested-loop-join">1. Nested Loop Join：嵌套循环连接</h5>
 <p>其思想与你编写双重循环类似。</p>
 <div class="codehilite"><pre><code>for a in table_a:
     for b in table_b:
@@ -1252,26 +1259,26 @@ status 索引 ─────→ Bitmap B
 </code></pre></div>
 <p>适合外表结果集较小、内表具有合适索引的场景。</p>
 <p>例如查询某个用户的 10 个 Agent，再查询这些 Agent 的运行记录。</p>
-<h4 id="2-hash-join">2. Hash Join：哈希连接</h4>
+<h5 id="2-hash-join">2. Hash Join：哈希连接</h5>
 <p>先选择一个输入数据集构建哈希表，再扫描另一个输入数据集进行匹配。</p>
-<div class="codehilite"><pre><code>表A
- │
- ▼
-构建哈希表
- │
- ├── agent_id=1 → Record A
- ├── agent_id=2 → Record B
- └── agent_id=3 → Record C
-          ▲
-          │
-表B ──→ 根据关联字段查找
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["表A"]
+    n2["▼"]
+    n3["构建哈希表"]
+    n4["agent_id=1 → Record A"]
+    n3 --&gt; n4
+    n5["agent_id=2 → Record B"]
+    n3 --&gt; n5
+    n6["agent_id=3 → Record C"]
+    n3 --&gt; n6
+    n7["▲"]
+    n8["表B ──→ 根据关联字段查找"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>理想情况下，时间复杂度接近：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="O(N+M)"><mrow><mi mathvariant="normal">O</mi><mo>(</mo><mi>N</mi><mo>+</mo><mi>M</mi><mo>)</mo></mrow></math></span></p>
 <p>实际成本还受到匹配结果数量、哈希冲突和内存容量等因素影响。</p>
 <p>Hash Join 适合两个较大数据集之间的等值连接，例如根据 agent_id 关联大量运行记录和 Agent 信息。</p>
 <p>如果哈希表无法全部放入内存，数据库可能将部分数据分批写入磁盘。</p>
-<h4 id="3-merge-join">3. Merge Join：归并连接</h4>
+<h5 id="3-merge-join">3. Merge Join：归并连接</h5>
 <p>Merge Join 利用两个数据集按照连接字段有序排列的特点，通过双指针进行匹配。</p>
 <div class="codehilite"><pre><code>表A：1  2  3  5  7
      ↑
@@ -1288,7 +1295,7 @@ status 索引 ─────→ Bitmap B
 </code></pre></div>
 <p>这与力扣中的合并有序数组、双指针算法是相似的。</p>
 <p>如果两个输入已经有序，连接过程可以非常高效；否则需要额外排序。</p>
-<h4 id="join_1">三种 JOIN 算法对比</h4>
+<h5 id="join_1">三种 JOIN 算法对比</h5>
 <table>
 <thead>
 <tr>
@@ -1316,10 +1323,9 @@ status 索引 ─────→ Bitmap B
 </tbody>
 </table>
 <p>数据库根据数据规模、索引、排序状态和内存情况自动选择执行算法。</p>
-<hr />
-<h3 id="_12">十二、深分页问题与游标分页</h3>
+<h4 id="_12">十二、深分页问题与游标分页</h4>
 <p>这部分在实际后端开发和面试中都非常重要。</p>
-<h4 id="1-offset">1. OFFSET 分页</h4>
+<h5 id="1-offset">1. OFFSET 分页</h5>
 <div class="codehilite"><pre><code>SELECT *
 FROM agent_runs
 ORDER BY created_at DESC, id DESC
@@ -1339,7 +1345,7 @@ LIMIT 20 OFFSET 100000;
 </code></pre></div>
 <p>即使存在索引，数据库通常也需要遍历并跳过 OFFSET 对应的记录。</p>
 <p>随着页码增加，查询成本可能持续上升。</p>
-<h4 id="2-keyset-pagination">2. Keyset Pagination：键集分页</h4>
+<h5 id="2-keyset-pagination">2. Keyset Pagination：键集分页</h5>
 <p>也经常称为游标分页（Cursor Pagination）。</p>
 <p>假设上一页最后一条记录为：</p>
 <div class="codehilite"><pre><code>created_at = 2026-12-12 15:30:00
@@ -1360,7 +1366,7 @@ ON agent_runs(created_at DESC, id DESC);
 <p>数据库可以通过索引直接定位上一页结束的位置，而不必重新跳过前面所有记录。</p>
 <p>这里使用 SQL 行值比较，实现按照 created_at 和 id 的字典序进行筛选。</p>
 <p>如果任务 ID 使用 UUID，同样可以作为稳定的第二排序字段。</p>
-<h4 id="3_1">3. 两种分页方式对比</h4>
+<h5 id="3_1">3. 两种分页方式对比</h5>
 <table>
 <thead>
 <tr>
@@ -1398,10 +1404,9 @@ ON agent_runs(created_at DESC, id DESC);
 </tbody>
 </table>
 <p>对于 AgentHub 的运行历史、工具调用轨迹和 Interview-Forge 的判题提交记录，可以优先考虑游标分页。</p>
-<hr />
-<h3 id="sql">十三、慢 SQL 排查与查询优化</h3>
+<h4 id="sql">十三、慢 SQL 排查与查询优化</h4>
 <p>实际工作中，不能仅仅通过阅读 SQL 判断性能，需要结合数据库运行状态进行分析。</p>
-<h4 id="1_4">1. 慢查询统计</h4>
+<h5 id="1_4">1. 慢查询统计</h5>
 <p>PostgreSQL 可以通过 <code>pg_stat_statements</code> 扩展收集 SQL 执行统计。</p>
 <div class="codehilite"><pre><code>SELECT
     query,
@@ -1442,7 +1447,7 @@ LIMIT 10;
 </tbody>
 </table>
 <p>某条 SQL 单次只需要 5ms，但每秒执行 1000 次，也可能成为系统的重要性能瓶颈。</p>
-<h4 id="2_2">2. 当前连接与锁等待</h4>
+<h5 id="2_2">2. 当前连接与锁等待</h5>
 <p>通过 <code>pg_stat_activity</code> 查看当前正在执行的 SQL：</p>
 <div class="codehilite"><pre><code>SELECT
     pid,
@@ -1454,7 +1459,7 @@ FROM pg_stat_activity
 WHERE state = &#39;active&#39;;
 </code></pre></div>
 <p>如果发现大量 Lock 等待，就需要进一步分析事务和锁竞争，而不是单纯增加索引。</p>
-<h4 id="3-analyze">3. ANALYZE 更新统计信息</h4>
+<h5 id="3-analyze">3. ANALYZE 更新统计信息</h5>
 <p>优化器需要了解表的行数、字段值分布、NULL 比例和不同值数量等信息。</p>
 <p>如果数据分布发生较大变化，统计信息不准确，优化器可能选择不合适的执行计划。</p>
 <p>可以通过：</p>
@@ -1462,7 +1467,7 @@ WHERE state = &#39;active&#39;;
 </code></pre></div>
 <p>更新统计信息。</p>
 <p>PostgreSQL 的 autovacuum 机制通常也会自动执行相关统计维护工作。</p>
-<h4 id="4_2">4. 生产环境索引创建</h4>
+<h5 id="4_2">4. 生产环境索引创建</h5>
 <p>在大型业务表上建立索引可能影响正常写入。</p>
 <p>PostgreSQL 支持：</p>
 <div class="codehilite"><pre><code>CREATE INDEX CONCURRENTLY idx_runs_time
@@ -1470,44 +1475,43 @@ ON agent_runs(created_at);
 </code></pre></div>
 <p>它允许索引构建期间正常进行大部分数据读写，但通常需要更多时间，并且不能放在普通事务块中执行。</p>
 <p>这一功能在 Alembic 数据库迁移时非常有价值。</p>
-<h4 id="5-sql">5. 慢 SQL 的完整排查流程</h4>
-<div class="codehilite"><pre><code>发现接口响应缓慢
-       │
-       ▼
-确认数据库是否为瓶颈
-       │
-       ├── 连接池耗尽？
-       ├── 锁等待？
-       └── SQL执行缓慢？
-               │
-               ▼
-      pg_stat_statements
-               │
-               ▼
-        找到高成本SQL
-               │
-               ▼
-     EXPLAIN ANALYZE + BUFFERS
-               │
-               ├── 扫描过多数据
-               ├── 索引设计不合理
-               ├── JOIN重复执行
-               ├── 排序发生磁盘溢写
-               └── 行数估计不准确
-                       │
-                       ▼
-              针对原因进行优化
-                       │
-                       ▼
-                对比优化前后指标
-</code></pre></div>
+<h5 id="5-sql">5. 慢 SQL 的完整排查流程</h5>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["发现接口响应缓慢"]
+    n2["▼"]
+    n3["确认数据库是否为瓶颈"]
+    n4["连接池耗尽？"]
+    n3 --&gt; n4
+    n5["锁等待？"]
+    n3 --&gt; n5
+    n6["SQL执行缓慢？"]
+    n3 --&gt; n6
+    n7["▼"]
+    n8["pg_stat_statements"]
+    n9["▼"]
+    n10["找到高成本SQL"]
+    n11["▼"]
+    n12["EXPLAIN ANALYZE + BUFFERS"]
+    n13["扫描过多数据"]
+    n6 --&gt; n13
+    n14["索引设计不合理"]
+    n6 --&gt; n14
+    n15["JOIN重复执行"]
+    n6 --&gt; n15
+    n16["排序发生磁盘溢写"]
+    n6 --&gt; n16
+    n17["行数估计不准确"]
+    n6 --&gt; n17
+    n18["▼"]
+    n19["针对原因进行优化"]
+    n20["▼"]
+    n21["对比优化前后指标"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于实际项目，优先优化高频、高累计耗时的 SQL，并结合接口 P95、P99 延迟评价整体效果。</p>
-<hr />
 <h3 id="ai-agent">第二部分：结合自己的 AI Agent 项目</h3>
-<h3 id="agenthub">十四、AgentHub 的索引设计</h3>
+<h4 id="agenthub">十四、AgentHub 的索引设计</h4>
 <p>索引设计应该从系统的实际查询需求出发，而不是从数据库字段出发。</p>
 <p>下面以 AgentHub 的业务场景构建一套参考索引方案。</p>
-<h4 id="agent">场景一：查询用户的 Agent 运行历史</h4>
+<h5 id="agent">场景一：查询用户的 Agent 运行历史</h5>
 <div class="codehilite"><pre><code>SELECT id, status, created_at
 FROM agent_runs
 WHERE tenant_id = :tenant_id
@@ -1526,17 +1530,18 @@ ON agent_runs(
 INCLUDE (status);
 </code></pre></div>
 <p>这里同时利用了：</p>
-<div class="codehilite"><pre><code>tenant_id、agent_id
-    └── 等值条件定位
-
-created_at、id
-    └── 排序与游标分页
-
-status
-    └── 覆盖查询
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["tenant_id、agent_id"]
+    n2["等值条件定位"]
+    n1 --&gt; n2
+    n3["created_at、id"]
+    n4["排序与游标分页"]
+    n3 --&gt; n4
+    n5["status"]
+    n6["覆盖查询"]
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>一条联合索引可以同时服务过滤、排序、分页和结果返回。</p>
-<h4 id="worker">场景二：Worker 领取待执行评测任务</h4>
+<h5 id="worker">场景二：Worker 领取待执行评测任务</h5>
 <div class="codehilite"><pre><code>SELECT id
 FROM evaluation_runs
 WHERE status = &#39;pending&#39;
@@ -1550,7 +1555,7 @@ WHERE status = &#39;pending&#39;;
 </code></pre></div>
 <p>当任务执行完成后，新版本记录将不再满足部分索引条件，从而使索引主要服务于待执行任务。</p>
 <p>下一阶段学习 <code>FOR UPDATE SKIP LOCKED</code> 后，就可以将索引优化与多个 Worker 的并发任务领取结合起来。</p>
-<h4 id="agent_1">场景三：查询 Agent 工具调用记录</h4>
+<h5 id="agent_1">场景三：查询 Agent 工具调用记录</h5>
 <div class="codehilite"><pre><code>SELECT *
 FROM tool_calls
 WHERE run_id = :run_id
@@ -1565,7 +1570,7 @@ ON tool_calls(run_id, step_index);
 ON tool_calls USING GIN(arguments);
 </code></pre></div>
 <p>前者服务于运行轨迹查询，后者服务于动态参数检索。</p>
-<h4 id="_13">场景四：评测结果与指标统计</h4>
+<h5 id="_13">场景四：评测结果与指标统计</h5>
 <div class="codehilite"><pre><code>SELECT
     model_name,
     AVG(score),
@@ -1581,8 +1586,7 @@ ON evaluation_results(evaluation_run_id);
 <p>如果查询非常频繁，再评估是否有必要建立包含 model_name、score、latency_ms 的覆盖索引。</p>
 <p>对于规模较大的评测统计，还可以考虑预聚合统计表，将已经完成的评测指标提前汇总。</p>
 <p>这与你之前 AgentHub 的评分器 Registry、评测结果聚合和多场景指标体系能够很好地结合。</p>
-<hr />
-<h3 id="interview-forge">十五、Interview-Forge 的索引设计</h3>
+<h4 id="interview-forge">十五、Interview-Forge 的索引设计</h4>
 <p>在线判题系统中的常见查询，也可以统一使用本阶段学过的索引技术。</p>
 <table>
 <thead>
@@ -1647,8 +1651,7 @@ ON submissions(user_id, problem_id)
 WHERE status = &#39;accepted&#39;;
 </code></pre></div>
 <p>这样数据库只需要重点扫描已经通过的提交记录。</p>
-<hr />
-<h3 id="_14">十六、如何评估索引优化效果？</h3>
+<h4 id="_14">十六、如何评估索引优化效果？</h4>
 <p>假设需要优化 AgentHub 的运行历史查询，可以进行以下对照实验。</p>
 <div class="codehilite"><pre><code>实验A：无相关索引
 
@@ -1718,54 +1721,53 @@ ORDER BY idx_scan DESC;
 </code></pre></div>
 <p>这里提供的是结合你项目业务抽象出的参考设计和实验方案，尚未针对实际仓库中的表结构、现有索引和真实数据量执行性能测试。</p>
 <p>对于简历中的数据库优化成果，后续可以使用真实对照实验获取量化结果，而不是仅仅描述使用了 PostgreSQL 索引。</p>
-<hr />
 <h3 id="_15">第三部分：高频面试题与结构化回答</h3>
-<h3 id="q1">Q1. 什么是数据库索引？索引有什么优缺点？</h3>
+<h4 id="q1">Q1. 什么是数据库索引？索引有什么优缺点？</h4>
 <p>数据库索引是一种辅助数据访问的数据结构，通过额外存储索引信息，减少查询时需要扫描的数据量。</p>
 <p>其主要优势是提高条件查询、范围查询、排序和多表关联的效率，同时可以支持唯一性约束。</p>
 <p>其代价是占用额外存储空间，并且在插入、删除和修改数据时需要维护索引。</p>
 <p>因此索引设计需要根据查询频率、数据分布和读写比例进行权衡。</p>
-<h3 id="q2-b">Q2. 为什么数据库索引使用 B+ 树，而不是红黑树或哈希表？</h3>
+<h4 id="q2-b">Q2. 为什么数据库索引使用 B+ 树，而不是红黑树或哈希表？</h4>
 <p>主要从磁盘 I/O、树结构和查询能力三个方面考虑。</p>
 <p>第一，B+ 树采用多路平衡结构，一个节点可以包含大量索引项，因此树的高度较低，可以减少页面访问次数。</p>
 <p>第二，B+ 树的内部节点主要保存索引信息，进一步提高了节点的分支数量。</p>
 <p>第三，叶子节点按照关键字顺序组织并相互连接，可以高效支持范围查询和排序。</p>
 <p>相比之下，红黑树的分支数量较少，树高度相对较高；哈希表虽然适合等值查询，但缺乏有序结构，难以支持范围查询。</p>
 <p>因此 B+ 树更适合关系型数据库的综合查询需求。</p>
-<h3 id="q3-b-b">Q3. B 树和 B+ 树有什么区别？</h3>
+<h4 id="q3-b-b">Q3. B 树和 B+ 树有什么区别？</h4>
 <p>两者都是多路平衡搜索树，主要区别在于数据存储位置和范围访问方式。</p>
 <p>B 树的内部节点和叶子节点都可以保存数据或记录定位信息。</p>
 <p>B+ 树的内部节点主要保存搜索关键字和子节点指针，数据记录或定位信息集中在叶子节点。</p>
 <p>此外，B+ 树的叶子节点通常通过链表连接，可以高效进行范围遍历。</p>
 <p>因此 B+ 树通常具有更高的分支数量、更稳定的查询路径和更好的范围查询能力。</p>
-<h3 id="q4">Q4. 什么是聚簇索引和非聚簇索引？</h3>
+<h4 id="q4">Q4. 什么是聚簇索引和非聚簇索引？</h4>
 <p>聚簇索引将表数据与索引结构组织在一起，索引叶子节点保存完整数据行。</p>
 <p>MySQL InnoDB 通常使用主键作为聚簇索引，一张表只有一个聚簇索引。</p>
 <p>非聚簇索引或二级索引则独立保存索引字段及数据定位信息。</p>
 <p>InnoDB 的二级索引通常保存对应主键值，需要获取其他字段时，可以通过主键访问聚簇索引。</p>
 <p>PostgreSQL 采用堆表结构，主键索引和普通索引均与表数据分开存储，通过 TID 定位数据行。</p>
-<h3 id="q5">Q5. 什么是回表？如何减少回表？</h3>
+<h4 id="q5">Q5. 什么是回表？如何减少回表？</h4>
 <p>在 MySQL InnoDB 中，通过二级索引查询时，如果索引中没有包含全部所需字段，数据库需要根据索引中的主键值再次访问聚簇索引，这个过程称为回表。</p>
 <p>减少回表主要有两种方式。</p>
 <p>第一，通过覆盖索引将查询所需的字段包含在索引中，尽可能直接从索引获取结果。</p>
 <p>第二，通过索引条件下推，在二级索引层提前过滤不满足条件的记录，从而减少回表次数。</p>
 <p>PostgreSQL 则可以通过覆盖索引和 Index Only Scan 减少对堆表的访问。</p>
-<h3 id="q6">Q6. 什么是联合索引？最左前缀原则是什么？</h3>
+<h4 id="q6">Q6. 什么是联合索引？最左前缀原则是什么？</h4>
 <p>联合索引是由多个字段共同组成的索引，其数据按照索引字段的定义顺序进行组织。</p>
 <p>最左前缀原则指查询通常需要从联合 B-tree 索引的最左侧字段开始匹配，才能有效缩小索引扫描范围。</p>
 <p>例如索引为 <code>(a, b, c)</code>，根据 a、a 和 b，或者 a、b、c 进行查询，通常能够更有效地使用索引。</p>
 <p>这一原则源于联合索引的有序组织方式。现代数据库也可能通过跳跃扫描等优化利用非前导列，实际效果需要结合执行计划判断。</p>
-<h3 id="q7">Q7. 如何设计联合索引的字段顺序？</h3>
+<h4 id="q7">Q7. 如何设计联合索引的字段顺序？</h4>
 <p>主要根据查询条件、排序要求和索引复用需求设计。</p>
 <p>通常将频繁使用的等值过滤字段放在前面，再根据实际查询需求组织范围查询字段和排序字段。</p>
 <p>同时需要考虑其他查询能否复用索引的前导字段，以及字段的数据分布和过滤能力。</p>
 <p>例如多租户系统经常根据 tenant_id、agent_id 查询运行记录，并按照 created_at 排序，可以建立 <code>(tenant_id, agent_id, created_at)</code> 联合索引。</p>
 <p>最终通过 EXPLAIN ANALYZE 验证索引效果。</p>
-<h3 id="q8">Q8. 什么是覆盖索引？与索引条件下推有什么区别？</h3>
+<h4 id="q8">Q8. 什么是覆盖索引？与索引条件下推有什么区别？</h4>
 <p>覆盖索引是指查询所需要的数据全部包含在索引中，可以尽可能直接从索引返回结果，避免额外访问完整数据行。</p>
 <p>索引条件下推则是将能够利用索引字段判断的过滤条件提前到索引扫描阶段执行，只对满足条件的记录进行后续数据访问。</p>
 <p>两者的核心区别是覆盖索引主要用于消除回表，索引条件下推主要用于减少回表次数。</p>
-<h3 id="q9">Q9. 哪些情况下索引可能无法有效使用？</h3>
+<h4 id="q9">Q9. 哪些情况下索引可能无法有效使用？</h4>
 <p>主要包括以下几类情况：</p>
 <ul>
 <li>对索引字段进行函数计算或不合适的类型转换。</li>
@@ -1775,12 +1777,12 @@ ORDER BY idx_scan DESC;
 <li>数据统计信息不准确，导致优化器选择不合适的执行计划。</li>
 </ul>
 <p>可以通过查询改写、表达式索引、联合索引调整和更新统计信息等方式进行优化，并通过执行计划验证。</p>
-<h3 id="q10">Q10. 为什么建立了索引，数据库仍然选择全表扫描？</h3>
+<h4 id="q10">Q10. 为什么建立了索引，数据库仍然选择全表扫描？</h4>
 <p>数据库查询优化器采用基于成本的执行计划选择机制。</p>
 <p>如果查询需要返回整张表中的大部分数据，通过索引定位后再访问数据表可能产生大量随机页面访问，其成本可能高于顺序扫描。</p>
 <p>此外，表数据量较小、索引过滤能力较弱或统计信息不准确，也可能导致数据库选择全表扫描。</p>
 <p>因此索引存在只代表数据库拥有一种访问路径，具体执行方式由优化器根据估计成本决定。</p>
-<h3 id="q11-postgresql">Q11. PostgreSQL 有哪些索引类型？如何选择？</h3>
+<h4 id="q11-postgresql">Q11. PostgreSQL 有哪些索引类型？如何选择？</h4>
 <p>PostgreSQL 支持 B-tree、Hash、GIN、GiST、SP-GiST 和 BRIN 等索引类型。</p>
 <p>B-tree 适合普通等值、范围和排序查询，是最常用的索引。</p>
 <p>Hash 适合等值查询。</p>
@@ -1788,49 +1790,48 @@ ORDER BY idx_scan DESC;
 <p>GiST 和 SP-GiST 适合特定空间数据、范围数据和复杂数据结构。</p>
 <p>BRIN 适合规模较大且字段值与物理数据分布具有较强相关性的表，例如按照时间追加的日志表。</p>
 <p>实际选型主要取决于数据类型和查询操作。</p>
-<h3 id="q12-gin-jsonb">Q12. 什么是 GIN 索引？为什么适合 JSONB？</h3>
+<h4 id="q12-gin-jsonb">Q12. 什么是 GIN 索引？为什么适合 JSONB？</h4>
 <p>GIN 是一种通用倒排索引结构，通过提取数据中的多个可检索元素，建立元素到对应记录的映射关系。</p>
 <p>JSONB 对象可能包含多个 Key、Value 和嵌套结构，GIN 可以将其中可索引的元素分别建立索引，从而加快包含关系、Key 存在性等查询。</p>
 <p>这与全文检索中的倒排索引具有相似思想。</p>
 <p>其代价是一个数据行可能对应多个索引项，因此写入和索引维护开销可能较高。</p>
-<h3 id="q13-explain-explain-analyze">Q13. EXPLAIN 和 EXPLAIN ANALYZE 有什么区别？</h3>
+<h4 id="q13-explain-explain-analyze">Q13. EXPLAIN 和 EXPLAIN ANALYZE 有什么区别？</h4>
 <p>EXPLAIN 用于查看查询优化器生成的执行计划，包括预计扫描方式、执行成本和输出行数。</p>
 <p>EXPLAIN ANALYZE 会实际执行 SQL，并记录真实执行时间、实际行数和循环次数等信息。</p>
 <p>结合 BUFFERS 参数，还可以分析共享缓冲区命中和数据块读取情况。</p>
 <p>实际性能优化中，可以通过比较预计行数与实际行数，分析扫描方式、过滤成本和 I/O 开销，定位查询瓶颈。</p>
-<h3 id="q14-postgresql">Q14. PostgreSQL 有哪些常见的扫描方式？</h3>
+<h4 id="q14-postgresql">Q14. PostgreSQL 有哪些常见的扫描方式？</h4>
 <p>主要包括 Seq Scan、Index Scan、Index Only Scan 和 Bitmap Heap Scan。</p>
 <p>Seq Scan 顺序读取表数据，适合小表或查询大量记录的场景。</p>
 <p>Index Scan 通过索引定位目标记录，适合选择性较高的查询。</p>
 <p>Index Only Scan 尽可能直接从索引返回数据，减少堆表访问。</p>
 <p>Bitmap Heap Scan 先收集索引匹配位置，再按照数据块组织访问，适合匹配记录数量较多且分布较为分散的查询。</p>
 <p>优化器根据数据规模和访问成本选择扫描方式。</p>
-<h3 id="q15-join">Q15. 数据库 JOIN 有哪些底层执行算法？</h3>
+<h4 id="q15-join">Q15. 数据库 JOIN 有哪些底层执行算法？</h4>
 <p>主要包括 Nested Loop Join、Hash Join 和 Merge Join。</p>
 <p>Nested Loop Join 逐行遍历外表，并在内表中查找匹配记录，适合外表较小、内表具有索引的场景。</p>
 <p>Hash Join 通过构建哈希表进行匹配，适合较大数据集之间的等值连接。</p>
 <p>Merge Join 利用两个有序数据集，通过类似双指针归并的方式进行匹配，适合有序数据连接。</p>
 <p>数据库根据数据规模、索引、内存和排序情况选择相应的连接算法。</p>
-<h3 id="q16">Q16. 什么是深分页？如何优化？</h3>
+<h4 id="q16">Q16. 什么是深分页？如何优化？</h4>
 <p>深分页指使用较大的 OFFSET 查询后面页码的数据。</p>
 <p>由于数据库通常需要扫描并跳过 OFFSET 对应的记录，因此随着偏移量增加，查询成本可能持续上升。</p>
 <p>常见优化方案是使用键集分页，通过上一页最后一条记录的排序字段作为下一页查询条件。</p>
 <p>例如根据 created_at 和 id 建立联合索引，直接定位到下一页开始的位置。</p>
 <p>这种方式能够减少无效扫描，使历史记录、日志和信息流等连续分页查询具有更加稳定的性能。</p>
-<h3 id="q17-sql">Q17. 如何排查和优化慢 SQL？</h3>
+<h4 id="q17-sql">Q17. 如何排查和优化慢 SQL？</h4>
 <p>我通常从瓶颈定位、执行计划分析、针对性优化和效果验证四个阶段进行处理。</p>
 <p>首先，通过慢查询日志或 pg_stat_statements 找到高频、高耗时的 SQL，并排除连接池和锁等待问题。</p>
 <p>其次，通过 EXPLAIN ANALYZE 分析扫描方式、实际行数、索引使用、JOIN 执行和数据页访问情况。</p>
 <p>然后根据瓶颈选择查询改写、联合索引、覆盖索引、减少返回字段、分页优化或更新统计信息等方案。</p>
 <p>最后通过对照测试比较执行时间、P95 延迟、数据页访问量和写入开销，验证优化效果。</p>
-<h3 id="q18">Q18. 为什么不能给数据库的每个字段都建立索引？</h3>
+<h4 id="q18">Q18. 为什么不能给数据库的每个字段都建立索引？</h4>
 <p>因为索引本质上是通过空间和写入成本换取读取性能。</p>
 <p>索引过多会增加存储空间占用，并导致插入、删除和更新数据时需要维护更多索引结构，从而增加写入开销。</p>
 <p>此外，冗余索引还可能增加缓存压力和数据库维护成本。</p>
 <p>因此索引应该根据真实查询需求设计，优先覆盖高频过滤、关联、排序和唯一性约束等场景，并定期检查索引使用情况。</p>
-<hr />
 <h3 id="_16">第四部分：本阶段重点总结</h3>
-<h3 id="_17">一、知识掌握优先级</h3>
+<h4 id="_17">一、知识掌握优先级</h4>
 <table>
 <thead>
 <tr>
@@ -1912,7 +1913,7 @@ ORDER BY idx_scan DESC;
 </tr>
 </tbody>
 </table>
-<h3 id="postgresql-mysql">二、PostgreSQL 与 MySQL 核心对照</h3>
+<h4 id="postgresql-mysql">二、PostgreSQL 与 MySQL 核心对照</h4>
 <table>
 <thead>
 <tr>
@@ -1979,49 +1980,74 @@ ORDER BY idx_scan DESC;
 </tr>
 </tbody>
 </table>
-<h3 id="_18">三、本阶段知识体系</h3>
-<div class="codehilite"><pre><code>数据库索引与查询优化
-│
-├── 索引原理
-│   ├── 磁盘I/O与数据页
-│   ├── B树与B+树
-│   └── 索引的读写成本
-│
-├── 数据组织
-│   ├── PostgreSQL堆表
-│   ├── InnoDB聚簇索引
-│   ├── 二级索引
-│   ├── 回表
-│   └── 覆盖索引
-│
-├── 索引设计
-│   ├── 单列索引
-│   ├── 联合索引
-│   ├── 最左前缀原则
-│   ├── GIN倒排索引
-│   ├── 部分索引
-│   └── 表达式索引
-│
-├── 查询执行
-│   ├── 查询优化器
-│   ├── Seq Scan
-│   ├── Index Scan
-│   ├── Index Only Scan
-│   ├── Bitmap Heap Scan
-│   └── 三种JOIN算法
-│
-└── 性能优化
-    ├── 索引无法有效使用
-    ├── EXPLAIN ANALYZE
-    ├── 深分页
-    ├── 慢SQL排查
-    └── Agent项目索引设计
-</code></pre></div>
+<h4 id="_18">三、本阶段知识体系</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["数据库索引与查询优化"]
+    n2["索引原理"]
+    n1 --&gt; n2
+    n3["磁盘I/O与数据页"]
+    n2 --&gt; n3
+    n4["B树与B+树"]
+    n2 --&gt; n4
+    n5["索引的读写成本"]
+    n2 --&gt; n5
+    n6["数据组织"]
+    n1 --&gt; n6
+    n7["PostgreSQL堆表"]
+    n6 --&gt; n7
+    n8["InnoDB聚簇索引"]
+    n6 --&gt; n8
+    n9["二级索引"]
+    n6 --&gt; n9
+    n10["回表"]
+    n6 --&gt; n10
+    n11["覆盖索引"]
+    n6 --&gt; n11
+    n12["索引设计"]
+    n1 --&gt; n12
+    n13["单列索引"]
+    n12 --&gt; n13
+    n14["联合索引"]
+    n12 --&gt; n14
+    n15["最左前缀原则"]
+    n12 --&gt; n15
+    n16["GIN倒排索引"]
+    n12 --&gt; n16
+    n17["部分索引"]
+    n12 --&gt; n17
+    n18["表达式索引"]
+    n12 --&gt; n18
+    n19["查询执行"]
+    n1 --&gt; n19
+    n20["查询优化器"]
+    n19 --&gt; n20
+    n21["Seq Scan"]
+    n19 --&gt; n21
+    n22["Index Scan"]
+    n19 --&gt; n22
+    n23["Index Only Scan"]
+    n19 --&gt; n23
+    n24["Bitmap Heap Scan"]
+    n19 --&gt; n24
+    n25["三种JOIN算法"]
+    n19 --&gt; n25
+    n26["性能优化"]
+    n1 --&gt; n26
+    n27["索引无法有效使用"]
+    n26 --&gt; n27
+    n28["EXPLAIN ANALYZE"]
+    n26 --&gt; n28
+    n29["深分页"]
+    n26 --&gt; n29
+    n30["慢SQL排查"]
+    n26 --&gt; n30
+    n31["Agent项目索引设计"]
+    n26 --&gt; n31</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>至此，第三阶段完成。</p>
 <p><strong>第四阶段：事务、锁与 MVCC。</strong></p>
 <p>这是数据库课程中原理最重要的阶段，与第三阶段具有同等的面试价值。</p>
 <p>接下来重点学习 ACID、脏读、不可重复读、幻读、事务隔离级别、PostgreSQL 元组版本、MySQL Undo Log 与 Read View、行锁、间隙锁、Next-Key Lock、死锁、乐观锁、悲观锁以及 <code>FOR UPDATE SKIP LOCKED</code>。</p>
-<p>这一阶段会将之前学习的 Redis 分布式锁、原子操作、幂等性、Agent 工具调用控制和数据库事务完整串联起来，解决高并发系统中最核心的<strong>数据正确性与一致性问题</strong>。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#_3">一、索引的本质</a></li><li class="lv3"><a href="#b">二、为什么数据库索引通常采用 B+ 树？</a></li><li class="lv3"><a href="#_5">三、聚簇索引、非聚簇索引与回表</a></li><li class="lv3"><a href="#_6">四、单列索引与联合索引</a></li><li class="lv3"><a href="#_7">五、覆盖索引与索引下推</a></li><li class="lv3"><a href="#postgresql">六、PostgreSQL 的索引类型</a></li><li class="lv3"><a href="#_8">七、部分索引与表达式索引</a></li><li class="lv3"><a href="#_9">八、索引失效与索引选择</a></li><li class="lv3"><a href="#explain-explain-analyze">九、EXPLAIN 与 EXPLAIN ANALYZE</a></li><li class="lv3"><a href="#postgresql_1">十、PostgreSQL 四种常见扫描方式</a></li><li class="lv3"><a href="#join">十一、JOIN 的三种底层执行算法</a></li><li class="lv3"><a href="#_12">十二、深分页问题与游标分页</a></li><li class="lv3"><a href="#sql">十三、慢 SQL 排查与查询优化</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#agenthub">十四、AgentHub 的索引设计</a></li><li class="lv3"><a href="#interview-forge">十五、Interview-Forge 的索引设计</a></li><li class="lv3"><a href="#_14">十六、如何评估索引优化效果？</a></li><li class="lv3"><a href="#_15">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#q1">Q1. 什么是数据库索引？索引有什么优缺点？</a></li><li class="lv3"><a href="#q2-b">Q2. 为什么数据库索引使用 B+ 树，而不是红黑树或哈希表？</a></li><li class="lv3"><a href="#q3-b-b">Q3. B 树和 B+ 树有什么区别？</a></li><li class="lv3"><a href="#q4">Q4. 什么是聚簇索引和非聚簇索引？</a></li><li class="lv3"><a href="#q5">Q5. 什么是回表？如何减少回表？</a></li><li class="lv3"><a href="#q6">Q6. 什么是联合索引？最左前缀原则是什么？</a></li><li class="lv3"><a href="#q7">Q7. 如何设计联合索引的字段顺序？</a></li><li class="lv3"><a href="#q8">Q8. 什么是覆盖索引？与索引条件下推有什么区别？</a></li><li class="lv3"><a href="#q9">Q9. 哪些情况下索引可能无法有效使用？</a></li><li class="lv3"><a href="#q10">Q10. 为什么建立了索引，数据库仍然选择全表扫描？</a></li><li class="lv3"><a href="#q11-postgresql">Q11. PostgreSQL 有哪些索引类型？如何选择？</a></li><li class="lv3"><a href="#q12-gin-jsonb">Q12. 什么是 GIN 索引？为什么适合 JSONB？</a></li><li class="lv3"><a href="#q13-explain-explain-analyze">Q13. EXPLAIN 和 EXPLAIN ANALYZE 有什么区别？</a></li><li class="lv3"><a href="#q14-postgresql">Q14. PostgreSQL 有哪些常见的扫描方式？</a></li><li class="lv3"><a href="#q15-join">Q15. 数据库 JOIN 有哪些底层执行算法？</a></li><li class="lv3"><a href="#q16">Q16. 什么是深分页？如何优化？</a></li><li class="lv3"><a href="#q17-sql">Q17. 如何排查和优化慢 SQL？</a></li><li class="lv3"><a href="#q18">Q18. 为什么不能给数据库的每个字段都建立索引？</a></li><li class="lv3"><a href="#_16">第四部分：本阶段重点总结</a></li><li class="lv3"><a href="#_17">一、知识掌握优先级</a></li><li class="lv3"><a href="#postgresql-mysql">二、PostgreSQL 与 MySQL 核心对照</a></li><li class="lv3"><a href="#_18">三、本阶段知识体系</a></li></ul></div></aside></div>'
+<p>这一阶段会将之前学习的 Redis 分布式锁、原子操作、幂等性、Agent 工具调用控制和数据库事务完整串联起来，解决高并发系统中最核心的<strong>数据正确性与一致性问题</strong>。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_15">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#_16">第四部分：本阶段重点总结</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="postgresql:05",moduleId="postgresql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

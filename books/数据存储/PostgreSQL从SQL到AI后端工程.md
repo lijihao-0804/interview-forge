@@ -59,8 +59,6 @@ mindmap
 
 建议划分为 **七个阶段**。
 
----
-
 ### 第一阶段：关系型数据库基础与 SQL
 
 **重要程度：★★★★★｜项目开发基础**
@@ -98,8 +96,6 @@ ORDER BY avg_score DESC;
 
 **MySQL 穿插内容：** 基本 SQL 语法差异、自增主键、UPSERT、数据类型差异。
 
----
-
 ### 第二阶段：数据库表设计与数据建模
 
 **重要程度：★★★★★｜实际项目开发重点**
@@ -115,28 +111,33 @@ ORDER BY avg_score DESC;
 | 2.5 反范式设计 | 冗余字段、读写性能权衡 |
 | 2.6 JSON 与 JSONB | PostgreSQL 半结构化数据存储 |
 | 2.7 数据生命周期 | 创建时间、更新时间、软删除 |
-| 2.8 多租户设计 | tenant\_id、数据隔离 |
+| 2.8 多租户设计 | tenant_id、数据隔离 |
 | 2.9 状态机建模 | 任务状态、合法状态转换 |
 | 2.10 数据库设计规范 | 命名、约束、字段类型、审计字段 |
 
 结合你的 AgentHub，可以使用以下业务模型进行学习：
 
-```
-User 用户
- │
- ├── Agent 智能体
- │     │
- │     └── AgentRun 运行记录
- │           │
- │           ├── ToolCall 工具调用
- │           ├── Evidence 执行证据
- │           └── Approval 审批记录
- │
- ├── KnowledgeBase 知识库
- │     └── Document 文档
- │
- └── EvaluationRun 评测任务
-       └── EvaluationResult 评测结果
+```mermaid
+flowchart TD
+    n1["User 用户"]
+    n2["Agent 智能体"]
+    n1 --> n2
+    n3["AgentRun 运行记录"]
+    n2 --> n3
+    n4["ToolCall 工具调用"]
+    n3 --> n4
+    n5["Evidence 执行证据"]
+    n3 --> n5
+    n6["Approval 审批记录"]
+    n3 --> n6
+    n7["KnowledgeBase 知识库"]
+    n1 --> n7
+    n8["Document 文档"]
+    n7 --> n8
+    n9["EvaluationRun 评测任务"]
+    n1 --> n9
+    n10["EvaluationResult 评测结果"]
+    n9 --> n10
 ```
 
 尤其需要掌握 PostgreSQL 的 **JSONB**。
@@ -146,8 +147,6 @@ Agent 工具调用参数、模型配置、执行轨迹和评测指标通常具�
 但关系型字段与 JSONB 字段应该如何分配，也是数据库设计的重要内容。
 
 **MySQL 穿插内容：** JSON 与 JSONB 的区别、自增主键设计、约束机制。
-
----
 
 ### 第三阶段：索引与 SQL 查询优化
 
@@ -202,7 +201,7 @@ EXPLAIN ANALYZE
 SELECT ...;
 ```
 
-#### PostgreSQL 与 MySQL 的重点区别
+##### PostgreSQL 与 MySQL 的重点区别
 
 | 知识点 | PostgreSQL | MySQL InnoDB |
 |--------|--------|--------|
@@ -213,8 +212,6 @@ SELECT ...;
 | 联合索引 | 需要结合查询计划与索引机制判断 | 最左前缀原则是常见考点 |
 
 这一阶段会重点讲清楚聚簇索引、非聚簇索引、回表、覆盖索引等 MySQL 高频面试概念，以及它们在 PostgreSQL 中的对应机制。
-
----
 
 ### 第四阶段：事务、锁与 MVCC
 
@@ -240,23 +237,12 @@ SELECT ...;
 
 重点理解数据库如何在多个用户同时读写数据的情况下保证正确性。
 
-```
-                 并发访问
-                     │
-          ┌──────────┼──────────┐
-          ▼          ▼          ▼
-        事务A       事务B       事务C
-          │          │          │
-          └──────────┼──────────┘
-                     ▼
-               并发控制机制
-                     │
-           ┌─────────┴─────────┐
-           ▼                   ▼
-          MVCC                 锁
-           │                   │
-       多版本读取           写入冲突控制
-```
+|  |  |
+|---|---|
+|  |  |
+|  |  |
+|  |  |
+
 
 结合你的项目，这部分尤其重要：
 
@@ -273,7 +259,7 @@ RETURNING id;
 
 后续会详细讨论为什么有些场景直接使用数据库原子更新，比额外引入 Redis 分布式锁更加合适。
 
-#### PostgreSQL 与 MySQL 重点对比
+##### PostgreSQL 与 MySQL 重点对比
 
 | 知识点 | PostgreSQL | MySQL InnoDB |
 |--------|--------|--------|
@@ -284,8 +270,6 @@ RETURNING id;
 | 幻读处理 | 快照机制、SSI 等 | MVCC、Next-Key Lock 等 |
 
 这将是整个课程中原理讲解最深入的一个阶段。
-
----
 
 ### 第五阶段：数据库存储、日志与高可用
 
@@ -304,32 +288,38 @@ RETURNING id;
 | 5.7 Autovacuum | 自动清理机制 |
 | 5.8 ANALYZE | 查询优化器统计信息 |
 | 5.9 主从复制 | 流复制、同步与异步复制 |
-| 5.10 数据库备份 | pg\_dump、基础备份、PITR |
+| 5.10 数据库备份 | pg_dump、基础备份、PITR |
 | 5.11 高可用与扩展 | 读写分离、故障转移 |
 | 5.12 分区与分库分表 | 理解适用场景即可 |
 
 核心知识框架：
 
-```
-PostgreSQL 存储体系
-│
-├── Shared Buffers
-│   └── 内存数据页
-│
-├── Data Files
-│   └── 持久化数据
-│
-├── WAL
-│   └── 预写日志与故障恢复
-│
-├── Checkpoint
-│   └── 控制恢复范围
-│
-└── VACUUM
-    └── 清理历史版本
+```mermaid
+flowchart TD
+    n1["PostgreSQL 存储体系"]
+    n2["Shared Buffers"]
+    n1 --> n2
+    n3["内存数据页"]
+    n2 --> n3
+    n4["Data Files"]
+    n1 --> n4
+    n5["持久化数据"]
+    n4 --> n5
+    n6["WAL"]
+    n1 --> n6
+    n7["预写日志与故障恢复"]
+    n6 --> n7
+    n8["Checkpoint"]
+    n1 --> n8
+    n9["控制恢复范围"]
+    n8 --> n9
+    n10["VACUUM"]
+    n1 --> n10
+    n11["清理历史版本"]
+    n10 --> n11
 ```
 
-#### MySQL 重点补充
+##### MySQL 重点补充
 
 | 日志机制 | 核心作用 |
 |--------|--------|
@@ -341,8 +331,6 @@ PostgreSQL 存储体系
 重点理解不同日志为什么存在、分别解决什么问题，不需要研究日志的二进制格式。
 
 VACUUM、WAL 和 MVCC 是 PostgreSQL 区别于传统 MySQL 八股学习的重点。
-
----
 
 ### 第六阶段：Python、SQLAlchemy 与 FastAPI 数据库开发
 
@@ -406,8 +394,6 @@ PostgreSQL
 
 这一阶段将直接串联我们之前学习的 Python、FastAPI、Pydantic 和后端架构知识。
 
----
-
 ### 第七阶段：AI Agent 项目实战与综合面试
 
 **重要程度：★★★★★｜形成完整工程能力**
@@ -431,33 +417,15 @@ PostgreSQL
 
 最终形成如下系统架构：
 
-```
-                      AI Agent 平台
-                            │
-                         FastAPI
-                            │
-                       Service Layer
-                            │
-              ┌─────────────┼─────────────┐
-              ▼             ▼             ▼
-         PostgreSQL       Redis         Qdrant
-              │             │             │
-         核心业务数据     高频缓存       向量检索
-         用户与权限       接口限流       语义记忆
-         任务状态         临时状态       知识检索
-         执行证据         消息队列
-         评测结果         分布式协调
-              │
-              ├── SQLAlchemy
-              ├── 事务与MVCC
-              ├── 索引优化
-              ├── WAL与持久化
-              └── Alembic迁移
-```
+|  |  |
+|---|---|
+|  |  |
+|  |  |
+|  |  |
+|  |  |
+
 
 结合你已经做过的 AgentHub 评测体系、工具执行控制、证据核验和 Interview-Forge 在线判题系统，这一阶段将重点讨论真实业务中的数据一致性、状态管理与执行可靠性。
-
----
 
 ### 整体学习优先级
 
@@ -477,35 +445,57 @@ PostgreSQL
 
 我建议采用主线学习与横向对比相结合的方式。
 
-```
-关系型数据库通用知识
-│
-├── SQL
-├── 数据建模
-├── 索引
-├── 事务与锁
-├── MVCC
-├── 查询优化
-└── ORM
-       │
-       ├── PostgreSQL（主线）
-       │   ├── JSONB
-       │   ├── GIN索引
-       │   ├── Heap Table
-       │   ├── WAL
-       │   ├── VACUUM
-       │   ├── RETURNING
-       │   └── pgvector
-       │
-       └── MySQL（面试补充）
-           ├── InnoDB
-           ├── 聚簇索引
-           ├── 回表
-           ├── Undo Log
-           ├── Redo Log
-           ├── Binlog
-           ├── Read View
-           └── Next-Key Lock
+```mermaid
+flowchart TD
+    n1["关系型数据库通用知识"]
+    n2["SQL"]
+    n1 --> n2
+    n3["数据建模"]
+    n1 --> n3
+    n4["索引"]
+    n1 --> n4
+    n5["事务与锁"]
+    n1 --> n5
+    n6["MVCC"]
+    n1 --> n6
+    n7["查询优化"]
+    n1 --> n7
+    n8["ORM"]
+    n1 --> n8
+    n9["PostgreSQL（主线）"]
+    n8 --> n9
+    n10["JSONB"]
+    n9 --> n10
+    n11["GIN索引"]
+    n9 --> n11
+    n12["Heap Table"]
+    n9 --> n12
+    n13["WAL"]
+    n9 --> n13
+    n14["VACUUM"]
+    n9 --> n14
+    n15["RETURNING"]
+    n9 --> n15
+    n16["pgvector"]
+    n9 --> n16
+    n17["MySQL（面试补充）"]
+    n8 --> n17
+    n18["InnoDB"]
+    n17 --> n18
+    n19["聚簇索引"]
+    n17 --> n19
+    n20["回表"]
+    n17 --> n20
+    n21["Undo Log"]
+    n17 --> n21
+    n22["Redo Log"]
+    n17 --> n22
+    n23["Binlog"]
+    n17 --> n23
+    n24["Read View"]
+    n17 --> n24
+    n25["Next-Key Lock"]
+    n17 --> n25
 ```
 
 这样既能够真正学会自己项目使用的 PostgreSQL，又能覆盖互联网企业常见的 MySQL 面试问题。
@@ -529,21 +519,29 @@ PostgreSQL
 
 继续沿用 Redis 课程中确定的学习方式：
 
-```
-第一部分：纯知识讲解
-    ├── 核心概念
-    ├── 工作原理
-    ├── 设计原因
-    ├── 简短SQL或Python代码
-    └── PostgreSQL与MySQL对比
-
-第二部分：结合项目
-    ├── AgentHub
-    ├── Interview-Forge
-    └── 通用AI后端开发
-
-第三部分：高频面试题
-    └── 结构化面试回答
+```mermaid
+flowchart TD
+    n1["第一部分：纯知识讲解"]
+    n2["核心概念"]
+    n1 --> n2
+    n3["工作原理"]
+    n1 --> n3
+    n4["设计原因"]
+    n1 --> n4
+    n5["简短SQL或Python代码"]
+    n1 --> n5
+    n6["PostgreSQL与MySQL对比"]
+    n1 --> n6
+    n7["第二部分：结合项目"]
+    n8["AgentHub"]
+    n7 --> n8
+    n9["Interview-Forge"]
+    n7 --> n9
+    n10["通用AI后端开发"]
+    n7 --> n10
+    n11["第三部分：高频面试题"]
+    n12["结构化面试回答"]
+    n11 --> n12
 ```
 
 每次直接讲完一个完整阶段，重要内容深入一些，次要内容快速带过。正文不穿插面试题，减少防御性表达，统一使用文字、表格、代码和文本框线图。
@@ -584,58 +582,58 @@ PostgreSQL 和 MySQL 的基础 SQL 语法高度相似，因此这一阶段以通
 
 ### 第一部分：核心知识学习
 
-### 一、关系型数据库基础
+#### 一、关系型数据库基础
 
-#### 1\. 什么是关系型数据库？
+##### 1. 什么是关系型数据库？
 
 关系型数据库以二维表的形式组织数据，通过字段建立不同表之间的关系，并使用 SQL 进行数据查询和管理。
 
 例如 AgentHub 中的智能体与运行记录：
 
-```
-agents 表
-┌────┬───────────────┬─────────┐
-│ id │ name          │ user_id │
-├────┼───────────────┼─────────┤
-│ 1  │ ResearchAgent │ 1001    │
-│ 2  │ CodingAgent   │ 1001    │
-│ 3  │ CustomerAgent │ 1002    │
-└────┴───────────────┴─────────┘
+| id | name | user_id |
+|---|---|---|
+| 1 | ResearchAgent | 1001 |
+| 2 | CodingAgent | 1001 |
+| 3 | CustomerAgent | 1002 |
+| id | agent_id | status |
+| 1 | 1 | succeeded |
+| 2 | 1 | running |
+| 3 | 2 | failed |
 
-agent_runs 表
-┌────┬──────────┬───────────┐
-│ id │ agent_id │ status    │
-├────┼──────────┼───────────┤
-│ 1  │ 1        │ succeeded │
-│ 2  │ 1        │ running   │
-│ 3  │ 2        │ failed    │
-└────┴──────────┴───────────┘
-```
 
 通过 `agent_runs.agent_id` 与 `agents.id` 建立关联，就可以查询某个 Agent 的所有运行记录。
 
 这就是关系型数据库中关系的基本含义。
 
-#### 2\. PostgreSQL 的组织结构
+##### 2. PostgreSQL 的组织结构
 
-```
-PostgreSQL 实例
-│
-├── Database：agenthub
-│   │
-│   ├── Schema：public
-│   │   ├── Table：users
-│   │   ├── Table：agents
-│   │   └── Table：agent_runs
-│   │
-│   └── Schema：evaluation
-│       ├── Table：datasets
-│       └── Table：results
-│
-└── Database：interview_forge
-    └── Schema：public
-        ├── Table：questions
-        └── Table：submissions
+```mermaid
+flowchart TD
+    n1["PostgreSQL 实例"]
+    n2["Database：agenthub"]
+    n1 --> n2
+    n3["Schema：public"]
+    n2 --> n3
+    n4["Table：users"]
+    n3 --> n4
+    n5["Table：agents"]
+    n3 --> n5
+    n6["Table：agent_runs"]
+    n3 --> n6
+    n7["Schema：evaluation"]
+    n2 --> n7
+    n8["Table：datasets"]
+    n7 --> n8
+    n9["Table：results"]
+    n7 --> n9
+    n10["Database：interview_forge"]
+    n1 --> n10
+    n11["Schema：public"]
+    n10 --> n11
+    n12["Table：questions"]
+    n11 --> n12
+    n13["Table：submissions"]
+    n11 --> n13
 ```
 
 | 概念 | 含义 |
@@ -657,7 +655,7 @@ SELECT * FROM evaluation.results;
 
 而 MySQL 中，Schema 和 Database 基本属于同一个概念。
 
-#### 3\. SQL 的分类
+##### 3. SQL 的分类
 
 | 类别 | 含义 | 常见命令 |
 |--------|--------|--------|
@@ -669,13 +667,11 @@ SELECT * FROM evaluation.results;
 
 项目开发中使用最多的是 DQL 和 DML，数据库迁移主要涉及 DDL。
 
----
-
-### 二、PostgreSQL 常见数据类型
+#### 二、PostgreSQL 常见数据类型
 
 数据类型决定了数据库如何存储、比较和处理数据。
 
-#### 1\. 基础数据类型
+##### 1. 基础数据类型
 
 | 类型 | 含义 | 项目应用 |
 |--------|--------|--------|
@@ -697,7 +693,7 @@ SELECT * FROM evaluation.results;
 
 其中有几个类型值得重点理解。
 
-#### 2\. INTEGER、BIGINT 与 UUID
+##### 2. INTEGER、BIGINT 与 UUID
 
 INTEGER 的有符号取值范围约为正负 21 亿，BIGINT 的范围则大得多。
 
@@ -735,7 +731,7 @@ id BIGINT AUTO_INCREMENT PRIMARY KEY
 
 主键选型会在第二阶段详细学习。
 
-#### 3\. VARCHAR 和 TEXT
+##### 3. VARCHAR 和 TEXT
 
 ```
 username VARCHAR(50)
@@ -760,7 +756,7 @@ description TEXT
 
 VARCHAR(100) 并不会为每条记录固定分配 100 个字符的存储空间。
 
-#### 4\. NUMERIC 和浮点数
+##### 4. NUMERIC 和浮点数
 
 浮点数使用二进制近似表示小数，因此可能存在精度误差。
 
@@ -787,7 +783,7 @@ Token调用费用、账户余额  → NUMERIC
 Token数量、工具调用次数  → INTEGER / BIGINT
 ```
 
-#### 5\. TIMESTAMP 和 TIMESTAMPTZ
+##### 5. TIMESTAMP 和 TIMESTAMPTZ
 
 这是实际开发中比较容易出错的地方。
 
@@ -806,7 +802,7 @@ created_at TIMESTAMPTZ DEFAULT NOW()
 
 PostgreSQL 内部会统一处理对应的时间点，查询时根据会话时区显示，不会保留原始输入的时区名称。
 
-#### 6\. JSON 与 JSONB
+##### 6. JSON 与 JSONB
 
 AI Agent 项目中经常存在结构不固定的数据。
 
@@ -836,9 +832,7 @@ AI Agent 项目中经常存在结构不固定的数据。
 
 详细的 JSONB 查询和数据建模放在第二阶段。
 
----
-
-### 三、SQL 基本操作：CRUD
+#### 三、SQL 基本操作：CRUD
 
 CRUD 是后端开发最基础的四类操作。
 
@@ -851,7 +845,7 @@ D：Delete  删除数据 → DELETE
 
 下面统一以 Agent 运行记录表作为示例。
 
-#### 1\. 创建数据表
+##### 1. 创建数据表
 
 ```
 CREATE TABLE agent_runs (
@@ -866,7 +860,7 @@ CREATE TABLE agent_runs (
 
 数据表中的主键、约束和表关系会在下一阶段进一步展开。
 
-#### 2\. INSERT：插入数据
+##### 2. INSERT：插入数据
 
 ```
 INSERT INTO agent_runs (agent_id, status)
@@ -885,7 +879,7 @@ VALUES
 
 没有显式提供的字段，可以使用定义好的默认值。
 
-#### 3\. SELECT：查询数据
+##### 3. SELECT：查询数据
 
 ```
 SELECT id, agent_id, status
@@ -901,7 +895,7 @@ FROM agent_runs;
 
 实际项目中，对于字段较多的表，优先查询真正需要的字段，减少数据库读取、网络传输和对象序列化的开销。
 
-#### 4\. UPDATE：更新数据
+##### 4. UPDATE：更新数据
 
 ```
 UPDATE agent_runs
@@ -922,7 +916,7 @@ WHERE id = 1;
 
 它与 Redis 的 `INCRBY` 在原子计数方面具有相似的设计思想。
 
-#### 5\. DELETE：删除数据
+##### 5. DELETE：删除数据
 
 ```
 DELETE FROM agent_runs
@@ -945,11 +939,9 @@ DELETE FROM agent_runs;
 
 在 PostgreSQL 中，DELETE、TRUNCATE 和常见的 DROP TABLE 操作均可以在事务中回滚。而 MySQL 的 TRUNCATE 和 DROP TABLE 通常涉及隐式事务提交。
 
----
+#### 四、条件查询、排序与分页
 
-### 四、条件查询、排序与分页
-
-#### 1\. WHERE 条件查询
+##### 1. WHERE 条件查询
 
 ```
 SELECT *
@@ -962,15 +954,17 @@ WHERE status = 'running'
 
 | 运算符 | 作用 |
 |--------|--------|
-
-&#124; =、\!=、
-
-&#124; 等于、不等于 &#124;
-&#124; >、>=、= NOW() - INTERVAL '7 days';
+| `=`、`!=` | 等于、不等于 |
+| `>`、`>=`、`<`、`<=` | 大小比较 |
+| `BETWEEN ... AND ...` | 区间范围 |
+| `IN (...)` | 集合匹配 |
+| `LIKE` / `ILIKE` | 模式匹配（ILIKE 不区分大小写） |
+| `IS NULL` / `IS NOT NULL` | 空值判断 |
 
 ```
 
-### 2. LIKE 与 ILIKE
+```
+##### 2. LIKE 与 ILIKE
 
 ```
 SELECT *
@@ -995,7 +989,7 @@ WHERE name ILIKE '%research%';
 
 MySQL 的 LIKE 是否区分大小写，通常取决于字段使用的排序规则。
 
-#### 3\. ORDER BY 排序
+##### 3. ORDER BY 排序
 
 ```
 SELECT *
@@ -1010,7 +1004,7 @@ ORDER BY created_at DESC, id DESC;
 
 对于时间相同的记录，加入唯一 ID 排序，可以使分页结果具有稳定的顺序。
 
-#### 4\. LIMIT 与 OFFSET
+##### 4. LIMIT 与 OFFSET
 
 查询第一页，每页 20 条：
 
@@ -1038,7 +1032,7 @@ offset = (page - 1) * page_size
 
 OFFSET 越大，数据库可能需要扫描和跳过的数据越多。对于大量历史记录，可以采用基于游标的分页方式，这部分放到第三阶段。
 
-#### 5\. DISTINCT 去重
+##### 5. DISTINCT 去重
 
 查询所有出现过的任务状态：
 
@@ -1056,13 +1050,11 @@ FROM agent_runs;
 
 DISTINCT 会根据所查询字段的组合进行去重，而不是单独对每个字段去重。
 
----
-
-### 五、聚合查询：GROUP BY 与 HAVING
+#### 五、聚合查询：GROUP BY 与 HAVING
 
 聚合查询主要用于数据统计、报表生成和指标分析，在 AgentHub 评测系统中非常实用。
 
-#### 1\. 常见聚合函数
+##### 1. 常见聚合函数
 
 | 函数 | 作用 |
 |--------|--------|
@@ -1071,8 +1063,8 @@ DISTINCT 会根据所查询字段的组合进行去重，而不是单独对每�
 | AVG | 求平均值 |
 | MAX | 求最大值 |
 | MIN | 求最小值 |
-| STRING\_AGG | 将多个字符串合并 |
-| ARRAY\_AGG | 将多个值聚合为数组 |
+| STRING_AGG | 将多个字符串合并 |
+| ARRAY_AGG | 将多个值聚合为数组 |
 
 例如统计 Agent 运行情况：
 
@@ -1087,7 +1079,7 @@ FROM agent_runs;
 
 AS 用于给查询结果设置别名。
 
-#### 2\. GROUP BY 分组统计
+##### 2. GROUP BY 分组统计
 
 如果希望统计每个 Agent 的运行情况，而不是所有 Agent 的整体情况，就需要进行分组。
 
@@ -1102,24 +1094,25 @@ GROUP BY agent_id;
 
 执行逻辑：
 
-```
-原始运行记录
-│
-├── Agent 1：运行A、运行B、运行C
-├── Agent 2：运行D、运行E
-└── Agent 3：运行F
-          │
-       GROUP BY
-          │
-          ▼
-Agent 1：3次运行
-Agent 2：2次运行
-Agent 3：1次运行
+```mermaid
+flowchart TD
+    n1["原始运行记录"]
+    n2["Agent 1：运行A、运行B、运行C"]
+    n1 --> n2
+    n3["Agent 2：运行D、运行E"]
+    n1 --> n3
+    n4["Agent 3：运行F"]
+    n1 --> n4
+    n5["GROUP BY"]
+    n6["▼"]
+    n7["Agent 1：3次运行"]
+    n8["Agent 2：2次运行"]
+    n9["Agent 3：1次运行"]
 ```
 
 GROUP BY 会将多条记录聚合为每组一条结果。
 
-#### 3\. HAVING：对分组结果进行过滤
+##### 3. HAVING：对分组结果进行过滤
 
 查询运行次数超过 100 次的 Agent：
 
@@ -1164,7 +1157,7 @@ COUNT：统计每组运行次数
 HAVING：只保留次数大于10的组
 ```
 
-#### 4\. PostgreSQL 的 FILTER 聚合语法
+##### 4. PostgreSQL 的 FILTER 聚合语法
 
 这是 PostgreSQL 中非常实用的一个功能。
 
@@ -1207,33 +1200,32 @@ FROM agent_runs;
 
 这种统计方式可以直接用于 AgentHub 的任务成功率、工具调用成功率和评测结果分析。
 
----
-
-### 六、多表查询：JOIN
+#### 六、多表查询：JOIN
 
 JOIN 是关系型数据库最重要的能力之一，用于根据关联条件将多个表的数据组合起来。
 
 假设存在以下两张表：
 
+```mermaid
+flowchart TD
+    n1["agents"]
+    n2["id name"]
+    n3["1 ResearchAgent"]
+    n4["2 CodingAgent"]
+    n5["3 CustomerAgent"]
+    n6["agent_runs"]
+    n7["id agent_id status"]
+    n8["101 1 succeeded"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
+    n7 --> n8
 ```
-agents
 
-id    name
-────────────────────
-1     ResearchAgent
-2     CodingAgent
-3     CustomerAgent
-
-agent_runs
-
-id    agent_id    status
-────────────────────────────
-101   1           succeeded
-102   1           failed
-103   2           running
-```
-
-#### 1\. INNER JOIN：内连接
+##### 1. INNER JOIN：内连接
 
 只保留两张表中能够匹配的数据。
 
@@ -1249,17 +1241,20 @@ INNER JOIN agent_runs AS r
 
 结果：
 
-```
-name              run_id    status
-────────────────────────────────────
-ResearchAgent     101       succeeded
-ResearchAgent     102       failed
-CodingAgent       103       running
+```mermaid
+flowchart TD
+    n1["name run_id status"]
+    n2["ResearchAgent 101 succeeded"]
+    n3["ResearchAgent 102 failed"]
+    n4["CodingAgent 103 running"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
 ```
 
 CustomerAgent 没有运行记录，因此不会出现在结果中。
 
-#### 2\. LEFT JOIN：左连接
+##### 2. LEFT JOIN：左连接
 
 保留左表的全部记录，即使右表没有匹配的数据。
 
@@ -1275,13 +1270,17 @@ LEFT JOIN agent_runs AS r
 
 结果：
 
-```
-name              run_id    status
-────────────────────────────────────
-ResearchAgent     101       succeeded
-ResearchAgent     102       failed
-CodingAgent       103       running
-CustomerAgent     NULL      NULL
+```mermaid
+flowchart TD
+    n1["name run_id status"]
+    n2["ResearchAgent 101 succeeded"]
+    n3["ResearchAgent 102 failed"]
+    n4["CodingAgent 103 running"]
+    n5["CustomerAgent NULL NULL"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 例如查询所有 Agent 及其运行次数，包括从未执行过的 Agent：
@@ -1297,7 +1296,7 @@ LEFT JOIN agent_runs AS r
 GROUP BY a.id, a.name;
 ```
 
-#### 3\. 五种常见 JOIN
+##### 3. 五种常见 JOIN
 
 | 类型 | 含义 |
 |--------|--------|
@@ -1323,7 +1322,7 @@ PostgreSQL 原生支持 FULL OUTER JOIN，MySQL 则通常需要通过 LEFT JOIN 
 
 实际开发中重点掌握 INNER JOIN 和 LEFT JOIN。
 
-#### 4\. ON 和 WHERE 的区别
+##### 4. ON 和 WHERE 的区别
 
 对于 INNER JOIN，很多过滤条件放在 ON 或 WHERE 中，结果通常相同。
 
@@ -1357,19 +1356,21 @@ WHERE 会过滤掉右表为 NULL 的结果，使这个查询在效果上接近 I
 
 **ON 决定数据如何匹配，WHERE 决定连接后的哪些结果应该保留。**
 
-#### 5\. 多表关联导致的重复统计
+##### 5. 多表关联导致的重复统计
 
 假设一个 Agent 有 3 条运行记录、4 条工具配置记录。
 
 如果同时连接这两张一对多关系的表：
 
-```
-Agent
-  ├── 3条运行记录
-  └── 4条工具配置记录
-
-直接JOIN后：
-3 × 4 = 12条组合记录
+```mermaid
+flowchart TD
+    n1["Agent"]
+    n2["3条运行记录"]
+    n1 --> n2
+    n3["4条工具配置记录"]
+    n1 --> n3
+    n4["直接JOIN后："]
+    n5["3 × 4 = 12条组合记录"]
 ```
 
 此时直接 `COUNT(*)` 可能得到错误的统计结果。
@@ -1378,11 +1379,9 @@ Agent
 
 这在 Agent 评测指标统计和数据看板开发中非常重要。
 
----
+#### 七、子查询、EXISTS 与 CTE
 
-### 七、子查询、EXISTS 与 CTE
-
-#### 1\. 子查询
+##### 1. 子查询
 
 子查询就是在一条 SQL 中嵌套另一条 SQL。
 
@@ -1405,7 +1404,7 @@ WHERE token_usage > (
 使用平均值筛选原始运行记录
 ```
 
-#### 2\. IN 子查询
+##### 2. IN 子查询
 
 查询至少存在一条失败记录的 Agent：
 
@@ -1419,7 +1418,7 @@ WHERE id IN (
 );
 ```
 
-#### 3\. EXISTS 子查询
+##### 3. EXISTS 子查询
 
 EXISTS 用于判断子查询是否存在至少一条记录。
 
@@ -1454,7 +1453,7 @@ WHERE NOT EXISTS (
 
 现代数据库优化器可以对两者进行多种转换，因此不能简单认为 EXISTS 永远比 IN 快。
 
-#### 4\. CTE：公共表表达式
+##### 4. CTE：公共表表达式
 
 CTE（Common Table Expression）通过 WITH 定义一个可在当前 SQL 中引用的命名查询结果。
 
@@ -1493,7 +1492,7 @@ PostgreSQL 和现代 MySQL 都支持 CTE。
 
 另外，CTE 支持递归查询，可以用于组织树、任务依赖树等层级数据。现阶段理解用途即可。
 
-#### 5\. UNION 与 UNION ALL
+##### 5. UNION 与 UNION ALL
 
 JOIN 是横向合并数据字段，而 UNION 是纵向合并查询结果。
 
@@ -1513,13 +1512,11 @@ SELECT name FROM coding_agents;
 
 当业务不需要去重时，优先使用 UNION ALL，减少额外的去重开销。
 
----
-
-### 八、窗口函数（Window Function）
+#### 八、窗口函数（Window Function）
 
 窗口函数是 SQL 进阶查询中最值得学习的内容之一，特别适合排行榜、评测统计和时间序列分析。
 
-#### 1\. 窗口函数与 GROUP BY 的区别
+##### 1. 窗口函数与 GROUP BY 的区别
 
 GROUP BY 会将多条数据聚合为每组一条结果。
 
@@ -1567,17 +1564,17 @@ PARTITION BY：按照指定字段划分窗口
 ORDER BY：定义窗口内部顺序
 ```
 
-#### 2\. 排名函数
+##### 2. 排名函数
 
 | 函数 | 排名方式 |
 |--------|--------|
-| ROW\_NUMBER | 每行分配唯一序号 |
+| ROW_NUMBER | 每行分配唯一序号 |
 | RANK | 并列排名，后续名次跳跃 |
-| DENSE\_RANK | 并列排名，后续名次连续 |
+| DENSE_RANK | 并列排名，后续名次连续 |
 
 假设有四个评测得分：
 
-| 得分 | ROW\_NUMBER | RANK | DENSE\_RANK |
+| 得分 | ROW_NUMBER | RANK | DENSE_RANK |
 |--------|--------|--------|--------|
 | 95 | 1 | 1 | 1 |
 | 90 | 2 | 2 | 2 |
@@ -1596,7 +1593,7 @@ SELECT
 FROM evaluation_results;
 ```
 
-#### 3\. 分组 TopK
+##### 3. 分组 TopK
 
 这是 SQL 笔试中非常高频的一类问题。
 
@@ -1619,7 +1616,7 @@ WHERE rn <= 3;
 
 这里先对每个 Agent 的记录分别编号，再选择每组前三条记录。
 
-#### 4\. LAG 和 LEAD
+##### 4. LAG 和 LEAD
 
 用于访问窗口内前一行或者后一行的数据。
 
@@ -1640,11 +1637,9 @@ FROM evaluation_results;
 
 对于当前学习阶段，重点掌握 `ROW_NUMBER`、`RANK`、`DENSE_RANK` 和 `PARTITION BY` 即可。
 
----
+#### 九、NULL、CASE WHEN 与 COALESCE
 
-### 九、NULL、CASE WHEN 与 COALESCE
-
-#### 1\. NULL 是什么？
+##### 1. NULL 是什么？
 
 NULL 表示未知、缺失或不存在的值。
 
@@ -1692,31 +1687,35 @@ WHERE 只保留条件判断结果为 TRUE 的数据行。
 
 PostgreSQL 还支持 `IS DISTINCT FROM` 和 `IS NOT DISTINCT FROM`，用于包含 NULL 在内的安全比较。
 
-#### 2\. COUNT(\*)、COUNT(1) 和 COUNT(column)
+##### 2. COUNT(*)、COUNT(1) 和 COUNT(column)
 
 假设某个字段存在以下数据：
 
-```
-token_usage
-───────────
-100
-200
-NULL
-300
+```mermaid
+flowchart TD
+    n1["token_usage"]
+    n2["100"]
+    n3["200"]
+    n4["NULL"]
+    n5["300"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 | SQL | 结果 |
 |--------|--------|
-| COUNT(\*) | 4 |
+| COUNT(*) | 4 |
 | COUNT(1) | 4 |
-| COUNT(token\_usage) | 3 |
-| COUNT(DISTINCT token\_usage) | 3 |
+| COUNT(token_usage) | 3 |
+| COUNT(DISTINCT token_usage) | 3 |
 
-COUNT(\*) 统计数据行数量，COUNT(column) 统计指定字段中非 NULL 的数量。
+COUNT(*) 统计数据行数量，COUNT(column) 统计指定字段中非 NULL 的数量。
 
-COUNT(\*) 和 COUNT(1) 的语义相同，通常没有值得关注的性能差距。
+COUNT(*) 和 COUNT(1) 的语义相同，通常没有值得关注的性能差距。
 
-#### 3\. COALESCE：空值替换
+##### 3. COALESCE：空值替换
 
 COALESCE 返回参数中第一个非 NULL 的值。
 
@@ -1733,7 +1732,7 @@ FROM agent_runs
 WHERE agent_id = 100;
 ```
 
-#### 4\. NULLIF：条件空值
+##### 4. NULLIF：条件空值
 
 如果两个参数相等，则返回 NULL。
 
@@ -1748,7 +1747,7 @@ SELECT succeeded * 1.0 / NULLIF(total, 0)
 FROM evaluation_stats;
 ```
 
-#### 5\. CASE WHEN：条件表达式
+##### 5. CASE WHEN：条件表达式
 
 CASE WHEN 相当于 SQL 中的条件分支。
 
@@ -1765,7 +1764,7 @@ FROM evaluation_results;
 
 条件判断、分级统计和任务状态转换都经常使用 CASE WHEN。
 
-#### 6\. NOT IN 遇到 NULL 的问题
+##### 6. NOT IN 遇到 NULL 的问题
 
 例如：
 
@@ -1779,9 +1778,7 @@ WHERE id NOT IN (1, 2, NULL);
 
 因此，子查询结果可能包含 NULL 时，优先使用 NOT EXISTS，或者显式过滤 NULL。
 
----
-
-### 十、SQL 的逻辑执行顺序
+#### 十、SQL 的逻辑执行顺序
 
 SQL 的书写顺序与逻辑执行顺序并不完全相同。
 
@@ -1851,13 +1848,11 @@ ORDER BY 则可以直接使用 SELECT 中的别名。
 
 逻辑执行顺序描述的是 SQL 的语义，实际物理执行顺序由数据库查询优化器决定。
 
----
-
-### 十一、PostgreSQL 特色语法：RETURNING 与 UPSERT
+#### 十一、PostgreSQL 特色语法：RETURNING 与 UPSERT
 
 这是 PostgreSQL 项目开发中特别实用的一部分，也能够直接串联之前学习的原子操作和幂等性。
 
-#### 1\. RETURNING：返回操作结果
+##### 1. RETURNING：返回操作结果
 
 通常插入数据后，我们需要知道新记录的 ID。
 
@@ -1898,7 +1893,7 @@ RETURNING *;
 
 RETURNING 可以减少额外的数据库查询，并直接获得本次修改涉及的记录。
 
-#### 2\. 原子条件更新
+##### 2. 原子条件更新
 
 假设多个 Worker 同时尝试领取同一个 Agent 任务。
 
@@ -1928,7 +1923,7 @@ Worker B 执行 UPDATE
 
 这就是实际项目中常用的**原子条件更新**，也是任务状态机、并发领取和乐观锁的实现基础。
 
-#### 3\. ON CONFLICT：处理唯一约束冲突
+##### 3. ON CONFLICT：处理唯一约束冲突
 
 假设用户表的 email 字段具有唯一约束：
 
@@ -1963,7 +1958,7 @@ DO UPDATE SET name = EXCLUDED.name;
 
 其中 `EXCLUDED` 表示本次原本准备插入的数据。
 
-#### 4\. UPSERT
+##### 4. UPSERT
 
 UPSERT 是 UPDATE 和 INSERT 的组合词。
 
@@ -2003,37 +1998,44 @@ ON DUPLICATE KEY UPDATE
 
 | 功能 | PostgreSQL | MySQL |
 |--------|--------|--------|
-| 自增主键 | IDENTITY | AUTO\_INCREMENT |
+| 自增主键 | IDENTITY | AUTO_INCREMENT |
 | UPSERT | ON CONFLICT DO UPDATE | ON DUPLICATE KEY UPDATE |
 | 忽略指定唯一冲突 | ON CONFLICT DO NOTHING | 常用 INSERT IGNORE，语义范围更广 |
 | 返回修改后的记录 | RETURNING | 通常通过其他方式获取 |
 | 条件聚合 | FILTER | CASE WHEN |
 | 不区分大小写匹配 | ILIKE | 依赖排序规则等 |
 
----
-
 ### 第二部分：结合自己的 AI Agent 项目
 
-### 十二、AgentHub 评测系统中的 SQL 应用
+#### 十二、AgentHub 评测系统中的 SQL 应用
 
 对于你的 AgentHub，可以从以下几个典型场景理解 SQL 的实际价值。
 
-#### 场景一：统计各个模型的评测表现
+##### 场景一：统计各个模型的评测表现
 
 假设评测结果表包含：
 
-```
-evaluation_results
-│
-├── id
-├── run_id
-├── model_name
-├── test_case_id
-├── score
-├── success
-├── latency_ms
-├── token_usage
-└── created_at
+```mermaid
+flowchart TD
+    n1["evaluation_results"]
+    n2["id"]
+    n1 --> n2
+    n3["run_id"]
+    n1 --> n3
+    n4["model_name"]
+    n1 --> n4
+    n5["test_case_id"]
+    n1 --> n5
+    n6["score"]
+    n1 --> n6
+    n7["success"]
+    n1 --> n7
+    n8["latency_ms"]
+    n1 --> n8
+    n9["token_usage"]
+    n1 --> n9
+    n10["created_at"]
+    n1 --> n10
 ```
 
 统计不同模型的任务成功率、平均得分、平均延迟和平均 Token 消耗：
@@ -2059,7 +2061,7 @@ ORDER BY avg_score DESC;
 
 这里结合了聚合函数、分组统计、条件聚合和排序。
 
-#### 场景二：统计 P95 和 P99 延迟
+##### 场景二：统计 P95 和 P99 延迟
 
 平均延迟容易掩盖少量特别慢的请求，因此性能分析通常还需要计算分位数。
 
@@ -2094,7 +2096,7 @@ GROUP BY model_name;
 
 这种 SQL 可以直接用于评测系统、LLM 网关和 RAG 性能看板。
 
-#### 场景三：统计每日 Token 消耗
+##### 场景三：统计每日 Token 消耗
 
 ```
 SELECT
@@ -2107,7 +2109,7 @@ ORDER BY day;
 
 `DATE_TRUNC` 可以将时间截断到指定粒度，例如小时、天、周、月。跨时区业务需要统一统计所采用的时区。
 
-#### 场景四：防止评测任务重复创建
+##### 场景四：防止评测任务重复创建
 
 假设评测任务表具有如下唯一约束：
 
@@ -2143,23 +2145,29 @@ RETURNING id;
 | PostgreSQL | UNIQUE + ON CONFLICT |
 | MySQL | UNIQUE + ON DUPLICATE KEY UPDATE |
 
----
-
-### 十三、Interview-Forge 在线判题系统中的 SQL
+#### 十三、Interview-Forge 在线判题系统中的 SQL
 
 假设在线判题提交记录表为：
 
-```
-submissions
-│
-├── id
-├── user_id
-├── problem_id
-├── language
-├── status
-├── execution_time_ms
-├── memory_kb
-└── created_at
+```mermaid
+flowchart TD
+    n1["submissions"]
+    n2["id"]
+    n1 --> n2
+    n3["user_id"]
+    n1 --> n3
+    n4["problem_id"]
+    n1 --> n4
+    n5["language"]
+    n1 --> n5
+    n6["status"]
+    n1 --> n6
+    n7["execution_time_ms"]
+    n1 --> n7
+    n8["memory_kb"]
+    n1 --> n8
+    n9["created_at"]
+    n1 --> n9
 ```
 
 | 业务功能 | 对应 SQL 知识 |
@@ -2168,10 +2176,10 @@ submissions
 | 题目通过率 | GROUP BY、FILTER |
 | 已解决题目数量 | COUNT DISTINCT |
 | 最近提交记录 | LIMIT |
-| 用户排行榜 | RANK、DENSE\_RANK |
+| 用户排行榜 | RANK、DENSE_RANK |
 | 未解决题目查询 | NOT EXISTS |
 | 判题任务领取 | UPDATE WHERE RETURNING |
-| 每日刷题统计 | DATE\_TRUNC、GROUP BY |
+| 每日刷题统计 | DATE_TRUNC、GROUP BY |
 
 例如统计每个用户成功解决的题目数量并生成排行榜：
 
@@ -2196,11 +2204,9 @@ FROM user_stats;
 
 一条 SQL 就能够完成记录过滤、题目去重、用户分组和排行榜计算。
 
----
-
 ### 第三部分：高频面试题与结构化回答
 
-### Q1. PostgreSQL 和 MySQL 有什么区别？
+#### Q1. PostgreSQL 和 MySQL 有什么区别？
 
 PostgreSQL 和 MySQL 都是成熟的关系型数据库，支持 SQL、事务、索引和 MVCC。
 
@@ -2214,7 +2220,7 @@ PostgreSQL 和 MySQL 都是成熟的关系型数据库，支持 SQL、事务、�
 
 对于 AI Agent 项目，PostgreSQL 的 JSONB、复杂统计查询和 pgvector 扩展具有较好的适用性。
 
-### Q2. VARCHAR、CHAR 和 TEXT 有什么区别？
+#### Q2. VARCHAR、CHAR 和 TEXT 有什么区别？
 
 CHAR 是定长字符类型，VARCHAR 是可变长度且可以限制最大长度的字符串类型，TEXT 用于存储可变长度文本。
 
@@ -2222,7 +2228,7 @@ CHAR 是定长字符类型，VARCHAR 是可变长度且可以限制最大长度�
 
 固定格式的数据可以考虑 CHAR，用户名等具有明确长度限制的数据适合 VARCHAR，Prompt、模型回答和文档内容适合 TEXT。
 
-### Q3. DELETE、TRUNCATE 和 DROP 有什么区别？
+#### Q3. DELETE、TRUNCATE 和 DROP 有什么区别？
 
 DELETE 用于删除指定的数据记录，支持 WHERE 条件，并保留表结构。
 
@@ -2232,7 +2238,7 @@ DROP 用于删除整个数据库对象，包括表结构和表中的数据。
 
 在 PostgreSQL 中，常见的这三类操作都可以在事务中回滚；MySQL 的 TRUNCATE 和 DROP TABLE 通常会隐式提交事务。
 
-### Q4. WHERE 和 HAVING 有什么区别？
+#### Q4. WHERE 和 HAVING 有什么区别？
 
 WHERE 用于在分组之前过滤原始记录，HAVING 用于在分组之后过滤聚合结果。
 
@@ -2240,7 +2246,7 @@ WHERE 可以减少参与后续分组和计算的数据量，而 HAVING 可以根
 
 对于可以在分组之前完成的过滤操作，通常应优先使用 WHERE。
 
-### Q5. INNER JOIN 和 LEFT JOIN 有什么区别？
+#### Q5. INNER JOIN 和 LEFT JOIN 有什么区别？
 
 INNER JOIN 只返回两张表中满足关联条件的记录。
 
@@ -2248,7 +2254,7 @@ LEFT JOIN 保留左表中的所有记录，如果右表没有对应数据，则�
 
 INNER JOIN 适合查询具有明确关联关系的数据，LEFT JOIN 适合需要保留主体记录的查询，例如统计所有 Agent 的运行次数，包括从未运行的 Agent。
 
-### Q6. ON 和 WHERE 有什么区别？
+#### Q6. ON 和 WHERE 有什么区别？
 
 ON 用于定义表之间的匹配条件，WHERE 用于过滤连接之后的结果。
 
@@ -2256,17 +2262,17 @@ ON 用于定义表之间的匹配条件，WHERE 用于过滤连接之后的结�
 
 对于 LEFT JOIN，将右表的过滤条件放入 WHERE 可能过滤掉未匹配产生的 NULL 记录，从而改变外连接的语义。
 
-### Q7. COUNT(\*)、COUNT(1) 和 COUNT(column) 有什么区别？
+#### Q7. COUNT(*)、COUNT(1) 和 COUNT(column) 有什么区别？
 
-COUNT(\*) 和 COUNT(1) 都用于统计结果集中的数据行数量，包括包含 NULL 字段的记录。
+COUNT(*) 和 COUNT(1) 都用于统计结果集中的数据行数量，包括包含 NULL 字段的记录。
 
 COUNT(column) 只统计指定字段中非 NULL 的记录。
 
 COUNT(DISTINCT column) 则在排除 NULL 的基础上统计不同值的数量。
 
-COUNT(\*) 和 COUNT(1) 通常会被数据库优化器以相近的方式处理，没有普遍性的性能差异。
+COUNT(*) 和 COUNT(1) 通常会被数据库优化器以相近的方式处理，没有普遍性的性能差异。
 
-### Q8. IN 和 EXISTS 有什么区别？
+#### Q8. IN 和 EXISTS 有什么区别？
 
 IN 用于判断一个值是否属于指定集合，EXISTS 用于判断子查询是否存在至少一条满足条件的记录。
 
@@ -2276,7 +2282,7 @@ IN 更适合表达集合成员匹配，EXISTS 更适合表达关联记录的存�
 
 当子查询可能包含 NULL 时，NOT EXISTS 通常比 NOT IN 更容易避免空值语义问题。
 
-### Q9. GROUP BY 与窗口函数有什么区别？
+#### Q9. GROUP BY 与窗口函数有什么区别？
 
 GROUP BY 用于将多条记录聚合为每组一条结果，通常会减少结果集的行数。
 
@@ -2284,19 +2290,19 @@ GROUP BY 用于将多条记录聚合为每组一条结果，通常会减少结�
 
 因此 GROUP BY 适合汇总统计，而窗口函数适合需要同时保留明细与统计结果的场景，例如分组 TopK、排行榜和历史指标变化分析。
 
-### Q10. ROW\_NUMBER、RANK 和 DENSE\_RANK 有什么区别？
+#### Q10. ROW_NUMBER、RANK 和 DENSE_RANK 有什么区别？
 
 三者都是窗口排名函数。
 
-ROW\_NUMBER 为每一行分配唯一的连续序号，即使排序值相同，也会产生不同序号。
+ROW_NUMBER 为每一行分配唯一的连续序号，即使排序值相同，也会产生不同序号。
 
 RANK 允许并列排名，但并列之后会跳过相应名次。
 
-DENSE\_RANK 同样允许并列排名，但后续名次保持连续。
+DENSE_RANK 同样允许并列排名，但后续名次保持连续。
 
 例如对于得分 95、90、90、80，三种排名分别为 1、2、3、4，1、2、2、4，以及 1、2、2、3。
 
-### Q11. SQL 的逻辑执行顺序是什么？
+#### Q11. SQL 的逻辑执行顺序是什么？
 
 SQL 的主要逻辑执行顺序是 FROM 和 JOIN、WHERE、GROUP BY、HAVING、窗口计算、SELECT、DISTINCT、ORDER BY，最后是 LIMIT 和 OFFSET。
 
@@ -2306,7 +2312,7 @@ SQL 的主要逻辑执行顺序是 FROM 和 JOIN、WHERE、GROUP BY、HAVING、�
 
 实际数据库执行时，查询优化器可以在保证查询语义的前提下调整物理执行计划。
 
-### Q12. 什么是 UPSERT？如何处理并发插入？
+#### Q12. 什么是 UPSERT？如何处理并发插入？
 
 UPSERT 是将 INSERT 和 UPDATE 组合起来的数据操作机制。
 
@@ -2316,11 +2322,9 @@ PostgreSQL 通过 ON CONFLICT 实现，MySQL 通过 ON DUPLICATE KEY UPDATE 实�
 
 它利用数据库的唯一约束和并发控制机制处理插入竞争，可以避免应用层先查询再插入所产生的并发问题，常用于幂等登记、统计累加和数据同步。
 
----
-
 ### 第四部分：本阶段重点复习
 
-### 一、SQL 学习优先级
+#### 一、SQL 学习优先级
 
 | 知识点 | 重要程度 | 掌握要求 |
 |--------|--------|--------|
@@ -2338,54 +2342,85 @@ PostgreSQL 通过 ON CONFLICT 实现，MySQL 通过 ON DUPLICATE KEY UPDATE 实�
 | 递归 CTE | ★★☆☆☆ | 了解即可 |
 | RIGHT JOIN、FULL JOIN | ★★★☆☆ | 理解用途 |
 
-### 二、本阶段知识体系
+#### 二、本阶段知识体系
 
-```
-PostgreSQL 基础与SQL
-│
-├── 数据库基础
-│   ├── Database / Schema / Table
-│   ├── INTEGER / BIGINT / UUID
-│   ├── VARCHAR / TEXT
-│   ├── TIMESTAMPTZ
-│   └── JSONB
-│
-├── 基础查询
-│   ├── CRUD
-│   ├── WHERE
-│   ├── ORDER BY
-│   ├── LIMIT / OFFSET
-│   └── DISTINCT
-│
-├── 聚合查询
-│   ├── COUNT / SUM / AVG
-│   ├── GROUP BY
-│   ├── HAVING
-│   └── FILTER
-│
-├── 多表查询
-│   ├── INNER JOIN
-│   ├── LEFT JOIN
-│   └── ON 与 WHERE
-│
-├── 进阶查询
-│   ├── 子查询
-│   ├── IN / EXISTS
-│   ├── CTE
-│   ├── UNION
-│   └── 窗口函数
-│
-├── SQL语义
-│   ├── NULL
-│   ├── COALESCE / NULLIF
-│   ├── CASE WHEN
-│   └── 逻辑执行顺序
-│
-└── PostgreSQL特色
-    ├── RETURNING
-    ├── ON CONFLICT
-    ├── UPSERT
-    └── 原子条件更新
+```mermaid
+flowchart TD
+    n1["PostgreSQL 基础与SQL"]
+    n2["数据库基础"]
+    n1 --> n2
+    n3["Database / Schema / Table"]
+    n2 --> n3
+    n4["INTEGER / BIGINT / UUID"]
+    n2 --> n4
+    n5["VARCHAR / TEXT"]
+    n2 --> n5
+    n6["TIMESTAMPTZ"]
+    n2 --> n6
+    n7["JSONB"]
+    n2 --> n7
+    n8["基础查询"]
+    n1 --> n8
+    n9["CRUD"]
+    n8 --> n9
+    n10["WHERE"]
+    n8 --> n10
+    n11["ORDER BY"]
+    n8 --> n11
+    n12["LIMIT / OFFSET"]
+    n8 --> n12
+    n13["DISTINCT"]
+    n8 --> n13
+    n14["聚合查询"]
+    n1 --> n14
+    n15["COUNT / SUM / AVG"]
+    n14 --> n15
+    n16["GROUP BY"]
+    n14 --> n16
+    n17["HAVING"]
+    n14 --> n17
+    n18["FILTER"]
+    n14 --> n18
+    n19["多表查询"]
+    n1 --> n19
+    n20["INNER JOIN"]
+    n19 --> n20
+    n21["LEFT JOIN"]
+    n19 --> n21
+    n22["ON 与 WHERE"]
+    n19 --> n22
+    n23["进阶查询"]
+    n1 --> n23
+    n24["子查询"]
+    n23 --> n24
+    n25["IN / EXISTS"]
+    n23 --> n25
+    n26["CTE"]
+    n23 --> n26
+    n27["UNION"]
+    n23 --> n27
+    n28["窗口函数"]
+    n23 --> n28
+    n29["SQL语义"]
+    n1 --> n29
+    n30["NULL"]
+    n29 --> n30
+    n31["COALESCE / NULLIF"]
+    n29 --> n31
+    n32["CASE WHEN"]
+    n29 --> n32
+    n33["逻辑执行顺序"]
+    n29 --> n33
+    n34["PostgreSQL特色"]
+    n1 --> n34
+    n35["RETURNING"]
+    n34 --> n35
+    n36["ON CONFLICT"]
+    n34 --> n36
+    n37["UPSERT"]
+    n34 --> n37
+    n38["原子条件更新"]
+    n34 --> n38
 ```
 
 至此，第一阶段完成。
@@ -2395,7 +2430,6 @@ PostgreSQL 基础与SQL
 接下来重点学习主键、外键、唯一约束、数据库三大范式、一对多与多对多关系、JSONB 查询、软删除、多租户隔离以及任务状态机建模。
 
 这一阶段会更加紧密地结合 AgentHub 的 Agent、Run、ToolCall、Evidence、Approval 和 EvaluationResult 等业务对象，理解为什么数据库表需要这样设计，以及如何让数据库本身承担一部分业务正确性保障。
-```
 
 ## 2. 表设计与数据建模
 
@@ -2430,7 +2464,7 @@ flowchart TD
 
 ### 第一部分：核心知识学习
 
-### 一、数据库约束（Constraint）
+#### 一、数据库约束（Constraint）
 
 数据库约束是数据库用于保证数据合法性和完整性的机制。
 
@@ -2438,7 +2472,7 @@ flowchart TD
 
 数据库约束可以从存储层直接阻止非法数据写入。
 
-#### 1\. 五种核心约束
+##### 1. 五种核心约束
 
 | 约束 | 含义 | 典型应用 |
 |--------|--------|--------|
@@ -2473,7 +2507,7 @@ VALUES ('alice@example.com', 'Alice', -100);
 
 由于违反 CHECK 约束，这条 SQL 会执行失败。
 
-#### 2\. PRIMARY KEY：主键
+##### 2. PRIMARY KEY：主键
 
 主键用于唯一标识表中的每一条记录。
 
@@ -2497,7 +2531,7 @@ CREATE TABLE user_roles (
 
 PostgreSQL 会为主键自动创建唯一 B-tree 索引。
 
-#### 3\. UNIQUE：唯一约束
+##### 3. UNIQUE：唯一约束
 
 UNIQUE 用于保证某个字段或多个字段的组合不重复。
 
@@ -2513,7 +2547,7 @@ UNIQUE (tenant_id, agent_name)
 
 含义是：同一个租户下不能存在同名 Agent，但不同租户可以创建同名 Agent。
 
-##### PRIMARY KEY 和 UNIQUE 的区别
+###### PRIMARY KEY 和 UNIQUE 的区别
 
 | 对比维度 | PRIMARY KEY | UNIQUE |
 |--------|--------|--------|
@@ -2533,7 +2567,7 @@ email TEXT NOT NULL UNIQUE
 
 PostgreSQL 15 及之后的版本还支持 `UNIQUE NULLS NOT DISTINCT`，可以让 NULL 在唯一性检查中被视为相同值。
 
-#### 4\. FOREIGN KEY：外键
+##### 4. FOREIGN KEY：外键
 
 外键用于保证不同数据表之间的引用关系合法。
 
@@ -2550,18 +2584,20 @@ CREATE TABLE agents (
 
 表之间的关系：
 
-```
-users                         agents
-
-id = 1001  ◀──────────────── user_id = 1001
-id = 1002  ◀──────────────── user_id = 1002
+```mermaid
+flowchart TD
+    n1["users agents"]
+    n2["id = 1001 ◀ user_id = 1001"]
+    n3["id = 1002 ◀ user_id = 1002"]
+    n1 --> n2
+    n2 --> n3
 ```
 
 如果尝试创建一个属于不存在用户的 Agent，数据库会拒绝插入。
 
 外键的核心价值是保证**引用完整性（Referential Integrity）**，避免产生没有关联主体的孤儿数据。
 
-#### 5\. 外键的删除策略
+##### 5. 外键的删除策略
 
 如果删除一个用户，那么属于该用户的 Agent 应该如何处理？
 
@@ -2608,7 +2644,7 @@ ON agents(user_id);
 
 这有利于关联查询以及父表记录修改时的引用检查。
 
-#### 6\. CHECK 与 NOT NULL
+##### 6. CHECK 与 NOT NULL
 
 CHECK 用于限制字段的合法取值。
 
@@ -2637,31 +2673,39 @@ score DOUBLE PRECISION NOT NULL
     CHECK (score >= 0 AND score <= 1)
 ```
 
-#### 7\. 数据库校验与 Pydantic 校验
+##### 7. 数据库校验与 Pydantic 校验
 
 结合之前学习的 FastAPI：
 
-```
-用户提交请求
-      │
-      ▼
-Pydantic
-├── 参数格式校验
-├── 数据类型校验
-└── 基础取值校验
-      │
-      ▼
-Service 业务层
-├── 权限校验
-├── 业务规则校验
-└── 状态转换校验
-      │
-      ▼
-PostgreSQL
-├── 主键约束
-├── 唯一约束
-├── 外键约束
-└── CHECK约束
+```mermaid
+flowchart TD
+    n1["用户提交请求"]
+    n2["▼"]
+    n3["Pydantic"]
+    n4["参数格式校验"]
+    n3 --> n4
+    n5["数据类型校验"]
+    n3 --> n5
+    n6["基础取值校验"]
+    n3 --> n6
+    n7["▼"]
+    n8["Service 业务层"]
+    n9["权限校验"]
+    n8 --> n9
+    n10["业务规则校验"]
+    n8 --> n10
+    n11["状态转换校验"]
+    n8 --> n11
+    n12["▼"]
+    n13["PostgreSQL"]
+    n14["主键约束"]
+    n13 --> n14
+    n15["唯一约束"]
+    n13 --> n15
+    n16["外键约束"]
+    n13 --> n16
+    n17["CHECK约束"]
+    n13 --> n17
 ```
 
 | 层次 | 主要职责 |
@@ -2672,13 +2716,11 @@ PostgreSQL
 
 三层校验相互配合，使系统同时具备良好的错误提示和可靠的数据完整性保障。
 
----
-
-### 二、数据库主键如何设计？
+#### 二、数据库主键如何设计？
 
 实际项目中最常见的主键方案是自增整数和 UUID。
 
-#### 1\. 自增主键
+##### 1. 自增主键
 
 PostgreSQL 推荐使用 Identity Column：
 
@@ -2706,7 +2748,7 @@ id BIGSERIAL PRIMARY KEY
 
 自增 ID 可能因为事务回滚、并发分配等原因出现跳号，因此不能将它当作严格连续的业务编号。
 
-#### 2\. UUID 主键
+##### 2. UUID 主键
 
 ```
 id UUID PRIMARY KEY DEFAULT gen_random_uuid()
@@ -2741,7 +2783,7 @@ Request ID
 
 UUIDv4 的随机性可能降低 B-tree 索引插入的局部性；UUIDv7 在保留分布式标识能力的同时，可以改善这一问题。
 
-#### 3\. 业务主键与代理主键
+##### 3. 业务主键与代理主键
 
 业务主键（Natural Key）来自真实业务属性，例如邮箱、学号、身份证号码。
 
@@ -2766,7 +2808,7 @@ email：业务唯一键，负责保证邮箱不重复
 
 代理主键通常更加稳定，即使用户更换邮箱，其他表中的关联关系也不需要修改。
 
-#### 4\. 主键选型总结
+##### 4. 主键选型总结
 
 | 方案 | 优点 | 适合场景 |
 |--------|--------|--------|
@@ -2777,24 +2819,23 @@ email：业务唯一键，负责保证邮箱不重复
 
 对于你的项目，可以使用 BIGINT 或 UUID 作为稳定的实体标识，再通过 UNIQUE 约束保证业务层面的唯一性。
 
----
-
-### 三、数据库表之间的三种关系
+#### 三、数据库表之间的三种关系
 
 关系型数据库最重要的能力之一，就是通过表之间的关联表达复杂业务结构。
 
-#### 1\. 一对一（One-to-One）
+##### 1. 一对一（One-to-One）
 
 一条记录最多对应另一张表中的一条记录。
 
 例如用户与用户详细资料：
 
-```
-users                  user_profiles
-┌──────────┐          ┌──────────────┐
-│ user 001 │ ──────── │ profile 001  │
-│ user 002 │ ──────── │ profile 002  │
-└──────────┘          └──────────────┘
+```mermaid
+flowchart TD
+    n1["users                  user_profiles"]
+    n2["user 001 │ ──────── │ profile 001"]
+    n1 --> n2
+    n3["user 002 │ ──────── │ profile 002"]
+    n1 --> n3
 ```
 
 实现方式是在外键上增加唯一约束：
@@ -2811,23 +2852,29 @@ CREATE TABLE user_profiles (
 
 适合将低频访问、敏感信息或者相对独立的扩展字段拆分到另一张表中。
 
-#### 2\. 一对多（One-to-Many）
+##### 2. 一对多（One-to-Many）
 
 一条记录可以关联多条其他记录。
 
 这是 Agent 系统中最常见的数据关系。
 
-```
-User
-  │
-  ├── Agent A
-  │     ├── Run 001
-  │     ├── Run 002
-  │     └── Run 003
-  │
-  └── Agent B
-        ├── Run 004
-        └── Run 005
+```mermaid
+flowchart TD
+    n1["User"]
+    n2["Agent A"]
+    n1 --> n2
+    n3["Run 001"]
+    n2 --> n3
+    n4["Run 002"]
+    n2 --> n4
+    n5["Run 003"]
+    n2 --> n5
+    n6["Agent B"]
+    n1 --> n6
+    n7["Run 004"]
+    n6 --> n7
+    n8["Run 005"]
+    n6 --> n8
 ```
 
 实现方式是在“多”的一侧保存外键：
@@ -2843,17 +2890,16 @@ CREATE TABLE agent_runs (
 
 一个 Agent 可以拥有多个运行记录，而每个运行记录只属于一个 Agent。
 
-#### 3\. 多对多（Many-to-Many）
+##### 3. 多对多（Many-to-Many）
 
 一个 Agent 可以使用多个工具，一个工具也可以被多个 Agent 使用。
 
-```
-Agent A ────── Search Tool
-    │               │
-    │               │
-Agent B ────── Python Tool
-    │               │
-    └───────── SQL Tool
+```mermaid
+flowchart TD
+    n1["Agent A ────── Search Tool"]
+    n2["Agent B ────── Python Tool"]
+    n3["SQL Tool"]
+    n2 --> n3
 ```
 
 多对多关系通常通过中间表实现。
@@ -2874,14 +2920,15 @@ CREATE TABLE agent_tools (
 
 数据关系：
 
-```
-agents          agent_tools          tools
-
-Agent A ──┐     agent_id | tool_id
-          ├──── 1        | 101 ───── Search
-          └──── 1        | 102 ───── Python
-
-Agent B ─────── 2        | 101 ───── Search
+```mermaid
+flowchart TD
+    n1["agents          agent_tools          tools"]
+    n2["Agent A ──┐     agent_id | tool_id"]
+    n3["1        | 101 ───── Search"]
+    n2 --> n3
+    n4["1        | 102 ───── Python"]
+    n2 --> n4
+    n5["Agent B ─────── 2        | 101 ───── Search"]
 ```
 
 中间表不仅可以保存关联关系，还可以保存关系本身的属性：
@@ -2901,7 +2948,7 @@ CREATE TABLE agent_tools (
 
 这样可以实现不同 Agent 对同一个工具具有不同的执行策略。
 
-#### 4\. 三种关系总结
+##### 4. 三种关系总结
 
 | 关系类型 | 实现方式 | Agent 项目应用 |
 |--------|--------|--------|
@@ -2910,22 +2957,23 @@ CREATE TABLE agent_tools (
 | 多对多 | 中间关联表 | Agent 与 Tool |
 | 自关联 | 外键引用当前表 | 任务树、消息回复关系 |
 
----
-
-### 四、数据库三大范式
+#### 四、数据库三大范式
 
 数据库范式（Normalization）是一套规范化数据组织方式的设计原则，主要目的是减少数据冗余、避免数据异常、提高数据一致性。
 
 理解范式之前，先看一个设计不合理的表。
 
-```
-agent_runs
-
-run_id  agent_name  user_name  user_email   status
-────────────────────────────────────────────────────
-101     Research    Alice      a@test.com   success
-102     Research    Alice      a@test.com   failed
-103     Coding      Alice      a@test.com   running
+```mermaid
+flowchart TD
+    n1["agent_runs"]
+    n2["run_id agent_name user_name user_email status"]
+    n3["101 Research Alice a@test.com success"]
+    n4["102 Research Alice a@test.com failed"]
+    n5["103 Coding Alice a@test.com running"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 同一个用户的姓名和邮箱被重复保存。
@@ -2936,55 +2984,61 @@ run_id  agent_name  user_name  user_email   status
 
 数据库设计不合理还可能产生插入异常和删除异常。例如必须先有运行记录才能保存 Agent 信息，或者删除最后一条运行记录时意外丢失 Agent 信息。
 
-#### 1\. 第一范式（1NF）
+##### 1. 第一范式（1NF）
 
 第一范式要求字段具有原子性，即每个字段保存符合当前关系模型定义的单一属性值。
 
 例如：
 
-```
-agents
-
-id    name       tool_ids
-───────────────────────────
-1     Research   "101,102,103"
+```mermaid
+flowchart TD
+    n1["agents"]
+    n2["id name tool_ids"]
+    n3["1 Research '101,102,103'"]
+    n1 --> n2
+    n2 --> n3
 ```
 
 如果将工具 ID 保存为逗号分隔字符串，就很难进行关联查询、外键检查和独立修改。
 
 更合理的设计是：
 
-```
-agents
-
-id    name
-──────────────
-1     Research
-
-agent_tools
-
-agent_id   tool_id
-──────────────────
-1          101
-1          102
-1          103
+```mermaid
+flowchart TD
+    n1["agents"]
+    n2["id name"]
+    n3["1 Research"]
+    n4["agent_tools"]
+    n5["agent_id tool_id"]
+    n6["1 101"]
+    n7["1 102"]
+    n8["1 103"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
+    n7 --> n8
 ```
 
 PostgreSQL 的数组和 JSONB 是具有明确语义的复杂数据类型。是否采用这些类型，应根据数据是否需要独立关联、约束和查询来决定。
 
-#### 2\. 第二范式（2NF）
+##### 2. 第二范式（2NF）
 
 在满足第一范式的基础上，所有非主属性都必须完全依赖于候选键，不能只依赖联合候选键的一部分。
 
 例如：
 
-```
-agent_tools
-
-agent_id   tool_id   agent_name   enabled
-─────────────────────────────────────────
-1          101       Research     true
-1          102       Research     false
+```mermaid
+flowchart TD
+    n1["agent_tools"]
+    n2["agent_id tool_id agent_name enabled"]
+    n3["1 101 Research true"]
+    n4["1 102 Research false"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
 ```
 
 联合主键：
@@ -3005,7 +3059,7 @@ agent_name → 只依赖 agent_id
 
 解决方式是将 Agent 名称保存在 agents 表中。
 
-#### 3\. 第三范式（3NF）
+##### 3. 第三范式（3NF）
 
 在满足第二范式的基础上，进一步消除非主属性对候选键的不必要传递依赖。
 
@@ -3033,20 +3087,25 @@ agent_name
 
 因此可以拆分为：
 
-```
-agents
-├── agent_id
-└── agent_name
-
-agent_runs
-├── run_id
-├── agent_id
-└── status
+```mermaid
+flowchart TD
+    n1["agents"]
+    n2["agent_id"]
+    n1 --> n2
+    n3["agent_name"]
+    n1 --> n3
+    n4["agent_runs"]
+    n5["run_id"]
+    n4 --> n5
+    n6["agent_id"]
+    n4 --> n6
+    n7["status"]
+    n4 --> n7
 ```
 
 需要 Agent 名称时再通过 JOIN 查询。
 
-#### 4\. 三大范式的核心区别
+##### 4. 三大范式的核心区别
 
 | 范式 | 核心要求 | 解决的问题 |
 |--------|--------|--------|
@@ -3066,13 +3125,11 @@ agent_runs
 
 实际项目中，能够按照第三范式进行基础表设计，已经足以满足绝大多数 AI 后端开发需求。
 
----
-
-### 五、反范式设计（Denormalization）
+#### 五、反范式设计（Denormalization）
 
 反范式设计是指为了提高查询性能、保留历史状态或简化统计，有意识地保存部分冗余数据。
 
-#### 1\. 为什么需要反范式？
+##### 1. 为什么需要反范式？
 
 假设查询一次 Agent 的评测结果，需要关联：
 
@@ -3113,7 +3170,7 @@ CREATE TABLE evaluation_results (
 );
 ```
 
-#### 2\. 常见的反范式场景
+##### 2. 常见的反范式场景
 
 | 场景 | 冗余数据 | 主要目的 |
 |--------|--------|--------|
@@ -3145,7 +3202,7 @@ Prompt 版本：V5
 config_snapshot JSONB NOT NULL
 ```
 
-#### 3\. 规范化与反范式如何选择？
+##### 3. 规范化与反范式如何选择？
 
 | 对比维度 | 规范化 | 反范式 |
 |--------|--------|--------|
@@ -3159,13 +3216,11 @@ config_snapshot JSONB NOT NULL
 
 这与 Redis 的缓存设计具有相似思想：都可以通过增加数据副本换取更高的读取效率。
 
----
-
-### 六、PostgreSQL JSONB：半结构化数据存储
+#### 六、PostgreSQL JSONB：半结构化数据存储
 
 JSONB 是 PostgreSQL 对 AI Agent 应用非常有价值的功能，也是它与传统关系型数据库使用方式的重要区别之一。
 
-#### 1\. 为什么 Agent 系统需要 JSONB？
+##### 1. 为什么 Agent 系统需要 JSONB？
 
 不同工具具有不同的参数结构。
 
@@ -3213,7 +3268,7 @@ CREATE TABLE tool_calls (
 );
 ```
 
-#### 2\. JSONB 基本查询
+##### 2. JSONB 基本查询
 
 插入 JSONB 数据：
 
@@ -3268,7 +3323,7 @@ WHERE (arguments ->> 'top_k')::INTEGER >= 10;
 
 对于可能具有不同数据结构的工具参数，应通过参数 Schema 保证对应字段的类型合法。
 
-#### 3\. JSONB 包含查询
+##### 3. JSONB 包含查询
 
 PostgreSQL 提供 `@>` 运算符，用于检查 JSONB 是否包含指定结构。
 
@@ -3295,7 +3350,7 @@ ON tool_calls USING GIN (arguments);
 
 GIN 索引的工作原理将在第三阶段学习。
 
-#### 4\. JSONB 更新
+##### 4. JSONB 更新
 
 更新 JSONB 中的某个字段：
 
@@ -3320,36 +3375,44 @@ WHERE id = :id;
 
 对象中存在相同 Key 时，右侧的值会覆盖左侧的值。
 
-#### 5\. 关系型字段与 JSONB 如何分配？
+##### 5. 关系型字段与 JSONB 如何分配？
 
 这是 JSONB 学习中最重要的设计问题。
 
 以 Agent 执行记录为例：
 
-```
-agent_runs
-│
-├── id                 UUID
-├── tenant_id          BIGINT
-├── agent_id           BIGINT
-├── status             TEXT
-├── token_usage        BIGINT
-├── created_at         TIMESTAMPTZ
-│
-├── model_config       JSONB
-├── config_snapshot    JSONB
-└── runtime_metadata   JSONB
+```mermaid
+flowchart TD
+    n1["agent_runs"]
+    n2["id                 UUID"]
+    n1 --> n2
+    n3["tenant_id          BIGINT"]
+    n1 --> n3
+    n4["agent_id           BIGINT"]
+    n1 --> n4
+    n5["status             TEXT"]
+    n1 --> n5
+    n6["token_usage        BIGINT"]
+    n1 --> n6
+    n7["created_at         TIMESTAMPTZ"]
+    n1 --> n7
+    n8["model_config       JSONB"]
+    n1 --> n8
+    n9["config_snapshot    JSONB"]
+    n1 --> n9
+    n10["runtime_metadata   JSONB"]
+    n1 --> n10
 ```
 
 应该使用独立字段的数据：
 
 | 特征 | 示例 |
 |--------|--------|
-| 高频查询和过滤 | status、tenant\_id |
-| 需要关联其他表 | agent\_id |
-| 需要唯一约束 | idempotency\_key |
-| 经常用于统计 | token\_usage |
-| 类型与含义稳定 | created\_at |
+| 高频查询和过滤 | status、tenant_id |
+| 需要关联其他表 | agent_id |
+| 需要唯一约束 | idempotency_key |
+| 经常用于统计 | token_usage |
+| 类型与含义稳定 | created_at |
 
 适合 JSONB 的数据：
 
@@ -3358,14 +3421,14 @@ agent_runs
 | 结构不固定 | 工具参数 |
 | 不同 Provider 属性不同 | 模型配置 |
 | 保存完整历史状态 | 配置快照 |
-| 扩展字段频繁变化 | runtime\_metadata |
-| 外部 API 返回结果 | response\_payload |
+| 扩展字段频繁变化 | runtime_metadata |
+| 外部 API 返回结果 | response_payload |
 
 核心设计原则：
 
 **稳定的业务结构使用关系型字段，动态的扩展结构使用 JSONB。**
 
-#### 6\. JSONB 的代价
+##### 6. JSONB 的代价
 
 JSONB 虽然灵活，但也存在一些成本。
 
@@ -3398,25 +3461,23 @@ PostgreSQL 还可以使用 CHECK 检查 JSONB 的基本类型：
 CHECK (jsonb_typeof(arguments) = 'object')
 ```
 
-#### 7\. PostgreSQL JSONB 与 MySQL JSON
+##### 7. PostgreSQL JSONB 与 MySQL JSON
 
 | 对比维度 | PostgreSQL JSONB | MySQL JSON |
 |--------|--------|--------|
 | 存储方式 | 二进制化结构 | 优化的二进制 JSON |
-| 路径查询 | 运算符及 JSON 路径函数 | JSON\_EXTRACT 等 |
-| 包含查询 | `@>` 等运算符 | JSON\_CONTAINS |
+| 路径查询 | 运算符及 JSON 路径函数 | JSON_EXTRACT 等 |
+| 包含查询 | `@>` 等运算符 | JSON_CONTAINS |
 | 索引机制 | GIN、表达式索引 | 生成列、函数索引、多值索引等 |
 | 典型优势 | 灵活查询与索引支持 | 与 MySQL 业务系统集成 |
 
 两者都能支持半结构化数据，PostgreSQL 的 JSONB 配合 GIN 等索引尤其适合复杂配置和动态属性查询。
 
----
-
-### 七、数据生命周期：时间字段、软删除与版本管理
+#### 七、数据生命周期：时间字段、软删除与版本管理
 
 实际业务表除了核心业务字段，还需要记录数据的生命周期。
 
-#### 1\. 常用审计字段
+##### 1. 常用审计字段
 
 ```
 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -3426,11 +3487,11 @@ deleted_at TIMESTAMPTZ
 
 | 字段 | 含义 |
 |--------|--------|
-| created\_at | 创建时间 |
-| updated\_at | 最后修改时间 |
-| deleted\_at | 删除时间 |
-| created\_by | 创建者 |
-| updated\_by | 最后修改者 |
+| created_at | 创建时间 |
+| updated_at | 最后修改时间 |
+| deleted_at | 删除时间 |
+| created_by | 创建者 |
+| updated_by | 最后修改者 |
 | version | 数据版本号 |
 
 PostgreSQL 中 `DEFAULT NOW()` 只负责提供插入时的默认值，更新记录时不会自动修改 `updated_at`。
@@ -3452,7 +3513,7 @@ DEFAULT CURRENT_TIMESTAMP
 ON UPDATE CURRENT_TIMESTAMP
 ```
 
-#### 2\. 物理删除与逻辑删除
+##### 2. 物理删除与逻辑删除
 
 物理删除（Hard Delete）直接删除数据库中的记录：
 
@@ -3493,7 +3554,7 @@ WHERE id = 1001;
 | 存储占用 | 后续可回收或复用 | 持续占用 |
 | 适用场景 | 临时数据、正式数据清理 | 用户资源、Agent、知识库 |
 
-#### 3\. 软删除与唯一约束的冲突
+##### 3. 软删除与唯一约束的冲突
 
 假设 Agent 名称在同一个租户内必须唯一：
 
@@ -3505,7 +3566,7 @@ UNIQUE (tenant_id, name)
 
 如果再次创建同名 Agent，数据库仍然会报告唯一约束冲突，因为原来的记录依然存在。
 
-PostgreSQL 可以通过 <strong>部分唯一索引</strong>（Partial Unique Index）解决：
+PostgreSQL 可以通过**部分唯一索引（Partial Unique Index）**解决：
 
 ```
 CREATE UNIQUE INDEX uq_active_agent_name
@@ -3517,7 +3578,7 @@ WHERE deleted_at IS NULL;
 
 这是 PostgreSQL 在实际业务建模中非常实用的一个功能。
 
-#### 4\. 数据版本号
+##### 4. 数据版本号
 
 版本号通常用于记录数据修改次数和进行并发控制。
 
@@ -3550,41 +3611,48 @@ RETURNING version;
 
 这种方式就是基于版本号实现的**乐观锁**，第四阶段会结合 MVCC 和事务深入讲解。
 
----
-
-### 八、多租户数据库设计（Multi-tenancy）
+#### 八、多租户数据库设计（Multi-tenancy）
 
 AgentHub 作为一个智能体平台，需要支持多个用户或组织共同使用系统。
 
 租户（Tenant）通常表示一个具有独立数据范围、权限体系和资源配额的组织或账户空间。
 
-```
-AgentHub 平台
-│
-├── Tenant A
-│   ├── 用户
-│   ├── Agent
-│   ├── 知识库
-│   └── 评测结果
-│
-└── Tenant B
-    ├── 用户
-    ├── Agent
-    ├── 知识库
-    └── 评测结果
+```mermaid
+flowchart TD
+    n1["AgentHub 平台"]
+    n2["Tenant A"]
+    n1 --> n2
+    n3["用户"]
+    n2 --> n3
+    n4["Agent"]
+    n2 --> n4
+    n5["知识库"]
+    n2 --> n5
+    n6["评测结果"]
+    n2 --> n6
+    n7["Tenant B"]
+    n1 --> n7
+    n8["用户"]
+    n7 --> n8
+    n9["Agent"]
+    n7 --> n9
+    n10["知识库"]
+    n7 --> n10
+    n11["评测结果"]
+    n7 --> n11
 ```
 
-#### 1\. 三种多租户架构
+##### 1. 三种多租户架构
 
 | 架构 | 实现方式 | 隔离程度 | 管理成本 |
 |--------|--------|--------|--------|
-| Shared Table | 共享表，通过 tenant\_id 隔离 | 相对较低 | 低 |
+| Shared Table | 共享表，通过 tenant_id 隔离 | 相对较低 | 低 |
 | Shared Database | 共享数据库，不同 Schema | 中等 | 中 |
 | Database Per Tenant | 每个租户独立数据库 | 较高 | 高 |
 
 对于中小型 SaaS 和个人 Agent 项目，通常优先采用共享表模式。
 
-#### 2\. tenant\_id 数据隔离
+##### 2. tenant_id 数据隔离
 
 ```
 CREATE TABLE knowledge_bases (
@@ -3613,7 +3681,7 @@ CREATE INDEX idx_kb_tenant
 ON knowledge_bases(tenant_id);
 ```
 
-#### 3\. 防止跨租户错误关联
+##### 3. 防止跨租户错误关联
 
 假设一个 Agent 属于租户 A，但运行记录中的 `tenant_id` 却被错误设置成了租户 B。
 
@@ -3660,7 +3728,7 @@ agent_id  = 001
 
 这种设计不仅保证表之间存在关联，还保证关联对象属于同一个租户。
 
-#### 4\. PostgreSQL RLS：行级安全
+##### 4. PostgreSQL RLS：行级安全
 
 RLS（Row-Level Security）允许 PostgreSQL 在数据库层控制用户可以访问哪些数据行。
 
@@ -3672,21 +3740,19 @@ RLS：
 用户能否访问这张表中的某一行？
 ```
 
-在前面的共享表架构中，如果开发者遗漏了 tenant\_id 查询条件，可能导致跨租户数据泄露。
+在前面的共享表架构中，如果开发者遗漏了 tenant_id 查询条件，可能导致跨租户数据泄露。
 
 RLS 可以在数据库层增加一层行级访问策略，配合服务端身份绑定限制查询和写入范围。
 
 它属于 PostgreSQL 的重要特色功能，后续在项目综合设计阶段再学习具体实现。
 
----
-
-### 九、数据库状态机设计
+#### 九、数据库状态机设计
 
 这部分与你的 AgentHub 和 Interview-Forge 都非常相关。
 
 Agent 执行、批量评测、在线判题、文档入库都属于具有生命周期的任务。
 
-#### 1\. 什么是状态机？
+##### 1. 什么是状态机？
 
 状态机（State Machine）通过有限的状态集合和明确的转换规则描述一个业务对象的生命周期。
 
@@ -3716,7 +3782,7 @@ RUNNING
 
 状态机的主要价值是将业务执行过程中的合法操作显式定义出来。
 
-#### 2\. 状态字段如何存储？
+##### 2. 状态字段如何存储？
 
 常见方案包括：
 
@@ -3725,7 +3791,7 @@ RUNNING
 | INTEGER | 0、1、2、3 | 紧凑，但可读性较差 |
 | TEXT + CHECK | pending、running | 清晰、灵活 |
 | PostgreSQL ENUM | 自定义枚举类型 | 类型约束明确 |
-| 独立状态表 | status\_id | 适合可配置状态及其属性 |
+| 独立状态表 | status_id | 适合可配置状态及其属性 |
 
 PostgreSQL ENUM 示例：
 
@@ -3747,7 +3813,7 @@ status task_status NOT NULL DEFAULT 'pending'
 
 对于持续迭代的 Agent 项目，可以优先选择 TEXT + CHECK 或应用层枚举配合数据库约束，便于理解和迁移。
 
-#### 3\. 状态值合法与状态转换合法
+##### 3. 状态值合法与状态转换合法
 
 这两个概念需要区分。
 
@@ -3771,7 +3837,7 @@ CHECK 约束可以检查状态值是否合法，但无法直接通过普通行�
 
 状态转换可以通过业务层状态机、原子条件更新或者数据库触发器实现。
 
-#### 4\. 原子状态转换
+##### 4. 原子状态转换
 
 Worker 领取任务：
 
@@ -3814,7 +3880,7 @@ attempt_count
 
 这正好可以串联之前学习的 Redis 分布式锁与 AgentHub 中的执行所有权控制。
 
-#### 5\. 状态历史记录
+##### 5. 状态历史记录
 
 有些系统不仅需要知道当前状态，还需要知道状态是如何变化的。
 
@@ -3831,27 +3897,30 @@ CREATE TABLE task_status_history (
 
 例如：
 
-```
-task_id   old_status  new_status   reason
-──────────────────────────────────────────────
-001       pending     running      worker领取
-001       running     failed       模型超时
-001       failed      retrying     自动重试
-001       retrying    running      重新执行
-001       running     succeeded    核验通过
+```mermaid
+flowchart TD
+    n1["task_id old_status new_status reason"]
+    n2["001 pending running worker领取"]
+    n3["001 running failed 模型超时"]
+    n4["001 failed retrying 自动重试"]
+    n5["001 retrying running 重新执行"]
+    n6["001 running succeeded 核验通过"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
 ```
 
 当前状态用于快速查询，状态历史用于审计、故障分析和任务恢复。
 
 实际更新时，可以在同一个数据库事务中修改任务状态并插入状态历史。
 
----
-
-### 十、数据库唯一约束与幂等设计
+#### 十、数据库唯一约束与幂等设计
 
 Redis 阶段学习过 `SET NX` 可以用于防重复请求，而关系型数据库通常通过唯一约束实现持久化的业务唯一性。
 
-#### 1\. 为什么不能先查询再插入？
+##### 1. 为什么不能先查询再插入？
 
 ```
 if not db.exists(request_id):
@@ -3872,7 +3941,7 @@ if not db.exists(request_id):
 
 检查和插入是两个独立操作，可能产生并发竞争。
 
-#### 2\. 使用 UNIQUE 约束
+##### 2. 使用 UNIQUE 约束
 
 ```
 CREATE TABLE task_requests (
@@ -3908,7 +3977,7 @@ RETURNING id;
 
 之后可以根据已保存的请求参数哈希、执行状态和结果处理重复请求。
 
-#### 3\. Redis 与 PostgreSQL 幂等控制对比
+##### 3. Redis 与 PostgreSQL 幂等控制对比
 
 | 对比维度 | Redis SET NX | PostgreSQL UNIQUE |
 |--------|--------|--------|
@@ -3920,63 +3989,69 @@ RETURNING id;
 
 对于重要的 Agent 工具调用、评测任务和判题提交，数据库唯一约束通常是非常有效的业务完整性保障。
 
----
-
 ### 第二部分：结合自己的 AI Agent 项目
 
-### 十一、AgentHub 的整体数据库建模
+#### 十一、AgentHub 的整体数据库建模
 
 现在将前面的主键、外键、表关系、JSONB、范式、状态机和幂等性串联起来。
 
-#### 1\. 核心业务实体关系
+##### 1. 核心业务实体关系
 
-```
-Tenant 租户
-│
-├── User 用户
-│
-├── Agent 智能体
-│   │
-│   ├── AgentVersion 配置版本
-│   │
-│   ├── AgentTool 工具关联 ──── Tool 工具
-│   │
-│   └── AgentRun 运行记录
-│       │
-│       ├── ToolCall 工具调用
-│       │   ├── Evidence 执行证据
-│       │   └── Approval 审批记录
-│       │
-│       └── RunEvent 执行事件
-│
-├── KnowledgeBase 知识库
-│   └── Document 文档
-│       └── Chunk 文档切片
-│
-└── EvaluationRun 评测任务
-    ├── Dataset 测试数据集
-    └── EvaluationResult 评测结果
-        └── MetricScore 指标得分
+```mermaid
+flowchart TD
+    n1["Tenant 租户"]
+    n2["User 用户"]
+    n1 --> n2
+    n3["Agent 智能体"]
+    n1 --> n3
+    n4["AgentVersion 配置版本"]
+    n3 --> n4
+    n5["AgentTool 工具关联 ──── Tool 工具"]
+    n3 --> n5
+    n6["AgentRun 运行记录"]
+    n3 --> n6
+    n7["ToolCall 工具调用"]
+    n6 --> n7
+    n8["Evidence 执行证据"]
+    n7 --> n8
+    n9["Approval 审批记录"]
+    n7 --> n9
+    n10["RunEvent 执行事件"]
+    n6 --> n10
+    n11["KnowledgeBase 知识库"]
+    n1 --> n11
+    n12["Document 文档"]
+    n11 --> n12
+    n13["Chunk 文档切片"]
+    n12 --> n13
+    n14["EvaluationRun 评测任务"]
+    n1 --> n14
+    n15["Dataset 测试数据集"]
+    n14 --> n15
+    n16["EvaluationResult 评测结果"]
+    n14 --> n16
+    n17["MetricScore 指标得分"]
+    n16 --> n17
 ```
 
 这是根据 AgentHub 的业务功能抽象出的参考数据模型。
 
-#### 2\. 各类业务表的设计重点
+##### 2. 各类业务表的设计重点
 
 | 数据表 | 核心设计 |
 |--------|--------|
 | agents | 主键、租户隔离、软删除 |
-| agent\_versions | 版本号、配置快照 |
-| agent\_tools | 多对多关联、执行策略 |
-| agent\_runs | 状态机、执行租约 |
-| tool\_calls | 幂等键、JSONB 参数、调用身份 |
+| agent_versions | 版本号、配置快照 |
+| agent_tools | 多对多关联、执行策略 |
+| agent_runs | 状态机、执行租约 |
+| tool_calls | 幂等键、JSONB 参数、调用身份 |
 | evidence | 执行证据、核验状态、来源记录 |
 | approvals | 审批人、审批结果、审批时间 |
-| evaluation\_runs | 评测配置快照、任务状态 |
-| evaluation\_results | 用例级唯一约束 |
-| metric\_scores | 指标名称、分数、评分版本 |
+| evaluation_runs | 评测配置快照、任务状态 |
+| evaluation_results | 用例级唯一约束 |
+| metric_scores | 指标名称、分数、评分版本 |
 
-#### 3\. Agent 运行记录表
+##### 3. Agent 运行记录表
 
 下面是一张综合性的业务表设计。
 
@@ -4041,26 +4116,36 @@ CREATE TABLE agent_runs (
 | UNIQUE | 防止重复创建任务 |
 | CHECK | 限制非法状态与数值 |
 | JSONB | 保存动态配置快照 |
-| lease\_fence | 管理执行所有权 |
+| lease_fence | 管理执行所有权 |
 | 时间字段 | 记录任务生命周期 |
 
-#### 4\. 评测结果应该如何存储？
+##### 4. 评测结果应该如何存储？
 
 结合 AgentHub 已有的评测维度，可以将固定指标与动态指标分开设计。
 
-```
-evaluation_results
-│
-├── id
-├── evaluation_run_id
-├── test_case_id
-├── attempt_no
-├── success
-├── score
-├── latency_ms
-├── token_usage
-├── scorer_version
-└── details JSONB
+```mermaid
+flowchart TD
+    n1["evaluation_results"]
+    n2["id"]
+    n1 --> n2
+    n3["evaluation_run_id"]
+    n1 --> n3
+    n4["test_case_id"]
+    n1 --> n4
+    n5["attempt_no"]
+    n1 --> n5
+    n6["success"]
+    n1 --> n6
+    n7["score"]
+    n1 --> n7
+    n8["latency_ms"]
+    n1 --> n8
+    n9["token_usage"]
+    n1 --> n9
+    n10["scorer_version"]
+    n1 --> n10
+    n11["details JSONB"]
+    n1 --> n11
 ```
 
 其中：
@@ -4111,26 +4196,28 @@ Approval Compliance
 
 对于你之前 AgentHub 的评测体系重构、评分器 Registry、证据等级和多场景评分设计，这种关系型记录与动态指标相结合的方式具有较好的适用性。
 
----
-
-### 十二、Interview-Forge 在线判题系统
+#### 十二、Interview-Forge 在线判题系统
 
 在线判题系统可以抽象为以下数据模型。
 
-```
-User
- │
- └── Submission 提交记录
-       │
-       ├── Problem 题目
-       │     └── ProblemVersion 题目版本
-       │           └── TestCase 测试用例
-       │
-       └── JudgeResult 判题结果
-             └── CaseResult 用例执行结果
+```mermaid
+flowchart TD
+    n1["User"]
+    n2["Submission 提交记录"]
+    n1 --> n2
+    n3["Problem 题目"]
+    n2 --> n3
+    n4["ProblemVersion 题目版本"]
+    n3 --> n4
+    n5["TestCase 测试用例"]
+    n4 --> n5
+    n6["JudgeResult 判题结果"]
+    n2 --> n6
+    n7["CaseResult 用例执行结果"]
+    n6 --> n7
 ```
 
-#### 设计重点
+##### 设计重点
 
 | 功能 | 数据库设计 |
 |--------|--------|
@@ -4162,9 +4249,7 @@ memory_limit_kb
 
 这与 AgentHub 评测任务保存模型版本、Prompt 版本和知识库版本属于同一种设计思想：**业务结果需要绑定产生该结果时的执行条件。**
 
----
-
-### 十三、数据库表设计的通用流程
+#### 十三、数据库表设计的通用流程
 
 以后开发一个新的后端项目，可以按照下面的顺序进行数据库设计。
 
@@ -4208,11 +4293,9 @@ memory_limit_kb
 
 这套流程比单纯记住数据库三大范式更加重要，因为它可以直接用于项目开发。
 
----
-
 ### 第三部分：高频面试题与结构化回答
 
-### Q1. 数据库有哪些常见约束？分别有什么作用？
+#### Q1. 数据库有哪些常见约束？分别有什么作用？
 
 数据库常见约束主要包括主键约束、外键约束、唯一约束、非空约束和 CHECK 约束。
 
@@ -4220,7 +4303,7 @@ memory_limit_kb
 
 这些约束可以在数据库层保证数据完整性，与应用层参数校验和业务规则校验形成多层保障。
 
-### Q2. 主键、唯一键和外键有什么区别？
+#### Q2. 主键、唯一键和外键有什么区别？
 
 三者分别解决记录标识、业务唯一性和数据关联的问题。
 
@@ -4232,7 +4315,7 @@ memory_limit_kb
 
 在业务系统中，通常使用代理主键标识记录，使用唯一约束保证业务唯一性，使用外键维护数据完整性。
 
-### Q3. 自增 ID 和 UUID 有什么区别？如何选择？
+#### Q3. 自增 ID 和 UUID 有什么区别？如何选择？
 
 自增 ID 通常使用整数类型，具有存储空间小、索引局部性较好和调试方便的特点，适合普通业务实体。
 
@@ -4242,7 +4325,7 @@ UUID 可以由不同服务独立生成，适合分布式任务、跨系统标识
 
 实际选型需要综合考虑数据规模、分布式生成需求、索引成本以及系统间标识传递方式。
 
-### Q4. 数据库的一对一、一对多、多对多关系如何实现？
+#### Q4. 数据库的一对一、一对多、多对多关系如何实现？
 
 一对一关系通常通过外键结合唯一约束实现，保证一个关联对象最多对应一条记录。
 
@@ -4252,7 +4335,7 @@ UUID 可以由不同服务独立生成，适合分布式任务、跨系统标识
 
 中间表还可以保存关系本身的业务属性，例如 Agent 使用工具时的权限和审批策略。
 
-### Q5. 数据库三大范式是什么？
+#### Q5. 数据库三大范式是什么？
 
 第一范式要求属性值符合原子性要求，避免将需要独立操作的多个属性混合存储。
 
@@ -4262,7 +4345,7 @@ UUID 可以由不同服务独立生成，适合分布式任务、跨系统标识
 
 数据库范式的主要目的是减少数据冗余，避免插入异常、更新异常和删除异常，提高数据完整性与可维护性。
 
-### Q6. 什么是反范式设计？为什么需要反范式？
+#### Q6. 什么是反范式设计？为什么需要反范式？
 
 反范式设计是指在规范化数据库结构的基础上，为特定业务需求有意识地增加部分冗余数据。
 
@@ -4272,7 +4355,7 @@ UUID 可以由不同服务独立生成，适合分布式任务、跨系统标识
 
 反范式的代价是增加存储和一致性管理成本，因此通常用于明确的高频查询、统计或者历史审计场景。
 
-### Q7. PostgreSQL 的 JSON 和 JSONB 有什么区别？
+#### Q7. PostgreSQL 的 JSON 和 JSONB 有什么区别？
 
 JSON 保存原始 JSON 文本，可以保留空白、键顺序和重复键等信息。
 
@@ -4282,7 +4365,7 @@ JSONB 则将 JSON 解析为二进制化结构，写入时需要进行解析转�
 
 对于需要保留原始文本格式的场景，可以选择 JSON 或 TEXT。
 
-### Q8. 为什么使用 PostgreSQL JSONB，而不是将所有数据都设计成关系型字段？
+#### Q8. 为什么使用 PostgreSQL JSONB，而不是将所有数据都设计成关系型字段？
 
 关系型字段适合结构稳定、需要关联查询、约束和高频统计的业务数据。
 
@@ -4292,27 +4375,27 @@ JSONB 适合结构动态变化、不同业务对象具有不同属性的数据�
 
 实际设计中，我会将用户 ID、任务状态、时间、评分等核心字段独立建模，将动态配置和扩展信息保存在 JSONB 中。
 
-### Q9. 软删除和物理删除有什么区别？软删除有哪些问题？
+#### Q9. 软删除和物理删除有什么区别？软删除有哪些问题？
 
 物理删除直接删除数据库记录，适合不需要保留历史的数据。
 
-软删除通过 deleted\_at 或 is\_deleted 字段标记数据已经删除，可以支持历史查询、数据恢复和审计。
+软删除通过 deleted_at 或 is_deleted 字段标记数据已经删除，可以支持历史查询、数据恢复和审计。
 
 软删除主要存在三个问题：查询需要额外过滤、数据会持续占用存储空间，以及可能与唯一约束发生冲突。
 
 PostgreSQL 可以通过部分唯一索引，只对未删除的记录进行唯一性检查，从而解决软删除后的业务名称复用问题。
 
-### Q10. 如何设计多租户数据库？
+#### Q10. 如何设计多租户数据库？
 
 常见多租户架构包括共享表、共享数据库中的独立 Schema，以及每个租户独立数据库。
 
-共享表模式通常通过 tenant\_id 实现数据隔离，部署和维护成本较低，适合中小型业务平台。
+共享表模式通常通过 tenant_id 实现数据隔离，部署和维护成本较低，适合中小型业务平台。
 
 在数据完整性方面，可以通过租户级联合唯一约束和联合外键防止跨租户错误关联。
 
 在访问控制方面，可以结合服务端权限校验和 PostgreSQL RLS 限制数据访问范围。
 
-### Q11. 如何使用数据库保证接口幂等性？
+#### Q11. 如何使用数据库保证接口幂等性？
 
 可以通过业务唯一标识、唯一约束和执行状态管理实现。
 
@@ -4324,7 +4407,7 @@ PostgreSQL 可以通过部分唯一索引，只对未删除的记录进行唯一
 
 这种方式可以将幂等控制与核心业务数据统一管理。
 
-### Q12. 如何设计可靠的任务状态机？
+#### Q12. 如何设计可靠的任务状态机？
 
 任务状态机需要明确状态集合、合法状态转换和执行所有权三个方面。
 
@@ -4336,7 +4419,7 @@ PostgreSQL 可以通过部分唯一索引，只对未删除的记录进行唯一
 
 同时可以保存状态变化历史，支持故障分析、任务恢复和审计。
 
-### Q13. 为什么 Agent 评测系统需要保存配置快照？
+#### Q13. 为什么 Agent 评测系统需要保存配置快照？
 
 因为 Agent 的模型、Prompt、知识库和工具配置都可能随着系统迭代发生变化。
 
@@ -4346,11 +4429,9 @@ PostgreSQL 可以通过部分唯一索引，只对未删除的记录进行唯一
 
 这样能够将评测结果与实际执行条件绑定，为实验比较、版本回归测试和执行审计提供依据。
 
----
-
 ### 第四部分：本阶段重点总结
 
-### 一、知识掌握优先级
+#### 一、知识掌握优先级
 
 | 知识点 | 重要程度 | 掌握要求 |
 |--------|--------|--------|
@@ -4367,46 +4448,71 @@ PostgreSQL 可以通过部分唯一索引，只对未删除的记录进行唯一
 | 数据库幂等性 | ★★★★★ | 理解并发保障 |
 | ENUM、RLS | ★★★☆☆ | 了解基本作用 |
 
-### 二、本阶段知识体系
+#### 二、本阶段知识体系
 
-```
-数据库表设计与数据建模
-│
-├── 数据完整性
-│   ├── PRIMARY KEY
-│   ├── FOREIGN KEY
-│   ├── UNIQUE
-│   ├── NOT NULL
-│   └── CHECK
-│
-├── 主键设计
-│   ├── BIGINT
-│   ├── UUID
-│   ├── 联合主键
-│   └── 业务主键与代理主键
-│
-├── 数据关系
-│   ├── 一对一
-│   ├── 一对多
-│   └── 多对多
-│
-├── 数据组织
-│   ├── 三大范式
-│   ├── 反范式设计
-│   └── 历史配置快照
-│
-├── PostgreSQL特色
-│   ├── JSONB
-│   ├── 部分唯一索引
-│   ├── ENUM
-│   └── RLS
-│
-└── 业务正确性
-    ├── 软删除
-    ├── 多租户隔离
-    ├── 任务状态机
-    ├── 唯一约束与幂等
-    └── 版本号与执行所有权
+```mermaid
+flowchart TD
+    n1["数据库表设计与数据建模"]
+    n2["数据完整性"]
+    n1 --> n2
+    n3["PRIMARY KEY"]
+    n2 --> n3
+    n4["FOREIGN KEY"]
+    n2 --> n4
+    n5["UNIQUE"]
+    n2 --> n5
+    n6["NOT NULL"]
+    n2 --> n6
+    n7["CHECK"]
+    n2 --> n7
+    n8["主键设计"]
+    n1 --> n8
+    n9["BIGINT"]
+    n8 --> n9
+    n10["UUID"]
+    n8 --> n10
+    n11["联合主键"]
+    n8 --> n11
+    n12["业务主键与代理主键"]
+    n8 --> n12
+    n13["数据关系"]
+    n1 --> n13
+    n14["一对一"]
+    n13 --> n14
+    n15["一对多"]
+    n13 --> n15
+    n16["多对多"]
+    n13 --> n16
+    n17["数据组织"]
+    n1 --> n17
+    n18["三大范式"]
+    n17 --> n18
+    n19["反范式设计"]
+    n17 --> n19
+    n20["历史配置快照"]
+    n17 --> n20
+    n21["PostgreSQL特色"]
+    n1 --> n21
+    n22["JSONB"]
+    n21 --> n22
+    n23["部分唯一索引"]
+    n21 --> n23
+    n24["ENUM"]
+    n21 --> n24
+    n25["RLS"]
+    n21 --> n25
+    n26["业务正确性"]
+    n1 --> n26
+    n27["软删除"]
+    n26 --> n27
+    n28["多租户隔离"]
+    n26 --> n28
+    n29["任务状态机"]
+    n26 --> n29
+    n30["唯一约束与幂等"]
+    n26 --> n30
+    n31["版本号与执行所有权"]
+    n26 --> n31
 ```
 
 至此，第二阶段完成。
@@ -4464,7 +4570,7 @@ flowchart TD
 
 ### 第一部分：核心知识学习
 
-### 一、索引的本质
+#### 一、索引的本质
 
 索引（Index）是一种辅助数据库快速定位数据的数据结构，本质上是通过额外的存储空间和维护成本，减少查询时需要访问的数据量。
 
@@ -4478,15 +4584,21 @@ WHERE id = 952700;
 
 没有索引时，数据库可能需要扫描整张表。
 
-```
-数据表
-│
-├── 第1条记录       ×
-├── 第2条记录       ×
-├── 第3条记录       ×
-├── ...
-├── 第952700条记录  ✓
-└── ...
+```mermaid
+flowchart TD
+    n1["数据表"]
+    n2["第1条记录       ×"]
+    n1 --> n2
+    n3["第2条记录       ×"]
+    n1 --> n3
+    n4["第3条记录       ×"]
+    n1 --> n4
+    n5["..."]
+    n1 --> n5
+    n6["第952700条记录  ✓"]
+    n1 --> n6
+    n7["..."]
+    n1 --> n7
 ```
 
 这种方式称为全表扫描（Sequential Scan / Full Table Scan）。
@@ -4518,7 +4630,7 @@ ON agent_runs(agent_id);
 DROP INDEX idx_runs_agent_id;
 ```
 
-#### 索引的收益与代价
+##### 索引的收益与代价
 
 | 优点 | 代价 |
 |--------|--------|
@@ -4529,9 +4641,7 @@ DROP INDEX idx_runs_agent_id;
 
 因此，索引设计的核心是：**根据高频查询方式建立索引，而不是为每个字段都建立索引。**
 
----
-
-### 二、为什么数据库索引通常采用 B+ 树？
+#### 二、为什么数据库索引通常采用 B+ 树？
 
 要理解数据库索引为什么采用 B+ 树，需要先理解数据库与普通内存数据结构的区别。
 
@@ -4539,24 +4649,30 @@ DROP INDEX idx_runs_agent_id;
 
 PostgreSQL 的默认数据页大小为 8KB，MySQL InnoDB 的默认页大小为 16KB。
 
-```
-磁盘文件
-│
-├── Page 1
-│   ├── Record A
-│   ├── Record B
-│   └── Record C
-│
-├── Page 2
-│   ├── Record D
-│   └── Record E
-│
-└── Page 3
+```mermaid
+flowchart TD
+    n1["磁盘文件"]
+    n2["Page 1"]
+    n1 --> n2
+    n3["Record A"]
+    n2 --> n3
+    n4["Record B"]
+    n2 --> n4
+    n5["Record C"]
+    n2 --> n5
+    n6["Page 2"]
+    n1 --> n6
+    n7["Record D"]
+    n6 --> n7
+    n8["Record E"]
+    n6 --> n8
+    n9["Page 3"]
+    n1 --> n9
 ```
 
 数据库索引设计不仅要考虑算法时间复杂度，还需要尽可能减少访问的数据页数量。
 
-#### 1\. 哈希表
+##### 1. 哈希表
 
 ```
 Key
@@ -4583,7 +4699,7 @@ ORDER BY created_at DESC
 
 因此哈希索引虽然有价值，但无法满足关系型数据库的大部分查询需求。
 
-#### 2\. 二叉搜索树与红黑树
+##### 2. 二叉搜索树与红黑树
 
 红黑树是一种平衡二叉搜索树，查找、插入和删除的时间复杂度都是 O(log N)。
 
@@ -4601,7 +4717,7 @@ ORDER BY created_at DESC
 
 如果树节点分散在不同磁盘页中，就可能产生较多的页面访问。
 
-#### 3\. B 树（B-Tree）
+##### 3. B 树（B-Tree）
 
 B 树是一种多路平衡搜索树，每个节点可以保存多个关键字，并拥有多个子节点。
 
@@ -4616,18 +4732,17 @@ B 树是一种多路平衡搜索树，每个节点可以保存多个关键字，
 
 数据库可以让一个树节点对应一个数据页，在一次页面读取中获得多个索引关键字。
 
-#### 4\. B+ 树（B+ Tree）
+##### 4. B+ 树（B+ Tree）
 
 B+ 树是数据库索引中广泛采用的多路平衡树结构。
 
-```
-                  [30 | 60]
-                 /    |    \
-                /     |     \
-          [10|20]  [30|40|50]  [60|70|80]
-              │         │           │
-              └─────────┴───────────┘
-                    叶子节点链
+```mermaid
+flowchart TD
+    n1["(30 | 60)"]
+    n2["/    |    \"]
+    n3["/     |     \"]
+    n4["(10|20)  (30|40|50)  (60|70|80)"]
+    n5["叶子节点链"]
 ```
 
 B+ 树具有三个重要特征：
@@ -4648,7 +4763,7 @@ WHERE id BETWEEN 1000 AND 2000;
 
 B+ 树可以先定位到 1000，再沿着叶子节点顺序查找后续数据。
 
-#### 5\. 四种数据结构对比
+##### 5. 四种数据结构对比
 
 | 数据结构 | 查找复杂度 | 范围查询 | 磁盘访问适应性 |
 |--------|--------|--------|--------|
@@ -4661,32 +4776,32 @@ B+ 树可以先定位到 1000，再沿着叶子节点顺序查找后续数据。
 
 **高分支数量降低树的高度，有序叶子节点支持范围查询，基于页的组织方式能够减少磁盘 I/O。**
 
----
-
-### 三、聚簇索引、非聚簇索引与回表
+#### 三、聚簇索引、非聚簇索引与回表
 
 这是 PostgreSQL 和 MySQL 在底层存储机制上非常重要的区别。
 
 虽然两者都广泛使用 B-tree 类索引，但表数据的组织方式不同。
 
-#### 1\. MySQL InnoDB：聚簇索引
+##### 1. MySQL InnoDB：聚簇索引
 
 聚簇索引（Clustered Index）是指索引结构与完整数据记录组织在一起。
 
 MySQL InnoDB 通常使用主键作为聚簇索引。
 
-```
-                 主键索引
-                    │
-               [100 | 200]
-                /       \
-               /         \
-       ┌───────────┐  ┌───────────┐
-       │ id: 101   │  │ id: 201   │
-       │ name: A   │  │ name: B   │
-       │ status: 1 │  │ status: 0 │
-       │ 完整记录   │  │ 完整记录   │
-       └───────────┘  └───────────┘
+```mermaid
+flowchart TD
+    n1["主键索引"]
+    n2["(100 | 200)"]
+    n3["/       \"]
+    n4["/         \"]
+    n5["id: 101   │  │ id: 201"]
+    n4 --> n5
+    n6["name: A   │  │ name: B"]
+    n4 --> n6
+    n7["status: 1 │  │ status: 0"]
+    n4 --> n7
+    n8["完整记录   │  │ 完整记录"]
+    n4 --> n8
 ```
 
 叶子节点保存完整的数据行。
@@ -4705,7 +4820,7 @@ WHERE id = 1001;
 
 如果没有显式主键，InnoDB 会尝试选择合适的非空唯一索引；如果仍然没有，则生成隐藏的行标识作为聚簇索引。
 
-#### 2\. MySQL 二级索引（Secondary Index）
+##### 2. MySQL 二级索引（Secondary Index）
 
 假设为邮箱字段创建索引：
 
@@ -4745,29 +4860,19 @@ WHERE email = 'alice@example.com';
 1. 根据 email 二级索引找到主键 ID。
 2. 根据主键 ID 查询聚簇索引，获得完整记录。
 
-第二次查找就是 MySQL 面试中经常提到的**回表（Table Lookup）**。\[[MySQL :: MySQL 8.0 Reference Manual :: 17.6.2.1 Clustered and Secondary Indexes](https://dev.mysql.com/doc/refman/8.0/en/innodb-index-types.html?utm_source=chatgpt.com)\]
+第二次查找就是 MySQL 面试中经常提到的**回表（Table Lookup）**。[[MySQL :: MySQL 8.0 Reference Manual :: 17.6.2.1 Clustered and Secondary Indexes](https://dev.mysql.com/doc/refman/8.0/en/innodb-index-types.html?utm_source=chatgpt.com)]
 
-#### 3\. PostgreSQL：Heap Table 堆表
+##### 3. PostgreSQL：Heap Table 堆表
 
 PostgreSQL 的组织方式与 InnoDB 不同。
 
 它将表数据和索引数据分开存储。
 
-```
-主键索引           Email索引
-   │                  │
-   ▼                  ▼
-id = 1001         alice@test.com
-TID = (5, 3)      TID = (5, 3)
-   │                  │
-   └────────┬─────────┘
-            ▼
-         Heap Table
-       第5页第3个位置
-            │
-            ▼
-         完整数据行
-```
+|  |
+|---|
+|  |
+|  |
+
 
 TID（Tuple Identifier）用于定位堆表中的元组位置，包含数据块编号和块内条目编号。
 
@@ -4787,7 +4892,7 @@ PostgreSQL：
 
 PostgreSQL 也提供 `CLUSTER` 命令，可以按照指定索引重新组织表数据，但后续写入不会持续自动维持这种物理排序。
 
-#### 4\. PostgreSQL 与 MySQL 存储对比
+##### 4. PostgreSQL 与 MySQL 存储对比
 
 | 对比维度 | PostgreSQL | MySQL InnoDB |
 |--------|--------|--------|
@@ -4800,11 +4905,9 @@ PostgreSQL 也提供 `CLUSTER` 命令，可以按照指定索引重新组织表�
 
 这也是 MySQL InnoDB 经常推荐使用紧凑、趋势递增主键的原因之一。
 
----
+#### 四、单列索引与联合索引
 
-### 四、单列索引与联合索引
-
-#### 1\. 单列索引
+##### 1. 单列索引
 
 单列索引只包含一个索引字段。
 
@@ -4832,9 +4935,9 @@ ORDER BY created_at DESC
 LIMIT 20;
 ```
 
-如果只对 tenant\_id 建立索引，数据库可能仍然需要筛选大量运行记录，然后进行排序。
+如果只对 tenant_id 建立索引，数据库可能仍然需要筛选大量运行记录，然后进行排序。
 
-#### 2\. 联合索引（Composite Index）
+##### 2. 联合索引（Composite Index）
 
 联合索引包含多个索引字段。
 
@@ -4851,16 +4954,23 @@ ON agent_runs (
 
 例如：
 
-```
-tenant_id    status       created_at
-──────────────────────────────────────
-1001         failed       12-13
-1001         failed       12-12
-1001         running      12-13
-1001         running      12-11
-1001         succeeded    12-12
-1002         failed       12-13
-1002         running      12-12
+```mermaid
+flowchart TD
+    n1["tenant_id status created_at"]
+    n2["1001 failed 12-13"]
+    n3["1001 failed 12-12"]
+    n4["1001 running 12-13"]
+    n5["1001 running 12-11"]
+    n6["1001 succeeded 12-12"]
+    n7["1002 failed 12-13"]
+    n8["1002 running 12-12"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
+    n7 --> n8
 ```
 
 排序规则为：
@@ -4875,7 +4985,7 @@ tenant_id 相同，再按照 status 排序
 
 因此联合索引的字段顺序非常重要。
 
-#### 3\. 最左前缀原则
+##### 3. 最左前缀原则
 
 假设存在联合 B-tree 索引：
 
@@ -4896,9 +5006,9 @@ CREATE INDEX idx_abc ON demo(a, b, c);
 
 最左前缀原则的本质是：联合索引首先按照最左侧字段排序，缺少前导字段条件时，后续字段通常无法直接形成连续的搜索范围。
 
-需要理解的是，现代 PostgreSQL 和 MySQL 还存在 Skip Scan（跳跃扫描）等优化机制。PostgreSQL 18 引入了多列 B-tree 的 Skip Scan，可以在前导列不同值较少等情况下有效利用后续列。最终是否使用索引由查询优化器决定。\[[PostgreSQL: Documentation: 19: 11.3. Multicolumn Indexes](https://www.postgresql.org/docs/19/indexes-multicolumn.html?utm_source=chatgpt.com); [PostgreSQL: Feature Description](https://www.postgresql.org/about/featurematrix/detail/skip-scan-on-multicolumn-b-tree-indexes/?utm_source=chatgpt.com); [PostgreSQL: Documentation: 15: 11.3. Multicolumn Indexes](https://www.postgresql.org/docs/15/indexes-multicolumn.html?utm_source=chatgpt.com)\]
+需要理解的是，现代 PostgreSQL 和 MySQL 还存在 Skip Scan（跳跃扫描）等优化机制。PostgreSQL 18 引入了多列 B-tree 的 Skip Scan，可以在前导列不同值较少等情况下有效利用后续列。最终是否使用索引由查询优化器决定。[[PostgreSQL: Documentation: 19: 11.3. Multicolumn Indexes](https://www.postgresql.org/docs/19/indexes-multicolumn.html?utm_source=chatgpt.com); [PostgreSQL: Feature Description](https://www.postgresql.org/about/featurematrix/detail/skip-scan-on-multicolumn-b-tree-indexes/?utm_source=chatgpt.com); [PostgreSQL: Documentation: 15: 11.3. Multicolumn Indexes](https://www.postgresql.org/docs/15/indexes-multicolumn.html?utm_source=chatgpt.com)]
 
-#### 4\. WHERE 条件顺序会影响联合索引吗？
+##### 4. WHERE 条件顺序会影响联合索引吗？
 
 以下两条 SQL 通常能够使用相同的索引：
 
@@ -4926,7 +5036,7 @@ CREATE INDEX 中的字段顺序
 WHERE 中条件的书写顺序
 ```
 
-#### 5\. 联合索引遇到范围查询
+##### 5. 联合索引遇到范围查询
 
 假设索引为：
 
@@ -4954,7 +5064,7 @@ WHERE a = 1
 
 **等值条件通常放在联合索引前面，范围查询和排序字段根据查询需求放在后面。**
 
-#### 6\. 联合索引字段如何排序？
+##### 6. 联合索引字段如何排序？
 
 需要综合考虑三个因素：
 
@@ -4983,15 +5093,13 @@ ON agent_runs (
 );
 ```
 
-虽然 tenant\_id 的区分度可能没有 agent\_id 高，但它是多租户查询的常用过滤条件，放在前面能够服务更多查询。
+虽然 tenant_id 的区分度可能没有 agent_id 高，但它是多租户查询的常用过滤条件，放在前面能够服务更多查询。
 
 因此联合索引设计不能简单地按照字段区分度从高到低排列。
 
----
+#### 五、覆盖索引与索引下推
 
-### 五、覆盖索引与索引下推
-
-#### 1\. 覆盖索引（Covering Index）
+##### 1. 覆盖索引（Covering Index）
 
 如果查询所需的数据全部包含在索引中，就可能直接从索引获取结果，避免额外访问完整数据行。
 
@@ -5024,7 +5132,7 @@ WHERE agent_id = 1001;
 
 覆盖索引可以显著减少数据页访问次数。
 
-#### 2\. PostgreSQL：Index Only Scan
+##### 2. PostgreSQL：Index Only Scan
 
 PostgreSQL 支持通过 `INCLUDE` 将一些只用于返回结果的字段附加到索引中。
 
@@ -5070,9 +5178,9 @@ Index Only Scan
 Heap Fetches: 0
 ```
 
-`Heap Fetches: 0` 表示本次扫描没有为了确认可见性而访问堆表。\[[PostgreSQL: Documentation: 18: 11.9. Index-Only Scans and Covering Indexes](https://www.postgresql.org/docs/current/indexes-index-only-scans.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 15: 11.9. Index-Only Scans and Covering Indexes](https://www.postgresql.org/docs/15/indexes-index-only-scans.html?utm_source=chatgpt.com)\]
+`Heap Fetches: 0` 表示本次扫描没有为了确认可见性而访问堆表。[[PostgreSQL: Documentation: 18: 11.9. Index-Only Scans and Covering Indexes](https://www.postgresql.org/docs/current/indexes-index-only-scans.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 15: 11.9. Index-Only Scans and Covering Indexes](https://www.postgresql.org/docs/15/indexes-index-only-scans.html?utm_source=chatgpt.com)]
 
-#### 3\. MySQL：索引条件下推（ICP）
+##### 3. MySQL：索引条件下推（ICP）
 
 ICP（Index Condition Pushdown）是 MySQL InnoDB 的一个重要查询优化机制。
 
@@ -5126,11 +5234,9 @@ MySQL 执行计划中经常见到：
 
 两者的核心区别是：
 
-**覆盖索引尽可能消除回表，索引条件下推减少不必要的回表。** \[[MySQL :: MySQL 8.0 Reference Manual :: 10.2.1.6 Index Condition Pushdown Optimization](https://dev.mysql.com/doc/refman/8.0/en/index-condition-pushdown-optimization.html?ff=nopfpls&utm_source=chatgpt.com); [MySQL :: MySQL 8.4 Reference Manual :: 10.8.2 EXPLAIN Output Format](https://dev.mysql.com/doc/refman/8.4/en/explain-output.html?trk=article-ssr-frontend-pulse_little-text-block&utm_source=chatgpt.com)\]
+**覆盖索引尽可能消除回表，索引条件下推减少不必要的回表。** [[MySQL :: MySQL 8.0 Reference Manual :: 10.2.1.6 Index Condition Pushdown Optimization](https://dev.mysql.com/doc/refman/8.0/en/index-condition-pushdown-optimization.html?ff=nopfpls&utm_source=chatgpt.com); [MySQL :: MySQL 8.4 Reference Manual :: 10.8.2 EXPLAIN Output Format](https://dev.mysql.com/doc/refman/8.4/en/explain-output.html?trk=article-ssr-frontend-pulse_little-text-block&utm_source=chatgpt.com)]
 
----
-
-### 六、PostgreSQL 的索引类型
+#### 六、PostgreSQL 的索引类型
 
 PostgreSQL 支持多种索引结构，可以根据数据特征选择不同索引。
 
@@ -5143,9 +5249,9 @@ PostgreSQL 支持多种索引结构，可以根据数据特征选择不同索引
 | SP-GiST | 空间分区搜索结构框架 | 特定空间和前缀查询 |
 | BRIN | 数据块范围摘要 | 大规模、有序日志数据 |
 
-现阶段最需要掌握的是 **B-tree 和 GIN**，其次了解 BRIN、GiST 的用途。\[[PostgreSQL: Documentation: 18: 11.2. Index Types](https://www.postgresql.org/docs/18/indexes-types.html?utm_source=chatgpt.com)\]
+现阶段最需要掌握的是 **B-tree 和 GIN**，其次了解 BRIN、GiST 的用途。[[PostgreSQL: Documentation: 18: 11.2. Index Types](https://www.postgresql.org/docs/18/indexes-types.html?utm_source=chatgpt.com)]
 
-#### 1\. B-tree 索引
+##### 1. B-tree 索引
 
 PostgreSQL 默认的索引类型。
 
@@ -5168,7 +5274,7 @@ ORDER BY created_at DESC
 
 绝大多数普通业务字段使用 B-tree 就可以满足需求。
 
-#### 2\. GIN：倒排索引
+##### 2. GIN：倒排索引
 
 GIN（Generalized Inverted Index）特别适合一个字段包含多个可检索元素的场景。
 
@@ -5229,21 +5335,25 @@ WHERE to_tsvector('english', content)
 
 这可以作为 PostgreSQL 实现全文检索的基础。中文文本则需要结合相应分词方案。
 
-GIN 的代价是一个数据行可能生成多个索引项，因此写入和更新成本可能较高。\[[PostgreSQL: Documentation: 18: 65.4. GIN Indexes](https://www.postgresql.org/docs/current/gin.html?utm_source=chatgpt.com)\]
+GIN 的代价是一个数据行可能生成多个索引项，因此写入和更新成本可能较高。[[PostgreSQL: Documentation: 18: 65.4. GIN Indexes](https://www.postgresql.org/docs/current/gin.html?utm_source=chatgpt.com)]
 
-#### 3\. BRIN：块范围索引
+##### 3. BRIN：块范围索引
 
 BRIN（Block Range Index）适合特别大的、数据值与物理存储位置具有较强相关性的表。
 
 例如按照时间不断追加的 Agent 执行日志：
 
-```
-数据块范围       时间范围摘要
-──────────────────────────────
-Block 0~127     12月01日~12月03日
-Block 128~255   12月04日~12月06日
-Block 256~383   12月07日~12月10日
-Block 384~511   12月11日~12月13日
+```mermaid
+flowchart TD
+    n1["数据块范围 时间范围摘要"]
+    n2["Block 0~127 12月01日~12月03日"]
+    n3["Block 128~255 12月04日~12月06日"]
+    n4["Block 256~383 12月07日~12月10日"]
+    n5["Block 384~511 12月11日~12月13日"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 查询最近两天的日志时，可以直接排除前面大部分数据块。
@@ -5262,7 +5372,7 @@ BRIN 不需要为每条记录保存独立索引项，因此索引体积通常很
 | 定位精度 | 高 | 较粗 |
 | 适用场景 | 普通业务查询 | 海量时间序列、追加式日志 |
 
-#### 4\. GiST 与向量索引
+##### 4. GiST 与向量索引
 
 GiST 是一种通用索引框架，常用于地理空间、区间重叠等复杂查询。
 
@@ -5282,13 +5392,11 @@ AI 应用中常见的向量索引 HNSW、IVFFlat，则可以通过 PostgreSQL �
 
 向量索引将在第七阶段与 Qdrant 的检索方案一起学习。
 
----
-
-### 七、部分索引与表达式索引
+#### 七、部分索引与表达式索引
 
 这两个功能是 PostgreSQL 非常实用的特色。
 
-#### 1\. 部分索引（Partial Index）
+##### 1. 部分索引（Partial Index）
 
 普通索引会为表中所有满足索引定义的记录建立索引项。
 
@@ -5334,7 +5442,7 @@ ON agents(tenant_id, name)
 WHERE deleted_at IS NULL;
 ```
 
-#### 2\. 表达式索引（Expression Index）
+##### 2. 表达式索引（Expression Index）
 
 假设用户邮箱不区分大小写：
 
@@ -5372,9 +5480,7 @@ WHERE arguments ->> 'language' = 'python';
 
 这体现了索引设计的一个重要原则：**让索引结构与实际查询表达式匹配。**
 
----
-
-### 八、索引失效与索引选择
+#### 八、索引失效与索引选择
 
 面试中经常听到“哪些情况会导致索引失效”，实际上需要区分两类问题：
 
@@ -5384,9 +5490,9 @@ WHERE arguments ->> 'language' = 'python';
 第二类：索引可以使用，但优化器认为全表扫描成本更低。
 ```
 
-#### 1\. 对索引字段进行函数计算
+##### 1. 对索引字段进行函数计算
 
-例如 created\_at 已经建立普通 B-tree 索引：
+例如 created_at 已经建立普通 B-tree 索引：
 
 ```
 SELECT *
@@ -5409,9 +5515,9 @@ WHERE created_at >= '2026-12-13 00:00:00+08'
 
 对于 TIMESTAMPTZ 字段，需要按照业务所使用的时区确定时间边界。
 
-#### 2\. 隐式类型转换
+##### 2. 隐式类型转换
 
-假设 external\_id 是字符串字段：
+假设 external_id 是字符串字段：
 
 ```
 WHERE external_id = '1001'
@@ -5421,7 +5527,7 @@ WHERE external_id = '1001'
 
 解决方式是保证查询参数与数据库字段类型一致，尤其是在 SQLAlchemy 中正确绑定参数类型。
 
-#### 3\. LIKE 前导通配符
+##### 3. LIKE 前导通配符
 
 ```
 WHERE name LIKE 'Research%'
@@ -5450,7 +5556,7 @@ ON agents USING GIN(name gin_trgm_ops);
 
 适合 Agent 名称搜索、题库搜索、文档标题搜索等场景。
 
-#### 4\. 不满足联合索引前导条件
+##### 4. 不满足联合索引前导条件
 
 例如存在：
 
@@ -5469,7 +5575,7 @@ WHERE created_at >= :start_time
 
 如果系统存在大量跨租户的时间范围统计，可以单独建立时间索引，或者根据数据规模考虑 BRIN。
 
-#### 5\. 查询结果占整张表比例过高
+##### 5. 查询结果占整张表比例过高
 
 假设 100 万条任务中，有 98 万条是 succeeded。
 
@@ -5496,7 +5602,7 @@ WHERE status = 'succeeded';
 
 低基数字段也有建立索引的价值，例如只有 1% 的任务处于 pending 状态，此时根据 pending 查询仍然具有很好的过滤效果。
 
-#### 6\. OR、NOT IN、IS NULL 是否会导致索引失效？
+##### 6. OR、NOT IN、IS NULL 是否会导致索引失效？
 
 这些条件都可能使用索引。
 
@@ -5509,26 +5615,24 @@ WHERE agent_id = 1001
 
 对于此类问题，应结合索引类型、数据分布和执行计划进行判断。
 
-#### 常见问题归纳
+##### 常见问题归纳
 
 | 查询方式 | 优化思路 |
 |--------|--------|
 | 对字段使用函数 | 改写查询或创建表达式索引 |
 | 类型转换 | 保持参数与字段类型一致 |
-| 前导模糊匹配 | 使用 pg\_trgm 等适合的索引 |
+| 前导模糊匹配 | 使用 pg_trgm 等适合的索引 |
 | 缺少联合索引前导条件 | 调整索引结构 |
 | 返回数据过多 | 减少查询范围或接受顺序扫描 |
 | 数据分布发生变化 | 更新优化器统计信息 |
 
 真正判断索引是否发挥作用的方法，是查看 SQL 执行计划。
 
----
-
-### 九、EXPLAIN 与 EXPLAIN ANALYZE
+#### 九、EXPLAIN 与 EXPLAIN ANALYZE
 
 这是本阶段最重要的实战工具。
 
-#### 1\. 查询优化器是什么？
+##### 1. 查询优化器是什么？
 
 当我们编写一条 SQL：
 
@@ -5543,35 +5647,32 @@ WHERE tenant_id = 1001
 
 查询优化器（Query Optimizer）负责选择执行方式。
 
-```
-SQL
- │
- ▼
-语法解析
- │
- ▼
-语义分析与查询重写
- │
- ▼
-查询优化器
- │
- ├── 方案A：全表扫描
- ├── 方案B：索引扫描
- └── 方案C：位图扫描
- │
- ▼
-选择估计成本较低的执行计划
- │
- ▼
-执行器
- │
- ▼
-返回结果
+```mermaid
+flowchart TD
+    n1["SQL"]
+    n2["▼"]
+    n3["语法解析"]
+    n4["▼"]
+    n5["语义分析与查询重写"]
+    n6["▼"]
+    n7["查询优化器"]
+    n8["方案A：全表扫描"]
+    n7 --> n8
+    n9["方案B：索引扫描"]
+    n7 --> n9
+    n10["方案C：位图扫描"]
+    n7 --> n10
+    n11["▼"]
+    n12["选择估计成本较低的执行计划"]
+    n13["▼"]
+    n14["执行器"]
+    n15["▼"]
+    n16["返回结果"]
 ```
 
 优化器需要根据表大小、索引、数据分布、预计返回行数以及 I/O 成本等因素进行决策。
 
-#### 2\. EXPLAIN
+##### 2. EXPLAIN
 
 EXPLAIN 可以查看数据库预计采用的执行计划。
 
@@ -5601,7 +5702,7 @@ Index Scan using idx_runs_tenant on agent_runs
 
 这里的 cost 是数据库内部估算的相对成本单位，不能直接理解为毫秒。
 
-#### 3\. EXPLAIN ANALYZE
+##### 3. EXPLAIN ANALYZE
 
 EXPLAIN ANALYZE 会实际执行 SQL，并记录真实执行情况。
 
@@ -5651,7 +5752,7 @@ WHERE id = :run_id;
 ROLLBACK;
 ```
 
-#### 4\. 如何阅读执行计划？
+##### 4. 如何阅读执行计划？
 
 重点观察以下五个方面。
 
@@ -5679,26 +5780,28 @@ Execution Time: 850.10 ms
 
 如果 pending 记录占比很低，可以考虑 B-tree 索引或部分索引。
 
----
+#### 十、PostgreSQL 四种常见扫描方式
 
-### 十、PostgreSQL 四种常见扫描方式
+##### 1. Sequential Scan：顺序扫描
 
-#### 1\. Sequential Scan：顺序扫描
-
-```
-Heap Table
-    │
-    ├── 扫描Page 1
-    ├── 扫描Page 2
-    ├── 扫描Page 3
-    └── ...
+```mermaid
+flowchart TD
+    n1["Heap Table"]
+    n2["扫描Page 1"]
+    n1 --> n2
+    n3["扫描Page 2"]
+    n1 --> n3
+    n4["扫描Page 3"]
+    n1 --> n4
+    n5["..."]
+    n1 --> n5
 ```
 
 直接按照数据页遍历整张表。
 
 适合小表、查询大量记录以及缺乏有效索引的场景。
 
-#### 2\. Index Scan：索引扫描
+##### 2. Index Scan：索引扫描
 
 ```
 B-tree 索引
@@ -5712,7 +5815,7 @@ B-tree 索引
 
 适合少量数据的精确查询、范围查询和利用索引顺序获取少量结果的场景。
 
-#### 3\. Index Only Scan：仅索引扫描
+##### 3. Index Only Scan：仅索引扫描
 
 ```
 索引包含全部所需字段
@@ -5726,7 +5829,7 @@ B-tree 索引
 
 适合覆盖查询，尤其是变化频率较低、可见性映射较为完整的数据。
 
-#### 4\. Bitmap Heap Scan：位图堆表扫描
+##### 4. Bitmap Heap Scan：位图堆表扫描
 
 这是 PostgreSQL 中很有特点的一种扫描方式。
 
@@ -5746,36 +5849,37 @@ Page 3
 
 Bitmap Scan 会先将需要访问的位置整理成位图，再按照数据块组织堆表访问。
 
-```
-Bitmap Index Scan
-          │
-          ▼
-  收集需要访问的位置
-          │
-          ▼
-Bitmap Heap Scan
-          │
-          ├── Page 3
-          ├── Page 5
-          └── Page 10
+```mermaid
+flowchart TD
+    n1["Bitmap Index Scan"]
+    n2["▼"]
+    n3["收集需要访问的位置"]
+    n4["▼"]
+    n5["Bitmap Heap Scan"]
+    n6["Page 3"]
+    n5 --> n6
+    n7["Page 5"]
+    n5 --> n7
+    n8["Page 10"]
+    n5 --> n8
 ```
 
 这样可以减少重复访问和随机 I/O 开销。
 
 它还可以组合多个索引：
 
-```
-tenant_id 索引 ──→ Bitmap A
-                        │
-                    Bitmap AND
-                        │
-status 索引 ─────→ Bitmap B
-                        │
-                        ▼
-                  访问目标数据页
+```mermaid
+flowchart TD
+    n1["tenant_id 索引 Bitmap A"]
+    n2["Bitmap AND"]
+    n3["status 索引 Bitmap B"]
+    n4["访问目标数据页"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
 ```
 
-#### 扫描方式总结
+##### 扫描方式总结
 
 | 扫描方式 | 典型适用场景 |
 |--------|--------|
@@ -5786,15 +5890,13 @@ status 索引 ─────→ Bitmap B
 
 可以将它们理解为数据库针对不同数据访问规模所采用的不同策略。
 
----
-
-### 十一、JOIN 的三种底层执行算法
+#### 十一、JOIN 的三种底层执行算法
 
 第一阶段学习了 INNER JOIN 和 LEFT JOIN，那些属于 SQL 的逻辑连接类型。
 
 这一阶段学习 JOIN 在数据库内部如何真正执行。
 
-#### 1\. Nested Loop Join：嵌套循环连接
+##### 1. Nested Loop Join：嵌套循环连接
 
 其思想与你编写双重循环类似。
 
@@ -5827,22 +5929,23 @@ $$
 
 例如查询某个用户的 10 个 Agent，再查询这些 Agent 的运行记录。
 
-#### 2\. Hash Join：哈希连接
+##### 2. Hash Join：哈希连接
 
 先选择一个输入数据集构建哈希表，再扫描另一个输入数据集进行匹配。
 
-```
-表A
- │
- ▼
-构建哈希表
- │
- ├── agent_id=1 → Record A
- ├── agent_id=2 → Record B
- └── agent_id=3 → Record C
-          ▲
-          │
-表B ──→ 根据关联字段查找
+```mermaid
+flowchart TD
+    n1["表A"]
+    n2["▼"]
+    n3["构建哈希表"]
+    n4["agent_id=1 → Record A"]
+    n3 --> n4
+    n5["agent_id=2 → Record B"]
+    n3 --> n5
+    n6["agent_id=3 → Record C"]
+    n3 --> n6
+    n7["▲"]
+    n8["表B ──→ 根据关联字段查找"]
 ```
 
 理想情况下，时间复杂度接近：
@@ -5853,11 +5956,11 @@ $$
 
 实际成本还受到匹配结果数量、哈希冲突和内存容量等因素影响。
 
-Hash Join 适合两个较大数据集之间的等值连接，例如根据 agent\_id 关联大量运行记录和 Agent 信息。
+Hash Join 适合两个较大数据集之间的等值连接，例如根据 agent_id 关联大量运行记录和 Agent 信息。
 
 如果哈希表无法全部放入内存，数据库可能将部分数据分批写入磁盘。
 
-#### 3\. Merge Join：归并连接
+##### 3. Merge Join：归并连接
 
 Merge Join 利用两个数据集按照连接字段有序排列的特点，通过双指针进行匹配。
 
@@ -5883,7 +5986,7 @@ Merge Join 利用两个数据集按照连接字段有序排列的特点，通过
 
 如果两个输入已经有序，连接过程可以非常高效；否则需要额外排序。
 
-#### 三种 JOIN 算法对比
+##### 三种 JOIN 算法对比
 
 | 算法 | 核心机制 | 适合场景 |
 |--------|--------|--------|
@@ -5893,13 +5996,11 @@ Merge Join 利用两个数据集按照连接字段有序排列的特点，通过
 
 数据库根据数据规模、索引、排序状态和内存情况自动选择执行算法。
 
----
-
-### 十二、深分页问题与游标分页
+#### 十二、深分页问题与游标分页
 
 这部分在实际后端开发和面试中都非常重要。
 
-#### 1\. OFFSET 分页
+##### 1. OFFSET 分页
 
 ```
 SELECT *
@@ -5927,7 +6028,7 @@ LIMIT 20 OFFSET 100000;
 
 随着页码增加，查询成本可能持续上升。
 
-#### 2\. Keyset Pagination：键集分页
+##### 2. Keyset Pagination：键集分页
 
 也经常称为游标分页（Cursor Pagination）。
 
@@ -5958,11 +6059,11 @@ ON agent_runs(created_at DESC, id DESC);
 
 数据库可以通过索引直接定位上一页结束的位置，而不必重新跳过前面所有记录。
 
-这里使用 SQL 行值比较，实现按照 created\_at 和 id 的字典序进行筛选。
+这里使用 SQL 行值比较，实现按照 created_at 和 id 的字典序进行筛选。
 
 如果任务 ID 使用 UUID，同样可以作为稳定的第二排序字段。
 
-#### 3\. 两种分页方式对比
+##### 3. 两种分页方式对比
 
 | 对比维度 | OFFSET 分页 | 游标分页 |
 |--------|--------|--------|
@@ -5974,13 +6075,11 @@ ON agent_runs(created_at DESC, id DESC);
 
 对于 AgentHub 的运行历史、工具调用轨迹和 Interview-Forge 的判题提交记录，可以优先考虑游标分页。
 
----
-
-### 十三、慢 SQL 排查与查询优化
+#### 十三、慢 SQL 排查与查询优化
 
 实际工作中，不能仅仅通过阅读 SQL 判断性能，需要结合数据库运行状态进行分析。
 
-#### 1\. 慢查询统计
+##### 1. 慢查询统计
 
 PostgreSQL 可以通过 `pg_stat_statements` 扩展收集 SQL 执行统计。
 
@@ -6003,13 +6102,13 @@ LIMIT 10;
 | 指标 | 含义 |
 |--------|--------|
 | calls | SQL 执行次数 |
-| total\_exec\_time | 累计执行时间 |
-| mean\_exec\_time | 平均执行时间 |
+| total_exec_time | 累计执行时间 |
+| mean_exec_time | 平均执行时间 |
 | rows | 累计返回或影响的行数 |
 
 某条 SQL 单次只需要 5ms，但每秒执行 1000 次，也可能成为系统的重要性能瓶颈。
 
-#### 2\. 当前连接与锁等待
+##### 2. 当前连接与锁等待
 
 通过 `pg_stat_activity` 查看当前正在执行的 SQL：
 
@@ -6026,7 +6125,7 @@ WHERE state = 'active';
 
 如果发现大量 Lock 等待，就需要进一步分析事务和锁竞争，而不是单纯增加索引。
 
-#### 3\. ANALYZE 更新统计信息
+##### 3. ANALYZE 更新统计信息
 
 优化器需要了解表的行数、字段值分布、NULL 比例和不同值数量等信息。
 
@@ -6042,7 +6141,7 @@ ANALYZE agent_runs;
 
 PostgreSQL 的 autovacuum 机制通常也会自动执行相关统计维护工作。
 
-#### 4\. 生产环境索引创建
+##### 4. 生产环境索引创建
 
 在大型业务表上建立索引可能影响正常写入。
 
@@ -6057,53 +6156,52 @@ ON agent_runs(created_at);
 
 这一功能在 Alembic 数据库迁移时非常有价值。
 
-#### 5\. 慢 SQL 的完整排查流程
+##### 5. 慢 SQL 的完整排查流程
 
-```
-发现接口响应缓慢
-       │
-       ▼
-确认数据库是否为瓶颈
-       │
-       ├── 连接池耗尽？
-       ├── 锁等待？
-       └── SQL执行缓慢？
-               │
-               ▼
-      pg_stat_statements
-               │
-               ▼
-        找到高成本SQL
-               │
-               ▼
-     EXPLAIN ANALYZE + BUFFERS
-               │
-               ├── 扫描过多数据
-               ├── 索引设计不合理
-               ├── JOIN重复执行
-               ├── 排序发生磁盘溢写
-               └── 行数估计不准确
-                       │
-                       ▼
-              针对原因进行优化
-                       │
-                       ▼
-                对比优化前后指标
+```mermaid
+flowchart TD
+    n1["发现接口响应缓慢"]
+    n2["▼"]
+    n3["确认数据库是否为瓶颈"]
+    n4["连接池耗尽？"]
+    n3 --> n4
+    n5["锁等待？"]
+    n3 --> n5
+    n6["SQL执行缓慢？"]
+    n3 --> n6
+    n7["▼"]
+    n8["pg_stat_statements"]
+    n9["▼"]
+    n10["找到高成本SQL"]
+    n11["▼"]
+    n12["EXPLAIN ANALYZE + BUFFERS"]
+    n13["扫描过多数据"]
+    n6 --> n13
+    n14["索引设计不合理"]
+    n6 --> n14
+    n15["JOIN重复执行"]
+    n6 --> n15
+    n16["排序发生磁盘溢写"]
+    n6 --> n16
+    n17["行数估计不准确"]
+    n6 --> n17
+    n18["▼"]
+    n19["针对原因进行优化"]
+    n20["▼"]
+    n21["对比优化前后指标"]
 ```
 
 对于实际项目，优先优化高频、高累计耗时的 SQL，并结合接口 P95、P99 延迟评价整体效果。
 
----
-
 ### 第二部分：结合自己的 AI Agent 项目
 
-### 十四、AgentHub 的索引设计
+#### 十四、AgentHub 的索引设计
 
 索引设计应该从系统的实际查询需求出发，而不是从数据库字段出发。
 
 下面以 AgentHub 的业务场景构建一套参考索引方案。
 
-#### 场景一：查询用户的 Agent 运行历史
+##### 场景一：查询用户的 Agent 运行历史
 
 ```
 SELECT id, status, created_at
@@ -6129,20 +6227,22 @@ INCLUDE (status);
 
 这里同时利用了：
 
-```
-tenant_id、agent_id
-    └── 等值条件定位
-
-created_at、id
-    └── 排序与游标分页
-
-status
-    └── 覆盖查询
+```mermaid
+flowchart TD
+    n1["tenant_id、agent_id"]
+    n2["等值条件定位"]
+    n1 --> n2
+    n3["created_at、id"]
+    n4["排序与游标分页"]
+    n3 --> n4
+    n5["status"]
+    n6["覆盖查询"]
+    n5 --> n6
 ```
 
 一条联合索引可以同时服务过滤、排序、分页和结果返回。
 
-#### 场景二：Worker 领取待执行评测任务
+##### 场景二：Worker 领取待执行评测任务
 
 ```
 SELECT id
@@ -6164,7 +6264,7 @@ WHERE status = 'pending';
 
 下一阶段学习 `FOR UPDATE SKIP LOCKED` 后，就可以将索引优化与多个 Worker 的并发任务领取结合起来。
 
-#### 场景三：查询 Agent 工具调用记录
+##### 场景三：查询 Agent 工具调用记录
 
 ```
 SELECT *
@@ -6189,7 +6289,7 @@ ON tool_calls USING GIN(arguments);
 
 前者服务于运行轨迹查询，后者服务于动态参数检索。
 
-#### 场景四：评测结果与指标统计
+##### 场景四：评测结果与指标统计
 
 ```
 SELECT
@@ -6208,28 +6308,26 @@ CREATE INDEX idx_eval_results_run
 ON evaluation_results(evaluation_run_id);
 ```
 
-如果查询非常频繁，再评估是否有必要建立包含 model\_name、score、latency\_ms 的覆盖索引。
+如果查询非常频繁，再评估是否有必要建立包含 model_name、score、latency_ms 的覆盖索引。
 
 对于规模较大的评测统计，还可以考虑预聚合统计表，将已经完成的评测指标提前汇总。
 
 这与你之前 AgentHub 的评分器 Registry、评测结果聚合和多场景指标体系能够很好地结合。
 
----
-
-### 十五、Interview-Forge 的索引设计
+#### 十五、Interview-Forge 的索引设计
 
 在线判题系统中的常见查询，也可以统一使用本阶段学过的索引技术。
 
 | 业务功能 | 查询条件 | 推荐索引 |
 |--------|--------|--------|
-| 用户提交历史 | user\_id + created\_at | 联合 B-tree |
-| 题目提交记录 | problem\_id + created\_at | 联合 B-tree |
-| 查询通过记录 | user\_id + status | 联合索引或部分索引 |
+| 用户提交历史 | user_id + created_at | 联合 B-tree |
+| 题目提交记录 | problem_id + created_at | 联合 B-tree |
+| 查询通过记录 | user_id + status | 联合索引或部分索引 |
 | 判题任务领取 | status = pending | 部分索引 |
-| 题目名称搜索 | LIKE '%keyword%' | GIN + pg\_trgm |
-| 判题用例结果 | submission\_id | B-tree |
-| 海量执行日志 | created\_at | B-tree 或 BRIN |
-| 防止重复提交 | user\_id + request\_id | 联合唯一约束 |
+| 题目名称搜索 | LIKE '%keyword%' | GIN + pg_trgm |
+| 判题用例结果 | submission_id | B-tree |
+| 海量执行日志 | created_at | B-tree 或 BRIN |
+| 防止重复提交 | user_id + request_id | 联合唯一约束 |
 
 例如统计用户已经解决的题目：
 
@@ -6250,9 +6348,7 @@ WHERE status = 'accepted';
 
 这样数据库只需要重点扫描已经通过的提交记录。
 
----
-
-### 十六、如何评估索引优化效果？
+#### 十六、如何评估索引优化效果？
 
 假设需要优化 AgentHub 的运行历史查询，可以进行以下对照实验。
 
@@ -6310,11 +6406,9 @@ ORDER BY idx_scan DESC;
 
 对于简历中的数据库优化成果，后续可以使用真实对照实验获取量化结果，而不是仅仅描述使用了 PostgreSQL 索引。
 
----
-
 ### 第三部分：高频面试题与结构化回答
 
-### Q1. 什么是数据库索引？索引有什么优缺点？
+#### Q1. 什么是数据库索引？索引有什么优缺点？
 
 数据库索引是一种辅助数据访问的数据结构，通过额外存储索引信息，减少查询时需要扫描的数据量。
 
@@ -6324,7 +6418,7 @@ ORDER BY idx_scan DESC;
 
 因此索引设计需要根据查询频率、数据分布和读写比例进行权衡。
 
-### Q2. 为什么数据库索引使用 B+ 树，而不是红黑树或哈希表？
+#### Q2. 为什么数据库索引使用 B+ 树，而不是红黑树或哈希表？
 
 主要从磁盘 I/O、树结构和查询能力三个方面考虑。
 
@@ -6338,7 +6432,7 @@ ORDER BY idx_scan DESC;
 
 因此 B+ 树更适合关系型数据库的综合查询需求。
 
-### Q3. B 树和 B+ 树有什么区别？
+#### Q3. B 树和 B+ 树有什么区别？
 
 两者都是多路平衡搜索树，主要区别在于数据存储位置和范围访问方式。
 
@@ -6350,7 +6444,7 @@ B+ 树的内部节点主要保存搜索关键字和子节点指针，数据记�
 
 因此 B+ 树通常具有更高的分支数量、更稳定的查询路径和更好的范围查询能力。
 
-### Q4. 什么是聚簇索引和非聚簇索引？
+#### Q4. 什么是聚簇索引和非聚簇索引？
 
 聚簇索引将表数据与索引结构组织在一起，索引叶子节点保存完整数据行。
 
@@ -6362,7 +6456,7 @@ InnoDB 的二级索引通常保存对应主键值，需要获取其他字段时�
 
 PostgreSQL 采用堆表结构，主键索引和普通索引均与表数据分开存储，通过 TID 定位数据行。
 
-### Q5. 什么是回表？如何减少回表？
+#### Q5. 什么是回表？如何减少回表？
 
 在 MySQL InnoDB 中，通过二级索引查询时，如果索引中没有包含全部所需字段，数据库需要根据索引中的主键值再次访问聚簇索引，这个过程称为回表。
 
@@ -6374,7 +6468,7 @@ PostgreSQL 采用堆表结构，主键索引和普通索引均与表数据分开
 
 PostgreSQL 则可以通过覆盖索引和 Index Only Scan 减少对堆表的访问。
 
-### Q6. 什么是联合索引？最左前缀原则是什么？
+#### Q6. 什么是联合索引？最左前缀原则是什么？
 
 联合索引是由多个字段共同组成的索引，其数据按照索引字段的定义顺序进行组织。
 
@@ -6384,7 +6478,7 @@ PostgreSQL 则可以通过覆盖索引和 Index Only Scan 减少对堆表的访�
 
 这一原则源于联合索引的有序组织方式。现代数据库也可能通过跳跃扫描等优化利用非前导列，实际效果需要结合执行计划判断。
 
-### Q7. 如何设计联合索引的字段顺序？
+#### Q7. 如何设计联合索引的字段顺序？
 
 主要根据查询条件、排序要求和索引复用需求设计。
 
@@ -6392,11 +6486,11 @@ PostgreSQL 则可以通过覆盖索引和 Index Only Scan 减少对堆表的访�
 
 同时需要考虑其他查询能否复用索引的前导字段，以及字段的数据分布和过滤能力。
 
-例如多租户系统经常根据 tenant\_id、agent\_id 查询运行记录，并按照 created\_at 排序，可以建立 `(tenant_id, agent_id, created_at)` 联合索引。
+例如多租户系统经常根据 tenant_id、agent_id 查询运行记录，并按照 created_at 排序，可以建立 `(tenant_id, agent_id, created_at)` 联合索引。
 
 最终通过 EXPLAIN ANALYZE 验证索引效果。
 
-### Q8. 什么是覆盖索引？与索引条件下推有什么区别？
+#### Q8. 什么是覆盖索引？与索引条件下推有什么区别？
 
 覆盖索引是指查询所需要的数据全部包含在索引中，可以尽可能直接从索引返回结果，避免额外访问完整数据行。
 
@@ -6404,7 +6498,7 @@ PostgreSQL 则可以通过覆盖索引和 Index Only Scan 减少对堆表的访�
 
 两者的核心区别是覆盖索引主要用于消除回表，索引条件下推主要用于减少回表次数。
 
-### Q9. 哪些情况下索引可能无法有效使用？
+#### Q9. 哪些情况下索引可能无法有效使用？
 
 主要包括以下几类情况：
 
@@ -6416,7 +6510,7 @@ PostgreSQL 则可以通过覆盖索引和 Index Only Scan 减少对堆表的访�
 
 可以通过查询改写、表达式索引、联合索引调整和更新统计信息等方式进行优化，并通过执行计划验证。
 
-### Q10. 为什么建立了索引，数据库仍然选择全表扫描？
+#### Q10. 为什么建立了索引，数据库仍然选择全表扫描？
 
 数据库查询优化器采用基于成本的执行计划选择机制。
 
@@ -6426,7 +6520,7 @@ PostgreSQL 则可以通过覆盖索引和 Index Only Scan 减少对堆表的访�
 
 因此索引存在只代表数据库拥有一种访问路径，具体执行方式由优化器根据估计成本决定。
 
-### Q11. PostgreSQL 有哪些索引类型？如何选择？
+#### Q11. PostgreSQL 有哪些索引类型？如何选择？
 
 PostgreSQL 支持 B-tree、Hash、GIN、GiST、SP-GiST 和 BRIN 等索引类型。
 
@@ -6442,7 +6536,7 @@ BRIN 适合规模较大且字段值与物理数据分布具有较强相关性的
 
 实际选型主要取决于数据类型和查询操作。
 
-### Q12. 什么是 GIN 索引？为什么适合 JSONB？
+#### Q12. 什么是 GIN 索引？为什么适合 JSONB？
 
 GIN 是一种通用倒排索引结构，通过提取数据中的多个可检索元素，建立元素到对应记录的映射关系。
 
@@ -6452,7 +6546,7 @@ JSONB 对象可能包含多个 Key、Value 和嵌套结构，GIN 可以将其中
 
 其代价是一个数据行可能对应多个索引项，因此写入和索引维护开销可能较高。
 
-### Q13. EXPLAIN 和 EXPLAIN ANALYZE 有什么区别？
+#### Q13. EXPLAIN 和 EXPLAIN ANALYZE 有什么区别？
 
 EXPLAIN 用于查看查询优化器生成的执行计划，包括预计扫描方式、执行成本和输出行数。
 
@@ -6462,7 +6556,7 @@ EXPLAIN ANALYZE 会实际执行 SQL，并记录真实执行时间、实际行数
 
 实际性能优化中，可以通过比较预计行数与实际行数，分析扫描方式、过滤成本和 I/O 开销，定位查询瓶颈。
 
-### Q14. PostgreSQL 有哪些常见的扫描方式？
+#### Q14. PostgreSQL 有哪些常见的扫描方式？
 
 主要包括 Seq Scan、Index Scan、Index Only Scan 和 Bitmap Heap Scan。
 
@@ -6476,7 +6570,7 @@ Bitmap Heap Scan 先收集索引匹配位置，再按照数据块组织访问，
 
 优化器根据数据规模和访问成本选择扫描方式。
 
-### Q15. 数据库 JOIN 有哪些底层执行算法？
+#### Q15. 数据库 JOIN 有哪些底层执行算法？
 
 主要包括 Nested Loop Join、Hash Join 和 Merge Join。
 
@@ -6488,7 +6582,7 @@ Merge Join 利用两个有序数据集，通过类似双指针归并的方式进
 
 数据库根据数据规模、索引、内存和排序情况选择相应的连接算法。
 
-### Q16. 什么是深分页？如何优化？
+#### Q16. 什么是深分页？如何优化？
 
 深分页指使用较大的 OFFSET 查询后面页码的数据。
 
@@ -6496,15 +6590,15 @@ Merge Join 利用两个有序数据集，通过类似双指针归并的方式进
 
 常见优化方案是使用键集分页，通过上一页最后一条记录的排序字段作为下一页查询条件。
 
-例如根据 created\_at 和 id 建立联合索引，直接定位到下一页开始的位置。
+例如根据 created_at 和 id 建立联合索引，直接定位到下一页开始的位置。
 
 这种方式能够减少无效扫描，使历史记录、日志和信息流等连续分页查询具有更加稳定的性能。
 
-### Q17. 如何排查和优化慢 SQL？
+#### Q17. 如何排查和优化慢 SQL？
 
 我通常从瓶颈定位、执行计划分析、针对性优化和效果验证四个阶段进行处理。
 
-首先，通过慢查询日志或 pg\_stat\_statements 找到高频、高耗时的 SQL，并排除连接池和锁等待问题。
+首先，通过慢查询日志或 pg_stat_statements 找到高频、高耗时的 SQL，并排除连接池和锁等待问题。
 
 其次，通过 EXPLAIN ANALYZE 分析扫描方式、实际行数、索引使用、JOIN 执行和数据页访问情况。
 
@@ -6512,7 +6606,7 @@ Merge Join 利用两个有序数据集，通过类似双指针归并的方式进
 
 最后通过对照测试比较执行时间、P95 延迟、数据页访问量和写入开销，验证优化效果。
 
-### Q18. 为什么不能给数据库的每个字段都建立索引？
+#### Q18. 为什么不能给数据库的每个字段都建立索引？
 
 因为索引本质上是通过空间和写入成本换取读取性能。
 
@@ -6522,11 +6616,9 @@ Merge Join 利用两个有序数据集，通过类似双指针归并的方式进
 
 因此索引应该根据真实查询需求设计，优先覆盖高频过滤、关联、排序和唯一性约束等场景，并定期检查索引使用情况。
 
----
-
 ### 第四部分：本阶段重点总结
 
-### 一、知识掌握优先级
+#### 一、知识掌握优先级
 
 | 知识点 | 重要程度 | 掌握要求 |
 |--------|--------|--------|
@@ -6545,7 +6637,7 @@ Merge Join 利用两个有序数据集，通过类似双指针归并的方式进
 | BRIN、GiST | ★★★☆☆ | 理解适用场景 |
 | 慢 SQL 排查 | ★★★★★ | 建立完整分析思路 |
 
-### 二、PostgreSQL 与 MySQL 核心对照
+#### 二、PostgreSQL 与 MySQL 核心对照
 
 | 知识点 | PostgreSQL | MySQL InnoDB |
 |--------|--------|--------|
@@ -6556,50 +6648,76 @@ Merge Join 利用两个有序数据集，通过类似双指针归并的方式进
 | 附加索引字段 | INCLUDE | 通常通过联合索引实现 |
 | 部分索引 | 原生支持 | 无直接对应机制 |
 | JSON 索引 | GIN、表达式索引 | 生成列、函数索引等 |
-| 模糊查询优化 | pg\_trgm | 全文索引等 |
+| 模糊查询优化 | pg_trgm | 全文索引等 |
 | 查询计划 | EXPLAIN ANALYZE | EXPLAIN ANALYZE |
 | JOIN 算法 | Nested Loop、Hash、Merge | Nested Loop、Hash 等 |
 | 统计维护 | ANALYZE | ANALYZE TABLE |
 
-### 三、本阶段知识体系
+#### 三、本阶段知识体系
 
-```
-数据库索引与查询优化
-│
-├── 索引原理
-│   ├── 磁盘I/O与数据页
-│   ├── B树与B+树
-│   └── 索引的读写成本
-│
-├── 数据组织
-│   ├── PostgreSQL堆表
-│   ├── InnoDB聚簇索引
-│   ├── 二级索引
-│   ├── 回表
-│   └── 覆盖索引
-│
-├── 索引设计
-│   ├── 单列索引
-│   ├── 联合索引
-│   ├── 最左前缀原则
-│   ├── GIN倒排索引
-│   ├── 部分索引
-│   └── 表达式索引
-│
-├── 查询执行
-│   ├── 查询优化器
-│   ├── Seq Scan
-│   ├── Index Scan
-│   ├── Index Only Scan
-│   ├── Bitmap Heap Scan
-│   └── 三种JOIN算法
-│
-└── 性能优化
-    ├── 索引无法有效使用
-    ├── EXPLAIN ANALYZE
-    ├── 深分页
-    ├── 慢SQL排查
-    └── Agent项目索引设计
+```mermaid
+flowchart TD
+    n1["数据库索引与查询优化"]
+    n2["索引原理"]
+    n1 --> n2
+    n3["磁盘I/O与数据页"]
+    n2 --> n3
+    n4["B树与B+树"]
+    n2 --> n4
+    n5["索引的读写成本"]
+    n2 --> n5
+    n6["数据组织"]
+    n1 --> n6
+    n7["PostgreSQL堆表"]
+    n6 --> n7
+    n8["InnoDB聚簇索引"]
+    n6 --> n8
+    n9["二级索引"]
+    n6 --> n9
+    n10["回表"]
+    n6 --> n10
+    n11["覆盖索引"]
+    n6 --> n11
+    n12["索引设计"]
+    n1 --> n12
+    n13["单列索引"]
+    n12 --> n13
+    n14["联合索引"]
+    n12 --> n14
+    n15["最左前缀原则"]
+    n12 --> n15
+    n16["GIN倒排索引"]
+    n12 --> n16
+    n17["部分索引"]
+    n12 --> n17
+    n18["表达式索引"]
+    n12 --> n18
+    n19["查询执行"]
+    n1 --> n19
+    n20["查询优化器"]
+    n19 --> n20
+    n21["Seq Scan"]
+    n19 --> n21
+    n22["Index Scan"]
+    n19 --> n22
+    n23["Index Only Scan"]
+    n19 --> n23
+    n24["Bitmap Heap Scan"]
+    n19 --> n24
+    n25["三种JOIN算法"]
+    n19 --> n25
+    n26["性能优化"]
+    n1 --> n26
+    n27["索引无法有效使用"]
+    n26 --> n27
+    n28["EXPLAIN ANALYZE"]
+    n26 --> n28
+    n29["深分页"]
+    n26 --> n29
+    n30["慢SQL排查"]
+    n26 --> n30
+    n31["Agent项目索引设计"]
+    n26 --> n31
 ```
 
 至此，第三阶段完成。
@@ -6655,9 +6773,9 @@ flowchart TD
 
 ### 第一部分：核心知识学习
 
-### 一、数据库事务（Transaction）
+#### 一、数据库事务（Transaction）
 
-#### 1\. 什么是事务？
+##### 1. 什么是事务？
 
 事务是由一个或多个数据库操作组成的逻辑工作单元，这些操作作为一个整体提交或回滚。
 
@@ -6691,26 +6809,24 @@ COMMIT;
 
 执行流程：
 
-```
-BEGIN
-  │
-  ▼
-创建评测任务
-  │
-  ▼
-扣减用户额度
-  │
-  ▼
-创建任务事件
-  │
-  ├── 全部成功 → COMMIT
-  │
-  └── 出现错误 → ROLLBACK
+```mermaid
+flowchart TD
+    n1["BEGIN"]
+    n2["▼"]
+    n3["创建评测任务"]
+    n4["▼"]
+    n5["扣减用户额度"]
+    n6["▼"]
+    n7["创建任务事件"]
+    n8["全部成功 → COMMIT"]
+    n7 --> n8
+    n9["出现错误 → ROLLBACK"]
+    n7 --> n9
 ```
 
 这里假设用户额度已经通过可靠的条件更新或约束检查。
 
-#### 2\. 事务常用命令
+##### 2. 事务常用命令
 
 | 命令 | 作用 |
 |--------|--------|
@@ -6740,7 +6856,7 @@ COMMIT;
 
 最终 Agent 记录被保留，工具关联记录被回滚。
 
-#### 3\. 自动提交（Autocommit）
+##### 3. 自动提交（Autocommit）
 
 如果没有显式开启事务，PostgreSQL 服务端通常会将单条 SQL 放在一个隐式事务中执行。
 
@@ -6764,9 +6880,7 @@ Python驱动 / ORM的事务管理方式
 
 SQLAlchemy 的事务生命周期将在第六阶段详细学习。
 
----
-
-### 二、ACID：数据库事务的四大特性
+#### 二、ACID：数据库事务的四大特性
 
 ACID 是描述数据库事务核心性质的四个概念。
 
@@ -6777,7 +6891,7 @@ ACID 是描述数据库事务核心性质的四个概念。
 | 隔离性 | Isolation | 并发事务按照规定的隔离语义执行 |
 | 持久性 | Durability | 已提交的数据在故障后能够恢复 |
 
-#### 1\. 原子性（Atomicity）
+##### 1. 原子性（Atomicity）
 
 例如账户转账：
 
@@ -6804,7 +6918,7 @@ COMMIT;
 
 PostgreSQL 通过事务状态、MVCC 和日志恢复等机制实现事务原子性；MySQL InnoDB 则主要通过 Undo Log 等机制支持事务回滚。
 
-#### 2\. 一致性（Consistency）
+##### 2. 一致性（Consistency）
 
 一致性要求事务执行前后的数据满足数据库约束和业务规则。
 
@@ -6832,7 +6946,7 @@ Agent运行记录必须关联有效的Agent。
 正确的业务逻辑
 ```
 
-#### 3\. 隔离性（Isolation）
+##### 3. 隔离性（Isolation）
 
 当多个事务同时操作数据库时，需要控制它们之间的相互影响。
 
@@ -6848,7 +6962,7 @@ Agent运行记录必须关联有效的Agent。
 
 隔离级别越严格，允许出现的并发现象通常越少，但也可能增加等待、冲突或事务重试成本。
 
-#### 4\. 持久性（Durability）
+##### 4. 持久性（Durability）
 
 事务提交后，即使数据库进程崩溃，也应该能够根据持久化机制恢复已经提交的数据。
 
@@ -6858,7 +6972,7 @@ MySQL InnoDB 主要通过 Redo Log 等机制实现崩溃恢复。
 
 下一阶段将专门讲解 WAL、Redo Log、Undo Log 和 Binlog。
 
-#### ACID 的整体关系
+##### ACID 的整体关系
 
 ```
 原子性：保证操作作为整体完成
@@ -6870,53 +6984,59 @@ MySQL InnoDB 主要通过 Redo Log 等机制实现崩溃恢复。
 一致性：保证数据最终满足约束与业务规则
 ```
 
----
-
-### 三、并发事务可能产生哪些问题？
+#### 三、并发事务可能产生哪些问题？
 
 这是理解事务隔离级别和 MVCC 的前提。
 
-#### 1\. 脏读（Dirty Read）
+##### 1. 脏读（Dirty Read）
 
 一个事务读取到了另一个事务尚未提交的数据。
 
 假设初始余额为 1000：
 
-```
-时间       事务 A                 事务 B
-─────────────────────────────────────────
- T1       BEGIN
- T2       余额修改为800
- T3                              读取余额800
- T4       ROLLBACK
-─────────────────────────────────────────
-
-最终余额：1000
-事务B读取的800从未正式提交。
+```mermaid
+flowchart TD
+    n1["时间 事务 A 事务 B"]
+    n2["T1 BEGIN"]
+    n3["T2 余额修改为800"]
+    n4["T3 读取余额800"]
+    n5["T4 ROLLBACK"]
+    n6["最终余额：1000"]
+    n7["事务B读取的800从未正式提交。"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
 ```
 
 事务 B 读取了一个后来被回滚的数据，这就是脏读。
 
-#### 2\. 不可重复读（Non-repeatable Read）
+##### 2. 不可重复读（Non-repeatable Read）
 
 同一个事务两次读取同一条记录，得到不同的结果。
 
-```
-时间       事务 A                 事务 B
-─────────────────────────────────────────
- T1       BEGIN
- T2       读取余额1000
- T3                              修改余额为800
- T4                              COMMIT
- T5       再次读取余额800
-─────────────────────────────────────────
+```mermaid
+flowchart TD
+    n1["时间 事务 A 事务 B"]
+    n2["T1 BEGIN"]
+    n3["T2 读取余额1000"]
+    n4["T3 修改余额为800"]
+    n5["T4 COMMIT"]
+    n6["T5 再次读取余额800"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
 ```
 
 第一次读取 1000，第二次读取 800。
 
 不可重复读关注的是**同一条记录的内容发生变化**。
 
-#### 3\. 幻读（Phantom Read）
+##### 3. 幻读（Phantom Read）
 
 同一个事务使用相同的查询条件执行两次查询，发现满足条件的记录集合发生变化。
 
@@ -6928,37 +7048,44 @@ FROM agent_runs
 WHERE status = 'pending';
 ```
 
-```
-时间       事务 A                 事务 B
-─────────────────────────────────────────
- T1       查询待执行任务：10条
- T2                              新增待执行任务
- T3                              COMMIT
- T4       再次查询：11条
-─────────────────────────────────────────
+```mermaid
+flowchart TD
+    n1["时间 事务 A 事务 B"]
+    n2["T1 查询待执行任务：10条"]
+    n3["T2 新增待执行任务"]
+    n4["T3 COMMIT"]
+    n5["T4 再次查询：11条"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 幻读关注的是**满足查询条件的数据集合发生变化**。
 
-#### 4\. 更新丢失（Lost Update）
+##### 4. 更新丢失（Lost Update）
 
 两个事务根据同一个旧值进行计算，后提交的更新覆盖前一个更新。
 
 假设 Token 使用量初始为 1000：
 
-```
-时间       事务 A                 事务 B
-─────────────────────────────────────────
- T1       读取1000
- T2                              读取1000
- T3       计算1000+500
- T4                              计算1000+300
- T5       写入1500并提交
- T6                              写入1300并提交
-─────────────────────────────────────────
-
-最终结果：1300
-正确结果：1800
+```mermaid
+flowchart TD
+    n1["时间 事务 A 事务 B"]
+    n2["T1 读取1000"]
+    n3["T2 读取1000"]
+    n4["T3 计算1000+500"]
+    n5["T4 计算1000+300"]
+    n6["T5 写入1500并提交"]
+    n7["T6 写入1300并提交"]
+    n8["最终结果：1300"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
+    n7 --> n8
 ```
 
 解决方案包括原子更新：
@@ -6973,7 +7100,7 @@ WHERE id = 1;
 
 这与 Redis 中 `GET + SET` 和 `INCRBY` 的区别属于同一种并发问题。
 
-#### 5\. 写偏斜（Write Skew）
+##### 5. 写偏斜（Write Skew）
 
 这是理解 MVCC 和 Serializable 隔离级别时非常有价值的进阶知识。
 
@@ -7007,7 +7134,7 @@ Provider B：关闭
 
 写偏斜通常涉及跨记录的业务约束。可以通过锁定相关资源、数据库约束或 Serializable 隔离级别等方式处理。
 
-#### 并发异常总结
+##### 并发异常总结
 
 | 问题 | 核心表现 |
 |--------|--------|
@@ -7017,9 +7144,7 @@ Provider B：关闭
 | 更新丢失 | 一个事务的更新被另一个事务覆盖 |
 | 写偏斜 | 多个事务分别修改不同数据，最终违反共同约束 |
 
----
-
-### 四、事务隔离级别
+#### 四、事务隔离级别
 
 SQL 标准定义了四种事务隔离级别。
 
@@ -7032,13 +7157,13 @@ SQL 标准定义了四种事务隔离级别。
 
 这是 SQL 标准规定的最低隔离要求，具体数据库实现可能提供更严格的保障。
 
-#### 1\. Read Uncommitted：读未提交
+##### 1. Read Uncommitted：读未提交
 
 允许事务读取其他事务尚未提交的数据，隔离程度最低。
 
 PostgreSQL 虽然接受该隔离级别的设置，但实际按照 Read Committed 执行，因此不会产生脏读。
 
-#### 2\. Read Committed：读已提交
+##### 2. Read Committed：读已提交
 
 每条普通查询只能读取查询开始时已经提交的数据，以及当前事务自身的修改。
 
@@ -7056,7 +7181,7 @@ PostgreSQL 虽然接受该隔离级别的设置，但实际按照 Read Committed
 
 **这是 PostgreSQL 的默认事务隔离级别。**
 
-#### 3\. Repeatable Read：可重复读
+##### 3. Repeatable Read：可重复读
 
 事务中的普通查询使用相对固定的事务快照。
 
@@ -7076,27 +7201,30 @@ PostgreSQL 的 Repeatable Read 基于快照隔离，可以避免脏读、不可�
 
 **MySQL InnoDB 默认使用 Repeatable Read。**
 
-#### 4\. Serializable：可串行化
+##### 4. Serializable：可串行化
 
 最高的标准事务隔离级别。
 
 其目标是让多个并发事务的执行结果，等价于这些事务按照某种顺序串行执行的结果。
 
-```
-实际执行：
-
-事务A ────────────
-事务B    ────────────
-事务C        ────────────
-
-最终效果等价于：
-
-事务A → 事务B → 事务C
+```mermaid
+flowchart TD
+    n1["实际执行："]
+    n2["事务A"]
+    n3["事务B"]
+    n4["事务C"]
+    n5["最终效果等价于："]
+    n6["事务A 事务B 事务C"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
 ```
 
 PostgreSQL 使用 SSI（Serializable Snapshot Isolation，可串行化快照隔离），在快照隔离基础上检测危险的事务读写依赖关系，必要时中止某个事务，要求应用重新执行。
 
-#### 5\. PostgreSQL 与 MySQL 隔离级别对比
+##### 5. PostgreSQL 与 MySQL 隔离级别对比
 
 | 知识点 | PostgreSQL | MySQL InnoDB |
 |--------|--------|--------|
@@ -7107,7 +7235,7 @@ PostgreSQL 使用 SSI（Serializable Snapshot Isolation，可串行化快照隔�
 | RR 幻读处理 | 快照隔离 | 快照读及相应的锁机制 |
 | Serializable | SSI | 更严格的锁与隔离机制 |
 
-#### 6\. 如何设置隔离级别？
+##### 6. 如何设置隔离级别？
 
 PostgreSQL：
 
@@ -7128,13 +7256,11 @@ SHOW transaction_isolation;
 
 对于普通 Web 后端业务，PostgreSQL 默认的 Read Committed 通常已经足够。复杂的并发业务可以结合原子 SQL、行锁或更严格的隔离级别解决。
 
----
-
-### 五、MVCC：多版本并发控制
+#### 五、MVCC：多版本并发控制
 
 MVCC（Multi-Version Concurrency Control）是关系型数据库中非常重要的并发控制机制。
 
-#### 1\. 为什么需要 MVCC？
+##### 1. 为什么需要 MVCC？
 
 假设一个事务正在修改用户余额，另一个事务需要查询余额。
 
@@ -7173,34 +7299,38 @@ MVCC 的解决思路是：**为同一条逻辑记录保留多个数据版本，�
 
 这样，普通读取操作就可以与写入操作并发执行。
 
-#### 2\. MVCC 的核心组成
+##### 2. MVCC 的核心组成
 
-```
-MVCC
-│
-├── 数据版本
-│   └── 保存数据修改前后的不同状态
-│
-├── 事务标识
-│   └── 识别创建或修改版本的事务
-│
-├── Snapshot / Read View
-│   └── 描述事务能够看到的数据范围
-│
-├── 可见性判断
-│   └── 选择当前事务应该读取的版本
-│
-└── 历史版本清理
-    └── 回收不再被需要的版本
+```mermaid
+flowchart TD
+    n1["MVCC"]
+    n2["数据版本"]
+    n1 --> n2
+    n3["保存数据修改前后的不同状态"]
+    n2 --> n3
+    n4["事务标识"]
+    n1 --> n4
+    n5["识别创建或修改版本的事务"]
+    n4 --> n5
+    n6["Snapshot / Read View"]
+    n1 --> n6
+    n7["描述事务能够看到的数据范围"]
+    n6 --> n7
+    n8["可见性判断"]
+    n1 --> n8
+    n9["选择当前事务应该读取的版本"]
+    n8 --> n9
+    n10["历史版本清理"]
+    n1 --> n10
+    n11["回收不再被需要的版本"]
+    n10 --> n11
 ```
 
 PostgreSQL 和 MySQL InnoDB 都使用 MVCC，但具体实现方式存在较大区别。
 
----
+#### 六、PostgreSQL 的 MVCC 实现
 
-### 六、PostgreSQL 的 MVCC 实现
-
-#### 1\. Tuple：元组版本
+##### 1. Tuple：元组版本
 
 PostgreSQL 的一条逻辑记录可以对应多个物理元组版本。
 
@@ -7221,23 +7351,20 @@ WHERE id = 1;
 
 PostgreSQL 通常不会直接覆盖原来的元组，而是创建一个新的元组版本。
 
-```
-Heap Table
-
-旧版本：
-┌──────────────────────────┐
-│ id=1 | balance=1000      │
-└──────────────────────────┘
-
-新版本：
-┌──────────────────────────┐
-│ id=1 | balance=800       │
-└──────────────────────────┘
+```mermaid
+flowchart TD
+    n1["Heap Table"]
+    n2["旧版本："]
+    n3["id=1 | balance=1000"]
+    n2 --> n3
+    n4["新版本："]
+    n5["id=1 | balance=800"]
+    n4 --> n5
 ```
 
 旧版本会继续保留一段时间，供仍然需要读取旧数据的事务使用。
 
-#### 2\. xmin 与 xmax
+##### 2. xmin 与 xmax
 
 PostgreSQL 的每个元组具有一些系统字段。
 
@@ -7267,27 +7394,29 @@ xmax    = 0
 
 事务 200 修改该记录后，可以简化理解为：
 
-```
-旧版本 V1
-┌──────────────────────┐
-│ balance = 1000       │
-│ xmin = 100           │
-│ xmax = 200           │
-└──────────────────────┘
-
-新版本 V2
-┌──────────────────────┐
-│ balance = 800        │
-│ xmin = 200           │
-│ xmax = 0             │
-└──────────────────────┘
+```mermaid
+flowchart TD
+    n1["旧版本 V1"]
+    n2["balance = 1000"]
+    n1 --> n2
+    n3["xmin = 100"]
+    n1 --> n3
+    n4["xmax = 200"]
+    n1 --> n4
+    n5["新版本 V2"]
+    n6["balance = 800"]
+    n5 --> n6
+    n7["xmin = 200"]
+    n5 --> n7
+    n8["xmax = 0"]
+    n5 --> n8
 ```
 
 数据库根据事务提交状态、快照和这些版本信息，判断当前事务应该读取哪个版本。
 
-实际的 xmax 还可能包含行锁相关信息，因此数据库需要结合元组状态进行判断。\[[PostgreSQL: Documentation: 18: 5.6. System Columns](https://www.postgresql.org/docs/18/ddl-system-columns.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 18: Appendix M. Glossary](https://www.postgresql.org/docs/18/glossary.html?utm_source=chatgpt.com)\]
+实际的 xmax 还可能包含行锁相关信息，因此数据库需要结合元组状态进行判断。[[PostgreSQL: Documentation: 18: 5.6. System Columns](https://www.postgresql.org/docs/18/ddl-system-columns.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 18: Appendix M. Glossary](https://www.postgresql.org/docs/18/glossary.html?utm_source=chatgpt.com)]
 
-#### 3\. Snapshot：事务快照
+##### 3. Snapshot：事务快照
 
 快照并不是将整张数据库复制一份。
 
@@ -7324,18 +7453,23 @@ xmax    = 0
 
 通过这些判断确定应该读取哪个元组版本。
 
-#### 4\. RC 与 RR 如何通过 MVCC 实现？
+##### 4. RC 与 RR 如何通过 MVCC 实现？
 
 假设初始余额为 1000。
 
-```
-时间         事务A                     事务B
-──────────────────────────────────────────────
- T1         第一次SELECT
-            读取1000
- T2                                   UPDATE为800
- T3                                   COMMIT
- T4         第二次SELECT
+```mermaid
+flowchart TD
+    n1["时间 事务A 事务B"]
+    n2["T1 第一次SELECT"]
+    n3["读取1000"]
+    n4["T2 UPDATE为800"]
+    n5["T3 COMMIT"]
+    n6["T4 第二次SELECT"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
 ```
 
 在 Read Committed 下：
@@ -7362,9 +7496,9 @@ xmax    = 0
 | Repeatable Read | 复用事务首次非事务控制语句建立的快照 |
 | Serializable | 事务级快照，并检测序列化冲突 |
 
-\[[PostgreSQL: Documentation: 18: 13.2. Transaction Isolation](https://www.postgresql.org/docs/18/transaction-iso.html?utm_source=chatgpt.com)\]
+[[PostgreSQL: Documentation: 18: 13.2. Transaction Isolation](https://www.postgresql.org/docs/18/transaction-iso.html?utm_source=chatgpt.com)]
 
-#### 5\. 历史版本如何清理？
+##### 5. 历史版本如何清理？
 
 随着数据不断更新，PostgreSQL 中可能积累大量历史版本。
 
@@ -7396,41 +7530,31 @@ VACUUM清理
 
 这也是 PostgreSQL 实际开发中需要避免长事务的重要原因。
 
----
-
-### 七、MySQL InnoDB 的 MVCC 实现
+#### 七、MySQL InnoDB 的 MVCC 实现
 
 MySQL InnoDB 与 PostgreSQL 的主要区别在于历史版本的存储位置。
 
-#### 1\. Undo Log
+##### 1. Undo Log
 
 InnoDB 的聚簇索引记录保存当前版本，历史版本可以通过 Undo Log 中的信息重建。
 
-```
-当前数据记录
-┌─────────────────────────┐
-│ balance = 600           │
-│ DB_TRX_ID = 300         │
-│ DB_ROLL_PTR ────────────┼──┐
-└─────────────────────────┘  │
-                             ▼
-                     Undo版本：800
-                             │
-                             ▼
-                     Undo版本：1000
-```
+| balance = 600 |
+|---|
+| DB_TRX_ID = 300 |
+|  |
+
 
 InnoDB 记录中的重要隐藏字段：
 
 | 字段 | 作用 |
 |--------|--------|
-| DB\_TRX\_ID | 最近修改该记录的事务 ID |
-| DB\_ROLL\_PTR | 指向 Undo Log 记录 |
-| DB\_ROW\_ID | 必要时生成的内部行标识 |
+| DB_TRX_ID | 最近修改该记录的事务 ID |
+| DB_ROLL_PTR | 指向 Undo Log 记录 |
+| DB_ROW_ID | 必要时生成的内部行标识 |
 
-如果当前版本对于某个事务不可见，就可以沿着 Undo 版本链重建更早的数据状态。\[[MySQL :: MySQL 8.4 Reference Manual :: 17.3 InnoDB Multi-Versioning](https://dev.mysql.com/doc/refman/8.4/en/innodb-multi-versioning.html?utm_source=chatgpt.com)\]
+如果当前版本对于某个事务不可见，就可以沿着 Undo 版本链重建更早的数据状态。[[MySQL :: MySQL 8.4 Reference Manual :: 17.3 InnoDB Multi-Versioning](https://dev.mysql.com/doc/refman/8.4/en/innodb-multi-versioning.html?utm_source=chatgpt.com)]
 
-#### 2\. Read View
+##### 2. Read View
 
 Read View 是 InnoDB 用于一致性读的可见性判断结构。
 
@@ -7438,29 +7562,31 @@ Read View 是 InnoDB 用于一致性读的可见性判断结构。
 
 | 字段 | 含义 |
 |--------|--------|
-| m\_ids | 创建视图时活跃的读写事务 ID 集合 |
-| m\_creator\_trx\_id | 创建 Read View 的事务 ID |
-| m\_up\_limit\_id | 判断较早事务版本可见性的边界 |
-| m\_low\_limit\_id | 判断较新事务版本不可见性的边界 |
+| m_ids | 创建视图时活跃的读写事务 ID 集合 |
+| m_creator_trx_id | 创建 Read View 的事务 ID |
+| m_up_limit_id | 判断较早事务版本可见性的边界 |
+| m_low_limit_id | 判断较新事务版本不可见性的边界 |
 
 简化判断逻辑：
 
-```
-当前版本由自己的事务创建？
-    ├── 是 → 可见
-    └── 否
-         │
-         ▼
-根据事务ID边界和活跃事务集合判断
-         │
-         ├── 可见 → 返回当前版本
-         │
-         └── 不可见 → 沿Undo版本链查找
+```mermaid
+flowchart TD
+    n1["当前版本由自己的事务创建？"]
+    n2["是 → 可见"]
+    n1 --> n2
+    n3["否"]
+    n1 --> n3
+    n4["▼"]
+    n5["根据事务ID边界和活跃事务集合判断"]
+    n6["可见 → 返回当前版本"]
+    n3 --> n6
+    n7["不可见 → 沿Undo版本链查找"]
+    n3 --> n7
 ```
 
 重点理解 Read View 的作用，不需要背诵源码中的全部判断条件。
 
-#### 3\. MySQL 的快照读与当前读
+##### 3. MySQL 的快照读与当前读
 
 这是 MySQL 高频面试知识。
 
@@ -7485,13 +7611,13 @@ UPDATE、DELETE 等写操作也需要对相关记录进行加锁和修改。
 
 因此，在 MySQL 的 Repeatable Read 隔离级别下，普通 SELECT 和锁定读可能看到不同的数据状态。
 
-#### 4\. PostgreSQL 与 MySQL MVCC 对比
+##### 4. PostgreSQL 与 MySQL MVCC 对比
 
 | 对比维度 | PostgreSQL | MySQL InnoDB |
 |--------|--------|--------|
 | 历史版本位置 | 堆表中的旧元组 | Undo Log |
 | 更新方式 | 通常生成新元组版本 | 更新记录并保存 Undo 信息 |
-| 版本标识 | xmin、xmax 等 | DB\_TRX\_ID 等 |
+| 版本标识 | xmin、xmax 等 | DB_TRX_ID 等 |
 | 可见性机制 | Snapshot | Read View |
 | 历史版本查找 | 根据元组版本及可见性判断 | 通过 Undo 版本链重建 |
 | 历史版本清理 | VACUUM | Purge |
@@ -7500,13 +7626,11 @@ UPDATE、DELETE 等写操作也需要对相关记录进行加锁和修改。
 
 **两者的核心思想完全相同：保留多个数据版本，通过事务快照控制版本可见性，从而减少普通读写操作之间的阻塞。**
 
----
-
-### 八、数据库锁
+#### 八、数据库锁
 
 MVCC 主要优化读取与写入之间的并发关系，而多个事务同时修改相同资源时，数据库仍然需要使用锁进行协调。
 
-#### 1\. 共享锁与排他锁
+##### 1. 共享锁与排他锁
 
 共享锁（Shared Lock，S Lock）允许多个事务共同持有，通常用于保护需要读取且保持稳定的数据。
 
@@ -7521,7 +7645,7 @@ MVCC 主要优化读取与写入之间的并发关系，而多个事务同时修
 
 普通 MVCC 查询通常不需要获取这种行级共享锁，所以可以读取正在被其他事务修改的记录的可见历史版本。
 
-#### 2\. 表锁与行锁
+##### 2. 表锁与行锁
 
 | 锁粒度 | 特点 |
 |--------|--------|
@@ -7543,7 +7667,7 @@ Row 3 ← Worker C 持有行锁
 
 三个 Worker 可以并行修改不同记录。
 
-#### 3\. PostgreSQL 的行级锁
+##### 3. PostgreSQL 的行级锁
 
 PostgreSQL 支持四种显式行级锁定模式。
 
@@ -7573,9 +7697,9 @@ COMMIT;
 
 执行过程中，其他事务如果尝试获取同一记录上的不兼容锁，就需要等待当前事务结束。
 
-PostgreSQL 的普通 SELECT 仍然可以通过 MVCC 读取相应的可见版本。\[[PostgreSQL: Documentation: 17: 13.3. Explicit Locking](https://www.postgresql.org/docs/17/explicit-locking.html?utm_source=chatgpt.com)\]
+PostgreSQL 的普通 SELECT 仍然可以通过 MVCC 读取相应的可见版本。[[PostgreSQL: Documentation: 17: 13.3. Explicit Locking](https://www.postgresql.org/docs/17/explicit-locking.html?utm_source=chatgpt.com)]
 
-#### 4\. PostgreSQL 的表级锁
+##### 4. PostgreSQL 的表级锁
 
 PostgreSQL 会根据 SQL 操作自动获取相应的表级锁。
 
@@ -7595,13 +7719,11 @@ PostgreSQL 会根据 SQL 操作自动获取相应的表级锁。
 
 因此大型数据库迁移需要考虑 DDL 操作获取表锁所造成的影响。
 
----
-
-### 九、MySQL 的记录锁、间隙锁与 Next-Key Lock
+#### 九、MySQL 的记录锁、间隙锁与 Next-Key Lock
 
 这部分属于 MySQL 面试的重点补充。
 
-#### 1\. Record Lock：记录锁
+##### 1. Record Lock：记录锁
 
 Record Lock 锁定的是索引中的具体记录。
 
@@ -7616,30 +7738,28 @@ Record Lock 锁定的是索引中的具体记录。
 
 InnoDB 的行级锁本质上与索引记录密切相关。
 
-#### 2\. Gap Lock：间隙锁
+##### 2. Gap Lock：间隙锁
 
 间隙锁用于锁定两个索引记录之间的区间，主要用于阻止其他事务向该区间插入新记录。
 
-```
-10          20          30
-  └──────────┘
-
-锁定间隙：(10, 20)
+```mermaid
+flowchart TD
+    n1["10          20          30"]
+    n2["锁定间隙：(10, 20)"]
 ```
 
 此时其他事务尝试插入 15，可能需要等待。
 
 Gap Lock 的主要目标是限制区间内的新数据插入。
 
-#### 3\. Next-Key Lock：临键锁
+##### 3. Next-Key Lock：临键锁
 
 Next-Key Lock 是记录锁和该记录前方间隙锁的组合。
 
-```
-10           20           30
-  └───────────┘
-
-Next-Key Lock：(10, 20]
+```mermaid
+flowchart TD
+    n1["10           20           30"]
+    n2["Next-Key Lock：(10, 20)"]
 ```
 
 它同时保护：
@@ -7652,7 +7772,7 @@ Next-Key Lock：(10, 20]
 
 这样既可以控制现有记录的修改，也可以防止其他事务在被保护的索引范围内插入新数据。
 
-#### 4\. MySQL 如何解决幻读？
+##### 4. MySQL 如何解决幻读？
 
 在 InnoDB 的 Repeatable Read 隔离级别下，需要区分两种情况：
 
@@ -7670,9 +7790,9 @@ FOR UPDATE;
 
 具体锁定范围与索引结构、扫描路径和查询条件有关。
 
-对于通过唯一索引精确定位已经存在的一条记录的情况，通常只需要记录锁，不需要额外锁定间隙。\[[MySQL :: MySQL 8.4 Reference Manual :: 17.7.1 InnoDB Locking](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html?utm_source=chatgpt.com); [MySQL :: MySQL 8.4 Reference Manual :: 17.7.1 InnoDB Locking](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html?ff=nopfpls&utm_source=chatgpt.com)\]
+对于通过唯一索引精确定位已经存在的一条记录的情况，通常只需要记录锁，不需要额外锁定间隙。[[MySQL :: MySQL 8.4 Reference Manual :: 17.7.1 InnoDB Locking](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html?utm_source=chatgpt.com); [MySQL :: MySQL 8.4 Reference Manual :: 17.7.1 InnoDB Locking](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html?ff=nopfpls&utm_source=chatgpt.com)]
 
-#### 5\. PostgreSQL 为什么不采用相同的间隙锁机制？
+##### 5. PostgreSQL 为什么不采用相同的间隙锁机制？
 
 PostgreSQL 的 Repeatable Read 通过事务快照避免普通查询中的幻读。
 
@@ -7682,13 +7802,11 @@ PostgreSQL 中用于 SSI 的谓词锁主要用于冲突检测，而不是像 Inn
 
 两种数据库采用了不同的并发控制策略。
 
----
-
-### 十、乐观锁与悲观锁
+#### 十、乐观锁与悲观锁
 
 乐观锁和悲观锁属于两种并发控制思想。
 
-#### 1\. 悲观锁（Pessimistic Lock）
+##### 1. 悲观锁（Pessimistic Lock）
 
 悲观锁假设并发冲突可能经常发生，因此在操作之前先锁定资源。
 
@@ -7728,7 +7846,7 @@ COMMIT;
 
 适合并发冲突较多，或者需要读取数据后完成多个相关数据库操作的场景。
 
-#### 2\. 乐观锁（Optimistic Lock）
+##### 2. 乐观锁（Optimistic Lock）
 
 乐观锁假设并发冲突相对较少，因此读取时不提前锁定资源，而是在更新时检查数据是否发生变化。
 
@@ -7757,7 +7875,7 @@ RETURNING version;
 
 如果其他请求已经修改记录，条件就无法匹配，应用需要提示冲突或者重新读取数据。
 
-#### 3\. CAS：Compare And Swap
+##### 3. CAS：Compare And Swap
 
 CAS 是比较并交换的思想。
 
@@ -7775,7 +7893,7 @@ New Value：准备写入的新值
 
 Redis 中的 WATCH、Java 中的原子变量以及 PostgreSQL 中的条件 UPDATE，都可以用于实现类似的乐观并发控制。
 
-#### 4\. 乐观锁与悲观锁的选型
+##### 4. 乐观锁与悲观锁的选型
 
 | 对比维度 | 乐观锁 | 悲观锁 |
 |--------|--------|--------|
@@ -7787,43 +7905,45 @@ Redis 中的 WATCH、Java 中的原子变量以及 PostgreSQL 中的条件 UPDAT
 
 需要注意，乐观锁的最终 UPDATE 仍然会使用数据库内部的写入锁机制。乐观锁指的是应用层的冲突检测策略。
 
----
+#### 十一、死锁（Deadlock）
 
-### 十一、死锁（Deadlock）
-
-#### 1\. 什么是死锁？
+##### 1. 什么是死锁？
 
 死锁指多个事务分别持有其他事务需要的资源，并且相互等待，导致所有相关事务都无法继续执行。
 
-```
-事务A持有资源1
-    │
-    └── 等待资源2
-               ▲
-               │
-事务B持有资源2
-    │
-    └── 等待资源1
+```mermaid
+flowchart TD
+    n1["事务A持有资源1"]
+    n2["等待资源2"]
+    n1 --> n2
+    n3["▲"]
+    n4["事务B持有资源2"]
+    n5["等待资源1"]
+    n4 --> n5
 ```
 
 例如：
 
+```mermaid
+flowchart TD
+    n1["时间 事务A 事务B"]
+    n2["T1 锁定账户1"]
+    n3["T2 锁定账户2"]
+    n4["T3 请求锁定账户2"]
+    n5["T4 请求锁定账户1"]
+    n6["事务A等待事务B"]
+    n7["事务B等待事务A"]
+    n8["形成循环等待"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
+    n7 --> n8
 ```
-时间       事务A                  事务B
-────────────────────────────────────────
- T1       锁定账户1
- T2                             锁定账户2
- T3       请求锁定账户2
- T4                             请求锁定账户1
-────────────────────────────────────────
 
-事务A等待事务B
-事务B等待事务A
-
-形成循环等待
-```
-
-#### 2\. 死锁产生的四个必要条件
+##### 2. 死锁产生的四个必要条件
 
 这与操作系统中的死锁知识相同。
 
@@ -7834,7 +7954,7 @@ Redis 中的 WATCH、Java 中的原子变量以及 PostgreSQL 中的条件 UPDAT
 | 不可剥夺 | 资源不能被任意强制转移 |
 | 循环等待 | 多个执行者形成环形等待关系 |
 
-#### 3\. PostgreSQL 如何处理死锁？
+##### 3. PostgreSQL 如何处理死锁？
 
 PostgreSQL 会自动检测死锁，并选择中止其中一个事务，使其他事务能够继续执行。
 
@@ -7846,7 +7966,7 @@ PostgreSQL 会自动检测死锁，并选择中止其中一个事务，使其他
 
 此时需要回滚失败事务，并根据业务情况重新执行整个事务。
 
-#### 4\. 如何减少死锁？
+##### 4. 如何减少死锁？
 
 最有效的方式之一是统一资源访问顺序。
 
@@ -7866,13 +7986,11 @@ PostgreSQL 会自动检测死锁，并选择中止其中一个事务，使其他
 - 将大型事务合理拆分。
 - 对可重试事务采用有限次数的退避重试。
 
----
-
-### 十二、锁等待与长事务排查
+#### 十二、锁等待与长事务排查
 
 这是实际后端开发中非常重要的一部分。
 
-#### 1\. 如何查看正在运行的事务？
+##### 1. 如何查看正在运行的事务？
 
 ```
 SELECT
@@ -7893,11 +8011,11 @@ ORDER BY xact_start;
 |--------|--------|
 | pid | 数据库后端进程 ID |
 | state | 当前连接状态 |
-| xact\_start | 当前事务开始时间 |
-| wait\_event\_type | 等待事件类别 |
-| wait\_event | 具体等待事件 |
+| xact_start | 当前事务开始时间 |
+| wait_event_type | 等待事件类别 |
+| wait_event | 具体等待事件 |
 
-#### 2\. 如何找到阻塞者？
+##### 2. 如何找到阻塞者？
 
 PostgreSQL 提供 `pg_blocking_pids()`：
 
@@ -7912,13 +8030,13 @@ WHERE cardinality(pg_blocking_pids(pid)) > 0;
 
 通过它可以找到正在等待锁的事务及其阻塞进程。
 
-#### 3\. 常用超时配置
+##### 3. 常用超时配置
 
 | 参数 | 作用 |
 |--------|--------|
-| statement\_timeout | 限制 SQL 执行时间 |
-| lock\_timeout | 限制获取锁的等待时间 |
-| idle\_in\_transaction\_session\_timeout | 限制事务开启后长时间空闲 |
+| statement_timeout | 限制 SQL 执行时间 |
+| lock_timeout | 限制获取锁的等待时间 |
+| idle_in_transaction_session_timeout | 限制事务开启后长时间空闲 |
 
 例如在一个事务中：
 
@@ -7937,7 +8055,7 @@ COMMIT;
 
 这些配置可以防止请求无限等待，并帮助应用及时进行错误处理。
 
-#### 4\. 为什么 Agent 项目特别需要避免长事务？
+##### 4. 为什么 Agent 项目特别需要避免长事务？
 
 不合理的方式：
 
@@ -7970,13 +8088,11 @@ with db.transaction():
 
 **数据库事务应该围绕数据操作设计，而不是覆盖整个 Agent 执行生命周期。**
 
----
-
-### 十三、原子 SQL：数据库并发控制的实用方案
+#### 十三、原子 SQL：数据库并发控制的实用方案
 
 很多实际开发中的并发问题，可以直接通过一条 SQL 解决。
 
-#### 1\. 原子计数
+##### 1. 原子计数
 
 ```
 UPDATE users
@@ -7986,7 +8102,7 @@ WHERE id = 1001;
 
 数据库会对冲突写入进行协调，避免两个请求读取相同旧值后分别覆盖。
 
-#### 2\. 原子额度扣减
+##### 2. 原子额度扣减
 
 ```
 UPDATE users
@@ -8006,7 +8122,7 @@ RETURNING quota;
 
 这与 Redis 使用 Lua 完成判断和额度扣减具有相似的效果。
 
-#### 3\. 原子状态转换
+##### 3. 原子状态转换
 
 ```
 UPDATE agent_runs
@@ -8021,7 +8137,7 @@ RETURNING id;
 
 因此只能有一个 Worker 成功完成该次 pending 到 running 的状态转换。
 
-#### 4\. 原子插入与幂等登记
+##### 4. 原子插入与幂等登记
 
 ```
 INSERT INTO tool_actions (
@@ -8041,7 +8157,7 @@ RETURNING id;
 
 通过数据库唯一约束解决并发插入竞争。
 
-#### 5\. 常见并发控制方案归纳
+##### 5. 常见并发控制方案归纳
 
 | 业务需求 | 推荐方式 |
 |--------|--------|
@@ -8055,13 +8171,11 @@ RETURNING id;
 
 对于同一个数据库内部的业务操作，优先考虑数据库提供的原子操作和事务能力。
 
----
-
-### 十四、FOR UPDATE SKIP LOCKED：并发任务领取
+#### 十四、FOR UPDATE SKIP LOCKED：并发任务领取
 
 这是 PostgreSQL 与 AI Agent 项目结合最有价值的语法之一。
 
-#### 1\. 普通 FOR UPDATE 的问题
+##### 1. 普通 FOR UPDATE 的问题
 
 假设数据库中有三个待执行任务。
 
@@ -8083,7 +8197,7 @@ Task 002、Task 003仍然空闲
 
 这可能降低任务领取效率。
 
-#### 2\. SKIP LOCKED
+##### 2. SKIP LOCKED
 
 使用 `SKIP LOCKED` 可以让 Worker 跳过已经被其他事务锁定的记录。
 
@@ -8110,7 +8224,7 @@ Task 003 ← Worker C 跳过前两项，领取003
 
 这样多个 Worker 就可以并发领取不同任务。
 
-#### 3\. 完整的原子任务领取 SQL
+##### 3. 完整的原子任务领取 SQL
 
 ```
 WITH next_task AS (
@@ -8133,7 +8247,7 @@ RETURNING r.*;
 
 这条 SQL 将查找任务、锁定任务和更新任务状态组合在一起。
 
-#### 4\. NOWAIT 与 SKIP LOCKED
+##### 4. NOWAIT 与 SKIP LOCKED
 
 | 方式 | 遇到冲突行锁时 |
 |--------|--------|
@@ -8141,9 +8255,9 @@ RETURNING r.*;
 | FOR UPDATE NOWAIT | 立即报错 |
 | FOR UPDATE SKIP LOCKED | 跳过被锁定的记录 |
 
-SKIP LOCKED 特别适合任务队列式消费，但可能跳过暂时被锁定的任务，因此不保证严格的全局 FIFO 顺序。\[[PostgreSQL: Documentation: 18: SELECT](https://www.postgresql.org/docs/current/sql-select.html?utm_source=chatgpt.com)\]
+SKIP LOCKED 特别适合任务队列式消费，但可能跳过暂时被锁定的任务，因此不保证严格的全局 FIFO 顺序。[[PostgreSQL: Documentation: 18: SELECT](https://www.postgresql.org/docs/current/sql-select.html?utm_source=chatgpt.com)]
 
-#### 5\. 结合上一阶段的索引
+##### 5. 结合上一阶段的索引
 
 ```
 CREATE INDEX idx_pending_runs
@@ -8172,15 +8286,13 @@ Worker执行
 
 对于任务规模不大的系统，PostgreSQL 本身就可以实现可靠的任务领取机制，再根据吞吐量和调度需求决定是否引入 Redis 或其他消息中间件。
 
----
-
 ### 第二部分：结合自己的 AI Agent 项目
 
-### 十五、AgentHub 的执行租约与 Fencing Token
+#### 十五、AgentHub 的执行租约与 Fencing Token
 
 之前 Redis 阶段已经学习过执行租约和 Fencing Token，现在使用数据库实现这套机制。
 
-#### 1\. 为什么仅有 running 状态还不够？
+##### 1. 为什么仅有 running 状态还不够？
 
 ```
 Worker A 领取任务
@@ -8197,12 +8309,12 @@ Worker A 领取任务
 
 | 字段 | 作用 |
 |--------|--------|
-| worker\_id | 当前执行者 |
-| lease\_until | 执行租约到期时间 |
-| lease\_fence | 单调递增的执行资格版本 |
-| attempt\_count | 执行尝试次数 |
+| worker_id | 当前执行者 |
+| lease_until | 执行租约到期时间 |
+| lease_fence | 单调递增的执行资格版本 |
+| attempt_count | 执行尝试次数 |
 
-#### 2\. 原子领取与故障恢复
+##### 2. 原子领取与故障恢复
 
 ```
 WITH candidate AS (
@@ -8231,7 +8343,7 @@ RETURNING r.id, r.lease_fence;
 
 Worker 获得任务 ID 和本次执行资格对应的 fence。
 
-#### 3\. 任务执行期间续期
+##### 3. 任务执行期间续期
 
 ```
 UPDATE agent_runs
@@ -8246,7 +8358,7 @@ RETURNING id;
 
 如果没有更新任何记录，说明当前 Worker 已经无法继续维持原有执行资格。
 
-#### 4\. 提交最终结果
+##### 4. 提交最终结果
 
 ```
 UPDATE agent_runs
@@ -8285,9 +8397,7 @@ Worker A 恢复并尝试提交
 
 如果任务还会写入独立的评测结果表，应当在同一事务中验证执行资格并保存结果；如果涉及外部工具副作用，还需要下游幂等或资源端的执行资格校验。
 
----
-
-### 十六、Agent 工具调用的事务边界
+#### 十六、Agent 工具调用的事务边界
 
 假设 Agent 需要调用外部服务创建工单。
 
@@ -8310,25 +8420,31 @@ Worker A 恢复并尝试提交
 
 因此更合理的架构是：
 
-```
-事务1
-├── 创建逻辑工具调用记录
-├── 保存幂等键
-└── 提交待执行事件
-
-         ↓
-
-Worker
-├── 调用外部API
-└── 核验真实业务结果
-
-         ↓
-
-事务2
-├── 保存工具执行结果
-├── 保存核验证据
-├── 更新执行状态
-└── 提交事务
+```mermaid
+flowchart TD
+    n1["事务1"]
+    n2["创建逻辑工具调用记录"]
+    n1 --> n2
+    n3["保存幂等键"]
+    n1 --> n3
+    n4["提交待执行事件"]
+    n1 --> n4
+    n5["↓"]
+    n6["Worker"]
+    n7["调用外部API"]
+    n6 --> n7
+    n8["核验真实业务结果"]
+    n6 --> n8
+    n9["↓"]
+    n10["事务2"]
+    n11["保存工具执行结果"]
+    n10 --> n11
+    n12["保存核验证据"]
+    n10 --> n12
+    n13["更新执行状态"]
+    n10 --> n13
+    n14["提交事务"]
+    n10 --> n14
 ```
 
 需要处理的业务状态：
@@ -8345,9 +8461,7 @@ Worker
 
 这就是数据库事务、消息队列、幂等性和 Agent 执行核验相互配合的原因。
 
----
-
-### 十七、PostgreSQL 行锁与 Redis 分布式锁如何选择？
+#### 十七、PostgreSQL 行锁与 Redis 分布式锁如何选择？
 
 经过 Redis 和 PostgreSQL 两门课程的学习，现在可以系统理解两者的定位。
 
@@ -8387,11 +8501,9 @@ Worker
 
 掌握这种选型能力，比单纯记住锁的定义更加重要。
 
----
-
 ### 第三部分：高频面试题与结构化回答
 
-### Q1. 什么是数据库事务？ACID 是什么？
+#### Q1. 什么是数据库事务？ACID 是什么？
 
 数据库事务是由一个或多个数据库操作组成的逻辑工作单元，主要具有 ACID 四种特性。
 
@@ -8405,7 +8517,7 @@ Worker
 
 数据库通过事务状态管理、MVCC、锁、约束及持久化日志等机制共同实现这些特性。
 
-### Q2. 什么是脏读、不可重复读和幻读？
+#### Q2. 什么是脏读、不可重复读和幻读？
 
 脏读是指一个事务读取到了另一个事务尚未提交的数据。
 
@@ -8415,7 +8527,7 @@ Worker
 
 三者分别关注未提交数据的可见性、单条记录的变化以及查询结果集合的变化。
 
-### Q3. 数据库的事务隔离级别有哪些？
+#### Q3. 数据库的事务隔离级别有哪些？
 
 SQL 标准定义了读未提交、读已提交、可重复读和可串行化四种隔离级别。
 
@@ -8425,7 +8537,7 @@ SQL 标准定义了读未提交、读已提交、可重复读和可串行化四�
 
 PostgreSQL 默认使用 Read Committed，MySQL InnoDB 默认使用 Repeatable Read。
 
-### Q4. 什么是 MVCC？为什么需要 MVCC？
+#### Q4. 什么是 MVCC？为什么需要 MVCC？
 
 MVCC 是多版本并发控制，通过保留数据的多个版本，使不同事务能够根据自己的快照读取对应的可见数据。
 
@@ -8433,7 +8545,7 @@ MVCC 是多版本并发控制，通过保留数据的多个版本，使不同事
 
 MVCC 的主要作用是减少普通读取操作与写入操作之间的锁竞争，提高数据库并发处理能力，同时支持不同事务隔离级别。
 
-### Q5. PostgreSQL 如何实现 MVCC？
+#### Q5. PostgreSQL 如何实现 MVCC？
 
 PostgreSQL 通过堆表中的多个元组版本实现 MVCC。
 
@@ -8443,17 +8555,17 @@ PostgreSQL 通过堆表中的多个元组版本实现 MVCC。
 
 当旧版本不再被任何相关事务需要时，由 VACUUM 回收相应空间。
 
-### Q6. MySQL 如何实现 MVCC？
+#### Q6. MySQL 如何实现 MVCC？
 
 MySQL InnoDB 主要通过隐藏事务字段、Undo Log 和 Read View 实现 MVCC。
 
-记录中的 DB\_TRX\_ID 标识最近修改记录的事务，DB\_ROLL\_PTR 用于定位 Undo Log 中的历史信息。
+记录中的 DB_TRX_ID 标识最近修改记录的事务，DB_ROLL_PTR 用于定位 Undo Log 中的历史信息。
 
 读取数据时，根据 Read View 判断当前版本是否可见。如果不可见，则通过 Undo 版本链重建符合可见性要求的历史版本。
 
 不再被事务需要的历史信息由 Purge 机制逐步清理。
 
-### Q7. PostgreSQL 与 MySQL 的 MVCC 有什么区别？
+#### Q7. PostgreSQL 与 MySQL 的 MVCC 有什么区别？
 
 两者都通过多版本数据和事务快照实现并发控制，主要区别在于历史版本的存储和管理方式。
 
@@ -8463,7 +8575,7 @@ MySQL InnoDB 通过 Undo Log 保存历史版本信息，使用事务隐藏字段
 
 此外，两者默认隔离级别也不同，PostgreSQL 默认 RC，MySQL InnoDB 默认 RR。
 
-### Q8. Read Committed 与 Repeatable Read 的核心区别是什么？
+#### Q8. Read Committed 与 Repeatable Read 的核心区别是什么？
 
 两者最核心的区别是普通读取操作使用快照的时机。
 
@@ -8473,7 +8585,7 @@ Repeatable Read 通常在事务内复用一致的快照，使普通重复查询�
 
 PostgreSQL 的 Repeatable Read 可以避免幻读，但仍可能存在写偏斜等序列化异常。
 
-### Q9. PostgreSQL 与 MySQL 如何解决幻读？
+#### Q9. PostgreSQL 与 MySQL 如何解决幻读？
 
 PostgreSQL 的 Repeatable Read 通过事务级快照，使普通查询在事务内保持一致的数据视图，从而避免幻读。
 
@@ -8481,7 +8593,7 @@ MySQL InnoDB 在 Repeatable Read 下，普通快照读通过 MVCC 保持视图�
 
 PostgreSQL 在 Serializable 下还通过 SSI 检测可能产生序列化异常的事务依赖关系，必要时中止并重试事务。
 
-### Q10. 什么是快照读和当前读？
+#### Q10. 什么是快照读和当前读？
 
 在 MySQL InnoDB 中，快照读是通过 MVCC 读取符合当前 Read View 的数据版本，典型操作是普通 SELECT。
 
@@ -8489,7 +8601,7 @@ PostgreSQL 在 Serializable 下还通过 SSI 检测可能产生序列化异常�
 
 快照读主要用于提高读取并发能力，当前读主要用于需要基于当前数据状态进行修改或锁定的业务场景。
 
-### Q11. 什么是记录锁、间隙锁和 Next-Key Lock？
+#### Q11. 什么是记录锁、间隙锁和 Next-Key Lock？
 
 记录锁用于锁定索引中的具体记录，防止其他事务对该记录进行冲突操作。
 
@@ -8499,7 +8611,7 @@ Next-Key Lock 是记录锁和前方间隙锁的组合，同时保护现有记录
 
 InnoDB 在相应隔离级别下通过这些锁机制实现并发写入控制和范围数据保护。
 
-### Q12. MVCC 能完全替代数据库锁吗？
+#### Q12. MVCC 能完全替代数据库锁吗？
 
 MVCC 主要通过多版本数据减少普通读取与写入之间的相互阻塞。
 
@@ -8509,7 +8621,7 @@ MVCC 主要通过多版本数据减少普通读取与写入之间的相互阻塞
 
 因此 MVCC 和锁是相互配合的并发控制技术。
 
-### Q13. 乐观锁和悲观锁有什么区别？
+#### Q13. 乐观锁和悲观锁有什么区别？
 
 悲观锁假设并发冲突可能频繁发生，因此在操作之前锁定资源，典型实现是 SELECT FOR UPDATE。
 
@@ -8517,7 +8629,7 @@ MVCC 主要通过多版本数据减少普通读取与写入之间的相互阻塞
 
 悲观锁适合冲突较多或者需要多步骤操作的场景，乐观锁适合并发冲突较少、允许失败重试的业务。
 
-### Q14. 什么是死锁？如何解决？
+#### Q14. 什么是死锁？如何解决？
 
 死锁是指多个事务分别持有其他事务所需的资源，并形成循环等待，导致相关事务无法继续执行。
 
@@ -8527,7 +8639,7 @@ MVCC 主要通过多版本数据减少普通读取与写入之间的相互阻塞
 
 发生死锁后，应回滚失败事务，并根据业务情况进行有限重试。
 
-### Q15. 什么是长事务？为什么需要避免长事务？
+#### Q15. 什么是长事务？为什么需要避免长事务？
 
 长事务是指持续时间较长、长期占用数据库事务资源的操作。
 
@@ -8537,7 +8649,7 @@ MVCC 主要通过多版本数据减少普通读取与写入之间的相互阻塞
 
 对于 Agent 系统，我会将任务领取、外部模型调用和结果保存分离，使用短事务完成数据库状态修改。
 
-### Q16. 如何防止并发更新丢失？
+#### Q16. 如何防止并发更新丢失？
 
 主要有三种方法。
 
@@ -8549,7 +8661,7 @@ MVCC 主要通过多版本数据减少普通读取与写入之间的相互阻塞
 
 具体选型取决于业务逻辑复杂度和并发冲突频率。
 
-### Q17. 如何实现数据库任务的并发领取？
+#### Q17. 如何实现数据库任务的并发领取？
 
 在 PostgreSQL 中，可以通过 FOR UPDATE SKIP LOCKED 实现多个 Worker 的并发任务领取。
 
@@ -8559,7 +8671,7 @@ MVCC 主要通过多版本数据减少普通读取与写入之间的相互阻塞
 
 对于耗时任务，可以进一步增加执行租约与 Fencing Token，支持 Worker 故障后的重新领取，并防止旧执行者覆盖新结果。
 
-### Q18. PostgreSQL 行锁与 Redis 分布式锁有什么区别？
+#### Q18. PostgreSQL 行锁与 Redis 分布式锁有什么区别？
 
 PostgreSQL 行锁主要用于控制数据库记录的并发访问，可以与数据库事务直接结合，适合核心业务数据的修改。
 
@@ -8569,7 +8681,7 @@ Redis 分布式锁主要用于跨进程、跨服务器的共享资源协调，�
 
 对于跨服务资源协调，则可以结合 Redis 锁、执行租约和幂等机制进行设计。
 
-### Q19. 什么是写偏斜？Serializable 如何解决？
+#### Q19. 什么是写偏斜？Serializable 如何解决？
 
 写偏斜指多个事务根据相同或相近的业务状态，分别修改不同的数据记录，最终共同违反某个跨记录业务约束。
 
@@ -8579,11 +8691,9 @@ PostgreSQL 的 Serializable 通过 SSI 检测事务之间可能导致序列化�
 
 对于涉及跨记录业务约束的操作，也可以根据具体场景通过显式资源锁定或数据库约束实现并发控制。
 
----
-
 ### 第四部分：本阶段重点总结
 
-### 一、知识掌握优先级
+#### 一、知识掌握优先级
 
 | 知识点 | 重要程度 | 掌握要求 |
 |--------|--------|--------|
@@ -8604,7 +8714,7 @@ PostgreSQL 的 Serializable 通过 SSI 检测事务之间可能导致序列化�
 | 写偏斜与 SSI | ★★★★☆ | 理解设计思想 |
 | PostgreSQL 全部锁模式 | ★★☆☆☆ | 无需背诵兼容矩阵 |
 
-### 二、容易混淆的概念
+#### 二、容易混淆的概念
 
 | 概念 A | 概念 B | 核心区别 |
 |--------|--------|--------|
@@ -8620,7 +8730,7 @@ PostgreSQL 的 Serializable 通过 SSI 检测事务之间可能导致序列化�
 | 事务 | 分布式锁 | 数据库工作单元与跨实例互斥 |
 | 数据版本号 | Fencing Token | 数据修改冲突与执行资格控制 |
 
-### 三、本阶段知识体系
+#### 三、本阶段知识体系
 
 ```
 数据库事务与并发控制
@@ -8726,28 +8836,35 @@ sequenceDiagram
 
 ### 第一部分：核心知识学习
 
-### 一、数据库的物理存储结构
+#### 一、数据库的物理存储结构
 
-#### 1\. Page：数据页
+##### 1. Page：数据页
 
 之前学习索引时提到过，数据库通常以页（Page）为单位管理数据，而不是每次单独从磁盘读取一条记录。
 
 PostgreSQL 默认的数据页大小为 8KB，MySQL InnoDB 默认是 16KB。
 
-```
-Database
-   │
-   ├── Table A
-   │     ├── Page 0
-   │     │     ├── Tuple 1
-   │     │     ├── Tuple 2
-   │     │     └── Tuple 3
-   │     │
-   │     └── Page 1
-   │           ├── Tuple 4
-   │           └── Tuple 5
-   │
-   └── Table B
+```mermaid
+flowchart TD
+    n1["Database"]
+    n2["Table A"]
+    n1 --> n2
+    n3["Page 0"]
+    n2 --> n3
+    n4["Tuple 1"]
+    n3 --> n4
+    n5["Tuple 2"]
+    n3 --> n5
+    n6["Tuple 3"]
+    n3 --> n6
+    n7["Page 1"]
+    n2 --> n7
+    n8["Tuple 4"]
+    n7 --> n8
+    n9["Tuple 5"]
+    n7 --> n9
+    n10["Table B"]
+    n1 --> n10
 ```
 
 | 概念 | 含义 |
@@ -8760,34 +8877,30 @@ Database
 
 当查询某条记录时，数据库通常需要将对应的数据页加载到内存，再从页中获取目标记录。
 
-#### 2\. PostgreSQL 数据页的内部结构
+##### 2. PostgreSQL 数据页的内部结构
 
 可以将一个数据页简化理解为：
 
-```
-┌─────────────────────────────┐
-│ Page Header     页头信息     │
-├─────────────────────────────┤
-│ Item 1          元组位置     │
-│ Item 2          元组位置     │
-│ Item 3          元组位置     │
-├─────────────────────────────┤
-│                             │
-│        Free Space           │
-│          空闲空间            │
-│                             │
-├─────────────────────────────┤
-│ Tuple 3         实际记录     │
-│ Tuple 2         实际记录     │
-│ Tuple 1         实际记录     │
-└─────────────────────────────┘
+```mermaid
+flowchart TD
+    n1["Page Header     页头信息"]
+    n2["Item 1          元组位置"]
+    n3["Item 2          元组位置"]
+    n4["Item 3          元组位置"]
+    n5["Free Space"]
+    n4 --> n5
+    n6["空闲空间"]
+    n4 --> n6
+    n7["Tuple 3         实际记录"]
+    n8["Tuple 2         实际记录"]
+    n9["Tuple 1         实际记录"]
 ```
 
 索引通过 TID 定位数据页及其中的条目，进而找到实际元组。
 
 结合上一阶段的 MVCC，可以理解为什么 PostgreSQL 更新一条记录之后，可能同时存在新旧两个元组版本。
 
-#### 3\. TOAST：如何存储大型字段？
+##### 3. TOAST：如何存储大型字段？
 
 Agent 项目经常需要存储较大的数据，例如：
 
@@ -8800,28 +8913,19 @@ Agent 项目经常需要存储较大的数据，例如：
 
 PostgreSQL 使用 TOAST（The Oversized-Attribute Storage Technique）机制，对较大的字段进行压缩或行外存储。
 
-```
-主表中的记录
-┌──────────────────────┐
-│ id                   │
-│ status               │
-│ created_at           │
-│ 大型JSONB字段的引用 ──┼──┐
-└──────────────────────┘  │
-                          ▼
-                      TOAST表
-                  保存大型字段数据
-```
+| id |
+|---|
+| status |
+| created_at |
+
 
 这样可以让主表保持相对紧凑，并在需要时读取大型字段。
 
 这也是为什么实际项目中查询任务列表时，应该尽量避免直接使用 `SELECT *`。如果页面只需要任务 ID、状态和创建时间，就没有必要同时读取完整 Prompt、工具输出和执行日志。
 
----
+#### 二、Shared Buffers 与 Buffer Pool
 
-### 二、Shared Buffers 与 Buffer Pool
-
-#### 1\. 数据库为什么需要缓冲区？
+##### 1. 数据库为什么需要缓冲区？
 
 虽然关系型数据库主要将数据持久化到磁盘，但如果每次查询都直接访问磁盘，性能会受到严重影响。
 
@@ -8829,21 +8933,19 @@ PostgreSQL 使用 TOAST（The Oversized-Attribute Storage Technique）机制，�
 
 PostgreSQL 称为 **Shared Buffers（共享缓冲区）**，MySQL InnoDB 称为 **Buffer Pool（缓冲池）**。
 
-```
-SQL 查询
-   │
-   ▼
-数据库共享缓冲区
-   │
-   ├── 命中 → 直接读取内存数据页
-   │
-   └── 未命中
-          │
-          ▼
-     操作系统 Page Cache
-          │
-          ▼
-        磁盘
+```mermaid
+flowchart TD
+    n1["SQL 查询"]
+    n2["▼"]
+    n3["数据库共享缓冲区"]
+    n4["命中 → 直接读取内存数据页"]
+    n3 --> n4
+    n5["未命中"]
+    n3 --> n5
+    n6["▼"]
+    n7["操作系统 Page Cache"]
+    n8["▼"]
+    n9["磁盘"]
 ```
 
 这与你之前学习的 Redis 缓存具有相似的设计思想，但两者缓存的对象不同。
@@ -8857,7 +8959,7 @@ SQL 查询
 
 Redis 缓存的是业务计算结果，而数据库缓冲区缓存的是底层数据页面。
 
-#### 2\. 什么是脏页（Dirty Page）？
+##### 2. 什么是脏页（Dirty Page）？
 
 当数据库修改内存中的数据页，但对应磁盘页面尚未更新时，这个内存页就称为脏页。
 
@@ -8882,13 +8984,11 @@ Redis 缓存的是业务计算结果，而数据库缓冲区缓存的是底层�
 
 这就是 WAL 和 Redo Log 存在的重要原因。
 
----
-
-### 三、WAL：PostgreSQL 最核心的日志机制
+#### 三、WAL：PostgreSQL 最核心的日志机制
 
 WAL（Write-Ahead Logging，预写日志）是 PostgreSQL 实现数据持久化、崩溃恢复和数据复制的重要基础。
 
-#### 1\. WAL 的基本原理
+##### 1. WAL 的基本原理
 
 WAL 的核心规则是：**在修改后的数据页写入持久化存储之前，必须先将对应的日志持久化。**
 
@@ -8925,7 +9025,7 @@ WHERE id = 1;
 
 在默认同步提交配置下，数据库只需要保证相关 WAL 已经持久化，就可以确认事务提交，而不需要等待所有修改后的数据页写入磁盘。
 
-#### 2\. 为什么先写日志比直接写数据页更快？
+##### 2. 为什么先写日志比直接写数据页更快？
 
 数据库中的数据可能分布在不同磁盘位置。
 
@@ -8956,7 +9056,7 @@ WAL文件：
 - 降低事务提交时的 I/O 开销。
 - 为数据库崩溃恢复提供依据。
 
-#### 3\. 数据库宕机后如何恢复？
+##### 3. 数据库宕机后如何恢复？
 
 假设某个事务已经提交：
 
@@ -8988,9 +9088,9 @@ WAL 日志：已经持久化 ✓
 数据库达到一致状态
 ```
 
-PostgreSQL 还会结合事务提交状态和 MVCC 可见性机制，使未提交事务产生的记录不会被当作正常提交的数据读取。\[[PostgreSQL: Documentation: 17: 28.3. Write-Ahead Logging (WAL)](https://www.postgresql.org/docs/17/wal-intro.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)](https://www.postgresql.org/docs/18/continuous-archiving.html?utm_source=chatgpt.com)\]
+PostgreSQL 还会结合事务提交状态和 MVCC 可见性机制，使未提交事务产生的记录不会被当作正常提交的数据读取。[[PostgreSQL: Documentation: 17: 28.3. Write-Ahead Logging (WAL)](https://www.postgresql.org/docs/17/wal-intro.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)](https://www.postgresql.org/docs/18/continuous-archiving.html?utm_source=chatgpt.com)]
 
-#### 4\. WAL 的三大用途
+##### 4. WAL 的三大用途
 
 | 用途 | 核心作用 |
 |--------|--------|
@@ -9000,7 +9100,7 @@ PostgreSQL 还会结合事务提交状态和 MVCC 可见性机制，使未提交
 
 后面学习的主从复制、备份和 CDC，其基础都与 WAL 有关。
 
-#### 5\. LSN：日志序列号
+##### 5. LSN：日志序列号
 
 LSN（Log Sequence Number）用于标识 WAL 流中的位置。
 
@@ -9022,11 +9122,9 @@ SELECT pg_current_wal_lsn();
 
 LSN 经常用于数据库恢复、复制进度和 CDC 消费进度管理。
 
----
+#### 四、Checkpoint：检查点机制
 
-### 四、Checkpoint：检查点机制
-
-#### 1\. 为什么需要 Checkpoint？
+##### 1. 为什么需要 Checkpoint？
 
 假设数据库已经连续运行一年，期间不断产生 WAL。
 
@@ -9034,21 +9132,20 @@ LSN 经常用于数据库恢复、复制进度和 CDC 消费进度管理。
 
 因此 PostgreSQL 使用 Checkpoint（检查点）机制。
 
-```
-WAL时间线
-
-修改A → 修改B → 修改C → 修改D → 修改E
-                   │
-               Checkpoint
-                   │
-                   └── 后续恢复范围
+```mermaid
+flowchart TD
+    n1["WAL时间线"]
+    n2["修改A → 修改B → 修改C → 修改D → 修改E"]
+    n3["Checkpoint"]
+    n4["后续恢复范围"]
+    n3 --> n4
 ```
 
 Checkpoint 会将相关脏数据页写入持久化存储，并记录后续崩溃恢复所需要的日志起点。
 
 数据库发生故障时，可以从最近成功完成的检查点所记录的 redo 起点开始恢复，而不需要重放全部历史 WAL。
 
-#### 2\. Checkpoint 的主要作用
+##### 2. Checkpoint 的主要作用
 
 | 作用 | 说明 |
 |--------|--------|
@@ -9056,7 +9153,7 @@ Checkpoint 会将相关脏数据页写入持久化存储，并记录后续崩溃
 | 持久化数据页 | 将需要持久化的脏页写入磁盘 |
 | 管理 WAL 空间 | 允许回收不再需要的历史日志 |
 
-#### 3\. Checkpoint 是否越频繁越好？
+##### 3. Checkpoint 是否越频繁越好？
 
 不是。
 
@@ -9065,32 +9162,32 @@ Checkpoint 会将相关脏数据页写入持久化存储，并记录后续崩溃
 | 较高 | 通常恢复时间较短 | 数据页写入压力较大 |
 | 较低 | 降低部分重复刷盘开销 | 可能增加 WAL 空间和恢复时间 |
 
-PostgreSQL 通过 `checkpoint_timeout`、`max_wal_size`、`checkpoint_completion_target` 等参数控制检查点及其写入过程。\[[PostgreSQL: Documentation: 18: 28.5. WAL Configuration](https://www.postgresql.org/docs/18/wal-configuration.html?utm_source=chatgpt.com)\]
+PostgreSQL 通过 `checkpoint_timeout`、`max_wal_size`、`checkpoint_completion_target` 等参数控制检查点及其写入过程。[[PostgreSQL: Documentation: 18: 28.5. WAL Configuration](https://www.postgresql.org/docs/18/wal-configuration.html?utm_source=chatgpt.com)]
 
-#### 4\. WAL 与 Checkpoint 的关系
+##### 4. WAL 与 Checkpoint 的关系
 
-```
-WAL
- └── 保证数据库修改能够被恢复
-
-Checkpoint
- └── 将恢复所需的日志范围控制在合理大小
-
-Shared Buffers
- └── 提高数据页访问与修改效率
+```mermaid
+flowchart TD
+    n1["WAL"]
+    n2["保证数据库修改能够被恢复"]
+    n1 --> n2
+    n3["Checkpoint"]
+    n4["将恢复所需的日志范围控制在合理大小"]
+    n3 --> n4
+    n5["Shared Buffers"]
+    n6["提高数据页访问与修改效率"]
+    n5 --> n6
 ```
 
 三者共同构成 PostgreSQL 的主要写入与恢复机制。
 
----
-
-### 五、MySQL 的三种核心日志
+#### 五、MySQL 的三种核心日志
 
 MySQL 面试经常询问 Redo Log、Undo Log 和 Binlog。
 
 理解这三种日志，重点不是记住它们的文件格式，而是搞清楚各自解决什么问题。
 
-#### 1\. Redo Log：重做日志
+##### 1. Redo Log：重做日志
 
 Redo Log 属于 InnoDB 存储引擎，主要用于崩溃恢复。
 
@@ -9114,7 +9211,7 @@ Redo Log 属于 InnoDB 存储引擎，主要用于崩溃恢复。
 
 它与 PostgreSQL WAL 在崩溃恢复方面的设计思想非常相似。
 
-#### 2\. Undo Log：回滚日志
+##### 2. Undo Log：回滚日志
 
 Undo Log 主要承担两个功能：
 
@@ -9145,21 +9242,25 @@ ROLLBACK
 
 如果其他事务的 Read View 需要读取旧版本，也可以通过 Undo 版本链重建余额为 1000 的数据。
 
-PostgreSQL 则通过堆表元组版本和事务状态等机制实现相应的 MVCC 与回滚语义，经典堆表实现不需要 InnoDB 这种独立的 Undo Log 版本链。\[[MySQL :: MySQL 8.4 Reference Manual :: 17.18.2 InnoDB Recovery](https://dev.mysql.com/doc/refman/8.4/en/innodb-recovery.html?utm_source=chatgpt.com); [MySQL :: MySQL 8.4 Reference Manual :: 17.3 InnoDB Multi-Versioning](https://dev.mysql.com/doc/refman/8.4/en/innodb-multi-versioning.html?utm_source=chatgpt.com)\]
+PostgreSQL 则通过堆表元组版本和事务状态等机制实现相应的 MVCC 与回滚语义，经典堆表实现不需要 InnoDB 这种独立的 Undo Log 版本链。[[MySQL :: MySQL 8.4 Reference Manual :: 17.18.2 InnoDB Recovery](https://dev.mysql.com/doc/refman/8.4/en/innodb-recovery.html?utm_source=chatgpt.com); [MySQL :: MySQL 8.4 Reference Manual :: 17.3 InnoDB Multi-Versioning](https://dev.mysql.com/doc/refman/8.4/en/innodb-multi-versioning.html?utm_source=chatgpt.com)]
 
-#### 3\. Binlog：二进制日志
+##### 3. Binlog：二进制日志
 
 Binlog 属于 MySQL Server 层，主要用于记录数据库变化事件。
 
 其主要用途：
 
-```
-Binlog
-│
-├── 主从复制
-├── 增量数据恢复
-├── CDC 数据变更捕获
-└── 数据同步
+```mermaid
+flowchart TD
+    n1["Binlog"]
+    n2["主从复制"]
+    n1 --> n2
+    n3["增量数据恢复"]
+    n1 --> n3
+    n4["CDC 数据变更捕获"]
+    n1 --> n4
+    n5["数据同步"]
+    n1 --> n5
 ```
 
 MySQL Binlog 主要有三种记录格式：
@@ -9182,7 +9283,7 @@ WHERE id = 1;
 
 ROW 格式会记录相应的数据行变更信息，而不是要求从库重新执行完全相同的原始 SQL 文本。
 
-#### 4\. 三种日志对比
+##### 4. 三种日志对比
 
 | 对比维度 | Redo Log | Undo Log | Binlog |
 |--------|--------|--------|--------|
@@ -9204,13 +9305,11 @@ Binlog：数据库发生了哪些变化？
 PostgreSQL WAL：崩溃恢复、复制、增量恢复等基础。
 ```
 
----
-
-### 六、MySQL 为什么需要两阶段提交？
+#### 六、MySQL 为什么需要两阶段提交？
 
 这是 MySQL 日志体系中的经典面试题。
 
-#### 1\. Redo Log 与 Binlog 的一致性问题
+##### 1. Redo Log 与 Binlog 的一致性问题
 
 假设 MySQL 执行：
 
@@ -9236,7 +9335,7 @@ Binlog 尚未写入
 
 反过来，如果 Binlog 已经持久化，而 Redo Log 对应事务还没有进入可恢复的提交状态，同样可能出现一致性问题。
 
-#### 2\. 两阶段提交（Two-Phase Commit）
+##### 2. 两阶段提交（Two-Phase Commit）
 
 MySQL 通过内部两阶段提交机制协调 InnoDB 和 Binlog。
 
@@ -9265,19 +9364,17 @@ Redo Log：COMMIT
 | Binlog 完整，Redo 尚未最终提交 | 完成对应事务提交 |
 | Redo COMMIT 后 | 正常恢复已提交事务 |
 
-上述过程以正常的持久化配置为前提，例如 `innodb_flush_log_at_trx_commit=1` 和 `sync_binlog=1`。\[[MySQL :: MySQL 8.4 Reference Manual :: 7.4.4 The Binary Log](https://dev.mysql.com/doc/refman/8.4/en/binary-log.html?utm_source=chatgpt.com); [MySQL :: MySQL 8.4 Reference Manual :: 17.14 InnoDB Startup Options and System Variables](https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html?utm_source=chatgpt.com)\]
+上述过程以正常的持久化配置为前提，例如 `innodb_flush_log_at_trx_commit=1` 和 `sync_binlog=1`。[[MySQL :: MySQL 8.4 Reference Manual :: 7.4.4 The Binary Log](https://dev.mysql.com/doc/refman/8.4/en/binary-log.html?utm_source=chatgpt.com); [MySQL :: MySQL 8.4 Reference Manual :: 17.14 InnoDB Startup Options and System Variables](https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html?utm_source=chatgpt.com)]
 
 这套机制的核心目的是保证**存储引擎事务提交状态与 Binlog 中的事务记录一致**。
 
 需要区分的是，这里讲的是 MySQL 内部日志协调的两阶段提交，与微服务之间的分布式事务 2PC 具有相似思想，但应用范围不同。
 
----
-
-### 七、VACUUM：PostgreSQL 为什么需要清理历史版本？
+#### 七、VACUUM：PostgreSQL 为什么需要清理历史版本？
 
 这是 PostgreSQL 特别重要的面试知识，需要与上一阶段的 MVCC 一起理解。
 
-#### 1\. 什么是死元组（Dead Tuple）？
+##### 1. 什么是死元组（Dead Tuple）？
 
 PostgreSQL 更新数据时通常会生成新的元组版本。
 
@@ -9320,7 +9417,7 @@ DELETE 同样会产生需要后续清理的元组版本。
 
 这种现象通常称为 **Table Bloat（表膨胀）**。
 
-#### 2\. VACUUM 的作用
+##### 2. VACUUM 的作用
 
 VACUUM 主要承担四项工作。
 
@@ -9339,7 +9436,7 @@ VACUUM agent_runs;
 
 普通 VACUUM 回收的空间通常用于数据库内部重新使用，并不会立即使整个表文件明显缩小。
 
-#### 3\. VACUUM 与 VACUUM FULL
+##### 3. VACUUM 与 VACUUM FULL
 
 | 对比维度 | VACUUM | VACUUM FULL |
 |--------|--------|--------|
@@ -9351,7 +9448,7 @@ VACUUM agent_runs;
 
 VACUUM FULL 会阻塞其他业务访问，因此不能作为普通的日常清理手段。
 
-#### 4\. Autovacuum：自动清理
+##### 4. Autovacuum：自动清理
 
 PostgreSQL 提供 Autovacuum 机制，根据数据修改情况和事务 ID 使用情况，自动执行 VACUUM 和 ANALYZE。
 
@@ -9369,9 +9466,9 @@ PostgreSQL 提供 Autovacuum 机制，根据数据修改情况和事务 ID 使�
 
 一般项目应该保持 Autovacuum 开启。
 
-对于频繁修改任务状态、运行进度和执行统计的数据表，需要关注其清理效率。\[[PostgreSQL: Documentation: 18: 24.1. Routine Vacuuming](https://www.postgresql.org/docs/18/routine-vacuuming.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 17: 24.1. Routine Vacuuming](https://www.postgresql.org/docs/17/routine-vacuuming.html?utm_source=chatgpt.com)\]
+对于频繁修改任务状态、运行进度和执行统计的数据表，需要关注其清理效率。[[PostgreSQL: Documentation: 18: 24.1. Routine Vacuuming](https://www.postgresql.org/docs/18/routine-vacuuming.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 17: 24.1. Routine Vacuuming](https://www.postgresql.org/docs/17/routine-vacuuming.html?utm_source=chatgpt.com)]
 
-#### 5\. 如何查看表的死元组数量？
+##### 5. 如何查看表的死元组数量？
 
 ```
 SELECT
@@ -9386,14 +9483,14 @@ ORDER BY n_dead_tup DESC;
 
 | 指标 | 含义 |
 |--------|--------|
-| n\_live\_tup | 估计的有效元组数量 |
-| n\_dead\_tup | 估计的死元组数量 |
-| last\_autovacuum | 最近一次自动 VACUUM |
-| last\_autoanalyze | 最近一次自动 ANALYZE |
+| n_live_tup | 估计的有效元组数量 |
+| n_dead_tup | 估计的死元组数量 |
+| last_autovacuum | 最近一次自动 VACUUM |
+| last_autoanalyze | 最近一次自动 ANALYZE |
 
 如果某张表长期积累大量死元组，可以检查长事务、更新频率和 Autovacuum 配置。
 
-#### 6\. HOT Update：减少索引更新开销
+##### 6. HOT Update：减少索引更新开销
 
 PostgreSQL 通常需要为新元组版本维护索引，但某些更新实际上并不涉及索引字段。
 
@@ -9419,13 +9516,11 @@ HOT更新：
 索引 → 原位置 → 同页新版本
 ```
 
-这可以降低索引维护和写入开销。\[[PostgreSQL: Documentation: 18: 66.7. Heap-Only Tuples (HOT)](https://www.postgresql.org/docs/18/storage-hot.html?utm_source=chatgpt.com)\]
+这可以降低索引维护和写入开销。[[PostgreSQL: Documentation: 18: 66.7. Heap-Only Tuples (HOT)](https://www.postgresql.org/docs/18/storage-hot.html?utm_source=chatgpt.com)]
 
 这也解释了为什么不应该给频繁变化的进度字段、计数器和运行时元数据随意建立索引。
 
----
-
-### 八、ANALYZE：数据库如何了解数据分布？
+#### 八、ANALYZE：数据库如何了解数据分布？
 
 上一阶段学习过查询优化器，它需要根据数据分布选择执行计划。
 
@@ -9459,7 +9554,7 @@ pending：0.5%
 
 优化器通过统计信息进行这种判断。
 
-#### VACUUM 与 ANALYZE 的区别
+##### VACUUM 与 ANALYZE 的区别
 
 | 命令 | 核心职责 |
 |--------|--------|
@@ -9467,9 +9562,7 @@ pending：0.5%
 | ANALYZE | 更新查询优化器统计信息 |
 | VACUUM ANALYZE | 同时执行两项工作 |
 
----
-
-### 九、PostgreSQL 的进程模型
+#### 九、PostgreSQL 的进程模型
 
 Redis 主要使用事件驱动的网络模型，而 PostgreSQL 传统上采用多进程架构。
 
@@ -9499,7 +9592,7 @@ FastAPI 客户端C ──→ Backend Process C
 | WAL Sender | 向从库发送 WAL |
 | WAL Receiver | 在从库接收 WAL |
 
-#### 为什么数据库需要连接池？
+##### 为什么数据库需要连接池？
 
 如果每一个 HTTP 请求都创建新的 PostgreSQL 连接，就会产生连接建立、认证和后端进程资源开销。
 
@@ -9529,30 +9622,19 @@ PostgreSQL：处理数据库操作
 
 SQLAlchemy 连接池、PgBouncer 和异步连接管理将在下一阶段重点学习。
 
----
-
-### 十、PostgreSQL 主从复制
+#### 十、PostgreSQL 主从复制
 
 持久化解决的是数据库重启后的数据恢复，而复制解决的是多个数据库节点之间的数据冗余与同步。
 
-#### 1\. 物理流复制（Physical Streaming Replication）
+##### 1. 物理流复制（Physical Streaming Replication）
 
 PostgreSQL 可以通过流式传输 WAL，将主库的数据变化同步到备用节点。
 
-```
-                   Primary 主库
-                       │
-                  处理读写请求
-                       │
-                   生成 WAL
-                       │
-            ┌──────────┴──────────┐
-            ▼                     ▼
-        Standby A             Standby B
-        接收WAL               接收WAL
-        重放WAL               重放WAL
-        提供只读查询           故障备用
-```
+|  |
+|---|
+|  |
+|  |
+
 
 基本流程：
 
@@ -9568,7 +9650,7 @@ PostgreSQL 可以通过流式传输 WAL，将主库的数据变化同步到备�
 
 支持只读查询的备用节点通常称为 Hot Standby。
 
-#### 2\. 异步复制与同步复制
+##### 2. 异步复制与同步复制
 
 **异步复制：**
 
@@ -9598,9 +9680,9 @@ PostgreSQL 可以通过流式传输 WAL，将主库的数据变化同步到备�
 
 同步复制通过等待从库确认提高数据可靠性，但也会增加事务提交延迟，并可能受到同步从库故障的影响。
 
-PostgreSQL 流复制默认采用异步方式。\[[PostgreSQL: Documentation: 19: 26.2. Log-Shipping Standby Servers](https://www.postgresql.org/docs/current/warm-standby.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 16: 27.2. Log-Shipping Standby Servers](https://www.postgresql.org/docs/16/warm-standby.html?utm_source=chatgpt.com)\]
+PostgreSQL 流复制默认采用异步方式。[[PostgreSQL: Documentation: 19: 26.2. Log-Shipping Standby Servers](https://www.postgresql.org/docs/current/warm-standby.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 16: 27.2. Log-Shipping Standby Servers](https://www.postgresql.org/docs/16/warm-standby.html?utm_source=chatgpt.com)]
 
-#### 3\. synchronous\_commit
+##### 3. synchronous_commit
 
 PostgreSQL 可以控制提交时等待的持久化或复制程度。
 
@@ -9609,24 +9691,19 @@ PostgreSQL 可以控制提交时等待的持久化或复制程度。
 | off | 不等待本地 WAL 持久化就可以返回 |
 | local | 等待本地 WAL 持久化 |
 | on | 等待本地持久化；配置同步从库后，还等待相应从库持久化 |
-| remote\_write | 进一步等待同步从库完成操作系统层面的写入 |
-| remote\_apply | 等待同步从库持久化并重放事务 |
+| remote_write | 进一步等待同步从库完成操作系统层面的写入 |
+| remote_apply | 等待同步从库持久化并重放事务 |
 
 对于正常业务系统，理解默认提交行为以及同步、异步复制的区别即可，无需背诵所有配置。
 
-#### 4\. 读写分离与复制延迟
+##### 4. 读写分离与复制延迟
 
 主从复制允许主库负责写入，从库承担部分读取流量。
 
-```
-                  FastAPI
-                     │
-           ┌─────────┴─────────┐
-           ▼                   ▼
-         写请求              普通读请求
-           │                   │
-         Primary             Standby
-```
+|  |
+|---|
+|  |
+
 
 但是异步复制可能存在延迟。
 
@@ -9655,11 +9732,9 @@ PostgreSQL 可以控制提交时等待的持久化或复制程度。
 
 对于 Agent 执行资格、权限校验、审批结果和任务状态转换，通常更适合访问权威主库。
 
----
+#### 十一、逻辑复制与 CDC
 
-### 十一、逻辑复制与 CDC
-
-#### 1\. 物理复制与逻辑复制
+##### 1. 物理复制与逻辑复制
 
 物理复制主要同步数据库底层 WAL 变化，逻辑复制则从 WAL 中提取具有业务意义的数据变更。
 
@@ -9683,27 +9758,28 @@ Primary → 逻辑解码 → INSERT / UPDATE / DELETE事件
 | 典型应用 | 高可用备用库 | 数据同步、迁移 |
 | 数据消费形式 | WAL重放 | 逻辑变更事件 |
 
-PostgreSQL 逻辑复制采用 Publication（发布）和 Subscription（订阅）机制。\[[PostgreSQL: Documentation: 18: Chapter 29. Logical Replication](https://www.postgresql.org/docs/18/logical-replication.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 18: 26.1. Comparison of Different Solutions](https://www.postgresql.org/docs/18/different-replication-solutions.html?utm_source=chatgpt.com)\]
+PostgreSQL 逻辑复制采用 Publication（发布）和 Subscription（订阅）机制。[[PostgreSQL: Documentation: 18: Chapter 29. Logical Replication](https://www.postgresql.org/docs/18/logical-replication.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 18: 26.1. Comparison of Different Solutions](https://www.postgresql.org/docs/18/different-replication-solutions.html?utm_source=chatgpt.com)]
 
-#### 2\. CDC 是什么？
+##### 2. CDC 是什么？
 
 CDC（Change Data Capture，变更数据捕获）用于将数据库中的数据变化转换为可被其他系统消费的事件。
 
-```
-PostgreSQL
-     │
-     ▼
-    WAL
-     │
-  逻辑解码
-     │
-     ▼
-CDC Connector
-     │
-     ├──→ Kafka
-     ├──→ 搜索引擎
-     ├──→ 数据仓库
-     └──→ 缓存失效服务
+```mermaid
+flowchart TD
+    n1["PostgreSQL"]
+    n2["▼"]
+    n3["WAL"]
+    n4["逻辑解码"]
+    n5["▼"]
+    n6["CDC Connector"]
+    n7["→ Kafka"]
+    n6 --> n7
+    n8["→ 搜索引擎"]
+    n6 --> n8
+    n9["→ 数据仓库"]
+    n6 --> n9
+    n10["→ 缓存失效服务"]
+    n6 --> n10
 ```
 
 例如之前学习 Redis 缓存一致性时提到的方案：
@@ -9725,7 +9801,7 @@ Redis 删除对应配置缓存
 
 MySQL 通常基于 Binlog 实现 CDC，PostgreSQL 通常基于 WAL 逻辑解码实现。
 
-#### 3\. Replication Slot：复制槽
+##### 3. Replication Slot：复制槽
 
 复制槽用于跟踪复制消费者仍然需要哪些 WAL 数据，使数据库能够保留尚未被相关消费者处理的日志。
 
@@ -9739,11 +9815,9 @@ MySQL 通常基于 Binlog 实现 CDC，PostgreSQL 通常基于 WAL 逻辑解码�
 
 如果 CDC 消费者长时间停止，而复制槽仍然要求保留历史 WAL，就可能造成磁盘空间持续增长。
 
-因此使用 CDC 或复制槽时，需要监控消费进度和 WAL 保留量。\[[PostgreSQL: Documentation: 18: 19.6. Replication](https://www.postgresql.org/docs/18/runtime-config-replication.html?utm_source=chatgpt.com)\]
+因此使用 CDC 或复制槽时，需要监控消费进度和 WAL 保留量。[[PostgreSQL: Documentation: 18: 19.6. Replication](https://www.postgresql.org/docs/18/runtime-config-replication.html?utm_source=chatgpt.com)]
 
----
-
-### 十二、数据库备份与故障恢复
+#### 十二、数据库备份与故障恢复
 
 需要区分四个经常被混淆的概念。
 
@@ -9764,7 +9838,7 @@ DELETE FROM evaluation_results;
 
 因此主从复制不能替代独立备份。
 
-#### 1\. 逻辑备份：pg\_dump
+##### 1. 逻辑备份：pg_dump
 
 PostgreSQL 可以通过 `pg_dump` 导出数据库结构和数据。
 
@@ -9782,7 +9856,7 @@ pg_restore -U postgres -d agenthub_restore agenthub.dump
 
 这种方式非常适合个人项目的数据库备份、环境迁移和测试数据恢复。
 
-#### 2\. 物理备份：pg\_basebackup
+##### 2. 物理备份：pg_basebackup
 
 物理备份主要保存数据库集群的实际存储文件及恢复所需信息。
 
@@ -9791,12 +9865,12 @@ PostgreSQL 提供 `pg_basebackup` 工具，可以用于建立物理基础备份�
 | 对比维度 | 逻辑备份 | 物理备份 |
 |--------|--------|--------|
 | 备份内容 | 数据库逻辑结构及数据 | 数据库存储文件 |
-| 常用工具 | pg\_dump | pg\_basebackup |
+| 常用工具 | pg_dump | pg_basebackup |
 | 恢复粒度 | 可以选择表等对象 | 通常整个数据库集群 |
 | 版本迁移 | 相对灵活 | 受版本和存储兼容性限制 |
 | 典型场景 | 项目迁移、日常备份 | 大规模恢复、主从复制 |
 
-#### 3\. PITR：时间点恢复
+##### 3. PITR：时间点恢复
 
 PITR（Point-in-Time Recovery）可以将数据库恢复到特定历史时间点。
 
@@ -9826,13 +9900,11 @@ PITR（Point-in-Time Recovery）可以将数据库恢复到特定历史时间点
 
 可以在独立恢复环境中加载基础备份，并重放 WAL 至误删除之前的时间点，再根据业务需要恢复相关数据。
 
-PITR 是数据库灾难恢复中非常重要的能力，需要基础物理备份和完整的相关 WAL 归档。\[[PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)](https://www.postgresql.org/docs/18/continuous-archiving.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)](https://www.postgresql.org/docs/18/continuous-archiving.html?utm_source=chatgpt.com)\]
+PITR 是数据库灾难恢复中非常重要的能力，需要基础物理备份和完整的相关 WAL 归档。[[PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)](https://www.postgresql.org/docs/18/continuous-archiving.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)](https://www.postgresql.org/docs/18/continuous-archiving.html?utm_source=chatgpt.com)]
 
----
+#### 十三、数据库高可用与扩展
 
-### 十三、数据库高可用与扩展
-
-#### 1\. 高可用（High Availability）
+##### 1. 高可用（High Availability）
 
 高可用的目标是尽可能减少服务故障造成的业务中断。
 
@@ -9858,7 +9930,7 @@ PostgreSQL 本身提供复制和备用节点提升能力，自动故障检测、
 
 常见方案包括 Patroni、etcd、HAProxy 等组件的组合。
 
-#### 2\. RPO 与 RTO
+##### 2. RPO 与 RTO
 
 之前学习 Redis 时已经接触过这两个指标。
 
@@ -9881,25 +9953,27 @@ RTO = 1分钟
 
 同步复制、异步复制、备份频率和故障转移机制都会影响这两个指标。
 
----
-
-### 十四、分区、分库分表与数据库扩展
+#### 十四、分区、分库分表与数据库扩展
 
 这部分了解设计思想即可，目前没有必要深入复杂分布式数据库架构。
 
-#### 1\. 表分区（Partitioning）
+##### 1. 表分区（Partitioning）
 
 PostgreSQL 支持将一张逻辑表拆分为多个物理分区。
 
 例如 AgentHub 的执行日志不断增长，可以按照月份进行分区。
 
-```
-agent_events
-│
-├── agent_events_2026_10
-├── agent_events_2026_11
-├── agent_events_2026_12
-└── agent_events_2027_01
+```mermaid
+flowchart TD
+    n1["agent_events"]
+    n2["agent_events_2026_10"]
+    n1 --> n2
+    n3["agent_events_2026_11"]
+    n1 --> n3
+    n4["agent_events_2026_12"]
+    n1 --> n4
+    n5["agent_events_2027_01"]
+    n1 --> n5
 ```
 
 SQL 示例：
@@ -9936,28 +10010,22 @@ TO ('2027-01-01 00:00:00+08');
 
 分区还可以方便历史日志归档和批量清理。
 
-#### 2\. 分库分表（Sharding）
+##### 2. 分库分表（Sharding）
 
 分库分表是将数据分散到多个表或数据库节点中。
 
-例如根据 tenant\_id 进行分片：
+例如根据 tenant_id 进行分片：
 
-```
-              应用服务
-                  │
-              分片路由
-                  │
-       ┌──────────┼──────────┐
-       ▼          ▼          ▼
-   Database A  Database B  Database C
-   部分租户      部分租户     部分租户
-```
+|  |
+|---|
+|  |
+
 
 优点是扩展存储容量和并发处理能力。
 
 代价是跨分片事务、关联查询、全局唯一标识、数据迁移和运维管理变得更加复杂。
 
-#### 3\. 几种扩展方式对比
+##### 3. 几种扩展方式对比
 
 | 技术 | 核心作用 |
 |--------|--------|
@@ -9970,11 +10038,9 @@ TO ('2027-01-01 00:00:00+08');
 
 通常优先考虑 SQL 优化、合理索引、连接池和缓存。当单实例确实成为容量或吞吐量瓶颈后，再考虑更加复杂的扩展架构。
 
----
-
 ### 第二部分：结合自己的 AI Agent 项目
 
-### 十五、AgentHub 的数据库存储优化
+#### 十五、AgentHub 的数据库存储优化
 
 AgentHub 中不同类型的数据，具有不同的读写特征。
 
@@ -9982,14 +10048,14 @@ AgentHub 中不同类型的数据，具有不同的读写特征。
 |--------|--------|--------|
 | Agent 配置 | 读多写少 | 普通关系表、JSONB、Redis 缓存 |
 | Agent 运行状态 | 高频更新 | 紧凑记录、短事务 |
-| 工具调用记录 | 持续追加 | 按 run\_id 建立索引 |
+| 工具调用记录 | 持续追加 | 按 run_id 建立索引 |
 | 执行证据 | 写入后较少修改 | 持久化、版本绑定、审计 |
 | 评测结果 | 批量写入、聚合查询 | 联合索引、批量插入 |
 | 执行事件日志 | 数据持续增长 | 时间索引、必要时分区 |
 | 大型工具返回结果 | 数据体积较大 | TOAST 或外部对象存储 |
 | 实时进度 | 高频更新、可重建 | Redis 缓存 |
 
-#### 1\. 减少 PostgreSQL 高频更新压力
+##### 1. 减少 PostgreSQL 高频更新压力
 
 假设 Agent 执行一个任务，需要不断更新实时进度：
 
@@ -10005,21 +10071,22 @@ progress = 100
 
 可以进行分层设计：
 
-```
-Agent Worker
-     │
-     ├── 实时进度 → Redis Hash
-     │
-     ├── 关键阶段变化 → PostgreSQL
-     │
-     └── 最终结果与证据 → PostgreSQL
+```mermaid
+flowchart TD
+    n1["Agent Worker"]
+    n2["实时进度 → Redis Hash"]
+    n1 --> n2
+    n3["关键阶段变化 → PostgreSQL"]
+    n1 --> n3
+    n4["最终结果与证据 → PostgreSQL"]
+    n1 --> n4
 ```
 
 将高频、可重建的临时状态与需要可靠持久化的业务状态分离。
 
 这就是 PostgreSQL 与 Redis 协同工作的典型场景。
 
-#### 2\. 批量评测结果写入
+##### 2. 批量评测结果写入
 
 假设一次评测产生 1000 条用例结果。
 
@@ -10050,23 +10117,15 @@ VALUES
 
 需要实时恢复的独立用例可以及时提交，批量导入历史数据集则更适合集中写入。
 
----
-
-### 十六、个人项目的数据库部署建议
+#### 十六、个人项目的数据库部署建议
 
 对于目前的 AgentHub 和 Interview-Forge，可以先使用比较简单的部署架构。
 
-```
-               Docker Compose
-                     │
-       ┌─────────────┼─────────────┐
-       ▼             ▼             ▼
-    FastAPI       PostgreSQL      Redis
-                     │
-               持久化数据卷
-                     │
-                  定期备份
-```
+|  |
+|---|
+|  |
+|  |
+
 
 现阶段最值得做的事情：
 
@@ -10086,11 +10145,9 @@ VALUES
 
 这里的部署方案是根据你的项目类型给出的参考架构，具体资源配置需要根据实际数据规模和并发量确定。
 
----
-
 ### 第三部分：高频面试题与结构化回答
 
-### Q1. 数据库为什么需要 WAL？
+#### Q1. 数据库为什么需要 WAL？
 
 WAL 是预写日志机制，其核心原则是在修改后的数据页写入持久化存储之前，先保证对应日志已经持久化。
 
@@ -10100,7 +10157,7 @@ WAL 是预写日志机制，其核心原则是在修改后的数据页写入持�
 
 PostgreSQL 的 WAL 同时也是物理复制、逻辑解码和时间点恢复的重要基础。
 
-### Q2. 什么是脏页？为什么不立即刷盘？
+#### Q2. 什么是脏页？为什么不立即刷盘？
 
 脏页是指内存中已经被修改，但相应磁盘数据页尚未完成同步的页面。
 
@@ -10108,7 +10165,7 @@ PostgreSQL 的 WAL 同时也是物理复制、逻辑解码和时间点恢复的�
 
 为了保证事务持久性，数据库采用 WAL 或 Redo Log 记录修改，在发生崩溃时通过日志恢复未完成的数据页写入。
 
-### Q3. 什么是 Checkpoint？有什么作用？
+#### Q3. 什么是 Checkpoint？有什么作用？
 
 Checkpoint 是数据库用于管理脏数据页写入和崩溃恢复范围的机制。
 
@@ -10118,7 +10175,7 @@ Checkpoint 是数据库用于管理脏数据页写入和崩溃恢复范围的机
 
 检查点过于频繁可能增加磁盘写入压力，间隔过长则可能增加恢复时间和日志空间占用，因此需要在性能和恢复成本之间进行平衡。
 
-### Q4. MySQL 的 Redo Log、Undo Log、Binlog 有什么区别？
+#### Q4. MySQL 的 Redo Log、Undo Log、Binlog 有什么区别？
 
 三种日志分别解决不同的问题。
 
@@ -10130,7 +10187,7 @@ Binlog 属于 MySQL Server 层，主要记录数据库变更事件，用于主�
 
 三者共同支持事务管理、数据持久化与分布式数据同步。
 
-### Q5. MySQL 为什么需要两阶段提交？
+#### Q5. MySQL 为什么需要两阶段提交？
 
 因为 Redo Log 和 Binlog 分别属于存储引擎层和 Server 层，两者都需要准确反映事务的提交结果。
 
@@ -10138,7 +10195,7 @@ Binlog 属于 MySQL Server 层，主要记录数据库变更事件，用于主�
 
 MySQL 通过 Redo Log Prepare、Binlog 写入和 Redo Log Commit 等阶段协调事务提交，并在崩溃恢复时根据事务状态决定提交或回滚，从而保障两种日志的一致性。
 
-### Q6. PostgreSQL 的 WAL 与 MySQL 的 Redo Log、Binlog 有什么区别？
+#### Q6. PostgreSQL 的 WAL 与 MySQL 的 Redo Log、Binlog 有什么区别？
 
 PostgreSQL 的 WAL 主要记录数据库存储层的修改，用于崩溃恢复，同时支持物理复制、时间点恢复和逻辑解码。
 
@@ -10146,7 +10203,7 @@ MySQL 则将相关职责分配给不同日志，Redo Log 主要用于 InnoDB 崩
 
 两者都采用预写日志思想实现可靠的数据存储，但日志分层和数据复制架构有所不同。
 
-### Q7. PostgreSQL 为什么需要 VACUUM？
+#### Q7. PostgreSQL 为什么需要 VACUUM？
 
 PostgreSQL 通过保存在堆表中的多个元组版本实现 MVCC，数据更新和删除后可能产生不再需要的历史版本。
 
@@ -10154,7 +10211,7 @@ VACUUM 用于清理这些历史版本、回收可复用空间、维护可见性�
 
 如果长期无法有效清理旧版本，可能导致表膨胀、索引膨胀和查询性能下降。
 
-### Q8. VACUUM、VACUUM FULL 和 ANALYZE 有什么区别？
+#### Q8. VACUUM、VACUUM FULL 和 ANALYZE 有什么区别？
 
 VACUUM 主要清理不再需要的元组版本，使相应空间可以重新使用。
 
@@ -10164,7 +10221,7 @@ ANALYZE 则用于收集数据分布和行数等统计信息，帮助查询优化
 
 PostgreSQL 通常通过 Autovacuum 自动执行常规 VACUUM 和 ANALYZE。
 
-### Q9. 为什么长事务会导致 PostgreSQL 表膨胀？
+#### Q9. 为什么长事务会导致 PostgreSQL 表膨胀？
 
 PostgreSQL 通过 MVCC 保留多个数据版本。
 
@@ -10174,7 +10231,7 @@ PostgreSQL 通过 MVCC 保留多个数据版本。
 
 因此在应用开发中，应尽量缩短事务持续时间，避免在数据库事务中执行长时间的模型调用和网络请求。
 
-### Q10. PostgreSQL 如何实现主从复制？
+#### Q10. PostgreSQL 如何实现主从复制？
 
 PostgreSQL 通常通过 WAL 流复制建立主从关系。
 
@@ -10184,7 +10241,7 @@ PostgreSQL 通常通过 WAL 流复制建立主从关系。
 
 同步复制通过等待指定从库确认提高数据可靠性，但需要承担额外的提交延迟和可用性成本。
 
-### Q11. 什么是读写分离？如何解决主从复制延迟？
+#### Q11. 什么是读写分离？如何解决主从复制延迟？
 
 读写分离是将写请求交给主库，将部分读取请求分配给从库，以提高系统的读取能力。
 
@@ -10192,7 +10249,7 @@ PostgreSQL 通常通过 WAL 流复制建立主从关系。
 
 常见解决方案包括关键读取访问主库、写后读访问主库、等待从库达到指定复制进度，以及采用适当的同步复制策略。
 
-### Q12. 什么是 CDC？PostgreSQL 和 MySQL 如何实现 CDC？
+#### Q12. 什么是 CDC？PostgreSQL 和 MySQL 如何实现 CDC？
 
 CDC 是数据库变更数据捕获技术，用于将 INSERT、UPDATE 和 DELETE 等数据变化转换为可被外部系统消费的事件。
 
@@ -10200,7 +10257,7 @@ PostgreSQL 通常通过 WAL 逻辑解码实现 CDC，MySQL 通常基于 Binlog �
 
 CDC 可以用于缓存失效、搜索索引更新、数据仓库同步和事件驱动架构。
 
-### Q13. 数据库持久化、复制、高可用与备份有什么区别？
+#### Q13. 数据库持久化、复制、高可用与备份有什么区别？
 
 持久化解决数据库重启后的数据恢复问题。
 
@@ -10212,7 +10269,7 @@ CDC 可以用于缓存失效、搜索索引更新、数据仓库同步和事件�
 
 四种机制分别解决不同层次的可靠性问题，需要结合使用。
 
-### Q14. 什么是 PITR？数据库误删除后如何恢复？
+#### Q14. 什么是 PITR？数据库误删除后如何恢复？
 
 PITR 是时间点恢复，通过加载基础物理备份并重放连续归档的 WAL，将数据库恢复到指定历史时间点。
 
@@ -10220,7 +10277,7 @@ PITR 是时间点恢复，通过加载基础物理备份并重放连续归档的
 
 其前提是拥有有效的基础备份以及完整的相关日志归档。
 
-### Q15. 数据库分区与分库分表有什么区别？
+#### Q15. 数据库分区与分库分表有什么区别？
 
 数据库分区主要将一张逻辑表拆分为多个物理分区，便于大型表的查询裁剪、数据管理和历史归档。
 
@@ -10228,11 +10285,9 @@ PITR 是时间点恢复，通过加载基础物理备份并重放连续归档的
 
 分区通常由数据库内部管理，而跨节点分片还需要处理路由、跨分片事务和分布式查询等问题，因此系统复杂度更高。
 
----
-
 ### 第四部分：本阶段重点总结
 
-### 一、PostgreSQL 与 MySQL 核心知识对照
+#### 一、PostgreSQL 与 MySQL 核心知识对照
 
 | 知识点 | PostgreSQL | MySQL InnoDB |
 |--------|--------|--------|
@@ -10246,9 +10301,9 @@ PITR 是时间点恢复，通过加载基础物理备份并重放连续归档的
 | 日志复制 | WAL | Binlog |
 | CDC | WAL 逻辑解码 | Binlog |
 | 统计信息更新 | ANALYZE | ANALYZE TABLE |
-| 逻辑备份工具 | pg\_dump | mysqldump |
+| 逻辑备份工具 | pg_dump | mysqldump |
 
-### 二、知识学习优先级
+#### 二、知识学习优先级
 
 | 知识点 | 重要程度 | 掌握要求 |
 |--------|--------|--------|
@@ -10265,46 +10320,73 @@ PITR 是时间点恢复，通过加载基础物理备份并重放连续归档的
 | 表分区、分库分表 | ★★★☆☆ | 了解适用场景 |
 | 数据库集群详细部署 | ★★☆☆☆ | 暂时不深入 |
 
-### 三、本阶段知识体系
+#### 三、本阶段知识体系
 
-```
-数据库存储、日志与高可用
-│
-├── 存储机制
-│   ├── Page / Tuple
-│   ├── Heap Table
-│   ├── TOAST
-│   ├── Shared Buffers
-│   └── Dirty Page
-│
-├── 日志机制
-│   ├── PostgreSQL WAL
-│   ├── Checkpoint
-│   ├── MySQL Redo Log
-│   ├── Undo Log
-│   ├── Binlog
-│   └── 两阶段提交
-│
-├── 数据维护
-│   ├── VACUUM
-│   ├── Autovacuum
-│   ├── ANALYZE
-│   ├── HOT Update
-│   └── 表膨胀
-│
-├── 数据复制
-│   ├── 物理流复制
-│   ├── 同步 / 异步复制
-│   ├── 读写分离
-│   ├── 逻辑复制
-│   └── CDC
-│
-└── 可靠性与扩展
-    ├── 逻辑备份 / 物理备份
-    ├── PITR
-    ├── 高可用
-    ├── RPO / RTO
-    └── 分区与分库分表
+```mermaid
+flowchart TD
+    n1["数据库存储、日志与高可用"]
+    n2["存储机制"]
+    n1 --> n2
+    n3["Page / Tuple"]
+    n2 --> n3
+    n4["Heap Table"]
+    n2 --> n4
+    n5["TOAST"]
+    n2 --> n5
+    n6["Shared Buffers"]
+    n2 --> n6
+    n7["Dirty Page"]
+    n2 --> n7
+    n8["日志机制"]
+    n1 --> n8
+    n9["PostgreSQL WAL"]
+    n8 --> n9
+    n10["Checkpoint"]
+    n8 --> n10
+    n11["MySQL Redo Log"]
+    n8 --> n11
+    n12["Undo Log"]
+    n8 --> n12
+    n13["Binlog"]
+    n8 --> n13
+    n14["两阶段提交"]
+    n8 --> n14
+    n15["数据维护"]
+    n1 --> n15
+    n16["VACUUM"]
+    n15 --> n16
+    n17["Autovacuum"]
+    n15 --> n17
+    n18["ANALYZE"]
+    n15 --> n18
+    n19["HOT Update"]
+    n15 --> n19
+    n20["表膨胀"]
+    n15 --> n20
+    n21["数据复制"]
+    n1 --> n21
+    n22["物理流复制"]
+    n21 --> n22
+    n23["同步 / 异步复制"]
+    n21 --> n23
+    n24["读写分离"]
+    n21 --> n24
+    n25["逻辑复制"]
+    n21 --> n25
+    n26["CDC"]
+    n21 --> n26
+    n27["可靠性与扩展"]
+    n1 --> n27
+    n28["逻辑备份 / 物理备份"]
+    n27 --> n28
+    n29["PITR"]
+    n27 --> n29
+    n30["高可用"]
+    n27 --> n30
+    n31["RPO / RTO"]
+    n27 --> n31
+    n32["分区与分库分表"]
+    n27 --> n32
 ```
 
 至此，第五阶段完成。数据库的主要理论知识已经基本覆盖。
@@ -10362,7 +10444,7 @@ flowchart TD
 
 ### 第一部分：核心知识学习
 
-### 一、Python 如何访问 PostgreSQL？
+#### 一、Python 如何访问 PostgreSQL？
 
 首先建立整个数据库访问体系的认识。
 
@@ -10392,7 +10474,7 @@ PostgreSQL
 | asyncpg | 异步 PostgreSQL 数据库驱动 |
 | PostgreSQL | 执行 SQL、存储数据、管理事务 |
 
-#### 1\. 什么是数据库驱动？
+##### 1. 什么是数据库驱动？
 
 数据库驱动负责实现 Python 与数据库之间的通信，包括建立连接、发送 SQL、绑定参数、接收查询结果等。
 
@@ -10424,7 +10506,7 @@ with psycopg.connect(
 
 直接使用数据库驱动已经可以完成所有基本数据库操作，但大型项目通常还需要管理对象映射、连接复用、表关系和事务，因此会进一步引入 SQLAlchemy。
 
-#### 2\. 常见 Python 数据库驱动
+##### 2. 常见 Python 数据库驱动
 
 | 驱动 | 对应数据库 | 特点 |
 |--------|--------|--------|
@@ -10443,13 +10525,11 @@ with psycopg.connect(
           或 SQLAlchemy + psycopg 异步接口
 ```
 
----
-
-### 二、什么是 ORM？
+#### 二、什么是 ORM？
 
 ORM（Object Relational Mapping，对象关系映射）是一种将程序中的对象与关系型数据库中的记录建立映射关系的技术。
 
-#### 1\. 原生 SQL 与 ORM 的区别
+##### 1. 原生 SQL 与 ORM 的区别
 
 使用原生 SQL：
 
@@ -10472,19 +10552,20 @@ print(agent.name)
 
 ORM 自动将数据库记录转换为 Python 对象。
 
+```mermaid
+flowchart TD
+    n1["Python PostgreSQL"]
+    n2["Agent 类 agents 表"]
+    n3["Agent 对象 一条数据记录"]
+    n4["agent.name name 字段"]
+    n5["agent.id id 字段"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
-Python                        PostgreSQL
 
-Agent 类         ←──────→     agents 表
-
-Agent 对象       ←──────→     一条数据记录
-
-agent.name       ←──────→     name 字段
-
-agent.id         ←──────→     id 字段
-```
-
-#### 2\. ORM 解决什么问题？
+##### 2. ORM 解决什么问题？
 
 主要解决四类问题：
 
@@ -10505,27 +10586,33 @@ session.commit()
 
 SQLAlchemy 会跟踪对象属性变化，并在适当时机生成 UPDATE 语句。
 
----
-
-#### 3\. SQLAlchemy Core 与 ORM 的区别
+##### 3. SQLAlchemy Core 与 ORM 的区别
 
 SQLAlchemy 实际上包含两个主要层次。
 
-```
-SQLAlchemy
-│
-├── ORM
-│   ├── Python对象映射
-│   ├── 对象关系管理
-│   └── Session
-│
-├── Core
-│   ├── SQL表达式构建
-│   ├── Table / Column
-│   └── Engine / Connection
-│
-└── 数据库驱动
-    └── PostgreSQL / MySQL
+```mermaid
+flowchart TD
+    n1["SQLAlchemy"]
+    n2["ORM"]
+    n1 --> n2
+    n3["Python对象映射"]
+    n2 --> n3
+    n4["对象关系管理"]
+    n2 --> n4
+    n5["Session"]
+    n2 --> n5
+    n6["Core"]
+    n1 --> n6
+    n7["SQL表达式构建"]
+    n6 --> n7
+    n8["Table / Column"]
+    n6 --> n8
+    n9["Engine / Connection"]
+    n6 --> n9
+    n10["数据库驱动"]
+    n1 --> n10
+    n11["PostgreSQL / MySQL"]
+    n10 --> n11
 ```
 
 Core 更接近 SQL，ORM 更接近 Python 对象。
@@ -10570,13 +10657,11 @@ agent = session.scalars(stmt).first()
 
 本阶段统一使用 **SQLAlchemy 2.0 风格**，主要使用 `select()`、`execute()` 和 `scalars()`，而不是旧版教程中常见的 `session.query()`。
 
----
-
-### 三、Engine、Connection、Session 的关系
+#### 三、Engine、Connection、Session 的关系
 
 这是 SQLAlchemy 最重要的三个概念，也是本阶段的核心。
 
-#### 1\. Engine
+##### 1. Engine
 
 Engine 是 SQLAlchemy 与数据库交互的核心入口，负责组织数据库连接池、数据库方言和底层驱动。
 
@@ -10614,7 +10699,7 @@ agenthub    → 数据库名称
 
 Engine 一般在每个应用进程中长期复用。
 
-#### 2\. Connection
+##### 2. Connection
 
 Connection 表示 SQLAlchemy 对一次数据库连接使用过程的封装。
 
@@ -10650,7 +10735,7 @@ with engine.begin() as conn:
 
 正常退出时自动提交，发生异常时自动回滚。
 
-#### 3\. Session
+##### 3. Session
 
 Session 是 SQLAlchemy ORM 的核心对象。
 
@@ -10674,7 +10759,7 @@ with Session(engine) as session:
     session.commit()
 ```
 
-#### 4\. sessionmaker：Session 工厂
+##### 4. sessionmaker：Session 工厂
 
 实际开发中通常不会每次手动配置 Session，而是创建一个统一的 Session 工厂。
 
@@ -10694,20 +10779,27 @@ with SessionLocal() as session:
     agent = session.get(Agent, 1001)
 ```
 
-#### 5\. 三者的整体关系
+##### 5. 三者的整体关系
 
-```
-Engine（应用级）
-│
-├── Connection Pool
-│   ├── 数据库连接1
-│   ├── 数据库连接2
-│   └── 数据库连接3
-│
-└── Session Factory
-    ├── Session A（请求A）
-    ├── Session B（请求B）
-    └── Session C（请求C）
+```mermaid
+flowchart TD
+    n1["Engine（应用级）"]
+    n2["Connection Pool"]
+    n1 --> n2
+    n3["数据库连接1"]
+    n2 --> n3
+    n4["数据库连接2"]
+    n2 --> n4
+    n5["数据库连接3"]
+    n2 --> n5
+    n6["Session Factory"]
+    n1 --> n6
+    n7["Session A（请求A）"]
+    n6 --> n7
+    n8["Session B（请求B）"]
+    n6 --> n8
+    n9["Session C（请求C）"]
+    n6 --> n9
 ```
 
 | 对象 | 生命周期 | 是否通常共享 |
@@ -10718,15 +10810,13 @@ Engine（应用级）
 | Session | 单次请求或工作单元 | 否 |
 | Connection | 一次连接使用过程 | 否 |
 
-Session 本身并不是物理数据库连接。它通常在实际需要执行数据库操作时，从 Engine 的连接池获取连接，并在事务结束后归还。\[[Session Basics](https://docs.sqlalchemy.org/en/20/orm/session_basics.html?utm_source=chatgpt.com); [Engine Configuration](https://docs.sqlalchemy.org/en/20/core/engines.html?utm_source=chatgpt.com)\]
+Session 本身并不是物理数据库连接。它通常在实际需要执行数据库操作时，从 Engine 的连接池获取连接，并在事务结束后归还。[[Session Basics](https://docs.sqlalchemy.org/en/20/orm/session_basics.html?utm_source=chatgpt.com); [Engine Configuration](https://docs.sqlalchemy.org/en/20/core/engines.html?utm_source=chatgpt.com)]
 
----
-
-### 四、SQLAlchemy Model：如何定义数据表？
+#### 四、SQLAlchemy Model：如何定义数据表？
 
 使用 SQLAlchemy ORM 时，可以通过 Python 类描述数据库表结构。
 
-#### 1\. 定义 Base
+##### 1. 定义 Base
 
 ```
 from sqlalchemy.orm import DeclarativeBase
@@ -10737,7 +10827,7 @@ class Base(DeclarativeBase):
 
 Base 是所有 ORM 模型的共同基类，同时维护模型对应的数据库元数据信息。
 
-#### 2\. 定义 Agent 模型
+##### 2. 定义 Agent 模型
 
 ```
 from datetime import datetime
@@ -10792,16 +10882,16 @@ CREATE TABLE agents (
 );
 ```
 
-#### 3\. 常见字段定义参数
+##### 3. 常见字段定义参数
 
 | 参数 | 作用 |
 |--------|--------|
-| primary\_key=True | 主键 |
+| primary_key=True | 主键 |
 | nullable=False | 非空约束 |
 | unique=True | 唯一约束 |
 | index=True | 创建普通索引 |
 | default | SQLAlchemy 执行插入时提供的默认值 |
-| server\_default | 数据库自身维护的默认值 |
+| server_default | 数据库自身维护的默认值 |
 | ForeignKey | 外键约束 |
 
 其中 `default` 和 `server_default` 的区别非常实用。
@@ -10816,7 +10906,7 @@ status = mapped_column(server_default="pending")
 
 通过原生 SQL 或其他应用直接插入数据库时，数据库仍然能够提供 `server_default`，但不会自动执行 Python 端的 `default`。
 
-#### 4\. 定义联合索引与约束
+##### 4. 定义联合索引与约束
 
 ```
 from sqlalchemy import Index, UniqueConstraint
@@ -10843,7 +10933,7 @@ class Agent(Base):
 
 这样就能够将第二、第三阶段学习的数据库约束和索引直接映射到 Python 模型中。
 
-#### 5\. ForeignKey 与 relationship 的区别
+##### 5. ForeignKey 与 relationship 的区别
 
 例如一个 Agent 对应多个 AgentRun。
 
@@ -10895,13 +10985,11 @@ run.agent
 
 数据库中的 `ON DELETE CASCADE` 与 ORM 的 `cascade` 也是不同层次的机制：前者由数据库执行，后者由 ORM 管理关联对象的操作行为。
 
----
-
-### 五、SQLAlchemy 的 CRUD 操作
+#### 五、SQLAlchemy 的 CRUD 操作
 
 下面统一使用 SQLAlchemy 2.0 ORM 语法。
 
-#### 1\. Create：插入记录
+##### 1. Create：插入记录
 
 ```
 with SessionLocal() as session:
@@ -10924,7 +11012,7 @@ session.add_all([
 ])
 ```
 
-#### 2\. Read：查询记录
+##### 2. Read：查询记录
 
 根据主键查询：
 
@@ -10958,7 +11046,7 @@ stmt = (
 agents = session.scalars(stmt).all()
 ```
 
-#### 3\. execute、scalar、scalars 有什么区别？
+##### 3. execute、scalar、scalars 有什么区别？
 
 这是初学 SQLAlchemy 时特别容易混淆的地方。
 
@@ -11005,12 +11093,12 @@ agents = session.scalars(
 | execute() | 执行语句并获得 Result |
 | scalars() | 提取每行的第一项或 ORM 实体 |
 | scalar() | 获取第一行的第一项，没有结果时返回 None |
-| scalar\_one() | 要求恰好存在一个标量结果 |
-| scalar\_one\_or\_none() | 要求零个或一个结果 |
+| scalar_one() | 要求恰好存在一个标量结果 |
+| scalar_one_or_none() | 要求零个或一个结果 |
 | all() | 获取全部结果 |
 | first() | 获取第一条结果 |
 
-#### 4\. Update：修改记录
+##### 4. Update：修改记录
 
 方式一：修改 ORM 对象。
 
@@ -11039,7 +11127,7 @@ session.commit()
 
 对于批量更新、原子状态转换和计数器操作，直接构建 UPDATE 通常更合适。
 
-#### 5\. Delete：删除记录
+##### 5. Delete：删除记录
 
 ```
 agent = session.get(Agent, 1001)
@@ -11062,14 +11150,14 @@ session.execute(stmt)
 session.commit()
 ```
 
-#### 6\. 常用 SQL 与 ORM 对照
+##### 6. 常用 SQL 与 ORM 对照
 
 | SQL | SQLAlchemy 2.0 |
 |--------|--------|
 | SELECT | select() |
 | WHERE | where() |
-| ORDER BY | order\_by() |
-| GROUP BY | group\_by() |
+| ORDER BY | order_by() |
+| GROUP BY | group_by() |
 | HAVING | having() |
 | JOIN | join() |
 | LIMIT | limit() |
@@ -11080,13 +11168,11 @@ session.commit()
 
 理解这些对应关系之后，复杂 ORM 查询实际上仍然是在构建 SQL。
 
----
-
-### 六、Session 的生命周期与事务管理
+#### 六、Session 的生命周期与事务管理
 
 这是本阶段最值得深入理解的内容。
 
-#### 1\. add、flush、commit、refresh、rollback
+##### 1. add、flush、commit、refresh、rollback
 
 假设执行：
 
@@ -11110,7 +11196,7 @@ session.refresh(agent)
 | refresh() | 重新查询对象对应的数据库记录 |
 | close() | 结束当前 Session 使用并释放相关资源 |
 
-#### 2\. flush 与 commit 的区别
+##### 2. flush 与 commit 的区别
 
 ```
 agent = Agent(...)
@@ -11170,7 +11256,7 @@ with SessionLocal.begin() as session:
 
 `commit()` 本身会先执行必要的 flush，再提交事务。
 
-#### 3\. Autoflush：自动刷新
+##### 3. Autoflush：自动刷新
 
 SQLAlchemy 默认可能在执行 ORM 查询之前，将尚未同步的对象变化自动 flush 到数据库。
 
@@ -11190,7 +11276,7 @@ agents = session.scalars(
 
 因此即使代码中没有显式调用 `flush()`，SQL 也可能已经被发送到数据库。
 
-#### 4\. Identity Map：身份映射
+##### 4. Identity Map：身份映射
 
 Session 会维护 ORM 对象与数据库主键之间的映射关系。
 
@@ -11208,7 +11294,7 @@ print(a is b)
 
 Identity Map 不是 Redis 那种跨请求查询缓存。普通的条件查询仍然可能向数据库发送 SQL。
 
-#### 5\. Unit of Work：工作单元
+##### 5. Unit of Work：工作单元
 
 SQLAlchemy 会跟踪 Session 中对象的变化，在 flush 时统一生成必要的 SQL。
 
@@ -11233,7 +11319,7 @@ Unit of Work
 
 这就是 ORM 自动追踪对象变化的基础。
 
-#### 6\. ORM 对象的状态
+##### 6. ORM 对象的状态
 
 | 状态 | 含义 |
 |--------|--------|
@@ -11245,13 +11331,11 @@ Unit of Work
 
 理解这些状态有助于定位对象未保存、Session 已关闭、延迟加载失败等问题。
 
-SQLAlchemy 的 Session 会话管理主要建立在 Identity Map、Unit of Work 和事务生命周期之上。\[[Data Manipulation with the ORM](https://docs.sqlalchemy.org/en/20/tutorial/orm_data_manipulation.html?utm_source=chatgpt.com); [State Management](https://docs.sqlalchemy.org/en/20/orm/session_state_management.html?utm_source=chatgpt.com); [Transactions and Connection Management](https://docs.sqlalchemy.org/en/20/orm/session_transaction.html?utm_source=chatgpt.com)\]
+SQLAlchemy 的 Session 会话管理主要建立在 Identity Map、Unit of Work 和事务生命周期之上。[[Data Manipulation with the ORM](https://docs.sqlalchemy.org/en/20/tutorial/orm_data_manipulation.html?utm_source=chatgpt.com); [State Management](https://docs.sqlalchemy.org/en/20/orm/session_state_management.html?utm_source=chatgpt.com); [Transactions and Connection Management](https://docs.sqlalchemy.org/en/20/orm/session_transaction.html?utm_source=chatgpt.com)]
 
----
+#### 七、如何正确处理事务异常？
 
-### 七、如何正确处理事务异常？
-
-#### 1\. 手动管理事务
+##### 1. 手动管理事务
 
 ```
 with SessionLocal() as session:
@@ -11271,7 +11355,7 @@ with SessionLocal() as session:
 
 例如 PostgreSQL 中某条 SQL 违反唯一约束后，当前事务通常进入失败状态，不能直接继续执行普通 SQL。
 
-#### 2\. 使用事务上下文管理器
+##### 2. 使用事务上下文管理器
 
 更简洁的写法：
 
@@ -11305,7 +11389,7 @@ with session.begin():
 
 这要求当前 Session 尚未开启其他事务。
 
-#### 3\. SAVEPOINT 与嵌套事务
+##### 3. SAVEPOINT 与嵌套事务
 
 SQLAlchemy 可以通过 `begin_nested()` 创建数据库保存点。
 
@@ -11326,13 +11410,11 @@ with SessionLocal.begin() as session:
 
 这种方式适合批量数据导入过程中处理可独立跳过的冲突记录。
 
----
-
-### 八、同步数据库访问与异步数据库访问
+#### 八、同步数据库访问与异步数据库访问
 
 结合之前学习的 Python asyncio，需要理解数据库访问中的同步与异步。
 
-#### 1\. 同步数据库访问
+##### 1. 同步数据库访问
 
 ```
 def get_agent(agent_id):
@@ -11345,7 +11427,7 @@ def get_agent(agent_id):
 
 执行数据库查询时，当前线程需要等待数据库返回结果。
 
-#### 2\. 异步数据库访问
+##### 2. 异步数据库访问
 
 SQLAlchemy 提供 AsyncEngine 和 AsyncSession。
 
@@ -11416,7 +11498,7 @@ async def create_agent(name):
         return agent.id
 ```
 
-#### 3\. 哪些方法需要 await？
+##### 3. 哪些方法需要 await？
 
 | 操作 | 异步写法 |
 |--------|--------|
@@ -11431,7 +11513,7 @@ async def create_agent(name):
 
 `session.add()` 只是将对象加入 Session 管理，不需要立即进行网络 I/O，因此不需要 await。
 
-#### 4\. 异步数据库访问的优势
+##### 4. 异步数据库访问的优势
 
 ```
 同步模式：
@@ -11457,7 +11539,7 @@ async def create_agent(name):
 
 它主要提高的是应用并发处理能力。单条 SQL 的执行速度仍然取决于数据库索引、执行计划、锁竞争和服务器资源。
 
-#### 5\. AsyncSession 能否被多个协程共享？
+##### 5. AsyncSession 能否被多个协程共享？
 
 不应该将同一个 AsyncSession 同时交给多个并发协程使用。
 
@@ -11499,15 +11581,13 @@ SQLAlchemy 推荐的并发模型是：
 异步：每个并发任务使用独立AsyncSession
 ```
 
-如果多个操作需要共同提交或回滚，则应使用同一个事务并依次执行，不能简单拆成多个独立 Session。\[[Asynchronous I/O (asyncio)](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html?utm_source=chatgpt.com); [Error Messages](https://docs.sqlalchemy.org/en/20/errors.html?utm_source=chatgpt.com)\]
+如果多个操作需要共同提交或回滚，则应使用同一个事务并依次执行，不能简单拆成多个独立 Session。[[Asynchronous I/O (asyncio)](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html?utm_source=chatgpt.com); [Error Messages](https://docs.sqlalchemy.org/en/20/errors.html?utm_source=chatgpt.com)]
 
----
-
-### 九、FastAPI 与 SQLAlchemy 集成
+#### 九、FastAPI 与 SQLAlchemy 集成
 
 这是一个值得熟练掌握的实际开发方案。
 
-#### 1\. 创建数据库模块
+##### 1. 创建数据库模块
 
 `database.py`：
 
@@ -11540,7 +11620,7 @@ async def get_db():
 
 `get_db()` 是一个数据库依赖函数，用于为请求提供 Session。
 
-#### 2\. FastAPI 依赖注入
+##### 2. FastAPI 依赖注入
 
 ```
 from typing import Annotated
@@ -11599,9 +11679,9 @@ Depends(get_db)
 归还数据库连接
 ```
 
-FastAPI 通过带 yield 的依赖函数管理 Session 的创建与清理。\[[Dependencies with yield](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/?utm_source=chatgpt.com)\]
+FastAPI 通过带 yield 的依赖函数管理 Session 的创建与清理。[[Dependencies with yield](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/?utm_source=chatgpt.com)]
 
-#### 3\. 创建数据的接口
+##### 3. 创建数据的接口
 
 结合 Pydantic：
 
@@ -11652,7 +11732,7 @@ async def create_agent(
 
 这里在返回响应之前已经完成事务提交。
 
-#### 4\. Pydantic Model 与 ORM Model 的区别
+##### 4. Pydantic Model 与 ORM Model 的区别
 
 这两个 Model 经常同时出现在 Python 后端项目中。
 
@@ -11661,27 +11741,29 @@ async def create_agent(
 | 主要用途 | 数据校验与序列化 | 数据库对象映射 |
 | 对应对象 | API 请求和响应 | 数据库表 |
 | 是否直接操作数据库 | 否 | 通过 Session 操作 |
-| 字段定义 | Field | mapped\_column |
+| 字段定义 | Field | mapped_column |
 | 常见名称 | Schema、DTO | Entity、ORM Model |
 
 例如：
 
-```
-AgentCreate
-    └── 用户创建Agent时提交的字段
-
-Agent
-    └── 数据库中的完整Agent实体
-
-AgentRead
-    └── API允许向客户端返回的字段
+```mermaid
+flowchart TD
+    n1["AgentCreate"]
+    n2["用户创建Agent时提交的字段"]
+    n1 --> n2
+    n3["Agent"]
+    n4["数据库中的完整Agent实体"]
+    n3 --> n4
+    n5["AgentRead"]
+    n6["API允许向客户端返回的字段"]
+    n5 --> n6
 ```
 
 三者可以拥有不同的字段。
 
 数据库中可能包含内部配置、密钥引用、权限策略和审计信息，但对外 API 只需要返回用户可以访问的部分。
 
-#### 5\. FastAPI 的同步与异步选型
+##### 5. FastAPI 的同步与异步选型
 
 | 接口类型 | 数据库访问方式 |
 |--------|--------|
@@ -11691,7 +11773,7 @@ AgentRead
 
 普通同步数据库操作放在 `async def` 中直接执行，会阻塞事件循环，因此异步接口通常配合异步驱动。
 
-#### 6\. Agent 流式响应与数据库 Session
+##### 6. Agent 流式响应与数据库 Session
 
 Agent 项目经常使用 SSE 或 StreamingResponse 实现流式输出。
 
@@ -11715,13 +11797,11 @@ Agent 项目经常使用 SSE 或 StreamingResponse 实现流式输出。
 
 后台任务也应创建自己的 Session，而不是长期使用已经结束的 HTTP 请求所创建的 Session。
 
----
-
-### 十、数据库连接池（Connection Pool）
+#### 十、数据库连接池（Connection Pool）
 
 连接池是实际 Python 后端开发中的重要性能组件。
 
-#### 1\. 为什么需要连接池？
+##### 1. 为什么需要连接池？
 
 如果每次请求都重新建立数据库连接：
 
@@ -11741,19 +11821,13 @@ HTTP请求
 
 连接池通过预留和复用数据库连接，降低这种成本。
 
-```
-Request A ──┐
-Request B ──┼──→ Connection Pool
-Request C ──┘    ┌───────────────┐
-                 │ Connection 1  │
-                 │ Connection 2  │
-                 │ Connection 3  │
-                 └───────┬───────┘
-                         ▼
-                     PostgreSQL
-```
+| Connection 1 |
+|---|
+| Connection 2 |
+| Connection 3 |
 
-#### 2\. SQLAlchemy 连接池参数
+
+##### 2. SQLAlchemy 连接池参数
 
 ```
 engine = create_async_engine(
@@ -11769,17 +11843,17 @@ engine = create_async_engine(
 
 | 参数 | 含义 |
 |--------|--------|
-| pool\_size | 连接池常规容量 |
-| max\_overflow | 高峰期允许额外建立的连接数 |
-| pool\_timeout | 等待可用连接的最长时间 |
-| pool\_recycle | 连接超过指定使用期限后，在再次取用时进行回收替换 |
-| pool\_pre\_ping | 取用连接时检查连接是否仍然可用 |
+| pool_size | 连接池常规容量 |
+| max_overflow | 高峰期允许额外建立的连接数 |
+| pool_timeout | 等待可用连接的最长时间 |
+| pool_recycle | 连接超过指定使用期限后，在再次取用时进行回收替换 |
+| pool_pre_ping | 取用连接时检查连接是否仍然可用 |
 
 上述配置允许单个 Engine 同时使用最多 15 个连接。
 
-连接一般按需创建。Session 释放连接时，常规连接会归还连接池供其他任务使用。\[[Connection Pooling](https://docs.sqlalchemy.org/en/20/core/pooling.html?utm_source=chatgpt.com); [Engine Configuration](https://docs.sqlalchemy.org/en/20/core/engines.html?highlight=database&utm_source=chatgpt.com)\]
+连接一般按需创建。Session 释放连接时，常规连接会归还连接池供其他任务使用。[[Connection Pooling](https://docs.sqlalchemy.org/en/20/core/pooling.html?utm_source=chatgpt.com); [Engine Configuration](https://docs.sqlalchemy.org/en/20/core/engines.html?highlight=database&utm_source=chatgpt.com)]
 
-#### 3\. 多 Worker 的连接数量
+##### 3. 多 Worker 的连接数量
 
 假设 FastAPI 配置为：
 
@@ -11807,7 +11881,7 @@ $$
 
 如果还有 Celery Worker、评测服务和其他后台进程，需要将它们的连接池容量一同计算。
 
-#### 4\. 连接池耗尽怎么办？
+##### 4. 连接池耗尽怎么办？
 
 假设连接池最大支持 15 个连接，但有 100 个并发任务需要访问数据库。
 
@@ -11832,7 +11906,7 @@ $$
 
 连接池并不是越大越好。数据库的 CPU、内存、锁竞争和连接处理能力都是有限的。
 
-#### 5\. PgBouncer 是什么？
+##### 5. PgBouncer 是什么？
 
 PgBouncer 是 PostgreSQL 专用的轻量级连接池代理。
 
@@ -11861,39 +11935,45 @@ PgBouncer 主要有 Session Pooling、Transaction Pooling 和 Statement Pooling 
 
 对于个人项目，优先掌握 SQLAlchemy 自带的连接池即可。大规模多实例部署时再考虑 PgBouncer。
 
----
-
-### 十一、Alembic：数据库迁移
+#### 十一、Alembic：数据库迁移
 
 这是实际项目开发中必不可少的工具。
 
-#### 1\. 什么是数据库迁移？
+##### 1. 什么是数据库迁移？
 
 假设 AgentHub 的数据库经历了三个版本：
 
-```
-V1
-agents表
-├── id
-└── name
-
-V2
-├── id
-├── name
-└── status
-
-V3
-├── id
-├── name
-├── status
-└── tenant_id
+```mermaid
+flowchart TD
+    n1["V1"]
+    n2["agents表"]
+    n3["id"]
+    n2 --> n3
+    n4["name"]
+    n2 --> n4
+    n5["V2"]
+    n6["id"]
+    n5 --> n6
+    n7["name"]
+    n5 --> n7
+    n8["status"]
+    n5 --> n8
+    n9["V3"]
+    n10["id"]
+    n9 --> n10
+    n11["name"]
+    n9 --> n11
+    n12["status"]
+    n9 --> n12
+    n13["tenant_id"]
+    n9 --> n13
 ```
 
 项目迭代过程中，需要修改已经存在的数据库表结构，同时保留原有业务数据。
 
 这个过程称为 Migration（数据库迁移）。
 
-#### 2\. 为什么不能只修改 ORM Model？
+##### 2. 为什么不能只修改 ORM Model？
 
 例如修改 Python 模型：
 
@@ -11918,7 +11998,7 @@ ADD COLUMN tenant_id BIGINT;
 
 Alembic 就是负责管理这些数据库结构变化的工具。
 
-#### 3\. Alembic 的基本使用
+##### 3. Alembic 的基本使用
 
 安装：
 
@@ -11934,18 +12014,23 @@ alembic init -t async alembic
 
 目录结构：
 
-```
-project/
-│
-├── app/
-│   ├── models/
-│   └── database.py
-│
-├── alembic/
-│   ├── env.py
-│   └── versions/
-│
-└── alembic.ini
+```mermaid
+flowchart TD
+    n1["project/"]
+    n2["app/"]
+    n1 --> n2
+    n3["models/"]
+    n2 --> n3
+    n4["database.py"]
+    n2 --> n4
+    n5["alembic/"]
+    n1 --> n5
+    n6["env.py"]
+    n5 --> n6
+    n7["versions/"]
+    n5 --> n7
+    n8["alembic.ini"]
+    n1 --> n8
 ```
 
 在 `env.py` 中配置数据库连接以及 Model 元数据：
@@ -11970,7 +12055,7 @@ alembic revision --autogenerate -m "add tenant id"
 alembic upgrade head
 ```
 
-#### 4\. 迁移文件是什么样的？
+##### 4. 迁移文件是什么样的？
 
 ```
 from alembic import op
@@ -12003,7 +12088,7 @@ def downgrade():
 | upgrade() | 向新数据库版本迁移 |
 | downgrade() | 向旧数据库版本迁移 |
 
-Alembic 通过 revision 以及 down\_revision 维护迁移版本之间的依赖关系。
+Alembic 通过 revision 以及 down_revision 维护迁移版本之间的依赖关系。
 
 ```
 Initial → Revision 001 → Revision 002 → Revision 003
@@ -12013,7 +12098,7 @@ Initial → Revision 001 → Revision 002 → Revision 003
 
 数据库中的 `alembic_version` 表用于记录当前迁移版本。
 
-#### 5\. 常用 Alembic 命令
+##### 5. 常用 Alembic 命令
 
 | 命令 | 作用 |
 |--------|--------|
@@ -12025,7 +12110,7 @@ Initial → Revision 001 → Revision 002 → Revision 003
 | alembic downgrade -1 | 执行上一版本的降级脚本 |
 | alembic check | 检查模型变化是否会生成新的迁移操作 |
 
-#### 6\. create\_all 与 Alembic 的区别
+##### 6. create_all 与 Alembic 的区别
 
 ```
 Base.metadata.create_all(engine)
@@ -12033,7 +12118,7 @@ Base.metadata.create_all(engine)
 
 `create_all()` 主要负责创建不存在的表及相关对象，不负责完整维护已有数据库结构的演进。
 
-| 对比 | create\_all | Alembic |
+| 对比 | create_all | Alembic |
 |--------|--------|--------|
 | 创建新表 | 支持 | 支持 |
 | 修改已有字段 | 不负责 | 支持 |
@@ -12042,7 +12127,7 @@ Base.metadata.create_all(engine)
 | 数据迁移 | 不负责 | 可编写 |
 | 典型用途 | 测试、初始化 | 正式项目迭代 |
 
-#### 7\. 生产环境迁移：Expand and Contract
+##### 7. 生产环境迁移：Expand and Contract
 
 例如给已经存在 100 万条记录的表增加一个 NOT NULL 字段。
 
@@ -12066,15 +12151,13 @@ Base.metadata.create_all(engine)
 
 这种渐进式迁移方式称为 Expand and Contract（扩展与收缩）。
 
-Alembic 的 autogenerate 主要用于生成候选迁移脚本。字段重命名、数据回填、部分约束修改等操作仍然需要人工检查和补充。降级脚本也不会自动恢复已经丢失的数据。\[[Auto Generating Migrations](https://alembic.sqlalchemy.org/en/latest/autogenerate.html?utm_source=chatgpt.com)\]
+Alembic 的 autogenerate 主要用于生成候选迁移脚本。字段重命名、数据回填、部分约束修改等操作仍然需要人工检查和补充。降级脚本也不会自动恢复已经丢失的数据。[[Auto Generating Migrations](https://alembic.sqlalchemy.org/en/latest/autogenerate.html?utm_source=chatgpt.com)]
 
----
-
-### 十二、N+1 查询问题、懒加载与预加载
+#### 十二、N+1 查询问题、懒加载与预加载
 
 这是 ORM 面试中最常见的性能问题。
 
-#### 1\. 什么是 N+1 查询？
+##### 1. 什么是 N+1 查询？
 
 假设需要查询 100 个 Agent，以及每个 Agent 对应的运行记录。
 
@@ -12116,7 +12199,7 @@ $$
 
 它的主要开销来自大量额外的数据库查询和网络往返。
 
-#### 2\. Lazy Loading：懒加载
+##### 2. Lazy Loading：懒加载
 
 懒加载指只有真正访问关联对象时，才发送数据库查询。
 
@@ -12129,7 +12212,7 @@ runs = agent.runs
 
 优点是按需获取数据，缺点是循环访问关联属性时容易产生 N+1 查询。
 
-#### 3\. selectinload：批量预加载
+##### 3. selectinload：批量预加载
 
 ```
 from sqlalchemy.orm import selectinload
@@ -12159,7 +12242,7 @@ WHERE agent_id IN (1, 2, 3, ...);
 
 这种方式特别适合一对多集合的加载。
 
-#### 4\. joinedload：连接预加载
+##### 4. joinedload：连接预加载
 
 ```
 from sqlalchemy.orm import joinedload
@@ -12175,7 +12258,7 @@ agents = session.scalars(stmt).unique().all()
 
 对于一对多、多对多集合，JOIN 可能产生重复的父记录，因此需要 `unique()` 对 ORM 实体进行去重。
 
-#### 5\. 三种加载方式对比
+##### 5. 三种加载方式对比
 
 | 策略 | SQL 执行方式 | 适合场景 |
 |--------|--------|--------|
@@ -12183,9 +12266,9 @@ agents = session.scalars(stmt).unique().all()
 | selectinload | 使用 IN 批量加载 | 一对多集合 |
 | joinedload | 使用 JOIN 同时加载 | 多对一、较小的关联集合 |
 
-SQLAlchemy 还提供 `raiseload()`，可以在发生不希望出现的关系懒加载时直接抛出异常。\[[Relationship Loading Techniques](https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html?utm_source=chatgpt.com); [Relationships API](https://docs.sqlalchemy.org/en/20/orm/relationship_api.html?utm_source=chatgpt.com)\]
+SQLAlchemy 还提供 `raiseload()`，可以在发生不希望出现的关系懒加载时直接抛出异常。[[Relationship Loading Techniques](https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html?utm_source=chatgpt.com); [Relationships API](https://docs.sqlalchemy.org/en/20/orm/relationship_api.html?utm_source=chatgpt.com)]
 
-#### 6\. 异步 ORM 中的 MissingGreenlet
+##### 6. 异步 ORM 中的 MissingGreenlet
 
 在异步 SQLAlchemy 中，访问尚未加载的关系属性：
 
@@ -12215,15 +12298,13 @@ expire_on_commit=False
 
 避免提交事务后，已加载的普通属性因为自动失效而在访问时触发隐式查询。
 
-这只改变对象的过期策略。如果需要获得数据库中的最新值，可以显式使用 `refresh()`。\[[Asynchronous I/O (asyncio)](https://docs.sqlalchemy.org/en/21/orm/extensions/asyncio.html?utm_source=chatgpt.com); [Asynchronous I/O (asyncio)](https://docs.sqlalchemy.org/en/14/orm/extensions/asyncio.html?utm_source=chatgpt.com)\]
+这只改变对象的过期策略。如果需要获得数据库中的最新值，可以显式使用 `refresh()`。[[Asynchronous I/O (asyncio)](https://docs.sqlalchemy.org/en/21/orm/extensions/asyncio.html?utm_source=chatgpt.com); [Asynchronous I/O (asyncio)](https://docs.sqlalchemy.org/en/14/orm/extensions/asyncio.html?utm_source=chatgpt.com)]
 
----
-
-### 十三、SQL 注入与参数化查询
+#### 十三、SQL 注入与参数化查询
 
 SQL 注入是后端开发必须掌握的安全知识。
 
-#### 1\. 什么是 SQL 注入？
+##### 1. 什么是 SQL 注入？
 
 SQL 注入指用户输入被直接拼接到 SQL 结构中，使输入内容能够改变原本的查询逻辑。
 
@@ -12241,7 +12322,7 @@ session.execute(text(sql))
 
 这里将用户提供的 email 直接拼接进 SQL。
 
-#### 2\. 参数化查询
+##### 2. 参数化查询
 
 正确写法：
 
@@ -12280,7 +12361,7 @@ stmt = select(User).where(
 )
 ```
 
-#### 3\. 动态排序字段如何处理？
+##### 3. 动态排序字段如何处理？
 
 参数绑定主要用于数据值，表名、列名、排序方向等 SQL 结构通常需要通过白名单控制。
 
@@ -12304,13 +12385,11 @@ stmt = select(Agent).order_by(
 
 这与 AgentHub 的工具派发层策略执行机制属于同一种安全设计思想：在真实操作执行之前，由可信系统强制实施访问规则。
 
----
-
-### 十四、SQLAlchemy 中的 JSONB 与 PostgreSQL 特色功能
+#### 十四、SQLAlchemy 中的 JSONB 与 PostgreSQL 特色功能
 
 前面学习过 PostgreSQL JSONB、UPSERT 和原子条件更新，现在将这些功能映射到 Python。
 
-#### 1\. JSONB 字段
+##### 1. JSONB 字段
 
 ```
 from sqlalchemy.dialects.postgresql import JSONB
@@ -12353,7 +12432,7 @@ stmt = select(ToolCall).where(
 )
 ```
 
-#### 2\. JSONB 原地修改问题
+##### 2. JSONB 原地修改问题
 
 以下修改可能不会被普通 JSONB ORM 属性自动识别：
 
@@ -12380,9 +12459,9 @@ arguments: Mapped[dict] = mapped_column(
 )
 ```
 
-MutableDict 可以跟踪字典顶层的原地修改。对于嵌套对象的深层修改，还需要额外的变更跟踪或重新赋值。\[[PostgreSQL](https://docs.sqlalchemy.org/en/20/dialects/postgresql.html?utm_source=chatgpt.com); [Mutation Tracking](https://docs.sqlalchemy.org/en/20/orm/extensions/mutable.html?utm_source=chatgpt.com)\]
+MutableDict 可以跟踪字典顶层的原地修改。对于嵌套对象的深层修改，还需要额外的变更跟踪或重新赋值。[[PostgreSQL](https://docs.sqlalchemy.org/en/20/dialects/postgresql.html?utm_source=chatgpt.com); [Mutation Tracking](https://docs.sqlalchemy.org/en/20/orm/extensions/mutable.html?utm_source=chatgpt.com)]
 
-#### 3\. PostgreSQL UPSERT
+##### 3. PostgreSQL UPSERT
 
 ```
 from sqlalchemy.dialects.postgresql import insert
@@ -12417,7 +12496,7 @@ RETURNING id;
 
 这需要数据库中已经建立对应的唯一约束或可匹配的唯一索引。
 
-#### 4\. 原子条件更新
+##### 4. 原子条件更新
 
 多个 Worker 竞争任务：
 
@@ -12447,7 +12526,7 @@ claimed_id = result.scalar_one_or_none()
 
 如果 `claimed_id` 不为空，表示成功更新；事务提交后才完成本次领取操作。
 
-#### 5\. SELECT FOR UPDATE SKIP LOCKED
+##### 5. SELECT FOR UPDATE SKIP LOCKED
 
 ```
 stmt = (
@@ -12470,41 +12549,46 @@ async with session.begin():
 
 对应上一阶段学习的并发任务领取机制。
 
----
-
 ### 第二部分：项目工程架构
 
-### 十五、Repository、Service、Router 分层
+#### 十五、Repository、Service、Router 分层
 
 实际项目通常不会将所有数据库逻辑直接放在 FastAPI 路由函数中。
 
 一种典型的后端目录结构：
 
-```
-app/
-│
-├── api/
-│   └── agents.py          # HTTP接口
-│
-├── schemas/
-│   └── agent.py           # Pydantic模型
-│
-├── models/
-│   └── agent.py           # SQLAlchemy模型
-│
-├── repositories/
-│   └── agent.py           # 数据访问
-│
-├── services/
-│   └── agent.py           # 业务逻辑
-│
-├── workers/
-│   └── evaluation.py      # 后台任务
-│
-└── database.py            # Engine和Session
-
-alembic/
-└── versions/              # 数据库迁移
+```mermaid
+flowchart TD
+    n1["app/"]
+    n2["api/"]
+    n1 --> n2
+    n3["agents.py          # HTTP接口"]
+    n2 --> n3
+    n4["schemas/"]
+    n1 --> n4
+    n5["agent.py           # Pydantic模型"]
+    n4 --> n5
+    n6["models/"]
+    n1 --> n6
+    n7["agent.py           # SQLAlchemy模型"]
+    n6 --> n7
+    n8["repositories/"]
+    n1 --> n8
+    n9["agent.py           # 数据访问"]
+    n8 --> n9
+    n10["services/"]
+    n1 --> n10
+    n11["agent.py           # 业务逻辑"]
+    n10 --> n11
+    n12["workers/"]
+    n1 --> n12
+    n13["evaluation.py      # 后台任务"]
+    n12 --> n13
+    n14["database.py            # Engine和Session"]
+    n1 --> n14
+    n15["alembic/"]
+    n16["versions/              # 数据库迁移"]
+    n15 --> n16
 ```
 
 各层职责：
@@ -12518,7 +12602,7 @@ alembic/
 | Model | 数据表与对象映射 |
 | Worker | 后台任务执行 |
 
-#### 1\. Repository：数据访问层
+##### 1. Repository：数据访问层
 
 ```
 class AgentRepository:
@@ -12543,7 +12627,7 @@ class AgentRepository:
 
 Repository 主要负责如何查询和保存数据。
 
-#### 2\. Service：业务逻辑层
+##### 2. Service：业务逻辑层
 
 ```
 class AgentService:
@@ -12572,7 +12656,7 @@ class AgentService:
 
 Service 管理业务流程和事务边界。
 
-#### 3\. Router：接口层
+##### 3. Router：接口层
 
 ```
 @app.post("/agents")
@@ -12590,7 +12674,7 @@ async def create_agent(
 
 Router 只需要接收请求并调用业务服务。
 
-#### 4\. 为什么 Repository 通常不应该随意 commit？
+##### 4. 为什么 Repository 通常不应该随意 commit？
 
 假设创建 Agent 时需要三个数据操作：
 
@@ -12604,15 +12688,17 @@ Router 只需要接收请求并调用业务服务。
 
 如果每个 Repository 方法都自动 commit：
 
-```
-AgentRepository.create()
-    └── COMMIT成功
-
-ConfigRepository.create()
-    └── COMMIT成功
-
-ToolRepository.create()
-    └── 执行失败
+```mermaid
+flowchart TD
+    n1["AgentRepository.create()"]
+    n2["COMMIT成功"]
+    n1 --> n2
+    n3["ConfigRepository.create()"]
+    n4["COMMIT成功"]
+    n3 --> n4
+    n5["ToolRepository.create()"]
+    n6["执行失败"]
+    n5 --> n6
 ```
 
 最终会出现部分业务数据已经提交、部分尚未完成的情况。
@@ -12631,70 +12717,76 @@ async with session.begin():
     tool_repo.bind_default_tools(agent.id)
 ```
 
-```
-Service统一开启事务
-        │
-        ├── Repository A
-        ├── Repository B
-        └── Repository C
-        │
-        ▼
-统一COMMIT / ROLLBACK
+```mermaid
+flowchart TD
+    n1["Service统一开启事务"]
+    n2["Repository A"]
+    n1 --> n2
+    n3["Repository B"]
+    n1 --> n3
+    n4["Repository C"]
+    n1 --> n4
+    n5["▼"]
+    n6["统一COMMIT / ROLLBACK"]
 ```
 
 这是 Repository 与 Service 分层中最重要的设计原则之一。
 
----
-
-### 十六、结合 AgentHub：可靠的数据库事务边界
+#### 十六、结合 AgentHub：可靠的数据库事务边界
 
 AgentHub 涉及模型调用、工具调用、审批、证据核验和评测任务，这些操作往往具有较长的执行时间。
 
-#### 1\. 推荐的 Agent 执行流程
+##### 1. 推荐的 Agent 执行流程
 
-```
-事务1：创建任务
-├── 保存请求参数
-├── 登记幂等键
-├── 创建AgentRun
-└── 创建Outbox事件
-
-        COMMIT
-           │
-           ▼
-
-事务2：Worker领取
-├── 原子更新任务状态
-├── 设置执行租约
-└── 获取Fencing Token
-
-        COMMIT
-           │
-           ▼
-
-外部任务执行
-├── LLM推理
-├── 工具调用
-├── 结果核验
-└── Redis更新实时进度
-
-           │
-           ▼
-
-事务3：保存结果
-├── 校验执行资格
-├── 保存工具调用证据
-├── 保存评分结果
-└── 更新任务最终状态
-
-        COMMIT
+```mermaid
+flowchart TD
+    n1["事务1：创建任务"]
+    n2["保存请求参数"]
+    n1 --> n2
+    n3["登记幂等键"]
+    n1 --> n3
+    n4["创建AgentRun"]
+    n1 --> n4
+    n5["创建Outbox事件"]
+    n1 --> n5
+    n6["COMMIT"]
+    n7["▼"]
+    n8["事务2：Worker领取"]
+    n9["原子更新任务状态"]
+    n8 --> n9
+    n10["设置执行租约"]
+    n8 --> n10
+    n11["获取Fencing Token"]
+    n8 --> n11
+    n12["COMMIT"]
+    n13["▼"]
+    n14["外部任务执行"]
+    n15["LLM推理"]
+    n14 --> n15
+    n16["工具调用"]
+    n14 --> n16
+    n17["结果核验"]
+    n14 --> n17
+    n18["Redis更新实时进度"]
+    n14 --> n18
+    n19["▼"]
+    n20["事务3：保存结果"]
+    n21["校验执行资格"]
+    n20 --> n21
+    n22["保存工具调用证据"]
+    n20 --> n22
+    n23["保存评分结果"]
+    n20 --> n23
+    n24["更新任务最终状态"]
+    n20 --> n24
+    n25["COMMIT"]
 ```
 
 这套方案将耗时的外部 I/O 放在数据库事务之外。
 
 同时，在最终结果写入时，通过状态条件、租约和 Fencing Token 保证执行资格有效。
 
-#### 2\. 事务失败后的重试
+##### 2. 事务失败后的重试
 
 PostgreSQL 并发操作中常见的 SQLSTATE：
 
@@ -12723,9 +12815,7 @@ from sqlalchemy.exc import (
 
 这与之前学习的 Agent 工具执行 UNKNOWN 状态属于同一种故障恢复问题。
 
----
-
-### 十七、数据库工程开发中常见的错误
+#### 十七、数据库工程开发中常见的错误
 
 下面这些问题值得在自己的项目中重点检查。
 
@@ -12749,11 +12839,9 @@ from sqlalchemy.exc import (
 
 本章使用的是结合项目业务抽象出的参考代码，并非对现有仓库数据库访问层的实际审计。
 
----
-
 ### 第三部分：高频面试题与结构化回答
 
-### Q1. 什么是 ORM？有什么优缺点？
+#### Q1. 什么是 ORM？有什么优缺点？
 
 ORM 是对象关系映射技术，通过建立程序对象与关系型数据库表之间的映射，使开发者可以使用对象操作完成数据库访问。
 
@@ -12763,7 +12851,7 @@ ORM 是对象关系映射技术，通过建立程序对象与关系型数据库�
 
 实际开发中通常使用 ORM 完成常规业务操作，对于复杂统计和批量操作可以结合原生 SQL 或 SQLAlchemy Core。
 
-### Q2. SQLAlchemy Core 和 ORM 有什么区别？
+#### Q2. SQLAlchemy Core 和 ORM 有什么区别？
 
 SQLAlchemy Core 主要提供 SQL 表达式构建、数据库连接和执行能力，直接面向表、字段和 SQL 操作。
 
@@ -12771,7 +12859,7 @@ ORM 建立在 Core 之上，进一步提供 Python 对象映射、关联关系�
 
 Core 更适合批量操作和复杂 SQL，ORM 更适合业务实体管理和常规 CRUD，两者可以在同一个项目中混合使用。
 
-### Q3. Engine、Connection 和 Session 有什么区别？
+#### Q3. Engine、Connection 和 Session 有什么区别？
 
 Engine 是数据库访问的核心入口，负责组织数据库驱动、方言和连接池，通常在应用进程中长期复用。
 
@@ -12781,7 +12869,7 @@ Session 是 ORM 层的工作单元，负责管理对象状态、跟踪对象变�
 
 因此 Engine 属于应用级资源，而 Session 通常属于单次请求或业务工作单元。
 
-### Q4. SQLAlchemy 的 flush 和 commit 有什么区别？
+#### Q4. SQLAlchemy 的 flush 和 commit 有什么区别？
 
 flush 用于将 Session 中待处理的对象变化转换为 INSERT、UPDATE、DELETE 等 SQL，并发送给数据库。
 
@@ -12791,7 +12879,7 @@ commit 则用于正式提交事务，并且在提交之前会执行必要的 flu
 
 因此 flush 主要解决 ORM 对象与数据库事务内状态的同步问题，commit 解决事务的最终提交问题。
 
-### Q5. refresh 和 expire 有什么区别？
+#### Q5. refresh 和 expire 有什么区别？
 
 refresh 会使对象的指定属性失效，并立即查询数据库重新加载数据。
 
@@ -12801,7 +12889,7 @@ expire 则主要标记对象属性已经失效，通常在后续访问时再进�
 
 在异步 SQLAlchemy 中，通常优先使用显式 refresh 和适当的预加载策略，避免属性访问时触发隐式 I/O。
 
-### Q6. 什么是 Identity Map 和 Unit of Work？
+#### Q6. 什么是 Identity Map 和 Unit of Work？
 
 Identity Map 用于管理数据库主键与 Python ORM 对象之间的映射关系，使同一个 Session 中的同一数据库实体通常对应同一个受管理对象。
 
@@ -12809,7 +12897,7 @@ Unit of Work 用于跟踪对象的新增、修改和删除，并在 flush 时统
 
 两者共同构成 ORM 对象生命周期管理和自动持久化机制。
 
-### Q7. 为什么 Session 不能被多个线程或协程同时共享？
+#### Q7. 为什么 Session 不能被多个线程或协程同时共享？
 
 因为 Session 是一个具有内部可变状态的事务管理对象，其中包含当前事务、数据库连接、对象映射和待提交的修改。
 
@@ -12817,7 +12905,7 @@ Unit of Work 用于跟踪对象的新增、修改和删除，并在 flush 时统
 
 通常同步应用为每个并发工作线程建立独立 Session，异步应用为每个并发任务建立独立 AsyncSession。
 
-### Q8. 异步数据库访问有什么优势？
+#### Q8. 异步数据库访问有什么优势？
 
 异步数据库访问允许协程在等待数据库 I/O 时将执行权交还给事件循环，使应用能够继续处理其他任务。
 
@@ -12827,7 +12915,7 @@ Unit of Work 用于跟踪对象的新增、修改和删除，并在 flush 时统
 
 数据库自身的查询性能仍然主要由索引、执行计划、资源和并发控制决定。
 
-### Q9. FastAPI 如何管理数据库 Session？
+#### Q9. FastAPI 如何管理数据库 Session？
 
 通常在应用进程中创建统一的 Engine 和 Session 工厂，再通过 FastAPI 的 Depends 和 yield 依赖函数为每个请求提供独立 Session。
 
@@ -12837,17 +12925,17 @@ Unit of Work 用于跟踪对象的新增、修改和删除，并在 flush 时统
 
 这种方式可以实现连接复用、请求级会话隔离和统一资源管理。
 
-### Q10. 什么是数据库连接池？为什么需要连接池？
+#### Q10. 什么是数据库连接池？为什么需要连接池？
 
 数据库连接池是一种复用数据库连接的资源管理机制。
 
 通过维护可重复使用的连接，避免每次请求都重新建立 TCP 连接、完成数据库认证和初始化相关资源。
 
-SQLAlchemy 可以通过 pool\_size、max\_overflow、pool\_timeout 等参数控制连接池容量和等待行为。
+SQLAlchemy 可以通过 pool_size、max_overflow、pool_timeout 等参数控制连接池容量和等待行为。
 
 连接池的核心价值是减少连接建立开销，同时限制应用使用数据库资源的并发规模。
 
-### Q11. 数据库连接池耗尽了怎么办？
+#### Q11. 数据库连接池耗尽了怎么办？
 
 首先需要检查是否存在 Session 未关闭、长事务、慢 SQL 或严重锁等待等问题。
 
@@ -12857,7 +12945,7 @@ SQLAlchemy 可以通过 pool\_size、max\_overflow、pool\_timeout 等参数控�
 
 对于大量应用实例，可以进一步考虑 PgBouncer 等独立连接池代理，提高数据库连接的复用效率。
 
-### Q12. 什么是 Alembic？为什么需要数据库迁移？
+#### Q12. 什么是 Alembic？为什么需要数据库迁移？
 
 Alembic 是 SQLAlchemy 生态中的数据库迁移工具，用于管理数据库结构的版本演进。
 
@@ -12867,7 +12955,7 @@ Alembic 通过 revision、upgrade 和 downgrade 等机制维护迁移版本，�
 
 对于大型生产表，还需要考虑数据回填、锁影响和新旧代码兼容性。
 
-### Q13. 什么是 N+1 查询问题？如何解决？
+#### Q13. 什么是 N+1 查询问题？如何解决？
 
 N+1 查询指先执行一次查询获取 N 条主体记录，随后访问每条记录的关联对象时，又分别执行 N 次额外查询。
 
@@ -12877,7 +12965,7 @@ N+1 查询指先执行一次查询获取 N 条主体记录，随后访问每条�
 
 实际选型需要根据关联数据规模和关系类型决定。
 
-### Q14. 什么是 SQL 注入？如何防止？
+#### Q14. 什么是 SQL 注入？如何防止？
 
 SQL 注入是指外部输入被错误地作为 SQL 结构执行，从而改变原有查询逻辑。
 
@@ -12887,7 +12975,7 @@ SQL 注入是指外部输入被错误地作为 SQL 结构执行，从而改变�
 
 同时应结合数据库最小权限原则、业务权限校验和查询资源限制降低风险。
 
-### Q15. Repository 和 Service 有什么区别？
+#### Q15. Repository 和 Service 有什么区别？
 
 Repository 是数据访问层，负责数据库查询、插入、更新等持久化操作。
 
@@ -12897,7 +12985,7 @@ Service 是业务逻辑层，负责业务规则校验、流程编排以及事务
 
 这种分层能够提高代码的可维护性、可测试性和业务逻辑复用能力。
 
-### Q16. 为什么不应该在 Repository 中随意 commit？
+#### Q16. 为什么不应该在 Repository 中随意 commit？
 
 因为一个完整业务操作可能涉及多个 Repository 和多张数据库表。
 
@@ -12905,7 +12993,7 @@ Service 是业务逻辑层，负责业务规则校验、流程编排以及事务
 
 因此通常由 Service 或 Unit of Work 统一管理事务边界，Repository 负责具体数据操作。
 
-### Q17. 如何设计 Agent 系统中的数据库事务边界？
+#### Q17. 如何设计 Agent 系统中的数据库事务边界？
 
 我会按照任务生命周期将数据库操作划分为多个短事务。
 
@@ -12919,11 +13007,9 @@ Service 是业务逻辑层，负责业务规则校验、流程编排以及事务
 
 这种方式可以减少长事务和锁竞争，同时结合执行租约、幂等机制和结果核验提高系统可靠性。
 
----
-
 ### 第四部分：本阶段重点总结
 
-### 一、知识掌握优先级
+#### 一、知识掌握优先级
 
 | 知识点 | 重要程度 | 掌握要求 |
 |--------|--------|--------|
@@ -12943,7 +13029,7 @@ Service 是业务逻辑层，负责业务规则校验、流程编排以及事务
 | PgBouncer | ★★★☆☆ | 了解用途 |
 | SQLAlchemy 源码 | ★☆☆☆☆ | 暂不深入 |
 
-### 二、最容易混淆的概念
+#### 二、最容易混淆的概念
 
 | 概念 A | 概念 B | 核心区别 |
 |--------|--------|--------|
@@ -12956,56 +13042,86 @@ Service 是业务逻辑层，负责业务规则校验、流程编排以及事务
 | refresh | expire | 立即重新加载与标记过期 |
 | ForeignKey | relationship | 数据库约束与 ORM 关联 |
 | Pydantic | ORM Model | 接口数据校验与持久化映射 |
-| default | server\_default | 应用侧默认值与数据库默认值 |
-| create\_all | Alembic | 表初始化与结构版本演进 |
+| default | server_default | 应用侧默认值与数据库默认值 |
+| create_all | Alembic | 表初始化与结构版本演进 |
 | Repository | Service | 数据访问与业务逻辑 |
 | selectinload | joinedload | 批量关联查询与 JOIN 加载 |
 
-### 三、本阶段知识体系
+#### 三、本阶段知识体系
 
-```
-Python数据库工程开发
-│
-├── 数据库访问
-│   ├── psycopg / asyncpg
-│   ├── SQLAlchemy Core
-│   └── SQLAlchemy ORM
-│
-├── 核心对象
-│   ├── Engine
-│   ├── Connection
-│   ├── Session
-│   ├── Identity Map
-│   └── Unit of Work
-│
-├── 数据操作
-│   ├── Model定义
-│   ├── CRUD
-│   ├── relationship
-│   ├── flush / commit
-│   └── rollback / refresh
-│
-├── 后端集成
-│   ├── AsyncSession
-│   ├── FastAPI Depends
-│   ├── Pydantic Schema
-│   ├── 连接池
-│   └── PgBouncer
-│
-├── 工程维护
-│   ├── Alembic
-│   ├── 数据库迁移
-│   ├── N+1查询
-│   ├── 预加载
-│   └── SQL注入防护
-│
-└── 项目架构
-    ├── Router
-    ├── Repository
-    ├── Service
-    ├── 事务边界
-    ├── 异步Worker
-    └── 幂等与故障恢复
+```mermaid
+flowchart TD
+    n1["Python数据库工程开发"]
+    n2["数据库访问"]
+    n1 --> n2
+    n3["psycopg / asyncpg"]
+    n2 --> n3
+    n4["SQLAlchemy Core"]
+    n2 --> n4
+    n5["SQLAlchemy ORM"]
+    n2 --> n5
+    n6["核心对象"]
+    n1 --> n6
+    n7["Engine"]
+    n6 --> n7
+    n8["Connection"]
+    n6 --> n8
+    n9["Session"]
+    n6 --> n9
+    n10["Identity Map"]
+    n6 --> n10
+    n11["Unit of Work"]
+    n6 --> n11
+    n12["数据操作"]
+    n1 --> n12
+    n13["Model定义"]
+    n12 --> n13
+    n14["CRUD"]
+    n12 --> n14
+    n15["relationship"]
+    n12 --> n15
+    n16["flush / commit"]
+    n12 --> n16
+    n17["rollback / refresh"]
+    n12 --> n17
+    n18["后端集成"]
+    n1 --> n18
+    n19["AsyncSession"]
+    n18 --> n19
+    n20["FastAPI Depends"]
+    n18 --> n20
+    n21["Pydantic Schema"]
+    n18 --> n21
+    n22["连接池"]
+    n18 --> n22
+    n23["PgBouncer"]
+    n18 --> n23
+    n24["工程维护"]
+    n1 --> n24
+    n25["Alembic"]
+    n24 --> n25
+    n26["数据库迁移"]
+    n24 --> n26
+    n27["N+1查询"]
+    n24 --> n27
+    n28["预加载"]
+    n24 --> n28
+    n29["SQL注入防护"]
+    n24 --> n29
+    n30["项目架构"]
+    n1 --> n30
+    n31["Router"]
+    n30 --> n31
+    n32["Repository"]
+    n30 --> n32
+    n33["Service"]
+    n30 --> n33
+    n34["事务边界"]
+    n30 --> n34
+    n35["异步Worker"]
+    n30 --> n35
+    n36["幂等与故障恢复"]
+    n30 --> n36
 ```
 
 至此，第六阶段完成。
@@ -13059,34 +13175,17 @@ flowchart TD
 
 ### 第一部分：核心知识学习
 
-### 一、AI Agent 系统中的数据库整体架构
+#### 一、AI Agent 系统中的数据库整体架构
 
 首先从整体上理解不同存储组件的职责。
 
-```
-                    FastAPI
-                       │
-                 Service Layer
-                       │
-       ┌───────────────┼───────────────┐
-       ▼               ▼               ▼
-   PostgreSQL        Redis          Qdrant
-       │               │               │
-   用户与权限        短期记忆        文档向量
-   Agent配置         高频缓存        语义检索
-   任务状态          接口限流        长期语义记忆
-   审批记录          实时进度        混合检索
-   执行证据          任务队列
-   评测结果          并发协调
-       │
-       ▼
-   对象存储 / 文件系统
-       │
-   原始文档
-   大型工具输出
-   实验数据
-   执行产物
-```
+|  |  |
+|---|---|
+|  |  |
+|  |  |
+|  |  |
+|  |  |
+
 
 | 存储组件 | 核心定位 | 主要特点 |
 |--------|--------|--------|
@@ -13100,11 +13199,9 @@ flowchart TD
 
 例如任务最终是否成功，以 PostgreSQL 中经过核验的业务记录为准；Redis 可以缓存任务进度；向量数据库负责检索相关文档，而 PostgreSQL 负责维护文档所属知识库、访问权限和版本信息。
 
----
+#### 二、pgvector：PostgreSQL 向量检索
 
-### 二、pgvector：PostgreSQL 向量检索
-
-#### 1\. 什么是 pgvector？
+##### 1. 什么是 pgvector？
 
 pgvector 是 PostgreSQL 的开源扩展，为 PostgreSQL 增加向量数据类型、相似度计算和向量索引能力。
 
@@ -13129,7 +13226,7 @@ CREATE TABLE document_chunks (
 
 以 AgentHub 使用过的 BGE-M3 为例，其 Dense Embedding 可以保存为这种向量类型。
 
-#### 2\. 向量相似度计算
+##### 2. 向量相似度计算
 
 之前学习 RAG 时已经接触过三种常见的向量距离或相似度计算方式。
 
@@ -13178,7 +13275,7 @@ ORDER BY embedding <=> :query_vector
 LIMIT 10;
 ```
 
-#### 3\. 精确检索与近似检索
+##### 3. 精确检索与近似检索
 
 向量检索主要分为两种方式。
 
@@ -13219,31 +13316,22 @@ Query Vector
 
 pgvector 支持精确搜索，也支持 HNSW 和 IVFFlat 两种主要近似向量索引。
 
----
-
-### 三、HNSW 与 IVFFlat 向量索引
+#### 三、HNSW 与 IVFFlat 向量索引
 
 这是向量数据库面试中的高频知识，也与你之前学习的 RAG 检索直接相关。
 
-#### 1\. HNSW：分层可导航小世界图
+##### 1. HNSW：分层可导航小世界图
 
 HNSW（Hierarchical Navigable Small World）通过多层图结构实现快速近邻搜索。
 
-```
-高层：少量节点，快速定位大致区域
-
-       A ───────────────── D
-       │                    │
-
-中层：更多节点，缩小搜索范围
-
-       A ───── B ────────── D ───── F
-               │                    │
-
-底层：包含所有节点，精细搜索
-
-       A ─ B ─ C ─ D ─ E ─ F ─ G
-           └───────┘       └───┘
+```mermaid
+flowchart TD
+    n1["高层：少量节点，快速定位大致区域"]
+    n2["A ───────────────── D"]
+    n3["中层：更多节点，缩小搜索范围"]
+    n4["A ───── B ────────── D ───── F"]
+    n5["底层：包含所有节点，精细搜索"]
+    n6["A ─ B ─ C ─ D ─ E ─ F ─ G"]
 ```
 
 它的分层导航思想与之前学习的跳表具有相似之处，但 HNSW 本质上是多层近邻图，而不是有序链表。
@@ -13275,8 +13363,8 @@ USING hnsw (embedding vector_cosine_ops);
 | 参数 | 核心作用 |
 |--------|--------|
 | m | 控制图中节点的连接数量 |
-| ef\_construction | 控制索引构建时的搜索范围 |
-| ef\_search | 控制查询时的搜索范围 |
+| ef_construction | 控制索引构建时的搜索范围 |
+| ef_search | 控制查询时的搜索范围 |
 
 例如：
 
@@ -13286,28 +13374,28 @@ SET hnsw.ef_search = 100;
 
 增大 `ef_search` 通常可以提高近邻召回率，同时增加查询开销。
 
-#### 2\. IVFFlat：倒排文件向量索引
+##### 2. IVFFlat：倒排文件向量索引
 
 IVFFlat 的核心思想是先对向量进行聚类，再搜索与查询向量最接近的部分聚类。
 
-```
-所有向量
-   │
-   ▼
-聚类划分
-   │
-   ├── Cluster A：向量1、2、3
-   ├── Cluster B：向量4、5、6
-   ├── Cluster C：向量7、8、9
-   └── Cluster D：向量10、11、12
-
-查询向量
-   │
-   ▼
-寻找最接近的聚类中心
-   │
-   ▼
-搜索对应聚类中的向量
+```mermaid
+flowchart TD
+    n1["所有向量"]
+    n2["▼"]
+    n3["聚类划分"]
+    n4["Cluster A：向量1、2、3"]
+    n3 --> n4
+    n5["Cluster B：向量4、5、6"]
+    n3 --> n5
+    n6["Cluster C：向量7、8、9"]
+    n3 --> n6
+    n7["Cluster D：向量10、11、12"]
+    n3 --> n7
+    n8["查询向量"]
+    n9["▼"]
+    n10["寻找最接近的聚类中心"]
+    n11["▼"]
+    n12["搜索对应聚类中的向量"]
 ```
 
 创建索引：
@@ -13337,7 +13425,7 @@ SET ivfflat.probes = 10;
 
 IVFFlat 通常需要先拥有一定数量的代表性向量，再进行聚类和索引构建。
 
-#### 3\. HNSW 与 IVFFlat 对比
+##### 3. HNSW 与 IVFFlat 对比
 
 | 对比维度 | HNSW | IVFFlat |
 |--------|--------|--------|
@@ -13346,11 +13434,11 @@ IVFFlat 通常需要先拥有一定数量的代表性向量，再进行聚类和
 | 查询性能与召回率权衡 | 通常较好 | 取决于聚类效果 |
 | 索引构建速度 | 通常较慢 | 通常较快 |
 | 内存开销 | 较高 | 相对较低 |
-| 主要调优参数 | ef\_search、m | lists、probes |
+| 主要调优参数 | ef_search、m | lists、probes |
 
-对于常见 RAG 应用，可以优先将 HNSW 作为 ANN 检索方案，并通过精确检索建立对照基线，实际选择取决于数据规模、更新频率、内存预算和召回率要求。\[[GitHub - pgvector/pgvector: Open-source vector similarity search for Postgres](https://github.com/pgvector/pgvector?utm_source=chatgpt.com); [pgvector/README.md at master · pgvector/pgvector](https://github.com/pgvector/pgvector/blob/master/README.md?utm_source=chatgpt.com)\]
+对于常见 RAG 应用，可以优先将 HNSW 作为 ANN 检索方案，并通过精确检索建立对照基线，实际选择取决于数据规模、更新频率、内存预算和召回率要求。[[GitHub - pgvector/pgvector: Open-source vector similarity search for Postgres](https://github.com/pgvector/pgvector?utm_source=chatgpt.com); [pgvector/README.md at master · pgvector/pgvector](https://github.com/pgvector/pgvector/blob/master/README.md?utm_source=chatgpt.com)]
 
-#### 4\. ANN 召回率与 RAG 召回率的区别
+##### 4. ANN 召回率与 RAG 召回率的区别
 
 这两个指标非常容易混淆。
 
@@ -13364,23 +13452,23 @@ $$
 
 而 RAG 的 Recall\@K 衡量的是检索结果对真实相关文档或标准证据的覆盖能力。
 
-```
-ANN Recall
-    └── 与精确向量检索结果比较
-
-RAG Recall
-    └── 与标准相关文档、证据比较
+```mermaid
+flowchart TD
+    n1["ANN Recall"]
+    n2["与精确向量检索结果比较"]
+    n1 --> n2
+    n3["RAG Recall"]
+    n4["与标准相关文档、证据比较"]
+    n3 --> n4
 ```
 
 即使 ANN Recall 达到 100%，如果 Embedding 模型本身效果不好，RAG 检索质量仍然可能很差。
 
 因此向量数据库性能评测和 Embedding 模型质量评测属于不同层次。
 
----
+#### 四、pgvector、Qdrant 与 Milvus 如何选择？
 
-### 四、pgvector、Qdrant 与 Milvus 如何选择？
-
-#### 1\. pgvector 的核心优势
+##### 1. pgvector 的核心优势
 
 pgvector 最大的优势是将关系型数据与向量数据放在同一个数据库中。
 
@@ -13417,9 +13505,9 @@ TopK检索
 
 而且业务记录与向量数据可以共同参与 PostgreSQL 事务。
 
-对于近似向量索引，还需要关注过滤条件对召回率的影响。ANN 搜索后进行条件过滤时，候选结果可能不足。可以通过扩大搜索范围、迭代扫描、分区或者针对小范围数据进行精确检索解决。\[[pgvector/README.md at master · pgvector/pgvector](https://github.com/pgvector/pgvector/blob/master/README.md?plain=1&utm_source=chatgpt.com)\]
+对于近似向量索引，还需要关注过滤条件对召回率的影响。ANN 搜索后进行条件过滤时，候选结果可能不足。可以通过扩大搜索范围、迭代扫描、分区或者针对小范围数据进行精确检索解决。[[pgvector/README.md at master · pgvector/pgvector](https://github.com/pgvector/pgvector/blob/master/README.md?plain=1&utm_source=chatgpt.com)]
 
-#### 2\. 三种方案对比
+##### 2. 三种方案对比
 
 | 对比维度 | pgvector | Qdrant | Milvus |
 |--------|--------|--------|--------|
@@ -13431,27 +13519,26 @@ TopK检索
 | 部署复杂度 | 较低 | 相对较低 | 分布式部署较复杂 |
 | 核心优势 | 业务数据与向量统一管理 | 向量检索与过滤 | 大规模分布式检索 |
 
-Qdrant 提供向量检索、Payload 索引与混合检索能力，Milvus 则提供专门的向量存储和可扩展的分布式检索架构。\[[Indexing](https://qdrant.tech/documentation/indexing/?utm_source=chatgpt.com); [Hybrid Queries](https://qdrant.tech/documentation/hybrid-queries/?utm_source=chatgpt.com); [Milvus Architecture Overview](https://milvus.io/docs/architecture_overview.md?utm_source=chatgpt.com)\]
+Qdrant 提供向量检索、Payload 索引与混合检索能力，Milvus 则提供专门的向量存储和可扩展的分布式检索架构。[[Indexing](https://qdrant.tech/documentation/indexing/?utm_source=chatgpt.com); [Hybrid Queries](https://qdrant.tech/documentation/hybrid-queries/?utm_source=chatgpt.com); [Milvus Architecture Overview](https://milvus.io/docs/architecture_overview.md?utm_source=chatgpt.com)]
 
-#### 3\. 实际项目如何选型？
+##### 3. 实际项目如何选型？
 
-```
-已有PostgreSQL
-向量规模适中
-需要大量关系查询和事务
-        │
-        └── pgvector
-
-独立RAG检索服务
-需要Dense + Sparse + Hybrid
-复杂元数据过滤
-        │
-        └── Qdrant
-
-向量规模较大
-需要独立扩展检索和存储资源
-        │
-        └── Milvus等分布式方案
+```mermaid
+flowchart TD
+    n1["已有PostgreSQL"]
+    n2["向量规模适中"]
+    n3["需要大量关系查询和事务"]
+    n4["pgvector"]
+    n3 --> n4
+    n5["独立RAG检索服务"]
+    n6["需要Dense + Sparse + Hybrid"]
+    n7["复杂元数据过滤"]
+    n8["Qdrant"]
+    n7 --> n8
+    n9["向量规模较大"]
+    n10["需要独立扩展检索和存储资源"]
+    n11["Milvus等分布式方案"]
+    n10 --> n11
 ```
 
 对于 AgentHub，已经建立的独立向量检索与评测体系具有复用价值，没有必要仅仅因为 PostgreSQL 支持 pgvector 就迁移现有检索后端。
@@ -13467,73 +13554,78 @@ pgvector 更适合作为新的检索后端选项，通过真实实验比较：
 
 技术选型应该根据实际负载和实验结果决定，而不是仅根据向量数量划定固定的适用范围。
 
----
-
-### 五、RAG 文档管理与数据一致性
+#### 五、RAG 文档管理与数据一致性
 
 这一部分是 PostgreSQL 在 RAG 项目中最重要的工程应用。
 
-#### 1\. RAG 数据入库的完整流程
+##### 1. RAG 数据入库的完整流程
 
-```
-用户上传文档
-      │
-      ▼
-保存原始文件
-      │
-      ▼
-PostgreSQL创建文档记录
-status = pending
-      │
-      ▼
-异步Worker
-      ├── 文档解析
-      ├── 文本清洗
-      ├── Chunk切分
-      ├── Embedding计算
-      └── 向量写入
-      │
-      ▼
-核验索引构建结果
-      │
-      ▼
-PostgreSQL更新状态
-status = ready
-      │
-      ▼
-文档正式参与检索
+```mermaid
+flowchart TD
+    n1["用户上传文档"]
+    n2["▼"]
+    n3["保存原始文件"]
+    n4["▼"]
+    n5["PostgreSQL创建文档记录"]
+    n6["status = pending"]
+    n7["▼"]
+    n8["异步Worker"]
+    n9["文档解析"]
+    n8 --> n9
+    n10["文本清洗"]
+    n8 --> n10
+    n11["Chunk切分"]
+    n8 --> n11
+    n12["Embedding计算"]
+    n8 --> n12
+    n13["向量写入"]
+    n8 --> n13
+    n14["▼"]
+    n15["核验索引构建结果"]
+    n16["▼"]
+    n17["PostgreSQL更新状态"]
+    n18["status = ready"]
+    n19["▼"]
+    n20["文档正式参与检索"]
 ```
 
 PostgreSQL 负责管理整个文档生命周期。
 
-#### 2\. 文档相关的数据模型
+##### 2. 文档相关的数据模型
 
 | 数据表 | 核心字段 | 作用 |
 |--------|--------|--------|
-| knowledge\_bases | id、tenant\_id、active\_version | 知识库管理 |
-| documents | id、kb\_id、file\_uri、status | 原始文档管理 |
-| document\_versions | document\_id、content\_hash、version | 文档版本管理 |
-| document\_chunks | id、version\_id、chunk\_index | 切片管理 |
-| index\_versions | model\_version、chunk\_config、status | 索引构建版本 |
-| ingestion\_jobs | status、attempt\_count、lease\_fence | 入库任务管理 |
+| knowledge_bases | id、tenant_id、active_version | 知识库管理 |
+| documents | id、kb_id、file_uri、status | 原始文档管理 |
+| document_versions | document_id、content_hash、version | 文档版本管理 |
+| document_chunks | id、version_id、chunk_index | 切片管理 |
+| index_versions | model_version、chunk_config、status | 索引构建版本 |
+| ingestion_jobs | status、attempt_count、lease_fence | 入库任务管理 |
 
 其中 `content_hash` 可以用于判断文件内容是否发生变化。
 
 索引版本则需要绑定影响向量检索结果的配置：
 
-```
-index_version
-│
-├── Embedding模型及版本
-├── 向量维度
-├── 距离度量方式
-├── Chunk切分策略
-├── Chunk Size
-├── Chunk Overlap
-└── 文档版本集合
+```mermaid
+flowchart TD
+    n1["index_version"]
+    n2["Embedding模型及版本"]
+    n1 --> n2
+    n3["向量维度"]
+    n1 --> n3
+    n4["距离度量方式"]
+    n1 --> n4
+    n5["Chunk切分策略"]
+    n1 --> n5
+    n6["Chunk Size"]
+    n1 --> n6
+    n7["Chunk Overlap"]
+    n1 --> n7
+    n8["文档版本集合"]
+    n1 --> n8
 ```
 
-#### 3\. 为什么需要索引版本管理？
+##### 3. 为什么需要索引版本管理？
 
 假设知识库原来使用 Embedding 模型 A，现在准备切换到模型 B。
 
@@ -13553,25 +13645,26 @@ index_version
 
 更好的方式是采用版本化索引。
 
-```
-当前线上版本 V1
-Embedding Model A
-       │
-       └── 继续提供服务
-
-后台构建版本 V2
-Embedding Model B
-       │
-       ├── 重新生成Embedding
-       ├── 构建向量索引
-       ├── 完整性检查
-       └── 检索效果评测
-               │
-               ▼
-      PostgreSQL切换active_version
-               │
-               ▼
-         V2正式提供服务
+```mermaid
+flowchart TD
+    n1["当前线上版本 V1"]
+    n2["Embedding Model A"]
+    n3["继续提供服务"]
+    n2 --> n3
+    n4["后台构建版本 V2"]
+    n5["Embedding Model B"]
+    n6["重新生成Embedding"]
+    n5 --> n6
+    n7["构建向量索引"]
+    n5 --> n7
+    n8["完整性检查"]
+    n5 --> n8
+    n9["检索效果评测"]
+    n5 --> n9
+    n10["▼"]
+    n11["PostgreSQL切换active_version"]
+    n12["▼"]
+    n13["V2正式提供服务"]
 ```
 
 切换版本：
@@ -13588,7 +13681,7 @@ RETURNING active_version;
 
 每次 RAG 请求应当绑定查询时获得的索引版本，检索、缓存和引用证据都使用该版本。旧索引保留至相关请求完成，再按照策略清理。
 
-#### 4\. PostgreSQL 与向量数据库如何保证一致性？
+##### 4. PostgreSQL 与向量数据库如何保证一致性？
 
 这是典型的跨存储系统一致性问题。
 
@@ -13637,7 +13730,7 @@ def make_chunk_id(version_id, chunk_index):
 
 Worker 因网络异常重试写入时，使用相同 ID 执行 Upsert，就可以避免重复创建相同的切片向量。
 
-#### 5\. 对账（Reconciliation）
+##### 5. 对账（Reconciliation）
 
 对账是指比较多个系统中的实际数据状态与预期状态，发现缺失、重复或错误的数据。
 
@@ -13667,39 +13760,47 @@ Chunk A、B、C、E
 
 **RAG 数据一致性的核心是：版本化构建、原子发布、幂等写入、权限过滤与后台对账。**
 
----
-
-### 六、Agent 分层记忆的数据库设计
+#### 六、Agent 分层记忆的数据库设计
 
 之前 Redis 课程学习过短期记忆，这里从整个持久化体系出发进行设计。
 
-#### 1\. 记忆的存储层次
+##### 1. 记忆的存储层次
 
-```
-Agent Memory
-│
-├── 工作记忆
-│   └── 当前推理状态、工具执行上下文
-│       Python内存 / Redis
-│
-├── 短期记忆
-│   └── 最近对话窗口
-│       Redis + PostgreSQL
-│
-├── 情景记忆
-│   └── 历史任务、事件、交互经历
-│       PostgreSQL
-│
-├── 语义记忆
-│   └── 可复用知识、用户偏好
-│       PostgreSQL + 向量数据库
-│
-└── 持久化执行状态
-    └── Agent运行检查点
-        PostgreSQL
+```mermaid
+flowchart TD
+    n1["Agent Memory"]
+    n2["工作记忆"]
+    n1 --> n2
+    n3["当前推理状态、工具执行上下文"]
+    n2 --> n3
+    n4["Python内存 / Redis"]
+    n3 --> n4
+    n5["短期记忆"]
+    n1 --> n5
+    n6["最近对话窗口"]
+    n5 --> n6
+    n7["Redis + PostgreSQL"]
+    n6 --> n7
+    n8["情景记忆"]
+    n1 --> n8
+    n9["历史任务、事件、交互经历"]
+    n8 --> n9
+    n10["PostgreSQL"]
+    n9 --> n10
+    n11["语义记忆"]
+    n1 --> n11
+    n12["可复用知识、用户偏好"]
+    n11 --> n12
+    n13["PostgreSQL + 向量数据库"]
+    n12 --> n13
+    n14["持久化执行状态"]
+    n1 --> n14
+    n15["Agent运行检查点"]
+    n14 --> n15
+    n16["PostgreSQL"]
 ```
 
-#### 2\. 对话历史的数据模型
+##### 2. 对话历史的数据模型
 
 ```
 CREATE TABLE messages (
@@ -13721,8 +13822,8 @@ CREATE TABLE messages (
 
 | 字段 | 用途 |
 |--------|--------|
-| session\_id | 所属会话 |
-| sequence\_no | 会话内消息顺序 |
+| session_id | 所属会话 |
+| sequence_no | 会话内消息顺序 |
 | role | system、user、assistant、tool |
 | content | 文本内容 |
 | metadata | 工具调用、多模态信息等 |
@@ -13731,7 +13832,7 @@ CREATE TABLE messages (
 
 并发生成 `sequence_no` 时，可以使用会话级原子计数器分配。
 
-#### 3\. Checkpoint：Agent 执行检查点
+##### 3. Checkpoint：Agent 执行检查点
 
 除了对话历史，还需要保存 Agent 的执行状态。
 
@@ -13770,16 +13871,16 @@ CREATE TABLE messages (
 
 | 字段 | 作用 |
 |--------|--------|
-| run\_id | 所属运行任务 |
-| checkpoint\_version | 检查点版本 |
-| current\_node | 当前执行节点 |
+| run_id | 所属运行任务 |
+| checkpoint_version | 检查点版本 |
+| current_node | 当前执行节点 |
 | state | 运行状态 JSONB |
-| parent\_checkpoint\_id | 上一个检查点 |
-| created\_at | 保存时间 |
+| parent_checkpoint_id | 上一个检查点 |
+| created_at | 保存时间 |
 
 对于存在外部副作用的工具调用，恢复时还需要查询实际执行记录与幂等状态，确保已完成的操作不会被错误重放。
 
-#### 4\. 记忆、检查点和执行轨迹的区别
+##### 4. 记忆、检查点和执行轨迹的区别
 
 | 概念 | 核心用途 |
 |--------|--------|
@@ -13792,29 +13893,30 @@ CREATE TABLE messages (
 
 对话记忆主要服务于模型，检查点主要服务于 Agent Runtime，执行轨迹主要服务于调试和评测，审计记录主要服务于业务核验与权限追踪。
 
----
-
-### 七、Agent 评测系统与执行证据的数据建模
+#### 七、Agent 评测系统与执行证据的数据建模
 
 这部分与你的 AgentHub 项目最紧密相关。
 
-#### 1\. Agent 评测的核心数据模型
+##### 1. Agent 评测的核心数据模型
 
-```
-Dataset 测试数据集
-   │
-   └── TestCase 测试用例
-
-EvaluationRun 评测任务
-   │
-   ├── ConfigSnapshot 配置快照
-   │
-   └── EvaluationResult 用例结果
-           │
-           ├── MetricScore 指标得分
-           ├── ToolCall 工具调用
-           ├── ExecutionEvidence 执行证据
-           └── VerificationResult 核验结果
+```mermaid
+flowchart TD
+    n1["Dataset 测试数据集"]
+    n2["TestCase 测试用例"]
+    n1 --> n2
+    n3["EvaluationRun 评测任务"]
+    n4["ConfigSnapshot 配置快照"]
+    n3 --> n4
+    n5["EvaluationResult 用例结果"]
+    n3 --> n5
+    n6["MetricScore 指标得分"]
+    n5 --> n6
+    n7["ToolCall 工具调用"]
+    n5 --> n7
+    n8["ExecutionEvidence 执行证据"]
+    n5 --> n8
+    n9["VerificationResult 核验结果"]
+    n5 --> n9
 ```
 
 其中需要重点区分：
@@ -13831,7 +13933,7 @@ EvaluationRun 评测任务
 评分结果：根据核验结果如何计算分数？
 ```
 
-#### 2\. 执行证据与评分结果应该分离
+##### 2. 执行证据与评分结果应该分离
 
 如果直接在工具调用记录中保存：
 
@@ -13849,12 +13951,12 @@ EvaluationRun 评测任务
 
 | 数据表 | 存储内容 |
 |--------|--------|
-| tool\_calls | 工具名称、参数、调用身份 |
-| execution\_events | 实际派发与执行过程 |
+| tool_calls | 工具名称、参数、调用身份 |
+| execution_events | 实际派发与执行过程 |
 | evidence | 外部返回记录、数据来源、执行产物 |
-| verification\_results | 证据核验结果与核验依据 |
-| metric\_scores | 评分器计算出的指标得分 |
-| evaluation\_results | 最终用例级评测结果 |
+| verification_results | 证据核验结果与核验依据 |
+| metric_scores | 评分器计算出的指标得分 |
+| evaluation_results | 最终用例级评测结果 |
 
 数据处理链路：
 
@@ -13879,21 +13981,21 @@ Scorer计算指标
 
 这与你之前 AgentHub 评测体系中建立的证据核验、评分器 Registry 和多场景评分机制相对应。
 
-#### 3\. 如何支持历史结果重新评分？
+##### 3. 如何支持历史结果重新评分？
 
 假设某次 Agent 执行已经完成，后来评分算法从 V1 升级至 V2。
 
 如果执行证据和评分结果相互独立，就可以在满足证据完整性的条件下，使用历史证据重新评分，而不需要再次调用模型和外部工具。
 
-```
-原始执行轨迹
-       │
-       ▼
-已保存执行证据
-       │
-       ├── Scorer V1 → 0.82
-       │
-       └── Scorer V2 → 0.87
+```mermaid
+flowchart TD
+    n1["原始执行轨迹"]
+    n2["▼"]
+    n3["已保存执行证据"]
+    n4["Scorer V1 → 0.82"]
+    n3 --> n4
+    n5["Scorer V2 → 0.87"]
+    n3 --> n5
 ```
 
 评分表可以包含：
@@ -13929,13 +14031,11 @@ CREATE TABLE metric_scores (
 - 支持评分算法的版本回归测试。
 - 保留历史评分结果及其计算依据。
 
----
-
-### 八、审计日志与事件记录
+#### 八、审计日志与事件记录
 
 Agent 系统可以执行真实业务操作，因此需要能够追踪操作过程。
 
-#### 1\. 什么是审计日志？
+##### 1. 什么是审计日志？
 
 审计日志（Audit Log）主要记录：
 
@@ -13981,7 +14081,7 @@ evidence.verified
 evaluation.completed
 ```
 
-#### 2\. 普通日志与审计日志的区别
+##### 2. 普通日志与审计日志的区别
 
 | 对比维度 | 普通日志 | 审计日志 |
 |--------|--------|--------|
@@ -13997,7 +14097,7 @@ evaluation.completed
 
 同时需要避免将 API Key、密码等敏感信息直接写入日志。
 
-#### 3\. Event Sourcing：事件溯源
+##### 3. Event Sourcing：事件溯源
 
 事件溯源是通过保存业务状态变化事件，并由历史事件推导当前状态的一种架构设计。
 
@@ -14027,13 +14127,11 @@ RunCompleted
 
 能够保留运行历史，同时保持普通 SQL 查询与事务管理的简单性。现阶段了解事件溯源的设计思想即可。
 
----
-
-### 九、Outbox：数据库与消息队列的一致性
+#### 九、Outbox：数据库与消息队列的一致性
 
 这是整个 PostgreSQL 与 Redis 课程结合最重要的一个知识点。
 
-#### 1\. 什么是双写问题？
+##### 1. 什么是双写问题？
 
 假设用户创建一次 Agent 评测任务，需要执行：
 
@@ -14057,7 +14155,7 @@ redis.publish_task()
 
 这就是双写问题（Dual Write Problem）。
 
-#### 2\. Transactional Outbox
+##### 2. Transactional Outbox
 
 Outbox 的核心思想是：**将业务数据和待发送的事件放入同一个数据库事务中保存。**
 
@@ -14085,7 +14183,7 @@ Worker消费
 
 数据库只需要保证两个 INSERT 共同成功或共同失败。
 
-#### 3\. Outbox 表设计
+##### 3. Outbox 表设计
 
 ```
 CREATE TABLE outbox_events (
@@ -14125,7 +14223,7 @@ VALUES (
 COMMIT;
 ```
 
-#### 4\. 如何发布 Outbox 消息？
+##### 4. 如何发布 Outbox 消息？
 
 常见方式有两种。
 
@@ -14152,13 +14250,13 @@ COMMIT;
 
 可以使用上一阶段学过的 `FOR UPDATE SKIP LOCKED` 与租约机制支持多个 Publisher 并发工作。
 
-#### 5\. Outbox 如何处理重复消息？
+##### 5. Outbox 如何处理重复消息？
 
 假设 Publisher 已经成功发送消息，但是还没有更新 `published_at` 就宕机。
 
 恢复后，它可能再次发布相同事件。
 
-因此 Outbox 通常需要配合至少一次投递和消费者幂等处理。\[[Transactional outbox pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html?utm_source=chatgpt.com)\]
+因此 Outbox 通常需要配合至少一次投递和消费者幂等处理。[[Transactional outbox pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html?utm_source=chatgpt.com)]
 
 可以增加一张消息消费登记表，即 Inbox：
 
@@ -14175,55 +14273,53 @@ CREATE TABLE processed_events (
 
 消费者在一个事务中完成：
 
-```
-登记event_id
-      │
-      ├── 已处理过 → 跳过重复业务操作
-      │
-      └── 首次处理
-              │
-              ▼
-        执行业务数据库修改
-              │
-              ▼
-        统一提交事务
-              │
-              ▼
-           ACK消息
+```mermaid
+flowchart TD
+    n1["登记event_id"]
+    n2["已处理过 → 跳过重复业务操作"]
+    n1 --> n2
+    n3["首次处理"]
+    n1 --> n3
+    n4["▼"]
+    n5["执行业务数据库修改"]
+    n6["▼"]
+    n7["统一提交事务"]
+    n8["▼"]
+    n9["ACK消息"]
 ```
 
 如果涉及外部模型调用或真实工具副作用，则应使用独立的任务状态、执行租约和下游幂等机制，而不是将整个长时间执行过程放在 Inbox 事务中。
 
 另外，消息中间件仍然需要配置可靠的持久化与确认机制。如果消息在确认发布后又因中间件故障丢失，可以通过定期对账将长期未执行的数据库任务重新入队。
 
-#### 6\. Outbox、Inbox 与幂等的关系
+##### 6. Outbox、Inbox 与幂等的关系
 
-```
-Outbox
-  └── 解决生产者的数据库与消息双写问题
-
-Inbox
-  └── 记录消费者已经处理的消息
-
-Idempotency
-  └── 防止重复请求产生重复业务效果
-
-ACK
-  └── 向消息中间件确认消费完成
-
-Lease + Fencing Token
-  └── 管理长时间任务的执行资格
+```mermaid
+flowchart TD
+    n1["Outbox"]
+    n2["解决生产者的数据库与消息双写问题"]
+    n1 --> n2
+    n3["Inbox"]
+    n4["记录消费者已经处理的消息"]
+    n3 --> n4
+    n5["Idempotency"]
+    n6["防止重复请求产生重复业务效果"]
+    n5 --> n6
+    n7["ACK"]
+    n8["向消息中间件确认消费完成"]
+    n7 --> n8
+    n9["Lease + Fencing Token"]
+    n10["管理长时间任务的执行资格"]
+    n9 --> n10
 ```
 
 这些机制共同构成可靠的异步任务系统。
 
----
-
-### 十、RLS：PostgreSQL 行级安全机制
+#### 十、RLS：PostgreSQL 行级安全机制
 
 第二阶段学习过多租户建模，这里进一步学习数据库层的数据访问控制。
 
-#### 1\. 为什么需要 RLS？
+##### 1. 为什么需要 RLS？
 
 传统多租户查询：
 
@@ -14233,19 +14329,21 @@ FROM agents
 WHERE tenant_id = :tenant_id;
 ```
 
-如果业务开发中遗漏 tenant\_id 条件，就可能查询到其他租户的数据。
+如果业务开发中遗漏 tenant_id 条件，就可能查询到其他租户的数据。
 
 RLS（Row-Level Security，行级安全）允许数据库根据访问策略自动限制用户能够读取和修改的数据行。
 
+```mermaid
+flowchart TD
+    n1["普通GRANT权限"]
+    n2["能否访问agents表？"]
+    n1 --> n2
+    n3["RLS策略"]
+    n4["能否访问agents表中的指定记录？"]
+    n3 --> n4
 ```
-普通GRANT权限
-    └── 能否访问agents表？
 
-RLS策略
-    └── 能否访问agents表中的指定记录？
-```
-
-#### 2\. 创建 RLS 策略
+##### 2. 创建 RLS 策略
 
 首先启用 RLS：
 
@@ -14299,44 +14397,47 @@ SELECT * FROM agents;
 COMMIT;
 ```
 
-即使查询中没有显式编写 tenant\_id 条件，符合策略的应用角色也只能访问对应租户的数据。
+即使查询中没有显式编写 tenant_id 条件，符合策略的应用角色也只能访问对应租户的数据。
 
 第三个参数 `true` 表示配置仅在当前事务中生效，适合连接池环境。
 
-#### 3\. RLS 的重要工程配置
+##### 3. RLS 的重要工程配置
 
 ```
 ALTER TABLE agents
 FORCE ROW LEVEL SECURITY;
 ```
 
-PostgreSQL 中超级用户、具有 BYPASSRLS 权限的角色可以绕过 RLS，表所有者默认也可以绕过，使用 FORCE 可以让普通表所有者受到策略约束。\[[PostgreSQL: Documentation: 19: 5.10. Row Security Policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 19: CREATE POLICY](https://www.postgresql.org/docs/current/sql-createpolicy.html?utm_source=chatgpt.com)\]
+PostgreSQL 中超级用户、具有 BYPASSRLS 权限的角色可以绕过 RLS，表所有者默认也可以绕过，使用 FORCE 可以让普通表所有者受到策略约束。[[PostgreSQL: Documentation: 19: 5.10. Row Security Policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 19: CREATE POLICY](https://www.postgresql.org/docs/current/sql-createpolicy.html?utm_source=chatgpt.com)]
 
 实际项目中应使用权限受限的应用数据库角色，并由可信后端代码绑定租户身份。
 
 这类自定义事务变量本身并不是身份认证机制。如果用户能够直接执行任意 SQL 或任意修改该变量，就不能仅依靠这个策略保证租户安全。
 
-#### 4\. 完整的多租户隔离体系
+##### 4. 完整的多租户隔离体系
 
-```
-用户身份认证
-      │
-      ▼
-租户成员关系与权限校验
-      │
-      ▼
-可信服务端绑定tenant_id
-      │
-      ├── PostgreSQL查询条件
-      ├── PostgreSQL RLS策略
-      ├── Redis Key租户隔离
-      ├── Qdrant Payload过滤
-      └── 文件访问权限
+```mermaid
+flowchart TD
+    n1["用户身份认证"]
+    n2["▼"]
+    n3["租户成员关系与权限校验"]
+    n4["▼"]
+    n5["可信服务端绑定tenant_id"]
+    n6["PostgreSQL查询条件"]
+    n5 --> n6
+    n7["PostgreSQL RLS策略"]
+    n5 --> n7
+    n8["Redis Key租户隔离"]
+    n5 --> n8
+    n9["Qdrant Payload过滤"]
+    n5 --> n9
+    n10["文件访问权限"]
+    n5 --> n10
 ```
 
 | 系统 | 隔离方式 |
 |--------|--------|
-| PostgreSQL | tenant\_id、RLS、联合外键 |
+| PostgreSQL | tenant_id、RLS、联合外键 |
 | Redis | 租户级 Key 命名空间 |
 | 向量数据库 | Collection / Shard / Payload Filter |
 | 对象存储 | 租户目录与访问控制 |
@@ -14344,73 +14445,86 @@ PostgreSQL 中超级用户、具有 BYPASSRLS 权限的角色可以绕过 RLS，
 
 RLS 负责 PostgreSQL 内部的行访问控制，其他存储组件仍然需要各自实施权限隔离。
 
----
-
 ### 第二部分：综合项目设计
 
-### 十一、AgentHub 的完整任务执行架构
+#### 十一、AgentHub 的完整任务执行架构
 
 现在可以将前面学习的所有知识整合为一套完整的 Agent 执行系统。
 
-```
-用户提交Agent任务
-        │
-        ▼
-FastAPI
-├── Pydantic参数校验
-├── 身份认证
-└── 业务权限校验
-        │
-        ▼
-Service Layer
-        │
-        ▼
-PostgreSQL事务
-├── UNIQUE幂等登记
-├── 创建AgentRun
-├── 保存配置快照
-└── 创建Outbox事件
-        │
-      COMMIT
-        │
-        ▼
-Redis Stream / Celery
-        │
-        ▼
-Worker领取任务
-├── 原子条件UPDATE
-├── Lease
-└── Fencing Token
-        │
-        ▼
-Agent Engine
-├── PostgreSQL读取业务配置
-├── Redis读取短期记忆
-├── Qdrant检索相关知识
-├── LLM生成执行计划
-├── 工具权限与审批校验
-└── 执行真实工具
-        │
-        ▼
-Verifier
-├── 核验执行结果
-└── 生成可信执行证据
-        │
-        ▼
-PostgreSQL事务
-├── 校验执行资格
-├── 保存执行证据
-├── 保存最终结果
-└── 更新任务状态
-        │
-      COMMIT
-        │
-        ├── ACK消息
-        ├── Redis更新进度
-        └── SSE通知前端
+```mermaid
+flowchart TD
+    n1["用户提交Agent任务"]
+    n2["▼"]
+    n3["FastAPI"]
+    n4["Pydantic参数校验"]
+    n3 --> n4
+    n5["身份认证"]
+    n3 --> n5
+    n6["业务权限校验"]
+    n3 --> n6
+    n7["▼"]
+    n8["Service Layer"]
+    n9["▼"]
+    n10["PostgreSQL事务"]
+    n11["UNIQUE幂等登记"]
+    n10 --> n11
+    n12["创建AgentRun"]
+    n10 --> n12
+    n13["保存配置快照"]
+    n10 --> n13
+    n14["创建Outbox事件"]
+    n10 --> n14
+    n15["COMMIT"]
+    n16["▼"]
+    n17["Redis Stream / Celery"]
+    n18["▼"]
+    n19["Worker领取任务"]
+    n20["原子条件UPDATE"]
+    n19 --> n20
+    n21["Lease"]
+    n19 --> n21
+    n22["Fencing Token"]
+    n19 --> n22
+    n23["▼"]
+    n24["Agent Engine"]
+    n25["PostgreSQL读取业务配置"]
+    n24 --> n25
+    n26["Redis读取短期记忆"]
+    n24 --> n26
+    n27["Qdrant检索相关知识"]
+    n24 --> n27
+    n28["LLM生成执行计划"]
+    n24 --> n28
+    n29["工具权限与审批校验"]
+    n24 --> n29
+    n30["执行真实工具"]
+    n24 --> n30
+    n31["▼"]
+    n32["Verifier"]
+    n33["核验执行结果"]
+    n32 --> n33
+    n34["生成可信执行证据"]
+    n32 --> n34
+    n35["▼"]
+    n36["PostgreSQL事务"]
+    n37["校验执行资格"]
+    n36 --> n37
+    n38["保存执行证据"]
+    n36 --> n38
+    n39["保存最终结果"]
+    n36 --> n39
+    n40["更新任务状态"]
+    n36 --> n40
+    n41["COMMIT"]
+    n42["ACK消息"]
+    n40 --> n42
+    n43["Redis更新进度"]
+    n40 --> n43
+    n44["SSE通知前端"]
+    n40 --> n44
 ```
 
-#### 各项技术分别解决什么问题？
+##### 各项技术分别解决什么问题？
 
 | 技术 | 在 Agent 系统中的作用 |
 |--------|--------|
@@ -14438,38 +14552,42 @@ PostgreSQL事务
 
 到这里，数据库知识不再是彼此独立的八股，而是共同解决一个完整系统的性能、正确性、可靠性和安全性问题。
 
----
-
-### 十二、数据库性能监控与故障排查
+#### 十二、数据库性能监控与故障排查
 
 实际工作中，如果 Agent 平台的接口突然变慢，需要建立完整的排查思路。
 
-#### 1\. 首先确认瓶颈属于哪个组件
+##### 1. 首先确认瓶颈属于哪个组件
 
-```
-Agent接口响应缓慢
-       │
-       ├── LLM推理慢？
-       │
-       ├── RAG检索慢？
-       │
-       ├── Redis访问慢？
-       │
-       ├── 消息队列积压？
-       │
-       └── PostgreSQL访问慢？
-                 │
-                 ├── 连接池耗尽
-                 ├── SQL执行慢
-                 ├── 锁等待
-                 ├── 长事务
-                 ├── 表膨胀
-                 └── 磁盘I/O
+```mermaid
+flowchart TD
+    n1["Agent接口响应缓慢"]
+    n2["LLM推理慢？"]
+    n1 --> n2
+    n3["RAG检索慢？"]
+    n1 --> n3
+    n4["Redis访问慢？"]
+    n1 --> n4
+    n5["消息队列积压？"]
+    n1 --> n5
+    n6["PostgreSQL访问慢？"]
+    n1 --> n6
+    n7["连接池耗尽"]
+    n6 --> n7
+    n8["SQL执行慢"]
+    n6 --> n8
+    n9["锁等待"]
+    n6 --> n9
+    n10["长事务"]
+    n6 --> n10
+    n11["表膨胀"]
+    n6 --> n11
+    n12["磁盘I/O"]
+    n6 --> n12
 ```
 
 可以通过 Trace ID 将 FastAPI 请求、Agent Run、数据库访问、模型调用和工具调用关联起来。
 
-#### 2\. PostgreSQL 常用监控指标
+##### 2. PostgreSQL 常用监控指标
 
 | 指标 | 排查方向 |
 |--------|--------|
@@ -14484,7 +14602,7 @@ Agent接口响应缓慢
 | Replication Lag | 主从同步延迟 |
 | Disk Usage | 数据与索引空间 |
 
-#### 3\. 必须熟悉的运维查询
+##### 3. 必须熟悉的运维查询
 
 | PostgreSQL 工具 | 用途 |
 |--------|--------|
@@ -14500,9 +14618,7 @@ Agent接口响应缓慢
 
 对于 AI 后端岗位，能够使用这些工具定位常见数据库性能问题，就已经具备了较为实用的数据库排查能力。
 
----
-
-### 十三、如何将数据库优化转化为项目成果？
+#### 十三、如何将数据库优化转化为项目成果？
 
 考虑到就业目标，数据库学习最终应该能够形成真实、可验证的项目技术成果。
 
@@ -14552,13 +14668,11 @@ Worker数量：1 / 4 / 8 / 16
 
 上述架构和实验属于结合你现有项目业务提出的参考设计，本章没有实际修改或测试 AgentHub 仓库，也没有将预期优化效果当作已取得的实验成果。
 
----
-
 ### 第三部分：高频面试题与结构化回答
 
 这一阶段主要整理综合架构和项目设计类问题，不再重复前六章的基础数据库八股。
 
-### Q1. PostgreSQL、Redis 和向量数据库在 Agent 系统中分别承担什么职责？
+#### Q1. PostgreSQL、Redis 和向量数据库在 Agent 系统中分别承担什么职责？
 
 三者分别承担业务数据管理、高速运行时访问和语义检索的职责。
 
@@ -14570,7 +14684,7 @@ Redis 负责高频缓存、短期记忆、实时进度、接口限流和异步�
 
 通过明确不同存储系统的职责和权威数据来源，可以兼顾访问性能、业务一致性和检索能力。
 
-### Q2. 什么是 pgvector？为什么有时不需要独立向量数据库？
+#### Q2. 什么是 pgvector？为什么有时不需要独立向量数据库？
 
 pgvector 是 PostgreSQL 的向量检索扩展，支持向量数据类型、距离计算、精确检索以及 HNSW、IVFFlat 等近似向量索引。
 
@@ -14580,7 +14694,7 @@ pgvector 是 PostgreSQL 的向量检索扩展，支持向量数据类型、距�
 
 对于需要独立扩展检索资源或具有复杂向量检索需求的系统，则可以考虑专用向量数据库。
 
-### Q3. HNSW 和 IVFFlat 有什么区别？
+#### Q3. HNSW 和 IVFFlat 有什么区别？
 
 HNSW 基于多层近邻图，通过逐层导航缩小搜索范围，再在底层图中查找近邻。
 
@@ -14592,7 +14706,7 @@ IVFFlat 通常具有较低的索引构建及内存开销，但检索质量受到
 
 实际选型需要结合召回率、查询延迟、索引成本和数据更新频率。
 
-### Q4. 为什么向量检索召回率很高，RAG 效果仍然可能不好？
+#### Q4. 为什么向量检索召回率很高，RAG 效果仍然可能不好？
 
 因为向量索引召回率和 RAG 证据召回率属于不同层次的评估指标。
 
@@ -14604,7 +14718,7 @@ RAG 证据召回率则衡量检索结果是否覆盖回答问题所需的真实�
 
 因此需要分别评估 Embedding、索引、检索融合、重排序和最终回答质量。
 
-### Q5. 如何保证 PostgreSQL 和向量数据库的数据一致性？
+#### Q5. 如何保证 PostgreSQL 和向量数据库的数据一致性？
 
 可以从状态管理、可靠发布、幂等写入和数据对账四个方面进行设计。
 
@@ -14618,7 +14732,7 @@ RAG 证据召回率则衡量检索结果是否覆盖回答问题所需的真实�
 
 对于 Embedding 模型升级，可以构建独立索引版本，并通过原子更新切换当前可用版本。
 
-### Q6. 如何设计 Agent 的分层记忆存储？
+#### Q6. 如何设计 Agent 的分层记忆存储？
 
 可以根据记忆的访问频率、生命周期和检索方式进行分层。
 
@@ -14628,7 +14742,7 @@ RAG 证据召回率则衡量检索结果是否覆盖回答问题所需的真实�
 
 在存储层之上，由上下文管理模块负责记忆选择、摘要压缩和 Token 预算管理，将相关信息组织到模型输入中。
 
-### Q7. Agent Memory 和 Checkpoint 有什么区别？
+#### Q7. Agent Memory 和 Checkpoint 有什么区别？
 
 Memory 主要用于保存能够辅助模型后续推理的信息，例如对话历史、用户偏好和长期知识。
 
@@ -14638,7 +14752,7 @@ Memory 解决模型如何利用历史信息的问题，Checkpoint 解决程序�
 
 对于具有审批、长时间运行和故障恢复需求的 Agent 系统，两者通常需要同时使用。
 
-### Q8. 为什么 Agent 评测需要将执行证据和评分结果分开存储？
+#### Q8. 为什么 Agent 评测需要将执行证据和评分结果分开存储？
 
 执行证据描述实际发生的业务操作及其结果，而评分结果是评分器根据证据和评测规则计算出的派生数据。
 
@@ -14648,7 +14762,7 @@ Memory 解决模型如何利用历史信息的问题，Checkpoint 解决程序�
 
 同时也有利于区分模型自述成功、工具返回成功和真实业务结果成功。
 
-### Q9. 什么是 Outbox 模式？解决了什么问题？
+#### Q9. 什么是 Outbox 模式？解决了什么问题？
 
 Outbox 模式主要用于解决数据库写入与消息发布之间的双写一致性问题。
 
@@ -14658,7 +14772,7 @@ Outbox 模式主要用于解决数据库写入与消息发布之间的双写一�
 
 由于发布重试可能产生重复消息，通常还需要通过消费者幂等、Inbox 和业务唯一约束保障最终业务效果。
 
-### Q10. Outbox 和 CDC 有什么区别？
+#### Q10. Outbox 和 CDC 有什么区别？
 
 Outbox 是一种可靠业务事件发布的架构设计，CDC 是一种捕获数据库数据变更的技术。
 
@@ -14668,7 +14782,7 @@ Outbox 通过数据库事务保存业务记录和待发布事件，而 CDC 可�
 
 也可以不使用 CDC，而通过后台轮询发布 Outbox 事件。
 
-### Q11. 如何设计一个支持故障恢复的 Agent 任务系统？
+#### Q11. 如何设计一个支持故障恢复的 Agent 任务系统？
 
 可以从任务持久化、可靠调度、执行所有权和结果核验四个方面进行设计。
 
@@ -14682,87 +14796,132 @@ Outbox 通过数据库事务保存业务记录和待发布事件，而 CDC 可�
 
 对于执行结果未知的外部操作，通过结果查询、幂等重试和补偿机制恢复。
 
-### Q12. 什么是 PostgreSQL RLS？如何实现多租户隔离？
+#### Q12. 什么是 PostgreSQL RLS？如何实现多租户隔离？
 
 RLS 是 PostgreSQL 提供的行级安全机制，可以根据数据库访问策略限制用户能够查询和修改的数据行。
 
-在共享表的多租户架构中，可以通过 tenant\_id 标识数据归属，并通过 RLS 策略限制应用角色只能访问当前授权租户的数据。
+在共享表的多租户架构中，可以通过 tenant_id 标识数据归属，并通过 RLS 策略限制应用角色只能访问当前授权租户的数据。
 
 同时使用联合唯一约束和联合外键保证数据关联完整性，并在服务端完成身份认证和权限校验。
 
 结合 Redis 的 Key 隔离、向量数据库的元数据过滤以及文件访问控制，可以形成完整的多租户数据隔离体系。
 
----
-
 ### 第四部分：PostgreSQL 七个阶段知识总览
 
 至此，整个 PostgreSQL 课程完成。
 
-```
-PostgreSQL + MySQL
-│
-├── 01 SQL与数据库基础
-│   ├── CRUD
-│   ├── JOIN / GROUP BY
-│   ├── 子查询 / CTE
-│   ├── 窗口函数
-│   ├── RETURNING
-│   └── UPSERT
-│
-├── 02 数据建模
-│   ├── 主键 / 外键 / 唯一约束
-│   ├── 三大范式
-│   ├── 一对多 / 多对多
-│   ├── JSONB
-│   ├── 软删除
-│   └── 多租户设计
-│
-├── 03 索引与查询优化
-│   ├── B+树
-│   ├── 聚簇索引与回表
-│   ├── 联合索引
-│   ├── 覆盖索引
-│   ├── GIN与部分索引
-│   ├── EXPLAIN ANALYZE
-│   └── 深分页与慢SQL
-│
-├── 04 事务与并发控制
-│   ├── ACID
-│   ├── 隔离级别
-│   ├── MVCC
-│   ├── 行锁 / 间隙锁
-│   ├── 乐观锁 / 悲观锁
-│   ├── 死锁
-│   └── SKIP LOCKED
-│
-├── 05 存储与可靠性
-│   ├── Shared Buffers
-│   ├── WAL / Checkpoint
-│   ├── Redo / Undo / Binlog
-│   ├── VACUUM
-│   ├── 主从复制
-│   └── 备份与恢复
-│
-├── 06 Python数据库开发
-│   ├── SQLAlchemy ORM / Core
-│   ├── Engine / Session
-│   ├── flush / commit
-│   ├── AsyncSession
-│   ├── FastAPI集成
-│   ├── Alembic
-│   └── N+1与连接池
-│
-└── 07 Agent项目实战
-    ├── pgvector
-    ├── RAG数据一致性
-    ├── 分层记忆
-    ├── 执行证据与评测
-    ├── Outbox / Inbox
-    ├── RLS
-    └── 可靠任务系统
+```mermaid
+flowchart TD
+    n1["PostgreSQL + MySQL"]
+    n2["01 SQL与数据库基础"]
+    n1 --> n2
+    n3["CRUD"]
+    n2 --> n3
+    n4["JOIN / GROUP BY"]
+    n2 --> n4
+    n5["子查询 / CTE"]
+    n2 --> n5
+    n6["窗口函数"]
+    n2 --> n6
+    n7["RETURNING"]
+    n2 --> n7
+    n8["UPSERT"]
+    n2 --> n8
+    n9["02 数据建模"]
+    n1 --> n9
+    n10["主键 / 外键 / 唯一约束"]
+    n9 --> n10
+    n11["三大范式"]
+    n9 --> n11
+    n12["一对多 / 多对多"]
+    n9 --> n12
+    n13["JSONB"]
+    n9 --> n13
+    n14["软删除"]
+    n9 --> n14
+    n15["多租户设计"]
+    n9 --> n15
+    n16["03 索引与查询优化"]
+    n1 --> n16
+    n17["B+树"]
+    n16 --> n17
+    n18["聚簇索引与回表"]
+    n16 --> n18
+    n19["联合索引"]
+    n16 --> n19
+    n20["覆盖索引"]
+    n16 --> n20
+    n21["GIN与部分索引"]
+    n16 --> n21
+    n22["EXPLAIN ANALYZE"]
+    n16 --> n22
+    n23["深分页与慢SQL"]
+    n16 --> n23
+    n24["04 事务与并发控制"]
+    n1 --> n24
+    n25["ACID"]
+    n24 --> n25
+    n26["隔离级别"]
+    n24 --> n26
+    n27["MVCC"]
+    n24 --> n27
+    n28["行锁 / 间隙锁"]
+    n24 --> n28
+    n29["乐观锁 / 悲观锁"]
+    n24 --> n29
+    n30["死锁"]
+    n24 --> n30
+    n31["SKIP LOCKED"]
+    n24 --> n31
+    n32["05 存储与可靠性"]
+    n1 --> n32
+    n33["Shared Buffers"]
+    n32 --> n33
+    n34["WAL / Checkpoint"]
+    n32 --> n34
+    n35["Redo / Undo / Binlog"]
+    n32 --> n35
+    n36["VACUUM"]
+    n32 --> n36
+    n37["主从复制"]
+    n32 --> n37
+    n38["备份与恢复"]
+    n32 --> n38
+    n39["06 Python数据库开发"]
+    n1 --> n39
+    n40["SQLAlchemy ORM / Core"]
+    n39 --> n40
+    n41["Engine / Session"]
+    n39 --> n41
+    n42["flush / commit"]
+    n39 --> n42
+    n43["AsyncSession"]
+    n39 --> n43
+    n44["FastAPI集成"]
+    n39 --> n44
+    n45["Alembic"]
+    n39 --> n45
+    n46["N+1与连接池"]
+    n39 --> n46
+    n47["07 Agent项目实战"]
+    n1 --> n47
+    n48["pgvector"]
+    n47 --> n48
+    n49["RAG数据一致性"]
+    n47 --> n49
+    n50["分层记忆"]
+    n47 --> n50
+    n51["执行证据与评测"]
+    n47 --> n51
+    n52["Outbox / Inbox"]
+    n47 --> n52
+    n53["RLS"]
+    n47 --> n53
+    n54["可靠任务系统"]
+    n47 --> n54
 ```
 
-### 针对就业的最终学习优先级
+#### 针对就业的最终学习优先级
 
 | 知识模块 | 重要程度 | 掌握目标 |
 |--------|--------|--------|
@@ -14805,7 +14964,7 @@ PostgreSQL + MySQL
 
 ### 第一部分：七个阶段的知识查漏补缺
 
-### 一、整体课程覆盖情况
+#### 一、整体课程覆盖情况
 
 | 阶段 | 已覆盖的核心知识 | 值得补充的内容 |
 |--------|--------|--------|
@@ -14819,13 +14978,11 @@ PostgreSQL + MySQL
 
 下面只补充具有实际开发价值或者面试价值的内容。
 
----
-
-### 二、视图与物化视图
+#### 二、视图与物化视图
 
 **重要程度：★★★★☆**
 
-#### 1\. 普通视图（View）
+##### 1. 普通视图（View）
 
 视图可以将一条复杂 SQL 封装为一个具有固定名称的逻辑查询对象。
 
@@ -14853,7 +15010,7 @@ WHERE agent_id = 1001;
 
 它的主要用途是封装复杂 SQL、简化重复查询和提供受控的数据访问接口。
 
-#### 2\. 物化视图（Materialized View）
+##### 2. 物化视图（Materialized View）
 
 物化视图会实际保存查询结果。
 
@@ -14895,15 +15052,13 @@ model_statistics;
 
 对于 AgentHub 的历史评测报表、每日 Token 统计和模型性能排行榜，可以考虑物化视图或者独立统计表。
 
----
-
-### 三、窗口函数的计算范围
+#### 三、窗口函数的计算范围
 
 **重要程度：★★★★☆**
 
 第一阶段学习了排名函数，但窗口函数还有一个常见应用：累计值和移动平均。
 
-#### 1\. 累计 Token 消耗
+##### 1. 累计 Token 消耗
 
 ```
 SELECT
@@ -14930,7 +15085,7 @@ FROM agent_runs;
 | 3 | 150 | 450 |
 | 4 | 300 | 750 |
 
-#### 2\. 最近三次评测的移动平均
+##### 2. 最近三次评测的移动平均
 
 ```
 AVG(score) OVER (
@@ -14954,9 +15109,7 @@ AVG(score) OVER (
 
 这类 SQL 在数据分析笔试、排行榜和模型性能统计中比较实用。
 
----
-
-### 四、序列（Sequence）与自增主键
+#### 四、序列（Sequence）与自增主键
 
 **重要程度：★★★★☆**
 
@@ -14984,7 +15137,7 @@ SELECT currval('task_id_seq');
 id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY
 ```
 
-#### 为什么自增 ID 不一定连续？
+##### 为什么自增 ID 不一定连续？
 
 例如：
 
@@ -15002,7 +15155,7 @@ Sequence 已经分配出去的编号通常不会随着事务回滚而回收。
 
 因此自增主键用于唯一标识记录，不应该直接作为任务数量、严格连续编号或事务提交顺序的依据。
 
-#### 候选键、主键与超键
+##### 候选键、主键与超键
 
 | 概念 | 含义 |
 |--------|--------|
@@ -15015,13 +15168,11 @@ Sequence 已经分配出去的编号通常不会随着事务回滚而回收。
 
 此外，PostgreSQL 支持部分约束延迟到事务提交时检查，例如可延迟外键约束。这适合存在循环引用或需要调整多条关联记录的场景，了解其用途即可。
 
----
-
-### 五、索引合并与优化器统计信息
+#### 五、索引合并与优化器统计信息
 
 **重要程度：★★★★☆**
 
-#### 1\. 多个单列索引能否代替联合索引？
+##### 1. 多个单列索引能否代替联合索引？
 
 假设存在两个单列索引：
 
@@ -15061,7 +15212,7 @@ ON agent_runs(tenant_id, status);
 
 联合索引可以直接利用多个字段形成搜索范围，还可能进一步支持排序和覆盖查询。位图索引合并则通常会丢失原有索引顺序。
 
-#### 2\. 为什么优化器会错误估计查询成本？
+##### 2. 为什么优化器会错误估计查询成本？
 
 假设查询条件为：
 
@@ -15089,13 +15240,11 @@ ANALYZE users;
 
 面试中重点记住：**执行计划不理想，不一定是索引缺失，也可能是统计信息不准确。**
 
----
-
-### 六、MySQL 意向锁与 PostgreSQL 咨询锁
+#### 六、MySQL 意向锁与 PostgreSQL 咨询锁
 
 **重要程度：★★★★☆**
 
-#### 1\. MySQL 意向锁
+##### 1. MySQL 意向锁
 
 前面学习了共享锁、排他锁、记录锁、间隙锁和 Next-Key Lock，但没有专门讲意向锁。
 
@@ -15122,9 +15271,9 @@ InnoDB 中的意向锁属于表级锁，用来表明事务准备在表中的某�
 
 当另一个事务需要获取整张表的排他锁时，可以先根据表级意向锁判断是否存在冲突，而不必遍历所有行锁。
 
-多个事务可以同时持有 IX 锁，并分别更新不同的数据行。\[[MySQL :: MySQL 8.4 Reference Manual :: 17.7.1 InnoDB Locking](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html?utm_source=chatgpt.com)\]
+多个事务可以同时持有 IX 锁，并分别更新不同的数据行。[[MySQL :: MySQL 8.4 Reference Manual :: 17.7.1 InnoDB Locking](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html?utm_source=chatgpt.com)]
 
-#### 2\. PostgreSQL 咨询锁（Advisory Lock）
+##### 2. PostgreSQL 咨询锁（Advisory Lock）
 
 咨询锁允许应用程序定义自己的锁标识，用于协调某些业务操作。
 
@@ -15157,9 +15306,7 @@ SELECT pg_try_advisory_xact_lock(1001);
 
 咨询锁是 PostgreSQL 提供的一种实用协调机制，但长时间 Agent 执行仍然更适合采用短事务、Lease 和 Fencing Token。
 
----
-
-### 七、Prepared Statement：预编译语句
+#### 七、Prepared Statement：预编译语句
 
 **重要程度：★★★★☆**
 
@@ -15193,7 +15340,7 @@ EXECUTE get_agent(1001);
 EXECUTE get_agent(1002);
 ```
 
-#### 参数化查询与预编译有什么区别？
+##### 参数化查询与预编译有什么区别？
 
 | 概念 | 核心作用 |
 |--------|--------|
@@ -15208,13 +15355,11 @@ PostgreSQL 可以根据具体情况选择通用执行计划（Generic Plan）或
 
 当不同参数对应的数据量差异很大时，通用计划不一定是最优方案。
 
----
-
-### 八、事务 ID 回卷与组提交
+#### 八、事务 ID 回卷与组提交
 
 **重要程度：★★★☆☆**
 
-#### 1\. 事务 ID 回卷（Transaction ID Wraparound）
+##### 1. 事务 ID 回卷（Transaction ID Wraparound）
 
 PostgreSQL 使用事务 ID 参与元组版本的可见性判断。
 
@@ -15222,29 +15367,30 @@ PostgreSQL 使用事务 ID 参与元组版本的可见性判断。
 
 如果非常旧的事务 ID 没有得到适当处理，就可能影响新旧版本的判断。
 
-因此 VACUUM 还承担 Freeze（冻结）工作，将足够旧且已经提交的元组版本处理为长期可见状态，避免事务 ID 回卷影响数据正确性。\[[PostgreSQL: Documentation: 19: 24.1. Routine Vacuuming](https://www.postgresql.org/docs/current/routine-vacuuming.html?utm_source=chatgpt.com)\]
+因此 VACUUM 还承担 Freeze（冻结）工作，将足够旧且已经提交的元组版本处理为长期可见状态，避免事务 ID 回卷影响数据正确性。[[PostgreSQL: Documentation: 19: 24.1. Routine Vacuuming](https://www.postgresql.org/docs/current/routine-vacuuming.html?utm_source=chatgpt.com)]
 
-#### 2\. Group Commit：组提交
+##### 2. Group Commit：组提交
 
 如果多个事务几乎同时提交，可以通过一次日志同步操作满足多个事务的持久化需求。
 
-```
-事务A ─┐
-事务B ─┼──→ WAL / Redo Log ──→ 一次同步刷盘
-事务C ─┘
+```mermaid
+flowchart TD
+    n1["事务A"]
+    n2["事务B ─┼ WAL / Redo Log 一次同步刷盘"]
+    n3["事务C"]
+    n1 --> n2
+    n2 --> n3
 ```
 
 组提交可以减少高并发环境中的磁盘同步次数，提高事务吞吐量。
 
 PostgreSQL 的 WAL 和 MySQL 的事务日志体系都包含类似的批量提交优化思想。
 
----
-
-### 九、数据库批量操作与测试
+#### 九、数据库批量操作与测试
 
 **重要程度：★★★★☆**
 
-#### 1\. 批量写入
+##### 1. 批量写入
 
 假设需要导入 10 万条评测结果。
 
@@ -15277,9 +15423,9 @@ async with session.begin():
     )
 ```
 
-对于离线评测数据集和大规模历史记录导入，还可以使用 PostgreSQL 的 `COPY`。\[[PostgreSQL: Documentation: 18: COPY](https://www.postgresql.org/docs/18/sql-copy.html?utm_source=chatgpt.com)\]
+对于离线评测数据集和大规模历史记录导入，还可以使用 PostgreSQL 的 `COPY`。[[PostgreSQL: Documentation: 18: COPY](https://www.postgresql.org/docs/18/sql-copy.html?utm_source=chatgpt.com)]
 
-#### 2\. 数据库测试
+##### 2. 数据库测试
 
 对于使用 PostgreSQL 的项目，建议区分三种测试。
 
@@ -15297,41 +15443,46 @@ SQLite 可以用于部分轻量测试，但两者的类型系统、锁机制、�
 
 这也是为什么后端项目经常使用 Docker 或 Testcontainers 启动临时数据库进行集成测试。
 
----
-
-### 十、分布式事务与最终一致性
+#### 十、分布式事务与最终一致性
 
 **重要程度：★★★★★**
 
 虽然前面已经学习了 Outbox，但还需要建立更完整的分布式事务认知。
 
-#### 1\. 本地事务与分布式事务
+##### 1. 本地事务与分布式事务
 
 本地事务发生在同一个数据库事务范围内。
 
-```
-PostgreSQL事务
-    ├── 创建任务
-    ├── 扣减额度
-    └── 保存Outbox事件
-
-统一提交或回滚
+```mermaid
+flowchart TD
+    n1["PostgreSQL事务"]
+    n2["创建任务"]
+    n1 --> n2
+    n3["扣减额度"]
+    n1 --> n3
+    n4["保存Outbox事件"]
+    n1 --> n4
+    n5["统一提交或回滚"]
 ```
 
 而分布式业务可能涉及多个独立系统。
 
-```
-创建Agent任务
-      │
-      ├── PostgreSQL写入任务
-      ├── Redis发布消息
-      ├── Qdrant更新向量
-      └── 外部API创建工单
+```mermaid
+flowchart TD
+    n1["创建Agent任务"]
+    n2["PostgreSQL写入任务"]
+    n1 --> n2
+    n3["Redis发布消息"]
+    n1 --> n3
+    n4["Qdrant更新向量"]
+    n1 --> n4
+    n5["外部API创建工单"]
+    n1 --> n5
 ```
 
 这些操作无法直接通过一个普通 PostgreSQL 事务统一提交。
 
-#### 2\. 常见解决方案
+##### 2. 常见解决方案
 
 | 方案 | 核心思想 | 适用场景 |
 |--------|--------|--------|
@@ -15342,7 +15493,7 @@ PostgreSQL事务
 | 幂等与重试 | 保证重复执行的业务效果 | 异步任务、外部工具 |
 | 对账与补偿 | 检查实际状态并修复差异 | 跨数据库、外部服务同步 |
 
-#### 3\. Saga 与补偿事务
+##### 3. Saga 与补偿事务
 
 例如一个 Agent 执行以下业务：
 
@@ -15386,9 +15537,7 @@ Outbox / Inbox
 对账与补偿
 ```
 
----
-
-### 十一、数据库事务失败后的重试
+#### 十一、数据库事务失败后的重试
 
 前面虽然介绍过事务异常，但需要系统区分哪些异常值得重试。
 
@@ -15402,7 +15551,7 @@ Outbox / Inbox
 | 查询取消 | 57014 | 检查超时与取消原因 |
 | 连接中断 | 08 类错误 | 重连、确认事务结果 |
 
-对于 Serializable 隔离级别，序列化失败属于预期的并发冲突处理机制，应用应当具备整个事务重新执行的能力。\[[PostgreSQL: Documentation: 18: 13.2. Transaction Isolation](https://www.postgresql.org/docs/18/transaction-iso.html?utm_source=chatgpt.com)\]
+对于 Serializable 隔离级别，序列化失败属于预期的并发冲突处理机制，应用应当具备整个事务重新执行的能力。[[PostgreSQL: Documentation: 18: 13.2. Transaction Isolation](https://www.postgresql.org/docs/18/transaction-iso.html?utm_source=chatgpt.com)]
 
 尤其需要注意提交阶段连接断开的问题：
 
@@ -15423,9 +15572,7 @@ Outbox / Inbox
 
 这一点与之前学习的 Redis 命令超时、Agent 工具执行超时具有完全相同的故障处理思想。
 
----
-
-### 十二、前七章中需要修正和明确的知识
+#### 十二、前七章中需要修正和明确的知识
 
 这里统一校准一些面试中容易被追问的技术细节。
 
@@ -15452,11 +15599,9 @@ Outbox / Inbox
 | RLS | 超级用户和 BYPASSRLS 角色可以绕过，需要正确绑定租户身份 |
 | ANN 向量召回率 | 与真实相关文档的 RAG Recall 属于不同指标 |
 
-上述约束、事务隔离、覆盖索引和 Session 行为均可以在 PostgreSQL、MySQL InnoDB 及 SQLAlchemy 的官方文档中进一步核对。\[[PostgreSQL: Documentation: 19: 5.5. Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 18: 11.9. Index-Only Scans and Covering Indexes](https://www.postgresql.org/docs/current/indexes-index-only-scans.html?utm_source=chatgpt.com); [MySQL :: MySQL 8.4 Reference Manual :: 17.7.2.1 Transaction Isolation Levels](https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html?utm_source=chatgpt.com); [Session Basics](https://docs.sqlalchemy.org/en/20/orm/session_basics.html?utm_source=chatgpt.com)\]
+上述约束、事务隔离、覆盖索引和 Session 行为均可以在 PostgreSQL、MySQL InnoDB 及 SQLAlchemy 的官方文档中进一步核对。[[PostgreSQL: Documentation: 19: 5.5. Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html?utm_source=chatgpt.com); [PostgreSQL: Documentation: 18: 11.9. Index-Only Scans and Covering Indexes](https://www.postgresql.org/docs/current/indexes-index-only-scans.html?utm_source=chatgpt.com); [MySQL :: MySQL 8.4 Reference Manual :: 17.7.2.1 Transaction Isolation Levels](https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html?utm_source=chatgpt.com); [Session Basics](https://docs.sqlalchemy.org/en/20/orm/session_basics.html?utm_source=chatgpt.com)]
 
 到这里，知识补充基本结束。接下来的题库将不再按照原来的教学顺序组织，而是按照面试知识体系进行分类。
-
----
 
 ### 第二部分：数据库高频面试题与结构化回答
 
@@ -15478,7 +15623,7 @@ P0 表示需要能够独立回答并应对常见追问，P1 表示需要理解�
 
 ### 模块一：SQL 基础与数据建模
 
-### Q01. PostgreSQL 和 MySQL 有什么区别？
+#### Q01. PostgreSQL 和 MySQL 有什么区别？
 
 PostgreSQL 和 MySQL 都是成熟的关系型数据库，主要区别体现在功能特性、存储结构和并发控制三个方面。
 
@@ -15490,7 +15635,7 @@ PostgreSQL 和 MySQL 都是成熟的关系型数据库，主要区别体现在�
 
 对于 AI Agent 项目，PostgreSQL 在动态数据建模、复杂统计查询和向量检索扩展方面具有较好的适用性。
 
-### Q02. 主键、唯一键、外键有什么区别？
+#### Q02. 主键、唯一键、外键有什么区别？
 
 主键用于唯一标识一条记录，具有唯一且非空的特点，每张表最多拥有一个主键约束。
 
@@ -15500,7 +15645,7 @@ PostgreSQL 和 MySQL 都是成熟的关系型数据库，主要区别体现在�
 
 实际开发中通常使用自增 ID 或 UUID 作为主键，使用 UNIQUE 保证业务唯一性，使用 FOREIGN KEY 维护关联关系。
 
-### Q03. 数据库三大范式是什么？为什么需要反范式设计？
+#### Q03. 数据库三大范式是什么？为什么需要反范式设计？
 
 第一范式要求属性值符合原子性要求。
 
@@ -15512,7 +15657,7 @@ PostgreSQL 和 MySQL 都是成熟的关系型数据库，主要区别体现在�
 
 反范式设计则是有目的地增加数据冗余，以减少 JOIN、重复计算或保留历史快照。实际项目通常先进行规范化设计，再根据明确的性能需求和业务场景进行反范式优化。
 
-### Q04. 自增 ID 和 UUID 有什么区别？
+#### Q04. 自增 ID 和 UUID 有什么区别？
 
 自增整数 ID 具有存储空间较小、索引局部性较好、查询和调试方便等特点，适合普通业务实体。
 
@@ -15522,7 +15667,7 @@ UUID 可以由不同服务独立生成，适合分布式任务和跨系统资源
 
 选型需要综合考虑索引成本、数据规模和分布式标识生成需求。
 
-### Q05. JSON 和 JSONB 有什么区别？什么时候使用 JSONB？
+#### Q05. JSON 和 JSONB 有什么区别？什么时候使用 JSONB？
 
 JSON 保存原始 JSON 文本，可以保留空白、键顺序等文本特征。
 
@@ -15530,7 +15675,7 @@ JSONB 将数据解析为二进制化结构，写入时需要额外转换，但�
 
 实际项目中，结构稳定、需要关联和约束的数据适合独立关系型字段；动态工具参数、模型配置、运行元数据和配置快照适合 JSONB。
 
-### Q06. SQL 的逻辑执行顺序是什么？
+#### Q06. SQL 的逻辑执行顺序是什么？
 
 主要逻辑顺序是：
 
@@ -15558,7 +15703,7 @@ LIMIT / OFFSET
 
 实际物理执行顺序由查询优化器决定。
 
-### Q07. JOIN、子查询、CTE 和窗口函数分别适用于什么场景？
+#### Q07. JOIN、子查询、CTE 和窗口函数分别适用于什么场景？
 
 JOIN 主要用于根据关联条件组合不同表的数据。
 
@@ -15570,7 +15715,7 @@ CTE 用于将复杂 SQL 拆分为具有明确名称的逻辑步骤，提高可�
 
 这些机制可以组合使用，例如先通过 CTE 完成数据聚合，再通过窗口函数生成排行榜。
 
-### Q08. DELETE、TRUNCATE 和 DROP 有什么区别？
+#### Q08. DELETE、TRUNCATE 和 DROP 有什么区别？
 
 DELETE 用于删除指定记录，支持 WHERE 条件，并保留表结构。
 
@@ -15580,11 +15725,9 @@ DROP 用于删除整个数据库对象。
 
 PostgreSQL 中常见的这三种表操作均可以参与事务回滚；MySQL 中 TRUNCATE 和 DROP TABLE 通常涉及隐式事务提交。
 
----
-
 ### 模块二：索引与查询优化
 
-### Q09. 什么是索引？索引有什么优缺点？
+#### Q09. 什么是索引？索引有什么优缺点？
 
 索引是一种辅助数据库快速定位数据的数据结构，通过额外存储索引信息减少查询时需要访问的数据量。
 
@@ -15594,7 +15737,7 @@ PostgreSQL 中常见的这三种表操作均可以参与事务回滚；MySQL 中
 
 因此索引应该围绕高频查询进行设计，而不是为所有字段建立索引。
 
-### Q10. 为什么数据库索引通常采用 B+ 树，而不是红黑树或哈希表？
+#### Q10. 为什么数据库索引通常采用 B+ 树，而不是红黑树或哈希表？
 
 主要考虑磁盘 I/O、树高度和查询能力。
 
@@ -15606,7 +15749,7 @@ B+ 树采用多路平衡结构，一个节点可以保存大量索引项，因�
 
 因此 B+ 树更适合关系型数据库的综合查询需求。
 
-### Q11. B 树和 B+ 树有什么区别？
+#### Q11. B 树和 B+ 树有什么区别？
 
 B 树的内部节点和叶子节点均可以保存数据或数据定位信息。
 
@@ -15616,7 +15759,7 @@ B+ 树叶子节点通常按照关键字顺序连接，具有较高的分支数�
 
 因此关系型数据库普遍采用 B+ 树类结构实现普通有序索引。
 
-### Q12. 什么是聚簇索引和非聚簇索引？
+#### Q12. 什么是聚簇索引和非聚簇索引？
 
 聚簇索引将表数据与索引结构组织在一起，叶子节点保存完整数据行。
 
@@ -15632,7 +15775,7 @@ PostgreSQL索引：
 索引 → TID → 堆表中的元组
 ```
 
-### Q13. 什么是回表、覆盖索引和索引条件下推？
+#### Q13. 什么是回表、覆盖索引和索引条件下推？
 
 回表是指 MySQL 通过二级索引定位主键后，再访问聚簇索引获取其他字段的过程。
 
@@ -15644,7 +15787,7 @@ PostgreSQL索引：
 
 PostgreSQL 可以通过 Index Only Scan 和 Visibility Map 减少堆表访问。
 
-### Q14. 什么是联合索引和最左前缀原则？
+#### Q14. 什么是联合索引和最左前缀原则？
 
 联合索引由多个字段共同组成，索引数据按照字段定义顺序进行排序。
 
@@ -15654,7 +15797,7 @@ PostgreSQL 可以通过 Index Only Scan 和 Visibility Map 减少堆表访问。
 
 最左前缀原则本质上来自联合 B-tree 的有序结构。缺少前导字段时，数据库仍可能通过跳跃扫描、全索引扫描等方式利用索引。
 
-### Q15. 如何设计联合索引？遇到范围查询怎么办？
+#### Q15. 如何设计联合索引？遇到范围查询怎么办？
 
 联合索引设计主要考虑高频过滤条件、范围查询、排序和索引复用需求。
 
@@ -15679,7 +15822,7 @@ ORDER BY created_at DESC
 
 最终通过执行计划验证效果。
 
-### Q16. 哪些情况会导致索引无法有效使用？
+#### Q16. 哪些情况会导致索引无法有效使用？
 
 常见原因包括索引字段上的函数计算、不合适的类型转换、前导模糊匹配、联合索引前导条件缺失，以及查询匹配数据比例过高。
 
@@ -15689,7 +15832,7 @@ ORDER BY created_at DESC
 
 判断索引是否有效，最终应以 EXPLAIN 和实际执行成本为依据。
 
-### Q17. 为什么已经建立索引，数据库仍然进行全表扫描？
+#### Q17. 为什么已经建立索引，数据库仍然进行全表扫描？
 
 因为数据库采用基于成本的查询优化机制。
 
@@ -15699,7 +15842,7 @@ ORDER BY created_at DESC
 
 索引提供的是可选访问路径，数据库会根据估计成本选择执行方式。
 
-### Q18. PostgreSQL 有哪些索引类型？
+#### Q18. PostgreSQL 有哪些索引类型？
 
 | 索引 | 适用场景 |
 |--------|--------|
@@ -15713,7 +15856,7 @@ ORDER BY created_at DESC
 
 其中 B-tree 是普通业务查询的默认选择，GIN 对 AI Agent 的 JSONB 参数和全文检索尤其实用，BRIN 适合不断追加的大规模时间日志。
 
-### Q19. EXPLAIN、EXPLAIN ANALYZE 与 JOIN 执行算法是什么？
+#### Q19. EXPLAIN、EXPLAIN ANALYZE 与 JOIN 执行算法是什么？
 
 EXPLAIN 用于查看优化器生成的预计执行计划。
 
@@ -15725,11 +15868,11 @@ Nested Loop 适合较小外表及具有索引的内表；Hash Join 适合大规�
 
 优化器会根据数据规模、索引、排序和内存成本选择执行方式。
 
-### Q20. 如何排查慢 SQL？如何解决深分页？
+#### Q20. 如何排查慢 SQL？如何解决深分页？
 
 慢 SQL 排查可以分为四步。
 
-第一，通过 pg\_stat\_statements 或慢查询日志定位高频、高耗时 SQL，同时检查连接池和锁等待。
+第一，通过 pg_stat_statements 或慢查询日志定位高频、高耗时 SQL，同时检查连接池和锁等待。
 
 第二，通过执行计划分析扫描方式、实际行数、JOIN、排序和页面访问。
 
@@ -15747,13 +15890,11 @@ LIMIT 20;
 
 通过索引直接定位下一页开始的位置，减少 OFFSET 带来的无效扫描。
 
----
-
 ### 模块三：事务、锁与 MVCC
 
 这是数据库面试最重要的一个模块，需要掌握到能够解释完整并发过程的程度。
 
-### Q21. 什么是数据库事务？ACID 如何理解？
+#### Q21. 什么是数据库事务？ACID 如何理解？
 
 事务是由一个或多个数据库操作组成的逻辑工作单元。
 
@@ -15768,7 +15909,7 @@ ACID 分别表示：
 
 数据库通过事务状态管理、约束、MVCC、锁和持久化日志等机制共同实现这些特性。
 
-### Q22. 什么是脏读、不可重复读、幻读和更新丢失？
+#### Q22. 什么是脏读、不可重复读、幻读和更新丢失？
 
 脏读是读取到其他事务尚未提交的数据。
 
@@ -15780,7 +15921,7 @@ ACID 分别表示：
 
 前面三类主要涉及并发读取的隔离语义，更新丢失则涉及并发写入的正确性。
 
-### Q23. 数据库有哪些事务隔离级别？
+#### Q23. 数据库有哪些事务隔离级别？
 
 | 隔离级别 | 脏读 | 不可重复读 | 幻读 |
 |--------|--------|--------|--------|
@@ -15793,7 +15934,7 @@ PostgreSQL 默认使用 Read Committed，MySQL InnoDB 默认使用 Repeatable Re
 
 PostgreSQL 的 RR 通过快照隔离可以避免幻读，但仍可能出现写偏斜等序列化异常。
 
-### Q24. 什么是 MVCC？为什么需要 MVCC？
+#### Q24. 什么是 MVCC？为什么需要 MVCC？
 
 MVCC 是多版本并发控制技术，通过保留数据的多个版本，使不同事务根据自己的快照读取对应的可见版本。
 
@@ -15801,15 +15942,15 @@ MVCC 是多版本并发控制技术，通过保留数据的多个版本，使不
 
 MVCC 使普通读取能够与数据写入并发执行，减少读写之间的锁竞争，同时为不同事务隔离级别提供支持。
 
-### Q25. PostgreSQL 和 MySQL 如何实现 MVCC？
+#### Q25. PostgreSQL 和 MySQL 如何实现 MVCC？
 
 PostgreSQL 将多个元组版本保存在堆表中，通过 xmin、xmax、事务状态和 Snapshot 判断数据版本的可见性，历史版本由 VACUUM 清理。
 
-MySQL InnoDB 使用 DB\_TRX\_ID、DB\_ROLL\_PTR、Undo Log 和 Read View 管理数据版本。当前版本不可见时，可以通过 Undo 版本链重建历史数据，最终由 Purge 清理不再需要的版本。
+MySQL InnoDB 使用 DB_TRX_ID、DB_ROLL_PTR、Undo Log 和 Read View 管理数据版本。当前版本不可见时，可以通过 Undo 版本链重建历史数据，最终由 Purge 清理不再需要的版本。
 
 两者的核心思想相同，主要区别在于历史版本的存储与管理方式。
 
-### Q26. RC 和 RR 的核心区别是什么？快照什么时候建立？
+#### Q26. RC 和 RR 的核心区别是什么？快照什么时候建立？
 
 RC 与 RR 的核心区别在于普通一致性读取使用快照的时机。
 
@@ -15819,7 +15960,7 @@ RR 通常在事务内复用首次相关查询建立的快照，使重复读取�
 
 PostgreSQL 在 RR 下遇到并发修改冲突时，可能中止事务并要求重新执行；MySQL 则需要进一步区分普通快照读和锁定读。
 
-### Q27. MySQL 的快照读和当前读有什么区别？
+#### Q27. MySQL 的快照读和当前读有什么区别？
 
 快照读通过 MVCC 读取符合 Read View 的数据版本，典型操作是普通 SELECT。
 
@@ -15829,7 +15970,7 @@ PostgreSQL 在 RR 下遇到并发修改冲突时，可能中止事务并要求�
 
 快照读主要提高读取并发能力，当前读主要用于需要锁定数据并进行业务修改的场景。
 
-### Q28. 什么是行锁、表锁、意向锁、间隙锁和 Next-Key Lock？
+#### Q28. 什么是行锁、表锁、意向锁、间隙锁和 Next-Key Lock？
 
 行锁用于控制具体记录的冲突访问。
 
@@ -15843,7 +15984,7 @@ Next-Key Lock 是记录锁与其前方间隙锁的组合，同时保护已有记
 
 PostgreSQL 与 MySQL 的锁体系不同，间隙锁和 Next-Key Lock 主要属于 InnoDB 面试知识。
 
-### Q29. PostgreSQL 和 MySQL 如何解决幻读？MVCC 能替代锁吗？
+#### Q29. PostgreSQL 和 MySQL 如何解决幻读？MVCC 能替代锁吗？
 
 PostgreSQL 的 RR 通过事务快照保持普通查询结果一致，在 Serializable 下还通过 SSI 检测可能产生序列化异常的事务依赖。
 
@@ -15851,7 +15992,7 @@ MySQL InnoDB 在 RR 下通过 Read View 保持普通快照读的一致性，通�
 
 MVCC 主要解决版本可见性和普通读写并发问题，多个事务同时修改同一记录时，仍然需要锁协调写入。
 
-### Q30. 乐观锁和悲观锁有什么区别？
+#### Q30. 乐观锁和悲观锁有什么区别？
 
 悲观锁在操作前锁定资源，例如 SELECT FOR UPDATE，适合并发冲突较多或涉及多步骤数据库操作的场景。
 
@@ -15867,7 +16008,7 @@ WHERE id = :id
 
 乐观锁适合冲突较少、允许失败重试的业务。
 
-### Q31. 什么是死锁？如何避免死锁和长事务？
+#### Q31. 什么是死锁？如何避免死锁和长事务？
 
 死锁是多个事务分别持有其他事务需要的资源，并形成循环等待。
 
@@ -15877,7 +16018,7 @@ WHERE id = :id
 
 长事务还会长期占用连接和锁，并可能阻止 MVCC 历史版本清理。因此 Agent 项目中的模型调用、外部 API 和长时间工具执行应该放在数据库短事务之外。
 
-### Q32. 如何防止更新丢失和写偏斜？
+#### Q32. 如何防止更新丢失和写偏斜？
 
 更新丢失可以通过原子 UPDATE、悲观锁或基于版本号的乐观锁解决。
 
@@ -15887,7 +16028,7 @@ WHERE id = :id
 
 PostgreSQL 的 Serializable 通过 SSI 检测危险的事务读写依赖，并在必要时中止事务，由应用重试。
 
-### Q33. 如何通过数据库实现并发任务领取？
+#### Q33. 如何通过数据库实现并发任务领取？
 
 对于指定任务，可以通过原子条件 UPDATE 将待执行状态修改为运行状态。
 
@@ -15906,11 +16047,9 @@ FOR UPDATE SKIP LOCKED;
 
 对于耗时任务，再结合执行租约、Fencing Token 和失败重试，实现 Worker 宕机恢复以及旧执行者写入防护。
 
----
-
 ### 模块四：存储、日志与高可用
 
-### Q34. 什么是 Buffer Pool、Shared Buffers 和脏页？
+#### Q34. 什么是 Buffer Pool、Shared Buffers 和脏页？
 
 Shared Buffers 是 PostgreSQL 的共享数据页缓冲区，Buffer Pool 是 MySQL InnoDB 的数据页缓冲池。
 
@@ -15920,7 +16059,7 @@ Shared Buffers 是 PostgreSQL 的共享数据页缓冲区，Buffer Pool 是 MySQ
 
 数据库通过延迟刷盘合并多次修改，并利用 WAL 或 Redo Log 保证崩溃后的数据恢复能力。
 
-### Q35. PostgreSQL 为什么需要 WAL？Checkpoint 有什么作用？
+#### Q35. PostgreSQL 为什么需要 WAL？Checkpoint 有什么作用？
 
 WAL 是预写日志机制，要求修改后的数据页持久化之前，先保证相应日志已经持久化。
 
@@ -15930,7 +16069,7 @@ Checkpoint 通过持久化相关数据页并记录恢复起点，减少数据库
 
 两者共同保障数据库持久化和故障恢复效率。
 
-### Q36. MySQL 的 Redo Log、Undo Log 和 Binlog 有什么区别？
+#### Q36. MySQL 的 Redo Log、Undo Log 和 Binlog 有什么区别？
 
 | 日志 | 核心作用 |
 |--------|--------|
@@ -15942,7 +16081,7 @@ Redo Log 和 Undo Log 属于 InnoDB 存储引擎，Binlog 属于 MySQL Server �
 
 PostgreSQL 通过 WAL 支持崩溃恢复、复制和时间点恢复，并通过堆表元组版本及事务状态实现相应的回滚和 MVCC 语义。
 
-### Q37. MySQL 为什么需要两阶段提交？
+#### Q37. MySQL 为什么需要两阶段提交？
 
 因为 Redo Log 和 Binlog 分别属于存储引擎层与 Server 层，两者都需要正确反映事务提交状态。
 
@@ -15952,7 +16091,7 @@ MySQL 通过 Redo Prepare、Binlog 写入和 Redo Commit 等阶段协调提交�
 
 其核心目的是保证存储引擎事务与 Binlog 的一致性。
 
-### Q38. PostgreSQL 为什么需要 VACUUM 和 Autovacuum？
+#### Q38. PostgreSQL 为什么需要 VACUUM 和 Autovacuum？
 
 PostgreSQL 采用多元组版本实现 MVCC，更新和删除操作可能产生不再需要的历史版本。
 
@@ -15962,7 +16101,7 @@ Autovacuum 则根据数据修改和事务 ID 使用情况自动执行 VACUUM 与
 
 VACUUM FULL 可以通过重写表缩小文件，但需要强排他锁，业务影响较大。
 
-### Q39. 数据库如何实现主从复制和读写分离？
+#### Q39. 数据库如何实现主从复制和读写分离？
 
 PostgreSQL 主要通过 WAL 流复制将数据变化同步至备用节点，MySQL 通常通过 Binlog 实现复制。
 
@@ -15972,7 +16111,7 @@ PostgreSQL 主要通过 WAL 流复制将数据变化同步至备用节点，MySQ
 
 读写分离将写请求交给主库，将部分读请求交给从库。对于写后读和关键业务状态查询，可以访问主库或等待从库达到指定复制进度。
 
-### Q40. 什么是 CDC？物理复制与逻辑复制有什么区别？
+#### Q40. 什么是 CDC？物理复制与逻辑复制有什么区别？
 
 物理复制同步数据库底层存储变化，主要用于建立高可用备用节点。
 
@@ -15982,7 +16121,7 @@ CDC 是将数据库变化转换为外部系统可消费事件的技术，Postgre
 
 常见应用包括缓存失效、搜索索引更新和事件驱动架构。
 
-### Q41. 持久化、备份、高可用、分区和分库分表有什么区别？
+#### Q41. 持久化、备份、高可用、分区和分库分表有什么区别？
 
 持久化解决数据库重启后的数据恢复问题。
 
@@ -15994,13 +16133,11 @@ CDC 是将数据库变化转换为外部系统可消费事件的技术，Postgre
 
 分库分表通过多个数据节点扩展存储容量与读写能力，但需要承担跨分片事务、路由和数据迁移等复杂度。
 
----
-
 ### 模块五：SQLAlchemy 与 Python 后端工程
 
 这个模块对于你的就业方向非常重要，尤其是 Agent 开发、AI 应用开发和 Python 后端岗位。
 
-### Q42. 什么是 ORM？SQLAlchemy Core 和 ORM 有什么区别？
+#### Q42. 什么是 ORM？SQLAlchemy Core 和 ORM 有什么区别？
 
 ORM 是对象关系映射技术，通过建立 Python 对象与数据库记录之间的映射，提高数据库业务开发效率。
 
@@ -16010,7 +16147,7 @@ ORM 建立在 Core 之上，进一步提供对象映射、关系管理、对象�
 
 通常使用 ORM 完成普通业务开发，使用 Core 或原生 SQL 完成复杂统计、批量处理和特殊数据库操作。
 
-### Q43. Engine、Connection 和 Session 有什么区别？
+#### Q43. Engine、Connection 和 Session 有什么区别？
 
 Engine 是数据库访问入口，负责组织数据库方言、驱动和连接池，通常在应用进程内复用。
 
@@ -16020,7 +16157,7 @@ Session 是 ORM 层的工作单元，负责对象状态跟踪、事务管理以�
 
 通常采用应用级 Engine、请求级 Session 的设计。
 
-### Q44. add、flush、commit、refresh 和 rollback 有什么区别？
+#### Q44. add、flush、commit、refresh 和 rollback 有什么区别？
 
 | 操作 | 核心作用 |
 |--------|--------|
@@ -16035,7 +16172,7 @@ flush 后可以获得数据库生成的主键等信息，但数据修改仍然�
 
 commit 会先执行必要的 flush，再提交事务。
 
-### Q45. 什么是 Identity Map 和 Unit of Work？
+#### Q45. 什么是 Identity Map 和 Unit of Work？
 
 Identity Map 维护实体主键与 ORM 对象之间的映射，使同一个 Session 中同一数据库实体通常对应同一个受管理对象。
 
@@ -16045,7 +16182,7 @@ Unit of Work 跟踪对象的新增、修改和删除，并在 flush 时统一组
 
 Identity Map 主要管理对象身份，并不等同于跨请求查询缓存。
 
-### Q46. 为什么 Session 不能被多个线程或协程同时共享？
+#### Q46. 为什么 Session 不能被多个线程或协程同时共享？
 
 Session 是具有内部可变状态的事务管理对象，其中包含当前事务、数据库连接、对象映射和待提交修改。
 
@@ -16055,7 +16192,7 @@ Session 是具有内部可变状态的事务管理对象，其中包含当前事
 
 如果多个操作需要共同提交，则应该在同一工作单元中顺序执行。
 
-### Q47. FastAPI 如何集成异步 PostgreSQL？
+#### Q47. FastAPI 如何集成异步 PostgreSQL？
 
 通常在应用进程中创建统一的 AsyncEngine 和 AsyncSession 工厂，使用 asyncpg 或 psycopg 异步驱动访问数据库。
 
@@ -16065,17 +16202,17 @@ Service 层明确管理事务边界，请求结束后关闭 Session 并释放连
 
 对于 Agent 流式输出与后台任务，需要建立独立、明确的 Session 生命周期，避免长时间占用数据库事务。
 
-### Q48. 什么是连接池？连接池耗尽如何解决？
+#### Q48. 什么是连接池？连接池耗尽如何解决？
 
 连接池通过复用数据库连接，减少重复建立连接、认证和初始化资源的开销。
 
 当连接池耗尽时，应优先检查 Session 泄漏、慢 SQL、长事务、锁等待和过高的请求并发。
 
-解决瓶颈后，再根据数据库容量调整 pool\_size、max\_overflow 等参数。
+解决瓶颈后，再根据数据库容量调整 pool_size、max_overflow 等参数。
 
 对于多个应用实例，还需要计算各进程连接池的总容量，必要时使用 PgBouncer 等独立连接池代理。
 
-### Q49. 什么是 N+1 查询？如何解决？
+#### Q49. 什么是 N+1 查询？如何解决？
 
 N+1 查询是指先执行一次查询获取 N 条主体记录，再分别查询每条记录的关联对象，导致产生 N 次额外查询。
 
@@ -16085,7 +16222,7 @@ N+1 查询是指先执行一次查询获取 N 条主体记录，再分别查询�
 
 一对多集合通常优先考虑 selectinload，多对一关系可以根据数据规模考虑 joinedload。
 
-### Q50. 什么是 Alembic？如何进行数据库迁移？
+#### Q50. 什么是 Alembic？如何进行数据库迁移？
 
 Alembic 是 SQLAlchemy 生态中的数据库迁移工具，通过版本化迁移脚本管理表结构、约束和索引的变化。
 
@@ -16097,7 +16234,7 @@ alembic upgrade head
 
 对于大型生产表，可以采用 Expand and Contract，将新增字段、兼容部署、数据回填和旧结构清理拆分为多个阶段，减少迁移对在线业务的影响。
 
-### Q51. Repository 和 Service 如何分工？如何保证事务正确性？
+#### Q51. Repository 和 Service 如何分工？如何保证事务正确性？
 
 Repository 负责数据查询和持久化操作，Service 负责业务规则、流程编排和事务边界。
 
@@ -16107,13 +16244,11 @@ Repository 如果独立提交，可能使整个业务流程失去统一回滚能
 
 发生数据库异常后，需要根据异常类型回滚事务，并决定是否重试；对外部输入则通过参数化查询、字段白名单和权限校验防止 SQL 注入。
 
----
-
 ### 模块六：AI Agent 与综合系统设计
 
 这一模块主要训练如何将基础数据库知识转换为项目面试中的工程表达能力。
 
-### Q52. 为什么 AgentHub 选择 PostgreSQL？
+#### Q52. 为什么 AgentHub 选择 PostgreSQL？
 
 可以从数据模型、事务能力和扩展能力三个方面回答。
 
@@ -16123,7 +16258,7 @@ Repository 如果独立提交，可能使整个业务流程失去统一回滚能
 
 扩展方面，GIN、全文检索、RLS 和 pgvector 等功能可以进一步支持知识检索、数据隔离和复杂查询。
 
-### Q53. PostgreSQL、Redis 和向量数据库如何分工？
+#### Q53. PostgreSQL、Redis 和向量数据库如何分工？
 
 PostgreSQL 负责核心业务数据和权威状态，例如用户权限、任务记录、执行证据和评测结果。
 
@@ -16133,7 +16268,7 @@ Redis 负责高频缓存、临时状态、实时进度、接口限流和分布�
 
 通过明确不同组件的职责与权威数据来源，可以兼顾访问性能、业务一致性和检索效果。
 
-### Q54. 如何保证 Agent 工具调用和接口幂等性？
+#### Q54. 如何保证 Agent 工具调用和接口幂等性？
 
 首先为每次逻辑工具调用生成稳定的幂等标识，绑定租户身份和请求参数。
 
@@ -16143,7 +16278,7 @@ Redis 负责高频缓存、临时状态、实时进度、接口限流和分布�
 
 执行完成后持久化真实结果和证据。对于网络超时等结果未知的情况，通过外部业务状态查询或下游幂等接口进行安全恢复。
 
-### Q55. 什么是 Outbox 和 Inbox？如何保证消息可靠性？
+#### Q55. 什么是 Outbox 和 Inbox？如何保证消息可靠性？
 
 Outbox 通过在同一个数据库事务中保存业务数据与待发送事件，解决数据库和消息队列之间的双写问题。
 
@@ -16153,7 +16288,7 @@ Inbox 通过记录已处理的事件 ID，配合业务事务避免重复消息�
 
 由于消息可能重复投递，还需要结合幂等性、重试和对账机制，形成完整的可靠消息处理体系。
 
-### Q56. 如何设计能够故障恢复的 Agent 任务系统？
+#### Q56. 如何设计能够故障恢复的 Agent 任务系统？
 
 首先通过 PostgreSQL 持久化任务状态、幂等键和执行配置。
 
@@ -16165,7 +16300,7 @@ Inbox 通过记录已处理的事件 ID，配合业务事务避免重复消息�
 
 发生故障后根据已有任务状态、租约和执行记录继续恢复。
 
-### Q57. pgvector、Qdrant 和 Milvus 如何选型？HNSW 和 IVFFlat 有什么区别？
+#### Q57. pgvector、Qdrant 和 Milvus 如何选型？HNSW 和 IVFFlat 有什么区别？
 
 pgvector 适合向量数据与关系型业务数据需要紧密结合的场景，可以通过 SQL 和事务统一管理。
 
@@ -16177,7 +16312,7 @@ Milvus 适合需要独立扩展检索与存储资源的分布式向量检索场�
 
 最终需要通过召回率、延迟、吞吐量和资源成本进行选型。
 
-### Q58. 如何保证 RAG 知识库更新后的数据一致性？
+#### Q58. 如何保证 RAG 知识库更新后的数据一致性？
 
 首先通过 PostgreSQL 管理文档版本、Embedding 模型版本和索引状态。
 
@@ -16189,7 +16324,7 @@ Milvus 适合需要独立扩展检索与存储资源的分布式向量检索场�
 
 对于删除和权限变更，则由权威权限系统控制数据是否可以参与检索。
 
-### Q59. 如何设计 Agent 的记忆、检查点和评测数据？
+#### Q59. 如何设计 Agent 的记忆、检查点和评测数据？
 
 记忆主要服务于模型上下文，可以通过 PostgreSQL 保存完整历史，通过 Redis 加速近期访问，并使用向量数据库实现语义检索。
 
@@ -16199,23 +16334,21 @@ Milvus 适合需要独立扩展检索与存储资源的分布式向量检索场�
 
 通过分层建模，可以同时支持上下文构建、断点恢复、历史审计和重新评分。
 
-### Q60. 如何设计多租户数据隔离？什么是 RLS？
+#### Q60. 如何设计多租户数据隔离？什么是 RLS？
 
 多租户数据库通常采用共享表、独立 Schema 或独立数据库架构。
 
-共享表模式通过 tenant\_id 标识数据归属，并通过联合唯一约束和联合外键保证关联完整性。
+共享表模式通过 tenant_id 标识数据归属，并通过联合唯一约束和联合外键保证关联完整性。
 
 PostgreSQL RLS 可以在数据库层根据访问策略限制应用角色能够访问和修改的记录。
 
 完整隔离体系还需要服务端身份认证、可信租户绑定、Redis Key 隔离、向量数据库元数据过滤以及文件访问控制。
 
----
-
 ### 第三部分：PostgreSQL 与 MySQL 核心区别总表
 
 对于就业而言，没有必要分别背诵两套数据库知识。应该先掌握关系型数据库共同原理，再重点区分两者的实现方式。
 
-### 一、数据库底层实现
+#### 一、数据库底层实现
 
 | 对比维度 | PostgreSQL | MySQL InnoDB |
 |--------|--------|--------|
@@ -16229,23 +16362,23 @@ PostgreSQL RLS 可以在数据库层根据访问策略限制应用角色能够�
 | 常规连接模型 | 每连接一个后端进程 | 通常采用线程模型 |
 | 默认索引 | B-tree | B+ 树类结构 |
 
-### 二、事务与并发控制
+#### 二、事务与并发控制
 
 | 对比维度 | PostgreSQL | MySQL InnoDB |
 |--------|--------|--------|
 | 默认隔离级别 | Read Committed | Repeatable Read |
 | MVCC 历史版本 | 堆表元组 | Undo Log |
-| 事务标识 | xmin、xmax | DB\_TRX\_ID |
-| 历史版本定位 | 元组版本 | DB\_ROLL\_PTR |
+| 事务标识 | xmin、xmax | DB_TRX_ID |
+| 历史版本定位 | 元组版本 | DB_ROLL_PTR |
 | 可见性判断 | Snapshot | Read View |
 | 历史版本清理 | VACUUM | Purge |
 | 普通 RR 查询幻读 | 通过快照避免 | 通过快照避免 |
 | 锁定范围保护 | 行锁及其他协调机制 | Gap Lock、Next-Key Lock |
 | Serializable | SSI | 更严格的锁机制 |
-| 业务自定义锁 | Advisory Lock | GET\_LOCK 等 |
+| 业务自定义锁 | Advisory Lock | GET_LOCK 等 |
 | 并发任务领取 | SKIP LOCKED | 现代版本也支持 |
 
-### 三、日志与持久化
+#### 三、日志与持久化
 
 | 对比维度 | PostgreSQL | MySQL InnoDB |
 |--------|--------|--------|
@@ -16255,14 +16388,14 @@ PostgreSQL RLS 可以在数据库层根据访问策略限制应用角色能够�
 | CDC | WAL 逻辑解码 | Binlog |
 | 日志一致性协调 | PostgreSQL 事务与 WAL 体系 | Redo 与 Binlog 两阶段提交 |
 | 检查点 | Checkpoint | Checkpoint |
-| 逻辑备份 | pg\_dump | mysqldump |
+| 逻辑备份 | pg_dump | mysqldump |
 | 时间点恢复 | 基础备份 + WAL | 基础备份 + Binlog |
 
-### 四、SQL 与开发特性
+#### 四、SQL 与开发特性
 
 | 功能 | PostgreSQL | MySQL |
 |--------|--------|--------|
-| 自增主键 | IDENTITY、SERIAL | AUTO\_INCREMENT |
+| 自增主键 | IDENTITY、SERIAL | AUTO_INCREMENT |
 | UPSERT | ON CONFLICT | ON DUPLICATE KEY UPDATE |
 | 修改结果返回 | RETURNING | 通常需要其他方式获取 |
 | 半结构化数据 | JSONB | JSON |
@@ -16279,8 +16412,6 @@ PostgreSQL RLS 可以在数据库层根据访问策略限制应用角色能够�
 
 其他差异作为面试追问补充即可。
 
----
-
 ### 第四部分：SQL 高频手写题
 
 数据库笔试和后端面试不仅会考察概念，也经常要求现场编写 SQL。
@@ -16289,33 +16420,48 @@ PostgreSQL RLS 可以在数据库层根据访问策略限制应用角色能够�
 
 统一使用以下简化数据表：
 
-```
-agents
-├── id
-├── name
-└── tenant_id
-
-agent_runs
-├── id
-├── agent_id
-├── tenant_id
-├── status
-├── token_usage
-├── duration_ms
-└── created_at
-
-evaluation_results
-├── id
-├── agent_id
-├── model_name
-├── score
-├── latency_ms
-└── created_at
+```mermaid
+flowchart TD
+    n1["agents"]
+    n2["id"]
+    n1 --> n2
+    n3["name"]
+    n1 --> n3
+    n4["tenant_id"]
+    n1 --> n4
+    n5["agent_runs"]
+    n6["id"]
+    n5 --> n6
+    n7["agent_id"]
+    n5 --> n7
+    n8["tenant_id"]
+    n5 --> n8
+    n9["status"]
+    n5 --> n9
+    n10["token_usage"]
+    n5 --> n10
+    n11["duration_ms"]
+    n5 --> n11
+    n12["created_at"]
+    n5 --> n12
+    n13["evaluation_results"]
+    n14["id"]
+    n13 --> n14
+    n15["agent_id"]
+    n13 --> n15
+    n16["model_name"]
+    n13 --> n16
+    n17["score"]
+    n13 --> n17
+    n18["latency_ms"]
+    n13 --> n18
+    n19["created_at"]
+    n13 --> n19
 ```
 
 以下 SQL 以 PostgreSQL 语法为主。
 
-### 题型一：分组统计
+#### 题型一：分组统计
 
 查询每个 Agent 的运行次数和平均 Token 消耗。
 
@@ -16330,7 +16476,7 @@ GROUP BY agent_id;
 
 考点：GROUP BY、聚合函数。
 
-### 题型二：分组之后过滤
+#### 题型二：分组之后过滤
 
 查询运行次数超过 100 次的 Agent。
 
@@ -16345,7 +16491,7 @@ HAVING COUNT(*) > 100;
 
 考点：WHERE 与 HAVING 的区别。
 
-### 题型三：包含没有关联记录的数据
+#### 题型三：包含没有关联记录的数据
 
 查询所有 Agent 的运行次数，包括从未运行过的 Agent。
 
@@ -16362,7 +16508,7 @@ GROUP BY a.id, a.name;
 
 考点：LEFT JOIN、COUNT(column) 与 NULL。
 
-### 题型四：查询没有关联记录的数据
+#### 题型四：查询没有关联记录的数据
 
 查询从未运行过的 Agent。
 
@@ -16378,7 +16524,7 @@ WHERE NOT EXISTS (
 
 考点：NOT EXISTS、反连接。
 
-### 题型五：查询第二高的分数
+#### 题型五：查询第二高的分数
 
 查询第二高的不同评测分数，没有第二高分时返回 NULL。
 
@@ -16395,7 +16541,7 @@ WHERE score < (
 
 这是非常经典的 SQL 面试题。
 
-### 题型六：分组 TopK
+#### 题型六：分组 TopK
 
 查询每个 Agent 最近三次运行记录。
 
@@ -16418,7 +16564,7 @@ WHERE rn <= 3;
 
 这是整个 SQL 手写题中最值得熟练掌握的一类。
 
-### 题型七：排行榜与并列排名
+#### 题型七：排行榜与并列排名
 
 按照模型平均得分进行排名。
 
@@ -16440,7 +16586,7 @@ FROM model_stats;
 
 考点：聚合之后进行窗口计算。
 
-### 题型八：计算任务成功率
+#### 题型八：计算任务成功率
 
 ```
 SELECT
@@ -16473,7 +16619,7 @@ SUM(
 
 考点：条件聚合、指标统计口径。
 
-### 题型九：累计值与移动平均
+#### 题型九：累计值与移动平均
 
 计算每个 Agent 的累计 Token 消耗。
 
@@ -16495,7 +16641,7 @@ FROM agent_runs;
 
 考点：窗口函数、Window Frame。
 
-### 题型十：游标分页
+#### 题型十：游标分页
 
 根据上一页最后一条记录查询下一页。
 
@@ -16521,7 +16667,7 @@ ON agent_runs(
 
 考点：联合索引、深分页优化、行值比较。
 
-### 题型十一：原子条件更新
+#### 题型十一：原子条件更新
 
 多个 Worker 同时尝试领取同一个任务。
 
@@ -16537,7 +16683,7 @@ RETURNING id;
 
 考点：原子操作、行锁、状态机。
 
-### 题型十二：数据库幂等登记
+#### 题型十二：数据库幂等登记
 
 假设 `task_requests` 存在联合唯一约束：
 
@@ -16565,7 +16711,7 @@ RETURNING id;
 
 考点：唯一约束、并发插入、UPSERT、接口幂等。
 
-### SQL 手写题学习优先级
+#### SQL 手写题学习优先级
 
 | 题型 | 重要程度 |
 |--------|--------|
@@ -16583,11 +16729,9 @@ RETURNING id;
 
 对于 SQL 手写题，建议至少能够不看答案独立编写 GROUP BY、JOIN、分组 TopK、条件更新和 UPSERT。
 
----
-
 ### 第五部分：最终复习与就业准备
 
-### 一、时间有限时，优先复习这 25 道题
+#### 一、时间有限时，优先复习这 25 道题
 
 这不是企业真实面试频率的统计排名，而是结合你的 Agent 与 Python 后端就业方向给出的复习优先级。
 
@@ -16619,9 +16763,7 @@ RETURNING id;
 | 24 | Q54 | Agent 幂等性 |
 | 25 | Q55 | Outbox 与可靠消息 |
 
----
-
-### 二、最容易混淆的数据库概念
+#### 二、最容易混淆的数据库概念
 
 | 概念 A | 概念 B | 核心区别 |
 |--------|--------|--------|
@@ -16648,16 +16790,14 @@ RETURNING id;
 | VACUUM | ANALYZE | 版本清理与统计信息 |
 | Session | Connection | ORM 工作单元与连接使用 |
 | flush | commit | 事务内数据同步与正式提交 |
-| default | server\_default | 应用默认值与数据库默认值 |
-| create\_all | Alembic | 初始化与结构演进 |
+| default | server_default | 应用默认值与数据库默认值 |
+| create_all | Alembic | 初始化与结构演进 |
 | 参数化查询 | 预编译 | SQL 安全绑定与处理结果复用 |
 | Outbox | CDC | 可靠事件设计与数据变化捕获 |
 | 幂等性 | 分布式锁 | 业务效果与资源互斥 |
 | Lease | Fencing Token | 执行资格期限与执行版本控制 |
 
----
-
-### 三、将 PostgreSQL 和 Redis 知识串联起来
+#### 三、将 PostgreSQL 和 Redis 知识串联起来
 
 现在已经完成了两门数据库课程，可以进一步理解很多后端技术实际上在解决相似的问题。
 
@@ -16681,9 +16821,7 @@ RETURNING id;
 
 **PostgreSQL 擅长保障复杂业务数据的正确性和持久化，Redis 擅长高速共享数据访问与运行时协调。**
 
----
-
-### 四、建议完成的数据库实践实验
+#### 四、建议完成的数据库实践实验
 
 为了避免学完之后只会回答八股，可以在自己的项目或独立测试环境中完成六个小实验。
 
@@ -16698,68 +16836,109 @@ RETURNING id;
 
 其中 **索引优化、并发任务领取、ORM 性能优化** 最值得实际完成，因为这三类实验能够直接形成可量化的项目优化成果。
 
----
+#### 五、数据库最终知识体系
 
-### 五、数据库最终知识体系
-
-```
-关系型数据库
-│
-├── 01 如何操作数据？
-│   ├── CRUD
-│   ├── JOIN / GROUP BY
-│   ├── 子查询 / CTE
-│   ├── 窗口函数
-│   └── UPSERT / RETURNING
-│
-├── 02 如何组织数据？
-│   ├── 主键 / 外键 / 约束
-│   ├── 三大范式
-│   ├── 实体关系
-│   ├── JSONB
-│   └── 状态机 / 多租户
-│
-├── 03 如何提高查询性能？
-│   ├── B+树
-│   ├── 聚簇索引 / 回表
-│   ├── 联合索引 / 覆盖索引
-│   ├── GIN / 部分索引
-│   ├── 执行计划
-│   └── 慢SQL / 分页
-│
-├── 04 如何保证并发正确性？
-│   ├── ACID
-│   ├── 隔离级别
-│   ├── MVCC
-│   ├── 行锁 / 间隙锁
-│   ├── 乐观锁 / 悲观锁
-│   └── 死锁 / 原子操作
-│
-├── 05 如何保证数据可靠性？
-│   ├── WAL / Checkpoint
-│   ├── Redo / Undo / Binlog
-│   ├── VACUUM
-│   ├── 主从复制
-│   └── 备份 / PITR
-│
-├── 06 Python如何访问数据库？
-│   ├── SQLAlchemy
-│   ├── Engine / Session
-│   ├── 事务管理
-│   ├── FastAPI / AsyncSession
-│   ├── 连接池
-│   ├── Alembic
-│   └── N+1查询
-│
-└── 07 如何设计AI Agent系统？
-    ├── PostgreSQL + Redis + 向量库
-    ├── pgvector
-    ├── RAG数据一致性
-    ├── 分层记忆与Checkpoint
-    ├── 评测与执行证据
-    ├── Outbox / Inbox
-    ├── 幂等与执行租约
-    └── RLS与多租户
+```mermaid
+flowchart TD
+    n1["关系型数据库"]
+    n2["01 如何操作数据？"]
+    n1 --> n2
+    n3["CRUD"]
+    n2 --> n3
+    n4["JOIN / GROUP BY"]
+    n2 --> n4
+    n5["子查询 / CTE"]
+    n2 --> n5
+    n6["窗口函数"]
+    n2 --> n6
+    n7["UPSERT / RETURNING"]
+    n2 --> n7
+    n8["02 如何组织数据？"]
+    n1 --> n8
+    n9["主键 / 外键 / 约束"]
+    n8 --> n9
+    n10["三大范式"]
+    n8 --> n10
+    n11["实体关系"]
+    n8 --> n11
+    n12["JSONB"]
+    n8 --> n12
+    n13["状态机 / 多租户"]
+    n8 --> n13
+    n14["03 如何提高查询性能？"]
+    n1 --> n14
+    n15["B+树"]
+    n14 --> n15
+    n16["聚簇索引 / 回表"]
+    n14 --> n16
+    n17["联合索引 / 覆盖索引"]
+    n14 --> n17
+    n18["GIN / 部分索引"]
+    n14 --> n18
+    n19["执行计划"]
+    n14 --> n19
+    n20["慢SQL / 分页"]
+    n14 --> n20
+    n21["04 如何保证并发正确性？"]
+    n1 --> n21
+    n22["ACID"]
+    n21 --> n22
+    n23["隔离级别"]
+    n21 --> n23
+    n24["MVCC"]
+    n21 --> n24
+    n25["行锁 / 间隙锁"]
+    n21 --> n25
+    n26["乐观锁 / 悲观锁"]
+    n21 --> n26
+    n27["死锁 / 原子操作"]
+    n21 --> n27
+    n28["05 如何保证数据可靠性？"]
+    n1 --> n28
+    n29["WAL / Checkpoint"]
+    n28 --> n29
+    n30["Redo / Undo / Binlog"]
+    n28 --> n30
+    n31["VACUUM"]
+    n28 --> n31
+    n32["主从复制"]
+    n28 --> n32
+    n33["备份 / PITR"]
+    n28 --> n33
+    n34["06 Python如何访问数据库？"]
+    n1 --> n34
+    n35["SQLAlchemy"]
+    n34 --> n35
+    n36["Engine / Session"]
+    n34 --> n36
+    n37["事务管理"]
+    n34 --> n37
+    n38["FastAPI / AsyncSession"]
+    n34 --> n38
+    n39["连接池"]
+    n34 --> n39
+    n40["Alembic"]
+    n34 --> n40
+    n41["N+1查询"]
+    n34 --> n41
+    n42["07 如何设计AI Agent系统？"]
+    n1 --> n42
+    n43["PostgreSQL + Redis + 向量库"]
+    n42 --> n43
+    n44["pgvector"]
+    n42 --> n44
+    n45["RAG数据一致性"]
+    n42 --> n45
+    n46["分层记忆与Checkpoint"]
+    n42 --> n46
+    n47["评测与执行证据"]
+    n42 --> n47
+    n48["Outbox / Inbox"]
+    n42 --> n48
+    n49["幂等与执行租约"]
+    n42 --> n49
+    n50["RLS与多租户"]
+    n42 --> n50
 ```
 
 ### 第六部分：接下来应该学习什么？
@@ -16784,5 +16963,3 @@ RETURNING id;
 操作系统能够解释这些技术背后的共同原理，也与你的 Interview-Forge 沙箱判题项目直接相关，包括 Bubblewrap、Namespace、Cgroups、进程隔离和资源限制。
 
 至此，PostgreSQL 与 MySQL 课程正式结束，包括七个教学阶段、知识查漏补缺、60 道核心面试题以及 12 类 SQL 手写题。当前阶段已经具备较完整的关系型数据库知识框架，后续以实践和面试复习为主即可，不需要继续深入数据库源码和 DBA 专项知识。
-
----

@@ -27,7 +27,7 @@
 <li>Repository、Service 与事务边界。</li>
 </ul>
 <h3 id="_2">第一部分：核心知识学习</h3>
-<h3 id="python-postgresql">一、Python 如何访问 PostgreSQL？</h3>
+<h4 id="python-postgresql">一、Python 如何访问 PostgreSQL？</h4>
 <p>首先建立整个数据库访问体系的认识。</p>
 <div class="codehilite"><pre><code>FastAPI
    │
@@ -74,7 +74,7 @@ PostgreSQL
 </tr>
 </tbody>
 </table>
-<h4 id="1">1. 什么是数据库驱动？</h4>
+<h5 id="1">1. 什么是数据库驱动？</h5>
 <p>数据库驱动负责实现 Python 与数据库之间的通信，包括建立连接、发送 SQL、绑定参数、接收查询结果等。</p>
 <p>使用 psycopg 直接访问数据库：</p>
 <div class="codehilite"><pre><code>import psycopg
@@ -112,7 +112,7 @@ with psycopg.connect(
 </tbody>
 </table>
 <p>直接使用数据库驱动已经可以完成所有基本数据库操作，但大型项目通常还需要管理对象映射、连接复用、表关系和事务，因此会进一步引入 SQLAlchemy。</p>
-<h4 id="2-python">2. 常见 Python 数据库驱动</h4>
+<h5 id="2-python">2. 常见 Python 数据库驱动</h5>
 <table>
 <thead>
 <tr>
@@ -155,10 +155,9 @@ with psycopg.connect(
 异步开发：SQLAlchemy + asyncpg
           或 SQLAlchemy + psycopg 异步接口
 </code></pre></div>
-<hr />
-<h3 id="orm">二、什么是 ORM？</h3>
+<h4 id="orm">二、什么是 ORM？</h4>
 <p>ORM（Object Relational Mapping，对象关系映射）是一种将程序中的对象与关系型数据库中的记录建立映射关系的技术。</p>
-<h4 id="1-sql-orm">1. 原生 SQL 与 ORM 的区别</h4>
+<h5 id="1-sql-orm">1. 原生 SQL 与 ORM 的区别</h5>
 <p>使用原生 SQL：</p>
 <div class="codehilite"><pre><code>cursor.execute(
     &quot;SELECT id, name FROM agents WHERE id = %s&quot;,
@@ -173,17 +172,17 @@ row = cursor.fetchone()
 print(agent.name)
 </code></pre></div>
 <p>ORM 自动将数据库记录转换为 Python 对象。</p>
-<div class="codehilite"><pre><code>Python                        PostgreSQL
-
-Agent 类         ←──────→     agents 表
-
-Agent 对象       ←──────→     一条数据记录
-
-agent.name       ←──────→     name 字段
-
-agent.id         ←──────→     id 字段
-</code></pre></div>
-<h4 id="2-orm">2. ORM 解决什么问题？</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Python PostgreSQL"]
+    n2["Agent 类 agents 表"]
+    n3["Agent 对象 一条数据记录"]
+    n4["agent.name name 字段"]
+    n5["agent.id id 字段"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h5 id="2-orm">2. ORM 解决什么问题？</h5>
 <p>主要解决四类问题：</p>
 <ul>
 <li>对象与数据库记录之间的转换。</li>
@@ -199,24 +198,30 @@ agent.name = &quot;ResearchAgent V2&quot;
 session.commit()
 </code></pre></div>
 <p>SQLAlchemy 会跟踪对象属性变化，并在适当时机生成 UPDATE 语句。</p>
-<hr />
-<h4 id="3-sqlalchemy-core-orm">3. SQLAlchemy Core 与 ORM 的区别</h4>
+<h5 id="3-sqlalchemy-core-orm">3. SQLAlchemy Core 与 ORM 的区别</h5>
 <p>SQLAlchemy 实际上包含两个主要层次。</p>
-<div class="codehilite"><pre><code>SQLAlchemy
-│
-├── ORM
-│   ├── Python对象映射
-│   ├── 对象关系管理
-│   └── Session
-│
-├── Core
-│   ├── SQL表达式构建
-│   ├── Table / Column
-│   └── Engine / Connection
-│
-└── 数据库驱动
-    └── PostgreSQL / MySQL
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["SQLAlchemy"]
+    n2["ORM"]
+    n1 --&gt; n2
+    n3["Python对象映射"]
+    n2 --&gt; n3
+    n4["对象关系管理"]
+    n2 --&gt; n4
+    n5["Session"]
+    n2 --&gt; n5
+    n6["Core"]
+    n1 --&gt; n6
+    n7["SQL表达式构建"]
+    n6 --&gt; n7
+    n8["Table / Column"]
+    n6 --&gt; n8
+    n9["Engine / Connection"]
+    n6 --&gt; n9
+    n10["数据库驱动"]
+    n1 --&gt; n10
+    n11["PostgreSQL / MySQL"]
+    n10 --&gt; n11</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Core 更接近 SQL，ORM 更接近 Python 对象。</p>
 <p><strong>Core 写法：</strong></p>
 <div class="codehilite"><pre><code>from sqlalchemy import select
@@ -277,10 +282,9 @@ agent = session.scalars(stmt).first()
 <p>实际项目中，两者可以混合使用。</p>
 <p>例如 AgentHub 的普通用户管理、Agent 配置管理使用 ORM；批量评测统计、复杂任务领取和数据导入可以使用 Core 或原生 SQL。</p>
 <p>本阶段统一使用 <strong>SQLAlchemy 2.0 风格</strong>，主要使用 <code>select()</code>、<code>execute()</code> 和 <code>scalars()</code>，而不是旧版教程中常见的 <code>session.query()</code>。</p>
-<hr />
-<h3 id="engineconnectionsession">三、Engine、Connection、Session 的关系</h3>
+<h4 id="engineconnectionsession">三、Engine、Connection、Session 的关系</h4>
 <p>这是 SQLAlchemy 最重要的三个概念，也是本阶段的核心。</p>
-<h4 id="1-engine">1. Engine</h4>
+<h5 id="1-engine">1. Engine</h5>
 <p>Engine 是 SQLAlchemy 与数据库交互的核心入口，负责组织数据库连接池、数据库方言和底层驱动。</p>
 <div class="codehilite"><pre><code>import os
 from sqlalchemy import create_engine
@@ -307,7 +311,7 @@ agenthub    → 数据库名称
 </code></pre></div>
 <p>创建 Engine 时，通常不会立即建立全部数据库连接，而是在实际需要时建立连接。</p>
 <p>Engine 一般在每个应用进程中长期复用。</p>
-<h4 id="2-connection">2. Connection</h4>
+<h5 id="2-connection">2. Connection</h5>
 <p>Connection 表示 SQLAlchemy 对一次数据库连接使用过程的封装。</p>
 <div class="codehilite"><pre><code>from sqlalchemy import text
 
@@ -335,7 +339,7 @@ with engine.connect() as conn:
     )
 </code></pre></div>
 <p>正常退出时自动提交，发生异常时自动回滚。</p>
-<h4 id="3-session">3. Session</h4>
+<h5 id="3-session">3. Session</h5>
 <p>Session 是 SQLAlchemy ORM 的核心对象。</p>
 <p>它主要负责：</p>
 <ul>
@@ -355,7 +359,7 @@ with Session(engine) as session:
 
     session.commit()
 </code></pre></div>
-<h4 id="4-sessionmakersession">4. sessionmaker：Session 工厂</h4>
+<h5 id="4-sessionmakersession">4. sessionmaker：Session 工厂</h5>
 <p>实际开发中通常不会每次手动配置 Session，而是创建一个统一的 Session 工厂。</p>
 <div class="codehilite"><pre><code>from sqlalchemy.orm import sessionmaker
 
@@ -368,19 +372,25 @@ SessionLocal = sessionmaker(
 <div class="codehilite"><pre><code>with SessionLocal() as session:
     agent = session.get(Agent, 1001)
 </code></pre></div>
-<h4 id="5">5. 三者的整体关系</h4>
-<div class="codehilite"><pre><code>Engine（应用级）
-│
-├── Connection Pool
-│   ├── 数据库连接1
-│   ├── 数据库连接2
-│   └── 数据库连接3
-│
-└── Session Factory
-    ├── Session A（请求A）
-    ├── Session B（请求B）
-    └── Session C（请求C）
-</code></pre></div>
+<h5 id="5">5. 三者的整体关系</h5>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Engine（应用级）"]
+    n2["Connection Pool"]
+    n1 --&gt; n2
+    n3["数据库连接1"]
+    n2 --&gt; n3
+    n4["数据库连接2"]
+    n2 --&gt; n4
+    n5["数据库连接3"]
+    n2 --&gt; n5
+    n6["Session Factory"]
+    n1 --&gt; n6
+    n7["Session A（请求A）"]
+    n6 --&gt; n7
+    n8["Session B（请求B）"]
+    n6 --&gt; n8
+    n9["Session C（请求C）"]
+    n6 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -418,17 +428,16 @@ SessionLocal = sessionmaker(
 </tbody>
 </table>
 <p>Session 本身并不是物理数据库连接。它通常在实际需要执行数据库操作时，从 Engine 的连接池获取连接，并在事务结束后归还。[<a href="https://docs.sqlalchemy.org/en/20/orm/session_basics.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Session Basics</a>; <a href="https://docs.sqlalchemy.org/en/20/core/engines.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Engine Configuration</a>]</p>
-<hr />
-<h3 id="sqlalchemy-model">四、SQLAlchemy Model：如何定义数据表？</h3>
+<h4 id="sqlalchemy-model">四、SQLAlchemy Model：如何定义数据表？</h4>
 <p>使用 SQLAlchemy ORM 时，可以通过 Python 类描述数据库表结构。</p>
-<h4 id="1-base">1. 定义 Base</h4>
+<h5 id="1-base">1. 定义 Base</h5>
 <div class="codehilite"><pre><code>from sqlalchemy.orm import DeclarativeBase
 
 class Base(DeclarativeBase):
     pass
 </code></pre></div>
 <p>Base 是所有 ORM 模型的共同基类，同时维护模型对应的数据库元数据信息。</p>
-<h4 id="2-agent">2. 定义 Agent 模型</h4>
+<h5 id="2-agent">2. 定义 Agent 模型</h5>
 <div class="codehilite"><pre><code>from datetime import datetime
 
 from sqlalchemy import (
@@ -477,7 +486,7 @@ class Agent(Base):
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
 </code></pre></div>
-<h4 id="3">3. 常见字段定义参数</h4>
+<h5 id="3">3. 常见字段定义参数</h5>
 <table>
 <thead>
 <tr>
@@ -524,7 +533,7 @@ status = mapped_column(default=&quot;pending&quot;)
 status = mapped_column(server_default=&quot;pending&quot;)
 </code></pre></div>
 <p>通过原生 SQL 或其他应用直接插入数据库时，数据库仍然能够提供 <code>server_default</code>，但不会自动执行 Python 端的 <code>default</code>。</p>
-<h4 id="4">4. 定义联合索引与约束</h4>
+<h5 id="4">4. 定义联合索引与约束</h5>
 <div class="codehilite"><pre><code>from sqlalchemy import Index, UniqueConstraint
 
 class Agent(Base):
@@ -547,7 +556,7 @@ class Agent(Base):
     )
 </code></pre></div>
 <p>这样就能够将第二、第三阶段学习的数据库约束和索引直接映射到 Python 模型中。</p>
-<h4 id="5-foreignkey-relationship">5. ForeignKey 与 relationship 的区别</h4>
+<h5 id="5-foreignkey-relationship">5. ForeignKey 与 relationship 的区别</h5>
 <p>例如一个 Agent 对应多个 AgentRun。</p>
 <div class="codehilite"><pre><code>from sqlalchemy import ForeignKey
 from sqlalchemy.orm import relationship
@@ -604,10 +613,9 @@ run.agent
 </tbody>
 </table>
 <p>数据库中的 <code>ON DELETE CASCADE</code> 与 ORM 的 <code>cascade</code> 也是不同层次的机制：前者由数据库执行，后者由 ORM 管理关联对象的操作行为。</p>
-<hr />
-<h3 id="sqlalchemy-crud">五、SQLAlchemy 的 CRUD 操作</h3>
+<h4 id="sqlalchemy-crud">五、SQLAlchemy 的 CRUD 操作</h4>
 <p>下面统一使用 SQLAlchemy 2.0 ORM 语法。</p>
-<h4 id="1-create">1. Create：插入记录</h4>
+<h5 id="1-create">1. Create：插入记录</h5>
 <div class="codehilite"><pre><code>with SessionLocal() as session:
 
     agent = Agent(
@@ -624,7 +632,7 @@ run.agent
     Agent(name=&quot;CustomerAgent&quot;)
 ])
 </code></pre></div>
-<h4 id="2-read">2. Read：查询记录</h4>
+<h5 id="2-read">2. Read：查询记录</h5>
 <p>根据主键查询：</p>
 <div class="codehilite"><pre><code>agent = session.get(Agent, 1001)
 </code></pre></div>
@@ -648,7 +656,7 @@ agents = session.scalars(stmt).all()
 
 agents = session.scalars(stmt).all()
 </code></pre></div>
-<h4 id="3-executescalarscalars">3. execute、scalar、scalars 有什么区别？</h4>
+<h5 id="3-executescalarscalars">3. execute、scalar、scalars 有什么区别？</h5>
 <p>这是初学 SQLAlchemy 时特别容易混淆的地方。</p>
 <div class="codehilite"><pre><code>stmt = select(Agent.id, Agent.name)
 </code></pre></div>
@@ -708,7 +716,7 @@ agents = session.scalars(stmt).all()
 </tr>
 </tbody>
 </table>
-<h4 id="4-update">4. Update：修改记录</h4>
+<h5 id="4-update">4. Update：修改记录</h5>
 <p>方式一：修改 ORM 对象。</p>
 <div class="codehilite"><pre><code>agent = session.get(Agent, 1001)
 
@@ -729,7 +737,7 @@ session.execute(stmt)
 session.commit()
 </code></pre></div>
 <p>对于批量更新、原子状态转换和计数器操作，直接构建 UPDATE 通常更合适。</p>
-<h4 id="5-delete">5. Delete：删除记录</h4>
+<h5 id="5-delete">5. Delete：删除记录</h5>
 <div class="codehilite"><pre><code>agent = session.get(Agent, 1001)
 
 if agent is not None:
@@ -746,7 +754,7 @@ stmt = delete(Agent).where(
 session.execute(stmt)
 session.commit()
 </code></pre></div>
-<h4 id="6-sql-orm">6. 常用 SQL 与 ORM 对照</h4>
+<h5 id="6-sql-orm">6. 常用 SQL 与 ORM 对照</h5>
 <table>
 <thead>
 <tr>
@@ -802,10 +810,9 @@ session.commit()
 </tbody>
 </table>
 <p>理解这些对应关系之后，复杂 ORM 查询实际上仍然是在构建 SQL。</p>
-<hr />
-<h3 id="session">六、Session 的生命周期与事务管理</h3>
+<h4 id="session">六、Session 的生命周期与事务管理</h4>
 <p>这是本阶段最值得深入理解的内容。</p>
-<h4 id="1-addflushcommitrefreshrollback">1. add、flush、commit、refresh、rollback</h4>
+<h5 id="1-addflushcommitrefreshrollback">1. add、flush、commit、refresh、rollback</h5>
 <p>假设执行：</p>
 <div class="codehilite"><pre><code>agent = Agent(name=&quot;ResearchAgent&quot;)
 
@@ -849,7 +856,7 @@ session.refresh(agent)
 </tr>
 </tbody>
 </table>
-<h4 id="2-flush-commit">2. flush 与 commit 的区别</h4>
+<h5 id="2-flush-commit">2. flush 与 commit 的区别</h5>
 <div class="codehilite"><pre><code>agent = Agent(...)
         │
         ▼
@@ -895,7 +902,7 @@ print(agent.id)
 </code></pre></div>
 <p>整个事务正常退出时统一提交。</p>
 <p><code>commit()</code> 本身会先执行必要的 flush，再提交事务。</p>
-<h4 id="3-autoflush">3. Autoflush：自动刷新</h4>
+<h5 id="3-autoflush">3. Autoflush：自动刷新</h5>
 <p>SQLAlchemy 默认可能在执行 ORM 查询之前，将尚未同步的对象变化自动 flush 到数据库。</p>
 <p>例如：</p>
 <div class="codehilite"><pre><code>agent = Agent(name=&quot;New Agent&quot;)
@@ -908,7 +915,7 @@ agents = session.scalars(
 </code></pre></div>
 <p>在执行 SELECT 之前，SQLAlchemy 可能先发送 INSERT，使查询能够看到当前事务中新添加的对象。</p>
 <p>因此即使代码中没有显式调用 <code>flush()</code>，SQL 也可能已经被发送到数据库。</p>
-<h4 id="4-identity-map">4. Identity Map：身份映射</h4>
+<h5 id="4-identity-map">4. Identity Map：身份映射</h5>
 <p>Session 会维护 ORM 对象与数据库主键之间的映射关系。</p>
 <div class="codehilite"><pre><code>a = session.get(Agent, 1)
 b = session.get(Agent, 1)
@@ -919,7 +926,7 @@ print(a is b)
 <p>在同一个 Session 中，同一实体和主键通常对应同一个受管理的 Python 对象。</p>
 <p>这样可以避免同一个数据库实体在内存中出现多个互相冲突的对象副本。</p>
 <p>Identity Map 不是 Redis 那种跨请求查询缓存。普通的条件查询仍然可能向数据库发送 SQL。</p>
-<h4 id="5-unit-of-work">5. Unit of Work：工作单元</h4>
+<h5 id="5-unit-of-work">5. Unit of Work：工作单元</h5>
 <p>SQLAlchemy 会跟踪 Session 中对象的变化，在 flush 时统一生成必要的 SQL。</p>
 <div class="codehilite"><pre><code>agent.name = &quot;New Name&quot;
 agent.status = &quot;disabled&quot;
@@ -937,7 +944,7 @@ session.commit()
 └── 根据关联关系组织执行顺序
 </code></pre></div>
 <p>这就是 ORM 自动追踪对象变化的基础。</p>
-<h4 id="6-orm">6. ORM 对象的状态</h4>
+<h5 id="6-orm">6. ORM 对象的状态</h5>
 <table>
 <thead>
 <tr>
@@ -970,9 +977,8 @@ session.commit()
 </table>
 <p>理解这些状态有助于定位对象未保存、Session 已关闭、延迟加载失败等问题。</p>
 <p>SQLAlchemy 的 Session 会话管理主要建立在 Identity Map、Unit of Work 和事务生命周期之上。[<a href="https://docs.sqlalchemy.org/en/20/tutorial/orm_data_manipulation.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Data Manipulation with the ORM</a>; <a href="https://docs.sqlalchemy.org/en/20/orm/session_state_management.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">State Management</a>; <a href="https://docs.sqlalchemy.org/en/20/orm/session_transaction.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Transactions and Connection Management</a>]</p>
-<hr />
-<h3 id="_3">七、如何正确处理事务异常？</h3>
-<h4 id="1_1">1. 手动管理事务</h4>
+<h4 id="_3">七、如何正确处理事务异常？</h4>
+<h5 id="1_1">1. 手动管理事务</h5>
 <div class="codehilite"><pre><code>with SessionLocal() as session:
 
     try:
@@ -987,7 +993,7 @@ session.commit()
 </code></pre></div>
 <p>如果数据库操作失败，需要回滚事务，再继续使用 Session。</p>
 <p>例如 PostgreSQL 中某条 SQL 违反唯一约束后，当前事务通常进入失败状态，不能直接继续执行普通 SQL。</p>
-<h4 id="2">2. 使用事务上下文管理器</h4>
+<h5 id="2">2. 使用事务上下文管理器</h5>
 <p>更简洁的写法：</p>
 <div class="codehilite"><pre><code>with SessionLocal.begin() as session:
 
@@ -1010,7 +1016,7 @@ session.commit()
     session.add(run)
 </code></pre></div>
 <p>这要求当前 Session 尚未开启其他事务。</p>
-<h4 id="3-savepoint">3. SAVEPOINT 与嵌套事务</h4>
+<h5 id="3-savepoint">3. SAVEPOINT 与嵌套事务</h5>
 <p>SQLAlchemy 可以通过 <code>begin_nested()</code> 创建数据库保存点。</p>
 <div class="codehilite"><pre><code>with SessionLocal.begin() as session:
 
@@ -1025,10 +1031,9 @@ session.commit()
 </code></pre></div>
 <p>如果保存点中的操作失败，可以回滚局部操作，同时保留外层事务。</p>
 <p>这种方式适合批量数据导入过程中处理可独立跳过的冲突记录。</p>
-<hr />
-<h3 id="_4">八、同步数据库访问与异步数据库访问</h3>
+<h4 id="_4">八、同步数据库访问与异步数据库访问</h4>
 <p>结合之前学习的 Python asyncio，需要理解数据库访问中的同步与异步。</p>
-<h4 id="1_2">1. 同步数据库访问</h4>
+<h5 id="1_2">1. 同步数据库访问</h5>
 <div class="codehilite"><pre><code>def get_agent(agent_id):
 
     with SessionLocal() as session:
@@ -1037,7 +1042,7 @@ session.commit()
         return agent.name
 </code></pre></div>
 <p>执行数据库查询时，当前线程需要等待数据库返回结果。</p>
-<h4 id="2_1">2. 异步数据库访问</h4>
+<h5 id="2_1">2. 异步数据库访问</h5>
 <p>SQLAlchemy 提供 AsyncEngine 和 AsyncSession。</p>
 <p>安装相关依赖：</p>
 <div class="codehilite"><pre><code>pip install sqlalchemy asyncpg
@@ -1091,7 +1096,7 @@ async def get_agents():
 
         return agent.id
 </code></pre></div>
-<h4 id="3-await">3. 哪些方法需要 await？</h4>
+<h5 id="3-await">3. 哪些方法需要 await？</h5>
 <table>
 <thead>
 <tr>
@@ -1135,7 +1140,7 @@ async def get_agents():
 </tbody>
 </table>
 <p><code>session.add()</code> 只是将对象加入 Session 管理，不需要立即进行网络 I/O，因此不需要 await。</p>
-<h4 id="4_1">4. 异步数据库访问的优势</h4>
+<h5 id="4_1">4. 异步数据库访问的优势</h5>
 <div class="codehilite"><pre><code>同步模式：
 
 线程A → 查询数据库 → 阻塞等待 → 获得结果
@@ -1156,7 +1161,7 @@ async def get_agents():
 </code></pre></div>
 <p>异步数据库访问可以提高应用在 I/O 等待期间的资源利用率。</p>
 <p>它主要提高的是应用并发处理能力。单条 SQL 的执行速度仍然取决于数据库索引、执行计划、锁竞争和服务器资源。</p>
-<h4 id="5-asyncsession">5. AsyncSession 能否被多个协程共享？</h4>
+<h5 id="5-asyncsession">5. AsyncSession 能否被多个协程共享？</h5>
 <p>不应该将同一个 AsyncSession 同时交给多个并发协程使用。</p>
 <p>不合理的方式：</p>
 <div class="codehilite"><pre><code>await asyncio.gather(
@@ -1187,10 +1192,9 @@ results = await asyncio.gather(
 异步：每个并发任务使用独立AsyncSession
 </code></pre></div>
 <p>如果多个操作需要共同提交或回滚，则应使用同一个事务并依次执行，不能简单拆成多个独立 Session。[<a href="https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Asynchronous I/O (asyncio)</a>; <a href="https://docs.sqlalchemy.org/en/20/errors.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Error Messages</a>]</p>
-<hr />
-<h3 id="fastapi-sqlalchemy">九、FastAPI 与 SQLAlchemy 集成</h3>
+<h4 id="fastapi-sqlalchemy">九、FastAPI 与 SQLAlchemy 集成</h4>
 <p>这是一个值得熟练掌握的实际开发方案。</p>
-<h4 id="1_3">1. 创建数据库模块</h4>
+<h5 id="1_3">1. 创建数据库模块</h5>
 <p><code>database.py</code>：</p>
 <div class="codehilite"><pre><code>import os
 
@@ -1218,7 +1222,7 @@ async def get_db():
         yield session
 </code></pre></div>
 <p><code>get_db()</code> 是一个数据库依赖函数，用于为请求提供 Session。</p>
-<h4 id="2-fastapi">2. FastAPI 依赖注入</h4>
+<h5 id="2-fastapi">2. FastAPI 依赖注入</h5>
 <div class="codehilite"><pre><code>from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -1272,7 +1276,7 @@ Depends(get_db)
 归还数据库连接
 </code></pre></div>
 <p>FastAPI 通过带 yield 的依赖函数管理 Session 的创建与清理。[<a href="https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Dependencies with yield</a>]</p>
-<h4 id="3_1">3. 创建数据的接口</h4>
+<h5 id="3_1">3. 创建数据的接口</h5>
 <p>结合 Pydantic：</p>
 <div class="codehilite"><pre><code>from pydantic import BaseModel, Field
 
@@ -1315,7 +1319,7 @@ async def create_agent(
     return result
 </code></pre></div>
 <p>这里在返回响应之前已经完成事务提交。</p>
-<h4 id="4-pydantic-model-orm-model">4. Pydantic Model 与 ORM Model 的区别</h4>
+<h5 id="4-pydantic-model-orm-model">4. Pydantic Model 与 ORM Model 的区别</h5>
 <p>这两个 Model 经常同时出现在 Python 后端项目中。</p>
 <table>
 <thead>
@@ -1354,18 +1358,19 @@ async def create_agent(
 </tbody>
 </table>
 <p>例如：</p>
-<div class="codehilite"><pre><code>AgentCreate
-    └── 用户创建Agent时提交的字段
-
-Agent
-    └── 数据库中的完整Agent实体
-
-AgentRead
-    └── API允许向客户端返回的字段
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["AgentCreate"]
+    n2["用户创建Agent时提交的字段"]
+    n1 --&gt; n2
+    n3["Agent"]
+    n4["数据库中的完整Agent实体"]
+    n3 --&gt; n4
+    n5["AgentRead"]
+    n6["API允许向客户端返回的字段"]
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>三者可以拥有不同的字段。</p>
 <p>数据库中可能包含内部配置、密钥引用、权限策略和审计信息，但对外 API 只需要返回用户可以访问的部分。</p>
-<h4 id="5-fastapi">5. FastAPI 的同步与异步选型</h4>
+<h5 id="5-fastapi">5. FastAPI 的同步与异步选型</h5>
 <table>
 <thead>
 <tr>
@@ -1389,7 +1394,7 @@ AgentRead
 </tbody>
 </table>
 <p>普通同步数据库操作放在 <code>async def</code> 中直接执行，会阻塞事件循环，因此异步接口通常配合异步驱动。</p>
-<h4 id="6-agent-session">6. Agent 流式响应与数据库 Session</h4>
+<h5 id="6-agent-session">6. Agent 流式响应与数据库 Session</h5>
 <p>Agent 项目经常使用 SSE 或 StreamingResponse 实现流式输出。</p>
 <div class="codehilite"><pre><code>读取Agent配置
       │
@@ -1407,10 +1412,9 @@ AgentRead
 </code></pre></div>
 <p>不要在整个模型流式生成过程中持续占用数据库事务和连接。</p>
 <p>后台任务也应创建自己的 Session，而不是长期使用已经结束的 HTTP 请求所创建的 Session。</p>
-<hr />
-<h3 id="connection-pool">十、数据库连接池（Connection Pool）</h3>
+<h4 id="connection-pool">十、数据库连接池（Connection Pool）</h4>
 <p>连接池是实际 Python 后端开发中的重要性能组件。</p>
-<h4 id="1_4">1. 为什么需要连接池？</h4>
+<h5 id="1_4">1. 为什么需要连接池？</h5>
 <p>如果每次请求都重新建立数据库连接：</p>
 <div class="codehilite"><pre><code>HTTP请求
    │
@@ -1424,17 +1428,22 @@ AgentRead
 </code></pre></div>
 <p>大量请求会产生重复的连接建立和认证开销。</p>
 <p>连接池通过预留和复用数据库连接，降低这种成本。</p>
-<div class="codehilite"><pre><code>Request A ──┐
-Request B ──┼──→ Connection Pool
-Request C ──┘    ┌───────────────┐
-                 │ Connection 1  │
-                 │ Connection 2  │
-                 │ Connection 3  │
-                 └───────┬───────┘
-                         ▼
-                     PostgreSQL
-</code></pre></div>
-<h4 id="2-sqlalchemy">2. SQLAlchemy 连接池参数</h4>
+<table>
+<thead>
+<tr>
+<th>Connection 1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connection 2</td>
+</tr>
+<tr>
+<td>Connection 3</td>
+</tr>
+</tbody>
+</table>
+<h5 id="2-sqlalchemy">2. SQLAlchemy 连接池参数</h5>
 <div class="codehilite"><pre><code>engine = create_async_engine(
     DATABASE_URL,
 
@@ -1477,7 +1486,7 @@ Request C ──┘    ┌───────────────┐
 </table>
 <p>上述配置允许单个 Engine 同时使用最多 15 个连接。</p>
 <p>连接一般按需创建。Session 释放连接时，常规连接会归还连接池供其他任务使用。[<a href="https://docs.sqlalchemy.org/en/20/core/pooling.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Connection Pooling</a>; <a href="https://docs.sqlalchemy.org/en/20/core/engines.html?highlight=database&amp;utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Engine Configuration</a>]</p>
-<h4 id="3-worker">3. 多 Worker 的连接数量</h4>
+<h5 id="3-worker">3. 多 Worker 的连接数量</h5>
 <p>假设 FastAPI 配置为：</p>
 <div class="codehilite"><pre><code>uvicorn main:app --workers 4
 </code></pre></div>
@@ -1493,7 +1502,7 @@ Worker 4：10 + 5 = 15
 <p>数据库最大潜在连接数：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="4×(10+5)=60"><mrow><mn>4</mn><mo>×</mo><mo>(</mo><mn>10</mn><mo>+</mo><mn>5</mn><mo>)</mo><mo>=</mo><mn>60</mn></mrow></math></span></p>
 <p>如果还有 Celery Worker、评测服务和其他后台进程，需要将它们的连接池容量一同计算。</p>
-<h4 id="4_2">4. 连接池耗尽怎么办？</h4>
+<h5 id="4_2">4. 连接池耗尽怎么办？</h5>
 <p>假设连接池最大支持 15 个连接，但有 100 个并发任务需要访问数据库。</p>
 <div class="codehilite"><pre><code>前15个任务 → 获取连接
 
@@ -1537,7 +1546,7 @@ Worker 4：10 + 5 = 15
 </tbody>
 </table>
 <p>连接池并不是越大越好。数据库的 CPU、内存、锁竞争和连接处理能力都是有限的。</p>
-<h4 id="5-pgbouncer">5. PgBouncer 是什么？</h4>
+<h5 id="5-pgbouncer">5. PgBouncer 是什么？</h5>
 <p>PgBouncer 是 PostgreSQL 专用的轻量级连接池代理。</p>
 <div class="codehilite"><pre><code>多个FastAPI实例
        │
@@ -1572,30 +1581,36 @@ Worker 4：10 + 5 = 15
 <p>PgBouncer 主要有 Session Pooling、Transaction Pooling 和 Statement Pooling 等模式。</p>
 <p>其中 Transaction Pooling 可以在事务结束后释放后端数据库连接，供其他客户端使用，提高连接复用效率。</p>
 <p>对于个人项目，优先掌握 SQLAlchemy 自带的连接池即可。大规模多实例部署时再考虑 PgBouncer。</p>
-<hr />
-<h3 id="alembic">十一、Alembic：数据库迁移</h3>
+<h4 id="alembic">十一、Alembic：数据库迁移</h4>
 <p>这是实际项目开发中必不可少的工具。</p>
-<h4 id="1_5">1. 什么是数据库迁移？</h4>
+<h5 id="1_5">1. 什么是数据库迁移？</h5>
 <p>假设 AgentHub 的数据库经历了三个版本：</p>
-<div class="codehilite"><pre><code>V1
-agents表
-├── id
-└── name
-
-V2
-├── id
-├── name
-└── status
-
-V3
-├── id
-├── name
-├── status
-└── tenant_id
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["V1"]
+    n2["agents表"]
+    n3["id"]
+    n2 --&gt; n3
+    n4["name"]
+    n2 --&gt; n4
+    n5["V2"]
+    n6["id"]
+    n5 --&gt; n6
+    n7["name"]
+    n5 --&gt; n7
+    n8["status"]
+    n5 --&gt; n8
+    n9["V3"]
+    n10["id"]
+    n9 --&gt; n10
+    n11["name"]
+    n9 --&gt; n11
+    n12["status"]
+    n9 --&gt; n12
+    n13["tenant_id"]
+    n9 --&gt; n13</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>项目迭代过程中，需要修改已经存在的数据库表结构，同时保留原有业务数据。</p>
 <p>这个过程称为 Migration（数据库迁移）。</p>
-<h4 id="2-orm-model">2. 为什么不能只修改 ORM Model？</h4>
+<h5 id="2-orm-model">2. 为什么不能只修改 ORM Model？</h5>
 <p>例如修改 Python 模型：</p>
 <div class="codehilite"><pre><code>class Agent(Base):
 
@@ -1611,7 +1626,7 @@ V3
 ADD COLUMN tenant_id BIGINT;
 </code></pre></div>
 <p>Alembic 就是负责管理这些数据库结构变化的工具。</p>
-<h4 id="3-alembic">3. Alembic 的基本使用</h4>
+<h5 id="3-alembic">3. Alembic 的基本使用</h5>
 <p>安装：</p>
 <div class="codehilite"><pre><code>pip install alembic
 </code></pre></div>
@@ -1619,18 +1634,22 @@ ADD COLUMN tenant_id BIGINT;
 <div class="codehilite"><pre><code>alembic init -t async alembic
 </code></pre></div>
 <p>目录结构：</p>
-<div class="codehilite"><pre><code>project/
-│
-├── app/
-│   ├── models/
-│   └── database.py
-│
-├── alembic/
-│   ├── env.py
-│   └── versions/
-│
-└── alembic.ini
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["project/"]
+    n2["app/"]
+    n1 --&gt; n2
+    n3["models/"]
+    n2 --&gt; n3
+    n4["database.py"]
+    n2 --&gt; n4
+    n5["alembic/"]
+    n1 --&gt; n5
+    n6["env.py"]
+    n5 --&gt; n6
+    n7["versions/"]
+    n5 --&gt; n7
+    n8["alembic.ini"]
+    n1 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>在 <code>env.py</code> 中配置数据库连接以及 Model 元数据：</p>
 <div class="codehilite"><pre><code>from app.models import Base
 
@@ -1643,7 +1662,7 @@ target_metadata = Base.metadata
 <p>执行迁移：</p>
 <div class="codehilite"><pre><code>alembic upgrade head
 </code></pre></div>
-<h4 id="4_3">4. 迁移文件是什么样的？</h4>
+<h5 id="4_3">4. 迁移文件是什么样的？</h5>
 <div class="codehilite"><pre><code>from alembic import op
 import sqlalchemy as sa
 
@@ -1692,7 +1711,7 @@ def downgrade():
                                           HEAD
 </code></pre></div>
 <p>数据库中的 <code>alembic_version</code> 表用于记录当前迁移版本。</p>
-<h4 id="5-alembic">5. 常用 Alembic 命令</h4>
+<h5 id="5-alembic">5. 常用 Alembic 命令</h5>
 <table>
 <thead>
 <tr>
@@ -1731,7 +1750,7 @@ def downgrade():
 </tr>
 </tbody>
 </table>
-<h4 id="6-create_all-alembic">6. create_all 与 Alembic 的区别</h4>
+<h5 id="6-create_all-alembic">6. create_all 与 Alembic 的区别</h5>
 <div class="codehilite"><pre><code>Base.metadata.create_all(engine)
 </code></pre></div>
 <p><code>create_all()</code> 主要负责创建不存在的表及相关对象，不负责完整维护已有数据库结构的演进。</p>
@@ -1776,7 +1795,7 @@ def downgrade():
 </tr>
 </tbody>
 </table>
-<h4 id="7-expand-and-contract">7. 生产环境迁移：Expand and Contract</h4>
+<h5 id="7-expand-and-contract">7. 生产环境迁移：Expand and Contract</h5>
 <p>例如给已经存在 100 万条记录的表增加一个 NOT NULL 字段。</p>
 <p>直接增加非空字段可能因为旧数据没有对应值而失败，某些结构修改还可能产生较长的锁等待。</p>
 <p>可以拆分为多个阶段：</p>
@@ -1794,10 +1813,9 @@ def downgrade():
 </code></pre></div>
 <p>这种渐进式迁移方式称为 Expand and Contract（扩展与收缩）。</p>
 <p>Alembic 的 autogenerate 主要用于生成候选迁移脚本。字段重命名、数据回填、部分约束修改等操作仍然需要人工检查和补充。降级脚本也不会自动恢复已经丢失的数据。[<a href="https://alembic.sqlalchemy.org/en/latest/autogenerate.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Auto Generating Migrations</a>]</p>
-<hr />
-<h3 id="n1">十二、N+1 查询问题、懒加载与预加载</h3>
+<h4 id="n1">十二、N+1 查询问题、懒加载与预加载</h4>
 <p>这是 ORM 面试中最常见的性能问题。</p>
-<h4 id="1-n1">1. 什么是 N+1 查询？</h4>
+<h5 id="1-n1">1. 什么是 N+1 查询？</h5>
 <p>假设需要查询 100 个 Agent，以及每个 Agent 对应的运行记录。</p>
 <div class="codehilite"><pre><code>agents = session.scalars(
     select(Agent)
@@ -1826,7 +1844,7 @@ SELECT * FROM agent_runs WHERE agent_id = 100;
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="1+100=101"><mrow><mn>1</mn><mo>+</mo><mn>100</mn><mo>=</mo><mn>101</mn></mrow></math></span></p>
 <p>这就是 N+1 查询问题。</p>
 <p>它的主要开销来自大量额外的数据库查询和网络往返。</p>
-<h4 id="2-lazy-loading">2. Lazy Loading：懒加载</h4>
+<h5 id="2-lazy-loading">2. Lazy Loading：懒加载</h5>
 <p>懒加载指只有真正访问关联对象时，才发送数据库查询。</p>
 <div class="codehilite"><pre><code>agent = session.get(Agent, 1)
 
@@ -1834,7 +1852,7 @@ SELECT * FROM agent_runs WHERE agent_id = 100;
 runs = agent.runs
 </code></pre></div>
 <p>优点是按需获取数据，缺点是循环访问关联属性时容易产生 N+1 查询。</p>
-<h4 id="3-selectinload">3. selectinload：批量预加载</h4>
+<h5 id="3-selectinload">3. selectinload：批量预加载</h5>
 <div class="codehilite"><pre><code>from sqlalchemy.orm import selectinload
 
 stmt = select(Agent).options(
@@ -1853,7 +1871,7 @@ WHERE agent_id IN (1, 2, 3, ...);
 </code></pre></div>
 <p>原本 101 次查询可以减少到约 2 次，较大的结果集可能分批执行关联查询。</p>
 <p>这种方式特别适合一对多集合的加载。</p>
-<h4 id="4-joinedload">4. joinedload：连接预加载</h4>
+<h5 id="4-joinedload">4. joinedload：连接预加载</h5>
 <div class="codehilite"><pre><code>from sqlalchemy.orm import joinedload
 
 stmt = select(Agent).options(
@@ -1864,7 +1882,7 @@ agents = session.scalars(stmt).unique().all()
 </code></pre></div>
 <p>通过 JOIN 在同一条 SQL 中加载关联数据。</p>
 <p>对于一对多、多对多集合，JOIN 可能产生重复的父记录，因此需要 <code>unique()</code> 对 ORM 实体进行去重。</p>
-<h4 id="5_1">5. 三种加载方式对比</h4>
+<h5 id="5_1">5. 三种加载方式对比</h5>
 <table>
 <thead>
 <tr>
@@ -1892,7 +1910,7 @@ agents = session.scalars(stmt).unique().all()
 </tbody>
 </table>
 <p>SQLAlchemy 还提供 <code>raiseload()</code>，可以在发生不希望出现的关系懒加载时直接抛出异常。[<a href="https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Relationship Loading Techniques</a>; <a href="https://docs.sqlalchemy.org/en/20/orm/relationship_api.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Relationships API</a>]</p>
-<h4 id="6-orm-missinggreenlet">6. 异步 ORM 中的 MissingGreenlet</h4>
+<h5 id="6-orm-missinggreenlet">6. 异步 ORM 中的 MissingGreenlet</h5>
 <p>在异步 SQLAlchemy 中，访问尚未加载的关系属性：</p>
 <div class="codehilite"><pre><code>agent.runs
 </code></pre></div>
@@ -1910,10 +1928,9 @@ agents = (await session.scalars(stmt)).all()
 </code></pre></div>
 <p>避免提交事务后，已加载的普通属性因为自动失效而在访问时触发隐式查询。</p>
 <p>这只改变对象的过期策略。如果需要获得数据库中的最新值，可以显式使用 <code>refresh()</code>。[<a href="https://docs.sqlalchemy.org/en/21/orm/extensions/asyncio.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Asynchronous I/O (asyncio)</a>; <a href="https://docs.sqlalchemy.org/en/14/orm/extensions/asyncio.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Asynchronous I/O (asyncio)</a>]</p>
-<hr />
-<h3 id="sql">十三、SQL 注入与参数化查询</h3>
+<h4 id="sql">十三、SQL 注入与参数化查询</h4>
 <p>SQL 注入是后端开发必须掌握的安全知识。</p>
-<h4 id="1-sql">1. 什么是 SQL 注入？</h4>
+<h5 id="1-sql">1. 什么是 SQL 注入？</h5>
 <p>SQL 注入指用户输入被直接拼接到 SQL 结构中，使输入内容能够改变原本的查询逻辑。</p>
 <p>错误写法：</p>
 <div class="codehilite"><pre><code>sql = f&quot;&quot;&quot;
@@ -1925,7 +1942,7 @@ WHERE email = &#39;{email}&#39;
 session.execute(text(sql))
 </code></pre></div>
 <p>这里将用户提供的 email 直接拼接进 SQL。</p>
-<h4 id="2_2">2. 参数化查询</h4>
+<h5 id="2_2">2. 参数化查询</h5>
 <p>正确写法：</p>
 <div class="codehilite"><pre><code>from sqlalchemy import text
 
@@ -1954,7 +1971,7 @@ result = session.execute(
     User.email == email
 )
 </code></pre></div>
-<h4 id="3_2">3. 动态排序字段如何处理？</h4>
+<h5 id="3_2">3. 动态排序字段如何处理？</h5>
 <p>参数绑定主要用于数据值，表名、列名、排序方向等 SQL 结构通常需要通过白名单控制。</p>
 <div class="codehilite"><pre><code>allowed_columns = {
     &quot;created_at&quot;: Agent.created_at,
@@ -1972,10 +1989,9 @@ stmt = select(Agent).order_by(
 </code></pre></div>
 <p>对于 Agent 系统中能够生成 SQL 的工具，还需要结合只读数据库角色、Schema 访问限制、执行超时、返回行数限制和工具权限控制。</p>
 <p>这与 AgentHub 的工具派发层策略执行机制属于同一种安全设计思想：在真实操作执行之前，由可信系统强制实施访问规则。</p>
-<hr />
-<h3 id="sqlalchemy-jsonb-postgresql">十四、SQLAlchemy 中的 JSONB 与 PostgreSQL 特色功能</h3>
+<h4 id="sqlalchemy-jsonb-postgresql">十四、SQLAlchemy 中的 JSONB 与 PostgreSQL 特色功能</h4>
 <p>前面学习过 PostgreSQL JSONB、UPSERT 和原子条件更新，现在将这些功能映射到 Python。</p>
-<h4 id="1-jsonb">1. JSONB 字段</h4>
+<h5 id="1-jsonb">1. JSONB 字段</h5>
 <div class="codehilite"><pre><code>from sqlalchemy.dialects.postgresql import JSONB
 
 class ToolCall(Base):
@@ -2009,7 +2025,7 @@ session.commit()
     )
 )
 </code></pre></div>
-<h4 id="2-jsonb">2. JSONB 原地修改问题</h4>
+<h5 id="2-jsonb">2. JSONB 原地修改问题</h5>
 <p>以下修改可能不会被普通 JSONB ORM 属性自动识别：</p>
 <div class="codehilite"><pre><code>call.arguments[&quot;top_k&quot;] = 20
 </code></pre></div>
@@ -2027,7 +2043,7 @@ arguments: Mapped[dict] = mapped_column(
 )
 </code></pre></div>
 <p>MutableDict 可以跟踪字典顶层的原地修改。对于嵌套对象的深层修改，还需要额外的变更跟踪或重新赋值。[<a href="https://docs.sqlalchemy.org/en/20/dialects/postgresql.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL</a>; <a href="https://docs.sqlalchemy.org/en/20/orm/extensions/mutable.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Mutation Tracking</a>]</p>
-<h4 id="3-postgresql-upsert">3. PostgreSQL UPSERT</h4>
+<h5 id="3-postgresql-upsert">3. PostgreSQL UPSERT</h5>
 <div class="codehilite"><pre><code>from sqlalchemy.dialects.postgresql import insert
 
 stmt = insert(TaskRequest).values(
@@ -2055,7 +2071,7 @@ DO NOTHING
 RETURNING id;
 </code></pre></div>
 <p>这需要数据库中已经建立对应的唯一约束或可匹配的唯一索引。</p>
-<h4 id="4_4">4. 原子条件更新</h4>
+<h5 id="4_4">4. 原子条件更新</h5>
 <p>多个 Worker 竞争任务：</p>
 <div class="codehilite"><pre><code>from sqlalchemy import update
 
@@ -2080,7 +2096,7 @@ result = await session.execute(stmt)
 claimed_id = result.scalar_one_or_none()
 </code></pre></div>
 <p>如果 <code>claimed_id</code> 不为空，表示成功更新；事务提交后才完成本次领取操作。</p>
-<h4 id="5-select-for-update-skip-locked">5. SELECT FOR UPDATE SKIP LOCKED</h4>
+<h5 id="5-select-for-update-skip-locked">5. SELECT FOR UPDATE SKIP LOCKED</h5>
 <div class="codehilite"><pre><code>stmt = (
     select(AgentRun)
     .where(AgentRun.status == &quot;pending&quot;)
@@ -2099,36 +2115,41 @@ async with session.begin():
         run.worker_id = worker_id
 </code></pre></div>
 <p>对应上一阶段学习的并发任务领取机制。</p>
-<hr />
 <h3 id="_5">第二部分：项目工程架构</h3>
-<h3 id="repositoryservicerouter">十五、Repository、Service、Router 分层</h3>
+<h4 id="repositoryservicerouter">十五、Repository、Service、Router 分层</h4>
 <p>实际项目通常不会将所有数据库逻辑直接放在 FastAPI 路由函数中。</p>
 <p>一种典型的后端目录结构：</p>
-<div class="codehilite"><pre><code>app/
-│
-├── api/
-│   └── agents.py          # HTTP接口
-│
-├── schemas/
-│   └── agent.py           # Pydantic模型
-│
-├── models/
-│   └── agent.py           # SQLAlchemy模型
-│
-├── repositories/
-│   └── agent.py           # 数据访问
-│
-├── services/
-│   └── agent.py           # 业务逻辑
-│
-├── workers/
-│   └── evaluation.py      # 后台任务
-│
-└── database.py            # Engine和Session
-
-alembic/
-└── versions/              # 数据库迁移
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["app/"]
+    n2["api/"]
+    n1 --&gt; n2
+    n3["agents.py          # HTTP接口"]
+    n2 --&gt; n3
+    n4["schemas/"]
+    n1 --&gt; n4
+    n5["agent.py           # Pydantic模型"]
+    n4 --&gt; n5
+    n6["models/"]
+    n1 --&gt; n6
+    n7["agent.py           # SQLAlchemy模型"]
+    n6 --&gt; n7
+    n8["repositories/"]
+    n1 --&gt; n8
+    n9["agent.py           # 数据访问"]
+    n8 --&gt; n9
+    n10["services/"]
+    n1 --&gt; n10
+    n11["agent.py           # 业务逻辑"]
+    n10 --&gt; n11
+    n12["workers/"]
+    n1 --&gt; n12
+    n13["evaluation.py      # 后台任务"]
+    n12 --&gt; n13
+    n14["database.py            # Engine和Session"]
+    n1 --&gt; n14
+    n15["alembic/"]
+    n16["versions/              # 数据库迁移"]
+    n15 --&gt; n16</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>各层职责：</p>
 <table>
 <thead>
@@ -2164,7 +2185,7 @@ alembic/
 </tr>
 </tbody>
 </table>
-<h4 id="1-repository">1. Repository：数据访问层</h4>
+<h5 id="1-repository">1. Repository：数据访问层</h5>
 <div class="codehilite"><pre><code>class AgentRepository:
 
     def __init__(self, session):
@@ -2185,7 +2206,7 @@ alembic/
         return agent
 </code></pre></div>
 <p>Repository 主要负责如何查询和保存数据。</p>
-<h4 id="2-service">2. Service：业务逻辑层</h4>
+<h5 id="2-service">2. Service：业务逻辑层</h5>
 <div class="codehilite"><pre><code>class AgentService:
 
     def __init__(self, session):
@@ -2210,7 +2231,7 @@ alembic/
         return result
 </code></pre></div>
 <p>Service 管理业务流程和事务边界。</p>
-<h4 id="3-router">3. Router：接口层</h4>
+<h5 id="3-router">3. Router：接口层</h5>
 <div class="codehilite"><pre><code>@app.post(&quot;/agents&quot;)
 async def create_agent(
     data: AgentCreate,
@@ -2224,7 +2245,7 @@ async def create_agent(
     )
 </code></pre></div>
 <p>Router 只需要接收请求并调用业务服务。</p>
-<h4 id="4-repository-commit">4. 为什么 Repository 通常不应该随意 commit？</h4>
+<h5 id="4-repository-commit">4. 为什么 Repository 通常不应该随意 commit？</h5>
 <p>假设创建 Agent 时需要三个数据操作：</p>
 <div class="codehilite"><pre><code>创建Agent
     │
@@ -2233,15 +2254,16 @@ async def create_agent(
 创建工具关联
 </code></pre></div>
 <p>如果每个 Repository 方法都自动 commit：</p>
-<div class="codehilite"><pre><code>AgentRepository.create()
-    └── COMMIT成功
-
-ConfigRepository.create()
-    └── COMMIT成功
-
-ToolRepository.create()
-    └── 执行失败
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["AgentRepository.create()"]
+    n2["COMMIT成功"]
+    n1 --&gt; n2
+    n3["ConfigRepository.create()"]
+    n4["COMMIT成功"]
+    n3 --&gt; n4
+    n5["ToolRepository.create()"]
+    n6["执行失败"]
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>最终会出现部分业务数据已经提交、部分尚未完成的情况。</p>
 <p>更合理的方式是由 Service 统一管理：</p>
 <div class="codehilite"><pre><code>async with session.begin():
@@ -2254,59 +2276,64 @@ ToolRepository.create()
 
     tool_repo.bind_default_tools(agent.id)
 </code></pre></div>
-<div class="codehilite"><pre><code>Service统一开启事务
-        │
-        ├── Repository A
-        ├── Repository B
-        └── Repository C
-        │
-        ▼
-统一COMMIT / ROLLBACK
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Service统一开启事务"]
+    n2["Repository A"]
+    n1 --&gt; n2
+    n3["Repository B"]
+    n1 --&gt; n3
+    n4["Repository C"]
+    n1 --&gt; n4
+    n5["▼"]
+    n6["统一COMMIT / ROLLBACK"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这是 Repository 与 Service 分层中最重要的设计原则之一。</p>
-<hr />
-<h3 id="agenthub">十六、结合 AgentHub：可靠的数据库事务边界</h3>
+<h4 id="agenthub">十六、结合 AgentHub：可靠的数据库事务边界</h4>
 <p>AgentHub 涉及模型调用、工具调用、审批、证据核验和评测任务，这些操作往往具有较长的执行时间。</p>
-<h4 id="1-agent">1. 推荐的 Agent 执行流程</h4>
-<div class="codehilite"><pre><code>事务1：创建任务
-├── 保存请求参数
-├── 登记幂等键
-├── 创建AgentRun
-└── 创建Outbox事件
-
-        COMMIT
-           │
-           ▼
-
-事务2：Worker领取
-├── 原子更新任务状态
-├── 设置执行租约
-└── 获取Fencing Token
-
-        COMMIT
-           │
-           ▼
-
-外部任务执行
-├── LLM推理
-├── 工具调用
-├── 结果核验
-└── Redis更新实时进度
-
-           │
-           ▼
-
-事务3：保存结果
-├── 校验执行资格
-├── 保存工具调用证据
-├── 保存评分结果
-└── 更新任务最终状态
-
-        COMMIT
-</code></pre></div>
+<h5 id="1-agent">1. 推荐的 Agent 执行流程</h5>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["事务1：创建任务"]
+    n2["保存请求参数"]
+    n1 --&gt; n2
+    n3["登记幂等键"]
+    n1 --&gt; n3
+    n4["创建AgentRun"]
+    n1 --&gt; n4
+    n5["创建Outbox事件"]
+    n1 --&gt; n5
+    n6["COMMIT"]
+    n7["▼"]
+    n8["事务2：Worker领取"]
+    n9["原子更新任务状态"]
+    n8 --&gt; n9
+    n10["设置执行租约"]
+    n8 --&gt; n10
+    n11["获取Fencing Token"]
+    n8 --&gt; n11
+    n12["COMMIT"]
+    n13["▼"]
+    n14["外部任务执行"]
+    n15["LLM推理"]
+    n14 --&gt; n15
+    n16["工具调用"]
+    n14 --&gt; n16
+    n17["结果核验"]
+    n14 --&gt; n17
+    n18["Redis更新实时进度"]
+    n14 --&gt; n18
+    n19["▼"]
+    n20["事务3：保存结果"]
+    n21["校验执行资格"]
+    n20 --&gt; n21
+    n22["保存工具调用证据"]
+    n20 --&gt; n22
+    n23["保存评分结果"]
+    n20 --&gt; n23
+    n24["更新任务最终状态"]
+    n20 --&gt; n24
+    n25["COMMIT"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这套方案将耗时的外部 I/O 放在数据库事务之外。</p>
 <p>同时，在最终结果写入时，通过状态条件、租约和 Fencing Token 保证执行资格有效。</p>
-<h4 id="2_3">2. 事务失败后的重试</h4>
+<h5 id="2_3">2. 事务失败后的重试</h5>
 <p>PostgreSQL 并发操作中常见的 SQLSTATE：</p>
 <table>
 <thead>
@@ -2359,8 +2386,7 @@ ToolRepository.create()
 <p>对于数据库提交阶段连接断开等情况，还可能出现提交结果未知的问题。</p>
 <p>如果操作具有业务幂等键，可以重新连接数据库查询已有记录，确认事务是否已经提交，再决定是否重试。</p>
 <p>这与之前学习的 Agent 工具执行 UNKNOWN 状态属于同一种故障恢复问题。</p>
-<hr />
-<h3 id="_6">十七、数据库工程开发中常见的错误</h3>
+<h4 id="_6">十七、数据库工程开发中常见的错误</h4>
 <p>下面这些问题值得在自己的项目中重点检查。</p>
 <table>
 <thead>
@@ -2426,94 +2452,92 @@ ToolRepository.create()
 </table>
 <p>对于 AgentHub 和 Interview-Forge，这些内容比掌握大量冷门 ORM API 更有实际价值。</p>
 <p>本章使用的是结合项目业务抽象出的参考代码，并非对现有仓库数据库访问层的实际审计。</p>
-<hr />
 <h3 id="_7">第三部分：高频面试题与结构化回答</h3>
-<h3 id="q1-orm">Q1. 什么是 ORM？有什么优缺点？</h3>
+<h4 id="q1-orm">Q1. 什么是 ORM？有什么优缺点？</h4>
 <p>ORM 是对象关系映射技术，通过建立程序对象与关系型数据库表之间的映射，使开发者可以使用对象操作完成数据库访问。</p>
 <p>其主要优势是减少重复 SQL 编写，统一数据模型、对象关系和事务管理，提高开发效率。</p>
 <p>其代价是增加了一层抽象，复杂查询可能不够直观，并且容易产生 N+1 查询、隐式加载和不必要的数据读取等性能问题。</p>
 <p>实际开发中通常使用 ORM 完成常规业务操作，对于复杂统计和批量操作可以结合原生 SQL 或 SQLAlchemy Core。</p>
-<h3 id="q2-sqlalchemy-core-orm">Q2. SQLAlchemy Core 和 ORM 有什么区别？</h3>
+<h4 id="q2-sqlalchemy-core-orm">Q2. SQLAlchemy Core 和 ORM 有什么区别？</h4>
 <p>SQLAlchemy Core 主要提供 SQL 表达式构建、数据库连接和执行能力，直接面向表、字段和 SQL 操作。</p>
 <p>ORM 建立在 Core 之上，进一步提供 Python 对象映射、关联关系管理、对象状态跟踪和工作单元机制。</p>
 <p>Core 更适合批量操作和复杂 SQL，ORM 更适合业务实体管理和常规 CRUD，两者可以在同一个项目中混合使用。</p>
-<h3 id="q3-engineconnection-session">Q3. Engine、Connection 和 Session 有什么区别？</h3>
+<h4 id="q3-engineconnection-session">Q3. Engine、Connection 和 Session 有什么区别？</h4>
 <p>Engine 是数据库访问的核心入口，负责组织数据库驱动、方言和连接池，通常在应用进程中长期复用。</p>
 <p>Connection 表示一次数据库连接使用过程，负责执行 SQL 和处理底层事务。</p>
 <p>Session 是 ORM 层的工作单元，负责管理对象状态、跟踪对象变化和控制数据库事务，并通过 Engine 获取数据库连接。</p>
 <p>因此 Engine 属于应用级资源，而 Session 通常属于单次请求或业务工作单元。</p>
-<h3 id="q4-sqlalchemy-flush-commit">Q4. SQLAlchemy 的 flush 和 commit 有什么区别？</h3>
+<h4 id="q4-sqlalchemy-flush-commit">Q4. SQLAlchemy 的 flush 和 commit 有什么区别？</h4>
 <p>flush 用于将 Session 中待处理的对象变化转换为 INSERT、UPDATE、DELETE 等 SQL，并发送给数据库。</p>
 <p>此时修改仍然属于当前事务，可以继续执行其他操作，也可以回滚。</p>
 <p>commit 则用于正式提交事务，并且在提交之前会执行必要的 flush。</p>
 <p>因此 flush 主要解决 ORM 对象与数据库事务内状态的同步问题，commit 解决事务的最终提交问题。</p>
-<h3 id="q5-refresh-expire">Q5. refresh 和 expire 有什么区别？</h3>
+<h4 id="q5-refresh-expire">Q5. refresh 和 expire 有什么区别？</h4>
 <p>refresh 会使对象的指定属性失效，并立即查询数据库重新加载数据。</p>
 <p>expire 则主要标记对象属性已经失效，通常在后续访问时再进行加载。</p>
 <p>两者都用于管理 ORM 对象与数据库之间的状态同步。</p>
 <p>在异步 SQLAlchemy 中，通常优先使用显式 refresh 和适当的预加载策略，避免属性访问时触发隐式 I/O。</p>
-<h3 id="q6-identity-map-unit-of-work">Q6. 什么是 Identity Map 和 Unit of Work？</h3>
+<h4 id="q6-identity-map-unit-of-work">Q6. 什么是 Identity Map 和 Unit of Work？</h4>
 <p>Identity Map 用于管理数据库主键与 Python ORM 对象之间的映射关系，使同一个 Session 中的同一数据库实体通常对应同一个受管理对象。</p>
 <p>Unit of Work 用于跟踪对象的新增、修改和删除，并在 flush 时统一生成必要的 SQL。</p>
 <p>两者共同构成 ORM 对象生命周期管理和自动持久化机制。</p>
-<h3 id="q7-session">Q7. 为什么 Session 不能被多个线程或协程同时共享？</h3>
+<h4 id="q7-session">Q7. 为什么 Session 不能被多个线程或协程同时共享？</h4>
 <p>因为 Session 是一个具有内部可变状态的事务管理对象，其中包含当前事务、数据库连接、对象映射和待提交的修改。</p>
 <p>多个线程或协程同时使用同一个 Session，可能导致事务状态和对象状态发生冲突。</p>
 <p>通常同步应用为每个并发工作线程建立独立 Session，异步应用为每个并发任务建立独立 AsyncSession。</p>
-<h3 id="q8">Q8. 异步数据库访问有什么优势？</h3>
+<h4 id="q8">Q8. 异步数据库访问有什么优势？</h4>
 <p>异步数据库访问允许协程在等待数据库 I/O 时将执行权交还给事件循环，使应用能够继续处理其他任务。</p>
 <p>相比阻塞式访问，它可以提高 I/O 密集型应用的并发处理能力，减少等待期间的线程占用。</p>
 <p>在 FastAPI 项目中，可以通过 AsyncEngine、AsyncSession 和异步 PostgreSQL 驱动实现异步数据库访问。</p>
 <p>数据库自身的查询性能仍然主要由索引、执行计划、资源和并发控制决定。</p>
-<h3 id="q9-fastapi-session">Q9. FastAPI 如何管理数据库 Session？</h3>
+<h4 id="q9-fastapi-session">Q9. FastAPI 如何管理数据库 Session？</h4>
 <p>通常在应用进程中创建统一的 Engine 和 Session 工厂，再通过 FastAPI 的 Depends 和 yield 依赖函数为每个请求提供独立 Session。</p>
 <p>请求处理过程中使用 Session 完成数据访问，在业务层明确管理事务的提交与回滚。</p>
 <p>请求结束后，通过上下文管理器关闭 Session，并释放相关数据库连接资源。</p>
 <p>这种方式可以实现连接复用、请求级会话隔离和统一资源管理。</p>
-<h3 id="q10">Q10. 什么是数据库连接池？为什么需要连接池？</h3>
+<h4 id="q10">Q10. 什么是数据库连接池？为什么需要连接池？</h4>
 <p>数据库连接池是一种复用数据库连接的资源管理机制。</p>
 <p>通过维护可重复使用的连接，避免每次请求都重新建立 TCP 连接、完成数据库认证和初始化相关资源。</p>
 <p>SQLAlchemy 可以通过 pool_size、max_overflow、pool_timeout 等参数控制连接池容量和等待行为。</p>
 <p>连接池的核心价值是减少连接建立开销，同时限制应用使用数据库资源的并发规模。</p>
-<h3 id="q11">Q11. 数据库连接池耗尽了怎么办？</h3>
+<h4 id="q11">Q11. 数据库连接池耗尽了怎么办？</h4>
 <p>首先需要检查是否存在 Session 未关闭、长事务、慢 SQL 或严重锁等待等问题。</p>
 <p>其次，可以通过缩短事务、优化查询、合理控制并发以及修复连接泄漏降低连接占用时间。</p>
 <p>如果数据库仍有足够的资源余量，再根据实际请求负载调整连接池容量。</p>
 <p>对于大量应用实例，可以进一步考虑 PgBouncer 等独立连接池代理，提高数据库连接的复用效率。</p>
-<h3 id="q12-alembic">Q12. 什么是 Alembic？为什么需要数据库迁移？</h3>
+<h4 id="q12-alembic">Q12. 什么是 Alembic？为什么需要数据库迁移？</h4>
 <p>Alembic 是 SQLAlchemy 生态中的数据库迁移工具，用于管理数据库结构的版本演进。</p>
 <p>项目迭代过程中，ORM 模型可能增加字段、修改约束或调整索引，需要通过迁移脚本将已有数据库更新到新结构。</p>
 <p>Alembic 通过 revision、upgrade 和 downgrade 等机制维护迁移版本，使数据库结构能够与应用代码进行协同部署。</p>
 <p>对于大型生产表，还需要考虑数据回填、锁影响和新旧代码兼容性。</p>
-<h3 id="q13-n1">Q13. 什么是 N+1 查询问题？如何解决？</h3>
+<h4 id="q13-n1">Q13. 什么是 N+1 查询问题？如何解决？</h4>
 <p>N+1 查询指先执行一次查询获取 N 条主体记录，随后访问每条记录的关联对象时，又分别执行 N 次额外查询。</p>
 <p>该问题通常由 ORM 的懒加载机制引起，会增加数据库访问次数和网络通信开销。</p>
 <p>可以通过 selectinload 批量加载关联对象，或者通过 joinedload 使用 JOIN 一次性加载相关数据。</p>
 <p>实际选型需要根据关联数据规模和关系类型决定。</p>
-<h3 id="q14-sql">Q14. 什么是 SQL 注入？如何防止？</h3>
+<h4 id="q14-sql">Q14. 什么是 SQL 注入？如何防止？</h4>
 <p>SQL 注入是指外部输入被错误地作为 SQL 结构执行，从而改变原有查询逻辑。</p>
 <p>主要防御方式是参数化查询，将 SQL 语句结构与用户输入值分离，由数据库驱动进行参数绑定。</p>
 <p>对于动态表名、列名和排序方向等结构性参数，应通过白名单进行控制。</p>
 <p>同时应结合数据库最小权限原则、业务权限校验和查询资源限制降低风险。</p>
-<h3 id="q15-repository-service">Q15. Repository 和 Service 有什么区别？</h3>
+<h4 id="q15-repository-service">Q15. Repository 和 Service 有什么区别？</h4>
 <p>Repository 是数据访问层，负责数据库查询、插入、更新等持久化操作。</p>
 <p>Service 是业务逻辑层，负责业务规则校验、流程编排以及事务边界管理。</p>
 <p>在复杂业务中，Service 可以通过同一个 Session 调用多个 Repository，并统一提交或回滚事务，从而保证多个数据库操作具有一致的业务语义。</p>
 <p>这种分层能够提高代码的可维护性、可测试性和业务逻辑复用能力。</p>
-<h3 id="q16-repository-commit">Q16. 为什么不应该在 Repository 中随意 commit？</h3>
+<h4 id="q16-repository-commit">Q16. 为什么不应该在 Repository 中随意 commit？</h4>
 <p>因为一个完整业务操作可能涉及多个 Repository 和多张数据库表。</p>
 <p>如果每个 Repository 都独立提交，就会将同一个业务操作拆成多个独立事务。一旦后续操作失败，已经提交的数据无法通过当前事务统一回滚。</p>
 <p>因此通常由 Service 或 Unit of Work 统一管理事务边界，Repository 负责具体数据操作。</p>
-<h3 id="q17-agent">Q17. 如何设计 Agent 系统中的数据库事务边界？</h3>
+<h4 id="q17-agent">Q17. 如何设计 Agent 系统中的数据库事务边界？</h4>
 <p>我会按照任务生命周期将数据库操作划分为多个短事务。</p>
 <p>首先在任务创建阶段保存请求参数、幂等键和任务记录。</p>
 <p>其次在任务领取阶段通过原子更新或行锁获取执行资格，并提交事务释放连接和锁。</p>
 <p>模型调用、工具执行等耗时操作在数据库事务之外完成。</p>
 <p>最后通过独立事务校验执行资格，保存执行证据和最终结果，并更新业务状态。</p>
 <p>这种方式可以减少长事务和锁竞争，同时结合执行租约、幂等机制和结果核验提高系统可靠性。</p>
-<hr />
 <h3 id="_8">第四部分：本阶段重点总结</h3>
-<h3 id="_9">一、知识掌握优先级</h3>
+<h4 id="_9">一、知识掌握优先级</h4>
 <table>
 <thead>
 <tr>
@@ -2600,7 +2624,7 @@ ToolRepository.create()
 </tr>
 </tbody>
 </table>
-<h3 id="_10">二、最容易混淆的概念</h3>
+<h4 id="_10">二、最容易混淆的概念</h4>
 <table>
 <thead>
 <tr>
@@ -2677,50 +2701,79 @@ ToolRepository.create()
 </tr>
 </tbody>
 </table>
-<h3 id="_11">三、本阶段知识体系</h3>
-<div class="codehilite"><pre><code>Python数据库工程开发
-│
-├── 数据库访问
-│   ├── psycopg / asyncpg
-│   ├── SQLAlchemy Core
-│   └── SQLAlchemy ORM
-│
-├── 核心对象
-│   ├── Engine
-│   ├── Connection
-│   ├── Session
-│   ├── Identity Map
-│   └── Unit of Work
-│
-├── 数据操作
-│   ├── Model定义
-│   ├── CRUD
-│   ├── relationship
-│   ├── flush / commit
-│   └── rollback / refresh
-│
-├── 后端集成
-│   ├── AsyncSession
-│   ├── FastAPI Depends
-│   ├── Pydantic Schema
-│   ├── 连接池
-│   └── PgBouncer
-│
-├── 工程维护
-│   ├── Alembic
-│   ├── 数据库迁移
-│   ├── N+1查询
-│   ├── 预加载
-│   └── SQL注入防护
-│
-└── 项目架构
-    ├── Router
-    ├── Repository
-    ├── Service
-    ├── 事务边界
-    ├── 异步Worker
-    └── 幂等与故障恢复
-</code></pre></div>
+<h4 id="_11">三、本阶段知识体系</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Python数据库工程开发"]
+    n2["数据库访问"]
+    n1 --&gt; n2
+    n3["psycopg / asyncpg"]
+    n2 --&gt; n3
+    n4["SQLAlchemy Core"]
+    n2 --&gt; n4
+    n5["SQLAlchemy ORM"]
+    n2 --&gt; n5
+    n6["核心对象"]
+    n1 --&gt; n6
+    n7["Engine"]
+    n6 --&gt; n7
+    n8["Connection"]
+    n6 --&gt; n8
+    n9["Session"]
+    n6 --&gt; n9
+    n10["Identity Map"]
+    n6 --&gt; n10
+    n11["Unit of Work"]
+    n6 --&gt; n11
+    n12["数据操作"]
+    n1 --&gt; n12
+    n13["Model定义"]
+    n12 --&gt; n13
+    n14["CRUD"]
+    n12 --&gt; n14
+    n15["relationship"]
+    n12 --&gt; n15
+    n16["flush / commit"]
+    n12 --&gt; n16
+    n17["rollback / refresh"]
+    n12 --&gt; n17
+    n18["后端集成"]
+    n1 --&gt; n18
+    n19["AsyncSession"]
+    n18 --&gt; n19
+    n20["FastAPI Depends"]
+    n18 --&gt; n20
+    n21["Pydantic Schema"]
+    n18 --&gt; n21
+    n22["连接池"]
+    n18 --&gt; n22
+    n23["PgBouncer"]
+    n18 --&gt; n23
+    n24["工程维护"]
+    n1 --&gt; n24
+    n25["Alembic"]
+    n24 --&gt; n25
+    n26["数据库迁移"]
+    n24 --&gt; n26
+    n27["N+1查询"]
+    n24 --&gt; n27
+    n28["预加载"]
+    n24 --&gt; n28
+    n29["SQL注入防护"]
+    n24 --&gt; n29
+    n30["项目架构"]
+    n1 --&gt; n30
+    n31["Router"]
+    n30 --&gt; n31
+    n32["Repository"]
+    n30 --&gt; n32
+    n33["Service"]
+    n30 --&gt; n33
+    n34["事务边界"]
+    n30 --&gt; n34
+    n35["异步Worker"]
+    n30 --&gt; n35
+    n36["幂等与故障恢复"]
+    n30 --&gt; n36</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>至此，第六阶段完成。</p>
 <p><strong>第七阶段：AI Agent 项目实战与数据库综合系统设计。</strong></p>
 <p>最后一个阶段重点学习以下内容：</p>
@@ -2734,7 +2787,7 @@ ToolRepository.create()
 <li>PostgreSQL RLS 与多租户权限隔离。</li>
 <li>PostgreSQL、Redis、FastAPI 的整体协同架构。</li>
 </ul>
-<p>这一阶段将把前面所有数据库知识与 AI Agent 工程串联起来。结束后，再统一进行 PostgreSQL 与 MySQL 的查漏补缺、高频面试题去重和系统化整理。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#python-postgresql">一、Python 如何访问 PostgreSQL？</a></li><li class="lv3"><a href="#orm">二、什么是 ORM？</a></li><li class="lv3"><a href="#engineconnectionsession">三、Engine、Connection、Session 的关系</a></li><li class="lv3"><a href="#sqlalchemy-model">四、SQLAlchemy Model：如何定义数据表？</a></li><li class="lv3"><a href="#sqlalchemy-crud">五、SQLAlchemy 的 CRUD 操作</a></li><li class="lv3"><a href="#session">六、Session 的生命周期与事务管理</a></li><li class="lv3"><a href="#_3">七、如何正确处理事务异常？</a></li><li class="lv3"><a href="#_4">八、同步数据库访问与异步数据库访问</a></li><li class="lv3"><a href="#fastapi-sqlalchemy">九、FastAPI 与 SQLAlchemy 集成</a></li><li class="lv3"><a href="#connection-pool">十、数据库连接池（Connection Pool）</a></li><li class="lv3"><a href="#alembic">十一、Alembic：数据库迁移</a></li><li class="lv3"><a href="#n1">十二、N+1 查询问题、懒加载与预加载</a></li><li class="lv3"><a href="#sql">十三、SQL 注入与参数化查询</a></li><li class="lv3"><a href="#sqlalchemy-jsonb-postgresql">十四、SQLAlchemy 中的 JSONB 与 PostgreSQL 特色功能</a></li><li class="lv3"><a href="#_5">第二部分：项目工程架构</a></li><li class="lv3"><a href="#repositoryservicerouter">十五、Repository、Service、Router 分层</a></li><li class="lv3"><a href="#agenthub">十六、结合 AgentHub：可靠的数据库事务边界</a></li><li class="lv3"><a href="#_6">十七、数据库工程开发中常见的错误</a></li><li class="lv3"><a href="#_7">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#q1-orm">Q1. 什么是 ORM？有什么优缺点？</a></li><li class="lv3"><a href="#q2-sqlalchemy-core-orm">Q2. SQLAlchemy Core 和 ORM 有什么区别？</a></li><li class="lv3"><a href="#q3-engineconnection-session">Q3. Engine、Connection 和 Session 有什么区别？</a></li><li class="lv3"><a href="#q4-sqlalchemy-flush-commit">Q4. SQLAlchemy 的 flush 和 commit 有什么区别？</a></li><li class="lv3"><a href="#q5-refresh-expire">Q5. refresh 和 expire 有什么区别？</a></li><li class="lv3"><a href="#q6-identity-map-unit-of-work">Q6. 什么是 Identity Map 和 Unit of Work？</a></li><li class="lv3"><a href="#q7-session">Q7. 为什么 Session 不能被多个线程或协程同时共享？</a></li><li class="lv3"><a href="#q8">Q8. 异步数据库访问有什么优势？</a></li><li class="lv3"><a href="#q9-fastapi-session">Q9. FastAPI 如何管理数据库 Session？</a></li><li class="lv3"><a href="#q10">Q10. 什么是数据库连接池？为什么需要连接池？</a></li><li class="lv3"><a href="#q11">Q11. 数据库连接池耗尽了怎么办？</a></li><li class="lv3"><a href="#q12-alembic">Q12. 什么是 Alembic？为什么需要数据库迁移？</a></li><li class="lv3"><a href="#q13-n1">Q13. 什么是 N+1 查询问题？如何解决？</a></li><li class="lv3"><a href="#q14-sql">Q14. 什么是 SQL 注入？如何防止？</a></li><li class="lv3"><a href="#q15-repository-service">Q15. Repository 和 Service 有什么区别？</a></li><li class="lv3"><a href="#q16-repository-commit">Q16. 为什么不应该在 Repository 中随意 commit？</a></li><li class="lv3"><a href="#q17-agent">Q17. 如何设计 Agent 系统中的数据库事务边界？</a></li><li class="lv3"><a href="#_8">第四部分：本阶段重点总结</a></li><li class="lv3"><a href="#_9">一、知识掌握优先级</a></li><li class="lv3"><a href="#_10">二、最容易混淆的概念</a></li><li class="lv3"><a href="#_11">三、本阶段知识体系</a></li></ul></div></aside></div>'
+<p>这一阶段将把前面所有数据库知识与 AI Agent 工程串联起来。结束后，再统一进行 PostgreSQL 与 MySQL 的查漏补缺、高频面试题去重和系统化整理。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#_5">第二部分：项目工程架构</a></li><li class="lv3"><a href="#_7">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#_8">第四部分：本阶段重点总结</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="postgresql:08",moduleId="postgresql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
