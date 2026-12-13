@@ -174,7 +174,9 @@ def tier_badges(body_html: str) -> str:
 
 
 QA_CSS = """<style>
-.reader-body.qa-page{background:#f5f7fa;padding:16px 18px 40px;border-radius:14px}
+.reader-body.qa-page{background:#f5f7fa;padding:16px 18px 40px;border-radius:14px;max-width:none}
+@media(min-width:1441px){.chapter-shell.site-shell-cols{width:calc(100% - 40px)!important}}
+@media(min-width:1800px){.chapter-shell.site-shell-cols{grid-template-columns:240px minmax(0,1fr) 300px!important}}
 .qa-toolbar{position:sticky;top:0;z-index:6;display:flex;gap:16px;flex-wrap:wrap;align-items:center;background:rgba(245,247,250,.94);backdrop-filter:blur(6px);padding:10px 4px;margin:-6px 0 14px;border-bottom:1px solid var(--line)}
 .qa-toolbar .grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .qa-toolbar .lbl{font-size:12px;color:var(--muted)}
@@ -489,7 +491,7 @@ document.querySelectorAll('.toc a[href^="#"]').forEach(function(a){
             f'<span aria-current="page">{html.escape(title)}</span></nav>'
             f'<div class="module-meta">{html.escape(BOOK_CATEGORY)} · 第 {idx} / {total} 章 · <span class="muted">仅本人可见</span></div>'
             f'<h1>{html.escape(title)}</h1><div class="reader-grid"><div class="reader-body qa-page" data-mode="read" data-filter="all">{body_html}</div></div>'
-            f'<nav class="chapter-nav" aria-label="章节导航">{prev}<a class="nav-toc" href="index.html">目录</a>{nxt}</nav>'
+            f'<nav class="chapter-nav" aria-label="章节导航">{prev}<a class="nav-toc" href="index.html">目录</a><a class="nav-toc" href="mock.html">模拟</a>{nxt}</nav>'
             f'</main>{right}</div>{copy_js}{qa_cfg}{QA_JS}</body></html>\n')
 
 
@@ -510,13 +512,15 @@ def index_page(chapters):
            '.chapter-topic{font-size:12px;color:var(--muted)}.chapter-tier{margin:6px 0 0;display:flex;gap:6px;flex-wrap:wrap}'
            '.chapter-tier .badge{font:700 11px/1 var(--font-mono,monospace);padding:3px 7px;border-radius:6px}'
            '.chapter-tier .tier-p0{background:#e7f6ee;color:#0f7a4b}.chapter-tier .tier-p1{background:#eef2ff;color:#3b45b5}.chapter-tier .tier-p2{background:#f4f5f8;color:#647188}'
-           '.chapter-foot{margin-top:auto;padding-top:10px}.chapter-link{font-size:13px;font-weight:600;color:var(--brand);text-decoration:none}</style>')
+           '.chapter-foot{margin-top:auto;padding-top:10px}.chapter-link{font-size:13px;font-weight:600;color:var(--brand);text-decoration:none}'
+           '.mock-entry{display:inline-block;margin-top:6px;padding:9px 16px;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;text-decoration:none}</style>')
     return ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<meta name="color-scheme" content="light dark"><title>{html.escape(BOOK_TITLE)}</title>'
             f'<link rel="stylesheet" href="../assets/library.css?v={LIBRARY_CSS_VERSION}">{css}</head><body><div class="shell">'
             f'{topbar()}<header class="module-hero"><div><h1>{html.escape(BOOK_TITLE)}</h1>'
             f'<div class="module-sub">{html.escape(BOOK_CATEGORY)} · {len(chapters)} 章 · 仅本人可见</div>'
-            f'<div class="module-about">{html.escape(BOOK_ABOUT)}</div></div>'
+            f'<div class="module-about">{html.escape(BOOK_ABOUT)}</div>'
+            f'<div><a class="mock-entry" href="mock.html">🎯 模拟练习（力扣 / 面试题）</a></div></div>'
             f'<div class="module-stats"><div class="stat"><span>章节</span><strong>{len(chapters)}</strong></div>'
             f'<div class="stat"><span>题目</span><strong>{sum(c["p0"]+c["p1"]+c["p2"] for c in chapters)}</strong></div></div></header>'
             f'<section class="chapter-grid" id="chapterGrid">{"".join(cards)}</section></div></body></html>\n')
@@ -529,6 +533,133 @@ def toc_from_html(body_html):
         txt = re.sub("<[^>]+>", "", txt).replace("*", "")
         lis.append(f'<li class="lv{lv}"><a href="#{hid}">{txt}</a></li>')
     return "<ul>" + "".join(lis) + "</ul>" if lis else '<ul><li class="toc-empty">本页暂无小节</li></ul>'
+
+
+def mock_page():
+    return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>模拟练习 · 面试题库</title>
+<link rel="stylesheet" href="../assets/library.css">
+<style>
+.mk-wrap{max-width:900px;margin:0 auto;padding:18px}
+.mk-panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:16px 0;box-shadow:0 8px 24px rgba(31,42,68,.06)}
+.mk-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.mk-row .lbl{font-size:13px;color:var(--muted);min-width:52px}
+.mk-seg button,.mk-chip{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer}
+.mk-seg button.active,.mk-chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.mk-chip{font-size:12.5px;padding:5px 11px}
+.mk-select{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;padding:7px 10px;font:inherit}
+.mk-start{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:11px 22px;font:inherit;font-weight:700;cursor:pointer}
+.mk-note{color:var(--muted);font-size:13px}
+.mk-runner-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:14px;margin-bottom:10px}
+.mk-timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--brand)}
+.mk-q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px 28px;min-height:180px}
+.mk-q .qid{font-family:var(--font-mono,monospace);color:var(--brand);background:var(--brand-soft);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}
+.mk-q h2{font-size:20px;line-height:1.5;margin:12px 0 14px}
+.mk-hint{color:var(--muted);font-size:14px;line-height:1.7;border-left:3px solid var(--line);padding-left:12px;margin:12px 0}
+.mk-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.mk-actions button{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 16px;font:inherit;cursor:pointer}
+.mk-actions .primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.mk-actions .ghost{color:var(--muted)}
+.mk-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+.mk-tag{font-size:12px;color:var(--muted);margin-left:8px}
+@media(max-width:640px){.mk-wrap{padding:10px}.mk-panel,.mk-q{padding:16px}}
+</style></head>
+<body><div class="shell">__TOPBAR__
+<main class="mk-wrap">
+  <h1>模拟练习</h1>
+  <p class="mk-note">选择「力扣 Hot 100」或「面试题」出题；面试题支持按模块与 P0/P1/P2 重点筛选，倒计时作答、完成后出报告。</p>
+
+  <section class="mk-panel" id="mkSetup">
+    <div class="mk-row"><span class="lbl">来源</span>
+      <span class="mk-seg"><button type="button" data-src="qa" class="active">面试题</button><button type="button" data-src="hot100">力扣 Hot100</button></span>
+    </div>
+    <div id="mkQaOpts">
+      <div class="mk-row"><span class="lbl">模块</span><span id="mkModules" class="mk-row" style="margin:0"></span></div>
+      <div class="mk-row"><span class="lbl">重点</span>
+        <button type="button" class="mk-chip on" data-pri="P0">P0</button>
+        <button type="button" class="mk-chip on" data-pri="P1">P1</button>
+        <button type="button" class="mk-chip on" data-pri="P2">P2</button>
+      </div>
+    </div>
+    <div class="mk-row"><span class="lbl">题量</span>
+      <select id="mkCount" class="mk-select"><option value="5">5 题</option><option value="10" selected>10 题</option><option value="20">20 题</option><option value="50">50 题</option></select>
+      <span class="lbl">时长</span>
+      <select id="mkTime" class="mk-select"><option value="5">5 分钟</option><option value="10" selected>10 分钟</option><option value="20">20 分钟</option><option value="30">30 分钟</option><option value="0">不限时</option></select>
+    </div>
+    <div class="mk-row"><button type="button" class="mk-start" id="mkStart">开始模拟</button><span id="mkPool" class="mk-note"></span></div>
+  </section>
+
+  <section id="mkRunner" hidden>
+    <div class="mk-runner-head"><span id="mkProg">第 1 / 1 题</span><span class="mk-timer" id="mkTimer">--:--</span><span style="flex:1"></span><button type="button" class="mk-chip" id="mkEnd">提前结束</button></div>
+    <div class="mk-q" id="mkQ"></div>
+    <div class="mk-actions"><button type="button" class="primary" id="mkDone">完成，下一题</button><button type="button" class="ghost" id="mkSkip">跳过</button></div>
+  </section>
+
+  <section id="mkReport" hidden><div class="mk-card" id="mkReportBody"></div><div class="mk-actions"><button type="button" class="primary" id="mkAgain">再来一次</button><a class="mk-chip" href="index.html">返回题库</a></div></section>
+</main></div>
+<script>
+(function(){
+  var S={src:'qa',qa:null,hot:null,pri:{P0:true,P1:true,P2:true},mods:{},queue:[],idx:0,left:0,timer:null,done:[],skipped:[],total:0};
+  function $(id){return document.getElementById(id)}
+  function esc(s){var d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
+  document.querySelectorAll('.mk-seg button').forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll('.mk-seg button').forEach(function(x){x.classList.remove('active')});b.classList.add('active');S.src=b.getAttribute('data-src');
+    $('mkQaOpts').style.display=(S.src==='qa')?'':'none'; updatePool();
+  })});
+  document.querySelectorAll('[data-pri]').forEach(function(b){b.addEventListener('click',function(){var p=b.getAttribute('data-pri');S.pri[p]=!S.pri[p];b.classList.toggle('on',S.pri[p]);updatePool();})});
+  function loadQA(){ if(S.qa) return Promise.resolve(S.qa); return fetch('qa-index.json',{credentials:'same-origin',cache:'force-cache'}).then(function(r){return r.json()}).then(function(d){
+    S.qa=Object.keys(d).map(function(qid){var v=d[qid];return {qid:qid,title:v.t,hint:v.s,url:v.f+'#'+v.a,pri:v.p,mod:v.c||''}});
+    var mods={};S.qa.forEach(function(q){mods[q.mod]=(mods[q.mod]||0)+1});S.mods=mods;
+    var box=$('mkModules');box.innerHTML='';Object.keys(mods).sort().forEach(function(m){var b=document.createElement('button');b.type='button';b.className='mk-chip on';b.textContent=m+'('+mods[m]+')';b.setAttribute('data-mod',m);b.addEventListener('click',function(){var on=b.classList.toggle('on');if(on)delete S.modsOff[m];else (S.modsOff=S.modsOff||{})[m]=1;updatePool();});box.appendChild(b);});
+    return S.qa;
+  })}
+  function loadHot(){ if(S.hot) return Promise.resolve(S.hot); return fetch('/library/manifest.json',{credentials:'same-origin',cache:'force-cache'}).then(function(r){return r.json()}).then(function(d){
+    var m=(d.modules||[]).filter(function(x){return x.id==='hot100'})[0];var chs=(m&&m.chapters)||[];
+    S.hot=chs.map(function(c){var u=c.url;if(u.indexOf('http')!==0){u=new URL(u,location.origin+'/library/').href;}return {qid:String(c.id).replace(/^hot100:/,''),title:c.title,url:u,pri:'',mod:'Hot100'}});
+    return S.hot;
+  })}
+  function pool(){
+    if(S.src==='hot100') return (S.hot||[]).slice();
+    var off=S.modsOff||{};
+    return (S.qa||[]).filter(function(q){ return S.pri[q.pri] && !off[q.mod]; });
+  }
+  function updatePool(){ var n=0; if(S.src==='qa'&&S.qa)n=pool().length; else if(S.src==='hot100'&&S.hot)n=pool().length; $('mkPool').textContent=n?('可选 '+n+' 题'):''; }
+  function fmt(t){var m=Math.floor(t/60),s=t%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s}
+  function start(){
+    var load=S.src==='hot100'?loadHot():loadQA();
+    load.then(function(){ var p=pool(); if(!p.length){alert('当前筛选没有题目');return;}
+      var n=parseInt($('mkCount').value,10)||10; p=p.slice(); for(var i=p.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=p[i];p[i]=p[j];p[j]=t;}
+      S.queue=p.slice(0,n); S.total=S.queue.length; S.idx=0; S.done=[]; S.skipped=[];
+      var mins=parseInt($('mkTime').value,10)||0; S.left=mins*60;
+      $('mkSetup').hidden=true; $('mkReport').hidden=true; $('mkRunner').hidden=false;
+      if(S.timer)clearInterval(S.timer);
+      if(S.left>0){ $('mkTimer').textContent=fmt(S.left); S.timer=setInterval(function(){S.left--; $('mkTimer').textContent=fmt(Math.max(0,S.left)); if(S.left<=0){clearInterval(S.timer);finish();}},1000);} else { $('mkTimer').textContent='不限时'; }
+      render();
+    }).catch(function(){alert('加载题目失败，请检查网络后重试');});
+  }
+  function render(){ var q=S.queue[S.idx]; if(!q){finish();return;} $('mkProg').textContent='第 '+(S.idx+1)+' / '+S.total+' 题';
+    var html='<div><span class="qid">'+esc(q.qid)+'</span>'+(q.pri?'<span class="mk-tag">'+esc(q.pri)+'</span>':'')+'</div><h2>'+esc(q.title)+'</h2>';
+    if(S.src==='qa'){ html+='<button type="button" class="mk-chip" id="mkHintBtn">显示要点提示</button><div class="mk-hint" id="mkHint" hidden>'+esc(q.hint||'')+'</div>'; }
+    html+='<div class="mk-actions"><a class="mk-chip" target="_blank" rel="noopener" href="'+esc(q.url)+'">打开'+(S.src==='qa'?'答案/原题':'题面')+'</a></div>';
+    $('mkQ').innerHTML=html;
+    var hb=$('mkHintBtn'); if(hb) hb.addEventListener('click',function(){var h=$('mkHint'); if(h.hidden){h.hidden=false;hb.textContent='隐藏要点提示';}else{h.hidden=true;hb.textContent='显示要点提示';}});
+  }
+  function next(skip){ var q=S.queue[S.idx]; if(!q)return; (skip?S.skipped:S.done).push(q); S.idx++; if(S.idx>=S.total){finish();}else{render();} }
+  function finish(){ if(S.timer)clearInterval(S.timer);
+    var used=(parseInt($('mkTime').value,10)||0)*60 - Math.max(0,S.left); var usedTxt=(parseInt($('mkTime').value,10)||0)?fmt(used):'—';
+    var rows=S.done.map(function(q){return '<li>✔ '+esc(q.qid)+' '+esc(q.title)+'</li>'}).concat(S.skipped.map(function(q){return '<li>⏭ '+esc(q.qid)+' '+esc(q.title)+'</li>'})).join('');
+    $('mkRunner').hidden=true; $('mkReport').hidden=false;
+    $('mkReportBody').innerHTML='<h2>模拟完成</h2><p>完成 <b>'+S.done.length+'</b> 题 · 跳过 <b>'+S.skipped.length+'</b> 题 · 用时 <b>'+usedTxt+'</b></p><ul style="line-height:1.9">'+rows+'</ul>';
+  }
+  $('mkStart').addEventListener('click',start);
+  $('mkDone').addEventListener('click',function(){next(false)});
+  $('mkSkip').addEventListener('click',function(){next(true)});
+  $('mkEnd').addEventListener('click',finish);
+  $('mkAgain').addEventListener('click',function(){ $('mkReport').hidden=true; $('mkSetup').hidden=false; updatePool(); });
+  loadQA().then(updatePool).catch(function(){});
+})();
+</script></body></html>"""
 
 
 def build(source: Path, outdir: Path):
@@ -585,13 +716,15 @@ def build(source: Path, outdir: Path):
             content_html = TOOLBAR + content_html
             toc_html = questions_toc(questions)
             for q in questions:
-                qa_index[q["qid"]] = {"f": c["href"], "a": q["anchor"], "t": q["title"], "s": q.get("snippet", "")}
+                qa_index[q["qid"]] = {"f": c["href"], "a": q["anchor"], "t": q["title"],
+                                      "s": q.get("snippet", ""), "p": q["priority"], "c": c["title"]}
         else:
             toc_html = toc_from_html(body_html)
         (outdir / c["href"]).write_text(
             chapter_page(c["index"], len(chapters), c["title"], c["topic"], content_html, toc_html, chapters),
             encoding="utf-8")
     (outdir / "qa-index.json").write_text(json.dumps(qa_index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (outdir / "mock.html").write_text(mock_page().replace("__TOPBAR__", topbar()), encoding="utf-8")
     (outdir / "index.html").write_text(index_page(chapters), encoding="utf-8")
     print(f"built {len(chapters)} chapters -> {outdir}")
     for c in chapters:

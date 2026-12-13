@@ -167,7 +167,7 @@ def interview_qa_resource(request: Request, path: str):
     qa = _interview_qa_dir()
     if qa is None:
         return support.error_response("私有面试笔记尚未配置", 503, headers=REPORT_HEADERS)
-    if path == "index.html" or re.fullmatch(r"chapter-\d{2}\.html", path):
+    if path == "index.html" or path == "mock.html" or re.fullmatch(r"chapter-\d{2}\.html", path):
         media_type = "text/html"
     elif path == "assets/reader.css":
         media_type = "text/css"
