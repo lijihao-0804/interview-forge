@@ -8,7 +8,7 @@ The output is deployed to a private directory OUTSIDE the public repo and is
 served only to the permanent super admin.
 """
 from __future__ import annotations
-import argparse, html, re, sys
+import argparse, html, json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,6 +62,46 @@ def demote_h1(body: str) -> str:
         if not inf and re.match(r"^#\s+\S", l):
             l = "## " + l[2:]
         out.append(l)
+    return "\n".join(out)
+
+
+_TITLE_MAP = None
+_LINK_RE = re.compile(r"\[([^\]]*)\]\((https?://[^)\s]+)\)")
+
+def load_title_map():
+    global _TITLE_MAP
+    if _TITLE_MAP is not None:
+        return _TITLE_MAP
+    mp = {}
+    try:
+        manifest = json.loads((ROOT / "library" / "manifest.json").read_text(encoding="utf-8"))
+        for mod in manifest.get("modules", []):
+            for c in mod.get("chapters", []):
+                u = c.get("url")
+                if u:
+                    mp[u] = c.get("title") or ""
+    except Exception:
+        pass
+    _TITLE_MAP = mp
+    return mp
+
+
+def expand_read_links(text: str, mp: dict) -> str:
+    """Rewrite `小林延伸阅读：[工具调用·18](url)、…` into a one-link-per-line list
+    using the real article titles (resolved from the library manifest)."""
+    out = []
+    for line in text.split("\n"):
+        if "小林延伸阅读" in line and "](" in line:
+            links = _LINK_RE.findall(line)
+            if links:
+                out.append("**小林延伸阅读：**")
+                for label, url in links:
+                    m = re.search(r"/library/([^)\s#?]+)", url)
+                    key = m.group(1) if m else ""
+                    title = mp.get(key) or label
+                    out.append(f"- [{title}]({url})")
+                continue
+        out.append(line)
     return "\n".join(out)
 
 
@@ -204,7 +244,9 @@ def build(source: Path, outdir: Path):
     raw = [(t, b) for (t, b) in raw if not any(p in t for p in HIDE_PREFIX)]
     chapters = []
     # build chapter metadata first (for rail/href)
+    mp = load_title_map()
     for i, (title, body) in enumerate(raw, 1):
+        body = expand_read_links(body, mp)
         p0, p1, p2 = tier_counts(body)
         if p0 + p1 + p2 == 0:
             p0 = title_count(title)  # 项目专项等无 P 分级的章，用标题里的题量兜底
