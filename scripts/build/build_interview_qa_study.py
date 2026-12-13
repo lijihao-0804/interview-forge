@@ -95,11 +95,13 @@ def expand_read_links(text: str, mp: dict) -> str:
             links = _LINK_RE.findall(line)
             if links:
                 out.append("**小林延伸阅读：**")
+                out.append("")
                 for label, url in links:
                     m = re.search(r"/library/([^)\s#?]+)", url)
                     key = m.group(1) if m else ""
                     title = mp.get(key) or label
                     out.append(f"- [{title}]({url})")
+                out.append("")
                 continue
         out.append(line)
     return "\n".join(out)
@@ -112,7 +114,15 @@ def tier_counts(body: str):
             nums = re.findall(r"(\d+)\s*(?:题|道)", m.group(0))
             s += int(nums[0]) if nums else 1
         return s
-    return total("P0"), total("P1"), total("P2")
+    p0, p1, p2 = total("P0"), total("P1"), total("P2")
+    if p0 + p1 + p2 == 0:
+        # 项目题用 `#### AH01｜P0｜…` 形式标注优先级
+        for tag, name in (("P0", "p0"), ("P1", "p1"), ("P2", "p2")):
+            n = len(re.findall(rf"(?m)^#{{4}}\s*[A-Z]{{2}}\d{{2}}\s*[｜|]\s*{tag}\b", body))
+            if name == "p0": p0 = n
+            elif name == "p1": p1 = n
+            else: p2 = n
+    return p0, p1, p2
 
 
 def title_count(title: str) -> int:
@@ -240,8 +250,26 @@ def build(source: Path, outdir: Path):
     text = source.read_text(encoding="utf-8")
     raw = split_chapters(text)
     # 1–5 节是导读/维护/目录/入口题/知识衍生关系等“非学习正文”，按用户要求不显示。
-    HIDE_PREFIX = ("更新与长期维护", "使用说明", "第一轮：32", "模块目录与题量", "核心知识的衍生关系", "逐章归并索引")
+    HIDE_PREFIX = ("更新与长期维护", "使用说明", "第一轮：32", "模块目录与题量", "核心知识的衍生关系", "逐章归并索引", "复习与自测记录")
     raw = [(t, b) for (t, b) in raw if not any(p in t for p in HIDE_PREFIX)]
+    # 把「三个项目专项深挖」按项目拆成三章（一个项目一章）
+    split_raw = []
+    done = False
+    for t, b in raw:
+        if (not done) and ("三个项目专项深挖" in t):
+            lines = b.split("\n")
+            def _find(prefix):
+                return next((i for i, l in enumerate(lines) if l.startswith(prefix)), None)
+            i4 = _find("### 四、Interview-Forge")
+            i6 = _find("### 六、VoltEdu")
+            if i4 is not None and i6 is not None:
+                split_raw.append(("AgentHub 项目专项深挖", "\n".join(lines[:i4]).strip()))
+                split_raw.append(("Interview-Forge 项目专项深挖", "\n".join(lines[i4:i6]).strip()))
+                split_raw.append(("VoltEdu 项目专项深挖", "\n".join(lines[i6:]).strip()))
+                done = True
+                continue
+        split_raw.append((t, b))
+    raw = split_raw
     chapters = []
     # build chapter metadata first (for rail/href)
     mp = load_title_map()
