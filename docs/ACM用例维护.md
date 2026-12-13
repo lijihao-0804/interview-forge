@@ -43,7 +43,7 @@ python scripts/check/check_acm_cases.py --language both
 
 ## Hot 100 两卷的站内提交评测
 
-`data/acm/hot100.json` 和 `data/acm/hot200-extra.json` 分别提供第一卷和第二卷的正式判题用例。两卷各 100 题；Hot 100 现有 332 组输入，Hot 200 补充题约 370 组（含从力扣公开示例补充的用例）。每一行输入是一个 JSON 参数，每次运行输出一个 JSON 值；链表、树、操作序列和多解排序等约定见各题的 `case_note`。
+`data/acm/hot100.json` 和 `data/acm/hot200-extra.json` 分别提供第一卷和第二卷的正式判题用例。两卷各 100 题；Hot 100 现有 332 组输入，Hot 200 补充题约 600 组（含力扣公开示例和经差分校验的随机用例）。每一行输入是一个 JSON 参数，每次运行输出一个 JSON 值；链表、树、操作序列和多解排序等约定见各题的 `case_note`。
 
 ```powershell
 python -m scripts.check.check_native_acm_references --report logs/native-acm-check/full.jsonl
@@ -66,3 +66,18 @@ Hot 200 补充题全部是力扣会员题，原站链接对普通用户不可用
 
 - `python -m scripts.maintenance.enrich_hot200 --statements --examples` 从 doocs/leetcode 镜像取官方中文题面（有图才写入 `books/hot200-extra/statements/<题号>.md`，图片下载到 `assets/leetcode/`），并用力扣公开 `exampleTestcases` 追加补充用例，期望值由本站 Python 参考解现算。
 - **Python 允许并鼓励使用递归**：不存在「Python 不许递归」的约束。需要深链时提高 `sys.setrecursionlimit`，不要为了规避递归而改写成显式栈。`tests/test_core_judge.py::test_recursion_is_allowed_in_python_solutions` 守卫该约定；250、298、333 等树题已改回递归写法作为示范。
+
+## 题解正确性交叉验证与用例扩容
+
+单靠“参考解跑自己生成的期望值”无法发现参考解自身的 bug，因此补充了独立的差分校验：
+
+- `scripts/check/doocs_crosscheck.py`：把每题本站 Python 参考解与 doocs/leetcode 的**另一套独立实现**在全部公开用例上逐例比对，输出不一致项。
+- `scripts/check/fuzz_hot200.py`：按题目参数形状随机生成合法输入，做差分 fuzz。默认每个问题在自己子进程里运行（`--timeout` 隔离死循环），只有两边结果一致（`--harvest` 时）才作为可信用例写回 `data/acm/hot200-extra.json`，`source` 标记为 `generated`。约束严格的问题（有序数组、区间、计数、BST 等）使用专门生成器构造合法实例；设计类/交互类/多解编码题不做自动生成。
+- 交叉验证结论：在 591 组既有合法用例（含新增生成用例）上，本站 Python 参考解与 doocs 独立实现仅 3 处不一致，均为题目允许多个合法答案（271 编码方案、471 最短编码并列），非参考解 bug；`check_native_acm_references --volume hot200 --language java` 对全部 606 组用例逐例运行本站 Java 参考解，**606/606 通过**。随机 fuzz 中出现的所有差异都已用合法输入复核，确认是非法实例（负数窗口、未排序数组、非 BST、词不在词典等）导致，而非题解错误。
+- 安全题随机用例只在两侧实现一致时才写回题库（`source:"generated"`）。设计类/交互类/多解编码题不做自动生成，保留人工审核用例或用「题面样例」补足。
+
+```powershell
+python -m scripts.check.doocs_crosscheck --report logs/doocs.jsonl
+python -m scripts.check.fuzz_hot200 --cases 60 --report logs/fuzz.jsonl
+python -m scripts.check.fuzz_hot200 --harvest --cases 100 --add 6 --pid 250 --pid 711
+```
