@@ -65,4 +65,4 @@ Hot 200 补充题全部是力扣会员题，原站链接对普通用户不可用
 ## 题面配图、补充用例与递归
 
 - `python -m scripts.maintenance.enrich_hot200 --statements --examples` 从 doocs/leetcode 镜像取官方中文题面（有图才写入 `books/hot200-extra/statements/<题号>.md`，图片下载到 `assets/leetcode/`），并用力扣公开 `exampleTestcases` 追加补充用例，期望值由本站 Python 参考解现算。
-- **Python 允许并鼓励使用递归**：不存在「Python 不许递归」的约束。需要深链时提高 `sys.setrecursionlimit`，不要为了规避递归而改写成显式栈。`tests/test_core_judge.py::test_recursion_is_allowed_in_python_solutions` 守卫该约定。
+- **Python 允许并鼓励使用递归**：不存在「Python 不许递归」的约束。需要深链时提高 `sys.setrecursionlimit`，不要为了规避递归而改写成显式栈。`tests/test_core_judge.py::test_recursion_is_allowed_in_python_solutions` 守卫该约定；250、298、333 等树题已改回递归写法作为示范。
