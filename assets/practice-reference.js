@@ -78,10 +78,7 @@
       note.className = 'acm-panel';
       note.innerHTML = '<div class="panel-header"><span class="panel-title">核心代码模式</span></div>' +
         '<div class="panel-body" style="padding:16px;line-height:1.75">' +
-        '只需补全左侧函数 / 类的方法，<strong>无需编写任何输入输出解析</strong>。' +
-        '点击「提交评测」后，系统用内置用例调用你的方法，按返回值逐例判定；' +
-        '像力扣一样只见函数签名，不必自己读 stdin 或打印结果。' +
-        (context.signature ? '<br><br>方法签名：<code>' + context.signature + '</code>' : '') +
+        (context.signature ? '方法签名：<code>' + context.signature + '</code>' : '') +
         '</div>';
       right.insertBefore(note, right.firstChild);
     }
@@ -122,12 +119,11 @@
     var info = $('suite-info');
     if (context) {
       var statement = items.filter(function (s) { return s.source !== 'supplemental'; }).length;
-      info.textContent = '本题共 ' + items.length + ' 组公开用例，含 ' + statement + ' 组题面样例和 ' + (items.length - statement) + ' 组站内补充。';
-      if (isCore()) info.textContent += '';
-      if (context.checker && context.checker.mode === 'manual') info.textContent += '本题输出需人工核对。';
+      info.textContent = '共 ' + items.length + ' 组用例';
+      if (context.checker && context.checker.mode === 'manual') info.textContent += '';
       if (context.case_note) info.textContent += ' ' + context.case_note;
     } else {
-      info.textContent = '「' + templates[currentTemplate].title + '」共有 ' + items.length + ' 组模板样例。';
+      info.textContent = '共 ' + items.length + ' 组用例';
     }
     $('sample-prompt').textContent = context ? '' : templates[currentTemplate].prompt;
     $('sample-prompt').hidden = Boolean(context);
