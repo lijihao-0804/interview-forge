@@ -16,7 +16,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from scripts.build.build_library import render_markdown, LIBRARY_CSS_VERSION, ASSET_VERSION  # noqa: E402
 
-BOOK_TITLE = "吉豪 · 智能体开发与 AI 后端 结构化面试知识库"
+BOOK_TITLE = "智能体开发与 AI 后端 结构化面试知识库"
 BOOK_CATEGORY = "项目学习笔记"
 BOOK_ABOUT = ("个人结构化面试答案与项目深挖知识库（持续维护）。按主题分章，章内按 P0 必学主干 / "
               "P1 重要延伸 / P2 非重点三级标注重点，便于先抓主干再补细节。仅本人可见。")

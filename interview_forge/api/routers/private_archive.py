@@ -217,7 +217,7 @@ def archive_status(request: Request):
     qa = _interview_qa_dir()
     if qa is not None and (qa / "index.html").is_file():
         entries = result.setdefault("entries", [result["entry"]] if available else [])
-        entries.append({"title": "吉豪 · 智能体开发与 AI 后端 面试知识库",
+        entries.append({"title": "智能体开发与 AI 后端 面试知识库",
                         "description": "个人结构化面试答案与项目深挖 · 分章 · P0/P1/P2 重点标注 · 仅本人可见",
                         "url": INTERVIEW_QA_URL})
     return support.json_response(result, headers=HEADERS)
