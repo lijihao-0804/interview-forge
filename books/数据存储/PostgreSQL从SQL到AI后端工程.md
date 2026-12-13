@@ -49,21 +49,22 @@
 
 ```mermaid
 flowchart TD
-    R["PostgreSQL 从 SQL 到 AI 后端"] --> A["0 学习地图"]
-    R --> B["1 基础与 SQL"]
-    R --> C["2 表设计与建模"]
-    R --> D["3 索引原理"]
-    R --> E["4 查询优化"]
-    R --> F["5 事务与 ACID"]
-    R --> G["6 隔离级别与 MVCC"]
-    R --> H["7 锁与并发控制"]
-    R --> I["8 存储 WAL 与高可用"]
-    R --> J["9 Python 与 SQLAlchemy"]
-    R --> K["10 AI Agent 实战"]
-    D --> D1["B+ 树 联合索引 覆盖索引"]
-    G --> G1["xmin xmax 快照 ReadView"]
-    H --> H1["行锁 间隙锁 SKIP LOCKED"]
-    K --> K1["评测 幂等 Outbox RLS pgvector"]
+    R["PostgreSQL 从 SQL 到 AI 后端"]
+    R --> C0["0 学习地图"]
+    C0 --> C1["1 基础与 SQL"]
+    C1 --> C2["2 表设计与建模"]
+    C2 --> C3["3 索引原理"]
+    C3 --> C3a["B+ 树 / 联合索引 / 覆盖索引"]
+    C3a --> C4["4 查询优化"]
+    C4 --> C5["5 事务与 ACID"]
+    C5 --> C6["6 隔离级别与 MVCC"]
+    C6 --> C6a["xmin / xmax / 快照 / ReadView"]
+    C6a --> C7["7 锁与并发控制"]
+    C7 --> C7a["行锁 / 间隙锁 / SKIP LOCKED"]
+    C7a --> C8["8 存储 WAL 与高可用"]
+    C8 --> C9["9 Python 与 SQLAlchemy"]
+    C9 --> C10["10 AI Agent 实战"]
+    C10 --> C10a["评测 / 幂等 / Outbox / RLS / pgvector"]
 ```
 
 ### 0.3 学习方法
@@ -314,9 +315,7 @@ flowchart TD
     A["联合索引 tenant_id, status, created_at"] --> B["先按 tenant_id 排序"]
     B --> C["tenant_id 相同再按 status 排序"]
     C --> D["前两者相同再按 created_at 排序"]
-    D --> E["WHERE tenant_id 等值 高效使用前缀"]
-    D --> F["WHERE tenant_id 和 status 等值 用前两列"]
-    D --> G["WHERE 只给 status 无法定位连续区间"]
+    D --> EFG["tenant_id 等值 → 用前缀<br/>tenant_id + status 等值 → 用前两列<br/>只给 status → 无连续定位区间"]
 ```
 
 要点：

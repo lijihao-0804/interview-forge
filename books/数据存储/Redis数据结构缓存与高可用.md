@@ -45,16 +45,17 @@
 
 ```mermaid
 flowchart TD
-    R["Redis"] --> A["数据结构与模型"]
-    R --> B["缓存与一致性"]
-    R --> C["并发控制"]
-    R --> D["异步任务"]
-    R --> E["可靠性与高可用"]
+    R["Redis"]
+    R --> A["数据结构与模型"]
     A --> A1["五种类型 / 底层编码"]
-    B --> B1["Cache Aside / 三兄弟"]
+    A1 --> B["缓存与一致性"]
+    B --> B1["Cache Aside / 缓存三兄弟"]
+    B1 --> C["并发控制"]
     C --> C1["原子操作 / 分布式锁 / 限流"]
+    C1 --> D["异步任务"]
     D --> D1["Stream / PubSub / Celery"]
-    E --> E1["RDB/AOF / 主从哨兵集群"]
+    D1 --> E["可靠性与高可用"]
+    E --> E1["RDB/AOF / 主从 / 哨兵 / 集群"]
 ```
 
 ### 0.3 三条学习主线
@@ -530,12 +531,8 @@ flowchart TD
     A --> D["数据库: 建任务记录 + Outbox"]
     A --> Q["Redis Stream 任务队列"]
     Q --> W["Worker 原子领取"]
-    W --> E1["Agent 批量评测"]
-    W --> E2["在线代码判题(沙箱)"]
-    W --> E3["知识库文档处理"]
-    E1 --> P["结果持久化 PostgreSQL"]
-    E2 --> P
-    E3 --> P
+    W --> E["Worker 任务<br/>Agent 批量评测 / 在线代码判题(沙箱) / 知识库文档处理"]
+    E --> P["结果持久化 PostgreSQL"]
     P --> ACK["XACK 确认消息"]
     P --> S["Redis 更新实时进度"]
     S --> V["用户查询任务状态"]

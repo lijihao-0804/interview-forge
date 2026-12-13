@@ -129,9 +129,7 @@
     A["联合索引 tenant_id, status, created_at"] --&gt; B["先按 tenant_id 排序"]
     B --&gt; C["tenant_id 相同再按 status 排序"]
     C --&gt; D["前两者相同再按 created_at 排序"]
-    D --&gt; E["WHERE tenant_id 等值 高效使用前缀"]
-    D --&gt; F["WHERE tenant_id 和 status 等值 用前两列"]
-    D --&gt; G["WHERE 只给 status 无法定位连续区间"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    D --&gt; EFG["tenant_id 等值 → 用前缀&lt;br/&gt;tenant_id + status 等值 → 用前两列&lt;br/&gt;只给 status → 无连续定位区间"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>要点：
 - 真正决定能否用索引的是 <code>CREATE INDEX</code> 的列顺序，不是 <code>WHERE</code> 书写顺序。
 - 等值列放前面，范围/排序列放后面；<code>WHERE tenant_id=? AND status=? ORDER BY created_at DESC LIMIT 20</code> 正好被这条索引完全服务。
