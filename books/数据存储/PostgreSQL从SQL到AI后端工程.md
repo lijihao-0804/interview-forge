@@ -48,23 +48,27 @@
 ### 0.2 知识体系总览
 
 ```mermaid
-flowchart TD
-    R["PostgreSQL 从 SQL 到 AI 后端"]
-    R --> C0["0 学习地图"]
-    C0 --> C1["1 基础与 SQL"]
-    C1 --> C2["2 表设计与建模"]
-    C2 --> C3["3 索引原理"]
-    C3 --> C3a["B+ 树 / 联合索引 / 覆盖索引"]
-    C3a --> C4["4 查询优化"]
-    C4 --> C5["5 事务与 ACID"]
-    C5 --> C6["6 隔离级别与 MVCC"]
-    C6 --> C6a["xmin / xmax / 快照 / ReadView"]
-    C6a --> C7["7 锁与并发控制"]
-    C7 --> C7a["行锁 / 间隙锁 / SKIP LOCKED"]
-    C7a --> C8["8 存储 WAL 与高可用"]
-    C8 --> C9["9 Python 与 SQLAlchemy"]
-    C9 --> C10["10 AI Agent 实战"]
-    C10 --> C10a["评测 / 幂等 / Outbox / RLS / pgvector"]
+mindmap
+  root((PostgreSQL 从 SQL 到 AI 后端))
+    基础与建模
+      0 学习地图
+      1 基础与 SQL
+      2 表设计与建模
+    查询与索引
+      3 索引原理
+        B+ 树 / 联合索引 / 覆盖索引
+      4 查询优化与执行计划
+    事务与并发
+      5 事务与 ACID
+      6 隔离级别与 MVCC
+        xmin / xmax / 快照 / ReadView
+      7 锁与并发控制
+        行锁 / 间隙锁 / SKIP LOCKED
+    存储与工程
+      8 存储 / WAL / 高可用
+      9 Python / SQLAlchemy / FastAPI
+      10 AI Agent 实战
+        评测 / 幂等 / Outbox / RLS / pgvector
 ```
 
 ### 0.3 学习方法
