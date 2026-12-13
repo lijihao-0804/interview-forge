@@ -236,14 +236,8 @@ f(z)=
 \end{cases}
 $$
 
-```text
-输出
- 1 │           ┌────────────
-   │           │
- 0 │───────────┘
-   └───────────┼────────────→ z
-               0
-```
+<figure class="book-figure"><img src="/assets/charts/dl-01-activation-step.svg?v=20261213c" alt="2.3 什么是感知机（Perceptron）？" loading="lazy"><figcaption>2.3 什么是感知机（Perceptron）？</figcaption></figure>
+
 
 输入达到某个条件，就输出 1，否则输出 0。
 
@@ -333,17 +327,8 @@ XOR 是异或运算：两个输入不同时输出 1，相同时输出 0。
 
 画在坐标系中：
 
-```text
-x2
- ↑
-1│  ● 正类            ○ 负类
- │
- │
- │
-0│  ○ 负类            ● 正类
- └─────────────────────────→ x1
-    0                  1
-```
+<figure class="book-figure"><img src="/assets/charts/dl-02-binary-xor.svg?v=20261213c" alt="3.1 什么是 XOR？" loading="lazy"><figcaption>3.1 什么是 XOR？</figcaption></figure>
+
 
 你会发现，无论怎样画一条直线，都不能将两个正类与两个负类完全分开。
 
@@ -466,18 +451,8 @@ $$
 f(x)=\frac{1}{1+e^{-x}}
 $$
 
-```text
-输出
-1.0│                    ───────
-   │                 ╭──
-   │              ╭──╯
-0.5│─────────────●
-   │          ╭──╯
-   │      ╭───╯
-0.0│──────╯
-   └─────────────┼──────────────→ x
-                 0
-```
+<figure class="book-figure"><img src="/assets/charts/dl-03-activation-sigmoid.svg?v=20261213c" alt="4.2 Sigmoid" loading="lazy"><figcaption>4.2 Sigmoid</figcaption></figure>
+
 
 它将任意实数映射到 0～1 之间。
 
@@ -512,16 +487,8 @@ $$
 
 这种区域称为饱和区（Saturation Region）。
 
-```text
-输出
-1.0│                  ───────── 饱和区
-   │                ╱
-   │              ╱
-   │            ╱
-   │          ╱
-0.0│─────────╯
-      饱和区
-```
+<figure class="book-figure"><img src="/assets/charts/dl-04-activation-sigmoid.svg?v=20261213c" alt="Sigmoid 有什么问题？" loading="lazy"><figcaption>Sigmoid 有什么问题？</figcaption></figure>
+
 
 在饱和区中，即使输入发生较大变化，输出也几乎没有变化。
 
@@ -541,16 +508,8 @@ $$
 
 它与 Sigmoid 非常相似，但是输出范围为 -1～1。
 
-```text
-输出
- 1│                   ───────
-  │                 ╭─╯
-  │               ╭─╯
- 0│─────────────●─────────────→ x
-  │           ╭─╯
-  │       ╭───╯
--1│───────╯
-```
+<figure class="book-figure"><img src="/assets/charts/dl-05-activation-tanh.svg?v=20261213c" alt="4.3 Tanh" loading="lazy"><figcaption>4.3 Tanh</figcaption></figure>
+
 
 | 输入 | Sigmoid | Tanh |
 |--------|--------|--------|
@@ -576,17 +535,8 @@ $$
 \boxed{ReLU(x)=\max(0,x)}
 $$
 
-```text
-输出
- ↑
- │                   ╱
- │                 ╱
- │               ╱
- │             ╱
- │           ╱
- └─────────●────────────────→ x
-           0
-```
+<figure class="book-figure"><img src="/assets/charts/dl-06-activation-relu.svg?v=20261213c" alt="4.4 ReLU：最经典的隐藏层激活函数" loading="lazy"><figcaption>4.4 ReLU：最经典的隐藏层激活函数</figcaption></figure>
+
 
 ```python
 def relu(x):
@@ -629,11 +579,8 @@ $$
 
 一个 ReLU 可以构造一个折线拐点：
 
-```text
-y = ReLU(x)
+<figure class="book-figure"><img src="/assets/charts/dl-07-activation-relu.svg?v=20261213c" alt="ReLU 如何表示复杂曲线？" loading="lazy"><figcaption>ReLU 如何表示复杂曲线？</figcaption></figure>
 
-─────────╱
-```
 
 通过偏置，可以改变拐点的位置：
 
@@ -653,16 +600,8 @@ $$
 y=ReLU(x-1)-ReLU(x-3)
 $$
 
-```text
-y
- ↑
-2│                   ───────────
- │                 ╱
- │               ╱
-0│─────────────╱
- └─────────────┼─────┼──────────→ x
-               1     3
-```
+<figure class="book-figure"><img src="/assets/charts/dl-08-activation-relu.svg?v=20261213c" alt="ReLU 如何表示复杂曲线？" loading="lazy"><figcaption>ReLU 如何表示复杂曲线？</figcaption></figure>
+
 
 多个神经元可以构造多个拐点，再通过不同层进行组合，从而表达复杂的函数关系。
 
@@ -688,15 +627,8 @@ x,&x\geq0\\
 \end{cases}
 $$
 
-```text
-ReLU：                  Leaky ReLU：
+<figure class="book-figure"><img src="/assets/charts/dl-09-activation-leaky.svg?v=20261213c" alt="Leaky ReLU" loading="lazy"><figcaption>Leaky ReLU</figcaption></figure>
 
-         ╱                       ╱
-       ╱                       ╱
-──────●                  ─────●
-                            ╱
-                       微小负向斜率
-```
 
 ##### GELU 与 SiLU
 
@@ -3188,37 +3120,15 @@ print(probs[0])
 
 #### 11.1 正常学习
 
-```text
-Loss
- ↑
- │●
- │ ╲ ○
- │  ● ╲
- │   ╲ ○
- │    ● ╲
- │     ╲ ○──○──○──○  验证损失
- │      ●──●──●──●  训练损失
- └───────────────────────→ Epoch
+<figure class="book-figure"><img src="/assets/charts/dl-10-loss-normal.svg?v=20261213c" alt="11.1 正常学习" loading="lazy"><figcaption>11.1 正常学习</figcaption></figure>
 
-● 训练集
-○ 验证集
-```
 
 训练损失与验证损失都在下降，说明模型正在学习能够泛化的规律。
 
 #### 11.2 欠拟合
 
-```text
-Loss
- ↑
- │● ○
- │ ╲ ╲
- │  ●─○──○──○──○──○  验证损失
- │   ●──●──●──●──●  训练损失
- │
- │
- └───────────────────────→ Epoch
-```
+<figure class="book-figure"><img src="/assets/charts/dl-11-loss-underfit.svg?v=20261213c" alt="11.2 欠拟合" loading="lazy"><figcaption>11.2 欠拟合</figcaption></figure>
+
 
 训练损失和验证损失都比较高。
 
@@ -3226,21 +3136,8 @@ Loss
 
 #### 11.3 过拟合
 
-```text
-Loss
- ↑
- │○
- │ ╲                 ○
- │  ○              ╱
- │   ╲           ○
- │    ○──○──○──╯     验证损失
- │●
- │ ╲
- │  ●──●──●──●──●    训练损失
- └───────────────────────→ Epoch
-          ↑
-       最佳区域
-```
+<figure class="book-figure"><img src="/assets/charts/dl-12-loss-overfit.svg?v=20261213c" alt="11.3 过拟合" loading="lazy"><figcaption>11.3 过拟合</figcaption></figure>
+
 
 训练损失继续下降，但是验证损失开始上升。
 
@@ -3250,16 +3147,8 @@ Loss
 
 #### 11.4 Loss 不断震荡
 
-```text
-Loss
- ↑
- │●       ●          ●
- │ ╲     ╱ ╲        ╱
- │  ●   ●   ╲  ●   ●
- │   ╲ ╱     ╲╱ ╲ ╱
- │    ●       ●  ●
- └───────────────────────→ Epoch
-```
+<figure class="book-figure"><img src="/assets/charts/dl-13-loss-oscillate.svg?v=20261213c" alt="11.4 Loss 不断震荡" loading="lazy"><figcaption>11.4 Loss 不断震荡</figcaption></figure>
+
 
 常见原因包括学习率过大、Batch Size 较小、梯度不稳定或者数据尺度差异过大。
 
@@ -3890,23 +3779,8 @@ $$
 \hat x=\frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}
 $$
 
-```text
-归一化前：
+<figure class="book-figure"><img src="/assets/charts/dl-14-vector-other.svg?v=20261213c" alt="3.1 为什么中间层需要归一化？" loading="lazy"><figcaption>3.1 为什么中间层需要归一化？</figcaption></figure>
 
-     ● ●
-                    ● ● ●
-                              ●
-
-数据位置和尺度差异较大
-
-归一化后：
-
-        ● ● ● ● ● ●
-────────────┼────────────→
-            0
-
-数据中心和尺度得到调整
-```
 
 这与传统机器学习中的标准化非常相似。
 
@@ -3931,20 +3805,8 @@ Batch Normalization，简称 BN。
 
 BatchNorm 是沿着 Batch 方向进行归一化，即对不同样本的同一个特征进行处理。
 
-```text
-              特征1  特征2  特征3
-                │      │      │
-样本1           ●      ●      ●
-                │      │      │
-样本2           ●      ●      ●
-                │      │      │
-样本3           ●      ●      ●
-                │      │      │
-样本4           ●      ●      ●
-                ↓      ↓      ↓
+<figure class="book-figure"><img src="/assets/charts/dl-15-vector-other.svg?v=20261213c" alt="3.2 BatchNorm（批归一化）" loading="lazy"><figcaption>3.2 BatchNorm（批归一化）</figcaption></figure>
 
-           分别归一化每一列
-```
 
 以第一个特征为例：
 
@@ -4054,26 +3916,8 @@ BatchNorm 是对不同样本的同一个特征进行归一化。
 
 LayerNorm 则是在单个样本内部，对指定的特征维度进行归一化。
 
-```text
-BatchNorm：沿列处理
+<figure class="book-figure"><img src="/assets/charts/dl-16-vector-other.svg?v=20261213c" alt="3.3 LayerNorm（层归一化）" loading="lazy"><figcaption>3.3 LayerNorm（层归一化）</figcaption></figure>
 
-              特征1  特征2  特征3
-
-样本1           ●      ●      ●
-                │      │      │
-样本2           ●      ●      ●
-                │      │      │
-样本3           ●      ●      ●
-                ↓      ↓      ↓
-
-LayerNorm：沿行处理
-
-              特征1  特征2  特征3
-
-样本1           ● ──── ● ──── ●  →
-样本2           ● ──── ● ──── ●  →
-样本3           ● ──── ● ──── ●  →
-```
 
 假设一个样本的特征为：
 
@@ -4606,21 +4450,8 @@ model = nn.Sequential(
 
 Early Stopping 的思想尤其简单。
 
-```text
-Loss
- ↑
- │○
- │ ╲                         ○
- │  ○                      ╱
- │   ╲                  ○
- │    ○──○──★──○──────╯  验证损失
- │●
- │ ╲
- │  ●──●──●──●──●──●──●  训练损失
- └──────────────────────────→ Epoch
-             ↑
-        保存最佳模型
-```
+<figure class="book-figure"><img src="/assets/charts/dl-17-loss-earlystop.svg?v=20261213c" alt="5.5 Dropout、L2 正则化与 Early Stopping" loading="lazy"><figcaption>5.5 Dropout、L2 正则化与 Early Stopping</figcaption></figure>
+
 
 当验证损失不再改善时，停止训练，并恢复到验证表现最好的模型参数。
 
@@ -4735,22 +4566,18 @@ Clip by Norm 更常用，因为它可以在缩小梯度的同时保留整体更�
 
 假设模型参数距离最优位置很远。
 
-```text
-起点                                  最优点
- ●─────────────────────────────────────★
-```
+<figure class="book-figure"><img src="/assets/charts/dl-18-lr-schedule-cosine.svg?v=20261213c" alt="7.1 为什么需要动态学习率？" loading="lazy"><figcaption>7.1 为什么需要动态学习率？</figcaption></figure>
+
 
 训练前期，希望快速接近最优区域，可以采用相对较大的学习率。
 
-```text
-●──────────●─────────●───────●────────★
-```
+<figure class="book-figure"><img src="/assets/charts/dl-19-lr-schedule-cosine.svg?v=20261213c" alt="7.1 为什么需要动态学习率？" loading="lazy"><figcaption>7.1 为什么需要动态学习率？</figcaption></figure>
+
 
 训练后期，参数已经接近合适的位置，希望进行更精细的调整。
 
-```text
-                           ●──●─●─●─●─★
-```
+<figure class="book-figure"><img src="/assets/charts/dl-20-lr-schedule-cosine.svg?v=20261213c" alt="7.1 为什么需要动态学习率？" loading="lazy"><figcaption>7.1 为什么需要动态学习率？</figcaption></figure>
+
 
 因此可以在训练过程中动态改变学习率。
 
@@ -4823,20 +4650,8 @@ scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
 
 Warmup 的思想是：**先从较小的学习率开始，逐渐增加到目标学习率。**
 
-```text
-学习率
- ↑
- │                 ●────────────
- │              ╱
- │           ●
- │        ╱
- │     ●
- │  ╱
- │●
- └────────────────────────────→ Step
-  ├──────────────┤
-       Warmup
-```
+<figure class="book-figure"><img src="/assets/charts/dl-21-lr-schedule-warmup.svg?v=20261213c" alt="7.4 Warmup：学习率预热" loading="lazy"><figcaption>7.4 Warmup：学习率预热</figcaption></figure>
+
 
 #### 7.5 Warmup + Cosine Decay
 

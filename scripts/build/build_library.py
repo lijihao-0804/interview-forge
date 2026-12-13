@@ -495,6 +495,12 @@ a{overflow-wrap:anywhere}
   .mermaid-diagram::after{display:none}
 }
 
+/* ===== 书籍插图（matplotlib 生成图表）===== */
+.book-figure{margin:24px auto;max-width:860px;text-align:center}
+.book-figure img{width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(31,42,68,.07);padding:8px}
+.book-figure figcaption{margin-top:8px;font-size:12.5px;color:var(--muted)}
+@media(prefers-color-scheme:dark){.book-figure img{background:#f7f9ff}}
+
 /* ===== Mindmap 知识体系总览美化（总分结构） ===== */
 .mermaid-diagram[data-diagram-type="mindmap"]{background:linear-gradient(180deg,#f7f9ff 0%,#ffffff 62%);border-color:#e3e9f4;padding:4px}
 .mermaid-diagram[data-diagram-type="mindmap"] pre.mermaid{padding:14px}
