@@ -1,77 +1,163 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>集群与高可用 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
-<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">9 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：Redis 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">基础与数据结构</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">事务、Lua 与发布订阅</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">持久化：RDB 与 AOF</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">缓存三兄弟与一致性</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">分布式锁</span></a><a class="shelf-topic-link current" href="chapter-08.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">集群与高可用</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="redis:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Redis：数据结构、缓存与高可用</a><span aria-hidden="true">›</span><span aria-current="page">集群与高可用</span></nav><div class="module-meta">数据存储 · 第 8 / 9 章 · <span class="muted">更新于 2026-10-10</span></div><h1>集群与高可用</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>单机 Redis 有容量与可用性上限，演进路线：主从 → 哨兵 → Cluster。</p>
-<h3 id="61">6.1 主从复制</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">master 负责写，slave 同步数据，读写分离
-全量同步：RDB 快照 + 缓冲命令
-增量同步：断线重连后按 repl_backlog 补发
-</code></pre></div>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>AI Agent 项目实战与系统设计 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">9 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：Redis 面试考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">基础认知与五种数据类型</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">缓存机制与数据一致性</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">原子操作、分布式锁与限流</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">消息队列与异步任务（Stream / PubSub / Celery）</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">持久化、高可用与底层原理</span></a><a class="shelf-topic-link current" href="chapter-08.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">AI Agent 项目实战与系统设计</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">高频自测与面试题</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="redis:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Redis：数据结构、缓存与高可用</a><span aria-hidden="true">›</span><span aria-current="page">AI Agent 项目实战与系统设计</span></nav><div class="module-meta">数据存储 · 第 8 / 9 章 · <span class="muted">更新于 2026-12-13</span></div><h1>AI Agent 项目实战与系统设计</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p><strong>一句话要点：把 Redis 当 Agent 系统的“缓存层 + 状态层 + 控制层 + 调度层”，核心业务事实仍由 PostgreSQL 承载。</strong></p>
+<h3 id="61-agenthub">6.1 AgentHub 整体架构</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    U["用户/前端"] --&gt; F["FastAPI 后端"]
+    F --&gt; AE["Agent Engine"]
+    F --&gt; RE["RAG Engine"]
+    F --&gt; TS["Task Scheduler"]
+    AE --&gt; R["Redis"]
+    RE --&gt; R
+    TS --&gt; R
+    AE --&gt; P[("PostgreSQL 业务事实")]
+    RE --&gt; Q[("Qdrant 向量库")]
+    AE --&gt; L["LLM API"]
+    R --&gt; R1["缓存 / 限流 / 状态 / 队列 / 并发控制"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Redis 承担五类职责：缓存（String/Hash/TTL）、状态（Hash/List）、控制（Lua/分布式锁）、调度（Stream/Celery）、通信（Pub/Sub）。</p>
+<h3 id="62-rag">6.2 RAG 缓存设计要点</h3>
 <ul>
-<li>术语：replication ID + 偏移量 offset 定位同步位置；<code>repl-backlog-size</code> 默认 1MB，断线偏移滑出 backlog 退化为全量；</li>
-<li>复制是<strong>异步</strong>的，主从不一致正是“切换丢锁”的根源；从节点默认只读；</li>
-<li>全量复制依赖 RDB（触发/复用 BGSAVE）；主节点别关持久化，否则提升的从节点可能无数据；主从都建议开持久化。</li>
+<li>分层缓存 Embedding、Retrieval、Rerank、Response，逐层减少重复计算。</li>
+<li>Key 纳入所有影响结果的维度（模型版本、知识库版本、权限范围、检索参数、query），用 <code>make_cache_key</code> 统一生成。</li>
+<li>一致性用版本化（<code>index_version</code>）+ 主动失效 + TTL。知识库更新提升版本号即整体失效。</li>
+<li>并发控制用请求合并、互斥锁、TTL 随机抖动，防热点失效回源风暴。</li>
+<li>用命中率、P95 延迟、模型调用次数、Token 消耗、Recall/nDCG 评估收益。</li>
 </ul>
-<p><strong>psync 剧本与丢失窗口</strong>：从节点带上 replid + offset 请求同步，主节点判断偏移还在 backlog 内就增量、否则全量（先 RDB 后补缓冲命令）；<code>repl-diskless-sync</code> 可不开盘直接 socket 传 RDB，避免磁盘 IO；复制是异步的，master 宕机前没传到的写会丢——这就是主从切换丢锁的根源。</p>
-<p>问题：master 挂了自己不会自动切换，需要哨兵。</p>
-<h3 id="62-sentinel">6.2 哨兵 Sentinel</h3>
-<p>哨兵集群（建议 3 个以上奇数节点）负责：</p>
-<ul>
-<li><strong>监控</strong>：心跳检测 master/slave；</li>
-<li><strong>通知</strong>：状态变化通知客户端；</li>
-<li><strong>故障转移</strong>：master 挂了选一个 slave 提升为 master，其他 slave 重新指向；</li>
-<li>判定流程：每个哨兵独立判断 sdown（主观下线）→ quorum 个哨兵一致才 odown（客观下线，quorum 可配置、非严格多数派）→ 故障转移需<strong>多数派哨兵在线</strong>选出 Leader；</li>
-<li><strong>脑裂</strong>：分区后旧 master 恢复需转型从节点并清空/重同步（可能丢写），缓解用 <code>min-replicas-to-write</code> / <code>min-replicas-max-lag</code>；注意区分 quorum（判定票数）与 majority（选举票数）。</li>
-</ul>
-<p>客户端通过哨兵拿当前 master 地址，实现自动切换。</p>
-<p><strong>选主三级依据</strong>：优先级（replica-priority）→ 复制偏移量（数据最新）→ runid 字典序；可手动演练 <code>sentinel failover &lt;master&gt;</code>。</p>
-<h3 id="63-cluster">6.3 Cluster 集群</h3>
-<p>Cluster 解决“数据量超过单机”：</p>
-<ul>
-<li>数据分 <strong>16384 个槽</strong>，每个节点负责一段槽区间；</li>
-<li>key 通过 <code>CRC16(key) % 16384</code> 定位槽，客户端路由到对应节点；</li>
-<li>节点间 gossip 协议维护集群状态；</li>
-<li>支持槽迁移实现扩缩容；</li>
-<li>与主从结合：每个槽可以有主从副本，保证高可用。</li>
-<li>重定向：<code>MOVED</code>（槽已迁移，客户端更新路由缓存重发）、<code>ASK</code>（迁移中临时转向）；最少 3 个主节点；<strong>hash tag</strong>（如 <code>{user1000}</code>）保证多 key 落在同一槽，是 Lua 多 key 脚本的前提。</li>
-</ul>
-<p><strong>细节推导</strong>：16384 槽用 2KB bitmap 表示（16384 / 8 = 2048 字节），节点间 gossip 携带槽位信息方便；<code>ASK</code> 后客户端要发 <strong>ASKING</strong> 再请求，防止重定向循环；跨槽多 key 操作报 CROSSSLOT，用 hash tag 把相关 key 放进同一槽。</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">redis-cli<span class="w"> </span>--cluster<span class="w"> </span>create<span class="w"> </span><span class="m">127</span>.0.0.1:7000<span class="w"> </span><span class="m">127</span>.0.0.1:7001<span class="w"> </span>...<span class="w"> </span>--cluster-replicas<span class="w"> </span><span class="m">1</span>
-</code></pre></div>
-<h3 id="64-vs">6.4 一致性哈希 vs 槽</h3>
+<h3 id="63">6.3 会话与记忆管理</h3>
 <table>
 <thead>
 <tr>
-<th>方案</th>
-<th>思路</th>
-<th>扩容</th>
+<th>记忆类型</th>
+<th>存储</th>
+<th>原因</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>一致性哈希</td>
-<td>key 哈希到环，只迁移相邻节点数据</td>
-<td>迁移少，但可能出现数据倾斜</td>
+<td>工作记忆</td>
+<td>进程内存 / Redis</td>
+<td>高频、生命周期短</td>
 </tr>
 <tr>
-<td>Cluster 槽</td>
-<td>固定 16384 槽 + 槽迁移</td>
-<td>按槽迁移，均匀，官方推荐</td>
+<td>短期记忆</td>
+<td>Redis List / Hash</td>
+<td>按时间读、快速更新</td>
+</tr>
+<tr>
+<td>长期记忆</td>
+<td>PostgreSQL</td>
+<td>持久化、结构化管理</td>
+</tr>
+<tr>
+<td>语义记忆</td>
+<td>向量库</td>
+<td>相似度检索</td>
+</tr>
+<tr>
+<td>完整对话历史</td>
+<td>PostgreSQL</td>
+<td>分页、审计、恢复</td>
 </tr>
 </tbody>
 </table>
-<h3 id="65">6.5 面试追问</h3>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">add_message</span><span class="p">(</span><span class="n">session_id</span><span class="p">,</span> <span class="n">role</span><span class="p">,</span> <span class="n">content</span><span class="p">):</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;session:</span><span class="si">{</span><span class="n">session_id</span><span class="si">}</span><span class="s2">:messages&quot;</span>
+    <span class="n">msg</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">&quot;role&quot;</span><span class="p">:</span> <span class="n">role</span><span class="p">,</span> <span class="s2">&quot;content&quot;</span><span class="p">:</span> <span class="n">content</span><span class="p">},</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">()</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
+        <span class="n">pipe</span><span class="o">.</span><span class="n">rpush</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">msg</span><span class="p">)</span>
+        <span class="n">pipe</span><span class="o">.</span><span class="n">ltrim</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="o">-</span><span class="mi">20</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># 只留最近 20 条</span>
+        <span class="n">pipe</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">3600</span><span class="p">)</span>
+        <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+</code></pre></div>
+<p>Redis 负责“存记忆”，上下文管理器负责“选哪些记忆进模型”（Token 预算、截断、摘要、相关检索），二者分离。</p>
+<h3 id="64">6.4 工具调用幂等与执行状态</h3>
+<p>Agent 会操作真实业务系统，必须把“是否允许执行 / 是否正在执行 / 是否已执行 / 是否真正成功”分开管理。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># 运行状态用 Hash 承载实时进度</span>
+<span class="n">key</span> <span class="o">=</span> <span class="s2">&quot;agent:run:001&quot;</span>
+<span class="n">r</span><span class="o">.</span><span class="n">hset</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">mapping</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;running&quot;</span><span class="p">,</span> <span class="s2">&quot;current_step&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                     <span class="s2">&quot;tool_calls&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;token_usage&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">})</span>
+<span class="n">r</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">7200</span><span class="p">)</span>
+
+<span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">()</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">hincrby</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">&quot;current_step&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">hincrby</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">&quot;tool_calls&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">hincrby</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">&quot;token_usage&quot;</span><span class="p">,</span> <span class="mi">1500</span><span class="p">)</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+</code></pre></div>
+<p>控制链：Pydantic 校验 → 策略校验 → 幂等键检查 → 原子领取执行资格（<code>SET NX</code> + 租约）→ 执行工具 → 核验结果 → 持久化证据 → 更新 Redis 状态。协作式取消靠 <code>agent:run:001:cancel</code> 标记，Worker 每步检查后停止。</p>
+<h3 id="65-llm">6.5 LLM 网关多维限流与配额</h3>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>Redis 实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用户/租户 RPM</td>
+<td>String + Lua 固定窗口</td>
+</tr>
+<tr>
+<td>模型 RPM/TPM</td>
+<td>固定/滑动窗口，按模型独立 key</td>
+</tr>
+<tr>
+<td>最大并发</td>
+<td>带租约的分布式信号量</td>
+</tr>
+<tr>
+<td>每日 Token 配额</td>
+<td>原子计数 + 持久化统计</td>
+</tr>
+<tr>
+<td>预算扣减</td>
+<td>Lua 原子预留 + 事后结算</td>
+</tr>
+</tbody>
+</table>
+<p><strong>配额预留原子化</strong>：三个请求同时读到剩余 10000 Token，若各自判断再扣减会超卖；必须在 Lua 内“判断+扣减”一次完成，剩余不足直接拒绝或排队。模型返回真实用量后结算。</p>
+<h3 id="66">6.6 批量评测与在线判题异步架构</h3>
 <ul>
-<li>问：主从复制怎么同步？</li>
-<li>答：首次全量 RDB + 缓冲命令，之后增量传播；断线用 repl_backlog 补发。</li>
-<li>问：哨兵的作用？</li>
-<li>答：监控、通知、自动故障转移；quorum 多数派判断客观下线。</li>
-<li>问：Cluster 怎么分片？</li>
-<li>答：16384 个槽，CRC16(key) 取模路由；槽可迁移，配主从副本。</li>
-<li>问：为什么不用一致性哈希？</li>
-<li>答：Cluster 槽迁移均匀、官方实现；一致性哈希有倾斜问题，且迁移逻辑要自己写。</li>
-<li>问：缓存雪崩时 Redis 挂了怎么办？</li>
-<li>答：哨兵/集群保证高可用 + 多级缓存 + 限流降级（见“缓存三兄弟与一致性”章）。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61">6.1 主从复制</a></li><li class="lv3"><a href="#62-sentinel">6.2 哨兵 Sentinel</a></li><li class="lv3"><a href="#63-cluster">6.3 Cluster 集群</a></li><li class="lv3"><a href="#64-vs">6.4 一致性哈希 vs 槽</a></li><li class="lv3"><a href="#65">6.5 面试追问</a></li></ul></div></aside></div>'
+<li>接口层：FastAPI 接收请求，数据库事务建任务 + 写 Outbox，保证“建了任务就一定会发消息”。</li>
+<li>调度层：Stream/Celery 管队列，限流 + 并发控制 + 优先级。</li>
+<li>执行层：独立 Worker 原子领取、沙箱判题/评测，维护租约、支持重试与恢复。</li>
+<li>持久化层：结果落 PostgreSQL，事务提交后 <code>XACK</code>，Redis 更新实时进度，Pub/Sub 推送前端。</li>
+</ul>
+<h3 id="67">6.7 数据边界</h3>
+<table>
+<thead>
+<tr>
+<th>数据</th>
+<th>存储</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>评测最终结果、工具执行证据、审批记录</td>
+<td>PostgreSQL</td>
+<td>权威、可审计</td>
+</tr>
+<tr>
+<td>任务实时进度、临时缓存、请求计数</td>
+<td>Redis</td>
+<td>可重建的运行时数据</td>
+</tr>
+<tr>
+<td>知识库向量</td>
+<td>向量数据库</td>
+<td>相似度检索</td>
+</tr>
+</tbody>
+</table>
+<p>Redis 里的 <code>status=success</code> 只是运行时状态，不能替代真实业务结果和核验证据。</p>
+<h3 id="68">6.8 本章速答</h3>
+<ul>
+<li>问：AgentHub 怎么用 Redis？答：缓存（RAG/Embedding）、状态（会话/进度）、控制（限流/锁/幂等）、调度（Stream/Celery）四层。</li>
+<li>问：怎么防工具重复执行？答：稳定幂等键 + <code>SET NX</code> 原子登记 + 执行租约/Fencing + 结果核验。</li>
+<li>问：哪些数据不能只放 Redis？答：评测结果、执行证据、审批记录等权威业务数据，必须落 PostgreSQL。</li>
+</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61-agenthub">6.1 AgentHub 整体架构</a></li><li class="lv3"><a href="#62-rag">6.2 RAG 缓存设计要点</a></li><li class="lv3"><a href="#63">6.3 会话与记忆管理</a></li><li class="lv3"><a href="#64">6.4 工具调用幂等与执行状态</a></li><li class="lv3"><a href="#65-llm">6.5 LLM 网关多维限流与配额</a></li><li class="lv3"><a href="#66">6.6 批量评测与在线判题异步架构</a></li><li class="lv3"><a href="#67">6.7 数据边界</a></li><li class="lv3"><a href="#68">6.8 本章速答</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="redis:08",moduleId="redis";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -371,7 +457,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -396,4 +482,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script src="../assets/library-mermaid.js?v=20261010-compact-flowcharts"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

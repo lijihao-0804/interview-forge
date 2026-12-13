@@ -1,96 +1,203 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>缓存三兄弟与一致性 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
-<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">9 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：Redis 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">基础与数据结构</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">事务、Lua 与发布订阅</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">持久化：RDB 与 AOF</span></a><a class="shelf-topic-link current" href="chapter-06.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">缓存三兄弟与一致性</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">分布式锁</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">集群与高可用</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="redis:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Redis：数据结构、缓存与高可用</a><span aria-hidden="true">›</span><span aria-current="page">缓存三兄弟与一致性</span></nav><div class="module-meta">数据存储 · 第 6 / 9 章 · <span class="muted">更新于 2026-10-10</span></div><h1>缓存三兄弟与一致性</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>缓存面试 90% 围绕“三兄弟”和“缓存与数据库一致性”，要能讲现象、原因、方案和 trade-off。</p>
-<h3 id="41">4.1 缓存穿透</h3>
-<p><strong>现象</strong>：查询<strong>不存在的数据</strong>，缓存永远不命中，请求全打到数据库。</p>
-<p><strong>解决</strong>：</p>
-<ol>
-<li>参数校验：明显非法的 key 直接拒绝；</li>
-<li><strong>缓存空值</strong>：查不到也缓存空值并设短 TTL，防同一 key 反复打库；</li>
-<li><strong>布隆过滤器</strong>：把所有可能存在的 key 放进过滤器，过滤掉肯定不存在的；代价是有误判率。</li>
-</ol>
-<p><strong>布隆过滤器机制</strong>：一个位数组 + k 个哈希函数，插入把 k 个位都置 1，查询时全 1 才“可能存在”；误判来源是哈希碰撞，且<strong>不能删除</strong>（清一位会影响其他 key）；参数公式 m = −n·ln p / (ln2)²、k = m/n·ln2；落地用 RedisBloom 的 BF.ADD / BF.EXISTS。</p>
-<h3 id="42">4.2 缓存击穿</h3>
-<p><strong>现象</strong>：某个<strong>热点 key 过期瞬间</strong>，大量请求同时打数据库。</p>
-<p><strong>解决</strong>：</p>
-<ol>
-<li><strong>互斥锁</strong>：缓存未命中时先拿锁，只有一个线程重建缓存，其他线程等待或返回旧值；</li>
-<li><strong>逻辑过期</strong>：缓存不过期，value 里带逻辑过期时间，发现过期后异步重建；</li>
-<li>热点 key 加“永不过期 + 后台刷新”。</li>
-</ol>
-<p><strong>互斥锁细节</strong>：拿锁后要<strong>双检</strong>（再查一次缓存，避免多个线程都重建）且锁要设超时（防重建线程挂掉死锁）；<strong>逻辑过期数据格式</strong> = value + 过期时间戳（如 <code>{"v": data, "expire": 1700000000}</code>），发现过期后加锁异步重建，请求先返回旧值。</p>
-<h3 id="43">4.3 缓存雪崩</h3>
-<p><strong>现象</strong>：<strong>大量 key 同时过期</strong>（或 Redis 挂掉），请求全部打到数据库。</p>
-<p><strong>解决</strong>：</p>
-<ol>
-<li>过期时间加<strong>随机抖动</strong>，避免同一时间点集体失效；</li>
-<li>热点 key 错峰/永不过期；</li>
-<li><strong>多级缓存</strong>（本地缓存 + Redis + DB）；</li>
-<li>Redis 高可用（哨兵/集群，见“集群与高可用”章）；</li>
-<li>数据库侧限流/降级保护。</li>
-</ol>
-<h3 id="44">4.4 缓存与数据库一致性</h3>
-<p>目标不是“绝对强一致”，而是<strong>最终一致 + 可接受的窗口</strong>。</p>
-<p><strong>Cache Aside（旁路缓存）</strong>：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">读：先查缓存，未命中查库并回填缓存
-写：先更新数据库，再删除缓存
-</code></pre></div>
-<p>为什么更新 DB 后<strong>删缓存</strong>而不是更新缓存：删比更新简单，且能避免并发下旧值覆盖新值。</p>
-<p><strong>A/B 写交错反例（为什么更新缓存会永久脏）</strong>：T1 写 DB=100 → T2 写 DB=200 → T2 写缓存=200 → T1 写缓存=100，最终缓存=100、DB=200，除非下次再更新否则永远不一致；换成“删缓存”后，每次写完 DB 都删，读请求按需回填的一定是当时 DB 的最新值，最坏只是短暂缺失，不会脏。</p>
-<p><strong>延迟双删</strong>：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    A["先删缓存"] --&gt; B["更新 DB"]
-    B --&gt; C["短暂延迟"]
-    C --&gt; D["再次删除缓存"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这样可以缩小“更新 DB 期间有并发读把旧值写回”的窗口。</p>
-<p>延迟多久：取“一次读 + 回填”的最坏时间（通常几百毫秒到 1 秒）。两个坑：① 第二次删可能失败——删缓存要带重试/失败落 MQ 补偿；② 双删只是缩小窗口，不是绝对强一致——它和 Cache Aside 一样是<strong>最终一致</strong>。</p>
-<p><strong>订阅 binlog 最终一致</strong>：应用更新 DB，Canal 订阅 binlog 异步删/更新缓存；DB 是唯一事实源，最终一致。</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>消息队列与异步任务（Stream / PubSub / Celery） · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">9 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：Redis 面试考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">基础认知与五种数据类型</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">缓存机制与数据一致性</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">原子操作、分布式锁与限流</span></a><a class="shelf-topic-link current" href="chapter-06.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">消息队列与异步任务（Stream / PubSub / Celery）</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">持久化、高可用与底层原理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">AI Agent 项目实战与系统设计</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">高频自测与面试题</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="redis:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Redis：数据结构、缓存与高可用</a><span aria-hidden="true">›</span><span aria-current="page">消息队列与异步任务（Stream / PubSub / Celery）</span></nav><div class="module-meta">数据存储 · 第 6 / 9 章 · <span class="muted">更新于 2026-12-13</span></div><h1>消息队列与异步任务（Stream / PubSub / Celery）</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p><strong>一句话要点：List 只能做简单排队，Pub/Sub 即发即弃只适合通知，可靠任务用 Stream 消费者组 + ACK + PEL + XAUTOCLAIM，工程落地用 Celery。</strong></p>
+<h3 id="41">4.1 为什么需要异步</h3>
+<p>耗时任务（批量评测、在线判题、知识库文档处理、LLM 长调用）若同步执行，会占满请求线程、拉高延迟、难以重试。异步化把“接收请求”和“执行任务”解耦，实现削峰、重试、水平扩容。</p>
+<h3 id="42-list-pubsub-stream">4.2 List / PubSub / Stream 对比</h3>
 <table>
 <thead>
 <tr>
-<th>方案</th>
-<th>一致性窗口</th>
-<th>复杂度</th>
+<th>维度</th>
+<th>List</th>
+<th>Pub/Sub</th>
+<th>Stream</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Cache Aside（删缓存）</td>
-<td>较小</td>
-<td>低</td>
+<td>结构</td>
+<td>列表</td>
+<td>频道广播</td>
+<td>追加式消息日志</td>
 </tr>
 <tr>
-<td>延迟双删</td>
-<td>更小</td>
-<td>中</td>
+<td>保存消息</td>
+<td>是</td>
+<td>否</td>
+<td>是</td>
 </tr>
 <tr>
-<td>binlog 订阅（Canal）</td>
-<td>很小</td>
-<td>高</td>
+<td>历史回放</td>
+<td>有限</td>
+<td>不支持</td>
+<td>支持</td>
 </tr>
 <tr>
-<td>分布式锁串行化</td>
-<td>几乎强一致</td>
-<td>高，性能差</td>
+<td>消费者组</td>
+<td>自行实现</td>
+<td>不支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>ACK</td>
+<td>自行实现</td>
+<td>不支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>失败恢复</td>
+<td>自行实现</td>
+<td>不支持</td>
+<td>支持重新领取</td>
+</tr>
+<tr>
+<td>场景</td>
+<td>简单队列</td>
+<td>实时通知</td>
+<td>可靠任务与事件</td>
 </tr>
 </tbody>
 </table>
-<p>如果业务要求强一致（如金额），<strong>不要缓存或不要异步</strong>，直接走 DB。</p>
-<p>另外三种数据更新模式：<strong>Read Through</strong>（读未命中由缓存组件回源并写回）、<strong>Write Through</strong>（先写缓存再同步写 DB）、<strong>Write Behind</strong>（先写缓存异步批量落库，吞吐高但可能丢写）。</p>
-<h3 id="45">4.5 面试追问</h3>
+<h3 id="43-stream-ack-pel">4.3 Stream 消费者组、ACK 与 PEL</h3>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant P as 生产者 FastAPI
+    participant S as Stream eval:tasks
+    participant W1 as Worker A
+    participant W2 as Worker B
+    P-&gt;&gt;S: XADD 任务001
+    W1-&gt;&gt;S: XREADGROUP 领取任务001
+    Note over S: 记入 PEL, 归属 Worker A
+    W1-&gt;&gt;W1: 执行任务
+    W1-&gt;&gt;S: XACK 任务001
+    Note over W1: 若宕机未 ACK
+    W2-&gt;&gt;S: XAUTOCLAIM 空闲超60s
+    S--&gt;&gt;W2: 转移任务001给 Worker B
+    W2-&gt;&gt;S: XACK 任务001</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <ul>
-<li>问：穿透、击穿、雪崩的区别？</li>
-<li>答：查不存在的数据 / 热点 key 过期瞬间 / 大量 key 同时失效。</li>
-<li>问：穿透怎么解决？</li>
-<li>答：空值缓存、布隆过滤器、参数校验。</li>
-<li>问：击穿怎么解决？</li>
-<li>答：互斥锁重建、逻辑过期、热点永不过期。</li>
-<li>问：雪崩怎么解决？</li>
-<li>答：过期时间加随机、多级缓存、Redis 高可用、限流降级。</li>
-<li>问：更新 DB 后为什么删缓存？</li>
-<li>答：避免并发下旧值覆盖新值，删比更新简单；延迟双删/binlog 订阅进一步缩窗口。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#41">4.1 缓存穿透</a></li><li class="lv3"><a href="#42">4.2 缓存击穿</a></li><li class="lv3"><a href="#43">4.3 缓存雪崩</a></li><li class="lv3"><a href="#44">4.4 缓存与数据库一致性</a></li><li class="lv3"><a href="#45">4.5 面试追问</a></li></ul></div></aside></div>'
+<li><strong>消费者组</strong>：同组一条新消息通常只分给一个消费者，实现任务分担；不同组各自独立消费（统计组、审计组）。</li>
+<li><strong>PEL（待确认列表）</strong>：记录已分配未 ACK 的消息，含归属消费者、投递次数。</li>
+<li><strong>ACK</strong>：任务结果持久化后再 <code>XACK</code>，只删 PEL 记录，不删原始消息。</li>
+</ul>
+<h3 id="44">4.4 生产与消费代码</h3>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># 生产</span>
+<span class="n">msg_id</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">xadd</span><span class="p">(</span><span class="s2">&quot;eval:tasks&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;task_id&quot;</span><span class="p">:</span> <span class="s2">&quot;001&quot;</span><span class="p">,</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;evaluation&quot;</span><span class="p">})</span>
+
+<span class="c1"># 建组（$ 表示只消费建组之后的新消息，0 表示从头消费历史）</span>
+<span class="n">r</span><span class="o">.</span><span class="n">xgroup_create</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;eval:tasks&quot;</span><span class="p">,</span> <span class="n">groupname</span><span class="o">=</span><span class="s2">&quot;eval_workers&quot;</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;0&quot;</span><span class="p">,</span> <span class="n">mkstream</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># 消费</span>
+<span class="n">messages</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">xreadgroup</span><span class="p">(</span><span class="s2">&quot;eval_workers&quot;</span><span class="p">,</span> <span class="s2">&quot;worker_01&quot;</span><span class="p">,</span>
+                        <span class="p">{</span><span class="s2">&quot;eval:tasks&quot;</span><span class="p">:</span> <span class="s2">&quot;&gt;&quot;</span><span class="p">},</span> <span class="n">count</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">block</span><span class="o">=</span><span class="mi">5000</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">entries</span> <span class="ow">in</span> <span class="n">messages</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">message_id</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">:</span>
+        <span class="n">execute_task</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;task_id&quot;</span><span class="p">])</span>
+        <span class="n">r</span><span class="o">.</span><span class="n">xack</span><span class="p">(</span><span class="s2">&quot;eval:tasks&quot;</span><span class="p">,</span> <span class="s2">&quot;eval_workers&quot;</span><span class="p">,</span> <span class="n">message_id</span><span class="p">)</span>
+
+<span class="c1"># Worker 宕机后领取空闲超过 60 秒的消息</span>
+<span class="n">r</span><span class="o">.</span><span class="n">xautoclaim</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;eval:tasks&quot;</span><span class="p">,</span> <span class="n">groupname</span><span class="o">=</span><span class="s2">&quot;eval_workers&quot;</span><span class="p">,</span>
+             <span class="n">consumername</span><span class="o">=</span><span class="s2">&quot;worker_02&quot;</span><span class="p">,</span> <span class="n">min_idle_time</span><span class="o">=</span><span class="mi">60000</span><span class="p">,</span>
+             <span class="n">start_id</span><span class="o">=</span><span class="s2">&quot;0-0&quot;</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="45">4.5 三种投递语义</h3>
+<table>
+<thead>
+<tr>
+<th>语义</th>
+<th>会丢</th>
+<th>会重复</th>
+<th>实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>At-most-once</td>
+<td>可能</td>
+<td>一般不</td>
+<td>Pub/Sub</td>
+</tr>
+<tr>
+<td>At-least-once</td>
+<td>一般不</td>
+<td>可能</td>
+<td>Stream + ACK + 重投</td>
+</tr>
+<tr>
+<td>Exactly-once</td>
+<td>目标否</td>
+<td>目标否</td>
+<td>至少一次 + 消费者幂等 + 唯一约束</td>
+</tr>
+</tbody>
+</table>
+<p>工程主流：<strong>至少一次投递 + 消费者幂等</strong>，实现业务效果上的恰好一次。</p>
+<h3 id="46-celery-redis">4.6 Celery + Redis</h3>
+<p>Celery 建在 Broker 之上的任务框架，Redis 可同时当 Broker 和 Result Backend（走 Kombu transport，不是直接用 Stream）。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">celery</span> <span class="kn">import</span> <span class="n">Celery</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">Celery</span><span class="p">(</span><span class="s2">&quot;agent_tasks&quot;</span><span class="p">,</span>
+             <span class="n">broker</span><span class="o">=</span><span class="s2">&quot;redis://localhost:6379/0&quot;</span><span class="p">,</span>
+             <span class="n">backend</span><span class="o">=</span><span class="s2">&quot;redis://localhost:6379/1&quot;</span><span class="p">)</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">task</span><span class="p">(</span><span class="n">autoretry_for</span><span class="o">=</span><span class="p">(</span><span class="ne">TimeoutError</span><span class="p">,),</span> <span class="n">retry_backoff</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+          <span class="n">retry_jitter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">retry_kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;max_retries&quot;</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span>
+          <span class="n">acks_late</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">reject_on_worker_lost</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">evaluate_agent</span><span class="p">(</span><span class="n">task_id</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">run_evaluation</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span>
+</code></pre></div>
+<p><code>acks_late=True</code> 让任务完成后才确认消息，配合幂等处理 Worker 异常退出的重投。Redis Broker 的 <code>visibility_timeout</code> 要大于最长任务时长，否则任务还在跑就被再次投递。</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>BackgroundTasks</th>
+<th>Celery</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>中间件</td>
+<td>不需要</td>
+<td>需要</td>
+</tr>
+<tr>
+<td>执行位置</td>
+<td>当前进程</td>
+<td>独立 Worker</td>
+</tr>
+<tr>
+<td>跨机/扩容</td>
+<td>否</td>
+<td>是</td>
+</tr>
+<tr>
+<td>重试/状态</td>
+<td>自行实现</td>
+<td>内置</td>
+</tr>
+</tbody>
+</table>
+<p>轻量短任务用 BackgroundTasks；批量评测、文档解析、在线判题用 Celery。</p>
+<h3 id="47">4.7 项目异步任务架构</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    U["用户提交任务"] --&gt; A["FastAPI 服务"]
+    A --&gt; D["数据库: 建任务记录 + Outbox"]
+    A --&gt; Q["Redis Stream 任务队列"]
+    Q --&gt; W["Worker 原子领取"]
+    W --&gt; E1["Agent 批量评测"]
+    W --&gt; E2["在线代码判题(沙箱)"]
+    W --&gt; E3["知识库文档处理"]
+    E1 --&gt; P["结果持久化 PostgreSQL"]
+    E2 --&gt; P
+    E3 --&gt; P
+    P --&gt; ACK["XACK 确认消息"]
+    P --&gt; S["Redis 更新实时进度"]
+    S --&gt; V["用户查询任务状态"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h3 id="48">4.8 本章速答</h3>
+<ul>
+<li>问：Stream 和 Pub/Sub 区别？答：Pub/Sub 即发即弃不持久；Stream 持久、有消费者组和 ACK。</li>
+<li>问：Worker 宕机任务怎么恢复？答：<code>XPENDING</code> 查未确认，<code>XAUTOCLAIM</code> 领取空闲超时消息重投。</li>
+<li>问：怎么防重复消费？答：消息带稳定业务 ID + 幂等键/唯一约束，至少一次投递即可。</li>
+</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#41">4.1 为什么需要异步</a></li><li class="lv3"><a href="#42-list-pubsub-stream">4.2 List / PubSub / Stream 对比</a></li><li class="lv3"><a href="#43-stream-ack-pel">4.3 Stream 消费者组、ACK 与 PEL</a></li><li class="lv3"><a href="#44">4.4 生产与消费代码</a></li><li class="lv3"><a href="#45">4.5 三种投递语义</a></li><li class="lv3"><a href="#46-celery-redis">4.6 Celery + Redis</a></li><li class="lv3"><a href="#47">4.7 项目异步任务架构</a></li><li class="lv3"><a href="#48">4.8 本章速答</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="redis:06",moduleId="redis";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
