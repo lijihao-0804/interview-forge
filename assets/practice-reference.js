@@ -63,6 +63,29 @@
     try { return new URLSearchParams(location.search).get('id') || ''; } catch (_) { return ''; }
   }
   function isNative(id) { return /^hot(?:100|200)-[1-9]\d*$/.test(id || ''); }
+  function isCore() { return !!(context && context.judge_mode === 'core'); }
+  function applyCoreLayout() {
+    if (!isCore()) return;
+    if ($('run-btn')) $('run-btn').hidden = true;
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.acm-panel-input, .acm-panel-output, .acm-panel-expected'),
+      function (el) { el.hidden = true; }
+    );
+    var right = document.querySelector('.acm-panel-right');
+    if (right && !document.getElementById('core-note')) {
+      var note = document.createElement('div');
+      note.id = 'core-note';
+      note.className = 'acm-panel';
+      note.innerHTML = '<div class="panel-header"><span class="panel-title">核心代码模式</span></div>' +
+        '<div class="panel-body" style="padding:16px;line-height:1.75">' +
+        '只需补全左侧函数 / 类的方法，<strong>无需编写任何输入输出解析</strong>。' +
+        '点击「提交评测」后，系统用内置用例调用你的方法，按返回值逐例判定；' +
+        '像力扣一样只见函数签名，不必自己读 stdin 或打印结果。' +
+        (context.signature ? '<br><br>方法签名：<code>' + context.signature + '</code>' : '') +
+        '</div>';
+      right.insertBefore(note, right.firstChild);
+    }
+  }
   function readContext() {
     var id = queryId();
     if (!id || isNative(id)) return null;
@@ -100,6 +123,7 @@
     if (context) {
       var statement = items.filter(function (s) { return s.source !== 'supplemental'; }).length;
       info.textContent = '本题共 ' + items.length + ' 组公开用例，含 ' + statement + ' 组题面样例和 ' + (items.length - statement) + ' 组站内补充。';
+      if (isCore()) info.textContent += '核心代码模式：只写方法，不用写输入输出。';
       if (context.checker && context.checker.mode === 'manual') info.textContent += '本题输出需人工核对。';
       if (context.case_note) info.textContent += ' ' + context.case_note;
     } else {
@@ -422,6 +446,7 @@
   }
   async function runCode() {
     if (running) return;
+    if (isCore()) { await judgeAll(); return; }
     if (!await authorizeRun('运行代码')) return;
     var input = valueOf('stdin-area'), expected = valueOf('expected-area');
     var controller = new AbortController();
@@ -631,7 +656,7 @@
       var auth = await waitForAuthClient();
       var response = await auth.fetchProtected('/api/practice/hot100/submit', {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: context.id, language: currentLanguage, code: getCode() })
+        body: JSON.stringify({ id: context.id, language: currentLanguage, code: getCode(), mode: context.judge_mode || 'acm' })
       }, '提交评测');
       var payload = await response.json();
       if (epoch !== accountEpoch) return;
@@ -804,7 +829,7 @@
       link.textContent = '查看本站题解';
       $('template-link').before(link);
     }
-    document.title = context.title + ' · ACM 模拟';
+    document.title = context.title + (isCore() ? ' · 站内判题' : ' · ACM 模拟');
   }
   async function init() {
     running = true;
@@ -824,6 +849,7 @@
     initEditor();
     initContext();
     renderSuiteInfo();
+    applyCoreLayout();
     $('language-select').addEventListener('change', function () {
       saveDraft();
       var url;

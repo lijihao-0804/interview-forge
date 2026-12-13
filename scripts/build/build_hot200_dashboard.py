@@ -29,7 +29,7 @@ def render_dashboard(root):
                 "difficulty": p["difficulty"],
                 "method": method,
                 "complexity": paragraph("复杂度"),
-                "original": f"https://leetcode.cn/problems/{p['slug']}/",
+                "original": f"/books/ai-exam/acm-playground.html?id=hot200-{p['id']}",
                 "note": f"chapter-{i:02d}.html",
             }
         )
@@ -132,8 +132,9 @@ def render_dashboard(root):
     )
     page = page.replace(
         "</footer>",
-        ' · <a href="https://leetcode.cn/problem-list/qg88wci/">力扣精选算法 200 题 · 官方题单</a> · <a href="LICENSE-walkccc.txt">参考代码许可</a></footer>',
+        ' · <a href="../../guide.html">使用指南</a> · <a href="LICENSE-walkccc.txt">参考代码许可</a></footer>',
     )
+    page = page.replace(">力扣原题</a>", ">站内判题</a>")
     return (
         page.replace(
             "__HOT100_PROBLEMS__",

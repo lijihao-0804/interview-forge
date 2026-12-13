@@ -66,6 +66,7 @@ def test_supplement_has_independent_question_ids_links_and_bilingual_solutions()
         trace_file = ROOT / f"books/hot200-extra/traces/{row['id']}.json"
         assert payload["frames"] == json.loads(trace_file.read_bytes())
         assert all(f["cells"] and f["why"] and f["code"] for f in payload["frames"])
-        assert reader.find("a", href=f"https://leetcode.cn/problems/{row['slug']}/")
+        assert reader.find("a", href=f"/books/ai-exam/acm-playground.html?id=hot200-{row['id']}")
+        assert not reader.select('a[href*="leetcode.cn/problems/"]')
         for link in reader.select('a[href*="/company-solutions/"]'):
             assert (page.parent / unquote(link["href"])).is_file()

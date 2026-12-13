@@ -67,18 +67,48 @@
 <h2 id="_1">题目与约束</h2>
 <p>按上下左右连通找出岛屿。允许平移、旋转或翻转后可以重合的岛屿只算一种。</p>
 <p>输入非空二进制矩形网格，只认上下左右邻接。可以平移、旋转 90° 的整数倍或作镜像，返回岛形等价类数。</p>
-<h3 id="_2">示例</h3>
+<h3 id="_2">官方题面</h3>
+<p>给定一个 <code>m x n</code> 二进制数组表示的网格 <code>grid</code> ，一个岛屿由 <strong>四连通</strong> （上、下、左、右四个方向）的 <code>1</code> 组成（代表陆地）。你可以认为网格的四周被海水包围。</p>
+<p>如果两个岛屿的形状相同，或者通过旋转（顺时针旋转 90°，180°，270°）、翻转（左右翻转、上下翻转）后形状相同，那么就认为这两个岛屿是相同的。</p>
+<p>返回 <em>这个网格中形状 </em><em>不同</em><em> 的岛屿的数量</em>。</p>
+<p><strong>示例 1:</strong></p>
+<p><img alt="" decoding="async" loading="lazy" src="../../assets/leetcode/lc-5d9a0c40cc3a01.jpg"/></p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>输入:
+ grid = [[1,1,0,0,0],[1,0,0,0,0],[0,0,0,0,1],[0,0,0,1,1]]
+
+输出:
+ 1
+
+解释:
+ 这两个是相同的岛屿。因为我们通过 180° 旋转第一个岛屿，两个岛屿的形状相同。
+</code></pre></div>
+<p><strong>示例 2:</strong></p>
+<p><img alt="" decoding="async" loading="lazy" src="../../assets/leetcode/lc-05e71dc331989b.jpg"/></p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>输入:
+ grid = [[1,1,0,0,0],[1,1,0,0,0],[0,0,0,1,1],[0,0,0,1,1]]
+
+输出:
+ 1
+</code></pre></div>
+<p><strong>提示:</strong></p>
+<ul>
+<li><code>m == grid.length</code></li>
+<li><code>n == grid[i].length</code></li>
+<li><code>1 &lt;= m, n &lt;= 50</code></li>
+<li><code>grid[i][j]</code> 不是 <code>0</code> 就是 <code>1</code>.</li>
+</ul>
+<h3 id="_3">示例</h3>
 <p>一座岛占格 (0,0)、(1,0)、(1,1)，另一座占 (3,3)、(3,4)、(4,3)。两座都是三格拐角，答案为 1。</p>
-<p><a href="https://leetcode.cn/problems/number-of-distinct-islands-ii/" target="_blank" rel="noopener noreferrer">🔗 前往力扣原题验证 →</a></p>
+<p><a href="/books/ai-exam/acm-playground.html?id=hot200-711" target="_blank" rel="noopener noreferrer">▶ 在站内判题（只需补全函数，无需写输入输出）</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_4">核心不变量</h3>
 <p>每个陆地格只入栈一次；等价岛的八种规范化坐标表示组成同一集合。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">思路推导</h3>
 <p>先用显式栈收集每座四连通岛的格子，发现邻格时立即标记，防止重复入栈。将坐标交换两轴并分别变号，得到八个可能方向。每组排序后把首点移到原点，再挑一种固定的最小表示；形状等价的两座岛必然得到相同的键。</p>
 <p>一次 DFS 解决的是哪些格子属于同一座岛；第二个问题是怎样比较两组点。旋转和镜像只会交换两轴或改变坐标的符号。对八种结果分别排序并减去首点，平移便不再影响表示。等价的岛得到相同的一组候选键，反过来，只要某个候选完全相同，就有一种变换使两岛重合。</p>
 <p>Java 用 boolean[][] 按位置标记访问，用 Deque 弹出待扩展的格子。原始 int[] 的集合比较会按对象身份判断，因此把排序、归一后的坐标编码成带边界的字符串，再放进 shapes。</p>
-<h4 id="_5">把两座三格岛摆到同一方向</h4>
+<h4 id="_6">把两座三格岛摆到同一方向</h4>
 <table>
 <thead>
 <tr>
@@ -162,25 +192,25 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_7">复杂度</h3>
 <p>N 个格子；遍历 O(N)，所有岛屿坐标的排序合计至多 O(N log N)，空间 O(N)。</p>
 <p>DFS 对每格只做常数个邻居检查。每座含 k 格的岛需要常数八次 O(k log k) 排序，各岛 k 的和至多 N；访问标记与坐标存储合计线性。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
 <p>两座岛可以出现在相隔很远的位置。每次旋转或镜像后都要重新统一平移原点，再比较整组坐标；只比较宽、高和面积会把不同的形状合并。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_9">反例推演</h3>
 <p>三个格子组成的 L 形绕原点旋转后会平移到不同的绝对坐标。每一种旋转或镜像都须单独平移归一并排序，才能稳定比较两个岛。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
 <p><strong>只记每步 DFS 的方向够吗？</strong> 起点、邻居访问次序和岛的朝向都会影响遍历记录。要用它比较旋转等价，还需对所有朝向统一起点和遍历规则。坐标集合直接保留了全部几何信息。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_11">核心不变量</h3>
 <p>每个陆地格只入栈一次；等价岛的八种规范化坐标表示组成同一集合。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_12">思路推导</h3>
 <p>先用显式栈收集每座四连通岛的格子，发现邻格时立即标记，防止重复入栈。将坐标交换两轴并分别变号，得到八个可能方向。每组排序后把首点移到原点，再挑一种固定的最小表示；形状等价的两座岛必然得到相同的键。</p>
 <p>一次 DFS 解决的是哪些格子属于同一座岛；第二个问题是怎样比较两组点。旋转和镜像只会交换两轴或改变坐标的符号。对八种结果分别排序并减去首点，平移便不再影响表示。等价的岛得到相同的一组候选键，反过来，只要某个候选完全相同，就有一种变换使两岛重合。</p>
 <p>Python 的 seen 保存 (行,列) 元组。每个方向先得到排序列表，再减去该方向自己的首点；把所得坐标转成 tuple 才能作为 shapes 的集合元素。min(forms) 给八个方向一致的选择规则。</p>
-<h4 id="_12">把两座三格岛摆到同一方向</h4>
+<h4 id="_13">把两座三格岛摆到同一方向</h4>
 <table>
 <thead>
 <tr>
@@ -246,18 +276,17 @@
                 <span class="n">shapes</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">canonical</span><span class="p">(</span><span class="n">island</span><span class="p">))</span>
         <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">shapes</span><span class="p">)</span>
 </code></pre></div>
-<h3 id="_13">复杂度</h3>
+<h3 id="_14">复杂度</h3>
 <p>N 个格子；遍历 O(N)，所有岛屿坐标的排序合计至多 O(N log N)，空间 O(N)。</p>
 <p>DFS 对每格只做常数个邻居检查。每座含 k 格的岛需要常数八次 O(k log k) 排序，各岛 k 的和至多 N；访问标记与坐标存储合计线性。</p>
-<div class="aside aside-warn" id="_14"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_15"><span class="aside-title">易错点</span>
 <p>两座岛可以出现在相隔很远的位置。每次旋转或镜像后都要重新统一平移原点，再比较整组坐标；只比较宽、高和面积会把不同的形状合并。</p>
-</div><h3 id="_15">反例推演</h3>
+</div><h3 id="_16">反例推演</h3>
 <p>三个格子组成的 L 形绕原点旋转后会平移到不同的绝对坐标。每一种旋转或镜像都须单独平移归一并排序，才能稳定比较两个岛。</p>
-<div class="aside aside-note" id="_16"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_17"><span class="aside-title">面试追问</span>
 <p><strong>只记每步 DFS 的方向够吗？</strong> 起点、邻居访问次序和岛的朝向都会影响遍历记录。要用它比较旋转等价，还需对所有朝向统一起点和遍历规则。坐标集合直接保留了全部几何信息。</p>
 </div></section>
-<h2 id="_17">力扣原题</h2>
-<p><a href="https://leetcode.cn/problems/number-of-distinct-islands-ii/" target="_blank" rel="noopener noreferrer">力扣原题 · LC 711</a> · <a href="https://leetcode.cn/problem-list/qg88wci/" target="_blank" rel="noopener noreferrer">原题单第 103 位</a></p>
+<h2 id="_18">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/711.%20Number%20of%20Distinct%20Islands%20II/711.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/711.%20Number%20of%20Distinct%20Islands%20II/711.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -268,36 +297,37 @@
 </main><aside aria-label="本页目录" class="sol-rail sol-rail-right"><div class="sol-rail-title">本页目录</div><div class="toc">
 <ul>
 <li><a href="#_1">题目与约束</a><ul>
-<li><a href="#_2">示例</a></li>
+<li><a href="#_2">官方题面</a></li>
+<li><a href="#_3">示例</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">把两座三格岛摆到同一方向</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">把两座三格岛摆到同一方向</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">把两座三格岛摆到同一方向</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">把两座三格岛摆到同一方向</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_17">力扣原题</a></li>
+<li><a href="#_18">题目来源</a></li>
 </ul>
 </div>
 </aside>
