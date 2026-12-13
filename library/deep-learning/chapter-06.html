@@ -1,180 +1,1805 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>CNN：理解图像 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
-<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">19 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">深度学习是什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">神经网络的基本结构</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">神经网络怎样学习</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">一个完整的 PyTorch 训练流程</span></a><a class="shelf-topic-link current" href="chapter-06.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">CNN：理解图像</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">序列模型与 Transformer</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">Embedding 与表示学习</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">迁移学习与预训练模型</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">训练中常见问题</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">深度学习项目流程</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">常见任务与模型选择</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">生成模型</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">图神经网络与多模态学习</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">训练效率、模型压缩与部署</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">可解释性、鲁棒性与安全</span></a><a class="shelf-topic-link" href="chapter-17.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">17</span><span class="shelf-topic-label">学习路线</span></a><a class="shelf-topic-link" href="chapter-18.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">18</span><span class="shelf-topic-label">一页速记</span></a><a class="shelf-topic-link" href="chapter-19.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">19</span><span class="shelf-topic-label">参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="deep-learning:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">深度学习与 Transformer</a><span aria-hidden="true">›</span><span aria-current="page">CNN：理解图像</span></nav><div class="module-meta">编程基础与训练 · 第 6 / 19 章 · <span class="muted">更新于 2026-10-10</span></div><h1>CNN：理解图像</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>全连接网络把每个像素独立连接到下一层，会产生大量参数，也忽略图像的空间邻近关系。卷积神经网络（CNN）使用小型卷积核在图像上滑动，提取局部模式。</p>
-<h3 id="51">5.1 卷积的直觉</h3>
-<p>一个卷积核可看作小型特征探测器。某些核对水平边缘响应强，另一些核对纹理、颜色或角点响应强。卷积核参数由训练学习，不需要人工指定。</p>
-<p>CNN 有两个关键特点：</p>
-<ul>
-<li>局部连接：每次只观察邻近区域；</li>
-<li>参数共享：同一个卷积核在整张图上使用。</li>
-</ul>
-<p>这让 CNN 参数更少。更准确地说，理想卷积具有<strong>平移等变性</strong>：输入移动，特征图也相应移动；池化、步幅、全局汇聚和数据增强才带来一定的平移不变性，边界与下采样还会破坏严格等变。</p>
-<h4 id="_1">一次卷积实际算了什么</h4>
-<p>对 <span class="math-inline-wrap"><math class="math-inline" aria-label="5times5"><mrow><mn>5</mn><mo>×</mo><mn>5</mn></mrow></math></span> 单通道输入取左上角 <span class="math-inline-wrap"><math class="math-inline" aria-label="3times3"><mrow><mn>3</mn><mo>×</mo><mn>3</mn></mrow></math></span> 区域：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="X=bmatrix1&amp;2&amp;00&amp;1&amp;32&amp;1&amp;0bmatrix, K=bmatrix1&amp;0&amp;-11&amp;0&amp;-11&amp;0&amp;-1bmatrix"><mrow><mi>X</mi><mo>=</mo><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>2</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>3</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>2</mn></mrow></mtd><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow><mo>,</mo><mspace width="2em"/><mi>K</mi><mo>=</mo><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mo>-</mo><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mo>-</mo><mn>1</mn></mrow></mtd></mtr><mtr><mtd><mrow><mn>1</mn></mrow></mtd><mtd><mrow><mn>0</mn></mrow></mtd><mtd><mrow><mo>-</mo><mn>1</mn></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
-<p>对应输出值是逐元素乘积之和：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="(1times1+2times0+0×(-1))+(0times1+1times0+3×(-1))+(2times1+1times0+0×(-1))=0"><mrow><mo>(</mo><mn>1</mn><mo>×</mo><mn>1</mn><mo>+</mo><mn>2</mn><mo>×</mo><mn>0</mn><mo>+</mo><mn>0</mn><mo>×</mo><mo>(</mo><mo>-</mo><mn>1</mn><mo>)</mo><mo>)</mo><mo>+</mo><mo>(</mo><mn>0</mn><mo>×</mo><mn>1</mn><mo>+</mo><mn>1</mn><mo>×</mo><mn>0</mn><mo>+</mo><mn>3</mn><mo>×</mo><mo>(</mo><mo>-</mo><mn>1</mn><mo>)</mo><mo>)</mo><mo>+</mo><mo>(</mo><mn>2</mn><mo>×</mo><mn>1</mn><mo>+</mo><mn>1</mn><mo>×</mo><mn>0</mn><mo>+</mo><mn>0</mn><mo>×</mo><mo>(</mo><mo>-</mo><mn>1</mn><mo>)</mo><mo>)</mo><mo>=</mo><mn>0</mn></mrow></math></span></p>
-<p>卷积核继续滑到下一区域，重复同一组参数。PyTorch 的 <strong>Conv2d</strong> 数学上实际执行互相关（不翻转核），但深度学习中习惯仍称卷积。</p>
-<p>多通道输入时，一个普通输出通道并非只看一个输入通道：它对所连接的每个输入通道分别卷积，再求和并加 bias。若输入 RGB、输出 16 通道，则有 16 组探测器，每组通常同时读取 R/G/B 三个通道；Depthwise Convolution 才是每个通道独立进行空间卷积。</p>
-<h3 id="52">5.2 常见结构</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    A["图片"] --&gt; B["Conv"]
-    B --&gt; C["ReLU"]
-    C --&gt; D["Pool / Stride"]
-    D --&gt; E["Conv"]
-    E --&gt; F["ReLU"]
-    F --&gt; G["全局池化 / 全连接"]
-    G --&gt; H["类别"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<ul>
-<li>Channel：不同特征图；</li>
-<li>Kernel Size：卷积核尺寸；</li>
-<li>Stride：每次移动步长；</li>
-<li>Padding：边缘填充；</li>
-<li>Pooling：压缩空间尺寸、扩大感受野。</li>
-</ul>
-<p>随着层数增加，单个神经元间接观察的原图范围扩大，这称为感受野。</p>
-<h3 id="53">5.3 图像任务</h3>
-<ul>
-<li>图像分类：整张图是什么；</li>
-<li>目标检测：有哪些物体、在哪里；</li>
-<li>语义分割：每个像素属于什么类别；</li>
-<li>实例分割：进一步区分同类的不同物体。</li>
-</ul>
-<p>现代视觉模型也大量使用 Vision Transformer，但 CNN 的局部结构和高效性仍很重要。</p>
-<hr />
-<h3 id="54">5.4 卷积输出尺寸怎样计算</h3>
-<p>对单个空间维度，输入大小为 <span class="plain-math" aria-label="H">H</span>、卷积核为 <span class="plain-math" aria-label="K">K</span>、Padding 为 <span class="plain-math" aria-label="P">P</span>、Stride 为 <span class="plain-math" aria-label="S">S</span>、Dilation 为 <span class="plain-math" aria-label="D">D</span> 时，输出大小为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="⌊H+2P-D(K-1)-1S+1⌋"><mrow><mo>⌊</mo><mfrac><mrow><mi>H</mi><mo>+</mo><mn>2</mn><mi>P</mi><mo>-</mo><mi>D</mi><mo>(</mo><mi>K</mi><mo>-</mo><mn>1</mn><mo>)</mo><mo>-</mo><mn>1</mn></mrow><mrow><mi>S</mi></mrow></mfrac><mo>+</mo><mn>1</mn><mo>⌋</mo></mrow></math></span></p>
-<p>Stride 增大通常降低空间分辨率；Padding 可控制边缘和尺寸；Dilation 在不增加参数量的情况下扩大采样范围。输出通道数由显式超参数 <code>out_channels</code> 决定，与输入宽高无关；<code>groups</code> 决定输入、输出通道怎样分组连接，不能把二者混为一谈。</p>
-<p>卷积层参数量约为：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="C_out(C_ingroupsK_hK_w+1)"><mrow><msub><mi>C</mi><mrow><mi>out</mi></mrow></msub><mo>(</mo><mfrac><mrow><msub><mi>C</mi><mrow><mi>in</mi></mrow></msub></mrow><mrow><mi>groups</mi></mrow></mfrac><msub><msub><mi>K</mi><mi>hK</mi></msub><mi>w</mi></msub><mo>+</mo><mn>1</mn><mo>)</mo></mrow></math></span></p>
-<p>公式假设启用了 bias；若 <code>bias=False</code>，去掉最后的 1。普通卷积 <code>groups=1</code>；深度卷积通常令 <code>groups=C_in</code>。参数量不随图片宽高变化，这是参数共享的直接结果。</p>
-<h3 id="55-resnet">5.5 为什么需要残差连接 ResNet</h3>
-<p>网络变深后，理论表达能力增强，但普通深层网络可能比浅层更难优化。残差块不直接学习目标映射 <span class="plain-math" aria-label="H(x)">H(x)</span>，而是学习残差 <span class="plain-math" aria-label="F(x)=H(x)-x">F(x)=H(x)-x</span>：</p>
-<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=F(x)+x"><mrow><mi>y</mi><mo>=</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>+</mo><mi>x</mi></mrow></math></span></p>
-<p>跳跃连接为信息和梯度提供直接通路，使网络更容易学习“保持不变”或小幅修正。残差连接后来也成为 Transformer 等深层架构的重要组成。</p>
-<p>若输入和输出形状不同，需要用投影或下采样对齐后才能相加。</p>
-<h3 id="56-cnn">5.6 一个小型 CNN 的形状变化</h3>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
-<span class="kn">from</span> <span class="nn">torch</span> <span class="kn">import</span> <span class="n">nn</span>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>CNN 卷积神经网络 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><style>.reader-body .codehilite{content-visibility:auto;contain-intrinsic-size:auto 310px;margin:16px 0;}.reader-body .codehilite pre{margin:0;}@media(max-width:560px){.reader-body .codehilite{contain-intrinsic-size:auto 520px;}}</style><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">8 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：深度学习面试考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">神经网络基础</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">神经网络是如何训练的</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">深层神经网络的训练技术</span></a><a class="shelf-topic-link current" href="chapter-06.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">CNN 卷积神经网络</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">RNN、LSTM 与 GRU：序列建模</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">Attention 与 Transformer（衔接篇）</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="deep-learning:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">深度学习：从神经网络到 Transformer 衔接</a><span aria-hidden="true">›</span><span aria-current="page">CNN 卷积神经网络</span></nav><div class="module-meta">编程基础与训练 · 第 6 / 8 章 · <span class="muted">更新于 2026-12-13</span></div><h1>CNN 卷积神经网络</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>前三个模块已经建立了深度学习的通用基础，包括神经元、前向传播、反向传播、激活函数、归一化和残差连接。</p>
+<p>从这一模块开始，我们正式学习不同的神经网络架构。</p>
+<p>CNN（Convolutional Neural Network，卷积神经网络）主要解决一个问题：<strong>如何利用数据中的空间结构，自动提取局部特征，并逐渐组合成复杂特征。</strong></p>
+<p>本模块按照 CNN 的设计逻辑展开：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">普通全连接网络 MLP
+        ↓
+处理图像时参数过多、缺乏空间结构建模
+        ↓
+局部连接 + 权重共享
+        ↓
+卷积核与卷积层
+        ↓
+步长、填充、通道、特征图
+        ↓
+池化与下采样
+        ↓
+感受野与多层特征提取
+        ↓
+完整的 CNN
+        ↓
+LeNet → AlexNet → VGG → ResNet
+</code></pre></div>
+<h3 id="cnn">一、为什么需要 CNN？</h3>
+<h4 id="11">1.1 图像在计算机中是什么？</h4>
+<p>一张灰度图像，本质上就是一个二维矩阵。</p>
+<p>例如，下面是一张 5×5 的简化图像：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">像素矩阵：                  对应图案：
 
-<span class="n">cnn</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Sequential</span><span class="p">(</span>
-    <span class="n">nn</span><span class="o">.</span><span class="n">Conv2d</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="n">kernel_size</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>  <span class="c1"># [B,3,32,32] -&gt; [B,16,32,32]</span>
-    <span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">(),</span>
-    <span class="n">nn</span><span class="o">.</span><span class="n">MaxPool2d</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span>                             <span class="c1"># -&gt; [B,16,16,16]</span>
-    <span class="n">nn</span><span class="o">.</span><span class="n">Conv2d</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="n">kernel_size</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>  <span class="c1"># -&gt; [B,32,16,16]</span>
-    <span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">(),</span>
-    <span class="n">nn</span><span class="o">.</span><span class="n">AdaptiveAvgPool2d</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)),</span>               <span class="c1"># -&gt; [B,32,1,1]</span>
-    <span class="n">nn</span><span class="o">.</span><span class="n">Flatten</span><span class="p">(),</span>                                <span class="c1"># -&gt; [B,32]</span>
-    <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span>                           <span class="c1"># 10 类 logits</span>
+0  0  1  0  0              ·  ·  ●  ·  ·
+0  0  1  0  0              ·  ·  ●  ·  ·
+1  1  1  1  1              ●  ●  ●  ●  ●
+0  0  1  0  0              ·  ·  ●  ·  ·
+0  0  1  0  0              ·  ·  ●  ·  ·
+</code></pre></div>
+<p>这里用 0 表示黑色，1 表示白色。</p>
+<p>真实的 8 位灰度图像通常使用 0～255 表示像素亮度。</p>
+<p>彩色图像则通常包含 RGB 三个通道。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["R通道          G通道          B通道"]
+    n2["红色 │        │绿色 │        │蓝色"]
+    n1 --&gt; n2
+    n3["强度 │        │强度 │        │强度"]
+    n1 --&gt; n3
+    n4["↓"]
+    n5["彩色图像"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>在 PyTorch 中，图像数据通常使用以下维度表示：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">(N, C, H, W)
+
+N：Batch Size，样本数量
+C：Channels，通道数量
+H：Height，图像高度
+W：Width，图像宽度
+</code></pre></div>
+<p>例如：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">X</span><span class="o">.</span><span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">224</span><span class="p">,</span> <span class="mi">224</span><span class="p">)</span>
+</code></pre></div>
+<p>表示 32 张 RGB 彩色图像，每张图像的大小为 224×224。</p>
+<h4 id="12-mlp">1.2 为什么不用 MLP 直接处理图像？</h4>
+<p>当然可以。将图像展平为一维向量，然后送入全连接网络即可。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">原始图像：
+
+● ● ● ●
+● ● ● ●
+● ● ● ●
+● ● ● ●
+
+       ↓ Flatten 展平
+
+● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ●
+
+       ↓
+
+全连接神经网络
+</code></pre></div>
+<p>但是存在三个重要问题。</p>
+<h5 id="_1">问题一：参数量太大</h5>
+<p>一张 224×224 的 RGB 图像具有：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="224times224times3=150528"><mrow><mn>224</mn><mo>×</mo><mn>224</mn><mo>×</mo><mn>3</mn><mo>=</mo><mn>150528</mn></mrow></math></span></p>
+<p>个输入特征。</p>
+<p>如果第一个隐藏层有 1024 个神经元，仅这一层就需要：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="150528times1024+1024 =154141696"><mrow><mn>150528</mn><mo>×</mo><mn>1024</mn><mo>+</mo><mn>1024</mn><mspace width=".18em"/><mo>=</mo><mn>154141696</mn></mrow></math></span></p>
+<p>约 <strong>1.54 亿个参数</strong>。</p>
+<p>这还只是第一层。</p>
+<h5 id="_2">问题二：没有充分利用局部空间关系</h5>
+<p>图像中的相邻像素通常具有较强关联。</p>
+<p>例如，识别一个人的眼睛，首先应该关注眼睛附近的像素，而不是让每个神经元同时处理整张图片。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["全连接层："]
+    n2["整张图片 每一个神经元"]
+    n3["更加合理的方式："]
+    n4["图片左上区域 神经元1"]
+    n5["图片中间区域 神经元2"]
+    n6["图片右下区域 神经元3"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>MLP 可以学习空间关系，但其结构没有专门利用图像的二维局部性。</p>
+<h5 id="_3">问题三：相同特征出现在不同位置怎么办？</h5>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">图像 A：                 图像 B：
+
+● ● · · ·               · · · · ·
+● ● · · ·               · · · · ·
+· · · · ·               · · ● ● ·
+· · · · ·               · · ● ● ·
+</code></pre></div>
+<p>两张图像都包含一个相同的方块，只是位置不同。</p>
+<p>我们希望同一个特征检测器，无论方块出现在左上角还是右下角，都能够识别它。</p>
+<p>CNN 的设计正是围绕这些问题展开的：</p>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>CNN 的解决方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>参数量太大</td>
+<td>局部连接</td>
+</tr>
+<tr>
+<td>图像存在空间结构</td>
+<td>卷积核提取局部特征</td>
+</tr>
+<tr>
+<td>相同特征出现在不同位置</td>
+<td>权重共享</td>
+</tr>
+<tr>
+<td>特征逐渐变得复杂</td>
+<td>多层卷积</td>
+</tr>
+<tr>
+<td>特征图尺寸过大</td>
+<td>池化、步长下采样</td>
+</tr>
+</tbody>
+</table>
+<h3 id="convolution">二、卷积（Convolution）</h3>
+<p>这是整个 CNN 最核心的部分。</p>
+<h4 id="21">2.1 什么是卷积核？</h4>
+<p>卷积核（Kernel），也称 Filter，可以理解为一个小型的特征检测器。</p>
+<p>假设有一张 5×5 的图像：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入图像：
+
+1  1  1  0  0
+1  1  1  0  0
+1  1  1  0  0
+1  1  1  0  0
+1  1  1  0  0
+</code></pre></div>
+<p>它的左边是亮色，右边是暗色，中间存在一条垂直边缘。</p>
+<p>我们设计一个 3×3 的卷积核：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">卷积核 K：
+
+ 1  0  -1
+ 1  0  -1
+ 1  0  -1
+</code></pre></div>
+<p>它可以用于检测某个方向上的垂直边缘。</p>
+<h4 id="22">2.2 卷积是如何计算的？</h4>
+<p>卷积核从图像左上角开始，每次覆盖一个 3×3 的局部区域。</p>
+<p>对应位置的元素相乘，再将所有结果相加。</p>
+<h5 id="_4">第一次计算</h5>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">图像局部区域           卷积核
+
+1  1  1               1  0  -1
+1  1  1       ×       1  0  -1
+1  1  1               1  0  -1
+
+逐元素相乘：
+
+1  0  -1
+1  0  -1
+1  0  -1
+
+所有元素求和 = 0
+</code></pre></div>
+<p>输出为 0，表示该区域没有明显的亮暗变化。</p>
+<h5 id="_5">第二次计算</h5>
+<p>卷积核向右移动一个像素。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">图像局部区域           卷积核
+
+1  1  0               1  0  -1
+1  1  0       ×       1  0  -1
+1  1  0               1  0  -1
+
+逐元素相乘：
+
+1  0  0
+1  0  0
+1  0  0
+
+所有元素求和 = 3
+</code></pre></div>
+<p>输出为 3，说明这个区域出现了符合卷积核特征的边缘。</p>
+<h5 id="_6">第三次计算</h5>
+<p>继续向右移动。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">图像局部区域           卷积核
+
+1  0  0               1  0  -1
+1  0  0       ×       1  0  -1
+1  0  0               1  0  -1
+
+所有元素相乘求和 = 3
+</code></pre></div>
+<p>卷积核继续向下移动，直到扫描完全部图像。</p>
+<p>最终输出：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入图像              输出矩阵
+
+1 1 1 0 0
+1 1 1 0 0             0  3  3
+1 1 1 0 0      →      0  3  3
+1 1 1 0 0             0  3  3
+1 1 1 0 0
+
+5 × 5                 3 × 3
+</code></pre></div>
+<p>这个输出矩阵称为<strong>特征图（Feature Map）</strong>。</p>
+<p>它不再直接表示原始像素，而是表示图像各个位置对某种特征的响应程度。</p>
+<h4 id="23">2.3 卷积核如何在图像中移动？</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["第1次计算：              第2次计算："]
+    n2["1 1 1 │ 0 0          1 │ 1 1 0 │ 0"]
+    n1 --&gt; n2
+    n3["1 1 1 │ 0 0          1 │ 1 1 0 │ 0"]
+    n1 --&gt; n3
+    n4["1 1 1 │ 0 0          1 │ 1 1 0 │ 0"]
+    n1 --&gt; n4
+    n5["1 1 1   0 0          1   1 1 0   0"]
+    n6["1 1 1   0 0          1   1 1 0   0"]
+    n7["第3次计算：              换行继续："]
+    n8["1 1 │ 1 0 0 │            1 1 1   0 0"]
+    n9["1 1 │ 1 0 0"]
+    n10["1 1 │ 1 0 0 │          │ 1 1 1 │ 0 0"]
+    n11["1 1 1 │ 0 0"]
+    n4 --&gt; n11
+    n12["1 1   1 0 0            │ 1 1 1 │ 0 0"]
+    n13["1 1   1 0 0"]
+    n14["1 1 1   0 0"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>卷积的计算过程可以概括为：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">覆盖局部区域
+     ↓
+对应元素相乘
+     ↓
+将结果相加
+     ↓
+得到一个输出值
+     ↓
+移动卷积核，重复计算
+</code></pre></div>
+<h4 id="24-numpy">2.4 使用 NumPy 手写卷积</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+
+<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]]</span> <span class="o">*</span> <span class="mi">5</span><span class="p">)</span>
+
+<span class="n">kernel</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
+    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">],</span>
+    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">],</span>
+    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+<span class="p">])</span>
+
+<span class="n">output</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+        <span class="n">region</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">3</span><span class="p">,</span> <span class="n">j</span><span class="p">:</span><span class="n">j</span><span class="o">+</span><span class="mi">3</span><span class="p">]</span>
+        <span class="n">output</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">region</span> <span class="o">*</span> <span class="n">kernel</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">output</span><span class="p">)</span>
+</code></pre></div>
+<p>输出：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">[[0. 3. 3.]
+ [0. 3. 3.]
+ [0. 3. 3.]]
+</code></pre></div>
+<p>PyTorch 中的 <code>Conv2d</code> 使用的也是这种滑动窗口、逐元素相乘求和的计算方式，数学上更准确地称为互相关（Cross-Correlation），深度学习中习惯称其为卷积。</p>
+<h4 id="25">2.5 卷积核是人工设计的吗？</h4>
+<p>刚才我们手动设计了一个垂直边缘检测器。</p>
+<p>也可以设计一个水平边缘检测器：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">垂直边缘检测器          水平边缘检测器
+
+ 1  0 -1                1  1  1
+ 1  0 -1                0  0  0
+ 1  0 -1               -1 -1 -1
+</code></pre></div>
+<p>但在 CNN 中，这些卷积核的数值通常不是人工指定的，而是模型训练得到的。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">随机初始化卷积核
+        ↓
+对图像进行卷积
+        ↓
+生成特征图
+        ↓
+计算最终分类损失
+        ↓
+反向传播计算卷积核梯度
+        ↓
+优化器更新卷积核
+        ↓
+逐渐形成有效的特征检测器
+</code></pre></div>
+<p><strong>卷积核中的数值，就是 CNN 需要学习的权重参数。</strong></p>
+<h3 id="cnn_1">三、CNN 的两个核心设计：局部连接与权重共享</h3>
+<h4 id="31-local-connectivity">3.1 局部连接（Local Connectivity）</h4>
+<p>普通全连接层中，一个神经元需要接收所有输入。</p>
+<p>CNN 中，每个输出位置只关注输入中的一个局部区域。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">全连接：
+
+● ● ● ● ● ● ● ● ●
+ ╲ ╲ ╲ ╲│╱ ╱ ╱ ╱
+          ●
+      一个输出神经元
+
+局部连接：
+
+● ● ● ● ● ● ● ● ●
+ ╲│╱     ╲│╱
+  ●       ●
+
+每个输出只关注附近的输入
+</code></pre></div>
+<p>对于一张 224×224 的图像：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">全连接神经元：关注整张图像
+
+3×3 卷积核：关注一个3×3的局部区域
+</code></pre></div>
+<p>这样能够充分利用图像中相邻像素的关联。</p>
+<h4 id="32-weight-sharing">3.2 权重共享（Weight Sharing）</h4>
+<p>一个卷积核扫描整张图像时，在每个位置使用的都是同一组权重。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["同一个卷积核 K"]
+    n2["左上角区域 中心区域 右下角区域"]
+    n3["特征响应 特征响应 特征响应"]
+    n1 --&gt; n2
+    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>对于单通道 3×3 卷积核，整个扫描过程只需要 9 个权重，而不是在每个位置重新设置 9 个权重。</p>
+<p>这样不仅减少了参数数量，还使同一种特征能够在图像的不同位置被检测到。</p>
+<p>这种性质称为平移等变性（Translation Equivariance）。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入中的特征向右移动
+          ↓
+特征图中的对应响应也向右移动
+</code></pre></div>
+<p>后续通过池化、全局特征汇总等操作，CNN 还可以获得一定程度的平移不变性，即物体位置变化后，最终分类结果仍然比较稳定。</p>
+<h3 id="_7">四、卷积层的三个重要参数</h3>
+<p>在 PyTorch 中定义一个卷积层时，经常会看到：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">nn</span><span class="o">.</span><span class="n">Conv2d</span><span class="p">(</span>
+    <span class="n">in_channels</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">out_channels</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span>
+    <span class="n">kernel_size</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">stride</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">padding</span><span class="o">=</span><span class="mi">1</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>我们先学习其中三个与空间尺寸有关的参数。</p>
+<h4 id="41-kernel-size">4.1 Kernel Size：卷积核大小</h4>
+<p>卷积核大小决定每次观察多大的局部区域。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">1×1 卷积核       3×3 卷积核       5×5 卷积核
+
+  ●              ● ● ●           ● ● ● ● ●
+                 ● ● ●           ● ● ● ● ●
+                 ● ● ●           ● ● ● ● ●
+                                 ● ● ● ● ●
+                                 ● ● ● ● ●
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>卷积核</th>
+<th>主要特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1×1</td>
+<td>进行通道之间的信息融合</td>
+</tr>
+<tr>
+<td>3×3</td>
+<td>提取局部空间特征，最经典</td>
+</tr>
+<tr>
+<td>5×5</td>
+<td>一次观察更大的区域</td>
+</tr>
+<tr>
+<td>7×7</td>
+<td>更大范围的空间特征提取</td>
+</tr>
+</tbody>
+</table>
+<p>卷积核越大，一次能够观察的区域越大，但参数量和计算量也会增加。</p>
+<h4 id="42-stride">4.2 Stride：步长</h4>
+<p>Stride 决定卷积核每次移动多少个像素。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Stride = 1："]
+    n2["移动位置：0 1 2 3 4"]
+    n3["● ● ● ● ●"]
+    n1 --&gt; n2
+    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Stride = 2："]
+    n2["移动位置：0 2 4"]
+    n3["● ● ●"]
+    n1 --&gt; n2
+    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>以一张 7×7 图像和一个 3×3 卷积核为例：</p>
+<table>
+<thead>
+<tr>
+<th>步长</th>
+<th>输出尺寸</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stride=1</td>
+<td>5×5</td>
+</tr>
+<tr>
+<td>Stride=2</td>
+<td>3×3</td>
+</tr>
+</tbody>
+</table>
+<p>步长越大，卷积核扫描的位置越少，输出特征图越小。</p>
+<p>因此，<strong>增大步长可以实现下采样（Downsampling）</strong>。</p>
+<h4 id="43-padding">4.3 Padding：填充</h4>
+<p>刚才我们使用 3×3 卷积核扫描 5×5 图像，最终输出只有 3×3。</p>
+<p>如果不断堆叠卷积层，图像会越来越小。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">28×28
+  ↓ 3×3卷积
+26×26
+  ↓ 3×3卷积
+24×24
+  ↓ 3×3卷积
+22×22
+</code></pre></div>
+<p>为了解决这个问题，可以在图像周围填充像素。</p>
+<p>最常见的是 Zero Padding，即零填充。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">原始图像：            Padding=1：
+
+                     0 0 0 0 0
+  1 2 3              0 1 2 3 0
+  4 5 6       →      0 4 5 6 0
+  7 8 9              0 7 8 9 0
+                     0 0 0 0 0
+
+  3×3                   5×5
+</code></pre></div>
+<p>此时再使用 3×3 卷积核扫描，就能够得到 3×3 的输出。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">3×3 输入
+    ↓ Padding=1
+5×5 填充后的输入
+    ↓ 3×3卷积，Stride=1
+3×3 输出
+</code></pre></div>
+<p>Padding 的主要作用是：</p>
+<ul>
+<li>控制输出特征图的大小。</li>
+<li>让卷积核能够覆盖图像边缘位置。</li>
+<li>方便堆叠多个卷积层。</li>
+</ul>
+<h4 id="44">4.4 卷积输出尺寸计算公式</h4>
+<p>这是 CNN 中必须掌握的公式之一。</p>
+<p>在普通卷积（Dilation=1）中：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed H_out=⌊H_in+2P-KS⌋+1"><mrow><mi mathvariant="normal">boxed</mi><mrow><msub><mi>H</mi><mrow><mi>out</mi></mrow></msub><mo>=</mo><mo>⌊</mo><mfrac><mrow><msub><mi>H</mi><mrow><mi>in</mi></mrow></msub><mo>+</mo><mn>2</mn><mi>P</mi><mo>-</mo><mi>K</mi></mrow><mrow><mi>S</mi></mrow></mfrac><mo>⌋</mo><mo>+</mo><mn>1</mn></mrow></mrow></math></span></p>
+<p>其中：</p>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="plain-math" aria-label="H_{in}">H<sub>in</sub></span></td>
+<td>输入尺寸</td>
+</tr>
+<tr>
+<td><span class="plain-math" aria-label="H_{out}">H<sub>out</sub></span></td>
+<td>输出尺寸</td>
+</tr>
+<tr>
+<td><span class="plain-math" aria-label="P">P</span></td>
+<td>Padding</td>
+</tr>
+<tr>
+<td><span class="plain-math" aria-label="K">K</span></td>
+<td>Kernel Size</td>
+</tr>
+<tr>
+<td><span class="plain-math" aria-label="S">S</span></td>
+<td>Stride</td>
+</tr>
+</tbody>
+</table>
+<p>宽度的计算方式完全相同。</p>
+<p>例如输入为 28×28：</p>
+<table>
+<thead>
+<tr>
+<th>Kernel</th>
+<th>Padding</th>
+<th>Stride</th>
+<th>输出尺寸</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>0</td>
+<td>1</td>
+<td>26×26</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1</td>
+<td>1</td>
+<td>28×28</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1</td>
+<td>2</td>
+<td>14×14</td>
+</tr>
+<tr>
+<td>5</td>
+<td>0</td>
+<td>1</td>
+<td>24×24</td>
+</tr>
+<tr>
+<td>5</td>
+<td>2</td>
+<td>1</td>
+<td>28×28</td>
+</tr>
+</tbody>
+</table>
+<p>实际设计 CNN 时，非常常见的一组配置是：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">nn</span><span class="o">.</span><span class="n">Conv2d</span><span class="p">(</span>
+    <span class="mi">32</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span>
+    <span class="n">kernel_size</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">stride</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">padding</span><span class="o">=</span><span class="mi">1</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>它能够改变通道数量，同时保持图像的高度和宽度不变。</p>
+<h3 id="_8">五、通道与多卷积核</h3>
+<p>这是 CNN 中比较容易混淆、但非常重要的一部分。</p>
+<p>前面我们只讨论了单通道输入和单个卷积核。实际 CNN 中，通常会同时使用很多通道和很多卷积核。</p>
+<h4 id="51">5.1 为什么需要多个卷积核？</h4>
+<p>一个卷积核主要学习一种特征响应。</p>
+<p>但是图像中存在很多不同类型的特征。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["输入图像"]
+    n2["↓               ↓               ↓"]
+    n3["卷积核1          卷积核2          卷积核3"]
+    n4["垂直边缘          水平边缘           纹理"]
+    n5["↓               ↓               ↓"]
+    n6["特征图1          特征图2          特征图3"]
+    n7["↓"]
+    n8["3通道特征图"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>如果使用 64 个卷积核，就可以生成 64 张特征图。</p>
+<p>这些特征图共同构成下一层的输入。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入图像：
+
+(1, 28, 28)
+
+     ↓ 32个卷积核
+
+输出特征：
+
+(32, 28, 28)
+</code></pre></div>
+<p>这里省略了 Batch 维度。</p>
+<h4 id="52">5.2 多通道图像如何进行卷积？</h4>
+<p>假设输入是一张 RGB 图像：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入形状：(3, 28, 28)
+</code></pre></div>
+<p>一个输出卷积核必须同时处理 R、G、B 三个输入通道。</p>
+<p>因此，其形状实际上是：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">(3, 3, 3)
+
+3个输入通道
+每个通道一个3×3的权重矩阵
+</code></pre></div>
+<p>计算过程：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["R通道 与 K_R 卷积 响应 R"]
+    n2["G通道 与 K_G 卷积 响应 G ┼ 相加 + Bias"]
+    n3["B通道 与 K_B 卷积 响应 B ┘ 一张特征图"]
+    n1 --&gt; n2
+    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>所以：</p>
+<p><strong>普通卷积中的一个输出卷积核，会融合所有输入通道的信息，生成一个输出通道。</strong></p>
+<p>如果想得到 64 个输出通道，就需要 64 组这样的卷积核。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入：(3, 224, 224)
+
+卷积核1：(3, 3, 3) → 特征图1
+卷积核2：(3, 3, 3) → 特征图2
+卷积核3：(3, 3, 3) → 特征图3
+...
+卷积核64：(3, 3, 3) → 特征图64
+
+输出：(64, 224, 224)
+</code></pre></div>
+<p>这里使用 Padding=1、Stride=1。</p>
+<h4 id="53">5.3 如何计算卷积层参数量？</h4>
+<p>普通卷积层的参数量：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed Params=C_out×(C_in× K_h× K_w+1)"><mrow><mi mathvariant="normal">boxed</mi><mrow><mi>Params</mi><mo>=</mo><msub><mi>C</mi><mrow><mi>out</mi></mrow></msub><mo>×</mo><mo>(</mo><msub><mi>C</mi><mrow><mi>in</mi></mrow></msub><mo>×</mo><mspace width=".18em"/><msub><mi>K</mi><mi>h</mi></msub><mo>×</mo><mspace width=".18em"/><msub><mi>K</mi><mi>w</mi></msub><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mrow></math></span></p>
+<p>其中最后的 1 代表每个输出通道的偏置。</p>
+<p>例如：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">nn</span><span class="o">.</span><span class="n">Conv2d</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="n">kernel_size</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+</code></pre></div>
+<p>参数量：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="64×(3times3times3+1)=1792"><mrow><mn>64</mn><mo>×</mo><mo>(</mo><mn>3</mn><mo>×</mo><mn>3</mn><mo>×</mo><mn>3</mn><mo>+</mo><mn>1</mn><mo>)</mo><mo>=</mo><mn>1792</mn></mrow></math></span></p>
+<p>对比之前的全连接层：</p>
+<table>
+<thead>
+<tr>
+<th>网络层</th>
+<th>参数量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linear(150528, 1024)</td>
+<td>154,141,696</td>
+</tr>
+<tr>
+<td>Conv2d(3, 64, 3)</td>
+<td>1,792</td>
+</tr>
+</tbody>
+</table>
+<p>两者输出结构不同，但这个例子可以直观体现局部连接和权重共享带来的参数效率。</p>
+<h4 id="54-pytorch">5.4 PyTorch 中的卷积层</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">import</span> <span class="nn">torch.nn</span> <span class="k">as</span> <span class="nn">nn</span>
+
+<span class="n">X</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">224</span><span class="p">,</span> <span class="mi">224</span><span class="p">)</span>
+
+<span class="n">conv</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Conv2d</span><span class="p">(</span>
+    <span class="n">in_channels</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">out_channels</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span>
+    <span class="n">kernel_size</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">stride</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">padding</span><span class="o">=</span><span class="mi">1</span>
 <span class="p">)</span>
 
-<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">32</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">cnn</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>  <span class="c1"># torch.Size([8, 10])</span>
+<span class="n">Y</span> <span class="o">=</span> <span class="n">conv</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">Y</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="c1"># torch.Size([32, 64, 224, 224])</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">conv</span><span class="o">.</span><span class="n">weight</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="c1"># torch.Size([64, 3, 3, 3])</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">conv</span><span class="o">.</span><span class="n">bias</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="c1"># torch.Size([64])</span>
 </code></pre></div>
-<p><code>AdaptiveAvgPool2d((1,1))</code> 对每个通道汇总空间信息，使分类头不强依赖固定图片尺寸。真正视觉项目通常优先使用预训练 ResNet、EfficientNet 或 ViT，而不是从零训练这个小网络。</p>
-<h3 id="57">5.7 目标检测的核心概念</h3>
-<p>检测模型同时回答“是什么”和“在哪里”。输出通常包括边界框、类别和置信度。</p>
-<ul>
-<li>IoU 衡量预测框与真实框的重叠程度；</li>
-<li>NMS 删除大量指向同一物体的重复框；</li>
-<li>Anchor-based 方法从预设框调整位置，Anchor-free 方法直接预测中心或边界；</li>
-<li>AP 是在给定类别与 IoU 判定标准下，随置信度阈值变化得到的 PR 曲线面积；COCO mAP 再对类别及 IoU=0.50:0.95 的多个阈值平均。</li>
-</ul>
-<p>一阶段检测器直接密集预测，通常速度快；二阶段检测器先产生候选区域再分类回归，通常更精细。现代架构边界正在融合，选型应看数据、速度和精度要求。</p>
-<h3 id="58">5.8 语义分割与实例分割</h3>
-<p>语义分割为每个像素预测类别，但不区分同类不同实例；实例分割还要分别标出每个物体。医学图像、遥感和自动驾驶常用。</p>
-<p>分割需要保留或恢复空间分辨率，常见 Encoder-Decoder、跳跃连接和上采样结构。指标包括像素准确率、IoU、Dice。类别区域很小时，仅看像素准确率会被大面积背景掩盖。</p>
-<hr />
-<h3 id="59-fashion-mnist">5.9 实战：Fashion-MNIST 图像分类</h3>
-<p>Fashion-MNIST 包含 28×28 灰度服饰图片，共 10 类。下面示例从官方训练集划出验证集；每轮只看验证集，恢复验证集最优权重后才评价一次测试集。首次运行会下载数据。</p>
+<p>卷积层权重的四个维度：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">(out_channels, in_channels, kernel_height, kernel_width)
+
+       64            3             3              3
+</code></pre></div>
+<p>这是以后阅读 CNN 网络代码时经常遇到的张量结构。</p>
+<h3 id="pooling">六、池化（Pooling）</h3>
+<p>经过卷积之后，我们已经提取出了图像中的局部特征。</p>
+<p>但是，特征图的尺寸可能仍然非常大。</p>
+<p>因此需要进一步压缩空间尺寸，同时保留主要特征。</p>
+<p>这就引出了池化层。</p>
+<h4 id="61-max-pooling">6.1 Max Pooling：最大池化</h4>
+<p>最大池化的思想非常简单：从一个局部区域中选出最大值。</p>
+<p>假设有一张 4×4 的特征图。</p>
+<table>
+<thead>
+<tr>
+<th>1   3</th>
+<th>2   4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5   6</td>
+<td>1   2</td>
+</tr>
+<tr>
+<td>7   2</td>
+<td>8   3</td>
+</tr>
+<tr>
+<td>1   4</td>
+<td>2   9</td>
+</tr>
+</tbody>
+</table>
+<p>使用 2×2 的池化窗口，步长为 2。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">左上区域最大值：6
+右上区域最大值：4
+左下区域最大值：7
+右下区域最大值：9
+</code></pre></div>
+<p>输出：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["6   4"]
+    n2["7   9"]
+    n3["4×4 → 2×2"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>最大池化保留的是每个局部区域中最强烈的特征响应。</p>
+<h4 id="62-average-pooling">6.2 Average Pooling：平均池化</h4>
+<p>平均池化不再选择最大值，而是计算局部区域的平均值。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入区域：
+
+1  3
+5  7
+
+Max Pooling：
+
+max(1, 3, 5, 7) = 7
+
+Average Pooling：
+
+(1 + 3 + 5 + 7) / 4 = 4
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>池化方式</th>
+<th>核心思想</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Max Pooling</td>
+<td>取局部最大值</td>
+<td>保留最显著的特征</td>
+</tr>
+<tr>
+<td>Average Pooling</td>
+<td>取局部平均值</td>
+<td>保留整体响应信息</td>
+</tr>
+</tbody>
+</table>
+<h4 id="63">6.3 为什么池化能够增强位置鲁棒性？</h4>
+<p>假设某个特征在局部区域内发生了轻微移动。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">移动前：              移动后：
+
+0  8                 0  0
+0  0                 8  0
+
+    ↓ 最大池化           ↓ 最大池化
+
+    8                     8
+</code></pre></div>
+<p>虽然特征位置发生了变化，但池化后的输出相同。</p>
+<p>因此池化能够让模型对局部位置变化更加稳定。</p>
+<h4 id="64-pytorch">6.4 PyTorch 实现</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">X</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">28</span><span class="p">,</span> <span class="mi">28</span><span class="p">)</span>
+
+<span class="n">pool</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">MaxPool2d</span><span class="p">(</span>
+    <span class="n">kernel_size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="n">stride</span><span class="o">=</span><span class="mi">2</span>
+<span class="p">)</span>
+
+<span class="n">Y</span> <span class="o">=</span> <span class="n">pool</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">Y</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="c1"># torch.Size([32, 64, 14, 14])</span>
+</code></pre></div>
+<p>可以看到：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">池化前：(32, 64, 28, 28)
+
+池化后：(32, 64, 14, 14)
+</code></pre></div>
+<p>池化层通常只改变空间尺寸，不改变通道数量。</p>
+<p>普通最大池化和平均池化没有可训练参数。</p>
+<h4 id="65">6.5 卷积与池化的区别</h4>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>卷积层</th>
+<th>池化层</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>核心作用</td>
+<td>提取特征</td>
+<td>汇总局部特征</td>
+</tr>
+<tr>
+<td>是否需要训练</td>
+<td>卷积核需要训练</td>
+<td>普通池化不需要</td>
+</tr>
+<tr>
+<td>是否改变通道数</td>
+<td>可以</td>
+<td>通常不改变</td>
+</tr>
+<tr>
+<td>是否改变空间尺寸</td>
+<td>可以</td>
+<td>通常缩小</td>
+</tr>
+<tr>
+<td>计算方式</td>
+<td>加权求和</td>
+<td>最大值或平均值</td>
+</tr>
+</tbody>
+</table>
+<p>经典 CNN 经常使用以下结构：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Conv BatchNorm ReLU Pooling"]
+    n2["提取特征 稳定尺度 非线性 压缩尺寸"]
+    n1 --&gt; n2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h3 id="receptive-field">七、感受野（Receptive Field）</h3>
+<p>这是理解为什么 CNN 需要堆叠多层卷积的关键。</p>
+<h4 id="71">7.1 什么是感受野？</h4>
+<p>感受野是指神经网络中某个输出位置能够受到原始输入中多大区域的影响。</p>
+<p>例如，一个 3×3 卷积核：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">原始图像：
+
+· · · · ·
+· ● ● ● ·
+· ● ★ ● ·
+· ● ● ● ·
+· · · · ·
+
+★ 对应输出位置
+● 表示它能够观察到的输入区域
+</code></pre></div>
+<p>这个位置的感受野为 3×3。</p>
+<h4 id="72">7.2 堆叠卷积层为什么能够扩大感受野？</h4>
+<p>假设连续使用两个 3×3 卷积层，步长均为 1。</p>
+<p>第一层的每个输出位置能够观察原始图像的 3×3 区域。</p>
+<p>第二层再观察第一层输出中的 3×3 区域。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">原始图像           第一层特征图        第二层特征图
+
+● ● ● ● ●
+● ● ● ● ●           ○ ○ ○
+● ● ● ● ●    →      ○ ○ ○      →        ★
+● ● ● ● ●           ○ ○ ○
+● ● ● ● ●
+
+  5×5区域             3×3区域           1个位置
+</code></pre></div>
+<p>第二层的一个输出位置，实际上能够受到原始图像中 5×5 区域的影响。</p>
+<p>继续堆叠：</p>
+<table>
+<thead>
+<tr>
+<th>卷积层数量</th>
+<th>理论感受野</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 层 3×3</td>
+<td>3×3</td>
+</tr>
+<tr>
+<td>2 层 3×3</td>
+<td>5×5</td>
+</tr>
+<tr>
+<td>3 层 3×3</td>
+<td>7×7</td>
+</tr>
+<tr>
+<td>4 层 3×3</td>
+<td>9×9</td>
+</tr>
+</tbody>
+</table>
+<p>上述情况均采用步长为 1、无空洞的普通卷积。</p>
+<p>如果加入步长为 2 的卷积或池化，后续感受野还能够增长得更快。</p>
+<h4 id="73">7.3 为什么经常使用多个小卷积核，而不是一个大卷积核？</h4>
+<p>两个 3×3 卷积层的理论感受野，与一个 5×5 卷积层相同。</p>
+<p>假设输入和输出通道数量均为 C，忽略偏置：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">一个5×5卷积：
+
+参数量 = 25C²
+
+两个3×3卷积：
+
+参数量 = 9C² + 9C²
+       = 18C²
+</code></pre></div>
+<p>两个 3×3 卷积层不仅参数量更少，还可以在中间加入一次非线性激活函数。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">方案A：
+
+5×5 Conv → ReLU
+
+方案B：
+
+3×3 Conv → ReLU → 3×3 Conv → ReLU
+</code></pre></div>
+<p>方案 B 具有更多非线性变换，能够表达更加复杂的特征关系。</p>
+<p>这也是经典 VGG 网络大量堆叠 3×3 卷积核的设计依据。</p>
+<h3 id="cnn_2">八、CNN 如何逐层提取复杂特征？</h3>
+<p>现在我们将卷积核、特征图和感受野串联起来。</p>
+<p>假设 CNN 需要识别一张猫的图片。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一组卷积层</td>
+</tr>
+<tr>
+<td>提取边缘、颜色、方向</td>
+</tr>
+<tr>
+<td>第二组卷积层</td>
+</tr>
+<tr>
+<td>组合线条、纹理、形状</td>
+</tr>
+<tr>
+<td>第三组卷积层</td>
+</tr>
+<tr>
+<td>组合局部部件特征</td>
+</tr>
+<tr>
+<td>例如耳朵、眼睛、轮廓</td>
+</tr>
+<tr>
+<td>更深层卷积</td>
+</tr>
+<tr>
+<td>形成高层语义特征</td>
+</tr>
+</tbody>
+</table>
+<p>这就是第一模块讲过的层次化特征学习。</p>
+<p>每一层并不是独立观察原始图像，而是在上一层已经提取出的特征基础上，继续组合和提炼。</p>
+<h4 id="81-cnn">8.1 为什么 CNN 越深，通道数通常越多？</h4>
+<p>常见 CNN 的特征维度变化：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入图像
+224 × 224 × 3
+        ↓
+112 × 112 × 64
+        ↓
+ 56 × 56 × 128
+        ↓
+ 28 × 28 × 256
+        ↓
+ 14 × 14 × 512
+        ↓
+  7 ×  7 × 512
+</code></pre></div>
+<p>观察两个趋势：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">空间尺寸：224 → 112 → 56 → 28 → 14 → 7
+              不断减小
+
+通道数量：  3 →  64 →128 →256 →512 →512
+              逐渐增加
+</code></pre></div>
+<p>这是因为浅层主要处理大量局部像素信息，而深层需要表示更加丰富、复杂的特征类型。</p>
+<p>可以概括为：</p>
+<p><strong>空间分辨率逐渐降低，特征表示能力逐渐增强。</strong></p>
+<h3 id="flatten">九、Flatten、全连接层与全局平均池化</h3>
+<p>经过多层卷积之后，CNN 已经得到了高层特征。</p>
+<p>但是如何将这些特征转换为最终的分类结果？</p>
+<h4 id="91-flatten">9.1 Flatten：展平</h4>
+<p>假设最后一层输出：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">(Batch, 64, 7, 7)
+</code></pre></div>
+<p>将每个样本的全部特征展平：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="64times7times7=3136"><mrow><mn>64</mn><mo>×</mo><mn>7</mn><mo>×</mo><mn>7</mn><mo>=</mo><mn>3136</mn></mrow></math></span></p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">64张7×7特征图
+        ↓ Flatten
+3136维特征向量
+        ↓ Linear(3136, 10)
+10个类别分数
+</code></pre></div>
+<p>代码：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">X</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">7</span><span class="p">)</span>
+
+<span class="n">X</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">flatten</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">start_dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="c1"># torch.Size([32, 3136])</span>
+</code></pre></div>
+<p>Flatten 不进行特征计算，也没有可训练参数，它只是改变张量形状。</p>
+<h4 id="92-global-average-pooling">9.2 Global Average Pooling：全局平均池化</h4>
+<p>简称 GAP。</p>
+<p>如果特征图较大，直接展平后连接全连接层，会产生很多参数。</p>
+<p>因此另一种设计是：对每个通道的所有空间位置取平均值。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">特征图1                 特征图2
+
+1  2  3                 2  4  6
+4  5  6                 2  4  6
+7  8  9                 2  4  6
+
+    ↓ GAP                   ↓ GAP
+
+     5                       4
+</code></pre></div>
+<p>如果输入有 512 个通道：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入：(512, 7, 7)
+
+          ↓ 全局平均池化
+
+输出：(512, 1, 1)
+
+          ↓ Flatten
+
+输出：(512,)
+
+          ↓ Linear(512, 10)
+
+10个类别分数
+</code></pre></div>
+<p>PyTorch 实现：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">pool</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">AdaptiveAvgPool2d</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+
+<span class="n">X</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">512</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">7</span><span class="p">)</span>
+
+<span class="n">Y</span> <span class="o">=</span> <span class="n">pool</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">Y</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="c1"># torch.Size([32, 512, 1, 1])</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>Flatten</th>
+<th>Global Average Pooling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>处理方式</td>
+<td>保留全部空间位置</td>
+<td>每个通道取平均</td>
+</tr>
+<tr>
+<td>512×7×7 输入</td>
+<td>25088维</td>
+<td>512维</td>
+</tr>
+<tr>
+<td>空间位置信息</td>
+<td>保留</td>
+<td>大幅压缩</td>
+</tr>
+<tr>
+<td>后续全连接参数量</td>
+<td>较大</td>
+<td>较小</td>
+</tr>
+</tbody>
+</table>
+<p>GAP 在 ResNet 等现代视觉网络的分类头中非常常见。</p>
+<h3 id="cnn_3">十、CNN 中常见的特殊卷积</h3>
+<p>掌握普通卷积之后，再认识三个常见的改进结构。</p>
+<h4 id="101-11">10.1 1×1 卷积：通道信息融合</h4>
+<p>1×1 卷积只观察一个空间位置。</p>
+<p>那么它有什么用？</p>
+<p>假设该位置有四个通道：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">同一个空间位置：
+
+通道1：x1
+通道2：x2
+通道3：x3
+通道4：x4
+
+          ↓ 1×1卷积
+
+y = w1x1 + w2x2 + w3x3 + w4x4 + b
+</code></pre></div>
+<p>它对不同通道的特征进行加权组合。</p>
+<p>因此，1×1 卷积本质上是在每个空间位置执行一个共享权重的全连接变换。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入：(256, 28, 28)
+
+          ↓ Conv2d(256, 64, 1)
+
+输出：(64, 28, 28)
+</code></pre></div>
+<p>主要用途是调整通道数量、融合通道信息、降低后续计算成本。</p>
+<h4 id="102-dilated-convolution">10.2 空洞卷积（Dilated Convolution）</h4>
+<p>普通卷积核连续观察相邻像素。</p>
+<p>空洞卷积则在观察位置之间加入间隔。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">普通3×3卷积：          Dilation=2的3×3卷积：
+
+● ● ●                  ● · ● · ●
+● ● ●                  · · · · ·
+● ● ●                  ● · ● · ●
+                       · · · · ·
+                       ● · ● · ●
+
+覆盖3×3区域             覆盖5×5区域
+9个权重                 仍然是9个权重
+</code></pre></div>
+<p>它能够在不增加卷积核权重数量的情况下扩大感受野。</p>
+<p>常用于语义分割、时间序列建模等需要更大范围信息的任务。</p>
+<h4 id="103-depthwise-separable-convolution">10.3 深度可分离卷积（Depthwise Separable Convolution）</h4>
+<p>普通卷积同时进行空间特征提取和通道融合。</p>
+<p>深度可分离卷积将这两个操作拆开。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">普通卷积：
+
+空间特征提取 + 通道融合
+           ↓
+       一次完成
+
+深度可分离卷积：
+
+Depthwise Conv
+每个通道独立进行空间卷积
+           ↓
+Pointwise Conv（1×1卷积）
+融合不同通道的信息
+</code></pre></div>
+<p>例如输入有 64 个通道，输出有 128 个通道，使用 3×3 卷积核。</p>
+<p>忽略偏置：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">普通卷积：
+
+64 × 128 × 3 × 3 = 73728
+
+深度可分离卷积：
+
+Depthwise：64 × 3 × 3 = 576
+
+Pointwise：64 × 128 = 8192
+
+总参数量：8768
+</code></pre></div>
+<p>参数量减少约 88%。</p>
+<p>这是 MobileNet 等轻量化神经网络的重要设计。</p>
+<h3 id="cnn_4">十一、经典 CNN 网络的发展历程</h3>
+<p>学习经典网络不需要记住每一层的详细配置，重点理解它们分别推动了什么技术进步。</p>
+<h4 id="111-lenet-cnn">11.1 LeNet：建立 CNN 基本结构</h4>
+<p>LeNet 是早期经典的卷积神经网络，主要用于手写数字识别。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入图像
+    ↓
+卷积层
+    ↓
+池化层
+    ↓
+卷积层
+    ↓
+池化层
+    ↓
+全连接层
+    ↓
+分类结果
+</code></pre></div>
+<p>它建立了经典 CNN 的基本模式：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">卷积提取特征 → 下采样 → 分类
+</code></pre></div>
+<h4 id="112-alexnet-cnn">11.2 AlexNet：让深度 CNN 真正取得突破</h4>
+<p>AlexNet 在 2012 年 ImageNet 图像识别竞赛中取得突破性成绩，推动了深度学习的发展。</p>
+<p>主要特点：</p>
+<table>
+<thead>
+<tr>
+<th>技术</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>更深、更宽的 CNN</td>
+<td>提高特征表达能力</td>
+</tr>
+<tr>
+<td>ReLU</td>
+<td>改善训练效率</td>
+</tr>
+<tr>
+<td>Dropout</td>
+<td>缓解全连接层过拟合</td>
+</tr>
+<tr>
+<td>GPU 训练</td>
+<td>加速大规模神经网络训练</td>
+</tr>
+<tr>
+<td>数据增强</td>
+<td>提高模型泛化能力</td>
+</tr>
+</tbody>
+</table>
+<p>AlexNet 证明了大规模数据、GPU 计算和深层神经网络结合起来，能够显著提升图像识别能力。</p>
+<h4 id="113-vgg">11.3 VGG：通过小卷积核构建深层网络</h4>
+<p>VGG 的设计非常规整，大量使用 3×3 卷积和 2×2 最大池化。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入
+ ↓
+[3×3 Conv] × 2
+ ↓
+MaxPool
+ ↓
+[3×3 Conv] × 2
+ ↓
+MaxPool
+ ↓
+[3×3 Conv] × 3
+ ↓
+MaxPool
+ ↓
+更多卷积层
+ ↓
+全连接分类
+</code></pre></div>
+<p>VGG 的核心贡献是展示了如何通过统一的小卷积核不断加深网络。</p>
+<p>但是随着网络加深，训练困难和计算成本也逐渐突出。</p>
+<h4 id="114-googlenet">11.4 GoogLeNet：多尺度特征提取</h4>
+<p>不同大小的物体可能需要不同范围的特征。</p>
+<p>GoogLeNet 提出了 Inception 模块，让多个不同尺寸的卷积并行提取特征。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["输入"]
+    n2["↓        ↓       ↓        ↓"]
+    n3["1×1卷积   3×3卷积  5×5卷积   池化"]
+    n4["↓        ↓       ↓        ↓"]
+    n5["↓"]
+    n6["通道维度拼接"]
+    n7["↓"]
+    n8["输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>实际模块还会使用 1×1 卷积进行通道降维，减少计算量。</p>
+<p>核心思想是：<strong>同时提取不同尺度的特征，再将这些特征进行融合。</strong></p>
+<h4 id="115-resnet">11.5 ResNet：解决深层网络退化问题</h4>
+<p>上一模块已经学习了残差连接。</p>
+<p>ResNet 将残差连接引入 CNN，使非常深的卷积神经网络能够更加有效地训练。</p>
+<p>经典 BasicBlock 的简化结构：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["输入 x"]
+    n2["3×3 Conv"]
+    n3["BatchNorm"]
+    n4["ReLU"]
+    n5["(+) ◀"]
+    n6["输出"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>核心公式仍然是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=x+F(x)"><mrow><mi>y</mi><mo>=</mo><mi>x</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math></span></p>
+<p>经典 ResNet 通过不断堆叠残差模块，构造出 ResNet-18、ResNet-34、ResNet-50、ResNet-101 等不同深度的网络。</p>
+<h5 id="resnet-bottleneck">ResNet Bottleneck：瓶颈结构</h5>
+<p>ResNet-50 等网络使用的经典残差分支：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入：256通道
+      ↓
+1×1 Conv：降低至64通道
+      ↓
+3×3 Conv：提取空间特征
+      ↓
+1×1 Conv：恢复至256通道
+      ↓
+与跳跃分支相加
+</code></pre></div>
+<p>先降低通道数量，再进行计算成本较高的 3×3 卷积，最后恢复通道数量。</p>
+<p>这样能够降低深层网络的计算成本。</p>
+<h5 id="_9">经典网络演进总结</h5>
+<table>
+<thead>
+<tr>
+<th>网络</th>
+<th>核心贡献</th>
+<th>关键词</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LeNet</td>
+<td>建立 CNN 基本结构</td>
+<td>卷积＋下采样</td>
+</tr>
+<tr>
+<td>AlexNet</td>
+<td>推动大规模深度视觉模型发展</td>
+<td>ReLU、GPU</td>
+</tr>
+<tr>
+<td>VGG</td>
+<td>通过小卷积核加深网络</td>
+<td>3×3 卷积</td>
+</tr>
+<tr>
+<td>GoogLeNet</td>
+<td>多尺度特征融合</td>
+<td>Inception</td>
+</tr>
+<tr>
+<td>ResNet</td>
+<td>改善深层网络优化</td>
+<td>残差连接</td>
+</tr>
+<tr>
+<td>MobileNet</td>
+<td>降低模型参数与计算量</td>
+<td>深度可分离卷积</td>
+</tr>
+</tbody>
+</table>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">LeNet
+  ↓ CNN基本架构
+AlexNet
+  ↓ 更大规模、更深的网络
+VGG
+  ↓ 规整的小卷积核堆叠
+GoogLeNet
+  ↓ 多尺度特征提取
+ResNet
+  ↓ 深层网络有效训练
+
+另一条优化方向：
+MobileNet → 降低计算量，适应资源受限设备
+</code></pre></div>
+<h3 id="pytorch-cnn">十二、使用 PyTorch 构建完整 CNN</h3>
+<p>现在我们将本模块的全部核心知识串联起来，构建一个用于 MNIST 手写数字识别的 CNN。</p>
+<p>MNIST 图像大小为 28×28，只有一个灰度通道，需要识别数字 0～9，共十个类别。</p>
+<h4 id="121">12.1 网络结构设计</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入图像
+(B, 1, 28, 28)
+        ↓
+Conv2d(1, 32, 3, padding=1)
+(B, 32, 28, 28)
+        ↓
+BatchNorm + ReLU
+(B, 32, 28, 28)
+        ↓
+MaxPool(2)
+(B, 32, 14, 14)
+        ↓
+Conv2d(32, 64, 3, padding=1)
+(B, 64, 14, 14)
+        ↓
+BatchNorm + ReLU
+(B, 64, 14, 14)
+        ↓
+MaxPool(2)
+(B, 64, 7, 7)
+        ↓
+Flatten
+(B, 3136)
+        ↓
+Linear(3136, 128) + ReLU
+(B, 128)
+        ↓
+Dropout
+(B, 128)
+        ↓
+Linear(128, 10)
+(B, 10)
+        ↓
+10个类别的Logits
+</code></pre></div>
+<h4 id="122">12.2 定义模型</h4>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
-<span class="kn">from</span> <span class="nn">torch</span> <span class="kn">import</span> <span class="n">nn</span>
-<span class="kn">from</span> <span class="nn">torch.utils.data</span> <span class="kn">import</span> <span class="n">DataLoader</span><span class="p">,</span> <span class="n">random_split</span>
-<span class="kn">from</span> <span class="nn">torchvision</span> <span class="kn">import</span> <span class="n">datasets</span><span class="p">,</span> <span class="n">transforms</span>
-<span class="kn">import</span> <span class="nn">copy</span>
+<span class="kn">import</span> <span class="nn">torch.nn</span> <span class="k">as</span> <span class="nn">nn</span>
 
-<span class="c1"># ToTensor 将像素转到 0～1；Normalize 再将其中心化</span>
-<span class="n">transform</span> <span class="o">=</span> <span class="n">transforms</span><span class="o">.</span><span class="n">Compose</span><span class="p">([</span>
-    <span class="n">transforms</span><span class="o">.</span><span class="n">ToTensor</span><span class="p">(),</span>
-    <span class="n">transforms</span><span class="o">.</span><span class="n">Normalize</span><span class="p">((</span><span class="mf">0.5</span><span class="p">,),</span> <span class="p">(</span><span class="mf">0.5</span><span class="p">,)),</span>
-<span class="p">])</span>
-<span class="n">full_train</span> <span class="o">=</span> <span class="n">datasets</span><span class="o">.</span><span class="n">FashionMNIST</span><span class="p">(</span><span class="s2">&quot;data&quot;</span><span class="p">,</span> <span class="n">train</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">download</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="n">transform</span><span class="p">)</span>
-<span class="n">test_set</span> <span class="o">=</span> <span class="n">datasets</span><span class="o">.</span><span class="n">FashionMNIST</span><span class="p">(</span><span class="s2">&quot;data&quot;</span><span class="p">,</span> <span class="n">train</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">download</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="n">transform</span><span class="p">)</span>
-<span class="n">generator</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">Generator</span><span class="p">()</span><span class="o">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
-<span class="n">train_set</span><span class="p">,</span> <span class="n">val_set</span> <span class="o">=</span> <span class="n">random_split</span><span class="p">(</span><span class="n">full_train</span><span class="p">,</span> <span class="p">[</span><span class="mi">54000</span><span class="p">,</span> <span class="mi">6000</span><span class="p">],</span> <span class="n">generator</span><span class="o">=</span><span class="n">generator</span><span class="p">)</span>
-<span class="n">train_loader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span><span class="n">train_set</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span> <span class="n">shuffle</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">val_loader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span><span class="n">val_set</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">256</span><span class="p">)</span>
-<span class="n">test_loader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span><span class="n">test_set</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">256</span><span class="p">)</span>
+<span class="k">class</span> <span class="nc">CNN</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
 
-<span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">&quot;cuda&quot;</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">&quot;cpu&quot;</span><span class="p">)</span>
-<span class="n">model</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Sequential</span><span class="p">(</span>
-    <span class="n">nn</span><span class="o">.</span><span class="n">Conv2d</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">(),</span> <span class="n">nn</span><span class="o">.</span><span class="n">MaxPool2d</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span>
-    <span class="n">nn</span><span class="o">.</span><span class="n">Conv2d</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">(),</span> <span class="n">nn</span><span class="o">.</span><span class="n">MaxPool2d</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span>
-    <span class="n">nn</span><span class="o">.</span><span class="n">Flatten</span><span class="p">(),</span>
-    <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">32</span> <span class="o">*</span> <span class="mi">7</span> <span class="o">*</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span>
-<span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
-<span class="n">loss_fn</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">CrossEntropyLoss</span><span class="p">()</span>
-<span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">Adam</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
 
-<span class="k">def</span> <span class="nf">accuracy</span><span class="p">(</span><span class="n">loader</span><span class="p">):</span>
-    <span class="n">model</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
-    <span class="n">correct</span> <span class="o">=</span> <span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
-        <span class="k">for</span> <span class="n">images</span><span class="p">,</span> <span class="n">labels</span> <span class="ow">in</span> <span class="n">loader</span><span class="p">:</span>
-            <span class="n">images</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">images</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span> <span class="n">labels</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
-            <span class="n">correct</span> <span class="o">+=</span> <span class="p">(</span><span class="n">model</span><span class="p">(</span><span class="n">images</span><span class="p">)</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">==</span> <span class="n">labels</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>
-            <span class="n">total</span> <span class="o">+=</span> <span class="n">labels</span><span class="o">.</span><span class="n">numel</span><span class="p">()</span>
-    <span class="k">return</span> <span class="n">correct</span> <span class="o">/</span> <span class="n">total</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">features</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Sequential</span><span class="p">(</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">Conv2d</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">BatchNorm2d</span><span class="p">(</span><span class="mi">32</span><span class="p">),</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">(),</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">MaxPool2d</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span>
 
-<span class="n">best_val</span><span class="p">,</span> <span class="n">best_state</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="kc">None</span>
-<span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
-    <span class="n">model</span><span class="o">.</span><span class="n">train</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">images</span><span class="p">,</span> <span class="n">labels</span> <span class="ow">in</span> <span class="n">train_loader</span><span class="p">:</span>
-        <span class="n">images</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">images</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span> <span class="n">labels</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
-        <span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
-        <span class="n">loss</span> <span class="o">=</span> <span class="n">loss_fn</span><span class="p">(</span><span class="n">model</span><span class="p">(</span><span class="n">images</span><span class="p">),</span> <span class="n">labels</span><span class="p">)</span>
-        <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
-        <span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">Conv2d</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">BatchNorm2d</span><span class="p">(</span><span class="mi">64</span><span class="p">),</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">(),</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">MaxPool2d</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+        <span class="p">)</span>
 
-    <span class="n">val_acc</span> <span class="o">=</span> <span class="n">accuracy</span><span class="p">(</span><span class="n">val_loader</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">val_acc</span> <span class="o">&gt;</span> <span class="n">best_val</span><span class="p">:</span>
-        <span class="n">best_val</span> <span class="o">=</span> <span class="n">val_acc</span>
-        <span class="n">best_state</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">state_dict</span><span class="p">())</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;epoch=</span><span class="si">{</span><span class="n">epoch</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">, val_accuracy=</span><span class="si">{</span><span class="n">val_acc</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">classifier</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Sequential</span><span class="p">(</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">Flatten</span><span class="p">(),</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">64</span> <span class="o">*</span> <span class="mi">7</span> <span class="o">*</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">128</span><span class="p">),</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">(),</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">Dropout</span><span class="p">(</span><span class="mf">0.3</span><span class="p">),</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">128</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+        <span class="p">)</span>
 
-<span class="n">model</span><span class="o">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">best_state</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;test_accuracy=</span><span class="si">{</span><span class="n">accuracy</span><span class="p">(</span><span class="n">test_loader</span><span class="p">)</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">features</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">classifier</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">x</span>
 </code></pre></div>
-<p>代码明确分开了验证集与测试集。实际项目还应将训练轮数增大，并用 patience、min_delta 与最佳 checkpoint 实现 Early Stopping；不能为了得到更好数字而反复查看测试集。</p>
-<p>这个网络经过两次 <code>MaxPool2d(2)</code>，空间尺寸从 28×28 变为 14×14，再变为 7×7，因此全连接层输入是 <code>32 × 7 × 7</code>。若更换输入分辨率，可使用自适应池化避免手工计算尺寸。</p>
-<hr />
-<h3 id="510-lenet">5.10 从 LeNet 到现代视觉网络</h3>
-<p>理解架构演进比背网络层数更重要：</p>
-<ul>
-<li>LeNet 证明卷积适合手写数字等图像任务；</li>
-<li>AlexNet 借助 GPU、ReLU、Dropout 和大数据推动深度视觉突破；</li>
-<li>VGG 使用重复的 <span class="math-inline-wrap"><math class="math-inline" aria-label="3times3"><mrow><mn>3</mn><mo>×</mo><mn>3</mn></mrow></math></span> 卷积，结构规则但参数和计算量大；</li>
-<li>Inception 在同一层使用不同尺度分支，兼顾多尺度特征；</li>
-<li>ResNet 用残差连接让数十甚至数百层网络更易优化；</li>
-<li>DenseNet 让各层连接到后续多层，促进特征复用；</li>
-<li>MobileNet 使用深度可分离卷积，面向移动端效率；</li>
-<li>EfficientNet 系统地协调网络深度、宽度和输入分辨率；</li>
-<li>Vision Transformer 把图片切成 Patch，使用 Transformer 建模全局关系。</li>
-</ul>
-<p>新架构通常是在表达能力、优化难度、计算量、显存和硬件效率之间重新权衡，而不是简单“层数更多”。</p>
-<h3 id="511">5.11 深度可分离卷积</h3>
-<p>标准卷积同时混合空间和通道。深度可分离卷积拆成两步：</p>
-<ol>
-<li>Depthwise Convolution：每个输入通道独立做空间卷积；</li>
-<li>Pointwise Convolution：用 <span class="math-inline-wrap"><math class="math-inline" aria-label="1times1"><mrow><mn>1</mn><mo>×</mo><mn>1</mn></mrow></math></span> 卷积混合通道。</li>
-</ol>
-<p>它显著减少参数和乘加运算，是 MobileNet 等轻量网络的重要组成。理论 FLOPs 降低不一定等比例转化为真实延迟下降，还取决于硬件内核和内存访问。</p>
-<h3 id="512-vit">5.12 ViT 怎样处理图片</h3>
-<p>ViT 将图片切成固定大小 Patch，每个 Patch 展平后线性投影为 Token，加上位置与类别 Token，再送入 Transformer Encoder。</p>
-<p>Patch 越小，序列越长、细节越丰富，但注意力成本更高。ViT 的局部归纳偏置比 CNN 弱，原始版本往往更依赖大规模预训练；现代混合架构、增强和训练方法已改善数据效率。</p>
-<p>CNN 和 ViT 不是绝对替代关系。CNN 在小数据、边缘设备和局部特征任务中仍有优势；Transformer 更擅长统一架构和全局建模。</p>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#51">5.1 卷积的直觉</a></li><li class="lv3"><a href="#52">5.2 常见结构</a></li><li class="lv3"><a href="#53">5.3 图像任务</a></li><li class="lv3"><a href="#54">5.4 卷积输出尺寸怎样计算</a></li><li class="lv3"><a href="#55-resnet">5.5 为什么需要残差连接 ResNet</a></li><li class="lv3"><a href="#56-cnn">5.6 一个小型 CNN 的形状变化</a></li><li class="lv3"><a href="#57">5.7 目标检测的核心概念</a></li><li class="lv3"><a href="#58">5.8 语义分割与实例分割</a></li><li class="lv3"><a href="#59-fashion-mnist">5.9 实战：Fashion-MNIST 图像分类</a></li><li class="lv3"><a href="#510-lenet">5.10 从 LeNet 到现代视觉网络</a></li><li class="lv3"><a href="#511">5.11 深度可分离卷积</a></li><li class="lv3"><a href="#512-vit">5.12 ViT 怎样处理图片</a></li></ul></div></aside></div>'
+<p>观察这个模型，可以发现 CNN 通常分为两个主要部分：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["CNN"]
+    n2["Feature Extractor（特征提取器）"]
+    n1 --&gt; n2
+    n3["卷积、归一化、激活、池化"]
+    n2 --&gt; n3
+    n4["Classifier（分类器）"]
+    n1 --&gt; n4
+    n5["展平、全连接、输出类别"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>前者负责提取图像特征，后者负责利用这些特征完成分类。</p>
+<h4 id="123">12.3 验证模型维度</h4>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">model</span> <span class="o">=</span> <span class="n">CNN</span><span class="p">()</span>
+
+<span class="n">X</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">28</span><span class="p">,</span> <span class="mi">28</span><span class="p">)</span>
+
+<span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">logits</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="c1"># torch.Size([32, 10])</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">numel</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">()))</span>
+<span class="c1"># 421826</span>
+</code></pre></div>
+<p>还可以逐层查看特征图的形状：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">x</span> <span class="o">=</span> <span class="n">X</span>
+
+<span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="n">model</span><span class="o">.</span><span class="n">features</span><span class="p">:</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">layer</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">layer</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">x</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+</code></pre></div>
+<p>这种方法对于学习神经网络结构非常实用。</p>
+<h4 id="124-cnn">12.4 训练 CNN</h4>
+<p>上一模块已经详细讲过训练循环，因此这里只需要将原来的 MLP 替换为 CNN。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">torchvision</span> <span class="kn">import</span> <span class="n">datasets</span><span class="p">,</span> <span class="n">transforms</span>
+<span class="kn">from</span> <span class="nn">torch.utils.data</span> <span class="kn">import</span> <span class="n">DataLoader</span>
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">datasets</span><span class="o">.</span><span class="n">MNIST</span><span class="p">(</span>
+    <span class="n">root</span><span class="o">=</span><span class="s2">&quot;./data&quot;</span><span class="p">,</span>
+    <span class="n">train</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">download</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">transform</span><span class="o">=</span><span class="n">transforms</span><span class="o">.</span><span class="n">ToTensor</span><span class="p">()</span>
+<span class="p">)</span>
+
+<span class="n">loader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span>
+    <span class="n">dataset</span><span class="p">,</span>
+    <span class="n">batch_size</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span>
+    <span class="n">shuffle</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>定义优化器和损失函数：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">model</span> <span class="o">=</span> <span class="n">CNN</span><span class="p">()</span>
+
+<span class="n">loss_fn</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">CrossEntropyLoss</span><span class="p">()</span>
+
+<span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">Adam</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span>
+    <span class="n">lr</span><span class="o">=</span><span class="mf">0.001</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>训练代码：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">5</span><span class="p">):</span>
+
+    <span class="n">model</span><span class="o">.</span><span class="n">train</span><span class="p">()</span>
+
+    <span class="k">for</span> <span class="n">X</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">loader</span><span class="p">:</span>
+
+        <span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
+
+        <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+
+        <span class="n">loss</span> <span class="o">=</span> <span class="n">loss_fn</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+
+        <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+
+        <span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+</code></pre></div>
+<p>整个训练机制与 MLP 完全一致。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">MLP：
+
+Linear → ReLU → Linear
+          ↓
+    CrossEntropy
+          ↓
+      Backward
+          ↓
+    Optimizer.step()
+
+CNN：
+
+Conv → ReLU → Pool → Linear
+               ↓
+         CrossEntropy
+               ↓
+           Backward
+               ↓
+         Optimizer.step()
+</code></pre></div>
+<p><strong>神经网络架构改变的是前向传播的计算方式，而基本学习机制仍然是损失计算、反向传播与参数更新。</strong></p>
+<h3 id="cnn_5">十三、CNN 能够解决哪些任务？</h3>
+<p>CNN 并不仅仅用于图像分类。</p>
+<table>
+<thead>
+<tr>
+<th>任务</th>
+<th>输入</th>
+<th>输出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>图像分类</td>
+<td>一张图像</td>
+<td>整张图像的类别</td>
+</tr>
+<tr>
+<td>目标检测</td>
+<td>一张图像</td>
+<td>物体类别和位置</td>
+</tr>
+<tr>
+<td>语义分割</td>
+<td>一张图像</td>
+<td>每个像素的类别</td>
+</tr>
+<tr>
+<td>实例分割</td>
+<td>一张图像</td>
+<td>每个独立物体的像素区域</td>
+</tr>
+<tr>
+<td>图像去噪</td>
+<td>含噪图像</td>
+<td>去噪后的图像</td>
+</tr>
+<tr>
+<td>时间序列分析</td>
+<td>一维时间序列</td>
+<td>分类或预测结果</td>
+</tr>
+</tbody>
+</table>
+<p>它们之间的区别可以通过点阵图理解。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["图像分类："]
+    n2["输入图像 → CNN → 猫"]
+    n3["目标检测："]
+    n4["猫"]
+    n3 --&gt; n4
+    n5["狗"]
+    n3 --&gt; n5
+    n6["识别是什么，同时识别在哪里。"]
+    n7["语义分割："]
+    n8["· · A A A · ·"]
+    n9["· A A A A A ·"]
+    n10["· · A A A · ·"]
+    n11["· B B · B B ·"]
+    n12["· B B · B B ·"]
+    n13["为每个像素预测所属类别。"]
+    n14["实例分割："]
+    n15["· · A A A · ·"]
+    n16["· A A A A A ·"]
+    n17["· · A A A · ·"]
+    n18["· B B · C C ·"]
+    n19["· B B · C C ·"]
+    n20["进一步区分同一类别的不同物体。"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h4 id="cnn_6">CNN 不只能处理图像</h4>
+<p>对于一维数据，还可以使用 <code>Conv1d</code>。</p>
+<p>例如，对网络 RTT、丢包率、接收功率等时间序列进行特征提取。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["原始时间序列："]
+    n2["时间 → t1  t2  t3  t4  t5  t6  t7"]
+    n3["RTT    ●───●───●───●───●───●───●"]
+    n4["卷积窗口"]
+    n5["↓ 移动"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>卷积核沿时间维度滑动，可以学习局部变化趋势、突变和短期波动等模式。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># 32个样本，3种监测指标，100个时间点</span>
+<span class="n">X</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span>
+
+<span class="n">conv</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Conv1d</span><span class="p">(</span>
+    <span class="n">in_channels</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">out_channels</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span>
+    <span class="n">kernel_size</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+    <span class="n">padding</span><span class="o">=</span><span class="mi">2</span>
+<span class="p">)</span>
+
+<span class="n">Y</span> <span class="o">=</span> <span class="n">conv</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">Y</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="c1"># torch.Size([32, 64, 100])</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>卷积类型</th>
+<th>输入形状</th>
+<th>常见应用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Conv1d</td>
+<td>(N, C, L)</td>
+<td>信号、时间序列</td>
+</tr>
+<tr>
+<td>Conv2d</td>
+<td>(N, C, H, W)</td>
+<td>图像</td>
+</tr>
+<tr>
+<td>Conv3d</td>
+<td>(N, C, D, H, W)</td>
+<td>视频、三维医学图像</td>
+</tr>
+</tbody>
+</table>
+<p>它们共享相同的核心思想：<strong>沿具有局部结构的维度移动特征检测器。</strong></p>
+<h3 id="_10">十四、重要面试知识点</h3>
+<table>
+<thead>
+<tr>
+<th>面试问题</th>
+<th>核心答案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CNN 相比 MLP 有什么优势？</td>
+<td>利用局部连接和权重共享提取空间特征，同时减少参数量</td>
+</tr>
+<tr>
+<td>什么是卷积核？</td>
+<td>在局部区域进行共享加权计算的可训练特征检测器</td>
+</tr>
+<tr>
+<td>什么是特征图？</td>
+<td>卷积核在不同位置产生的特征响应矩阵</td>
+</tr>
+<tr>
+<td>卷积核如何学习？</td>
+<td>根据任务损失进行反向传播，由优化器更新权重</td>
+</tr>
+<tr>
+<td>什么是权重共享？</td>
+<td>同一个卷积核在不同空间位置使用相同的参数</td>
+</tr>
+<tr>
+<td>Stride 有什么作用？</td>
+<td>控制卷积核移动间隔和输出空间尺寸</td>
+</tr>
+<tr>
+<td>Padding 有什么作用？</td>
+<td>控制输出尺寸并帮助处理边缘位置</td>
+</tr>
+<tr>
+<td>多通道卷积如何计算？</td>
+<td>分别计算各输入通道的卷积响应，再求和加偏置</td>
+</tr>
+<tr>
+<td>如何计算卷积层参数量？</td>
+<td>输出通道数×（输入通道数×卷积核面积＋偏置）</td>
+</tr>
+<tr>
+<td>池化的作用是什么？</td>
+<td>压缩空间尺寸、汇总局部特征</td>
+</tr>
+<tr>
+<td>Max Pooling 与 Average Pooling 的区别？</td>
+<td>保留最强响应与计算平均响应</td>
+</tr>
+<tr>
+<td>什么是感受野？</td>
+<td>一个输出位置能够受到原始输入多大区域的影响</td>
+</tr>
+<tr>
+<td>为什么堆叠多个3×3卷积？</td>
+<td>扩大感受野、减少参数并增加非线性表达能力</td>
+</tr>
+<tr>
+<td>1×1卷积有什么作用？</td>
+<td>融合通道信息、调整通道数量</td>
+</tr>
+<tr>
+<td>什么是空洞卷积？</td>
+<td>通过间隔采样扩大感受野</td>
+</tr>
+<tr>
+<td>什么是深度可分离卷积？</td>
+<td>将空间卷积与通道融合拆分，降低计算量</td>
+</tr>
+<tr>
+<td>ResNet 为什么能够训练更深的网络？</td>
+<td>残差连接提供直接的信息和梯度传播路径</td>
+</tr>
+<tr>
+<td>GAP 与 Flatten 有什么区别？</td>
+<td>全局平均汇总空间信息与保留全部空间特征</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_11">十五、本模块知识体系总结</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["CNN 卷积神经网络"]
+    n2["核心设计"]
+    n1 --&gt; n2
+    n3["局部连接"]
+    n2 --&gt; n3
+    n4["权重共享"]
+    n2 --&gt; n4
+    n5["层次化特征提取"]
+    n2 --&gt; n5
+    n6["卷积计算"]
+    n1 --&gt; n6
+    n7["Kernel：特征检测器"]
+    n6 --&gt; n7
+    n8["Stride：移动步长"]
+    n6 --&gt; n8
+    n9["Padding：边缘填充"]
+    n6 --&gt; n9
+    n10["Channel：特征通道"]
+    n6 --&gt; n10
+    n11["Feature Map：特征响应"]
+    n6 --&gt; n11
+    n12["特征处理"]
+    n1 --&gt; n12
+    n13["ReLU：非线性"]
+    n12 --&gt; n13
+    n14["BatchNorm：归一化"]
+    n12 --&gt; n14
+    n15["Pooling：下采样"]
+    n12 --&gt; n15
+    n16["Receptive Field：感受野"]
+    n12 --&gt; n16
+    n17["分类输出"]
+    n1 --&gt; n17
+    n18["Flatten"]
+    n17 --&gt; n18
+    n19["Global Average Pooling"]
+    n17 --&gt; n19
+    n20["Linear"]
+    n17 --&gt; n20
+    n21["特殊卷积"]
+    n1 --&gt; n21
+    n22["1×1卷积"]
+    n21 --&gt; n22
+    n23["空洞卷积"]
+    n21 --&gt; n23
+    n24["深度可分离卷积"]
+    n21 --&gt; n24
+    n25["经典架构"]
+    n1 --&gt; n25
+    n26["LeNet"]
+    n25 --&gt; n26
+    n27["AlexNet"]
+    n25 --&gt; n27
+    n28["VGG"]
+    n25 --&gt; n28
+    n29["GoogLeNet"]
+    n25 --&gt; n29
+    n30["ResNet"]
+    n25 --&gt; n30
+    n31["MobileNet"]
+    n25 --&gt; n31</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>整个模块最需要掌握的三个公式：</p>
+<p><strong>卷积输出尺寸：</strong></p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="H_out=⌊H_in+2P-KS⌋+1"><mrow><msub><mi>H</mi><mrow><mi>out</mi></mrow></msub><mo>=</mo><mo>⌊</mo><mfrac><mrow><msub><mi>H</mi><mrow><mi>in</mi></mrow></msub><mo>+</mo><mn>2</mn><mi>P</mi><mo>-</mo><mi>K</mi></mrow><mrow><mi>S</mi></mrow></mfrac><mo>⌋</mo><mo>+</mo><mn>1</mn></mrow></math></span></p>
+<p><strong>普通卷积层参数量（含偏置）：</strong></p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Params=C_out(C_inK_hK_w+1)"><mrow><mi>Params</mi><mo>=</mo><msub><mi>C</mi><mrow><mi>out</mi></mrow></msub><mo>(</mo><msub><mi>C</mi><mrow><mi>in</mi></mrow></msub><msub><msub><mi>K</mi><mi>hK</mi></msub><mi>w</mi></msub><mo>+</mo><mn>1</mn><mo>)</mo></mrow></math></span></p>
+<p><strong>残差连接：</strong></p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=x+F(x)"><mrow><mi>y</mi><mo>=</mo><mi>x</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math></span></p>
+<p>最重要的三个思想是：<strong>局部连接降低每个神经元的输入范围，权重共享让同一个特征检测器能够扫描全部位置，多层卷积将简单特征逐渐组合成复杂特征。</strong></p>
+<h4 id="4-7">当前学习进度：4 / 7</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">第一模块  神经网络基础              ██████████ 完成
+第二模块  神经网络训练原理          ██████████ 完成
+第三模块  深层网络训练技术          ██████████ 完成
+第四模块  CNN 卷积神经网络          ██████████ 完成
+第五模块  RNN / LSTM / GRU         ░░░░░░░░░░
+第六模块  Attention / Transformer  ░░░░░░░░░░
+第七模块  预训练与迁移学习          ░░░░░░░░░░
+</code></pre></div>
+<p><strong>下一模块：RNN、LSTM 与 GRU--序列建模。</strong></p>
+<p>CNN 擅长处理空间位置之间的关系，而 RNN 开始关注时间顺序和历史信息。</p>
+<p>下一模块将沿着以下逻辑展开：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">普通神经网络没有持续的历史状态
+                 ↓
+RNN：引入隐藏状态，实现记忆
+                 ↓
+BPTT：沿时间维度反向传播
+                 ↓
+长期依赖与梯度消失
+                 ↓
+LSTM：使用遗忘门、输入门、输出门管理记忆
+                 ↓
+GRU：简化门控结构
+                 ↓
+循环计算的局限
+                 ↓
+引出 Attention 与 Transformer
+</code></pre></div>
+<p>这一模块非常重要，因为理解 RNN 和 LSTM 的设计及局限，才能真正理解 Transformer 为什么要放弃传统的循环结构，转而采用注意力机制。</p>
+<p>2026/12/13 22:33:34 · gpt-6-2-thinking</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#cnn">一、为什么需要 CNN？</a></li><li class="lv3"><a href="#convolution">二、卷积（Convolution）</a></li><li class="lv3"><a href="#cnn_1">三、CNN 的两个核心设计：局部连接与权重共享</a></li><li class="lv3"><a href="#_7">四、卷积层的三个重要参数</a></li><li class="lv3"><a href="#_8">五、通道与多卷积核</a></li><li class="lv3"><a href="#pooling">六、池化（Pooling）</a></li><li class="lv3"><a href="#receptive-field">七、感受野（Receptive Field）</a></li><li class="lv3"><a href="#cnn_2">八、CNN 如何逐层提取复杂特征？</a></li><li class="lv3"><a href="#flatten">九、Flatten、全连接层与全局平均池化</a></li><li class="lv3"><a href="#cnn_3">十、CNN 中常见的特殊卷积</a></li><li class="lv3"><a href="#cnn_4">十一、经典 CNN 网络的发展历程</a></li><li class="lv3"><a href="#pytorch-cnn">十二、使用 PyTorch 构建完整 CNN</a></li><li class="lv3"><a href="#cnn_5">十三、CNN 能够解决哪些任务？</a></li><li class="lv3"><a href="#_10">十四、重要面试知识点</a></li><li class="lv3"><a href="#_11">十五、本模块知识体系总结</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="deep-learning:06",moduleId="deep-learning";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
