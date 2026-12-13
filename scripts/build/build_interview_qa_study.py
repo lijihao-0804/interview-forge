@@ -10,6 +10,8 @@ served only to the permanent super admin.
 from __future__ import annotations
 import argparse, html, json, re, sys
 from pathlib import Path
+from bs4 import BeautifulSoup
+from bs4.element import NavigableString
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -171,6 +173,226 @@ def tier_badges(body_html: str) -> str:
     return TIER_H3.sub(repl, body_html)
 
 
+QA_CSS = """<style>
+.reader-body.qa-page{background:#f5f7fa;padding:16px 18px 40px;border-radius:14px}
+.qa-toolbar{position:sticky;top:0;z-index:6;display:flex;gap:16px;flex-wrap:wrap;align-items:center;background:rgba(245,247,250,.94);backdrop-filter:blur(6px);padding:10px 4px;margin:-6px 0 14px;border-bottom:1px solid var(--line)}
+.qa-toolbar .grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.qa-toolbar .lbl{font-size:12px;color:var(--muted)}
+.qa-toolbar button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}
+.qa-toolbar button.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.qa-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 26px;margin:22px 0;box-shadow:0 6px 20px rgba(31,42,68,.05)}
+.qa-card[hidden]{display:none}
+.qa-header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.qa-id{font-family:var(--font-mono,monospace);font-size:12px;font-weight:700;color:var(--brand);background:var(--brand-soft);border-radius:6px;padding:3px 8px}
+.qa-priority{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;border:1px solid}
+.qa-priority.p0{color:#0f7a4b;background:#e7f6ee;border-color:#9bd9bb}
+.qa-priority.p1{color:#3b45b5;background:#eef2ff;border-color:#b9c1f2}
+.qa-priority.p2{color:#647188;background:#f4f5f8;border-color:#d6dded}
+.qa-actions{margin-left:auto;display:flex;gap:6px}
+.qa-actions button{font-size:12px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:7px;padding:3px 9px;cursor:pointer}
+.qa-title{font-size:20px;font-weight:700;line-height:1.5;margin:10px 0 16px}
+.qa-answer{font-size:16px;line-height:1.85}
+.qa-answer p{margin:12px 0}
+.qa-answer ul,.qa-answer ol{padding-left:1.5em}
+.qa-answer li{margin:8px 0}
+.qa-answer strong{color:var(--brand)}
+.qa-references{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
+.qa-references summary{cursor:pointer;font-size:13px;color:var(--brand);font-weight:600;list-style:none}
+.qa-references summary::-webkit-details-marker{display:none}
+.qa-references summary::before{content:'\\25B9  ';font-size:12px}
+.qa-references[open] summary::before{content:'\\25BF  '}
+.qa-references ul{margin:8px 0 0;padding-left:1.2em}
+.qa-related{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
+.qa-related .rlabel{color:var(--muted)}
+.qa-related a{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--brand-soft);color:var(--brand);text-decoration:none;font-size:12.5px;font-weight:600}
+.qa-related.proj a{background:#fdf0df;color:#b5701a}
+.qa-tier-divider{margin:28px 0 8px;display:flex;align-items:center;gap:10px;font-weight:750;color:var(--muted);font-size:14px}
+.qa-tier-divider .badge{font:700 12px/1 var(--font-mono,monospace);padding:3px 8px;border-radius:6px;background:var(--brand-soft);color:var(--brand)}
+.qa-group{font-size:1.05em;font-weight:750;margin:30px 0 10px;color:var(--text)}
+.reader-body.qa-page[data-mode="recite"] .qa-answer{display:none}
+.reader-body.qa-page[data-mode="recite"] .qa-card.open .qa-answer{display:block}
+.reader-body.qa-page[data-mode="recite"] .qa-references,.reader-body.qa-page[data-mode="recite"] .qa-related{display:none}
+.reader-body.qa-page[data-mode="recite"] .qa-card.open .qa-references,.reader-body.qa-page[data-mode="recite"] .qa-card.open .qa-related{display:block}
+.qa-card.collapsed .qa-answer{display:none}
+.sol-rail-right .toc li.q-p0>a{font-weight:700}
+@media(prefers-color-scheme:dark){.reader-body.qa-page{background:var(--bg)}.qa-priority.p0{background:#17382b;color:#79d8a8;border-color:#2c6b4c}.qa-priority.p1{background:#242a55;color:#b9c1f2;border-color:#3b45b5}.qa-priority.p2{background:#1c2431;color:#a7b2c4;border-color:#33405a}.qa-related.proj a{background:#3a2a12;color:#ffc474}}
+@media(max-width:640px){.qa-card{padding:16px 15px;border-radius:9px;margin:14px 0}.qa-title{font-size:18px}.reader-body.qa-page{padding:12px 10px 30px}.qa-toolbar{gap:10px}}
+</style>"""
+
+QA_JS = r"""<script>(function(){
+  var page=document.querySelector('.qa-page'); if(!page) return;
+  var cards=[].slice.call(page.querySelectorAll('.qa-card'));
+  function setMode(m){
+    page.setAttribute('data-mode',m);
+    document.querySelectorAll('[data-qa-mode]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-qa-mode')===m)});
+    cards.forEach(function(c){ if(m==='read') c.classList.add('open'); else c.classList.remove('open'); });
+  }
+  function setFilter(f){
+    page.setAttribute('data-filter',f);
+    document.querySelectorAll('[data-qa-filter]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-qa-filter')===f)});
+    cards.forEach(function(c){ c.hidden = !(f==='all' || c.getAttribute('data-priority')===f); });
+  }
+  document.querySelectorAll('[data-qa-mode]').forEach(function(b){b.addEventListener('click',function(){setMode(b.getAttribute('data-qa-mode'))})});
+  document.querySelectorAll('[data-qa-filter]').forEach(function(b){b.addEventListener('click',function(){setFilter(b.getAttribute('data-qa-filter'))})});
+  page.addEventListener('click',function(e){
+    var cp=e.target.closest&&e.target.closest('.qa-copy');
+    if(cp){var card=cp.closest('.qa-card');var id=card.querySelector('.qa-id');var ttl=card.querySelector('.qa-title');var ans=card.querySelector('.qa-answer');var txt=(id?id.textContent+' ':'')+(ttl?ttl.textContent:'')+'\n\n'+(ans?ans.innerText:'');if(navigator.clipboard)navigator.clipboard.writeText(txt);cp.textContent='已复制';setTimeout(function(){cp.textContent='复制'},1200);return;}
+    var co=e.target.closest&&e.target.closest('.qa-collapse');
+    if(co){var c=co.closest('.qa-card');c.classList.toggle('collapsed');co.textContent=c.classList.contains('collapsed')?'展开':'收起';return;}
+    if(page.getAttribute('data-mode')==='recite'){var h=e.target.closest&&(e.target.closest('.qa-header')||e.target.closest('.qa-title'));if(h&&!e.target.closest('a')&&!e.target.closest('button')){h.closest('.qa-card').classList.toggle('open');}}
+  });
+  setMode('read');
+  var links={};document.querySelectorAll('.sol-rail-right .toc a[href^="#"]').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){for(var k in links)links[k].classList.remove('active');var a=links[en.target.id];if(a)a.classList.add('active');}})},{rootMargin:'-8% 0px -82% 0px'});cards.forEach(function(c){if(c.id)io.observe(c)})}
+})();</script>"""
+
+_QID_RE = re.compile(r"^\s*[A-Z]{1,2}\d{2}\s*[｜|]")
+
+
+def _card_priority_label(p):
+    return {"P0": "P0 · 必学主干", "P1": "P1 · 重要延伸", "P2": "P2 · 非重点"}.get(p, p)
+
+
+def render_question_cards(body_html: str):
+    """Turn a rendered chapter body into <article class=qa-card> per question.
+    Content is untouched; only wrapping + moving 延伸阅读/关联知识 into the card
+    footer. Returns (html, questions)."""
+    soup = BeautifulSoup('<div id="__wrap">' + body_html + "</div>", "html.parser")
+    wrap = soup.find(id="__wrap")
+
+    # An empty <p><a id="a13"></a></p> sits just before its question heading;
+    # attach that anchor id to the following h4 and drop the empty paragraph.
+    anchor_for = {}
+    for p in list(wrap.find_all("p")):
+        a = p.find("a", id=True)
+        if a is not None and not p.get_text(strip=True):
+            nxt = p.next_sibling
+            while isinstance(nxt, NavigableString) and not nxt.strip():
+                nxt = nxt.next_sibling
+            if nxt is not None and getattr(nxt, "name", "") == "h4":
+                anchor_for[id(nxt)] = a.get("id")
+                p.decompose()
+
+    def squelch(cs):
+        return [c for c in cs if not (isinstance(c, NavigableString) and not c.strip())]
+
+    children = squelch(list(wrap.contents))
+    out, questions = [], []
+    tier = None
+    group = ""
+    i = 0
+    while i < len(children):
+        el = children[i]
+        cls = el.get("class") or []
+        if el.name == "div" and "tier" in cls:
+            code = next((c for c in ("P0", "P1", "P2") if ("tier-" + c.lower()) in cls), None)
+            tier = code
+            label = el.get_text(" ", strip=True)
+            label = re.sub(r"\s*[（(]\s*\d+\s*题\s*[）)]", "", label)
+            if code:
+                label = re.sub(r"^\s*" + re.escape(code) + r"\s*[·:：]?\s*", "", label)
+            out.append(f'<div class="qa-tier-divider"><span class="badge">{code or ""}</span>{html.escape(label)}</div>')
+            i += 1
+            continue
+        if el.name == "h3":
+            group = el.get_text(" ", strip=True)
+            out.append(str(el))
+            i += 1
+            continue
+        if el.name == "h4" and _QID_RE.match(el.get_text(" ", strip=True)):
+            raw = el.get_text(" ", strip=True)
+            parts = re.split(r"\s*[｜|]\s*", raw)
+            qid = parts[0].strip()
+            prio = tier
+            if len(parts) >= 2 and parts[1].strip() in ("P0", "P1", "P2"):
+                prio = parts[1].strip()
+                title = "｜".join(parts[2:]).strip()
+            else:
+                title = "｜".join(parts[1:]).strip()
+            prio = prio or "P1"
+            # collect nodes until next question / tier / group heading
+            j = i + 1
+            nodes = []
+            while j < len(children):
+                nx = children[j]
+                ncls = nx.get("class") or []
+                if (nx.name == "h4" and _QID_RE.match(nx.get_text(" ", strip=True))) or \
+                   (nx.name == "div" and "tier" in ncls) or nx.name == "h3":
+                    break
+                nodes.append(nx)
+                j += 1
+            answer, refs, related, proj = [], None, None, None
+            k = 0
+            while k < len(nodes):
+                n = nodes[k]
+                strong = n.find("strong") if hasattr(n, "find") else None
+                st = strong.get_text(strip=True) if strong else ""
+                if "小林延伸阅读" in st:
+                    if k + 1 < len(nodes) and getattr(nodes[k + 1], "name", "") == "ul":
+                        refs = nodes[k + 1].find_all("a")
+                        k += 1
+                    else:
+                        refs = n.find_all("a")
+                    k += 1
+                    continue
+                if "关联知识" in st:
+                    related = n.find_all("a")
+                    k += 1
+                    continue
+                if "项目关联" in st:
+                    proj = n.find_all("a")
+                    k += 1
+                    continue
+                answer.append(n)
+                k += 1
+            anchor = anchor_for.get(id(el)) or el.get("id") or qid
+            hid = el.get("id") or ""
+            if hid == anchor:
+                hid = anchor + "-h"
+            ans_html = "".join(str(n) for n in answer)
+            ref_html = ""
+            if refs:
+                lis = "".join(f"<li>{str(a)}</li>" for a in refs)
+                ref_html = (f'<details class="qa-references"><summary>小林延伸阅读（{len(refs)} 篇）</summary>'
+                            f'<ul>{lis}</ul></details>')
+            rel_html = ""
+            if related:
+                tags = "".join(f'<a href="{html.escape(a.get("href", "#"))}">{html.escape(a.get_text(strip=True))}</a>' for a in related)
+                rel_html = f'<div class="qa-related"><span class="rlabel">关联知识</span>{tags}</div>'
+            proj_html = ""
+            if proj:
+                tags = "".join(f'<a href="{html.escape(a.get("href", "#"))}">{html.escape(a.get_text(strip=True))}</a>' for a in proj)
+                proj_html = f'<div class="qa-related proj"><span class="rlabel">项目关联</span>{tags}</div>'
+            pcls = prio.lower()
+            htitle = html.escape(title)
+            card = (
+                f'<article class="qa-card" id="{html.escape(anchor)}" data-qid="{html.escape(qid)}" data-priority="{prio}">'
+                f'<header class="qa-header"><span class="qa-id">{html.escape(qid)}</span>'
+                f'<span class="qa-priority {pcls}">{_card_priority_label(prio)}</span>'
+                f'<span class="qa-actions"><button type="button" class="qa-copy">复制</button>'
+                f'<button type="button" class="qa-collapse">收起</button></span></header>'
+                f'<h4 class="qa-title" id="{html.escape(hid)}">{htitle}</h4>'
+                f'<div class="qa-answer">{ans_html}</div>{ref_html}{rel_html}{proj_html}</article>'
+            )
+            out.append(card)
+            questions.append({"anchor": anchor, "qid": qid, "title": title, "priority": prio, "group": group})
+            i = j
+            continue
+        out.append(str(el))
+        i += 1
+    return "\n".join(out), questions
+
+
+def questions_toc(questions):
+    if not questions:
+        return None
+    lis = []
+    for q in questions:
+        label = f'{q["qid"]} · {q["title"]}'
+        lis.append(f'<li class="lv2 q-{q["priority"].lower()}"><a href="#{q["anchor"]}">{html.escape(label)}</a></li>')
+    return "<ul>" + "".join(lis) + "</ul>"
+
+
 def topbar() -> str:
     return ('<header class="topbar"><a class="topbar-back" href="../../cockpit.html">← 中控台</a>'
             '<a class="brand" href="../index.html">学习书架</a><nav aria-label="主导航">'
@@ -196,16 +418,16 @@ def chapter_page(idx, total, title, topic, body_html, toc_html, chapters):
             '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">'
             f'<title>{html.escape(title)} · {html.escape(BOOK_TITLE)}</title>'
             f'<link rel="stylesheet" href="../assets/library.css?v={LIBRARY_CSS_VERSION}">'
-            f'{TIER_CSS}</head><body><div class="shell chapter-shell site-shell-cols">'
+            f'{TIER_CSS}{QA_CSS}</head><body><div class="shell chapter-shell site-shell-cols">'
             f'{topbar()}{left}'
             f'<main class="reader" data-page-type="library/chapter"><nav class="breadcrumb" aria-label="章节导航">'
             f'<a href="index.html">{html.escape(BOOK_TITLE)}</a><span aria-hidden="true">›</span>'
             f'<a href="index.html">{html.escape(topic)}</a><span aria-hidden="true">›</span>'
             f'<span aria-current="page">{html.escape(title)}</span></nav>'
             f'<div class="module-meta">{html.escape(BOOK_CATEGORY)} · 第 {idx} / {total} 章 · <span class="muted">仅本人可见</span></div>'
-            f'<h1>{html.escape(title)}</h1><div class="reader-grid"><div class="reader-body">{body_html}</div></div>'
+            f'<h1>{html.escape(title)}</h1><div class="reader-grid"><div class="reader-body qa-page" data-mode="read" data-filter="all">{body_html}</div></div>'
             f'<nav class="chapter-nav" aria-label="章节导航">{prev}<a class="nav-toc" href="index.html">目录</a>{nxt}</nav>'
-            f'</main>{right}</div>{copy_js}</body></html>\n')
+            f'</main>{right}</div>{copy_js}{QA_JS}</body></html>\n')
 
 
 def index_page(chapters):
@@ -282,11 +504,26 @@ def build(source: Path, outdir: Path):
                         "intro": clean_intro(body), "href": f"chapter-{i:02d}.html",
                         "p0": p0, "p1": p1, "p2": p2, "body": body})
     outdir.mkdir(parents=True, exist_ok=True)
+    TOOLBAR = ('<div class="qa-toolbar">'
+               '<span class="grp"><span class="lbl">模式</span>'
+               '<button type="button" data-qa-mode="read" class="active">阅读</button>'
+               '<button type="button" data-qa-mode="recite">背诵</button></span>'
+               '<span class="grp"><span class="lbl">优先级</span>'
+               '<button type="button" data-qa-filter="all" class="active">全部</button>'
+               '<button type="button" data-qa-filter="P0">P0</button>'
+               '<button type="button" data-qa-filter="P1">P1</button>'
+               '<button type="button" data-qa-filter="P2">P2</button></span>'
+               '</div>')
     for c in chapters:
         body_html = tier_badges(render_markdown(demote_h1(c["body"])))
-        toc = toc_from_html(body_html)
+        content_html, questions = render_question_cards(body_html)
+        if questions:
+            content_html = TOOLBAR + content_html
+            toc_html = questions_toc(questions)
+        else:
+            toc_html = toc_from_html(body_html)
         (outdir / c["href"]).write_text(
-            chapter_page(c["index"], len(chapters), c["title"], c["topic"], body_html, toc, chapters),
+            chapter_page(c["index"], len(chapters), c["title"], c["topic"], content_html, toc_html, chapters),
             encoding="utf-8")
     (outdir / "index.html").write_text(index_page(chapters), encoding="utf-8")
     print(f"built {len(chapters)} chapters -> {outdir}")
