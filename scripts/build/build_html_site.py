@@ -88,7 +88,7 @@ SHARED_ASSET_VERSIONS = {
     "term-tooltip.js": ASSET_VERSION,
     "register-flow.js": "5",
     "email-captcha.js": "2",
-    "practice-reference.js": "15",
+    "practice-reference.js": "16",
     "practice-reference-overrides.css": "9",
     "practice-checker.js": "1",
 }

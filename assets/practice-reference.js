@@ -123,7 +123,7 @@
     if (context) {
       var statement = items.filter(function (s) { return s.source !== 'supplemental'; }).length;
       info.textContent = '本题共 ' + items.length + ' 组公开用例，含 ' + statement + ' 组题面样例和 ' + (items.length - statement) + ' 组站内补充。';
-      if (isCore()) info.textContent += '核心代码模式：只写方法，不用写输入输出。';
+      if (isCore()) info.textContent += '';
       if (context.checker && context.checker.mode === 'manual') info.textContent += '本题输出需人工核对。';
       if (context.case_note) info.textContent += ' ' + context.case_note;
     } else {

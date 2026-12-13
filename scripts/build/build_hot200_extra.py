@@ -52,7 +52,7 @@ def prepare_body(markdown, problem, existing_path):
         official = statement_path.read_text(encoding="utf-8-sig").strip().replace(
             IMAGE_ROOT_PREFIX, "../../assets/leetcode/")
     judge_link = (
-        f"[▶ 在站内判题（只需补全函数，无需写输入输出）]"
+        f"[▶ 在站内判题]"
         f"(/books/ai-exam/acm-playground.html?id=hot200-{problem['id']})"
     )
     intro = [
