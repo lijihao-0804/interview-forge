@@ -171,6 +171,8 @@ def interview_qa_resource(request: Request, path: str):
         media_type = "text/html"
     elif path == "assets/reader.css":
         media_type = "text/css"
+    elif path == "qa-index.json":
+        media_type = "application/json"
     else:
         return support.error_response("Not Found", 404, headers=REPORT_HEADERS)
     target = qa / path

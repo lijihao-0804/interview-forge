@@ -316,6 +316,33 @@ def plan(request: Request):
         return response
 
 
+@router.get("/api/marks")
+def marks_list(request: Request):
+    """读取某模块下的题目标记（marks 表，target_type=content），供私有题库卡片回填状态。"""
+    user, denied = _user(request)
+    if denied is not None:
+        return denied
+    try:
+        prefix = str(request.query_params.get("module", "") or "")
+        db = user_db(user)
+        like = (prefix + ":%") if prefix else "%"
+        conn = server_runtime.connect(db)
+        try:
+            rows = conn.execute(
+                "SELECT target_id, mark FROM marks WHERE target_type='content' AND target_id LIKE ?",
+                (like,),
+            ).fetchall()
+        finally:
+            conn.close()
+        out: dict[str, str] = {}
+        for row in rows:
+            tid = str(row["target_id"])
+            out[tid.split(":", 1)[1] if ":" in tid else tid] = str(row["mark"])
+        return json_response({"marks": out})
+    except BaseException as exc:
+        return _handled(exc)
+
+
 @router.get("/api/weaklist")
 def weak_list(request: Request):
     user, denied = _user(request)

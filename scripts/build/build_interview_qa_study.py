@@ -214,6 +214,17 @@ QA_CSS = """<style>
 .reader-body.qa-page[data-mode="recite"] .qa-references,.reader-body.qa-page[data-mode="recite"] .qa-related{display:none}
 .reader-body.qa-page[data-mode="recite"] .qa-card.open .qa-references,.reader-body.qa-page[data-mode="recite"] .qa-card.open .qa-related{display:block}
 .qa-card.collapsed .qa-answer{display:none}
+.qa-fav.on{color:#c2410c !important;border-color:#f0b892 !important;background:#fff4ea !important}
+.qa-track{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
+.qa-track .rlabel{color:var(--muted)}
+.qa-track .qa-mark{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:2px 10px;font-size:12.5px;cursor:pointer}
+.qa-track .qa-mark.active[data-mark="weak"]{color:#b91c1c;background:#fdecec;border-color:#f3b4b4}
+.qa-track .qa-mark.active[data-mark="reviewing"]{color:#3b45b5;background:#eef2ff;border-color:#b9c1f2}
+.qa-track .qa-mark.active[data-mark="mastered"]{color:#0f7a4b;background:#e7f6ee;border-color:#9bd9bb}
+.qa-preview{position:absolute;z-index:60;width:min(360px,86vw);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(20,30,55,.18);padding:14px 16px;font-size:13px}
+.qa-preview-title{font-weight:700;font-size:14px;color:var(--text);margin-bottom:6px}
+.qa-preview-snip{color:var(--muted);line-height:1.6;max-height:120px;overflow:auto}
+.qa-preview-open{display:inline-block;margin-top:8px;color:var(--brand);font-weight:600;text-decoration:none}
 .sol-rail-right .toc li.q-p0>a{font-weight:700}
 @media(prefers-color-scheme:dark){.reader-body.qa-page{background:var(--bg)}.qa-priority.p0{background:#17382b;color:#79d8a8;border-color:#2c6b4c}.qa-priority.p1{background:#242a55;color:#b9c1f2;border-color:#3b45b5}.qa-priority.p2{background:#1c2431;color:#a7b2c4;border-color:#33405a}.qa-related.proj a{background:#3a2a12;color:#ffc474}}
 @media(max-width:640px){.qa-card{padding:16px 15px;border-radius:9px;margin:14px 0}.qa-title{font-size:18px}.reader-body.qa-page{padding:12px 10px 30px}.qa-toolbar{gap:10px}}
@@ -221,7 +232,9 @@ QA_CSS = """<style>
 
 QA_JS = r"""<script>(function(){
   var page=document.querySelector('.qa-page'); if(!page) return;
+  var CFG=window.__QA||{module:'interview-qa-study',title:''};
   var cards=[].slice.call(page.querySelectorAll('.qa-card'));
+  var byQid={}; cards.forEach(function(c){byQid[c.getAttribute('data-qid')]=c;});
   function setMode(m){
     page.setAttribute('data-mode',m);
     document.querySelectorAll('[data-qa-mode]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-qa-mode')===m)});
@@ -232,15 +245,42 @@ QA_JS = r"""<script>(function(){
     document.querySelectorAll('[data-qa-filter]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-qa-filter')===f)});
     cards.forEach(function(c){ c.hidden = !(f==='all' || c.getAttribute('data-priority')===f); });
   }
+  function markUI(card,mark){ card.setAttribute('data-mark',mark||''); card.querySelectorAll('.qa-mark').forEach(function(b){b.classList.toggle('active', b.getAttribute('data-mark')===mark)}); }
+  function jget(u){ return fetch(u,{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}); }
+  function jpost(u,b){ return fetch(u,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw 0;return r.json();}); }
   document.querySelectorAll('[data-qa-mode]').forEach(function(b){b.addEventListener('click',function(){setMode(b.getAttribute('data-qa-mode'))})});
   document.querySelectorAll('[data-qa-filter]').forEach(function(b){b.addEventListener('click',function(){setFilter(b.getAttribute('data-qa-filter'))})});
+  var idxP=null;
+  function loadIdx(){ if(!idxP){ idxP=fetch('qa-index.json',{credentials:'same-origin',cache:'force-cache'}).then(function(r){return r.ok?r.json():{};}).catch(function(){return {};}); } return idxP; }
+  function showPreview(anchorEl,q){
+    loadIdx().then(function(idx){
+      var info=idx[q]||null; var old=document.getElementById('qaPreview'); if(old&&old.parentNode) old.parentNode.removeChild(old);
+      var box=document.createElement('div'); box.id='qaPreview'; box.className='qa-preview';
+      var t=document.createElement('div'); t.className='qa-preview-title'; t.textContent=info?info.t:q;
+      var s=document.createElement('div'); s.className='qa-preview-snip'; s.textContent=(info&&info.s)?info.s:'（暂无预览）';
+      var a=document.createElement('a'); a.className='qa-preview-open'; a.textContent='打开该题 →'; a.href=info?(info.f+'#'+info.a):(anchorEl.getAttribute('href')||'#');
+      box.appendChild(t); box.appendChild(s); box.appendChild(a); document.body.appendChild(box);
+      var r=anchorEl.getBoundingClientRect();
+      box.style.top=(window.pageYOffset+r.bottom+8)+'px';
+      box.style.left=Math.max(12,Math.min(window.pageXOffset+r.left, window.pageXOffset+document.documentElement.clientWidth-370))+'px';
+      setTimeout(function(){document.addEventListener('click',function h(ev){ if(!box.contains(ev.target)){ if(box.parentNode)box.parentNode.removeChild(box); document.removeEventListener('click',h);} });},0);
+    });
+  }
   page.addEventListener('click',function(e){
     var cp=e.target.closest&&e.target.closest('.qa-copy');
     if(cp){var card=cp.closest('.qa-card');var id=card.querySelector('.qa-id');var ttl=card.querySelector('.qa-title');var ans=card.querySelector('.qa-answer');var txt=(id?id.textContent+' ':'')+(ttl?ttl.textContent:'')+'\n\n'+(ans?ans.innerText:'');if(navigator.clipboard)navigator.clipboard.writeText(txt);cp.textContent='已复制';setTimeout(function(){cp.textContent='复制'},1200);return;}
     var co=e.target.closest&&e.target.closest('.qa-collapse');
     if(co){var c=co.closest('.qa-card');c.classList.toggle('collapsed');co.textContent=c.classList.contains('collapsed')?'展开':'收起';return;}
+    var fav=e.target.closest&&e.target.closest('.qa-fav');
+    if(fav){var fc=fav.closest('.qa-card');var q=fc.getAttribute('data-qid');var ft=fc.querySelector('.qa-title');jpost('/api/favorites/toggle',{target_type:'content',target_id:CFG.module+':'+q,module_id:CFG.module,module_title:CFG.title,title:q+' · '+(ft?ft.textContent:''),url:location.pathname+'#'+(fc.id||q)}).then(function(d){fav.classList.toggle('on',!!d.favorited);fav.textContent=d.favorited?'★ 已收藏':'☆ 收藏';}).catch(function(){});return;}
+    var mk=e.target.closest&&e.target.closest('.qa-mark');
+    if(mk){var mc=mk.closest('.qa-card');var mq=mc.getAttribute('data-qid');var nm=mk.getAttribute('data-mark');var cur=mc.getAttribute('data-mark')||'';var target=(cur===nm)?'':nm;jpost('/api/mark',{target_type:'content',target_id:CFG.module+':'+mq,mark:target}).then(function(){markUI(mc,target);}).catch(function(){});return;}
+    var ra=e.target.closest&&e.target.closest('.qa-related a');
+    if(ra){var rq=(ra.textContent||'').trim(); if(rq){e.preventDefault(); showPreview(ra,rq); return;}}
     if(page.getAttribute('data-mode')==='recite'){var h=e.target.closest&&(e.target.closest('.qa-header')||e.target.closest('.qa-title'));if(h&&!e.target.closest('a')&&!e.target.closest('button')){h.closest('.qa-card').classList.toggle('open');}}
   });
+  jget('/api/favorites?type=content&module='+encodeURIComponent(CFG.module)).then(function(d){var pre='content:'+CFG.module+':'; ((d.ids)||[]).forEach(function(k){ if(k.indexOf(pre)===0){var c=byQid[k.slice(pre.length)];if(c){var b=c.querySelector('.qa-fav');if(b){b.classList.add('on');b.textContent='★ 已收藏';}}}});}).catch(function(){});
+  jget('/api/marks?module='+encodeURIComponent(CFG.module)).then(function(d){var m=d.marks||{};Object.keys(m).forEach(function(q){if(byQid[q])markUI(byQid[q],m[q]);});}).catch(function(){});
   setMode('read');
   var links={};document.querySelectorAll('.sol-rail-right .toc a[href^="#"]').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
   if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){for(var k in links)links[k].classList.remove('active');var a=links[en.target.id];if(a)a.classList.add('active');}})},{rootMargin:'-8% 0px -82% 0px'});cards.forEach(function(c){if(c.id)io.observe(c)})}
@@ -363,19 +403,26 @@ def render_question_cards(body_html: str):
             if proj:
                 tags = "".join(f'<a href="{html.escape(a.get("href", "#"))}">{html.escape(a.get_text(strip=True))}</a>' for a in proj)
                 proj_html = f'<div class="qa-related proj"><span class="rlabel">项目关联</span>{tags}</div>'
+            snippet = re.sub(r"\s+", " ", "".join(n.get_text(" ", strip=True) for n in answer)).strip()[:160]
             pcls = prio.lower()
             htitle = html.escape(title)
             card = (
-                f'<article class="qa-card" id="{html.escape(anchor)}" data-qid="{html.escape(qid)}" data-priority="{prio}">'
+                f'<article class="qa-card" id="{html.escape(anchor)}" data-qid="{html.escape(qid)}" data-priority="{prio}" data-mark="">'
                 f'<header class="qa-header"><span class="qa-id">{html.escape(qid)}</span>'
                 f'<span class="qa-priority {pcls}">{_card_priority_label(prio)}</span>'
-                f'<span class="qa-actions"><button type="button" class="qa-copy">复制</button>'
+                f'<span class="qa-actions"><button type="button" class="qa-fav" title="收藏">☆ 收藏</button>'
+                f'<button type="button" class="qa-copy">复制</button>'
                 f'<button type="button" class="qa-collapse">收起</button></span></header>'
                 f'<h4 class="qa-title" id="{html.escape(hid)}">{htitle}</h4>'
-                f'<div class="qa-answer">{ans_html}</div>{ref_html}{rel_html}{proj_html}</article>'
+                f'<div class="qa-answer">{ans_html}</div>{ref_html}{rel_html}{proj_html}'
+                f'<div class="qa-track"><span class="rlabel">状态</span>'
+                f'<button type="button" class="qa-mark" data-mark="weak">薄弱</button>'
+                f'<button type="button" class="qa-mark" data-mark="reviewing">复习中</button>'
+                f'<button type="button" class="qa-mark" data-mark="mastered">已掌握</button></div></article>'
             )
             out.append(card)
-            questions.append({"anchor": anchor, "qid": qid, "title": title, "priority": prio, "group": group})
+            questions.append({"anchor": anchor, "qid": qid, "title": title, "priority": prio,
+                              "group": group, "snippet": snippet})
             i = j
             continue
         out.append(str(el))
@@ -413,7 +460,23 @@ def chapter_page(idx, total, title, topic, body_html, toc_html, chapters):
              f'<div class="sol-rail-title">本页目录</div><div class="toc">{toc_html}</div></aside>')
     prev = f'<a class="nav-prev" data-chapter-nav="prev" href="{chapters[idx-2]["href"]}">← 上一章</a>' if idx > 1 else ''
     nxt = f'<a class="nav-next" data-chapter-nav="next" href="{chapters[idx]["href"]}">下一章 →</a>' if idx < total else ''
-    copy_js = """<script>(function(){document.querySelectorAll('.reader-body pre').forEach(function(pre){if(pre.classList.contains('mermaid'))return;pre.style.position='relative';var b=document.createElement('button');b.type='button';b.className='copy-btn';b.textContent='复制';b.addEventListener('click',function(){var c=pre.querySelector('code');var t=(c||pre).innerText;var done=function(ok){b.textContent=ok?'已复制':'失败';setTimeout(function(){b.textContent='复制';},1200);};if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){done(true)},function(){done(false)});}else{done(false);}});pre.appendChild(b);});document.querySelectorAll('.toc a[href^="#"]').forEach(function(a){a.addEventListener('click',function(e){var el=document.getElementById(a.getAttribute('href').slice(1));if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'});}}});})();</script>"""
+    copy_js = """<script>(function(){
+document.querySelectorAll('.reader-body pre').forEach(function(pre){
+  if(pre.classList.contains('mermaid'))return;
+  pre.style.position='relative';
+  var b=document.createElement('button');b.type='button';b.className='copy-btn';b.textContent='复制';
+  b.addEventListener('click',function(){
+    var c=pre.querySelector('code');var t=(c||pre).innerText;
+    var done=function(ok){b.textContent=ok?'已复制':'失败';setTimeout(function(){b.textContent='复制';},1200);};
+    if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){done(true);},function(){done(false);});}else{done(false);}
+  });
+  pre.appendChild(b);
+});
+document.querySelectorAll('.toc a[href^="#"]').forEach(function(a){
+  a.addEventListener('click',function(e){var el=document.getElementById(a.getAttribute('href').slice(1));if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'});}});
+});
+})();</script>"""
+    qa_cfg = ('<script>window.__QA=' + json.dumps({"module": "interview-qa-study", "title": BOOK_TITLE}, ensure_ascii=False) + ';</script>')
     return ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">'
             f'<title>{html.escape(title)} · {html.escape(BOOK_TITLE)}</title>'
@@ -427,7 +490,7 @@ def chapter_page(idx, total, title, topic, body_html, toc_html, chapters):
             f'<div class="module-meta">{html.escape(BOOK_CATEGORY)} · 第 {idx} / {total} 章 · <span class="muted">仅本人可见</span></div>'
             f'<h1>{html.escape(title)}</h1><div class="reader-grid"><div class="reader-body qa-page" data-mode="read" data-filter="all">{body_html}</div></div>'
             f'<nav class="chapter-nav" aria-label="章节导航">{prev}<a class="nav-toc" href="index.html">目录</a>{nxt}</nav>'
-            f'</main>{right}</div>{copy_js}{QA_JS}</body></html>\n')
+            f'</main>{right}</div>{copy_js}{qa_cfg}{QA_JS}</body></html>\n')
 
 
 def index_page(chapters):
@@ -514,17 +577,21 @@ def build(source: Path, outdir: Path):
                '<button type="button" data-qa-filter="P1">P1</button>'
                '<button type="button" data-qa-filter="P2">P2</button></span>'
                '</div>')
+    qa_index = {}
     for c in chapters:
         body_html = tier_badges(render_markdown(demote_h1(c["body"])))
         content_html, questions = render_question_cards(body_html)
         if questions:
             content_html = TOOLBAR + content_html
             toc_html = questions_toc(questions)
+            for q in questions:
+                qa_index[q["qid"]] = {"f": c["href"], "a": q["anchor"], "t": q["title"], "s": q.get("snippet", "")}
         else:
             toc_html = toc_from_html(body_html)
         (outdir / c["href"]).write_text(
             chapter_page(c["index"], len(chapters), c["title"], c["topic"], content_html, toc_html, chapters),
             encoding="utf-8")
+    (outdir / "qa-index.json").write_text(json.dumps(qa_index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (outdir / "index.html").write_text(index_page(chapters), encoding="utf-8")
     print(f"built {len(chapters)} chapters -> {outdir}")
     for c in chapters:

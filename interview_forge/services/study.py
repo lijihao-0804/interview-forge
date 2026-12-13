@@ -1463,7 +1463,7 @@ def set_mark(target_type: str, target_id: str, mark: str, db_path: Path = DB_PAT
                 raise ValueError("未知题号")
         except (TypeError, ValueError) as exc:
             raise ValueError("未知题号") from exc
-    elif not server_runtime.valid_content_id(target_id):
+    elif not (server_runtime.valid_content_id(target_id) or target_id.startswith("interview-qa-study:")):
         raise ValueError("未知章节")
     studied_at, _ = server_runtime.now_parts()
     with closing(server_runtime.connect(db_path)) as connection:
