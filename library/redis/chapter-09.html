@@ -136,7 +136,7 @@
 <p>这些复杂度描述的是数据结构或命令操作成本。实际耗时还与数据体积、序列化和网络传输有关。</p>
 <h5 id="hgetallsmemberslrange">为什么不能随意使用 HGETALL、SMEMBERS、LRANGE？</h5>
 <p>例如 Redis 中保存了一个包含 100 万条消息的 List：</p>
-<div class="codehilite"><pre><code>messages = r.lrange(&quot;messages&quot;, 0, -1)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">messages</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">lrange</span><span class="p">(</span><span class="s2">&quot;messages&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
 </code></pre></div>
 <p>即使数据全部位于内存，也需要遍历、构造并传输大量数据。</p>
 <p>这可能造成：</p>
@@ -152,30 +152,30 @@
 <p>前面学习了五种经典数据类型和 Stream，但还有三种常见的特殊数据结构值得认识。</p>
 <h5 id="1-bitmap">1. Bitmap：位图</h5>
 <p>Bitmap 利用二进制位表示某种状态，每个位置只需要一个 bit。</p>
-<div class="codehilite"><pre><code>用户连续七天签到：
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户连续七天签到：
 
 日期    1  2  3  4  5  6  7
 状态    1  1  0  1  0  1  1
 </code></pre></div>
 <p>Python 示例：</p>
-<div class="codehilite"><pre><code>r.setbit(&quot;signin:user:001&quot;, 0, 1)
-r.setbit(&quot;signin:user:001&quot;, 1, 1)
-r.setbit(&quot;signin:user:001&quot;, 3, 1)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">&quot;signin:user:001&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">&quot;signin:user:001&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">&quot;signin:user:001&quot;</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
 
-# 统计签到次数
-r.bitcount(&quot;signin:user:001&quot;)
-# 3
+<span class="c1"># 统计签到次数</span>
+<span class="n">r</span><span class="o">.</span><span class="n">bitcount</span><span class="p">(</span><span class="s2">&quot;signin:user:001&quot;</span><span class="p">)</span>
+<span class="c1"># 3</span>
 </code></pre></div>
 <p>典型应用包括签到记录、用户活跃状态、布尔状态统计。</p>
 <p>如果使用连续的位索引，记录 100 万个用户的某种布尔状态，理论上只需要约 122 KiB 的位数据。</p>
 <h5 id="2-hyperloglog">2. HyperLogLog：基数统计</h5>
 <p>HyperLogLog 用于近似统计不同元素的数量。</p>
 <p>例如统计网站的独立访客数量（UV）：</p>
-<div class="codehilite"><pre><code>r.pfadd(&quot;website:uv&quot;, &quot;user_001&quot;)
-r.pfadd(&quot;website:uv&quot;, &quot;user_002&quot;)
-r.pfadd(&quot;website:uv&quot;, &quot;user_001&quot;)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">r</span><span class="o">.</span><span class="n">pfadd</span><span class="p">(</span><span class="s2">&quot;website:uv&quot;</span><span class="p">,</span> <span class="s2">&quot;user_001&quot;</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">pfadd</span><span class="p">(</span><span class="s2">&quot;website:uv&quot;</span><span class="p">,</span> <span class="s2">&quot;user_002&quot;</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">pfadd</span><span class="p">(</span><span class="s2">&quot;website:uv&quot;</span><span class="p">,</span> <span class="s2">&quot;user_001&quot;</span><span class="p">)</span>
 
-r.pfcount(&quot;website:uv&quot;)
+<span class="n">r</span><span class="o">.</span><span class="n">pfcount</span><span class="p">(</span><span class="s2">&quot;website:uv&quot;</span><span class="p">)</span>
 </code></pre></div>
 <p>它不需要保存所有用户 ID，而是通过概率统计估计不同元素的数量。</p>
 <table>
@@ -217,7 +217,7 @@ r.pfcount(&quot;website:uv&quot;)
 <h4 id="redis_2">四、补充三：Redis 内存碎片</h4>
 <p><strong>重要程度：★★★★☆</strong></p>
 <p>内存碎片指内存经过频繁分配与释放后，产生难以被充分利用的空间。</p>
-<div class="codehilite"><pre><code>理想内存布局：
+<div class="codehilite" data-lang="text"><pre><code class="language-text">理想内存布局：
 
 [数据A][数据B][数据C][数据D][空闲空间]
 
@@ -227,7 +227,7 @@ r.pfcount(&quot;website:uv&quot;)
 </code></pre></div>
 <p>Redis 通常使用 jemalloc 等内存分配器管理内存。</p>
 <p>通过下面的命令可以查看内存状态：</p>
-<div class="codehilite"><pre><code>INFO memory
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">INFO<span class="w"> </span>memory
 </code></pre></div>
 <p>重点关注：</p>
 <table>
@@ -261,7 +261,7 @@ r.pfcount(&quot;website:uv&quot;)
 </tbody>
 </table>
 <p>例如：</p>
-<div class="codehilite"><pre><code>used_memory     = 1GB
+<div class="codehilite" data-lang="text"><pre><code class="language-text">used_memory     = 1GB
 used_memory_rss = 1.5GB
 </code></pre></div>
 <p>这说明 Redis 实际占用的物理内存明显高于其分配的内存统计，需要进一步检查内存碎片、进程开销和内存分配器保留空间。</p>
@@ -420,16 +420,16 @@ used_memory_rss = 1.5GB
 </tbody>
 </table>
 <p>在 Python 项目中，可以配置连接超时和命令响应超时：</p>
-<div class="codehilite"><pre><code>import redis
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">redis</span>
 
-r = redis.Redis(
-    host=&quot;localhost&quot;,
-    port=6379,
-    socket_connect_timeout=2,
-    socket_timeout=3,
-    max_connections=50,
-    decode_responses=True
-)
+<span class="n">r</span> <span class="o">=</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span>
+    <span class="n">host</span><span class="o">=</span><span class="s2">&quot;localhost&quot;</span><span class="p">,</span>
+    <span class="n">port</span><span class="o">=</span><span class="mi">6379</span><span class="p">,</span>
+    <span class="n">socket_connect_timeout</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="n">socket_timeout</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">max_connections</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+    <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
 </code></pre></div>
 <table>
 <thead>
@@ -454,7 +454,7 @@ r = redis.Redis(
 </tbody>
 </table>
 <p>异常处理的核心是区分三个结果：</p>
-<div class="codehilite"><pre><code>SUCCESS：明确成功
+<div class="codehilite" data-lang="text"><pre><code class="language-text">SUCCESS：明确成功
 
 FAILED：明确失败
 
@@ -466,7 +466,7 @@ UNKNOWN：执行结果未知
 <p><strong>重要程度：★★★★☆</strong></p>
 <h5 id="1-cache-warm-up">1. 缓存预热（Cache Warm-up）</h5>
 <p>缓存预热指系统正式接收大量请求之前，提前将热点数据加载到 Redis。</p>
-<div class="codehilite"><pre><code>服务启动
+<div class="codehilite" data-lang="text"><pre><code class="language-text">服务启动
     │
     ▼
 识别历史热点数据
@@ -490,7 +490,7 @@ UNKNOWN：执行结果未知
 <li>对不同类型的数据设置不同 TTL 和容量限制。</li>
 </ul>
 <p>缓存设计实际上包含两个独立问题：</p>
-<div class="codehilite"><pre><code>缓存准入策略：哪些数据值得进入缓存？
+<div class="codehilite" data-lang="text"><pre><code class="language-text">缓存准入策略：哪些数据值得进入缓存？
 
 缓存淘汰策略：内存不足时删除哪些数据？
 </code></pre></div>
@@ -500,50 +500,47 @@ UNKNOWN：执行结果未知
 <p>延迟队列用于让任务在未来的某个时间点执行。</p>
 <p>例如 Agent 调用模型遇到 HTTP 429，需要在 30 秒后重新尝试。</p>
 <p>可以使用 ZSet，将任务计划执行时间作为 Score。</p>
-<div class="codehilite"><pre><code>import time
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">time</span>
 
-r.zadd(&quot;delayed_tasks&quot;, {
-    &quot;task_001&quot;: time.time() + 30
-})
+<span class="n">r</span><span class="o">.</span><span class="n">zadd</span><span class="p">(</span><span class="s2">&quot;delayed_tasks&quot;</span><span class="p">,</span> <span class="p">{</span>
+    <span class="s2">&quot;task_001&quot;</span><span class="p">:</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">+</span> <span class="mi">30</span>
+<span class="p">})</span>
 </code></pre></div>
 <p>查询已经到达执行时间的任务：</p>
-<div class="codehilite"><pre><code>tasks = r.zrangebyscore(
-    &quot;delayed_tasks&quot;,
-    &quot;-inf&quot;,
-    time.time()
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">tasks</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">zrangebyscore</span><span class="p">(</span>
+    <span class="s2">&quot;delayed_tasks&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;-inf&quot;</span><span class="p">,</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>完整的设计通常将 ZSet 和 Stream 组合起来。</p>
-<div class="codehilite"><pre><code>任务失败
-    │
-    ▼
-ZSet 延迟队列
-Score = 下次执行时间
-    │
-    ▼
-调度器检查到期任务
-    │
-    ▼
-Stream 就绪队列
-    │
-    ▼
-Worker 重新执行
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["任务失败"]
+    n2["ZSet 延迟队列"]
+    n3["Score = 下次执行时间"]
+    n4["调度器检查到期任务"]
+    n5["Stream 就绪队列"]
+    n6["Worker 重新执行"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>任务的查询、转移和删除可以通过 Lua 原子执行，避免多个调度器重复转移任务。</p>
 <h5 id="2-stream">2. Stream 消息裁剪</h5>
 <p>Stream 中的消息不会因为 <code>XACK</code> 而自动删除。如果一直追加消息，内存占用就可能持续增长。</p>
 <p>可以在写入时设置保留长度：</p>
-<div class="codehilite"><pre><code>r.xadd(
-    &quot;agent:events&quot;,
-    {&quot;status&quot;: &quot;running&quot;},
-    maxlen=10000,
-    approximate=True
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">r</span><span class="o">.</span><span class="n">xadd</span><span class="p">(</span>
+    <span class="s2">&quot;agent:events&quot;</span><span class="p">,</span>
+    <span class="p">{</span><span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;running&quot;</span><span class="p">},</span>
+    <span class="n">maxlen</span><span class="o">=</span><span class="mi">10000</span><span class="p">,</span>
+    <span class="n">approximate</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>也可以通过 <code>XTRIM</code> 裁剪历史消息。</p>
 <p>但对于可靠任务队列，需要确保尚未完成消费的消息不会被提前裁剪。否则 PEL 中可能仍然存在消息 ID，而对应的消息内容已经被删除。</p>
 <p>因此 Stream 需要同时管理：</p>
-<div class="codehilite"><pre><code>消息消费进度
+<div class="codehilite" data-lang="text"><pre><code class="language-text">消息消费进度
      +
 历史消息保留策略
      +
@@ -553,26 +550,26 @@ Worker 重新执行
 <h4 id="redis_5">九、补充八：Redis 脑裂问题</h4>
 <p><strong>重要程度：★★★★☆</strong></p>
 <p>脑裂（Split Brain）指分布式系统发生网络分区后，不同节点对系统当前状态产生不同认知，可能出现多个节点同时认为自己是主节点。</p>
-<div class="codehilite"><pre><code>正常情况：
-
-客户端 ──→ Master A
-                │
-             Replica B
-
-网络分区后：
-
-客户端1 ──→ Master A
-
-           × 网络隔离 ×
-
-客户端2 ──→ Master B
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["正常情况："]
+    n2["客户端 Master A"]
+    n3["Replica B"]
+    n4["网络分区后："]
+    n5["客户端1 Master A"]
+    n6["× 网络隔离 ×"]
+    n7["客户端2 Master B"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Sentinel 可能认为原主节点已经宕机，将从节点 B 提升为新主节点。</p>
 <p>但原主节点 A 实际仍然运行，并且可能继续接受部分客户端的写入。</p>
 <p>网络恢复之后，原主节点通常会重新成为从节点，之前在旧主节点上的部分写入可能丢失。</p>
 <h5 id="_5">如何降低脑裂的影响？</h5>
 <p>Redis 可以配置：</p>
-<div class="codehilite"><pre><code>min-replicas-to-write 1
+<div class="codehilite" data-lang="conf"><pre><code class="language-conf">min-replicas-to-write 1
 min-replicas-max-lag 10
 </code></pre></div>
 <p>表示主节点需要拥有至少一个满足复制延迟条件的从节点，才能继续接受写入。</p>
@@ -641,30 +638,30 @@ min-replicas-max-lag 10
 </table>
 <p>Redis 不应直接将 6379 端口无保护地暴露在公网。</p>
 <p>使用 Docker Compose 部署的基本示例：</p>
-<div class="codehilite"><pre><code>services:
-  redis:
-    image: redis:8
-    restart: unless-stopped
+<div class="codehilite" data-lang="yaml"><pre><code class="language-yaml"><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">redis</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis:8</span>
+<span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unless-stopped</span>
 
-    ports:
-      - &quot;127.0.0.1:6379:6379&quot;
+<span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;127.0.0.1:6379:6379&quot;</span>
 
-    volumes:
-      - redis_data:/data
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis_data:/data</span>
 
-    command:
-      - redis-server
-      - --appendonly
-      - &quot;yes&quot;
-      - --appendfsync
-      - everysec
-      - --maxmemory
-      - 512mb
-      - --maxmemory-policy
-      - noeviction
+<span class="w">    </span><span class="nt">command</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis-server</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--appendonly</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;yes&quot;</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--appendfsync</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">everysec</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--maxmemory</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">512mb</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--maxmemory-policy</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">noeviction</span>
 
-volumes:
-  redis_data:
+<span class="nt">volumes</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">redis_data</span><span class="p">:</span>
 </code></pre></div>
 <p>如果 FastAPI 和 Redis 都位于同一个 Docker Compose 网络中，可以直接通过服务名称 <code>redis:6379</code> 访问，通常不需要向宿主机映射 Redis 端口。</p>
 <p>生产环境还应通过 ACL 实现最小权限控制，将认证信息交给环境变量或密钥管理系统，并根据网络边界配置 TLS。[<a href="https://redis.io/docs/latest/management/security/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis security</a>; <a href="https://redis.io/docs/latest/management/security/acl/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">ACL</a>]</p>

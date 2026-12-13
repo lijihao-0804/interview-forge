@@ -223,7 +223,7 @@ Redis 宕机后数据会丢失吗？Redis 如何保证高可用？主从复制�
 
 后续每个阶段统一采用以下学习方式：
 
-```
+```text
 核心概念与作用
       ↓
 底层原理与设计原因
@@ -413,19 +413,19 @@ Redis 的高性能主要来自四个方面：
 
 如果你已经安装 Docker，可以直接启动一个 Redis 实例进行学习。
 
-```
+```bash
 docker run -d --name redis -p 127.0.0.1:6379:6379 redis:8
 ```
 
 进入 Redis 命令行：
 
-```
+```bash
 docker exec -it redis redis-cli
 ```
 
 测试基本功能：
 
-```
+```sql
 PING
 SET name "Alice"
 GET name
@@ -434,7 +434,7 @@ DEL name
 
 返回结果：
 
-```
+```text
 PONG
 OK
 "Alice"
@@ -447,13 +447,13 @@ Redis 默认端口为 `6379`。
 
 安装 Python 客户端：
 
-```
+```bash
 pip install redis
 ```
 
 建立连接：
 
-```
+```python
 import redis
 
 r = redis.Redis(
@@ -488,7 +488,7 @@ String：单值；Hash：字段映射；List：有序可重复；Set：无序不
 
 String 是 Redis 最基础、使用最广泛的数据类型，可以存储字符串、数字、序列化后的 JSON 以及二进制数据。
 
-```
+```python
 r.set("username", "Alice")
 r.get("username")
 r.delete("username")
@@ -510,7 +510,7 @@ r.delete("username")
 
 Redis String 可以存储序列化后的 JSON。
 
-```
+```python
 import json
 
 result = {
@@ -532,7 +532,7 @@ if data is not None:
 
 **应用二：统计 LLM Token 消耗**
 
-```
+```python
 r.incrby("user:1001:tokens", 1500)
 r.incrby("user:1001:tokens", 800)
 
@@ -546,7 +546,7 @@ print(r.get("user:1001:tokens"))
 
 而下面这种写法就不具备整体原子性：
 
-```
+```python
 tokens = int(r.get("tokens") or 0)
 tokens += 100
 r.set("tokens", tokens)
@@ -575,7 +575,7 @@ flowchart TD
 
 基本操作：
 
-```
+```python
 r.hset("agent:task:001", mapping={
     "status": "running",
     "progress": 60,
@@ -623,7 +623,7 @@ r.hincrby("agent:task:001", "progress", 10)
 
 Hash 可以直接更新某一个字段：
 
-```
+```python
 r.hset("eval:task:001", "progress", 75)
 ```
 
@@ -633,7 +633,7 @@ r.hset("eval:task:001", "progress", 75)
 
 List 是一个有序、允许重复的元素集合，支持从两端插入和删除元素。
 
-```
+```text
            Redis List
 
 左端                         右端
@@ -646,7 +646,7 @@ LPOP                        RPOP
 
 基本操作：
 
-```
+```python
 r.rpush("messages", "message1")
 r.rpush("messages", "message2")
 r.rpush("messages", "message3")
@@ -675,7 +675,7 @@ List 可以用来实现栈、队列、消息历史以及最近访问记录。
 
 例如只在 Redis 中保留最近 20 条对话消息：
 
-```
+```python
 key = "agent:session:001:messages"
 
 r.rpush(key, json.dumps({
@@ -700,7 +700,7 @@ Set 是无序、不重复的元素集合，支持交集、并集和差集等操�
 
 与 Python 的 `set` 很相似。
 
-```
+```python
 r.sadd("user:1001:permissions", "read")
 r.sadd("user:1001:permissions", "write")
 r.sadd("user:1001:permissions", "read")
@@ -722,7 +722,7 @@ print(r.smembers("user:1001:permissions"))
 
 ##### 项目应用：知识库文档去重
 
-```
+```python
 added = r.sadd(
     "knowledge:processed",
     "document_hash_001"
@@ -740,7 +740,7 @@ else:
 
 ##### 集合运算
 
-```
+```python
 r.sadd("agent:A:tools", "search", "python", "sql")
 r.sadd("agent:B:tools", "search", "weather", "sql")
 
@@ -750,7 +750,7 @@ r.sinter("agent:A:tools", "agent:B:tools")
 # {'search', 'sql'}
 ```
 
-```
+```svg
 <svg viewBox="0 0 340 170" width="100%" xmlns="http://www.w3.org/2000/svg"><circle cx="117" cy="83" r="71" fill="#3b82f6" fill-opacity=".13" stroke="#3b82f6" /><circle cx="223" cy="83" r="71" fill="#16a34a" fill-opacity=".13" stroke="#16a34a" /><text x="84" y="46" fill="currentColor" font-size="11" text-anchor="middle">Agent A</text><text x="256" y="46" fill="currentColor" font-size="11" text-anchor="middle">Agent B</text><text x="98" y="88" fill="currentColor" font-size="13" text-anchor="middle">python</text><text x="243" y="88" fill="currentColor" font-size="13" text-anchor="middle">weather</text><text x="170" y="75" fill="currentColor" font-size="12" text-anchor="middle" font-weight="bold">search</text><text x="170" y="95" fill="currentColor" font-size="12" text-anchor="middle" font-weight="bold">sql</text><text x="170" y="166" fill="currentColor" font-size="11" text-anchor="middle">交集：共同支持的工具</text></svg>
 ```
 
@@ -766,7 +766,7 @@ ZSet 与 Set 一样不允许成员重复，但每个成员都关联一个 `score
 
 Score 可以是评测分数、优先级、时间戳等数值。
 
-```
+```python
 r.zadd("agent:ranking", {
     "Agent A": 95,
     "Agent B": 88,
@@ -823,7 +823,7 @@ TTL（Time To Live）表示一个 Key 的剩余生存时间。
 
 #### 1. 设置过期时间
 
-```
+```python
 # 设置值，同时设置60秒过期
 r.set("verification_code", "123456", ex=60)
 
@@ -863,13 +863,13 @@ Redis 没有传统关系型数据库中的表结构，因此需要通过合理�
 
 一般使用冒号分隔：
 
-```
+```text
 业务模块:资源类型:资源ID:具体属性
 ```
 
 例如：
 
-```
+```text
 agent:session:1001:messages
 agent:task:2001:status
 agent:eval:3001:progress
@@ -888,7 +888,7 @@ judge:task:4001:result
 
 实际开发中还可以加入环境前缀：
 
-```
+```text
 prod:agent:task:001
 dev:agent:task:001
 test:agent:task:001
@@ -898,7 +898,7 @@ test:agent:task:001
 
 #### 3. 常用 Key 操作
 
-```
+```python
 r.exists("agent:task:001")  # 判断是否存在
 r.type("agent:task:001")    # 查询数据类型
 r.delete("agent:task:001")  # 删除Key
@@ -907,7 +907,7 @@ r.ttl("agent:task:001")     # 查询剩余时间
 
 批量查找 Key 时，生产环境通常不建议使用：
 
-```
+```python
 r.keys("agent:*")
 ```
 
@@ -915,7 +915,7 @@ r.keys("agent:*")
 
 推荐使用：
 
-```
+```python
 for key in r.scan_iter(match="agent:*"):
     print(key)
 ```
@@ -924,7 +924,7 @@ for key in r.scan_iter(match="agent:*"):
 
 #### 4. TTL 的一个常见陷阱
 
-```
+```python
 r.set("session", "value1", ex=60)
 
 r.set("session", "value2")
@@ -934,7 +934,7 @@ r.set("session", "value2")
 
 如果希望保留原来的 TTL：
 
-```
+```python
 r.set("session", "value2", keepttl=True)
 ```
 
@@ -950,7 +950,7 @@ r.set("session", "value2", keepttl=True)
 
 同步：
 
-```
+```python
 import redis
 
 r = redis.Redis(decode_responses=True)
@@ -960,7 +960,7 @@ result = r.get("key")
 
 异步：
 
-```
+```python
 import redis.asyncio as redis
 
 r = redis.Redis(decode_responses=True)
@@ -993,7 +993,7 @@ flowchart TD
 
 处理流程：
 
-```
+```text
 获取连接
    ↓
 执行Redis命令
@@ -1011,7 +1011,7 @@ redis-py 已经内置连接池机制，不需要自己实现。[[Connection pool
 
 使用之前学习过的 `lifespan` 管理 Redis 客户端生命周期。
 
-```
+```python
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 import redis.asyncio as redis
@@ -1338,7 +1338,7 @@ flowchart TD
 
 Python 实现：
 
-```
+```python
 import json
 
 def get_user(user_id):
@@ -1361,7 +1361,7 @@ def get_user(user_id):
 
 **写入流程：**
 
-```
+```text
 修改请求
    │
    ▼
@@ -1374,7 +1374,7 @@ def get_user(user_id):
 删除 Redis 缓存
 ```
 
-```
+```python
 def update_user(user_id, data):
     db.update_user(user_id, data)
     db.commit()
@@ -1427,14 +1427,13 @@ flowchart TD
 
 写入时先更新缓存，之后异步批量写入数据库。
 
-```
-应用写入
-    │
-    ▼
-更新缓存 ─────→ 立即返回
-    │
-    ▼
-异步批量写入数据库
+```mermaid
+flowchart TD
+    n1["应用写入"]
+    n2["更新缓存 立即返回"]
+    n3["异步批量写入数据库"]
+    n1 --> n2
+    n2 --> n3
 ```
 
 这种模式能够提高写入性能，但缓存故障可能导致尚未持久化的数据丢失。
@@ -1460,7 +1459,7 @@ flowchart TD
 
 缓存穿透指请求的数据在缓存和数据库中都不存在，导致请求反复访问数据库。
 
-```
+```text
 请求不存在的 user:9999
           │
           ▼
@@ -1481,7 +1480,7 @@ flowchart TD
 
 即使数据库没有查询到结果，也将空结果写入 Redis，并设置较短的 TTL。
 
-```
+```python
 def get_user(user_id):
     key = f"user:{user_id}"
 
@@ -1590,7 +1589,7 @@ flowchart TD
 
 核心流程：
 
-```
+```python
 def get_data(key):
     data = r.get(key)
 
@@ -1625,7 +1624,7 @@ def get_data(key):
 
 逻辑过期是不依赖 Redis 自动删除 Key，而是在 Value 中保存业务过期时间。
 
-```
+```json
 {
     "data": "缓存内容",
     "expire_at": 1800000000
@@ -1686,7 +1685,7 @@ flowchart TD
 
 避免大量缓存使用完全相同的过期时间。
 
-```
+```python
 import random
 
 ttl = 600 + random.randint(0, 120)
@@ -1702,7 +1701,7 @@ r.set(key, value, ex=ttl)
 
 在 Redis 之前增加应用进程内部的本地缓存。
 
-```
+```text
 用户请求
     │
     ▼
@@ -1717,7 +1716,7 @@ L3：数据库 / 计算服务
 
 本地缓存可以使用 Python 的 `cachetools.TTLCache` 等组件。
 
-```
+```python
 from cachetools import TTLCache
 
 local_cache = TTLCache(
@@ -1757,7 +1756,7 @@ local_cache = TTLCache(
 
 当同一份数据同时存储在 Redis 和数据库中，就会产生两个数据副本。
 
-```
+```text
 Redis                    MySQL / PostgreSQL
 user:1001                user:1001
 name = Alice             name = Alice
@@ -1780,7 +1779,7 @@ name = Alice             name = Alice
 
 ##### 2. 先更新缓存，再更新数据库
 
-```
+```text
 更新 Redis 成功
       │
       ▼
@@ -1847,20 +1846,17 @@ flowchart TD
 
 这是 Cache Aside 模式中最常见的写入策略。
 
-```
-数据库事务提交
-       │
-       ▼
-   删除缓存
-       │
-       ▼
-下次读取缓存未命中
-       │
-       ▼
-重新查询数据库
-       │
-       ▼
-   重建缓存
+```mermaid
+flowchart TD
+    n1["数据库事务提交"]
+    n2["删除缓存"]
+    n3["下次读取缓存未命中"]
+    n4["重新查询数据库"]
+    n5["重建缓存"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 相比直接更新缓存，删除操作具有两个优势：
@@ -1902,7 +1898,7 @@ flowchart TD
 
 为缓存设置合理的过期时间。
 
-```
+```python
 r.set(key, value, ex=300)
 ```
 
@@ -1914,7 +1910,7 @@ TTL 是降低数据不一致持续时间最简单的方法。
 
 在传统缓存一致性方案中，也经常使用延迟双删。
 
-```
+```text
 第一次删除缓存
        │
        ▼
@@ -1937,7 +1933,7 @@ TTL 是降低数据不一致持续时间最简单的方法。
 
 考虑下面的情况：
 
-```
+```text
 数据库更新成功
        │
        ▼
@@ -1972,7 +1968,7 @@ flowchart TD
 
 其核心思想是将业务数据更新和待发送事件放在同一个数据库事务中。
 
-```
+```python
 with db.transaction():
 
     db.update_user(user_id, data)
@@ -1993,26 +1989,21 @@ CDC（Change Data Capture）通过监听数据库的变更日志，获取数据�
 
 例如 MySQL 的 Binlog 或 PostgreSQL 的逻辑解码机制。
 
-```
-业务系统
-   │
-   ▼
-更新数据库
-   │
-   ▼
-数据库变更日志
-   │
-   ▼
-CDC 组件
-   │
-   ▼
-消息队列
-   │
-   ▼
-缓存失效服务
-   │
-   ▼
-删除 Redis 缓存
+```mermaid
+flowchart TD
+    n1["业务系统"]
+    n2["更新数据库"]
+    n3["数据库变更日志"]
+    n4["CDC 组件"]
+    n5["消息队列"]
+    n6["缓存失效服务"]
+    n7["删除 Redis 缓存"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
 ```
 
 常见的 CDC 工具有 Canal、Debezium。
@@ -2025,13 +2016,13 @@ CDC 组件
 
 假设知识库当前版本为 V1：
 
-```
+```text
 rag:kb001:v1:query_hash
 ```
 
 当知识库中的文档发生变化，索引更新至 V2 后，缓存 Key 也发生变化。
 
-```
+```text
 rag:kb001:v2:query_hash
 ```
 
@@ -2144,7 +2135,7 @@ flowchart TD
 
 Redis 可以通过 `maxmemory` 设置内存使用上限。
 
-```
+```bash
 CONFIG SET maxmemory 512mb
 CONFIG SET maxmemory-policy allkeys-lru
 ```
@@ -2182,7 +2173,7 @@ CONFIG SET maxmemory-policy allkeys-lru
 
 假设缓存容量为 4：
 
-```
+```text
 最近访问                         最久未访问
    ↓                                 ↓
   [A]  ←→  [B]  ←→  [C]  ←→  [D]
@@ -2190,13 +2181,13 @@ CONFIG SET maxmemory-policy allkeys-lru
 
 访问 C 后：
 
-```
+```text
   [C]  ←→  [A]  ←→  [B]  ←→  [D]
 ```
 
 插入新数据 E：
 
-```
+```text
   [E]  ←→  [C]  ←→  [A]  ←→  [B]
 
 淘汰 D
@@ -2204,7 +2195,7 @@ CONFIG SET maxmemory-policy allkeys-lru
 
 标准 LRU 通常使用：
 
-```
+```text
 哈希表：O(1) 定位节点
     +
 双向链表：O(1) 移动和删除节点
@@ -2272,7 +2263,7 @@ LFU：按照访问频率判断
 
 热 Key 指短时间内访问频率特别高的 Key。
 
-```
+```text
 Key A：每秒 50000 次访问
 Key B：每秒   100 次访问
 Key C：每秒    50 次访问
@@ -2287,7 +2278,7 @@ Key D：每秒    20 次访问
 
 其中请求合并（Request Coalescing）对于 AI 应用很有价值。
 
-```
+```text
 100 个相同的 Embedding 请求
               │
               ▼
@@ -2308,7 +2299,7 @@ Key D：每秒    20 次访问
 
 例如：
 
-```
+```text
 String：一个10MB的JSON对象
 
 List：包含100万条消息
@@ -2328,7 +2319,7 @@ Set：包含100万个成员
 
 常见解决方式包括拆分 Key、分页读取、限制集合大小和使用异步删除。
 
-```
+```python
 # 一次性读取全部数据
 r.lrange("messages", 0, -1)
 
@@ -2360,29 +2351,23 @@ AI 应用与普通 CRUD 系统最大的区别之一，是大量操作具有较�
 
 因此 Redis 不仅可以缓存数据库查询，还可以缓存模型计算和检索结果。
 
-```
-                    用户问题
-                       │
-                       ▼
-              LLM 响应缓存（可选）
-                       │ Miss
-                       ▼
-                RAG 检索结果缓存
-                       │ Miss
-                       ▼
-                 Embedding 缓存
-                       │ Miss
-                       ▼
-                 Embedding 模型
-                       │
-                       ▼
-                  向量数据库
-                       │
-                       ▼
-                   Reranker
-                       │
-                       ▼
-                   LLM 生成
+```mermaid
+flowchart TD
+    n1["用户问题"]
+    n2["LLM 响应缓存（可选）"]
+    n3["Miss"]
+    n4["RAG 检索结果缓存"]
+    n5["Embedding 缓存"]
+    n6["Embedding 模型"]
+    n7["向量数据库"]
+    n8["Reranker"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
+    n7 --> n8
 ```
 
 ##### 1. Embedding 缓存
@@ -2391,13 +2376,13 @@ AI 应用与普通 CRUD 系统最大的区别之一，是大量操作具有较�
 
 缓存 Key 可以设计为：
 
-```
+```text
 embedding:{model_version}:{params_hash}:{text_hash}
 ```
 
 Python 实现：
 
-```
+```python
 import hashlib
 import json
 
@@ -2432,7 +2417,7 @@ RAG 检索结果不仅取决于查询文本，还取决于知识库、索引版�
 
 推荐的缓存 Key 结构：
 
-```
+```text
 rag:search
     :tenant_id
     :permission_scope_hash
@@ -2452,7 +2437,7 @@ LLM 响应缓存分为两种。
 
 **精确缓存（Exact Cache）：** 根据完整请求内容生成哈希，相同请求复用结果。
 
-```
+```text
 完整输入 + 模型版本 + 生成参数
              │
              ▼
@@ -2479,7 +2464,7 @@ flowchart TD
 
 例如：
 
-```
+```text
 问题A：Redis为什么这么快？
 
 问题B：Redis高性能的原因是什么？
@@ -2768,13 +2753,13 @@ flowchart TD
 
 例如，Redis 中的 `INCR`：
 
-```
+```python
 r.incr("count")
 ```
 
 其逻辑可以分解为：
 
-```
+```text
 读取 count
     ↓
 count + 1
@@ -2786,7 +2771,7 @@ count + 1
 
 如果改为客户端自己实现：
 
-```
+```python
 count = int(r.get("count") or 0)
 count += 1
 r.set("count", count)
@@ -2817,7 +2802,7 @@ flowchart TD
 
 而使用 `INCR`：
 
-```
+```text
 请求 A：INCR → 11
 请求 B：INCR → 12
 
@@ -2843,7 +2828,7 @@ flowchart TD
 
 这是本阶段最重要的一条 Redis 命令。
 
-```
+```bash
 SET task:001:lock worker_a NX EX 30
 ```
 
@@ -2859,7 +2844,7 @@ SET task:001:lock worker_a NX EX 30
 
 Python 实现：
 
-```
+```python
 success = r.set(
     "task:001:lock",
     "worker_a",
@@ -2870,7 +2855,7 @@ success = r.set(
 
 如果多个 Worker 同时执行：
 
-```
+```text
 Worker A → SET NX EX → 成功
 Worker B → SET NX EX → 失败
 Worker C → SET NX EX → 失败
@@ -2922,7 +2907,7 @@ flowchart TD
 
 Python 实现：
 
-```
+```python
 with r.pipeline(transaction=False) as pipe:
     for i in range(1000):
         pipe.set(f"key:{i}", i)
@@ -2947,7 +2932,7 @@ Pipeline 主要降低的是网络往返开销，而不是单条命令的计算�
 
 ##### 3. Pipeline 与 MGET、MSET 的区别
 
-```
+```python
 # 一条Redis命令，批量获取
 r.mget(["key1", "key2", "key3"])
 
@@ -2986,7 +2971,7 @@ Redis 事务主要涉及三个命令：
 
 Redis 命令行示例：
 
-```
+```bash
 MULTI
 
 INCR request_count
@@ -3014,7 +2999,7 @@ flowchart TD
 
 Python 实现：
 
-```
+```python
 with r.pipeline(transaction=True) as pipe:
     pipe.incr("request_count")
     pipe.incrby("token_count", 500)
@@ -3028,7 +3013,7 @@ Redis 事务与 MySQL、PostgreSQL 中的事务存在较大区别。
 
 例如：
 
-```
+```bash
 MULTI
 SET name Alice
 INCR name
@@ -3055,7 +3040,7 @@ Redis 不会因为中间命令的运行时错误，自动回滚其他已经执�
 
 假设我们需要实现一个资源额度扣减功能：
 
-```
+```python
 quota = int(r.get("quota"))
 
 if quota >= 1:
@@ -3085,7 +3070,7 @@ flowchart TD
 
 Python 实现：
 
-```
+```python
 from redis.exceptions import WatchError
 
 def consume_quota():
@@ -3130,7 +3115,7 @@ Lua 脚本可以将这些逻辑直接交给 Redis 服务端执行。
 
 例如，扣减资源额度需要执行：
 
-```
+```text
 读取剩余额度
       ↓
 判断额度是否充足
@@ -3144,7 +3129,7 @@ Lua 可以将上述操作作为一个整体执行，避免其他客户端在判�
 
 ##### 2. Lua 实现原子额度扣减
 
-```
+```lua
 local quota = tonumber(redis.call("GET", KEYS[1]) or "0")
 local amount = tonumber(ARGV[1])
 
@@ -3158,7 +3143,7 @@ return 1
 
 Python 调用：
 
-```
+```python
 script = """
 local quota = tonumber(redis.call("GET", KEYS[1]) or "0")
 local amount = tonumber(ARGV[1])
@@ -3258,7 +3243,7 @@ flowchart TD
 
 之前学习 Python 时，我们接触过线程锁：
 
-```
+```python
 import threading
 
 lock = threading.Lock()
@@ -3307,7 +3292,7 @@ flowchart TD
 
 ##### 3. 基础实现：SET NX EX
 
-```
+```python
 success = r.set(
     "lock:task:001",
     "worker_a",
@@ -3323,7 +3308,7 @@ if success:
 
 为什么不能分成两条命令？
 
-```
+```python
 # 不推荐
 r.setnx("lock:task:001", "worker_a")
 r.expire("lock:task:001", 30)
@@ -3337,7 +3322,7 @@ r.expire("lock:task:001", 30)
 
 最简单的释放方式是：
 
-```
+```python
 r.delete("lock:task:001")
 ```
 
@@ -3364,7 +3349,7 @@ flowchart TD
 
 解决方法是为每次加锁生成唯一的身份标识，例如 UUID。
 
-```
+```python
 import uuid
 
 lock_value = str(uuid.uuid4())
@@ -3381,7 +3366,7 @@ r.set(
 
 但是以下写法仍然存在并发竞争：
 
-```
+```python
 if r.get(lock_key) == lock_value:
     r.delete(lock_key)
 ```
@@ -3390,7 +3375,7 @@ if r.get(lock_key) == lock_value:
 
 因此可以使用 Lua 将身份验证和删除操作组合起来。
 
-```
+```lua
 if redis.call("GET", KEYS[1]) == ARGV[1] then
     return redis.call("DEL", KEYS[1])
 else
@@ -3400,7 +3385,7 @@ end
 
 完整的 Python 基础实现：
 
-```
+```python
 import uuid
 
 UNLOCK_SCRIPT = """
@@ -3429,7 +3414,7 @@ def run_task():
 
 至此，一个基本的 Redis 分布式锁包含了三个核心机制：
 
-```
+```text
 加锁：SET NX EX
 身份：唯一 UUID
 解锁：Lua 原子校验并删除
@@ -3437,7 +3422,7 @@ def run_task():
 
 实际 Python 项目可以直接使用 redis-py 封装好的锁：
 
-```
+```python
 with r.lock(
     "lock:task:001",
     timeout=30,
@@ -3471,7 +3456,7 @@ flowchart TD
 
 续期同样需要原子地完成身份验证和过期时间更新：
 
-```
+```lua
 if redis.call("GET", KEYS[1]) == ARGV[1] then
     return redis.call("PEXPIRE", KEYS[1], ARGV[2])
 end
@@ -3505,14 +3490,14 @@ flowchart TD
 
 Fencing Token 的解决思路是：每次授予锁时，同时分配一个单调递增的令牌。
 
-```
+```text
 Worker A → 获取锁，令牌 101
 Worker B → 获取锁，令牌 102
 ```
 
 资源服务记录已经接受的最新令牌：
 
-```
+```text
 Worker B 提交操作，token = 102
     → 接受
 
@@ -3532,7 +3517,7 @@ Fencing Token 需要由可靠的机制生成单调递增序号，并由真正执
 
 例如数据库可以使用带版本条件的更新：
 
-```
+```sql
 UPDATE tasks
 SET status = 'completed',
     fence = :new_fence
@@ -3595,7 +3580,7 @@ Redlock 的正确性依赖时间、故障模型等条件，业界对它是否适
 
 每次请求到达后，将对应时间窗口的计数器加一。
 
-```
+```python
 import time
 
 minute = int(time.time()) // 60
@@ -3611,7 +3596,7 @@ allowed = count <= 100
 
 为了保证计数器更新和过期时间设置的原子性，可以使用 Lua。
 
-```
+```python
 script = """
 local count = redis.call("INCR", KEYS[1])
 
@@ -3692,7 +3677,7 @@ flowchart TD
 
 使用 Lua 实现原子操作：
 
-```
+```lua
 local now = tonumber(ARGV[1])
 local window = tonumber(ARGV[2])
 local limit = tonumber(ARGV[3])
@@ -3749,7 +3734,7 @@ return 1
 
 假设：
 
-```
+```text
 桶容量：100个令牌
 生成速率：每秒10个令牌
 每个请求消耗：1个令牌
@@ -3780,7 +3765,7 @@ $$
 
 Python 伪代码：
 
-```
+```python
 elapsed = now - last_refill
 
 tokens = min(
@@ -3827,7 +3812,7 @@ else:
 
 假设 LLM API 每分钟允许调用 100 次，但每个请求需要 30 秒才能完成，那么每分钟 100 次的限流仍可能允许大量请求同时处于运行状态。
 
-```
+```text
 Rate Limit：限制进入系统的速度
 
 Concurrency Limit：限制系统中同时运行的任务数量
@@ -3835,7 +3820,7 @@ Concurrency Limit：限制系统中同时运行的任务数量
 
 Python 可以通过信号量限制单个进程内的并发数量：
 
-```
+```python
 import asyncio
 
 semaphore = asyncio.Semaphore(10)
@@ -3857,7 +3842,7 @@ async def call_llm(prompt):
 
 例如：
 
-```
+```text
 设置订单状态为已取消
 执行一次：已取消
 执行两次：已取消
@@ -3867,7 +3852,7 @@ async def call_llm(prompt):
 
 而：
 
-```
+```text
 账户扣款100元
 执行一次：扣款100元
 执行两次：扣款200元
@@ -3891,20 +3876,17 @@ POST 接口可以通过业务设计实现幂等性。
 
 Agent 系统中可能出现以下情况：
 
-```
-Agent 调用工具
-       │
-       ▼
-工具执行成功
-       │
-       ▼
-网络超时，Agent 没有收到结果
-       │
-       ▼
-Agent 自动重试
-       │
-       ▼
-工具被重复执行
+```mermaid
+flowchart TD
+    n1["Agent 调用工具"]
+    n2["工具执行成功"]
+    n3["网络超时，Agent 没有收到结果"]
+    n4["Agent 自动重试"]
+    n5["工具被重复执行"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 如果工具只是查询天气，重复执行的影响通常较小。
@@ -3913,7 +3895,7 @@ Agent 自动重试
 
 ##### 3. 使用 Redis 实现简单的防重复请求
 
-```
+```python
 def submit_task(request_id):
     key = f"idempotency:{request_id}"
 
@@ -3953,7 +3935,7 @@ flowchart TD
 
 常见方式：
 
-```
+```text
 客户端生成唯一请求ID
 
 Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
@@ -3961,7 +3943,7 @@ Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
 
 或者由业务标识组合生成：
 
-```
+```text
 eval:submit:{user_id}:{submission_id}
 
 agent:tool:{run_id}:{logical_action_id}
@@ -3971,7 +3953,7 @@ judge:submit:{user_id}:{submission_id}
 
 幂等键通常需要包含用户或租户范围，同时关联请求参数哈希。
 
-```
+```text
 同一个幂等键 + 相同参数
     → 返回已有执行状态或结果
 
@@ -3983,18 +3965,19 @@ judge:submit:{user_id}:{submission_id}
 
 仅仅记录某个请求是否存在是不够的，因为任务可能仍在执行、已经完成或执行失败。
 
-```
-                首次请求
-                   │
-                   ▼
-              PROCESSING
-               /       \
-              ▼         ▼
-         SUCCEEDED     FAILED
-              │           │
-              │       根据策略重试
-              │
-         返回已保存结果
+```mermaid
+flowchart TD
+    n1["首次请求"]
+    n2["PROCESSING"]
+    n3["/ \"]
+    n4["SUCCEEDED FAILED"]
+    n5["根据策略重试"]
+    n6["返回已保存结果"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
 ```
 
 对于外部服务超时且执行结果不明确的情况，还可以增加 `UNKNOWN` 状态，先查询外部业务结果，再决定是否重试。
@@ -4008,7 +3991,7 @@ judge:submit:{user_id}:{submission_id}
 
 重要业务的幂等记录通常应持久化到数据库，并使用唯一约束。
 
-```
+```sql
 CREATE UNIQUE INDEX uq_idempotency
 ON tool_actions (tenant_id, idempotency_key);
 ```
@@ -4019,7 +4002,7 @@ Redis 用于快速判断、减少重复执行和缓存状态，数据库负责�
 
 这是非常容易混淆的两个概念。
 
-```
+```text
 分布式锁：控制同一时间谁能执行。
 
 幂等性：控制同一个逻辑操作重复执行的业务效果。
@@ -4027,7 +4010,7 @@ Redis 用于快速判断、减少重复执行和缓存状态，数据库负责�
 
 例如：
 
-```
+```text
 请求 A 获取锁 → 执行扣款 → 释放锁
 
 请求 B 获取锁 → 再次执行扣款 → 释放锁
@@ -4099,7 +4082,7 @@ AI 应用的模型调用通常需要同时考虑多种资源限制。
 
 例如某个模型服务的配额为：
 
-```
+```text
 RPM：500
 TPM：100000
 最大并发：20
@@ -4109,34 +4092,28 @@ TPM：100000
 
 因此可以设计多维度限流体系：
 
-```
-                 用户请求
-                    │
-                    ▼
-              用户级频率限流
-                    │
-                    ▼
-              租户级配额检查
-                    │
-                    ▼
-              模型级 RPM 限流
-                    │
-                    ▼
-              模型级 TPM 限流
-                    │
-                    ▼
-                并发控制
-                    │
-                    ▼
-                调用模型
-                    │
-                    ▼
-              记录真实消耗
+```mermaid
+flowchart TD
+    n1["用户请求"]
+    n2["用户级频率限流"]
+    n3["租户级配额检查"]
+    n4["模型级 RPM 限流"]
+    n5["模型级 TPM 限流"]
+    n6["并发控制"]
+    n7["调用模型"]
+    n8["记录真实消耗"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
+    n7 --> n8
 ```
 
 Redis Key 可以设计为：
 
-```
+```text
 rate:user:1001:rpm
 rate:tenant:001:rpm
 
@@ -4150,20 +4127,17 @@ usage:user:1001:daily_tokens
 
 TPM 控制可以采用预估额度预留和真实消耗结算的方式。
 
-```
-预估请求Token消耗
-        │
-        ▼
-原子预留Token额度
-        │
-        ▼
-调用LLM
-        │
-        ▼
-获取真实Token用量
-        │
-        ▼
-释放多余额度或补记消耗
+```mermaid
+flowchart TD
+    n1["预估请求Token消耗"]
+    n2["原子预留Token额度"]
+    n3["调用LLM"]
+    n4["获取真实Token用量"]
+    n5["释放多余额度或补记消耗"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 这样可以避免多个请求同时读取剩余 Token 额度后，造成模型调用超额。
@@ -4178,29 +4152,23 @@ TPM 控制可以采用预估额度预留和真实消耗结算的方式。
 
 Redis 可以帮助实现三层控制：
 
-```
-                用户提交代码
-                      │
-                      ▼
-              第一层：接口限流
-              防止高频重复提交
-                      │
-                      ▼
-              第二层：幂等控制
-              防止重复创建任务
-                      │
-                      ▼
-              第三层：并发控制
-              限制沙箱运行数量
-                      │
-                      ▼
-                判题任务队列
-                      │
-                      ▼
-              Bubblewrap 沙箱
-                      │
-                      ▼
-                持久化判题结果
+```mermaid
+flowchart TD
+    n1["用户提交代码"]
+    n2["第一层：接口限流"]
+    n3["防止高频重复提交"]
+    n4["第二层：幂等控制"]
+    n5["防止重复创建任务"]
+    n6["第三层：并发控制"]
+    n7["限制沙箱运行数量"]
+    n8["判题任务队列"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
+    n7 --> n8
 ```
 
 | 功能 | 推荐技术 |
@@ -4497,25 +4465,21 @@ flowchart TD
 
 如果采用同步处理：
 
-```
-用户提交评测请求
-       │
-       ▼
-FastAPI 接收请求
-       │
-       ▼
-执行100个测试用例
-       │
-       ▼
-计算评测指标
-       │
-       ▼
-保存评测结果
-       │
-       ▼
-返回HTTP响应
-
-用户需要一直等待
+```mermaid
+flowchart TD
+    n1["用户提交评测请求"]
+    n2["FastAPI 接收请求"]
+    n3["执行100个测试用例"]
+    n4["计算评测指标"]
+    n5["保存评测结果"]
+    n6["返回HTTP响应"]
+    n7["用户需要一直等待"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
 ```
 
 这种方式存在几个问题：HTTP 连接长期占用、请求可能超时、客户端断开后任务管理困难，并且大量耗时任务会增加服务压力。
@@ -4566,7 +4530,7 @@ API 服务和任务执行服务可以独立开发、部署和扩容。
 
 假设在线判题系统瞬间收到 1000 个提交，但服务器每秒只能处理 20 个任务。
 
-```
+```text
 瞬间提交1000个任务
          │
          ▼
@@ -4632,18 +4596,18 @@ flowchart TD
 
 ##### 1. 基本实现
 
-```
-生产者                                 消费者
-  │                                      ▲
-  ▼                                      │
-RPUSH → [任务3] [任务2] [任务1] ←── LPOP
-
-按照插入顺序消费：任务1 → 任务2 → 任务3
+```mermaid
+flowchart TD
+    n1["生产者 消费者"]
+    n2["RPUSH (任务3) (任务2) (任务1) LPOP"]
+    n3["按照插入顺序消费：任务1 任务2 任务3"]
+    n1 --> n2
+    n2 --> n3
 ```
 
 实际使用 `RPUSH` 向右端插入，`LPOP` 从左端取出：
 
-```
+```python
 # producer.py
 
 r.rpush("task_queue", "task_001")
@@ -4653,7 +4617,7 @@ r.rpush("task_queue", "task_003")
 
 消费者：
 
-```
+```python
 # consumer.py
 
 task = r.lpop("task_queue")
@@ -4670,7 +4634,7 @@ print(task)
 
 Redis 提供了阻塞式命令 `BLPOP`。
 
-```
+```python
 while True:
     result = r.blpop("task_queue", timeout=5)
 
@@ -4679,20 +4643,17 @@ while True:
         execute_task(task)
 ```
 
-```
-队列为空
-   │
-   ▼
-BLPOP 阻塞等待
-   │
-   ▼
-生产者写入任务
-   │
-   ▼
-消费者被唤醒
-   │
-   ▼
-执行任务
+```mermaid
+flowchart TD
+    n1["队列为空"]
+    n2["BLPOP 阻塞等待"]
+    n3["生产者写入任务"]
+    n4["消费者被唤醒"]
+    n5["执行任务"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 阻塞的是当前客户端连接，Redis 仍然能够处理其他客户端的请求。
@@ -4701,20 +4662,17 @@ BLPOP 阻塞等待
 
 普通 List 队列在消费者取出消息时，就已经将消息从 Redis 中删除。
 
-```
-队列中存在 task_001
-         │
-         ▼
-Worker 执行 LPOP
-         │
-         ▼
-消息从队列删除
-         │
-         ▼
-Worker 突然宕机
-         │
-         ▼
-任务尚未执行，但消息已经丢失
+```mermaid
+flowchart TD
+    n1["队列中存在 task_001"]
+    n2["Worker 执行 LPOP"]
+    n3["消息从队列删除"]
+    n4["Worker 突然宕机"]
+    n5["任务尚未执行，但消息已经丢失"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 一种改进方案是引入处理中队列。
@@ -4727,7 +4685,7 @@ Worker 突然宕机
 
 使用 `BLMOVE` 原子地将任务从待处理队列移动到处理中队列：
 
-```
+```python
 task = r.blmove(
     "task_queue",
     "processing_queue",
@@ -4766,7 +4724,7 @@ Pub/Sub 是 Publish/Subscribe 的缩写，表示发布订阅。
 
 发布者：
 
-```
+```python
 import json
 
 event = {
@@ -4783,7 +4741,7 @@ r.publish(
 
 订阅者：
 
-```
+```python
 pubsub = r.pubsub()
 
 pubsub.subscribe("task:progress")
@@ -4806,7 +4764,7 @@ for message in pubsub.listen():
 
 例如：
 
-```
+```python
 pubsub.psubscribe("agent:task:*")
 ```
 
@@ -4863,7 +4821,7 @@ flowchart TD
 
 对于任务进度，通常采用：
 
-```
+```text
 Hash / 数据库：保存最新进度
 
 Pub/Sub：通知进度发生变化
@@ -4902,7 +4860,7 @@ flowchart TD
 
 消息 ID 通常采用：
 
-```
+```text
 毫秒时间戳-序列号
 ```
 
@@ -4912,7 +4870,7 @@ flowchart TD
 
 添加消息：
 
-```
+```python
 message_id = r.xadd(
     "eval:tasks",
     {
@@ -4927,7 +4885,7 @@ print(message_id)
 
 读取历史消息：
 
-```
+```python
 messages = r.xrange(
     "eval:tasks",
     min="-",
@@ -4937,7 +4895,7 @@ messages = r.xrange(
 
 读取新增消息：
 
-```
+```python
 messages = r.xread(
     {"eval:tasks": "0-0"},
     count=10,
@@ -4998,7 +4956,7 @@ messages = r.xread(
 
 ##### 3. 创建消费者组
 
-```
+```python
 r.xgroup_create(
     name="eval:tasks",
     groupname="eval_workers",
@@ -5021,7 +4979,7 @@ r.xgroup_create(
 
 ##### 4. 消费者读取任务
 
-```
+```python
 messages = r.xreadgroup(
     groupname="eval_workers",
     consumername="worker_01",
@@ -5045,31 +5003,26 @@ ACK（Acknowledgement）表示消费者确认消息已经处理完成。
 
 Stream 与 List 最大的区别之一，就是消费者读取消息后，消息不会立即从 Stream 中删除。
 
-```
-Stream 中存在 task_001
-          │
-          ▼
-Worker 读取 task_001
-          │
-          ▼
-Redis 记录消息正在处理
-          │
-          ▼
-Worker 执行任务
-          │
-          ▼
-持久化任务结果
-          │
-          ▼
-发送 ACK
-          │
-          ▼
-Redis 移除待确认记录
+```mermaid
+flowchart TD
+    n1["Stream 中存在 task_001"]
+    n2["Worker 读取 task_001"]
+    n3["Redis 记录消息正在处理"]
+    n4["Worker 执行任务"]
+    n5["持久化任务结果"]
+    n6["发送 ACK"]
+    n7["Redis 移除待确认记录"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
 ```
 
 Python 实现：
 
-```
+```python
 messages = r.xreadgroup(
     "eval_workers",
     "worker_01",
@@ -5115,7 +5068,7 @@ flowchart TD
 
 查询待确认消息：
 
-```
+```python
 pending = r.xpending(
     "eval:tasks",
     "eval_workers"
@@ -5130,7 +5083,7 @@ print(pending)
 
 假设 Worker A 领取了任务，但在执行过程中宕机。
 
-```
+```text
 Worker A 获取 Task 001
           │
           ▼
@@ -5145,7 +5098,7 @@ PEL 中仍然记录 Task 001 属于 Worker A
 
 其他 Worker 可以通过 `XAUTOCLAIM` 领取长期没有被确认的消息。
 
-```
+```python
 result = r.xautoclaim(
     name="eval:tasks",
     groupname="eval_workers",
@@ -5158,23 +5111,19 @@ result = r.xautoclaim(
 
 其中 `min_idle_time=60000` 表示可以领取空闲时间超过 60 秒的待确认消息。
 
-```
-              Worker A 宕机
-                    │
-                    ▼
-             消息长时间未确认
-                    │
-                    ▼
-              XAUTOCLAIM
-                    │
-                    ▼
-             转移给 Worker B
-                    │
-                    ▼
-                 重新执行
-                    │
-                    ▼
-                   ACK
+```mermaid
+flowchart TD
+    n1["Worker A 宕机"]
+    n2["消息长时间未确认"]
+    n3["XAUTOCLAIM"]
+    n4["转移给 Worker B"]
+    n5["重新执行"]
+    n6["ACK"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
 ```
 
 Stream 不会仅因为消息超时就自动完成任务重新分配，需要消费者或独立恢复服务主动执行领取操作。[[XAUTOCLAIM](https://redis.io/docs/latest/commands/XAUTOCLAIM/?utm_source=chatgpt.com); [XCLAIM](https://redis.io/docs/latest/commands/XCLAIM/?utm_source=chatgpt.com)]
@@ -5214,7 +5163,7 @@ flowchart TD
 
 对于 Agent 项目，最有价值的组合通常是：
 
-```
+```text
 Stream：后台任务调度
 
 Hash：运行状态与进度
@@ -5232,7 +5181,7 @@ PostgreSQL：最终业务结果
 
 每条消息最多被投递一次。
 
-```
+```text
 消息发送 → 消费者收到 → 执行
                         │
                         × 失败后不重新投递
@@ -5269,24 +5218,22 @@ Redis Stream 配合消费者组、ACK、故障恢复和适当的持久化配置�
 
 例如：
 
-```
-Worker 收到扣款任务
-          │
-          ▼
-扣款成功
-          │
-          × 发送ACK之前宕机
-          │
-          ▼
-消息重新投递
-          │
-          ▼
-可能再次扣款
+```mermaid
+flowchart TD
+    n1["Worker 收到扣款任务"]
+    n2["扣款成功"]
+    n3["× 发送ACK之前宕机"]
+    n4["消息重新投递"]
+    n5["可能再次扣款"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 实际系统通常通过以下组合实现业务效果上的恰好一次：
 
-```
+```text
 At-least-once 消息投递
           +
 消费者幂等性
@@ -5346,7 +5293,7 @@ flowchart TD
 
 因此每条消息应该包含稳定的业务任务 ID。
 
-```
+```python
 {
     "task_id": "eval_001",
     "type": "evaluation"
@@ -5355,7 +5302,7 @@ flowchart TD
 
 消费者执行时检查已有业务状态：
 
-```
+```python
 def process_message(task_id):
     task = db.get_task(task_id)
 
@@ -5373,7 +5320,7 @@ def process_message(task_id):
 
 关键业务结果可以通过唯一约束保护：
 
-```
+```sql
 CREATE UNIQUE INDEX uq_eval_result
 ON evaluation_results(task_id, test_case_id);
 ```
@@ -5384,7 +5331,7 @@ ON evaluation_results(task_id, test_case_id);
 
 假设模型 API 暂时不可用，可以采用指数退避：
 
-```
+```text
 第一次失败 → 1秒后重试
 第二次失败 → 2秒后重试
 第三次失败 → 4秒后重试
@@ -5400,7 +5347,7 @@ $$
 
 再加入随机抖动（Jitter），避免大量任务在同一时刻重新发起请求。
 
-```
+```python
 import random
 
 delay = min(60, 2 ** retry_count)
@@ -5443,7 +5390,7 @@ flowchart TD
 
 Redis Stream 可以通过独立的 Stream 实现死信队列：
 
-```
+```text
 eval:tasks
 eval:tasks:retry
 eval:tasks:dead_letter
@@ -5459,7 +5406,7 @@ eval:tasks:dead_letter
 
 假设：
 
-```
+```text
 任务生产速度：100个/秒
 任务消费速度： 60个/秒
 
@@ -5482,7 +5429,7 @@ eval:tasks:dead_letter
 
 消息进入队列的顺序和实际执行完成的顺序可能不同。
 
-```
+```text
 任务进入顺序：A → B → C
 
 Worker A：执行任务A，耗时10秒
@@ -5532,13 +5479,13 @@ Redis 可以同时作为 Broker 和 Result Backend。Celery 使用 Redis 作为 
 
 安装：
 
-```
+```bash
 pip install "celery[redis]"
 ```
 
 创建 `tasks.py`：
 
-```
+```python
 from celery import Celery
 
 app = Celery(
@@ -5554,7 +5501,7 @@ def add(x, y):
 
 启动 Worker：
 
-```
+```bash
 celery -A tasks worker --loglevel=info --concurrency=4
 ```
 
@@ -5562,7 +5509,7 @@ celery -A tasks worker --loglevel=info --concurrency=4
 
 提交任务：
 
-```
+```python
 from tasks import add
 
 result = add.delay(10, 20)
@@ -5574,7 +5521,7 @@ print(result.id)
 
 获取状态：
 
-```
+```python
 print(result.status)
 
 if result.ready():
@@ -5596,7 +5543,7 @@ flowchart TD
 
 ##### 3. Celery 自动重试
 
-```
+```python
 @app.task(
     autoretry_for=(TimeoutError,),
     retry_backoff=True,
@@ -5615,7 +5562,7 @@ Celery 默认通常在任务执行前确认消息。
 
 对于具备幂等性的任务，可以启用延迟确认：
 
-```
+```python
 @app.task(
     acks_late=True,
     reject_on_worker_lost=True
@@ -5632,7 +5579,7 @@ Redis Broker 还有一个重要参数：`visibility_timeout`，表示消息未�
 
 ##### 5. Celery 与 FastAPI 集成
 
-```
+```python
 from fastapi import FastAPI
 from celery.result import AsyncResult
 from tasks import app as celery_app
@@ -5671,7 +5618,7 @@ def get_task(task_id: str):
 
 整个系统由三个独立组件构成：
 
-```
+```text
 FastAPI：接收HTTP请求
 
 Redis：传递任务消息
@@ -5685,7 +5632,7 @@ Celery Worker：执行后台任务
 
 FastAPI 本身也提供了后台任务功能。
 
-```
+```python
 from fastapi import FastAPI, BackgroundTasks
 
 app = FastAPI()
@@ -5769,7 +5716,7 @@ RabbitMQ 提供生产者确认、消费者 ACK、消息持久化、死信交换�
 
 Kafka 是分布式事件流平台，核心思想是将消息组织为可持久化、可重复读取的分区日志。
 
-```
+```text
 Topic: agent_events
 
 Partition 0: [E1][E4][E7][E10]
@@ -5795,7 +5742,7 @@ Kafka 通过分区和消费者组实现横向扩展，适合大规模日志采�
 
 对于你的项目和求职方向，可以采用以下学习优先级：
 
-```
+```text
 Redis + Celery       熟练掌握
        ↓
 RabbitMQ             理解基本架构
@@ -5852,7 +5799,7 @@ Kafka                理解核心概念与选型
 
 进度可以通过 Hash 进行存储：
 
-```
+```python
 r.hset("eval:run:001:progress", mapping={
     "total": 100,
     "completed": 0,
@@ -5863,7 +5810,7 @@ r.hset("eval:run:001:progress", mapping={
 
 每完成一个任务：
 
-```
+```python
 r.hincrby(
     "eval:run:001:progress",
     "completed",
@@ -5892,7 +5839,7 @@ flowchart TD
 
 例如：
 
-```
+```text
 消息处理状态：ACKED
 
 Agent 执行状态：COMPLETED
@@ -6239,7 +6186,7 @@ RDB（Redis Database）通过生成数据快照，将某一时刻的 Redis 数�
 
 例如：
 
-```
+```text
 10:00   生成快照，保存1000个Key
 10:05   Redis新增200个Key
 10:10   生成快照，保存1200个Key
@@ -6262,13 +6209,13 @@ Redis 提供两种手动生成 RDB 快照的命令。
 
 `SAVE` 会阻塞 Redis 对其他命令的处理，因此通常使用 `BGSAVE`。
 
-```
+```bash
 BGSAVE
 ```
 
 Redis 也支持自动触发快照：
 
-```
+```conf
 save 900 1
 save 300 10
 save 60 10000
@@ -6315,7 +6262,7 @@ flowchart TD
 
 如果父进程需要修改 B，操作系统才复制对应的内存页。
 
-```
+```text
 父进程                   子进程
    │                       │
    ▼                       ▼
@@ -6351,7 +6298,7 @@ AOF（Append Only File）通过记录修改 Redis 数据的操作，在 Redis �
 
 假设客户端执行了以下命令：
 
-```
+```bash
 SET count 10
 INCR count
 INCR count
@@ -6375,7 +6322,7 @@ flowchart TD
 
 Redis 重启后，通过加载 AOF 恢复数据：
 
-```
+```text
 count = 12
 name  = Alice
 ```
@@ -6386,21 +6333,19 @@ RDB 保存数据状态，AOF 保存数据变化过程。
 
 理解这一点，需要结合之前学习过的操作系统知识。
 
-```
-Redis 执行写命令
-        │
-        ▼
-    AOF 缓冲区
-        │
-      write()
-        │
-        ▼
-操作系统 Page Cache
-        │
-      fsync()
-        │
-        ▼
-      磁盘
+```mermaid
+flowchart TD
+    n1["Redis 执行写命令"]
+    n2["AOF 缓冲区"]
+    n3["write()"]
+    n4["操作系统 Page Cache"]
+    n5["fsync()"]
+    n6["磁盘"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
 ```
 
 操作系统通常不会在每次调用 `write()` 时立即将数据写入物理磁盘，而是先写入操作系统的页缓存。
@@ -6417,7 +6362,7 @@ Redis 提供三种 AOF 同步策略：
 
 常用配置：
 
-```
+```conf
 appendonly yes
 appendfsync everysec
 ```
@@ -6428,7 +6373,7 @@ appendfsync everysec
 
 假设系统不断执行：
 
-```
+```bash
 SET count 0
 INCR count
 INCR count
@@ -6438,7 +6383,7 @@ INCR count
 
 执行 100 万次 `INCR` 后，AOF 中可能记录大量操作，但这些操作的最终效果可以用一条命令表示：
 
-```
+```bash
 SET count 1000000
 ```
 
@@ -6463,13 +6408,13 @@ AOF 重写不是逐条分析并合并原来的日志，而是根据当前内存�
 
 可以手动触发：
 
-```
+```bash
 BGREWRITEAOF
 ```
 
 也可以配置自动重写：
 
-```
+```conf
 auto-aof-rewrite-percentage 100
 auto-aof-rewrite-min-size 64mb
 ```
@@ -6534,7 +6479,7 @@ flowchart TD
 
 配置方式：
 
-```
+```conf
 appendonly yes
 appendfsync everysec
 aof-use-rdb-preamble yes
@@ -6608,7 +6553,7 @@ flowchart TD
 
 假设从节点已经同步了大部分数据，但是因为网络问题短暂断开。
 
-```
+```text
 主节点复制进度：10000
 从节点复制进度： 9800
 
@@ -6627,7 +6572,7 @@ Redis 主要通过以下机制实现：
 
 Replication Backlog 可以理解为一个固定容量的循环缓冲区。
 
-```
+```text
 复制缓冲区
 
 [旧数据] [数据A] [数据B] [数据C] [最新数据]
@@ -6658,7 +6603,7 @@ flowchart TD
 
 例如：
 
-```
+```text
 Master：count = 100
 
 Replica：count = 99
@@ -6668,7 +6613,7 @@ Replica：count = 99
 
 Redis 提供 `WAIT` 命令，可以等待一定数量的从节点确认之前的写操作。
 
-```
+```bash
 SET count 100
 WAIT 1 1000
 ```
@@ -6701,7 +6646,7 @@ Sentinel 会定期检查 Redis 节点是否正常响应。
 
 某个 Sentinel 根据自身观察，认为主节点已经不可用。
 
-```
+```text
 Sentinel A：Master 无法连接
 Sentinel B：Master 正常
 Sentinel C：Master 正常
@@ -6713,7 +6658,7 @@ A 单独认为 Master 下线
 
 当足够数量的 Sentinel 都认为主节点已经不可用，满足配置的 quorum 条件后，主节点被判定为客观下线。
 
-```
+```text
 Sentinel A：Master 不可用
 Sentinel B：Master 不可用
 Sentinel C：Master 不可用
@@ -6725,29 +6670,23 @@ Sentinel C：Master 不可用
 
 ##### 3. 自动故障转移流程
 
-```
-Master 发生故障
-       │
-       ▼
-Sentinel 检测异常
-       │
-       ▼
-主观下线 → 客观下线
-       │
-       ▼
-选举负责故障转移的 Sentinel
-       │
-       ▼
-选择合适的 Replica
-       │
-       ▼
-将 Replica 提升为新 Master
-       │
-       ▼
-其他 Replica 同步新 Master
-       │
-       ▼
-客户端发现并连接新 Master
+```mermaid
+flowchart TD
+    n1["Master 发生故障"]
+    n2["Sentinel 检测异常"]
+    n3["主观下线 客观下线"]
+    n4["选举负责故障转移的 Sentinel"]
+    n5["选择合适的 Replica"]
+    n6["将 Replica 提升为新 Master"]
+    n7["其他 Replica 同步新 Master"]
+    n8["客户端发现并连接新 Master"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
+    n7 --> n8
 ```
 
 故障前：
@@ -6779,7 +6718,7 @@ Sentinel 解决的是高可用问题，并没有解决数据容量扩展问题�
 
 例如：
 
-```
+```text
 Master：10GB数据
 
 Replica A：10GB数据
@@ -6828,25 +6767,22 @@ $$
 
 客户端访问某个 Key 时：
 
-```
-SET user:1001 Alice
-         │
-         ▼
-计算 CRC16(key)
-         │
-         ▼
-对16384取模
-         │
-         ▼
-确定所属哈希槽
-         │
-         ▼
-访问对应Redis节点
+```mermaid
+flowchart TD
+    n1["SET user:1001 Alice"]
+    n2["计算 CRC16(key)"]
+    n3["对16384取模"]
+    n4["确定所属哈希槽"]
+    n5["访问对应Redis节点"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 数据定位分成两层：
 
-```
+```text
 Key → 哈希槽 → Redis 节点
 ```
 
@@ -6854,7 +6790,7 @@ Key → 哈希槽 → Redis 节点
 
 如果使用：
 
-```
+```python
 node = hash(key) % node_count
 ```
 
@@ -6862,7 +6798,7 @@ node = hash(key) % node_count
 
 哈希槽增加了一层间接映射：
 
-```
+```text
 Key → 固定数量的槽 → 可变化的节点
 ```
 
@@ -6895,7 +6831,7 @@ flowchart TD
 
 如果客户端将请求发送给不负责该 Key 的节点，Redis Cluster 可以返回重定向信息。
 
-```
+```text
 客户端请求 Node A
         │
         ▼
@@ -6921,7 +6857,7 @@ Node A：该Key属于Node B
 
 Redis 提供 Hash Tag，可以通过花括号指定用于计算哈希槽的内容。
 
-```
+```python
 key1 = "agent:{run001}:status"
 key2 = "agent:{run001}:progress"
 key3 = "agent:{run001}:lock"
@@ -6933,7 +6869,7 @@ key3 = "agent:{run001}:lock"
 
 ##### 6. Python 如何连接 Redis Cluster？
 
-```
+```python
 from redis.cluster import RedisCluster
 
 r = RedisCluster(
@@ -7000,7 +6936,7 @@ SDS（Simple Dynamic String）是 Redis 使用的动态字符串结构。
 
 传统 C 字符串：
 
-```
+```text
 [R][e][d][i][s][\0]
 ```
 
@@ -7028,7 +6964,7 @@ SDS 相比传统 C 字符串具有以下优势：
 
 例如将 NumPy 向量直接存入 Redis：
 
-```
+```python
 import numpy as np
 
 vector = np.array(
@@ -7109,7 +7045,7 @@ Listpack 是一种紧凑的连续内存编码方式。
 
 普通链表：
 
-```
+```text
 [数据A | 指针] → [数据B | 指针] → [数据C | 指针]
 ```
 
@@ -7152,7 +7088,7 @@ Quicklist 将数据划分为多个紧凑存储块，通过双向链表连接这�
 
 普通有序链表：
 
-```
+```text
 1 → 3 → 5 → 7 → 9 → 11 → 13 → 15
 ```
 
@@ -7221,13 +7157,13 @@ Redis 会随着版本迭代不断优化内部编码。掌握经典结构及其�
 
 可以使用以下命令查看实际编码：
 
-```
+```bash
 OBJECT ENCODING mykey
 ```
 
 Python：
 
-```
+```python
 r.hset("user:001", mapping={
     "name": "Alice",
     "age": 24
@@ -7244,7 +7180,7 @@ print(r.object("encoding", "user:001"))
 
 最传统的网络服务器模型是为每个客户端连接分配一个线程。
 
-```
+```text
 客户端 A → 线程 A
 客户端 B → 线程 B
 客户端 C → 线程 C
@@ -7302,7 +7238,7 @@ flowchart TD
 
 可以将 Redis 的高性能设计总结为：
 
-```
+```text
 内存存储
    +
 高效数据结构
@@ -7347,7 +7283,7 @@ flowchart TD
 
 例如：
 
-```
+```text
 RPO = 1秒
 
 意味着系统最多允许丢失故障前约1秒的数据。
@@ -7391,7 +7327,7 @@ Redis 同时承载缓存、队列、分布式锁时，各种数据的重要程�
 
 常用配置示例：
 
-```
+```conf
 # 持久化
 appendonly yes
 appendfsync everysec
@@ -7677,20 +7613,17 @@ Redis 的价值不仅在于访问速度快，还在于它提供了一个**跨进
 
 结合 AgentHub 的 RAG 模块，一次完整的检索增强生成过程可以分成四个阶段：
 
-```
-用户 Query
-    │
-    ▼
-Embedding 向量化
-    │
-    ▼
-Dense / Sparse / Hybrid 检索
-    │
-    ▼
-Reranker 重排序
-    │
-    ▼
-LLM 生成答案
+```mermaid
+flowchart TD
+    n1["用户 Query"]
+    n2["Embedding 向量化"]
+    n3["Dense / Sparse / Hybrid 检索"]
+    n4["Reranker 重排序"]
+    n5["LLM 生成答案"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 每个阶段都存在不同程度的重复计算，因此可以分别设计缓存。
@@ -7750,7 +7683,7 @@ flowchart TD
 
 实际开发中可以编写统一的缓存 Key 生成函数。
 
-```
+```python
 import hashlib
 import json
 
@@ -7770,7 +7703,7 @@ def make_cache_key(namespace, **params):
 
 使用方式：
 
-```
+```python
 key = make_cache_key(
     "rag:retrieval",
     tenant_id="tenant_001",
@@ -7869,7 +7802,7 @@ flowchart TD
 
 ##### 1. Redis 实现短期对话记忆
 
-```
+```python
 import json
 
 def add_message(session_id, role, content):
@@ -7889,7 +7822,7 @@ def add_message(session_id, role, content):
 
 读取最近的对话：
 
-```
+```python
 def get_messages(session_id):
     key = f"session:{session_id}:messages"
 
@@ -7968,7 +7901,7 @@ flowchart TD
 
 Python 实现：
 
-```
+```python
 key = "agent:run:001"
 
 r.hset(key, mapping={
@@ -7983,7 +7916,7 @@ r.expire(key, 7200)
 
 执行工具后更新状态：
 
-```
+```python
 with r.pipeline() as pipe:
     pipe.hincrby(key, "current_step", 1)
     pipe.hincrby(key, "tool_calls", 1)
@@ -7995,7 +7928,7 @@ with r.pipeline() as pipe:
 
 用户提交取消请求：
 
-```
+```python
 r.set(
     "agent:run:001:cancel",
     "1",
@@ -8005,7 +7938,7 @@ r.set(
 
 Agent 在执行过程中检查取消状态：
 
-```
+```python
 for step in steps:
 
     if r.exists("agent:run:001:cancel"):
@@ -8017,20 +7950,17 @@ for step in steps:
 
 这种方式称为**协作式取消（Cooperative Cancellation）**。
 
-```
-用户点击取消
-      │
-      ▼
-Redis 写入取消标记
-      │
-      ▼
-Worker 检查标记
-      │
-      ▼
-停止后续任务
-      │
-      ▼
-释放资源并更新状态
+```mermaid
+flowchart TD
+    n1["用户点击取消"]
+    n2["Redis 写入取消标记"]
+    n3["Worker 检查标记"]
+    n4["停止后续任务"]
+    n5["释放资源并更新状态"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
 ```
 
 对于正在执行的外部 API 或沙箱进程，还可以结合请求超时、协程取消和进程终止机制。
@@ -8104,7 +8034,7 @@ LLM 网关主要负责模型路由、配额管理、故障处理和调用统计�
 
 例如不同模型拥有独立的限流 Key：
 
-```
+```text
 llm:rate:deepseek:rpm
 llm:rate:deepseek:tpm
 
@@ -8120,7 +8050,7 @@ llm:rate:user:1001
 
 三个请求同时到达：
 
-```
+```text
 请求 A：预计消耗4000 Token
 请求 B：预计消耗4000 Token
 请求 C：预计消耗4000 Token
@@ -8130,7 +8060,7 @@ llm:rate:user:1001
 
 因此需要将额度判断和扣减合并为原子操作。
 
-```
+```text
 初始剩余：10000
 
 请求 A 原子预留4000 → 剩余6000
@@ -8148,23 +8078,23 @@ llm:rate:user:1001
 
 熔断器一般具有三种状态。
 
-```
-        CLOSED 正常状态
-              │
-        连续失败达到阈值
-              │
-              ▼
-        OPEN 熔断状态
-              │
-         等待冷却时间
-              │
-              ▼
-       HALF_OPEN 半开状态
-          /          \
-       探测成功      探测失败
-          │             │
-          ▼             ▼
-       CLOSED          OPEN
+```mermaid
+flowchart TD
+    n1["CLOSED 正常状态"]
+    n2["连续失败达到阈值"]
+    n3["OPEN 熔断状态"]
+    n4["等待冷却时间"]
+    n5["HALF_OPEN 半开状态"]
+    n6["/ \"]
+    n7["探测成功 探测失败"]
+    n8["CLOSED OPEN"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
+    n7 --> n8
 ```
 
 Redis 可以在多个 FastAPI 实例之间共享模型的熔断状态。
@@ -8224,7 +8154,7 @@ AgentHub 批量评测和 Interview-Forge 在线判题虽然业务不同，但可
 
 使用 PostgreSQL 保存权威任务记录，同时通过 Outbox 记录待发布事件。
 
-```
+```python
 with db.transaction():
     task = db.create_task(
         task_type="agent_evaluation",
@@ -8243,7 +8173,7 @@ with db.transaction():
 
 Worker 可以通过数据库条件更新来领取执行资格。
 
-```
+```sql
 UPDATE tasks
 SET status = 'running',
     worker_id = :worker_id,
@@ -8264,7 +8194,7 @@ RETURNING fence;
 
 这种设计结合了：
 
-```
+```text
 数据库条件更新
        +
 执行租约 Lease
@@ -8278,26 +8208,21 @@ Worker 提交任务结果时，需要校验对应的 fence，防止失去执行�
 
 ##### 3. 任务执行与结果确认
 
-```
-Worker 领取消息
-        │
-        ▼
-原子领取任务执行资格
-        │
-        ▼
-执行任务并维护租约
-        │
-        ▼
-持久化任务结果
-        │
-        ▼
-更新任务状态
-        │
-        ▼
-ACK 消息
-        │
-        ▼
-通知前端
+```mermaid
+flowchart TD
+    n1["Worker 领取消息"]
+    n2["原子领取任务执行资格"]
+    n3["执行任务并维护租约"]
+    n4["持久化任务结果"]
+    n5["更新任务状态"]
+    n6["ACK 消息"]
+    n7["通知前端"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
 ```
 
 任务结果与最终状态可以在同一个数据库事务中提交，Redis 缓存和 Pub/Sub 通知则在提交后更新。
@@ -8693,7 +8618,7 @@ Redis 虽然基于内存，但并不是所有操作都是 O(1)。
 
 例如 Redis 中保存了一个包含 100 万条消息的 List：
 
-```
+```python
 messages = r.lrange("messages", 0, -1)
 ```
 
@@ -8719,7 +8644,7 @@ messages = r.lrange("messages", 0, -1)
 
 Bitmap 利用二进制位表示某种状态，每个位置只需要一个 bit。
 
-```
+```text
 用户连续七天签到：
 
 日期    1  2  3  4  5  6  7
@@ -8728,7 +8653,7 @@ Bitmap 利用二进制位表示某种状态，每个位置只需要一个 bit。
 
 Python 示例：
 
-```
+```python
 r.setbit("signin:user:001", 0, 1)
 r.setbit("signin:user:001", 1, 1)
 r.setbit("signin:user:001", 3, 1)
@@ -8748,7 +8673,7 @@ HyperLogLog 用于近似统计不同元素的数量。
 
 例如统计网站的独立访客数量（UV）：
 
-```
+```python
 r.pfadd("website:uv", "user_001")
 r.pfadd("website:uv", "user_002")
 r.pfadd("website:uv", "user_001")
@@ -8781,7 +8706,7 @@ Redis HyperLogLog 的标准误差约为 0.81%。
 
 内存碎片指内存经过频繁分配与释放后，产生难以被充分利用的空间。
 
-```
+```text
 理想内存布局：
 
 [数据A][数据B][数据C][数据D][空闲空间]
@@ -8795,7 +8720,7 @@ Redis 通常使用 jemalloc 等内存分配器管理内存。
 
 通过下面的命令可以查看内存状态：
 
-```
+```bash
 INFO memory
 ```
 
@@ -8811,7 +8736,7 @@ INFO memory
 
 例如：
 
-```
+```text
 used_memory     = 1GB
 used_memory_rss = 1.5GB
 ```
@@ -8932,7 +8857,7 @@ flowchart TD
 
 在 Python 项目中，可以配置连接超时和命令响应超时：
 
-```
+```python
 import redis
 
 r = redis.Redis(
@@ -8953,7 +8878,7 @@ r = redis.Redis(
 
 异常处理的核心是区分三个结果：
 
-```
+```text
 SUCCESS：明确成功
 
 FAILED：明确失败
@@ -8973,7 +8898,7 @@ UNKNOWN：执行结果未知
 
 缓存预热指系统正式接收大量请求之前，提前将热点数据加载到 Redis。
 
-```
+```text
 服务启动
     │
     ▼
@@ -9005,7 +8930,7 @@ UNKNOWN：执行结果未知
 
 缓存设计实际上包含两个独立问题：
 
-```
+```text
 缓存准入策略：哪些数据值得进入缓存？
 
 缓存淘汰策略：内存不足时删除哪些数据？
@@ -9023,7 +8948,7 @@ UNKNOWN：执行结果未知
 
 可以使用 ZSet，将任务计划执行时间作为 Score。
 
-```
+```python
 import time
 
 r.zadd("delayed_tasks", {
@@ -9033,7 +8958,7 @@ r.zadd("delayed_tasks", {
 
 查询已经到达执行时间的任务：
 
-```
+```python
 tasks = r.zrangebyscore(
     "delayed_tasks",
     "-inf",
@@ -9043,21 +8968,19 @@ tasks = r.zrangebyscore(
 
 完整的设计通常将 ZSet 和 Stream 组合起来。
 
-```
-任务失败
-    │
-    ▼
-ZSet 延迟队列
-Score = 下次执行时间
-    │
-    ▼
-调度器检查到期任务
-    │
-    ▼
-Stream 就绪队列
-    │
-    ▼
-Worker 重新执行
+```mermaid
+flowchart TD
+    n1["任务失败"]
+    n2["ZSet 延迟队列"]
+    n3["Score = 下次执行时间"]
+    n4["调度器检查到期任务"]
+    n5["Stream 就绪队列"]
+    n6["Worker 重新执行"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
 ```
 
 任务的查询、转移和删除可以通过 Lua 原子执行，避免多个调度器重复转移任务。
@@ -9068,7 +8991,7 @@ Stream 中的消息不会因为 `XACK` 而自动删除。如果一直追加消�
 
 可以在写入时设置保留长度：
 
-```
+```python
 r.xadd(
     "agent:events",
     {"status": "running"},
@@ -9083,7 +9006,7 @@ r.xadd(
 
 因此 Stream 需要同时管理：
 
-```
+```text
 消息消费进度
      +
 历史消息保留策略
@@ -9099,20 +9022,21 @@ r.xadd(
 
 脑裂（Split Brain）指分布式系统发生网络分区后，不同节点对系统当前状态产生不同认知，可能出现多个节点同时认为自己是主节点。
 
-```
-正常情况：
-
-客户端 ──→ Master A
-                │
-             Replica B
-
-网络分区后：
-
-客户端1 ──→ Master A
-
-           × 网络隔离 ×
-
-客户端2 ──→ Master B
+```mermaid
+flowchart TD
+    n1["正常情况："]
+    n2["客户端 Master A"]
+    n3["Replica B"]
+    n4["网络分区后："]
+    n5["客户端1 Master A"]
+    n6["× 网络隔离 ×"]
+    n7["客户端2 Master B"]
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
 ```
 
 Sentinel 可能认为原主节点已经宕机，将从节点 B 提升为新主节点。
@@ -9125,7 +9049,7 @@ Sentinel 可能认为原主节点已经宕机，将从节点 B 提升为新主�
 
 Redis 可以配置：
 
-```
+```conf
 min-replicas-to-write 1
 min-replicas-max-lag 10
 ```
@@ -9165,7 +9089,7 @@ Redis 不应直接将 6379 端口无保护地暴露在公网。
 
 使用 Docker Compose 部署的基本示例：
 
-```
+```yaml
 services:
   redis:
     image: redis:8

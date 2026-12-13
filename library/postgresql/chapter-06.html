@@ -35,25 +35,25 @@
 <h5 id="1">1. 什么是事务？</h5>
 <p>事务是由一个或多个数据库操作组成的逻辑工作单元，这些操作作为一个整体提交或回滚。</p>
 <p>例如 AgentHub 中，用户创建一次评测任务，需要完成三个操作：</p>
-<div class="codehilite"><pre><code>1. 创建评测任务记录
+<div class="codehilite" data-lang="text"><pre><code class="language-text">1. 创建评测任务记录
 2. 扣减用户评测额度
 3. 创建待执行任务事件
 </code></pre></div>
 <p>如果第一个操作成功，第二个操作失败，数据库就可能产生一个没有正常扣减额度的任务。</p>
 <p>因此，需要将三个操作放在同一个事务中。</p>
-<div class="codehilite"><pre><code>BEGIN;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
 
-INSERT INTO evaluation_runs (id, status)
-VALUES (1001, &#39;pending&#39;);
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">evaluation_runs</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">1001</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span><span class="p">);</span>
 
-UPDATE users
-SET quota = quota - 1
-WHERE id = 2001;
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">users</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">quota</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">quota</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2001</span><span class="p">;</span>
 
-INSERT INTO outbox_events (task_id, event_type)
-VALUES (1001, &#39;task.created&#39;);
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">outbox_events</span><span class="w"> </span><span class="p">(</span><span class="n">task_id</span><span class="p">,</span><span class="w"> </span><span class="n">event_type</span><span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">1001</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;task.created&#39;</span><span class="p">);</span>
 
-COMMIT;
+<span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 <p>执行流程：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -101,31 +101,31 @@ COMMIT;
 </tbody>
 </table>
 <p>保存点允许事务进行局部回滚：</p>
-<div class="codehilite"><pre><code>BEGIN;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
 
-INSERT INTO agents (id, name)
-VALUES (1, &#39;ResearchAgent&#39;);
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">agents</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;ResearchAgent&#39;</span><span class="p">);</span>
 
-SAVEPOINT sp1;
+<span class="n">SAVEPOINT</span><span class="w"> </span><span class="n">sp1</span><span class="p">;</span>
 
-INSERT INTO agent_tools (agent_id, tool_id)
-VALUES (1, 101);
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">agent_tools</span><span class="w"> </span><span class="p">(</span><span class="n">agent_id</span><span class="p">,</span><span class="w"> </span><span class="n">tool_id</span><span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">101</span><span class="p">);</span>
 
-ROLLBACK TO SAVEPOINT sp1;
+<span class="k">ROLLBACK</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">SAVEPOINT</span><span class="w"> </span><span class="n">sp1</span><span class="p">;</span>
 
-COMMIT;
+<span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 <p>最终 Agent 记录被保留，工具关联记录被回滚。</p>
 <h5 id="3-autocommit">3. 自动提交（Autocommit）</h5>
 <p>如果没有显式开启事务，PostgreSQL 服务端通常会将单条 SQL 放在一个隐式事务中执行。</p>
-<div class="codehilite"><pre><code>UPDATE users
-SET quota = quota + 100
-WHERE id = 1;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">users</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">quota</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">quota</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">100</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 </code></pre></div>
 <p>这条 SQL 本身就具有事务保障。</p>
 <p>但在 Python 数据库驱动和 SQLAlchemy 中，可能默认自动开启事务，并等待应用显式执行 <code>commit()</code>。</p>
 <p>因此实际开发时要理解两个层次：</p>
-<div class="codehilite"><pre><code>数据库服务端的事务机制
+<div class="codehilite" data-lang="text"><pre><code class="language-text">数据库服务端的事务机制
 
 Python驱动 / ORM的事务管理方式
 </code></pre></div>
@@ -165,27 +165,27 @@ Python驱动 / ORM的事务管理方式
 </table>
 <h5 id="1-atomicity">1. 原子性（Atomicity）</h5>
 <p>例如账户转账：</p>
-<div class="codehilite"><pre><code>账户A扣减100元
+<div class="codehilite" data-lang="text"><pre><code class="language-text">账户A扣减100元
 账户B增加100元
 </code></pre></div>
 <p>两项操作必须共同成功，或者共同回滚。</p>
-<div class="codehilite"><pre><code>BEGIN;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
 
-UPDATE accounts
-SET balance = balance - 100
-WHERE id = 1;
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">accounts</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">100</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 
-UPDATE accounts
-SET balance = balance + 100
-WHERE id = 2;
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">accounts</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">100</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
 
-COMMIT;
+<span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 <p>PostgreSQL 通过事务状态、MVCC 和日志恢复等机制实现事务原子性；MySQL InnoDB 则主要通过 Undo Log 等机制支持事务回滚。</p>
 <h5 id="2-consistency">2. 一致性（Consistency）</h5>
 <p>一致性要求事务执行前后的数据满足数据库约束和业务规则。</p>
 <p>例如：</p>
-<div class="codehilite"><pre><code>账户余额不能为负数。
+<div class="codehilite" data-lang="text"><pre><code class="language-text">账户余额不能为负数。
 
 同一个任务不能重复创建。
 
@@ -194,7 +194,7 @@ Agent运行记录必须关联有效的Agent。
 已完成任务不能被非法修改为待执行。
 </code></pre></div>
 <p>一致性由多个机制共同保障：</p>
-<div class="codehilite"><pre><code>数据库约束
+<div class="codehilite" data-lang="text"><pre><code class="language-text">数据库约束
      +
 事务原子性
      +
@@ -204,7 +204,7 @@ Agent运行记录必须关联有效的Agent。
 </code></pre></div>
 <h5 id="3-isolation">3. 隔离性（Isolation）</h5>
 <p>当多个事务同时操作数据库时，需要控制它们之间的相互影响。</p>
-<div class="codehilite"><pre><code>事务A：修改用户额度
+<div class="codehilite" data-lang="text"><pre><code class="language-text">事务A：修改用户额度
 
 事务B：读取用户额度
 
@@ -218,7 +218,7 @@ Agent运行记录必须关联有效的Agent。
 <p>MySQL InnoDB 主要通过 Redo Log 等机制实现崩溃恢复。</p>
 <p>下一阶段将专门讲解 WAL、Redo Log、Undo Log 和 Binlog。</p>
 <h5 id="acid_1">ACID 的整体关系</h5>
-<div class="codehilite"><pre><code>原子性：保证操作作为整体完成
+<div class="codehilite" data-lang="text"><pre><code class="language-text">原子性：保证操作作为整体完成
 
 隔离性：保证并发操作符合隔离规则
 
@@ -265,9 +265,9 @@ Agent运行记录必须关联有效的Agent。
 <h5 id="3-phantom-read">3. 幻读（Phantom Read）</h5>
 <p>同一个事务使用相同的查询条件执行两次查询，发现满足条件的记录集合发生变化。</p>
 <p>例如：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE status = &#39;pending&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span><span class="p">;</span>
 </code></pre></div>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["时间 事务 A 事务 B"]
@@ -300,27 +300,27 @@ WHERE status = &#39;pending&#39;;
     n6 --&gt; n7
     n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>解决方案包括原子更新：</p>
-<div class="codehilite"><pre><code>UPDATE users
-SET token_usage = token_usage + 500
-WHERE id = 1;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">users</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">token_usage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">token_usage</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">500</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 </code></pre></div>
 <p>也可以使用行锁、乐观锁和更严格的事务隔离机制。</p>
 <p>这与 Redis 中 <code>GET + SET</code> 和 <code>INCRBY</code> 的区别属于同一种并发问题。</p>
 <h5 id="5-write-skew">5. 写偏斜（Write Skew）</h5>
 <p>这是理解 MVCC 和 Serializable 隔离级别时非常有价值的进阶知识。</p>
 <p>假设系统要求至少有一个模型 Provider 保持启用。</p>
-<div class="codehilite"><pre><code>Provider A：启用
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Provider A：启用
 
 Provider B：启用
 </code></pre></div>
 <p>两个管理员同时执行操作：</p>
-<div class="codehilite"><pre><code>事务A：发现B仍然启用，因此关闭A。
+<div class="codehilite" data-lang="text"><pre><code class="language-text">事务A：发现B仍然启用，因此关闭A。
 
 事务B：发现A仍然启用，因此关闭B。
 </code></pre></div>
 <p>两个事务修改的是不同记录，因此不一定产生直接的行锁冲突。</p>
 <p>最终：</p>
-<div class="codehilite"><pre><code>Provider A：关闭
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Provider A：关闭
 
 Provider B：关闭
 
@@ -407,7 +407,7 @@ Provider B：关闭
 <p>PostgreSQL 虽然接受该隔离级别的设置，但实际按照 Read Committed 执行，因此不会产生脏读。</p>
 <h5 id="2-read-committed">2. Read Committed：读已提交</h5>
 <p>每条普通查询只能读取查询开始时已经提交的数据，以及当前事务自身的修改。</p>
-<div class="codehilite"><pre><code>事务A开启
+<div class="codehilite" data-lang="text"><pre><code class="language-text">事务A开启
     │
 第一次SELECT → 快照S1
     │
@@ -419,7 +419,7 @@ Provider B：关闭
 <p><strong>这是 PostgreSQL 的默认事务隔离级别。</strong></p>
 <h5 id="3-repeatable-read">3. Repeatable Read：可重复读</h5>
 <p>事务中的普通查询使用相对固定的事务快照。</p>
-<div class="codehilite"><pre><code>事务A
+<div class="codehilite" data-lang="text"><pre><code class="language-text">事务A
     │
 第一次查询 → 建立快照S1
     │
@@ -490,15 +490,15 @@ Provider B：关闭
 </table>
 <h5 id="6">6. 如何设置隔离级别？</h5>
 <p>PostgreSQL：</p>
-<div class="codehilite"><pre><code>BEGIN ISOLATION LEVEL REPEATABLE READ;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="w"> </span><span class="k">ISOLATION</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">REPEATABLE</span><span class="w"> </span><span class="k">READ</span><span class="p">;</span>
 
-SELECT *
-FROM agent_runs;
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">;</span>
 
-COMMIT;
+<span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 <p>查看当前隔离级别：</p>
-<div class="codehilite"><pre><code>SHOW transaction_isolation;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SHOW</span><span class="w"> </span><span class="n">transaction_isolation</span><span class="p">;</span>
 </code></pre></div>
 <p>对于普通 Web 后端业务，PostgreSQL 默认的 Read Committed 通常已经足够。复杂的并发业务可以结合原子 SQL、行锁或更严格的隔离级别解决。</p>
 <h4 id="mvcc">五、MVCC：多版本并发控制</h4>
@@ -506,7 +506,7 @@ COMMIT;
 <h5 id="1-mvcc">1. 为什么需要 MVCC？</h5>
 <p>假设一个事务正在修改用户余额，另一个事务需要查询余额。</p>
 <p>如果完全依靠锁进行并发控制：</p>
-<div class="codehilite"><pre><code>事务A：获取写锁，修改数据
+<div class="codehilite" data-lang="text"><pre><code class="language-text">事务A：获取写锁，修改数据
               │
               ▼
 事务B：等待事务A释放锁
@@ -519,7 +519,7 @@ COMMIT;
 </code></pre></div>
 <p>读写操作相互等待，会降低数据库的并发处理能力。</p>
 <p>MVCC 的解决思路是：<strong>为同一条逻辑记录保留多个数据版本，不同事务根据自己的快照读取对应的可见版本。</strong></p>
-<div class="codehilite"><pre><code>同一条逻辑记录
+<div class="codehilite" data-lang="text"><pre><code class="language-text">同一条逻辑记录
 
 版本V1：balance = 1000
 版本V2：balance = 800
@@ -560,13 +560,13 @@ COMMIT;
 <h5 id="1-tuple">1. Tuple：元组版本</h5>
 <p>PostgreSQL 的一条逻辑记录可以对应多个物理元组版本。</p>
 <p>例如初始数据：</p>
-<div class="codehilite"><pre><code>id = 1
+<div class="codehilite" data-lang="text"><pre><code class="language-text">id = 1
 balance = 1000
 </code></pre></div>
 <p>执行：</p>
-<div class="codehilite"><pre><code>UPDATE accounts
-SET balance = 800
-WHERE id = 1;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">accounts</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">800</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 </code></pre></div>
 <p>PostgreSQL 通常不会直接覆盖原来的元组，而是创建一个新的元组版本。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -603,11 +603,11 @@ WHERE id = 1;
 </tbody>
 </table>
 <p>可以直接查询：</p>
-<div class="codehilite"><pre><code>SELECT xmin, xmax, ctid, *
-FROM accounts;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">xmin</span><span class="p">,</span><span class="w"> </span><span class="n">xmax</span><span class="p">,</span><span class="w"> </span><span class="n">ctid</span><span class="p">,</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">accounts</span><span class="p">;</span>
 </code></pre></div>
 <p>假设事务 100 创建了一条记录：</p>
-<div class="codehilite"><pre><code>版本V1
+<div class="codehilite" data-lang="text"><pre><code class="language-text">版本V1
 
 id      = 1
 balance = 1000
@@ -641,7 +641,7 @@ xmax    = 0
 <li>当前事务自身的执行信息。</li>
 </ul>
 <p>例如：</p>
-<div class="codehilite"><pre><code>事务100：已提交
+<div class="codehilite" data-lang="text"><pre><code class="language-text">事务100：已提交
 事务101：正在运行
 事务102：已提交
 事务103：正在运行
@@ -651,7 +651,7 @@ xmax    = 0
 快照记录活跃事务及事务ID边界
 </code></pre></div>
 <p>读取数据时，数据库判断：</p>
-<div class="codehilite"><pre><code>创建该版本的事务是否已经提交？
+<div class="codehilite" data-lang="text"><pre><code class="language-text">创建该版本的事务是否已经提交？
 
 该事务在快照建立时是否可见？
 
@@ -675,12 +675,12 @@ xmax    = 0
     n4 --&gt; n5
     n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>在 Read Committed 下：</p>
-<div class="codehilite"><pre><code>第一次SELECT → Snapshot 1 → 1000
+<div class="codehilite" data-lang="text"><pre><code class="language-text">第一次SELECT → Snapshot 1 → 1000
 
 第二次SELECT → Snapshot 2 → 800
 </code></pre></div>
 <p>在 Repeatable Read 下：</p>
-<div class="codehilite"><pre><code>第一次SELECT → Snapshot 1 → 1000
+<div class="codehilite" data-lang="text"><pre><code class="language-text">第一次SELECT → Snapshot 1 → 1000
 
 第二次SELECT → Snapshot 1 → 1000
 </code></pre></div>
@@ -710,24 +710,20 @@ xmax    = 0
 <p>[<a href="https://www.postgresql.org/docs/18/transaction-iso.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 13.2. Transaction Isolation</a>]</p>
 <h5 id="5">5. 历史版本如何清理？</h5>
 <p>随着数据不断更新，PostgreSQL 中可能积累大量历史版本。</p>
-<div class="codehilite"><pre><code>V1 → V2 → V3 → V4 → V5
+<div class="codehilite" data-lang="text"><pre><code class="language-text">V1 → V2 → V3 → V4 → V5
 </code></pre></div>
 <p>当某个旧版本不再被任何相关事务需要时，就可以进行清理。</p>
 <p>PostgreSQL 主要通过 VACUUM 回收这些已经失效的元组空间。</p>
-<div class="codehilite"><pre><code>数据更新
-    │
-    ▼
-产生新旧版本
-    │
-    ▼
-旧版本不再被事务需要
-    │
-    ▼
-VACUUM清理
-    │
-    ▼
-空间可以重新使用
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["数据更新"]
+    n2["产生新旧版本"]
+    n3["旧版本不再被事务需要"]
+    n4["VACUUM清理"]
+    n5["空间可以重新使用"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果一个事务长时间不结束，可能导致部分历史版本无法及时回收，进而造成表膨胀。</p>
 <p>这也是 PostgreSQL 实际开发中需要避免长事务的重要原因。</p>
 <h4 id="mysql-innodb-mvcc">七、MySQL InnoDB 的 MVCC 实现</h4>
@@ -819,15 +815,15 @@ VACUUM清理
 <h5 id="3-mysql">3. MySQL 的快照读与当前读</h5>
 <p>这是 MySQL 高频面试知识。</p>
 <p><strong>快照读（Snapshot Read）：</strong> 普通 SELECT，通过 MVCC 读取符合当前 Read View 的数据版本。</p>
-<div class="codehilite"><pre><code>SELECT balance
-FROM accounts
-WHERE id = 1;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">balance</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">accounts</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 </code></pre></div>
 <p><strong>当前读（Current Read）：</strong> 读取符合当前锁定操作语义的数据版本，并对相关记录进行加锁。</p>
-<div class="codehilite"><pre><code>SELECT balance
-FROM accounts
-WHERE id = 1
-FOR UPDATE;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">balance</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">accounts</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
 </code></pre></div>
 <p>UPDATE、DELETE 等写操作也需要对相关记录进行加锁和修改。</p>
 <p>因此，在 MySQL 的 Repeatable Read 隔离级别下，普通 SELECT 和锁定读可能看到不同的数据状态。</p>
@@ -936,7 +932,7 @@ FOR UPDATE;
 </tbody>
 </table>
 <p>行锁的粒度更小，可以使不同事务同时修改不同记录。</p>
-<div class="codehilite"><pre><code>Agent运行记录
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Agent运行记录
 
 Row 1 ← Worker A 持有行锁
 
@@ -974,18 +970,18 @@ Row 3 ← Worker C 持有行锁
 </tbody>
 </table>
 <p>现阶段最重要的是 <code>FOR UPDATE</code>。</p>
-<div class="codehilite"><pre><code>BEGIN;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
 
-SELECT balance
-FROM accounts
-WHERE id = 1
-FOR UPDATE;
+<span class="k">SELECT</span><span class="w"> </span><span class="n">balance</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">accounts</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
 
-UPDATE accounts
-SET balance = balance - 100
-WHERE id = 1;
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">accounts</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">100</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 
-COMMIT;
+<span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 <p>执行过程中，其他事务如果尝试获取同一记录上的不兼容锁，就需要等待当前事务结束。</p>
 <p>PostgreSQL 的普通 SELECT 仍然可以通过 MVCC 读取相应的可见版本。[<a href="https://www.postgresql.org/docs/17/explicit-locking.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 17: 13.3. Explicit Locking</a>]</p>
@@ -1030,7 +1026,7 @@ COMMIT;
 <h5 id="1-record-lock">1. Record Lock：记录锁</h5>
 <p>Record Lock 锁定的是索引中的具体记录。</p>
 <p>假设索引中存在：</p>
-<div class="codehilite"><pre><code>10    20    30    40
+<div class="codehilite" data-lang="text"><pre><code class="language-text">10    20    30    40
       🔒
 </code></pre></div>
 <p>锁定 20 对应的索引记录，可以阻止其他事务对该记录进行冲突修改。</p>
@@ -1048,7 +1044,7 @@ COMMIT;
     n1["10           20           30"]
     n2["Next-Key Lock：(10, 20)"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>它同时保护：</p>
-<div class="codehilite"><pre><code>记录20
+<div class="codehilite" data-lang="text"><pre><code class="language-text">记录20
 
 以及10与20之间的间隙
 </code></pre></div>
@@ -1060,10 +1056,10 @@ COMMIT;
 <li>锁定范围查询：通过 Gap Lock 和 Next-Key Lock 等机制限制范围内的并发插入。</li>
 </ul>
 <p>例如：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM accounts
-WHERE id BETWEEN 10 AND 20
-FOR UPDATE;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">accounts</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="mi">20</span>
+<span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
 </code></pre></div>
 <p>具体锁定范围与索引结构、扫描路径和查询条件有关。</p>
 <p>对于通过唯一索引精确定位已经存在的一条记录的情况，通常只需要记录锁，不需要额外锁定间隙。[<a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.7.1 InnoDB Locking</a>; <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html?ff=nopfpls&amp;utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.7.1 InnoDB Locking</a>]</p>
@@ -1076,57 +1072,53 @@ FOR UPDATE;
 <p>乐观锁和悲观锁属于两种并发控制思想。</p>
 <h5 id="1-pessimistic-lock">1. 悲观锁（Pessimistic Lock）</h5>
 <p>悲观锁假设并发冲突可能经常发生，因此在操作之前先锁定资源。</p>
-<div class="codehilite"><pre><code>获取锁
-   │
-   ▼
-读取数据
-   │
-   ▼
-判断业务条件
-   │
-   ▼
-修改数据
-   │
-   ▼
-提交事务并释放锁
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["获取锁"]
+    n2["读取数据"]
+    n3["判断业务条件"]
+    n4["修改数据"]
+    n5["提交事务并释放锁"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>典型实现：</p>
-<div class="codehilite"><pre><code>BEGIN;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
 
-SELECT quota
-FROM users
-WHERE id = 1001
-FOR UPDATE;
+<span class="k">SELECT</span><span class="w"> </span><span class="n">quota</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">users</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
 
-UPDATE users
-SET quota = quota - 1
-WHERE id = 1001
-  AND quota &gt;= 1;
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">users</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">quota</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">quota</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">quota</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 
-COMMIT;
+<span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 <p>适合并发冲突较多，或者需要读取数据后完成多个相关数据库操作的场景。</p>
 <h5 id="2-optimistic-lock">2. 乐观锁（Optimistic Lock）</h5>
 <p>乐观锁假设并发冲突相对较少，因此读取时不提前锁定资源，而是在更新时检查数据是否发生变化。</p>
 <p>常用版本号实现：</p>
-<div class="codehilite"><pre><code>SELECT id, name, version
-FROM agents
-WHERE id = 1001;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="k">version</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agents</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span><span class="p">;</span>
 </code></pre></div>
 <p>假设读取到 version=5。</p>
 <p>更新时：</p>
-<div class="codehilite"><pre><code>UPDATE agents
-SET name = &#39;ResearchAgent V2&#39;,
-    version = version + 1
-WHERE id = 1001
-  AND version = 5
-RETURNING version;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">agents</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;ResearchAgent V2&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="k">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="k">version</span><span class="p">;</span>
 </code></pre></div>
 <p>如果更新成功，版本变为 6。</p>
 <p>如果其他请求已经修改记录，条件就无法匹配，应用需要提示冲突或者重新读取数据。</p>
 <h5 id="3-cascompare-and-swap">3. CAS：Compare And Swap</h5>
 <p>CAS 是比较并交换的思想。</p>
-<div class="codehilite"><pre><code>Expected Value：期望旧值
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Expected Value：期望旧值
 
 New Value：准备写入的新值
 
@@ -1233,12 +1225,12 @@ New Value：准备写入的新值
 <h5 id="3-postgresql_1">3. PostgreSQL 如何处理死锁？</h5>
 <p>PostgreSQL 会自动检测死锁，并选择中止其中一个事务，使其他事务能够继续执行。</p>
 <p>应用程序可能收到 SQLSTATE：</p>
-<div class="codehilite"><pre><code>40P01：deadlock_detected
+<div class="codehilite" data-lang="text"><pre><code class="language-text">40P01：deadlock_detected
 </code></pre></div>
 <p>此时需要回滚失败事务，并根据业务情况重新执行整个事务。</p>
 <h5 id="4_1">4. 如何减少死锁？</h5>
 <p>最有效的方式之一是统一资源访问顺序。</p>
-<div class="codehilite"><pre><code>事务A：先锁账户1，再锁账户2
+<div class="codehilite" data-lang="text"><pre><code class="language-text">事务A：先锁账户1，再锁账户2
 
 事务B：也先锁账户1，再锁账户2
 </code></pre></div>
@@ -1254,16 +1246,16 @@ New Value：准备写入的新值
 <h4 id="_8">十二、锁等待与长事务排查</h4>
 <p>这是实际后端开发中非常重要的一部分。</p>
 <h5 id="1_3">1. 如何查看正在运行的事务？</h5>
-<div class="codehilite"><pre><code>SELECT
-    pid,
-    state,
-    xact_start,
-    wait_event_type,
-    wait_event,
-    query
-FROM pg_stat_activity
-WHERE xact_start IS NOT NULL
-ORDER BY xact_start;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">pid</span><span class="p">,</span>
+<span class="w">    </span><span class="k">state</span><span class="p">,</span>
+<span class="w">    </span><span class="n">xact_start</span><span class="p">,</span>
+<span class="w">    </span><span class="n">wait_event_type</span><span class="p">,</span>
+<span class="w">    </span><span class="n">wait_event</span><span class="p">,</span>
+<span class="w">    </span><span class="n">query</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">pg_stat_activity</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">xact_start</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">xact_start</span><span class="p">;</span>
 </code></pre></div>
 <p>重点观察：</p>
 <table>
@@ -1298,12 +1290,12 @@ ORDER BY xact_start;
 </table>
 <h5 id="2_3">2. 如何找到阻塞者？</h5>
 <p>PostgreSQL 提供 <code>pg_blocking_pids()</code>：</p>
-<div class="codehilite"><pre><code>SELECT
-    pid,
-    pg_blocking_pids(pid) AS blocked_by,
-    query
-FROM pg_stat_activity
-WHERE cardinality(pg_blocking_pids(pid)) &gt; 0;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">pid</span><span class="p">,</span>
+<span class="w">    </span><span class="n">pg_blocking_pids</span><span class="p">(</span><span class="n">pid</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">blocked_by</span><span class="p">,</span>
+<span class="w">    </span><span class="n">query</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">pg_stat_activity</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="k">cardinality</span><span class="p">(</span><span class="n">pg_blocking_pids</span><span class="p">(</span><span class="n">pid</span><span class="p">))</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 </code></pre></div>
 <p>通过它可以找到正在等待锁的事务及其阻塞进程。</p>
 <h5 id="3">3. 常用超时配置</h5>
@@ -1330,32 +1322,32 @@ WHERE cardinality(pg_blocking_pids(pid)) &gt; 0;
 </tbody>
 </table>
 <p>例如在一个事务中：</p>
-<div class="codehilite"><pre><code>BEGIN;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
 
-SET LOCAL lock_timeout = &#39;2s&#39;;
-SET LOCAL statement_timeout = &#39;5s&#39;;
+<span class="k">SET</span><span class="w"> </span><span class="k">LOCAL</span><span class="w"> </span><span class="n">lock_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;2s&#39;</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">LOCAL</span><span class="w"> </span><span class="n">statement_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;5s&#39;</span><span class="p">;</span>
 
-UPDATE agent_runs
-SET status = &#39;cancelled&#39;
-WHERE id = :run_id;
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;cancelled&#39;</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">run_id</span><span class="p">;</span>
 
-COMMIT;
+<span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 <p>这些配置可以防止请求无限等待，并帮助应用及时进行错误处理。</p>
 <h5 id="4-agent">4. 为什么 Agent 项目特别需要避免长事务？</h5>
 <p>不合理的方式：</p>
-<div class="codehilite"><pre><code>with db.transaction():
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">db</span><span class="o">.</span><span class="n">transaction</span><span class="p">():</span>
 
-    task = db.get_task_for_update(task_id)
+    <span class="n">task</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">get_task_for_update</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span>
 
-    # 调用LLM，可能需要等待60秒
-    result = call_llm(task.prompt)
+    <span class="c1"># 调用LLM，可能需要等待60秒</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">call_llm</span><span class="p">(</span><span class="n">task</span><span class="o">.</span><span class="n">prompt</span><span class="p">)</span>
 
-    db.save_result(task_id, result)
+    <span class="n">db</span><span class="o">.</span><span class="n">save_result</span><span class="p">(</span><span class="n">task_id</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
 </code></pre></div>
 <p>这种设计可能导致数据库连接和行锁被长时间占用，同时影响历史元组清理。</p>
 <p>更合理的方式是：</p>
-<div class="codehilite"><pre><code>短事务1：领取任务并提交
+<div class="codehilite" data-lang="text"><pre><code class="language-text">短事务1：领取任务并提交
              │
              ▼
        调用LLM和工具
@@ -1369,48 +1361,48 @@ COMMIT;
 <h4 id="sql">十三、原子 SQL：数据库并发控制的实用方案</h4>
 <p>很多实际开发中的并发问题，可以直接通过一条 SQL 解决。</p>
 <h5 id="1_4">1. 原子计数</h5>
-<div class="codehilite"><pre><code>UPDATE users
-SET token_usage = token_usage + 100
-WHERE id = 1001;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">users</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">token_usage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">token_usage</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">100</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span><span class="p">;</span>
 </code></pre></div>
 <p>数据库会对冲突写入进行协调，避免两个请求读取相同旧值后分别覆盖。</p>
 <h5 id="2_4">2. 原子额度扣减</h5>
-<div class="codehilite"><pre><code>UPDATE users
-SET quota = quota - 100
-WHERE id = 1001
-  AND quota &gt;= 100
-RETURNING quota;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">users</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">quota</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">quota</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">100</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">quota</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">100</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">quota</span><span class="p">;</span>
 </code></pre></div>
 <p>执行结果：</p>
-<div class="codehilite"><pre><code>额度充足 → 扣减成功并返回剩余额度
+<div class="codehilite" data-lang="text"><pre><code class="language-text">额度充足 → 扣减成功并返回剩余额度
 
 额度不足 → 不修改数据，返回空结果
 </code></pre></div>
 <p>这与 Redis 使用 Lua 完成判断和额度扣减具有相似的效果。</p>
 <h5 id="3_1">3. 原子状态转换</h5>
-<div class="codehilite"><pre><code>UPDATE agent_runs
-SET status = &#39;running&#39;,
-    worker_id = :worker_id
-WHERE id = :run_id
-  AND status = &#39;pending&#39;
-RETURNING id;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">worker_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">worker_id</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">run_id</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
 </code></pre></div>
 <p>在 PostgreSQL 默认的 Read Committed 下，多个 Worker 竞争同一任务时，后执行的事务会等待冲突更新完成，并重新检查更新条件。</p>
 <p>因此只能有一个 Worker 成功完成该次 pending 到 running 的状态转换。</p>
 <h5 id="4_2">4. 原子插入与幂等登记</h5>
-<div class="codehilite"><pre><code>INSERT INTO tool_actions (
-    tenant_id,
-    logical_action_id,
-    status
-)
-VALUES (
-    :tenant_id,
-    :action_id,
-    &#39;pending&#39;
-)
-ON CONFLICT (tenant_id, logical_action_id)
-DO NOTHING
-RETURNING id;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">tool_actions</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">tenant_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">logical_action_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">status</span>
+<span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">:</span><span class="n">tenant_id</span><span class="p">,</span>
+<span class="w">    </span><span class="p">:</span><span class="n">action_id</span><span class="p">,</span>
+<span class="w">    </span><span class="s1">&#39;pending&#39;</span>
+<span class="p">)</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">CONFLICT</span><span class="w"> </span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span><span class="w"> </span><span class="n">logical_action_id</span><span class="p">)</span>
+<span class="k">DO</span><span class="w"> </span><span class="k">NOTHING</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
 </code></pre></div>
 <p>通过数据库唯一约束解决并发插入竞争。</p>
 <h5 id="5_1">5. 常见并发控制方案归纳</h5>
@@ -1457,12 +1449,12 @@ RETURNING id;
 <p>这是 PostgreSQL 与 AI Agent 项目结合最有价值的语法之一。</p>
 <h5 id="1-for-update">1. 普通 FOR UPDATE 的问题</h5>
 <p>假设数据库中有三个待执行任务。</p>
-<div class="codehilite"><pre><code>Task 001
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Task 001
 Task 002
 Task 003
 </code></pre></div>
 <p>Worker A 锁定 Task 001 后，Worker B 也尝试获取第一个任务。</p>
-<div class="codehilite"><pre><code>Worker A → Task 001 → 执行
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Worker A → Task 001 → 执行
 
 Worker B → Task 001 → 等待
 
@@ -1471,15 +1463,15 @@ Task 002、Task 003仍然空闲
 <p>这可能降低任务领取效率。</p>
 <h5 id="2-skip-locked">2. SKIP LOCKED</h5>
 <p>使用 <code>SKIP LOCKED</code> 可以让 Worker 跳过已经被其他事务锁定的记录。</p>
-<div class="codehilite"><pre><code>SELECT id
-FROM agent_runs
-WHERE status = &#39;pending&#39;
-ORDER BY created_at, id
-LIMIT 1
-FOR UPDATE SKIP LOCKED;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">SKIP</span><span class="w"> </span><span class="n">LOCKED</span><span class="p">;</span>
 </code></pre></div>
 <p>执行效果：</p>
-<div class="codehilite"><pre><code>任务队列
+<div class="codehilite" data-lang="text"><pre><code class="language-text">任务队列
 
 Task 001 ← Worker A 已锁定
 
@@ -1489,22 +1481,22 @@ Task 003 ← Worker C 跳过前两项，领取003
 </code></pre></div>
 <p>这样多个 Worker 就可以并发领取不同任务。</p>
 <h5 id="3-sql">3. 完整的原子任务领取 SQL</h5>
-<div class="codehilite"><pre><code>WITH next_task AS (
-    SELECT id
-    FROM agent_runs
-    WHERE status = &#39;pending&#39;
-    ORDER BY created_at, id
-    LIMIT 1
-    FOR UPDATE SKIP LOCKED
-)
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WITH</span><span class="w"> </span><span class="n">next_task</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span>
+<span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span>
+<span class="w">    </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span>
+<span class="w">    </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">    </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">SKIP</span><span class="w"> </span><span class="n">LOCKED</span>
+<span class="p">)</span>
 
-UPDATE agent_runs AS r
-SET status = &#39;running&#39;,
-    worker_id = :worker_id,
-    started_at = NOW()
-FROM next_task
-WHERE r.id = next_task.id
-RETURNING r.*;
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">agent_runs</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">r</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">worker_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">worker_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">started_at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">next_task</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next_task</span><span class="p">.</span><span class="n">id</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="o">*</span><span class="p">;</span>
 </code></pre></div>
 <p>这条 SQL 将查找任务、锁定任务和更新任务状态组合在一起。</p>
 <h5 id="4-nowait-skip-locked">4. NOWAIT 与 SKIP LOCKED</h5>
@@ -1532,12 +1524,12 @@ RETURNING r.*;
 </table>
 <p>SKIP LOCKED 特别适合任务队列式消费，但可能跳过暂时被锁定的任务，因此不保证严格的全局 FIFO 顺序。[<a href="https://www.postgresql.org/docs/current/sql-select.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: SELECT</a>]</p>
 <h5 id="5_2">5. 结合上一阶段的索引</h5>
-<div class="codehilite"><pre><code>CREATE INDEX idx_pending_runs
-ON agent_runs(created_at, id)
-WHERE status = &#39;pending&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_pending_runs</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>完整设计：</p>
-<div class="codehilite"><pre><code>部分索引
+<div class="codehilite" data-lang="text"><pre><code class="language-text">部分索引
     └── 快速定位待执行任务
 
 FOR UPDATE SKIP LOCKED
@@ -1557,7 +1549,7 @@ Worker执行
 <h4 id="agenthub-fencing-token">十五、AgentHub 的执行租约与 Fencing Token</h4>
 <p>之前 Redis 阶段已经学习过执行租约和 Fencing Token，现在使用数据库实现这套机制。</p>
 <h5 id="1-running">1. 为什么仅有 running 状态还不够？</h5>
-<div class="codehilite"><pre><code>Worker A 领取任务
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Worker A 领取任务
        │
        ▼
 任务状态：running
@@ -1593,75 +1585,74 @@ Worker执行
 </tbody>
 </table>
 <h5 id="2_5">2. 原子领取与故障恢复</h5>
-<div class="codehilite"><pre><code>WITH candidate AS (
-    SELECT id
-    FROM agent_runs
-    WHERE status = &#39;pending&#39;
-       OR (
-           status = &#39;running&#39;
-           AND lease_until &lt;= NOW()
-       )
-    ORDER BY created_at, id
-    LIMIT 1
-    FOR UPDATE SKIP LOCKED
-)
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WITH</span><span class="w"> </span><span class="n">candidate</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span>
+<span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span>
+<span class="w">       </span><span class="k">OR</span><span class="w"> </span><span class="p">(</span>
+<span class="w">           </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span>
+<span class="w">           </span><span class="k">AND</span><span class="w"> </span><span class="n">lease_until</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span>
+<span class="w">       </span><span class="p">)</span>
+<span class="w">    </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span>
+<span class="w">    </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">    </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">SKIP</span><span class="w"> </span><span class="n">LOCKED</span>
+<span class="p">)</span>
 
-UPDATE agent_runs AS r
-SET status = &#39;running&#39;,
-    worker_id = :worker_id,
-    lease_until = NOW() + INTERVAL &#39;60 seconds&#39;,
-    lease_fence = lease_fence + 1,
-    attempt_count = attempt_count + 1
-FROM candidate
-WHERE r.id = candidate.id
-RETURNING r.id, r.lease_fence;
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">agent_runs</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">r</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">worker_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">worker_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">lease_until</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nb">INTERVAL</span><span class="w"> </span><span class="s1">&#39;60 seconds&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">lease_fence</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lease_fence</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">attempt_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">attempt_count</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">candidate</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">candidate</span><span class="p">.</span><span class="n">id</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">lease_fence</span><span class="p">;</span>
 </code></pre></div>
 <p>Worker 获得任务 ID 和本次执行资格对应的 fence。</p>
 <h5 id="3_2">3. 任务执行期间续期</h5>
-<div class="codehilite"><pre><code>UPDATE agent_runs
-SET lease_until = NOW() + INTERVAL &#39;60 seconds&#39;
-WHERE id = :run_id
-  AND worker_id = :worker_id
-  AND lease_fence = :fence
-  AND status = &#39;running&#39;
-  AND lease_until &gt; NOW()
-RETURNING id;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">lease_until</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nb">INTERVAL</span><span class="w"> </span><span class="s1">&#39;60 seconds&#39;</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">run_id</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">worker_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">worker_id</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">lease_fence</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">fence</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">lease_until</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
 </code></pre></div>
 <p>如果没有更新任何记录，说明当前 Worker 已经无法继续维持原有执行资格。</p>
 <h5 id="4_3">4. 提交最终结果</h5>
-<div class="codehilite"><pre><code>UPDATE agent_runs
-SET status = &#39;succeeded&#39;,
-    finished_at = NOW()
-WHERE id = :run_id
-  AND worker_id = :worker_id
-  AND lease_fence = :fence
-  AND status = &#39;running&#39;
-  AND lease_until &gt; NOW()
-RETURNING id;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;succeeded&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">finished_at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">run_id</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">worker_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">worker_id</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">lease_fence</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">fence</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">lease_until</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
 </code></pre></div>
 <p>执行过程：</p>
-<div class="codehilite"><pre><code>Worker A 领取任务
-fence = 101
-       │
-       × 发生故障，租约到期
-       │
-Worker B 重新领取
-fence = 102
-       │
-Worker B 执行成功
-       │
-Worker A 恢复并尝试提交
-       │
-数据库检查 fence = 101
-       │
-       ▼
-拒绝旧执行者的写入
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Worker A 领取任务"]
+    n2["fence = 101"]
+    n3["× 发生故障，租约到期"]
+    n4["Worker B 重新领取"]
+    n5["fence = 102"]
+    n6["Worker B 执行成功"]
+    n7["Worker A 恢复并尝试提交"]
+    n8["数据库检查 fence = 101"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这与 AgentHub 评测体系中的可信执行绑定、<code>lease_fence</code> 和执行证据控制直接相关。</p>
 <p>如果任务还会写入独立的评测结果表，应当在同一事务中验证执行资格并保存结果；如果涉及外部工具副作用，还需要下游幂等或资源端的执行资格校验。</p>
 <h4 id="agent">十六、Agent 工具调用的事务边界</h4>
 <p>假设 Agent 需要调用外部服务创建工单。</p>
-<div class="codehilite"><pre><code>数据库事务
+<div class="codehilite" data-lang="text"><pre><code class="language-text">数据库事务
      │
      ▼
 调用外部工单API
@@ -1776,7 +1767,7 @@ Worker A 恢复并尝试提交
 </tbody>
 </table>
 <p>实际选型可以按照以下思路：</p>
-<div class="codehilite"><pre><code>简单计数或条件更新？
+<div class="codehilite" data-lang="text"><pre><code class="language-text">简单计数或条件更新？
     └── 原子UPDATE
 
 防止重复创建业务记录？
@@ -2054,7 +2045,7 @@ Worker A 恢复并尝试提交
 </tbody>
 </table>
 <h4 id="_13">三、本阶段知识体系</h4>
-<div class="codehilite"><pre><code>数据库事务与并发控制
+<div class="codehilite" data-lang="text"><pre><code class="language-text">数据库事务与并发控制
 │
 ├── 事务基础
 │   ├── BEGIN / COMMIT / ROLLBACK

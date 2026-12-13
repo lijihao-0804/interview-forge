@@ -40,25 +40,20 @@
 <h5 id="1">1. 同步任务与异步任务</h5>
 <p>假设 AgentHub 提供一个批量评测接口，需要对 100 个测试用例进行 Agent 执行与结果评分，整个过程需要几分钟。</p>
 <p>如果采用同步处理：</p>
-<div class="codehilite"><pre><code>用户提交评测请求
-       │
-       ▼
-FastAPI 接收请求
-       │
-       ▼
-执行100个测试用例
-       │
-       ▼
-计算评测指标
-       │
-       ▼
-保存评测结果
-       │
-       ▼
-返回HTTP响应
-
-用户需要一直等待
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["用户提交评测请求"]
+    n2["FastAPI 接收请求"]
+    n3["执行100个测试用例"]
+    n4["计算评测指标"]
+    n5["保存评测结果"]
+    n6["返回HTTP响应"]
+    n7["用户需要一直等待"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这种方式存在几个问题：HTTP 连接长期占用、请求可能超时、客户端断开后任务管理困难，并且大量耗时任务会增加服务压力。</p>
 <p>使用消息队列后：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -89,7 +84,7 @@ FastAPI 接收请求
 <p>API 服务和任务执行服务可以独立开发、部署和扩容。</p>
 <p><strong>③ 流量削峰</strong></p>
 <p>假设在线判题系统瞬间收到 1000 个提交，但服务器每秒只能处理 20 个任务。</p>
-<div class="codehilite"><pre><code>瞬间提交1000个任务
+<div class="codehilite" data-lang="text"><pre><code class="language-text">瞬间提交1000个任务
          │
          ▼
    消息队列缓冲
@@ -202,70 +197,61 @@ FastAPI 接收请求
 <h4 id="redis-list">三、Redis List：最简单的消息队列</h4>
 <p>第一阶段学习过 List，它支持从两端插入和删除元素，因此天然适合实现 FIFO 队列。</p>
 <h5 id="1_1">1. 基本实现</h5>
-<div class="codehilite"><pre><code>生产者                                 消费者
-  │                                      ▲
-  ▼                                      │
-RPUSH → [任务3] [任务2] [任务1] ←── LPOP
-
-按照插入顺序消费：任务1 → 任务2 → 任务3
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["生产者 消费者"]
+    n2["RPUSH (任务3) (任务2) (任务1) LPOP"]
+    n3["按照插入顺序消费：任务1 任务2 任务3"]
+    n1 --&gt; n2
+    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>实际使用 <code>RPUSH</code> 向右端插入，<code>LPOP</code> 从左端取出：</p>
-<div class="codehilite"><pre><code># producer.py
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># producer.py</span>
 
-r.rpush(&quot;task_queue&quot;, &quot;task_001&quot;)
-r.rpush(&quot;task_queue&quot;, &quot;task_002&quot;)
-r.rpush(&quot;task_queue&quot;, &quot;task_003&quot;)
+<span class="n">r</span><span class="o">.</span><span class="n">rpush</span><span class="p">(</span><span class="s2">&quot;task_queue&quot;</span><span class="p">,</span> <span class="s2">&quot;task_001&quot;</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">rpush</span><span class="p">(</span><span class="s2">&quot;task_queue&quot;</span><span class="p">,</span> <span class="s2">&quot;task_002&quot;</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">rpush</span><span class="p">(</span><span class="s2">&quot;task_queue&quot;</span><span class="p">,</span> <span class="s2">&quot;task_003&quot;</span><span class="p">)</span>
 </code></pre></div>
 <p>消费者：</p>
-<div class="codehilite"><pre><code># consumer.py
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># consumer.py</span>
 
-task = r.lpop(&quot;task_queue&quot;)
+<span class="n">task</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">lpop</span><span class="p">(</span><span class="s2">&quot;task_queue&quot;</span><span class="p">)</span>
 
-print(task)
-# task_001
+<span class="nb">print</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
+<span class="c1"># task_001</span>
 </code></pre></div>
 <h5 id="2_1">2. 阻塞式消费</h5>
 <p>如果队列中暂时没有任务，<code>LPOP</code> 会立即返回空值。</p>
 <p>消费者如果不断循环查询，就会产生大量无效请求，这种方式称为忙轮询。</p>
 <p>Redis 提供了阻塞式命令 <code>BLPOP</code>。</p>
-<div class="codehilite"><pre><code>while True:
-    result = r.blpop(&quot;task_queue&quot;, timeout=5)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">blpop</span><span class="p">(</span><span class="s2">&quot;task_queue&quot;</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
 
-    if result:
-        queue, task = result
-        execute_task(task)
+    <span class="k">if</span> <span class="n">result</span><span class="p">:</span>
+        <span class="n">queue</span><span class="p">,</span> <span class="n">task</span> <span class="o">=</span> <span class="n">result</span>
+        <span class="n">execute_task</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
 </code></pre></div>
-<div class="codehilite"><pre><code>队列为空
-   │
-   ▼
-BLPOP 阻塞等待
-   │
-   ▼
-生产者写入任务
-   │
-   ▼
-消费者被唤醒
-   │
-   ▼
-执行任务
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["队列为空"]
+    n2["BLPOP 阻塞等待"]
+    n3["生产者写入任务"]
+    n4["消费者被唤醒"]
+    n5["执行任务"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>阻塞的是当前客户端连接，Redis 仍然能够处理其他客户端的请求。</p>
 <h5 id="3-list">3. List 的消息丢失问题</h5>
 <p>普通 List 队列在消费者取出消息时，就已经将消息从 Redis 中删除。</p>
-<div class="codehilite"><pre><code>队列中存在 task_001
-         │
-         ▼
-Worker 执行 LPOP
-         │
-         ▼
-消息从队列删除
-         │
-         ▼
-Worker 突然宕机
-         │
-         ▼
-任务尚未执行，但消息已经丢失
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["队列中存在 task_001"]
+    n2["Worker 执行 LPOP"]
+    n3["消息从队列删除"]
+    n4["Worker 突然宕机"]
+    n5["任务尚未执行，但消息已经丢失"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>一种改进方案是引入处理中队列。</p>
 <table>
 <thead>
@@ -289,19 +275,19 @@ Worker 突然宕机
 </tbody>
 </table>
 <p>使用 <code>BLMOVE</code> 原子地将任务从待处理队列移动到处理中队列：</p>
-<div class="codehilite"><pre><code>task = r.blmove(
-    &quot;task_queue&quot;,
-    &quot;processing_queue&quot;,
-    timeout=5,
-    src=&quot;LEFT&quot;,
-    dest=&quot;RIGHT&quot;
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">task</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">blmove</span><span class="p">(</span>
+    <span class="s2">&quot;task_queue&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;processing_queue&quot;</span><span class="p">,</span>
+    <span class="n">timeout</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+    <span class="n">src</span><span class="o">=</span><span class="s2">&quot;LEFT&quot;</span><span class="p">,</span>
+    <span class="n">dest</span><span class="o">=</span><span class="s2">&quot;RIGHT&quot;</span>
+<span class="p">)</span>
 
-if task:
-    execute_task(task)
+<span class="k">if</span> <span class="n">task</span><span class="p">:</span>
+    <span class="n">execute_task</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
 
-    # 成功之后删除处理中记录
-    r.lrem(&quot;processing_queue&quot;, 1, task)
+    <span class="c1"># 成功之后删除处理中记录</span>
+    <span class="n">r</span><span class="o">.</span><span class="n">lrem</span><span class="p">(</span><span class="s2">&quot;processing_queue&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span>
 </code></pre></div>
 <p>再增加超时检测机制，将长时间没有完成的任务重新放回待处理队列，就可以实现基本的故障恢复。</p>
 <p>不过这种方式需要自行维护任务领取时间、重试次数、任务身份等信息。Redis Stream 已经提供了更完整的消息消费机制。[<a href="https://redis.io/docs/latest/commands/LMOVE/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">LMOVE</a>; <a href="https://redis.io/docs/latest/develop/use-cases/job-queue/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis job queue</a>]</p>
@@ -324,28 +310,28 @@ if task:
 <p>发布者不需要知道具体有哪些订阅者，只需要向指定 Channel 发布消息。</p>
 <h5 id="2-python">2. Python 实现</h5>
 <p>发布者：</p>
-<div class="codehilite"><pre><code>import json
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">json</span>
 
-event = {
-    &quot;task_id&quot;: &quot;001&quot;,
-    &quot;progress&quot;: 80,
-    &quot;status&quot;: &quot;running&quot;
-}
+<span class="n">event</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;task_id&quot;</span><span class="p">:</span> <span class="s2">&quot;001&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;progress&quot;</span><span class="p">:</span> <span class="mi">80</span><span class="p">,</span>
+    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;running&quot;</span>
+<span class="p">}</span>
 
-r.publish(
-    &quot;task:progress&quot;,
-    json.dumps(event)
-)
+<span class="n">r</span><span class="o">.</span><span class="n">publish</span><span class="p">(</span>
+    <span class="s2">&quot;task:progress&quot;</span><span class="p">,</span>
+    <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>订阅者：</p>
-<div class="codehilite"><pre><code>pubsub = r.pubsub()
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">pubsub</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">pubsub</span><span class="p">()</span>
 
-pubsub.subscribe(&quot;task:progress&quot;)
+<span class="n">pubsub</span><span class="o">.</span><span class="n">subscribe</span><span class="p">(</span><span class="s2">&quot;task:progress&quot;</span><span class="p">)</span>
 
-for message in pubsub.listen():
-    if message[&quot;type&quot;] == &quot;message&quot;:
-        data = json.loads(message[&quot;data&quot;])
-        print(data)
+<span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">pubsub</span><span class="o">.</span><span class="n">listen</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">message</span><span class="p">[</span><span class="s2">&quot;type&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;message&quot;</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">message</span><span class="p">[</span><span class="s2">&quot;data&quot;</span><span class="p">])</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 </code></pre></div>
 <p>常见命令：</p>
 <table>
@@ -379,7 +365,7 @@ for message in pubsub.listen():
 </tbody>
 </table>
 <p>例如：</p>
-<div class="codehilite"><pre><code>pubsub.psubscribe(&quot;agent:task:*&quot;)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">pubsub</span><span class="o">.</span><span class="n">psubscribe</span><span class="p">(</span><span class="s2">&quot;agent:task:*&quot;</span><span class="p">)</span>
 </code></pre></div>
 <p>可以订阅所有符合该模式的频道。</p>
 <h5 id="3-pubsub">3. Pub/Sub 的核心特点</h5>
@@ -444,7 +430,7 @@ for message in pubsub.listen():
     n7["用户 A          用户 B"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>即使任务由 Worker 执行，用户连接到任意一个 FastAPI 实例，都可以收到实时通知。</p>
 <p>对于任务进度，通常采用：</p>
-<div class="codehilite"><pre><code>Hash / 数据库：保存最新进度
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Hash / 数据库：保存最新进度
 
 Pub/Sub：通知进度发生变化
 </code></pre></div>
@@ -469,35 +455,35 @@ Pub/Sub：通知进度发生变化
     n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>每条消息包含一个唯一的 Stream ID，以及多个 Field-Value 字段。</p>
 <p>消息 ID 通常采用：</p>
-<div class="codehilite"><pre><code>毫秒时间戳-序列号
+<div class="codehilite" data-lang="text"><pre><code class="language-text">毫秒时间戳-序列号
 </code></pre></div>
 <p>例如同一毫秒内产生多条消息，就通过序列号进行区分。</p>
 <h5 id="2_2">2. 基本操作</h5>
 <p>添加消息：</p>
-<div class="codehilite"><pre><code>message_id = r.xadd(
-    &quot;eval:tasks&quot;,
-    {
-        &quot;task_id&quot;: &quot;001&quot;,
-        &quot;type&quot;: &quot;evaluation&quot;,
-        &quot;model&quot;: &quot;deepseek&quot;
-    }
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">message_id</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">xadd</span><span class="p">(</span>
+    <span class="s2">&quot;eval:tasks&quot;</span><span class="p">,</span>
+    <span class="p">{</span>
+        <span class="s2">&quot;task_id&quot;</span><span class="p">:</span> <span class="s2">&quot;001&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;evaluation&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;model&quot;</span><span class="p">:</span> <span class="s2">&quot;deepseek&quot;</span>
+    <span class="p">}</span>
+<span class="p">)</span>
 
-print(message_id)
+<span class="nb">print</span><span class="p">(</span><span class="n">message_id</span><span class="p">)</span>
 </code></pre></div>
 <p>读取历史消息：</p>
-<div class="codehilite"><pre><code>messages = r.xrange(
-    &quot;eval:tasks&quot;,
-    min=&quot;-&quot;,
-    max=&quot;+&quot;
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">messages</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">xrange</span><span class="p">(</span>
+    <span class="s2">&quot;eval:tasks&quot;</span><span class="p">,</span>
+    <span class="nb">min</span><span class="o">=</span><span class="s2">&quot;-&quot;</span><span class="p">,</span>
+    <span class="nb">max</span><span class="o">=</span><span class="s2">&quot;+&quot;</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>读取新增消息：</p>
-<div class="codehilite"><pre><code>messages = r.xread(
-    {&quot;eval:tasks&quot;: &quot;0-0&quot;},
-    count=10,
-    block=5000
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">messages</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">xread</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">&quot;eval:tasks&quot;</span><span class="p">:</span> <span class="s2">&quot;0-0&quot;</span><span class="p">},</span>
+    <span class="n">count</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+    <span class="n">block</span><span class="o">=</span><span class="mi">5000</span>
+<span class="p">)</span>
 </code></pre></div>
 <p><code>XREAD</code> 根据指定 ID 读取之后的消息，本身不会删除消息。</p>
 <h5 id="3-stream">3. Stream 常用命令</h5>
@@ -595,12 +581,12 @@ print(message_id)
 <p>同一组内部进行任务分担，不同组之间独立消费，各自维护读取进度。</p>
 <p>例如 Agent 执行事件可以同时用于运行统计、监控告警和审计处理。</p>
 <h5 id="3">3. 创建消费者组</h5>
-<div class="codehilite"><pre><code>r.xgroup_create(
-    name=&quot;eval:tasks&quot;,
-    groupname=&quot;eval_workers&quot;,
-    id=&quot;0-0&quot;,
-    mkstream=True
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">r</span><span class="o">.</span><span class="n">xgroup_create</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">&quot;eval:tasks&quot;</span><span class="p">,</span>
+    <span class="n">groupname</span><span class="o">=</span><span class="s2">&quot;eval_workers&quot;</span><span class="p">,</span>
+    <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;0-0&quot;</span><span class="p">,</span>
+    <span class="n">mkstream</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>参数：</p>
 <table>
@@ -635,13 +621,13 @@ print(message_id)
 </table>
 <p>消费者组通常在系统初始化时创建一次。</p>
 <h5 id="4">4. 消费者读取任务</h5>
-<div class="codehilite"><pre><code>messages = r.xreadgroup(
-    groupname=&quot;eval_workers&quot;,
-    consumername=&quot;worker_01&quot;,
-    streams={&quot;eval:tasks&quot;: &quot;&gt;&quot;},
-    count=1,
-    block=5000
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">messages</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">xreadgroup</span><span class="p">(</span>
+    <span class="n">groupname</span><span class="o">=</span><span class="s2">&quot;eval_workers&quot;</span><span class="p">,</span>
+    <span class="n">consumername</span><span class="o">=</span><span class="s2">&quot;worker_01&quot;</span><span class="p">,</span>
+    <span class="n">streams</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;eval:tasks&quot;</span><span class="p">:</span> <span class="s2">&quot;&gt;&quot;</span><span class="p">},</span>
+    <span class="n">count</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">block</span><span class="o">=</span><span class="mi">5000</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>其中 <code>&gt;</code> 表示读取尚未分配给该消费者组的新增消息。</p>
 <p>每个 Worker 应拥有独立的消费者名称。</p>
@@ -650,45 +636,39 @@ print(message_id)
 <h5 id="1-ack">1. ACK 消息确认</h5>
 <p>ACK（Acknowledgement）表示消费者确认消息已经处理完成。</p>
 <p>Stream 与 List 最大的区别之一，就是消费者读取消息后，消息不会立即从 Stream 中删除。</p>
-<div class="codehilite"><pre><code>Stream 中存在 task_001
-          │
-          ▼
-Worker 读取 task_001
-          │
-          ▼
-Redis 记录消息正在处理
-          │
-          ▼
-Worker 执行任务
-          │
-          ▼
-持久化任务结果
-          │
-          ▼
-发送 ACK
-          │
-          ▼
-Redis 移除待确认记录
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Stream 中存在 task_001"]
+    n2["Worker 读取 task_001"]
+    n3["Redis 记录消息正在处理"]
+    n4["Worker 执行任务"]
+    n5["持久化任务结果"]
+    n6["发送 ACK"]
+    n7["Redis 移除待确认记录"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Python 实现：</p>
-<div class="codehilite"><pre><code>messages = r.xreadgroup(
-    &quot;eval_workers&quot;,
-    &quot;worker_01&quot;,
-    {&quot;eval:tasks&quot;: &quot;&gt;&quot;},
-    count=1,
-    block=5000
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">messages</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">xreadgroup</span><span class="p">(</span>
+    <span class="s2">&quot;eval_workers&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;worker_01&quot;</span><span class="p">,</span>
+    <span class="p">{</span><span class="s2">&quot;eval:tasks&quot;</span><span class="p">:</span> <span class="s2">&quot;&gt;&quot;</span><span class="p">},</span>
+    <span class="n">count</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">block</span><span class="o">=</span><span class="mi">5000</span>
+<span class="p">)</span>
 
-for stream_name, entries in messages:
-    for message_id, data in entries:
+<span class="k">for</span> <span class="n">stream_name</span><span class="p">,</span> <span class="n">entries</span> <span class="ow">in</span> <span class="n">messages</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">message_id</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">:</span>
 
-        execute_task(data[&quot;task_id&quot;])
+        <span class="n">execute_task</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;task_id&quot;</span><span class="p">])</span>
 
-        r.xack(
-            &quot;eval:tasks&quot;,
-            &quot;eval_workers&quot;,
-            message_id
-        )
+        <span class="n">r</span><span class="o">.</span><span class="n">xack</span><span class="p">(</span>
+            <span class="s2">&quot;eval:tasks&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;eval_workers&quot;</span><span class="p">,</span>
+            <span class="n">message_id</span>
+        <span class="p">)</span>
 </code></pre></div>
 <h5 id="2-pelpending-entries-list">2. PEL（Pending Entries List）</h5>
 <p>Redis 会为消费者组维护 PEL，即待确认消息列表。</p>
@@ -707,17 +687,17 @@ for stream_name, entries in messages:
     n8["尚未分配：T5、T6"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>通过 PEL，系统可以知道哪些消息还没有完成、由哪个消费者负责、已经被投递过多少次。</p>
 <p>查询待确认消息：</p>
-<div class="codehilite"><pre><code>pending = r.xpending(
-    &quot;eval:tasks&quot;,
-    &quot;eval_workers&quot;
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">pending</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">xpending</span><span class="p">(</span>
+    <span class="s2">&quot;eval:tasks&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;eval_workers&quot;</span>
+<span class="p">)</span>
 
-print(pending)
+<span class="nb">print</span><span class="p">(</span><span class="n">pending</span><span class="p">)</span>
 </code></pre></div>
 <p><code>XACK</code> 只会删除当前消费者组中的 PEL 记录，原始消息仍然保存在 Stream 中，因此可以继续被其他消费者组读取。[<a href="https://redis.io/docs/latest/commands/xack/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">XACK</a>; <a href="https://redis.io/docs/latest/commands/xpending/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">XPENDING</a>]</p>
 <h4 id="worker">八、Worker 宕机与任务恢复</h4>
 <p>假设 Worker A 领取了任务，但在执行过程中宕机。</p>
-<div class="codehilite"><pre><code>Worker A 获取 Task 001
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Worker A 获取 Task 001
           │
           ▼
         执行中
@@ -729,33 +709,28 @@ Task 001 仍然存在
 PEL 中仍然记录 Task 001 属于 Worker A
 </code></pre></div>
 <p>其他 Worker 可以通过 <code>XAUTOCLAIM</code> 领取长期没有被确认的消息。</p>
-<div class="codehilite"><pre><code>result = r.xautoclaim(
-    name=&quot;eval:tasks&quot;,
-    groupname=&quot;eval_workers&quot;,
-    consumername=&quot;worker_02&quot;,
-    min_idle_time=60000,
-    start_id=&quot;0-0&quot;,
-    count=10
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">result</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">xautoclaim</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">&quot;eval:tasks&quot;</span><span class="p">,</span>
+    <span class="n">groupname</span><span class="o">=</span><span class="s2">&quot;eval_workers&quot;</span><span class="p">,</span>
+    <span class="n">consumername</span><span class="o">=</span><span class="s2">&quot;worker_02&quot;</span><span class="p">,</span>
+    <span class="n">min_idle_time</span><span class="o">=</span><span class="mi">60000</span><span class="p">,</span>
+    <span class="n">start_id</span><span class="o">=</span><span class="s2">&quot;0-0&quot;</span><span class="p">,</span>
+    <span class="n">count</span><span class="o">=</span><span class="mi">10</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>其中 <code>min_idle_time=60000</code> 表示可以领取空闲时间超过 60 秒的待确认消息。</p>
-<div class="codehilite"><pre><code>              Worker A 宕机
-                    │
-                    ▼
-             消息长时间未确认
-                    │
-                    ▼
-              XAUTOCLAIM
-                    │
-                    ▼
-             转移给 Worker B
-                    │
-                    ▼
-                 重新执行
-                    │
-                    ▼
-                   ACK
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Worker A 宕机"]
+    n2["消息长时间未确认"]
+    n3["XAUTOCLAIM"]
+    n4["转移给 Worker B"]
+    n5["重新执行"]
+    n6["ACK"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Stream 不会仅因为消息超时就自动完成任务重新分配，需要消费者或独立恢复服务主动执行领取操作。[<a href="https://redis.io/docs/latest/commands/XAUTOCLAIM/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">XAUTOCLAIM</a>; <a href="https://redis.io/docs/latest/commands/XCLAIM/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">XCLAIM</a>]</p>
 <p>对于耗时较长的 Agent 任务，可以配合任务心跳、执行租约和数据库任务状态，区分正常运行的任务与已经失联的任务。</p>
 <p>这与第三阶段学习的租约、分布式锁和 Fencing Token 可以结合起来。</p>
@@ -838,7 +813,7 @@ PEL 中仍然记录 Task 001 属于 Worker A
     n6["保存消息 + 消费者组 + 确认 + 恢复"]
     n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于 Agent 项目，最有价值的组合通常是：</p>
-<div class="codehilite"><pre><code>Stream：后台任务调度
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Stream：后台任务调度
 
 Hash：运行状态与进度
 
@@ -850,7 +825,7 @@ PostgreSQL：最终业务结果
 <p>消息系统通常涉及三种重要的投递语义。</p>
 <h5 id="1-at-most-once">1. At-most-once（最多一次）</h5>
 <p>每条消息最多被投递一次。</p>
-<div class="codehilite"><pre><code>消息发送 → 消费者收到 → 执行
+<div class="codehilite" data-lang="text"><pre><code class="language-text">消息发送 → 消费者收到 → 执行
                         │
                         × 失败后不重新投递
 </code></pre></div>
@@ -872,21 +847,18 @@ PostgreSQL：最终业务结果
 <p>目标是每条消息只产生一次有效业务结果，既不丢失，也不重复产生业务副作用。</p>
 <p>实现难点在于消息确认和业务执行通常属于两个独立系统。</p>
 <p>例如：</p>
-<div class="codehilite"><pre><code>Worker 收到扣款任务
-          │
-          ▼
-扣款成功
-          │
-          × 发送ACK之前宕机
-          │
-          ▼
-消息重新投递
-          │
-          ▼
-可能再次扣款
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Worker 收到扣款任务"]
+    n2["扣款成功"]
+    n3["× 发送ACK之前宕机"]
+    n4["消息重新投递"]
+    n5["可能再次扣款"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>实际系统通常通过以下组合实现业务效果上的恰好一次：</p>
-<div class="codehilite"><pre><code>At-least-once 消息投递
+<div class="codehilite" data-lang="text"><pre><code class="language-text">At-least-once 消息投递
           +
 消费者幂等性
           +
@@ -973,33 +945,33 @@ PostgreSQL：最终业务结果
 <h5 id="2_4">2. 如何防止重复消费？</h5>
 <p>消息重新投递、生产者重试、Worker 超时，都可能导致重复消费。</p>
 <p>因此每条消息应该包含稳定的业务任务 ID。</p>
-<div class="codehilite"><pre><code>{
-    &quot;task_id&quot;: &quot;eval_001&quot;,
-    &quot;type&quot;: &quot;evaluation&quot;
-}
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="p">{</span>
+    <span class="s2">&quot;task_id&quot;</span><span class="p">:</span> <span class="s2">&quot;eval_001&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;evaluation&quot;</span>
+<span class="p">}</span>
 </code></pre></div>
 <p>消费者执行时检查已有业务状态：</p>
-<div class="codehilite"><pre><code>def process_message(task_id):
-    task = db.get_task(task_id)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">process_message</span><span class="p">(</span><span class="n">task_id</span><span class="p">):</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">get_task</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span>
 
-    if task.status == &quot;completed&quot;:
-        return task.result
+    <span class="k">if</span> <span class="n">task</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">&quot;completed&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">task</span><span class="o">.</span><span class="n">result</span>
 
-    result = evaluate(task)
+    <span class="n">result</span> <span class="o">=</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
 
-    db.save_result(task_id, result)
+    <span class="n">db</span><span class="o">.</span><span class="n">save_result</span><span class="p">(</span><span class="n">task_id</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
 
-    return result
+    <span class="k">return</span> <span class="n">result</span>
 </code></pre></div>
 <p>这是基本的幂等判断流程。多个 Worker 可能同时通过状态检查，因此还需要结合原子领取、数据库唯一约束或带租约的状态更新，防止并发重复执行。</p>
 <p>关键业务结果可以通过唯一约束保护：</p>
-<div class="codehilite"><pre><code>CREATE UNIQUE INDEX uq_eval_result
-ON evaluation_results(task_id, test_case_id);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">UNIQUE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">uq_eval_result</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">evaluation_results</span><span class="p">(</span><span class="n">task_id</span><span class="p">,</span><span class="w"> </span><span class="n">test_case_id</span><span class="p">);</span>
 </code></pre></div>
 <h5 id="3_1">3. 消息重试与退避机制</h5>
 <p>任务失败后，不应该立即无限重复执行。</p>
 <p>假设模型 API 暂时不可用，可以采用指数退避：</p>
-<div class="codehilite"><pre><code>第一次失败 → 1秒后重试
+<div class="codehilite" data-lang="text"><pre><code class="language-text">第一次失败 → 1秒后重试
 第二次失败 → 2秒后重试
 第三次失败 → 4秒后重试
 第四次失败 → 8秒后重试
@@ -1008,10 +980,10 @@ ON evaluation_results(task_id, test_case_id);
 <p>基本计算方式：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="delay=min(maxDelay, baseDelaytimes2^n)"><mrow><mi>delay</mi><mo>=</mo><mi mathvariant="normal">min</mi><mo>(</mo><mi>maxDelay</mi><mo>,</mo><mspace width=".17em"/><mi>baseDelay</mi><mo>×</mo><msup><mn>2</mn><mi>n</mi></msup><mo>)</mo></mrow></math></span></p>
 <p>再加入随机抖动（Jitter），避免大量任务在同一时刻重新发起请求。</p>
-<div class="codehilite"><pre><code>import random
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">random</span>
 
-delay = min(60, 2 ** retry_count)
-delay += random.uniform(0, 1)
+<span class="n">delay</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="mi">60</span><span class="p">,</span> <span class="mi">2</span> <span class="o">**</span> <span class="n">retry_count</span><span class="p">)</span>
+<span class="n">delay</span> <span class="o">+=</span> <span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
 </code></pre></div>
 <p>失败类型也需要分类：</p>
 <table>
@@ -1067,7 +1039,7 @@ delay += random.uniform(0, 1)
     n12["▼"]
     n13["排查 / 修复 / 重新执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Redis Stream 可以通过独立的 Stream 实现死信队列：</p>
-<div class="codehilite"><pre><code>eval:tasks
+<div class="codehilite" data-lang="text"><pre><code class="language-text">eval:tasks
 eval:tasks:retry
 eval:tasks:dead_letter
 </code></pre></div>
@@ -1076,7 +1048,7 @@ eval:tasks:dead_letter
 <h5 id="5-message-backlog">5. 消息积压（Message Backlog）</h5>
 <p>当消息生产速度长期高于消费速度，就会产生消息积压。</p>
 <p>假设：</p>
-<div class="codehilite"><pre><code>任务生产速度：100个/秒
+<div class="codehilite" data-lang="text"><pre><code class="language-text">任务生产速度：100个/秒
 任务消费速度： 60个/秒
 
 每秒新增积压：40个
@@ -1112,7 +1084,7 @@ eval:tasks:dead_letter
 <p>对于 LLM 任务，如果下游模型服务已经达到 RPM 或 TPM 配额，仅增加 Worker 无法提高实际吞吐量，还需要结合模型路由、任务限流和配额管理。</p>
 <h5 id="6">6. 如何保证消息顺序？</h5>
 <p>消息进入队列的顺序和实际执行完成的顺序可能不同。</p>
-<div class="codehilite"><pre><code>任务进入顺序：A → B → C
+<div class="codehilite" data-lang="text"><pre><code class="language-text">任务进入顺序：A → B → C
 
 Worker A：执行任务A，耗时10秒
 Worker B：执行任务B，耗时2秒
@@ -1188,38 +1160,38 @@ Worker C：执行任务C，耗时5秒
 <p>Redis 可以同时作为 Broker 和 Result Backend。Celery 使用 Redis 作为 Broker 时，通常通过 Kombu 的 Redis transport 实现消息传递，并不是直接使用 Redis Stream。</p>
 <h5 id="2-celery">2. Celery 基本使用</h5>
 <p>安装：</p>
-<div class="codehilite"><pre><code>pip install &quot;celery[redis]&quot;
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;celery[redis]&quot;</span>
 </code></pre></div>
 <p>创建 <code>tasks.py</code>：</p>
-<div class="codehilite"><pre><code>from celery import Celery
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">celery</span> <span class="kn">import</span> <span class="n">Celery</span>
 
-app = Celery(
-    &quot;agent_tasks&quot;,
-    broker=&quot;redis://localhost:6379/0&quot;,
-    backend=&quot;redis://localhost:6379/1&quot;
-)
+<span class="n">app</span> <span class="o">=</span> <span class="n">Celery</span><span class="p">(</span>
+    <span class="s2">&quot;agent_tasks&quot;</span><span class="p">,</span>
+    <span class="n">broker</span><span class="o">=</span><span class="s2">&quot;redis://localhost:6379/0&quot;</span><span class="p">,</span>
+    <span class="n">backend</span><span class="o">=</span><span class="s2">&quot;redis://localhost:6379/1&quot;</span>
+<span class="p">)</span>
 
-@app.task
-def add(x, y):
-    return x + y
+<span class="nd">@app</span><span class="o">.</span><span class="n">task</span>
+<span class="k">def</span> <span class="nf">add</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">x</span> <span class="o">+</span> <span class="n">y</span>
 </code></pre></div>
 <p>启动 Worker：</p>
-<div class="codehilite"><pre><code>celery -A tasks worker --loglevel=info --concurrency=4
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">celery<span class="w"> </span>-A<span class="w"> </span>tasks<span class="w"> </span>worker<span class="w"> </span>--loglevel<span class="o">=</span>info<span class="w"> </span>--concurrency<span class="o">=</span><span class="m">4</span>
 </code></pre></div>
 <p>建议在 Linux 或 WSL 中运行 Worker。</p>
 <p>提交任务：</p>
-<div class="codehilite"><pre><code>from tasks import add
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">tasks</span> <span class="kn">import</span> <span class="n">add</span>
 
-result = add.delay(10, 20)
+<span class="n">result</span> <span class="o">=</span> <span class="n">add</span><span class="o">.</span><span class="n">delay</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">)</span>
 
-print(result.id)
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
 </code></pre></div>
 <p>调用 <code>delay()</code> 时，不会在当前进程直接执行 <code>add()</code>，而是将任务提交给消息中间件。</p>
 <p>获取状态：</p>
-<div class="codehilite"><pre><code>print(result.status)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">status</span><span class="p">)</span>
 
-if result.ready():
-    print(result.result)
+<span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">ready</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">result</span><span class="p">)</span>
 </code></pre></div>
 <p>Celery 常见任务状态：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -1230,66 +1202,66 @@ if result.ready():
     n1 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>其中 <code>STARTED</code> 需要开启相应的状态跟踪配置，<code>PENDING</code> 也可能表示结果后端没有该任务的状态记录。</p>
 <h5 id="3-celery">3. Celery 自动重试</h5>
-<div class="codehilite"><pre><code>@app.task(
-    autoretry_for=(TimeoutError,),
-    retry_backoff=True,
-    retry_jitter=True,
-    retry_kwargs={&quot;max_retries&quot;: 3}
-)
-def evaluate_agent(task_id):
-    return run_evaluation(task_id)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">task</span><span class="p">(</span>
+    <span class="n">autoretry_for</span><span class="o">=</span><span class="p">(</span><span class="ne">TimeoutError</span><span class="p">,),</span>
+    <span class="n">retry_backoff</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">retry_jitter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">retry_kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;max_retries&quot;</span><span class="p">:</span> <span class="mi">3</span><span class="p">}</span>
+<span class="p">)</span>
+<span class="k">def</span> <span class="nf">evaluate_agent</span><span class="p">(</span><span class="n">task_id</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">run_evaluation</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span>
 </code></pre></div>
 <p>Celery 会根据配置对指定异常进行自动重试，并加入退避和随机抖动机制。</p>
 <h5 id="4-celery">4. Celery 的消息确认机制</h5>
 <p>Celery 默认通常在任务执行前确认消息。</p>
 <p>对于具备幂等性的任务，可以启用延迟确认：</p>
-<div class="codehilite"><pre><code>@app.task(
-    acks_late=True,
-    reject_on_worker_lost=True
-)
-def evaluate_agent(task_id):
-    return run_evaluation(task_id)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">task</span><span class="p">(</span>
+    <span class="n">acks_late</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">reject_on_worker_lost</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+<span class="k">def</span> <span class="nf">evaluate_agent</span><span class="p">(</span><span class="n">task_id</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">run_evaluation</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span>
 </code></pre></div>
 <p>这样可以在任务正常完成后确认消息，并对部分 Worker 异常退出场景进行重新投递。</p>
 <p>Redis Broker 还有一个重要参数：<code>visibility_timeout</code>，表示消息未被确认后，允许重新投递的等待时间。</p>
 <p>对于长时间运行的 Agent 任务，需要合理配置该参数，否则任务仍在执行时，可能再次被投递。[<a href="https://docs.celeryq.dev/en/stable/getting-started/backends-and-brokers/redis.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Using Redis</a>; <a href="https://docs.celeryq.dev/en/stable/userguide/tasks.html?highlight=acks_late&amp;utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Tasks</a>]</p>
 <h5 id="5-celery-fastapi">5. Celery 与 FastAPI 集成</h5>
-<div class="codehilite"><pre><code>from fastapi import FastAPI
-from celery.result import AsyncResult
-from tasks import app as celery_app
-from tasks import add
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">fastapi</span> <span class="kn">import</span> <span class="n">FastAPI</span>
+<span class="kn">from</span> <span class="nn">celery.result</span> <span class="kn">import</span> <span class="n">AsyncResult</span>
+<span class="kn">from</span> <span class="nn">tasks</span> <span class="kn">import</span> <span class="n">app</span> <span class="k">as</span> <span class="n">celery_app</span>
+<span class="kn">from</span> <span class="nn">tasks</span> <span class="kn">import</span> <span class="n">add</span>
 
-app = FastAPI()
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
 
-@app.post(&quot;/tasks&quot;, status_code=202)
-def submit_task(x: int, y: int):
-    task = add.delay(x, y)
+<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">&quot;/tasks&quot;</span><span class="p">,</span> <span class="n">status_code</span><span class="o">=</span><span class="mi">202</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">submit_task</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">add</span><span class="o">.</span><span class="n">delay</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
 
-    return {
-        &quot;task_id&quot;: task.id,
-        &quot;status&quot;: &quot;submitted&quot;
-    }
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;task_id&quot;</span><span class="p">:</span> <span class="n">task</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+        <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;submitted&quot;</span>
+    <span class="p">}</span>
 
-@app.get(&quot;/tasks/{task_id}&quot;)
-def get_task(task_id: str):
-    task = AsyncResult(
-        task_id,
-        app=celery_app
-    )
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/tasks/</span><span class="si">{task_id}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">get_task</span><span class="p">(</span><span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">AsyncResult</span><span class="p">(</span>
+        <span class="n">task_id</span><span class="p">,</span>
+        <span class="n">app</span><span class="o">=</span><span class="n">celery_app</span>
+    <span class="p">)</span>
 
-    return {
-        &quot;task_id&quot;: task_id,
-        &quot;status&quot;: task.status,
-        &quot;result&quot;: (
-            task.result
-            if task.successful()
-            else None
-        )
-    }
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;task_id&quot;</span><span class="p">:</span> <span class="n">task_id</span><span class="p">,</span>
+        <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="n">task</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+        <span class="s2">&quot;result&quot;</span><span class="p">:</span> <span class="p">(</span>
+            <span class="n">task</span><span class="o">.</span><span class="n">result</span>
+            <span class="k">if</span> <span class="n">task</span><span class="o">.</span><span class="n">successful</span><span class="p">()</span>
+            <span class="k">else</span> <span class="kc">None</span>
+        <span class="p">)</span>
+    <span class="p">}</span>
 </code></pre></div>
 <p>这里使用 HTTP 202 Accepted，表示服务器已经接受请求，但任务尚未执行完成。</p>
 <p>整个系统由三个独立组件构成：</p>
-<div class="codehilite"><pre><code>FastAPI：接收HTTP请求
+<div class="codehilite" data-lang="text"><pre><code class="language-text">FastAPI：接收HTTP请求
 
 Redis：传递任务消息
 
@@ -1298,22 +1270,22 @@ Celery Worker：执行后台任务
 <p>这是非常典型的 Python AI 后端架构。</p>
 <h4 id="celery-fastapi-backgroundtasks">十三、Celery 与 FastAPI BackgroundTasks 的区别</h4>
 <p>FastAPI 本身也提供了后台任务功能。</p>
-<div class="codehilite"><pre><code>from fastapi import FastAPI, BackgroundTasks
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">fastapi</span> <span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">BackgroundTasks</span>
 
-app = FastAPI()
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
 
-def write_log(message):
-    print(message)
+<span class="k">def</span> <span class="nf">write_log</span><span class="p">(</span><span class="n">message</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
 
-@app.post(&quot;/submit&quot;)
-def submit(background_tasks: BackgroundTasks):
+<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">&quot;/submit&quot;</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">submit</span><span class="p">(</span><span class="n">background_tasks</span><span class="p">:</span> <span class="n">BackgroundTasks</span><span class="p">):</span>
 
-    background_tasks.add_task(
-        write_log,
-        &quot;任务已提交&quot;
-    )
+    <span class="n">background_tasks</span><span class="o">.</span><span class="n">add_task</span><span class="p">(</span>
+        <span class="n">write_log</span><span class="p">,</span>
+        <span class="s2">&quot;任务已提交&quot;</span>
+    <span class="p">)</span>
 
-    return {&quot;status&quot;: &quot;accepted&quot;}
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;accepted&quot;</span><span class="p">}</span>
 </code></pre></div>
 <p>BackgroundTasks 会在 HTTP 响应发送后执行任务，但仍然属于当前应用进程。</p>
 <table>
@@ -1404,7 +1376,7 @@ def submit(background_tasks: BackgroundTasks):
 <p>RabbitMQ 提供生产者确认、消费者 ACK、消息持久化、死信交换机等机制，适合复杂业务消息和任务调度。[<a href="https://www.rabbitmq.com/docs/confirms?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Consumer Acknowledgements and Publisher Confirms</a>; <a href="https://www.rabbitmq.com/docs/publishers?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Publishers</a>]</p>
 <h5 id="3-kafka">3. Kafka</h5>
 <p>Kafka 是分布式事件流平台，核心思想是将消息组织为可持久化、可重复读取的分区日志。</p>
-<div class="codehilite"><pre><code>Topic: agent_events
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Topic: agent_events
 
 Partition 0: [E1][E4][E7][E10]
 Partition 1: [E2][E5][E8][E11]
@@ -1468,7 +1440,7 @@ Partition 2: [E3][E6][E9][E12]
 </tbody>
 </table>
 <p>对于你的项目和求职方向，可以采用以下学习优先级：</p>
-<div class="codehilite"><pre><code>Redis + Celery       熟练掌握
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Redis + Celery       熟练掌握
        ↓
 RabbitMQ             理解基本架构
        ↓
@@ -1591,19 +1563,19 @@ Kafka                理解核心概念与选型
 </tbody>
 </table>
 <p>进度可以通过 Hash 进行存储：</p>
-<div class="codehilite"><pre><code>r.hset(&quot;eval:run:001:progress&quot;, mapping={
-    &quot;total&quot;: 100,
-    &quot;completed&quot;: 0,
-    &quot;failed&quot;: 0,
-    &quot;status&quot;: &quot;running&quot;
-})
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">r</span><span class="o">.</span><span class="n">hset</span><span class="p">(</span><span class="s2">&quot;eval:run:001:progress&quot;</span><span class="p">,</span> <span class="n">mapping</span><span class="o">=</span><span class="p">{</span>
+    <span class="s2">&quot;total&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span>
+    <span class="s2">&quot;completed&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="s2">&quot;failed&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;running&quot;</span>
+<span class="p">})</span>
 </code></pre></div>
 <p>每完成一个任务：</p>
-<div class="codehilite"><pre><code>r.hincrby(
-    &quot;eval:run:001:progress&quot;,
-    &quot;completed&quot;,
-    1
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">r</span><span class="o">.</span><span class="n">hincrby</span><span class="p">(</span>
+    <span class="s2">&quot;eval:run:001:progress&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;completed&quot;</span><span class="p">,</span>
+    <span class="mi">1</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>进一步结合 <code>SADD</code> 和 Lua，可以避免同一个测试用例重复消费时，造成进度被重复累加。</p>
 <h5 id="3_2">3. 任务状态机</h5>
@@ -1619,7 +1591,7 @@ Kafka                理解核心概念与选型
     n3 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>结合 AgentHub 已有的执行策略、证据核验和评分体系，可以进一步区分任务执行成功与真实业务目标成功。</p>
 <p>例如：</p>
-<div class="codehilite"><pre><code>消息处理状态：ACKED
+<div class="codehilite" data-lang="text"><pre><code class="language-text">消息处理状态：ACKED
 
 Agent 执行状态：COMPLETED
 

@@ -87,13 +87,13 @@
 </table>
 <p>这一阶段结合 AgentHub 的用户表、Agent 表、评测任务表、执行记录表进行学习。</p>
 <p>例如：</p>
-<div class="codehilite"><pre><code>SELECT
-    agent_id,
-    COUNT(*) AS total_runs,
-    AVG(score) AS avg_score
-FROM evaluation_results
-GROUP BY agent_id
-ORDER BY avg_score DESC;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">agent_id</span><span class="p">,</span>
+<span class="w">    </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">total_runs</span><span class="p">,</span>
+<span class="w">    </span><span class="k">AVG</span><span class="p">(</span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">avg_score</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">evaluation_results</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">agent_id</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">avg_score</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
 </code></pre></div>
 <p>重点掌握如何使用 SQL 完成数据查询、关联、统计和分析。</p>
 <p><strong>MySQL 穿插内容：</strong> 基本 SQL 语法差异、自增主键、UPSERT、数据类型差异。</p>
@@ -242,24 +242,24 @@ ORDER BY avg_score DESC;
 </tbody>
 </table>
 <p>结合 AgentHub 的实际查询场景：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE tenant_id = 1001
-  AND status = &#39;running&#39;
-ORDER BY created_at DESC
-LIMIT 20;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span>
 </code></pre></div>
 <p>如何针对这条 SQL 设计索引？</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_agent_runs_query
-ON agent_runs (
-    tenant_id,
-    status,
-    created_at DESC
-);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_agent_runs_query</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">tenant_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">status</span><span class="p">,</span>
+<span class="w">    </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span>
+<span class="p">);</span>
 </code></pre></div>
 <p>随后通过执行计划判断索引是否真正发挥作用。</p>
-<div class="codehilite"><pre><code>EXPLAIN ANALYZE
-SELECT ...;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">EXPLAIN</span><span class="w"> </span><span class="k">ANALYZE</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="p">...;</span>
 </code></pre></div>
 <h5 id="postgresql-mysql">PostgreSQL 与 MySQL 的重点区别</h5>
 <table>
@@ -388,12 +388,12 @@ SELECT ...;
 </tbody>
 </table>
 <p>结合你的项目，这部分尤其重要：</p>
-<div class="codehilite"><pre><code>UPDATE agent_runs
-SET status = &#39;running&#39;,
-    worker_id = &#39;worker_01&#39;
-WHERE id = 1001
-  AND status = &#39;pending&#39;
-RETURNING id;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">worker_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;worker_01&#39;</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
 </code></pre></div>
 <p>这条 SQL 可以原子地完成任务状态检查与执行资格领取。</p>
 <p>后续会详细讨论为什么有些场景直接使用数据库原子更新，比额外引入 Redis 分布式锁更加合适。</p>
@@ -618,26 +618,20 @@ RETURNING id;
 </tbody>
 </table>
 <p>典型的 Python 后端数据库架构：</p>
-<div class="codehilite"><pre><code>FastAPI Router
-      │
-      ▼
-Pydantic Schema
-      │
-      ▼
-Service 业务层
-      │
-      ▼
-Repository 数据访问层
-      │
-      ▼
-SQLAlchemy ORM
-      │
-      ▼
-数据库驱动
-      │
-      ▼
-PostgreSQL
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["FastAPI Router"]
+    n2["Pydantic Schema"]
+    n3["Service 业务层"]
+    n4["Repository 数据访问层"]
+    n5["SQLAlchemy ORM"]
+    n6["数据库驱动"]
+    n7["PostgreSQL"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这里会重点讲清楚一些实际开发中经常遇到的概念：</p>
 <table>
 <thead>

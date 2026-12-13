@@ -29,20 +29,16 @@
 <h3 id="_2">第一部分：核心知识学习</h3>
 <h4 id="python-postgresql">一、Python 如何访问 PostgreSQL？</h4>
 <p>首先建立整个数据库访问体系的认识。</p>
-<div class="codehilite"><pre><code>FastAPI
-   │
-   ▼
-Service 业务逻辑
-   │
-   ▼
-SQLAlchemy
-   │
-   ▼
-数据库驱动 psycopg / asyncpg
-   │
-   ▼
-PostgreSQL
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["FastAPI"]
+    n2["Service 业务逻辑"]
+    n3["SQLAlchemy"]
+    n4["数据库驱动 psycopg / asyncpg"]
+    n5["PostgreSQL"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这些组件分别承担不同的职责。</p>
 <table>
 <thead>
@@ -77,20 +73,20 @@ PostgreSQL
 <h5 id="1">1. 什么是数据库驱动？</h5>
 <p>数据库驱动负责实现 Python 与数据库之间的通信，包括建立连接、发送 SQL、绑定参数、接收查询结果等。</p>
 <p>使用 psycopg 直接访问数据库：</p>
-<div class="codehilite"><pre><code>import psycopg
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">psycopg</span>
 
-with psycopg.connect(
-    &quot;postgresql://user:password@localhost:5432/agenthub&quot;
-) as conn:
+<span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+    <span class="s2">&quot;postgresql://user:password@localhost:5432/agenthub&quot;</span>
+<span class="p">)</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
 
-    with conn.cursor() as cursor:
-        cursor.execute(
-            &quot;SELECT id, name FROM agents WHERE id = %s&quot;,
-            (1001,)
-        )
+    <span class="k">with</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cursor</span><span class="p">:</span>
+        <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+            <span class="s2">&quot;SELECT id, name FROM agents WHERE id = </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span>
+            <span class="p">(</span><span class="mi">1001</span><span class="p">,)</span>
+        <span class="p">)</span>
 
-        result = cursor.fetchone()
-        print(result)
+        <span class="n">result</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
 </code></pre></div>
 <p>这里涉及两个重要对象：</p>
 <table>
@@ -150,7 +146,7 @@ with psycopg.connect(
 </tbody>
 </table>
 <p>对于 FastAPI + PostgreSQL 项目，重点掌握以下两种组合即可：</p>
-<div class="codehilite"><pre><code>同步开发：SQLAlchemy + psycopg
+<div class="codehilite" data-lang="text"><pre><code class="language-text">同步开发：SQLAlchemy + psycopg
 
 异步开发：SQLAlchemy + asyncpg
           或 SQLAlchemy + psycopg 异步接口
@@ -159,17 +155,17 @@ with psycopg.connect(
 <p>ORM（Object Relational Mapping，对象关系映射）是一种将程序中的对象与关系型数据库中的记录建立映射关系的技术。</p>
 <h5 id="1-sql-orm">1. 原生 SQL 与 ORM 的区别</h5>
 <p>使用原生 SQL：</p>
-<div class="codehilite"><pre><code>cursor.execute(
-    &quot;SELECT id, name FROM agents WHERE id = %s&quot;,
-    (1001,)
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+    <span class="s2">&quot;SELECT id, name FROM agents WHERE id = </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span>
+    <span class="p">(</span><span class="mi">1001</span><span class="p">,)</span>
+<span class="p">)</span>
 
-row = cursor.fetchone()
+<span class="n">row</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
 </code></pre></div>
 <p>使用 ORM：</p>
-<div class="codehilite"><pre><code>agent = session.get(Agent, 1001)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agent</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Agent</span><span class="p">,</span> <span class="mi">1001</span><span class="p">)</span>
 
-print(agent.name)
+<span class="nb">print</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
 </code></pre></div>
 <p>ORM 自动将数据库记录转换为 Python 对象。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -191,11 +187,11 @@ print(agent.name)
 <li>数据对象的生命周期与事务管理。</li>
 </ul>
 <p>使用 ORM 后，可以通过操作 Python 对象完成数据库更新。</p>
-<div class="codehilite"><pre><code>agent = session.get(Agent, 1001)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agent</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Agent</span><span class="p">,</span> <span class="mi">1001</span><span class="p">)</span>
 
-agent.name = &quot;ResearchAgent V2&quot;
+<span class="n">agent</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="s2">&quot;ResearchAgent V2&quot;</span>
 
-session.commit()
+<span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
 <p>SQLAlchemy 会跟踪对象属性变化，并在适当时机生成 UPDATE 语句。</p>
 <h5 id="3-sqlalchemy-core-orm">3. SQLAlchemy Core 与 ORM 的区别</h5>
@@ -224,24 +220,24 @@ session.commit()
     n10 --&gt; n11</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Core 更接近 SQL，ORM 更接近 Python 对象。</p>
 <p><strong>Core 写法：</strong></p>
-<div class="codehilite"><pre><code>from sqlalchemy import select
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="n">select</span>
 
-stmt = select(agents_table).where(
-    agents_table.c.id == 1001
-)
+<span class="n">stmt</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">agents_table</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
+    <span class="n">agents_table</span><span class="o">.</span><span class="n">c</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="mi">1001</span>
+<span class="p">)</span>
 
-with engine.connect() as conn:
-    result = conn.execute(stmt)
-    print(result.fetchone())
+<span class="k">with</span> <span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">fetchone</span><span class="p">())</span>
 </code></pre></div>
 <p><strong>ORM 写法：</strong></p>
-<div class="codehilite"><pre><code>from sqlalchemy import select
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="n">select</span>
 
-stmt = select(Agent).where(
-    Agent.id == 1001
-)
+<span class="n">stmt</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">Agent</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
+    <span class="n">Agent</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="mi">1001</span>
+<span class="p">)</span>
 
-agent = session.scalars(stmt).first()
+<span class="n">agent</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
 </code></pre></div>
 <table>
 <thead>
@@ -286,20 +282,20 @@ agent = session.scalars(stmt).first()
 <p>这是 SQLAlchemy 最重要的三个概念，也是本阶段的核心。</p>
 <h5 id="1-engine">1. Engine</h5>
 <p>Engine 是 SQLAlchemy 与数据库交互的核心入口，负责组织数据库连接池、数据库方言和底层驱动。</p>
-<div class="codehilite"><pre><code>import os
-from sqlalchemy import create_engine
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="n">create_engine</span>
 
-engine = create_engine(
-    os.environ[&quot;DATABASE_URL&quot;],
-    pool_size=10,
-    max_overflow=5,
-    pool_pre_ping=True
-)
+<span class="n">engine</span> <span class="o">=</span> <span class="n">create_engine</span><span class="p">(</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;DATABASE_URL&quot;</span><span class="p">],</span>
+    <span class="n">pool_size</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+    <span class="n">max_overflow</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+    <span class="n">pool_pre_ping</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>数据库连接地址的基本格式：</p>
-<div class="codehilite"><pre><code>postgresql+psycopg://user:password@localhost:5432/agenthub
+<div class="codehilite" data-lang="text"><pre><code class="language-text">postgresql+psycopg://user:password@localhost:5432/agenthub
 </code></pre></div>
-<div class="codehilite"><pre><code>postgresql  → 数据库类型
+<div class="codehilite" data-lang="text"><pre><code class="language-text">postgresql  → 数据库类型
 
 psycopg     → 数据库驱动
 
@@ -313,30 +309,30 @@ agenthub    → 数据库名称
 <p>Engine 一般在每个应用进程中长期复用。</p>
 <h5 id="2-connection">2. Connection</h5>
 <p>Connection 表示 SQLAlchemy 对一次数据库连接使用过程的封装。</p>
-<div class="codehilite"><pre><code>from sqlalchemy import text
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="n">text</span>
 
-with engine.connect() as conn:
+<span class="k">with</span> <span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
 
-    result = conn.execute(
-        text(&quot;SELECT NOW()&quot;)
-    )
+    <span class="n">result</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+        <span class="n">text</span><span class="p">(</span><span class="s2">&quot;SELECT NOW()&quot;</span><span class="p">)</span>
+    <span class="p">)</span>
 
-    print(result.scalar_one())
+    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">scalar_one</span><span class="p">())</span>
 </code></pre></div>
 <p>如果需要执行带事务的写入，可以使用：</p>
-<div class="codehilite"><pre><code>with engine.begin() as conn:
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">engine</span><span class="o">.</span><span class="n">begin</span><span class="p">()</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
 
-    conn.execute(
-        text(&quot;&quot;&quot;
-            UPDATE users
-            SET quota = quota + :amount
-            WHERE id = :user_id
-        &quot;&quot;&quot;),
-        {
-            &quot;amount&quot;: 100,
-            &quot;user_id&quot;: 1
-        }
-    )
+    <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+        <span class="n">text</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">            UPDATE users</span>
+<span class="s2">            SET quota = quota + :amount</span>
+<span class="s2">            WHERE id = :user_id</span>
+<span class="s2">        &quot;&quot;&quot;</span><span class="p">),</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;amount&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span>
+            <span class="s2">&quot;user_id&quot;</span><span class="p">:</span> <span class="mi">1</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
 </code></pre></div>
 <p>正常退出时自动提交，发生异常时自动回滚。</p>
 <h5 id="3-session">3. Session</h5>
@@ -349,28 +345,28 @@ with engine.connect() as conn:
 <li>从 Engine 获取数据库连接。</li>
 <li>在适当时机将对象变化转换为 SQL。</li>
 </ul>
-<div class="codehilite"><pre><code>from sqlalchemy.orm import Session
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy.orm</span> <span class="kn">import</span> <span class="n">Session</span>
 
-with Session(engine) as session:
+<span class="k">with</span> <span class="n">Session</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
 
-    agent = session.get(Agent, 1001)
+    <span class="n">agent</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Agent</span><span class="p">,</span> <span class="mi">1001</span><span class="p">)</span>
 
-    agent.name = &quot;New Agent&quot;
+    <span class="n">agent</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="s2">&quot;New Agent&quot;</span>
 
-    session.commit()
+    <span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
 <h5 id="4-sessionmakersession">4. sessionmaker：Session 工厂</h5>
 <p>实际开发中通常不会每次手动配置 Session，而是创建一个统一的 Session 工厂。</p>
-<div class="codehilite"><pre><code>from sqlalchemy.orm import sessionmaker
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy.orm</span> <span class="kn">import</span> <span class="n">sessionmaker</span>
 
-SessionLocal = sessionmaker(
-    bind=engine,
-    expire_on_commit=False
-)
+<span class="n">SessionLocal</span> <span class="o">=</span> <span class="n">sessionmaker</span><span class="p">(</span>
+    <span class="n">bind</span><span class="o">=</span><span class="n">engine</span><span class="p">,</span>
+    <span class="n">expire_on_commit</span><span class="o">=</span><span class="kc">False</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>使用：</p>
-<div class="codehilite"><pre><code>with SessionLocal() as session:
-    agent = session.get(Agent, 1001)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">SessionLocal</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+    <span class="n">agent</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Agent</span><span class="p">,</span> <span class="mi">1001</span><span class="p">)</span>
 </code></pre></div>
 <h5 id="5">5. 三者的整体关系</h5>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -431,60 +427,60 @@ SessionLocal = sessionmaker(
 <h4 id="sqlalchemy-model">四、SQLAlchemy Model：如何定义数据表？</h4>
 <p>使用 SQLAlchemy ORM 时，可以通过 Python 类描述数据库表结构。</p>
 <h5 id="1-base">1. 定义 Base</h5>
-<div class="codehilite"><pre><code>from sqlalchemy.orm import DeclarativeBase
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy.orm</span> <span class="kn">import</span> <span class="n">DeclarativeBase</span>
 
-class Base(DeclarativeBase):
-    pass
+<span class="k">class</span> <span class="nc">Base</span><span class="p">(</span><span class="n">DeclarativeBase</span><span class="p">):</span>
+    <span class="k">pass</span>
 </code></pre></div>
 <p>Base 是所有 ORM 模型的共同基类，同时维护模型对应的数据库元数据信息。</p>
 <h5 id="2-agent">2. 定义 Agent 模型</h5>
-<div class="codehilite"><pre><code>from datetime import datetime
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span>
 
-from sqlalchemy import (
-    BigInteger,
-    Identity,
-    String,
-    DateTime,
-    func
-)
-from sqlalchemy.orm import Mapped, mapped_column
+<span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="p">(</span>
+    <span class="n">BigInteger</span><span class="p">,</span>
+    <span class="n">Identity</span><span class="p">,</span>
+    <span class="n">String</span><span class="p">,</span>
+    <span class="n">DateTime</span><span class="p">,</span>
+    <span class="n">func</span>
+<span class="p">)</span>
+<span class="kn">from</span> <span class="nn">sqlalchemy.orm</span> <span class="kn">import</span> <span class="n">Mapped</span><span class="p">,</span> <span class="n">mapped_column</span>
 
-class Agent(Base):
-    __tablename__ = &quot;agents&quot;
+<span class="k">class</span> <span class="nc">Agent</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
+    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">&quot;agents&quot;</span>
 
-    id: Mapped[int] = mapped_column(
-        BigInteger,
-        Identity(),
-        primary_key=True
-    )
+    <span class="nb">id</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span>
+        <span class="n">BigInteger</span><span class="p">,</span>
+        <span class="n">Identity</span><span class="p">(),</span>
+        <span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
 
-    name: Mapped[str] = mapped_column(
-        String(100),
-        nullable=False
-    )
+    <span class="n">name</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span>
+        <span class="n">String</span><span class="p">(</span><span class="mi">100</span><span class="p">),</span>
+        <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span>
+    <span class="p">)</span>
 
-    status: Mapped[str] = mapped_column(
-        String(20),
-        default=&quot;active&quot;,
-        nullable=False
-    )
+    <span class="n">status</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span>
+        <span class="n">String</span><span class="p">(</span><span class="mi">20</span><span class="p">),</span>
+        <span class="n">default</span><span class="o">=</span><span class="s2">&quot;active&quot;</span><span class="p">,</span>
+        <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span>
+    <span class="p">)</span>
 
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now()
-    )
+    <span class="n">created_at</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="n">datetime</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span>
+        <span class="n">DateTime</span><span class="p">(</span><span class="n">timezone</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+        <span class="n">server_default</span><span class="o">=</span><span class="n">func</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="p">)</span>
 </code></pre></div>
 <p>对应的数据库结构大致为：</p>
-<div class="codehilite"><pre><code>CREATE TABLE agents (
-    id BIGINT GENERATED BY DEFAULT AS IDENTITY
-        PRIMARY KEY,
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">agents</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">GENERATED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">IDENTITY</span>
+<span class="w">        </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
 
-    name VARCHAR(100) NOT NULL,
+<span class="w">    </span><span class="n">name</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
 
-    status VARCHAR(20) NOT NULL,
+<span class="w">    </span><span class="n">status</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
 
-    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
-);
+<span class="w">    </span><span class="n">created_at</span><span class="w"> </span><span class="n">TIMESTAMPTZ</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="p">);</span>
 </code></pre></div>
 <h5 id="3">3. 常见字段定义参数</h5>
 <table>
@@ -526,73 +522,73 @@ class Agent(Base):
 </tbody>
 </table>
 <p>其中 <code>default</code> 和 <code>server_default</code> 的区别非常实用。</p>
-<div class="codehilite"><pre><code># SQLAlchemy提供默认值
-status = mapped_column(default=&quot;pending&quot;)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># SQLAlchemy提供默认值</span>
+<span class="n">status</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="s2">&quot;pending&quot;</span><span class="p">)</span>
 
-# 数据库提供默认值
-status = mapped_column(server_default=&quot;pending&quot;)
+<span class="c1"># 数据库提供默认值</span>
+<span class="n">status</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">server_default</span><span class="o">=</span><span class="s2">&quot;pending&quot;</span><span class="p">)</span>
 </code></pre></div>
 <p>通过原生 SQL 或其他应用直接插入数据库时，数据库仍然能够提供 <code>server_default</code>，但不会自动执行 Python 端的 <code>default</code>。</p>
 <h5 id="4">4. 定义联合索引与约束</h5>
-<div class="codehilite"><pre><code>from sqlalchemy import Index, UniqueConstraint
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="n">Index</span><span class="p">,</span> <span class="n">UniqueConstraint</span>
 
-class Agent(Base):
-    __tablename__ = &quot;agents&quot;
+<span class="k">class</span> <span class="nc">Agent</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
+    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">&quot;agents&quot;</span>
 
-    # 省略字段定义
+    <span class="c1"># 省略字段定义</span>
 
-    __table_args__ = (
-        UniqueConstraint(
-            &quot;tenant_id&quot;,
-            &quot;name&quot;,
-            name=&quot;uq_tenant_agent_name&quot;
-        ),
+    <span class="n">__table_args__</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">UniqueConstraint</span><span class="p">(</span>
+            <span class="s2">&quot;tenant_id&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;name&quot;</span><span class="p">,</span>
+            <span class="n">name</span><span class="o">=</span><span class="s2">&quot;uq_tenant_agent_name&quot;</span>
+        <span class="p">),</span>
 
-        Index(
-            &quot;idx_agent_tenant_status&quot;,
-            &quot;tenant_id&quot;,
-            &quot;status&quot;
-        ),
-    )
+        <span class="n">Index</span><span class="p">(</span>
+            <span class="s2">&quot;idx_agent_tenant_status&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;tenant_id&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;status&quot;</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
 </code></pre></div>
 <p>这样就能够将第二、第三阶段学习的数据库约束和索引直接映射到 Python 模型中。</p>
 <h5 id="5-foreignkey-relationship">5. ForeignKey 与 relationship 的区别</h5>
 <p>例如一个 Agent 对应多个 AgentRun。</p>
-<div class="codehilite"><pre><code>from sqlalchemy import ForeignKey
-from sqlalchemy.orm import relationship
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="n">ForeignKey</span>
+<span class="kn">from</span> <span class="nn">sqlalchemy.orm</span> <span class="kn">import</span> <span class="n">relationship</span>
 
-class Agent(Base):
-    __tablename__ = &quot;agents&quot;
+<span class="k">class</span> <span class="nc">Agent</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
+    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">&quot;agents&quot;</span>
 
-    id: Mapped[int] = mapped_column(
-        BigInteger,
-        primary_key=True
-    )
+    <span class="nb">id</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span>
+        <span class="n">BigInteger</span><span class="p">,</span>
+        <span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
 
-    runs: Mapped[list[&quot;AgentRun&quot;]] = relationship(
-        back_populates=&quot;agent&quot;
-    )
+    <span class="n">runs</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="s2">&quot;AgentRun&quot;</span><span class="p">]]</span> <span class="o">=</span> <span class="n">relationship</span><span class="p">(</span>
+        <span class="n">back_populates</span><span class="o">=</span><span class="s2">&quot;agent&quot;</span>
+    <span class="p">)</span>
 
-class AgentRun(Base):
-    __tablename__ = &quot;agent_runs&quot;
+<span class="k">class</span> <span class="nc">AgentRun</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
+    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">&quot;agent_runs&quot;</span>
 
-    id: Mapped[int] = mapped_column(
-        BigInteger,
-        primary_key=True
-    )
+    <span class="nb">id</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span>
+        <span class="n">BigInteger</span><span class="p">,</span>
+        <span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
 
-    agent_id: Mapped[int] = mapped_column(
-        ForeignKey(&quot;agents.id&quot;)
-    )
+    <span class="n">agent_id</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span>
+        <span class="n">ForeignKey</span><span class="p">(</span><span class="s2">&quot;agents.id&quot;</span><span class="p">)</span>
+    <span class="p">)</span>
 
-    agent: Mapped[&quot;Agent&quot;] = relationship(
-        back_populates=&quot;runs&quot;
-    )
+    <span class="n">agent</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="s2">&quot;Agent&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">relationship</span><span class="p">(</span>
+        <span class="n">back_populates</span><span class="o">=</span><span class="s2">&quot;runs&quot;</span>
+    <span class="p">)</span>
 </code></pre></div>
 <p>之后可以通过 Python 属性访问关联对象：</p>
-<div class="codehilite"><pre><code>agent.runs
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agent</span><span class="o">.</span><span class="n">runs</span>
 
-run.agent
+<span class="n">run</span><span class="o">.</span><span class="n">agent</span>
 </code></pre></div>
 <table>
 <thead>
@@ -616,66 +612,66 @@ run.agent
 <h4 id="sqlalchemy-crud">五、SQLAlchemy 的 CRUD 操作</h4>
 <p>下面统一使用 SQLAlchemy 2.0 ORM 语法。</p>
 <h5 id="1-create">1. Create：插入记录</h5>
-<div class="codehilite"><pre><code>with SessionLocal() as session:
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">SessionLocal</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
 
-    agent = Agent(
-        name=&quot;ResearchAgent&quot;,
-        status=&quot;active&quot;
-    )
+    <span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span>
+        <span class="n">name</span><span class="o">=</span><span class="s2">&quot;ResearchAgent&quot;</span><span class="p">,</span>
+        <span class="n">status</span><span class="o">=</span><span class="s2">&quot;active&quot;</span>
+    <span class="p">)</span>
 
-    session.add(agent)
-    session.commit()
+    <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
+    <span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
 <p>批量添加对象：</p>
-<div class="codehilite"><pre><code>session.add_all([
-    Agent(name=&quot;CodingAgent&quot;),
-    Agent(name=&quot;CustomerAgent&quot;)
-])
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">session</span><span class="o">.</span><span class="n">add_all</span><span class="p">([</span>
+    <span class="n">Agent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;CodingAgent&quot;</span><span class="p">),</span>
+    <span class="n">Agent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;CustomerAgent&quot;</span><span class="p">)</span>
+<span class="p">])</span>
 </code></pre></div>
 <h5 id="2-read">2. Read：查询记录</h5>
 <p>根据主键查询：</p>
-<div class="codehilite"><pre><code>agent = session.get(Agent, 1001)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agent</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Agent</span><span class="p">,</span> <span class="mi">1001</span><span class="p">)</span>
 </code></pre></div>
 <p>根据条件查询：</p>
-<div class="codehilite"><pre><code>from sqlalchemy import select
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="n">select</span>
 
-stmt = select(Agent).where(
-    Agent.status == &quot;active&quot;
-)
+<span class="n">stmt</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">Agent</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
+    <span class="n">Agent</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">&quot;active&quot;</span>
+<span class="p">)</span>
 
-agents = session.scalars(stmt).all()
+<span class="n">agents</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
 </code></pre></div>
 <p>分页查询：</p>
-<div class="codehilite"><pre><code>stmt = (
-    select(Agent)
-    .where(Agent.status == &quot;active&quot;)
-    .order_by(Agent.created_at.desc(), Agent.id.desc())
-    .limit(20)
-    .offset(0)
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">stmt</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">select</span><span class="p">(</span><span class="n">Agent</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">Agent</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">&quot;active&quot;</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">Agent</span><span class="o">.</span><span class="n">created_at</span><span class="o">.</span><span class="n">desc</span><span class="p">(),</span> <span class="n">Agent</span><span class="o">.</span><span class="n">id</span><span class="o">.</span><span class="n">desc</span><span class="p">())</span>
+    <span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">offset</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="p">)</span>
 
-agents = session.scalars(stmt).all()
+<span class="n">agents</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
 </code></pre></div>
 <h5 id="3-executescalarscalars">3. execute、scalar、scalars 有什么区别？</h5>
 <p>这是初学 SQLAlchemy 时特别容易混淆的地方。</p>
-<div class="codehilite"><pre><code>stmt = select(Agent.id, Agent.name)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">stmt</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">Agent</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">Agent</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
 </code></pre></div>
 <p>使用 execute：</p>
-<div class="codehilite"><pre><code>rows = session.execute(stmt).all()
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">rows</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
 </code></pre></div>
 <p>得到类似：</p>
-<div class="codehilite"><pre><code>[(1, &quot;Agent A&quot;), (2, &quot;Agent B&quot;)]
+<div class="codehilite" data-lang="text"><pre><code class="language-text">[(1, &quot;Agent A&quot;), (2, &quot;Agent B&quot;)]
 </code></pre></div>
 <p>使用 scalars：</p>
-<div class="codehilite"><pre><code>values = session.scalars(stmt).all()
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">values</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
 </code></pre></div>
 <p>只提取每行的第一项：</p>
-<div class="codehilite"><pre><code>[1, 2]
+<div class="codehilite" data-lang="text"><pre><code class="language-text">[1, 2]
 </code></pre></div>
 <p>如果查询完整 ORM 对象：</p>
-<div class="codehilite"><pre><code>agents = session.scalars(
-    select(Agent)
-).all()
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agents</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span>
+    <span class="n">select</span><span class="p">(</span><span class="n">Agent</span><span class="p">)</span>
+<span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
 </code></pre></div>
 <p>就会得到 Agent 对象列表。</p>
 <table>
@@ -718,41 +714,41 @@ agents = session.scalars(stmt).all()
 </table>
 <h5 id="4-update">4. Update：修改记录</h5>
 <p>方式一：修改 ORM 对象。</p>
-<div class="codehilite"><pre><code>agent = session.get(Agent, 1001)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agent</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Agent</span><span class="p">,</span> <span class="mi">1001</span><span class="p">)</span>
 
-agent.name = &quot;ResearchAgent V2&quot;
+<span class="n">agent</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="s2">&quot;ResearchAgent V2&quot;</span>
 
-session.commit()
+<span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
 <p>方式二：直接执行 UPDATE。</p>
-<div class="codehilite"><pre><code>from sqlalchemy import update
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="n">update</span>
 
-stmt = (
-    update(Agent)
-    .where(Agent.id == 1001)
-    .values(name=&quot;ResearchAgent V2&quot;)
-)
+<span class="n">stmt</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">update</span><span class="p">(</span><span class="n">Agent</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">Agent</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="mi">1001</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;ResearchAgent V2&quot;</span><span class="p">)</span>
+<span class="p">)</span>
 
-session.execute(stmt)
-session.commit()
+<span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
 <p>对于批量更新、原子状态转换和计数器操作，直接构建 UPDATE 通常更合适。</p>
 <h5 id="5-delete">5. Delete：删除记录</h5>
-<div class="codehilite"><pre><code>agent = session.get(Agent, 1001)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agent</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Agent</span><span class="p">,</span> <span class="mi">1001</span><span class="p">)</span>
 
-if agent is not None:
-    session.delete(agent)
-    session.commit()
+<span class="k">if</span> <span class="n">agent</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">session</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
+    <span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
 <p>批量删除：</p>
-<div class="codehilite"><pre><code>from sqlalchemy import delete
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="n">delete</span>
 
-stmt = delete(Agent).where(
-    Agent.status == &quot;expired&quot;
-)
+<span class="n">stmt</span> <span class="o">=</span> <span class="n">delete</span><span class="p">(</span><span class="n">Agent</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
+    <span class="n">Agent</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">&quot;expired&quot;</span>
+<span class="p">)</span>
 
-session.execute(stmt)
-session.commit()
+<span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
 <h5 id="6-sql-orm">6. 常用 SQL 与 ORM 对照</h5>
 <table>
@@ -814,12 +810,12 @@ session.commit()
 <p>这是本阶段最值得深入理解的内容。</p>
 <h5 id="1-addflushcommitrefreshrollback">1. add、flush、commit、refresh、rollback</h5>
 <p>假设执行：</p>
-<div class="codehilite"><pre><code>agent = Agent(name=&quot;ResearchAgent&quot;)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;ResearchAgent&quot;</span><span class="p">)</span>
 
-session.add(agent)
-session.flush()
-session.commit()
-session.refresh(agent)
+<span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+<span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+<span class="n">session</span><span class="o">.</span><span class="n">refresh</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
 </code></pre></div>
 <p>各个方法的含义如下：</p>
 <table>
@@ -857,86 +853,84 @@ session.refresh(agent)
 </tbody>
 </table>
 <h5 id="2-flush-commit">2. flush 与 commit 的区别</h5>
-<div class="codehilite"><pre><code>agent = Agent(...)
-        │
-        ▼
-session.add(agent)
-        │
-对象进入Session管理
-        │
-        ▼
-session.flush()
-        │
-INSERT已发送到PostgreSQL
-事务尚未提交
-        │
-        ▼
-session.commit()
-        │
-数据库事务正式提交
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["agent = Agent(...)"]
+    n2["session.add(agent)"]
+    n3["对象进入Session管理"]
+    n4["session.flush()"]
+    n5["INSERT已发送到PostgreSQL"]
+    n6["事务尚未提交"]
+    n7["session.commit()"]
+    n8["数据库事务正式提交"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>执行 <code>flush()</code> 后，可以获得数据库生成的主键等信息。</p>
-<div class="codehilite"><pre><code>agent = Agent(name=&quot;ResearchAgent&quot;)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;ResearchAgent&quot;</span><span class="p">)</span>
 
-session.add(agent)
-session.flush()
+<span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
 
-print(agent.id)
+<span class="nb">print</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
 </code></pre></div>
 <p>但此时事务还没有提交，仍然可以回滚。</p>
-<div class="codehilite"><pre><code>session.rollback()
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">session</span><span class="o">.</span><span class="n">rollback</span><span class="p">()</span>
 </code></pre></div>
 <p>如果需要创建 Agent 之后立即创建与其关联的运行记录，可以这样做：</p>
-<div class="codehilite"><pre><code>with SessionLocal.begin() as session:
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">SessionLocal</span><span class="o">.</span><span class="n">begin</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
 
-    agent = Agent(name=&quot;ResearchAgent&quot;)
+    <span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;ResearchAgent&quot;</span><span class="p">)</span>
 
-    session.add(agent)
-    session.flush()
+    <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
+    <span class="n">session</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
 
-    run = AgentRun(
-        agent_id=agent.id
-    )
+    <span class="n">run</span> <span class="o">=</span> <span class="n">AgentRun</span><span class="p">(</span>
+        <span class="n">agent_id</span><span class="o">=</span><span class="n">agent</span><span class="o">.</span><span class="n">id</span>
+    <span class="p">)</span>
 
-    session.add(run)
+    <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">run</span><span class="p">)</span>
 </code></pre></div>
 <p>整个事务正常退出时统一提交。</p>
 <p><code>commit()</code> 本身会先执行必要的 flush，再提交事务。</p>
 <h5 id="3-autoflush">3. Autoflush：自动刷新</h5>
 <p>SQLAlchemy 默认可能在执行 ORM 查询之前，将尚未同步的对象变化自动 flush 到数据库。</p>
 <p>例如：</p>
-<div class="codehilite"><pre><code>agent = Agent(name=&quot;New Agent&quot;)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;New Agent&quot;</span><span class="p">)</span>
 
-session.add(agent)
+<span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
 
-agents = session.scalars(
-    select(Agent)
-).all()
+<span class="n">agents</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span>
+    <span class="n">select</span><span class="p">(</span><span class="n">Agent</span><span class="p">)</span>
+<span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
 </code></pre></div>
 <p>在执行 SELECT 之前，SQLAlchemy 可能先发送 INSERT，使查询能够看到当前事务中新添加的对象。</p>
 <p>因此即使代码中没有显式调用 <code>flush()</code>，SQL 也可能已经被发送到数据库。</p>
 <h5 id="4-identity-map">4. Identity Map：身份映射</h5>
 <p>Session 会维护 ORM 对象与数据库主键之间的映射关系。</p>
-<div class="codehilite"><pre><code>a = session.get(Agent, 1)
-b = session.get(Agent, 1)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">a</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Agent</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Agent</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
 
-print(a is b)
-# 通常为 True
+<span class="nb">print</span><span class="p">(</span><span class="n">a</span> <span class="ow">is</span> <span class="n">b</span><span class="p">)</span>
+<span class="c1"># 通常为 True</span>
 </code></pre></div>
 <p>在同一个 Session 中，同一实体和主键通常对应同一个受管理的 Python 对象。</p>
 <p>这样可以避免同一个数据库实体在内存中出现多个互相冲突的对象副本。</p>
 <p>Identity Map 不是 Redis 那种跨请求查询缓存。普通的条件查询仍然可能向数据库发送 SQL。</p>
 <h5 id="5-unit-of-work">5. Unit of Work：工作单元</h5>
 <p>SQLAlchemy 会跟踪 Session 中对象的变化，在 flush 时统一生成必要的 SQL。</p>
-<div class="codehilite"><pre><code>agent.name = &quot;New Name&quot;
-agent.status = &quot;disabled&quot;
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agent</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="s2">&quot;New Name&quot;</span>
+<span class="n">agent</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="s2">&quot;disabled&quot;</span>
 
-session.add(new_run)
-session.delete(old_config)
+<span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">new_run</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">old_config</span><span class="p">)</span>
 
-session.commit()
+<span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
-<div class="codehilite"><pre><code>Unit of Work
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Unit of Work
 │
 ├── INSERT 新对象
 ├── UPDATE 已修改对象
@@ -979,29 +973,29 @@ session.commit()
 <p>SQLAlchemy 的 Session 会话管理主要建立在 Identity Map、Unit of Work 和事务生命周期之上。[<a href="https://docs.sqlalchemy.org/en/20/tutorial/orm_data_manipulation.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Data Manipulation with the ORM</a>; <a href="https://docs.sqlalchemy.org/en/20/orm/session_state_management.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">State Management</a>; <a href="https://docs.sqlalchemy.org/en/20/orm/session_transaction.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Transactions and Connection Management</a>]</p>
 <h4 id="_3">七、如何正确处理事务异常？</h4>
 <h5 id="1_1">1. 手动管理事务</h5>
-<div class="codehilite"><pre><code>with SessionLocal() as session:
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">SessionLocal</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
 
-    try:
-        session.add(agent)
-        session.add(run)
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
+        <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">run</span><span class="p">)</span>
 
-        session.commit()
+        <span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 
-    except Exception:
-        session.rollback()
-        raise
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+        <span class="n">session</span><span class="o">.</span><span class="n">rollback</span><span class="p">()</span>
+        <span class="k">raise</span>
 </code></pre></div>
 <p>如果数据库操作失败，需要回滚事务，再继续使用 Session。</p>
 <p>例如 PostgreSQL 中某条 SQL 违反唯一约束后，当前事务通常进入失败状态，不能直接继续执行普通 SQL。</p>
 <h5 id="2">2. 使用事务上下文管理器</h5>
 <p>更简洁的写法：</p>
-<div class="codehilite"><pre><code>with SessionLocal.begin() as session:
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">SessionLocal</span><span class="o">.</span><span class="n">begin</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
 
-    session.add(agent)
-    session.add(run)
+    <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
+    <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">run</span><span class="p">)</span>
 </code></pre></div>
 <p>行为：</p>
-<div class="codehilite"><pre><code>进入上下文 → 创建Session和事务
+<div class="codehilite" data-lang="text"><pre><code class="language-text">进入上下文 → 创建Session和事务
 
 正常退出   → commit
 
@@ -1010,91 +1004,91 @@ session.commit()
 最后       → close
 </code></pre></div>
 <p>也可以在已有 Session 上显式开启事务：</p>
-<div class="codehilite"><pre><code>with session.begin():
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">session</span><span class="o">.</span><span class="n">begin</span><span class="p">():</span>
 
-    session.add(agent)
-    session.add(run)
+    <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
+    <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">run</span><span class="p">)</span>
 </code></pre></div>
 <p>这要求当前 Session 尚未开启其他事务。</p>
 <h5 id="3-savepoint">3. SAVEPOINT 与嵌套事务</h5>
 <p>SQLAlchemy 可以通过 <code>begin_nested()</code> 创建数据库保存点。</p>
-<div class="codehilite"><pre><code>with SessionLocal.begin() as session:
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">SessionLocal</span><span class="o">.</span><span class="n">begin</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
 
-    session.add(agent)
+    <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
 
-    try:
-        with session.begin_nested():
-            session.add(optional_config)
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">session</span><span class="o">.</span><span class="n">begin_nested</span><span class="p">():</span>
+            <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">optional_config</span><span class="p">)</span>
 
-    except SomeExpectedError:
-        pass
+    <span class="k">except</span> <span class="n">SomeExpectedError</span><span class="p">:</span>
+        <span class="k">pass</span>
 </code></pre></div>
 <p>如果保存点中的操作失败，可以回滚局部操作，同时保留外层事务。</p>
 <p>这种方式适合批量数据导入过程中处理可独立跳过的冲突记录。</p>
 <h4 id="_4">八、同步数据库访问与异步数据库访问</h4>
 <p>结合之前学习的 Python asyncio，需要理解数据库访问中的同步与异步。</p>
 <h5 id="1_2">1. 同步数据库访问</h5>
-<div class="codehilite"><pre><code>def get_agent(agent_id):
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">get_agent</span><span class="p">(</span><span class="n">agent_id</span><span class="p">):</span>
 
-    with SessionLocal() as session:
-        agent = session.get(Agent, agent_id)
+    <span class="k">with</span> <span class="n">SessionLocal</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+        <span class="n">agent</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Agent</span><span class="p">,</span> <span class="n">agent_id</span><span class="p">)</span>
 
-        return agent.name
+        <span class="k">return</span> <span class="n">agent</span><span class="o">.</span><span class="n">name</span>
 </code></pre></div>
 <p>执行数据库查询时，当前线程需要等待数据库返回结果。</p>
 <h5 id="2_1">2. 异步数据库访问</h5>
 <p>SQLAlchemy 提供 AsyncEngine 和 AsyncSession。</p>
 <p>安装相关依赖：</p>
-<div class="codehilite"><pre><code>pip install sqlalchemy asyncpg
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">pip<span class="w"> </span>install<span class="w"> </span>sqlalchemy<span class="w"> </span>asyncpg
 </code></pre></div>
 <p>创建异步 Engine：</p>
-<div class="codehilite"><pre><code>import os
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">os</span>
 
-from sqlalchemy.ext.asyncio import (
-    create_async_engine,
-    async_sessionmaker
-)
+<span class="kn">from</span> <span class="nn">sqlalchemy.ext.asyncio</span> <span class="kn">import</span> <span class="p">(</span>
+    <span class="n">create_async_engine</span><span class="p">,</span>
+    <span class="n">async_sessionmaker</span>
+<span class="p">)</span>
 
-engine = create_async_engine(
-    os.environ[&quot;DATABASE_URL&quot;],
-    pool_size=10,
-    max_overflow=5,
-    pool_pre_ping=True
-)
+<span class="n">engine</span> <span class="o">=</span> <span class="n">create_async_engine</span><span class="p">(</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;DATABASE_URL&quot;</span><span class="p">],</span>
+    <span class="n">pool_size</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+    <span class="n">max_overflow</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+    <span class="n">pool_pre_ping</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
 
-AsyncSessionLocal = async_sessionmaker(
-    engine,
-    expire_on_commit=False
-)
+<span class="n">AsyncSessionLocal</span> <span class="o">=</span> <span class="n">async_sessionmaker</span><span class="p">(</span>
+    <span class="n">engine</span><span class="p">,</span>
+    <span class="n">expire_on_commit</span><span class="o">=</span><span class="kc">False</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>此时连接地址采用：</p>
-<div class="codehilite"><pre><code>postgresql+asyncpg://user:password@localhost:5432/agenthub
+<div class="codehilite" data-lang="text"><pre><code class="language-text">postgresql+asyncpg://user:password@localhost:5432/agenthub
 </code></pre></div>
 <p>执行异步查询：</p>
-<div class="codehilite"><pre><code>from sqlalchemy import select
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="n">select</span>
 
-async def get_agents():
+<span class="k">async</span> <span class="k">def</span> <span class="nf">get_agents</span><span class="p">():</span>
 
-    async with AsyncSessionLocal() as session:
+    <span class="k">async</span> <span class="k">with</span> <span class="n">AsyncSessionLocal</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
 
-        result = await session.scalars(
-            select(Agent)
-        )
+        <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span>
+            <span class="n">select</span><span class="p">(</span><span class="n">Agent</span><span class="p">)</span>
+        <span class="p">)</span>
 
-        return result.all()
+        <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
 </code></pre></div>
 <p>异步插入：</p>
-<div class="codehilite"><pre><code>async def create_agent(name):
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">create_agent</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
 
-    async with AsyncSessionLocal.begin() as session:
+    <span class="k">async</span> <span class="k">with</span> <span class="n">AsyncSessionLocal</span><span class="o">.</span><span class="n">begin</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
 
-        agent = Agent(name=name)
+        <span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
 
-        session.add(agent)
+        <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
 
-        await session.flush()
+        <span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
 
-        return agent.id
+        <span class="k">return</span> <span class="n">agent</span><span class="o">.</span><span class="n">id</span>
 </code></pre></div>
 <h5 id="3-await">3. 哪些方法需要 await？</h5>
 <table>
@@ -1141,7 +1135,7 @@ async def get_agents():
 </table>
 <p><code>session.add()</code> 只是将对象加入 Session 管理，不需要立即进行网络 I/O，因此不需要 await。</p>
 <h5 id="4_1">4. 异步数据库访问的优势</h5>
-<div class="codehilite"><pre><code>同步模式：
+<div class="codehilite" data-lang="text"><pre><code class="language-text">同步模式：
 
 线程A → 查询数据库 → 阻塞等待 → 获得结果
 
@@ -1164,30 +1158,30 @@ async def get_agents():
 <h5 id="5-asyncsession">5. AsyncSession 能否被多个协程共享？</h5>
 <p>不应该将同一个 AsyncSession 同时交给多个并发协程使用。</p>
 <p>不合理的方式：</p>
-<div class="codehilite"><pre><code>await asyncio.gather(
-    query_a(session),
-    query_b(session),
-    query_c(session)
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
+    <span class="n">query_a</span><span class="p">(</span><span class="n">session</span><span class="p">),</span>
+    <span class="n">query_b</span><span class="p">(</span><span class="n">session</span><span class="p">),</span>
+    <span class="n">query_c</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>更合理的方式：</p>
-<div class="codehilite"><pre><code>async def query_agent(agent_id):
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">query_agent</span><span class="p">(</span><span class="n">agent_id</span><span class="p">):</span>
 
-    async with AsyncSessionLocal() as session:
+    <span class="k">async</span> <span class="k">with</span> <span class="n">AsyncSessionLocal</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
 
-        agent = await session.get(Agent, agent_id)
+        <span class="n">agent</span> <span class="o">=</span> <span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Agent</span><span class="p">,</span> <span class="n">agent_id</span><span class="p">)</span>
 
-        return agent.name if agent else None
+        <span class="k">return</span> <span class="n">agent</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">agent</span> <span class="k">else</span> <span class="kc">None</span>
 
-results = await asyncio.gather(
-    query_agent(1),
-    query_agent(2),
-    query_agent(3)
-)
+<span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
+    <span class="n">query_agent</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span>
+    <span class="n">query_agent</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span>
+    <span class="n">query_agent</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>每个并发任务拥有独立的 Session，因为 Session 内部维护着事务状态、数据库连接和 ORM 对象状态。</p>
 <p>SQLAlchemy 推荐的并发模型是：</p>
-<div class="codehilite"><pre><code>同步：每个并发线程使用独立Session
+<div class="codehilite" data-lang="text"><pre><code class="language-text">同步：每个并发线程使用独立Session
 
 异步：每个并发任务使用独立AsyncSession
 </code></pre></div>
@@ -1196,127 +1190,121 @@ results = await asyncio.gather(
 <p>这是一个值得熟练掌握的实际开发方案。</p>
 <h5 id="1_3">1. 创建数据库模块</h5>
 <p><code>database.py</code>：</p>
-<div class="codehilite"><pre><code>import os
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">os</span>
 
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    create_async_engine,
-    async_sessionmaker
-)
+<span class="kn">from</span> <span class="nn">sqlalchemy.ext.asyncio</span> <span class="kn">import</span> <span class="p">(</span>
+    <span class="n">AsyncSession</span><span class="p">,</span>
+    <span class="n">create_async_engine</span><span class="p">,</span>
+    <span class="n">async_sessionmaker</span>
+<span class="p">)</span>
 
-engine = create_async_engine(
-    os.environ[&quot;DATABASE_URL&quot;],
-    pool_size=10,
-    max_overflow=5,
-    pool_pre_ping=True
-)
+<span class="n">engine</span> <span class="o">=</span> <span class="n">create_async_engine</span><span class="p">(</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;DATABASE_URL&quot;</span><span class="p">],</span>
+    <span class="n">pool_size</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+    <span class="n">max_overflow</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+    <span class="n">pool_pre_ping</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
 
-SessionLocal = async_sessionmaker(
-    engine,
-    expire_on_commit=False
-)
+<span class="n">SessionLocal</span> <span class="o">=</span> <span class="n">async_sessionmaker</span><span class="p">(</span>
+    <span class="n">engine</span><span class="p">,</span>
+    <span class="n">expire_on_commit</span><span class="o">=</span><span class="kc">False</span>
+<span class="p">)</span>
 
-async def get_db():
+<span class="k">async</span> <span class="k">def</span> <span class="nf">get_db</span><span class="p">():</span>
 
-    async with SessionLocal() as session:
-        yield session
+    <span class="k">async</span> <span class="k">with</span> <span class="n">SessionLocal</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+        <span class="k">yield</span> <span class="n">session</span>
 </code></pre></div>
 <p><code>get_db()</code> 是一个数据库依赖函数，用于为请求提供 Session。</p>
 <h5 id="2-fastapi">2. FastAPI 依赖注入</h5>
-<div class="codehilite"><pre><code>from typing import Annotated
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Annotated</span>
 
-from fastapi import Depends, FastAPI, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
+<span class="kn">from</span> <span class="nn">fastapi</span> <span class="kn">import</span> <span class="n">Depends</span><span class="p">,</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">HTTPException</span>
+<span class="kn">from</span> <span class="nn">sqlalchemy.ext.asyncio</span> <span class="kn">import</span> <span class="n">AsyncSession</span>
 
-app = FastAPI()
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
 
-DBSession = Annotated[
-    AsyncSession,
-    Depends(get_db)
-]
+<span class="n">DBSession</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span>
+    <span class="n">AsyncSession</span><span class="p">,</span>
+    <span class="n">Depends</span><span class="p">(</span><span class="n">get_db</span><span class="p">)</span>
+<span class="p">]</span>
 
-@app.get(&quot;/agents/{agent_id}&quot;)
-async def get_agent(
-    agent_id: int,
-    db: DBSession
-):
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/agents/</span><span class="si">{agent_id}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">get_agent</span><span class="p">(</span>
+    <span class="n">agent_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">db</span><span class="p">:</span> <span class="n">DBSession</span>
+<span class="p">):</span>
 
-    agent = await db.get(Agent, agent_id)
+    <span class="n">agent</span> <span class="o">=</span> <span class="k">await</span> <span class="n">db</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Agent</span><span class="p">,</span> <span class="n">agent_id</span><span class="p">)</span>
 
-    if agent is None:
-        raise HTTPException(
-            status_code=404,
-            detail=&quot;Agent not found&quot;
-        )
+    <span class="k">if</span> <span class="n">agent</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span>
+            <span class="n">status_code</span><span class="o">=</span><span class="mi">404</span><span class="p">,</span>
+            <span class="n">detail</span><span class="o">=</span><span class="s2">&quot;Agent not found&quot;</span>
+        <span class="p">)</span>
 
-    return {
-        &quot;id&quot;: agent.id,
-        &quot;name&quot;: agent.name
-    }
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="n">agent</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="n">agent</span><span class="o">.</span><span class="n">name</span>
+    <span class="p">}</span>
 </code></pre></div>
 <p>请求生命周期：</p>
-<div class="codehilite"><pre><code>HTTP Request
-      │
-      ▼
-Depends(get_db)
-      │
-      ▼
-创建AsyncSession
-      │
-      ▼
-执行数据库操作
-      │
-      ▼
-返回结果
-      │
-      ▼
-依赖函数清理Session
-      │
-      ▼
-归还数据库连接
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["HTTP Request"]
+    n2["Depends(get_db)"]
+    n3["创建AsyncSession"]
+    n4["执行数据库操作"]
+    n5["返回结果"]
+    n6["依赖函数清理Session"]
+    n7["归还数据库连接"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>FastAPI 通过带 yield 的依赖函数管理 Session 的创建与清理。[<a href="https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Dependencies with yield</a>]</p>
 <h5 id="3_1">3. 创建数据的接口</h5>
 <p>结合 Pydantic：</p>
-<div class="codehilite"><pre><code>from pydantic import BaseModel, Field
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">pydantic</span> <span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">Field</span>
 
-class AgentCreate(BaseModel):
+<span class="k">class</span> <span class="nc">AgentCreate</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 
-    name: str = Field(
-        min_length=1,
-        max_length=100
-    )
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
+        <span class="n">min_length</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+        <span class="n">max_length</span><span class="o">=</span><span class="mi">100</span>
+    <span class="p">)</span>
 
-class AgentRead(BaseModel):
+<span class="k">class</span> <span class="nc">AgentRead</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 
-    id: int
-    name: str
+    <span class="nb">id</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
 </code></pre></div>
 <p>编写创建接口：</p>
-<div class="codehilite"><pre><code>@app.post(
-    &quot;/agents&quot;,
-    response_model=AgentRead,
-    status_code=201
-)
-async def create_agent(
-    data: AgentCreate,
-    db: DBSession
-):
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span>
+    <span class="s2">&quot;/agents&quot;</span><span class="p">,</span>
+    <span class="n">response_model</span><span class="o">=</span><span class="n">AgentRead</span><span class="p">,</span>
+    <span class="n">status_code</span><span class="o">=</span><span class="mi">201</span>
+<span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">create_agent</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">AgentCreate</span><span class="p">,</span>
+    <span class="n">db</span><span class="p">:</span> <span class="n">DBSession</span>
+<span class="p">):</span>
 
-    async with db.begin():
+    <span class="k">async</span> <span class="k">with</span> <span class="n">db</span><span class="o">.</span><span class="n">begin</span><span class="p">():</span>
 
-        agent = Agent(name=data.name)
+        <span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
 
-        db.add(agent)
+        <span class="n">db</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
 
-        await db.flush()
+        <span class="k">await</span> <span class="n">db</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
 
-        result = AgentRead(
-            id=agent.id,
-            name=agent.name
-        )
+        <span class="n">result</span> <span class="o">=</span> <span class="n">AgentRead</span><span class="p">(</span>
+            <span class="nb">id</span><span class="o">=</span><span class="n">agent</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+            <span class="n">name</span><span class="o">=</span><span class="n">agent</span><span class="o">.</span><span class="n">name</span>
+        <span class="p">)</span>
 
-    return result
+    <span class="k">return</span> <span class="n">result</span>
 </code></pre></div>
 <p>这里在返回响应之前已经完成事务提交。</p>
 <h5 id="4-pydantic-model-orm-model">4. Pydantic Model 与 ORM Model 的区别</h5>
@@ -1396,36 +1384,32 @@ async def create_agent(
 <p>普通同步数据库操作放在 <code>async def</code> 中直接执行，会阻塞事件循环，因此异步接口通常配合异步驱动。</p>
 <h5 id="6-agent-session">6. Agent 流式响应与数据库 Session</h5>
 <p>Agent 项目经常使用 SSE 或 StreamingResponse 实现流式输出。</p>
-<div class="codehilite"><pre><code>读取Agent配置
-      │
-      ▼
-结束数据库访问
-      │
-      ▼
-调用LLM
-      │
-      ▼
-持续流式输出Token
-      │
-      ▼
-独立短事务保存最终结果
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["读取Agent配置"]
+    n2["结束数据库访问"]
+    n3["调用LLM"]
+    n4["持续流式输出Token"]
+    n5["独立短事务保存最终结果"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>不要在整个模型流式生成过程中持续占用数据库事务和连接。</p>
 <p>后台任务也应创建自己的 Session，而不是长期使用已经结束的 HTTP 请求所创建的 Session。</p>
 <h4 id="connection-pool">十、数据库连接池（Connection Pool）</h4>
 <p>连接池是实际 Python 后端开发中的重要性能组件。</p>
 <h5 id="1_4">1. 为什么需要连接池？</h5>
 <p>如果每次请求都重新建立数据库连接：</p>
-<div class="codehilite"><pre><code>HTTP请求
-   │
-建立TCP连接
-   │
-数据库身份认证
-   │
-执行SQL
-   │
-关闭连接
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["HTTP请求"]
+    n2["建立TCP连接"]
+    n3["数据库身份认证"]
+    n4["执行SQL"]
+    n5["关闭连接"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>大量请求会产生重复的连接建立和认证开销。</p>
 <p>连接池通过预留和复用数据库连接，降低这种成本。</p>
 <table>
@@ -1444,15 +1428,15 @@ async def create_agent(
 </tbody>
 </table>
 <h5 id="2-sqlalchemy">2. SQLAlchemy 连接池参数</h5>
-<div class="codehilite"><pre><code>engine = create_async_engine(
-    DATABASE_URL,
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">engine</span> <span class="o">=</span> <span class="n">create_async_engine</span><span class="p">(</span>
+    <span class="n">DATABASE_URL</span><span class="p">,</span>
 
-    pool_size=10,
-    max_overflow=5,
-    pool_timeout=10,
-    pool_recycle=1800,
-    pool_pre_ping=True
-)
+    <span class="n">pool_size</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+    <span class="n">max_overflow</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+    <span class="n">pool_timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+    <span class="n">pool_recycle</span><span class="o">=</span><span class="mi">1800</span><span class="p">,</span>
+    <span class="n">pool_pre_ping</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
 </code></pre></div>
 <table>
 <thead>
@@ -1488,10 +1472,10 @@ async def create_agent(
 <p>连接一般按需创建。Session 释放连接时，常规连接会归还连接池供其他任务使用。[<a href="https://docs.sqlalchemy.org/en/20/core/pooling.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Connection Pooling</a>; <a href="https://docs.sqlalchemy.org/en/20/core/engines.html?highlight=database&amp;utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Engine Configuration</a>]</p>
 <h5 id="3-worker">3. 多 Worker 的连接数量</h5>
 <p>假设 FastAPI 配置为：</p>
-<div class="codehilite"><pre><code>uvicorn main:app --workers 4
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">uvicorn<span class="w"> </span>main:app<span class="w"> </span>--workers<span class="w"> </span><span class="m">4</span>
 </code></pre></div>
 <p>每个 Worker 拥有独立 Engine：</p>
-<div class="codehilite"><pre><code>Worker 1：10 + 5 = 15
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Worker 1：10 + 5 = 15
 
 Worker 2：10 + 5 = 15
 
@@ -1504,7 +1488,7 @@ Worker 4：10 + 5 = 15
 <p>如果还有 Celery Worker、评测服务和其他后台进程，需要将它们的连接池容量一同计算。</p>
 <h5 id="4_2">4. 连接池耗尽怎么办？</h5>
 <p>假设连接池最大支持 15 个连接，但有 100 个并发任务需要访问数据库。</p>
-<div class="codehilite"><pre><code>前15个任务 → 获取连接
+<div class="codehilite" data-lang="text"><pre><code class="language-text">前15个任务 → 获取连接
 
 剩余85个任务 → 等待连接释放
 
@@ -1548,18 +1532,16 @@ Worker 4：10 + 5 = 15
 <p>连接池并不是越大越好。数据库的 CPU、内存、锁竞争和连接处理能力都是有限的。</p>
 <h5 id="5-pgbouncer">5. PgBouncer 是什么？</h5>
 <p>PgBouncer 是 PostgreSQL 专用的轻量级连接池代理。</p>
-<div class="codehilite"><pre><code>多个FastAPI实例
-       │
-多个Celery Worker
-       │
-       ▼
-   PgBouncer
-       │
-有限数量的数据库连接
-       │
-       ▼
-   PostgreSQL
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["多个FastAPI实例"]
+    n2["多个Celery Worker"]
+    n3["PgBouncer"]
+    n4["有限数量的数据库连接"]
+    n5["PostgreSQL"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -1612,26 +1594,26 @@ Worker 4：10 + 5 = 15
 <p>这个过程称为 Migration（数据库迁移）。</p>
 <h5 id="2-orm-model">2. 为什么不能只修改 ORM Model？</h5>
 <p>例如修改 Python 模型：</p>
-<div class="codehilite"><pre><code>class Agent(Base):
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">class</span> <span class="nc">Agent</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
 
-    # 原来的字段...
+    <span class="c1"># 原来的字段...</span>
 
-    tenant_id: Mapped[int] = mapped_column(
-        BigInteger
-    )
+    <span class="n">tenant_id</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span>
+        <span class="n">BigInteger</span>
+    <span class="p">)</span>
 </code></pre></div>
 <p>Python 模型修改后，数据库中的表不会自动增加字段。</p>
 <p>需要执行：</p>
-<div class="codehilite"><pre><code>ALTER TABLE agents
-ADD COLUMN tenant_id BIGINT;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">agents</span>
+<span class="k">ADD</span><span class="w"> </span><span class="k">COLUMN</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="p">;</span>
 </code></pre></div>
 <p>Alembic 就是负责管理这些数据库结构变化的工具。</p>
 <h5 id="3-alembic">3. Alembic 的基本使用</h5>
 <p>安装：</p>
-<div class="codehilite"><pre><code>pip install alembic
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">pip<span class="w"> </span>install<span class="w"> </span>alembic
 </code></pre></div>
 <p>初始化异步项目的迁移环境：</p>
-<div class="codehilite"><pre><code>alembic init -t async alembic
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">alembic<span class="w"> </span>init<span class="w"> </span>-t<span class="w"> </span>async<span class="w"> </span>alembic
 </code></pre></div>
 <p>目录结构：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -1651,41 +1633,41 @@ ADD COLUMN tenant_id BIGINT;
     n8["alembic.ini"]
     n1 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>在 <code>env.py</code> 中配置数据库连接以及 Model 元数据：</p>
-<div class="codehilite"><pre><code>from app.models import Base
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">app.models</span> <span class="kn">import</span> <span class="n">Base</span>
 
-target_metadata = Base.metadata
+<span class="n">target_metadata</span> <span class="o">=</span> <span class="n">Base</span><span class="o">.</span><span class="n">metadata</span>
 </code></pre></div>
 <p>还需要确保所有 ORM 模型已经正确导入。</p>
 <p>自动生成迁移脚本：</p>
-<div class="codehilite"><pre><code>alembic revision --autogenerate -m &quot;add tenant id&quot;
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">alembic<span class="w"> </span>revision<span class="w"> </span>--autogenerate<span class="w"> </span>-m<span class="w"> </span><span class="s2">&quot;add tenant id&quot;</span>
 </code></pre></div>
 <p>执行迁移：</p>
-<div class="codehilite"><pre><code>alembic upgrade head
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">alembic<span class="w"> </span>upgrade<span class="w"> </span>head
 </code></pre></div>
 <h5 id="4_3">4. 迁移文件是什么样的？</h5>
-<div class="codehilite"><pre><code>from alembic import op
-import sqlalchemy as sa
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">alembic</span> <span class="kn">import</span> <span class="n">op</span>
+<span class="kn">import</span> <span class="nn">sqlalchemy</span> <span class="k">as</span> <span class="nn">sa</span>
 
-revision = &quot;abc123&quot;
-down_revision = &quot;abc122&quot;
+<span class="n">revision</span> <span class="o">=</span> <span class="s2">&quot;abc123&quot;</span>
+<span class="n">down_revision</span> <span class="o">=</span> <span class="s2">&quot;abc122&quot;</span>
 
-def upgrade():
+<span class="k">def</span> <span class="nf">upgrade</span><span class="p">():</span>
 
-    op.add_column(
-        &quot;agents&quot;,
-        sa.Column(
-            &quot;tenant_id&quot;,
-            sa.BigInteger(),
-            nullable=True
-        )
-    )
+    <span class="n">op</span><span class="o">.</span><span class="n">add_column</span><span class="p">(</span>
+        <span class="s2">&quot;agents&quot;</span><span class="p">,</span>
+        <span class="n">sa</span><span class="o">.</span><span class="n">Column</span><span class="p">(</span>
+            <span class="s2">&quot;tenant_id&quot;</span><span class="p">,</span>
+            <span class="n">sa</span><span class="o">.</span><span class="n">BigInteger</span><span class="p">(),</span>
+            <span class="n">nullable</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
 
-def downgrade():
+<span class="k">def</span> <span class="nf">downgrade</span><span class="p">():</span>
 
-    op.drop_column(
-        &quot;agents&quot;,
-        &quot;tenant_id&quot;
-    )
+    <span class="n">op</span><span class="o">.</span><span class="n">drop_column</span><span class="p">(</span>
+        <span class="s2">&quot;agents&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;tenant_id&quot;</span>
+    <span class="p">)</span>
 </code></pre></div>
 <table>
 <thead>
@@ -1706,7 +1688,7 @@ def downgrade():
 </tbody>
 </table>
 <p>Alembic 通过 revision 以及 down_revision 维护迁移版本之间的依赖关系。</p>
-<div class="codehilite"><pre><code>Initial → Revision 001 → Revision 002 → Revision 003
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Initial → Revision 001 → Revision 002 → Revision 003
                                             │
                                           HEAD
 </code></pre></div>
@@ -1751,7 +1733,7 @@ def downgrade():
 </tbody>
 </table>
 <h5 id="6-create_all-alembic">6. create_all 与 Alembic 的区别</h5>
-<div class="codehilite"><pre><code>Base.metadata.create_all(engine)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">Base</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">create_all</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>
 </code></pre></div>
 <p><code>create_all()</code> 主要负责创建不存在的表及相关对象，不负责完整维护已有数据库结构的演进。</p>
 <table>
@@ -1799,34 +1781,34 @@ def downgrade():
 <p>例如给已经存在 100 万条记录的表增加一个 NOT NULL 字段。</p>
 <p>直接增加非空字段可能因为旧数据没有对应值而失败，某些结构修改还可能产生较长的锁等待。</p>
 <p>可以拆分为多个阶段：</p>
-<div class="codehilite"><pre><code>第一步：新增允许NULL的字段
-              │
-第二步：部署兼容新旧结构的代码
-              │
-第三步：分批回填历史数据
-              │
-第四步：验证数据完整性
-              │
-第五步：增加NOT NULL约束
-              │
-第六步：清理旧字段或旧逻辑
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["第一步：新增允许NULL的字段"]
+    n2["第二步：部署兼容新旧结构的代码"]
+    n3["第三步：分批回填历史数据"]
+    n4["第四步：验证数据完整性"]
+    n5["第五步：增加NOT NULL约束"]
+    n6["第六步：清理旧字段或旧逻辑"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这种渐进式迁移方式称为 Expand and Contract（扩展与收缩）。</p>
 <p>Alembic 的 autogenerate 主要用于生成候选迁移脚本。字段重命名、数据回填、部分约束修改等操作仍然需要人工检查和补充。降级脚本也不会自动恢复已经丢失的数据。[<a href="https://alembic.sqlalchemy.org/en/latest/autogenerate.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Auto Generating Migrations</a>]</p>
 <h4 id="n1">十二、N+1 查询问题、懒加载与预加载</h4>
 <p>这是 ORM 面试中最常见的性能问题。</p>
 <h5 id="1-n1">1. 什么是 N+1 查询？</h5>
 <p>假设需要查询 100 个 Agent，以及每个 Agent 对应的运行记录。</p>
-<div class="codehilite"><pre><code>agents = session.scalars(
-    select(Agent)
-).all()
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agents</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span>
+    <span class="n">select</span><span class="p">(</span><span class="n">Agent</span><span class="p">)</span>
+<span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
 
-for agent in agents:
+<span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">agents</span><span class="p">:</span>
 
-    print(agent.runs)
+    <span class="nb">print</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">runs</span><span class="p">)</span>
 </code></pre></div>
 <p>如果 <code>runs</code> 使用普通懒加载策略，就可能产生：</p>
-<div class="codehilite"><pre><code>第一次SQL：
+<div class="codehilite" data-lang="text"><pre><code class="language-text">第一次SQL：
 
 SELECT * FROM agents;
 
@@ -1846,39 +1828,39 @@ SELECT * FROM agent_runs WHERE agent_id = 100;
 <p>它的主要开销来自大量额外的数据库查询和网络往返。</p>
 <h5 id="2-lazy-loading">2. Lazy Loading：懒加载</h5>
 <p>懒加载指只有真正访问关联对象时，才发送数据库查询。</p>
-<div class="codehilite"><pre><code>agent = session.get(Agent, 1)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agent</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Agent</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
 
-# 访问时才加载关联记录
-runs = agent.runs
+<span class="c1"># 访问时才加载关联记录</span>
+<span class="n">runs</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">runs</span>
 </code></pre></div>
 <p>优点是按需获取数据，缺点是循环访问关联属性时容易产生 N+1 查询。</p>
 <h5 id="3-selectinload">3. selectinload：批量预加载</h5>
-<div class="codehilite"><pre><code>from sqlalchemy.orm import selectinload
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy.orm</span> <span class="kn">import</span> <span class="n">selectinload</span>
 
-stmt = select(Agent).options(
-    selectinload(Agent.runs)
-)
+<span class="n">stmt</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">Agent</span><span class="p">)</span><span class="o">.</span><span class="n">options</span><span class="p">(</span>
+    <span class="n">selectinload</span><span class="p">(</span><span class="n">Agent</span><span class="o">.</span><span class="n">runs</span><span class="p">)</span>
+<span class="p">)</span>
 
-agents = session.scalars(stmt).all()
+<span class="n">agents</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
 </code></pre></div>
 <p>通常执行：</p>
-<div class="codehilite"><pre><code>SELECT * FROM agents;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">agents</span><span class="p">;</span>
 </code></pre></div>
 <p>再批量查询关联数据：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE agent_id IN (1, 2, 3, ...);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">agent_id</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="p">...);</span>
 </code></pre></div>
 <p>原本 101 次查询可以减少到约 2 次，较大的结果集可能分批执行关联查询。</p>
 <p>这种方式特别适合一对多集合的加载。</p>
 <h5 id="4-joinedload">4. joinedload：连接预加载</h5>
-<div class="codehilite"><pre><code>from sqlalchemy.orm import joinedload
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy.orm</span> <span class="kn">import</span> <span class="n">joinedload</span>
 
-stmt = select(Agent).options(
-    joinedload(Agent.runs)
-)
+<span class="n">stmt</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">Agent</span><span class="p">)</span><span class="o">.</span><span class="n">options</span><span class="p">(</span>
+    <span class="n">joinedload</span><span class="p">(</span><span class="n">Agent</span><span class="o">.</span><span class="n">runs</span><span class="p">)</span>
+<span class="p">)</span>
 
-agents = session.scalars(stmt).unique().all()
+<span class="n">agents</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span><span class="o">.</span><span class="n">unique</span><span class="p">()</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
 </code></pre></div>
 <p>通过 JOIN 在同一条 SQL 中加载关联数据。</p>
 <p>对于一对多、多对多集合，JOIN 可能产生重复的父记录，因此需要 <code>unique()</code> 对 ORM 实体进行去重。</p>
@@ -1912,19 +1894,19 @@ agents = session.scalars(stmt).unique().all()
 <p>SQLAlchemy 还提供 <code>raiseload()</code>，可以在发生不希望出现的关系懒加载时直接抛出异常。[<a href="https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Relationship Loading Techniques</a>; <a href="https://docs.sqlalchemy.org/en/20/orm/relationship_api.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Relationships API</a>]</p>
 <h5 id="6-orm-missinggreenlet">6. 异步 ORM 中的 MissingGreenlet</h5>
 <p>在异步 SQLAlchemy 中，访问尚未加载的关系属性：</p>
-<div class="codehilite"><pre><code>agent.runs
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">agent</span><span class="o">.</span><span class="n">runs</span>
 </code></pre></div>
 <p>可能触发隐式数据库 I/O。</p>
 <p>由于普通属性访问没有显式 await，就可能出现 <code>MissingGreenlet</code> 等异常。</p>
 <p>常见解决方案：</p>
-<div class="codehilite"><pre><code>stmt = select(Agent).options(
-    selectinload(Agent.runs)
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">stmt</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">Agent</span><span class="p">)</span><span class="o">.</span><span class="n">options</span><span class="p">(</span>
+    <span class="n">selectinload</span><span class="p">(</span><span class="n">Agent</span><span class="o">.</span><span class="n">runs</span><span class="p">)</span>
+<span class="p">)</span>
 
-agents = (await session.scalars(stmt)).all()
+<span class="n">agents</span> <span class="o">=</span> <span class="p">(</span><span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">stmt</span><span class="p">))</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
 </code></pre></div>
 <p>同时在 AsyncSession 中常设置：</p>
-<div class="codehilite"><pre><code>expire_on_commit=False
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">expire_on_commit</span><span class="o">=</span><span class="kc">False</span>
 </code></pre></div>
 <p>避免提交事务后，已加载的普通属性因为自动失效而在访问时触发隐式查询。</p>
 <p>这只改变对象的过期策略。如果需要获得数据库中的最新值，可以显式使用 <code>refresh()</code>。[<a href="https://docs.sqlalchemy.org/en/21/orm/extensions/asyncio.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Asynchronous I/O (asyncio)</a>; <a href="https://docs.sqlalchemy.org/en/14/orm/extensions/asyncio.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Asynchronous I/O (asyncio)</a>]</p>
@@ -1933,32 +1915,32 @@ agents = (await session.scalars(stmt)).all()
 <h5 id="1-sql">1. 什么是 SQL 注入？</h5>
 <p>SQL 注入指用户输入被直接拼接到 SQL 结构中，使输入内容能够改变原本的查询逻辑。</p>
 <p>错误写法：</p>
-<div class="codehilite"><pre><code>sql = f&quot;&quot;&quot;
-SELECT *
-FROM users
-WHERE email = &#39;{email}&#39;
-&quot;&quot;&quot;
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">sql</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">SELECT *</span>
+<span class="s2">FROM users</span>
+<span class="s2">WHERE email = &#39;</span><span class="si">{</span><span class="n">email</span><span class="si">}</span><span class="s2">&#39;</span>
+<span class="s2">&quot;&quot;&quot;</span>
 
-session.execute(text(sql))
+<span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="n">sql</span><span class="p">))</span>
 </code></pre></div>
 <p>这里将用户提供的 email 直接拼接进 SQL。</p>
 <h5 id="2_2">2. 参数化查询</h5>
 <p>正确写法：</p>
-<div class="codehilite"><pre><code>from sqlalchemy import text
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="n">text</span>
 
-stmt = text(&quot;&quot;&quot;
-    SELECT *
-    FROM users
-    WHERE email = :email
-&quot;&quot;&quot;)
+<span class="n">stmt</span> <span class="o">=</span> <span class="n">text</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    SELECT *</span>
+<span class="s2">    FROM users</span>
+<span class="s2">    WHERE email = :email</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
 
-result = session.execute(
-    stmt,
-    {&quot;email&quot;: email}
-)
+<span class="n">result</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+    <span class="n">stmt</span><span class="p">,</span>
+    <span class="p">{</span><span class="s2">&quot;email&quot;</span><span class="p">:</span> <span class="n">email</span><span class="p">}</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>核心思想：</p>
-<div class="codehilite"><pre><code>SQL语句结构
+<div class="codehilite" data-lang="text"><pre><code class="language-text">SQL语句结构
 
         与
 
@@ -1967,152 +1949,152 @@ result = session.execute(
 分离处理
 </code></pre></div>
 <p>ORM 查询同样可以自动进行参数绑定：</p>
-<div class="codehilite"><pre><code>stmt = select(User).where(
-    User.email == email
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">stmt</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">User</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
+    <span class="n">User</span><span class="o">.</span><span class="n">email</span> <span class="o">==</span> <span class="n">email</span>
+<span class="p">)</span>
 </code></pre></div>
 <h5 id="3_2">3. 动态排序字段如何处理？</h5>
 <p>参数绑定主要用于数据值，表名、列名、排序方向等 SQL 结构通常需要通过白名单控制。</p>
-<div class="codehilite"><pre><code>allowed_columns = {
-    &quot;created_at&quot;: Agent.created_at,
-    &quot;name&quot;: Agent.name
-}
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">allowed_columns</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;created_at&quot;</span><span class="p">:</span> <span class="n">Agent</span><span class="o">.</span><span class="n">created_at</span><span class="p">,</span>
+    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="n">Agent</span><span class="o">.</span><span class="n">name</span>
+<span class="p">}</span>
 
-column = allowed_columns.get(sort_by)
+<span class="n">column</span> <span class="o">=</span> <span class="n">allowed_columns</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">sort_by</span><span class="p">)</span>
 
-if column is None:
-    raise ValueError(&quot;Invalid sort field&quot;)
+<span class="k">if</span> <span class="n">column</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Invalid sort field&quot;</span><span class="p">)</span>
 
-stmt = select(Agent).order_by(
-    column.desc()
-)
+<span class="n">stmt</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">Agent</span><span class="p">)</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span>
+    <span class="n">column</span><span class="o">.</span><span class="n">desc</span><span class="p">()</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>对于 Agent 系统中能够生成 SQL 的工具，还需要结合只读数据库角色、Schema 访问限制、执行超时、返回行数限制和工具权限控制。</p>
 <p>这与 AgentHub 的工具派发层策略执行机制属于同一种安全设计思想：在真实操作执行之前，由可信系统强制实施访问规则。</p>
 <h4 id="sqlalchemy-jsonb-postgresql">十四、SQLAlchemy 中的 JSONB 与 PostgreSQL 特色功能</h4>
 <p>前面学习过 PostgreSQL JSONB、UPSERT 和原子条件更新，现在将这些功能映射到 Python。</p>
 <h5 id="1-jsonb">1. JSONB 字段</h5>
-<div class="codehilite"><pre><code>from sqlalchemy.dialects.postgresql import JSONB
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy.dialects.postgresql</span> <span class="kn">import</span> <span class="n">JSONB</span>
 
-class ToolCall(Base):
+<span class="k">class</span> <span class="nc">ToolCall</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
 
-    __tablename__ = &quot;tool_calls&quot;
+    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">&quot;tool_calls&quot;</span>
 
-    id: Mapped[int] = mapped_column(
-        primary_key=True
-    )
+    <span class="nb">id</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span>
+        <span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
 
-    arguments: Mapped[dict] = mapped_column(
-        JSONB,
-        nullable=False
-    )
+    <span class="n">arguments</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span>
+        <span class="n">JSONB</span><span class="p">,</span>
+        <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span>
+    <span class="p">)</span>
 </code></pre></div>
 <p>保存数据：</p>
-<div class="codehilite"><pre><code>call = ToolCall(
-    arguments={
-        &quot;query&quot;: &quot;Redis&quot;,
-        &quot;top_k&quot;: 10
-    }
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">call</span> <span class="o">=</span> <span class="n">ToolCall</span><span class="p">(</span>
+    <span class="n">arguments</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">&quot;query&quot;</span><span class="p">:</span> <span class="s2">&quot;Redis&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;top_k&quot;</span><span class="p">:</span> <span class="mi">10</span>
+    <span class="p">}</span>
+<span class="p">)</span>
 
-session.add(call)
-session.commit()
+<span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">call</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
 <p>查询 JSONB：</p>
-<div class="codehilite"><pre><code>stmt = select(ToolCall).where(
-    ToolCall.arguments.contains(
-        {&quot;top_k&quot;: 10}
-    )
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">stmt</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">ToolCall</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
+    <span class="n">ToolCall</span><span class="o">.</span><span class="n">arguments</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">&quot;top_k&quot;</span><span class="p">:</span> <span class="mi">10</span><span class="p">}</span>
+    <span class="p">)</span>
+<span class="p">)</span>
 </code></pre></div>
 <h5 id="2-jsonb">2. JSONB 原地修改问题</h5>
 <p>以下修改可能不会被普通 JSONB ORM 属性自动识别：</p>
-<div class="codehilite"><pre><code>call.arguments[&quot;top_k&quot;] = 20
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">call</span><span class="o">.</span><span class="n">arguments</span><span class="p">[</span><span class="s2">&quot;top_k&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mi">20</span>
 </code></pre></div>
 <p>一种简单的解决方案是重新赋值：</p>
-<div class="codehilite"><pre><code>call.arguments = {
-    **call.arguments,
-    &quot;top_k&quot;: 20
-}
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">call</span><span class="o">.</span><span class="n">arguments</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="o">**</span><span class="n">call</span><span class="o">.</span><span class="n">arguments</span><span class="p">,</span>
+    <span class="s2">&quot;top_k&quot;</span><span class="p">:</span> <span class="mi">20</span>
+<span class="p">}</span>
 </code></pre></div>
 <p>也可以使用 MutableDict：</p>
-<div class="codehilite"><pre><code>from sqlalchemy.ext.mutable import MutableDict
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy.ext.mutable</span> <span class="kn">import</span> <span class="n">MutableDict</span>
 
-arguments: Mapped[dict] = mapped_column(
-    MutableDict.as_mutable(JSONB)
-)
+<span class="n">arguments</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span>
+    <span class="n">MutableDict</span><span class="o">.</span><span class="n">as_mutable</span><span class="p">(</span><span class="n">JSONB</span><span class="p">)</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>MutableDict 可以跟踪字典顶层的原地修改。对于嵌套对象的深层修改，还需要额外的变更跟踪或重新赋值。[<a href="https://docs.sqlalchemy.org/en/20/dialects/postgresql.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL</a>; <a href="https://docs.sqlalchemy.org/en/20/orm/extensions/mutable.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Mutation Tracking</a>]</p>
 <h5 id="3-postgresql-upsert">3. PostgreSQL UPSERT</h5>
-<div class="codehilite"><pre><code>from sqlalchemy.dialects.postgresql import insert
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy.dialects.postgresql</span> <span class="kn">import</span> <span class="n">insert</span>
 
-stmt = insert(TaskRequest).values(
-    tenant_id=1001,
-    idempotency_key=&quot;request_001&quot;,
-    status=&quot;pending&quot;
-)
+<span class="n">stmt</span> <span class="o">=</span> <span class="n">insert</span><span class="p">(</span><span class="n">TaskRequest</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">(</span>
+    <span class="n">tenant_id</span><span class="o">=</span><span class="mi">1001</span><span class="p">,</span>
+    <span class="n">idempotency_key</span><span class="o">=</span><span class="s2">&quot;request_001&quot;</span><span class="p">,</span>
+    <span class="n">status</span><span class="o">=</span><span class="s2">&quot;pending&quot;</span>
+<span class="p">)</span>
 
-stmt = stmt.on_conflict_do_nothing(
-    index_elements=[
-        &quot;tenant_id&quot;,
-        &quot;idempotency_key&quot;
-    ]
-).returning(TaskRequest.id)
+<span class="n">stmt</span> <span class="o">=</span> <span class="n">stmt</span><span class="o">.</span><span class="n">on_conflict_do_nothing</span><span class="p">(</span>
+    <span class="n">index_elements</span><span class="o">=</span><span class="p">[</span>
+        <span class="s2">&quot;tenant_id&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;idempotency_key&quot;</span>
+    <span class="p">]</span>
+<span class="p">)</span><span class="o">.</span><span class="n">returning</span><span class="p">(</span><span class="n">TaskRequest</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
 
-result = await session.execute(stmt)
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span>
 
-task_id = result.scalar_one_or_none()
+<span class="n">task_id</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">scalar_one_or_none</span><span class="p">()</span>
 </code></pre></div>
 <p>对应 SQL：</p>
-<div class="codehilite"><pre><code>INSERT INTO task_requests (...)
-VALUES (...)
-ON CONFLICT (tenant_id, idempotency_key)
-DO NOTHING
-RETURNING id;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">task_requests</span><span class="w"> </span><span class="p">(...)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(...)</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">CONFLICT</span><span class="w"> </span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span><span class="w"> </span><span class="n">idempotency_key</span><span class="p">)</span>
+<span class="k">DO</span><span class="w"> </span><span class="k">NOTHING</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
 </code></pre></div>
 <p>这需要数据库中已经建立对应的唯一约束或可匹配的唯一索引。</p>
 <h5 id="4_4">4. 原子条件更新</h5>
 <p>多个 Worker 竞争任务：</p>
-<div class="codehilite"><pre><code>from sqlalchemy import update
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="n">update</span>
 
-stmt = (
-    update(AgentRun)
+<span class="n">stmt</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">update</span><span class="p">(</span><span class="n">AgentRun</span><span class="p">)</span>
 
-    .where(
-        AgentRun.id == run_id,
-        AgentRun.status == &quot;pending&quot;
-    )
+    <span class="o">.</span><span class="n">where</span><span class="p">(</span>
+        <span class="n">AgentRun</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">run_id</span><span class="p">,</span>
+        <span class="n">AgentRun</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">&quot;pending&quot;</span>
+    <span class="p">)</span>
 
-    .values(
-        status=&quot;running&quot;,
-        worker_id=worker_id
-    )
+    <span class="o">.</span><span class="n">values</span><span class="p">(</span>
+        <span class="n">status</span><span class="o">=</span><span class="s2">&quot;running&quot;</span><span class="p">,</span>
+        <span class="n">worker_id</span><span class="o">=</span><span class="n">worker_id</span>
+    <span class="p">)</span>
 
-    .returning(AgentRun.id)
-)
+    <span class="o">.</span><span class="n">returning</span><span class="p">(</span><span class="n">AgentRun</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+<span class="p">)</span>
 
-result = await session.execute(stmt)
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span>
 
-claimed_id = result.scalar_one_or_none()
+<span class="n">claimed_id</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">scalar_one_or_none</span><span class="p">()</span>
 </code></pre></div>
 <p>如果 <code>claimed_id</code> 不为空，表示成功更新；事务提交后才完成本次领取操作。</p>
 <h5 id="5-select-for-update-skip-locked">5. SELECT FOR UPDATE SKIP LOCKED</h5>
-<div class="codehilite"><pre><code>stmt = (
-    select(AgentRun)
-    .where(AgentRun.status == &quot;pending&quot;)
-    .order_by(AgentRun.created_at, AgentRun.id)
-    .limit(1)
-    .with_for_update(skip_locked=True)
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">stmt</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">select</span><span class="p">(</span><span class="n">AgentRun</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">AgentRun</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">&quot;pending&quot;</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">AgentRun</span><span class="o">.</span><span class="n">created_at</span><span class="p">,</span> <span class="n">AgentRun</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">with_for_update</span><span class="p">(</span><span class="n">skip_locked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="p">)</span>
 
-async with session.begin():
+<span class="k">async</span> <span class="k">with</span> <span class="n">session</span><span class="o">.</span><span class="n">begin</span><span class="p">():</span>
 
-    run = await session.scalar(stmt)
+    <span class="n">run</span> <span class="o">=</span> <span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">scalar</span><span class="p">(</span><span class="n">stmt</span><span class="p">)</span>
 
-    if run is not None:
+    <span class="k">if</span> <span class="n">run</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
 
-        run.status = &quot;running&quot;
-        run.worker_id = worker_id
+        <span class="n">run</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="s2">&quot;running&quot;</span>
+        <span class="n">run</span><span class="o">.</span><span class="n">worker_id</span> <span class="o">=</span> <span class="n">worker_id</span>
 </code></pre></div>
 <p>对应上一阶段学习的并发任务领取机制。</p>
 <h3 id="_5">第二部分：项目工程架构</h3>
@@ -2186,68 +2168,68 @@ async with session.begin():
 </tbody>
 </table>
 <h5 id="1-repository">1. Repository：数据访问层</h5>
-<div class="codehilite"><pre><code>class AgentRepository:
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">class</span> <span class="nc">AgentRepository</span><span class="p">:</span>
 
-    def __init__(self, session):
-        self.session = session
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">session</span> <span class="o">=</span> <span class="n">session</span>
 
-    async def get_by_id(self, agent_id):
+    <span class="k">async</span> <span class="k">def</span> <span class="nf">get_by_id</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent_id</span><span class="p">):</span>
 
-        return await self.session.get(
-            Agent, agent_id
-        )
+        <span class="k">return</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="n">Agent</span><span class="p">,</span> <span class="n">agent_id</span>
+        <span class="p">)</span>
 
-    def create(self, name):
+    <span class="k">def</span> <span class="nf">create</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
 
-        agent = Agent(name=name)
+        <span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
 
-        self.session.add(agent)
+        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
 
-        return agent
+        <span class="k">return</span> <span class="n">agent</span>
 </code></pre></div>
 <p>Repository 主要负责如何查询和保存数据。</p>
 <h5 id="2-service">2. Service：业务逻辑层</h5>
-<div class="codehilite"><pre><code>class AgentService:
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">class</span> <span class="nc">AgentService</span><span class="p">:</span>
 
-    def __init__(self, session):
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">):</span>
 
-        self.session = session
+        <span class="bp">self</span><span class="o">.</span><span class="n">session</span> <span class="o">=</span> <span class="n">session</span>
 
-        self.repo = AgentRepository(session)
+        <span class="bp">self</span><span class="o">.</span><span class="n">repo</span> <span class="o">=</span> <span class="n">AgentRepository</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
 
-    async def create_agent(self, name):
+    <span class="k">async</span> <span class="k">def</span> <span class="nf">create_agent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
 
-        async with self.session.begin():
+        <span class="k">async</span> <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">begin</span><span class="p">():</span>
 
-            agent = self.repo.create(name)
+            <span class="n">agent</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">repo</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
 
-            await self.session.flush()
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
 
-            result = AgentRead(
-                id=agent.id,
-                name=agent.name
-            )
+            <span class="n">result</span> <span class="o">=</span> <span class="n">AgentRead</span><span class="p">(</span>
+                <span class="nb">id</span><span class="o">=</span><span class="n">agent</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+                <span class="n">name</span><span class="o">=</span><span class="n">agent</span><span class="o">.</span><span class="n">name</span>
+            <span class="p">)</span>
 
-        return result
+        <span class="k">return</span> <span class="n">result</span>
 </code></pre></div>
 <p>Service 管理业务流程和事务边界。</p>
 <h5 id="3-router">3. Router：接口层</h5>
-<div class="codehilite"><pre><code>@app.post(&quot;/agents&quot;)
-async def create_agent(
-    data: AgentCreate,
-    db: DBSession
-):
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">&quot;/agents&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">create_agent</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">AgentCreate</span><span class="p">,</span>
+    <span class="n">db</span><span class="p">:</span> <span class="n">DBSession</span>
+<span class="p">):</span>
 
-    service = AgentService(db)
+    <span class="n">service</span> <span class="o">=</span> <span class="n">AgentService</span><span class="p">(</span><span class="n">db</span><span class="p">)</span>
 
-    return await service.create_agent(
-        data.name
-    )
+    <span class="k">return</span> <span class="k">await</span> <span class="n">service</span><span class="o">.</span><span class="n">create_agent</span><span class="p">(</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">name</span>
+    <span class="p">)</span>
 </code></pre></div>
 <p>Router 只需要接收请求并调用业务服务。</p>
 <h5 id="4-repository-commit">4. 为什么 Repository 通常不应该随意 commit？</h5>
 <p>假设创建 Agent 时需要三个数据操作：</p>
-<div class="codehilite"><pre><code>创建Agent
+<div class="codehilite" data-lang="text"><pre><code class="language-text">创建Agent
     │
 创建默认配置
     │
@@ -2266,15 +2248,15 @@ async def create_agent(
     n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>最终会出现部分业务数据已经提交、部分尚未完成的情况。</p>
 <p>更合理的方式是由 Service 统一管理：</p>
-<div class="codehilite"><pre><code>async with session.begin():
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">async</span> <span class="k">with</span> <span class="n">session</span><span class="o">.</span><span class="n">begin</span><span class="p">():</span>
 
-    agent = agent_repo.create(name)
+    <span class="n">agent</span> <span class="o">=</span> <span class="n">agent_repo</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
 
-    await session.flush()
+    <span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
 
-    config_repo.create(agent.id)
+    <span class="n">config_repo</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
 
-    tool_repo.bind_default_tools(agent.id)
+    <span class="n">tool_repo</span><span class="o">.</span><span class="n">bind_default_tools</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
 </code></pre></div>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["Service统一开启事务"]
@@ -2377,11 +2359,11 @@ async def create_agent(
 </tbody>
 </table>
 <p>SQLAlchemy 通常将底层数据库异常包装为相应的异常类型，例如：</p>
-<div class="codehilite"><pre><code>from sqlalchemy.exc import (
-    IntegrityError,
-    OperationalError,
-    DBAPIError
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy.exc</span> <span class="kn">import</span> <span class="p">(</span>
+    <span class="n">IntegrityError</span><span class="p">,</span>
+    <span class="n">OperationalError</span><span class="p">,</span>
+    <span class="n">DBAPIError</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>对于数据库提交阶段连接断开等情况，还可能出现提交结果未知的问题。</p>
 <p>如果操作具有业务幂等键，可以重新连接数据库查询已有记录，确认事务是否已经提交，再决定是否重试。</p>

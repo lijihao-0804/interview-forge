@@ -36,10 +36,10 @@
 <h5 id="1">1. 什么是原子操作？</h5>
 <p>原子操作是指一个操作在执行过程中不可被其他并发操作插入，从外部观察表现为一个不可分割的整体。</p>
 <p>例如，Redis 中的 <code>INCR</code>：</p>
-<div class="codehilite"><pre><code>r.incr(&quot;count&quot;)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">r</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="s2">&quot;count&quot;</span><span class="p">)</span>
 </code></pre></div>
 <p>其逻辑可以分解为：</p>
-<div class="codehilite"><pre><code>读取 count
+<div class="codehilite" data-lang="text"><pre><code class="language-text">读取 count
     ↓
 count + 1
     ↓
@@ -47,9 +47,9 @@ count + 1
 </code></pre></div>
 <p>但这三个步骤在 Redis 服务端作为一条命令执行，其他客户端不能在中间插入修改。</p>
 <p>如果改为客户端自己实现：</p>
-<div class="codehilite"><pre><code>count = int(r.get(&quot;count&quot;) or 0)
-count += 1
-r.set(&quot;count&quot;, count)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">count</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;count&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+<span class="n">count</span> <span class="o">+=</span> <span class="mi">1</span>
+<span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">&quot;count&quot;</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
 </code></pre></div>
 <p>就可能出现并发更新丢失。</p>
 <p>假设初始 count = 10：</p>
@@ -70,7 +70,7 @@ r.set(&quot;count&quot;, count)
     n6 --&gt; n7
     n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>而使用 <code>INCR</code>：</p>
-<div class="codehilite"><pre><code>请求 A：INCR → 11
+<div class="codehilite" data-lang="text"><pre><code class="language-text">请求 A：INCR → 11
 请求 B：INCR → 12
 
 最终结果：12
@@ -139,7 +139,7 @@ r.set(&quot;count&quot;, count)
 </table>
 <h5 id="3-set-nx-ex">3. SET NX EX</h5>
 <p>这是本阶段最重要的一条 Redis 命令。</p>
-<div class="codehilite"><pre><code>SET task:001:lock worker_a NX EX 30
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">SET<span class="w"> </span>task:001:lock<span class="w"> </span>worker_a<span class="w"> </span>NX<span class="w"> </span>EX<span class="w"> </span><span class="m">30</span>
 </code></pre></div>
 <p>参数含义：</p>
 <table>
@@ -173,15 +173,15 @@ r.set(&quot;count&quot;, count)
 </tbody>
 </table>
 <p>Python 实现：</p>
-<div class="codehilite"><pre><code>success = r.set(
-    &quot;task:001:lock&quot;,
-    &quot;worker_a&quot;,
-    nx=True,
-    ex=30
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">success</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
+    <span class="s2">&quot;task:001:lock&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;worker_a&quot;</span><span class="p">,</span>
+    <span class="n">nx</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">ex</span><span class="o">=</span><span class="mi">30</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>如果多个 Worker 同时执行：</p>
-<div class="codehilite"><pre><code>Worker A → SET NX EX → 成功
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Worker A → SET NX EX → 成功
 Worker B → SET NX EX → 失败
 Worker C → SET NX EX → 失败
 </code></pre></div>
@@ -217,11 +217,11 @@ Worker C → SET NX EX → 失败
     n5 --&gt; n6
     n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Python 实现：</p>
-<div class="codehilite"><pre><code>with r.pipeline(transaction=False) as pipe:
-    for i in range(1000):
-        pipe.set(f&quot;key:{i}&quot;, i)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1000</span><span class="p">):</span>
+        <span class="n">pipe</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;key:</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span>
 
-    results = pipe.execute()
+    <span class="n">results</span> <span class="o">=</span> <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
 </code></pre></div>
 <h5 id="2-pipeline">2. Pipeline 性能提升的原因</h5>
 <p>假设一次网络往返 RTT 为 1ms，每条 Redis 命令的处理时间为 0.01ms。</p>
@@ -247,15 +247,15 @@ Worker C → SET NX EX → 失败
 <p>Pipeline 主要降低的是网络往返开销，而不是单条命令的计算复杂度。</p>
 <p>这与之前学习计算机网络时的流水线传输思想是相通的：不必等待上一条请求的响应，再发送下一条请求。</p>
 <h5 id="3-pipeline-mgetmset">3. Pipeline 与 MGET、MSET 的区别</h5>
-<div class="codehilite"><pre><code># 一条Redis命令，批量获取
-r.mget([&quot;key1&quot;, &quot;key2&quot;, &quot;key3&quot;])
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># 一条Redis命令，批量获取</span>
+<span class="n">r</span><span class="o">.</span><span class="n">mget</span><span class="p">([</span><span class="s2">&quot;key1&quot;</span><span class="p">,</span> <span class="s2">&quot;key2&quot;</span><span class="p">,</span> <span class="s2">&quot;key3&quot;</span><span class="p">])</span>
 
-# 多条命令，批量发送
-with r.pipeline(transaction=False) as pipe:
-    pipe.get(&quot;key1&quot;)
-    pipe.incr(&quot;count&quot;)
-    pipe.hget(&quot;user:001&quot;, &quot;name&quot;)
-    results = pipe.execute()
+<span class="c1"># 多条命令，批量发送</span>
+<span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;key1&quot;</span><span class="p">)</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="s2">&quot;count&quot;</span><span class="p">)</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">hget</span><span class="p">(</span><span class="s2">&quot;user:001&quot;</span><span class="p">,</span> <span class="s2">&quot;name&quot;</span><span class="p">)</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
 </code></pre></div>
 <table>
 <thead>
@@ -317,10 +317,10 @@ with r.pipeline(transaction=False) as pipe:
 </tbody>
 </table>
 <p>Redis 命令行示例：</p>
-<div class="codehilite"><pre><code>MULTI
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">MULTI
 
-INCR request_count
-INCRBY token_count 500
+INCR<span class="w"> </span>request_count
+INCRBY<span class="w"> </span>token_count<span class="w"> </span><span class="m">500</span>
 
 EXEC
 </code></pre></div>
@@ -338,19 +338,19 @@ EXEC
     n6 --&gt; n8
     n9["执行过程中不插入其他客户端命令"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Python 实现：</p>
-<div class="codehilite"><pre><code>with r.pipeline(transaction=True) as pipe:
-    pipe.incr(&quot;request_count&quot;)
-    pipe.incrby(&quot;token_count&quot;, 500)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="s2">&quot;request_count&quot;</span><span class="p">)</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">incrby</span><span class="p">(</span><span class="s2">&quot;token_count&quot;</span><span class="p">,</span> <span class="mi">500</span><span class="p">)</span>
 
-    results = pipe.execute()
+    <span class="n">results</span> <span class="o">=</span> <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
 </code></pre></div>
 <h5 id="2-redis_1">2. Redis 事务与数据库事务的区别</h5>
 <p>Redis 事务与 MySQL、PostgreSQL 中的事务存在较大区别。</p>
 <p>例如：</p>
-<div class="codehilite"><pre><code>MULTI
-SET name Alice
-INCR name
-SET age 24
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">MULTI
+SET<span class="w"> </span>name<span class="w"> </span>Alice
+INCR<span class="w"> </span>name
+SET<span class="w"> </span>age<span class="w"> </span><span class="m">24</span>
 EXEC
 </code></pre></div>
 <p>由于 <code>name</code> 是字符串 Alice，执行 <code>INCR name</code> 会报错。</p>
@@ -390,10 +390,10 @@ EXEC
 <p>因此，Redis 事务提供的是一组命令的隔离执行，而不是关系型数据库完整的 ACID 事务语义。</p>
 <h5 id="3-watch">3. WATCH：乐观锁机制</h5>
 <p>假设我们需要实现一个资源额度扣减功能：</p>
-<div class="codehilite"><pre><code>quota = int(r.get(&quot;quota&quot;))
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">quota</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;quota&quot;</span><span class="p">))</span>
 
-if quota &gt;= 1:
-    r.set(&quot;quota&quot;, quota - 1)
+<span class="k">if</span> <span class="n">quota</span> <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">:</span>
+    <span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">&quot;quota&quot;</span><span class="p">,</span> <span class="n">quota</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
 </code></pre></div>
 <p>判断和扣减分成了多个命令，可能发生并发超额使用。</p>
 <p>Redis 提供了 <code>WATCH</code>，用于监控指定 Key 是否发生变化。</p>
@@ -412,27 +412,27 @@ if quota &gt;= 1:
     n11["quota 已被修改 → 事务取消，重新尝试"]
     n9 --&gt; n11</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Python 实现：</p>
-<div class="codehilite"><pre><code>from redis.exceptions import WatchError
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">redis.exceptions</span> <span class="kn">import</span> <span class="n">WatchError</span>
 
-def consume_quota():
-    while True:
-        try:
-            with r.pipeline() as pipe:
-                pipe.watch(&quot;quota&quot;)
+<span class="k">def</span> <span class="nf">consume_quota</span><span class="p">():</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">()</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
+                <span class="n">pipe</span><span class="o">.</span><span class="n">watch</span><span class="p">(</span><span class="s2">&quot;quota&quot;</span><span class="p">)</span>
 
-                quota = int(pipe.get(&quot;quota&quot;) or 0)
+                <span class="n">quota</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">pipe</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;quota&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
 
-                if quota &lt;= 0:
-                    return False
+                <span class="k">if</span> <span class="n">quota</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="kc">False</span>
 
-                pipe.multi()
-                pipe.decr(&quot;quota&quot;)
-                pipe.execute()
+                <span class="n">pipe</span><span class="o">.</span><span class="n">multi</span><span class="p">()</span>
+                <span class="n">pipe</span><span class="o">.</span><span class="n">decr</span><span class="p">(</span><span class="s2">&quot;quota&quot;</span><span class="p">)</span>
+                <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
 
-                return True
+                <span class="k">return</span> <span class="kc">True</span>
 
-        except WatchError:
-            continue
+        <span class="k">except</span> <span class="n">WatchError</span><span class="p">:</span>
+            <span class="k">continue</span>
 </code></pre></div>
 <p>实际服务通常设置最大重试次数，防止高并发冲突时无限重试。</p>
 <p>WATCH 属于<strong>乐观锁（Optimistic Lock）</strong>：不提前阻止其他请求修改数据，而是在提交时检查数据是否发生变化。</p>
@@ -472,7 +472,7 @@ def consume_quota():
 <p>Lua 脚本可以将这些逻辑直接交给 Redis 服务端执行。</p>
 <h5 id="1-lua">1. 为什么需要 Lua？</h5>
 <p>例如，扣减资源额度需要执行：</p>
-<div class="codehilite"><pre><code>读取剩余额度
+<div class="codehilite" data-lang="text"><pre><code class="language-text">读取剩余额度
       ↓
 判断额度是否充足
       ↓
@@ -482,40 +482,40 @@ def consume_quota():
 </code></pre></div>
 <p>Lua 可以将上述操作作为一个整体执行，避免其他客户端在判断与扣减之间修改数据。</p>
 <h5 id="2-lua">2. Lua 实现原子额度扣减</h5>
-<div class="codehilite"><pre><code>local quota = tonumber(redis.call(&quot;GET&quot;, KEYS[1]) or &quot;0&quot;)
-local amount = tonumber(ARGV[1])
+<div class="codehilite" data-lang="lua"><pre><code class="language-lua"><span class="kd">local</span> <span class="n">quota</span> <span class="o">=</span> <span class="nb">tonumber</span><span class="p">(</span><span class="n">redis</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;GET&quot;</span><span class="p">,</span> <span class="n">KEYS</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="ow">or</span> <span class="s2">&quot;0&quot;</span><span class="p">)</span>
+<span class="kd">local</span> <span class="n">amount</span> <span class="o">=</span> <span class="nb">tonumber</span><span class="p">(</span><span class="n">ARGV</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
 
-if quota &lt; amount then
-    return 0
-end
+<span class="kr">if</span> <span class="n">quota</span> <span class="o">&lt;</span> <span class="n">amount</span> <span class="kr">then</span>
+    <span class="kr">return</span> <span class="mi">0</span>
+<span class="kr">end</span>
 
-redis.call(&quot;DECRBY&quot;, KEYS[1], amount)
-return 1
+<span class="n">redis</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;DECRBY&quot;</span><span class="p">,</span> <span class="n">KEYS</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">amount</span><span class="p">)</span>
+<span class="kr">return</span> <span class="mi">1</span>
 </code></pre></div>
 <p>Python 调用：</p>
-<div class="codehilite"><pre><code>script = &quot;&quot;&quot;
-local quota = tonumber(redis.call(&quot;GET&quot;, KEYS[1]) or &quot;0&quot;)
-local amount = tonumber(ARGV[1])
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">script</span> <span class="o">=</span> <span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">local quota = tonumber(redis.call(&quot;GET&quot;, KEYS[1]) or &quot;0&quot;)</span>
+<span class="s2">local amount = tonumber(ARGV[1])</span>
 
-if quota &lt; amount then
-    return 0
-end
+<span class="s2">if quota &lt; amount then</span>
+<span class="s2">    return 0</span>
+<span class="s2">end</span>
 
-redis.call(&quot;DECRBY&quot;, KEYS[1], amount)
-return 1
-&quot;&quot;&quot;
+<span class="s2">redis.call(&quot;DECRBY&quot;, KEYS[1], amount)</span>
+<span class="s2">return 1</span>
+<span class="s2">&quot;&quot;&quot;</span>
 
-r.set(&quot;quota&quot;, 100)
+<span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">&quot;quota&quot;</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span>
 
-result = r.eval(
-    script,
-    1,          # Key的数量
-    &quot;quota&quot;,    # KEYS[1]
-    20          # ARGV[1]
-)
+<span class="n">result</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">eval</span><span class="p">(</span>
+    <span class="n">script</span><span class="p">,</span>
+    <span class="mi">1</span><span class="p">,</span>          <span class="c1"># Key的数量</span>
+    <span class="s2">&quot;quota&quot;</span><span class="p">,</span>    <span class="c1"># KEYS[1]</span>
+    <span class="mi">20</span>          <span class="c1"># ARGV[1]</span>
+<span class="p">)</span>
 
-print(result)         # 1
-print(r.get(&quot;quota&quot;)) # 80
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>         <span class="c1"># 1</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;quota&quot;</span><span class="p">))</span> <span class="c1"># 80</span>
 </code></pre></div>
 <p>Lua 中的常用语法：</p>
 <table>
@@ -630,12 +630,12 @@ print(r.get(&quot;quota&quot;)) # 80
 <h4 id="_3">五、分布式锁</h4>
 <h5 id="1_1">1. 为什么需要分布式锁？</h5>
 <p>之前学习 Python 时，我们接触过线程锁：</p>
-<div class="codehilite"><pre><code>import threading
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">threading</span>
 
-lock = threading.Lock()
+<span class="n">lock</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
 
-with lock:
-    execute_task()
+<span class="k">with</span> <span class="n">lock</span><span class="p">:</span>
+    <span class="n">execute_task</span><span class="p">()</span>
 </code></pre></div>
 <p>它可以控制同一进程内的多个线程访问共享资源。</p>
 <p>但在实际后端部署中，通常存在多个进程，甚至多台服务器。</p>
@@ -705,27 +705,27 @@ with lock:
 </tbody>
 </table>
 <h5 id="3-set-nx-ex_1">3. 基础实现：SET NX EX</h5>
-<div class="codehilite"><pre><code>success = r.set(
-    &quot;lock:task:001&quot;,
-    &quot;worker_a&quot;,
-    nx=True,
-    ex=30
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">success</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
+    <span class="s2">&quot;lock:task:001&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;worker_a&quot;</span><span class="p">,</span>
+    <span class="n">nx</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">ex</span><span class="o">=</span><span class="mi">30</span>
+<span class="p">)</span>
 
-if success:
-    execute_task()
+<span class="k">if</span> <span class="n">success</span><span class="p">:</span>
+    <span class="n">execute_task</span><span class="p">()</span>
 </code></pre></div>
 <p>这里的 <code>NX</code> 保证互斥，<code>EX</code> 保证 Worker 宕机后锁能够自动过期。</p>
 <p>为什么不能分成两条命令？</p>
-<div class="codehilite"><pre><code># 不推荐
-r.setnx(&quot;lock:task:001&quot;, &quot;worker_a&quot;)
-r.expire(&quot;lock:task:001&quot;, 30)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># 不推荐</span>
+<span class="n">r</span><span class="o">.</span><span class="n">setnx</span><span class="p">(</span><span class="s2">&quot;lock:task:001&quot;</span><span class="p">,</span> <span class="s2">&quot;worker_a&quot;</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="s2">&quot;lock:task:001&quot;</span><span class="p">,</span> <span class="mi">30</span><span class="p">)</span>
 </code></pre></div>
 <p>如果第一条命令执行成功，应用在第二条命令执行之前宕机，就可能产生一个没有过期时间的锁，导致后续任务一直无法获取锁。</p>
 <p>因此需要通过 <code>SET NX EX</code> 原子地完成加锁和过期时间设置。</p>
 <h5 id="4">4. 如何正确释放锁？</h5>
 <p>最简单的释放方式是：</p>
-<div class="codehilite"><pre><code>r.delete(&quot;lock:task:001&quot;)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">r</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s2">&quot;lock:task:001&quot;</span><span class="p">)</span>
 </code></pre></div>
 <p>但这种写法存在误删其他 Worker 锁的风险。</p>
 <p>假设锁的过期时间是 10 秒：</p>
@@ -744,68 +744,68 @@ r.expire(&quot;lock:task:001&quot;, 30)
     n5 --&gt; n6
     n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>解决方法是为每次加锁生成唯一的身份标识，例如 UUID。</p>
-<div class="codehilite"><pre><code>import uuid
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">uuid</span>
 
-lock_value = str(uuid.uuid4())
+<span class="n">lock_value</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">())</span>
 
-r.set(
-    &quot;lock:task:001&quot;,
-    lock_value,
-    nx=True,
-    ex=30
-)
+<span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
+    <span class="s2">&quot;lock:task:001&quot;</span><span class="p">,</span>
+    <span class="n">lock_value</span><span class="p">,</span>
+    <span class="n">nx</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">ex</span><span class="o">=</span><span class="mi">30</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>释放锁时，需要先判断当前锁是否属于自己。</p>
 <p>但是以下写法仍然存在并发竞争：</p>
-<div class="codehilite"><pre><code>if r.get(lock_key) == lock_value:
-    r.delete(lock_key)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">lock_key</span><span class="p">)</span> <span class="o">==</span> <span class="n">lock_value</span><span class="p">:</span>
+    <span class="n">r</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">lock_key</span><span class="p">)</span>
 </code></pre></div>
 <p>因为 GET 和 DEL 之间锁仍然可能过期并被其他 Worker 获取。</p>
 <p>因此可以使用 Lua 将身份验证和删除操作组合起来。</p>
-<div class="codehilite"><pre><code>if redis.call(&quot;GET&quot;, KEYS[1]) == ARGV[1] then
-    return redis.call(&quot;DEL&quot;, KEYS[1])
-else
-    return 0
-end
+<div class="codehilite" data-lang="lua"><pre><code class="language-lua"><span class="kr">if</span> <span class="n">redis</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;GET&quot;</span><span class="p">,</span> <span class="n">KEYS</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">==</span> <span class="n">ARGV</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="kr">then</span>
+    <span class="kr">return</span> <span class="n">redis</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;DEL&quot;</span><span class="p">,</span> <span class="n">KEYS</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+<span class="kr">else</span>
+    <span class="kr">return</span> <span class="mi">0</span>
+<span class="kr">end</span>
 </code></pre></div>
 <p>完整的 Python 基础实现：</p>
-<div class="codehilite"><pre><code>import uuid
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">uuid</span>
 
-UNLOCK_SCRIPT = &quot;&quot;&quot;
-if redis.call(&quot;GET&quot;, KEYS[1]) == ARGV[1] then
-    return redis.call(&quot;DEL&quot;, KEYS[1])
-end
-return 0
-&quot;&quot;&quot;
+<span class="n">UNLOCK_SCRIPT</span> <span class="o">=</span> <span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">if redis.call(&quot;GET&quot;, KEYS[1]) == ARGV[1] then</span>
+<span class="s2">    return redis.call(&quot;DEL&quot;, KEYS[1])</span>
+<span class="s2">end</span>
+<span class="s2">return 0</span>
+<span class="s2">&quot;&quot;&quot;</span>
 
-def run_task():
-    key = &quot;lock:task:001&quot;
-    token = str(uuid.uuid4())
+<span class="k">def</span> <span class="nf">run_task</span><span class="p">():</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="s2">&quot;lock:task:001&quot;</span>
+    <span class="n">token</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">())</span>
 
-    acquired = r.set(key, token, nx=True, ex=30)
+    <span class="n">acquired</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">token</span><span class="p">,</span> <span class="n">nx</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">ex</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
 
-    if not acquired:
-        return False
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">acquired</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
 
-    try:
-        execute_task()
-        return True
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">execute_task</span><span class="p">()</span>
+        <span class="k">return</span> <span class="kc">True</span>
 
-    finally:
-        r.eval(UNLOCK_SCRIPT, 1, key, token)
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">r</span><span class="o">.</span><span class="n">eval</span><span class="p">(</span><span class="n">UNLOCK_SCRIPT</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
 </code></pre></div>
 <p>至此，一个基本的 Redis 分布式锁包含了三个核心机制：</p>
-<div class="codehilite"><pre><code>加锁：SET NX EX
+<div class="codehilite" data-lang="text"><pre><code class="language-text">加锁：SET NX EX
 身份：唯一 UUID
 解锁：Lua 原子校验并删除
 </code></pre></div>
 <p>实际 Python 项目可以直接使用 redis-py 封装好的锁：</p>
-<div class="codehilite"><pre><code>with r.lock(
-    &quot;lock:task:001&quot;,
-    timeout=30,
-    blocking_timeout=5
-):
-    execute_task()
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">lock</span><span class="p">(</span>
+    <span class="s2">&quot;lock:task:001&quot;</span><span class="p">,</span>
+    <span class="n">timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
+    <span class="n">blocking_timeout</span><span class="o">=</span><span class="mi">5</span>
+<span class="p">):</span>
+    <span class="n">execute_task</span><span class="p">()</span>
 </code></pre></div>
 <p>其中 <code>timeout</code> 是锁的有效时间，<code>blocking_timeout</code> 是等待获取锁的最长时间。</p>
 <h5 id="5-watchdog">5. 锁续期与 Watchdog 看门狗机制</h5>
@@ -822,10 +822,10 @@ def run_task():
 <p>后台线程或协程定期检查任务是否仍在运行，以及锁是否仍然属于当前持有者。</p>
 <p>如果满足条件，就延长锁的有效期。</p>
 <p>续期同样需要原子地完成身份验证和过期时间更新：</p>
-<div class="codehilite"><pre><code>if redis.call(&quot;GET&quot;, KEYS[1]) == ARGV[1] then
-    return redis.call(&quot;PEXPIRE&quot;, KEYS[1], ARGV[2])
-end
-return 0
+<div class="codehilite" data-lang="lua"><pre><code class="language-lua"><span class="kr">if</span> <span class="n">redis</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;GET&quot;</span><span class="p">,</span> <span class="n">KEYS</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">==</span> <span class="n">ARGV</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="kr">then</span>
+    <span class="kr">return</span> <span class="n">redis</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;PEXPIRE&quot;</span><span class="p">,</span> <span class="n">KEYS</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">ARGV</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+<span class="kr">end</span>
+<span class="kr">return</span> <span class="mi">0</span>
 </code></pre></div>
 <p>这种自动续期机制通常称为 Watchdog（看门狗）。</p>
 <p>Java 生态中的 Redisson 提供了成熟的分布式锁及 Watchdog 功能；Python 中可以使用 redis-py 的锁扩展接口配合后台续期机制。</p>
@@ -844,11 +844,11 @@ return 0
     n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>此时，虽然 Redis 中只有 Worker B 曾持有新锁，但 Worker A 恢复后仍然可能操作数据库或外部资源。</p>
 <p>Fencing Token 的解决思路是：每次授予锁时，同时分配一个单调递增的令牌。</p>
-<div class="codehilite"><pre><code>Worker A → 获取锁，令牌 101
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Worker A → 获取锁，令牌 101
 Worker B → 获取锁，令牌 102
 </code></pre></div>
 <p>资源服务记录已经接受的最新令牌：</p>
-<div class="codehilite"><pre><code>Worker B 提交操作，token = 102
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Worker B 提交操作，token = 102
     → 接受
 
 Worker A 恢复后提交，token = 101
@@ -879,11 +879,11 @@ Worker A 恢复后提交，token = 101
 </table>
 <p>Fencing Token 需要由可靠的机制生成单调递增序号，并由真正执行写入的资源端校验。</p>
 <p>例如数据库可以使用带版本条件的更新：</p>
-<div class="codehilite"><pre><code>UPDATE tasks
-SET status = &#39;completed&#39;,
-    fence = :new_fence
-WHERE id = :task_id
-  AND fence &lt; :new_fence;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">tasks</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;completed&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">fence</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">new_fence</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">task_id</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">fence</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="p">:</span><span class="n">new_fence</span><span class="p">;</span>
 </code></pre></div>
 <p>这与你之前 AgentHub 评测系统中的 <code>lease_fence</code> 机制属于同一类并发控制思想。</p>
 <h5 id="7-redlock">7. Redlock 是什么？</h5>
@@ -960,36 +960,36 @@ WHERE id = :task_id
 </tbody>
 </table>
 <p>每次请求到达后，将对应时间窗口的计数器加一。</p>
-<div class="codehilite"><pre><code>import time
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">time</span>
 
-minute = int(time.time()) // 60
-key = f&quot;rate_limit:user:1001:{minute}&quot;
+<span class="n">minute</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">())</span> <span class="o">//</span> <span class="mi">60</span>
+<span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;rate_limit:user:1001:</span><span class="si">{</span><span class="n">minute</span><span class="si">}</span><span class="s2">&quot;</span>
 
-count = r.incr(key)
+<span class="n">count</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
 
-if count == 1:
-    r.expire(key, 60)
+<span class="k">if</span> <span class="n">count</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+    <span class="n">r</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">60</span><span class="p">)</span>
 
-allowed = count &lt;= 100
+<span class="n">allowed</span> <span class="o">=</span> <span class="n">count</span> <span class="o">&lt;=</span> <span class="mi">100</span>
 </code></pre></div>
 <p>为了保证计数器更新和过期时间设置的原子性，可以使用 Lua。</p>
-<div class="codehilite"><pre><code>script = &quot;&quot;&quot;
-local count = redis.call(&quot;INCR&quot;, KEYS[1])
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">script</span> <span class="o">=</span> <span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">local count = redis.call(&quot;INCR&quot;, KEYS[1])</span>
 
-if count == 1 then
-    redis.call(&quot;EXPIRE&quot;, KEYS[1], ARGV[1])
-end
+<span class="s2">if count == 1 then</span>
+<span class="s2">    redis.call(&quot;EXPIRE&quot;, KEYS[1], ARGV[1])</span>
+<span class="s2">end</span>
 
-return count
-&quot;&quot;&quot;
+<span class="s2">return count</span>
+<span class="s2">&quot;&quot;&quot;</span>
 
-def allow_request(user_id):
-    minute = int(time.time()) // 60
-    key = f&quot;rate_limit:{user_id}:{minute}&quot;
+<span class="k">def</span> <span class="nf">allow_request</span><span class="p">(</span><span class="n">user_id</span><span class="p">):</span>
+    <span class="n">minute</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">())</span> <span class="o">//</span> <span class="mi">60</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;rate_limit:</span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">minute</span><span class="si">}</span><span class="s2">&quot;</span>
 
-    count = r.eval(script, 1, key, 60)
+    <span class="n">count</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">eval</span><span class="p">(</span><span class="n">script</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="mi">60</span><span class="p">)</span>
 
-    return count &lt;= 100
+    <span class="k">return</span> <span class="n">count</span> <span class="o">&lt;=</span> <span class="mi">100</span>
 </code></pre></div>
 <h6 id="_4">固定窗口的缺点：临界突发流量</h6>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -1041,23 +1041,23 @@ def allow_request(user_id):
     n8["▼"]
     n9["允许访问"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>使用 Lua 实现原子操作：</p>
-<div class="codehilite"><pre><code>local now = tonumber(ARGV[1])
-local window = tonumber(ARGV[2])
-local limit = tonumber(ARGV[3])
-local request_id = ARGV[4]
+<div class="codehilite" data-lang="lua"><pre><code class="language-lua"><span class="kd">local</span> <span class="n">now</span> <span class="o">=</span> <span class="nb">tonumber</span><span class="p">(</span><span class="n">ARGV</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+<span class="kd">local</span> <span class="n">window</span> <span class="o">=</span> <span class="nb">tonumber</span><span class="p">(</span><span class="n">ARGV</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+<span class="kd">local</span> <span class="n">limit</span> <span class="o">=</span> <span class="nb">tonumber</span><span class="p">(</span><span class="n">ARGV</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
+<span class="kd">local</span> <span class="n">request_id</span> <span class="o">=</span> <span class="n">ARGV</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span>
 
-redis.call(&quot;ZREMRANGEBYSCORE&quot;, KEYS[1], &quot;-inf&quot;, now - window)
+<span class="n">redis</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;ZREMRANGEBYSCORE&quot;</span><span class="p">,</span> <span class="n">KEYS</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="s2">&quot;-inf&quot;</span><span class="p">,</span> <span class="n">now</span> <span class="o">-</span> <span class="n">window</span><span class="p">)</span>
 
-local count = redis.call(&quot;ZCARD&quot;, KEYS[1])
+<span class="kd">local</span> <span class="n">count</span> <span class="o">=</span> <span class="n">redis</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;ZCARD&quot;</span><span class="p">,</span> <span class="n">KEYS</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
 
-if count &gt;= limit then
-    return 0
-end
+<span class="kr">if</span> <span class="n">count</span> <span class="o">&gt;=</span> <span class="n">limit</span> <span class="kr">then</span>
+    <span class="kr">return</span> <span class="mi">0</span>
+<span class="kr">end</span>
 
-redis.call(&quot;ZADD&quot;, KEYS[1], now, request_id)
-redis.call(&quot;EXPIRE&quot;, KEYS[1], math.ceil(window / 1000))
+<span class="n">redis</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;ZADD&quot;</span><span class="p">,</span> <span class="n">KEYS</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">now</span><span class="p">,</span> <span class="n">request_id</span><span class="p">)</span>
+<span class="n">redis</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;EXPIRE&quot;</span><span class="p">,</span> <span class="n">KEYS</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="nb">math.ceil</span><span class="p">(</span><span class="n">window</span> <span class="o">/</span> <span class="mi">1000</span><span class="p">))</span>
 
-return 1
+<span class="kr">return</span> <span class="mi">1</span>
 </code></pre></div>
 <p>这里时间戳和窗口长度使用毫秒，<code>request_id</code> 使用唯一标识，多实例部署时可以采用 Redis 服务端时间作为统一时间来源。</p>
 <p>滑动窗口相比固定窗口更加精确，但需要保存窗口内的请求记录，内存开销更高。</p>
@@ -1109,7 +1109,7 @@ return 1
 </tbody>
 </table>
 <p>假设：</p>
-<div class="codehilite"><pre><code>桶容量：100个令牌
+<div class="codehilite" data-lang="text"><pre><code class="language-text">桶容量：100个令牌
 生成速率：每秒10个令牌
 每个请求消耗：1个令牌
 </code></pre></div>
@@ -1126,18 +1126,18 @@ return 1
 <p>每次请求到达时，根据距离上一次更新时间的时间差计算新增令牌：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="tokens=min(capacity, tokens+rate×Δ t)"><mrow><mi>tokens</mi><mo>=</mo><mi mathvariant="normal">min</mi><mo>(</mo><mi mathvariant="normal">capacity</mi><mo>,</mo><mspace width=".17em"/><mi>tokens</mi><mo>+</mo><mi>rate</mi><mo>×</mo><mo>Δ</mo><mspace width=".18em"/><mi>t</mi><mo>)</mo></mrow></math></span></p>
 <p>Python 伪代码：</p>
-<div class="codehilite"><pre><code>elapsed = now - last_refill
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">elapsed</span> <span class="o">=</span> <span class="n">now</span> <span class="o">-</span> <span class="n">last_refill</span>
 
-tokens = min(
-    capacity,
-    tokens + elapsed * refill_rate
-)
+<span class="n">tokens</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span>
+    <span class="n">capacity</span><span class="p">,</span>
+    <span class="n">tokens</span> <span class="o">+</span> <span class="n">elapsed</span> <span class="o">*</span> <span class="n">refill_rate</span>
+<span class="p">)</span>
 
-if tokens &gt;= cost:
-    tokens -= cost
-    allowed = True
-else:
-    allowed = False
+<span class="k">if</span> <span class="n">tokens</span> <span class="o">&gt;=</span> <span class="n">cost</span><span class="p">:</span>
+    <span class="n">tokens</span> <span class="o">-=</span> <span class="n">cost</span>
+    <span class="n">allowed</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">allowed</span> <span class="o">=</span> <span class="kc">False</span>
 </code></pre></div>
 <p>将计算新增令牌、判断令牌数量、扣减令牌和更新最后时间放进 Lua 脚本，就可以实现 Redis 分布式令牌桶。</p>
 <p>这种实现方式属于<strong>惰性补充</strong>，不需要后台任务每秒向 Redis 写入令牌，只在请求到达时计算当前应该拥有多少令牌。</p>
@@ -1233,18 +1233,18 @@ else:
 </table>
 <p>尤其需要区分限流与并发限制。</p>
 <p>假设 LLM API 每分钟允许调用 100 次，但每个请求需要 30 秒才能完成，那么每分钟 100 次的限流仍可能允许大量请求同时处于运行状态。</p>
-<div class="codehilite"><pre><code>Rate Limit：限制进入系统的速度
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Rate Limit：限制进入系统的速度
 
 Concurrency Limit：限制系统中同时运行的任务数量
 </code></pre></div>
 <p>Python 可以通过信号量限制单个进程内的并发数量：</p>
-<div class="codehilite"><pre><code>import asyncio
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">asyncio</span>
 
-semaphore = asyncio.Semaphore(10)
+<span class="n">semaphore</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Semaphore</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
 
-async def call_llm(prompt):
-    async with semaphore:
-        return await llm.ainvoke(prompt)
+<span class="k">async</span> <span class="k">def</span> <span class="nf">call_llm</span><span class="p">(</span><span class="n">prompt</span><span class="p">):</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">semaphore</span><span class="p">:</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">llm</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span>
 </code></pre></div>
 <p>如果 FastAPI 有多个 Worker，每个 Worker 都拥有独立的信号量，则整体并发量可能超过 10。</p>
 <p>跨进程、跨服务器的并发限制，可以通过 Redis 原子计数、带租约的分布式信号量或集中式任务队列实现。</p>
@@ -1252,14 +1252,14 @@ async def call_llm(prompt):
 <h5 id="1_3">1. 什么是幂等性？</h5>
 <p>幂等性（Idempotency）指同一个逻辑操作执行一次与重复执行多次，产生的目标业务效果一致。</p>
 <p>例如：</p>
-<div class="codehilite"><pre><code>设置订单状态为已取消
+<div class="codehilite" data-lang="text"><pre><code class="language-text">设置订单状态为已取消
 执行一次：已取消
 执行两次：已取消
 
 具有幂等性
 </code></pre></div>
 <p>而：</p>
-<div class="codehilite"><pre><code>账户扣款100元
+<div class="codehilite" data-lang="text"><pre><code class="language-text">账户扣款100元
 执行一次：扣款100元
 执行两次：扣款200元
 
@@ -1299,41 +1299,37 @@ async def call_llm(prompt):
 <p>POST 接口可以通过业务设计实现幂等性。</p>
 <h5 id="2-agent">2. 为什么 Agent 系统特别需要幂等性？</h5>
 <p>Agent 系统中可能出现以下情况：</p>
-<div class="codehilite"><pre><code>Agent 调用工具
-       │
-       ▼
-工具执行成功
-       │
-       ▼
-网络超时，Agent 没有收到结果
-       │
-       ▼
-Agent 自动重试
-       │
-       ▼
-工具被重复执行
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Agent 调用工具"]
+    n2["工具执行成功"]
+    n3["网络超时，Agent 没有收到结果"]
+    n4["Agent 自动重试"]
+    n5["工具被重复执行"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果工具只是查询天气，重复执行的影响通常较小。</p>
 <p>如果工具涉及发送邮件、提交工单、修改数据库、启动评测任务或者创建外部业务资源，就可能产生重复副作用。</p>
 <h5 id="3-redis">3. 使用 Redis 实现简单的防重复请求</h5>
-<div class="codehilite"><pre><code>def submit_task(request_id):
-    key = f&quot;idempotency:{request_id}&quot;
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">submit_task</span><span class="p">(</span><span class="n">request_id</span><span class="p">):</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;idempotency:</span><span class="si">{</span><span class="n">request_id</span><span class="si">}</span><span class="s2">&quot;</span>
 
-    success = r.set(
-        key,
-        &quot;processing&quot;,
-        nx=True,
-        ex=300
-    )
+    <span class="n">success</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
+        <span class="n">key</span><span class="p">,</span>
+        <span class="s2">&quot;processing&quot;</span><span class="p">,</span>
+        <span class="n">nx</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">ex</span><span class="o">=</span><span class="mi">300</span>
+    <span class="p">)</span>
 
-    if not success:
-        return {&quot;message&quot;: &quot;请求已经提交&quot;}
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">success</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;请求已经提交&quot;</span><span class="p">}</span>
 
-    result = execute_task()
+    <span class="n">result</span> <span class="o">=</span> <span class="n">execute_task</span><span class="p">()</span>
 
-    r.set(key, &quot;completed&quot;, ex=3600)
+    <span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">&quot;completed&quot;</span><span class="p">,</span> <span class="n">ex</span><span class="o">=</span><span class="mi">3600</span><span class="p">)</span>
 
-    return result
+    <span class="k">return</span> <span class="n">result</span>
 </code></pre></div>
 <p>其基本流程是：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -1347,19 +1343,19 @@ Agent 自动重试
 <h5 id="4_1">4. 幂等键如何设计？</h5>
 <p>幂等键用于标识同一个逻辑业务操作。</p>
 <p>常见方式：</p>
-<div class="codehilite"><pre><code>客户端生成唯一请求ID
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端生成唯一请求ID
 
 Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
 </code></pre></div>
 <p>或者由业务标识组合生成：</p>
-<div class="codehilite"><pre><code>eval:submit:{user_id}:{submission_id}
+<div class="codehilite" data-lang="text"><pre><code class="language-text">eval:submit:{user_id}:{submission_id}
 
 agent:tool:{run_id}:{logical_action_id}
 
 judge:submit:{user_id}:{submission_id}
 </code></pre></div>
 <p>幂等键通常需要包含用户或租户范围，同时关联请求参数哈希。</p>
-<div class="codehilite"><pre><code>同一个幂等键 + 相同参数
+<div class="codehilite" data-lang="text"><pre><code class="language-text">同一个幂等键 + 相同参数
     → 返回已有执行状态或结果
 
 同一个幂等键 + 不同参数
@@ -1367,18 +1363,18 @@ judge:submit:{user_id}:{submission_id}
 </code></pre></div>
 <h5 id="5">5. 更完整的幂等状态机</h5>
 <p>仅仅记录某个请求是否存在是不够的，因为任务可能仍在执行、已经完成或执行失败。</p>
-<div class="codehilite"><pre><code>                首次请求
-                   │
-                   ▼
-              PROCESSING
-               /       \
-              ▼         ▼
-         SUCCEEDED     FAILED
-              │           │
-              │       根据策略重试
-              │
-         返回已保存结果
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["首次请求"]
+    n2["PROCESSING"]
+    n3["/ \"]
+    n4["SUCCEEDED FAILED"]
+    n5["根据策略重试"]
+    n6["返回已保存结果"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于外部服务超时且执行结果不明确的情况，还可以增加 <code>UNKNOWN</code> 状态，先查询外部业务结果，再决定是否重试。</p>
 <table>
 <thead>
@@ -1407,18 +1403,18 @@ judge:submit:{user_id}:{submission_id}
 </tbody>
 </table>
 <p>重要业务的幂等记录通常应持久化到数据库，并使用唯一约束。</p>
-<div class="codehilite"><pre><code>CREATE UNIQUE INDEX uq_idempotency
-ON tool_actions (tenant_id, idempotency_key);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">UNIQUE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">uq_idempotency</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">tool_actions</span><span class="w"> </span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span><span class="w"> </span><span class="n">idempotency_key</span><span class="p">);</span>
 </code></pre></div>
 <p>Redis 用于快速判断、减少重复执行和缓存状态，数据库负责持久化唯一性，外部服务的幂等接口或结果核验负责控制真实副作用。</p>
 <h5 id="6_1">6. 分布式锁与幂等性的区别</h5>
 <p>这是非常容易混淆的两个概念。</p>
-<div class="codehilite"><pre><code>分布式锁：控制同一时间谁能执行。
+<div class="codehilite" data-lang="text"><pre><code class="language-text">分布式锁：控制同一时间谁能执行。
 
 幂等性：控制同一个逻辑操作重复执行的业务效果。
 </code></pre></div>
 <p>例如：</p>
-<div class="codehilite"><pre><code>请求 A 获取锁 → 执行扣款 → 释放锁
+<div class="codehilite" data-lang="text"><pre><code class="language-text">请求 A 获取锁 → 执行扣款 → 释放锁
 
 请求 B 获取锁 → 再次执行扣款 → 释放锁
 </code></pre></div>
@@ -1562,37 +1558,30 @@ ON tool_actions (tenant_id, idempotency_key);
 </tbody>
 </table>
 <p>例如某个模型服务的配额为：</p>
-<div class="codehilite"><pre><code>RPM：500
+<div class="codehilite" data-lang="text"><pre><code class="language-text">RPM：500
 TPM：100000
 最大并发：20
 </code></pre></div>
 <p>即使每分钟请求数量只有 100 次，如果每次请求消耗 2000 Token，仍然会超过 TPM 限制。</p>
 <p>因此可以设计多维度限流体系：</p>
-<div class="codehilite"><pre><code>                 用户请求
-                    │
-                    ▼
-              用户级频率限流
-                    │
-                    ▼
-              租户级配额检查
-                    │
-                    ▼
-              模型级 RPM 限流
-                    │
-                    ▼
-              模型级 TPM 限流
-                    │
-                    ▼
-                并发控制
-                    │
-                    ▼
-                调用模型
-                    │
-                    ▼
-              记录真实消耗
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["用户请求"]
+    n2["用户级频率限流"]
+    n3["租户级配额检查"]
+    n4["模型级 RPM 限流"]
+    n5["模型级 TPM 限流"]
+    n6["并发控制"]
+    n7["调用模型"]
+    n8["记录真实消耗"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Redis Key 可以设计为：</p>
-<div class="codehilite"><pre><code>rate:user:1001:rpm
+<div class="codehilite" data-lang="text"><pre><code class="language-text">rate:user:1001:rpm
 rate:tenant:001:rpm
 
 rate:model:deepseek:rpm
@@ -1603,49 +1592,38 @@ concurrency:model:deepseek
 usage:user:1001:daily_tokens
 </code></pre></div>
 <p>TPM 控制可以采用预估额度预留和真实消耗结算的方式。</p>
-<div class="codehilite"><pre><code>预估请求Token消耗
-        │
-        ▼
-原子预留Token额度
-        │
-        ▼
-调用LLM
-        │
-        ▼
-获取真实Token用量
-        │
-        ▼
-释放多余额度或补记消耗
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["预估请求Token消耗"]
+    n2["原子预留Token额度"]
+    n3["调用LLM"]
+    n4["获取真实Token用量"]
+    n5["释放多余额度或补记消耗"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样可以避免多个请求同时读取剩余 Token 额度后，造成模型调用超额。</p>
 <p>多个配额需要整体预留时，可以通过 Lua 统一判断和扣减。</p>
 <p>这部分可以直接应用到 AgentHub 的多模型 Provider 管理和模型调用网关。</p>
 <h4 id="interview-forge">十一、Interview-Forge 在线判题系统</h4>
 <p>在线判题系统的核心问题是计算资源有限，而用户可能同时提交大量代码。</p>
 <p>Redis 可以帮助实现三层控制：</p>
-<div class="codehilite"><pre><code>                用户提交代码
-                      │
-                      ▼
-              第一层：接口限流
-              防止高频重复提交
-                      │
-                      ▼
-              第二层：幂等控制
-              防止重复创建任务
-                      │
-                      ▼
-              第三层：并发控制
-              限制沙箱运行数量
-                      │
-                      ▼
-                判题任务队列
-                      │
-                      ▼
-              Bubblewrap 沙箱
-                      │
-                      ▼
-                持久化判题结果
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["用户提交代码"]
+    n2["第一层：接口限流"]
+    n3["防止高频重复提交"]
+    n4["第二层：幂等控制"]
+    n5["防止重复创建任务"]
+    n6["第三层：并发控制"]
+    n7["限制沙箱运行数量"]
+    n8["判题任务队列"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>

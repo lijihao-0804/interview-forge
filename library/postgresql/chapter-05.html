@@ -35,9 +35,9 @@
 <h4 id="_3">一、索引的本质</h4>
 <p>索引（Index）是一种辅助数据库快速定位数据的数据结构，本质上是通过额外的存储空间和维护成本，减少查询时需要访问的数据量。</p>
 <p>假设 AgentHub 的运行记录表中有 100 万条数据。</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE id = 952700;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">952700</span><span class="p">;</span>
 </code></pre></div>
 <p>没有索引时，数据库可能需要扫描整张表。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -56,7 +56,7 @@ WHERE id = 952700;
     n1 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这种方式称为全表扫描（Sequential Scan / Full Table Scan）。</p>
 <p>建立索引后：</p>
-<div class="codehilite"><pre><code>查询条件 id = 952700
+<div class="codehilite" data-lang="text"><pre><code class="language-text">查询条件 id = 952700
           │
           ▼
        索引结构
@@ -67,11 +67,11 @@ WHERE id = 952700;
        目标记录
 </code></pre></div>
 <p>创建索引的语法：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_runs_agent_id
-ON agent_runs(agent_id);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_runs_agent_id</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span><span class="n">agent_id</span><span class="p">);</span>
 </code></pre></div>
 <p>删除索引：</p>
-<div class="codehilite"><pre><code>DROP INDEX idx_runs_agent_id;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">DROP</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_runs_agent_id</span><span class="p">;</span>
 </code></pre></div>
 <h5 id="_4">索引的收益与代价</h5>
 <table>
@@ -125,7 +125,7 @@ ON agent_runs(agent_id);
     n1 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>数据库索引设计不仅要考虑算法时间复杂度，还需要尽可能减少访问的数据页数量。</p>
 <h5 id="1">1. 哈希表</h5>
-<div class="codehilite"><pre><code>Key
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Key
  │
 Hash函数
  │
@@ -133,17 +133,17 @@ Hash函数
 目标位置
 </code></pre></div>
 <p>哈希表的平均查找复杂度为 O(1)，非常适合等值查询。</p>
-<div class="codehilite"><pre><code>WHERE id = 1001
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
 </code></pre></div>
 <p>但是哈希表缺乏自然的顺序结构，不适合范围查询、排序和顺序遍历。</p>
-<div class="codehilite"><pre><code>WHERE id BETWEEN 1000 AND 2000
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="mi">1000</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="mi">2000</span>
 
-ORDER BY created_at DESC
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span>
 </code></pre></div>
 <p>因此哈希索引虽然有价值，但无法满足关系型数据库的大部分查询需求。</p>
 <h5 id="2">2. 二叉搜索树与红黑树</h5>
 <p>红黑树是一种平衡二叉搜索树，查找、插入和删除的时间复杂度都是 O(log N)。</p>
-<div class="codehilite"><pre><code>           50
+<div class="codehilite" data-lang="text"><pre><code class="language-text">           50
          /    \
        25      75
       /  \    /  \
@@ -154,7 +154,7 @@ ORDER BY created_at DESC
 <p>如果树节点分散在不同磁盘页中，就可能产生较多的页面访问。</p>
 <h5 id="3-b-b-tree">3. B 树（B-Tree）</h5>
 <p>B 树是一种多路平衡搜索树，每个节点可以保存多个关键字，并拥有多个子节点。</p>
-<div class="codehilite"><pre><code>               [30 | 60]
+<div class="codehilite" data-lang="text"><pre><code class="language-text">               [30 | 60]
              /     |      \
             /      |       \
      [10 | 20] [40 | 50] [70 | 80 | 90]
@@ -174,9 +174,9 @@ ORDER BY created_at DESC
 <p><strong>数据记录或对应的数据定位信息集中在叶子节点。</strong> 查询路径相对稳定。</p>
 <p><strong>叶子节点按照关键字顺序组织并相互连接。</strong> 非常适合范围查询和顺序扫描。</p>
 <p>例如：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE id BETWEEN 1000 AND 2000;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="mi">1000</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="mi">2000</span><span class="p">;</span>
 </code></pre></div>
 <p>B+ 树可以先定位到 1000，再沿着叶子节点顺序查找后续数据。</p>
 <h5 id="5">5. 四种数据结构对比</h5>
@@ -239,20 +239,20 @@ WHERE id BETWEEN 1000 AND 2000;
     n4 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>叶子节点保存完整的数据行。</p>
 <p>因此，按照主键查询：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM users
-WHERE id = 1001;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">users</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span><span class="p">;</span>
 </code></pre></div>
 <p>找到主键索引的叶子节点，就找到了完整记录。</p>
 <p>一张 InnoDB 表只能拥有一个聚簇索引，因为完整数据行只能按照一种聚簇结构组织。</p>
 <p>如果没有显式主键，InnoDB 会尝试选择合适的非空唯一索引；如果仍然没有，则生成隐藏的行标识作为聚簇索引。</p>
 <h5 id="2-mysql-secondary-index">2. MySQL 二级索引（Secondary Index）</h5>
 <p>假设为邮箱字段创建索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_users_email
-ON users(email);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_users_email</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">users</span><span class="p">(</span><span class="n">email</span><span class="p">);</span>
 </code></pre></div>
 <p>二级索引的叶子节点通常保存索引字段和对应的主键值。</p>
-<div class="codehilite"><pre><code>Email 二级索引
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Email 二级索引
 
           [邮箱索引]
                │
@@ -267,9 +267,9 @@ ON users(email);
          完整用户记录
 </code></pre></div>
 <p>如果执行：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM users
-WHERE email = &#39;alice@example.com&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">users</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">email</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;alice@example.com&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>数据库通常需要进行两次索引查找：</p>
 <ol>
@@ -298,7 +298,7 @@ WHERE email = &#39;alice@example.com&#39;;
 <p>TID（Tuple Identifier）用于定位堆表中的元组位置，包含数据块编号和块内条目编号。</p>
 <p>在 PostgreSQL 中，主键索引和普通索引通常都通过 TID 定位堆表记录。</p>
 <p>因此：</p>
-<div class="codehilite"><pre><code>MySQL InnoDB：
+<div class="codehilite" data-lang="text"><pre><code class="language-text">MySQL InnoDB：
 
 普通索引 → 主键索引 → 完整数据
 
@@ -353,31 +353,31 @@ PostgreSQL：
 <h4 id="_6">四、单列索引与联合索引</h4>
 <h5 id="1_1">1. 单列索引</h5>
 <p>单列索引只包含一个索引字段。</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_runs_tenant
-ON agent_runs(tenant_id);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_runs_tenant</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span><span class="n">tenant_id</span><span class="p">);</span>
 </code></pre></div>
 <p>适合查询：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE tenant_id = 1001;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span><span class="p">;</span>
 </code></pre></div>
 <p>但实际业务经常涉及多个查询条件。</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE tenant_id = 1001
-  AND status = &#39;running&#39;
-ORDER BY created_at DESC
-LIMIT 20;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span>
 </code></pre></div>
 <p>如果只对 tenant_id 建立索引，数据库可能仍然需要筛选大量运行记录，然后进行排序。</p>
 <h5 id="2-composite-index">2. 联合索引（Composite Index）</h5>
 <p>联合索引包含多个索引字段。</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_runs_tenant_status_time
-ON agent_runs (
-    tenant_id,
-    status,
-    created_at DESC
-);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_runs_tenant_status_time</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">tenant_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">status</span><span class="p">,</span>
+<span class="w">    </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span>
+<span class="p">);</span>
 </code></pre></div>
 <p>联合索引按照字段顺序组织数据。</p>
 <p>例如：</p>
@@ -398,7 +398,7 @@ ON agent_runs (
     n6 --&gt; n7
     n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>排序规则为：</p>
-<div class="codehilite"><pre><code>先按照 tenant_id 排序
+<div class="codehilite" data-lang="text"><pre><code class="language-text">先按照 tenant_id 排序
           ↓
 tenant_id 相同，再按照 status 排序
           ↓
@@ -407,7 +407,7 @@ tenant_id 相同，再按照 status 排序
 <p>因此联合索引的字段顺序非常重要。</p>
 <h5 id="3">3. 最左前缀原则</h5>
 <p>假设存在联合 B-tree 索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_abc ON demo(a, b, c);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_abc</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">demo</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">);</span>
 </code></pre></div>
 <p>索引按照 a、b、c 的顺序组织。</p>
 <table>
@@ -448,29 +448,29 @@ tenant_id 相同，再按照 status 排序
 <p>需要理解的是，现代 PostgreSQL 和 MySQL 还存在 Skip Scan（跳跃扫描）等优化机制。PostgreSQL 18 引入了多列 B-tree 的 Skip Scan，可以在前导列不同值较少等情况下有效利用后续列。最终是否使用索引由查询优化器决定。[<a href="https://www.postgresql.org/docs/19/indexes-multicolumn.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 19: 11.3. Multicolumn Indexes</a>; <a href="https://www.postgresql.org/about/featurematrix/detail/skip-scan-on-multicolumn-b-tree-indexes/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Feature Description</a>; <a href="https://www.postgresql.org/docs/15/indexes-multicolumn.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 15: 11.3. Multicolumn Indexes</a>]</p>
 <h5 id="4-where">4. WHERE 条件顺序会影响联合索引吗？</h5>
 <p>以下两条 SQL 通常能够使用相同的索引：</p>
-<div class="codehilite"><pre><code>WHERE tenant_id = 1001
-  AND status = &#39;running&#39;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span>
 </code></pre></div>
-<div class="codehilite"><pre><code>WHERE status = &#39;running&#39;
-  AND tenant_id = 1001
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
 </code></pre></div>
 <p>SQL 优化器能够分析查询条件。</p>
 <p>真正重要的是：</p>
-<div class="codehilite"><pre><code>CREATE INDEX 中的字段顺序
+<div class="codehilite" data-lang="text"><pre><code class="language-text">CREATE INDEX 中的字段顺序
 </code></pre></div>
 <p>而不是：</p>
-<div class="codehilite"><pre><code>WHERE 中条件的书写顺序
+<div class="codehilite" data-lang="text"><pre><code class="language-text">WHERE 中条件的书写顺序
 </code></pre></div>
 <h5 id="5_1">5. 联合索引遇到范围查询</h5>
 <p>假设索引为：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_abc ON demo(a, b, c);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_abc</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">demo</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">);</span>
 </code></pre></div>
 <p>查询：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM demo
-WHERE a = 1
-  AND b &gt; 10
-  AND c = 5;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">demo</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">10</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="k">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
 </code></pre></div>
 <p>通常可以通过 <code>a = 1</code> 和 <code>b &gt; 10</code> 确定主要扫描范围。</p>
 <p>但是在不同 b 值对应的数据中，c 又会分别重新排序，因此 c 通常难以进一步将整个扫描范围缩小为一个连续区间。</p>
@@ -485,19 +485,19 @@ WHERE a = 1
 <li>其他查询能否复用索引前缀。</li>
 </ul>
 <p>例如：</p>
-<div class="codehilite"><pre><code>WHERE tenant_id = 1001
-  AND agent_id = 2001
-  AND created_at &gt;= :start_time
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">agent_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2001</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="p">:</span><span class="n">start_time</span>
 
-ORDER BY created_at DESC
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span>
 </code></pre></div>
 <p>适合建立：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_runs_tenant_agent_time
-ON agent_runs (
-    tenant_id,
-    agent_id,
-    created_at DESC
-);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_runs_tenant_agent_time</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">tenant_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">agent_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span>
+<span class="p">);</span>
 </code></pre></div>
 <p>虽然 tenant_id 的区分度可能没有 agent_id 高，但它是多租户查询的常用过滤条件，放在前面能够服务更多查询。</p>
 <p>因此联合索引设计不能简单地按照字段区分度从高到低排列。</p>
@@ -505,16 +505,16 @@ ON agent_runs (
 <h5 id="1-covering-index">1. 覆盖索引（Covering Index）</h5>
 <p>如果查询所需的数据全部包含在索引中，就可能直接从索引获取结果，避免额外访问完整数据行。</p>
 <p>假设存在索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_runs_agent_status
-ON agent_runs(agent_id, status);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_runs_agent_status</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span><span class="n">agent_id</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="p">);</span>
 </code></pre></div>
 <p>查询：</p>
-<div class="codehilite"><pre><code>SELECT agent_id, status
-FROM agent_runs
-WHERE agent_id = 1001;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">agent_id</span><span class="p">,</span><span class="w"> </span><span class="n">status</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">agent_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span><span class="p">;</span>
 </code></pre></div>
 <p>查询条件和返回字段都存在于索引中。</p>
-<div class="codehilite"><pre><code>普通索引查询：
+<div class="codehilite" data-lang="text"><pre><code class="language-text">普通索引查询：
 
 索引 → 数据表 → 返回结果
 
@@ -525,22 +525,22 @@ WHERE agent_id = 1001;
 <p>覆盖索引可以显著减少数据页访问次数。</p>
 <h5 id="2-postgresqlindex-only-scan">2. PostgreSQL：Index Only Scan</h5>
 <p>PostgreSQL 支持通过 <code>INCLUDE</code> 将一些只用于返回结果的字段附加到索引中。</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_runs_query
-ON agent_runs(agent_id, created_at DESC)
-INCLUDE (status, token_usage);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_runs_query</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span><span class="n">agent_id</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">)</span>
+<span class="n">INCLUDE</span><span class="w"> </span><span class="p">(</span><span class="n">status</span><span class="p">,</span><span class="w"> </span><span class="n">token_usage</span><span class="p">);</span>
 </code></pre></div>
 <p>查询：</p>
-<div class="codehilite"><pre><code>SELECT
-    created_at,
-    status,
-    token_usage
-FROM agent_runs
-WHERE agent_id = 1001
-ORDER BY created_at DESC
-LIMIT 20;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">created_at</span><span class="p">,</span>
+<span class="w">    </span><span class="n">status</span><span class="p">,</span>
+<span class="w">    </span><span class="n">token_usage</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">agent_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span>
 </code></pre></div>
 <p>其中：</p>
-<div class="codehilite"><pre><code>索引键：
+<div class="codehilite" data-lang="text"><pre><code class="language-text">索引键：
 agent_id、created_at
 
 附加字段：
@@ -550,26 +550,26 @@ status、token_usage
 <p>PostgreSQL 还有 MVCC 可见性检查，因此即使查询字段全部位于索引中，也可能需要访问堆表。</p>
 <p>数据库通过 Visibility Map（可见性映射）判断哪些数据页可以省略堆表可见性检查。</p>
 <p>在执行计划中，可以观察：</p>
-<div class="codehilite"><pre><code>Index Only Scan
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Index Only Scan
 Heap Fetches: 0
 </code></pre></div>
 <p><code>Heap Fetches: 0</code> 表示本次扫描没有为了确认可见性而访问堆表。[<a href="https://www.postgresql.org/docs/current/indexes-index-only-scans.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 11.9. Index-Only Scans and Covering Indexes</a>; <a href="https://www.postgresql.org/docs/15/indexes-index-only-scans.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 15: 11.9. Index-Only Scans and Covering Indexes</a>]</p>
 <h5 id="3-mysqlicp">3. MySQL：索引条件下推（ICP）</h5>
 <p>ICP（Index Condition Pushdown）是 MySQL InnoDB 的一个重要查询优化机制。</p>
 <p>假设存在二级索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_abc
-ON demo(a, b, c);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_abc</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">demo</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">);</span>
 </code></pre></div>
 <p>执行：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM demo
-WHERE a = 1
-  AND b &gt; 10
-  AND c = 5;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">demo</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">10</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="k">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
 </code></pre></div>
 <p>没有索引条件下推时，可能先根据 a、b 查找索引记录，再回表获取完整数据，然后判断 c 是否符合条件。</p>
 <p>有 ICP 时，可以在二级索引中直接判断 c 是否等于 5，只对符合条件的记录进行回表。</p>
-<div class="codehilite"><pre><code>没有ICP：
+<div class="codehilite" data-lang="text"><pre><code class="language-text">没有ICP：
 
 扫描1000条索引记录
         ↓
@@ -653,23 +653,23 @@ WHERE a = 1
 <p>现阶段最需要掌握的是 <strong>B-tree 和 GIN</strong>，其次了解 BRIN、GiST 的用途。[<a href="https://www.postgresql.org/docs/18/indexes-types.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 11.2. Index Types</a>]</p>
 <h5 id="1-b-tree">1. B-tree 索引</h5>
 <p>PostgreSQL 默认的索引类型。</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_runs_time
-ON agent_runs(created_at);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_runs_time</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span><span class="n">created_at</span><span class="p">);</span>
 </code></pre></div>
 <p>适合：</p>
-<div class="codehilite"><pre><code>WHERE id = 1001
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
 
-WHERE score &gt;= 0.8
+<span class="k">WHERE</span><span class="w"> </span><span class="n">score</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">8</span>
 
-WHERE created_at BETWEEN :start AND :end
+<span class="k">WHERE</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="p">:</span><span class="k">start</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="p">:</span><span class="k">end</span>
 
-ORDER BY created_at DESC
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span>
 </code></pre></div>
 <p>绝大多数普通业务字段使用 B-tree 就可以满足需求。</p>
 <h5 id="2-gin">2. GIN：倒排索引</h5>
 <p>GIN（Generalized Inverted Index）特别适合一个字段包含多个可检索元素的场景。</p>
 <p>其核心思想与你之前学习的 RAG 稀疏检索和倒排索引非常相似。</p>
-<div class="codehilite"><pre><code>原始文档：
+<div class="codehilite" data-lang="text"><pre><code class="language-text">原始文档：
 
 Doc1：Redis PostgreSQL
 Doc2：Redis Python
@@ -684,27 +684,27 @@ Agent      → Doc3
 </code></pre></div>
 <p>传统索引主要通过字段值定位记录，倒排索引则可以通过字段内部包含的元素定位记录。</p>
 <p>例如为 JSONB 参数创建 GIN 索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_tool_arguments
-ON tool_calls USING GIN(arguments);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_tool_arguments</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">tool_calls</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">GIN</span><span class="p">(</span><span class="n">arguments</span><span class="p">);</span>
 </code></pre></div>
 <p>执行查询：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM tool_calls
-WHERE arguments @&gt; &#39;{&quot;language&quot;: &quot;python&quot;}&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">tool_calls</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">arguments</span><span class="w"> </span><span class="o">@&gt;</span><span class="w"> </span><span class="s1">&#39;{&quot;language&quot;: &quot;python&quot;}&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>可以通过 GIN 索引加快包含关系查询。</p>
 <p>PostgreSQL 全文检索也可以使用 GIN：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_docs_fts
-ON documents
-USING GIN (
-    to_tsvector(&#39;english&#39;, content)
-);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_docs_fts</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">documents</span>
+<span class="k">USING</span><span class="w"> </span><span class="n">GIN</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">to_tsvector</span><span class="p">(</span><span class="s1">&#39;english&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">content</span><span class="p">)</span>
+<span class="p">);</span>
 </code></pre></div>
 <p>查询：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM documents
-WHERE to_tsvector(&#39;english&#39;, content)
-      @@ plainto_tsquery(&#39;english&#39;, &#39;redis database&#39;);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">documents</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">to_tsvector</span><span class="p">(</span><span class="s1">&#39;english&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">content</span><span class="p">)</span>
+<span class="w">      </span><span class="o">@@</span><span class="w"> </span><span class="n">plainto_tsquery</span><span class="p">(</span><span class="s1">&#39;english&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;redis database&#39;</span><span class="p">);</span>
 </code></pre></div>
 <p>这可以作为 PostgreSQL 实现全文检索的基础。中文文本则需要结合相应分词方案。</p>
 <p>GIN 的代价是一个数据行可能生成多个索引项，因此写入和更新成本可能较高。[<a href="https://www.postgresql.org/docs/current/gin.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 65.4. GIN Indexes</a>]</p>
@@ -722,8 +722,8 @@ WHERE to_tsvector(&#39;english&#39;, content)
     n3 --&gt; n4
     n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>查询最近两天的日志时，可以直接排除前面大部分数据块。</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_events_time_brin
-ON agent_events USING BRIN(created_at);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_events_time_brin</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_events</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">BRIN</span><span class="p">(</span><span class="n">created_at</span><span class="p">);</span>
 </code></pre></div>
 <p>BRIN 不需要为每条记录保存独立索引项，因此索引体积通常很小，但定位精度低于 B-tree，需要进一步扫描符合摘要条件的数据块。</p>
 <table>
@@ -760,7 +760,7 @@ ON agent_events USING BRIN(created_at);
 <h5 id="4-gist">4. GiST 与向量索引</h5>
 <p>GiST 是一种通用索引框架，常用于地理空间、区间重叠等复杂查询。</p>
 <p>AI 应用中常见的向量索引 HNSW、IVFFlat，则可以通过 PostgreSQL 的 pgvector 扩展提供。</p>
-<div class="codehilite"><pre><code>普通业务查询     → B-tree
+<div class="codehilite" data-lang="text"><pre><code class="language-text">普通业务查询     → B-tree
 
 关键词与JSON查询 → GIN
 
@@ -777,112 +777,112 @@ ON agent_events USING BRIN(created_at);
 <p>普通索引会为表中所有满足索引定义的记录建立索引项。</p>
 <p>部分索引只对满足指定条件的数据建立索引。</p>
 <p>例如 AgentHub 有 100 万条任务记录：</p>
-<div class="codehilite"><pre><code>已完成：990000条
+<div class="codehilite" data-lang="text"><pre><code class="language-text">已完成：990000条
 
 待执行：8000条
 
 执行中：2000条
 </code></pre></div>
 <p>Worker 最关心的只是待执行任务，可以创建：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_pending_runs
-ON agent_runs(created_at, id)
-WHERE status = &#39;pending&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_pending_runs</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>查询：</p>
-<div class="codehilite"><pre><code>SELECT id
-FROM agent_runs
-WHERE status = &#39;pending&#39;
-ORDER BY created_at, id
-LIMIT 20;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span>
 </code></pre></div>
 <p>部分索引只维护待执行记录，因此可以减少索引体积和维护成本。</p>
 <p>其使用条件是数据库优化器能够判断查询条件满足索引定义中的过滤条件。</p>
 <p>第二阶段学习的软删除也可以使用部分唯一索引：</p>
-<div class="codehilite"><pre><code>CREATE UNIQUE INDEX uq_active_agent_name
-ON agents(tenant_id, name)
-WHERE deleted_at IS NULL;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">UNIQUE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">uq_active_agent_name</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agents</span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">deleted_at</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="p">;</span>
 </code></pre></div>
 <h5 id="2-expression-index">2. 表达式索引（Expression Index）</h5>
 <p>假设用户邮箱不区分大小写：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM users
-WHERE LOWER(email) = &#39;alice@test.com&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">users</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="k">LOWER</span><span class="p">(</span><span class="n">email</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;alice@test.com&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>普通 email 索引按照原始字符串建立，通常无法直接高效定位 LOWER(email) 的结果。</p>
 <p>可以建立表达式索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_users_lower_email
-ON users(LOWER(email));
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_users_lower_email</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">users</span><span class="p">(</span><span class="k">LOWER</span><span class="p">(</span><span class="n">email</span><span class="p">));</span>
 </code></pre></div>
 <p>也可以针对 JSONB 中的固定字段创建索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_tool_language
-ON tool_calls ((arguments -&gt;&gt; &#39;language&#39;));
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_tool_language</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">tool_calls</span><span class="w"> </span><span class="p">((</span><span class="n">arguments</span><span class="w"> </span><span class="o">-&gt;&gt;</span><span class="w"> </span><span class="s1">&#39;language&#39;</span><span class="p">));</span>
 </code></pre></div>
 <p>查询：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM tool_calls
-WHERE arguments -&gt;&gt; &#39;language&#39; = &#39;python&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">tool_calls</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">arguments</span><span class="w"> </span><span class="o">-&gt;&gt;</span><span class="w"> </span><span class="s1">&#39;language&#39;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;python&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>如果经常查询某一个 JSONB 字段，表达式 B-tree 索引可能比为整个 JSONB 建立 GIN 索引更加紧凑。</p>
 <p>这体现了索引设计的一个重要原则：<strong>让索引结构与实际查询表达式匹配。</strong></p>
 <h4 id="_9">八、索引失效与索引选择</h4>
 <p>面试中经常听到“哪些情况会导致索引失效”，实际上需要区分两类问题：</p>
-<div class="codehilite"><pre><code>第一类：查询条件无法有效匹配索引结构。
+<div class="codehilite" data-lang="text"><pre><code class="language-text">第一类：查询条件无法有效匹配索引结构。
 
 第二类：索引可以使用，但优化器认为全表扫描成本更低。
 </code></pre></div>
 <h5 id="1_2">1. 对索引字段进行函数计算</h5>
 <p>例如 created_at 已经建立普通 B-tree 索引：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE DATE(created_at) = &#39;2026-12-13&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="nb">DATE</span><span class="p">(</span><span class="n">created_at</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;2026-12-13&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>由于查询条件对索引字段进行了函数计算，数据库通常无法直接利用原始时间索引定位连续范围。</p>
 <p>可以改为：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE created_at &gt;= &#39;2026-12-13 00:00:00+08&#39;
-  AND created_at &lt;  &#39;2026-12-14 00:00:00+08&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="s1">&#39;2026-12-13 00:00:00+08&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&lt;</span><span class="w">  </span><span class="s1">&#39;2026-12-14 00:00:00+08&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>这样可以直接利用时间索引进行范围查询。</p>
 <p>对于 TIMESTAMPTZ 字段，需要按照业务所使用的时区确定时间边界。</p>
 <h5 id="2_1">2. 隐式类型转换</h5>
 <p>假设 external_id 是字符串字段：</p>
-<div class="codehilite"><pre><code>WHERE external_id = &#39;1001&#39;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="n">external_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;1001&#39;</span>
 </code></pre></div>
 <p>如果查询中使用不同类型的数据，可能产生隐式类型转换，导致索引无法有效使用。在 PostgreSQL 中，某些不兼容类型的比较甚至会直接报错。</p>
 <p>解决方式是保证查询参数与数据库字段类型一致，尤其是在 SQLAlchemy 中正确绑定参数类型。</p>
 <h5 id="3-like">3. LIKE 前导通配符</h5>
-<div class="codehilite"><pre><code>WHERE name LIKE &#39;Research%&#39;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="s1">&#39;Research%&#39;</span>
 </code></pre></div>
 <p>这种查询具有确定的字符串前缀，在合适的排序规则或索引操作符类下可以利用 B-tree 索引。</p>
 <p>而：</p>
-<div class="codehilite"><pre><code>WHERE name LIKE &#39;%Research%&#39;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="s1">&#39;%Research%&#39;</span>
 </code></pre></div>
 <p>前面存在通配符，普通 B-tree 通常无法确定有效的搜索范围。</p>
 <p>PostgreSQL 可以通过 <code>pg_trgm</code> 扩展实现模糊搜索优化。</p>
-<div class="codehilite"><pre><code>CREATE EXTENSION IF NOT EXISTS pg_trgm;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="n">EXTENSION</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">pg_trgm</span><span class="p">;</span>
 
-CREATE INDEX idx_agents_name_trgm
-ON agents USING GIN(name gin_trgm_ops);
+<span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_agents_name_trgm</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agents</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">GIN</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="n">gin_trgm_ops</span><span class="p">);</span>
 </code></pre></div>
 <p>这样可以加速很多包含式 LIKE、ILIKE 查询。</p>
 <p>适合 Agent 名称搜索、题库搜索、文档标题搜索等场景。</p>
 <h5 id="4">4. 不满足联合索引前导条件</h5>
 <p>例如存在：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_runs
-ON agent_runs(tenant_id, status, created_at);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_runs</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span><span class="p">);</span>
 </code></pre></div>
 <p>但查询只使用：</p>
-<div class="codehilite"><pre><code>WHERE created_at &gt;= :start_time
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="p">:</span><span class="n">start_time</span>
 </code></pre></div>
 <p>通常无法充分发挥联合索引的搜索效率。</p>
 <p>如果系统存在大量跨租户的时间范围统计，可以单独建立时间索引，或者根据数据规模考虑 BRIN。</p>
 <h5 id="5_2">5. 查询结果占整张表比例过高</h5>
 <p>假设 100 万条任务中，有 98 万条是 succeeded。</p>
 <p>执行：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE status = &#39;succeeded&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;succeeded&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>即使 status 存在索引，数据库也可能选择全表扫描。</p>
 <p>原因是通过索引读取 98 万条记录，可能产生大量额外的随机页面访问，而顺序扫描整张表反而更加高效。</p>
@@ -910,8 +910,8 @@ WHERE status = &#39;succeeded&#39;;
 <h5 id="6-ornot-inis-null">6. OR、NOT IN、IS NULL 是否会导致索引失效？</h5>
 <p>这些条件都可能使用索引。</p>
 <p>例如 PostgreSQL 可以将多个单列索引的查询结果通过 BitmapOr 或 BitmapAnd 组合起来。</p>
-<div class="codehilite"><pre><code>WHERE agent_id = 1001
-   OR user_id = 2001;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="n">agent_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="w">   </span><span class="k">OR</span><span class="w"> </span><span class="n">user_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2001</span><span class="p">;</span>
 </code></pre></div>
 <p>对于此类问题，应结合索引类型、数据分布和执行计划进行判断。</p>
 <h5 id="_10">常见问题归纳</h5>
@@ -954,10 +954,10 @@ WHERE status = &#39;succeeded&#39;;
 <p>这是本阶段最重要的实战工具。</p>
 <h5 id="1_3">1. 查询优化器是什么？</h5>
 <p>当我们编写一条 SQL：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE tenant_id = 1001
-  AND status = &#39;pending&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>我们只描述需要什么数据，没有明确规定数据库必须如何查找。</p>
 <p>查询优化器（Query Optimizer）负责选择执行方式。</p>
@@ -984,13 +984,13 @@ WHERE tenant_id = 1001
 <p>优化器需要根据表大小、索引、数据分布、预计返回行数以及 I/O 成本等因素进行决策。</p>
 <h5 id="2-explain">2. EXPLAIN</h5>
 <p>EXPLAIN 可以查看数据库预计采用的执行计划。</p>
-<div class="codehilite"><pre><code>EXPLAIN
-SELECT *
-FROM agent_runs
-WHERE tenant_id = 1001;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">EXPLAIN</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span><span class="p">;</span>
 </code></pre></div>
 <p>示例输出：</p>
-<div class="codehilite"><pre><code>Index Scan using idx_runs_tenant on agent_runs
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Index Scan using idx_runs_tenant on agent_runs
   (cost=0.42..215.30 rows=120 width=96)
   Index Cond: (tenant_id = 1001)
 </code></pre></div>
@@ -1031,13 +1031,13 @@ WHERE tenant_id = 1001;
 <p>这里的 cost 是数据库内部估算的相对成本单位，不能直接理解为毫秒。</p>
 <h5 id="3-explain-analyze">3. EXPLAIN ANALYZE</h5>
 <p>EXPLAIN ANALYZE 会实际执行 SQL，并记录真实执行情况。</p>
-<div class="codehilite"><pre><code>EXPLAIN (ANALYZE, BUFFERS)
-SELECT *
-FROM agent_runs
-WHERE tenant_id = 1001;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">EXPLAIN</span><span class="w"> </span><span class="p">(</span><span class="k">ANALYZE</span><span class="p">,</span><span class="w"> </span><span class="n">BUFFERS</span><span class="p">)</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span><span class="p">;</span>
 </code></pre></div>
 <p>示例输出：</p>
-<div class="codehilite"><pre><code>Index Scan using idx_runs_tenant on agent_runs
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Index Scan using idx_runs_tenant on agent_runs
   (cost=0.42..215.30 rows=120 width=96)
   (actual time=0.03..0.85 rows=118 loops=1)
 
@@ -1087,14 +1087,14 @@ Execution Time: 0.93 ms
 </table>
 <p>shared read 也可能由操作系统的 Page Cache 满足，因此不一定对应实际物理磁盘读取。</p>
 <p><code>EXPLAIN ANALYZE</code> 会真正执行 INSERT、UPDATE 和 DELETE 等写入语句。分析这些操作时，可以在测试环境中执行，或者在事务内进行分析后回滚。</p>
-<div class="codehilite"><pre><code>BEGIN;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
 
-EXPLAIN ANALYZE
-UPDATE agent_runs
-SET status = &#39;cancelled&#39;
-WHERE id = :run_id;
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">ANALYZE</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;cancelled&#39;</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">run_id</span><span class="p">;</span>
 
-ROLLBACK;
+<span class="k">ROLLBACK</span><span class="p">;</span>
 </code></pre></div>
 <h5 id="4_1">4. 如何阅读执行计划？</h5>
 <p>重点观察以下五个方面。</p>
@@ -1129,7 +1129,7 @@ ROLLBACK;
 </tbody>
 </table>
 <p>例如：</p>
-<div class="codehilite"><pre><code>Seq Scan on agent_runs
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Seq Scan on agent_runs
   (actual time=0.02..850.00 rows=20 loops=1)
 
   Filter: (status = &#39;pending&#39;)
@@ -1154,7 +1154,7 @@ Execution Time: 850.10 ms
 <p>直接按照数据页遍历整张表。</p>
 <p>适合小表、查询大量记录以及缺乏有效索引的场景。</p>
 <h5 id="2-index-scan">2. Index Scan：索引扫描</h5>
-<div class="codehilite"><pre><code>B-tree 索引
+<div class="codehilite" data-lang="text"><pre><code class="language-text">B-tree 索引
      │
      ▼
 获取TID
@@ -1164,7 +1164,7 @@ Execution Time: 850.10 ms
 </code></pre></div>
 <p>适合少量数据的精确查询、范围查询和利用索引顺序获取少量结果的场景。</p>
 <h5 id="3-index-only-scan">3. Index Only Scan：仅索引扫描</h5>
-<div class="codehilite"><pre><code>索引包含全部所需字段
+<div class="codehilite" data-lang="text"><pre><code class="language-text">索引包含全部所需字段
           │
           ▼
     检查Visibility Map
@@ -1176,7 +1176,7 @@ Execution Time: 850.10 ms
 <h5 id="4-bitmap-heap-scan">4. Bitmap Heap Scan：位图堆表扫描</h5>
 <p>这是 PostgreSQL 中很有特点的一种扫描方式。</p>
 <p>假设索引查找发现目标记录分布在多个数据页中：</p>
-<div class="codehilite"><pre><code>索引扫描顺序：
+<div class="codehilite" data-lang="text"><pre><code class="language-text">索引扫描顺序：
 
 Page 10
 Page 3
@@ -1241,15 +1241,15 @@ Page 3
 <p>这一阶段学习 JOIN 在数据库内部如何真正执行。</p>
 <h5 id="1-nested-loop-join">1. Nested Loop Join：嵌套循环连接</h5>
 <p>其思想与你编写双重循环类似。</p>
-<div class="codehilite"><pre><code>for a in table_a:
-    for b in table_b:
-        if a.id == b.agent_id:
-            result.append((a, b))
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">table_a</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">table_b</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">b</span><span class="o">.</span><span class="n">agent_id</span><span class="p">:</span>
+            <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">))</span>
 </code></pre></div>
 <p>普通嵌套循环的复杂度为：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="O(NM)"><mrow><mi mathvariant="normal">O</mi><mo>(</mo><mi>NM</mi><mo>)</mo></mrow></math></span></p>
 <p>如果内表存在索引，就可以将内层遍历替换成索引查找。</p>
-<div class="codehilite"><pre><code>读取外表一行
+<div class="codehilite" data-lang="text"><pre><code class="language-text">读取外表一行
       │
       ▼
 通过内表索引查找匹配记录
@@ -1280,14 +1280,14 @@ Page 3
 <p>如果哈希表无法全部放入内存，数据库可能将部分数据分批写入磁盘。</p>
 <h5 id="3-merge-join">3. Merge Join：归并连接</h5>
 <p>Merge Join 利用两个数据集按照连接字段有序排列的特点，通过双指针进行匹配。</p>
-<div class="codehilite"><pre><code>表A：1  2  3  5  7
+<div class="codehilite" data-lang="text"><pre><code class="language-text">表A：1  2  3  5  7
      ↑
 
 表B：1  3  4  5  8
      ↑
 </code></pre></div>
 <p>比较两个当前位置的值：</p>
-<div class="codehilite"><pre><code>相等 → 输出匹配结果
+<div class="codehilite" data-lang="text"><pre><code class="language-text">相等 → 输出匹配结果
 
 左侧较小 → 移动左指针
 
@@ -1326,13 +1326,13 @@ Page 3
 <h4 id="_12">十二、深分页问题与游标分页</h4>
 <p>这部分在实际后端开发和面试中都非常重要。</p>
 <h5 id="1-offset">1. OFFSET 分页</h5>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-ORDER BY created_at DESC, id DESC
-LIMIT 20 OFFSET 100000;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">20</span><span class="w"> </span><span class="k">OFFSET</span><span class="w"> </span><span class="mi">100000</span><span class="p">;</span>
 </code></pre></div>
 <p>这条 SQL 需要跳过前 100000 条记录，再返回后面的 20 条记录。</p>
-<div class="codehilite"><pre><code>第1页：
+<div class="codehilite" data-lang="text"><pre><code class="language-text">第1页：
 
 扫描20条 → 返回20条
 
@@ -1348,20 +1348,20 @@ LIMIT 20 OFFSET 100000;
 <h5 id="2-keyset-pagination">2. Keyset Pagination：键集分页</h5>
 <p>也经常称为游标分页（Cursor Pagination）。</p>
 <p>假设上一页最后一条记录为：</p>
-<div class="codehilite"><pre><code>created_at = 2026-12-12 15:30:00
+<div class="codehilite" data-lang="text"><pre><code class="language-text">created_at = 2026-12-12 15:30:00
 
 id = 10001
 </code></pre></div>
 <p>下一页直接从该位置继续查询。</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE (created_at, id) &lt; (:last_time, :last_id)
-ORDER BY created_at DESC, id DESC
-LIMIT 20;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="p">(:</span><span class="n">last_time</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="n">last_id</span><span class="p">)</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span>
 </code></pre></div>
 <p>对应索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_runs_cursor
-ON agent_runs(created_at DESC, id DESC);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_runs_cursor</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span><span class="p">);</span>
 </code></pre></div>
 <p>数据库可以通过索引直接定位上一页结束的位置，而不必重新跳过前面所有记录。</p>
 <p>这里使用 SQL 行值比较，实现按照 created_at 和 id 的字典序进行筛选。</p>
@@ -1408,15 +1408,15 @@ ON agent_runs(created_at DESC, id DESC);
 <p>实际工作中，不能仅仅通过阅读 SQL 判断性能，需要结合数据库运行状态进行分析。</p>
 <h5 id="1_4">1. 慢查询统计</h5>
 <p>PostgreSQL 可以通过 <code>pg_stat_statements</code> 扩展收集 SQL 执行统计。</p>
-<div class="codehilite"><pre><code>SELECT
-    query,
-    calls,
-    total_exec_time,
-    mean_exec_time,
-    rows
-FROM pg_stat_statements
-ORDER BY total_exec_time DESC
-LIMIT 10;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">query</span><span class="p">,</span>
+<span class="w">    </span><span class="n">calls</span><span class="p">,</span>
+<span class="w">    </span><span class="n">total_exec_time</span><span class="p">,</span>
+<span class="w">    </span><span class="n">mean_exec_time</span><span class="p">,</span>
+<span class="w">    </span><span class="k">rows</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">pg_stat_statements</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">total_exec_time</span><span class="w"> </span><span class="k">DESC</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span>
 </code></pre></div>
 <p>它通常需要提前在数据库配置中加载，并创建相应扩展。</p>
 <p>重点关注：</p>
@@ -1449,29 +1449,29 @@ LIMIT 10;
 <p>某条 SQL 单次只需要 5ms，但每秒执行 1000 次，也可能成为系统的重要性能瓶颈。</p>
 <h5 id="2_2">2. 当前连接与锁等待</h5>
 <p>通过 <code>pg_stat_activity</code> 查看当前正在执行的 SQL：</p>
-<div class="codehilite"><pre><code>SELECT
-    pid,
-    state,
-    wait_event_type,
-    wait_event,
-    query
-FROM pg_stat_activity
-WHERE state = &#39;active&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">pid</span><span class="p">,</span>
+<span class="w">    </span><span class="k">state</span><span class="p">,</span>
+<span class="w">    </span><span class="n">wait_event_type</span><span class="p">,</span>
+<span class="w">    </span><span class="n">wait_event</span><span class="p">,</span>
+<span class="w">    </span><span class="n">query</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">pg_stat_activity</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;active&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>如果发现大量 Lock 等待，就需要进一步分析事务和锁竞争，而不是单纯增加索引。</p>
 <h5 id="3-analyze">3. ANALYZE 更新统计信息</h5>
 <p>优化器需要了解表的行数、字段值分布、NULL 比例和不同值数量等信息。</p>
 <p>如果数据分布发生较大变化，统计信息不准确，优化器可能选择不合适的执行计划。</p>
 <p>可以通过：</p>
-<div class="codehilite"><pre><code>ANALYZE agent_runs;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">ANALYZE</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">;</span>
 </code></pre></div>
 <p>更新统计信息。</p>
 <p>PostgreSQL 的 autovacuum 机制通常也会自动执行相关统计维护工作。</p>
 <h5 id="4_2">4. 生产环境索引创建</h5>
 <p>在大型业务表上建立索引可能影响正常写入。</p>
 <p>PostgreSQL 支持：</p>
-<div class="codehilite"><pre><code>CREATE INDEX CONCURRENTLY idx_runs_time
-ON agent_runs(created_at);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">CONCURRENTLY</span><span class="w"> </span><span class="n">idx_runs_time</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span><span class="n">created_at</span><span class="p">);</span>
 </code></pre></div>
 <p>它允许索引构建期间正常进行大部分数据读写，但通常需要更多时间，并且不能放在普通事务块中执行。</p>
 <p>这一功能在 Alembic 数据库迁移时非常有价值。</p>
@@ -1512,22 +1512,22 @@ ON agent_runs(created_at);
 <p>索引设计应该从系统的实际查询需求出发，而不是从数据库字段出发。</p>
 <p>下面以 AgentHub 的业务场景构建一套参考索引方案。</p>
 <h5 id="agent">场景一：查询用户的 Agent 运行历史</h5>
-<div class="codehilite"><pre><code>SELECT id, status, created_at
-FROM agent_runs
-WHERE tenant_id = :tenant_id
-  AND agent_id = :agent_id
-ORDER BY created_at DESC, id DESC
-LIMIT 20;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">tenant_id</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">agent_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">agent_id</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span>
 </code></pre></div>
 <p>推荐索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_runs_history
-ON agent_runs(
-    tenant_id,
-    agent_id,
-    created_at DESC,
-    id DESC
-)
-INCLUDE (status);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_runs_history</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span>
+<span class="w">    </span><span class="n">tenant_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">agent_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span>
+<span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span>
+<span class="p">)</span>
+<span class="n">INCLUDE</span><span class="w"> </span><span class="p">(</span><span class="n">status</span><span class="p">);</span>
 </code></pre></div>
 <p>这里同时利用了：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -1542,46 +1542,46 @@ INCLUDE (status);
     n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>一条联合索引可以同时服务过滤、排序、分页和结果返回。</p>
 <h5 id="worker">场景二：Worker 领取待执行评测任务</h5>
-<div class="codehilite"><pre><code>SELECT id
-FROM evaluation_runs
-WHERE status = &#39;pending&#39;
-ORDER BY created_at, id
-LIMIT 10;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">evaluation_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span>
 </code></pre></div>
 <p>推荐使用部分索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_eval_pending
-ON evaluation_runs(created_at, id)
-WHERE status = &#39;pending&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_eval_pending</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">evaluation_runs</span><span class="p">(</span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>当任务执行完成后，新版本记录将不再满足部分索引条件，从而使索引主要服务于待执行任务。</p>
 <p>下一阶段学习 <code>FOR UPDATE SKIP LOCKED</code> 后，就可以将索引优化与多个 Worker 的并发任务领取结合起来。</p>
 <h5 id="agent_1">场景三：查询 Agent 工具调用记录</h5>
-<div class="codehilite"><pre><code>SELECT *
-FROM tool_calls
-WHERE run_id = :run_id
-ORDER BY step_index;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">tool_calls</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">run_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">run_id</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">step_index</span><span class="p">;</span>
 </code></pre></div>
 <p>索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_tool_calls_run_step
-ON tool_calls(run_id, step_index);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_tool_calls_run_step</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">tool_calls</span><span class="p">(</span><span class="n">run_id</span><span class="p">,</span><span class="w"> </span><span class="n">step_index</span><span class="p">);</span>
 </code></pre></div>
 <p>如果还需要经常根据 JSONB 参数进行动态查询：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_tool_arguments
-ON tool_calls USING GIN(arguments);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_tool_arguments</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">tool_calls</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">GIN</span><span class="p">(</span><span class="n">arguments</span><span class="p">);</span>
 </code></pre></div>
 <p>前者服务于运行轨迹查询，后者服务于动态参数检索。</p>
 <h5 id="_13">场景四：评测结果与指标统计</h5>
-<div class="codehilite"><pre><code>SELECT
-    model_name,
-    AVG(score),
-    AVG(latency_ms)
-FROM evaluation_results
-WHERE evaluation_run_id = :run_id
-GROUP BY model_name;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">model_name</span><span class="p">,</span>
+<span class="w">    </span><span class="k">AVG</span><span class="p">(</span><span class="n">score</span><span class="p">),</span>
+<span class="w">    </span><span class="k">AVG</span><span class="p">(</span><span class="n">latency_ms</span><span class="p">)</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">evaluation_results</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">evaluation_run_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">run_id</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">model_name</span><span class="p">;</span>
 </code></pre></div>
 <p>可以首先考虑：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_eval_results_run
-ON evaluation_results(evaluation_run_id);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_eval_results_run</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">evaluation_results</span><span class="p">(</span><span class="n">evaluation_run_id</span><span class="p">);</span>
 </code></pre></div>
 <p>如果查询非常频繁，再评估是否有必要建立包含 model_name、score、latency_ms 的覆盖索引。</p>
 <p>对于规模较大的评测统计，还可以考虑预聚合统计表，将已经完成的评测指标提前汇总。</p>
@@ -1640,20 +1640,20 @@ ON evaluation_results(evaluation_run_id);
 </tbody>
 </table>
 <p>例如统计用户已经解决的题目：</p>
-<div class="codehilite"><pre><code>SELECT COUNT(DISTINCT problem_id)
-FROM submissions
-WHERE user_id = :user_id
-  AND status = &#39;accepted&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="k">DISTINCT</span><span class="w"> </span><span class="n">problem_id</span><span class="p">)</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">submissions</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">user_id</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;accepted&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>可以设计部分索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_user_accepted_problems
-ON submissions(user_id, problem_id)
-WHERE status = &#39;accepted&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_user_accepted_problems</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">submissions</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span><span class="w"> </span><span class="n">problem_id</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;accepted&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>这样数据库只需要重点扫描已经通过的提交记录。</p>
 <h4 id="_14">十六、如何评估索引优化效果？</h4>
 <p>假设需要优化 AgentHub 的运行历史查询，可以进行以下对照实验。</p>
-<div class="codehilite"><pre><code>实验A：无相关索引
+<div class="codehilite" data-lang="text"><pre><code class="language-text">实验A：无相关索引
 
 实验B：tenant_id 单列索引
 
@@ -1664,8 +1664,8 @@ WHERE status = &#39;accepted&#39;;
 实验E：联合索引 + INCLUDE覆盖字段
 </code></pre></div>
 <p>控制数据规模和查询条件一致，分别执行：</p>
-<div class="codehilite"><pre><code>EXPLAIN (ANALYZE, BUFFERS)
-SELECT ...;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">EXPLAIN</span><span class="w"> </span><span class="p">(</span><span class="k">ANALYZE</span><span class="p">,</span><span class="w"> </span><span class="n">BUFFERS</span><span class="p">)</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="p">...;</span>
 </code></pre></div>
 <p>记录：</p>
 <table>
@@ -1707,17 +1707,17 @@ SELECT ...;
 </tbody>
 </table>
 <p>查看索引大小：</p>
-<div class="codehilite"><pre><code>SELECT pg_size_pretty(
-    pg_relation_size(&#39;idx_runs_history&#39;)
-);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">pg_size_pretty</span><span class="p">(</span>
+<span class="w">    </span><span class="n">pg_relation_size</span><span class="p">(</span><span class="s1">&#39;idx_runs_history&#39;</span><span class="p">)</span>
+<span class="p">);</span>
 </code></pre></div>
 <p>查看索引使用统计：</p>
-<div class="codehilite"><pre><code>SELECT
-    relname,
-    indexrelname,
-    idx_scan
-FROM pg_stat_user_indexes
-ORDER BY idx_scan DESC;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">relname</span><span class="p">,</span>
+<span class="w">    </span><span class="n">indexrelname</span><span class="p">,</span>
+<span class="w">    </span><span class="n">idx_scan</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">pg_stat_user_indexes</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">idx_scan</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
 </code></pre></div>
 <p>这里提供的是结合你项目业务抽象出的参考设计和实验方案，尚未针对实际仓库中的表结构、现有索引和真实数据量执行性能测试。</p>
 <p>对于简历中的数据库优化成果，后续可以使用真实对照实验获取量化结果，而不是仅仅描述使用了 PostgreSQL 索引。</p>

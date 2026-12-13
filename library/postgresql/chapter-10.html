@@ -62,38 +62,38 @@
 <h5 id="1-view">1. 普通视图（View）</h5>
 <p>视图可以将一条复杂 SQL 封装为一个具有固定名称的逻辑查询对象。</p>
 <p>例如 AgentHub 经常需要查询每个 Agent 的运行统计：</p>
-<div class="codehilite"><pre><code>CREATE VIEW agent_statistics AS
-SELECT
-    agent_id,
-    COUNT(*) AS total_runs,
-    AVG(token_usage) AS avg_tokens
-FROM agent_runs
-GROUP BY agent_id;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">VIEW</span><span class="w"> </span><span class="n">agent_statistics</span><span class="w"> </span><span class="k">AS</span>
+<span class="k">SELECT</span>
+<span class="w">    </span><span class="n">agent_id</span><span class="p">,</span>
+<span class="w">    </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">total_runs</span><span class="p">,</span>
+<span class="w">    </span><span class="k">AVG</span><span class="p">(</span><span class="n">token_usage</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">avg_tokens</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">agent_id</span><span class="p">;</span>
 </code></pre></div>
 <p>后续可以直接查询：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_statistics
-WHERE agent_id = 1001;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_statistics</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">agent_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span><span class="p">;</span>
 </code></pre></div>
 <p>普通视图主要保存查询定义，访问时仍然需要计算相应结果。</p>
 <p>它的主要用途是封装复杂 SQL、简化重复查询和提供受控的数据访问接口。</p>
 <h5 id="2-materialized-view">2. 物化视图（Materialized View）</h5>
 <p>物化视图会实际保存查询结果。</p>
-<div class="codehilite"><pre><code>CREATE MATERIALIZED VIEW model_statistics AS
-SELECT
-    model_name,
-    AVG(score) AS avg_score,
-    AVG(latency_ms) AS avg_latency
-FROM evaluation_results
-GROUP BY model_name;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="n">MATERIALIZED</span><span class="w"> </span><span class="k">VIEW</span><span class="w"> </span><span class="n">model_statistics</span><span class="w"> </span><span class="k">AS</span>
+<span class="k">SELECT</span>
+<span class="w">    </span><span class="n">model_name</span><span class="p">,</span>
+<span class="w">    </span><span class="k">AVG</span><span class="p">(</span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">avg_score</span><span class="p">,</span>
+<span class="w">    </span><span class="k">AVG</span><span class="p">(</span><span class="n">latency_ms</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">avg_latency</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">evaluation_results</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">model_name</span><span class="p">;</span>
 </code></pre></div>
 <p>后续查询可以直接读取已经计算好的结果。</p>
 <p>刷新物化视图：</p>
-<div class="codehilite"><pre><code>REFRESH MATERIALIZED VIEW model_statistics;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="n">REFRESH</span><span class="w"> </span><span class="n">MATERIALIZED</span><span class="w"> </span><span class="k">VIEW</span><span class="w"> </span><span class="n">model_statistics</span><span class="p">;</span>
 </code></pre></div>
 <p>满足唯一索引等条件时，还可以使用：</p>
-<div class="codehilite"><pre><code>REFRESH MATERIALIZED VIEW CONCURRENTLY
-model_statistics;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="n">REFRESH</span><span class="w"> </span><span class="n">MATERIALIZED</span><span class="w"> </span><span class="k">VIEW</span><span class="w"> </span><span class="n">CONCURRENTLY</span>
+<span class="n">model_statistics</span><span class="p">;</span>
 </code></pre></div>
 <p>这样可以在刷新过程中继续提供读取服务。</p>
 <table>
@@ -142,19 +142,19 @@ model_statistics;
 <p><strong>重要程度：★★★★☆</strong></p>
 <p>第一阶段学习了排名函数，但窗口函数还有一个常见应用：累计值和移动平均。</p>
 <h5 id="1-token">1. 累计 Token 消耗</h5>
-<div class="codehilite"><pre><code>SELECT
-    agent_id,
-    created_at,
-    token_usage,
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">agent_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">created_at</span><span class="p">,</span>
+<span class="w">    </span><span class="n">token_usage</span><span class="p">,</span>
 
-    SUM(token_usage) OVER (
-        PARTITION BY agent_id
-        ORDER BY created_at, id
-        ROWS BETWEEN UNBOUNDED PRECEDING
-                 AND CURRENT ROW
-    ) AS cumulative_tokens
+<span class="w">    </span><span class="k">SUM</span><span class="p">(</span><span class="n">token_usage</span><span class="p">)</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="n">PARTITION</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">agent_id</span>
+<span class="w">        </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span>
+<span class="w">        </span><span class="k">ROWS</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="n">UNBOUNDED</span><span class="w"> </span><span class="n">PRECEDING</span>
+<span class="w">                 </span><span class="k">AND</span><span class="w"> </span><span class="k">CURRENT</span><span class="w"> </span><span class="k">ROW</span>
+<span class="w">    </span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">cumulative_tokens</span>
 
-FROM agent_runs;
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">;</span>
 </code></pre></div>
 <p>假设某个 Agent 的运行记录如下：</p>
 <table>
@@ -189,12 +189,12 @@ FROM agent_runs;
 </tbody>
 </table>
 <h5 id="2">2. 最近三次评测的移动平均</h5>
-<div class="codehilite"><pre><code>AVG(score) OVER (
-    PARTITION BY model_name
-    ORDER BY created_at, id
-    ROWS BETWEEN 2 PRECEDING
-             AND CURRENT ROW
-)
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">AVG</span><span class="p">(</span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">PARTITION</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">model_name</span>
+<span class="w">    </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span>
+<span class="w">    </span><span class="k">ROWS</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="n">PRECEDING</span>
+<span class="w">             </span><span class="k">AND</span><span class="w"> </span><span class="k">CURRENT</span><span class="w"> </span><span class="k">ROW</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>窗口函数中的几个概念：</p>
 <table>
@@ -235,20 +235,20 @@ FROM agent_runs;
 <h4 id="sequence">四、序列（Sequence）与自增主键</h4>
 <p><strong>重要程度：★★★★☆</strong></p>
 <p>PostgreSQL 的自增主键通常通过 Sequence 实现。</p>
-<div class="codehilite"><pre><code>CREATE SEQUENCE task_id_seq;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="n">SEQUENCE</span><span class="w"> </span><span class="n">task_id_seq</span><span class="p">;</span>
 </code></pre></div>
 <p>获取下一个编号：</p>
-<div class="codehilite"><pre><code>SELECT nextval(&#39;task_id_seq&#39;);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">nextval</span><span class="p">(</span><span class="s1">&#39;task_id_seq&#39;</span><span class="p">);</span>
 </code></pre></div>
 <p>获取当前会话最近一次取得的编号：</p>
-<div class="codehilite"><pre><code>SELECT currval(&#39;task_id_seq&#39;);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">currval</span><span class="p">(</span><span class="s1">&#39;task_id_seq&#39;</span><span class="p">);</span>
 </code></pre></div>
 <p>实际项目通常通过 Identity Column 自动管理相应序列：</p>
-<div class="codehilite"><pre><code>id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="n">id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">GENERATED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">IDENTITY</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span>
 </code></pre></div>
 <h5 id="id">为什么自增 ID 不一定连续？</h5>
 <p>例如：</p>
-<div class="codehilite"><pre><code>事务A获取ID 101 → 提交
+<div class="codehilite" data-lang="text"><pre><code class="language-text">事务A获取ID 101 → 提交
 
 事务B获取ID 102 → 回滚
 
@@ -290,18 +290,18 @@ FROM agent_runs;
 <p><strong>重要程度：★★★★☆</strong></p>
 <h5 id="1">1. 多个单列索引能否代替联合索引？</h5>
 <p>假设存在两个单列索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_tenant ON agent_runs(tenant_id);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_tenant</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span><span class="n">tenant_id</span><span class="p">);</span>
 
-CREATE INDEX idx_status ON agent_runs(status);
+<span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_status</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span><span class="n">status</span><span class="p">);</span>
 </code></pre></div>
 <p>查询：</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE tenant_id = 1001
-  AND status = &#39;running&#39;;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>PostgreSQL 可以通过 BitmapAnd 将两个索引的结果组合起来。</p>
-<div class="codehilite"><pre><code>tenant_id索引 → 匹配位置A
+<div class="codehilite" data-lang="text"><pre><code class="language-text">tenant_id索引 → 匹配位置A
                          \
                           BitmapAnd → 访问堆表
                          /
@@ -309,24 +309,24 @@ status索引    → 匹配位置B
 </code></pre></div>
 <p>MySQL 也存在 Index Merge 等索引合并机制。</p>
 <p>但如果这种组合查询非常频繁，联合索引通常更值得考虑：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_tenant_status
-ON agent_runs(tenant_id, status);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_tenant_status</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="p">);</span>
 </code></pre></div>
 <p>联合索引可以直接利用多个字段形成搜索范围，还可能进一步支持排序和覆盖查询。位图索引合并则通常会丢失原有索引顺序。</p>
 <h5 id="2_1">2. 为什么优化器会错误估计查询成本？</h5>
 <p>假设查询条件为：</p>
-<div class="codehilite"><pre><code>WHERE country = &#39;China&#39;
-  AND city = &#39;Nanjing&#39;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="n">country</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;China&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">city</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;Nanjing&#39;</span>
 </code></pre></div>
 <p>两个字段实际上具有很强的相关性。</p>
 <p>如果优化器按照两个条件相互独立进行估计，可能严重低估符合条件的数据量，进而选择不合适的 JOIN 或扫描方式。</p>
 <p>PostgreSQL 支持扩展统计信息：</p>
-<div class="codehilite"><pre><code>CREATE STATISTICS location_stats
-    (dependencies, mcv)
-ON country, city
-FROM users;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">STATISTICS</span><span class="w"> </span><span class="n">location_stats</span>
+<span class="w">    </span><span class="p">(</span><span class="n">dependencies</span><span class="p">,</span><span class="w"> </span><span class="n">mcv</span><span class="p">)</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">country</span><span class="p">,</span><span class="w"> </span><span class="n">city</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">users</span><span class="p">;</span>
 
-ANALYZE users;
+<span class="k">ANALYZE</span><span class="w"> </span><span class="n">users</span><span class="p">;</span>
 </code></pre></div>
 <p>其用途是帮助优化器理解多个字段之间的相关性与常见值组合。</p>
 <p>面试中重点记住：<strong>执行计划不理想，不一定是索引缺失，也可能是统计信息不准确。</strong></p>
@@ -362,7 +362,7 @@ ANALYZE users;
 </tbody>
 </table>
 <p>例如：</p>
-<div class="codehilite"><pre><code>事务A准备修改Row 1
+<div class="codehilite" data-lang="text"><pre><code class="language-text">事务A准备修改Row 1
        │
        ▼
 获取表级IX锁
@@ -374,17 +374,17 @@ ANALYZE users;
 <p>多个事务可以同时持有 IX 锁，并分别更新不同的数据行。[<a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.7.1 InnoDB Locking</a>]</p>
 <h5 id="2-postgresql-advisory-lock">2. PostgreSQL 咨询锁（Advisory Lock）</h5>
 <p>咨询锁允许应用程序定义自己的锁标识，用于协调某些业务操作。</p>
-<div class="codehilite"><pre><code>BEGIN;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
 
-SELECT pg_advisory_xact_lock(1001);
+<span class="k">SELECT</span><span class="w"> </span><span class="n">pg_advisory_xact_lock</span><span class="p">(</span><span class="mi">1001</span><span class="p">);</span>
 
--- 执行需要互斥协调的数据库业务操作
+<span class="c1">-- 执行需要互斥协调的数据库业务操作</span>
 
-COMMIT;
+<span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 <p>这里锁定的是应用自行定义的标识 <code>1001</code>，而不是某一条数据库记录。</p>
 <p>还可以尝试获取锁而不进行等待：</p>
-<div class="codehilite"><pre><code>SELECT pg_try_advisory_xact_lock(1001);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">pg_try_advisory_xact_lock</span><span class="p">(</span><span class="mi">1001</span><span class="p">);</span>
 </code></pre></div>
 <p>典型应用包括同一知识库索引发布的互斥控制、短时间维护任务和跨多张表的业务协调。</p>
 <table>
@@ -427,7 +427,7 @@ COMMIT;
 <h4 id="prepared-statement">七、Prepared Statement：预编译语句</h4>
 <p><strong>重要程度：★★★★☆</strong></p>
 <p>数据库执行 SQL 通常经历：</p>
-<div class="codehilite"><pre><code>SQL解析
+<div class="codehilite" data-lang="text"><pre><code class="language-text">SQL解析
    ↓
 语义分析
    ↓
@@ -438,14 +438,14 @@ COMMIT;
 返回结果
 </code></pre></div>
 <p>如果频繁执行结构相同、参数不同的 SQL，可以利用 Prepared Statement 减少部分重复处理开销。</p>
-<div class="codehilite"><pre><code>PREPARE get_agent(BIGINT) AS
-SELECT *
-FROM agents
-WHERE id = $1;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">PREPARE</span><span class="w"> </span><span class="n">get_agent</span><span class="p">(</span><span class="nb">BIGINT</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agents</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="err">$</span><span class="mi">1</span><span class="p">;</span>
 </code></pre></div>
 <p>执行：</p>
-<div class="codehilite"><pre><code>EXECUTE get_agent(1001);
-EXECUTE get_agent(1002);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">EXECUTE</span><span class="w"> </span><span class="n">get_agent</span><span class="p">(</span><span class="mi">1001</span><span class="p">);</span>
+<span class="k">EXECUTE</span><span class="w"> </span><span class="n">get_agent</span><span class="p">(</span><span class="mi">1002</span><span class="p">);</span>
 </code></pre></div>
 <h5 id="_7">参数化查询与预编译有什么区别？</h5>
 <table>
@@ -527,19 +527,19 @@ EXECUTE get_agent(1002);
 </tbody>
 </table>
 <p>SQLAlchemy 批量插入示例：</p>
-<div class="codehilite"><pre><code>from sqlalchemy import insert
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sqlalchemy</span> <span class="kn">import</span> <span class="n">insert</span>
 
-rows = [
-    {&quot;run_id&quot;: 1, &quot;score&quot;: 0.85},
-    {&quot;run_id&quot;: 1, &quot;score&quot;: 0.92},
-    {&quot;run_id&quot;: 1, &quot;score&quot;: 0.78}
-]
+<span class="n">rows</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span><span class="s2">&quot;run_id&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;score&quot;</span><span class="p">:</span> <span class="mf">0.85</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">&quot;run_id&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;score&quot;</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">&quot;run_id&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;score&quot;</span><span class="p">:</span> <span class="mf">0.78</span><span class="p">}</span>
+<span class="p">]</span>
 
-async with session.begin():
-    await session.execute(
-        insert(EvaluationResult),
-        rows
-    )
+<span class="k">async</span> <span class="k">with</span> <span class="n">session</span><span class="o">.</span><span class="n">begin</span><span class="p">():</span>
+    <span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+        <span class="n">insert</span><span class="p">(</span><span class="n">EvaluationResult</span><span class="p">),</span>
+        <span class="n">rows</span>
+    <span class="p">)</span>
 </code></pre></div>
 <p>对于离线评测数据集和大规模历史记录导入，还可以使用 PostgreSQL 的 <code>COPY</code>。[<a href="https://www.postgresql.org/docs/18/sql-copy.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: COPY</a>]</p>
 <h5 id="2_2">2. 数据库测试</h5>
@@ -640,14 +640,14 @@ async with session.begin():
 </table>
 <h5 id="3-saga">3. Saga 与补偿事务</h5>
 <p>例如一个 Agent 执行以下业务：</p>
-<div class="codehilite"><pre><code>预留用户额度
+<div class="codehilite" data-lang="text"><pre><code class="language-text">预留用户额度
       ↓
 创建外部工单
       ↓
 发送通知
 </code></pre></div>
 <p>如果工单创建失败，可以通过补偿操作释放已经预留的额度。</p>
-<div class="codehilite"><pre><code>正向操作：
+<div class="codehilite" data-lang="text"><pre><code class="language-text">正向操作：
 
 预留额度 → 创建工单 → 发送通知
 
@@ -658,7 +658,7 @@ async with session.begin():
 <p>补偿是一个新的业务操作，而不是数据库内部的 ROLLBACK。</p>
 <p>例如已经发送的邮件无法通过数据库回滚收回，只能根据业务设计进行后续处理。</p>
 <p>对于 AgentHub，最实用的组合仍然是：</p>
-<div class="codehilite"><pre><code>本地事务
+<div class="codehilite" data-lang="text"><pre><code class="language-text">本地事务
    +
 Outbox / Inbox
    +
@@ -720,7 +720,7 @@ Outbox / Inbox
 </table>
 <p>对于 Serializable 隔离级别，序列化失败属于预期的并发冲突处理机制，应用应当具备整个事务重新执行的能力。[<a href="https://www.postgresql.org/docs/18/transaction-iso.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 13.2. Transaction Isolation</a>]</p>
 <p>尤其需要注意提交阶段连接断开的问题：</p>
-<div class="codehilite"><pre><code>应用发送COMMIT
+<div class="codehilite" data-lang="text"><pre><code class="language-text">应用发送COMMIT
         │
         ▼
 数据库提交成功
@@ -905,7 +905,7 @@ Outbox / Inbox
 <p>实际项目中，结构稳定、需要关联和约束的数据适合独立关系型字段；动态工具参数、模型配置、运行元数据和配置快照适合 JSONB。</p>
 <h4 id="q06-sql">Q06. SQL 的逻辑执行顺序是什么？</h4>
 <p>主要逻辑顺序是：</p>
-<div class="codehilite"><pre><code>FROM / JOIN / ON
+<div class="codehilite" data-lang="text"><pre><code class="language-text">FROM / JOIN / ON
         ↓
 WHERE
         ↓
@@ -957,7 +957,7 @@ LIMIT / OFFSET
 <p>聚簇索引将表数据与索引结构组织在一起，叶子节点保存完整数据行。</p>
 <p>MySQL InnoDB 通常使用主键作为聚簇索引，二级索引叶子节点保存索引字段和主键值。</p>
 <p>PostgreSQL 则采用堆表结构，主键索引和普通索引都与表数据分开存储，通过 TID 定位元组。</p>
-<div class="codehilite"><pre><code>MySQL二级索引：
+<div class="codehilite" data-lang="text"><pre><code class="language-text">MySQL二级索引：
 索引 → 主键 → 聚簇索引中的完整记录
 
 PostgreSQL索引：
@@ -979,13 +979,13 @@ PostgreSQL索引：
 <p>通常将等值过滤字段放在前面，再根据业务需求组织范围查询字段和排序字段。</p>
 <p>遇到范围条件后，后续字段通常难以进一步形成连续扫描区间，但仍然可以用于索引层过滤。</p>
 <p>例如：</p>
-<div class="codehilite"><pre><code>WHERE tenant_id = 1
-  AND agent_id = 2
-  AND created_at &gt;= :start_time
-ORDER BY created_at DESC
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">agent_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="p">:</span><span class="n">start_time</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span>
 </code></pre></div>
 <p>可以考虑：</p>
-<div class="codehilite"><pre><code>(tenant_id, agent_id, created_at DESC)
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span><span class="w"> </span><span class="n">agent_id</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">)</span>
 </code></pre></div>
 <p>最终通过执行计划验证效果。</p>
 <h4 id="q16">Q16. 哪些情况会导致索引无法有效使用？</h4>
@@ -1051,9 +1051,9 @@ ORDER BY created_at DESC
 <p>第三，根据原因调整索引、改写 SQL、更新统计信息或减少查询数据量。</p>
 <p>第四，通过对照实验验证延迟、吞吐量及资源开销。</p>
 <p>对于深分页，可以使用排序字段和唯一 ID 实现键集分页：</p>
-<div class="codehilite"><pre><code>WHERE (created_at, id) &lt; (:time, :id)
-ORDER BY created_at DESC, id DESC
-LIMIT 20;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WHERE</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="p">(:</span><span class="k">time</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="n">id</span><span class="p">)</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span>
 </code></pre></div>
 <p>通过索引直接定位下一页开始的位置，减少 OFFSET 带来的无效扫描。</p>
 <h3 id="mvcc">模块三：事务、锁与 MVCC</h3>
@@ -1165,11 +1165,11 @@ LIMIT 20;
 <h4 id="q30">Q30. 乐观锁和悲观锁有什么区别？</h4>
 <p>悲观锁在操作前锁定资源，例如 SELECT FOR UPDATE，适合并发冲突较多或涉及多步骤数据库操作的场景。</p>
 <p>乐观锁读取时不提前锁定资源，在更新时通过版本号或旧值条件判断数据是否已被其他事务修改。</p>
-<div class="codehilite"><pre><code>UPDATE agents
-SET version = version + 1,
-    name = :new_name
-WHERE id = :id
-  AND version = :expected_version;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">agents</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">new_name</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">id</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">expected_version</span><span class="p">;</span>
 </code></pre></div>
 <p>乐观锁适合冲突较少、允许失败重试的业务。</p>
 <h4 id="q31">Q31. 什么是死锁？如何避免死锁和长事务？</h4>
@@ -1185,12 +1185,12 @@ WHERE id = :id
 <h4 id="q33">Q33. 如何通过数据库实现并发任务领取？</h4>
 <p>对于指定任务，可以通过原子条件 UPDATE 将待执行状态修改为运行状态。</p>
 <p>对于任务队列，可以通过：</p>
-<div class="codehilite"><pre><code>SELECT id
-FROM tasks
-WHERE status = &#39;pending&#39;
-ORDER BY created_at, id
-LIMIT 1
-FOR UPDATE SKIP LOCKED;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">tasks</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">SKIP</span><span class="w"> </span><span class="n">LOCKED</span><span class="p">;</span>
 </code></pre></div>
 <p>跳过已经被其他 Worker 锁定的记录，在同一事务内更新任务状态。</p>
 <p>对于耗时任务，再结合执行租约、Fencing Token 和失败重试，实现 Worker 宕机恢复以及旧执行者写入防护。</p>
@@ -1333,7 +1333,7 @@ FOR UPDATE SKIP LOCKED;
 <h4 id="q50-alembic">Q50. 什么是 Alembic？如何进行数据库迁移？</h4>
 <p>Alembic 是 SQLAlchemy 生态中的数据库迁移工具，通过版本化迁移脚本管理表结构、约束和索引的变化。</p>
 <p>通常先修改 ORM Model，再生成并检查迁移脚本，最后执行：</p>
-<div class="codehilite"><pre><code>alembic upgrade head
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">alembic<span class="w"> </span>upgrade<span class="w"> </span>head
 </code></pre></div>
 <p>对于大型生产表，可以采用 Expand and Contract，将新增字段、兼容部署、数据回填和旧结构清理拆分为多个阶段，减少迁移对在线业务的影响。</p>
 <h4 id="q51-repository-service">Q51. Repository 和 Service 如何分工？如何保证事务正确性？</h4>
@@ -1686,180 +1686,180 @@ FOR UPDATE SKIP LOCKED;
 <p>以下 SQL 以 PostgreSQL 语法为主。</p>
 <h4 id="_18">题型一：分组统计</h4>
 <p>查询每个 Agent 的运行次数和平均 Token 消耗。</p>
-<div class="codehilite"><pre><code>SELECT
-    agent_id,
-    COUNT(*) AS run_count,
-    AVG(token_usage) AS avg_tokens
-FROM agent_runs
-GROUP BY agent_id;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">agent_id</span><span class="p">,</span>
+<span class="w">    </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">run_count</span><span class="p">,</span>
+<span class="w">    </span><span class="k">AVG</span><span class="p">(</span><span class="n">token_usage</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">avg_tokens</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">agent_id</span><span class="p">;</span>
 </code></pre></div>
 <p>考点：GROUP BY、聚合函数。</p>
 <h4 id="_19">题型二：分组之后过滤</h4>
 <p>查询运行次数超过 100 次的 Agent。</p>
-<div class="codehilite"><pre><code>SELECT
-    agent_id,
-    COUNT(*) AS run_count
-FROM agent_runs
-GROUP BY agent_id
-HAVING COUNT(*) &gt; 100;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">agent_id</span><span class="p">,</span>
+<span class="w">    </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">run_count</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">agent_id</span>
+<span class="k">HAVING</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span>
 </code></pre></div>
 <p>考点：WHERE 与 HAVING 的区别。</p>
 <h4 id="_20">题型三：包含没有关联记录的数据</h4>
 <p>查询所有 Agent 的运行次数，包括从未运行过的 Agent。</p>
-<div class="codehilite"><pre><code>SELECT
-    a.id,
-    a.name,
-    COUNT(r.id) AS run_count
-FROM agents a
-LEFT JOIN agent_runs r
-    ON a.id = r.agent_id
-GROUP BY a.id, a.name;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">a</span><span class="p">.</span><span class="n">id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">a</span><span class="p">.</span><span class="n">name</span><span class="p">,</span>
+<span class="w">    </span><span class="k">COUNT</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">run_count</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agents</span><span class="w"> </span><span class="n">a</span>
+<span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">agent_runs</span><span class="w"> </span><span class="n">r</span>
+<span class="w">    </span><span class="k">ON</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">agent_id</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">name</span><span class="p">;</span>
 </code></pre></div>
 <p>考点：LEFT JOIN、COUNT(column) 与 NULL。</p>
 <h4 id="_21">题型四：查询没有关联记录的数据</h4>
 <p>查询从未运行过的 Agent。</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agents a
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM agent_runs r
-    WHERE r.agent_id = a.id
-);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agents</span><span class="w"> </span><span class="n">a</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span><span class="w"> </span><span class="n">r</span>
+<span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">agent_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">id</span>
+<span class="p">);</span>
 </code></pre></div>
 <p>考点：NOT EXISTS、反连接。</p>
 <h4 id="_22">题型五：查询第二高的分数</h4>
 <p>查询第二高的不同评测分数，没有第二高分时返回 NULL。</p>
-<div class="codehilite"><pre><code>SELECT MAX(score) AS second_highest
-FROM evaluation_results
-WHERE score &lt; (
-    SELECT MAX(score)
-    FROM evaluation_results
-);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="k">MAX</span><span class="p">(</span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">second_highest</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">evaluation_results</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">score</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="k">MAX</span><span class="p">(</span><span class="n">score</span><span class="p">)</span>
+<span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">evaluation_results</span>
+<span class="p">);</span>
 </code></pre></div>
 <p>考点：子查询、聚合函数。</p>
 <p>这是非常经典的 SQL 面试题。</p>
 <h4 id="topk">题型六：分组 TopK</h4>
 <p>查询每个 Agent 最近三次运行记录。</p>
-<div class="codehilite"><pre><code>WITH ranked AS (
-    SELECT *,
-        ROW_NUMBER() OVER (
-            PARTITION BY agent_id
-            ORDER BY created_at DESC, id DESC
-        ) AS rn
-    FROM agent_runs
-)
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WITH</span><span class="w"> </span><span class="n">ranked</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="p">,</span>
+<span class="w">        </span><span class="n">ROW_NUMBER</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span>
+<span class="w">            </span><span class="n">PARTITION</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">agent_id</span>
+<span class="w">            </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span>
+<span class="w">        </span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">rn</span>
+<span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="p">)</span>
 
-SELECT *
-FROM ranked
-WHERE rn &lt;= 3;
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">ranked</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">rn</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
 </code></pre></div>
 <p>考点：CTE、窗口函数、分组排名。</p>
 <p>这是整个 SQL 手写题中最值得熟练掌握的一类。</p>
 <h4 id="_23">题型七：排行榜与并列排名</h4>
 <p>按照模型平均得分进行排名。</p>
-<div class="codehilite"><pre><code>WITH model_stats AS (
-    SELECT
-        model_name,
-        AVG(score) AS avg_score
-    FROM evaluation_results
-    GROUP BY model_name
-)
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WITH</span><span class="w"> </span><span class="n">model_stats</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">SELECT</span>
+<span class="w">        </span><span class="n">model_name</span><span class="p">,</span>
+<span class="w">        </span><span class="k">AVG</span><span class="p">(</span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">avg_score</span>
+<span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">evaluation_results</span>
+<span class="w">    </span><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">model_name</span>
+<span class="p">)</span>
 
-SELECT *,
-    DENSE_RANK() OVER (
-        ORDER BY avg_score DESC NULLS LAST
-    ) AS ranking
-FROM model_stats;
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="p">,</span>
+<span class="w">    </span><span class="n">DENSE_RANK</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">avg_score</span><span class="w"> </span><span class="k">DESC</span><span class="w"> </span><span class="n">NULLS</span><span class="w"> </span><span class="k">LAST</span>
+<span class="w">    </span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ranking</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">model_stats</span><span class="p">;</span>
 </code></pre></div>
 <p>考点：聚合之后进行窗口计算。</p>
 <h4 id="_24">题型八：计算任务成功率</h4>
-<div class="codehilite"><pre><code>SELECT
-    agent_id,
-    COUNT(*) AS total,
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">agent_id</span><span class="p">,</span>
+<span class="w">    </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">total</span><span class="p">,</span>
 
-    ROUND(
-        100.0 *
-        COUNT(*) FILTER (
-            WHERE status = &#39;succeeded&#39;
-        ) / COUNT(*),
-        2
-    ) AS success_rate
+<span class="w">    </span><span class="n">ROUND</span><span class="p">(</span>
+<span class="w">        </span><span class="mi">100</span><span class="p">.</span><span class="mi">0</span><span class="w"> </span><span class="o">*</span>
+<span class="w">        </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="n">FILTER</span><span class="w"> </span><span class="p">(</span>
+<span class="w">            </span><span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;succeeded&#39;</span>
+<span class="w">        </span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">),</span>
+<span class="w">        </span><span class="mi">2</span>
+<span class="w">    </span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">success_rate</span>
 
-FROM agent_runs
-GROUP BY agent_id;
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">agent_id</span><span class="p">;</span>
 </code></pre></div>
 <p>这里采用全部运行记录作为分母。如果业务定义要求只统计已经结束的任务，应先过滤相应状态。</p>
 <p>MySQL 通用写法：</p>
-<div class="codehilite"><pre><code>SUM(
-    CASE WHEN status = &#39;succeeded&#39;
-         THEN 1 ELSE 0
-    END
-) * 100.0 / COUNT(*)
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SUM</span><span class="p">(</span>
+<span class="w">    </span><span class="k">CASE</span><span class="w"> </span><span class="k">WHEN</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;succeeded&#39;</span>
+<span class="w">         </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">    </span><span class="k">END</span>
+<span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">100</span><span class="p">.</span><span class="mi">0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span>
 </code></pre></div>
 <p>考点：条件聚合、指标统计口径。</p>
 <h4 id="_25">题型九：累计值与移动平均</h4>
 <p>计算每个 Agent 的累计 Token 消耗。</p>
-<div class="codehilite"><pre><code>SELECT
-    agent_id,
-    token_usage,
-    created_at,
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
+<span class="w">    </span><span class="n">agent_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">token_usage</span><span class="p">,</span>
+<span class="w">    </span><span class="n">created_at</span><span class="p">,</span>
 
-    SUM(token_usage) OVER (
-        PARTITION BY agent_id
-        ORDER BY created_at, id
-        ROWS BETWEEN UNBOUNDED PRECEDING
-                 AND CURRENT ROW
-    ) AS total_tokens
+<span class="w">    </span><span class="k">SUM</span><span class="p">(</span><span class="n">token_usage</span><span class="p">)</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="n">PARTITION</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">agent_id</span>
+<span class="w">        </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span>
+<span class="w">        </span><span class="k">ROWS</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="n">UNBOUNDED</span><span class="w"> </span><span class="n">PRECEDING</span>
+<span class="w">                 </span><span class="k">AND</span><span class="w"> </span><span class="k">CURRENT</span><span class="w"> </span><span class="k">ROW</span>
+<span class="w">    </span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">total_tokens</span>
 
-FROM agent_runs;
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">;</span>
 </code></pre></div>
 <p>考点：窗口函数、Window Frame。</p>
 <h4 id="_26">题型十：游标分页</h4>
 <p>根据上一页最后一条记录查询下一页。</p>
-<div class="codehilite"><pre><code>SELECT *
-FROM agent_runs
-WHERE tenant_id = :tenant_id
-  AND (created_at, id) &lt; (:last_time, :last_id)
-ORDER BY created_at DESC, id DESC
-LIMIT 20;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">tenant_id</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="p">(:</span><span class="n">last_time</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="n">last_id</span><span class="p">)</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span>
 </code></pre></div>
 <p>对应索引：</p>
-<div class="codehilite"><pre><code>CREATE INDEX idx_runs_pagination
-ON agent_runs(
-    tenant_id,
-    created_at DESC,
-    id DESC
-);
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_runs_pagination</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">agent_runs</span><span class="p">(</span>
+<span class="w">    </span><span class="n">tenant_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span>
+<span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span>
+<span class="p">);</span>
 </code></pre></div>
 <p>考点：联合索引、深分页优化、行值比较。</p>
 <h4 id="_27">题型十一：原子条件更新</h4>
 <p>多个 Worker 同时尝试领取同一个任务。</p>
-<div class="codehilite"><pre><code>UPDATE agent_runs
-SET status = &#39;running&#39;
-WHERE id = :run_id
-  AND status = &#39;pending&#39;
-RETURNING id;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">agent_runs</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">run_id</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
 </code></pre></div>
 <p>只有成功完成状态转换的事务才能获得本次执行资格。</p>
 <p>考点：原子操作、行锁、状态机。</p>
 <h4 id="_28">题型十二：数据库幂等登记</h4>
 <p>假设 <code>task_requests</code> 存在联合唯一约束：</p>
-<div class="codehilite"><pre><code>UNIQUE (tenant_id, idempotency_key)
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UNIQUE</span><span class="w"> </span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span><span class="w"> </span><span class="n">idempotency_key</span><span class="p">)</span>
 </code></pre></div>
 <p>创建任务：</p>
-<div class="codehilite"><pre><code>INSERT INTO task_requests (
-    tenant_id,
-    idempotency_key,
-    status
-)
-VALUES (
-    :tenant_id,
-    :request_key,
-    &#39;pending&#39;
-)
-ON CONFLICT (tenant_id, idempotency_key)
-DO NOTHING
-RETURNING id;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">task_requests</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">tenant_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">idempotency_key</span><span class="p">,</span>
+<span class="w">    </span><span class="n">status</span>
+<span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">:</span><span class="n">tenant_id</span><span class="p">,</span>
+<span class="w">    </span><span class="p">:</span><span class="n">request_key</span><span class="p">,</span>
+<span class="w">    </span><span class="s1">&#39;pending&#39;</span>
+<span class="p">)</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">CONFLICT</span><span class="w"> </span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span><span class="w"> </span><span class="n">idempotency_key</span><span class="p">)</span>
+<span class="k">DO</span><span class="w"> </span><span class="k">NOTHING</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
 </code></pre></div>
 <p>考点：唯一约束、并发插入、UPSERT、接口幂等。</p>
 <h4 id="sql_3">SQL 手写题学习优先级</h4>

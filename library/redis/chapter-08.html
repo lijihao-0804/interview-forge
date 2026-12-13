@@ -97,20 +97,16 @@
 <p>Redis 的价值不仅在于访问速度快，还在于它提供了一个<strong>跨进程、跨服务实例共享的高速运行时数据层</strong>。</p>
 <h4 id="rag">二、RAG 系统的多级缓存设计</h4>
 <p>结合 AgentHub 的 RAG 模块，一次完整的检索增强生成过程可以分成四个阶段：</p>
-<div class="codehilite"><pre><code>用户 Query
-    │
-    ▼
-Embedding 向量化
-    │
-    ▼
-Dense / Sparse / Hybrid 检索
-    │
-    ▼
-Reranker 重排序
-    │
-    ▼
-LLM 生成答案
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["用户 Query"]
+    n2["Embedding 向量化"]
+    n3["Dense / Sparse / Hybrid 检索"]
+    n4["Reranker 重排序"]
+    n5["LLM 生成答案"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>每个阶段都存在不同程度的重复计算，因此可以分别设计缓存。</p>
 <h5 id="1">1. 不同阶段的缓存设计</h5>
 <table>
@@ -184,33 +180,33 @@ LLM 生成答案
     n15 --&gt; n20</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="2-key">2. 通用缓存 Key 生成器</h5>
 <p>实际开发中可以编写统一的缓存 Key 生成函数。</p>
-<div class="codehilite"><pre><code>import hashlib
-import json
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">hashlib</span>
+<span class="kn">import</span> <span class="nn">json</span>
 
-def make_cache_key(namespace, **params):
-    raw = json.dumps(
-        params,
-        sort_keys=True,
-        ensure_ascii=False
-    )
+<span class="k">def</span> <span class="nf">make_cache_key</span><span class="p">(</span><span class="n">namespace</span><span class="p">,</span> <span class="o">**</span><span class="n">params</span><span class="p">):</span>
+    <span class="n">raw</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span>
+        <span class="n">params</span><span class="p">,</span>
+        <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span>
+    <span class="p">)</span>
 
-    digest = hashlib.sha256(
-        raw.encode(&quot;utf-8&quot;)
-    ).hexdigest()
+    <span class="n">digest</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span>
+        <span class="n">raw</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
 
-    return f&quot;{namespace}:{digest}&quot;
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">namespace</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">digest</span><span class="si">}</span><span class="s2">&quot;</span>
 </code></pre></div>
 <p>使用方式：</p>
-<div class="codehilite"><pre><code>key = make_cache_key(
-    &quot;rag:retrieval&quot;,
-    tenant_id=&quot;tenant_001&quot;,
-    kb_id=&quot;kb_001&quot;,
-    index_version=3,
-    permission_scope=&quot;scope_001&quot;,
-    query=&quot;什么是Redis&quot;,
-    top_k=10,
-    method=&quot;hybrid&quot;
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">key</span> <span class="o">=</span> <span class="n">make_cache_key</span><span class="p">(</span>
+    <span class="s2">&quot;rag:retrieval&quot;</span><span class="p">,</span>
+    <span class="n">tenant_id</span><span class="o">=</span><span class="s2">&quot;tenant_001&quot;</span><span class="p">,</span>
+    <span class="n">kb_id</span><span class="o">=</span><span class="s2">&quot;kb_001&quot;</span><span class="p">,</span>
+    <span class="n">index_version</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">permission_scope</span><span class="o">=</span><span class="s2">&quot;scope_001&quot;</span><span class="p">,</span>
+    <span class="n">query</span><span class="o">=</span><span class="s2">&quot;什么是Redis&quot;</span><span class="p">,</span>
+    <span class="n">top_k</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+    <span class="n">method</span><span class="o">=</span><span class="s2">&quot;hybrid&quot;</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>这样可以统一管理缓存命名，同时避免复杂参数组合产生过长的 Key。</p>
 <h5 id="3">3. 如何选择优先缓存的模块？</h5>
@@ -376,29 +372,29 @@ def make_cache_key(namespace, **params):
 </tbody>
 </table>
 <h5 id="1-redis">1. Redis 实现短期对话记忆</h5>
-<div class="codehilite"><pre><code>import json
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">json</span>
 
-def add_message(session_id, role, content):
-    key = f&quot;session:{session_id}:messages&quot;
+<span class="k">def</span> <span class="nf">add_message</span><span class="p">(</span><span class="n">session_id</span><span class="p">,</span> <span class="n">role</span><span class="p">,</span> <span class="n">content</span><span class="p">):</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;session:</span><span class="si">{</span><span class="n">session_id</span><span class="si">}</span><span class="s2">:messages&quot;</span>
 
-    message = json.dumps({
-        &quot;role&quot;: role,
-        &quot;content&quot;: content
-    }, ensure_ascii=False)
+    <span class="n">message</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span>
+        <span class="s2">&quot;role&quot;</span><span class="p">:</span> <span class="n">role</span><span class="p">,</span>
+        <span class="s2">&quot;content&quot;</span><span class="p">:</span> <span class="n">content</span>
+    <span class="p">},</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
-    with r.pipeline() as pipe:
-        pipe.rpush(key, message)
-        pipe.ltrim(key, -20, -1)
-        pipe.expire(key, 3600)
-        pipe.execute()
+    <span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">()</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
+        <span class="n">pipe</span><span class="o">.</span><span class="n">rpush</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
+        <span class="n">pipe</span><span class="o">.</span><span class="n">ltrim</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="o">-</span><span class="mi">20</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">pipe</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">3600</span><span class="p">)</span>
+        <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
 </code></pre></div>
 <p>读取最近的对话：</p>
-<div class="codehilite"><pre><code>def get_messages(session_id):
-    key = f&quot;session:{session_id}:messages&quot;
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">get_messages</span><span class="p">(</span><span class="n">session_id</span><span class="p">):</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;session:</span><span class="si">{</span><span class="n">session_id</span><span class="si">}</span><span class="s2">:messages&quot;</span>
 
-    messages = r.lrange(key, 0, -1)
+    <span class="n">messages</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">lrange</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
 
-    return [json.loads(m) for m in messages]
+    <span class="k">return</span> <span class="p">[</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">messages</span><span class="p">]</span>
 </code></pre></div>
 <p>这段代码串联了第一阶段和第三阶段的知识：</p>
 <ul>
@@ -470,56 +466,52 @@ def add_message(session_id, role, content):
     n7["worker_id: worker_01"]
     n1 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Python 实现：</p>
-<div class="codehilite"><pre><code>key = &quot;agent:run:001&quot;
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">key</span> <span class="o">=</span> <span class="s2">&quot;agent:run:001&quot;</span>
 
-r.hset(key, mapping={
-    &quot;status&quot;: &quot;running&quot;,
-    &quot;current_step&quot;: 0,
-    &quot;tool_calls&quot;: 0,
-    &quot;token_usage&quot;: 0
-})
+<span class="n">r</span><span class="o">.</span><span class="n">hset</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">mapping</span><span class="o">=</span><span class="p">{</span>
+    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;running&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;current_step&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="s2">&quot;tool_calls&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="s2">&quot;token_usage&quot;</span><span class="p">:</span> <span class="mi">0</span>
+<span class="p">})</span>
 
-r.expire(key, 7200)
+<span class="n">r</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">7200</span><span class="p">)</span>
 </code></pre></div>
 <p>执行工具后更新状态：</p>
-<div class="codehilite"><pre><code>with r.pipeline() as pipe:
-    pipe.hincrby(key, &quot;current_step&quot;, 1)
-    pipe.hincrby(key, &quot;tool_calls&quot;, 1)
-    pipe.hincrby(key, &quot;token_usage&quot;, 1500)
-    pipe.execute()
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">()</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">hincrby</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">&quot;current_step&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">hincrby</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">&quot;tool_calls&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">hincrby</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">&quot;token_usage&quot;</span><span class="p">,</span> <span class="mi">1500</span><span class="p">)</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
 </code></pre></div>
 <h5 id="2-agent">2. Agent 取消机制</h5>
 <p>用户提交取消请求：</p>
-<div class="codehilite"><pre><code>r.set(
-    &quot;agent:run:001:cancel&quot;,
-    &quot;1&quot;,
-    ex=3600
-)
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
+    <span class="s2">&quot;agent:run:001:cancel&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;1&quot;</span><span class="p">,</span>
+    <span class="n">ex</span><span class="o">=</span><span class="mi">3600</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>Agent 在执行过程中检查取消状态：</p>
-<div class="codehilite"><pre><code>for step in steps:
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">steps</span><span class="p">:</span>
 
-    if r.exists(&quot;agent:run:001:cancel&quot;):
-        mark_cancelled()
-        break
+    <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="s2">&quot;agent:run:001:cancel&quot;</span><span class="p">):</span>
+        <span class="n">mark_cancelled</span><span class="p">()</span>
+        <span class="k">break</span>
 
-    execute_step(step)
+    <span class="n">execute_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
 </code></pre></div>
 <p>这种方式称为<strong>协作式取消（Cooperative Cancellation）</strong>。</p>
-<div class="codehilite"><pre><code>用户点击取消
-      │
-      ▼
-Redis 写入取消标记
-      │
-      ▼
-Worker 检查标记
-      │
-      ▼
-停止后续任务
-      │
-      ▼
-释放资源并更新状态
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["用户点击取消"]
+    n2["Redis 写入取消标记"]
+    n3["Worker 检查标记"]
+    n4["停止后续任务"]
+    n5["释放资源并更新状态"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于正在执行的外部 API 或沙箱进程，还可以结合请求超时、协程取消和进程终止机制。</p>
 <p>已经完成的外部业务操作则需要根据业务语义执行补偿，而不是简单地终止进程。</p>
 <h5 id="3_1">3. 工具调用的完整执行控制</h5>
@@ -650,7 +642,7 @@ Worker 检查标记
 </tbody>
 </table>
 <p>例如不同模型拥有独立的限流 Key：</p>
-<div class="codehilite"><pre><code>llm:rate:deepseek:rpm
+<div class="codehilite" data-lang="text"><pre><code class="language-text">llm:rate:deepseek:rpm
 llm:rate:deepseek:tpm
 
 llm:rate:openai:rpm
@@ -661,13 +653,13 @@ llm:rate:user:1001
 <h5 id="2-token">2. Token 配额预留</h5>
 <p>假设模型每分钟剩余 10000 Token。</p>
 <p>三个请求同时到达：</p>
-<div class="codehilite"><pre><code>请求 A：预计消耗4000 Token
+<div class="codehilite" data-lang="text"><pre><code class="language-text">请求 A：预计消耗4000 Token
 请求 B：预计消耗4000 Token
 请求 C：预计消耗4000 Token
 </code></pre></div>
 <p>如果三个请求分别读取剩余配额，都可能认为额度充足，最终实际消耗 12000 Token。</p>
 <p>因此需要将额度判断和扣减合并为原子操作。</p>
-<div class="codehilite"><pre><code>初始剩余：10000
+<div class="codehilite" data-lang="text"><pre><code class="language-text">初始剩余：10000
 
 请求 A 原子预留4000 → 剩余6000
 
@@ -679,23 +671,22 @@ llm:rate:user:1001
 <p>模型调用完成后，根据真实 Token 使用量进行结算。RPM、TPM 的具体计量规则则需要与各模型服务商的配额规则保持一致。</p>
 <h5 id="3_2">3. 模型熔断器</h5>
 <p>熔断器一般具有三种状态。</p>
-<div class="codehilite"><pre><code>        CLOSED 正常状态
-              │
-        连续失败达到阈值
-              │
-              ▼
-        OPEN 熔断状态
-              │
-         等待冷却时间
-              │
-              ▼
-       HALF_OPEN 半开状态
-          /          \
-       探测成功      探测失败
-          │             │
-          ▼             ▼
-       CLOSED          OPEN
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["CLOSED 正常状态"]
+    n2["连续失败达到阈值"]
+    n3["OPEN 熔断状态"]
+    n4["等待冷却时间"]
+    n5["HALF_OPEN 半开状态"]
+    n6["/ \"]
+    n7["探测成功 探测失败"]
+    n8["CLOSED OPEN"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Redis 可以在多个 FastAPI 实例之间共享模型的熔断状态。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["llm:circuit:deepseek"]
@@ -822,38 +813,38 @@ llm:rate:user:1001
 </table>
 <h5 id="1_2">1. 任务创建</h5>
 <p>使用 PostgreSQL 保存权威任务记录，同时通过 Outbox 记录待发布事件。</p>
-<div class="codehilite"><pre><code>with db.transaction():
-    task = db.create_task(
-        task_type=&quot;agent_evaluation&quot;,
-        status=&quot;pending&quot;
-    )
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">db</span><span class="o">.</span><span class="n">transaction</span><span class="p">():</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span>
+        <span class="n">task_type</span><span class="o">=</span><span class="s2">&quot;agent_evaluation&quot;</span><span class="p">,</span>
+        <span class="n">status</span><span class="o">=</span><span class="s2">&quot;pending&quot;</span>
+    <span class="p">)</span>
 
-    db.create_outbox_event(
-        event_type=&quot;task.created&quot;,
-        task_id=task.id
-    )
+    <span class="n">db</span><span class="o">.</span><span class="n">create_outbox_event</span><span class="p">(</span>
+        <span class="n">event_type</span><span class="o">=</span><span class="s2">&quot;task.created&quot;</span><span class="p">,</span>
+        <span class="n">task_id</span><span class="o">=</span><span class="n">task</span><span class="o">.</span><span class="n">id</span>
+    <span class="p">)</span>
 </code></pre></div>
 <p>后台发布器负责将事件发送到 Redis Stream 或 Celery Broker。</p>
 <h5 id="2_1">2. 原子任务领取</h5>
 <p>Worker 可以通过数据库条件更新来领取执行资格。</p>
-<div class="codehilite"><pre><code>UPDATE tasks
-SET status = &#39;running&#39;,
-    worker_id = :worker_id,
-    lease_until = :lease_until,
-    fence = fence + 1
-WHERE id = :task_id
-  AND (
-      status = &#39;pending&#39;
-      OR (
-          status = &#39;running&#39;
-          AND lease_until &lt; CURRENT_TIMESTAMP
-      )
-  )
-RETURNING fence;
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">tasks</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">worker_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">worker_id</span><span class="p">,</span>
+<span class="w">    </span><span class="n">lease_until</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">lease_until</span><span class="p">,</span>
+<span class="w">    </span><span class="n">fence</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fence</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">task_id</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="p">(</span>
+<span class="w">      </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span>
+<span class="w">      </span><span class="k">OR</span><span class="w"> </span><span class="p">(</span>
+<span class="w">          </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span>
+<span class="w">          </span><span class="k">AND</span><span class="w"> </span><span class="n">lease_until</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="k">CURRENT_TIMESTAMP</span>
+<span class="w">      </span><span class="p">)</span>
+<span class="w">  </span><span class="p">)</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">fence</span><span class="p">;</span>
 </code></pre></div>
 <p>只有成功更新记录的 Worker 才获得执行资格。</p>
 <p>这种设计结合了：</p>
-<div class="codehilite"><pre><code>数据库条件更新
+<div class="codehilite" data-lang="text"><pre><code class="language-text">数据库条件更新
        +
 执行租约 Lease
        +
@@ -863,26 +854,20 @@ Redis 消息队列
 </code></pre></div>
 <p>Worker 提交任务结果时，需要校验对应的 fence，防止失去执行资格的旧 Worker 覆盖新结果。</p>
 <h5 id="3_3">3. 任务执行与结果确认</h5>
-<div class="codehilite"><pre><code>Worker 领取消息
-        │
-        ▼
-原子领取任务执行资格
-        │
-        ▼
-执行任务并维护租约
-        │
-        ▼
-持久化任务结果
-        │
-        ▼
-更新任务状态
-        │
-        ▼
-ACK 消息
-        │
-        ▼
-通知前端
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Worker 领取消息"]
+    n2["原子领取任务执行资格"]
+    n3["执行任务并维护租约"]
+    n4["持久化任务结果"]
+    n5["更新任务状态"]
+    n6["ACK 消息"]
+    n7["通知前端"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n3 --&gt; n4
+    n4 --&gt; n5
+    n5 --&gt; n6
+    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>任务结果与最终状态可以在同一个数据库事务中提交，Redis 缓存和 Pub/Sub 通知则在提交后更新。</p>
 <h5 id="4_1">4. 故障恢复</h5>
 <p>这是异步任务系统最值得掌握的部分。</p>
