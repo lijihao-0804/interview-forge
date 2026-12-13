@@ -223,13 +223,21 @@ Query Vector
 <p>这是向量数据库面试中的高频知识，也与你之前学习的 RAG 检索直接相关。</p>
 <h5 id="1-hnsw">1. HNSW：分层可导航小世界图</h5>
 <p>HNSW（Hierarchical Navigable Small World）通过多层图结构实现快速近邻搜索。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["高层：少量节点，快速定位大致区域"]
-    n2["A ───────────────── D"]
-    n3["中层：更多节点，缩小搜索范围"]
-    n4["A ───── B ────────── D ───── F"]
-    n5["底层：包含所有节点，精细搜索"]
-    n6["A ─ B ─ C ─ D ─ E ─ F ─ G"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">高层：少量节点，快速定位大致区域
+
+       A ───────────────── D
+       │                    │
+
+中层：更多节点，缩小搜索范围
+
+       A ───── B ────────── D ───── F
+               │                    │
+
+底层：包含所有节点，精细搜索
+
+       A ─ B ─ C ─ D ─ E ─ F ─ G
+           └───────┘       └───┘
+</code></pre></div>
 <p>它的分层导航思想与之前学习的跳表具有相似之处，但 HNSW 本质上是多层近邻图，而不是有序链表。</p>
 <p>查询过程：</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">从高层入口节点开始
@@ -276,23 +284,24 @@ Query Vector
 <p>增大 <code>ef_search</code> 通常可以提高近邻召回率，同时增加查询开销。</p>
 <h5 id="2-ivfflat">2. IVFFlat：倒排文件向量索引</h5>
 <p>IVFFlat 的核心思想是先对向量进行聚类，再搜索与查询向量最接近的部分聚类。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["所有向量"]
-    n2["▼"]
-    n3["聚类划分"]
-    n4["Cluster A：向量1、2、3"]
-    n3 --&gt; n4
-    n5["Cluster B：向量4、5、6"]
-    n3 --&gt; n5
-    n6["Cluster C：向量7、8、9"]
-    n3 --&gt; n6
-    n7["Cluster D：向量10、11、12"]
-    n3 --&gt; n7
-    n8["查询向量"]
-    n9["▼"]
-    n10["寻找最接近的聚类中心"]
-    n11["▼"]
-    n12["搜索对应聚类中的向量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">所有向量
+   │
+   ▼
+聚类划分
+   │
+   ├── Cluster A：向量1、2、3
+   ├── Cluster B：向量4、5、6
+   ├── Cluster C：向量7、8、9
+   └── Cluster D：向量10、11、12
+
+查询向量
+   │
+   ▼
+寻找最接近的聚类中心
+   │
+   ▼
+搜索对应聚类中的向量
+</code></pre></div>
 <p>创建索引：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_chunks_ivf</span>
 <span class="k">ON</span><span class="w"> </span><span class="n">document_chunks</span>
@@ -454,21 +463,23 @@ TopK检索
 </table>
 <p>Qdrant 提供向量检索、Payload 索引与混合检索能力，Milvus 则提供专门的向量存储和可扩展的分布式检索架构。[<a href="https://qdrant.tech/documentation/indexing/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Indexing</a>; <a href="https://qdrant.tech/documentation/hybrid-queries/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Hybrid Queries</a>; <a href="https://milvus.io/docs/architecture_overview.md?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Milvus Architecture Overview</a>]</p>
 <h5 id="3_1">3. 实际项目如何选型？</h5>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["已有PostgreSQL"]
-    n2["向量规模适中"]
-    n3["需要大量关系查询和事务"]
-    n4["pgvector"]
-    n3 --&gt; n4
-    n5["独立RAG检索服务"]
-    n6["需要Dense + Sparse + Hybrid"]
-    n7["复杂元数据过滤"]
-    n8["Qdrant"]
-    n7 --&gt; n8
-    n9["向量规模较大"]
-    n10["需要独立扩展检索和存储资源"]
-    n11["Milvus等分布式方案"]
-    n10 --&gt; n11</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">已有PostgreSQL
+向量规模适中
+需要大量关系查询和事务
+        │
+        └── pgvector
+
+独立RAG检索服务
+需要Dense + Sparse + Hybrid
+复杂元数据过滤
+        │
+        └── Qdrant
+
+向量规模较大
+需要独立扩展检索和存储资源
+        │
+        └── Milvus等分布式方案
+</code></pre></div>
 <p>对于 AgentHub，已经建立的独立向量检索与评测体系具有复用价值，没有必要仅仅因为 PostgreSQL 支持 pgvector 就迁移现有检索后端。</p>
 <p>pgvector 更适合作为新的检索后端选项，通过真实实验比较：</p>
 <ul>
@@ -483,32 +494,33 @@ TopK检索
 <h4 id="rag">五、RAG 文档管理与数据一致性</h4>
 <p>这一部分是 PostgreSQL 在 RAG 项目中最重要的工程应用。</p>
 <h5 id="1-rag">1. RAG 数据入库的完整流程</h5>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["用户上传文档"]
-    n2["▼"]
-    n3["保存原始文件"]
-    n4["▼"]
-    n5["PostgreSQL创建文档记录"]
-    n6["status = pending"]
-    n7["▼"]
-    n8["异步Worker"]
-    n9["文档解析"]
-    n8 --&gt; n9
-    n10["文本清洗"]
-    n8 --&gt; n10
-    n11["Chunk切分"]
-    n8 --&gt; n11
-    n12["Embedding计算"]
-    n8 --&gt; n12
-    n13["向量写入"]
-    n8 --&gt; n13
-    n14["▼"]
-    n15["核验索引构建结果"]
-    n16["▼"]
-    n17["PostgreSQL更新状态"]
-    n18["status = ready"]
-    n19["▼"]
-    n20["文档正式参与检索"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户上传文档
+      │
+      ▼
+保存原始文件
+      │
+      ▼
+PostgreSQL创建文档记录
+status = pending
+      │
+      ▼
+异步Worker
+      ├── 文档解析
+      ├── 文本清洗
+      ├── Chunk切分
+      ├── Embedding计算
+      └── 向量写入
+      │
+      ▼
+核验索引构建结果
+      │
+      ▼
+PostgreSQL更新状态
+status = ready
+      │
+      ▼
+文档正式参与检索
+</code></pre></div>
 <p>PostgreSQL 负责管理整个文档生命周期。</p>
 <h5 id="2_2">2. 文档相关的数据模型</h5>
 <table>
@@ -583,25 +595,25 @@ TopK检索
 </code></pre></div>
 <p>不同模型生成的向量可能属于不同的语义空间，混合使用会破坏检索质量。</p>
 <p>更好的方式是采用版本化索引。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["当前线上版本 V1"]
-    n2["Embedding Model A"]
-    n3["继续提供服务"]
-    n2 --&gt; n3
-    n4["后台构建版本 V2"]
-    n5["Embedding Model B"]
-    n6["重新生成Embedding"]
-    n5 --&gt; n6
-    n7["构建向量索引"]
-    n5 --&gt; n7
-    n8["完整性检查"]
-    n5 --&gt; n8
-    n9["检索效果评测"]
-    n5 --&gt; n9
-    n10["▼"]
-    n11["PostgreSQL切换active_version"]
-    n12["▼"]
-    n13["V2正式提供服务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">当前线上版本 V1
+Embedding Model A
+       │
+       └── 继续提供服务
+
+后台构建版本 V2
+Embedding Model B
+       │
+       ├── 重新生成Embedding
+       ├── 构建向量索引
+       ├── 完整性检查
+       └── 检索效果评测
+               │
+               ▼
+      PostgreSQL切换active_version
+               │
+               ▼
+         V2正式提供服务
+</code></pre></div>
 <p>切换版本：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">knowledge_bases</span>
 <span class="k">SET</span><span class="w"> </span><span class="n">active_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">new_version</span>
@@ -694,37 +706,28 @@ Chunk A、B、C、E
 <h4 id="agent">六、Agent 分层记忆的数据库设计</h4>
 <p>之前 Redis 课程学习过短期记忆，这里从整个持久化体系出发进行设计。</p>
 <h5 id="1">1. 记忆的存储层次</h5>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Agent Memory"]
-    n2["工作记忆"]
-    n1 --&gt; n2
-    n3["当前推理状态、工具执行上下文"]
-    n2 --&gt; n3
-    n4["Python内存 / Redis"]
-    n3 --&gt; n4
-    n5["短期记忆"]
-    n1 --&gt; n5
-    n6["最近对话窗口"]
-    n5 --&gt; n6
-    n7["Redis + PostgreSQL"]
-    n6 --&gt; n7
-    n8["情景记忆"]
-    n1 --&gt; n8
-    n9["历史任务、事件、交互经历"]
-    n8 --&gt; n9
-    n10["PostgreSQL"]
-    n9 --&gt; n10
-    n11["语义记忆"]
-    n1 --&gt; n11
-    n12["可复用知识、用户偏好"]
-    n11 --&gt; n12
-    n13["PostgreSQL + 向量数据库"]
-    n12 --&gt; n13
-    n14["持久化执行状态"]
-    n1 --&gt; n14
-    n15["Agent运行检查点"]
-    n14 --&gt; n15
-    n16["PostgreSQL"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Agent Memory
+│
+├── 工作记忆
+│   └── 当前推理状态、工具执行上下文
+│       Python内存 / Redis
+│
+├── 短期记忆
+│   └── 最近对话窗口
+│       Redis + PostgreSQL
+│
+├── 情景记忆
+│   └── 历史任务、事件、交互经历
+│       PostgreSQL
+│
+├── 语义记忆
+│   └── 可复用知识、用户偏好
+│       PostgreSQL + 向量数据库
+│
+└── 持久化执行状态
+    └── Agent运行检查点
+        PostgreSQL
+</code></pre></div>
 <h5 id="2_3">2. 对话历史的数据模型</h5>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">messages</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">GENERATED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">IDENTITY</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
@@ -956,14 +959,15 @@ Chunk A、B、C、E
 <h5 id="3_3">3. 如何支持历史结果重新评分？</h5>
 <p>假设某次 Agent 执行已经完成，后来评分算法从 V1 升级至 V2。</p>
 <p>如果执行证据和评分结果相互独立，就可以在满足证据完整性的条件下，使用历史证据重新评分，而不需要再次调用模型和外部工具。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["原始执行轨迹"]
-    n2["▼"]
-    n3["已保存执行证据"]
-    n4["Scorer V1 → 0.82"]
-    n3 --&gt; n4
-    n5["Scorer V2 → 0.87"]
-    n3 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">原始执行轨迹
+       │
+       ▼
+已保存执行证据
+       │
+       ├── Scorer V1 → 0.82
+       │
+       └── Scorer V2 → 0.87
+</code></pre></div>
 <p>评分表可以包含：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">metric_scores</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">GENERATED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">IDENTITY</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
@@ -1236,18 +1240,21 @@ Worker消费
 <span class="p">);</span>
 </code></pre></div>
 <p>消费者在一个事务中完成：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["登记event_id"]
-    n2["已处理过 → 跳过重复业务操作"]
-    n1 --&gt; n2
-    n3["首次处理"]
-    n1 --&gt; n3
-    n4["▼"]
-    n5["执行业务数据库修改"]
-    n6["▼"]
-    n7["统一提交事务"]
-    n8["▼"]
-    n9["ACK消息"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">登记event_id
+      │
+      ├── 已处理过 → 跳过重复业务操作
+      │
+      └── 首次处理
+              │
+              ▼
+        执行业务数据库修改
+              │
+              ▼
+        统一提交事务
+              │
+              ▼
+           ACK消息
+</code></pre></div>
 <p>如果涉及外部模型调用或真实工具副作用，则应使用独立的任务状态、执行租约和下游幂等机制，而不是将整个长时间执行过程放在 Inbox 事务中。</p>
 <p>另外，消息中间件仍然需要配置可靠的持久化与确认机制。如果消息在确认发布后又因中间件故障丢失，可以通过定期对账将长期未执行的数据库任务重新入队。</p>
 <h5 id="6-outboxinbox">6. Outbox、Inbox 与幂等的关系</h5>
@@ -1351,22 +1358,20 @@ Worker消费
 <p>实际项目中应使用权限受限的应用数据库角色，并由可信后端代码绑定租户身份。</p>
 <p>这类自定义事务变量本身并不是身份认证机制。如果用户能够直接执行任意 SQL 或任意修改该变量，就不能仅依靠这个策略保证租户安全。</p>
 <h5 id="4_1">4. 完整的多租户隔离体系</h5>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["用户身份认证"]
-    n2["▼"]
-    n3["租户成员关系与权限校验"]
-    n4["▼"]
-    n5["可信服务端绑定tenant_id"]
-    n6["PostgreSQL查询条件"]
-    n5 --&gt; n6
-    n7["PostgreSQL RLS策略"]
-    n5 --&gt; n7
-    n8["Redis Key租户隔离"]
-    n5 --&gt; n8
-    n9["Qdrant Payload过滤"]
-    n5 --&gt; n9
-    n10["文件访问权限"]
-    n5 --&gt; n10</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户身份认证
+      │
+      ▼
+租户成员关系与权限校验
+      │
+      ▼
+可信服务端绑定tenant_id
+      │
+      ├── PostgreSQL查询条件
+      ├── PostgreSQL RLS策略
+      ├── Redis Key租户隔离
+      ├── Qdrant Payload过滤
+      └── 文件访问权限
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -1401,76 +1406,62 @@ Worker消费
 <h3 id="_4">第二部分：综合项目设计</h3>
 <h4 id="agenthub">十一、AgentHub 的完整任务执行架构</h4>
 <p>现在可以将前面学习的所有知识整合为一套完整的 Agent 执行系统。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["用户提交Agent任务"]
-    n2["▼"]
-    n3["FastAPI"]
-    n4["Pydantic参数校验"]
-    n3 --&gt; n4
-    n5["身份认证"]
-    n3 --&gt; n5
-    n6["业务权限校验"]
-    n3 --&gt; n6
-    n7["▼"]
-    n8["Service Layer"]
-    n9["▼"]
-    n10["PostgreSQL事务"]
-    n11["UNIQUE幂等登记"]
-    n10 --&gt; n11
-    n12["创建AgentRun"]
-    n10 --&gt; n12
-    n13["保存配置快照"]
-    n10 --&gt; n13
-    n14["创建Outbox事件"]
-    n10 --&gt; n14
-    n15["COMMIT"]
-    n16["▼"]
-    n17["Redis Stream / Celery"]
-    n18["▼"]
-    n19["Worker领取任务"]
-    n20["原子条件UPDATE"]
-    n19 --&gt; n20
-    n21["Lease"]
-    n19 --&gt; n21
-    n22["Fencing Token"]
-    n19 --&gt; n22
-    n23["▼"]
-    n24["Agent Engine"]
-    n25["PostgreSQL读取业务配置"]
-    n24 --&gt; n25
-    n26["Redis读取短期记忆"]
-    n24 --&gt; n26
-    n27["Qdrant检索相关知识"]
-    n24 --&gt; n27
-    n28["LLM生成执行计划"]
-    n24 --&gt; n28
-    n29["工具权限与审批校验"]
-    n24 --&gt; n29
-    n30["执行真实工具"]
-    n24 --&gt; n30
-    n31["▼"]
-    n32["Verifier"]
-    n33["核验执行结果"]
-    n32 --&gt; n33
-    n34["生成可信执行证据"]
-    n32 --&gt; n34
-    n35["▼"]
-    n36["PostgreSQL事务"]
-    n37["校验执行资格"]
-    n36 --&gt; n37
-    n38["保存执行证据"]
-    n36 --&gt; n38
-    n39["保存最终结果"]
-    n36 --&gt; n39
-    n40["更新任务状态"]
-    n36 --&gt; n40
-    n41["COMMIT"]
-    n42["ACK消息"]
-    n40 --&gt; n42
-    n43["Redis更新进度"]
-    n40 --&gt; n43
-    n44["SSE通知前端"]
-    n40 --&gt; n44</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户提交Agent任务
+        │
+        ▼
+FastAPI
+├── Pydantic参数校验
+├── 身份认证
+└── 业务权限校验
+        │
+        ▼
+Service Layer
+        │
+        ▼
+PostgreSQL事务
+├── UNIQUE幂等登记
+├── 创建AgentRun
+├── 保存配置快照
+└── 创建Outbox事件
+        │
+      COMMIT
+        │
+        ▼
+Redis Stream / Celery
+        │
+        ▼
+Worker领取任务
+├── 原子条件UPDATE
+├── Lease
+└── Fencing Token
+        │
+        ▼
+Agent Engine
+├── PostgreSQL读取业务配置
+├── Redis读取短期记忆
+├── Qdrant检索相关知识
+├── LLM生成执行计划
+├── 工具权限与审批校验
+└── 执行真实工具
+        │
+        ▼
+Verifier
+├── 核验执行结果
+└── 生成可信执行证据
+        │
+        ▼
+PostgreSQL事务
+├── 校验执行资格
+├── 保存执行证据
+├── 保存最终结果
+└── 更新任务状态
+        │
+      COMMIT
+        │
+        ├── ACK消息
+        ├── Redis更新进度
+        └── SSE通知前端
+</code></pre></div>
 <h5 id="_5">各项技术分别解决什么问题？</h5>
 <table>
 <thead>
@@ -2020,7 +2011,13 @@ Worker数量：1 / 4 / 8 / 16
 <li>统一整理为结构化、适合直接面试表达的高频题库。</li>
 <li>单独提炼 PostgreSQL 与 MySQL 核心区别、SQL 手写题型和 Agent 项目专项面试题。</li>
 </ol>
-<p>完成这一步后，关系型数据库就可以暂时结课，将学习重心转向其他就业核心技术。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#_4">第二部分：综合项目设计</a></li><li class="lv3"><a href="#_8">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#postgresql">第四部分：PostgreSQL 七个阶段知识总览</a></li></ul></div></aside></div>'
+<p>完成这一步后，关系型数据库就可以暂时结课，将学习重心转向其他就业核心技术。</p>
+<p>2026/12/13 20:31:29 · gpt-6-2-thinking</p>
+<p>我会先核对七章中容易遗漏或混淆的技术点，再把面试题按数据库通用原理、PostgreSQL/MySQL 差异、Python 工程开发和 Agent 系统设计重新归类，最后补充 SQL 手写题。</p>
+<blockquote>
+<p><strong>已搜索 3 个网站</strong></p>
+<p>思考了 3m 45s</p>
+</blockquote></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#_4">第二部分：综合项目设计</a></li><li class="lv3"><a href="#_8">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#postgresql">第四部分：PostgreSQL 七个阶段知识总览</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="postgresql:09",moduleId="postgresql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

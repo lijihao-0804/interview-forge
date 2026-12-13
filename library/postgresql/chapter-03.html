@@ -706,19 +706,19 @@ _    匹配单个字符
 <span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">agent_id</span><span class="p">;</span>
 </code></pre></div>
 <p>执行逻辑：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["原始运行记录"]
-    n2["Agent 1：运行A、运行B、运行C"]
-    n1 --&gt; n2
-    n3["Agent 2：运行D、运行E"]
-    n1 --&gt; n3
-    n4["Agent 3：运行F"]
-    n1 --&gt; n4
-    n5["GROUP BY"]
-    n6["▼"]
-    n7["Agent 1：3次运行"]
-    n8["Agent 2：2次运行"]
-    n9["Agent 3：1次运行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">原始运行记录
+│
+├── Agent 1：运行A、运行B、运行C
+├── Agent 2：运行D、运行E
+└── Agent 3：运行F
+          │
+       GROUP BY
+          │
+          ▼
+Agent 1：3次运行
+Agent 2：2次运行
+Agent 3：1次运行
+</code></pre></div>
 <p>GROUP BY 会将多条记录聚合为每组一条结果。</p>
 <h5 id="3-having">3. HAVING：对分组结果进行过滤</h5>
 <p>查询运行次数超过 100 次的 Agent：</p>
@@ -811,22 +811,22 @@ HAVING：只保留次数大于10的组
 <h4 id="join">六、多表查询：JOIN</h4>
 <p>JOIN 是关系型数据库最重要的能力之一，用于根据关联条件将多个表的数据组合起来。</p>
 <p>假设存在以下两张表：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["agents"]
-    n2["id name"]
-    n3["1 ResearchAgent"]
-    n4["2 CodingAgent"]
-    n5["3 CustomerAgent"]
-    n6["agent_runs"]
-    n7["id agent_id status"]
-    n8["101 1 succeeded"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">agents
+
+id    name
+────────────────────
+1     ResearchAgent
+2     CodingAgent
+3     CustomerAgent
+
+agent_runs
+
+id    agent_id    status
+────────────────────────────
+101   1           succeeded
+102   1           failed
+103   2           running
+</code></pre></div>
 <h5 id="1-inner-join">1. INNER JOIN：内连接</h5>
 <p>只保留两张表中能够匹配的数据。</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
@@ -838,14 +838,12 @@ HAVING：只保留次数大于10的组
 <span class="w">    </span><span class="k">ON</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">agent_id</span><span class="p">;</span>
 </code></pre></div>
 <p>结果：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["name run_id status"]
-    n2["ResearchAgent 101 succeeded"]
-    n3["ResearchAgent 102 failed"]
-    n4["CodingAgent 103 running"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">name              run_id    status
+────────────────────────────────────
+ResearchAgent     101       succeeded
+ResearchAgent     102       failed
+CodingAgent       103       running
+</code></pre></div>
 <p>CustomerAgent 没有运行记录，因此不会出现在结果中。</p>
 <h5 id="2-left-join">2. LEFT JOIN：左连接</h5>
 <p>保留左表的全部记录，即使右表没有匹配的数据。</p>
@@ -858,16 +856,13 @@ HAVING：只保留次数大于10的组
 <span class="w">    </span><span class="k">ON</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">agent_id</span><span class="p">;</span>
 </code></pre></div>
 <p>结果：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["name run_id status"]
-    n2["ResearchAgent 101 succeeded"]
-    n3["ResearchAgent 102 failed"]
-    n4["CodingAgent 103 running"]
-    n5["CustomerAgent NULL NULL"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">name              run_id    status
+────────────────────────────────────
+ResearchAgent     101       succeeded
+ResearchAgent     102       failed
+CodingAgent       103       running
+CustomerAgent     NULL      NULL
+</code></pre></div>
 <p>例如查询所有 Agent 及其运行次数，包括从未执行过的 Agent：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
 <span class="w">    </span><span class="n">a</span><span class="p">.</span><span class="n">id</span><span class="p">,</span>
@@ -945,14 +940,13 @@ CROSS JOIN：左表每行 × 右表每行
 <h5 id="5">5. 多表关联导致的重复统计</h5>
 <p>假设一个 Agent 有 3 条运行记录、4 条工具配置记录。</p>
 <p>如果同时连接这两张一对多关系的表：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Agent"]
-    n2["3条运行记录"]
-    n1 --&gt; n2
-    n3["4条工具配置记录"]
-    n1 --&gt; n3
-    n4["直接JOIN后："]
-    n5["3 × 4 = 12条组合记录"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Agent
+  ├── 3条运行记录
+  └── 4条工具配置记录
+
+直接JOIN后：
+3 × 4 = 12条组合记录
+</code></pre></div>
 <p>此时直接 <code>COUNT(*)</code> 可能得到错误的统计结果。</p>
 <p>常见解决方法是先分别聚合两个子表，再进行 JOIN，或者根据实际统计目标使用 <code>COUNT(DISTINCT ...)</code>。</p>
 <p>这在 Agent 评测指标统计和数据看板开发中非常重要。</p>
@@ -1968,7 +1962,8 @@ Worker B 执行 UPDATE
 <p>至此，第一阶段完成。</p>
 <p><strong>第二阶段：数据库表设计与数据建模。</strong></p>
 <p>接下来重点学习主键、外键、唯一约束、数据库三大范式、一对多与多对多关系、JSONB 查询、软删除、多租户隔离以及任务状态机建模。</p>
-<p>这一阶段会更加紧密地结合 AgentHub 的 Agent、Run、ToolCall、Evidence、Approval 和 EvaluationResult 等业务对象，理解为什么数据库表需要这样设计，以及如何让数据库本身承担一部分业务正确性保障。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_7">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#_8">第四部分：本阶段重点复习</a></li></ul></div></aside></div>'
+<p>这一阶段会更加紧密地结合 AgentHub 的 Agent、Run、ToolCall、Evidence、Approval 和 EvaluationResult 等业务对象，理解为什么数据库表需要这样设计，以及如何让数据库本身承担一部分业务正确性保障。</p>
+<p>2026/12/13 19:59:27 · gpt-6-2-thinking</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_7">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#_8">第四部分：本阶段重点复习</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="postgresql:03",moduleId="postgresql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

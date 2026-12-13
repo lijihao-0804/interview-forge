@@ -42,14 +42,16 @@
 <h4 id="11">1.1 什么是前向传播？</h4>
 <p>前向传播就是将输入数据按照神经网络定义的计算顺序，从输入层逐步传递到输出层，最终获得预测结果。</p>
 <p>我们先构建一个非常简单的网络：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["输入层             隐藏层             输出层"]
-    n2["x1 ● ───────────→ ● h1"]
-    n3["╲           ╱"]
-    n4["╲         ╱              ├──→ ● ŷ"]
-    n5["╱         ╲"]
-    n6["x2 ● ───────────→ ● h2"]
-    n7["2个输入           2个神经元          1个输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入层             隐藏层             输出层
+
+ x1 ● ───────────→ ● h1 ──────┐
+     ╲           ╱             │
+      ╲         ╱              ├──→ ● ŷ
+      ╱         ╲              │
+ x2 ● ───────────→ ● h2 ──────┘
+
+ 2个输入           2个神经元          1个输出
+</code></pre></div>
 <p>假设输入为：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="x=[1,2]"><mrow><mi>x</mi><mo>=</mo><mo>[</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>]</mo></mrow></math></span></p>
 <p>隐藏层包含两个神经元，使用 ReLU 激活函数。</p>
@@ -138,11 +140,10 @@ ReLU             (32, 32)
 <p>前向传播负责计算预测结果，在这个过程中不会主动更新模型的权重。</p>
 <h3 id="_1">二、损失函数：告诉模型哪里做得不好</h3>
 <p>前向传播获得预测结果之后，需要将预测结果与真实标签进行比较。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["模型预测 ŷ"]
-    n2["→ 损失函数 ──→ Loss"]
-    n1 --&gt; n2
-    n3["真实标签 y"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">模型预测 ŷ ──────┐
+                 ├──→ 损失函数 ──→ Loss
+真实标签 y ──────┘
+</code></pre></div>
 <p>假设真实值为 2，而刚才的模型预测值为 1.44。</p>
 <p>使用平方误差：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=(1.44-2)^2=0.3136"><mrow><mi>L</mi><mo>=</mo><mo>(</mo><mn>1.44</mn><mo>-</mo><mn>2</mn><msup><mo>)</mo><mn>2</mn></msup><mo>=</mo><mn>0.3136</mn></mrow></math></span></p>
@@ -233,23 +234,23 @@ ReLU             (32, 32)
 <p>假设一个模型只有一个参数 <span class="plain-math" aria-label="w">w</span>，损失函数为：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L(w)=(w-3)^2"><mrow><mi>L</mi><mo>(</mo><mi>w</mi><mo>)</mo><mo>=</mo><mo>(</mo><mi>w</mi><mo>-</mo><mn>3</mn><msup><mo>)</mo><mn>2</mn></msup></mrow></math></span></p>
 <p>将不同参数对应的损失画出来：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Loss"]
-    n2["↑"]
-    n3["9 │ ●                             ●"]
-    n4["8 │  ╲                           ╱"]
-    n5["7 │   ╲                         ╱"]
-    n6["6 │    ╲                       ╱"]
-    n7["5 │     ╲                     ╱"]
-    n8["4 │      ●                   ●"]
-    n9["3 │        ╲               ╱"]
-    n10["2 │          ╲           ╱"]
-    n11["1 │            ●       ●"]
-    n12["0 │                ★"]
-    n13["→ w"]
-    n12 --&gt; n13
-    n14["0     1     2  3   4     5     6"]
-    n15["★ 最优参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Loss
+  ↑
+9 │ ●                             ●
+8 │  ╲                           ╱
+7 │   ╲                         ╱
+6 │    ╲                       ╱
+5 │     ╲                     ╱
+4 │      ●                   ●
+3 │        ╲               ╱
+2 │          ╲           ╱
+1 │            ●       ●
+0 │                ★
+  └────────────────────────────────→ w
+    0     1     2  3   4     5     6
+
+                   ★ 最优参数
+</code></pre></div>
 <p>我们希望找到使 Loss 最小的位置，也就是 <span class="plain-math" aria-label="w=3">w=3</span>。</p>
 <p>梯度描述的是损失函数在当前位置的变化方向和变化速度。</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="dLdw=2(w-3)"><mrow><mfrac><mrow><mi>dL</mi></mrow><mrow><mi>dw</mi></mrow></mfrac><mo>=</mo><mn>2</mn><mo>(</mo><mi>w</mi><mo>-</mo><mn>3</mn><mo>)</mo></mrow></math></span></p>
@@ -355,24 +356,21 @@ ReLU             (32, 32)
 </tr>
 </tbody>
 </table>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Loss"]
-    n2["↑"]
-    n3["9│ ●"]
-    n4["╲"]
-    n3 --&gt; n4
-    n5["6│   ●"]
-    n6["╲"]
-    n5 --&gt; n6
-    n7["4│      ●"]
-    n8["●"]
-    n6 --&gt; n8
-    n9["2│          ●"]
-    n10["●─●─●─●─●──★"]
-    n8 --&gt; n10
-    n11["0└────────────────────────────→ w"]
-    n12["0                      3.0"]
-    n13["不断调整参数，逐渐接近最低点"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Loss
+ ↑
+9│ ●
+ │  ╲
+6│   ●
+ │     ╲
+4│      ●
+ │        ●
+2│          ●
+ │            ●─●─●─●─●──★
+0└────────────────────────────→ w
+  0                      3.0
+
+  不断调整参数，逐渐接近最低点
+</code></pre></div>
 <p>Python 手写实现：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">w</span> <span class="o">=</span> <span class="mf">0.0</span>
 <span class="n">lr</span> <span class="o">=</span> <span class="mf">0.1</span>
@@ -439,30 +437,33 @@ ReLU             (32, 32)
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="dzdy=2y"><mrow><mfrac><mrow><mi>dz</mi></mrow><mrow><mi>dy</mi></mrow></mfrac><mo>=</mo><mn>2</mn><mi>y</mi></mrow></math></span></p>
 <p>然后相乘：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="dzdx =dzdydydx =4y=8x"><mrow><mfrac><mrow><mi>dz</mi></mrow><mrow><mi>dx</mi></mrow></mfrac><mspace width=".18em"/><mo>=</mo><mfrac><mrow><mi>dz</mi></mrow><mrow><mi>dy</mi></mrow></mfrac><mfrac><mrow><mi>dy</mi></mrow><mrow><mi>dx</mi></mrow></mfrac><mspace width=".18em"/><mo>=</mo><mn>4</mn><mi>y</mi><mo>=</mo><mn>8</mn><mi>x</mi></mrow></math></span></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["x y z"]
-    n2["×2 平方"]
-    n3["正向：计算数值"]
-    n4["×2 ×2y"]
-    n5["反向：计算梯度"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">x ──→ y ──→ z
+   ×2    平方
+
+正向：计算数值
+
+x ←── y ←── z
+   ×2    ×2y
+
+反向：计算梯度
+</code></pre></div>
 <p>复杂函数的梯度，可以拆解为多个简单函数的局部导数进行组合。</p>
 <p>这就是反向传播的数学基础。</p>
 <h4 id="43">4.3 手动计算一次完整的反向传播</h4>
 <p>我们设计一个只有两个计算层的网络。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["前向传播"]
-    n2["输入 x ( w1 × x + b1 ) ReLU h"]
-    n3["( w2 × h + b2 )"]
-    n4["ŷ"]
-    n5["Loss"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                 前向传播 →
+
+输入 x ──→ [ w1 × x + b1 ] ──→ ReLU ──→ h
+                                         │
+                                         ↓
+                                 [ w2 × h + b2 ]
+                                         │
+                                         ↓
+                                        ŷ
+                                         │
+                                         ↓
+                                        Loss
+</code></pre></div>
 <p>假设初始参数：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">x</span> <span class="o">=</span> <span class="mi">2</span>
 <span class="n">y</span> <span class="o">=</span> <span class="mi">3</span>          <span class="c1"># 真实值</span>
@@ -541,16 +542,18 @@ Loss = 0.5
 </tbody>
 </table>
 <p>整个过程可以表示为：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["前向计算："]
-    n2["x=2 ──→ z1=2 ──→ h=2 ──→ ŷ=4 ──→ Loss=0.5"]
-    n3["反向计算："]
-    n4["梯度=2     梯度=2     梯度=1"]
-    n5["z1 ◀──────── h ◀──────── ŷ ◀──────── Loss"]
-    n6["w1.grad = 4           ├── w2.grad = 2"]
-    n5 --&gt; n6
-    n7["b1.grad = 2           └── b2.grad = 1"]
-    n5 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">前向计算：
+
+x=2 ──→ z1=2 ──→ h=2 ──→ ŷ=4 ──→ Loss=0.5
+
+反向计算：
+
+       梯度=2     梯度=2     梯度=1
+ z1 ◀──────── h ◀──────── ŷ ◀──────── Loss
+ │                         │
+ ├── w1.grad = 4           ├── w2.grad = 2
+ └── b1.grad = 2           └── b2.grad = 1
+</code></pre></div>
 <p>可以看出，计算前面网络层的梯度时，可以复用后面已经计算好的中间梯度。</p>
 <p>这样就不需要为每个参数重新计算一遍完整的网络。</p>
 <h4 id="44">4.4 第四步：更新参数</h4>
@@ -626,18 +629,16 @@ Loss：  0.02
 <span class="n">e</span> <span class="o">=</span> <span class="n">d</span> <span class="o">**</span> <span class="mi">2</span>
 </code></pre></div>
 <p>这些计算之间存在依赖关系，可以表示为一张计算图。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["a = 2"]
-    n2["× c = 6"]
-    n3["b = 3 ┘ + d = 10"]
-    n4["4"]
-    n5["平方"]
-    n6["e = 100"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">a = 2 ──┐
+        × ──→ c = 6 ──┐
+b = 3 ──┘             + ──→ d = 10
+                      │         │
+4 ────────────────────┘         ↓
+                               平方
+                                │
+                                ↓
+                             e = 100
+</code></pre></div>
 <p>每个运算节点都知道如何计算自身的局部导数。</p>
 <p>PyTorch 在执行前向计算时，会记录需要求导的运算关系；执行反向传播时，再沿着计算图计算梯度。</p>
 <h4 id="52-autograd">5.2 Autograd 自动求导</h4>
@@ -781,16 +782,14 @@ Loss：  0.02
 <p>更新频率很高，但单个样本计算得到的梯度波动较大。</p>
 <h5 id="mini-batch-sgd">Mini-batch SGD：小批量梯度下降</h5>
 <p>将数据划分为多个小批次，每次使用一个批次计算梯度。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["全部训练数据"]
-    n2["Batch 1：100个样本 → 更新参数"]
-    n1 --&gt; n2
-    n3["Batch 2：100个样本 → 更新参数"]
-    n1 --&gt; n3
-    n4["Batch 3：100个样本 → 更新参数"]
-    n1 --&gt; n4
-    n5["Batch 100          → 更新参数"]
-    n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">全部训练数据
+      │
+      ├── Batch 1：100个样本 → 更新参数
+      ├── Batch 2：100个样本 → 更新参数
+      ├── Batch 3：100个样本 → 更新参数
+      │
+      └── Batch 100          → 更新参数
+</code></pre></div>
 <p>这种方式兼顾计算效率、显存开销和梯度稳定性，是现代深度学习最常见的训练方式。</p>
 <table>
 <thead>
@@ -829,22 +828,27 @@ Loss：  0.02
 </tbody>
 </table>
 <p>可以通过下面的点图理解三种训练方式的优化轨迹。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["BGD：比较平稳"]
-    n2["● ● ● ● ● ★"]
-    n3["SGD：波动较大"]
-    n4["●"]
-    n5["╲ ● ●"]
-    n6["● ╱ ╲ ╱ ╲"]
-    n7["╲╱ ● ● ● ★"]
-    n8["Mini-batch：兼顾效率与稳定性"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">BGD：比较平稳
+
+●──→●──→●──→●──→●──→★
+
+SGD：波动较大
+
+●
+ ╲    ●       ●
+  ●  ╱ ╲     ╱ ╲
+   ╲╱   ●───●   ●──→★
+
+Mini-batch：兼顾效率与稳定性
+
+●
+ ╲
+  ●──●
+      ╲
+       ●──●──●──→★
+
+★：目标最优区域
+</code></pre></div>
 <h4 id="62-batch-sizeepochstep">6.2 Batch Size、Epoch、Step 的关系</h4>
 <p>这三个是训练中最常见的术语。</p>
 <table>
@@ -879,30 +883,22 @@ Loss：  0.02
 <span class="n">epochs</span> <span class="o">=</span> <span class="mi">3</span>
 </code></pre></div>
 <p>那么：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Epoch 1"]
-    n2["Batch 1   → Step 1"]
-    n1 --&gt; n2
-    n3["Batch 2   → Step 2"]
-    n1 --&gt; n3
-    n4["..."]
-    n1 --&gt; n4
-    n5["Batch 100 → Step 100"]
-    n1 --&gt; n5
-    n6["Epoch 2"]
-    n7["Batch 1   → Step 101"]
-    n6 --&gt; n7
-    n8["..."]
-    n6 --&gt; n8
-    n9["Batch 100 → Step 200"]
-    n6 --&gt; n9
-    n10["Epoch 3"]
-    n11["Batch 1   → Step 201"]
-    n10 --&gt; n11
-    n12["..."]
-    n10 --&gt; n12
-    n13["Batch 100 → Step 300"]
-    n10 --&gt; n13</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Epoch 1
+├── Batch 1   → Step 1
+├── Batch 2   → Step 2
+├── ...
+└── Batch 100 → Step 100
+
+Epoch 2
+├── Batch 1   → Step 101
+├── ...
+└── Batch 100 → Step 200
+
+Epoch 3
+├── Batch 1   → Step 201
+├── ...
+└── Batch 100 → Step 300
+</code></pre></div>
 <p>在每个 Batch 更新一次参数的常规训练中：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Steps=⌈NBatchSize⌉× Epochs"><mrow><mi>Steps</mi><mo>=</mo><mo>⌈</mo><mfrac><mrow><mi>N</mi></mrow><mrow><mi>BatchSize</mi></mrow></mfrac><mo>⌉</mo><mo>×</mo><mspace width=".18em"/><mi>Epochs</mi></mrow></math></span></p>
 <p>这里假设保留最后一个不足 Batch Size 的批次。</p>
@@ -977,34 +973,41 @@ DataLoader
 <p>学习率控制参数更新的幅度。</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="新参数=旧参数-学习率times梯度"><mrow><mi mathvariant="normal">新</mi><mi mathvariant="normal">参</mi><mi mathvariant="normal">数</mi><mo>=</mo><mi mathvariant="normal">旧</mi><mi mathvariant="normal">参</mi><mi mathvariant="normal">数</mi><mo>-</mo><mi mathvariant="normal">学</mi><mi mathvariant="normal">习</mi><mi mathvariant="normal">率</mi><mo>×</mo><mi mathvariant="normal">梯</mi><mi mathvariant="normal">度</mi></mrow></math></span></p>
 <p>学习率决定了我们沿梯度方向移动多远。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["学习率太小："]
-    n2["●─●─●─●─●─●─●─●─●··········★"]
-    n3["每一步走得很慢"]
-    n4["学习率合适："]
-    n5["●──────●────●───●──●─★"]
-    n6["较快接近最优位置"]
-    n7["学习率太大："]
-    n8["★ 最优点"]
-    n9["●────────────┼────────────→●"]
-    n10["●←"]
-    n11["→●"]
-    n10 --&gt; n11
-    n12["不断跨越最优位置，可能发散"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">学习率太小：
+
+●─●─●─●─●─●─●─●─●··········★
+每一步走得很慢
+
+学习率合适：
+
+●──────●────●───●──●─★
+较快接近最优位置
+
+学习率太大：
+
+             ★ 最优点
+             │
+●────────────┼────────────→●
+  ●←─────────┼─────────────┘
+  └──────────┼────────────────→●
+
+不断跨越最优位置，可能发散
+</code></pre></div>
 <p>训练神经网络时，学习率是最重要的超参数之一。</p>
 <h4 id="72">7.2 为什么需要不同的优化器？</h4>
 <p>普通梯度下降只使用当前梯度。</p>
 <p>但是神经网络的损失空间通常非常复杂，不同参数方向上的变化速度也不相同。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["参数 w2"]
-    n2["╭ ╮"]
-    n3["★"]
-    n4["╰ ╯"]
-    n5["参数 w1"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                 参数 w2
+                    ↑
+       ╭─────────────────────╮
+       │  ╭───────────────╮  │
+       │  │ ╭───────────╮ │  │
+       │  │ │     ★     │ │  │
+       │  │ ╰───────────╯ │  │
+       │  ╰───────────────╯  │
+       ╰─────────────────────╯
+                             → 参数 w1
+</code></pre></div>
 <p>上图表示一个狭长的损失函数等高线。</p>
 <p>在这种情况下，普通梯度下降可能在较陡的方向反复震荡，而在较平缓的方向前进缓慢。</p>
 <p>因此，人们设计了 Momentum、Adam 等优化器。</p>
@@ -1031,20 +1034,18 @@ DataLoader
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="v_t=β v_t-1+g_t"><mrow><msub><mi>v</mi><mi>t</mi></msub><mo>=</mo><mo>β</mo><mspace width=".18em"/><msub><mi>v</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>g</mi><mi>t</mi></msub></mrow></math></span></p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="theta_t+1=theta_t-η v_t"><mrow><msub><mo>θ</mo><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mo>θ</mo><mi>t</mi></msub><mo>-</mo><mo>η</mo><mspace width=".18em"/><msub><mi>v</mi><mi>t</mi></msub></mrow></math></span></p>
 <p>其中 <span class="plain-math" aria-label="v_t">v<sub>t</sub></span> 保存历史梯度的累积信息。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通 SGD："]
-    n2["● ● ●"]
-    n3["╲ ╱ ╲ ╱"]
-    n4["● ● ● ● ★"]
-    n5["Momentum："]
-    n6["●"]
-    n7["╲"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">普通 SGD：
+
+   ●         ●        ●
+    ╲       ╱ ╲      ╱
+     ●─────●   ●────●──→★
+
+Momentum：
+
+   ●
+    ╲
+     ●───●────●─────●──→★
+</code></pre></div>
 <p>如果某个方向上的梯度长期保持一致，Momentum 就会增强该方向上的更新趋势；如果梯度不断正负变化，就可能相互抵消，减少震荡。</p>
 <p>PyTorch：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">SGD</span><span class="p">(</span>
@@ -1119,14 +1120,16 @@ w2：梯度经常很小
 <h4 id="77-adamw">7.7 AdamW 是什么？</h4>
 <p>AdamW 在 Adam 的基础上，将权重衰减（Weight Decay）与自适应梯度更新解耦。</p>
 <p>权重衰减的作用与之前学习的正则化有关，通过约束模型权重改善泛化能力。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Adam："]
-    n2["梯度信息 → 自适应更新 → 模型参数"]
-    n3["AdamW："]
-    n4["梯度信息 → 自适应更新"]
-    n5["→ 模型参数"]
-    n4 --&gt; n5
-    n6["权重衰减 → 独立执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Adam：
+
+梯度信息 → 自适应更新 → 模型参数
+
+AdamW：
+
+梯度信息 → 自适应更新 ──┐
+                        ├──→ 模型参数
+权重衰减 → 独立执行 ────┘
+</code></pre></div>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">AdamW</span><span class="p">(</span>
     <span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span>
     <span class="n">lr</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span>
@@ -1365,16 +1368,15 @@ BatchNorm：通常使用训练阶段积累的统计量
 预测鸢尾花属于哪一个类别
 </code></pre></div>
 <p>模型结构：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["输入层 隐藏层1 隐藏层2 输出层"]
-    n2["● ● ●"]
-    n3["● ● ● ●"]
-    n4["● ⋮ ⋮ ●"]
-    n5["4个特征 32个神经元 16个神经元 3个类别"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入层        隐藏层1       隐藏层2       输出层
+
+  ●             ●             ●
+  ●   ───────→  ●  ────────→  ● ───────→ ●
+  ●             ●             ●          ●
+  ●             ⋮             ⋮          ●
+
+4个特征       32个神经元    16个神经元    3个类别
+</code></pre></div>
 <h4 id="101">10.1 准备数据</h4>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
 <span class="kn">import</span> <span class="nn">torch.nn</span> <span class="k">as</span> <span class="nn">nn</span>
@@ -1584,87 +1586,62 @@ y_test：(30,)
 <h3 id="_11">十一、如何判断神经网络是否学会了？</h3>
 <p>训练神经网络时，需要同时观察训练集和验证集上的表现。</p>
 <h4 id="111">11.1 正常学习</h4>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Loss"]
-    n2["↑"]
-    n3["●"]
-    n2 --&gt; n3
-    n4["╲ ○"]
-    n2 --&gt; n4
-    n5["● ╲"]
-    n4 --&gt; n5
-    n6["╲ ○"]
-    n4 --&gt; n6
-    n7["● ╲"]
-    n4 --&gt; n7
-    n8["╲ ○──○──○──○  验证损失"]
-    n4 --&gt; n8
-    n9["●──●──●──●  训练损失"]
-    n8 --&gt; n9
-    n10["→ Epoch"]
-    n2 --&gt; n10
-    n11["● 训练集"]
-    n12["○ 验证集"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Loss
+ ↑
+ │●
+ │ ╲ ○
+ │  ● ╲
+ │   ╲ ○
+ │    ● ╲
+ │     ╲ ○──○──○──○  验证损失
+ │      ●──●──●──●  训练损失
+ └───────────────────────→ Epoch
+
+● 训练集
+○ 验证集
+</code></pre></div>
 <p>训练损失与验证损失都在下降，说明模型正在学习能够泛化的规律。</p>
 <h4 id="112">11.2 欠拟合</h4>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Loss"]
-    n2["↑"]
-    n3["● ○"]
-    n2 --&gt; n3
-    n4["╲ ╲"]
-    n2 --&gt; n4
-    n5["●─○──○──○──○──○  验证损失"]
-    n4 --&gt; n5
-    n6["●──●──●──●──●  训练损失"]
-    n4 --&gt; n6
-    n7["→ Epoch"]
-    n2 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Loss
+ ↑
+ │● ○
+ │ ╲ ╲
+ │  ●─○──○──○──○──○  验证损失
+ │   ●──●──●──●──●  训练损失
+ │
+ │
+ └───────────────────────→ Epoch
+</code></pre></div>
 <p>训练损失和验证损失都比较高。</p>
 <p>可能原因是模型表达能力不足、训练时间不够、输入特征质量较差或者优化配置不合适。</p>
 <h4 id="113">11.3 过拟合</h4>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Loss"]
-    n2["↑"]
-    n3["○"]
-    n2 --&gt; n3
-    n4["╲                 ○"]
-    n2 --&gt; n4
-    n5["○              ╱"]
-    n4 --&gt; n5
-    n6["╲           ○"]
-    n4 --&gt; n6
-    n7["○──○──○──╯     验证损失"]
-    n4 --&gt; n7
-    n8["●"]
-    n2 --&gt; n8
-    n9["╲"]
-    n2 --&gt; n9
-    n10["●──●──●──●──●    训练损失"]
-    n9 --&gt; n10
-    n11["→ Epoch"]
-    n2 --&gt; n11
-    n12["↑"]
-    n13["最佳区域"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Loss
+ ↑
+ │○
+ │ ╲                 ○
+ │  ○              ╱
+ │   ╲           ○
+ │    ○──○──○──╯     验证损失
+ │●
+ │ ╲
+ │  ●──●──●──●──●    训练损失
+ └───────────────────────→ Epoch
+          ↑
+       最佳区域
+</code></pre></div>
 <p>训练损失继续下降，但是验证损失开始上升。</p>
 <p>说明模型开始过度拟合训练数据中的特殊规律和噪声。</p>
 <p>这也是为什么训练过程中需要验证集，而不是只观察训练集 Loss。</p>
 <h4 id="114-loss">11.4 Loss 不断震荡</h4>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Loss"]
-    n2["↑"]
-    n3["●       ●          ●"]
-    n2 --&gt; n3
-    n4["╲     ╱ ╲        ╱"]
-    n2 --&gt; n4
-    n5["●   ●   ╲  ●   ●"]
-    n4 --&gt; n5
-    n6["╲ ╱     ╲╱ ╲ ╱"]
-    n4 --&gt; n6
-    n7["●       ●  ●"]
-    n4 --&gt; n7
-    n8["→ Epoch"]
-    n2 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Loss
+ ↑
+ │●       ●          ●
+ │ ╲     ╱ ╲        ╱
+ │  ●   ●   ╲  ●   ●
+ │   ╲ ╱     ╲╱ ╲ ╱
+ │    ●       ●  ●
+ └───────────────────────→ Epoch
+</code></pre></div>
 <p>常见原因包括学习率过大、Batch Size 较小、梯度不稳定或者数据尺度差异过大。</p>
 <table>
 <thead>
@@ -1724,19 +1701,18 @@ y_test：(30,)
 
 <span class="n">model</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
 </code></pre></div>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["模型结构"]
-    n2["定义计算方式"]
-    n3["↓"]
-    n2 --&gt; n3
-    n4["加载训练好的参数"]
-    n2 --&gt; n4
-    n5["↑"]
-    n4 --&gt; n5
-    n6["model.pth"]
-    n2 --&gt; n6
-    n7["↓"]
-    n8["可执行推理的模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">模型结构
+定义计算方式
+      │
+      ├──────┐
+      │      ↓
+      │  加载训练好的参数
+      │      ↑
+      └── model.pth
+             │
+             ↓
+       可执行推理的模型
+</code></pre></div>
 <p>前面使用的 <code>StandardScaler</code> 也需要一起保存，以保证新数据采用相同的预处理规则。</p>
 <h4 id="121-checkpoint">12.1 Checkpoint 是什么？</h4>
 <p>如果模型需要训练很长时间，中途停止之后还希望继续训练，就不仅需要保存模型参数，还需要保存优化器状态等信息。</p>
@@ -1925,25 +1901,33 @@ y_test：(30,)
     n32["Checkpoint"]
     n27 --&gt; n32</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果整个模块只记住一个流程，那就是：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["神经网络训练"]
-    n2["输入 X              真实标签 y"]
-    n3["↓"]
-    n4["model(X)"]
-    n5["↓"]
-    n6["预测值 ─────→ loss_fn ←"]
-    n7["↓"]
-    n8["Loss"]
-    n9["↓"]
-    n10["loss.backward()"]
-    n11["↓"]
-    n12["各参数梯度"]
-    n13["↓"]
-    n14["optimizer.step()"]
-    n15["↓"]
-    n16["新模型参数"]
-    n17["→ 下一轮训练"]
-    n16 --&gt; n17</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                 神经网络训练
+
+       输入 X              真实标签 y
+          │                     │
+          ↓                     │
+      model(X)                 │
+          │                     │
+          ↓                     │
+       预测值 ─────→ loss_fn ←──┘
+                        │
+                        ↓
+                       Loss
+                        │
+                        ↓
+                 loss.backward()
+                        │
+                        ↓
+                   各参数梯度
+                        │
+                        ↓
+                 optimizer.step()
+                        │
+                        ↓
+                   新模型参数
+                        │
+                        └──→ 下一轮训练
+</code></pre></div>
 <h4 id="2-7">当前学习进度：2 / 7</h4>
 <table>
 <thead>

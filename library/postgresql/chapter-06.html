@@ -56,18 +56,21 @@
 <span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 <p>执行流程：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["BEGIN"]
-    n2["▼"]
-    n3["创建评测任务"]
-    n4["▼"]
-    n5["扣减用户额度"]
-    n6["▼"]
-    n7["创建任务事件"]
-    n8["全部成功 → COMMIT"]
-    n7 --&gt; n8
-    n9["出现错误 → ROLLBACK"]
-    n7 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">BEGIN
+  │
+  ▼
+创建评测任务
+  │
+  ▼
+扣减用户额度
+  │
+  ▼
+创建任务事件
+  │
+  ├── 全部成功 → COMMIT
+  │
+  └── 出现错误 → ROLLBACK
+</code></pre></div>
 <p>这里假设用户额度已经通过可靠的条件更新或约束检查。</p>
 <h5 id="2">2. 事务常用命令</h5>
 <table>
@@ -231,35 +234,29 @@ Agent运行记录必须关联有效的Agent。
 <h5 id="1-dirty-read">1. 脏读（Dirty Read）</h5>
 <p>一个事务读取到了另一个事务尚未提交的数据。</p>
 <p>假设初始余额为 1000：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["时间 事务 A 事务 B"]
-    n2["T1 BEGIN"]
-    n3["T2 余额修改为800"]
-    n4["T3 读取余额800"]
-    n5["T4 ROLLBACK"]
-    n6["最终余额：1000"]
-    n7["事务B读取的800从未正式提交。"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">时间       事务 A                 事务 B
+─────────────────────────────────────────
+ T1       BEGIN
+ T2       余额修改为800
+ T3                              读取余额800
+ T4       ROLLBACK
+─────────────────────────────────────────
+
+最终余额：1000
+事务B读取的800从未正式提交。
+</code></pre></div>
 <p>事务 B 读取了一个后来被回滚的数据，这就是脏读。</p>
 <h5 id="2-non-repeatable-read">2. 不可重复读（Non-repeatable Read）</h5>
 <p>同一个事务两次读取同一条记录，得到不同的结果。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["时间 事务 A 事务 B"]
-    n2["T1 BEGIN"]
-    n3["T2 读取余额1000"]
-    n4["T3 修改余额为800"]
-    n5["T4 COMMIT"]
-    n6["T5 再次读取余额800"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">时间       事务 A                 事务 B
+─────────────────────────────────────────
+ T1       BEGIN
+ T2       读取余额1000
+ T3                              修改余额为800
+ T4                              COMMIT
+ T5       再次读取余额800
+─────────────────────────────────────────
+</code></pre></div>
 <p>第一次读取 1000，第二次读取 800。</p>
 <p>不可重复读关注的是<strong>同一条记录的内容发生变化</strong>。</p>
 <h5 id="3-phantom-read">3. 幻读（Phantom Read）</h5>
@@ -269,36 +266,31 @@ Agent运行记录必须关联有效的Agent。
 <span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
 <span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span><span class="p">;</span>
 </code></pre></div>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["时间 事务 A 事务 B"]
-    n2["T1 查询待执行任务：10条"]
-    n3["T2 新增待执行任务"]
-    n4["T3 COMMIT"]
-    n5["T4 再次查询：11条"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">时间       事务 A                 事务 B
+─────────────────────────────────────────
+ T1       查询待执行任务：10条
+ T2                              新增待执行任务
+ T3                              COMMIT
+ T4       再次查询：11条
+─────────────────────────────────────────
+</code></pre></div>
 <p>幻读关注的是<strong>满足查询条件的数据集合发生变化</strong>。</p>
 <h5 id="4-lost-update">4. 更新丢失（Lost Update）</h5>
 <p>两个事务根据同一个旧值进行计算，后提交的更新覆盖前一个更新。</p>
 <p>假设 Token 使用量初始为 1000：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["时间 事务 A 事务 B"]
-    n2["T1 读取1000"]
-    n3["T2 读取1000"]
-    n4["T3 计算1000+500"]
-    n5["T4 计算1000+300"]
-    n6["T5 写入1500并提交"]
-    n7["T6 写入1300并提交"]
-    n8["最终结果：1300"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">时间       事务 A                 事务 B
+─────────────────────────────────────────
+ T1       读取1000
+ T2                              读取1000
+ T3       计算1000+500
+ T4                              计算1000+300
+ T5       写入1500并提交
+ T6                              写入1300并提交
+─────────────────────────────────────────
+
+最终结果：1300
+正确结果：1800
+</code></pre></div>
 <p>解决方案包括原子更新：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">users</span>
 <span class="k">SET</span><span class="w"> </span><span class="n">token_usage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">token_usage</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">500</span>
@@ -433,18 +425,16 @@ Provider B：关闭
 <h5 id="4-serializable">4. Serializable：可串行化</h5>
 <p>最高的标准事务隔离级别。</p>
 <p>其目标是让多个并发事务的执行结果，等价于这些事务按照某种顺序串行执行的结果。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["实际执行："]
-    n2["事务A"]
-    n3["事务B"]
-    n4["事务C"]
-    n5["最终效果等价于："]
-    n6["事务A 事务B 事务C"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">实际执行：
+
+事务A ────────────
+事务B    ────────────
+事务C        ────────────
+
+最终效果等价于：
+
+事务A → 事务B → 事务C
+</code></pre></div>
 <p>PostgreSQL 使用 SSI（Serializable Snapshot Isolation，可串行化快照隔离），在快照隔离基础上检测危险的事务读写依赖关系，必要时中止某个事务，要求应用重新执行。</p>
 <h5 id="5-postgresql-mysql">5. PostgreSQL 与 MySQL 隔离级别对比</h5>
 <table>
@@ -569,14 +559,18 @@ balance = 1000
 <span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 </code></pre></div>
 <p>PostgreSQL 通常不会直接覆盖原来的元组，而是创建一个新的元组版本。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Heap Table"]
-    n2["旧版本："]
-    n3["id=1 | balance=1000"]
-    n2 --&gt; n3
-    n4["新版本："]
-    n5["id=1 | balance=800"]
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Heap Table
+
+旧版本：
+┌──────────────────────────┐
+│ id=1 | balance=1000      │
+└──────────────────────────┘
+
+新版本：
+┌──────────────────────────┐
+│ id=1 | balance=800       │
+└──────────────────────────┘
+</code></pre></div>
 <p>旧版本会继续保留一段时间，供仍然需要读取旧数据的事务使用。</p>
 <h5 id="2-xmin-xmax">2. xmin 与 xmax</h5>
 <p>PostgreSQL 的每个元组具有一些系统字段。</p>
@@ -662,18 +656,14 @@ xmax    = 0
 <p>通过这些判断确定应该读取哪个元组版本。</p>
 <h5 id="4-rc-rr-mvcc">4. RC 与 RR 如何通过 MVCC 实现？</h5>
 <p>假设初始余额为 1000。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["时间 事务A 事务B"]
-    n2["T1 第一次SELECT"]
-    n3["读取1000"]
-    n4["T2 UPDATE为800"]
-    n5["T3 COMMIT"]
-    n6["T4 第二次SELECT"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">时间         事务A                     事务B
+──────────────────────────────────────────────
+ T1         第一次SELECT
+            读取1000
+ T2                                   UPDATE为800
+ T3                                   COMMIT
+ T4         第二次SELECT
+</code></pre></div>
 <p>在 Read Committed 下：</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">第一次SELECT → Snapshot 1 → 1000
 
@@ -799,18 +789,17 @@ xmax    = 0
 </tbody>
 </table>
 <p>简化判断逻辑：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["当前版本由自己的事务创建？"]
-    n2["是 → 可见"]
-    n1 --&gt; n2
-    n3["否"]
-    n1 --&gt; n3
-    n4["▼"]
-    n5["根据事务ID边界和活跃事务集合判断"]
-    n6["可见 → 返回当前版本"]
-    n3 --&gt; n6
-    n7["不可见 → 沿Undo版本链查找"]
-    n3 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">当前版本由自己的事务创建？
+    ├── 是 → 可见
+    └── 否
+         │
+         ▼
+根据事务ID边界和活跃事务集合判断
+         │
+         ├── 可见 → 返回当前版本
+         │
+         └── 不可见 → 沿Undo版本链查找
+</code></pre></div>
 <p>重点理解 Read View 的作用，不需要背诵源码中的全部判断条件。</p>
 <h5 id="3-mysql">3. MySQL 的快照读与当前读</h5>
 <p>这是 MySQL 高频面试知识。</p>
@@ -1033,16 +1022,20 @@ Row 3 ← Worker C 持有行锁
 <p>InnoDB 的行级锁本质上与索引记录密切相关。</p>
 <h5 id="2-gap-lock">2. Gap Lock：间隙锁</h5>
 <p>间隙锁用于锁定两个索引记录之间的区间，主要用于阻止其他事务向该区间插入新记录。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["10          20          30"]
-    n2["锁定间隙：(10, 20)"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">10          20          30
+  └──────────┘
+
+锁定间隙：(10, 20)
+</code></pre></div>
 <p>此时其他事务尝试插入 15，可能需要等待。</p>
 <p>Gap Lock 的主要目标是限制区间内的新数据插入。</p>
 <h5 id="3-next-key-lock">3. Next-Key Lock：临键锁</h5>
 <p>Next-Key Lock 是记录锁和该记录前方间隙锁的组合。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["10           20           30"]
-    n2["Next-Key Lock：(10, 20)"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">10           20           30
+  └───────────┘
+
+Next-Key Lock：(10, 20]
+</code></pre></div>
 <p>它同时保护：</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">记录20
 
@@ -1169,31 +1162,29 @@ New Value：准备写入的新值
 <h4 id="deadlock">十一、死锁（Deadlock）</h4>
 <h5 id="1_2">1. 什么是死锁？</h5>
 <p>死锁指多个事务分别持有其他事务需要的资源，并且相互等待，导致所有相关事务都无法继续执行。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["事务A持有资源1"]
-    n2["等待资源2"]
-    n1 --&gt; n2
-    n3["▲"]
-    n4["事务B持有资源2"]
-    n5["等待资源1"]
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">事务A持有资源1
+    │
+    └── 等待资源2
+               ▲
+               │
+事务B持有资源2
+    │
+    └── 等待资源1
+</code></pre></div>
 <p>例如：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["时间 事务A 事务B"]
-    n2["T1 锁定账户1"]
-    n3["T2 锁定账户2"]
-    n4["T3 请求锁定账户2"]
-    n5["T4 请求锁定账户1"]
-    n6["事务A等待事务B"]
-    n7["事务B等待事务A"]
-    n8["形成循环等待"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">时间       事务A                  事务B
+────────────────────────────────────────
+ T1       锁定账户1
+ T2                             锁定账户2
+ T3       请求锁定账户2
+ T4                             请求锁定账户1
+────────────────────────────────────────
+
+事务A等待事务B
+事务B等待事务A
+
+形成循环等待
+</code></pre></div>
 <h5 id="2_2">2. 死锁产生的四个必要条件</h5>
 <p>这与操作系统中的死锁知识相同。</p>
 <table>
@@ -1641,13 +1632,15 @@ Worker执行
     n6["Worker B 执行成功"]
     n7["Worker A 恢复并尝试提交"]
     n8["数据库检查 fence = 101"]
+    n9["拒绝旧执行者的写入"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
     n4 --&gt; n5
     n5 --&gt; n6
     n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n7 --&gt; n8
+    n8 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这与 AgentHub 评测体系中的可信执行绑定、<code>lease_fence</code> 和执行证据控制直接相关。</p>
 <p>如果任务还会写入独立的评测结果表，应当在同一事务中验证执行资格并保存结果；如果涉及外部工具副作用，还需要下游幂等或资源端的执行资格校验。</p>
 <h4 id="agent">十六、Agent 工具调用的事务边界</h4>
@@ -1666,30 +1659,25 @@ Worker执行
 <p>问题在于数据库事务只能控制数据库内部操作。</p>
 <p>如果外部工单已经创建成功，但数据库提交失败，数据库回滚不会自动删除外部工单。</p>
 <p>因此更合理的架构是：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["事务1"]
-    n2["创建逻辑工具调用记录"]
-    n1 --&gt; n2
-    n3["保存幂等键"]
-    n1 --&gt; n3
-    n4["提交待执行事件"]
-    n1 --&gt; n4
-    n5["↓"]
-    n6["Worker"]
-    n7["调用外部API"]
-    n6 --&gt; n7
-    n8["核验真实业务结果"]
-    n6 --&gt; n8
-    n9["↓"]
-    n10["事务2"]
-    n11["保存工具执行结果"]
-    n10 --&gt; n11
-    n12["保存核验证据"]
-    n10 --&gt; n12
-    n13["更新执行状态"]
-    n10 --&gt; n13
-    n14["提交事务"]
-    n10 --&gt; n14</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">事务1
+├── 创建逻辑工具调用记录
+├── 保存幂等键
+└── 提交待执行事件
+
+         ↓
+
+Worker
+├── 调用外部API
+└── 核验真实业务结果
+
+         ↓
+
+事务2
+├── 保存工具执行结果
+├── 保存核验证据
+├── 更新执行状态
+└── 提交事务
+</code></pre></div>
 <p>需要处理的业务状态：</p>
 <table>
 <thead>
@@ -2098,7 +2086,12 @@ Worker执行
 <p>至此，第四阶段完成。</p>
 <p><strong>第五阶段：数据库存储、日志与高可用。</strong></p>
 <p>下一阶段主要学习 PostgreSQL 的 Heap Page、Shared Buffers、WAL、Checkpoint、VACUUM、Autovacuum、主从复制和数据库恢复，同时补充 MySQL 的 Buffer Pool、Redo Log、Undo Log、Binlog 和两阶段提交。</p>
-<p>相比第三、第四阶段，第五阶段可以适当降低学习深度，重点理解数据库如何存储数据、如何保证持久性、为什么需要多种日志，以及数据库发生故障后如何恢复。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_9">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#_10">第四部分：本阶段重点总结</a></li></ul></div></aside></div>'
+<p>相比第三、第四阶段，第五阶段可以适当降低学习深度，重点理解数据库如何存储数据、如何保证持久性、为什么需要多种日志，以及数据库发生故障后如何恢复。</p>
+<p>2026/12/13 20:14:06 · gpt-6-2-thinking</p>
+<blockquote>
+<p><strong>已搜索 3 个网站</strong></p>
+<p>思考了 2m 15s</p>
+</blockquote></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_9">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#_10">第四部分：本阶段重点总结</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="postgresql:06",moduleId="postgresql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

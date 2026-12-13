@@ -369,20 +369,20 @@ used_memory_rss = 1.5GB
 <p><strong>重要程度：★★★★★</strong></p>
 <p>这是 AI 后端项目中特别重要、但传统 Redis 八股中容易忽略的问题。</p>
 <p>Redis 客户端发生超时，不一定意味着 Redis 没有执行命令。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Python 客户端                 Redis"]
-    n2["INCR count ────────→"]
-    n1 --&gt; n2
-    n3["执行成功"]
-    n2 --&gt; n3
-    n4["←──── 响应丢失"]
-    n1 --&gt; n4
-    n5["请求超时"]
-    n6["自动重试"]
-    n7["INCR count ────────→"]
-    n6 --&gt; n7
-    n8["再次执行"]
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Python 客户端                 Redis
+     │                         │
+     ├──── INCR count ────────→│
+     │                         ├── 执行成功
+     │                         │
+     │←──── 响应丢失 ──────────┤
+     │
+   请求超时
+     │
+   自动重试
+     │
+     ├──── INCR count ────────→│
+                               └── 再次执行
+</code></pre></div>
 <p>最终计数器可能被增加两次。</p>
 <p>因此需要区分命令的重复执行效果。</p>
 <table>
@@ -550,20 +550,20 @@ UNKNOWN：执行结果未知
 <h4 id="redis_5">九、补充八：Redis 脑裂问题</h4>
 <p><strong>重要程度：★★★★☆</strong></p>
 <p>脑裂（Split Brain）指分布式系统发生网络分区后，不同节点对系统当前状态产生不同认知，可能出现多个节点同时认为自己是主节点。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["正常情况："]
-    n2["客户端 Master A"]
-    n3["Replica B"]
-    n4["网络分区后："]
-    n5["客户端1 Master A"]
-    n6["× 网络隔离 ×"]
-    n7["客户端2 Master B"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">正常情况：
+
+客户端 ──→ Master A
+                │
+             Replica B
+
+网络分区后：
+
+客户端1 ──→ Master A
+
+           × 网络隔离 ×
+
+客户端2 ──→ Master B
+</code></pre></div>
 <p>Sentinel 可能认为原主节点已经宕机，将从节点 B 提升为新主节点。</p>
 <p>但原主节点 A 实际仍然运行，并且可能继续接受部分客户端的写入。</p>
 <p>网络恢复之后，原主节点通常会重新成为从节点，之前在旧主节点上的部分写入可能丢失。</p>
@@ -1181,22 +1181,26 @@ min-replicas-max-lag 10
 <p>调度层通过 Redis Stream 或 Celery 管理任务队列，结合限流、并发控制和任务优先级分配资源。</p>
 <p>执行层通过独立 Worker 执行 Agent 评测或沙箱判题，维护任务状态、执行租约，并支持失败重试和任务恢复。</p>
 <p>持久化层保存最终结果及执行证据，在事务提交后确认消息，并通过 Redis 更新实时进度。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["FastAPI"]
-    n2["▼"]
-    n3["数据库任务记录 + Outbox"]
-    n4["▼"]
-    n5["Redis 消息队列"]
-    n6["▼"]
-    n7["Worker 原子领取"]
-    n8["▼"]
-    n9["执行评测 / 沙箱判题"]
-    n10["▼"]
-    n11["持久化结果"]
-    n12["ACK 消息"]
-    n11 --&gt; n12
-    n13["推送任务进度"]
-    n11 --&gt; n13</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">FastAPI
+   │
+   ▼
+数据库任务记录 + Outbox
+   │
+   ▼
+Redis 消息队列
+   │
+   ▼
+Worker 原子领取
+   │
+   ▼
+执行评测 / 沙箱判题
+   │
+   ▼
+持久化结果
+   │
+   ├── ACK 消息
+   └── 推送任务进度
+</code></pre></div>
 <p>该架构通过异步任务解耦请求与执行过程，通过幂等性、执行租约和消息确认实现故障恢复。</p>
 <h3 id="_13">第三部分：最终复习重点</h3>
 <h4 id="20">一、时间有限时，优先掌握这 20 道题</h4>
@@ -1560,7 +1564,8 @@ min-replicas-max-lag 10
 </table>
 <p><strong>对于你的 Agent 开发和 AI 应用开发就业方向，Redis 学习到这里已经足够。</strong></p>
 <p>后续不需要继续积累零散的 Redis 八股，建议将精力转向 MySQL / PostgreSQL、操作系统、Python 并发编程以及深度学习和 LLM 基础。</p>
-<p>Redis、关系型数据库、消息队列、并发编程这几个模块相互关联。把它们串联起来，比单独将 Redis 学得非常深入，更有利于你形成完整的 AI 后端工程能力。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#redis">第一部分：Redis 知识查漏补缺</a></li><li class="lv3"><a href="#redis_7">第二部分：Redis 高频面试题与结构化回答</a></li><li class="lv3"><a href="#_7">模块一：基础原理与数据结构</a></li><li class="lv3"><a href="#_8">模块二：缓存机制与内存管理</a></li><li class="lv3"><a href="#_9">模块三：原子操作、事务与分布式锁</a></li><li class="lv3"><a href="#_10">模块四：限流与幂等性</a></li><li class="lv3"><a href="#_11">模块五：消息队列与异步任务</a></li><li class="lv3"><a href="#_12">模块六：持久化与高可用</a></li><li class="lv3"><a href="#ai-agent">模块七：AI Agent 项目与综合系统设计</a></li><li class="lv3"><a href="#_13">第三部分：最终复习重点</a></li></ul></div></aside></div>'
+<p>Redis、关系型数据库、消息队列、并发编程这几个模块相互关联。把它们串联起来，比单独将 Redis 学得非常深入，更有利于你形成完整的 AI 后端工程能力。</p>
+<p>2026/12/13 19:48:23 · gpt-6-2-thinking</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#redis">第一部分：Redis 知识查漏补缺</a></li><li class="lv3"><a href="#redis_7">第二部分：Redis 高频面试题与结构化回答</a></li><li class="lv3"><a href="#_7">模块一：基础原理与数据结构</a></li><li class="lv3"><a href="#_8">模块二：缓存机制与内存管理</a></li><li class="lv3"><a href="#_9">模块三：原子操作、事务与分布式锁</a></li><li class="lv3"><a href="#_10">模块四：限流与幂等性</a></li><li class="lv3"><a href="#_11">模块五：消息队列与异步任务</a></li><li class="lv3"><a href="#_12">模块六：持久化与高可用</a></li><li class="lv3"><a href="#ai-agent">模块七：AI Agent 项目与综合系统设计</a></li><li class="lv3"><a href="#_13">第三部分：最终复习重点</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="redis:09",moduleId="redis";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

@@ -58,34 +58,36 @@
 <p>但是前向传播和反向传播的路径都变长了。</p>
 <p>前向传播时，每一层的输出都会成为下一层的输入。</p>
 <p>反向传播时，每一层的梯度都会受到后面网络层的影响。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["前向传播：传递特征"]
-    n2["输入 L1 L2 L3 L4 Loss"]
-    n3["反向传播：传递梯度"]
-    n4["输入 L1 ◀ L2 ◀ L3 ◀ L4 ◀ Loss"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">前向传播：传递特征
+
+输入 ──→ L1 ──→ L2 ──→ L3 ──→ L4 ──→ Loss
+
+反向传播：传递梯度
+
+输入     L1 ◀── L2 ◀── L3 ◀── L4 ◀── Loss
+</code></pre></div>
 <p>这就带来了两个经典问题：梯度消失和梯度爆炸。</p>
 <h4 id="12-vanishing-gradient">1.2 梯度消失（Vanishing Gradient）</h4>
 <p>根据上一模块学习的链式法则，前面网络层的梯度需要经过多次乘法。</p>
 <p>假设每一层传递梯度时，都将梯度缩小为原来的 0.5 倍。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Loss"]
-    n2["梯度 = 1"]
-    n3["第10层"]
-    n4["梯度 = 0.5"]
-    n5["第9层"]
-    n6["梯度 = 0.25"]
-    n7["第8层"]
-    n8["梯度 = 0.125"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Loss
+  │
+  ↓ 梯度 = 1
+第10层
+  │
+  ↓ 梯度 = 0.5
+第9层
+  │
+  ↓ 梯度 = 0.25
+第8层
+  │
+  ↓ 梯度 = 0.125
+第7层
+  │
+  ⋮
+  ↓ 梯度 ≈ 0.00195
+第1层
+</code></pre></div>
 <p>如果经过更多层：</p>
 <table>
 <thead>
@@ -118,60 +120,46 @@
 </tbody>
 </table>
 <p>用点图表示：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["梯度大小"]
-    n2["↑"]
-    n3["1.0│●"]
-    n4["╲"]
-    n3 --&gt; n4
-    n5["0.5│  ●"]
-    n6["╲"]
-    n4 --&gt; n6
-    n7["●"]
-    n4 --&gt; n7
-    n8["●"]
-    n7 --&gt; n8
-    n9["0.0│──────────●─●─●─●─●─●─●"]
-    n10["→ 反向传播距离"]
-    n9 --&gt; n10
-    n11["输出层                  输入层附近"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">梯度大小
+ ↑
+1.0│●
+   │ ╲
+0.5│  ●
+   │    ╲
+   │      ●
+   │        ●
+0.0│──────────●─●─●─●─●─●─●─────
+   └───────────────────────────→ 反向传播距离
+      输出层                  输入层附近
+</code></pre></div>
 <p>根据梯度下降公式：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="w_new=w-η g"><mrow><msub><mi>w</mi><mrow><mtext>new</mtext></mrow></msub><mo>=</mo><mi>w</mi><mo>-</mo><mo>η</mo><mspace width=".18em"/><mi>g</mi></mrow></math></span></p>
 <p>如果梯度接近 0，那么参数几乎不会发生变化。</p>
 <p>最终结果就是：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["靠近输入的层 中间层 靠近输出的层"]
-    n2["学不动 学得慢 正常学习"]
-    n3["● ● ●"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">靠近输入的层       中间层        靠近输出的层
+
+    学不动          学得慢           正常学习
+
+      ● ─────────── ● ─────────────── ●
+</code></pre></div>
 <p>网络虽然有很多层，但前面的层没有得到有效训练。</p>
 <p>这就是梯度消失。</p>
 <h4 id="13-exploding-gradient">1.3 梯度爆炸（Exploding Gradient）</h4>
 <p>如果每层传递梯度时，都将梯度放大为原来的 2 倍，那么情况就完全相反。</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="2^20=1048576"><mrow><msup><mn>2</mn><mrow><mn>20</mn></mrow></msup><mo>=</mo><mn>1048576</mn></mrow></math></span></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["梯度大小"]
-    n2["↑"]
-    n3["●"]
-    n2 --&gt; n3
-    n4["╱"]
-    n2 --&gt; n4
-    n5["╱"]
-    n2 --&gt; n5
-    n6["●"]
-    n2 --&gt; n6
-    n7["╱"]
-    n2 --&gt; n7
-    n8["●"]
-    n2 --&gt; n8
-    n9["●──●"]
-    n2 --&gt; n9
-    n10["●──●──●──●"]
-    n2 --&gt; n10
-    n11["→ 反向传播距离"]
-    n2 --&gt; n11
-    n12["输出层                  输入层附近"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">梯度大小
+ ↑
+ │                           ●
+ │                          ╱
+ │                         ╱
+ │                       ●
+ │                     ╱
+ │                  ●
+ │            ●──●
+ │●──●──●──●
+ └───────────────────────────→ 反向传播距离
+    输出层                  输入层附近
+</code></pre></div>
 <p>梯度过大意味着参数更新幅度过大，模型可能不断跨过合适的参数区域，导致 Loss 剧烈震荡，甚至出现 <code>NaN</code>。</p>
 <table>
 <thead>
@@ -208,11 +196,10 @@
 <h3 id="weight-initialization">二、参数初始化（Weight Initialization）</h3>
 <h4 id="21-0">2.1 为什么不能将所有权重初始化为 0？</h4>
 <p>假设隐藏层有三个完全相同的神经元，所有权重都初始化为 0。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["神经元1：w = (0, 0)"]
-    n2["输入 (x1, x2) ───┼── 神经元2：w = (0, 0)"]
-    n3["神经元3：w = (0, 0)"]
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                 ┌── 神经元1：w = [0, 0]
+输入 [x1, x2] ───┼── 神经元2：w = [0, 0]
+                 └── 神经元3：w = [0, 0]
+</code></pre></div>
 <p>由于初始参数完全相同，它们具有相同的输出。在对称的网络连接与训练条件下，它们还会得到相同的梯度，并保持相同的参数。</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">初始化：
 神经元1 = 神经元2 = 神经元3
@@ -350,22 +337,22 @@
 </ul>
 <p>归一化的基本思想，是将数据调整到相对稳定的数值范围。</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="hat x=x-μσ^2+ε"><mrow><mover><mrow></mrow><mo>^</mo></mover><mi>x</mi><mo>=</mo><mfrac><mrow><mi>x</mi><mo>-</mo><mo>μ</mo></mrow><mrow><msqrt><mrow><msup><mo>σ</mo><mn>2</mn></msup><mo>+</mo><mo>ε</mo></mrow></msqrt></mrow></mfrac></mrow></math></span></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["归一化前："]
-    n2["● ●"]
-    n3["● ● ●"]
-    n4["●"]
-    n5["数据位置和尺度差异较大"]
-    n6["归一化后："]
-    n7["● ● ● ● ● ●"]
-    n8["0"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">归一化前：
+
+     ● ●
+                    ● ● ●
+                              ●
+
+数据位置和尺度差异较大
+
+归一化后：
+
+        ● ● ● ● ● ●
+────────────┼────────────→
+            0
+
+数据中心和尺度得到调整
+</code></pre></div>
 <p>这与传统机器学习中的标准化非常相似。</p>
 <p>区别在于，传统标准化通常处理模型的原始输入，而神经网络中的 Normalization 还可以处理网络内部不断变化的特征。</p>
 <h4 id="32-batchnorm">3.2 BatchNorm（批归一化）</h4>
@@ -381,18 +368,19 @@
               分别计算每列均值和方差
 </code></pre></div>
 <p>BatchNorm 是沿着 Batch 方向进行归一化，即对不同样本的同一个特征进行处理。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["特征1 特征2 特征3"]
-    n2["样本1 ● ● ●"]
-    n3["样本2 ● ● ●"]
-    n4["样本3 ● ● ●"]
-    n5["样本4 ● ● ●"]
-    n6["分别归一化每一列"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">              特征1  特征2  特征3
+                │      │      │
+样本1           ●      ●      ●
+                │      │      │
+样本2           ●      ●      ●
+                │      │      │
+样本3           ●      ●      ●
+                │      │      │
+样本4           ●      ●      ●
+                ↓      ↓      ↓
+
+           分别归一化每一列
+</code></pre></div>
 <p>以第一个特征为例：</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">原始数据：[1, 2, 3, 4]
 
@@ -481,18 +469,25 @@
 <p>它使用与 BatchNorm 相似的数学公式，但选择了完全不同的归一化方向。</p>
 <p>BatchNorm 是对不同样本的同一个特征进行归一化。</p>
 <p>LayerNorm 则是在单个样本内部，对指定的特征维度进行归一化。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["BatchNorm：沿列处理"]
-    n2["特征1 特征2 特征3"]
-    n3["样本1 ● ● ●"]
-    n4["样本2 ● ● ●"]
-    n5["样本3 ● ● ●"]
-    n6["LayerNorm：沿行处理"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">BatchNorm：沿列处理
+
+              特征1  特征2  特征3
+
+样本1           ●      ●      ●
+                │      │      │
+样本2           ●      ●      ●
+                │      │      │
+样本3           ●      ●      ●
+                ↓      ↓      ↓
+
+LayerNorm：沿行处理
+
+              特征1  特征2  特征3
+
+样本1           ● ──── ● ──── ●  →
+样本2           ● ──── ● ──── ●  →
+样本3           ● ──── ● ──── ●  →
+</code></pre></div>
 <p>假设一个样本的特征为：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">x</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
 </code></pre></div>
@@ -588,23 +583,17 @@ RMSNorm：
 <p>从理论上看，增加网络层数应该可以提高模型的表达能力。</p>
 <p>例如，一个 50 层网络完全可以让新增的 30 层只负责原样传递数据，从而达到原来 20 层网络的效果。</p>
 <p>但是实际训练中，普通深层网络可能出现以下现象：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["训练误差"]
-    n2["↑"]
-    n3["●"]
-    n2 --&gt; n3
-    n4["╲"]
-    n3 --&gt; n4
-    n5["●──●──●──●──●   56层普通网络"]
-    n3 --&gt; n5
-    n6["○"]
-    n3 --&gt; n6
-    n7["╲"]
-    n3 --&gt; n7
-    n8["○──○──○──○   20层普通网络"]
-    n7 --&gt; n8
-    n9["→ Epoch"]
-    n2 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">训练误差
+ ↑
+ │ ●
+ │  ╲
+ │   ●──●──●──●──●   56层普通网络
+ │
+ │    ○
+ │     ╲
+ │      ○──○──○──○   20层普通网络
+ └────────────────────────→ Epoch
+</code></pre></div>
 <p>更深的网络不仅验证误差更高，甚至训练误差也更高。</p>
 <p>这称为网络退化问题（Degradation Problem）。</p>
 <p>它说明更深的网络虽然具有更强的表达能力，但优化起来更加困难。</p>
@@ -662,22 +651,24 @@ RMSNorm：
 <p>最终通过相加得到目标结果：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="H(x)=x+F(x)"><mrow><mi>H</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>x</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math></span></p>
 <p>例如，希望将输入 100 转换成输出 103。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通网络："]
-    n2["输入100"]
-    n3["学习如何输出103"]
-    n4["输出103"]
-    n5["残差网络："]
-    n6["只需要学习变化量3"]
-    n7["3 (+)"]
-    n8["103"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">普通网络：
+
+输入100
+    ↓
+学习如何输出103
+    ↓
+输出103
+
+残差网络：
+
+输入100 ─────────────────┐
+    ↓                    │
+只需要学习变化量3         │
+    ↓                    │
+    3 ────────────→ (+) ←┘
+                     ↓
+                    103
+</code></pre></div>
 <p>如果某一层不需要改变输入，它只需要学习：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="F(x)=0"><mrow><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mn>0</mn></mrow></math></span></p>
 <p>就能够实现：</p>
@@ -696,37 +687,45 @@ RMSNorm：
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed∂ y∂ x=1+F&#x27;(x)"><mrow><mi mathvariant="normal">boxed</mi><mrow><mfrac><mrow><mo>∂</mo><mspace width=".18em"/><mi>y</mi></mrow><mrow><mo>∂</mo><mspace width=".18em"/><mi>x</mi></mrow></mfrac><mo>=</mo><mn>1</mn><mo>+</mo><mi>F</mi><mo>′</mo><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mrow></math></span></p>
 <p>这里使用标量形式说明原理，多维情况下对应单位矩阵加上残差分支的雅可比矩阵。</p>
 <p>关键在于多出了一个 1。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通网络的梯度传播："]
-    n2["Loss (×0.1) (×0.1) (×0.1)"]
-    n3["梯度：1 0.1 0.01 0.001"]
-    n4["残差网络的梯度传播："]
-    n5["直接传播梯度"]
-    n6["输入 x ◀─(+) ◀─ F'(x) ◀─ 输出 y"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">普通网络的梯度传播：
+
+Loss ──→ [×0.1] ──→ [×0.1] ──→ [×0.1]
+
+梯度：1      0.1         0.01        0.001
+
+残差网络的梯度传播：
+
+         ┌──────────────┐
+         │ 直接传播梯度  │
+         ↓              │
+输入 x ◀─(+) ◀─ F&#39;(x) ◀─ 输出 y
+</code></pre></div>
 <p>当残差分支的导数接近 0 时，恒等分支仍然能够传递梯度。</p>
 <p>因此，深层网络不再只能依靠所有复杂网络层的连续乘法来传递梯度。</p>
 <p><strong>残差连接同时改善了前向的信息传递和反向的梯度传播。</strong></p>
 <h4 id="45">4.5 多个残差模块组合起来</h4>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["x"]
-    n2["↓"]
-    n3["(F1)"]
-    n4["↓"]
-    n5["(+) ◀"]
-    n6["↓"]
-    n7["(F2)"]
-    n8["↓"]
-    n9["(+) ◀"]
-    n10["↓"]
-    n11["(F3)"]
-    n12["↓"]
-    n13["(+) ◀"]
-    n14["输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">x
+│
+├────────────────┐
+↓                │
+[F1]             │
+↓                │
+(+) ◀────────────┘
+│
+├────────────────┐
+↓                │
+[F2]             │
+↓                │
+(+) ◀────────────┘
+│
+├────────────────┐
+↓                │
+[F3]             │
+↓                │
+(+) ◀────────────┘
+│
+输出
+</code></pre></div>
 <p>网络中的每个模块都可以在原始特征基础上进行增量修改。</p>
 <p>这就是残差网络（Residual Network）的基本结构。</p>
 <h4 id="46-pytorch">4.6 PyTorch 实现残差模块</h4>
@@ -809,18 +808,15 @@ RMSNorm：
 <p>Dropout 就是一种经典的神经网络正则化技术。</p>
 <h4 id="51-dropout">5.1 为什么需要 Dropout？</h4>
 <p>假设神经网络有多个隐藏层神经元。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["输入层 隐藏层 输出层"]
-    n2["● ●"]
-    n3["╲ ╱ ╲"]
-    n4["● ● ●"]
-    n5["╱ ╲ ╱"]
-    n6["●"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">输入层          隐藏层          输出层
+
+  ●              ●
+   ╲            ╱ ╲
+  ● ─────────── ● ────────→ ●
+   ╱            ╲ ╱
+  ●              ●
+                 ●
+</code></pre></div>
 <p>训练过程中，网络可能逐渐形成对某些神经元的过度依赖。</p>
 <p>例如：</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">神经元1：负责判断某种特征
@@ -930,29 +926,20 @@ RMSNorm：
 </tbody>
 </table>
 <p>Early Stopping 的思想尤其简单。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Loss"]
-    n2["↑"]
-    n3["○"]
-    n2 --&gt; n3
-    n4["╲                         ○"]
-    n2 --&gt; n4
-    n5["○                      ╱"]
-    n4 --&gt; n5
-    n6["╲                  ○"]
-    n4 --&gt; n6
-    n7["○──○──★──○──────╯  验证损失"]
-    n4 --&gt; n7
-    n8["●"]
-    n2 --&gt; n8
-    n9["╲"]
-    n2 --&gt; n9
-    n10["●──●──●──●──●──●──●  训练损失"]
-    n9 --&gt; n10
-    n11["→ Epoch"]
-    n2 --&gt; n11
-    n12["↑"]
-    n13["保存最佳模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Loss
+ ↑
+ │○
+ │ ╲                         ○
+ │  ○                      ╱
+ │   ╲                  ○
+ │    ○──○──★──○──────╯  验证损失
+ │●
+ │ ╲
+ │  ●──●──●──●──●──●──●  训练损失
+ └──────────────────────────→ Epoch
+             ↑
+        保存最佳模型
+</code></pre></div>
 <p>当验证损失不再改善时，停止训练，并恢复到验证表现最好的模型参数。</p>
 <h3 id="gradient-clipping">六、梯度裁剪（Gradient Clipping）</h3>
 <p>之前已经知道，梯度爆炸可能导致参数更新幅度过大。</p>
@@ -964,18 +951,17 @@ RMSNorm：
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="|g|=6^2+8^2=10"><mrow><mo>|</mo><mi>g</mi><mo>|</mo><mo>=</mo><msqrt><mrow><msup><mn>6</mn><mn>2</mn></msup><mo>+</mo><msup><mn>8</mn><mn>2</mn></msup></mrow></msqrt><mo>=</mo><mn>10</mn></mrow></math></span></p>
 <p>如果规定最大梯度范数为 5，就将整个梯度向量按比例缩小：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="g&#x27;=[3,4]"><mrow><mi>g</mi><mo>′</mo><mo>=</mo><mo>[</mo><mn>3</mn><mo>,</mo><mn>4</mn><mo>]</mo></mrow></math></span></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["梯度 g2"]
-    n2["8 ● 原始梯度 (6,8)"]
-    n3["╱"]
-    n4["4 ● 裁剪后 (3,4)"]
-    n5["0● 梯度 g1"]
-    n6["0 3 6"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">梯度 g2
+ ↑
+8│                  ● 原始梯度 (6,8)
+ │                ╱
+ │              ╱
+4│         ● 裁剪后 (3,4)
+ │       ╱
+ │     ╱
+0●──────────────────────────→ 梯度 g1
+ 0         3        6
+</code></pre></div>
 <p>可以发现：</p>
 <ul>
 <li>梯度方向保持不变。</li>
@@ -1041,10 +1027,9 @@ RMSNorm：
 <p>但是整个训练过程中始终使用相同的学习率，并不是最理想的方案。</p>
 <h4 id="71">7.1 为什么需要动态学习率？</h4>
 <p>假设模型参数距离最优位置很远。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["起点 最优点"]
-    n2["● ★"]
-    n1 --&gt; n2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">起点                                  最优点
+ ●─────────────────────────────────────★
+</code></pre></div>
 <p>训练前期，希望快速接近最优区域，可以采用相对较大的学习率。</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">●──────────●─────────●───────●────────★
 </code></pre></div>
@@ -1058,15 +1043,16 @@ RMSNorm：
 </code></pre></div>
 <h4 id="72-step-decay">7.2 Step Decay：分段衰减</h4>
 <p>每训练一定数量的 Epoch，就降低一次学习率。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["学习率"]
-    n2["↑"]
-    n3["0.1"]
-    n4["0.01"]
-    n5[".001"]
-    n6["→ Epoch"]
-    n5 --&gt; n6
-    n7["0        30         60       90"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">学习率
+ ↑
+0.1 │──────────┐
+    │          │
+0.01│          └──────────┐
+    │                     │
+.001│                     └──────────
+    └──────────────────────────────→ Epoch
+      0        30         60       90
+</code></pre></div>
 <p>PyTorch：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">scheduler</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">lr_scheduler</span><span class="o">.</span><span class="n">StepLR</span><span class="p">(</span>
     <span class="n">optimizer</span><span class="p">,</span>
@@ -1077,25 +1063,17 @@ RMSNorm：
 <p>每隔 30 个 Epoch，学习率乘以 0.1。</p>
 <h4 id="73-cosine-decay">7.3 Cosine Decay：余弦衰减</h4>
 <p>使用平滑的余弦曲线，让学习率逐渐减小。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["学习率"]
-    n2["↑"]
-    n3["●─────●"]
-    n2 --&gt; n3
-    n4["╲"]
-    n3 --&gt; n4
-    n5["●"]
-    n3 --&gt; n5
-    n6["╲"]
-    n5 --&gt; n6
-    n7["●"]
-    n5 --&gt; n7
-    n8["╲"]
-    n7 --&gt; n8
-    n9["●────●"]
-    n7 --&gt; n9
-    n10["→ Step"]
-    n2 --&gt; n10</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">学习率
+ ↑
+ │●─────●
+ │       ╲
+ │         ●
+ │           ╲
+ │             ●
+ │               ╲
+ │                 ●────●
+ └──────────────────────────→ Step
+</code></pre></div>
 <p>相比突然降低学习率的方式，余弦衰减更加平滑。</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">scheduler</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">lr_scheduler</span><span class="o">.</span><span class="n">CosineAnnealingLR</span><span class="p">(</span>
     <span class="n">optimizer</span><span class="p">,</span>
@@ -1107,47 +1085,36 @@ RMSNorm：
 <p>在深层网络训练初期，模型参数尚未形成稳定的特征表示，优化器的历史梯度统计量也尚未充分建立。</p>
 <p>如果直接采用较大的学习率，可能造成过于剧烈的更新。</p>
 <p>Warmup 的思想是：<strong>先从较小的学习率开始，逐渐增加到目标学习率。</strong></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["学习率"]
-    n2["↑"]
-    n3["●"]
-    n2 --&gt; n3
-    n4["╱"]
-    n2 --&gt; n4
-    n5["●"]
-    n2 --&gt; n5
-    n6["╱"]
-    n2 --&gt; n6
-    n7["●"]
-    n2 --&gt; n7
-    n8["╱"]
-    n2 --&gt; n8
-    n9["●"]
-    n2 --&gt; n9
-    n10["→ Step"]
-    n2 --&gt; n10
-    n11["Warmup"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">学习率
+ ↑
+ │                 ●────────────
+ │              ╱
+ │           ●
+ │        ╱
+ │     ●
+ │  ╱
+ │●
+ └────────────────────────────→ Step
+  ├──────────────┤
+       Warmup
+</code></pre></div>
 <h4 id="75-warmup-cosine-decay">7.5 Warmup + Cosine Decay</h4>
 <p>这是 Transformer 训练中常见的学习率策略。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["学习率"]
-    n2["↑"]
-    n3["●────●"]
-    n2 --&gt; n3
-    n4["╱       ╲"]
-    n2 --&gt; n4
-    n5["●           ●"]
-    n2 --&gt; n5
-    n6["╱               ╲"]
-    n2 --&gt; n6
-    n7["●                   ●"]
-    n2 --&gt; n7
-    n8["╱                       ╲___●"]
-    n2 --&gt; n8
-    n9["→ Step"]
-    n2 --&gt; n9
-    n10["Warmup       Cosine Decay"]
-    n11["稳定起步       快速学习       精细收敛"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">学习率
+ ↑
+ │          ●────●
+ │        ╱       ╲
+ │      ●           ●
+ │    ╱               ╲
+ │  ●                   ●
+ │╱                       ╲___●
+ └──────────────────────────────→ Step
+
+  ├───────┤├──────────────────┤
+   Warmup       Cosine Decay
+
+  稳定起步       快速学习       精细收敛
+</code></pre></div>
 <p>其完整逻辑：</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">训练初期
 较小学习率，逐步预热
@@ -1226,13 +1193,17 @@ GPU 可容纳：32
     n6["梯度3"]
     n7["Batch 4：32个样本"]
     n8["梯度4"]
+    n9["累积平均梯度"]
+    n10["更新一次参数"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
     n4 --&gt; n5
     n5 --&gt; n6
     n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n7 --&gt; n8
+    n8 --&gt; n9
+    n9 --&gt; n10</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>因此：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="有效BatchSize=MicroBatchSizetimes累积次数"><mrow><mi mathvariant="normal">有</mi><mi mathvariant="normal">效</mi><mi>BatchSize</mi><mo>=</mo><mi>MicroBatchSize</mi><mo>×</mo><mi mathvariant="normal">累</mi><mi mathvariant="normal">积</mi><mi mathvariant="normal">次</mi><mi mathvariant="normal">数</mi></mrow></math></span></p>
 <p>例如：</p>

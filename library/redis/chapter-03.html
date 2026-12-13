@@ -18,16 +18,13 @@
 <h3 id="redis">一、Redis 是什么？</h3>
 <p>Redis 是一个基于内存的键值型数据存储系统，支持多种数据结构、数据持久化、原子操作、消息传递等能力，通常用于缓存、计数器、临时状态存储和并发控制。</p>
 <p>Redis 最基础的存储方式就是 Key-Value。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Key Value"]
-    n2["user:1001:name 'Alice'"]
-    n3["user:1001:token_usage 12000"]
-    n4["agent:task:001:status 'running'"]
-    n5["agent:session:001 (...)"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Key                         Value
+──────────────────────────────────────
+user:1001:name              &quot;Alice&quot;
+user:1001:token_usage       12000
+agent:task:001:status       &quot;running&quot;
+agent:session:001           {...}
+</code></pre></div>
 <p>从使用方式上，可以暂时把 Redis 理解为一个独立运行、支持网络访问、多个进程可以共享的高级字典。</p>
 <p>不过，与 Python 的 <code>dict</code> 相比，Redis 支持过期时间、持久化、丰富的数据类型和原子命令，也能够被多个服务实例同时访问。</p>
 <h4 id="1-redis">1. 为什么已经有数据库，还需要 Redis？</h4>
@@ -140,36 +137,31 @@
 <p>现在只需要知道 Redis 并不是简单地把数据放进内存，还针对不同数据类型优化了存储和访问效率。底层实现放到第五阶段再学习。</p>
 <h4 id="3">3. 核心命令采用单线程执行</h4>
 <p>Redis 的常规核心命令主要由主线程串行执行，减少了多线程竞争共享数据时产生的锁开销和线程切换开销。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["客户端 A 请求 A"]
-    n2["客户端 B 请求 B ┼ 命令执行线程"]
-    n3["客户端 C 请求 C"]
-    n4["请求 A"]
-    n5["请求 B"]
-    n6["请求 C"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">客户端 A ── 请求 A ──┐
+客户端 B ── 请求 B ──┼──→ 命令执行线程
+客户端 C ── 请求 C ──┘
+
+                       请求 A
+                          ↓
+                       请求 B
+                          ↓
+                       请求 C
+</code></pre></div>
 <p>这也是 Redis 的许多单条命令天然具有原子性的原因之一。</p>
 <p>但需要注意，<strong>Redis 的单线程并不意味着整个 Redis 进程只有一个线程。</strong> 网络 I/O、后台持久化、异步释放内存等工作可以由其他线程或进程承担。</p>
 <h4 id="4-io">4. I/O 多路复用</h4>
 <p>结合我们之前学习的计算机网络，I/O 多路复用允许一个线程同时监听多个 Socket，避免为了每个连接都创建一个线程。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Socket 1"]
-    n2["Socket 2"]
-    n3["Socket 3 ┼ I/O 多路复用器"]
-    n4["Socket 4 ┤ epoll 等"]
-    n5["Socket 5"]
-    n6["就绪事件处理"]
-    n7["执行命令"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Socket 1 ───┐
+Socket 2 ───┤
+Socket 3 ───┼──→ I/O 多路复用器
+Socket 4 ───┤       epoll 等
+Socket 5 ───┘          │
+                       ▼
+                  就绪事件处理
+                       │
+                       ▼
+                    执行命令
+</code></pre></div>
 <p>没有数据到达的连接不需要占用一个线程持续等待，只有发生就绪事件的连接才需要处理。</p>
 <p>因此，Redis 可以同时管理大量客户端连接，同时保持核心命令执行的高效率。</p>
 <h4 id="redis_2">面试题：Redis 为什么这么快？</h4>
@@ -875,16 +867,15 @@ test:agent:task:001
 <h4 id="2_1">2. 为什么需要连接池？</h4>
 <p>如果每次 HTTP 请求都重新创建 Redis TCP 连接，就会产生额外的网络开销。</p>
 <p>连接池通过复用已经建立的连接来解决这个问题。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["FastAPI 请求"]
-    n2["Request A"]
-    n3["Request B"]
-    n4["Request C ──┼──→ Redis 连接池"]
-    n5["Request D ──┘     ├── TCP连接1"]
-    n6["TCP连接2 ──┼──→ Redis"]
-    n5 --&gt; n6
-    n7["TCP连接3"]
-    n5 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">           FastAPI 请求
+
+Request A ──┐
+Request B ──┤
+Request C ──┼──→ Redis 连接池
+Request D ──┘     ├── TCP连接1 ──┐
+                  ├── TCP连接2 ──┼──→ Redis
+                  └── TCP连接3 ──┘
+</code></pre></div>
 <p>处理流程：</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">获取连接
    ↓
@@ -1154,7 +1145,51 @@ test:agent:task:001
 </tbody>
 </table>
 <p>到这里，第一阶段就完成了。</p>
-<p><strong>第二阶段：缓存机制与数据一致性</strong>，将重点学习缓存穿透、缓存击穿、缓存雪崩、Cache Aside、数据库与缓存一致性、过期删除策略、LRU 和 LFU。这些是 Redis 面试中最核心的一组问题，也是实际项目从能够使用 Redis 到能够合理设计 Redis 缓存层的关键。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#redis">一、Redis 是什么？</a></li><li class="lv3"><a href="#redis_1">二、Redis 为什么快？</a></li><li class="lv3"><a href="#redis_3">三、Redis 的安装与基本使用</a></li><li class="lv3"><a href="#redis_4">四、Redis 五种核心数据类型</a></li><li class="lv3"><a href="#key-ttl">五、Key 的管理与过期机制（TTL）</a></li><li class="lv3"><a href="#redis-fastapi">六、Redis 如何集成 FastAPI？</a></li><li class="lv3"><a href="#redis_5">七、结合自己的项目理解 Redis</a></li><li class="lv3"><a href="#_6">八、第一阶段高频面试题</a></li><li class="lv3"><a href="#_7">九、本阶段需要掌握到什么程度？</a></li></ul></div></aside></div>'
+<p><strong>第二阶段：缓存机制与数据一致性</strong>，将重点学习缓存穿透、缓存击穿、缓存雪崩、Cache Aside、数据库与缓存一致性、过期删除策略、LRU 和 LFU。这些是 Redis 面试中最核心的一组问题，也是实际项目从能够使用 Redis 到能够合理设计 Redis 缓存层的关键。</p>
+<p>2026/12/13 16:51:30 · gpt-6-2-thinking</p>
+<p>好的，后续所有技术学习都按照这个方式调整。</p>
+<p><strong>1. 知识讲解与面试题完全分离</strong></p>
+<p>前半部分专注于知识学习，按照技术本身的逻辑展开，不再穿插面试题、面试追问和面试回答。所有高频面试题统一放在章节最后。</p>
+<p><strong>2. 减少不必要的防御性表达</strong></p>
+<p>不再频繁出现“这并不代表……”“这里只是……”“需要特别注意……”等表达。直接讲清楚技术原理、设计原因、适用场景和实际用法。真正重要的技术局限自然融入知识讲解。</p>
+<p><strong>3. 后续统一采用以下教学结构</strong></p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["第一部分：知识学习"]
+    n2["核心概念"]
+    n1 --&gt; n2
+    n3["工作原理"]
+    n1 --&gt; n3
+    n4["为什么这样设计"]
+    n1 --&gt; n4
+    n5["简短代码示例"]
+    n1 --&gt; n5
+    n6["实际应用与技术选型"]
+    n1 --&gt; n6
+    n7["第二部分：项目结合"]
+    n8["AgentHub"]
+    n7 --&gt; n8
+    n9["Interview-Forge"]
+    n7 --&gt; n9
+    n10["通用 AI 后端开发场景"]
+    n7 --&gt; n10
+    n11["第三部分：面试题"]
+    n12["高频核心问题"]
+    n11 --&gt; n12
+    n13["结构化面试回答"]
+    n11 --&gt; n13
+    n14["有价值的进阶问题"]
+    n11 --&gt; n14</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>4. 控制学习深度与呈现方式</strong></p>
+<ul>
+<li>重要知识讲透，次要知识讲清，低价值知识直接跳过。</li>
+<li>关联之前学习的 Python、FastAPI、计算机网络、数据库和 Agent 知识，形成完整的知识体系。</li>
+<li>优先使用文字、表格、简短代码和文本框线图，减少复杂组件。</li>
+<li>面试答案按照问题本身的技术逻辑组织，不机械套用固定模板。</li>
+<li>减少重复总结，不为追求内容完整而堆砌知识。</li>
+</ul>
+<p>以后不仅是 Redis，其他技术课程也按照这套方式推进。</p>
+<p>下一阶段就是 <strong>Redis 缓存机制与数据一致性</strong>。</p>
+<p>2026/12/13 16:53:07 · gpt-6-2-thinking</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#redis">一、Redis 是什么？</a></li><li class="lv3"><a href="#redis_1">二、Redis 为什么快？</a></li><li class="lv3"><a href="#redis_3">三、Redis 的安装与基本使用</a></li><li class="lv3"><a href="#redis_4">四、Redis 五种核心数据类型</a></li><li class="lv3"><a href="#key-ttl">五、Key 的管理与过期机制（TTL）</a></li><li class="lv3"><a href="#redis-fastapi">六、Redis 如何集成 FastAPI？</a></li><li class="lv3"><a href="#redis_5">七、结合自己的项目理解 Redis</a></li><li class="lv3"><a href="#_6">八、第一阶段高频面试题</a></li><li class="lv3"><a href="#_7">九、本阶段需要掌握到什么程度？</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="redis:03",moduleId="redis";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

@@ -54,11 +54,10 @@
 <p>于是引入损失函数：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L(y,hat y)"><mrow><mi>L</mi><mo>(</mo><mi>y</mi><mo>,</mo><mover><mrow></mrow><mo>^</mo></mover><mi>y</mi><mo>)</mo></mrow></math></span></p>
 <p>其中 <span class="plain-math" aria-label="y">y</span> 是真实值，<span class="math-inline-wrap"><math class="math-inline" aria-label="hat y"><mrow><mover><mrow></mrow><mo>^</mo></mover><mi>y</mi></mrow></math></span> 是预测值。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["真实答案"]
-    n2["→ Loss Function ──→ 损失值"]
-    n1 --&gt; n2
-    n3["模型预测"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">真实答案 ──────┐
+               ├──→ Loss Function ──→ 损失值
+模型预测 ──────┘
+</code></pre></div>
 <p>通常来说，损失越小，代表模型在当前学习目标下表现越好。</p>
 <p>但是不同任务需要不同的损失函数。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -139,20 +138,15 @@
 </tr>
 </tbody>
 </table>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Loss"]
-    n2["↑"]
-    n3["╲                 ╱"]
-    n2 --&gt; n3
-    n4["╲               ╱"]
-    n2 --&gt; n4
-    n5["╲             ╱"]
-    n4 --&gt; n5
-    n6["╲___________╱"]
-    n4 --&gt; n6
-    n7["→ 预测误差"]
-    n2 --&gt; n7
-    n8["0"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Loss
+ ↑
+ │╲                 ╱
+ │ ╲               ╱
+ │  ╲             ╱
+ │   ╲___________╱
+ └─────────┼────────────→ 预测误差
+           0
+</code></pre></div>
 <p>MSE 的主要特点是数学性质好、易于优化，但对异常值比较敏感。</p>
 <p>上一模块还讲过，当回归误差满足固定方差的高斯分布假设时，最大似然估计可以自然推导出 MSE。</p>
 <h5 id="22-mae">2.2 MAE：平均绝对误差</h5>
@@ -170,21 +164,17 @@
 <span class="nb">print</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">errors</span><span class="p">)))</span>  <span class="c1"># 21.2</span>
 </code></pre></div>
 <p>最后一个异常值对 MSE 的影响非常大，而对 MAE 的影响相对较小。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["MSE：平方增长             MAE：线性增长"]
-    n2["Loss                     Loss"]
-    n3["↑                        ↑"]
-    n4["╲          ╱            │╲        ╱"]
-    n3 --&gt; n4
-    n5["╲        ╱             │ ╲      ╱"]
-    n3 --&gt; n5
-    n6["╲______╱              │  ╲    ╱"]
-    n5 --&gt; n6
-    n7["╲  ╱"]
-    n6 --&gt; n7
-    n8["→ error      └────┼────→ error"]
-    n3 --&gt; n8
-    n9["0                       0"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">MSE：平方增长             MAE：线性增长
+
+Loss                     Loss
+ ↑                        ↑
+ │╲          ╱            │╲        ╱
+ │ ╲        ╱             │ ╲      ╱
+ │  ╲______╱              │  ╲    ╱
+ │                        │   ╲  ╱
+ └─────┼──────→ error      └────┼────→ error
+       0                       0
+</code></pre></div>
 <p>MAE 的一个缺点是零误差位置不可导，不过可以使用次梯度等方法优化。</p>
 <p>还有一个值得记住的结论：对于给定输入的目标分布，最小化期望 MSE 对应预测条件均值，最小化期望 MAE 对应预测条件中位数。</p>
 <h5 id="23-rmse">2.3 RMSE：均方根误差</h5>
@@ -205,21 +195,18 @@ RMSE 单位：ms
 <p>MSE 对异常值敏感，而 MAE 在零点不光滑。Huber Loss 希望结合两者的优点。</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L_δ(e)= cases frac12e^2,&amp; |e|≤δ δ(|e|-frac12δ),&amp; |e|&gt;δ cases"><mrow><msub><mi>L</mi><mo>δ</mo></msub><mo>(</mo><mi>e</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mrow><mo>(</mo><mtable><mtr><mtd><mrow><mfrac><mrow></mrow><mrow></mrow></mfrac><mn>12</mn><msup><mi>e</mi><mn>2</mn></msup><mo>,</mo></mrow></mtd><mtd><mrow><mo>|</mo><mi>e</mi><mo>|</mo><mo>≤</mo><mo>δ</mo></mrow></mtd></mtr><mtr><mtd><mrow><mo>δ</mo><mo>(</mo><mo>|</mo><mi>e</mi><mo>|</mo><mo>-</mo><mfrac><mrow></mrow><mrow></mrow></mfrac><mn>12</mn><mo>δ</mo><mo>)</mo><mo>,</mo></mrow></mtd><mtd><mrow><mo>|</mo><mi>e</mi><mo>|</mo><mo>&gt;</mo><mo>δ</mo></mrow></mtd></mtr></mtable><mo>)</mo></mrow></mrow></math></span></p>
 <p>其中 <span class="math-inline-wrap"><math class="math-inline" aria-label="e=y-hat y"><mrow><mi>e</mi><mo>=</mo><mi>y</mi><mo>-</mo><mover><mrow></mrow><mo>^</mo></mover><mi>y</mi></mrow></math></span>。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["预测误差"]
-    n2["误差较小"]
-    n1 --&gt; n2
-    n3["↓"]
-    n2 --&gt; n3
-    n4["使用平方损失"]
-    n2 --&gt; n4
-    n5["类似 MSE"]
-    n2 --&gt; n5
-    n6["误差较大"]
-    n1 --&gt; n6
-    n7["↓"]
-    n8["使用线性损失"]
-    n9["类似 MAE"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">预测误差
+    │
+    ├── 误差较小
+    │      ↓
+    │   使用平方损失
+    │   类似 MSE
+    │
+    └── 误差较大
+           ↓
+        使用线性损失
+        类似 MAE
+</code></pre></div>
 <p>这样既能对正常样本进行细致优化，又能避免异常值过度主导训练。</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
 <span class="kn">import</span> <span class="nn">torch.nn</span> <span class="k">as</span> <span class="nn">nn</span>
@@ -574,15 +561,14 @@ Cross Entropy：
 <h5 id="kl">信息熵、交叉熵和 KL 散度的关系</h5>
 <p>这是一个非常重要的公式：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed H(P,Q)=H(P)+D_KL(P|Q)"><mrow><mi mathvariant="normal">boxed</mi><mrow><mi>H</mi><mo>(</mo><mi>P</mi><mo>,</mo><mi>Q</mi><mo>)</mo><mo>=</mo><mi>H</mi><mo>(</mo><mi>P</mi><mo>)</mo><mo>+</mo><msub><mi>D</mi><mrow><mi>KL</mi></mrow></msub><mo>(</mo><mi>P</mi><mo>|</mo><mi>Q</mi><mo>)</mo></mrow></mrow></math></span></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["交叉熵"]
-    n2["信息熵 H(P)"]
-    n1 --&gt; n2
-    n3["真实分布自身的不确定性"]
-    n2 --&gt; n3
-    n4["KL散度"]
-    n1 --&gt; n4
-    n5["模型预测与真实分布的差异"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">交叉熵
+  │
+  ├── 信息熵 H(P)
+  │   真实分布自身的不确定性
+  │
+  └── KL散度
+      模型预测与真实分布的差异
+</code></pre></div>
 <p>对于训练任务，真实目标分布 <span class="plain-math" aria-label="P">P</span> 通常是固定的，所以 <span class="plain-math" aria-label="H(P)">H(P)</span> 不变。</p>
 <p>因此：</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">最小化交叉熵
@@ -678,22 +664,17 @@ Sigmoid / Softmax
 </tr>
 </tbody>
 </table>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["概率"]
-    n2["1.0"]
-    n3["╭"]
-    n2 --&gt; n3
-    n4["╭─╯"]
-    n2 --&gt; n4
-    n5["0.5│──────────────●"]
-    n6["╭──╯"]
-    n5 --&gt; n6
-    n7["╭───╯"]
-    n5 --&gt; n7
-    n8["0.0│──────╯"]
-    n9["→ z"]
-    n8 --&gt; n9
-    n10["0"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">概率
+1.0│                    ───────
+   │                 ╭──
+   │               ╭─╯
+0.5│──────────────●
+   │          ╭──╯
+   │      ╭───╯
+0.0│──────╯
+   └──────────────────────────→ z
+                  0
+</code></pre></div>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">sigmoid</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
     <span class="k">return</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">z</span><span class="p">))</span>
 
@@ -864,18 +845,18 @@ p：模型预测为正样本的概率
 </tr>
 </tbody>
 </table>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通交叉熵"]
-    n2["↓"]
-    n3["所有样本正常参与损失计算"]
-    n4["Focal Loss"]
-    n5["已经容易分类的样本"]
-    n4 --&gt; n5
-    n6["降低其权重"]
-    n5 --&gt; n6
-    n7["难以分类的样本"]
-    n4 --&gt; n7
-    n8["保留较大权重"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">普通交叉熵
+    ↓
+所有样本正常参与损失计算
+
+Focal Loss
+    │
+    ├── 已经容易分类的样本
+    │       降低其权重
+    │
+    └── 难以分类的样本
+            保留较大权重
+</code></pre></div>
 <p>Focal Loss 常见于目标检测和类别不平衡任务。</p>
 <p>不过，困难样本也可能是错误标签或异常噪声，因此 Focal Loss 并不一定优于普通交叉熵、类别加权或重采样方法。</p>
 <h3 id="embedding">四、对比学习损失：Embedding 是如何训练出来的？</h3>
@@ -961,22 +942,19 @@ Loss = max(0, 0.2 - 0.9 + 0.5)
 <p>公式：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=-log exp(s(q,k^+)/τ) sum_j=1^Nexp(s(q,k_j)/τ)"><mrow><mi>L</mi><mo>=</mo><mo>-</mo><mi mathvariant="normal">log</mi><mspace width=".18em"/><mfrac><mrow><mi mathvariant="normal">exp</mi><mo>(</mo><mi>s</mi><mo>(</mo><mi>q</mi><mo>,</mo><msup><mi>k</mi><mo>+</mo></msup><mo>)</mo><mo>/</mo><mo>τ</mo><mo>)</mo></mrow><mrow><msup><msub><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow></msub><mi>N</mi></msup><mi mathvariant="normal">exp</mi><mo>(</mo><mi>s</mi><mo>(</mo><mi>q</mi><mo>,</mo><msub><mi>k</mi><mi>j</mi></msub><mo>)</mo><mo>/</mo><mo>τ</mo><mo>)</mo></mrow></mfrac></mrow></math></span></p>
 <p>先不用被公式吓到，它的思想非常简单。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["查询 Query"]
-    n2["正样本文档：相似度 0.90"]
-    n1 --&gt; n2
-    n3["负样本文档：相似度 0.30"]
-    n1 --&gt; n3
-    n4["负样本文档：相似度 0.20"]
-    n1 --&gt; n4
-    n5["负样本文档：相似度 0.10"]
-    n1 --&gt; n5
-    n6["↓"]
-    n7["Softmax"]
-    n8["↓"]
-    n9["正样本应具有最高概率"]
-    n10["↓"]
-    n11["交叉熵损失"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">查询 Query
+    │
+    ├── 正样本文档：相似度 0.90
+    ├── 负样本文档：相似度 0.30
+    ├── 负样本文档：相似度 0.20
+    └── 负样本文档：相似度 0.10
+               ↓
+            Softmax
+               ↓
+      正样本应具有最高概率
+               ↓
+           交叉熵损失
+</code></pre></div>
 <p>也就是说，可以将向量检索训练理解为一个特殊的分类问题：</p>
 <p><strong>从多个候选文档中识别出正确匹配的文档。</strong></p>
 <p>其中 <span class="math-inline-wrap"><math class="math-inline" aria-label="τ"><mrow><mo>τ</mo></mrow></math></span> 是温度参数，用于调整相似度分布的集中程度。</p>
@@ -1063,25 +1041,18 @@ Python 多线程中的可重入锁是什么？
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L(w)=(w-3)^2"><mrow><mi>L</mi><mo>(</mo><mi>w</mi><mo>)</mo><mo>=</mo><mo>(</mo><mi>w</mi><mo>-</mo><mn>3</mn><msup><mo>)</mo><mn>2</mn></msup></mrow></math></span></p>
 <p>这里 <span class="plain-math" aria-label="w">w</span> 是模型参数，我们希望找到使损失最小的 <span class="plain-math" aria-label="w">w</span>。</p>
 <p>显然，最优值是 <span class="plain-math" aria-label="w=3">w=3</span>。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Loss"]
-    n2["↑"]
-    n3["●                      ●"]
-    n2 --&gt; n3
-    n4["╲                    ╱"]
-    n2 --&gt; n4
-    n5["●                  ●"]
-    n4 --&gt; n5
-    n6["╲                ╱"]
-    n4 --&gt; n6
-    n7["●            ●"]
-    n4 --&gt; n7
-    n8["╲________╱"]
-    n7 --&gt; n8
-    n9["→ w"]
-    n2 --&gt; n9
-    n10["3"]
-    n11["最优参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Loss
+ ↑
+ │●                      ●
+ │ ╲                    ╱
+ │  ●                  ●
+ │   ╲                ╱
+ │     ●            ●
+ │       ╲________╱
+ └────────────┼────────────→ w
+              3
+           最优参数
+</code></pre></div>
 <p>但是对于复杂模型，我们通常无法直接看出最优参数是多少。</p>
 <p>因此需要导数。</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="dLdw=2(w-3)"><mrow><mfrac><mrow><mi>dL</mi></mrow><mrow><mi>dw</mi></mrow></mfrac><mo>=</mo><mn>2</mn><mo>(</mo><mi>w</mi><mo>-</mo><mn>3</mn><mo>)</mo></mrow></math></span></p>
@@ -1146,15 +1117,14 @@ Python 多线程中的可重入锁是什么？
 <p>那么就需要分别计算损失函数对每个参数的偏导数。</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="∇ L= bmatrix ∂ L∂ w_1 ∂ L∂ w_2 ∂ L∂ w_3 bmatrix"><mrow><mo>∇</mo><mspace width=".18em"/><mi>L</mi><mo>=</mo><mspace width=".18em"/><mrow><mo>[</mo><mtable><mtr><mtd><mrow><mfrac><mrow><mo>∂</mo><mspace width=".18em"/><mi>L</mi></mrow><mrow><mo>∂</mo><mspace width=".18em"/><msub><mi>w</mi><mn>1</mn></msub></mrow></mfrac></mrow></mtd></mtr><mtr><mtd><mrow><mfrac><mrow><mo>∂</mo><mspace width=".18em"/><mi>L</mi></mrow><mrow><mo>∂</mo><mspace width=".18em"/><msub><mi>w</mi><mn>2</mn></msub></mrow></mfrac></mrow></mtd></mtr><mtr><mtd><mrow><mfrac><mrow><mo>∂</mo><mspace width=".18em"/><mi>L</mi></mrow><mrow><mo>∂</mo><mspace width=".18em"/><msub><mi>w</mi><mn>3</mn></msub></mrow></mfrac></mrow></mtd></mtr></mtable><mo>]</mo></mrow></mrow></math></span></p>
 <p>这个由所有偏导数组成的向量就是梯度（Gradient）。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["损失函数 Loss"]
-    n2["对 w1 求偏导 → 0.8"]
-    n1 --&gt; n2
-    n3["对 w2 求偏导 → -0.3"]
-    n1 --&gt; n3
-    n4["对 w3 求偏导 → 1.2"]
-    n1 --&gt; n4
-    n5["梯度向量：(0.8, -0.3, 1.2)"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">损失函数 Loss
+      │
+      ├── 对 w1 求偏导 → 0.8
+      ├── 对 w2 求偏导 → -0.3
+      └── 对 w3 求偏导 → 1.2
+
+梯度向量：[0.8, -0.3, 1.2]
+</code></pre></div>
 <p>梯度描述损失函数局部上升最快的方向，而负梯度则对应局部下降最快的方向。</p>
 <h4 id="2-gradient-descent">2. 梯度下降 Gradient Descent</h4>
 <p>梯度下降的核心公式：</p>
@@ -1303,32 +1273,27 @@ w≈3
 </tbody>
 </table>
 <h5 id="_10">学习率过小</h5>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["起点 最优点"]
-    n2["●─ ●─ ●─ ●─ ●─ ●─ ●─ ·········★"]
-    n3["每次移动距离很小"]
-    n4["训练速度慢"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">起点                           最优点
+ ●─→●─→●─→●─→●─→●─→●─→·········★
+
+每次移动距离很小
+训练速度慢
+</code></pre></div>
 <h5 id="_11">学习率合适</h5>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["起点 最优点"]
-    n2["● ● ● ● ●─ ★"]
-    n3["快速且相对稳定地收敛"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">起点                           最优点
+ ●──────→●─────→●───→●──→●─→★
+
+快速且相对稳定地收敛
+</code></pre></div>
 <h5 id="_12">学习率过大</h5>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["最优点"]
-    n2["★"]
-    n3["● ┼ ●"]
-    n4["●"]
-    n5["不断越过最优点，甚至出现发散"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">             最优点
+                ★
+ ●──────────────┼─────────────→●
+   ●←───────────┼────────────────
+   ─────────────┼──────────────────→●
+
+不断越过最优点，甚至出现发散
+</code></pre></div>
 <p>学习率是深度学习中最重要的超参数之一。</p>
 <p>如果训练 Loss 不下降，或者不断剧烈震荡，学习率通常是首先需要排查的因素之一。</p>
 <h3 id="bgdsgd-mini-batch-sgd">六、BGD、SGD 与 Mini-batch SGD</h3>
@@ -1359,16 +1324,13 @@ w≈3
 <h4 id="3-mini-batch-sgd">3. Mini-batch SGD：小批量梯度下降</h4>
 <p>这是现代深度学习最常见的训练方式。</p>
 <p>每次使用一小批数据，例如 32、64 或 128 个样本。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["全部训练数据"]
-    n2["Batch 1：64条 → 更新参数"]
-    n1 --&gt; n2
-    n3["Batch 2：64条 → 更新参数"]
-    n1 --&gt; n3
-    n4["Batch 3：64条 → 更新参数"]
-    n1 --&gt; n4
-    n5["..."]
-    n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">全部训练数据
+     │
+     ├── Batch 1：64条 → 更新参数
+     ├── Batch 2：64条 → 更新参数
+     ├── Batch 3：64条 → 更新参数
+     └── ...
+</code></pre></div>
 <p>它在梯度稳定性、计算效率与显存开销之间进行了权衡，也能够充分利用 GPU 并行计算能力。</p>
 <table>
 <thead>
@@ -1513,15 +1475,14 @@ w2：可能更新过慢
 <h4 id="3-adam">3. Adam：自适应矩估计</h4>
 <p>Adam（Adaptive Moment Estimation）同时利用梯度的一阶矩与二阶原始矩的指数移动平均。</p>
 <p>可以直观地理解为：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Adam"]
-    n2["Momentum 的思想"]
-    n1 --&gt; n2
-    n3["利用历史梯度方向"]
-    n2 --&gt; n3
-    n4["RMSProp 类似的思想"]
-    n1 --&gt; n4
-    n5["根据历史梯度平方调整更新幅度"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Adam
+│
+├── Momentum 的思想
+│   利用历史梯度方向
+│
+└── RMSProp 类似的思想
+    根据历史梯度平方调整更新幅度
+</code></pre></div>
 <p>具体过程：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="m_t=beta_1m_t-1+(1-beta_1)g_t"><mrow><msub><mi>m</mi><mi>t</mi></msub><mo>=</mo><msub><mo>β</mo><mn>1</mn></msub><msub><mi>m</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>+</mo><mo>(</mo><mn>1</mn><mo>-</mo><msub><mo>β</mo><mn>1</mn></msub><mo>)</mo><msub><mi>g</mi><mi>t</mi></msub></mrow></math></span></p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="v_t=beta_2v_t-1+(1-beta_2)g_t^2"><mrow><msub><mi>v</mi><mi>t</mi></msub><mo>=</mo><msub><mo>β</mo><mn>2</mn></msub><msub><mi>v</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>+</mo><mo>(</mo><mn>1</mn><mo>-</mo><msub><mo>β</mo><mn>2</mn></msub><mo>)</mo><msup><msub><mi>g</mi><mi>t</mi></msub><mn>2</mn></msup></mrow></math></span></p>
@@ -1584,16 +1545,18 @@ w2：可能更新过慢
 <p>在普通、不带动量的 SGD 中，按照相应系数定义，L2 正则化和 Weight Decay 可以具有等价的更新形式。</p>
 <p>但是在 Adam 中，梯度会经过自适应缩放，直接将 L2 惩罚混入梯度，与独立执行权重衰减不再等价。</p>
 <p>AdamW 将权重衰减与梯度自适应更新解耦。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["传统耦合方式："]
-    n2["原始梯度 + L2惩罚梯度"]
-    n3["↓"]
-    n4["Adam自适应更新"]
-    n5["AdamW："]
-    n6["原始梯度 ──→ Adam自适应更新"]
-    n7["→ 参数更新"]
-    n6 --&gt; n7
-    n8["权重衰减 ──→ 独立执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">传统耦合方式：
+
+原始梯度 + L2惩罚梯度
+           ↓
+     Adam自适应更新
+
+AdamW：
+
+原始梯度 ──→ Adam自适应更新 ──┐
+                              ├──→ 参数更新
+权重衰减 ──→ 独立执行 ────────┘
+</code></pre></div>
 <p>代码：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">AdamW</span><span class="p">(</span>
     <span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span>
@@ -1690,16 +1653,16 @@ w2 = 4
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="∂ L∂ w_2=8times6=48"><mrow><mfrac><mrow><mo>∂</mo><mspace width=".18em"/><mi>L</mi></mrow><mrow><mo>∂</mo><mspace width=".18em"/><msub><mi>w</mi><mn>2</mn></msub></mrow></mfrac><mo>=</mo><mn>8</mn><mo>×</mo><mn>6</mn><mo>=</mo><mn>48</mn></mrow></math></span></p>
 <p>第一层权重梯度：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="∂ L∂ w_1 =8times4times2=64"><mrow><mfrac><mrow><mo>∂</mo><mspace width=".18em"/><mi>L</mi></mrow><mrow><mo>∂</mo><mspace width=".18em"/><msub><mi>w</mi><mn>1</mn></msub></mrow></mfrac><mspace width=".18em"/><mo>=</mo><mn>8</mn><mo>×</mo><mn>4</mn><mo>×</mo><mn>2</mn><mo>=</mo><mn>64</mn></mrow></math></span></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["前向传播："]
-    n2["x=2 h=6 预测值24 Loss=16"]
-    n3["反向传播："]
-    n4["w1.grad=64 w2.grad=48 Loss"]
-    n5["从后往前计算各参数对Loss的影响"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">前向传播：
+
+x=2 → h=6 → 预测值24 → Loss=16
+
+反向传播：
+
+w1.grad=64 ←── w2.grad=48 ←── Loss
+
+从后往前计算各参数对Loss的影响
+</code></pre></div>
 <p>得到梯度之后，优化器就可以更新 <span class="plain-math" aria-label="w_1">w<sub>1</sub></span> 和 <span class="plain-math" aria-label="w_2">w<sub>2</sub></span>。</p>
 <h4 id="3-pytorch-autograd">3. PyTorch 自动求导 Autograd</h4>
 <p>实际开发中，我们不需要手动对每一层求导。</p>
@@ -1727,16 +1690,12 @@ w2 = 4
 </code></pre></div>
 <h5 id="computational-graph">计算图 Computational Graph</h5>
 <p>PyTorch 会记录参与梯度计算的运算之间的依赖关系。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["w1"]
-    n2["× h"]
-    n3["x ┘ × pred 减法 平方 Loss"]
-    n4["w2"]
-    n5["y"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">w1 ───┐
+      × ── h ──┐
+x  ───┘         × ── pred ── 减法 ── 平方 ── Loss
+w2 ────────────┘              ↑
+                              y
+</code></pre></div>
 <p>执行：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
 </code></pre></div>
@@ -2036,43 +1995,31 @@ Loss → 2 → 4 → 8 → 16 → 32 → ...
 </table>
 <h5 id="warmup-cosine-decay">Warmup + Cosine Decay</h5>
 <p>这是 Transformer 和大语言模型训练中常见的组合。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["学习率"]
-    n2["↑"]
-    n3["╭─────╮"]
-    n2 --&gt; n3
-    n4["╱       ╲"]
-    n2 --&gt; n4
-    n5["╱         ╲"]
-    n2 --&gt; n5
-    n6["╱            ╲"]
-    n2 --&gt; n6
-    n7["╱               ╰"]
-    n2 --&gt; n7
-    n8["→ Step"]
-    n2 --&gt; n8
-    n9["Warmup       Cosine Decay"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">学习率
+ ↑
+ │       ╭─────╮
+ │      ╱       ╲
+ │     ╱         ╲
+ │    ╱            ╲
+ │   ╱               ╰────
+ └──────────────────────────→ Step
+   Warmup       Cosine Decay
+</code></pre></div>
 <p>Warmup 的目的是避免训练初期参数尚未稳定时，过大的更新步长造成训练不稳定。</p>
 <p>后期逐渐降低学习率，有助于模型进行更精细的优化。</p>
 <h4 id="5">5. 梯度下降一定能找到全局最优解吗？</h4>
 <p>不一定。</p>
 <p>对于某些凸优化问题，例如普通线性回归的平方损失，满足适当条件时可以找到全局最优解。</p>
 <p>但是深度神经网络的损失函数通常是非凸的。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Loss"]
-    n2["↑"]
-    n3["╲      ╱╲"]
-    n2 --&gt; n3
-    n4["╲    ╱  ╲        ╱╲"]
-    n2 --&gt; n4
-    n5["╲__╱    ╲      ╱  ╲"]
-    n4 --&gt; n5
-    n6["A      ╲____╱    ╲__"]
-    n4 --&gt; n6
-    n7["B         C"]
-    n6 --&gt; n7
-    n8["→ 参数空间"]
-    n2 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Loss
+ ↑
+ │╲      ╱╲
+ │ ╲    ╱  ╲        ╱╲
+ │  ╲__╱    ╲      ╱  ╲
+ │    A      ╲____╱    ╲__
+ │              B         C
+ └──────────────────────────→ 参数空间
+</code></pre></div>
 <p>模型可能遇到：</p>
 <table>
 <thead>

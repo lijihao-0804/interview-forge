@@ -12,7 +12,7 @@
     A["联合索引 tenant_id, status, created_at"] --&gt; B["先按 tenant_id 排序"]
     B --&gt; C["tenant_id 相同再按 status 排序"]
     C --&gt; D["前两者相同再按 created_at 排序"]
-    D --&gt; EFG["tenant_id 等值 → 用前缀&lt;br/&gt;tenant_id + status 等值 → 用前两列&lt;br/&gt;只给 status → 无连续定位区间"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    D --&gt; EFG["tenant_id 等值：用前缀&lt;br/&gt;tenant_id + status 等值：用前两列&lt;br/&gt;仅 status：无法定位连续区间"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     A["发现慢 SQL"] --&gt; B["EXPLAIN 预估计划"]
     B --&gt; C["EXPLAIN ANALYZE 看真实耗时与行数"]
@@ -163,12 +163,14 @@ Hash函数
 <p>数据库可以让一个树节点对应一个数据页，在一次页面读取中获得多个索引关键字。</p>
 <h5 id="4-b-b-tree">4. B+ 树（B+ Tree）</h5>
 <p>B+ 树是数据库索引中广泛采用的多路平衡树结构。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["(30 | 60)"]
-    n2["/    |    \"]
-    n3["/     |     \"]
-    n4["(10|20)  (30|40|50)  (60|70|80)"]
-    n5["叶子节点链"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                  [30 | 60]
+                 /    |    \
+                /     |     \
+          [10|20]  [30|40|50]  [60|70|80]
+              │         │           │
+              └─────────┴───────────┘
+                    叶子节点链
+</code></pre></div>
 <p>B+ 树具有三个重要特征：</p>
 <p><strong>内部节点主要保存索引关键字和子节点指针。</strong> 一个页面可以容纳更多索引项，从而提高树的分支数量。</p>
 <p><strong>数据记录或对应的数据定位信息集中在叶子节点。</strong> 查询路径相对稳定。</p>
@@ -224,19 +226,18 @@ Hash函数
 <h5 id="1-mysql-innodb">1. MySQL InnoDB：聚簇索引</h5>
 <p>聚簇索引（Clustered Index）是指索引结构与完整数据记录组织在一起。</p>
 <p>MySQL InnoDB 通常使用主键作为聚簇索引。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["主键索引"]
-    n2["(100 | 200)"]
-    n3["/       \"]
-    n4["/         \"]
-    n5["id: 101   │  │ id: 201"]
-    n4 --&gt; n5
-    n6["name: A   │  │ name: B"]
-    n4 --&gt; n6
-    n7["status: 1 │  │ status: 0"]
-    n4 --&gt; n7
-    n8["完整记录   │  │ 完整记录"]
-    n4 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                 主键索引
+                    │
+               [100 | 200]
+                /       \
+               /         \
+       ┌───────────┐  ┌───────────┐
+       │ id: 101   │  │ id: 201   │
+       │ name: A   │  │ name: B   │
+       │ status: 1 │  │ status: 0 │
+       │ 完整记录   │  │ 完整记录   │
+       └───────────┘  └───────────┘
+</code></pre></div>
 <p>叶子节点保存完整的数据行。</p>
 <p>因此，按照主键查询：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
@@ -381,22 +382,16 @@ PostgreSQL：
 </code></pre></div>
 <p>联合索引按照字段顺序组织数据。</p>
 <p>例如：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["tenant_id status created_at"]
-    n2["1001 failed 12-13"]
-    n3["1001 failed 12-12"]
-    n4["1001 running 12-13"]
-    n5["1001 running 12-11"]
-    n6["1001 succeeded 12-12"]
-    n7["1002 failed 12-13"]
-    n8["1002 running 12-12"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">tenant_id    status       created_at
+──────────────────────────────────────
+1001         failed       12-13
+1001         failed       12-12
+1001         running      12-13
+1001         running      12-11
+1001         succeeded    12-12
+1002         failed       12-13
+1002         running      12-12
+</code></pre></div>
 <p>排序规则为：</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">先按照 tenant_id 排序
           ↓
@@ -711,16 +706,13 @@ Agent      → Doc3
 <h5 id="3-brin">3. BRIN：块范围索引</h5>
 <p>BRIN（Block Range Index）适合特别大的、数据值与物理存储位置具有较强相关性的表。</p>
 <p>例如按照时间不断追加的 Agent 执行日志：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["数据块范围 时间范围摘要"]
-    n2["Block 0~127 12月01日~12月03日"]
-    n3["Block 128~255 12月04日~12月06日"]
-    n4["Block 256~383 12月07日~12月10日"]
-    n5["Block 384~511 12月11日~12月13日"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">数据块范围       时间范围摘要
+──────────────────────────────
+Block 0~127     12月01日~12月03日
+Block 128~255   12月04日~12月06日
+Block 256~383   12月07日~12月10日
+Block 384~511   12月11日~12月13日
+</code></pre></div>
 <p>查询最近两天的日志时，可以直接排除前面大部分数据块。</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_events_time_brin</span>
 <span class="k">ON</span><span class="w"> </span><span class="n">agent_events</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">BRIN</span><span class="p">(</span><span class="n">created_at</span><span class="p">);</span>
@@ -961,26 +953,30 @@ Agent      → Doc3
 </code></pre></div>
 <p>我们只描述需要什么数据，没有明确规定数据库必须如何查找。</p>
 <p>查询优化器（Query Optimizer）负责选择执行方式。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["SQL"]
-    n2["▼"]
-    n3["语法解析"]
-    n4["▼"]
-    n5["语义分析与查询重写"]
-    n6["▼"]
-    n7["查询优化器"]
-    n8["方案A：全表扫描"]
-    n7 --&gt; n8
-    n9["方案B：索引扫描"]
-    n7 --&gt; n9
-    n10["方案C：位图扫描"]
-    n7 --&gt; n10
-    n11["▼"]
-    n12["选择估计成本较低的执行计划"]
-    n13["▼"]
-    n14["执行器"]
-    n15["▼"]
-    n16["返回结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">SQL
+ │
+ ▼
+语法解析
+ │
+ ▼
+语义分析与查询重写
+ │
+ ▼
+查询优化器
+ │
+ ├── 方案A：全表扫描
+ ├── 方案B：索引扫描
+ └── 方案C：位图扫描
+ │
+ ▼
+选择估计成本较低的执行计划
+ │
+ ▼
+执行器
+ │
+ ▼
+返回结果
+</code></pre></div>
 <p>优化器需要根据表大小、索引、数据分布、预计返回行数以及 I/O 成本等因素进行决策。</p>
 <h5 id="2-explain">2. EXPLAIN</h5>
 <p>EXPLAIN 可以查看数据库预计采用的执行计划。</p>
@@ -1186,28 +1182,29 @@ Page 3
 </code></pre></div>
 <p>如果逐条回表，可能重复访问同一个数据页。</p>
 <p>Bitmap Scan 会先将需要访问的位置整理成位图，再按照数据块组织堆表访问。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Bitmap Index Scan"]
-    n2["▼"]
-    n3["收集需要访问的位置"]
-    n4["▼"]
-    n5["Bitmap Heap Scan"]
-    n6["Page 3"]
-    n5 --&gt; n6
-    n7["Page 5"]
-    n5 --&gt; n7
-    n8["Page 10"]
-    n5 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Bitmap Index Scan
+          │
+          ▼
+  收集需要访问的位置
+          │
+          ▼
+Bitmap Heap Scan
+          │
+          ├── Page 3
+          ├── Page 5
+          └── Page 10
+</code></pre></div>
 <p>这样可以减少重复访问和随机 I/O 开销。</p>
 <p>它还可以组合多个索引：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["tenant_id 索引 Bitmap A"]
-    n2["Bitmap AND"]
-    n3["status 索引 Bitmap B"]
-    n4["访问目标数据页"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">tenant_id 索引 ──→ Bitmap A
+                        │
+                    Bitmap AND
+                        │
+status 索引 ─────→ Bitmap B
+                        │
+                        ▼
+                  访问目标数据页
+</code></pre></div>
 <h5 id="_11">扫描方式总结</h5>
 <table>
 <thead>
@@ -1261,18 +1258,18 @@ Page 3
 <p>例如查询某个用户的 10 个 Agent，再查询这些 Agent 的运行记录。</p>
 <h5 id="2-hash-join">2. Hash Join：哈希连接</h5>
 <p>先选择一个输入数据集构建哈希表，再扫描另一个输入数据集进行匹配。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["表A"]
-    n2["▼"]
-    n3["构建哈希表"]
-    n4["agent_id=1 → Record A"]
-    n3 --&gt; n4
-    n5["agent_id=2 → Record B"]
-    n3 --&gt; n5
-    n6["agent_id=3 → Record C"]
-    n3 --&gt; n6
-    n7["▲"]
-    n8["表B ──→ 根据关联字段查找"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">表A
+ │
+ ▼
+构建哈希表
+ │
+ ├── agent_id=1 → Record A
+ ├── agent_id=2 → Record B
+ └── agent_id=3 → Record C
+          ▲
+          │
+表B ──→ 根据关联字段查找
+</code></pre></div>
 <p>理想情况下，时间复杂度接近：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="O(N+M)"><mrow><mi mathvariant="normal">O</mi><mo>(</mo><mi>N</mi><mo>+</mo><mi>M</mi><mo>)</mo></mrow></math></span></p>
 <p>实际成本还受到匹配结果数量、哈希冲突和内存容量等因素影响。</p>
@@ -1476,36 +1473,36 @@ id = 10001
 <p>它允许索引构建期间正常进行大部分数据读写，但通常需要更多时间，并且不能放在普通事务块中执行。</p>
 <p>这一功能在 Alembic 数据库迁移时非常有价值。</p>
 <h5 id="5-sql">5. 慢 SQL 的完整排查流程</h5>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["发现接口响应缓慢"]
-    n2["▼"]
-    n3["确认数据库是否为瓶颈"]
-    n4["连接池耗尽？"]
-    n3 --&gt; n4
-    n5["锁等待？"]
-    n3 --&gt; n5
-    n6["SQL执行缓慢？"]
-    n3 --&gt; n6
-    n7["▼"]
-    n8["pg_stat_statements"]
-    n9["▼"]
-    n10["找到高成本SQL"]
-    n11["▼"]
-    n12["EXPLAIN ANALYZE + BUFFERS"]
-    n13["扫描过多数据"]
-    n6 --&gt; n13
-    n14["索引设计不合理"]
-    n6 --&gt; n14
-    n15["JOIN重复执行"]
-    n6 --&gt; n15
-    n16["排序发生磁盘溢写"]
-    n6 --&gt; n16
-    n17["行数估计不准确"]
-    n6 --&gt; n17
-    n18["▼"]
-    n19["针对原因进行优化"]
-    n20["▼"]
-    n21["对比优化前后指标"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">发现接口响应缓慢
+       │
+       ▼
+确认数据库是否为瓶颈
+       │
+       ├── 连接池耗尽？
+       ├── 锁等待？
+       └── SQL执行缓慢？
+               │
+               ▼
+      pg_stat_statements
+               │
+               ▼
+        找到高成本SQL
+               │
+               ▼
+     EXPLAIN ANALYZE + BUFFERS
+               │
+               ├── 扫描过多数据
+               ├── 索引设计不合理
+               ├── JOIN重复执行
+               ├── 排序发生磁盘溢写
+               └── 行数估计不准确
+                       │
+                       ▼
+              针对原因进行优化
+                       │
+                       ▼
+                对比优化前后指标
+</code></pre></div>
 <p>对于实际项目，优先优化高频、高累计耗时的 SQL，并结合接口 P95、P99 延迟评价整体效果。</p>
 <h3 id="ai-agent">第二部分：结合自己的 AI Agent 项目</h3>
 <h4 id="agenthub">十四、AgentHub 的索引设计</h4>
@@ -2047,7 +2044,12 @@ id = 10001
 <p><strong>第四阶段：事务、锁与 MVCC。</strong></p>
 <p>这是数据库课程中原理最重要的阶段，与第三阶段具有同等的面试价值。</p>
 <p>接下来重点学习 ACID、脏读、不可重复读、幻读、事务隔离级别、PostgreSQL 元组版本、MySQL Undo Log 与 Read View、行锁、间隙锁、Next-Key Lock、死锁、乐观锁、悲观锁以及 <code>FOR UPDATE SKIP LOCKED</code>。</p>
-<p>这一阶段会将之前学习的 Redis 分布式锁、原子操作、幂等性、Agent 工具调用控制和数据库事务完整串联起来，解决高并发系统中最核心的<strong>数据正确性与一致性问题</strong>。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_15">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#_16">第四部分：本阶段重点总结</a></li></ul></div></aside></div>'
+<p>这一阶段会将之前学习的 Redis 分布式锁、原子操作、幂等性、Agent 工具调用控制和数据库事务完整串联起来，解决高并发系统中最核心的<strong>数据正确性与一致性问题</strong>。</p>
+<p>2026/12/13 20:09:32 · gpt-6-2-thinking</p>
+<blockquote>
+<p><strong>已搜索 3 个网站</strong></p>
+<p>思考了 56s</p>
+</blockquote></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_15">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#_16">第四部分：本阶段重点总结</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="postgresql:05",moduleId="postgresql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
