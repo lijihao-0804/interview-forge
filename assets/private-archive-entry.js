@@ -72,6 +72,8 @@
     return card;
   }
   function showCards(books) {
+    host.hidden = false;
+    host.style.display = '';
     host.replaceChildren(...books.map(makeCard));
     host.setAttribute('aria-label', '项目学习笔记');
     track.hidden = false;
