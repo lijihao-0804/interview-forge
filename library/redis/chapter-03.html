@@ -1,199 +1,1148 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>基础认知与五种数据类型 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
-<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">9 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：Redis 面试考什么</span></a><a class="shelf-topic-link current" href="chapter-03.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">基础认知与五种数据类型</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">缓存机制与数据一致性</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">原子操作、分布式锁与限流</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">消息队列与异步任务（Stream / PubSub / Celery）</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">持久化、高可用与底层原理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">AI Agent 项目实战与系统设计</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">高频自测与面试题</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="redis:03"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Redis：数据结构、缓存与高可用</a><span aria-hidden="true">›</span><span aria-current="page">基础认知与五种数据类型</span></nav><div class="module-meta">数据存储 · 第 3 / 9 章 · <span class="muted">更新于 2026-12-13</span></div><h1>基础认知与五种数据类型</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p><strong>一句话要点：Redis 快在“内存 + 单线程事件循环 + IO 多路复用 + 高效编码”，五种数据类型各自绑定一类业务形态，选型先看访问模式。</strong></p>
-<h3 id="11">1.1 为什么快：四条结论</h3>
-<ul>
-<li><strong>纯内存操作</strong>：常规命令不碰磁盘随机读，延迟在微秒级。</li>
-<li><strong>单线程执行命令</strong>：主线程串行执行核心命令，免掉锁竞争和上下文切换，单条命令天然原子。</li>
-<li><strong>IO 多路复用</strong>：一个线程用 epoll 监听大量 Socket，只处理就绪连接。</li>
-<li><strong>高效数据结构</strong>：SDS、跳表、listpack、quicklist 针对场景定制。</li>
-</ul>
-<p>单线程的代价：一条慢命令（<code>KEYS *</code>、大 key、海量 key 同时过期）会阻塞后续所有请求。对策是禁用 <code>KEYS</code>、拆分大 key、给 TTL 加随机偏移、用 <code>SLOWLOG</code> 监控。</p>
-<h3 id="12">1.2 单线程模型与一条命令的旅程</h3>
-<p>Redis 6.0 起网络 IO 可多线程（<code>io-threads</code>，默认 1），但命令执行、过期、淘汰仍由主线程；后台 BIO 线程负责 fsync、释放对象。</p>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">9 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：Redis 面试考什么</span></a><a class="shelf-topic-link current" href="chapter-03.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">基础认知与五种数据类型</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">缓存机制与数据一致性</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">原子操作、分布式锁与限流</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">消息队列与异步任务（Stream / PubSub / Celery）</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">持久化、高可用与底层原理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">AI Agent 项目实战与系统设计</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">高频自测与面试题（查漏补缺）</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="redis:03"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Redis：数据结构、缓存与高可用</a><span aria-hidden="true">›</span><span aria-current="page">基础认知与五种数据类型</span></nav><div class="module-meta">数据存储 · 第 3 / 9 章 · <span class="muted">更新于 2026-12-13</span></div><h1>基础认知与五种数据类型</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><h3 id="_1">本章结构图</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     A["客户端请求到达 socket"] --&gt; B["epoll 产生就绪事件"]
     B --&gt; C["IO 线程读入缓冲区"]
     C --&gt; D["主线程取出命令并执行"]
     D --&gt; E["结果写入发送缓冲区"]
     E --&gt; F["IO 线程写回 socket"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h3 id="13">1.3 五种数据类型对比</h3>
-<table>
-<thead>
-<tr>
-<th>类型</th>
-<th>底层编码（小/大）</th>
-<th>典型命令</th>
-<th>典型场景</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>String</td>
-<td>int/embstr(≤44B) / raw</td>
-<td><code>SET GET INCR SETNX</code></td>
-<td>缓存、计数、分布式锁</td>
-</tr>
-<tr>
-<td>Hash</td>
-<td>listpack / 哈希表</td>
-<td><code>HSET HGET HINCRBY</code></td>
-<td>对象属性、任务状态</td>
-</tr>
-<tr>
-<td>List</td>
-<td>quicklist</td>
-<td><code>LPUSH RPUSH LPOP BRPOP LTRIM</code></td>
-<td>队列、短期记忆</td>
-</tr>
-<tr>
-<td>Set</td>
-<td>intset / 哈希表</td>
-<td><code>SADD SISMEMBER SINTER</code></td>
-<td>去重、集合运算</td>
-</tr>
-<tr>
-<td>ZSet</td>
-<td>listpack / 跳表+字典</td>
-<td><code>ZADD ZRANGE ZINCRBY</code></td>
-<td>排行榜、延迟队列、限流</td>
-</tr>
-</tbody>
-</table>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">SET<span class="w"> </span>user:1<span class="w"> </span><span class="s1">&#39;{&quot;name&quot;:&quot;张三&quot;}&#39;</span><span class="w"> </span>EX<span class="w"> </span><span class="m">3600</span><span class="w">     </span><span class="c1"># 带过期的缓存</span>
-INCR<span class="w"> </span>page:view<span class="w">                            </span><span class="c1"># 原子自增</span>
-HSET<span class="w"> </span>agent:run:001<span class="w"> </span>status<span class="w"> </span>running<span class="w">         </span><span class="c1"># 对象字段</span>
-LPUSH<span class="w"> </span>session:001:messages<span class="w"> </span><span class="s2">&quot;hi&quot;</span><span class="w">           </span><span class="c1"># 短期记忆入队</span>
-SADD<span class="w"> </span>knowledge:processed<span class="w"> </span>doc_hash_001<span class="w">     </span><span class="c1"># 文档去重</span>
-ZADD<span class="w"> </span>agent:ranking<span class="w"> </span><span class="m">95</span><span class="w"> </span><span class="s2">&quot;AgentA&quot;</span><span class="w">            </span><span class="c1"># 排行榜</span>
-</code></pre></div>
-<p>扩展类型：<strong>Bitmap</strong>（位图，签到/活跃状态）、<strong>HyperLogLog</strong>（UV 近似统计，约 12KB）、<strong>GEO</strong>（经纬度，底层 ZSet）、<strong>Stream</strong>（消息流，第 4 章展开）。</p>
-<h3 id="14">1.4 底层编码对比</h3>
-<table>
-<thead>
-<tr>
-<th>类型</th>
-<th>小数据编码</th>
-<th>大数据编码</th>
-<th>切换动机</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>String</td>
-<td>int / embstr</td>
-<td>raw</td>
-<td>长短与是否可整数化</td>
-</tr>
-<tr>
-<td>Hash</td>
-<td>listpack</td>
-<td>哈希表</td>
-<td>元素数/单值大小阈值</td>
-</tr>
-<tr>
-<td>List</td>
-<td>quicklist(listpack 节点)</td>
-<td>quicklist</td>
-<td>始终紧凑链表</td>
-</tr>
-<tr>
-<td>Set</td>
-<td>intset（全整数）</td>
-<td>哈希表</td>
-<td>出现非整数或超阈值</td>
-</tr>
-<tr>
-<td>ZSet</td>
-<td>listpack</td>
-<td>跳表 + 字典</td>
-<td>元素多时保障 O(log n)</td>
-</tr>
-</tbody>
-</table>
-<p><strong>ZSet 为什么用跳表</strong>：插入删除 O(log n)、范围查询沿底层链表顺序扫描、实现比平衡树简单；配一个字典做 O(1) 的 score 查询。跳表节点维护 span（跨度），所以能按排名取元素。</p>
-<h3 id="15-ttlkey">1.5 TTL、Key 设计与陷阱</h3>
+<p>这一阶段主要解决四个问题：</p>
 <ul>
-<li>Key 命名：<code>业务:资源:ID:属性</code>，例如 <code>agent:task:2001:status</code>、<code>rag:cache:kb001:v3:query_hash</code>；加环境前缀 <code>prod:</code> 隔离。</li>
-<li><code>TTL</code> 返回：<code>≥0</code> 剩余秒数；<code>-1</code> 存在但无过期；<code>-2</code> 不存在。</li>
-<li><strong>陷阱</strong>：对已有 TTL 的 key 再次 <code>SET</code> 会清掉过期时间，要保留用 <code>SET ... KEEPTTL</code>；而 <code>HSET</code>、<code>INCR</code> 等修改命令不会清除 TTL。</li>
-<li>批量遍历用 <code>SCAN</code>（增量、可能重复），不用 <code>KEYS</code>（O(N) 阻塞）。</li>
+<li>Redis 是什么，为什么后端项目需要 Redis？</li>
+<li>Redis 为什么快，单线程为什么能够支持高并发？</li>
+<li>Redis 的五种基本数据类型分别适合什么场景？</li>
+<li>如何在 Python、FastAPI 和 AI Agent 项目中使用 Redis？</li>
 </ul>
-<h3 id="16-python-redis-py-fastapi">1.6 Python redis-py 与 FastAPI 集成</h3>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">redis</span>
-<span class="n">r</span> <span class="o">=</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">&quot;localhost&quot;</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">6379</span><span class="p">,</span> <span class="n">db</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">,</span> <span class="s2">&quot;Alice&quot;</span><span class="p">,</span> <span class="n">ex</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">))</span>
+<p>不需要刻意背诵命令，重点是理解每种数据结构的设计目的，以及什么时候应该使用它。</p>
+<hr />
+<h3 id="redis">一、Redis 是什么？</h3>
+<p>Redis 是一个基于内存的键值型数据存储系统，支持多种数据结构、数据持久化、原子操作、消息传递等能力，通常用于缓存、计数器、临时状态存储和并发控制。</p>
+<p>Redis 最基础的存储方式就是 Key-Value。</p>
+<div class="codehilite"><pre><code>Key                         Value
+──────────────────────────────────────
+user:1001:name              &quot;Alice&quot;
+user:1001:token_usage       12000
+agent:task:001:status       &quot;running&quot;
+agent:session:001           {...}
 </code></pre></div>
-<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">contextlib</span> <span class="kn">import</span> <span class="n">asynccontextmanager</span>
-<span class="kn">import</span> <span class="nn">redis.asyncio</span> <span class="k">as</span> <span class="nn">redis</span>
-<span class="kn">from</span> <span class="nn">fastapi</span> <span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">Request</span>
-
-<span class="nd">@asynccontextmanager</span>
-<span class="k">async</span> <span class="k">def</span> <span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">):</span>
-    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">redis</span> <span class="o">=</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">&quot;localhost&quot;</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">6379</span><span class="p">,</span>
-                                  <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_connections</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="k">await</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">redis</span><span class="o">.</span><span class="n">ping</span><span class="p">()</span>
-        <span class="k">yield</span>
-    <span class="k">finally</span><span class="p">:</span>
-        <span class="k">await</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">redis</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
-
-<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">)</span>
-
-<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;/visit&quot;</span><span class="p">)</span>
-<span class="k">async</span> <span class="k">def</span> <span class="nf">visit</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">):</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;count&quot;</span><span class="p">:</span> <span class="k">await</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">redis</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="s2">&quot;visit_count&quot;</span><span class="p">)}</span>
+<p>从使用方式上，可以暂时把 Redis 理解为一个独立运行、支持网络访问、多个进程可以共享的高级字典。</p>
+<p>不过，与 Python 的 <code>dict</code> 相比，Redis 支持过期时间、持久化、丰富的数据类型和原子命令，也能够被多个服务实例同时访问。</p>
+<h4 id="1-redis">1. 为什么已经有数据库，还需要 Redis？</h4>
+<p>传统关系型数据库主要负责可靠地存储、管理和查询业务数据，而 Redis 更擅长低延迟、高频率的数据访问。</p>
+<table>
+<thead>
+<tr>
+<th>对比维度</th>
+<th>Redis</th>
+<th>MySQL / PostgreSQL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主要存储介质</td>
+<td>内存</td>
+<td>磁盘，配合内存缓存</td>
+</tr>
+<tr>
+<td>数据模型</td>
+<td>键值及多种数据结构</td>
+<td>关系型表</td>
+</tr>
+<tr>
+<td>查询方式</td>
+<td>主要通过 Key</td>
+<td>SQL</td>
+</tr>
+<tr>
+<td>访问延迟</td>
+<td>通常较低</td>
+<td>相对较高</td>
+</tr>
+<tr>
+<td>数据容量</td>
+<td>主要受内存限制</td>
+<td>可以存储大量数据</td>
+</tr>
+<tr>
+<td>过期机制</td>
+<td>原生支持 TTL</td>
+<td>通常需要自行实现</td>
+</tr>
+<tr>
+<td>复杂事务</td>
+<td>能力有限</td>
+<td>支持完整事务机制</td>
+</tr>
+<tr>
+<td>主要用途</td>
+<td>缓存、临时状态、并发控制</td>
+<td>核心业务数据</td>
+</tr>
+</tbody>
+</table>
+<p>两者通常不是替代关系，而是配合使用。</p>
+<p>以 AgentHub 为例，可以采用以下架构：</p>
+<div class="codehilite"><pre><code>                 FastAPI 后端
+                      │
+          ┌───────────┼───────────┐
+          ▼           ▼           ▼
+        Redis      PostgreSQL    向量数据库
+          │           │           │
+      会话缓存      用户信息      文档向量
+      接口限流      评测结果      知识检索
+      临时状态      审批记录      相似度计算
+      任务队列      执行证据
 </code></pre></div>
-<p><code>async def</code> 接口配异步客户端，避免同步网络 IO 阻塞事件循环；连接池复用 TCP 连接。</p>
-<h3 id="17">1.7 项目选型</h3>
+<p>这里是可采用的设计方案，并不代表你当前的项目已经实现了这些 Redis 功能。</p>
+<p><strong>基本设计原则：重要业务数据交给持久化数据库，高频访问数据和临时状态可以交给 Redis。</strong></p>
+<hr />
+<h3 id="redis_1">二、Redis 为什么快？</h3>
+<p>这是 Redis 最经典的面试问题之一，主要从四个方面理解。</p>
+<h4 id="1">1. 基于内存存储</h4>
+<p>Redis 的主要数据存储在内存中，常规命令不需要等待磁盘随机读取，因此能够提供较低的访问延迟。</p>
+<h4 id="2">2. 高效的数据结构</h4>
+<p>Redis 针对不同场景设计了高效的数据结构。</p>
+<table>
+<thead>
+<tr>
+<th>数据结构</th>
+<th>典型用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>哈希表</td>
+<td>快速查找</td>
+</tr>
+<tr>
+<td>SDS 动态字符串</td>
+<td>高效字符串操作</td>
+</tr>
+<tr>
+<td>跳表</td>
+<td>有序数据查询</td>
+</tr>
+<tr>
+<td>Listpack</td>
+<td>紧凑存储，节省内存</td>
+</tr>
+<tr>
+<td>Quicklist</td>
+<td>列表数据存储</td>
+</tr>
+</tbody>
+</table>
+<p>现在只需要知道 Redis 并不是简单地把数据放进内存，还针对不同数据类型优化了存储和访问效率。底层实现放到第五阶段再学习。</p>
+<h4 id="3">3. 核心命令采用单线程执行</h4>
+<p>Redis 的常规核心命令主要由主线程串行执行，减少了多线程竞争共享数据时产生的锁开销和线程切换开销。</p>
+<div class="codehilite"><pre><code>客户端 A ── 请求 A ──┐
+客户端 B ── 请求 B ──┼──→ 命令执行线程
+客户端 C ── 请求 C ──┘
+
+                       请求 A
+                          ↓
+                       请求 B
+                          ↓
+                       请求 C
+</code></pre></div>
+<p>这也是 Redis 的许多单条命令天然具有原子性的原因之一。</p>
+<p>但需要注意，<strong>Redis 的单线程并不意味着整个 Redis 进程只有一个线程。</strong> 网络 I/O、后台持久化、异步释放内存等工作可以由其他线程或进程承担。</p>
+<h4 id="4-io">4. I/O 多路复用</h4>
+<p>结合我们之前学习的计算机网络，I/O 多路复用允许一个线程同时监听多个 Socket，避免为了每个连接都创建一个线程。</p>
+<div class="codehilite"><pre><code>Socket 1 ───┐
+Socket 2 ───┤
+Socket 3 ───┼──→ I/O 多路复用器
+Socket 4 ───┤       epoll 等
+Socket 5 ───┘          │
+                       ▼
+                  就绪事件处理
+                       │
+                       ▼
+                    执行命令
+</code></pre></div>
+<p>没有数据到达的连接不需要占用一个线程持续等待，只有发生就绪事件的连接才需要处理。</p>
+<p>因此，Redis 可以同时管理大量客户端连接，同时保持核心命令执行的高效率。</p>
+<h4 id="redis_2">面试题：Redis 为什么这么快？</h4>
+<p><strong>结构化回答：</strong></p>
+<p>Redis 的高性能主要来自四个方面：</p>
+<p>第一，Redis 基于内存存储，减少了磁盘 I/O 带来的访问延迟。</p>
+<p>第二，Redis 针对不同数据类型采用了高效的数据结构，降低了数据操作的时间复杂度。</p>
+<p>第三，核心命令主要采用单线程执行，减少了线程切换和锁竞争开销。</p>
+<p>第四，Redis 使用 I/O 多路复用机制，能够高效处理大量并发网络连接。</p>
+<p>这些机制共同使 Redis 能够在常见的短命令、高频读写场景下提供低延迟和高吞吐量。</p>
+<h4 id="_2">面试追问：单线程有什么缺点？</h4>
+<p>单线程虽然减少了并发控制的开销，但是也存在两个明显的局限：</p>
+<ul>
+<li>无法充分利用多核 CPU 进行核心命令的并行执行。</li>
+<li>耗时命令可能阻塞后续命令，导致其他客户端的请求延迟升高。</li>
+</ul>
+<p>因此，实际开发中应该避免大 Key、复杂计算以及一次性扫描大量数据等操作。[<a href="https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Diagnosing latency issues</a>; <a href="https://redis.io/docs/latest/management/optimization/benchmarks/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis benchmark</a>]</p>
+<p>还需要区分两个概念：</p>
+<p><strong>并发是同时管理多个任务，并行是同时执行多个任务。</strong> Redis 可以支持大量并发连接，但核心命令主要是串行执行的。</p>
+<hr />
+<h3 id="redis_3">三、Redis 的安装与基本使用</h3>
+<p>如果你已经安装 Docker，可以直接启动一个 Redis 实例进行学习。</p>
+<div class="codehilite"><pre><code>docker run -d --name redis -p 127.0.0.1:6379:6379 redis:8
+</code></pre></div>
+<p>进入 Redis 命令行：</p>
+<div class="codehilite"><pre><code>docker exec -it redis redis-cli
+</code></pre></div>
+<p>测试基本功能：</p>
+<div class="codehilite"><pre><code>PING
+SET name &quot;Alice&quot;
+GET name
+DEL name
+</code></pre></div>
+<p>返回结果：</p>
+<div class="codehilite"><pre><code>PONG
+OK
+&quot;Alice&quot;
+(integer) 1
+</code></pre></div>
+<p>Redis 默认端口为 <code>6379</code>。</p>
+<h4 id="python-redis">Python 连接 Redis</h4>
+<p>安装 Python 客户端：</p>
+<div class="codehilite"><pre><code>pip install redis
+</code></pre></div>
+<p>建立连接：</p>
+<div class="codehilite"><pre><code>import redis
+
+r = redis.Redis(
+    host=&quot;localhost&quot;,
+    port=6379,
+    db=0,
+    decode_responses=True
+)
+
+r.set(&quot;name&quot;, &quot;Alice&quot;)
+print(r.get(&quot;name&quot;))
+</code></pre></div>
+<p>其中：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>host</td>
+<td>Redis 服务器地址</td>
+</tr>
+<tr>
+<td>port</td>
+<td>Redis 服务端口</td>
+</tr>
+<tr>
+<td>db</td>
+<td>逻辑数据库编号</td>
+</tr>
+<tr>
+<td>decode_responses</td>
+<td>自动将返回的字节数据解码为字符串</td>
+</tr>
+</tbody>
+</table>
+<p>后面的代码示例均使用这个 <code>r</code> 对象。</p>
+<hr />
+<h3 id="redis_4">四、Redis 五种核心数据类型</h3>
+<p>Redis 最重要的特点之一，就是 Value 不仅可以是字符串，还可以是多种数据结构。</p>
+<p>String：单值；Hash：字段映射；List：有序可重复；Set：无序不重复；ZSet：按分数排序且成员不重复。</p>
+<h4 id="1-string">1. String：字符串</h4>
+<p>String 是 Redis 最基础、使用最广泛的数据类型，可以存储字符串、数字、序列化后的 JSON 以及二进制数据。</p>
+<div class="codehilite"><pre><code>r.set(&quot;username&quot;, &quot;Alice&quot;)
+r.get(&quot;username&quot;)
+r.delete(&quot;username&quot;)
+</code></pre></div>
+<p>常用命令：</p>
+<table>
+<thead>
+<tr>
+<th>Redis 命令</th>
+<th>Python 方法</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SET</td>
+<td><code>set()</code></td>
+<td>设置值</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>get()</code></td>
+<td>获取值</td>
+</tr>
+<tr>
+<td>MSET</td>
+<td><code>mset()</code></td>
+<td>批量设置</td>
+</tr>
+<tr>
+<td>MGET</td>
+<td><code>mget()</code></td>
+<td>批量获取</td>
+</tr>
+<tr>
+<td>INCR</td>
+<td><code>incr()</code></td>
+<td>数值加一</td>
+</tr>
+<tr>
+<td>DECR</td>
+<td><code>decr()</code></td>
+<td>数值减一</td>
+</tr>
+<tr>
+<td>INCRBY</td>
+<td><code>incrby()</code></td>
+<td>增加指定数值</td>
+</tr>
+</tbody>
+</table>
+<p><strong>应用一：缓存 RAG 检索结果</strong></p>
+<p>Redis String 可以存储序列化后的 JSON。</p>
+<div class="codehilite"><pre><code>import json
+
+result = {
+    &quot;query&quot;: &quot;什么是RAG&quot;,
+    &quot;documents&quot;: [&quot;文档1&quot;, &quot;文档2&quot;]
+}
+
+# 序列化并缓存，600秒后过期
+r.set(&quot;rag:cache:001&quot;, json.dumps(result), ex=600)
+
+# 读取并反序列化
+data = r.get(&quot;rag:cache:001&quot;)
+
+if data is not None:
+    result = json.loads(data)
+</code></pre></div>
+<p>实际项目中的缓存 Key 还需要考虑知识库 ID、用户权限、索引版本、检索参数等信息，不能仅使用查询文本，否则可能出现错误的缓存复用。</p>
+<p><strong>应用二：统计 LLM Token 消耗</strong></p>
+<div class="codehilite"><pre><code>r.incrby(&quot;user:1001:tokens&quot;, 1500)
+r.incrby(&quot;user:1001:tokens&quot;, 800)
+
+print(r.get(&quot;user:1001:tokens&quot;))
+# 2300
+</code></pre></div>
+<p>这里的 <code>INCRBY</code> 是原子操作。</p>
+<p>假设两个请求同时执行 Token 计数更新，Redis 会保证单条累加命令不会因为并发而丢失更新。</p>
+<p>而下面这种写法就不具备整体原子性：</p>
+<div class="codehilite"><pre><code>tokens = int(r.get(&quot;tokens&quot;) or 0)
+tokens += 100
+r.set(&quot;tokens&quot;, tokens)
+</code></pre></div>
+<p>因为读取和写入之间可能插入其他客户端的操作。</p>
+<p>这与我们之前学习的原子操作是相通的，第三阶段会详细讲解。</p>
+<hr />
+<h4 id="2-hash">2. Hash：哈希</h4>
+<p>Hash 用于存储具有多个字段的对象，类似于 Python 中的字典。</p>
+<div class="codehilite"><pre><code>agent:task:001
+    ├── status   : running
+    ├── progress : 60
+    ├── model    : deepseek
+    └── user_id  : 1001
+</code></pre></div>
+<p>基本操作：</p>
+<div class="codehilite"><pre><code>r.hset(&quot;agent:task:001&quot;, mapping={
+    &quot;status&quot;: &quot;running&quot;,
+    &quot;progress&quot;: 60,
+    &quot;model&quot;: &quot;deepseek&quot;
+})
+
+# 获取单个字段
+r.hget(&quot;agent:task:001&quot;, &quot;status&quot;)
+
+# 获取所有字段
+r.hgetall(&quot;agent:task:001&quot;)
+
+# 修改单个字段
+r.hset(&quot;agent:task:001&quot;, &quot;progress&quot;, 80)
+
+# 数值字段增加10
+r.hincrby(&quot;agent:task:001&quot;, &quot;progress&quot;, 10)
+</code></pre></div>
+<p>常用命令：</p>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HSET</td>
+<td>设置字段</td>
+</tr>
+<tr>
+<td>HGET</td>
+<td>获取字段</td>
+</tr>
+<tr>
+<td>HGETALL</td>
+<td>获取全部字段</td>
+</tr>
+<tr>
+<td>HMGET</td>
+<td>获取多个字段</td>
+</tr>
+<tr>
+<td>HDEL</td>
+<td>删除字段</td>
+</tr>
+<tr>
+<td>HEXISTS</td>
+<td>判断字段是否存在</td>
+</tr>
+<tr>
+<td>HINCRBY</td>
+<td>原子增加数值字段</td>
+</tr>
+</tbody>
+</table>
+<h5 id="hash-string-json">Hash 和 String + JSON 有什么区别？</h5>
+<p>这是比较有价值的面试问题。</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>String + JSON</th>
+<th>Hash</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>存储方式</td>
+<td>整个序列化对象</td>
+<td>多个独立字段</td>
+</tr>
+<tr>
+<td>字段读取</td>
+<td>通常读取整个对象</td>
+<td>可以读取指定字段</td>
+</tr>
+<tr>
+<td>字段修改</td>
+<td>通常重新序列化并写入</td>
+<td>可以直接修改</td>
+</tr>
+<tr>
+<td>嵌套结构</td>
+<td>支持复杂嵌套</td>
+<td>主要是扁平结构</td>
+</tr>
+<tr>
+<td>典型场景</td>
+<td>缓存完整响应</td>
+<td>高频更新的对象状态</td>
+</tr>
+</tbody>
+</table>
+<p>例如 AgentHub 的评测任务需要不断更新任务进度，如果使用 String + JSON，就可能需要不断读取、解析、修改并重新写入整个对象。</p>
+<p>Hash 可以直接更新某一个字段：</p>
+<div class="codehilite"><pre><code>r.hset(&quot;eval:task:001&quot;, &quot;progress&quot;, 75)
+</code></pre></div>
+<p>因此，<strong>完整对象缓存优先考虑 String，频繁修改独立字段的对象优先考虑 Hash。</strong></p>
+<hr />
+<h4 id="3-list">3. List：列表</h4>
+<p>List 是一个有序、允许重复的元素集合，支持从两端插入和删除元素。</p>
+<div class="codehilite"><pre><code>           Redis List
+
+左端                         右端
+ ↓                            ↓
+[A] ←→ [B] ←→ [C] ←→ [D] ←→ [E]
+
+LPUSH                       RPUSH
+LPOP                        RPOP
+</code></pre></div>
+<p>基本操作：</p>
+<div class="codehilite"><pre><code>r.rpush(&quot;messages&quot;, &quot;message1&quot;)
+r.rpush(&quot;messages&quot;, &quot;message2&quot;)
+r.rpush(&quot;messages&quot;, &quot;message3&quot;)
+
+# 获取所有消息
+r.lrange(&quot;messages&quot;, 0, -1)
+
+# 删除并返回最左边的消息
+r.lpop(&quot;messages&quot;)
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LPUSH</td>
+<td>从左侧插入</td>
+</tr>
+<tr>
+<td>RPUSH</td>
+<td>从右侧插入</td>
+</tr>
+<tr>
+<td>LPOP</td>
+<td>从左侧弹出</td>
+</tr>
+<tr>
+<td>RPOP</td>
+<td>从右侧弹出</td>
+</tr>
+<tr>
+<td>LRANGE</td>
+<td>获取指定范围</td>
+</tr>
+<tr>
+<td>LLEN</td>
+<td>获取列表长度</td>
+</tr>
+<tr>
+<td>LTRIM</td>
+<td>保留指定范围</td>
+</tr>
+<tr>
+<td>BLPOP</td>
+<td>阻塞等待并弹出元素</td>
+</tr>
+</tbody>
+</table>
+<p>List 可以用来实现栈、队列、消息历史以及最近访问记录。</p>
+<h5 id="agent">项目应用：Agent 短期记忆</h5>
+<p>例如只在 Redis 中保留最近 20 条对话消息：</p>
+<div class="codehilite"><pre><code>key = &quot;agent:session:001:messages&quot;
+
+r.rpush(key, json.dumps({
+    &quot;role&quot;: &quot;user&quot;,
+    &quot;content&quot;: &quot;介绍一下Redis&quot;
+}))
+
+# 保留最近20条
+r.ltrim(key, -20, -1)
+
+# 获取最近20条
+messages = r.lrange(key, 0, -1)
+</code></pre></div>
+<p>这里需要注意，<code>RPUSH</code> 和 <code>LTRIM</code> 是两个独立命令，如果需要严格保证两者作为整体执行，就要使用事务或 Lua 脚本。</p>
+<p>此外，List 可以实现简单的任务队列，但直接弹出任务后，如果 Worker 宕机，任务可能丢失。因此可靠任务队列更适合使用 Redis Streams 或成熟的消息队列框架。</p>
+<hr />
+<h4 id="4-set">4. Set：集合</h4>
+<p>Set 是无序、不重复的元素集合，支持交集、并集和差集等操作。</p>
+<p>与 Python 的 <code>set</code> 很相似。</p>
+<div class="codehilite"><pre><code>r.sadd(&quot;user:1001:permissions&quot;, &quot;read&quot;)
+r.sadd(&quot;user:1001:permissions&quot;, &quot;write&quot;)
+r.sadd(&quot;user:1001:permissions&quot;, &quot;read&quot;)
+
+print(r.smembers(&quot;user:1001:permissions&quot;))
+# {&#39;read&#39;, &#39;write&#39;}
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SADD</td>
+<td>添加元素</td>
+</tr>
+<tr>
+<td>SREM</td>
+<td>删除元素</td>
+</tr>
+<tr>
+<td>SISMEMBER</td>
+<td>判断元素是否存在</td>
+</tr>
+<tr>
+<td>SMEMBERS</td>
+<td>获取全部元素</td>
+</tr>
+<tr>
+<td>SCARD</td>
+<td>获取元素数量</td>
+</tr>
+<tr>
+<td>SINTER</td>
+<td>交集</td>
+</tr>
+<tr>
+<td>SUNION</td>
+<td>并集</td>
+</tr>
+<tr>
+<td>SDIFF</td>
+<td>差集</td>
+</tr>
+</tbody>
+</table>
+<h5 id="_3">项目应用：知识库文档去重</h5>
+<div class="codehilite"><pre><code>added = r.sadd(
+    &quot;knowledge:processed&quot;,
+    &quot;document_hash_001&quot;
+)
+
+if added == 1:
+    print(&quot;首次登记该文档&quot;)
+else:
+    print(&quot;文档已经登记&quot;)
+</code></pre></div>
+<p><code>SADD</code> 本身是原子操作，返回新增的元素数量。</p>
+<p>不过，如果登记成功后文档处理失败，还需要额外的任务状态和重试机制。因此，Set 可以辅助去重，但不能单独保证业务成功。</p>
+<h5 id="_4">集合运算</h5>
+<div class="codehilite"><pre><code>r.sadd(&quot;agent:A:tools&quot;, &quot;search&quot;, &quot;python&quot;, &quot;sql&quot;)
+r.sadd(&quot;agent:B:tools&quot;, &quot;search&quot;, &quot;weather&quot;, &quot;sql&quot;)
+
+# 共同支持的工具
+r.sinter(&quot;agent:A:tools&quot;, &quot;agent:B:tools&quot;)
+
+# {&#39;search&#39;, &#39;sql&#39;}
+</code></pre></div>
+<div class="codehilite"><pre><code>&lt;svg viewBox=&quot;0 0 340 170&quot; width=&quot;100%&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;circle cx=&quot;117&quot; cy=&quot;83&quot; r=&quot;71&quot; fill=&quot;#3b82f6&quot; fill-opacity=&quot;.13&quot; stroke=&quot;#3b82f6&quot; /&gt;&lt;circle cx=&quot;223&quot; cy=&quot;83&quot; r=&quot;71&quot; fill=&quot;#16a34a&quot; fill-opacity=&quot;.13&quot; stroke=&quot;#16a34a&quot; /&gt;&lt;text x=&quot;84&quot; y=&quot;46&quot; fill=&quot;currentColor&quot; font-size=&quot;11&quot; text-anchor=&quot;middle&quot;&gt;Agent A&lt;/text&gt;&lt;text x=&quot;256&quot; y=&quot;46&quot; fill=&quot;currentColor&quot; font-size=&quot;11&quot; text-anchor=&quot;middle&quot;&gt;Agent B&lt;/text&gt;&lt;text x=&quot;98&quot; y=&quot;88&quot; fill=&quot;currentColor&quot; font-size=&quot;13&quot; text-anchor=&quot;middle&quot;&gt;python&lt;/text&gt;&lt;text x=&quot;243&quot; y=&quot;88&quot; fill=&quot;currentColor&quot; font-size=&quot;13&quot; text-anchor=&quot;middle&quot;&gt;weather&lt;/text&gt;&lt;text x=&quot;170&quot; y=&quot;75&quot; fill=&quot;currentColor&quot; font-size=&quot;12&quot; text-anchor=&quot;middle&quot; font-weight=&quot;bold&quot;&gt;search&lt;/text&gt;&lt;text x=&quot;170&quot; y=&quot;95&quot; fill=&quot;currentColor&quot; font-size=&quot;12&quot; text-anchor=&quot;middle&quot; font-weight=&quot;bold&quot;&gt;sql&lt;/text&gt;&lt;text x=&quot;170&quot; y=&quot;166&quot; fill=&quot;currentColor&quot; font-size=&quot;11&quot; text-anchor=&quot;middle&quot;&gt;交集：共同支持的工具&lt;/text&gt;&lt;/svg&gt;
+</code></pre></div>
+<p>Set 的核心价值就是<strong>去重、快速判断成员是否存在，以及集合运算</strong>。</p>
+<hr />
+<h4 id="5-sorted-setzset">5. Sorted Set：有序集合（ZSet）</h4>
+<p>ZSet 与 Set 一样不允许成员重复，但每个成员都关联一个 <code>score</code>，Redis 根据 score 进行排序。</p>
+<p>例如在 AgentHub 中，根据评测得分构建 Agent 排行榜。</p>
+<p><strong>Agent 评测排行榜（示例）</strong></p>
+<p>Score 可以是评测分数、优先级、时间戳等数值。</p>
+<div class="codehilite"><pre><code>r.zadd(&quot;agent:ranking&quot;, {
+    &quot;Agent A&quot;: 95,
+    &quot;Agent B&quot;: 88,
+    &quot;Agent C&quot;: 82,
+    &quot;Agent D&quot;: 76,
+    &quot;Agent E&quot;: 65
+})
+
+# 按分数从高到低获取前三名
+r.zrevrange(
+    &quot;agent:ranking&quot;, 0, 2,
+    withscores=True
+)
+
+# 获取Agent B的排名，从0开始
+r.zrevrank(&quot;agent:ranking&quot;, &quot;Agent B&quot;)
+
+# 增加分数
+r.zincrby(&quot;agent:ranking&quot;, 5, &quot;Agent B&quot;)
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ZADD</td>
+<td>添加成员或更新分数</td>
+</tr>
+<tr>
+<td>ZRANGE</td>
+<td>按顺序获取成员</td>
+</tr>
+<tr>
+<td>ZREVRANGE</td>
+<td>按反向顺序获取成员</td>
+</tr>
+<tr>
+<td>ZSCORE</td>
+<td>获取分数</td>
+</tr>
+<tr>
+<td>ZRANK</td>
+<td>获取正向排名</td>
+</tr>
+<tr>
+<td>ZINCRBY</td>
+<td>增加分数</td>
+</tr>
+<tr>
+<td>ZREM</td>
+<td>删除成员</td>
+</tr>
+<tr>
+<td>ZRANGEBYSCORE</td>
+<td>按分数范围查询</td>
+</tr>
+</tbody>
+</table>
+<p>ZSet 还有几个非常重要的应用：排行榜、延迟任务、优先级队列、滑动窗口限流和时间范围查询。</p>
+<p>例如实现延迟任务，可以将计划执行时间的 Unix 时间戳作为 score，Worker 查询 score 小于等于当前时间的任务。但要实现可靠的任务领取，还需要额外的原子操作和失败恢复机制。</p>
+<h4 id="_5">五种数据类型总结</h4>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>特点</th>
+<th>常见应用</th>
+<th>Agent 项目应用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>String</td>
+<td>单个值</td>
+<td>缓存、计数器</td>
+<td>RAG 缓存、Token 统计</td>
+</tr>
+<tr>
+<td>Hash</td>
+<td>字段和值的映射</td>
+<td>对象存储</td>
+<td>Agent 运行状态</td>
+</tr>
+<tr>
+<td>List</td>
+<td>有序、可重复</td>
+<td>队列、历史记录</td>
+<td>短期对话记忆</td>
+</tr>
+<tr>
+<td>Set</td>
+<td>无序、不重复</td>
+<td>去重、集合运算</td>
+<td>文档去重</td>
+</tr>
+<tr>
+<td>ZSet</td>
+<td>按分数排序</td>
+<td>排行榜、延迟任务</td>
+<td>评测排名、限流</td>
+</tr>
+</tbody>
+</table>
+<p>这五种数据类型是基础，但 Redis 还有 Stream、Bitmap、HyperLogLog、GEO 等其他类型，后续只学习与你的项目相关的部分。[<a href="https://redis.io/docs/latest/develop/data-types/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis data types</a>]</p>
+<hr />
+<h3 id="key-ttl">五、Key 的管理与过期机制（TTL）</h3>
+<p>TTL（Time To Live）表示一个 Key 的剩余生存时间。</p>
+<p>这是 Redis 相比普通字典非常重要的功能，也是实现缓存、临时会话、分布式锁等功能的基础。</p>
+<h4 id="1_1">1. 设置过期时间</h4>
+<div class="codehilite"><pre><code># 设置值，同时设置60秒过期
+r.set(&quot;verification_code&quot;, &quot;123456&quot;, ex=60)
+
+# 给已有Key设置过期时间
+r.expire(&quot;agent:session:001&quot;, 3600)
+
+# 查询剩余生存时间
+r.ttl(&quot;verification_code&quot;)
+
+# 取消过期时间
+r.persist(&quot;verification_code&quot;)
+</code></pre></div>
+<p>TTL 查询结果：</p>
+<table>
+<thead>
+<tr>
+<th>返回值</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>大于等于 0</td>
+<td>剩余过期时间，单位秒</td>
+</tr>
+<tr>
+<td>-1</td>
+<td>Key 存在，但没有设置过期时间</td>
+</tr>
+<tr>
+<td>-2</td>
+<td>Key 不存在</td>
+</tr>
+</tbody>
+</table>
+<p>常见应用：</p>
+<table>
+<thead>
+<tr>
+<th>数据</th>
+<th>示例 TTL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>手机验证码</td>
+<td>60 秒</td>
+</tr>
+<tr>
+<td>RAG 检索缓存</td>
+<td>10 分钟</td>
+</tr>
+<tr>
+<td>Agent 临时会话</td>
+<td>1 小时</td>
+</tr>
+<tr>
+<td>接口限流计数器</td>
+<td>1 分钟</td>
+</tr>
+<tr>
+<td>分布式锁</td>
+<td>根据任务执行时间设计</td>
+</tr>
+</tbody>
+</table>
+<p>这些时间只是设计示例，实际需要根据业务需求确定。</p>
+<h4 id="2-key">2. Key 的命名规范</h4>
+<p>Redis 没有传统关系型数据库中的表结构，因此需要通过合理的 Key 命名来区分业务数据。</p>
+<p>一般使用冒号分隔：</p>
+<div class="codehilite"><pre><code>业务模块:资源类型:资源ID:具体属性
+</code></pre></div>
+<p>例如：</p>
+<div class="codehilite"><pre><code>agent:session:1001:messages
+agent:task:2001:status
+agent:eval:3001:progress
+
+rag:cache:kb001:v3:query_hash
+rag:embedding:model01:text_hash
+
+user:1001:permissions
+user:1001:token_usage
+
+judge:task:4001:status
+judge:task:4001:result
+</code></pre></div>
+<p>冒号只是一种命名约定，不代表 Redis 内部存在真正的目录结构。</p>
+<p>实际开发中还可以加入环境前缀：</p>
+<div class="codehilite"><pre><code>prod:agent:task:001
+dev:agent:task:001
+test:agent:task:001
+</code></pre></div>
+<p>避免不同环境的数据冲突。</p>
+<h4 id="3-key">3. 常用 Key 操作</h4>
+<div class="codehilite"><pre><code>r.exists(&quot;agent:task:001&quot;)  # 判断是否存在
+r.type(&quot;agent:task:001&quot;)    # 查询数据类型
+r.delete(&quot;agent:task:001&quot;)  # 删除Key
+r.ttl(&quot;agent:task:001&quot;)     # 查询剩余时间
+</code></pre></div>
+<p>批量查找 Key 时，生产环境通常不建议使用：</p>
+<div class="codehilite"><pre><code>r.keys(&quot;agent:*&quot;)
+</code></pre></div>
+<p>因为 <code>KEYS</code> 会一次性扫描整个数据库，数据量较大时可能阻塞 Redis。</p>
+<p>推荐使用：</p>
+<div class="codehilite"><pre><code>for key in r.scan_iter(match=&quot;agent:*&quot;):
+    print(key)
+</code></pre></div>
+<p><code>SCAN</code> 采用增量迭代的方式，能够降低一次性扫描造成的阻塞，但它并不是数据库快照，并发修改期间可能返回重复元素。</p>
+<h4 id="4-ttl">4. TTL 的一个常见陷阱</h4>
+<div class="codehilite"><pre><code>r.set(&quot;session&quot;, &quot;value1&quot;, ex=60)
+
+r.set(&quot;session&quot;, &quot;value2&quot;)
+</code></pre></div>
+<p>第二次执行 <code>SET</code> 后，原来的过期时间默认会被清除。</p>
+<p>如果希望保留原来的 TTL：</p>
+<div class="codehilite"><pre><code>r.set(&quot;session&quot;, &quot;value2&quot;, keepttl=True)
+</code></pre></div>
+<p>而像 <code>HSET</code>、<code>INCR</code> 这类修改已有值的命令，通常不会清除 Key 原本的 TTL。</p>
+<p>这些细节在实现会话管理、限流和临时任务状态时非常重要。</p>
+<hr />
+<h3 id="redis-fastapi">六、Redis 如何集成 FastAPI？</h3>
+<p>对于你的就业方向，掌握 Python 异步客户端比掌握大量 Redis 命令更加重要。</p>
+<h4 id="1_2">1. 同步与异步客户端</h4>
+<p>同步：</p>
+<div class="codehilite"><pre><code>import redis
+
+r = redis.Redis(decode_responses=True)
+
+result = r.get(&quot;key&quot;)
+</code></pre></div>
+<p>异步：</p>
+<div class="codehilite"><pre><code>import redis.asyncio as redis
+
+r = redis.Redis(decode_responses=True)
+
+result = await r.get(&quot;key&quot;)
+</code></pre></div>
+<p>如果 FastAPI 的接口使用 <code>async def</code>，通常应该配合异步 Redis 客户端，避免同步网络 I/O 阻塞事件循环。</p>
+<p>注意，异步客户端是让 Python 在等待 Redis 响应时能够处理其他任务，并不是让 Redis 的核心命令变成并行执行。</p>
+<h4 id="2_1">2. 为什么需要连接池？</h4>
+<p>如果每次 HTTP 请求都重新创建 Redis TCP 连接，就会产生额外的网络开销。</p>
+<p>连接池通过复用已经建立的连接来解决这个问题。</p>
+<div class="codehilite"><pre><code>           FastAPI 请求
+
+Request A ──┐
+Request B ──┤
+Request C ──┼──→ Redis 连接池
+Request D ──┘     ├── TCP连接1 ──┐
+                  ├── TCP连接2 ──┼──→ Redis
+                  └── TCP连接3 ──┘
+</code></pre></div>
+<p>处理流程：</p>
+<div class="codehilite"><pre><code>获取连接
+   ↓
+执行Redis命令
+   ↓
+接收执行结果
+   ↓
+归还连接池
+   ↓
+供后续请求复用
+</code></pre></div>
+<p>redis-py 已经内置连接池机制，不需要自己实现。[<a href="https://redis.io/docs/latest/develop/clients/pools-and-muxing/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Connection pools and multiplexing</a>]</p>
+<h4 id="3-fastapi">3. FastAPI 完整基础示例</h4>
+<p>使用之前学习过的 <code>lifespan</code> 管理 Redis 客户端生命周期。</p>
+<div class="codehilite"><pre><code>from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request
+import redis.asyncio as redis
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # 应用启动时创建Redis客户端
+    app.state.redis = redis.Redis(
+        host=&quot;localhost&quot;,
+        port=6379,
+        decode_responses=True,
+        max_connections=50
+    )
+
+    try:
+        await app.state.redis.ping()
+        yield
+    finally:
+        # 应用关闭时释放连接
+        await app.state.redis.aclose()
+
+app = FastAPI(lifespan=lifespan)
+
+@app.get(&quot;/visit&quot;)
+async def visit(request: Request):
+    r = request.app.state.redis
+
+    count = await r.incr(&quot;visit_count&quot;)
+
+    return {&quot;count&quot;: count}
+</code></pre></div>
+<p>这个例子涉及多个重要的后端知识：</p>
+<table>
+<thead>
+<tr>
+<th>知识点</th>
+<th>实际作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>lifespan</td>
+<td>管理应用资源生命周期</td>
+</tr>
+<tr>
+<td>app.state</td>
+<td>保存应用级共享对象</td>
+</tr>
+<tr>
+<td>连接池</td>
+<td>复用 TCP 连接</td>
+</tr>
+<tr>
+<td>async / await</td>
+<td>避免阻塞事件循环</td>
+</tr>
+<tr>
+<td>INCR</td>
+<td>原子更新访问次数</td>
+</tr>
+<tr>
+<td>finally</td>
+<td>确保资源得到释放</td>
+</tr>
+</tbody>
+</table>
+<p>异步客户端的初始化和关闭方式也符合 redis-py 官方推荐的资源管理模式。[<a href="https://redis.io/docs/latest/develop/clients/redis-py/async/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Asynchronous operations with redis-py</a>]</p>
+<p>这里的代码属于基础教学版本，Redis 连接失败时会导致应用启动失败。实际项目需要根据 Redis 承担的是可选缓存还是关键业务功能，决定是否允许降级运行，并补充超时、异常处理和监控。</p>
+<hr />
+<h3 id="redis_5">七、结合自己的项目理解 Redis</h3>
+<p>对于 AgentHub 和 Interview-Forge，第一阶段学完之后，你已经能够初步判断哪些功能适合引入 Redis。</p>
 <table>
 <thead>
 <tr>
 <th>项目功能</th>
-<th>类型</th>
-<th>原因</th>
+<th>推荐类型</th>
+<th>设计原因</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>RAG 检索缓存 / Embedding 缓存</td>
+<td>RAG 检索缓存</td>
 <td>String</td>
-<td>完整结果序列化，一次读写</td>
+<td>完整结果序列化</td>
 </tr>
 <tr>
-<td>Agent 运行进度 / 在线判题状态</td>
+<td>Embedding 缓存</td>
+<td>String</td>
+<td>避免重复向量计算</td>
+</tr>
+<tr>
+<td>Agent 运行进度</td>
 <td>Hash</td>
 <td>高频更新独立字段</td>
 </tr>
 <tr>
 <td>Agent 短期记忆</td>
 <td>List</td>
-<td>按时间顺序保存、<code>LTRIM</code> 控窗口</td>
+<td>按时间顺序保存</td>
 </tr>
 <tr>
-<td>知识库文档去重</td>
+<td>文档去重</td>
 <td>Set</td>
-<td><code>SADD</code> 原子判断是否已处理</td>
+<td>快速判断是否存在</td>
 </tr>
 <tr>
 <td>LLM Token 统计</td>
 <td>String</td>
-<td><code>INCRBY</code> 原子累加</td>
+<td>支持原子累加</td>
 </tr>
 <tr>
 <td>Agent 评测排行榜</td>
 <td>ZSet</td>
-<td>按分数排序</td>
+<td>根据得分排序</td>
+</tr>
+<tr>
+<td>在线判题临时状态</td>
+<td>Hash</td>
+<td>方便查询与更新</td>
+</tr>
+<tr>
+<td>接口访问次数</td>
+<td>String</td>
+<td>原子计数</td>
+</tr>
+<tr>
+<td>临时会话</td>
+<td>Hash / String + TTL</td>
+<td>自动过期</td>
 </tr>
 </tbody>
 </table>
-<h3 id="18">1.8 本章速答</h3>
-<ul>
-<li>问：Redis 为什么快？答：内存 + 单线程事件循环 + IO 多路复用 + 高效编码，瓶颈在网络 IO 而非 CPU。</li>
-<li>问：String+JSON 与 Hash 怎么选？答：完整对象整体读写用 String；频繁改单个字段用 Hash。</li>
-<li>问：<code>INCR</code> 原子而 <code>GET</code>+<code>SET</code> 不原子？答：<code>INCR</code> 是服务端一条命令，读改写不被插入；<code>GET</code>/<code>SET</code> 两条之间可被并发修改。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#11">1.1 为什么快：四条结论</a></li><li class="lv3"><a href="#12">1.2 单线程模型与一条命令的旅程</a></li><li class="lv3"><a href="#13">1.3 五种数据类型对比</a></li><li class="lv3"><a href="#14">1.4 底层编码对比</a></li><li class="lv3"><a href="#15-ttlkey">1.5 TTL、Key 设计与陷阱</a></li><li class="lv3"><a href="#16-python-redis-py-fastapi">1.6 Python redis-py 与 FastAPI 集成</a></li><li class="lv3"><a href="#17">1.7 项目选型</a></li><li class="lv3"><a href="#18">1.8 本章速答</a></li></ul></div></aside></div>'
+<h4 id="redis_6">哪些数据不应该只存储在 Redis？</h4>
+<p>结合 AgentHub 的评测体系，尤其需要注意数据的权威性。</p>
+<div class="codehilite"><pre><code>PostgreSQL：业务事实与权威记录
+├── Agent评测最终结果
+├── 工具调用执行证据
+├── 人工审批记录
+├── 用户权限配置
+└── 任务最终执行状态
+
+Redis：运行时辅助数据
+├── 任务实时进度
+├── 临时缓存
+├── 请求计数
+├── 并发控制
+└── 可重建的临时状态
+</code></pre></div>
+<p>例如 Redis 中的 <code>status=success</code>，不能直接作为 Agent 已经完成真实业务操作的证明。真正的成功需要由执行结果和核验证据确定。</p>
+<p>这与你之前 AgentHub 评测体系中强调的证据核验、执行结果和业务成功判定是相通的。</p>
+<hr />
+<h3 id="_6">八、第一阶段高频面试题</h3>
+<p>以下采用面试式结构化回答，不再进行教学式展开。</p>
+<h4 id="q1redis">Q1：Redis 是什么？主要应用场景有哪些？</h4>
+<p>Redis 是一个基于内存的键值型数据存储系统，支持丰富的数据结构、持久化、原子操作以及消息传递能力。</p>
+<p>主要应用场景可以分为四类：</p>
+<p>第一，数据缓存，降低数据库和外部服务的访问压力。</p>
+<p>第二，临时状态存储，例如用户会话、验证码和任务运行状态。</p>
+<p>第三，并发控制，例如分布式锁、接口限流和原子计数。</p>
+<p>第四，异步通信，例如消息队列和发布订阅。</p>
+<h4 id="q2redis">Q2：Redis 是单线程还是多线程？</h4>
+<p>Redis 的核心命令执行主要采用单线程模型，以减少线程切换和共享数据的锁竞争。</p>
+<p>但 Redis 整体并不是完全单线程的，网络 I/O、后台持久化和异步内存释放等工作可以使用其他线程或进程处理。</p>
+<p>因此需要区分命令执行模型和整个服务的线程模型。</p>
+<h4 id="q3redis">Q3：Redis 单线程为什么能够支持高并发？</h4>
+<p>主要依赖内存存储、高效数据结构、非阻塞网络 I/O 和 I/O 多路复用机制。</p>
+<p>I/O 多路复用使 Redis 能够同时管理大量网络连接，而核心命令通常执行时间较短，因此单线程可以高效完成大量请求。</p>
+<p>但耗时命令仍然可能阻塞后续请求，这是单线程模型的主要局限之一。</p>
+<h4 id="q4redis">Q4：Redis 有哪些常见数据类型？</h4>
+<p>Redis 的五种经典数据类型包括 String、Hash、List、Set 和 Sorted Set。</p>
+<p>String 适用于缓存和计数器；Hash 适用于对象字段存储；List 适用于有序记录和简单队列；Set 适用于去重和集合运算；Sorted Set 适用于排行榜、优先级队列和滑动窗口限流。</p>
+<p>此外 Redis 还支持 Stream、Bitmap 等扩展数据类型。</p>
+<h4 id="q5-incr-get-set">Q5：为什么 INCR 是原子的，而 GET 后再 SET 不是？</h4>
+<p><code>INCR</code> 是 Redis 服务端执行的一条原子命令，其读取、计算和写入过程不会被其他客户端命令插入。</p>
+<p>而 <code>GET</code> 后再 <code>SET</code> 是两个独立命令，其他客户端可能在两条命令之间修改数据，从而造成并发更新丢失。</p>
+<p>对于需要组合多个操作的业务，可以使用 Redis 事务或 Lua 脚本实现相应的原子执行机制。</p>
+<h4 id="q6redis-python">Q6：Redis 与 Python 字典有什么区别？</h4>
+<p>两者都支持通过 Key 查找 Value，但 Python 字典属于进程内部的数据结构，而 Redis 是独立运行的网络数据服务。</p>
+<p>Redis 支持跨进程和跨服务实例共享数据，同时提供过期机制、持久化、丰富的数据结构以及服务端原子操作。</p>
+<p>代价是 Redis 需要额外的网络通信和服务维护成本，因此并不是所有本地缓存都需要使用 Redis。</p>
+<h4 id="q7-keys">Q7：为什么生产环境不建议使用 KEYS？</h4>
+<p><code>KEYS</code> 需要遍历整个 Key 空间，时间复杂度为 O(N)。当数据规模较大时，可能长时间占用 Redis 的命令执行线程，影响其他请求。</p>
+<p>通常可以使用 <code>SCAN</code> 进行增量遍历，降低单次命令的阻塞时间。但 <code>SCAN</code> 不提供严格的快照语义，需要根据业务情况处理重复元素及并发修改。</p>
+<h4 id="q8-agent-redis">Q8：你的 Agent 项目中可以如何使用 Redis？</h4>
+<p>可以从四个方面引入 Redis：</p>
+<p>第一，缓存层，对 RAG 检索结果、Embedding 结果等高频数据进行缓存，降低重复计算开销。</p>
+<p>第二，状态管理，保存 Agent 临时会话、运行进度和其他可重建的运行时状态。</p>
+<p>第三，并发控制，实现接口限流、原子计数和辅助幂等控制。</p>
+<p>第四，异步任务处理，支持 Agent 批量评测、知识库处理和后台任务调度。</p>
+<p>同时，核心业务数据和可审计的执行证据仍由持久化数据库管理，避免将 Redis 临时状态作为业务事实的唯一依据。</p>
+<hr />
+<h3 id="_7">九、本阶段需要掌握到什么程度？</h3>
+<table>
+<thead>
+<tr>
+<th>知识点</th>
+<th>重要程度</th>
+<th>掌握目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Redis 的定位</td>
+<td>★★★★★</td>
+<td>能解释为什么引入</td>
+</tr>
+<tr>
+<td>Redis 为什么快</td>
+<td>★★★★★</td>
+<td>能结构化回答</td>
+</tr>
+<tr>
+<td>单线程与 I/O 多路复用</td>
+<td>★★★★★</td>
+<td>理解原理</td>
+</tr>
+<tr>
+<td>五种基本数据类型</td>
+<td>★★★★★</td>
+<td>能够正确选型</td>
+</tr>
+<tr>
+<td>TTL 与 Key 管理</td>
+<td>★★★★★</td>
+<td>能够实际使用</td>
+</tr>
+<tr>
+<td>Python Redis 客户端</td>
+<td>★★★★★</td>
+<td>能够编写代码</td>
+</tr>
+<tr>
+<td>FastAPI 异步集成</td>
+<td>★★★★★</td>
+<td>能够应用于项目</td>
+</tr>
+<tr>
+<td>连接池</td>
+<td>★★★★☆</td>
+<td>理解设计目的</td>
+</tr>
+<tr>
+<td>所有 Redis 命令</td>
+<td>★★☆☆☆</td>
+<td>不需要背诵</td>
+</tr>
+</tbody>
+</table>
+<p>到这里，第一阶段就完成了。</p>
+<p><strong>第二阶段：缓存机制与数据一致性</strong>，将重点学习缓存穿透、缓存击穿、缓存雪崩、Cache Aside、数据库与缓存一致性、过期删除策略、LRU 和 LFU。这些是 Redis 面试中最核心的一组问题，也是实际项目从能够使用 Redis 到能够合理设计 Redis 缓存层的关键。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#redis">一、Redis 是什么？</a></li><li class="lv3"><a href="#redis_1">二、Redis 为什么快？</a></li><li class="lv3"><a href="#redis_3">三、Redis 的安装与基本使用</a></li><li class="lv3"><a href="#redis_4">四、Redis 五种核心数据类型</a></li><li class="lv3"><a href="#key-ttl">五、Key 的管理与过期机制（TTL）</a></li><li class="lv3"><a href="#redis-fastapi">六、Redis 如何集成 FastAPI？</a></li><li class="lv3"><a href="#redis_5">七、结合自己的项目理解 Redis</a></li><li class="lv3"><a href="#_6">八、第一阶段高频面试题</a></li><li class="lv3"><a href="#_7">九、本阶段需要掌握到什么程度？</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="redis:03",moduleId="redis";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
