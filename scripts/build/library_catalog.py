@@ -110,7 +110,7 @@ LIBRARY_MODULES = [
     {"id": "deep-learning", "title": "深度学习：从神经网络到 Transformer 衔接", "category": "编程基础与训练", "source": "机器学习/深度学习快速入门：从神经网络到 Transformer.md",
      "about": "六模块系统课：神经网络基础、前向/反向传播与训练循环、深层网络训练技术（初始化/归一化/残差/Dropout/学习率调度）、CNN、RNN/LSTM/GRU，最后以 Attention/Transformer 衔接篇收尾并链接到完整 Transformer 课程；保留全部代码与案例，配流程图。"},
     {"id": "transformer-rag-engineering", "title": "从 Transformer 到 RAG 与 Agent 工程", "category": "大模型应用", "source": "大模型与RAG工程/从Transformer到RAG与Agent工程.md",
-     "about": "由 16 轮对话整理而成，一次对话一章。第一部分讲向量数据库（Milvus/Qdrant）、任务编排与 LangGraph、Function Calling 与 MCP、CLI/Skill；第二部分是全书重点，用六个阶段把 Transformer 讲透——诞生背景与前置知识、Attention（QKV/多头/Mask）、完整网络结构（位置编码/FFN/残差/LayerNorm/Encoder-Decoder/Cross-Attention）、训练原理、从 Transformer 到现代大语言模型、与 RAG/Agent/微调/部署的结合；第三部分承接 Transformer，先讲清 Embedding/Reranker/LLM 都建立在 Transformer 之上，再依次讲 BM25、Embedding 训练与 Rerank 精排。重点章节配 Mermaid 流程图与代码生成的 SVG 示意图，每章附面试要点与自测题。"},
+     "about": "全书 14 章，一次对话一章。第一部分·Transformer 深度课（1–7 章）是全书重点：六阶段学习路线 → 诞生背景与前置知识 → Attention（QKV/多头/Mask）→ 完整网络结构（位置编码/FFN/残差/LayerNorm/Encoder-Decoder/Cross-Attention）→ 训练原理 → 现代大语言模型 → 与 RAG/Agent/微调/部署结合；第二部分·RAG 检索与精排（8–11 章）：Embedding/Reranker/LLM 的 Transformer 基础、BM25、Embedding 训练与 Rerank 精排；第三部分·Agent 工程（12–14 章）：向量数据库（Milvus/Qdrant）、任务编排（LangGraph）、Function Calling / MCP 与 CLI/Skill。重点章节配 Mermaid 流程图与 SVG 示意图，每章附面试要点与自测题。"},
     {"id": "lora", "title": "LoRA 微调实践", "category": "编程基础与训练", "source": "单行本/lora微调.md",
      "about": "六步走通大模型微调链路：需求与技术选型、整体流程、模型微调、部署暴露接口，再到 Web 后端调用。"},
     {"id": "rag", "title": "RAG：从检索原理到生产实践", "category": "大模型应用", "source": "单行本/RAG技术完整学习笔记：从检索原理到生产实践.md",

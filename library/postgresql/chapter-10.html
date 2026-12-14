@@ -249,9 +249,9 @@
 <h5 id="id">为什么自增 ID 不一定连续？</h5>
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["事务A获取ID 101 提交"]
-    n2["事务B获取ID 102 回滚"]
-    n3["事务C获取ID 103 提交"]
+n1["事务A获取ID 101 提交"]
+n2["事务B获取ID 102 回滚"]
+n3["事务C获取ID 103 提交"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>最终记录可能只有 101 和 103。</p>
@@ -302,11 +302,11 @@
 </code></pre></div>
 <p>PostgreSQL 可以通过 BitmapAnd 将两个索引的结果组合起来。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["tenant_id索引 匹配位置A"]
-    n2["\"]
-    n3["BitmapAnd 访问堆表"]
-    n4["/"]
-    n5["status索引 匹配位置B"]
+n1["tenant_id索引 匹配位置A"]
+n2["\"]
+n3["BitmapAnd 访问堆表"]
+n4["/"]
+n5["status索引 匹配位置B"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -367,13 +367,13 @@
 </table>
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["事务A准备修改Row 1"]
-    n2["获取表级IX锁"]
-    n3["获取Row 1的X锁"]
+n1["事务A准备修改Row 1"]
+n2["获取表级IX锁"]
+n3["获取Row 1的X锁"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>当另一个事务需要获取整张表的排他锁时，可以先根据表级意向锁判断是否存在冲突，而不必遍历所有行锁。</p>
-<p>多个事务可以同时持有 IX 锁，并分别更新不同的数据行。[<a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.7.1 InnoDB Locking</a>]</p>
+<p>多个事务可以同时持有 IX 锁，并分别更新不同的数据行。[<a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.7.1 InnoDB Locking</a>]</p>
 <h5 id="2-postgresql-advisory-lock">2. PostgreSQL 咨询锁（Advisory Lock）</h5>
 <p>咨询锁允许应用程序定义自己的锁标识，用于协调某些业务操作。</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
@@ -430,11 +430,11 @@
 <p><strong>重要程度：★★★★☆</strong></p>
 <p>数据库执行 SQL 通常经历：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["SQL解析"]
-    n2["语义分析"]
-    n3["查询规划"]
-    n4["执行"]
-    n5["返回结果"]
+n1["SQL解析"]
+n2["语义分析"]
+n3["查询规划"]
+n4["执行"]
+n5["返回结果"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -485,13 +485,13 @@
 <p>PostgreSQL 使用事务 ID 参与元组版本的可见性判断。</p>
 <p>传统普通事务 ID 使用有限的 32 位空间，长期运行后需要循环使用。</p>
 <p>如果非常旧的事务 ID 没有得到适当处理，就可能影响新旧版本的判断。</p>
-<p>因此 VACUUM 还承担 Freeze（冻结）工作，将足够旧且已经提交的元组版本处理为长期可见状态，避免事务 ID 回卷影响数据正确性。[<a href="https://www.postgresql.org/docs/current/routine-vacuuming.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 19: 24.1. Routine Vacuuming</a>]</p>
+<p>因此 VACUUM 还承担 Freeze（冻结）工作，将足够旧且已经提交的元组版本处理为长期可见状态，避免事务 ID 回卷影响数据正确性。[<a href="https://www.postgresql.org/docs/current/routine-vacuuming.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 19: 24.1. Routine Vacuuming</a>]</p>
 <h5 id="2-group-commit">2. Group Commit：组提交</h5>
 <p>如果多个事务几乎同时提交，可以通过一次日志同步操作满足多个事务的持久化需求。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["事务A ─┐"]
-    n2["事务B ─┼ WAL / Redo Log 一次同步刷盘"]
-    n3["事务C ─┘"]
+n1["事务A"]
+n2["事务B WAL / Redo Log 一次同步刷盘"]
+n3["事务C"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>组提交可以减少高并发环境中的磁盘同步次数，提高事务吞吐量。</p>
@@ -543,7 +543,7 @@
         <span class="n">rows</span>
     <span class="p">)</span>
 </code></pre></div>
-<p>对于离线评测数据集和大规模历史记录导入，还可以使用 PostgreSQL 的 <code>COPY</code>。[<a href="https://www.postgresql.org/docs/18/sql-copy.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: COPY</a>]</p>
+<p>对于离线评测数据集和大规模历史记录导入，还可以使用 PostgreSQL 的 <code>COPY</code>。[<a href="https://www.postgresql.org/docs/18/sql-copy.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: COPY</a>]</p>
 <h5 id="2_2">2. 数据库测试</h5>
 <p>对于使用 PostgreSQL 的项目，建议区分三种测试。</p>
 <table>
@@ -586,14 +586,14 @@
 </code></pre></div>
 <p>而分布式业务可能涉及多个独立系统。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["创建Agent任务"]
-    n2["PostgreSQL写入任务"]
+n1["创建Agent任务"]
+n2["PostgreSQL写入任务"]
     n1 --&gt; n2
-    n3["Redis发布消息"]
+n3["Redis发布消息"]
     n1 --&gt; n3
-    n4["Qdrant更新向量"]
+n4["Qdrant更新向量"]
     n1 --&gt; n4
-    n5["外部API创建工单"]
+n5["外部API创建工单"]
     n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这些操作无法直接通过一个普通 PostgreSQL 事务统一提交。</p>
 <h5 id="2_3">2. 常见解决方案</h5>
@@ -641,17 +641,17 @@
 <h5 id="3-saga">3. Saga 与补偿事务</h5>
 <p>例如一个 Agent 执行以下业务：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["预留用户额度"]
-    n2["创建外部工单"]
-    n3["发送通知"]
+n1["预留用户额度"]
+n2["创建外部工单"]
+n3["发送通知"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果工单创建失败，可以通过补偿操作释放已经预留的额度。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["正向操作："]
-    n2["预留额度 创建工单 发送通知"]
-    n3["补偿操作："]
-    n4["释放额度 撤销工单"]
+n1["正向操作："]
+n2["预留额度 创建工单 发送通知"]
+n3["补偿操作："]
+n4["释放额度 撤销工单"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -707,13 +707,13 @@
 </tr>
 </tbody>
 </table>
-<p>对于 Serializable 隔离级别，序列化失败属于预期的并发冲突处理机制，应用应当具备整个事务重新执行的能力。[<a href="https://www.postgresql.org/docs/18/transaction-iso.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 13.2. Transaction Isolation</a>]</p>
+<p>对于 Serializable 隔离级别，序列化失败属于预期的并发冲突处理机制，应用应当具备整个事务重新执行的能力。[<a href="https://www.postgresql.org/docs/18/transaction-iso.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 13.2. Transaction Isolation</a>]</p>
 <p>尤其需要注意提交阶段连接断开的问题：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["应用发送COMMIT"]
-    n2["数据库提交成功"]
-    n3["× 网络中断"]
-    n4["应用没有收到响应"]
+n1["应用发送COMMIT"]
+n2["数据库提交成功"]
+n3["× 网络中断"]
+n4["应用没有收到响应"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -812,7 +812,7 @@
 </tr>
 </tbody>
 </table>
-<p>上述约束、事务隔离、覆盖索引和 Session 行为均可以在 PostgreSQL、MySQL InnoDB 及 SQLAlchemy 的官方文档中进一步核对。[<a href="https://www.postgresql.org/docs/current/ddl-constraints.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 19: 5.5. Constraints</a>; <a href="https://www.postgresql.org/docs/current/indexes-index-only-scans.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 11.9. Index-Only Scans and Covering Indexes</a>; <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.7.2.1 Transaction Isolation Levels</a>; <a href="https://docs.sqlalchemy.org/en/20/orm/session_basics.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Session Basics</a>]</p>
+<p>上述约束、事务隔离、覆盖索引和 Session 行为均可以在 PostgreSQL、MySQL InnoDB 及 SQLAlchemy 的官方文档中进一步核对。[<a href="https://www.postgresql.org/docs/current/ddl-constraints.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 19: 5.5. Constraints</a>; <a href="https://www.postgresql.org/docs/current/indexes-index-only-scans.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 11.9. Index-Only Scans and Covering Indexes</a>; <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.7.2.1 Transaction Isolation Levels</a>; <a href="https://docs.sqlalchemy.org/en/20/orm/session_basics.html" target="_blank" rel="noopener noreferrer">Session Basics</a>]</p>
 <p>到这里，知识补充基本结束。接下来的题库将不再按照原来的教学顺序组织，而是按照面试知识体系进行分类。</p>
 <h3 id="_12">第二部分：数据库高频面试题与结构化回答</h3>
 <p>前七个阶段累计讲解了超过 100 道面试题，其中存在不少内容重叠。</p>
@@ -894,15 +894,15 @@
 <h4 id="q06-sql">Q06. SQL 的逻辑执行顺序是什么？</h4>
 <p>主要逻辑顺序是：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["FROM / JOIN / ON"]
-    n2["WHERE"]
-    n3["GROUP BY"]
-    n4["HAVING"]
-    n5["窗口函数"]
-    n6["SELECT"]
-    n7["DISTINCT"]
-    n8["ORDER BY"]
-    n9["LIMIT / OFFSET"]
+n1["FROM / JOIN / ON"]
+n2["WHERE"]
+n3["GROUP BY"]
+n4["HAVING"]
+n5["窗口函数"]
+n6["SELECT"]
+n7["DISTINCT"]
+n8["ORDER BY"]
+n9["LIMIT / OFFSET"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -946,10 +946,10 @@
 <p>MySQL InnoDB 通常使用主键作为聚簇索引，二级索引叶子节点保存索引字段和主键值。</p>
 <p>PostgreSQL 则采用堆表结构，主键索引和普通索引都与表数据分开存储，通过 TID 定位元组。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["MySQL二级索引："]
-    n2["索引 主键 聚簇索引中的完整记录"]
-    n3["PostgreSQL索引："]
-    n4["索引 TID 堆表中的元组"]
+n1["MySQL二级索引："]
+n2["索引 主键 聚簇索引中的完整记录"]
+n3["PostgreSQL索引："]
+n4["索引 TID 堆表中的元组"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -1638,40 +1638,40 @@
 <p>针对你的就业方向，以下 12 类题型值得实际练习。</p>
 <p>统一使用以下简化数据表：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["agents"]
-    n2["id"]
+n1["agents"]
+n2["id"]
     n1 --&gt; n2
-    n3["name"]
+n3["name"]
     n1 --&gt; n3
-    n4["tenant_id"]
+n4["tenant_id"]
     n1 --&gt; n4
-    n5["agent_runs"]
-    n6["id"]
+n5["agent_runs"]
+n6["id"]
     n5 --&gt; n6
-    n7["agent_id"]
+n7["agent_id"]
     n5 --&gt; n7
-    n8["tenant_id"]
+n8["tenant_id"]
     n5 --&gt; n8
-    n9["status"]
+n9["status"]
     n5 --&gt; n9
-    n10["token_usage"]
+n10["token_usage"]
     n5 --&gt; n10
-    n11["duration_ms"]
+n11["duration_ms"]
     n5 --&gt; n11
-    n12["created_at"]
+n12["created_at"]
     n5 --&gt; n12
-    n13["evaluation_results"]
-    n14["id"]
+n13["evaluation_results"]
+n14["id"]
     n13 --&gt; n14
-    n15["agent_id"]
+n15["agent_id"]
     n13 --&gt; n15
-    n16["model_name"]
+n16["model_name"]
     n13 --&gt; n16
-    n17["score"]
+n17["score"]
     n13 --&gt; n17
-    n18["latency_ms"]
+n18["latency_ms"]
     n13 --&gt; n18
-    n19["created_at"]
+n19["created_at"]
     n13 --&gt; n19</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>以下 SQL 以 PostgreSQL 语法为主。</p>
 <h4 id="_18">题型一：分组统计</h4>
@@ -2330,104 +2330,104 @@
 <p>其中 <strong>索引优化、并发任务领取、ORM 性能优化</strong> 最值得实际完成，因为这三类实验能够直接形成可量化的项目优化成果。</p>
 <h4 id="_32">五、数据库最终知识体系</h4>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["关系型数据库"]
-    n2["01 如何操作数据？"]
+n1["关系型数据库"]
+n2["01 如何操作数据？"]
     n1 --&gt; n2
-    n3["CRUD"]
+n3["CRUD"]
     n2 --&gt; n3
-    n4["JOIN / GROUP BY"]
+n4["JOIN / GROUP BY"]
     n2 --&gt; n4
-    n5["子查询 / CTE"]
+n5["子查询 / CTE"]
     n2 --&gt; n5
-    n6["窗口函数"]
+n6["窗口函数"]
     n2 --&gt; n6
-    n7["UPSERT / RETURNING"]
+n7["UPSERT / RETURNING"]
     n2 --&gt; n7
-    n8["02 如何组织数据？"]
+n8["02 如何组织数据？"]
     n1 --&gt; n8
-    n9["主键 / 外键 / 约束"]
+n9["主键 / 外键 / 约束"]
     n8 --&gt; n9
-    n10["三大范式"]
+n10["三大范式"]
     n8 --&gt; n10
-    n11["实体关系"]
+n11["实体关系"]
     n8 --&gt; n11
-    n12["JSONB"]
+n12["JSONB"]
     n8 --&gt; n12
-    n13["状态机 / 多租户"]
+n13["状态机 / 多租户"]
     n8 --&gt; n13
-    n14["03 如何提高查询性能？"]
+n14["03 如何提高查询性能？"]
     n1 --&gt; n14
-    n15["B+树"]
+n15["B+树"]
     n14 --&gt; n15
-    n16["聚簇索引 / 回表"]
+n16["聚簇索引 / 回表"]
     n14 --&gt; n16
-    n17["联合索引 / 覆盖索引"]
+n17["联合索引 / 覆盖索引"]
     n14 --&gt; n17
-    n18["GIN / 部分索引"]
+n18["GIN / 部分索引"]
     n14 --&gt; n18
-    n19["执行计划"]
+n19["执行计划"]
     n14 --&gt; n19
-    n20["慢SQL / 分页"]
+n20["慢SQL / 分页"]
     n14 --&gt; n20
-    n21["04 如何保证并发正确性？"]
+n21["04 如何保证并发正确性？"]
     n1 --&gt; n21
-    n22["ACID"]
+n22["ACID"]
     n21 --&gt; n22
-    n23["隔离级别"]
+n23["隔离级别"]
     n21 --&gt; n23
-    n24["MVCC"]
+n24["MVCC"]
     n21 --&gt; n24
-    n25["行锁 / 间隙锁"]
+n25["行锁 / 间隙锁"]
     n21 --&gt; n25
-    n26["乐观锁 / 悲观锁"]
+n26["乐观锁 / 悲观锁"]
     n21 --&gt; n26
-    n27["死锁 / 原子操作"]
+n27["死锁 / 原子操作"]
     n21 --&gt; n27
-    n28["05 如何保证数据可靠性？"]
+n28["05 如何保证数据可靠性？"]
     n1 --&gt; n28
-    n29["WAL / Checkpoint"]
+n29["WAL / Checkpoint"]
     n28 --&gt; n29
-    n30["Redo / Undo / Binlog"]
+n30["Redo / Undo / Binlog"]
     n28 --&gt; n30
-    n31["VACUUM"]
+n31["VACUUM"]
     n28 --&gt; n31
-    n32["主从复制"]
+n32["主从复制"]
     n28 --&gt; n32
-    n33["备份 / PITR"]
+n33["备份 / PITR"]
     n28 --&gt; n33
-    n34["06 Python如何访问数据库？"]
+n34["06 Python如何访问数据库？"]
     n1 --&gt; n34
-    n35["SQLAlchemy"]
+n35["SQLAlchemy"]
     n34 --&gt; n35
-    n36["Engine / Session"]
+n36["Engine / Session"]
     n34 --&gt; n36
-    n37["事务管理"]
+n37["事务管理"]
     n34 --&gt; n37
-    n38["FastAPI / AsyncSession"]
+n38["FastAPI / AsyncSession"]
     n34 --&gt; n38
-    n39["连接池"]
+n39["连接池"]
     n34 --&gt; n39
-    n40["Alembic"]
+n40["Alembic"]
     n34 --&gt; n40
-    n41["N+1查询"]
+n41["N+1查询"]
     n34 --&gt; n41
-    n42["07 如何设计AI Agent系统？"]
+n42["07 如何设计AI Agent系统？"]
     n1 --&gt; n42
-    n43["PostgreSQL + Redis + 向量库"]
+n43["PostgreSQL + Redis + 向量库"]
     n42 --&gt; n43
-    n44["pgvector"]
+n44["pgvector"]
     n42 --&gt; n44
-    n45["RAG数据一致性"]
+n45["RAG数据一致性"]
     n42 --&gt; n45
-    n46["分层记忆与Checkpoint"]
+n46["分层记忆与Checkpoint"]
     n42 --&gt; n46
-    n47["评测与执行证据"]
+n47["评测与执行证据"]
     n42 --&gt; n47
-    n48["Outbox / Inbox"]
+n48["Outbox / Inbox"]
     n42 --&gt; n48
-    n49["幂等与执行租约"]
+n49["幂等与执行租约"]
     n42 --&gt; n49
-    n50["RLS与多租户"]
+n50["RLS与多租户"]
     n42 --&gt; n50</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h3 id="_33">第六部分：接下来应该学习什么？</h3>
 <p>结合之前已经学习的 Python、FastAPI、计算机网络、机器学习基础、Redis、PostgreSQL，以及你的 AgentHub 和 Interview-Forge 项目经历，接下来建议按照以下顺序推进。</p>

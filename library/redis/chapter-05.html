@@ -13,11 +13,11 @@
     A-&gt;&gt;R: Lua 比对 token 后 DEL
     R--&gt;&gt;A: 释放成功</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    A["请求到达"] --&gt; B{"选哪种算法"}
-    B --&gt;|"固定窗口"| C["INCR 当前窗口计数, 超限拒绝"]
-    B --&gt;|"滑动窗口"| D["ZSet 记录时间戳, 清窗口外, 计数判断"]
-    B --&gt;|"令牌桶"| E["按速率补令牌, 桶内有令牌才放行"]
-    C --&gt; F["放行或拒绝"]
+A["请求到达"] --&gt; B{"选哪种算法"}
+C["INCR 当前窗口计数, 超限拒绝"]
+D["ZSet 记录时间戳, 清窗口外, 计数判断"]
+E["按速率补令牌, 桶内有令牌才放行"]
+F["放行或拒绝"]
     D --&gt; F
     E --&gt; F</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这一阶段是 Redis 与后端系统设计结合最紧密的部分。之前我们学习 FastAPI 时，已经接触过原子操作、幂等性、数据库事务和并发控制，现在将这些知识串联起来。</p>
@@ -40,9 +40,9 @@
 </code></pre></div>
 <p>其逻辑可以分解为：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["读取 count"]
-    n2["count + 1"]
-    n3["写回 count"]
+n1["读取 count"]
+n2["count + 1"]
+n3["写回 count"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>但这三个步骤在 Redis 服务端作为一条命令执行，其他客户端不能在中间插入修改。</p>
@@ -56,9 +56,9 @@
 <p>时间       请求 A          请求 B ────────────────────────────────── T1       读取 10 T2                      读取 10 T3       计算 11 T4                      计算 11 T5       写入 11 T6                      写入 11 ────────────────────────────────── 最终结果：11 正确结果：12</p>
 <p>而使用 <code>INCR</code>：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["请求 A：INCR 11"]
-    n2["请求 B：INCR 12"]
-    n3["最终结果：12"]
+n1["请求 A：INCR 11"]
+n2["请求 B：INCR 12"]
+n3["最终结果：12"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="2-redis">2. Redis 常见原子命令</h5>
@@ -168,9 +168,9 @@
 </code></pre></div>
 <p>如果多个 Worker 同时执行：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Worker A SET NX EX 成功"]
-    n2["Worker B SET NX EX 失败"]
-    n3["Worker C SET NX EX 失败"]
+n1["Worker A SET NX EX 成功"]
+n2["Worker B SET NX EX 失败"]
+n3["Worker C SET NX EX 失败"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Redis 保证只有一个请求能够成功创建这个 Key。</p>
@@ -179,11 +179,11 @@
 <h5 id="1-pipeline">1. 为什么需要 Pipeline？</h5>
 <p>客户端每次执行 Redis 命令，都需要经过一次网络请求与响应。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通执行："]
-    n2["客户端 SET A Redis"]
-    n3["客户端 OK Redis"]
-    n4["客户端 SET B Redis"]
-    n5["客户端 SET C Redis"]
+n1["普通执行："]
+n2["客户端 SET A Redis"]
+n3["客户端 OK Redis"]
+n4["客户端 SET B Redis"]
+n5["客户端 SET C Redis"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -191,13 +191,13 @@
 <p>如果执行 1000 条命令，就可能产生 1000 次网络往返。</p>
 <p>Pipeline 将多个命令批量发送给 Redis，再批量读取结果。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Pipeline："]
-    n2["客户端 SET A ┐"]
-    n3["SET B ┼ Redis"]
-    n4["SET C ┘"]
-    n5["客户端 OK ┐"]
-    n6["OK ┼ Redis"]
-    n7["OK ┘"]
+n1["Pipeline："]
+n2["客户端 SET A"]
+n3["SET B Redis"]
+n4["SET C"]
+n5["客户端 OK"]
+n6["OK Redis"]
+n7["OK"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -314,13 +314,13 @@ EXEC
 </code></pre></div>
 <p>执行流程：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["MULTI"]
-    n2["INCR request_count 进入队列"]
-    n3["INCRBY token_count 进入队列"]
-    n4["EXEC"]
-    n5["├ 执行命令1"]
-    n6["└ 执行命令2"]
-    n7["执行过程中不插入其他客户端命令"]
+n1["MULTI"]
+n2["INCR request_count 进入队列"]
+n3["INCRBY token_count 进入队列"]
+n4["EXEC"]
+n5["执行命令1"]
+n6["执行命令2"]
+n7["执行过程中不插入其他客户端命令"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -388,13 +388,13 @@ EXEC
 <p>判断和扣减分成了多个命令，可能发生并发超额使用。</p>
 <p>Redis 提供了 <code>WATCH</code>，用于监控指定 Key 是否发生变化。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["WATCH quota"]
-    n2["读取 quota"]
-    n3["MULTI"]
-    n4["提交更新命令"]
-    n5["EXEC"]
-    n6["├ quota 未被修改 执行成功"]
-    n7["└ quota 已被修改 事务取消，重新尝试"]
+n1["WATCH quota"]
+n2["读取 quota"]
+n3["MULTI"]
+n4["提交更新命令"]
+n5["EXEC"]
+n6["quota 未被修改 执行成功"]
+n7["quota 已被修改 事务取消，重新尝试"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -463,10 +463,10 @@ EXEC
 <h5 id="1-lua">1. 为什么需要 Lua？</h5>
 <p>例如，扣减资源额度需要执行：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["读取剩余额度"]
-    n2["判断额度是否充足"]
-    n3["执行扣减"]
-    n4["返回结果"]
+n1["读取剩余额度"]
+n2["判断额度是否充足"]
+n3["执行扣减"]
+n4["返回结果"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -544,14 +544,14 @@ EXEC
 </table>
 <h5 id="3-lua">3. Lua 的工作原理</h5>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Python 客户端"]
-    n2["发送 Lua 脚本"]
-    n3["Redis 服务端"]
-    n4["├ GET"]
-    n5["├ 条件判断"]
-    n6["├ DECRBY"]
-    n7["└ RETURN"]
-    n8["返回执行结果"]
+n1["Python 客户端"]
+n2["发送 Lua 脚本"]
+n3["Redis 服务端"]
+n4["GET"]
+n5["条件判断"]
+n6["DECRBY"]
+n7["RETURN"]
+n8["返回执行结果"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -606,16 +606,16 @@ EXEC
 </table>
 <p>实际开发中可以按照以下方式选型：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["只需要批量执行命令"]
-    n2["Pipeline"]
+n1["只需要批量执行命令"]
+n2["Pipeline"]
     n1 --&gt; n2
-    n3["需要连续执行多个固定操作"]
-    n4["MULTI / EXEC"]
+n3["需要连续执行多个固定操作"]
+n4["MULTI / EXEC"]
     n3 --&gt; n4
-    n5["需要读取、判断、修改"]
-    n6["WATCH + 事务"]
+n5["需要读取、判断、修改"]
+n6["WATCH + 事务"]
     n5 --&gt; n6
-    n7["Lua（复杂原子逻辑优先考虑）"]
+n7["Lua（复杂原子逻辑优先考虑）"]
     n5 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h4 id="_3">五、分布式锁</h4>
 <h5 id="1_1">1. 为什么需要分布式锁？</h5>
@@ -654,11 +654,11 @@ EXEC
 <p>每个进程内部的 Lock 相互独立，因此无法实现跨进程的互斥访问。</p>
 <p>分布式锁通过一个所有服务实例都能够访问的共享组件，实现跨进程、跨服务器的并发控制。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["FastAPI A ┐"]
-    n2["FastAPI B ┼ Redis 分布式锁"]
-    n3["FastAPI C ┘"]
-    n4["获取锁的实例"]
-    n5["共享资源"]
+n1["FastAPI A"]
+n2["FastAPI B Redis 分布式锁"]
+n3["FastAPI C"]
+n4["获取锁的实例"]
+n5["共享资源"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -854,27 +854,27 @@ EXEC
 <p>这是分布式锁中非常有价值的一个进阶知识点，尤其适用于 Agent 工具执行和分布式任务调度。</p>
 <p>即使实现了自动续期，如果 Worker 发生长时间暂停或网络异常，仍然可能失去锁。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Worker A 获取锁"]
-    n2["进程暂停"]
+n1["Worker A 获取锁"]
+n2["进程暂停"]
     n1 --&gt; n2
-    n3["锁过期"]
+n3["锁过期"]
     n2 --&gt; n3
-    n4["Worker B 获取锁并完成操作"]
+n4["Worker B 获取锁并完成操作"]
     n2 --&gt; n4
-    n5["Worker A 恢复并继续执行旧操作"]
+n5["Worker A 恢复并继续执行旧操作"]
     n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>此时，虽然 Redis 中只有 Worker B 曾持有新锁，但 Worker A 恢复后仍然可能操作数据库或外部资源。</p>
 <p>Fencing Token 的解决思路是：每次授予锁时，同时分配一个单调递增的令牌。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Worker A 获取锁，令牌 101"]
-    n2["Worker B 获取锁，令牌 102"]
+n1["Worker A 获取锁，令牌 101"]
+n2["Worker B 获取锁，令牌 102"]
     n1 --&gt; n2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>资源服务记录已经接受的最新令牌：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Worker B 提交操作，token = 102"]
-    n2["接受"]
-    n3["Worker A 恢复后提交，token = 101"]
-    n4["令牌过旧，拒绝"]
+n1["Worker B 提交操作，token = 102"]
+n2["接受"]
+n3["Worker A 恢复后提交，token = 101"]
+n4["令牌过旧，拒绝"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -1017,9 +1017,9 @@ EXEC
 </code></pre></div>
 <h6 id="_4">固定窗口的缺点：临界突发流量</h6>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["12:00:59 12:01:00"]
-    n2["100个请求 100个请求"]
-    n3["└ 约1秒内200个 ┘"]
+n1["12:00:59 12:01:00"]
+n2["100个请求 100个请求"]
+n3["约1秒内200个"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>两个窗口各自都没有超过限制，但在窗口交界处，短时间内可以出现两倍的请求量。</p>
@@ -1044,12 +1044,12 @@ EXEC
 <p>Member          Score（请求时间戳） ───────────────────────────────── request_001     1001 request_002     1005 request_003     1020 request_004     1035</p>
 <p>每次请求到达时：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["删除窗口之外的历史记录"]
-    n2["统计当前窗口中的请求数量"]
-    n3["├ 已达上限 拒绝请求"]
-    n4["└ 未达上限"]
-    n5["添加当前请求"]
-    n6["允许访问"]
+n1["删除窗口之外的历史记录"]
+n2["统计当前窗口中的请求数量"]
+n3["已达上限 拒绝请求"]
+n4["未达上限"]
+n5["添加当前请求"]
+n6["允许访问"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1123,10 +1123,10 @@ EXEC
 <h6 id="redis_3">Redis 如何实现令牌桶？</h6>
 <p>通过 Hash 保存两个字段：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["rate_limit:user:1001"]
-    n2["tokens: 80"]
+n1["rate_limit:user:1001"]
+n2["tokens: 80"]
     n1 --&gt; n2
-    n3["last_refill: 1800000000"]
+n3["last_refill: 1800000000"]
     n1 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>每次请求到达时，根据距离上一次更新时间的时间差计算新增令牌：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="tokens=min(capacity, tokens+rate×Δ t)"><mrow><mi>tokens</mi><mo>=</mo><mi mathvariant="normal">min</mi><mo>(</mo><mi mathvariant="normal">capacity</mi><mo>,</mo><mspace width=".17em"/><mi>tokens</mi><mo>+</mo><mi>rate</mi><mo>×</mo><mo>Δ</mo><mspace width=".18em"/><mi>t</mi><mo>)</mo></mrow></math></span></p>
@@ -1295,11 +1295,11 @@ EXEC
 <h5 id="2-agent">2. 为什么 Agent 系统特别需要幂等性？</h5>
 <p>Agent 系统中可能出现以下情况：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Agent 调用工具"]
-    n2["工具执行成功"]
-    n3["网络超时，Agent 没有收到结果"]
-    n4["Agent 自动重试"]
-    n5["工具被重复执行"]
+n1["Agent 调用工具"]
+n2["工具执行成功"]
+n3["网络超时，Agent 没有收到结果"]
+n4["Agent 自动重试"]
+n5["工具被重复执行"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1328,10 +1328,10 @@ EXEC
 </code></pre></div>
 <p>其基本流程是：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["收到请求"]
-    n2["根据幂等键进行 SET NX"]
-    n3["├ 成功 执行业务"]
-    n4["└ 失败 识别为重复请求"]
+n1["收到请求"]
+n2["根据幂等键进行 SET NX"]
+n3["成功 执行业务"]
+n4["失败 识别为重复请求"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -1349,22 +1349,22 @@ judge:submit:{user_id}:{submission_id}
 </code></pre></div>
 <p>幂等键通常需要包含用户或租户范围，同时关联请求参数哈希。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["同一个幂等键 + 相同参数"]
-    n2["返回已有执行状态或结果"]
-    n3["同一个幂等键 + 不同参数"]
-    n4["拒绝请求，防止错误复用"]
+n1["同一个幂等键 + 相同参数"]
+n2["返回已有执行状态或结果"]
+n3["同一个幂等键 + 不同参数"]
+n4["拒绝请求，防止错误复用"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="5">5. 更完整的幂等状态机</h5>
 <p>仅仅记录某个请求是否存在是不够的，因为任务可能仍在执行、已经完成或执行失败。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["首次请求"]
-    n2["PROCESSING"]
-    n3["/ \"]
-    n4["SUCCEEDED FAILED"]
-    n5["根据策略重试"]
-    n6["返回已保存结果"]
+n1["首次请求"]
+n2["PROCESSING"]
+n3["/ \"]
+n4["SUCCEEDED FAILED"]
+n5["根据策略重试"]
+n6["返回已保存结果"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1408,8 +1408,8 @@ judge:submit:{user_id}:{submission_id}
 <p>幂等性：控制同一个逻辑操作重复执行的业务效果。</p>
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["请求 A 获取锁 执行扣款 释放锁"]
-    n2["请求 B 获取锁 再次执行扣款 释放锁"]
+n1["请求 A 获取锁 执行扣款 释放锁"]
+n2["请求 B 获取锁 再次执行扣款 释放锁"]
     n1 --&gt; n2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>两次扣款没有并发发生，分布式锁完全正常，但业务仍然重复执行了。</p>
 <table>
@@ -1567,14 +1567,14 @@ judge:submit:{user_id}:{submission_id}
 <p>即使每分钟请求数量只有 100 次，如果每次请求消耗 2000 Token，仍然会超过 TPM 限制。</p>
 <p>因此可以设计多维度限流体系：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["用户请求"]
-    n2["用户级频率限流"]
-    n3["租户级配额检查"]
-    n4["模型级 RPM 限流"]
-    n5["模型级 TPM 限流"]
-    n6["并发控制"]
-    n7["调用模型"]
-    n8["记录真实消耗"]
+n1["用户请求"]
+n2["用户级频率限流"]
+n3["租户级配额检查"]
+n4["模型级 RPM 限流"]
+n5["模型级 TPM 限流"]
+n6["并发控制"]
+n7["调用模型"]
+n8["记录真实消耗"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1595,11 +1595,11 @@ usage:user:1001:daily_tokens
 </code></pre></div>
 <p>TPM 控制可以采用预估额度预留和真实消耗结算的方式。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["预估请求Token消耗"]
-    n2["原子预留Token额度"]
-    n3["调用LLM"]
-    n4["获取真实Token用量"]
-    n5["释放多余额度或补记消耗"]
+n1["预估请求Token消耗"]
+n2["原子预留Token额度"]
+n3["调用LLM"]
+n4["获取真实Token用量"]
+n5["释放多余额度或补记消耗"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1611,16 +1611,16 @@ usage:user:1001:daily_tokens
 <p>在线判题系统的核心问题是计算资源有限，而用户可能同时提交大量代码。</p>
 <p>Redis 可以帮助实现三层控制：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["用户提交代码"]
-    n2["第一层：接口限流"]
-    n3["防止高频重复提交"]
-    n4["第二层：幂等控制"]
-    n5["防止重复创建任务"]
-    n6["第三层：并发控制"]
-    n7["限制沙箱运行数量"]
-    n8["判题任务队列"]
-    n9["Bubblewrap 沙箱"]
-    n10["持久化判题结果"]
+n1["用户提交代码"]
+n2["第一层：接口限流"]
+n3["防止高频重复提交"]
+n4["第二层：幂等控制"]
+n5["防止重复创建任务"]
+n6["第三层：并发控制"]
+n7["限制沙箱运行数量"]
+n8["判题任务队列"]
+n9["Bubblewrap 沙箱"]
+n10["持久化判题结果"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1745,72 +1745,72 @@ usage:user:1001:daily_tokens
 <p>通过这种方式，将工具调用的并发控制、幂等控制和业务结果核验形成完整闭环。</p>
 <h4 id="_8">本阶段知识体系总结</h4>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Redis 并发控制与限流"]
-    n2["原子操作"]
+n1["Redis 并发控制与限流"]
+n2["原子操作"]
     n1 --&gt; n2
-    n3["INCR / DECR         ★★★★★"]
+n3["INCR / DECR ★★★★★"]
     n2 --&gt; n3
-    n4["SET NX EX           ★★★★★"]
+n4["SET NX EX ★★★★★"]
     n2 --&gt; n4
-    n5["条件更新"]
+n5["条件更新"]
     n2 --&gt; n5
-    n6["复合操作"]
+n6["复合操作"]
     n1 --&gt; n6
-    n7["Pipeline            ★★★★☆"]
+n7["Pipeline ★★★★☆"]
     n6 --&gt; n7
-    n8["MULTI / EXEC        ★★★★☆"]
+n8["MULTI / EXEC ★★★★☆"]
     n6 --&gt; n8
-    n9["WATCH 乐观锁        ★★★★☆"]
+n9["WATCH 乐观锁 ★★★★☆"]
     n6 --&gt; n9
-    n10["Lua 脚本            ★★★★★"]
+n10["Lua 脚本 ★★★★★"]
     n6 --&gt; n10
-    n11["分布式锁"]
+n11["分布式锁"]
     n1 --&gt; n11
-    n12["原子加锁            ★★★★★"]
+n12["原子加锁 ★★★★★"]
     n11 --&gt; n12
-    n13["UUID 身份标识"]
+n13["UUID 身份标识"]
     n11 --&gt; n13
-    n14["Lua 原子解锁        ★★★★★"]
+n14["Lua 原子解锁 ★★★★★"]
     n11 --&gt; n14
-    n15["Watchdog 续期"]
+n15["Watchdog 续期"]
     n11 --&gt; n15
-    n16["Fencing Token"]
+n16["Fencing Token"]
     n11 --&gt; n16
-    n17["Redlock"]
+n17["Redlock"]
     n11 --&gt; n17
-    n18["限流"]
+n18["限流"]
     n1 --&gt; n18
-    n19["固定窗口            ★★★★★"]
+n19["固定窗口 ★★★★★"]
     n18 --&gt; n19
-    n20["滑动窗口            ★★★★★"]
+n20["滑动窗口 ★★★★★"]
     n18 --&gt; n20
-    n21["漏桶"]
+n21["漏桶"]
     n18 --&gt; n21
-    n22["令牌桶              ★★★★★"]
+n22["令牌桶 ★★★★★"]
     n18 --&gt; n22
-    n23["并发限制"]
+n23["并发限制"]
     n18 --&gt; n23
-    n24["幂等性"]
+n24["幂等性"]
     n1 --&gt; n24
-    n25["幂等键              ★★★★★"]
+n25["幂等键 ★★★★★"]
     n24 --&gt; n25
-    n26["原子登记"]
+n26["原子登记"]
     n24 --&gt; n26
-    n27["数据库唯一约束"]
+n27["数据库唯一约束"]
     n24 --&gt; n27
-    n28["执行状态机"]
+n28["执行状态机"]
     n24 --&gt; n28
-    n29["结果核验"]
+n29["结果核验"]
     n24 --&gt; n29
-    n30["AI 项目应用"]
+n30["AI 项目应用"]
     n1 --&gt; n30
-    n31["Agent 工具调用控制"]
+n31["Agent 工具调用控制"]
     n30 --&gt; n31
-    n32["LLM RPM / TPM 限流"]
+n32["LLM RPM / TPM 限流"]
     n30 --&gt; n32
-    n33["模型资源配额管理"]
+n33["模型资源配额管理"]
     n30 --&gt; n33
-    n34["在线判题并发控制"]
+n34["在线判题并发控制"]
     n30 --&gt; n34</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>本阶段最值得掌握的是四组技术之间的区别：</p>
 <table>
@@ -1841,11 +1841,7 @@ usage:user:1001:daily_tokens
 </table>
 <p><strong>第四阶段：消息队列与异步任务。</strong></p>
 <p>下一阶段主要学习 Redis List、Pub/Sub、Stream、消费者组、ACK、消息重试、重复消费、Celery、Worker 以及 Redis 与 Kafka、RabbitMQ 的区别，重点理解 Agent 批量评测、知识库文档处理和在线代码判题系统的异步任务架构。</p>
-<p>2026/12/13 17:16:00 · gpt-6-2-thinking</p>
-<blockquote>
-<p><strong>已搜索 7 个网站</strong></p>
-<p>思考了 22s</p>
-</blockquote></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_7">第三部分：高频面试题与结构化回答</a></li></ul></div></aside></div>'
+<blockquote></blockquote></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_7">第三部分：高频面试题与结构化回答</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="redis:05",moduleId="redis";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

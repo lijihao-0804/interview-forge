@@ -271,40 +271,40 @@ used_memory_rss = 1.5GB
 <p>前面讲了热 Key 和大 Key，但是还缺少完整的性能排查思路。</p>
 <p>如果生产环境中的 Redis 延迟突然升高，应按照以下层次排查：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Redis 请求延迟升高"]
-    n2["客户端"]
+n1["Redis 请求延迟升高"]
+n2["客户端"]
     n1 --&gt; n2
-    n3["连接池耗尽"]
+n3["连接池耗尽"]
     n2 --&gt; n3
-    n4["频繁建立连接"]
+n4["频繁建立连接"]
     n2 --&gt; n4
-    n5["客户端阻塞"]
+n5["客户端阻塞"]
     n2 --&gt; n5
-    n6["网络"]
+n6["网络"]
     n1 --&gt; n6
-    n7["RTT升高"]
+n7["RTT升高"]
     n6 --&gt; n7
-    n8["网络带宽不足"]
+n8["网络带宽不足"]
     n6 --&gt; n8
-    n9["连接异常"]
+n9["连接异常"]
     n6 --&gt; n9
-    n10["Redis命令"]
+n10["Redis命令"]
     n1 --&gt; n10
-    n11["大Key"]
+n11["大Key"]
     n10 --&gt; n11
-    n12["热Key"]
+n12["热Key"]
     n10 --&gt; n12
-    n13["慢命令"]
+n13["慢命令"]
     n10 --&gt; n13
-    n14["系统资源"]
+n14["系统资源"]
     n1 --&gt; n14
-    n15["CPU压力"]
+n15["CPU压力"]
     n14 --&gt; n15
-    n16["内存不足与Swap"]
+n16["内存不足与Swap"]
     n14 --&gt; n16
-    n17["fork阻塞"]
+n17["fork阻塞"]
     n14 --&gt; n17
-    n18["磁盘I/O压力"]
+n18["磁盘I/O压力"]
     n14 --&gt; n18</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="_3">常见排查命令</h5>
 <table>
@@ -357,19 +357,19 @@ used_memory_rss = 1.5GB
 </tr>
 </tbody>
 </table>
-<p>其中 SLOWLOG 记录的是 Redis 服务端命令执行时间，不包含完整的网络通信和客户端等待时间。因此，客户端延迟较高但 SLOWLOG 没有异常时，需要检查连接池、网络和系统资源。[<a href="https://redis.io/docs/latest/management/optimization/latency/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Diagnosing latency issues</a>; <a href="https://redis.io/tutorials/operate/redis-at-scale/observability/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis Observability: Metrics, Slow Log, and Monitoring at Scale</a>; <a href="https://redis.io/faq/doc/2c2rhstokc/redis-troubleshooting-pocket-guide?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis troubleshooting pocket guide</a>]</p>
+<p>其中 SLOWLOG 记录的是 Redis 服务端命令执行时间，不包含完整的网络通信和客户端等待时间。因此，客户端延迟较高但 SLOWLOG 没有异常时，需要检查连接池、网络和系统资源。[<a href="https://redis.io/docs/latest/management/optimization/latency/" target="_blank" rel="noopener noreferrer">Diagnosing latency issues</a>; <a href="https://redis.io/tutorials/operate/redis-at-scale/observability/" target="_blank" rel="noopener noreferrer">Redis Observability: Metrics, Slow Log, and Monitoring at Scale</a>; <a href="https://redis.io/faq/doc/2c2rhstokc/redis-troubleshooting-pocket-guide" target="_blank" rel="noopener noreferrer">Redis troubleshooting pocket guide</a>]</p>
 <h4 id="redis_4">六、补充五：Redis 客户端超时与异常重试</h4>
 <p><strong>重要程度：★★★★★</strong></p>
 <p>这是 AI 后端项目中特别重要、但传统 Redis 八股中容易忽略的问题。</p>
 <p>Redis 客户端发生超时，不一定意味着 Redis 没有执行命令。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Python 客户端 Redis"]
-    n2["├ INCR count"]
-    n3["├ 执行成功"]
-    n4["响应丢失 ┤"]
-    n5["请求超时"]
-    n6["自动重试"]
-    n7["└ 再次执行"]
+n1["Python 客户端 Redis"]
+n2["INCR count"]
+n3["执行成功"]
+n4["响应丢失 ┤"]
+n5["请求超时"]
+n6["自动重试"]
+n7["再次执行"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -457,10 +457,10 @@ used_memory_rss = 1.5GB
 <h5 id="1-cache-warm-up">1. 缓存预热（Cache Warm-up）</h5>
 <p>缓存预热指系统正式接收大量请求之前，提前将热点数据加载到 Redis。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["服务启动"]
-    n2["识别历史热点数据"]
-    n3["分批加载至Redis"]
-    n4["正式接收用户请求"]
+n1["服务启动"]
+n2["识别历史热点数据"]
+n3["分批加载至Redis"]
+n4["正式接收用户请求"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -500,12 +500,12 @@ used_memory_rss = 1.5GB
 </code></pre></div>
 <p>完整的设计通常将 ZSet 和 Stream 组合起来。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["任务失败"]
-    n2["ZSet 延迟队列"]
-    n3["Score = 下次执行时间"]
-    n4["调度器检查到期任务"]
-    n5["Stream 就绪队列"]
-    n6["Worker 重新执行"]
+n1["任务失败"]
+n2["ZSet 延迟队列"]
+n3["Score = 下次执行时间"]
+n4["调度器检查到期任务"]
+n5["Stream 就绪队列"]
+n6["Worker 重新执行"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -526,18 +526,18 @@ used_memory_rss = 1.5GB
 <p>但对于可靠任务队列，需要确保尚未完成消费的消息不会被提前裁剪。否则 PEL 中可能仍然存在消息 ID，而对应的消息内容已经被删除。</p>
 <p>因此 Stream 需要同时管理：</p>
 <p>消息消费进度 + 历史消息保留策略 + 未完成任务恢复机制</p>
-<p>这三个机制共同决定了消息队列的可靠性和内存占用。[<a href="https://redis.io/docs/latest/develop/use-cases/streaming/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis streaming</a>; <a href="https://redis.io/docs/latest/commands/XAUTOCLAIM/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">XAUTOCLAIM</a>]</p>
+<p>这三个机制共同决定了消息队列的可靠性和内存占用。[<a href="https://redis.io/docs/latest/develop/use-cases/streaming/" target="_blank" rel="noopener noreferrer">Redis streaming</a>; <a href="https://redis.io/docs/latest/commands/XAUTOCLAIM/" target="_blank" rel="noopener noreferrer">XAUTOCLAIM</a>]</p>
 <h4 id="redis_5">九、补充八：Redis 脑裂问题</h4>
 <p><strong>重要程度：★★★★☆</strong></p>
 <p>脑裂（Split Brain）指分布式系统发生网络分区后，不同节点对系统当前状态产生不同认知，可能出现多个节点同时认为自己是主节点。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["正常情况："]
-    n2["客户端 Master A"]
-    n3["Replica B"]
-    n4["网络分区后："]
-    n5["客户端1 Master A"]
-    n6["× 网络隔离 ×"]
-    n7["客户端2 Master B"]
+n1["正常情况："]
+n2["客户端 Master A"]
+n3["Replica B"]
+n4["网络分区后："]
+n5["客户端1 Master A"]
+n6["× 网络隔离 ×"]
+n7["客户端2 Master B"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -574,7 +574,7 @@ min-replicas-max-lag 10
 </tr>
 </tbody>
 </table>
-<p>这两者并不完全等价。[<a href="https://redis.io/docs/latest/manual/sentinel/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">High availability with Redis Sentinel</a>; <a href="https://redis.io/docs/latest/operate/oss_and_stack/management/replication/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis replication</a>]</p>
+<p>这两者并不完全等价。[<a href="https://redis.io/docs/latest/manual/sentinel/" target="_blank" rel="noopener noreferrer">High availability with Redis Sentinel</a>; <a href="https://redis.io/docs/latest/operate/oss_and_stack/management/replication/" target="_blank" rel="noopener noreferrer">Redis replication</a>]</p>
 <h4 id="redis_6">十、补充九：Redis 安全与部署</h4>
 <p><strong>重要程度：★★★★☆</strong></p>
 <p>个人项目部署 Redis 时，至少需要掌握以下配置与安全原则。</p>
@@ -644,7 +644,7 @@ min-replicas-max-lag 10
 <span class="w">  </span><span class="nt">redis_data</span><span class="p">:</span>
 </code></pre></div>
 <p>如果 FastAPI 和 Redis 都位于同一个 Docker Compose 网络中，可以直接通过服务名称 <code>redis:6379</code> 访问，通常不需要向宿主机映射 Redis 端口。</p>
-<p>生产环境还应通过 ACL 实现最小权限控制，将认证信息交给环境变量或密钥管理系统，并根据网络边界配置 TLS。[<a href="https://redis.io/docs/latest/management/security/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis security</a>; <a href="https://redis.io/docs/latest/management/security/acl/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">ACL</a>]</p>
+<p>生产环境还应通过 ACL 实现最小权限控制，将认证信息交给环境变量或密钥管理系统，并根据网络边界配置 TLS。[<a href="https://redis.io/docs/latest/management/security/" target="_blank" rel="noopener noreferrer">Redis security</a>; <a href="https://redis.io/docs/latest/management/security/acl/" target="_blank" rel="noopener noreferrer">ACL</a>]</p>
 <p>另外，<strong>持久化不等于备份，主从复制也不等于备份。</strong></p>
 <p>如果程序错误地删除大量数据，删除操作可能同时被记录到 AOF 并复制到从节点。因此重要数据还需要独立备份和恢复验证。</p>
 <h4 id="_6">十一、前六章中需要修正或进一步明确的知识</h4>
@@ -707,7 +707,7 @@ min-replicas-max-lag 10
 </tr>
 </tbody>
 </table>
-<p>其中最后一点属于比较新的版本变化。我再次核实了 Redis 官方资料：Redis 8.12 已经为大型 Sorted Set 引入紧凑 B+ 树与哈希索引，替代经典跳表编码。因此面试时可以先讲 Redis 7.x 等经典实现中的跳表与哈希表，再补充新版本变化。[<a href="https://redis.io/docs/latest/develop/whats-new/8-12/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis 8.12</a>; <a href="https://redis.io/blog/more-room-for-your-data-and-simpler-application-workflows-in-redis-812/?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Redis 8.12: more room for your data, simpler workflows</a>]</p>
+<p>其中最后一点属于比较新的版本变化。我再次核实了 Redis 官方资料：Redis 8.12 已经为大型 Sorted Set 引入紧凑 B+ 树与哈希索引，替代经典跳表编码。因此面试时可以先讲 Redis 7.x 等经典实现中的跳表与哈希表，再补充新版本变化。[<a href="https://redis.io/docs/latest/develop/whats-new/8-12/" target="_blank" rel="noopener noreferrer">Redis 8.12</a>; <a href="https://redis.io/blog/more-room-for-your-data-and-simpler-application-workflows-in-redis-812/" target="_blank" rel="noopener noreferrer">Redis 8.12: more room for your data, simpler workflows</a>]</p>
 <p>至此，Redis 的知识体系已经足够完整。剩下的内容主要是更深入的源码、运维和分布式系统专项知识，现阶段不需要继续扩大学习范围。</p>
 <h3 id="redis_7">第二部分：Redis 高频面试题与结构化回答</h3>
 <p>下面将前六个阶段的面试题去重、合并，并补充遗漏的问题，最终整理为 <strong>48 道核心面试题</strong>。</p>
@@ -1162,14 +1162,14 @@ min-replicas-max-lag 10
 <p>执行层通过独立 Worker 执行 Agent 评测或沙箱判题，维护任务状态、执行租约，并支持失败重试和任务恢复。</p>
 <p>持久化层保存最终结果及执行证据，在事务提交后确认消息，并通过 Redis 更新实时进度。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["FastAPI"]
-    n2["数据库任务记录 + Outbox"]
-    n3["Redis 消息队列"]
-    n4["Worker 原子领取"]
-    n5["执行评测 / 沙箱判题"]
-    n6["持久化结果"]
-    n7["├ ACK 消息"]
-    n8["└ 推送任务进度"]
+n1["FastAPI"]
+n2["数据库任务记录 + Outbox"]
+n3["Redis 消息队列"]
+n4["Worker 原子领取"]
+n5["执行评测 / 沙箱判题"]
+n6["持久化结果"]
+n7["ACK 消息"]
+n8["推送任务进度"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1410,90 +1410,90 @@ min-replicas-max-lag 10
 </table>
 <h4 id="redis_8">三、Redis 最终知识框架</h4>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Redis"]
-    n2["为什么快？"]
+n1["Redis"]
+n2["为什么快？"]
     n1 --&gt; n2
-    n3["内存存储"]
+n3["内存存储"]
     n2 --&gt; n3
-    n4["高效数据结构"]
+n4["高效数据结构"]
     n2 --&gt; n4
-    n5["单线程命令执行"]
+n5["单线程命令执行"]
     n2 --&gt; n5
-    n6["I/O多路复用"]
+n6["I/O多路复用"]
     n2 --&gt; n6
-    n7["如何存储数据？"]
+n7["如何存储数据？"]
     n1 --&gt; n7
-    n8["String / Hash / List"]
+n8["String / Hash / List"]
     n7 --&gt; n8
-    n9["Set / ZSet / Stream"]
+n9["Set / ZSet / Stream"]
     n7 --&gt; n9
-    n10["Bitmap / HyperLogLog"]
+n10["Bitmap / HyperLogLog"]
     n7 --&gt; n10
-    n11["TTL / 底层编码"]
+n11["TTL / 底层编码"]
     n7 --&gt; n11
-    n12["如何设计缓存？"]
+n12["如何设计缓存？"]
     n1 --&gt; n12
-    n13["Cache Aside"]
+n13["Cache Aside"]
     n12 --&gt; n13
-    n14["穿透 / 击穿 / 雪崩"]
+n14["穿透 / 击穿 / 雪崩"]
     n12 --&gt; n14
-    n15["缓存与数据库一致性"]
+n15["缓存与数据库一致性"]
     n12 --&gt; n15
-    n16["LRU / LFU"]
+n16["LRU / LFU"]
     n12 --&gt; n16
-    n17["热Key / 大Key"]
+n17["热Key / 大Key"]
     n12 --&gt; n17
-    n18["如何控制并发？"]
+n18["如何控制并发？"]
     n1 --&gt; n18
-    n19["原子命令"]
+n19["原子命令"]
     n18 --&gt; n19
-    n20["Pipeline / 事务 / WATCH"]
+n20["Pipeline / 事务 / WATCH"]
     n18 --&gt; n20
-    n21["Lua"]
+n21["Lua"]
     n18 --&gt; n21
-    n22["分布式锁"]
+n22["分布式锁"]
     n18 --&gt; n22
-    n23["Lease / Fencing Token"]
+n23["Lease / Fencing Token"]
     n18 --&gt; n23
-    n24["幂等性 / 限流"]
+n24["幂等性 / 限流"]
     n18 --&gt; n24
-    n25["如何处理异步任务？"]
+n25["如何处理异步任务？"]
     n1 --&gt; n25
-    n26["List / Pub/Sub / Stream"]
+n26["List / Pub/Sub / Stream"]
     n25 --&gt; n26
-    n27["消费者组 / ACK / PEL"]
+n27["消费者组 / ACK / PEL"]
     n25 --&gt; n27
-    n28["重试 / 死信 / 延迟队列"]
+n28["重试 / 死信 / 延迟队列"]
     n25 --&gt; n28
-    n29["消息可靠性"]
+n29["消息可靠性"]
     n25 --&gt; n29
-    n30["Celery / Worker"]
+n30["Celery / Worker"]
     n25 --&gt; n30
-    n31["如何保证可靠性？"]
+n31["如何保证可靠性？"]
     n1 --&gt; n31
-    n32["RDB / AOF"]
+n32["RDB / AOF"]
     n31 --&gt; n32
-    n33["主从复制"]
+n33["主从复制"]
     n31 --&gt; n33
-    n34["Sentinel"]
+n34["Sentinel"]
     n31 --&gt; n34
-    n35["Cluster / 哈希槽"]
+n35["Cluster / 哈希槽"]
     n31 --&gt; n35
-    n36["故障恢复"]
+n36["故障恢复"]
     n31 --&gt; n36
-    n37["如何用于AI Agent？"]
+n37["如何用于AI Agent？"]
     n1 --&gt; n37
-    n38["RAG多级缓存"]
+n38["RAG多级缓存"]
     n37 --&gt; n38
-    n39["分层记忆"]
+n39["分层记忆"]
     n37 --&gt; n39
-    n40["工具调用幂等"]
+n40["工具调用幂等"]
     n37 --&gt; n40
-    n41["LLM网关与资源控制"]
+n41["LLM网关与资源控制"]
     n37 --&gt; n41
-    n42["批量评测"]
+n42["批量评测"]
     n37 --&gt; n42
-    n43["在线代码判题"]
+n43["在线代码判题"]
     n37 --&gt; n43</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h4 id="redis_9">四、你的 Redis 学习可以到什么程度结束？</h4>
 <table>
@@ -1540,8 +1540,7 @@ min-replicas-max-lag 10
 </table>
 <p><strong>对于你的 Agent 开发和 AI 应用开发就业方向，Redis 学习到这里已经足够。</strong></p>
 <p>后续不需要继续积累零散的 Redis 八股，建议将精力转向 MySQL / PostgreSQL、操作系统、Python 并发编程以及深度学习和 LLM 基础。</p>
-<p>Redis、关系型数据库、消息队列、并发编程这几个模块相互关联。把它们串联起来，比单独将 Redis 学得非常深入，更有利于你形成完整的 AI 后端工程能力。</p>
-<p>2026/12/13 19:48:23 · gpt-6-2-thinking</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#redis">第一部分：Redis 知识查漏补缺</a></li><li class="lv3"><a href="#redis_7">第二部分：Redis 高频面试题与结构化回答</a></li><li class="lv3"><a href="#_7">模块一：基础原理与数据结构</a></li><li class="lv3"><a href="#_8">模块二：缓存机制与内存管理</a></li><li class="lv3"><a href="#_9">模块三：原子操作、事务与分布式锁</a></li><li class="lv3"><a href="#_10">模块四：限流与幂等性</a></li><li class="lv3"><a href="#_11">模块五：消息队列与异步任务</a></li><li class="lv3"><a href="#_12">模块六：持久化与高可用</a></li><li class="lv3"><a href="#ai-agent">模块七：AI Agent 项目与综合系统设计</a></li><li class="lv3"><a href="#_13">第三部分：最终复习重点</a></li></ul></div></aside></div>'
+<p>Redis、关系型数据库、消息队列、并发编程这几个模块相互关联。把它们串联起来，比单独将 Redis 学得非常深入，更有利于你形成完整的 AI 后端工程能力。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#redis">第一部分：Redis 知识查漏补缺</a></li><li class="lv3"><a href="#redis_7">第二部分：Redis 高频面试题与结构化回答</a></li><li class="lv3"><a href="#_7">模块一：基础原理与数据结构</a></li><li class="lv3"><a href="#_8">模块二：缓存机制与内存管理</a></li><li class="lv3"><a href="#_9">模块三：原子操作、事务与分布式锁</a></li><li class="lv3"><a href="#_10">模块四：限流与幂等性</a></li><li class="lv3"><a href="#_11">模块五：消息队列与异步任务</a></li><li class="lv3"><a href="#_12">模块六：持久化与高可用</a></li><li class="lv3"><a href="#ai-agent">模块七：AI Agent 项目与综合系统设计</a></li><li class="lv3"><a href="#_13">第三部分：最终复习重点</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="redis:09",moduleId="redis";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

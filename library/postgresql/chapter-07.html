@@ -36,24 +36,24 @@
 <p>之前学习索引时提到过，数据库通常以页（Page）为单位管理数据，而不是每次单独从磁盘读取一条记录。</p>
 <p>PostgreSQL 默认的数据页大小为 8KB，MySQL InnoDB 默认是 16KB。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Database"]
-    n2["Table A"]
+n1["Database"]
+n2["Table A"]
     n1 --&gt; n2
-    n3["Page 0"]
+n3["Page 0"]
     n2 --&gt; n3
-    n4["Tuple 1"]
+n4["Tuple 1"]
     n3 --&gt; n4
-    n5["Tuple 2"]
+n5["Tuple 2"]
     n3 --&gt; n5
-    n6["Tuple 3"]
+n6["Tuple 3"]
     n3 --&gt; n6
-    n7["Page 1"]
+n7["Page 1"]
     n2 --&gt; n7
-    n8["Tuple 4"]
+n8["Tuple 4"]
     n7 --&gt; n8
-    n9["Tuple 5"]
+n9["Tuple 5"]
     n7 --&gt; n9
-    n10["Table B"]
+n10["Table B"]
     n1 --&gt; n10</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
@@ -140,12 +140,12 @@
 <p>因此数据库会在内存中缓存经常访问的数据页。</p>
 <p>PostgreSQL 称为 <strong>Shared Buffers（共享缓冲区）</strong>，MySQL InnoDB 称为 <strong>Buffer Pool（缓冲池）</strong>。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["SQL 查询"]
-    n2["数据库共享缓冲区"]
-    n3["├ 命中 直接读取内存数据页"]
-    n4["└ 未命中"]
-    n5["操作系统 Page Cache"]
-    n6["磁盘"]
+n1["SQL 查询"]
+n2["数据库共享缓冲区"]
+n3["命中 直接读取内存数据页"]
+n4["未命中"]
+n5["操作系统 Page Cache"]
+n6["磁盘"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -201,14 +201,14 @@
 </code></pre></div>
 <p>数据库内部的过程可以简化为：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["执行 UPDATE"]
-    n2["├ 修改 Shared Buffers 中的数据页"]
-    n3["└ 生成 WAL 日志"]
-    n4["COMMIT"]
-    n5["WAL 持久化"]
-    n6["返回提交成功"]
-    n7["修改后的数据页"]
-    n8["后续由数据库刷入磁盘"]
+n1["执行 UPDATE"]
+n2["修改 Shared Buffers 中的数据页"]
+n3["生成 WAL 日志"]
+n4["COMMIT"]
+n5["WAL 持久化"]
+n6["返回提交成功"]
+n7["修改后的数据页"]
+n8["后续由数据库刷入磁盘"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -220,17 +220,17 @@
 <h5 id="2">2. 为什么先写日志比直接写数据页更快？</h5>
 <p>数据库中的数据可能分布在不同磁盘位置。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["修改数据A Page 10"]
-    n2["修改数据B Page 500"]
-    n3["修改数据C Page 1024"]
+n1["修改数据A Page 10"]
+n2["修改数据B Page 500"]
+n3["修改数据C Page 1024"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果每次事务提交都必须立即写入所有修改的数据页，就可能产生大量分散的 I/O。</p>
 <p>WAL 则主要按照顺序追加日志：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["WAL文件："]
-    n2["[修改A][修改B][修改C][COMMIT]"]
-    n3["顺序追加"]
+n1["WAL文件："]
+n2["[修改A][修改B][修改C][COMMIT]"]
+n3["顺序追加"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>通过 WAL 可以：</p>
@@ -248,16 +248,16 @@
 <p>此时数据库突然宕机，内存数据丢失。</p>
 <p>数据库重新启动后，可以通过 WAL Replay（日志重放）恢复尚未写入磁盘的数据修改。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["数据库启动"]
-    n2["找到恢复起点"]
-    n3["读取并重放WAL"]
-    n4["恢复数据页"]
-    n5["数据库达到一致状态"]
+n1["数据库启动"]
+n2["找到恢复起点"]
+n3["读取并重放WAL"]
+n4["恢复数据页"]
+n5["数据库达到一致状态"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
     n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>PostgreSQL 还会结合事务提交状态和 MVCC 可见性机制，使未提交事务产生的记录不会被当作正常提交的数据读取。[<a href="https://www.postgresql.org/docs/17/wal-intro.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 17: 28.3. Write-Ahead Logging (WAL)</a>; <a href="https://www.postgresql.org/docs/18/continuous-archiving.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)</a>]</p>
+<p>PostgreSQL 还会结合事务提交状态和 MVCC 可见性机制，使未提交事务产生的记录不会被当作正常提交的数据读取。[<a href="https://www.postgresql.org/docs/17/wal-intro.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 17: 28.3. Write-Ahead Logging (WAL)</a>; <a href="https://www.postgresql.org/docs/18/continuous-archiving.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)</a>]</p>
 <h5 id="4-wal">4. WAL 的三大用途</h5>
 <table>
 <thead>
@@ -285,9 +285,9 @@
 <h5 id="5-lsn">5. LSN：日志序列号</h5>
 <p>LSN（Log Sequence Number）用于标识 WAL 流中的位置。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["WAL Stream"]
-    n2["[Record A][Record B][Record C][Record D]"]
-    n3["LSN 1 LSN 3"]
+n1["WAL Stream"]
+n2["[Record A][Record B][Record C][Record D]"]
+n3["LSN 1 LSN 3"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>它类似于 Kafka 的 Offset 或 Redis 主从复制中的复制偏移量。</p>
@@ -301,10 +301,10 @@
 <p>如果每次数据库重启都必须从一年前开始重放全部日志，恢复时间将非常长。</p>
 <p>因此 PostgreSQL 使用 Checkpoint（检查点）机制。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["WAL时间线"]
-    n2["修改A 修改B 修改C 修改D 修改E"]
-    n3["Checkpoint"]
-    n4["└ 后续恢复范围"]
+n1["WAL时间线"]
+n2["修改A 修改B 修改C 修改D 修改E"]
+n3["Checkpoint"]
+n4["后续恢复范围"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -356,17 +356,17 @@
 </tr>
 </tbody>
 </table>
-<p>PostgreSQL 通过 <code>checkpoint_timeout</code>、<code>max_wal_size</code>、<code>checkpoint_completion_target</code> 等参数控制检查点及其写入过程。[<a href="https://www.postgresql.org/docs/18/wal-configuration.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 28.5. WAL Configuration</a>]</p>
+<p>PostgreSQL 通过 <code>checkpoint_timeout</code>、<code>max_wal_size</code>、<code>checkpoint_completion_target</code> 等参数控制检查点及其写入过程。[<a href="https://www.postgresql.org/docs/18/wal-configuration.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 28.5. WAL Configuration</a>]</p>
 <h5 id="4-wal-checkpoint">4. WAL 与 Checkpoint 的关系</h5>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["WAL"]
-    n2["保证数据库修改能够被恢复"]
+n1["WAL"]
+n2["保证数据库修改能够被恢复"]
     n1 --&gt; n2
-    n3["Checkpoint"]
-    n4["将恢复所需的日志范围控制在合理大小"]
+n3["Checkpoint"]
+n4["将恢复所需的日志范围控制在合理大小"]
     n3 --&gt; n4
-    n5["Shared Buffers"]
-    n6["提高数据页访问与修改效率"]
+n5["Shared Buffers"]
+n6["提高数据页访问与修改效率"]
     n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>三者共同构成 PostgreSQL 的主要写入与恢复机制。</p>
 <h4 id="mysql">五、MySQL 的三种核心日志</h4>
@@ -375,11 +375,11 @@
 <h5 id="1-redo-log">1. Redo Log：重做日志</h5>
 <p>Redo Log 属于 InnoDB 存储引擎，主要用于崩溃恢复。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["更新数据"]
-    n2["修改Buffer Pool"]
-    n3["记录Redo Log"]
-    n4["事务提交"]
-    n5["后续写入磁盘数据页"]
+n1["更新数据"]
+n2["修改Buffer Pool"]
+n3["记录Redo Log"]
+n4["事务提交"]
+n5["后续写入磁盘数据页"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -394,32 +394,32 @@
 </ul>
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["初始余额：1000"]
-    n2["事务执行 UPDATE 800"]
-    n3["Undo Log 保存恢复旧版本所需的信息"]
+n1["初始余额：1000"]
+n2["事务执行 UPDATE 800"]
+n3["Undo Log 保存恢复旧版本所需的信息"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果事务回滚：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["ROLLBACK"]
-    n2["根据Undo信息恢复"]
-    n3["余额恢复为1000"]
+n1["ROLLBACK"]
+n2["根据Undo信息恢复"]
+n3["余额恢复为1000"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果其他事务的 Read View 需要读取旧版本，也可以通过 Undo 版本链重建余额为 1000 的数据。</p>
-<p>PostgreSQL 则通过堆表元组版本和事务状态等机制实现相应的 MVCC 与回滚语义，经典堆表实现不需要 InnoDB 这种独立的 Undo Log 版本链。[<a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-recovery.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.18.2 InnoDB Recovery</a>; <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-multi-versioning.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.3 InnoDB Multi-Versioning</a>]</p>
+<p>PostgreSQL 则通过堆表元组版本和事务状态等机制实现相应的 MVCC 与回滚语义，经典堆表实现不需要 InnoDB 这种独立的 Undo Log 版本链。[<a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-recovery.html" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.18.2 InnoDB Recovery</a>; <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-multi-versioning.html" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.3 InnoDB Multi-Versioning</a>]</p>
 <h5 id="3-binlog">3. Binlog：二进制日志</h5>
 <p>Binlog 属于 MySQL Server 层，主要用于记录数据库变化事件。</p>
 <p>其主要用途：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Binlog"]
-    n2["主从复制"]
+n1["Binlog"]
+n2["主从复制"]
     n1 --&gt; n2
-    n3["增量数据恢复"]
+n3["增量数据恢复"]
     n1 --&gt; n3
-    n4["CDC 数据变更捕获"]
+n4["CDC 数据变更捕获"]
     n1 --&gt; n4
-    n5["数据同步"]
+n5["数据同步"]
     n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>MySQL Binlog 主要有三种记录格式：</p>
 <table>
@@ -510,9 +510,9 @@
 <p>这次修改需要同时体现在 Redo Log 和 Binlog 中。</p>
 <p>如果先提交 Redo Log，再写入 Binlog：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Redo Log 提交成功"]
-    n2["× 数据库宕机"]
-    n3["Binlog 尚未写入"]
+n1["Redo Log 提交成功"]
+n2["× 数据库宕机"]
+n3["Binlog 尚未写入"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>可能导致主库恢复后包含这次修改，但从库无法通过 Binlog 获得相应变化。</p>
@@ -520,11 +520,11 @@
 <h5 id="2-two-phase-commit">2. 两阶段提交（Two-Phase Commit）</h5>
 <p>MySQL 通过内部两阶段提交机制协调 InnoDB 和 Binlog。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["事务执行"]
-    n2["Redo Log：PREPARE"]
-    n3["写入并按配置持久化 Binlog"]
-    n4["Redo Log：COMMIT"]
-    n5["事务完成"]
+n1["事务执行"]
+n2["Redo Log：PREPARE"]
+n3["写入并按配置持久化 Binlog"]
+n4["Redo Log：COMMIT"]
+n5["事务完成"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -556,7 +556,7 @@
 </tr>
 </tbody>
 </table>
-<p>上述过程以正常的持久化配置为前提，例如 <code>innodb_flush_log_at_trx_commit=1</code> 和 <code>sync_binlog=1</code>。[<a href="https://dev.mysql.com/doc/refman/8.4/en/binary-log.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 7.4.4 The Binary Log</a>; <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.14 InnoDB Startup Options and System Variables</a>]</p>
+<p>上述过程以正常的持久化配置为前提，例如 <code>innodb_flush_log_at_trx_commit=1</code> 和 <code>sync_binlog=1</code>。[<a href="https://dev.mysql.com/doc/refman/8.4/en/binary-log.html" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 7.4.4 The Binary Log</a>; <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html" target="_blank" rel="noopener noreferrer">MySQL :: MySQL 8.4 Reference Manual :: 17.14 InnoDB Startup Options and System Variables</a>]</p>
 <p>这套机制的核心目的是保证<strong>存储引擎事务提交状态与 Binlog 中的事务记录一致</strong>。</p>
 <p>需要区分的是，这里讲的是 MySQL 内部日志协调的两阶段提交，与微服务之间的分布式事务 2PC 具有相似思想，但应用范围不同。</p>
 <h4 id="vacuumpostgresql">七、VACUUM：PostgreSQL 为什么需要清理历史版本？</h4>
@@ -565,9 +565,9 @@
 <p>PostgreSQL 更新数据时通常会生成新的元组版本。</p>
 <p>例如连续修改 Agent 状态：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["V1：pending"]
-    n2["V2：running"]
-    n3["V3：succeeded"]
+n1["V1：pending"]
+n2["V2：running"]
+n3["V3：succeeded"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>当 V1、V2 不再被任何相关事务需要时，就成为可以被清理的旧元组。</p>
@@ -656,17 +656,16 @@
 <h5 id="4-autovacuum">4. Autovacuum：自动清理</h5>
 <p>PostgreSQL 提供 Autovacuum 机制，根据数据修改情况和事务 ID 使用情况，自动执行 VACUUM 和 ANALYZE。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["大量 INSERT / UPDATE / DELETE"]
-    n2["Autovacuum 检查"]
-    n3["┌ ┴ ┐"]
-    n4["VACUUM ANALYZE"]
-    n5["清理旧版本 更新统计信息"]
+n1["大量 INSERT / UPDATE / DELETE"]
+n2["Autovacuum 检查"]
+n4["VACUUM ANALYZE"]
+n5["清理旧版本 更新统计信息"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
     n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>一般项目应该保持 Autovacuum 开启。</p>
-<p>对于频繁修改任务状态、运行进度和执行统计的数据表，需要关注其清理效率。[<a href="https://www.postgresql.org/docs/18/routine-vacuuming.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 24.1. Routine Vacuuming</a>; <a href="https://www.postgresql.org/docs/17/routine-vacuuming.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 17: 24.1. Routine Vacuuming</a>]</p>
+<p>对于频繁修改任务状态、运行进度和执行统计的数据表，需要关注其清理效率。[<a href="https://www.postgresql.org/docs/18/routine-vacuuming.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 24.1. Routine Vacuuming</a>; <a href="https://www.postgresql.org/docs/17/routine-vacuuming.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 17: 24.1. Routine Vacuuming</a>]</p>
 <h5 id="5">5. 如何查看表的死元组数量？</h5>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span>
 <span class="w">    </span><span class="n">relname</span><span class="p">,</span>
@@ -713,16 +712,16 @@
 </code></pre></div>
 <p>如果修改的字段不影响相关索引，并且原数据页具有足够空间，PostgreSQL 可以采用 HOT（Heap-Only Tuple）更新，避免为新版本建立普通索引条目。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通更新："]
-    n2["旧元组 新元组"]
-    n3["维护索引"]
-    n4["HOT更新："]
-    n5["索引 原位置 同页新版本"]
+n1["普通更新："]
+n2["旧元组 新元组"]
+n3["维护索引"]
+n4["HOT更新："]
+n5["索引 原位置 同页新版本"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
     n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这可以降低索引维护和写入开销。[<a href="https://www.postgresql.org/docs/18/storage-hot.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 66.7. Heap-Only Tuples (HOT)</a>]</p>
+<p>这可以降低索引维护和写入开销。[<a href="https://www.postgresql.org/docs/18/storage-hot.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 66.7. Heap-Only Tuples (HOT)</a>]</p>
 <p>这也解释了为什么不应该给频繁变化的进度字段、计数器和运行时元数据随意建立索引。</p>
 <h4 id="analyze">八、ANALYZE：数据库如何了解数据分布？</h4>
 <p>上一阶段学习过查询优化器，它需要根据数据分布选择执行计划。</p>
@@ -795,10 +794,10 @@ pending：0.5%
 <h4 id="postgresql">九、PostgreSQL 的进程模型</h4>
 <p>Redis 主要使用事件驱动的网络模型，而 PostgreSQL 传统上采用多进程架构。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["FastAPI 客户端A Backend Process A"]
-    n2["FastAPI 客户端B Backend Process B"]
-    n3["FastAPI 客户端C Backend Process C"]
-    n4["Shared Buffers"]
+n1["FastAPI 客户端A Backend Process A"]
+n2["FastAPI 客户端B Backend Process B"]
+n3["FastAPI 客户端C Backend Process C"]
+n4["Shared Buffers"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -846,9 +845,9 @@ pending：0.5%
 <p>如果每一个 HTTP 请求都创建新的 PostgreSQL 连接，就会产生连接建立、认证和后端进程资源开销。</p>
 <p>因此应用通常通过连接池复用数据库连接。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["1000个HTTP请求"]
-    n2["数据库连接池：20个连接"]
-    n3["PostgreSQL：处理数据库操作"]
+n1["1000个HTTP请求"]
+n2["数据库连接池：20个连接"]
+n3["PostgreSQL：处理数据库操作"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于使用多个 FastAPI Worker 的系统，还需要注意每个 Worker 可能拥有独立的连接池。</p>
@@ -895,25 +894,25 @@ pending：0.5%
 <h5 id="2_1">2. 异步复制与同步复制</h5>
 <p><strong>异步复制：</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["主库执行事务"]
-    n2["本地WAL持久化"]
-    n3["返回提交成功"]
-    n4["异步同步至从库"]
+n1["主库执行事务"]
+n2["本地WAL持久化"]
+n3["返回提交成功"]
+n4["异步同步至从库"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>优点是事务提交延迟较低，缺点是主库故障时，尚未同步到从库的数据可能丢失。</p>
 <p><strong>同步复制：</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["主库执行事务"]
-    n2["本地WAL持久化"]
-    n3["等待指定从库确认"]
-    n4["返回提交成功"]
+n1["主库执行事务"]
+n2["本地WAL持久化"]
+n3["等待指定从库确认"]
+n4["返回提交成功"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>同步复制通过等待从库确认提高数据可靠性，但也会增加事务提交延迟，并可能受到同步从库故障的影响。</p>
-<p>PostgreSQL 流复制默认采用异步方式。[<a href="https://www.postgresql.org/docs/current/warm-standby.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 19: 26.2. Log-Shipping Standby Servers</a>; <a href="https://www.postgresql.org/docs/16/warm-standby.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 16: 27.2. Log-Shipping Standby Servers</a>]</p>
+<p>PostgreSQL 流复制默认采用异步方式。[<a href="https://www.postgresql.org/docs/current/warm-standby.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 19: 26.2. Log-Shipping Standby Servers</a>; <a href="https://www.postgresql.org/docs/16/warm-standby.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 16: 27.2. Log-Shipping Standby Servers</a>]</p>
 <h5 id="3-synchronous_commit">3. synchronous_commit</h5>
 <p>PostgreSQL 可以控制提交时等待的持久化或复制程度。</p>
 <table>
@@ -964,12 +963,12 @@ pending：0.5%
 <p>但是异步复制可能存在延迟。</p>
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["用户创建Agent"]
-    n2["主库提交成功"]
-    n3["用户立即查询Agent列表"]
-    n4["请求被发送至从库"]
-    n5["从库尚未完成复制"]
-    n6["新Agent暂时不可见"]
+n1["用户创建Agent"]
+n2["主库提交成功"]
+n3["用户立即查询Agent列表"]
+n4["请求被发送至从库"]
+n5["从库尚未完成复制"]
+n6["新Agent暂时不可见"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -987,11 +986,11 @@ pending：0.5%
 <h5 id="1_1">1. 物理复制与逻辑复制</h5>
 <p>物理复制主要同步数据库底层 WAL 变化，逻辑复制则从 WAL 中提取具有业务意义的数据变更。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["物理复制："]
-    n2["Primary WAL记录 Standby"]
-    n3["逻辑复制："]
-    n4["Primary 逻辑解码 INSERT / UPDATE / DELETE事件"]
-    n5["目标数据库或系统"]
+n1["物理复制："]
+n2["Primary WAL记录 Standby"]
+n3["逻辑复制："]
+n4["Primary 逻辑解码 INSERT / UPDATE / DELETE事件"]
+n5["目标数据库或系统"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1027,18 +1026,18 @@ pending：0.5%
 </tr>
 </tbody>
 </table>
-<p>PostgreSQL 逻辑复制采用 Publication（发布）和 Subscription（订阅）机制。[<a href="https://www.postgresql.org/docs/18/logical-replication.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: Chapter 29. Logical Replication</a>; <a href="https://www.postgresql.org/docs/18/different-replication-solutions.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 26.1. Comparison of Different Solutions</a>]</p>
+<p>PostgreSQL 逻辑复制采用 Publication（发布）和 Subscription（订阅）机制。[<a href="https://www.postgresql.org/docs/18/logical-replication.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: Chapter 29. Logical Replication</a>; <a href="https://www.postgresql.org/docs/18/different-replication-solutions.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 26.1. Comparison of Different Solutions</a>]</p>
 <h5 id="2-cdc">2. CDC 是什么？</h5>
 <p>CDC（Change Data Capture，变更数据捕获）用于将数据库中的数据变化转换为可被其他系统消费的事件。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["PostgreSQL"]
-    n2["WAL"]
-    n3["逻辑解码"]
-    n4["CDC Connector"]
-    n5["├ Kafka"]
-    n6["├ 搜索引擎"]
-    n7["├ 数据仓库"]
-    n8["└ 缓存失效服务"]
+n1["PostgreSQL"]
+n2["WAL"]
+n3["逻辑解码"]
+n4["CDC Connector"]
+n5["Kafka"]
+n6["搜索引擎"]
+n7["数据仓库"]
+n8["缓存失效服务"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1048,10 +1047,10 @@ pending：0.5%
     n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如之前学习 Redis 缓存一致性时提到的方案：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["修改数据库中的Agent配置"]
-    n2["数据库产生变更日志"]
-    n3["CDC 捕获变更"]
-    n4["Redis 删除对应配置缓存"]
+n1["修改数据库中的Agent配置"]
+n2["数据库产生变更日志"]
+n3["CDC 捕获变更"]
+n4["Redis 删除对应配置缓存"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -1063,7 +1062,7 @@ pending：0.5%
 <p>消费者处理到：8000</p>
 <p>复制槽要求保留必要的历史WAL</p>
 <p>如果 CDC 消费者长时间停止，而复制槽仍然要求保留历史 WAL，就可能造成磁盘空间持续增长。</p>
-<p>因此使用 CDC 或复制槽时，需要监控消费进度和 WAL 保留量。[<a href="https://www.postgresql.org/docs/18/runtime-config-replication.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 19.6. Replication</a>]</p>
+<p>因此使用 CDC 或复制槽时，需要监控消费进度和 WAL 保留量。[<a href="https://www.postgresql.org/docs/18/runtime-config-replication.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 19.6. Replication</a>]</p>
 <h4 id="_5">十二、数据库备份与故障恢复</h4>
 <p>需要区分四个经常被混淆的概念。</p>
 <table>
@@ -1177,18 +1176,18 @@ pending：0.5%
 </tbody>
 </table>
 <p>可以在独立恢复环境中加载基础备份，并重放 WAL 至误删除之前的时间点，再根据业务需要恢复相关数据。</p>
-<p>PITR 是数据库灾难恢复中非常重要的能力，需要基础物理备份和完整的相关 WAL 归档。[<a href="https://www.postgresql.org/docs/18/continuous-archiving.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)</a>; <a href="https://www.postgresql.org/docs/18/continuous-archiving.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)</a>]</p>
+<p>PITR 是数据库灾难恢复中非常重要的能力，需要基础物理备份和完整的相关 WAL 归档。[<a href="https://www.postgresql.org/docs/18/continuous-archiving.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)</a>; <a href="https://www.postgresql.org/docs/18/continuous-archiving.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)</a>]</p>
 <h4 id="_6">十三、数据库高可用与扩展</h4>
 <h5 id="1-high-availability">1. 高可用（High Availability）</h5>
 <p>高可用的目标是尽可能减少服务故障造成的业务中断。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["正常状态："]
-    n2["FastAPI Primary A"]
-    n3["Standby B"]
-    n4["故障状态："]
-    n5["FastAPI Primary A ×"]
-    n6["Standby B 提升为主库"]
-    n7["FastAPI Primary B"]
+n1["正常状态："]
+n2["FastAPI Primary A"]
+n3["Standby B"]
+n4["故障状态："]
+n5["FastAPI Primary A ×"]
+n6["Standby B 提升为主库"]
+n7["FastAPI Primary B"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1233,14 +1232,14 @@ RTO = 1分钟
 <p>PostgreSQL 支持将一张逻辑表拆分为多个物理分区。</p>
 <p>例如 AgentHub 的执行日志不断增长，可以按照月份进行分区。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["agent_events"]
-    n2["agent_events_2026_10"]
+n1["agent_events"]
+n2["agent_events_2026_10"]
     n1 --&gt; n2
-    n3["agent_events_2026_11"]
+n3["agent_events_2026_11"]
     n1 --&gt; n3
-    n4["agent_events_2026_12"]
+n4["agent_events_2026_12"]
     n1 --&gt; n4
-    n5["agent_events_2027_01"]
+n5["agent_events_2027_01"]
     n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>SQL 示例：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">agent_events</span><span class="w"> </span><span class="p">(</span>
@@ -1258,9 +1257,9 @@ RTO = 1分钟
 </code></pre></div>
 <p>查询指定时间范围时，数据库可以通过 Partition Pruning（分区裁剪），只访问相关分区。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["查询2026年12月日志"]
-    n2["分区裁剪"]
-    n3["只访问 agent_events_2026_12"]
+n1["查询2026年12月日志"]
+n2["分区裁剪"]
+n3["只访问 agent_events_2026_12"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>分区还可以方便历史日志归档和批量清理。</p>
@@ -1382,10 +1381,10 @@ progress = 100
 <p>如果每次进度变化都写入 PostgreSQL，就会增加 WAL、元组版本、索引维护和 VACUUM 压力。</p>
 <p>可以进行分层设计：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Agent Worker"]
-    n2["├ 实时进度 Redis Hash"]
-    n3["├ 关键阶段变化 PostgreSQL"]
-    n4["└ 最终结果与证据 PostgreSQL"]
+n1["Agent Worker"]
+n2["实时进度 Redis Hash"]
+n3["关键阶段变化 PostgreSQL"]
+n4["最终结果与证据 PostgreSQL"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -1395,8 +1394,8 @@ progress = 100
 <p>假设一次评测产生 1000 条用例结果。</p>
 <p>逐条提交：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["INSERT COMMIT"]
-    n2["..."]
+n1["INSERT COMMIT"]
+n2["..."]
     n1 --&gt; n2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>会产生大量事务提交与网络通信开销。</p>
 <p>可以根据任务可靠性要求进行合理批量写入：</p>
@@ -1688,68 +1687,68 @@ progress = 100
 </table>
 <h4 id="_12">三、本阶段知识体系</h4>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["数据库存储、日志与高可用"]
-    n2["存储机制"]
+n1["数据库存储、日志与高可用"]
+n2["存储机制"]
     n1 --&gt; n2
-    n3["Page / Tuple"]
+n3["Page / Tuple"]
     n2 --&gt; n3
-    n4["Heap Table"]
+n4["Heap Table"]
     n2 --&gt; n4
-    n5["TOAST"]
+n5["TOAST"]
     n2 --&gt; n5
-    n6["Shared Buffers"]
+n6["Shared Buffers"]
     n2 --&gt; n6
-    n7["Dirty Page"]
+n7["Dirty Page"]
     n2 --&gt; n7
-    n8["日志机制"]
+n8["日志机制"]
     n1 --&gt; n8
-    n9["PostgreSQL WAL"]
+n9["PostgreSQL WAL"]
     n8 --&gt; n9
-    n10["Checkpoint"]
+n10["Checkpoint"]
     n8 --&gt; n10
-    n11["MySQL Redo Log"]
+n11["MySQL Redo Log"]
     n8 --&gt; n11
-    n12["Undo Log"]
+n12["Undo Log"]
     n8 --&gt; n12
-    n13["Binlog"]
+n13["Binlog"]
     n8 --&gt; n13
-    n14["两阶段提交"]
+n14["两阶段提交"]
     n8 --&gt; n14
-    n15["数据维护"]
+n15["数据维护"]
     n1 --&gt; n15
-    n16["VACUUM"]
+n16["VACUUM"]
     n15 --&gt; n16
-    n17["Autovacuum"]
+n17["Autovacuum"]
     n15 --&gt; n17
-    n18["ANALYZE"]
+n18["ANALYZE"]
     n15 --&gt; n18
-    n19["HOT Update"]
+n19["HOT Update"]
     n15 --&gt; n19
-    n20["表膨胀"]
+n20["表膨胀"]
     n15 --&gt; n20
-    n21["数据复制"]
+n21["数据复制"]
     n1 --&gt; n21
-    n22["物理流复制"]
+n22["物理流复制"]
     n21 --&gt; n22
-    n23["同步 / 异步复制"]
+n23["同步 / 异步复制"]
     n21 --&gt; n23
-    n24["读写分离"]
+n24["读写分离"]
     n21 --&gt; n24
-    n25["逻辑复制"]
+n25["逻辑复制"]
     n21 --&gt; n25
-    n26["CDC"]
+n26["CDC"]
     n21 --&gt; n26
-    n27["可靠性与扩展"]
+n27["可靠性与扩展"]
     n1 --&gt; n27
-    n28["逻辑备份 / 物理备份"]
+n28["逻辑备份 / 物理备份"]
     n27 --&gt; n28
-    n29["PITR"]
+n29["PITR"]
     n27 --&gt; n29
-    n30["高可用"]
+n30["高可用"]
     n27 --&gt; n30
-    n31["RPO / RTO"]
+n31["RPO / RTO"]
     n27 --&gt; n31
-    n32["分区与分库分表"]
+n32["分区与分库分表"]
     n27 --&gt; n32</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>至此，第五阶段完成。数据库的主要理论知识已经基本覆盖。</p>
 <p><strong>第六阶段：Python、SQLAlchemy 与 FastAPI 数据库开发。</strong></p>
@@ -1766,11 +1765,7 @@ progress = 100
 <li>Repository、Service 与事务边界。</li>
 </ul>
 <p>这一阶段需要重点理解 Python 应用究竟是如何与 PostgreSQL 进行交互的，以及如何编写可靠、规范的数据库访问代码。</p>
-<p>2026/12/13 20:18:46 · gpt-6-2-thinking</p>
-<blockquote>
-<p><strong>已搜索 8 个网站</strong></p>
-<p>思考了 1m 28s</p>
-</blockquote></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_9">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#_10">第四部分：本阶段重点总结</a></li></ul></div></aside></div>'
+<blockquote></blockquote></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">本章结构图</a></li><li class="lv3"><a href="#_2">第一部分：核心知识学习</a></li><li class="lv3"><a href="#ai-agent">第二部分：结合自己的 AI Agent 项目</a></li><li class="lv3"><a href="#_9">第三部分：高频面试题与结构化回答</a></li><li class="lv3"><a href="#_10">第四部分：本阶段重点总结</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="postgresql:07",moduleId="postgresql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
