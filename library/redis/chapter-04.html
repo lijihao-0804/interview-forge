@@ -263,20 +263,16 @@
 <h6 id="bloom-filter">解决方案二：布隆过滤器（Bloom Filter）</h6>
 <p>布隆过滤器是一种空间效率较高的概率型数据结构，用于快速判断某个元素是否可能存在于集合中。</p>
 <p>它由位数组和多个哈希函数组成。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    U["user:1001"] --&gt; H1["Hash1"]
+    U --&gt; H2["Hash2"]
+    U --&gt; H3["Hash3"]
+    H1 --&gt; P1["位置 2"]
+    H2 --&gt; P2["位置 5"]
+    H3 --&gt; P3["位置 8"]
+    P1 --&gt; Bits["位数组索引 0~9：0 0 1 0 0 1 0 0 1 0"]
+    P2 --&gt; Bits
+    P3 --&gt; Bits</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>插入元素时，通过多个哈希函数计算位置，将对应位置设置为 1。</p>
 <p>查询元素时，再计算相同的位置：</p>
 <ul>
@@ -526,33 +522,129 @@ name = Alice             name = Alice
 <h5 id="3">3. 先更新数据库，再更新缓存</h5>
 <p>这种方式在并发写入时可能产生数据覆盖问题。</p>
 <p>假设请求 A 将数据修改为 10，请求 B 将数据修改为 20。</p>
-<p>时间        请求 A           请求 B ──────────────────────────────────── T1       数据库 = 10 T2                        数据库 = 20 T3                        缓存 = 20 T4       缓存 = 10 ────────────────────────────────────</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>请求 A</th>
+<th>请求 B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>数据库 = 10</td>
+<td></td>
+</tr>
+<tr>
+<td>T2</td>
+<td></td>
+<td>数据库 = 20</td>
+</tr>
+<tr>
+<td>T3</td>
+<td></td>
+<td>缓存 = 20</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>缓存 = 10</td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>最终数据库 = 20 最终缓存   = 10</p>
 <p>数据库更新顺序和缓存更新顺序不一致，导致旧数据覆盖新数据。</p>
 <p>此外，直接更新缓存还会产生额外的计算成本。对于修改频繁、读取较少的数据，更新后的缓存可能根本不会被使用。</p>
 <h5 id="4_1">4. 先删除缓存，再更新数据库</h5>
 <p>这种方式容易受到并发读请求的影响。</p>
-<p>时间        写请求 A           读请求 B ──────────────────────────────────────── T1       删除缓存 T2                          查询缓存未命中 T3                          查询数据库旧值10 T4       数据库更新为20 T5                          缓存写入旧值10 ────────────────────────────────────────</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>写请求 A</th>
+<th>读请求 B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>删除缓存</td>
+<td></td>
+</tr>
+<tr>
+<td>T2</td>
+<td></td>
+<td>查询缓存未命中</td>
+</tr>
+<tr>
+<td>T3</td>
+<td></td>
+<td>查询数据库旧值 10</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>数据库更新为 20</td>
+<td></td>
+</tr>
+<tr>
+<td>T5</td>
+<td></td>
+<td>缓存写入旧值 10</td>
+</tr>
+</tbody>
+</table>
 <p>最终数据库 = 20 最终缓存   = 10</p>
 <p>读请求在数据库完成更新之前读取了旧数据，并重新写入缓存。</p>
 <h5 id="5">5. 先更新数据库，再删除缓存</h5>
 <p>这是 Cache Aside 模式中最常见的写入策略。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["数据库事务提交"]
-    n2["删除缓存"]
-    n3["下次读取缓存未命中"]
-    n4["重新查询数据库"]
-    n5["重建缓存"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["数据库事务提交"] --&gt; B["删除缓存"]
+    B --&gt;|"成功"| C["下次读取缓存未命中"]
+    C --&gt; D["重新查询数据库"]
+    D --&gt; E["重建缓存"]
+    B --&gt;|"失败"| F["缓存保留旧值，由 TTL 或重试兜底"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>相比直接更新缓存，删除操作具有两个优势：</p>
 <p>第一，避免多个写请求因缓存更新顺序不同而产生旧值覆盖新值的问题。</p>
 <p>第二，采用按需加载，只有后续真正读取数据时才重建缓存，减少不必要的计算。</p>
 <h5 id="6">6. 先更新数据库，再删除缓存就一定一致吗？</h5>
 <p>仍然存在一种并发竞争情况。</p>
-<p>时间        读请求 A           写请求 B ──────────────────────────────────────── T1       缓存未命中 T2       读取数据库旧值10 T3                          数据库更新为20 T4                          删除缓存 T5       将旧值10写入缓存 ────────────────────────────────────────</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>读请求 A</th>
+<th>写请求 B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>缓存未命中</td>
+<td></td>
+</tr>
+<tr>
+<td>T2</td>
+<td>读取数据库旧值 10</td>
+<td></td>
+</tr>
+<tr>
+<td>T3</td>
+<td></td>
+<td>数据库更新为 20</td>
+</tr>
+<tr>
+<td>T4</td>
+<td></td>
+<td>删除缓存</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>将旧值 10 写入缓存</td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>最终数据库 = 20 最终缓存   = 10</p>
 <p>这种情况通常需要读请求的缓存回填发生延迟，使其跨越整个数据库更新和缓存删除过程。</p>
 <p>因此，Cache Aside 通常提供的是<strong>最终一致性，而不是严格的强一致性</strong>。</p>
@@ -579,11 +671,10 @@ name = Alice             name = Alice
 <h5 id="3_1">3. 删除失败与可靠重试</h5>
 <p>考虑下面的情况：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["数据库更新成功"]
-    n2["Redis 删除失败"]
-    n3["缓存仍然保存旧值"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["数据库更新成功"] --&gt; B{"删除 Redis 缓存"}
+    B --&gt;|"成功"| C["缓存失效，下次读取加载新值"]
+    B --&gt;|"失败"| D["缓存仍然保存旧值"]
+    D --&gt; E["持久化任务 + 消息队列可靠重试"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Redis 网络异常、服务宕机或者应用进程崩溃，都可能导致删除失败。</p>
 <p>可以使用持久化任务和消息队列实现可靠重试。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -941,13 +1032,13 @@ CONFIG<span class="w"> </span>SET<span class="w"> </span>maxmemory-policy<span c
 <p>常见解决方式包括本地缓存、多级缓存、只读副本分担读请求、请求合并以及热点数据预加载。</p>
 <p>其中请求合并（Request Coalescing）对于 AI 应用很有价值。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["100 个相同的 Embedding 请求"]
-    n2["请求合并"]
-    n3["只执行一次计算"]
-    n4["向所有请求返回结果"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R1["请求 1：相同 Embedding"] --&gt; M["请求合并"]
+    R2["请求 2：相同 Embedding"] --&gt; M
+    R3["第 100 个请求：相同 Embedding"] --&gt; M
+    M --&gt; C["只执行一次 Embedding 计算"]
+    C --&gt; O1["返回请求 1"]
+    C --&gt; O2["返回请求 2"]
+    C --&gt; O3["返回请求 100"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>不仅可以降低 Redis 压力，还可以减少昂贵的 AI 计算开销。</p>
 <h5 id="2-keybig-key">2. 大 Key（Big Key）</h5>
 <p>大 Key 指单个 Key 对应的数据体积过大，或者包含过多集合元素。</p>

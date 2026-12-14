@@ -502,13 +502,12 @@
 <p>假设知识库原来使用 Embedding 模型 A，现在准备切换到模型 B。</p>
 <p>如果直接覆盖原有向量：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["文档1 模型B向量"]
-    n2["文档2 模型B向量"]
-    n3["文档3 模型A向量"]
-    n4["文档4 模型A向量"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph Index["同一个索引中混用不同模型的向量"]
+        D1["文档1：模型B向量"]
+        D2["文档2：模型B向量"]
+        D3["文档3：模型A向量"]
+        D4["文档4：模型A向量"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>不同模型生成的向量可能属于不同的语义空间，混合使用会破坏检索质量。</p>
 <p>更好的方式是采用版本化索引。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -862,13 +861,9 @@
 <p>假设某次 Agent 执行已经完成，后来评分算法从 V1 升级至 V2。</p>
 <p>如果执行证据和评分结果相互独立，就可以在满足证据完整性的条件下，使用历史证据重新评分，而不需要再次调用模型和外部工具。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["原始执行轨迹"]
-    n2["已保存执行证据"]
-    n3["Scorer V1 0.82"]
-    n4["Scorer V2 0.87"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["原始执行轨迹"] --&gt; n2["已保存执行证据"]
+    n2 --&gt; n3["Scorer V1：0.82"]
+    n2 --&gt; n4["Scorer V2：0.87（基于同一份历史证据重新评分）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>评分表可以包含：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">metric_scores</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">GENERATED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">IDENTITY</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
@@ -1127,16 +1122,11 @@ evaluation.completed
 </code></pre></div>
 <p>消费者在一个事务中完成：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["登记event_id"]
-    n2["已处理过 跳过重复业务操作"]
-    n3["首次处理"]
-    n4["执行业务数据库修改"]
-    n5["统一提交事务"]
-    n6["ACK消息"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
+    n1["登记event_id"] --&gt; n2{"该 event_id 是否已处理过"}
+    n2 --&gt;|"是"| n3["跳过重复业务操作"]
+    n2 --&gt;|"否"| n4["首次处理：执行业务数据库修改"]
+    n4 --&gt; n5["统一提交事务"]
+    n3 --&gt; n6["ACK 消息"]
     n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果涉及外部模型调用或真实工具副作用，则应使用独立的任务状态、执行租约和下游幂等机制，而不是将整个长时间执行过程放在 Inbox 事务中。</p>
 <p>另外，消息中间件仍然需要配置可靠的持久化与确认机制。如果消息在确认发布后又因中间件故障丢失，可以通过定期对账将长期未执行的数据库任务重新入队。</p>

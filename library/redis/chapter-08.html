@@ -26,37 +26,23 @@
 <h3 id="redis">第一部分：Redis 综合应用</h3>
 <h4 id="redis-ai">一、Redis 在 AI 后端中的整体定位</h4>
 <p>首先建立完整的系统架构认知。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    U["用户 / 前端"] --&gt; API["FastAPI"]
+    API --&gt; AE["Agent Engine 智能体引擎"]
+    API --&gt; RE["RAG Engine 检索引擎"]
+    API --&gt; TS["Task Scheduler 任务调度"]
+    AE --&gt; Redis["Redis：缓存 / 限流 / 临时状态 / 任务队列 / 并发控制"]
+    RE --&gt; Redis
+    TS --&gt; Redis
+    AE --&gt; PG["PostgreSQL：用户数据 / 业务记录 / 执行证据 / 评测结果 / 持久化记忆"]
+    RE --&gt; PG
+    TS --&gt; PG
+    AE --&gt; Q["Qdrant：向量存储 / 相似检索 / 文档索引"]
+    RE --&gt; Q
+    TS --&gt; Q
+    AE --&gt; LLM["LLM API：模型推理 / 内容生成"]
+    RE --&gt; LLM
+    TS --&gt; LLM</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Redis 在整个系统中主要承担五类职责。</p>
 <table>
 <thead>
@@ -582,24 +568,17 @@
 <p>这也是智能体工程与普通 Function Calling 演示项目之间的重要区别。</p>
 <h4 id="llm">五、LLM 网关与模型资源调度</h4>
 <p>当 AI 平台同时接入多个 LLM Provider 时，可以设计统一的模型调用网关。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["Agent / RAG / Evaluation"] --&gt; G["LLM Gateway"]
+    G --&gt; L["限流"]
+    G --&gt; R["路由"]
+    G --&gt; B["熔断"]
+    L --&gt; P["Model Provider Layer"]
+    R --&gt; P
+    B --&gt; P
+    P --&gt; O["OpenAI"]
+    P --&gt; D["DeepSeek"]
+    P --&gt; Local["本地模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>LLM 网关主要负责模型路由、配额管理、故障处理和调用统计。</p>
 <h5 id="1_1">1. 多维度限流</h5>
 <table>
@@ -727,32 +706,16 @@ llm:rate:user:1001
 <p>这些机制组合起来，就构成了 AI 后端模型调用层的基础稳定性设计。</p>
 <h4 id="_2">六、批量评测与在线判题的统一任务架构</h4>
 <p>AgentHub 批量评测和 Interview-Forge 在线判题虽然业务不同，但可以抽象成同一种异步任务模型。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    TS["Task System"] --&gt; AE["Agent Evaluation 智能体评测"]
+    TS --&gt; CJ["Code Judge 在线判题"]
+    TS --&gt; DI["Document Ingestion 文档入库"]
+    AE --&gt; Sch["Task Scheduler"]
+    CJ --&gt; Sch
+    DI --&gt; Sch
+    Sch --&gt; Broker["Redis / Broker"]
+    Broker --&gt; Pool["Worker Pool"]
+    Pool --&gt; Store["Result Storage"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>一个通用任务系统主要涉及：</p>
 <table>
 <thead>

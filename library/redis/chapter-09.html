@@ -494,17 +494,14 @@ used_memory_rss = 1.5GB
 </code></pre></div>
 <p>完整的设计通常将 ZSet 和 Stream 组合起来。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["任务失败"]
-    n2["ZSet 延迟队列"]
-    n3["Score = 下次执行时间"]
-    n4["调度器检查到期任务"]
-    n5["Stream 就绪队列"]
-    n6["Worker 重新执行"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["任务失败"] --&gt; B["写入 ZSet 延迟队列（Score = 下次执行时间）"]
+    B --&gt; C["调度器检查到期任务"]
+    C --&gt;|"未到期"| D["保留在 ZSet 中等待下一轮"]
+    C --&gt;|"已到期"| E["Lua 原子转移到 Stream 就绪队列"]
+    E --&gt; F["Worker 重新执行"]
+    F --&gt; G{"执行成功？"}
+    G --&gt;|"成功"| H["ACK 并完成任务"]
+    G --&gt;|"失败"| A</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>任务的查询、转移和删除可以通过 Lua 原子执行，避免多个调度器重复转移任务。</p>
 <h5 id="2-stream">2. Stream 消息裁剪</h5>
 <p>Stream 中的消息不会因为 <code>XACK</code> 而自动删除。如果一直追加消息，内存占用就可能持续增长。</p>

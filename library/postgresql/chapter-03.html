@@ -381,11 +381,9 @@
 <p>其中 12 表示总有效数字位数，4 表示小数位数。</p>
 <p>对于 AgentHub：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["评测得分、召回率、nDCG DOUBLE PRECISION"]
-    n2["Token调用费用、账户余额 NUMERIC"]
-    n3["Token数量、工具调用次数 INTEGER / BIGINT"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    ROOT["AgentHub 常见字段类型选择"] --&gt; n1["评测得分、召回率、nDCG：DOUBLE PRECISION"]
+    ROOT --&gt; n2["Token调用费用、账户余额：NUMERIC"]
+    ROOT --&gt; n3["Token数量、工具调用次数：INTEGER / BIGINT"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="5-timestamp-timestamptz">5. TIMESTAMP 和 TIMESTAMPTZ</h5>
 <p>这是实际开发中比较容易出错的地方。</p>
 <table>
@@ -464,13 +462,10 @@
 <h4 id="sql-crud">三、SQL 基本操作：CRUD</h4>
 <p>CRUD 是后端开发最基础的四类操作。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["C：Create 创建数据 INSERT"]
-    n2["R：Read 查询数据 SELECT"]
-    n3["U：Update 更新数据 UPDATE"]
-    n4["D：Delete 删除数据 DELETE"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    CRUD["CRUD"] --&gt; n1["C：Create 创建数据 INSERT"]
+    CRUD --&gt; n2["R：Read 查询数据 SELECT"]
+    CRUD --&gt; n3["U：Update 更新数据 UPDATE"]
+    CRUD --&gt; n4["D：Delete 删除数据 DELETE"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>下面统一以 Agent 运行记录表作为示例。</p>
 <h5 id="1_2">1. 创建数据表</h5>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">agent_runs</span><span class="w"> </span><span class="p">(</span>
@@ -594,8 +589,6 @@
 </tr>
 </tbody>
 </table>
-<div class="codehilite"><pre><code>
-</code></pre></div>
 <h5 id="2-like-ilike">2. LIKE 与 ILIKE</h5>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">agents</span>
@@ -1239,16 +1232,12 @@ UNKNOWN
 <p>PostgreSQL 还支持 <code>IS DISTINCT FROM</code> 和 <code>IS NOT DISTINCT FROM</code>，用于包含 NULL 在内的安全比较。</p>
 <h5 id="2-countcount1-countcolumn">2. COUNT(*)、COUNT(1) 和 COUNT(column)</h5>
 <p>假设某个字段存在以下数据：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["token_usage"]
-    n2["100"]
-    n3["200"]
-    n4["NULL"]
-    n5["300"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">token_usage
+100
+200
+NULL
+300
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -1420,11 +1409,9 @@ UNKNOWN
 <h5 id="4-upsert">4. UPSERT</h5>
 <p>UPSERT 是 UPDATE 和 INSERT 的组合词。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["尝试插入记录"]
-    n2["记录不存在 INSERT"]
-    n3["唯一键冲突 UPDATE"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["尝试插入记录"] --&gt; n2{"是否发生唯一键冲突"}
+    n2 --&gt;|"否"| n3["INSERT 写入新记录"]
+    n2 --&gt;|"是"| n4["UPDATE 更新已有记录"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>它可以将判断数据是否存在、插入或者更新交给数据库统一处理。</p>
 <p>例如记录用户累计 Token 消耗，假设 <code>user_id</code> 具有唯一约束：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">user_usage</span><span class="w"> </span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span><span class="w"> </span><span class="n">tokens</span><span class="p">)</span>

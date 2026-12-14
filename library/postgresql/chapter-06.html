@@ -491,17 +491,14 @@
 <p>最高的标准事务隔离级别。</p>
 <p>其目标是让多个并发事务的执行结果，等价于这些事务按照某种顺序串行执行的结果。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["实际执行："]
-    n2["事务A"]
-    n3["事务B"]
-    n4["事务C"]
-    n5["最终效果等价于："]
-    n6["事务A 事务B 事务C"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph Actual["实际并发执行"]
+        A1["事务A"]
+        A2["事务B"]
+        A3["事务C"]
+    end
+    subgraph Equivalent["最终效果等价于某种串行顺序"]
+        S1["事务A"] --&gt; S2["事务B"] --&gt; S3["事务C"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>PostgreSQL 使用 SSI（Serializable Snapshot Isolation，可串行化快照隔离），在快照隔离基础上检测危险的事务读写依赖关系，必要时中止某个事务，要求应用重新执行。</p>
 <h5 id="5-postgresql-mysql">5. PostgreSQL 与 MySQL 隔离级别对比</h5>
 <table>
@@ -574,19 +571,12 @@
 <p>读写操作相互等待，会降低数据库的并发处理能力。</p>
 <p>MVCC 的解决思路是：<strong>为同一条逻辑记录保留多个数据版本，不同事务根据自己的快照读取对应的可见版本。</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["同一条逻辑记录"]
-    n2["版本V1：balance = 1000"]
-    n3["版本V2：balance = 800"]
-    n4["版本V3：balance = 600"]
-    n5["事务A的快照 读取V1"]
-    n6["事务B的快照 读取V2"]
-    n7["事务C的快照 读取V3"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R["同一条逻辑记录"] --&gt; V1["版本V1：balance = 1000"]
+    V1 --&gt; V2["版本V2：balance = 800"]
+    V2 --&gt; V3["版本V3：balance = 600"]
+    S1["事务A的快照"] --&gt;|"读取"| V1
+    S2["事务B的快照"] --&gt;|"读取"| V2
+    S3["事务C的快照"] --&gt;|"读取"| V3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样，普通读取操作就可以与写入操作并发执行。</p>
 <h5 id="2-mvcc">2. MVCC 的核心组成</h5>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -693,17 +683,14 @@ xmax    = 0
 </ul>
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["事务100：已提交"]
-    n2["事务101：正在运行"]
-    n3["事务102：已提交"]
-    n4["事务103：正在运行"]
-    n5["建立快照"]
-    n6["快照记录活跃事务及事务ID边界"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph TX["快照建立时的事务状态"]
+        T1["事务100：已提交"]
+        T2["事务101：正在运行"]
+        T3["事务102：已提交"]
+        T4["事务103：正在运行"]
+    end
+    TX --&gt; S["建立快照"]
+    S --&gt; R["快照记录活跃事务及事务ID边界"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>读取数据时，数据库判断：</p>
 <p>创建该版本的事务是否已经提交？</p>
 <p>该事务在快照建立时是否可见？</p>
@@ -799,21 +786,8 @@ xmax    = 0
 <p>MySQL InnoDB 与 PostgreSQL 的主要区别在于历史版本的存储位置。</p>
 <h5 id="1-undo-log">1. Undo Log</h5>
 <p>InnoDB 的聚簇索引记录保存当前版本，历史版本可以通过 Undo Log 中的信息重建。</p>
-<table>
-<thead>
-<tr>
-<th>balance = 600</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>DB_TRX_ID = 300</td>
-</tr>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    CUR["聚簇索引当前记录&lt;br/&gt;balance = 600&lt;br/&gt;DB_TRX_ID = 300"] --&gt;|"DB_ROLL_PTR"| UNDO["Undo Log 中的历史版本"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>InnoDB 记录中的重要隐藏字段：</p>
 <table>
 <thead>
@@ -1180,13 +1154,10 @@ Next-Key Lock：(10, 20]
 <h5 id="3-cascompare-and-swap">3. CAS：Compare And Swap</h5>
 <p>CAS 是比较并交换的思想。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Expected Value：期望旧值"]
-    n2["New Value：准备写入的新值"]
-    n3["实际值等于期望值 更新"]
-    n4["实际值不等于期望值 放弃或重试"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["Expected Value：期望旧值"] --&gt; n3{"当前实际值是否等于期望值"}
+    n2["New Value：准备写入的新值"] --&gt; n3
+    n3 --&gt;|"是"| n4["写入新值（更新成功）"]
+    n3 --&gt;|"否"| n5["放弃或重试"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>数据库中的版本号条件更新与 CAS 思想非常相似。</p>
 <p>Redis 中的 WATCH、Java 中的原子变量以及 PostgreSQL 中的条件 UPDATE，都可以用于实现类似的乐观并发控制。</p>
 <h5 id="4">4. 乐观锁与悲观锁的选型</h5>
@@ -1542,13 +1513,9 @@ Task 003
 </code></pre></div>
 <p>执行效果：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["任务队列"]
-    n2["Task 001 Worker A 已锁定"]
-    n3["Task 002 Worker B 跳过001，领取002"]
-    n4["Task 003 Worker C 跳过前两项，领取003"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    Q["任务队列"] --&gt; T1["Task 001：Worker A 已锁定"]
+    Q --&gt; T2["Task 002：Worker B 跳过 001，领取 002"]
+    Q --&gt; T3["Task 003：Worker C 跳过前两项，领取 003"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样多个 Worker 就可以并发领取不同任务。</p>
 <h5 id="3-sql">3. 完整的原子任务领取 SQL</h5>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WITH</span><span class="w"> </span><span class="n">next_task</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>

@@ -104,21 +104,8 @@
 </ul>
 <p>这些数据可能远远超过一个普通数据页能够容纳的大小。</p>
 <p>PostgreSQL 使用 TOAST（The Oversized-Attribute Storage Technique）机制，对较大的字段进行压缩或行外存储。</p>
-<table>
-<thead>
-<tr>
-<th>id</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>status</td>
-</tr>
-<tr>
-<td>created_at</td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    MAIN["主表行&lt;br/&gt;id / status / created_at"] -.-&gt;|"TOAST 指针"| TOAST["TOAST 行外存储&lt;br/&gt;大字段压缩或分片数据"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样可以让主表保持相对紧凑，并在需要时读取大型字段。</p>
 <p>这也是为什么实际项目中查询任务列表时，应该尽量避免直接使用 <code>SELECT *</code>。如果页面只需要任务 ID、状态和创建时间，就没有必要同时读取完整 Prompt、工具输出和执行日志。</p>
 <h4 id="shared-buffers-buffer-pool">二、Shared Buffers 与 Buffer Pool</h4>
@@ -189,19 +176,13 @@
 <h5 id="2">2. 为什么先写日志比直接写数据页更快？</h5>
 <p>数据库中的数据可能分布在不同磁盘位置。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["修改数据A Page 10"]
-    n2["修改数据B Page 500"]
-    n3["修改数据C Page 1024"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    TX["一个事务修改三条记录"] --&gt; P1["Page 10：修改数据A"]
+    TX --&gt; P2["Page 500：修改数据B"]
+    TX --&gt; P3["Page 1024：修改数据C"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果每次事务提交都必须立即写入所有修改的数据页，就可能产生大量分散的 I/O。</p>
 <p>WAL 则主要按照顺序追加日志：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["WAL文件："]
-    n2["[修改A][修改B][修改C][COMMIT]"]
-    n3["顺序追加"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    W["WAL 文件（顺序追加）"] --&gt; R1["修改A"] --&gt; R2["修改B"] --&gt; R3["修改C"] --&gt; C["COMMIT"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>通过 WAL 可以：</p>
 <ul>
 <li>将部分随机数据写入转换为顺序日志写入。</li>
@@ -676,15 +657,13 @@
 </code></pre></div>
 <p>如果修改的字段不影响相关索引，并且原数据页具有足够空间，PostgreSQL 可以采用 HOT（Heap-Only Tuple）更新，避免为新版本建立普通索引条目。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通更新："]
-    n2["旧元组 新元组"]
-    n3["维护索引"]
-    n4["HOT更新："]
-    n5["索引 原位置 同页新版本"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph Normal["普通更新"]
+        N1["旧元组"] --&gt; N2["新元组"]
+        N2 --&gt; N3["为新元组维护索引条目"]
+    end
+    subgraph HOT["HOT 更新（索引字段未变化且同页有空间）"]
+        H1["索引仍指向原位置"] --&gt; H2["同页新版本元组"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这可以降低索引维护和写入开销。[<a href="https://www.postgresql.org/docs/18/storage-hot.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 66.7. Heap-Only Tuples (HOT)</a>]</p>
 <p>这也解释了为什么不应该给频繁变化的进度字段、计数器和运行时元数据随意建立索引。</p>
 <h4 id="analyze">八、ANALYZE：数据库如何了解数据分布？</h4>
@@ -758,13 +737,9 @@ pending：0.5%
 <h4 id="postgresql">九、PostgreSQL 的进程模型</h4>
 <p>Redis 主要使用事件驱动的网络模型，而 PostgreSQL 传统上采用多进程架构。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["FastAPI 客户端A Backend Process A"]
-    n2["FastAPI 客户端B Backend Process B"]
-    n3["FastAPI 客户端C Backend Process C"]
-    n4["Shared Buffers"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C1["FastAPI 客户端A&lt;br/&gt;Backend Process A"] --&gt; SB["Shared Buffers"]
+    C2["FastAPI 客户端B&lt;br/&gt;Backend Process B"] --&gt; SB
+    C3["FastAPI 客户端C&lt;br/&gt;Backend Process C"] --&gt; SB</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>每个普通客户端数据库连接通常对应一个 PostgreSQL 后端进程。</p>
 <p>除此之外，还有一些后台进程负责数据库维护。</p>
 <table>
@@ -853,7 +828,7 @@ pending：0.5%
     n4["异步同步至从库"]
     n1 --&gt; n2
     n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n2 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>优点是事务提交延迟较低，缺点是主库故障时，尚未同步到从库的数据可能丢失。</p>
 <p><strong>同步复制：</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -932,15 +907,13 @@ pending：0.5%
 <h5 id="1_1">1. 物理复制与逻辑复制</h5>
 <p>物理复制主要同步数据库底层 WAL 变化，逻辑复制则从 WAL 中提取具有业务意义的数据变更。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["物理复制："]
-    n2["Primary WAL记录 Standby"]
-    n3["逻辑复制："]
-    n4["Primary 逻辑解码 INSERT / UPDATE / DELETE事件"]
-    n5["目标数据库或系统"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph Physical["物理复制"]
+        P1["Primary"] --&gt;|"WAL 记录"| P2["Standby 重放 WAL"]
+    end
+    subgraph Logical["逻辑复制"]
+        L1["Primary"] --&gt; L2["逻辑解码"]
+        L2 --&gt;|"INSERT / UPDATE / DELETE 事件"| L3["目标数据库或系统"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -1117,19 +1090,14 @@ pending：0.5%
 <h5 id="1-high-availability">1. 高可用（High Availability）</h5>
 <p>高可用的目标是尽可能减少服务故障造成的业务中断。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["正常状态："]
-    n2["FastAPI Primary A"]
-    n3["Standby B"]
-    n4["故障状态："]
-    n5["FastAPI Primary A ×"]
-    n6["Standby B 提升为主库"]
-    n7["FastAPI Primary B"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph Normal["正常状态"]
+        N1["FastAPI"] --&gt; N2["Primary A"]
+        N2 --&gt; N3["Standby B"]
+    end
+    subgraph Failover["故障状态"]
+        F1["Primary A ×"] --&gt; F2["Standby B 提升为主库"]
+        F2 --&gt; F3["FastAPI 连接 Primary B"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>PostgreSQL 本身提供复制和备用节点提升能力，自动故障检测、选主、客户端路由和防脑裂通常需要额外的协调机制。</p>
 <p>常见方案包括 Patroni、etcd、HAProxy 等组件的组合。</p>
 <h5 id="2-rpo-rto">2. RPO 与 RTO</h5>
@@ -1310,13 +1278,9 @@ progress = 100
 <p>如果每次进度变化都写入 PostgreSQL，就会增加 WAL、元组版本、索引维护和 VACUUM 压力。</p>
 <p>可以进行分层设计：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Agent Worker"]
-    n2["实时进度 Redis Hash"]
-    n3["关键阶段变化 PostgreSQL"]
-    n4["最终结果与证据 PostgreSQL"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    W["Agent Worker"] --&gt; R["实时进度 → Redis Hash"]
+    W --&gt; P1["关键阶段变化 → PostgreSQL"]
+    W --&gt; P2["最终结果与证据 → PostgreSQL"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>将高频、可重建的临时状态与需要可靠持久化的业务状态分离。</p>
 <p>这就是 PostgreSQL 与 Redis 协同工作的典型场景。</p>
 <h5 id="2_2">2. 批量评测结果写入</h5>

@@ -786,11 +786,9 @@ price NUMERIC(12, 4)
 
 ```mermaid
 flowchart TD
-    n1["评测得分、召回率、nDCG DOUBLE PRECISION"]
-    n2["Token调用费用、账户余额 NUMERIC"]
-    n3["Token数量、工具调用次数 INTEGER / BIGINT"]
-    n1 --> n2
-    n2 --> n3
+    ROOT["AgentHub 常见字段类型选择"] --> n1["评测得分、召回率、nDCG：DOUBLE PRECISION"]
+    ROOT --> n2["Token调用费用、账户余额：NUMERIC"]
+    ROOT --> n3["Token数量、工具调用次数：INTEGER / BIGINT"]
 ```
 
 ##### 5. TIMESTAMP 和 TIMESTAMPTZ
@@ -848,13 +846,10 @@ CRUD 是后端开发最基础的四类操作。
 
 ```mermaid
 flowchart TD
-    n1["C：Create 创建数据 INSERT"]
-    n2["R：Read 查询数据 SELECT"]
-    n3["U：Update 更新数据 UPDATE"]
-    n4["D：Delete 删除数据 DELETE"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    CRUD["CRUD"] --> n1["C：Create 创建数据 INSERT"]
+    CRUD --> n2["R：Read 查询数据 SELECT"]
+    CRUD --> n3["U：Update 更新数据 UPDATE"]
+    CRUD --> n4["D：Delete 删除数据 DELETE"]
 ```
 
 下面统一以 Agent 运行记录表作为示例。
@@ -975,9 +970,6 @@ WHERE status = 'running'
 | `LIKE` / `ILIKE` | 模式匹配（ILIKE 不区分大小写） |
 | `IS NULL` / `IS NOT NULL` | 空值判断 |
 
-```
-
-```
 ##### 2. LIKE 与 ILIKE
 
 ```sql
@@ -1679,17 +1671,12 @@ PostgreSQL 还支持 `IS DISTINCT FROM` 和 `IS NOT DISTINCT FROM`，用于包�
 
 假设某个字段存在以下数据：
 
-```mermaid
-flowchart TD
-    n1["token_usage"]
-    n2["100"]
-    n3["200"]
-    n4["NULL"]
-    n5["300"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+```text
+token_usage
+100
+200
+NULL
+300
 ```
 
 | SQL | 结果 |
@@ -1932,11 +1919,9 @@ UPSERT 是 UPDATE 和 INSERT 的组合词。
 
 ```mermaid
 flowchart TD
-    n1["尝试插入记录"]
-    n2["记录不存在 INSERT"]
-    n3["唯一键冲突 UPDATE"]
-    n1 --> n2
-    n2 --> n3
+    n1["尝试插入记录"] --> n2{"是否发生唯一键冲突"}
+    n2 -->|"否"| n3["INSERT 写入新记录"]
+    n2 -->|"是"| n4["UPDATE 更新已有记录"]
 ```
 
 它可以将判断数据是否存在、插入或者更新交给数据库统一处理。
@@ -2553,10 +2538,11 @@ CREATE TABLE agents (
 
 表之间的关系：
 
-| users | agents |
-|---|---|
-| id = 1001 | ◀──────────────── user_id = 1001 |
-| id = 1002 | ◀──────────────── user_id = 1002 |
+```mermaid
+flowchart LR
+    U1["users：id = 1001"] --> A1["agents：user_id = 1001"]
+    U2["users：id = 1002"] --> A2["agents：user_id = 1002"]
+```
 
 如果尝试创建一个属于不存在用户的 Agent，数据库会拒绝插入。
 
@@ -2778,12 +2764,19 @@ email：业务唯一键，负责保证邮箱不重复
 
 例如用户与用户详细资料：
 
-| users | user_profiles |
-|---|---|
-| ┌──────────┐ | ┌──────────────┐ |
-| │ user 001 │ ──────── │ profile 001 | │ |
-| │ user 002 │ ──────── │ profile 002 | │ |
-| └──────────┘ | └──────────────┘ |
+```mermaid
+flowchart LR
+    subgraph Users["users"]
+        U1["id = 1001"]
+        U2["id = 1002"]
+    end
+    subgraph Profiles["user_profiles（user_id 唯一）"]
+        P1["profile 001"]
+        P2["profile 002"]
+    end
+    U1 -->|"user_id = 1001"| P1
+    U2 -->|"user_id = 1002"| P2
+```
 
 实现方式是在外键上增加唯一约束：
 
@@ -2842,12 +2835,9 @@ CREATE TABLE agent_runs (
 一个 Agent 可以使用多个工具，一个工具也可以被多个 Agent 使用。
 
 ```mermaid
-flowchart TD
-    n1["Agent A Search Tool"]
-    n2["Agent B Python Tool"]
-    n3["SQL Tool"]
-    n1 --> n2
-    n2 --> n3
+flowchart LR
+    A["Agent"] -->|"1 : N"| AT["agent_tools 中间表"]
+    T["Tool"] -->|"1 : N"| AT
 ```
 
 多对多关系通常通过中间表实现。
@@ -2868,12 +2858,28 @@ CREATE TABLE agent_tools (
 
 数据关系：
 
-| agents | agent_tools | tools |
-|---|---|---|
-| Agent A ──┐ | agent_id | tool_id |  |
-| ├──── 1 | | 101 ───── Search |  |
-| └──── 1 | | 102 ───── Python |  |
-| Agent B ─────── 2 | | 101 ───── Search |  |
+```mermaid
+flowchart LR
+    subgraph Agents["agents"]
+        A1["Agent A（id = 1）"]
+        A2["Agent B（id = 2）"]
+    end
+    subgraph AgentTools["agent_tools"]
+        R1["agent_id = 1<br/>tool_id = 101"]
+        R2["agent_id = 1<br/>tool_id = 102"]
+        R3["agent_id = 2<br/>tool_id = 101"]
+    end
+    subgraph Tools["tools"]
+        T1["Search（id = 101）"]
+        T2["Python（id = 102）"]
+    end
+    A1 --> R1
+    A1 --> R2
+    A2 --> R3
+    R1 --> T1
+    R2 --> T2
+    R3 --> T1
+```
 
 中间表不仅可以保存关联关系，还可以保存关系本身的属性：
 
@@ -3650,11 +3656,10 @@ agent_id  = 001
 
 ```mermaid
 flowchart TD
-    n1["Agent："]
-    n2["Run："]
-    n3["联合外键检查 拒绝写入"]
-    n1 --> n2
-    n2 --> n3
+    A["Agent：tenant_id = A，id = 001"] --> R["Run：tenant_id = B，agent_id = 001"]
+    R --> C{"联合外键 (tenant_id, agent_id) 是否匹配"}
+    C -->|"匹配"| OK["允许写入"]
+    C -->|"不匹配"| X["拒绝写入"]
 ```
 
 这种设计不仅保证表之间存在关联，还保证关联对象属于同一个租户。
@@ -3687,13 +3692,10 @@ Agent 执行、批量评测、在线判题、文档入库都属于具有生命�
 
 ```mermaid
 flowchart TD
-    n1["PENDING"]
-    n2["RUNNING"]
-    n3["/ \"]
-    n4["SUCCEEDED FAILED CANCELLED"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    n1["PENDING"] --> n2["RUNNING"]
+    n2 --> n3["SUCCEEDED"]
+    n2 --> n4["FAILED"]
+    n2 --> n5["CANCELLED"]
 ```
 
 如果支持重试：
@@ -3750,13 +3752,9 @@ pending   ✓ running   ✓ unknown_x ×
 
 ```mermaid
 flowchart TD
-    n1["状态转换合法："]
-    n2["pending running ✓"]
-    n3["running succeeded ✓"]
-    n4["succeeded pending ×"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    n1["状态转换校验"] --> n2["pending → running ✓"]
+    n1 --> n3["running → succeeded ✓"]
+    n1 --> n4["succeeded → pending ×"]
 ```
 
 CHECK 约束可以检查状态值是否合法，但无法直接通过普通行级 CHECK 判断旧状态到新状态的转换是否合法。
@@ -4770,13 +4768,12 @@ TID（Tuple Identifier）用于定位堆表中的元组位置，包含数据块�
 
 ```mermaid
 flowchart TD
-    n1["MySQL InnoDB："]
-    n2["普通索引 主键索引 完整数据"]
-    n3["PostgreSQL："]
-    n4["索引 TID 堆表数据"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    subgraph MySQL["MySQL InnoDB"]
+        M1["普通索引"] --> M2["主键值"] --> M3["聚簇索引中的完整数据"]
+    end
+    subgraph PG["PostgreSQL"]
+        P1["索引"] --> P2["TID"] --> P3["堆表中的完整数据"]
+    end
 ```
 
 PostgreSQL 也提供 `CLUSTER` 命令，可以按照指定索引重新组织表数据，但后续写入不会持续自动维持这种物理排序。
@@ -5003,13 +5000,12 @@ WHERE agent_id = 1001;
 
 ```mermaid
 flowchart TD
-    n1["普通索引查询："]
-    n2["索引 数据表 返回结果"]
-    n3["覆盖索引查询："]
-    n4["索引 直接返回结果"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    subgraph Normal["普通索引查询"]
+        N1["索引"] --> N2["回表访问数据表"] --> N3["返回结果"]
+    end
+    subgraph Covering["覆盖索引查询"]
+        C1["索引"] --> C2["直接返回结果"]
+    end
 ```
 
 覆盖索引可以显著减少数据页访问次数。
@@ -5148,23 +5144,17 @@ GIN（Generalized Inverted Index）特别适合一个字段包含多个可检索
 
 ```mermaid
 flowchart TD
-    n1["原始文档："]
-    n2["Doc1：Redis PostgreSQL"]
-    n3["Doc2：Redis Python"]
-    n4["Doc3：PostgreSQL Agent"]
-    n5["倒排索引："]
-    n6["Redis Doc1, Doc2"]
-    n7["PostgreSQL Doc1, Doc3"]
-    n8["Python Doc2"]
-    n9["Agent Doc3"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
+    subgraph Docs["原始文档"]
+        D1["Doc1：Redis PostgreSQL"]
+        D2["Doc2：Redis Python"]
+        D3["Doc3：PostgreSQL Agent"]
+    end
+    subgraph Inverted["倒排索引"]
+        I1["Redis → Doc1, Doc2"]
+        I2["PostgreSQL → Doc1, Doc3"]
+        I3["Python → Doc2"]
+        I4["Agent → Doc3"]
+    end
 ```
 
 传统索引主要通过字段值定位记录，倒排索引则可以通过字段内部包含的元素定位记录。
@@ -5246,15 +5236,11 @@ AI 应用中常见的向量索引 HNSW、IVFFlat，则可以通过 PostgreSQL �
 
 ```mermaid
 flowchart TD
-    n1["普通业务查询 B-tree"]
-    n2["关键词与JSON查询 GIN"]
-    n3["海量时间日志 BRIN"]
-    n4["地理空间查询 GiST"]
-    n5["向量相似度检索 pgvector HNSW / IVFFlat"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    ROOT["按查询场景选择索引"] --> n1["普通业务查询：B-tree"]
+    ROOT --> n2["关键词与 JSON 查询：GIN"]
+    ROOT --> n3["海量时间日志：BRIN"]
+    ROOT --> n4["地理空间查询：GiST"]
+    ROOT --> n5["向量相似度检索：pgvector HNSW / IVFFlat"]
 ```
 
 向量索引将在第七阶段与 Qdrant 的检索方案一起学习。
@@ -5840,15 +5826,12 @@ LIMIT 20 OFFSET 100000;
 
 ```mermaid
 flowchart TD
-    n1["第1页："]
-    n2["扫描20条 返回20条"]
-    n3["深分页："]
-    n4["扫描并跳过100000条"]
-    n5["返回20条"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    subgraph Page1["第 1 页"]
+        A1["扫描 20 条"] --> A2["返回 20 条"]
+    end
+    subgraph Deep["深分页（OFFSET 100000）"]
+        B1["扫描并跳过 100000 条"] --> B2["返回 20 条"]
+    end
 ```
 
 即使存在索引，数据库通常也需要遍历并跳过 OFFSET 对应的记录。
@@ -6967,17 +6950,14 @@ PostgreSQL 的 Repeatable Read 基于快照隔离，可以避免脏读、不可�
 
 ```mermaid
 flowchart TD
-    n1["实际执行："]
-    n2["事务A"]
-    n3["事务B"]
-    n4["事务C"]
-    n5["最终效果等价于："]
-    n6["事务A 事务B 事务C"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    subgraph Actual["实际并发执行"]
+        A1["事务A"]
+        A2["事务B"]
+        A3["事务C"]
+    end
+    subgraph Equivalent["最终效果等价于某种串行顺序"]
+        S1["事务A"] --> S2["事务B"] --> S3["事务C"]
+    end
 ```
 
 PostgreSQL 使用 SSI（Serializable Snapshot Isolation，可串行化快照隔离），在快照隔离基础上检测危险的事务读写依赖关系，必要时中止某个事务，要求应用重新执行。
@@ -7041,19 +7021,12 @@ MVCC 的解决思路是：**为同一条逻辑记录保留多个数据版本，�
 
 ```mermaid
 flowchart TD
-    n1["同一条逻辑记录"]
-    n2["版本V1：balance = 1000"]
-    n3["版本V2：balance = 800"]
-    n4["版本V3：balance = 600"]
-    n5["事务A的快照 读取V1"]
-    n6["事务B的快照 读取V2"]
-    n7["事务C的快照 读取V3"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    R["同一条逻辑记录"] --> V1["版本V1：balance = 1000"]
+    V1 --> V2["版本V2：balance = 800"]
+    V2 --> V3["版本V3：balance = 600"]
+    S1["事务A的快照"] -->|"读取"| V1
+    S2["事务B的快照"] -->|"读取"| V2
+    S3["事务C的快照"] -->|"读取"| V3
 ```
 
 这样，普通读取操作就可以与写入操作并发执行。
@@ -7184,17 +7157,14 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["事务100：已提交"]
-    n2["事务101：正在运行"]
-    n3["事务102：已提交"]
-    n4["事务103：正在运行"]
-    n5["建立快照"]
-    n6["快照记录活跃事务及事务ID边界"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    subgraph TX["快照建立时的事务状态"]
+        T1["事务100：已提交"]
+        T2["事务101：正在运行"]
+        T3["事务102：已提交"]
+        T4["事务103：正在运行"]
+    end
+    TX --> S["建立快照"]
+    S --> R["快照记录活跃事务及事务ID边界"]
 ```
 
 读取数据时，数据库判断：
@@ -7285,10 +7255,10 @@ MySQL InnoDB 与 PostgreSQL 的主要区别在于历史版本的存储位置。
 
 InnoDB 的聚簇索引记录保存当前版本，历史版本可以通过 Undo Log 中的信息重建。
 
-| balance = 600 |
-|---|
-| DB_TRX_ID = 300 |
-|  |
+```mermaid
+flowchart LR
+    CUR["聚簇索引当前记录<br/>balance = 600<br/>DB_TRX_ID = 300"] -->|"DB_ROLL_PTR"| UNDO["Undo Log 中的历史版本"]
+```
 
 InnoDB 记录中的重要隐藏字段：
 
@@ -7615,13 +7585,10 @@ CAS 是比较并交换的思想。
 
 ```mermaid
 flowchart TD
-    n1["Expected Value：期望旧值"]
-    n2["New Value：准备写入的新值"]
-    n3["实际值等于期望值 更新"]
-    n4["实际值不等于期望值 放弃或重试"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    n1["Expected Value：期望旧值"] --> n3{"当前实际值是否等于期望值"}
+    n2["New Value：准备写入的新值"] --> n3
+    n3 -->|"是"| n4["写入新值（更新成功）"]
+    n3 -->|"否"| n5["放弃或重试"]
 ```
 
 数据库中的版本号条件更新与 CAS 思想非常相似。
@@ -7936,13 +7903,9 @@ FOR UPDATE SKIP LOCKED;
 
 ```mermaid
 flowchart TD
-    n1["任务队列"]
-    n2["Task 001 Worker A 已锁定"]
-    n3["Task 002 Worker B 跳过001，领取002"]
-    n4["Task 003 Worker C 跳过前两项，领取003"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    Q["任务队列"] --> T1["Task 001：Worker A 已锁定"]
+    Q --> T2["Task 002：Worker B 跳过 001，领取 002"]
+    Q --> T3["Task 003：Worker C 跳过前两项，领取 003"]
 ```
 
 这样多个 Worker 就可以并发领取不同任务。
@@ -8635,10 +8598,10 @@ Agent 项目经常需要存储较大的数据，例如：
 
 PostgreSQL 使用 TOAST（The Oversized-Attribute Storage Technique）机制，对较大的字段进行压缩或行外存储。
 
-| id |
-|---|
-| status |
-| created_at |
+```mermaid
+flowchart LR
+    MAIN["主表行<br/>id / status / created_at"] -.->|"TOAST 指针"| TOAST["TOAST 行外存储<br/>大字段压缩或分片数据"]
+```
 
 这样可以让主表保持相对紧凑，并在需要时读取大型字段。
 
@@ -8729,11 +8692,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["修改数据A Page 10"]
-    n2["修改数据B Page 500"]
-    n3["修改数据C Page 1024"]
-    n1 --> n2
-    n2 --> n3
+    TX["一个事务修改三条记录"] --> P1["Page 10：修改数据A"]
+    TX --> P2["Page 500：修改数据B"]
+    TX --> P3["Page 1024：修改数据C"]
 ```
 
 如果每次事务提交都必须立即写入所有修改的数据页，就可能产生大量分散的 I/O。
@@ -8741,12 +8702,8 @@ flowchart TD
 WAL 则主要按照顺序追加日志：
 
 ```mermaid
-flowchart TD
-    n1["WAL文件："]
-    n2["[修改A][修改B][修改C][COMMIT]"]
-    n3["顺序追加"]
-    n1 --> n2
-    n2 --> n3
+flowchart LR
+    W["WAL 文件（顺序追加）"] --> R1["修改A"] --> R2["修改B"] --> R3["修改C"] --> C["COMMIT"]
 ```
 
 通过 WAL 可以：
@@ -9183,15 +9140,13 @@ WHERE id = 1001;
 
 ```mermaid
 flowchart TD
-    n1["普通更新："]
-    n2["旧元组 新元组"]
-    n3["维护索引"]
-    n4["HOT更新："]
-    n5["索引 原位置 同页新版本"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    subgraph Normal["普通更新"]
+        N1["旧元组"] --> N2["新元组"]
+        N2 --> N3["为新元组维护索引条目"]
+    end
+    subgraph HOT["HOT 更新（索引字段未变化且同页有空间）"]
+        H1["索引仍指向原位置"] --> H2["同页新版本元组"]
+    end
 ```
 
 这可以降低索引维护和写入开销。[[PostgreSQL: Documentation: 18: 66.7. Heap-Only Tuples (HOT)](https://www.postgresql.org/docs/18/storage-hot.html)]
@@ -9246,13 +9201,9 @@ Redis 主要使用事件驱动的网络模型，而 PostgreSQL 传统上采用�
 
 ```mermaid
 flowchart TD
-    n1["FastAPI 客户端A Backend Process A"]
-    n2["FastAPI 客户端B Backend Process B"]
-    n3["FastAPI 客户端C Backend Process C"]
-    n4["Shared Buffers"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    C1["FastAPI 客户端A<br/>Backend Process A"] --> SB["Shared Buffers"]
+    C2["FastAPI 客户端B<br/>Backend Process B"] --> SB
+    C3["FastAPI 客户端C<br/>Backend Process C"] --> SB
 ```
 
 每个普通客户端数据库连接通常对应一个 PostgreSQL 后端进程。
@@ -9335,7 +9286,7 @@ flowchart TD
     n4["异步同步至从库"]
     n1 --> n2
     n2 --> n3
-    n3 --> n4
+    n2 --> n4
 ```
 
 优点是事务提交延迟较低，缺点是主库故障时，尚未同步到从库的数据可能丢失。
@@ -9419,15 +9370,13 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["物理复制："]
-    n2["Primary WAL记录 Standby"]
-    n3["逻辑复制："]
-    n4["Primary 逻辑解码 INSERT / UPDATE / DELETE事件"]
-    n5["目标数据库或系统"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    subgraph Physical["物理复制"]
+        P1["Primary"] -->|"WAL 记录"| P2["Standby 重放 WAL"]
+    end
+    subgraph Logical["逻辑复制"]
+        L1["Primary"] --> L2["逻辑解码"]
+        L2 -->|"INSERT / UPDATE / DELETE 事件"| L3["目标数据库或系统"]
+    end
 ```
 
 | 对比维度 | 物理复制 | 逻辑复制 |
@@ -9565,19 +9514,14 @@ PITR 是数据库灾难恢复中非常重要的能力，需要基础物理备份
 
 ```mermaid
 flowchart TD
-    n1["正常状态："]
-    n2["FastAPI Primary A"]
-    n3["Standby B"]
-    n4["故障状态："]
-    n5["FastAPI Primary A ×"]
-    n6["Standby B 提升为主库"]
-    n7["FastAPI Primary B"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    subgraph Normal["正常状态"]
+        N1["FastAPI"] --> N2["Primary A"]
+        N2 --> N3["Standby B"]
+    end
+    subgraph Failover["故障状态"]
+        F1["Primary A ×"] --> F2["Standby B 提升为主库"]
+        F2 --> F3["FastAPI 连接 Primary B"]
+    end
 ```
 
 PostgreSQL 本身提供复制和备用节点提升能力，自动故障检测、选主、客户端路由和防脑裂通常需要额外的协调机制。
@@ -9729,13 +9673,9 @@ progress = 100
 
 ```mermaid
 flowchart TD
-    n1["Agent Worker"]
-    n2["实时进度 Redis Hash"]
-    n3["关键阶段变化 PostgreSQL"]
-    n4["最终结果与证据 PostgreSQL"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    W["Agent Worker"] --> R["实时进度 → Redis Hash"]
+    W --> P1["关键阶段变化 → PostgreSQL"]
+    W --> P2["最终结果与证据 → PostgreSQL"]
 ```
 
 将高频、可重建的临时状态与需要可靠持久化的业务状态分离。
@@ -10335,15 +10275,11 @@ postgresql+psycopg://user:password@localhost:5432/agenthub
 
 ```mermaid
 flowchart TD
-    n1["postgresql 数据库类型"]
-    n2["psycopg 数据库驱动"]
-    n3["localhost 数据库地址"]
-    n4["5432 数据库端口"]
-    n5["agenthub 数据库名称"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    URL["postgresql+psycopg://user:password@localhost:5432/agenthub"] --> T["postgresql：数据库类型"]
+    URL --> D["psycopg：数据库驱动"]
+    URL --> H["localhost：数据库地址"]
+    URL --> P["5432：数据库端口"]
+    URL --> N["agenthub：数据库名称"]
 ```
 
 创建 Engine 时，通常不会立即建立全部数据库连接，而是在实际需要时建立连接。
@@ -10960,15 +10896,12 @@ session.commit()
 
 ```mermaid
 flowchart TD
-    n1["Unit of Work"]
-    n2["INSERT 新对象"]
-    n3["UPDATE 已修改对象"]
-    n4["DELETE 已删除对象"]
-    n5["根据关联关系组织执行顺序"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    U["Unit of Work"] --> I["INSERT 新对象"]
+    U --> UP["UPDATE 已修改对象"]
+    U --> D["DELETE 已删除对象"]
+    I --> O["根据关联关系组织执行顺序"]
+    UP --> O
+    D --> O
 ```
 
 这就是 ORM 自动追踪对象变化的基础。
@@ -11024,13 +10957,11 @@ with SessionLocal.begin() as session:
 
 ```mermaid
 flowchart TD
-    n1["进入上下文 创建Session和事务"]
-    n2["正常退出 commit"]
-    n3["发生异常 rollback"]
-    n4["最后 close"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    n1["进入上下文：创建 Session 和事务"] --> n2{"代码块是否正常退出"}
+    n2 -->|"正常"| n3["commit 提交事务"]
+    n2 -->|"异常"| n4["rollback 回滚事务"]
+    n3 --> n5["关闭 Session"]
+    n4 --> n5
 ```
 
 也可以在已有 Session 上显式开启事务：
@@ -11172,21 +11103,15 @@ async def create_agent(name):
 
 ```mermaid
 flowchart TD
-    n1["同步模式："]
-    n2["线程A 查询数据库 阻塞等待 获得结果"]
-    n3["异步模式："]
-    n4["协程A 查询数据库 await等待"]
-    n5["执行协程B"]
-    n6["执行协程C"]
-    n7["数据库返回结果"]
-    n8["恢复协程A"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    subgraph Sync["同步模式"]
+        S1["线程A 查询数据库"] --> S2["阻塞等待"] --> S3["获得结果"]
+    end
+    subgraph Async["异步模式"]
+        A1["协程A 查询数据库"] --> A2["await 等待"]
+        A2 --> A3["事件循环执行协程B、协程C"]
+        A3 --> A4["数据库返回结果"]
+        A4 --> A5["恢复协程A"]
+    end
 ```
 
 异步数据库访问可以提高应用在 I/O 等待期间的资源利用率。
@@ -11466,10 +11391,12 @@ flowchart TD
 
 连接池通过预留和复用数据库连接，降低这种成本。
 
-| Connection 1 |
-|---|
-| Connection 2 |
-| Connection 3 |
+```mermaid
+flowchart LR
+    POOL["连接池（预留并复用连接）"] --> C1["Connection 1"]
+    POOL --> C2["Connection 2"]
+    POOL --> C3["Connection 3"]
+```
 
 ##### 2. SQLAlchemy 连接池参数
 
@@ -13190,13 +13117,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["文档1 模型B向量"]
-    n2["文档2 模型B向量"]
-    n3["文档3 模型A向量"]
-    n4["文档4 模型A向量"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    subgraph Index["同一个索引中混用不同模型的向量"]
+        D1["文档1：模型B向量"]
+        D2["文档2：模型B向量"]
+        D3["文档3：模型A向量"]
+        D4["文档4：模型A向量"]
+    end
 ```
 
 不同模型生成的向量可能属于不同的语义空间，混合使用会破坏检索质量。
@@ -13529,13 +13455,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["原始执行轨迹"]
-    n2["已保存执行证据"]
-    n3["Scorer V1 0.82"]
-    n4["Scorer V2 0.87"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    n1["原始执行轨迹"] --> n2["已保存执行证据"]
+    n2 --> n3["Scorer V1：0.82"]
+    n2 --> n4["Scorer V2：0.87（基于同一份历史证据重新评分）"]
 ```
 
 评分表可以包含：
@@ -13801,16 +13723,11 @@ CREATE TABLE processed_events (
 
 ```mermaid
 flowchart TD
-    n1["登记event_id"]
-    n2["已处理过 跳过重复业务操作"]
-    n3["首次处理"]
-    n4["执行业务数据库修改"]
-    n5["统一提交事务"]
-    n6["ACK消息"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    n1["登记event_id"] --> n2{"该 event_id 是否已处理过"}
+    n2 -->|"是"| n3["跳过重复业务操作"]
+    n2 -->|"否"| n4["首次处理：执行业务数据库修改"]
+    n4 --> n5["统一提交事务"]
+    n3 --> n6["ACK 消息"]
     n5 --> n6
 ```
 
@@ -14620,11 +14537,9 @@ id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY
 
 ```mermaid
 flowchart TD
-    n1["事务A获取ID 101 提交"]
-    n2["事务B获取ID 102 回滚"]
-    n3["事务C获取ID 103 提交"]
-    n1 --> n2
-    n2 --> n3
+    S["Sequence 连续分配 ID"] --> A["事务A：获取 ID 101，提交"]
+    S --> B["事务B：获取 ID 102，回滚"]
+    S --> C["事务C：获取 ID 103，提交"]
 ```
 
 最终记录可能只有 101 和 103。
@@ -14673,15 +14588,9 @@ PostgreSQL 可以通过 BitmapAnd 将两个索引的结果组合起来。
 
 ```mermaid
 flowchart TD
-    n1["tenant_id索引 匹配位置A"]
-    n2["\"]
-    n3["BitmapAnd 访问堆表"]
-    n4["/"]
-    n5["status索引 匹配位置B"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    I1["tenant_id 索引：匹配位置A"] --> BA["BitmapAnd：合并位图"]
+    I2["status 索引：匹配位置B"] --> BA
+    BA --> H["访问堆表并返回结果"]
 ```
 
 MySQL 也存在 Index Merge 等索引合并机制。
@@ -14989,13 +14898,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["正向操作："]
-    n2["预留额度 创建工单 发送通知"]
-    n3["补偿操作："]
-    n4["释放额度 撤销工单"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    subgraph Forward["正向操作"]
+        F1["预留额度"] --> F2["创建工单"] --> F3["发送通知"]
+    end
+    subgraph Comp["补偿操作（失败时反向执行）"]
+        C1["撤销工单"] --> C2["释放额度"]
+    end
 ```
 
 补偿是一个新的业务操作，而不是数据库内部的 ROLLBACK。
@@ -15239,13 +15147,12 @@ PostgreSQL 则采用堆表结构，主键索引和普通索引都与表数据分
 
 ```mermaid
 flowchart TD
-    n1["MySQL二级索引："]
-    n2["索引 主键 聚簇索引中的完整记录"]
-    n3["PostgreSQL索引："]
-    n4["索引 TID 堆表中的元组"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    subgraph MySQL["MySQL InnoDB"]
+        M1["二级索引"] --> M2["主键值"] --> M3["聚簇索引中的完整记录"]
+    end
+    subgraph PG["PostgreSQL"]
+        P1["索引"] --> P2["TID"] --> P3["堆表中的元组"]
+    end
 ```
 
 #### Q13. 什么是回表、覆盖索引和索引条件下推？

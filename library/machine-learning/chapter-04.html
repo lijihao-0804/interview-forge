@@ -276,14 +276,20 @@
 </code></pre></div>
 <p>对应数学公式：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="score=0.8times0.6+0.5times0.3+0.1times0.1"><mrow><mi>score</mi><mo>=</mo><mn>0.8</mn><mo>×</mo><mn>0.6</mn><mo>+</mo><mn>0.5</mn><mo>×</mo><mn>0.3</mn><mo>+</mo><mn>0.1</mn><mo>×</mo><mn>0.1</mn></mrow></math></span></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["输入特征 模型权重"]
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    n1["输入特征与模型权重"]
     n2["x1 × w1"]
-    n3["x2 × w2 求和 风险分数"]
+    n3["x2 × w2"]
     n4["x3 × w3"]
+    n5["求和"]
+    n6["风险分数"]
     n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1 --&gt; n3
+    n1 --&gt; n4
+    n2 --&gt; n5
+    n3 --&gt; n5
+    n4 --&gt; n5
+    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>不同特征具有不同权重，模型可以学习哪些信息更加重要。</p>
 <p>最简单的线性模型就是：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="hat y=x· w+b"><mrow><mover><mrow></mrow><mo>^</mo></mover><mi>y</mi><mo>=</mo><mi>x</mi><mo>·</mo><mspace width=".18em"/><mi>w</mi><mo>+</mo><mi>b</mi></mrow></math></span></p>
@@ -541,22 +547,14 @@ QKᵀ：(128, 128)
  [14 25 36]]
 </code></pre></div>
 <p>虽然 X 和 b 的维度不完全相同，但 NumPy 可以自动按照广播规则完成运算。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["原始矩阵 X 向量 b"]
-    n2["[1 2 3] [10 20 30]"]
-    n3["[4 5 6]"]
-    n4["逻辑上相当于："]
-    n5["[1 2 3] + [10 20 30]"]
-    n6["[4 5 6] [10 20 30]"]
-    n7["[11 22 33]"]
-    n8["[14 25 36]"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">原始矩阵 X：                向量 b：
+[1 2 3]                     [10 20 30]
+[4 5 6]
+
+逻辑上相当于：
+[1 2 3] + [10 20 30]        [11 22 33]
+[4 5 6]   [10 20 30]        [14 25 36]
+</code></pre></div>
 <p>广播机制通常不需要实际复制所有数据。</p>
 <p>其基本规则是：从最后一个维度开始比较，对应维度必须相等，或者其中一个为 1，缺失维度视为 1。</p>
 <p>例如：</p>
@@ -1071,7 +1069,8 @@ b ←────●────→ a
     n3["丢包率差值² = 0.7921"]
     n4["RTT 几乎主导整个距离"]
     n1 --&gt; n2
-    n2 --&gt; n3
+    n1 --&gt; n3
+    n2 --&gt; n4
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这可能不是我们希望得到的结果。</p>
 <p>因此需要进行特征缩放。</p>
@@ -1373,10 +1372,14 @@ b ←────●────→ a
     n6["其他多个维度"]
     n7["由大量维度共同表示"]
     n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
+    n1 --&gt; n3
+    n1 --&gt; n4
+    n1 --&gt; n5
+    n1 --&gt; n6
+    n2 --&gt; n7
+    n3 --&gt; n7
+    n4 --&gt; n7
+    n5 --&gt; n7
     n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这种表示方式叫分布式表示（Distributed Representation）。</p>
 <h5 id="3-one-hot-embedding">3. One-Hot 与 Embedding 的区别</h5>
@@ -1432,18 +1435,36 @@ b ←────●────→ a
 </table>
 <h5 id="4-embedding">4. Embedding 层究竟是什么？</h5>
 <p>在神经网络中，一个最基础的 Embedding 层，本质上可以理解为一张可训练的向量查找表。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Token ID Embedding矩阵"]
-    n2["0 [0.1, 0.2, 0.3]"]
-    n3["1 [0.4, 0.5, 0.6]"]
-    n4["2 [0.7, 0.8, 0.9]"]
-    n5["3 [0.2, 0.3, 0.4]"]
-    n6["4 [0.5, 0.6, 0.7]"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Token ID</th>
+<th>Embedding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>[0.1, 0.2, 0.3]</td>
+</tr>
+<tr>
+<td>1</td>
+<td>[0.4, 0.5, 0.6]</td>
+</tr>
+<tr>
+<td>2</td>
+<td>[0.7, 0.8, 0.9]</td>
+</tr>
+<tr>
+<td>3</td>
+<td>[0.2, 0.3, 0.4]</td>
+</tr>
+<tr>
+<td>4</td>
+<td>[0.5, 0.6, 0.7]</td>
+</tr>
+</tbody>
+</table>
 <p>代码：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
 <span class="kn">import</span> <span class="nn">torch.nn</span> <span class="k">as</span> <span class="nn">nn</span>
@@ -2177,27 +2198,6 @@ axis=0 │ 4  5  6 │
 <p>链路发生故障，并且 RTT 出现异常：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P(A,B)=801000=0.08"><mrow><mi>P</mi><mo>(</mo><mi>A</mi><mo>,</mo><mi>B</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mn>80</mn></mrow><mrow><mn>1000</mn></mrow></mfrac><mo>=</mo><mn>0.08</mn></mrow></math></span></p>
 <p>也就是说，在所有链路观测中，故障和 RTT 异常同时发生的比例为 8%。</p>
-<table>
-<thead>
-<tr>
-<th>20</th>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td>80</td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
 <p>联合概率不仅可以用于两个变量，也可以用于多个变量：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="P(X_1,X_2,X_3,ldots,X_n)"><mrow><mi>P</mi><mo>(</mo><msub><mi>X</mi><mn>1</mn></msub><mo>,</mo><msub><mi>X</mi><mn>2</mn></msub><mo>,</mo><msub><mi>X</mi><mn>3</mn></msub><mo>,</mo><mi mathvariant="normal">ldots</mi><mo>,</mo><msub><mi>X</mi><mi>n</mi></msub><mo>)</mo></mrow></math></span></p>
 <p>例如，大语言模型对整个 Token 序列进行概率建模，本质上就涉及多个随机变量的联合概率。</p>
@@ -2629,14 +2629,10 @@ X = 98.5ms
 </tr>
 </tbody>
 </table>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["概率"]
-    n2["█ █ █ █ █ █"]
-    n3["X"]
-    n4["1 2 3 4 5 6"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">概率
+1/6  █  █  █  █  █  █
+     1  2  3  4  5  6   X
+</code></pre></div>
 <p>这就是一种离散均匀分布。</p>
 <p>而实际网络 RTT 的概率分布可能更接近：</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">概率密度
@@ -2748,7 +2744,7 @@ X = 98.5ms
     n4["有限观测数据"]
     n5["样本均值 Mean"]
     n1 --&gt; n2
-    n2 --&gt; n3
+    n1 --&gt; n3
     n3 --&gt; n4
     n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>我们通常不知道真实数据分布，因此只能利用样本均值估计总体期望。</p>
@@ -2762,21 +2758,12 @@ X = 98.5ms
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="hat R(θ)= frac1Nsum_i=1^N L(f_θ(x_i),y_i)"><mrow><mover><mrow></mrow><mo>^</mo></mover><mi>R</mi><mo>(</mo><mo>θ</mo><mo>)</mo><mo>=</mo><mspace width=".18em"/><mfrac><mrow></mrow><mrow></mrow></mfrac><mn>1</mn><mi>N</mi><msup><msub><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow></msub><mrow><mi>N</mi></mrow></msup><mspace width=".18em"/><mi>L</mi><mo>(</mo><msub><mi>f</mi><mo>θ</mo></msub><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>)</mo><mo>,</mo><msub><mi>y</mi><mi>i</mi></msub><mo>)</mo></mrow></math></span></p>
 <p>这称为经验风险（Empirical Risk）。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["理想情况："]
-    n2["所有可能出现的数据"]
-    n3["计算期望损失"]
-    n4["寻找最优模型"]
-    n5["现实情况："]
-    n6["有限的训练数据"]
-    n7["计算平均训练损失"]
-    n8["寻找能够泛化的模型"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph A["理想情况"]
+        a1["所有可能出现的数据"] --&gt; a2["计算期望损失"] --&gt; a3["寻找最优模型"]
+    end
+    subgraph B["现实情况"]
+        b1["有限的训练数据"] --&gt; b2["计算平均训练损失"] --&gt; b3["寻找能够泛化的模型"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这也解释了为什么训练损失很低，不代表模型在现实世界中的损失也一定很低。</p>
 <h5 id="662-variance">6.6.2 方差（Variance）</h5>
 <p>仅仅知道平均值是不够的。</p>
@@ -2962,7 +2949,7 @@ y
     n2["冰淇淋销量增加"]
     n3["空调用电量增加"]
     n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>冰淇淋销量与空调用电量可能高度相关，但并不意味着吃冰淇淋导致了空调用电量增加。</p>
 <p>它们可能受到共同因素的影响。</p>
 <p>这就是为什么机器学习模型发现的统计规律，不一定等同于真实的物理机制或因果机制。</p>
@@ -3211,14 +3198,12 @@ X3：Loss
 <p>均匀分布表示在给定范围内，没有哪个位置的概率密度比其他位置更高。</p>
 <p>例如连续均匀分布：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="X∼ U(0,1)"><mrow><mi>X</mi><mo>∼</mo><mspace width=".18em"/><mi>U</mi><mo>(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>)</mo></mrow></math></span></p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["概率密度"]
-    n2["1"]
-    n3["0 x"]
-    n4["0 1"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">概率密度
+ 1 ┌──────────┐
+   │          │
+ 0 └──────────┘
+   0          1   x
+</code></pre></div>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
 </code></pre></div>
 <p>均匀分布经常用于随机采样、随机初始化参数和超参数搜索。</p>
@@ -3539,11 +3524,10 @@ T1、T2：等待时间
 <p>此时数据 <span class="plain-math" aria-label="D">D</span> 已经固定，参数 <span class="math-inline-wrap"><math class="math-inline" aria-label="θ"><mrow><mo>θ</mo></mrow></math></span> 是待确定的变量。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["概率："]
-    n2["固定模型参数 研究可能产生的数据"]
+    n2["固定模型参数，研究可能产生的数据"]
     n3["似然："]
-    n4["固定观察数据 比较不同模型参数"]
+    n4["固定观察数据，比较不同模型参数"]
     n1 --&gt; n2
-    n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>虽然两者使用的是相同的数学表达式，但是研究对象不同。</p>
 <p>另外，似然函数本身不是参数上的概率分布，不能直接把似然值解释为某个参数为真的概率。</p>
@@ -3656,11 +3640,8 @@ T1、T2：等待时间
     n4["对数似然："]
     n5["log(0.1) + log(0.1) + ... + log(0.1)"]
     n6["数值更加稳定，方便计算"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1 --&gt; n2 --&gt; n3
+    n4 --&gt; n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="mf">0.1</span> <span class="o">**</span> <span class="mi">1000</span><span class="p">)</span>
@@ -3866,12 +3847,8 @@ Y = 0：链路正常
     n5["先验知识 + 观察数据"]
     n6["综合考虑先验与数据证据"]
     n7["得到后验最优参数"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1 --&gt; n2 --&gt; n3
+    n4 --&gt; n5 --&gt; n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="6103-beta">6.10.3 使用 Beta 分布作为硬币概率的先验</h5>
 <p>由于硬币正面概率 <span class="plain-math" aria-label="p">p</span> 只能位于 0～1，因此可以使用 Beta 分布作为先验。</p>
 <p>假设：</p>
@@ -3985,14 +3962,10 @@ Y = 0：链路正常
 <p>可以看到优化目标分成了两个部分：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["总体损失"]
-    n2["数据损失"]
-    n3["要求模型能够解释训练数据"]
-    n4["先验约束"]
-    n5["要求模型参数符合某些预期"]
+    n2["数据损失：要求模型能够解释训练数据"]
+    n3["先验约束：要求模型参数符合某些预期"]
     n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果我们假设模型权重服从以 0 为均值的独立高斯先验：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="w_i∼mathcal N(0,σ^2)"><mrow><msub><mi>w</mi><mi>i</mi></msub><mo>∼</mo><mrow></mrow><mi>N</mi><mo>(</mo><mn>0</mn><mo>,</mo><msup><mo>σ</mo><mn>2</mn></msup><mo>)</mo></mrow></math></span></p>
 <p>那么其负对数先验可以写成：</p>

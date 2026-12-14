@@ -314,15 +314,11 @@
 <div class="codehilite" data-lang="text"><pre><code class="language-text">postgresql+psycopg://user:password@localhost:5432/agenthub
 </code></pre></div>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["postgresql 数据库类型"]
-    n2["psycopg 数据库驱动"]
-    n3["localhost 数据库地址"]
-    n4["5432 数据库端口"]
-    n5["agenthub 数据库名称"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    URL["postgresql+psycopg://user:password@localhost:5432/agenthub"] --&gt; T["postgresql：数据库类型"]
+    URL --&gt; D["psycopg：数据库驱动"]
+    URL --&gt; H["localhost：数据库地址"]
+    URL --&gt; P["5432：数据库端口"]
+    URL --&gt; N["agenthub：数据库名称"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>创建 Engine 时，通常不会立即建立全部数据库连接，而是在实际需要时建立连接。</p>
 <p>Engine 一般在每个应用进程中长期复用。</p>
 <h5 id="2-connection">2. Connection</h5>
@@ -949,15 +945,12 @@
 <span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Unit of Work"]
-    n2["INSERT 新对象"]
-    n3["UPDATE 已修改对象"]
-    n4["DELETE 已删除对象"]
-    n5["根据关联关系组织执行顺序"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    U["Unit of Work"] --&gt; I["INSERT 新对象"]
+    U --&gt; UP["UPDATE 已修改对象"]
+    U --&gt; D["DELETE 已删除对象"]
+    I --&gt; O["根据关联关系组织执行顺序"]
+    UP --&gt; O
+    D --&gt; O</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这就是 ORM 自动追踪对象变化的基础。</p>
 <h5 id="6-orm">6. ORM 对象的状态</h5>
 <table>
@@ -1017,13 +1010,11 @@
 </code></pre></div>
 <p>行为：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["进入上下文 创建Session和事务"]
-    n2["正常退出 commit"]
-    n3["发生异常 rollback"]
-    n4["最后 close"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["进入上下文：创建 Session 和事务"] --&gt; n2{"代码块是否正常退出"}
+    n2 --&gt;|"正常"| n3["commit 提交事务"]
+    n2 --&gt;|"异常"| n4["rollback 回滚事务"]
+    n3 --&gt; n5["关闭 Session"]
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>也可以在已有 Session 上显式开启事务：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">session</span><span class="o">.</span><span class="n">begin</span><span class="p">():</span>
 
@@ -1157,21 +1148,15 @@
 <p><code>session.add()</code> 只是将对象加入 Session 管理，不需要立即进行网络 I/O，因此不需要 await。</p>
 <h5 id="4_1">4. 异步数据库访问的优势</h5>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["同步模式："]
-    n2["线程A 查询数据库 阻塞等待 获得结果"]
-    n3["异步模式："]
-    n4["协程A 查询数据库 await等待"]
-    n5["执行协程B"]
-    n6["执行协程C"]
-    n7["数据库返回结果"]
-    n8["恢复协程A"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph Sync["同步模式"]
+        S1["线程A 查询数据库"] --&gt; S2["阻塞等待"] --&gt; S3["获得结果"]
+    end
+    subgraph Async["异步模式"]
+        A1["协程A 查询数据库"] --&gt; A2["await 等待"]
+        A2 --&gt; A3["事件循环执行协程B、协程C"]
+        A3 --&gt; A4["数据库返回结果"]
+        A4 --&gt; A5["恢复协程A"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>异步数据库访问可以提高应用在 I/O 等待期间的资源利用率。</p>
 <p>它主要提高的是应用并发处理能力。单条 SQL 的执行速度仍然取决于数据库索引、执行计划、锁竞争和服务器资源。</p>
 <h5 id="5-asyncsession">5. AsyncSession 能否被多个协程共享？</h5>
@@ -1429,21 +1414,10 @@
     n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>大量请求会产生重复的连接建立和认证开销。</p>
 <p>连接池通过预留和复用数据库连接，降低这种成本。</p>
-<table>
-<thead>
-<tr>
-<th>Connection 1</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Connection 2</td>
-</tr>
-<tr>
-<td>Connection 3</td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    POOL["连接池（预留并复用连接）"] --&gt; C1["Connection 1"]
+    POOL --&gt; C2["Connection 2"]
+    POOL --&gt; C3["Connection 3"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="2-sqlalchemy">2. SQLAlchemy 连接池参数</h5>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">engine</span> <span class="o">=</span> <span class="n">create_async_engine</span><span class="p">(</span>
     <span class="n">DATABASE_URL</span><span class="p">,</span>

@@ -190,18 +190,24 @@ RTT 突然增加到 1000ms
 <p>特征工程的本质是将原始数据转换为更加适合模型学习的输入。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["原始数据"]
-    n2["特征编码：将类别转换为数值"]
-    n3["特征缩放：调整数值尺度"]
-    n4["特征构造：从原始数据提取新信息"]
-    n5["特征选择：删除冗余或无效特征"]
-    n6["特征提取：重新组合原始特征"]
-    n7["模型输入"]
+    n2["特征工程"]
+    n3["特征编码：将类别转换为数值"]
+    n4["特征缩放：调整数值尺度"]
+    n5["特征构造：从原始数据提取新信息"]
+    n6["特征选择：删除冗余或无效特征"]
+    n7["特征提取：重新组合原始特征"]
+    n8["模型输入"]
     n1 --&gt; n2
     n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n2 --&gt; n4
+    n2 --&gt; n5
+    n2 --&gt; n6
+    n2 --&gt; n7
+    n3 --&gt; n8
+    n4 --&gt; n8
+    n5 --&gt; n8
+    n6 --&gt; n8
+    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h4 id="21">2.1 类别特征编码</h4>
 <p>假设有三个类别：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="p">[</span><span class="s2">&quot;MEO&quot;</span><span class="p">,</span> <span class="s2">&quot;GEO&quot;</span><span class="p">,</span> <span class="s2">&quot;IGSO&quot;</span><span class="p">]</span>
@@ -209,31 +215,85 @@ RTT 突然增加到 1000ms
 <p>机器学习模型通常需要将其转换成数值。</p>
 <h5 id="ordinal-encoding">Ordinal Encoding：序数编码</h5>
 <p>例如：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["低 0"]
-    n2["中 1"]
-    n3["高 2"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>编码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>低</td>
+<td>0</td>
+</tr>
+<tr>
+<td>中</td>
+<td>1</td>
+</tr>
+<tr>
+<td>高</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
 <p>这种编码适合具有自然顺序的类别。</p>
 <p>但对于没有大小关系的类别，如果直接编码：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["MEO 0"]
-    n2["GEO 1"]
-    n3["IGSO 2"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>编码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MEO</td>
+<td>0</td>
+</tr>
+<tr>
+<td>GEO</td>
+<td>1</td>
+</tr>
+<tr>
+<td>IGSO</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
 <p>部分模型可能错误地认为 IGSO 大于 GEO，或者 IGSO 与 MEO 的距离更远。</p>
 <p>因此需要另一种方法。</p>
 <h5 id="one-hot-encoding">One-Hot Encoding：独热编码</h5>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["MEO GEO IGSO"]
-    n2["MEO 1 0 0"]
-    n3["GEO 0 1 0"]
-    n4["IGSO 0 0 1"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>MEO</th>
+<th>GEO</th>
+<th>IGSO</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MEO</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>GEO</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>IGSO</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
 <p>Python 实现：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sklearn.preprocessing</span> <span class="kn">import</span> <span class="n">OneHotEncoder</span>
 
@@ -362,9 +422,12 @@ RTT 突然增加到 1000ms
     n7["机器学习模型"]
     n1 --&gt; n2
     n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
+    n2 --&gt; n4
+    n2 --&gt; n5
+    n2 --&gt; n6
+    n3 --&gt; n7
+    n4 --&gt; n7
+    n5 --&gt; n7
     n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>传统机器学习中，特征构造非常重要，因为模型能否学到有效规律，很大程度上取决于输入是否包含足够的信息。</p>
 <h4 id="24">2.4 特征选择</h4>
@@ -729,9 +792,8 @@ Recall    = 6 / 10 = 60%
 
 <p>我们希望：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["TPR 尽可能高 真故障尽可能被检出"]
-    n2["FPR 尽可能低 正常状态尽可能不误报"]
-    n1 --&gt; n2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["TPR 尽可能高：真故障尽可能被检出"]
+    n2["FPR 尽可能低：正常状态尽可能不误报"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>因此，ROC 曲线越靠近左上角，模型通常具有越好的区分能力。</p>
 <h4 id="42-auc">4.2 AUC 是什么？</h4>
 <p>AUC（Area Under the Curve）表示曲线下面积。通常所说的分类 AUC 指 ROC-AUC。</p>
@@ -918,10 +980,14 @@ Recall    = 6 / 10 = 60%
 <p>先将所有类别的 TP、FP、FN 分别相加，然后统一计算 Precision、Recall 和 F1。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["类别A的 TP、FP、FN"]
-    n2["类别B的 TP、FP、FN 汇总 计算指标"]
+    n2["类别B的 TP、FP、FN"]
     n3["类别C的 TP、FP、FN"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n4["汇总 TP、FP、FN"]
+    n5["计算 Precision、Recall、F1"]
+    n1 --&gt; n4
+    n2 --&gt; n4
+    n3 --&gt; n4
+    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于普通单标签多分类任务，在统计全部类别时：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Micro-F1=Accuracy"><mrow><mi>Micro</mi><mtext>-</mtext><mi>F</mi><mn>1</mn><mo>=</mo><mi>Accuracy</mi></mrow></math></span></p>
 <h5 id="_3">三种方式的区别</h5>
@@ -1247,19 +1313,14 @@ Recall    = 6 / 10 = 60%
 <h5 id="_6">为什么时间序列不能随便随机划分？</h5>
 <p>如果模型使用未来的数据进行训练，再预测过去的数据，就可能出现未来信息泄漏。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["错误方式："]
-    n2["过去 未来"]
-    n3["训练 测试 训练 测试 训练"]
-    n4["时间序列交叉验证："]
-    n5["第1轮：[训练] [验证]"]
-    n6["第2轮：[ 训练 ] [验证]"]
-    n7["第3轮：[ 训练 ] [验证]"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph A["错误方式：随机打乱"]
+        a1["过去 未来"] --&gt; a2["训练 测试 训练 测试 训练"]
+    end
+    subgraph B["时间序列交叉验证"]
+        b1["第1轮：[训练] [验证]"]
+        b2["第2轮：[训练] [验证]"]
+        b3["第3轮：[训练] [验证]"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>因此应该按照时间顺序划分，保证训练数据位于验证数据之前。</p>
 <p>如果样本使用了重叠时间窗口或者未来一段时间作为标签，还需要避免训练与验证窗口之间发生信息重叠。</p>
 <h4 id="75">7.5 交叉验证能代替测试集吗？</h4>
@@ -1601,17 +1662,14 @@ A ●─────×──────● B
 <h4 id="113">11.3 分组泄漏</h4>
 <p>假设从同一次实验中获得了大量相似样本。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["实验A的数据 一部分训练，一部分测试"]
-    n2["实验B的数据 一部分训练，一部分测试"]
-    n1 --&gt; n2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    a["实验A的数据：一部分训练，一部分测试"]
+    b["实验B的数据：一部分训练，一部分测试"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果这些数据高度相似，测试集可能无法真实衡量模型在新实验中的泛化能力。</p>
 <p>更合理的方式可能是：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["实验A、B、C 训练集"]
-    n2["实验D 验证集"]
-    n3["实验E 测试集"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    n1["训练集：实验 A、B、C"]
+    n2["验证集：实验 D"]
+    n3["测试集：实验 E"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>是否需要分组划分，取决于模型实际需要泛化到什么对象。</p>
 <h4 id="114">11.4 测试集污染</h4>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -1619,11 +1677,8 @@ A ●─────×──────● B
     n2["测试集评估"]
     n3["根据测试结果修改超参数"]
     n4["重新测试"]
-    n5["不断重复"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1 --&gt; n2 --&gt; n3 --&gt; n4
+    n4 --&gt;|不断重复| n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果不断根据测试结果修改模型，测试集实际上就已经变成了验证集。</p>
 <p><strong>数据泄漏的核心判断标准：模型训练与选型过程中，是否使用了实际预测时不应该获得的信息，或者使用了本应独立的评估信息。</strong></p>
 <h3 id="_11">十二、无监督学习如何评估？</h3>

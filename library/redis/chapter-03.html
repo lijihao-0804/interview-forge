@@ -82,20 +82,21 @@ agent:session:001           {...}
 </table>
 <p>两者通常不是替代关系，而是配合使用。</p>
 <p>以 AgentHub 为例，可以采用以下架构：</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    API["FastAPI 后端"] --&gt; Redis["Redis"]
+    API --&gt; PG["PostgreSQL"]
+    API --&gt; Vec["向量数据库"]
+    Redis --&gt; R1["会话缓存"]
+    Redis --&gt; R2["接口限流"]
+    Redis --&gt; R3["临时状态"]
+    Redis --&gt; R4["任务队列"]
+    PG --&gt; P1["用户信息"]
+    PG --&gt; P2["评测结果"]
+    PG --&gt; P3["审批记录"]
+    PG --&gt; P4["执行证据"]
+    Vec --&gt; V1["文档向量"]
+    Vec --&gt; V2["知识检索"]
+    Vec --&gt; V3["相似度计算"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这里是可采用的设计方案，并不代表你当前的项目已经实现了这些 Redis 功能。</p>
 <p><strong>基本设计原则：重要业务数据交给持久化数据库，高频访问数据和临时状态可以交给 Redis。</strong></p>
 <h3 id="redis_1">二、Redis 为什么快？</h3>

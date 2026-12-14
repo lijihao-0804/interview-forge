@@ -53,7 +53,49 @@
 </code></pre></div>
 <p>就可能出现并发更新丢失。</p>
 <p>假设初始 count = 10：</p>
-<p>时间       请求 A          请求 B ────────────────────────────────── T1       读取 10 T2                      读取 10 T3       计算 11 T4                      计算 11 T5       写入 11 T6                      写入 11 ────────────────────────────────── 最终结果：11 正确结果：12</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>请求 A</th>
+<th>请求 B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>读取 10</td>
+<td></td>
+</tr>
+<tr>
+<td>T2</td>
+<td></td>
+<td>读取 10</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>计算 11</td>
+<td></td>
+</tr>
+<tr>
+<td>T4</td>
+<td></td>
+<td>计算 11</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>写入 11</td>
+<td></td>
+</tr>
+<tr>
+<td>T6</td>
+<td></td>
+<td>写入 11</td>
+</tr>
+</tbody>
+</table>
+<p>最终结果：11</p>
+<p>正确结果：12</p>
 <p>而使用 <code>INCR</code>：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["请求 A：INCR 11"]
@@ -444,13 +486,11 @@ EXEC
 <h5 id="1-lua">1. 为什么需要 Lua？</h5>
 <p>例如，扣减资源额度需要执行：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["读取剩余额度"]
-    n2["判断额度是否充足"]
-    n3["执行扣减"]
-    n4["返回结果"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["读取剩余额度"] --&gt; B{"额度是否充足？"}
+    B --&gt;|"充足"| C["执行扣减"]
+    C --&gt; D["返回扣减成功"]
+    B --&gt;|"不足"| E["拒绝扣减"]
+    E --&gt; F["返回失败"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Lua 可以将上述操作作为一个整体执行，避免其他客户端在判断与扣减之间修改数据。</p>
 <h5 id="2-lua">2. Lua 实现原子额度扣减</h5>
 <div class="codehilite" data-lang="lua"><pre><code class="language-lua"><span class="kd">local</span> <span class="n">quota</span> <span class="o">=</span> <span class="nb">tonumber</span><span class="p">(</span><span class="n">redis</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;GET&quot;</span><span class="p">,</span> <span class="n">KEYS</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="ow">or</span> <span class="s2">&quot;0&quot;</span><span class="p">)</span>
@@ -604,28 +644,12 @@ EXEC
 </code></pre></div>
 <p>它可以控制同一进程内的多个线程访问共享资源。</p>
 <p>但在实际后端部署中，通常存在多个进程，甚至多台服务器。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["FastAPI A"] --&gt; L["Redis 分布式锁"]
+    B["FastAPI B"] --&gt; L
+    C["FastAPI C"] --&gt; L
+    L --&gt; W["获取锁的实例"]
+    W --&gt; R["共享资源"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>每个进程内部的 Lock 相互独立，因此无法实现跨进程的互斥访问。</p>
 <p>分布式锁通过一个所有服务实例都能够访问的共享组件，实现跨进程、跨服务器的并发控制。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -694,7 +718,42 @@ EXEC
 </code></pre></div>
 <p>但这种写法存在误删其他 Worker 锁的风险。</p>
 <p>假设锁的过期时间是 10 秒：</p>
-<p>时间        Worker A              Worker B ────────────────────────────────────────────── 0s        获取锁，开始执行 10s        锁自动过期 11s                              获取新锁 12s        执行完成 13s        DEL 删除锁 ──────────────────────────────────────────────</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>Worker A</th>
+<th>Worker B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0s</td>
+<td>获取锁，开始执行</td>
+<td></td>
+</tr>
+<tr>
+<td>10s</td>
+<td>锁自动过期</td>
+<td></td>
+</tr>
+<tr>
+<td>11s</td>
+<td></td>
+<td>获取新锁</td>
+</tr>
+<tr>
+<td>12s</td>
+<td>执行完成</td>
+<td></td>
+</tr>
+<tr>
+<td>13s</td>
+<td>DEL 删除锁</td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>结果：Worker A 删除了 Worker B 的锁</p>
 <p>解决方法是为每次加锁生成唯一的身份标识，例如 UUID。</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">uuid</span>
@@ -765,53 +824,41 @@ EXEC
 <thead>
 <tr>
 <th>时间</th>
-<th>0s</th>
-<th>10s</th>
-<th>20s</th>
-<th>30s</th>
-<th>40s</th>
+<th>任务</th>
+<th>锁</th>
+<th>TTL</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>│</td>
-<td>│</td>
-<td>│</td>
-<td>│</td>
-<td>│</td>
-<td></td>
-</tr>
-<tr>
-<td>任务</td>
-<td>开始 ───────────────────────────────→</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>│</td>
-<td>│</td>
-<td>│</td>
-<td>│</td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>锁</td>
-<td>获取</td>
-<td>续期</td>
-<td>续期</td>
-<td>续期</td>
-<td></td>
-</tr>
-<tr>
-<td>TTL</td>
+<td>0s</td>
+<td>开始执行</td>
+<td>获取锁</td>
 <td>30s</td>
-<td>恢复30s</td>
-<td>恢复30s</td>
-<td>恢复30s</td>
-<td></td>
+</tr>
+<tr>
+<td>10s</td>
+<td>执行中</td>
+<td>续期</td>
+<td>恢复 30s</td>
+</tr>
+<tr>
+<td>20s</td>
+<td>执行中</td>
+<td>续期</td>
+<td>恢复 30s</td>
+</tr>
+<tr>
+<td>30s</td>
+<td>执行中</td>
+<td>续期</td>
+<td>恢复 30s</td>
+</tr>
+<tr>
+<td>40s</td>
+<td>继续执行</td>
+<td>—</td>
+<td>—</td>
 </tr>
 </tbody>
 </table>
@@ -889,18 +936,18 @@ EXEC
 <p>普通 Redis 分布式锁通常依赖一个主节点。如果主节点在锁尚未复制到从节点时发生故障，新主节点可能再次授予同一把锁。</p>
 <p>Redlock 是一种尝试通过多个独立 Redis 节点提高锁可靠性的算法。</p>
 <p>其基本思想是：</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    T["尝试获取同一把锁"] --&gt; R1["Redis1 ✓"]
+    T --&gt; R2["Redis2 ✓"]
+    T --&gt; R3["Redis3 ✓"]
+    T --&gt; R4["Redis4 ✗"]
+    T --&gt; R5["Redis5 ✗"]
+    R1 --&gt; M["在有效时间内获取多数节点的锁"]
+    R2 --&gt; M
+    R3 --&gt; M
+    M --&gt; S["加锁成功"]
+    R4 --&gt; F["未获取该节点锁，不影响多数派"]
+    R5 --&gt; F</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Redlock 的正确性依赖时间、故障模型等条件，业界对它是否适用于严格一致性场景存在争议。</p>
 <p>对于一般缓存重建、减少重复任务等场景，普通 Redis 锁通常已经足够；对于严格的资源所有权和关键业务写入，应结合数据库约束、Fencing Token 或具有更强一致性保证的协调服务。</p>
 <p>这部分掌握设计思想即可，不需要深入 Redlock 算法证明。</p>
@@ -944,20 +991,11 @@ EXEC
 </table>
 <h5 id="2-fixed-window">2. 固定窗口限流（Fixed Window）</h5>
 <p>假设每个用户每分钟最多调用 API 100 次。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>最大100次</td>
-<td>最大100次</td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    T0["12:00"] --&gt; W1["窗口1：最大 100 次"]
+    W1 --&gt; T1["12:01"]
+    T1 --&gt; W2["窗口2：最大 100 次"]
+    W2 --&gt; T2["12:02"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>每次请求到达后，将对应时间窗口的计数器加一。</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">time</span>
 
@@ -1001,22 +1039,38 @@ EXEC
 <p>固定窗口实现简单、内存开销低，适合普通用户接口限流。</p>
 <h5 id="3-sliding-window">3. 滑动窗口限流（Sliding Window）</h5>
 <p>滑动窗口统计的不是固定时间段，而是从当前时刻向前推一段时间内的请求数量。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    Now["当前时刻"] --&gt; W["最近 60 秒窗口：最多 100 次"]
+    W --&gt; Axis["时间轴：窗口随时间向前滑动"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>随着时间推移，窗口不断向前移动。</p>
+<p>Redis 可以使用 ZSet 实现精确的滑动窗口日志：</p>
+<p>Key：rate_limit:user:1001</p>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Member</th>
+<th>Score（请求时间戳）</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td></td>
+<td>request_001</td>
+<td>1001</td>
+</tr>
+<tr>
+<td>request_002</td>
+<td>1005</td>
+</tr>
+<tr>
+<td>request_003</td>
+<td>1020</td>
+</tr>
+<tr>
+<td>request_004</td>
+<td>1035</td>
 </tr>
 </tbody>
 </table>
-<p>随着时间推移，窗口不断向前移动。</p>
-<p>Redis 可以使用 ZSet 实现精确的滑动窗口日志：</p>
-<p>Key：rate_limit:user:1001</p>
-<p>Member          Score（请求时间戳） ───────────────────────────────── request_001     1001 request_002     1005 request_003     1020 request_004     1035</p>
 <p>每次请求到达时：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     A["删除窗口之外的历史记录"] --&gt; B["统计当前窗口中的请求数量"]
@@ -1046,21 +1100,11 @@ EXEC
 <p>滑动窗口相比固定窗口更加精确，但需要保存窗口内的请求记录，内存开销更高。</p>
 <h5 id="4-leaky-bucket">4. 漏桶算法（Leaky Bucket）</h5>
 <p>漏桶可以理解为一个容量有限、按照固定速率流出的桶。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    In["不均匀的请求流量"] --&gt; Full{"桶是否已满？"}
+    Full --&gt;|"否"| Q["进入请求队列（桶容量有限）"]
+    Q --&gt; Out["固定速率流出：10 个请求/秒"]
+    Full --&gt;|"是"| Rej["拒绝新请求"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>当请求数量过多，桶已经装满时，新请求会被拒绝。</p>
 <p>漏桶的核心目的是<strong>流量整形</strong>，将不均匀的输入流量转换为相对平稳的输出流量。</p>
 <p>例如，某个 Embedding 服务适合以稳定的速率处理任务，可以通过队列和固定处理速率实现类似效果。</p>
@@ -1251,15 +1295,12 @@ EXEC
 <h5 id="2-agent">2. 为什么 Agent 系统特别需要幂等性？</h5>
 <p>Agent 系统中可能出现以下情况：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Agent 调用工具"]
-    n2["工具执行成功"]
-    n3["网络超时，Agent 没有收到结果"]
-    n4["Agent 自动重试"]
-    n5["工具被重复执行"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["Agent 调用工具"] --&gt; B["工具执行成功"]
+    B --&gt; C{"Agent 是否收到结果？"}
+    C --&gt;|"收到"| D["正常结束"]
+    C --&gt;|"网络超时，未收到"| E["Agent 自动重试"]
+    E --&gt; F["工具被重复执行"]
+    F --&gt; G["可能产生重复副作用"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果工具只是查询天气，重复执行的影响通常较小。</p>
 <p>如果工具涉及发送邮件、提交工单、修改数据库、启动评测任务或者创建外部业务资源，就可能产生重复副作用。</p>
 <h5 id="3-redis">3. 使用 Redis 实现简单的防重复请求</h5>

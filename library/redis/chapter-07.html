@@ -24,24 +24,13 @@
 <h4 id="redis">一、Redis 的持久化机制</h4>
 <p>Redis 主要将数据保存在内存中，而内存具有易失性。如果 Redis 进程退出或者服务器断电，内存中的数据就可能丢失。</p>
 <p>持久化（Persistence）就是将内存中的数据保存到磁盘，使 Redis 重启后能够恢复数据。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    M["Redis 内存"] --&gt; R["RDB 文件：数据快照"]
+    M --&gt; A["AOF 文件：写操作记录"]
+    R --&gt; D["磁盘存储"]
+    A --&gt; D
+    D --&gt; Restart["Redis 重启"]
+    Restart --&gt; Recover["恢复数据"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Redis 主要提供两种持久化机制：RDB 和 AOF。</p>
 <h4 id="rdb">二、RDB：快照持久化</h4>
 <h5 id="1-rdb">1. RDB 的基本原理</h5>
@@ -130,24 +119,10 @@ save 60 10000
 <h5 id="3-bgsave">3. BGSAVE 如何在后台生成快照？</h5>
 <p>这是 RDB 最重要的底层知识。</p>
 <p>Redis 使用操作系统的 <code>fork()</code> 创建子进程，由子进程负责将数据写入磁盘，父进程继续处理客户端请求。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    P["Redis 主进程"] --&gt; F["fork()"]
+    F --&gt; Parent["父进程：继续处理请求并修改内存数据"]
+    F --&gt; Child["子进程：生成 RDB 快照并写入磁盘"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果每次创建子进程都完整复制 Redis 的全部内存，例如 Redis 已经使用了 10GB 内存，那么生成快照就需要立即额外复制 10GB 数据，成本非常高。</p>
 <p>因此操作系统使用了 <strong>Copy-on-Write（写时复制，COW）</strong> 机制。</p>
 <h5 id="4">4. 什么是写时复制？</h5>
@@ -310,30 +285,14 @@ auto-aof-rewrite-min-size 64mb
 <p>表示 AOF 达到最小文件大小，并相较上次重写后的基准大小增长约 100% 时，可以触发自动重写。</p>
 <h5 id="4-aof">4. AOF 如何在重写期间继续处理请求？</h5>
 <p>Redis 7.0 之后采用多部件 AOF（Multi-Part AOF）机制。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    Start["AOF 重写开始"] --&gt; F["fork()"]
+    F --&gt; Child["子进程：生成新的基础文件"]
+    F --&gt; Parent["父进程：继续处理写请求"]
+    Parent --&gt; Inc["写入增量 AOF 文件"]
+    Child --&gt; Manifest["更新 Manifest"]
+    Inc --&gt; Manifest
+    Manifest --&gt; New["新的完整 AOF 集合"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>主要由三类文件构成：</p>
 <table>
 <thead>
@@ -460,24 +419,12 @@ aof-use-rdb-preamble yes
 <p>持久化解决的是 Redis 重启后如何恢复数据，但如果 Redis 所在服务器直接发生故障，服务仍然可能不可用。</p>
 <p>主从复制（Replication）通过将数据同步到其他 Redis 实例，建立数据副本。</p>
 <h5 id="1">1. 主从架构</h5>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    C["客户端"] --&gt;|"读 / 写"| M["Master 主节点"]
+    M --&gt; R1["Replica A 从节点"]
+    M --&gt; R2["Replica B 从节点"]
+    R1 --&gt; Read1["读请求"]
+    R2 --&gt; Read2["读请求"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>主节点负责写入，从节点复制主节点的数据，并可以提供只读服务。</p>
 <p>主从复制的核心作用：</p>
 <ul>
@@ -527,13 +474,10 @@ aof-use-rdb-preamble yes
 </table>
 <p>Replication Backlog 可以理解为一个固定容量的循环缓冲区。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["复制缓冲区"]
-    n2["[旧数据] [数据A] [数据B] [数据C] [最新数据]"]
-    n3["从节点进度 主节点进度"]
-    n4["只需要补发 A、B、C 等缺失数据"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    M["主节点写入：旧数据、A、B、C、最新数据"] --&gt; B["Replication Backlog（固定容量循环缓冲区）"]
+    B --&gt; Q{"从节点重连时，缺失数据是否仍在 Backlog？"}
+    Q --&gt;|"是"| P["只补发 A、B、C 等缺失数据（部分重同步）"]
+    Q --&gt;|"否，已被覆盖"| F["重新进行全量复制"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果从节点断开时间太长，缺失的数据已经被覆盖，就需要重新进行全量复制。</p>
 <h5 id="4_1">4. 主从复制的一致性</h5>
 <p>Redis 默认采用异步复制。</p>
@@ -625,20 +569,13 @@ WAIT<span class="w"> </span><span class="m">1</span><span class="w"> </span><spa
 <p>假设 Redis 需要保存 300GB 数据，但每台服务器只能提供 100GB 内存。</p>
 <p>主从复制无法解决这个问题，因为每个节点仍然需要保存完整数据。</p>
 <p>Redis Cluster 采用数据分片（Sharding），将不同数据分配给不同主节点。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    C["Redis Cluster"] --&gt; A["Master A：100GB"]
+    C --&gt; B["Master B：100GB"]
+    C --&gt; D["Master C：100GB"]
+    A --&gt; RA["Replica A"]
+    B --&gt; RB["Replica B"]
+    D --&gt; RD["Replica C"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>多个主节点共同承担数据存储和读写压力，每个主节点还可以拥有自己的从节点，实现高可用。</p>
 <h5 id="2-hash-slot">2. 哈希槽（Hash Slot）</h5>
 <p>Redis Cluster 没有直接采用 <code>hash(key) % 节点数量</code> 的方式分配数据，而是引入了 16384 个哈希槽。</p>
@@ -964,30 +901,9 @@ WAIT<span class="w"> </span><span class="m">1</span><span class="w"> </span><spa
 <p>因此 Listpack 特别适合元素数量较少的数据集合。</p>
 <h5 id="5-quicklist">5. Quicklist：快速列表</h5>
 <p>Quicklist 可以理解为双向链表与紧凑列表的组合。</p>
-<table>
-<thead>
-<tr>
-<th>Listpack</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>[A][B][C][D]</td>
-</tr>
-<tr>
-<td>Listpack</td>
-</tr>
-<tr>
-<td>[E][F][G][H]</td>
-</tr>
-<tr>
-<td>Listpack</td>
-</tr>
-<tr>
-<td>[I][J][K][L]</td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["Listpack 1：[A][B][C][D]"] --- B["Listpack 2：[E][F][G][H]"]
+    B --- C["Listpack 3：[I][J][K][L]"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>普通链表的节点数量过多，内存开销较大；单个连续数组过大，又会增加插入删除成本。</p>
 <p>Quicklist 将数据划分为多个紧凑存储块，通过双向链表连接这些块，在内存效率和列表操作性能之间取得平衡。</p>
 <h5 id="6-skip-list">6. Skip List：跳表</h5>
@@ -997,61 +913,26 @@ WAIT<span class="w"> </span><span class="m">1</span><span class="w"> </span><spa
     N1["1"] --&gt; N2["3"] --&gt; N3["5"] --&gt; N4["7"] --&gt; N5["9"] --&gt; N6["11"] --&gt; N7["13"] --&gt; N8["15"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>查找 13，需要从头开始逐个遍历，时间复杂度为 O(N)。</p>
 <p>跳表通过增加多层索引，提高查找效率。</p>
-<table>
-<thead>
-<tr>
-<th>Level 3:</th>
-<th>1 ─────────────────────→ 15</th>
-<th></th>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>│</td>
-<td>│</td>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>Level 2:</td>
-<td>1 ─────→ 7 ────────────→ 15</td>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>│</td>
-<td>│</td>
-<td>│</td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>Level 1:</td>
-<td>1 → 3 →</td>
-<td>7 ───→ 11 ────→ 15</td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>│</td>
-<td>│</td>
-<td>│</td>
-<td>│</td>
-<td>│</td>
-</tr>
-<tr>
-<td>Level 0:</td>
-<td>1 → 3 → 5 → 7 → 9 → 11 → 13 → 15</td>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    subgraph L3["Level 3"]
+        direction LR
+        A1["1"] --&gt; A15["15"]
+    end
+    subgraph L2["Level 2"]
+        direction LR
+        B1["1"] --&gt; B7["7"] --&gt; B15["15"]
+    end
+    subgraph L1["Level 1"]
+        direction LR
+        C1["1"] --&gt; C3["3"] --&gt; C7["7"] --&gt; C11["11"] --&gt; C15["15"]
+    end
+    subgraph L0["Level 0"]
+        direction LR
+        D1["1"] --&gt; D3["3"] --&gt; D5["5"] --&gt; D7["7"] --&gt; D9["9"] --&gt; D11["11"] --&gt; D13["13"] --&gt; D15["15"]
+    end
+    A1 -.-&gt; B1
+    B7 -.-&gt; C7
+    C11 -.-&gt; D11</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>查找时，从最高层开始，尽可能向右跳跃，无法继续前进时再下降一层。</p>
 <p>其平均时间复杂度：</p>
 <table>
@@ -1082,18 +963,9 @@ WAIT<span class="w"> </span><span class="m">1</span><span class="w"> </span><spa
 </table>
 <p>其中 M 为返回的元素数量。</p>
 <p>经典 Redis ZSet 使用哈希索引与跳表配合：</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    Z["ZSet"] --&gt; H["哈希索引：根据成员快速查找并获取成员分数"]
+    Z --&gt; S["跳表：按 Score 排序，支持排名与范围查询"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>两种数据结构分别优化不同类型的访问操作。</p>
 <h5 id="7-redis-zset">7. 为什么经典 Redis ZSet 选择跳表而不是红黑树？</h5>
 <p>跳表与红黑树都可以实现平均或稳定的对数级查找效率，但跳表具有实现相对简单、范围遍历方便、容易维护排名信息等优势。</p>
@@ -1199,18 +1071,15 @@ WAIT<span class="w"> </span><span class="m">1</span><span class="w"> </span><spa
     n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>当连接数量非常大时，会产生线程调度、上下文切换和内存开销。</p>
 <p>Redis 使用非阻塞 I/O 和 I/O 多路复用机制。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    S1["Socket A"] --&gt; E["epoll / kqueue"]
+    S2["Socket B"] --&gt; E
+    S3["Socket C"] --&gt; E
+    S4["Socket D"] --&gt; E
+    S5["Socket E"] --&gt; E
+    E --&gt; Ready["就绪事件"]
+    Ready --&gt; Loop["事件循环"]
+    Loop --&gt; Cmd["命令执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>操作系统负责监听多个 Socket，并通知 Redis 哪些连接已经具备读写条件。</p>
 <p>Redis 不需要为每个连接建立一个专门的命令执行线程。</p>
 <h5 id="2-selectpollepoll">2. Select、Poll、Epoll 的区别</h5>
@@ -1346,24 +1215,21 @@ RTO = 30秒
 <h5 id="3_4">3. 缓存与任务队列分离</h5>
 <p>Redis 同时承载缓存、队列、分布式锁时，各种数据的重要程度不同。</p>
 <p>推荐按照用途进行隔离：</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["AgentHub"] --&gt; RC["Redis Cache"]
+    A --&gt; RT["Redis Tasks"]
+    A --&gt; PG["PostgreSQL"]
+    RC --&gt; RC1["RAG 缓存"]
+    RC --&gt; RC2["Embedding 缓存"]
+    RC --&gt; RC3["响应缓存"]
+    RC --&gt; RC4["淘汰策略：allkeys-lru；数据可重新计算"]
+    RT --&gt; RT1["任务队列"]
+    RT --&gt; RT2["运行租约"]
+    RT --&gt; RT3["并发控制"]
+    RT --&gt; RT4["淘汰策略：noeviction；开启 AOF 持久化"]
+    PG --&gt; PG1["业务记录"]
+    PG --&gt; PG2["执行证据"]
+    PG --&gt; PG3["最终结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>缓存实例可以自动淘汰旧数据，而任务队列实例应该优先避免任务消息被内存淘汰。</p>
 <p>如果两个系统共用一个 Redis 实例，即使使用不同的逻辑数据库编号 <code>db=0</code>、<code>db=1</code>，它们仍然共享实例的内存限制和淘汰策略。</p>
 <p>因此独立实例比逻辑数据库划分提供了更好的资源隔离。</p>

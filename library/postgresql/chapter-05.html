@@ -275,13 +275,12 @@
 <p>在 PostgreSQL 中，主键索引和普通索引通常都通过 TID 定位堆表记录。</p>
 <p>因此：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["MySQL InnoDB："]
-    n2["普通索引 主键索引 完整数据"]
-    n3["PostgreSQL："]
-    n4["索引 TID 堆表数据"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph MySQL["MySQL InnoDB"]
+        M1["普通索引"] --&gt; M2["主键值"] --&gt; M3["聚簇索引中的完整数据"]
+    end
+    subgraph PG["PostgreSQL"]
+        P1["索引"] --&gt; P2["TID"] --&gt; P3["堆表中的完整数据"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>PostgreSQL 也提供 <code>CLUSTER</code> 命令，可以按照指定索引重新组织表数据，但后续写入不会持续自动维持这种物理排序。</p>
 <h5 id="4-postgresql-mysql">4. PostgreSQL 与 MySQL 存储对比</h5>
 <table>
@@ -484,13 +483,12 @@
 </code></pre></div>
 <p>查询条件和返回字段都存在于索引中。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通索引查询："]
-    n2["索引 数据表 返回结果"]
-    n3["覆盖索引查询："]
-    n4["索引 直接返回结果"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph Normal["普通索引查询"]
+        N1["索引"] --&gt; N2["回表访问数据表"] --&gt; N3["返回结果"]
+    end
+    subgraph Covering["覆盖索引查询"]
+        C1["索引"] --&gt; C2["直接返回结果"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>覆盖索引可以显著减少数据页访问次数。</p>
 <h5 id="2-postgresqlindex-only-scan">2. PostgreSQL：Index Only Scan</h5>
 <p>PostgreSQL 支持通过 <code>INCLUDE</code> 将一些只用于返回结果的字段附加到索引中。</p>
@@ -622,23 +620,17 @@ Heap Fetches: 0
 <p>GIN（Generalized Inverted Index）特别适合一个字段包含多个可检索元素的场景。</p>
 <p>其核心思想与你之前学习的 RAG 稀疏检索和倒排索引非常相似。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["原始文档："]
-    n2["Doc1：Redis PostgreSQL"]
-    n3["Doc2：Redis Python"]
-    n4["Doc3：PostgreSQL Agent"]
-    n5["倒排索引："]
-    n6["Redis Doc1, Doc2"]
-    n7["PostgreSQL Doc1, Doc3"]
-    n8["Python Doc2"]
-    n9["Agent Doc3"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8
-    n8 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph Docs["原始文档"]
+        D1["Doc1：Redis PostgreSQL"]
+        D2["Doc2：Redis Python"]
+        D3["Doc3：PostgreSQL Agent"]
+    end
+    subgraph Inverted["倒排索引"]
+        I1["Redis → Doc1, Doc2"]
+        I2["PostgreSQL → Doc1, Doc3"]
+        I3["Python → Doc2"]
+        I4["Agent → Doc3"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>传统索引主要通过字段值定位记录，倒排索引则可以通过字段内部包含的元素定位记录。</p>
 <p>例如为 JSONB 参数创建 GIN 索引：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_tool_arguments</span>
@@ -734,15 +726,11 @@ Heap Fetches: 0
 <p>GiST 是一种通用索引框架，常用于地理空间、区间重叠等复杂查询。</p>
 <p>AI 应用中常见的向量索引 HNSW、IVFFlat，则可以通过 PostgreSQL 的 pgvector 扩展提供。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通业务查询 B-tree"]
-    n2["关键词与JSON查询 GIN"]
-    n3["海量时间日志 BRIN"]
-    n4["地理空间查询 GiST"]
-    n5["向量相似度检索 pgvector HNSW / IVFFlat"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    ROOT["按查询场景选择索引"] --&gt; n1["普通业务查询：B-tree"]
+    ROOT --&gt; n2["关键词与 JSON 查询：GIN"]
+    ROOT --&gt; n3["海量时间日志：BRIN"]
+    ROOT --&gt; n4["地理空间查询：GiST"]
+    ROOT --&gt; n5["向量相似度检索：pgvector HNSW / IVFFlat"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>向量索引将在第七阶段与 Qdrant 的检索方案一起学习。</p>
 <h4 id="_8">七、部分索引与表达式索引</h4>
 <p>这两个功能是 PostgreSQL 非常实用的特色。</p>
@@ -1260,15 +1248,12 @@ Execution Time: 850.10 ms
 </code></pre></div>
 <p>这条 SQL 需要跳过前 100000 条记录，再返回后面的 20 条记录。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["第1页："]
-    n2["扫描20条 返回20条"]
-    n3["深分页："]
-    n4["扫描并跳过100000条"]
-    n5["返回20条"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph Page1["第 1 页"]
+        A1["扫描 20 条"] --&gt; A2["返回 20 条"]
+    end
+    subgraph Deep["深分页（OFFSET 100000）"]
+        B1["扫描并跳过 100000 条"] --&gt; B2["返回 20 条"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>即使存在索引，数据库通常也需要遍历并跳过 OFFSET 对应的记录。</p>
 <p>随着页码增加，查询成本可能持续上升。</p>
 <h5 id="2-keyset-pagination">2. Keyset Pagination：键集分页</h5>

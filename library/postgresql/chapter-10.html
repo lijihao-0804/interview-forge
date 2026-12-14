@@ -249,11 +249,9 @@
 <h5 id="id">为什么自增 ID 不一定连续？</h5>
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["事务A获取ID 101 提交"]
-    n2["事务B获取ID 102 回滚"]
-    n3["事务C获取ID 103 提交"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    S["Sequence 连续分配 ID"] --&gt; A["事务A：获取 ID 101，提交"]
+    S --&gt; B["事务B：获取 ID 102，回滚"]
+    S --&gt; C["事务C：获取 ID 103，提交"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>最终记录可能只有 101 和 103。</p>
 <p>Sequence 已经分配出去的编号通常不会随着事务回滚而回收。</p>
 <p>因此自增主键用于唯一标识记录，不应该直接作为任务数量、严格连续编号或事务提交顺序的依据。</p>
@@ -302,15 +300,9 @@
 </code></pre></div>
 <p>PostgreSQL 可以通过 BitmapAnd 将两个索引的结果组合起来。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["tenant_id索引 匹配位置A"]
-    n2["\"]
-    n3["BitmapAnd 访问堆表"]
-    n4["/"]
-    n5["status索引 匹配位置B"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    I1["tenant_id 索引：匹配位置A"] --&gt; BA["BitmapAnd：合并位图"]
+    I2["status 索引：匹配位置B"] --&gt; BA
+    BA --&gt; H["访问堆表并返回结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>MySQL 也存在 Index Merge 等索引合并机制。</p>
 <p>但如果这种组合查询非常频繁，联合索引通常更值得考虑：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_tenant_status</span>
@@ -646,13 +638,12 @@
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果工单创建失败，可以通过补偿操作释放已经预留的额度。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["正向操作："]
-    n2["预留额度 创建工单 发送通知"]
-    n3["补偿操作："]
-    n4["释放额度 撤销工单"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph Forward["正向操作"]
+        F1["预留额度"] --&gt; F2["创建工单"] --&gt; F3["发送通知"]
+    end
+    subgraph Comp["补偿操作（失败时反向执行）"]
+        C1["撤销工单"] --&gt; C2["释放额度"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>补偿是一个新的业务操作，而不是数据库内部的 ROLLBACK。</p>
 <p>例如已经发送的邮件无法通过数据库回滚收回，只能根据业务设计进行后续处理。</p>
 <p>对于 AgentHub，最实用的组合仍然是：</p>
@@ -944,13 +935,12 @@
 <p>MySQL InnoDB 通常使用主键作为聚簇索引，二级索引叶子节点保存索引字段和主键值。</p>
 <p>PostgreSQL 则采用堆表结构，主键索引和普通索引都与表数据分开存储，通过 TID 定位元组。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["MySQL二级索引："]
-    n2["索引 主键 聚簇索引中的完整记录"]
-    n3["PostgreSQL索引："]
-    n4["索引 TID 堆表中的元组"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph MySQL["MySQL InnoDB"]
+        M1["二级索引"] --&gt; M2["主键值"] --&gt; M3["聚簇索引中的完整记录"]
+    end
+    subgraph PG["PostgreSQL"]
+        P1["索引"] --&gt; P2["TID"] --&gt; P3["堆表中的元组"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h4 id="q13">Q13. 什么是回表、覆盖索引和索引条件下推？</h4>
 <p>回表是指 MySQL 通过二级索引定位主键后，再访问聚簇索引获取其他字段的过程。</p>
 <p>覆盖索引通过将查询需要的字段包含在索引中，尽可能直接返回查询结果。</p>

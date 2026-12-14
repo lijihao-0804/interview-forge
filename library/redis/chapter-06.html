@@ -41,19 +41,14 @@
 <p>假设 AgentHub 提供一个批量评测接口，需要对 100 个测试用例进行 Agent 执行与结果评分，整个过程需要几分钟。</p>
 <p>如果采用同步处理：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["用户提交评测请求"]
-    n2["FastAPI 接收请求"]
-    n3["执行100个测试用例"]
-    n4["计算评测指标"]
-    n5["保存评测结果"]
-    n6["返回HTTP响应"]
-    n7["用户需要一直等待"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["用户提交评测请求"] --&gt; B["FastAPI 接收请求"]
+    B --&gt; C["同步执行 100 个测试用例"]
+    C --&gt; W["用户需要一直等待"]
+    C --&gt; D{"执行期间是否超时或断开？"}
+    D --&gt;|"否"| E["计算评测指标"]
+    E --&gt; F["保存评测结果"]
+    F --&gt; G["返回 HTTP 响应"]
+    D --&gt;|"是"| H["HTTP 连接长期占用、请求超时、任务难以追踪"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这种方式存在几个问题：HTTP 连接长期占用、请求可能超时、客户端断开后任务管理困难，并且大量耗时任务会增加服务压力。</p>
 <p>使用消息队列后：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -236,27 +231,10 @@
     n3 --&gt; n4
     n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>一种改进方案是引入处理中队列。</p>
-<table>
-<thead>
-<tr>
-<th>task_1</th>
-<th>────────→</th>
-<th>task_1</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>task_2</td>
-<td>原子移动</td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    Q1["待处理队列：task_1、task_2、task_3"] --&gt;|"BLMOVE 原子移动 task_1"| Q2["处理中队列：task_1"]
+    Q2 --&gt;|"执行成功"| Del["删除任务"]
+    Q2 --&gt;|"Worker 宕机"| Keep["任务保留在处理中队列，可重新领取"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>使用 <code>BLMOVE</code> 原子地将任务从待处理队列移动到处理中队列：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">task</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">blmove</span><span class="p">(</span>
     <span class="s2">&quot;task_queue&quot;</span><span class="p">,</span>
@@ -278,18 +256,14 @@
 <p>Pub/Sub 是 Publish/Subscribe 的缩写，表示发布订阅。</p>
 <p>与 List 的竞争消费不同，Pub/Sub 可以将同一条消息广播给多个订阅者。</p>
 <h5 id="1_2">1. 工作原理</h5>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    P["Publisher 发布者"] --&gt; C["Channel: events"]
+    C --&gt; A["Subscriber A"]
+    C --&gt; B["Subscriber B"]
+    C --&gt; D["Subscriber C"]
+    A --&gt; R["三个订阅者都收到同一条消息"]
+    B --&gt; R
+    D --&gt; R</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>发布者不需要知道具体有哪些订阅者，只需要向指定 Channel 发布消息。</p>
 <h5 id="2-python">2. Python 实现</h5>
 <p>发布者：</p>
@@ -353,7 +327,42 @@
 <p>可以订阅所有符合该模式的频道。</p>
 <h5 id="3-pubsub">3. Pub/Sub 的核心特点</h5>
 <p>Pub/Sub 采用即时消息广播机制，不会为离线订阅者保存历史消息。</p>
-<p>时间       发布者                 订阅者 ───────────────────────────────────────── T1       发布消息A               在线，收到A T2                              断开连接 T3       发布消息B               离线，错过B T4                              重新连接 T5       发布消息C               在线，收到C</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>发布者</th>
+<th>订阅者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>发布消息 A</td>
+<td>在线，收到 A</td>
+</tr>
+<tr>
+<td>T2</td>
+<td></td>
+<td>断开连接</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>发布消息 B</td>
+<td>离线，错过 B</td>
+</tr>
+<tr>
+<td>T4</td>
+<td></td>
+<td>重新连接</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>发布消息 C</td>
+<td>在线，收到 C</td>
+</tr>
+</tbody>
+</table>
 <p>因此 Pub/Sub 没有可靠的消息确认、历史消息回放和失败重试机制，属于 <strong>At-most-once（最多一次）</strong> 的消息投递方式。[<a href="https://redis.io/docs/latest/develop/pubsub/" target="_blank" rel="noopener noreferrer">Redis Pub/sub</a>]</p>
 <h5 id="4-pubsub">4. Pub/Sub 的实际应用</h5>
 <p>Pub/Sub 适合实时通知类场景：</p>
@@ -412,7 +421,32 @@
 <h5 id="1-stream">1. Stream 的数据结构</h5>
 <p>Stream 可以理解为一个不断追加的消息日志。</p>
 <p>Stream: eval:tasks</p>
-<p>消息ID                 消息内容 ──────────────────────────────────────────── 1800000000000-0       task_id=001, type=eval 1800000000001-0       task_id=002, type=eval 1800000000001-1       task_id=003, type=eval 1800000000002-0       task_id=004, type=eval</p>
+<table>
+<thead>
+<tr>
+<th>消息 ID</th>
+<th>消息内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1800000000000-0</td>
+<td>task_id=001, type=eval</td>
+</tr>
+<tr>
+<td>1800000000001-0</td>
+<td>task_id=002, type=eval</td>
+</tr>
+<tr>
+<td>1800000000001-1</td>
+<td>task_id=003, type=eval</td>
+</tr>
+<tr>
+<td>1800000000002-0</td>
+<td>task_id=004, type=eval</td>
+</tr>
+</tbody>
+</table>
 <p>每条消息包含一个唯一的 Stream ID，以及多个 Field-Value 字段。</p>
 <p>消息 ID 通常采用：</p>
 <p>毫秒时间戳-序列号</p>
@@ -510,33 +544,21 @@
 <p>假设 AgentHub 有三个 Worker，负责执行批量评测任务。</p>
 <p>如果三个 Worker 独立使用 <code>XREAD</code>，可能分别读取到相同的任务。</p>
 <p>消费者组可以协调这些 Worker，让它们共同分担任务。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    S["Stream: eval:tasks [T1][T2][T3][T4][T5][T6]"] --&gt; G["Consumer Group: eval_workers"]
+    G --&gt; A["Worker A：T1、T4"]
+    G --&gt; B["Worker B：T2、T5"]
+    G --&gt; C["Worker C：T3、T6"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>在同一个消费者组中，一条新消息通常只分配给其中一个消费者，失败后可以重新分配。</p>
 <h5 id="2_3">2. 同组消费与不同组消费</h5>
 <p>同一个 Stream 可以拥有多个独立的消费者组。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    S["Stream: agent:events [E1][E2][E3]"] --&gt; GA["Consumer Group A：执行统计组"]
+    S --&gt; GB["Consumer Group B：审计处理组"]
+    GA --&gt; A1["消费者 A1"]
+    GA --&gt; A2["消费者 A2"]
+    GB --&gt; B1["消费者 B1"]
+    GB --&gt; B2["消费者 B2"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>同一组内部进行任务分担，不同组之间独立消费，各自维护读取进度。</p>
 <p>例如 Agent 执行事件可以同时用于运行统计、监控告警和审计处理。</p>
 <h5 id="3">3. 创建消费者组</h5>
@@ -795,15 +817,12 @@
 <p>实现难点在于消息确认和业务执行通常属于两个独立系统。</p>
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Worker 收到扣款任务"]
-    n2["扣款成功"]
-    n3["× 发送ACK之前宕机"]
-    n4["消息重新投递"]
-    n5["可能再次扣款"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["Worker 收到扣款任务"] --&gt; B["扣款成功"]
+    B --&gt; C{"发送 ACK 前是否宕机？"}
+    C --&gt;|"否，ACK 成功"| D["消息确认完成"]
+    C --&gt;|"是"| E["消息重新投递"]
+    E --&gt; F["Worker 再次处理同一任务"]
+    F --&gt; G["可能再次扣款"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>实际系统通常通过以下组合实现业务效果上的恰好一次：</p>
 <p>At-least-once 消息投递 + 消费者幂等性 + 数据库事务与唯一约束 + 外部服务幂等与结果核验</p>
 <table>
@@ -907,15 +926,13 @@
 <p>任务失败后，不应该立即无限重复执行。</p>
 <p>假设模型 API 暂时不可用，可以采用指数退避：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["第一次失败 1秒后重试"]
-    n2["第二次失败 2秒后重试"]
-    n3["第三次失败 4秒后重试"]
-    n4["第四次失败 8秒后重试"]
-    n5["第五次失败 16秒后重试"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["任务失败"] --&gt; B{"是否达到最大重试次数？"}
+    B --&gt;|"否"| C["按指数退避等待：1s → 2s → 4s → 8s → 16s"]
+    C --&gt; D["重新执行任务"]
+    D --&gt; E{"执行成功？"}
+    E --&gt;|"否"| B
+    E --&gt;|"是"| F["任务完成"]
+    B --&gt;|"是"| G["停止重试，记录失败并告警"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>基本计算方式：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="delay=min(maxDelay, baseDelaytimes2^n)"><mrow><mi>delay</mi><mo>=</mo><mi mathvariant="normal">min</mi><mo>(</mo><mi>maxDelay</mi><mo>,</mo><mspace width=".17em"/><mi>baseDelay</mi><mo>×</mo><msup><mn>2</mn><mi>n</mi></msup><mo>)</mo></mrow></math></span></p>
 <p>再加入随机抖动（Jitter），避免大量任务在同一时刻重新发起请求。</p>
@@ -1028,32 +1045,16 @@ eval:tasks:dead_letter
 <h5 id="1-celery">1. Celery 是什么？</h5>
 <p>Celery 是一个分布式异步任务框架，主要负责后台任务的调度、执行、重试和结果管理。</p>
 <p>Redis 是消息中间件，Celery 是建立在消息中间件之上的任务执行框架。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    F["FastAPI"] --&gt; C["Celery Client"]
+    C --&gt; B["Redis Broker"]
+    B --&gt; W1["Worker A"]
+    B --&gt; W2["Worker B"]
+    B --&gt; W3["Worker C"]
+    W1 --&gt; R["Result Backend"]
+    W2 --&gt; R
+    W3 --&gt; R
+    R --&gt; O["任务结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Celery 的几个主要组件：</p>
 <table>
 <thead>
@@ -1370,56 +1371,32 @@ Partition 2: [E3][E6][E9][E12]
 <h3 id="ai-agent">第二部分：结合自己的 AI Agent 项目</h3>
 <h4 id="agenthub">十五、AgentHub 批量评测系统设计</h4>
 <p>一个完整的 Agent 评测任务可以拆分成多个阶段。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    U["用户提交评测"] --&gt; API["FastAPI API"]
+    API --&gt; Run["创建 Evaluation Run"]
+    Run --&gt; Split["任务拆分"]
+    Split --&gt; C1["Case 001"]
+    Split --&gt; C2["Case 002"]
+    Split --&gt; C3["Case 003"]
+    C1 --&gt; Q["消息队列"]
+    C2 --&gt; Q
+    C3 --&gt; Q
+    Q --&gt; W1["Worker A"]
+    Q --&gt; W2["Worker B"]
+    Q --&gt; W3["Worker C"]
+    W1 --&gt; A1["Agent 执行"]
+    W2 --&gt; A2["Agent 执行"]
+    W3 --&gt; A3["Agent 执行"]
+    A1 --&gt; V1["证据核验"]
+    A2 --&gt; V2["证据核验"]
+    A3 --&gt; V3["证据核验"]
+    V1 --&gt; S1["指标评分"]
+    V2 --&gt; S2["指标评分"]
+    V3 --&gt; S3["指标评分"]
+    S1 --&gt; Agg["结果聚合"]
+    S2 --&gt; Agg
+    S3 --&gt; Agg
+    Agg --&gt; Report["评测报告"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="1_5">1. 为什么要进行任务拆分？</h5>
 <p>如果整个评测数据集作为一个任务执行，那么第 99 个测试用例发生异常时，可能需要重新运行整个评测。</p>
 <p>拆分为独立测试用例后，可以实现：</p>
@@ -1518,44 +1495,23 @@ Partition 2: [E3][E6][E9][E12]
 <p>这是 Agent 评测架构中很有价值的分层思想。</p>
 <h4 id="interview-forge">十六、Interview-Forge 在线判题系统</h4>
 <p>在线判题系统也是非常典型的生产者消费者模型。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    U["用户提交代码"] --&gt; API["FastAPI"]
+    API --&gt; Sub["创建 Submission"]
+    Sub --&gt; Q["Redis 队列"]
+    Q --&gt; W1["Worker A"]
+    Q --&gt; W2["Worker B"]
+    Q --&gt; W3["Worker C"]
+    W1 --&gt; B1["Bubblewrap 沙箱"]
+    W2 --&gt; B2["Bubblewrap 沙箱"]
+    W3 --&gt; B3["Bubblewrap 沙箱"]
+    B1 --&gt; J1["判题"]
+    B2 --&gt; J2["判题"]
+    B3 --&gt; J3["判题"]
+    J1 --&gt; Save["保存判题结果"]
+    J2 --&gt; Save
+    J3 --&gt; Save
+    Save --&gt; Notify["通知用户"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>消息队列在这个项目中主要解决以下问题：</p>
 <table>
 <thead>

@@ -166,24 +166,9 @@
 <span class="p">);</span>
 </code></pre></div>
 <p>表之间的关系：</p>
-<table>
-<thead>
-<tr>
-<th>users</th>
-<th>agents</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>id = 1001</td>
-<td>◀──────────────── user_id = 1001</td>
-</tr>
-<tr>
-<td>id = 1002</td>
-<td>◀──────────────── user_id = 1002</td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    U1["users：id = 1001"] --&gt; A1["agents：user_id = 1001"]
+    U2["users：id = 1002"] --&gt; A2["agents：user_id = 1002"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果尝试创建一个属于不存在用户的 Agent，数据库会拒绝插入。</p>
 <p>外键的核心价值是保证<strong>引用完整性（Referential Integrity）</strong>，避免产生没有关联主体的孤儿数据。</p>
 <h5 id="5">5. 外键的删除策略</h5>
@@ -427,32 +412,17 @@ Request ID
 <h5 id="1-one-to-one">1. 一对一（One-to-One）</h5>
 <p>一条记录最多对应另一张表中的一条记录。</p>
 <p>例如用户与用户详细资料：</p>
-<table>
-<thead>
-<tr>
-<th>users</th>
-<th>user_profiles</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>┌──────────┐</td>
-<td>┌──────────────┐</td>
-</tr>
-<tr>
-<td>│ user 001 │ ──────── │ profile 001</td>
-<td>│</td>
-</tr>
-<tr>
-<td>│ user 002 │ ──────── │ profile 002</td>
-<td>│</td>
-</tr>
-<tr>
-<td>└──────────┘</td>
-<td>└──────────────┘</td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    subgraph Users["users"]
+        U1["id = 1001"]
+        U2["id = 1002"]
+    end
+    subgraph Profiles["user_profiles（user_id 唯一）"]
+        P1["profile 001"]
+        P2["profile 002"]
+    end
+    U1 --&gt;|"user_id = 1001"| P1
+    U2 --&gt;|"user_id = 1002"| P2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>实现方式是在外键上增加唯一约束：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">user_profiles</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="n">user_id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">users</span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
@@ -492,12 +462,9 @@ Request ID
 <p>一个 Agent 可以拥有多个运行记录，而每个运行记录只属于一个 Agent。</p>
 <h5 id="3-many-to-many">3. 多对多（Many-to-Many）</h5>
 <p>一个 Agent 可以使用多个工具，一个工具也可以被多个 Agent 使用。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Agent A Search Tool"]
-    n2["Agent B Python Tool"]
-    n3["SQL Tool"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    A["Agent"] --&gt;|"1 : N"| AT["agent_tools 中间表"]
+    T["Tool"] --&gt;|"1 : N"| AT</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>多对多关系通常通过中间表实现。</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">tools</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">GENERATED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">IDENTITY</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
@@ -512,37 +479,26 @@ Request ID
 <span class="p">);</span>
 </code></pre></div>
 <p>数据关系：</p>
-<table>
-<thead>
-<tr>
-<th>agents</th>
-<th>agent_tools</th>
-<th>tools</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Agent A ──┐</td>
-<td>agent_id</td>
-<td>tool_id</td>
-</tr>
-<tr>
-<td>├──── 1</td>
-<td></td>
-<td>101 ───── Search</td>
-</tr>
-<tr>
-<td>└──── 1</td>
-<td></td>
-<td>102 ───── Python</td>
-</tr>
-<tr>
-<td>Agent B ─────── 2</td>
-<td></td>
-<td>101 ───── Search</td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    subgraph Agents["agents"]
+        A1["Agent A（id = 1）"]
+        A2["Agent B（id = 2）"]
+    end
+    subgraph AgentTools["agent_tools"]
+        R1["agent_id = 1&lt;br/&gt;tool_id = 101"]
+        R2["agent_id = 1&lt;br/&gt;tool_id = 102"]
+        R3["agent_id = 2&lt;br/&gt;tool_id = 101"]
+    end
+    subgraph Tools["tools"]
+        T1["Search（id = 101）"]
+        T2["Python（id = 102）"]
+    end
+    A1 --&gt; R1
+    A1 --&gt; R2
+    A2 --&gt; R3
+    R1 --&gt; T1
+    R2 --&gt; T2
+    R3 --&gt; T1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>中间表不仅可以保存关联关系，还可以保存关系本身的属性：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">agent_tools</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="n">agent_id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">agents</span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
@@ -1356,11 +1312,10 @@ tenant_id = B
 agent_id  = 001
 </code></pre></div>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Agent："]
-    n2["Run："]
-    n3["联合外键检查 拒绝写入"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["Agent：tenant_id = A，id = 001"] --&gt; R["Run：tenant_id = B，agent_id = 001"]
+    R --&gt; C{"联合外键 (tenant_id, agent_id) 是否匹配"}
+    C --&gt;|"匹配"| OK["允许写入"]
+    C --&gt;|"不匹配"| X["拒绝写入"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这种设计不仅保证表之间存在关联，还保证关联对象属于同一个租户。</p>
 <h5 id="4-postgresql-rls">4. PostgreSQL RLS：行级安全</h5>
 <p>RLS（Row-Level Security）允许 PostgreSQL 在数据库层控制用户可以访问哪些数据行。</p>
@@ -1376,13 +1331,10 @@ agent_id  = 001
 <p>状态机（State Machine）通过有限的状态集合和明确的转换规则描述一个业务对象的生命周期。</p>
 <p>例如 Agent 运行任务：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["PENDING"]
-    n2["RUNNING"]
-    n3["/ \"]
-    n4["SUCCEEDED FAILED CANCELLED"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["PENDING"] --&gt; n2["RUNNING"]
+    n2 --&gt; n3["SUCCEEDED"]
+    n2 --&gt; n4["FAILED"]
+    n2 --&gt; n5["CANCELLED"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果支持重试：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["FAILED"]
@@ -1442,13 +1394,9 @@ agent_id  = 001
 <p>状态值合法：</p>
 <p>pending   ✓ running   ✓ unknown_x ×</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["状态转换合法："]
-    n2["pending running ✓"]
-    n3["running succeeded ✓"]
-    n4["succeeded pending ×"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["状态转换校验"] --&gt; n2["pending → running ✓"]
+    n1 --&gt; n3["running → succeeded ✓"]
+    n1 --&gt; n4["succeeded → pending ×"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>CHECK 约束可以检查状态值是否合法，但无法直接通过普通行级 CHECK 判断旧状态到新状态的转换是否合法。</p>
 <p>状态转换可以通过业务层状态机、原子条件更新或者数据库触发器实现。</p>
 <h5 id="4_4">4. 原子状态转换</h5>
