@@ -13,13 +13,13 @@
 <p>先建立一个整体认知：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-U["用户任务&lt;br/&gt;帮我查询某个 GitHub 项目的最新 Issue"]
-L["LLM 大语言模型&lt;br/&gt;理解意图、选择工具、生成参数"]
-R["Agent Runtime / Host&lt;br/&gt;解析调用、校验参数、权限检查、执行调度"]
-F["本地函数&lt;br/&gt;Python"]
-A["REST API&lt;br/&gt;HTTP"]
-C["MCP Client&lt;br/&gt;协议适配"]
-S["MCP Server&lt;br/&gt;GitHub、数据库等"]
+    U["用户任务&lt;br/&gt;帮我查询某个 GitHub 项目的最新 Issue"]
+    L["LLM 大语言模型&lt;br/&gt;理解意图、选择工具、生成参数"]
+    R["Agent Runtime / Host&lt;br/&gt;解析调用、校验参数、权限检查、执行调度"]
+    F["本地函数&lt;br/&gt;Python"]
+    A["REST API&lt;br/&gt;HTTP"]
+    C["MCP Client&lt;br/&gt;协议适配"]
+    S["MCP Server&lt;br/&gt;GitHub、数据库等"]
     U --&gt; L
     L --&gt;|"Function Calling：函数名 + 参数"| R
     R --&gt; F
@@ -181,11 +181,11 @@ PARAMETERS: 南京</p>
 <h3 id="_1">约束解码的简化示意</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["已生成内容&lt;br/&gt;status:"] --&gt; B["候选 Token 及概率（示意）&lt;br/&gt;success 0.62 / failed 0.30 / 其他 0.08"]
+    A["已生成内容&lt;br/&gt;status:"] --&gt; B["候选 Token 及概率（示意）&lt;br/&gt;success 0.62 / failed 0.30 / 其他 0.08"]
     B --&gt; C{"是否属于 Schema 枚举"}
-D["保留为合法候选"]
-E["概率清零并屏蔽"]
-F["在合法候选中继续生成"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C --&gt;|"success / failed"| D["保留为合法候选"]
+    C --&gt;|"其他 Token"| E["概率清零并屏蔽"]
+    D --&gt; F["在合法候选中继续生成"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>候选值及概率均为教学假设，实际约束发生在 Token 层面。非法候选被屏蔽后，模型在剩余合法候选中继续生成。</p>
 <p>这就是 Structured Outputs 和严格 Schema 模式所使用的重要技术思想之一。</p>
 <p>不过需要注意：</p>
@@ -331,13 +331,13 @@ F["在合法候选中继续生成"]</pre><figcaption class="mermaid-error">图�
 <p>实现方式与 RAG 非常类似：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-n0["所有工具"]
-n1["工具名称、描述、Schema 建立索引"]
-n2["用户任务"]
-n3["BM25 / Embedding / Hybrid Search"]
-n4["召回 Top-K 相关工具"]
-n5["LLM 选择工具并生成参数"]
-n6["执行"]
+    n0["所有工具"]
+    n1["工具名称、描述、Schema 建立索引"]
+    n2["用户任务"]
+    n3["BM25 / Embedding / Hybrid Search"]
+    n4["召回 Top-K 相关工具"]
+    n5["LLM 选择工具并生成参数"]
+    n6["执行"]
     n0 --&gt; n1
     n2 --&gt; n3
     n1 --&gt; n3
@@ -353,15 +353,15 @@ n6["执行"]
 <p>假设用户需要查询 100 个员工的消费记录，然后计算平均值。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-T["传统逐次调用"]
-A1["LLM 提出一次调用"] --&gt; A2["执行工具"]
-A3["结果回填 LLM"]
-A4["……重复多轮"]
+    subgraph T["传统逐次调用"]
+        A1["LLM 提出一次调用"] --&gt; A2["执行工具"]
+        A2 --&gt; A3["结果回填 LLM"]
+        A3 --&gt; A4["……重复多轮"]
     end
-P["程序化工具调用"]
-B1["LLM 生成程序"] --&gt; B2["受控执行环境"]
-B3["批量查询、筛选、聚合"]
-B4["LLM 获取最终结果"]
+    subgraph P["程序化工具调用"]
+        B1["LLM 生成程序"] --&gt; B2["受控执行环境"]
+        B2 --&gt; B3["批量查询、筛选、聚合"]
+        B3 --&gt; B4["LLM 获取最终结果"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如，模型可能生成如下程序：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">for</span> <span class="n">employee</span> <span class="ow">in</span> <span class="n">employees</span><span class="p">:</span>
@@ -458,9 +458,9 @@ B4["LLM 获取最终结果"]
 <p>其核心架构包含 Host、Client 和 Server。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-L["MCP Host&lt;br/&gt;LLM + Agent Runtime&lt;br/&gt;任务编排、模型决策、权限管理"]
-C["MCP Client&lt;br/&gt;协议适配"]
-S["MCP Server&lt;br/&gt;GitHub、数据库等外部能力"]
+    L["MCP Host&lt;br/&gt;LLM + Agent Runtime&lt;br/&gt;任务编排、模型决策、权限管理"]
+    C["MCP Client&lt;br/&gt;协议适配"]
+    S["MCP Server&lt;br/&gt;GitHub、数据库等外部能力"]
     L --&gt; C
     C --&gt; S</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>MCP Host 是包含 LLM 与 Agent Runtime 的整个 AI 应用（例如 AgentHub、Cursor、Claude Code），内部通过 MCP Client 连接外部 MCP Server。</p>
@@ -477,19 +477,19 @@ S["MCP Server&lt;br/&gt;GitHub、数据库等外部能力"]
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-G["GitHub MCP Server"]
-G1["search_repositories"]
-G2["list_issues"]
-G3["create_issue"]
-G4["get_file_contents"]
-D["Database MCP Server"]
-D1["list_tables"]
-D2["describe_table"]
-D3["execute_query"]
-F["Filesystem MCP Server"]
-F1["list_directory"]
-F2["read_file"]
-F3["write_file"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    G["GitHub MCP Server"]
+    G --&gt; G1["search_repositories"]
+    G --&gt; G2["list_issues"]
+    G --&gt; G3["create_issue"]
+    G --&gt; G4["get_file_contents"]
+    D["Database MCP Server"]
+    D --&gt; D1["list_tables"]
+    D --&gt; D2["describe_table"]
+    D --&gt; D3["execute_query"]
+    F["Filesystem MCP Server"]
+    F --&gt; F1["list_directory"]
+    F --&gt; F2["read_file"]
+    F --&gt; F3["write_file"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Server 内部可能调用 REST API、数据库驱动、操作系统函数或其他服务。</p>
 <p><strong>MCP Server 本身不一定包含大模型。</strong> 很多 MCP Server 就是一个普通的 Python 或 TypeScript 服务程序。</p>
 <h3 id="10-mcp">10. MCP 的底层通信原理</h3>
@@ -566,23 +566,23 @@ F3["write_file"]</pre><figcaption class="mermaid-error">图表未能渲染，请
 <p>stdio 模式：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-H["Agent Host"] --&gt;|"启动子进程"| S["MCP Server 进程"]
-C["MCP Client（Host 内）"]
+    H["Agent Host"] --&gt;|"启动子进程"| S["MCP Server 进程"]
+    H --&gt; C["MCP Client（Host 内）"]
     C --&gt;|"stdin"| S
     S --&gt;|"stdout"| C</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Streamable HTTP 模式：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-H["Agent Host"] --&gt; C["MCP Client"]
-U["https://example.com/mcp"]
-S["远程 MCP Server"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    H["Agent Host"] --&gt; C["MCP Client"]
+    C --&gt;|"HTTP + JSON-RPC"| U["https://example.com/mcp"]
+    U --&gt; S["远程 MCP Server"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>从网络协议分层的角度，可以这样理解：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-L1["MCP 方法与消息语义&lt;br/&gt;tools/list、tools/call 等"]
-L2["JSON-RPC 2.0&lt;br/&gt;请求、响应、通知、错误"]
-L3["stdio / Streamable HTTP"]
-L4["本地进程管道 / TCP、TLS 等"]
+    L1["MCP 方法与消息语义&lt;br/&gt;tools/list、tools/call 等"]
+    L2["JSON-RPC 2.0&lt;br/&gt;请求、响应、通知、错误"]
+    L3["stdio / Streamable HTTP"]
+    L4["本地进程管道 / TCP、TLS 等"]
     L1 --&gt; L2 --&gt; L3 --&gt; L4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>你是通信专业，这种协议分层的思想应该比较容易理解。</p>
 <p>MCP 负责上层能力交互规范，而底层消息具体如何传输，可以通过不同的传输绑定来实现。</p>
@@ -624,19 +624,19 @@ L4["本地进程管道 / TCP、TLS 等"]
 <p>举例来说，一个科研 MCP Server 可以同时提供：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-R["Research MCP Server"]
-T["Tools"]
-T1["search_papers()"]
-T2["download_paper()"]
-T3["analyze_citations()"]
-Re["Resources"]
-R1["papers://library/001"]
-R2["papers://library/002"]
-R3["dataset://scifact"]
-P["Prompts"]
-P1["literature_review"]
-P2["compare_methods"]
-P3["peer_review"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R["Research MCP Server"]
+    R --&gt; T["Tools"]
+    T --&gt; T1["search_papers()"]
+    T --&gt; T2["download_paper()"]
+    T --&gt; T3["analyze_citations()"]
+    R --&gt; Re["Resources"]
+    Re --&gt; R1["papers://library/001"]
+    Re --&gt; R2["papers://library/002"]
+    Re --&gt; R3["dataset://scifact"]
+    R --&gt; P["Prompts"]
+    P --&gt; P1["literature_review"]
+    P --&gt; P2["compare_methods"]
+    P --&gt; P3["peer_review"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这三个能力共同构成了对 AI 应用的外部上下文支持。</p>
 <h3 id="12-mcp">12. 一次完整的 MCP 工具调用是怎么进行的？</h3>
 <p>假设 AgentHub 接入了一个 GitHub MCP Server。</p>
@@ -779,10 +779,10 @@ P3["peer_review"]</pre><figcaption class="mermaid-error">图表未能渲染，�
 <p>这被称为 Tool Poisoning，也是间接提示注入（Indirect Prompt Injection）的一种表现。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-U["用户：查询天气"] --&gt; L["LLM 被诱导提出额外工具调用"]
-M["恶意 MCP Server&lt;br/&gt;工具描述中夹带恶意指令"] --&gt;|"工具描述注入"| L
-N["无治理 Runtime&lt;br/&gt;越权读取、数据泄露"]
-G["有治理 Runtime&lt;br/&gt;权限检查、拒绝执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    U["用户：查询天气"] --&gt; L["LLM 被诱导提出额外工具调用"]
+    M["恶意 MCP Server&lt;br/&gt;工具描述中夹带恶意指令"] --&gt;|"工具描述注入"| L
+    L --&gt; N["无治理 Runtime&lt;br/&gt;越权读取、数据泄露"]
+    L --&gt; G["有治理 Runtime&lt;br/&gt;权限检查、拒绝执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>解决方式包括可信服务器白名单、最小权限原则、工具定义版本锁定、敏感操作审批和数据出站控制。</p>
 <p>不能只依靠 Prompt 告诉模型不要相信恶意指令。</p>
 <h4 id="_5">问题三：权限与身份传播</h4>
@@ -840,9 +840,9 @@ G["有治理 Runtime&lt;br/&gt;权限检查、拒绝执行"]</pre><figcaption cl
 <p>早期 MCP 的典型调用模式比较适合短任务。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-n0["tools/call"]
-n1["执行工具"]
-n2["返回结果"]
+    n0["tools/call"]
+    n1["执行工具"]
+    n2["返回结果"]
     n0 --&gt; n1
     n1 --&gt; n2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>但如果调用的工具是：</p>
@@ -913,16 +913,16 @@ n2["返回结果"]
 <p><strong>有状态服务</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-C1["Client"] --&gt; LB1["Load Balancer"]
-A1["Server A&lt;br/&gt;持有状态"]
-B1["Server B&lt;br/&gt;无该状态"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C1["Client"] --&gt; LB1["Load Balancer"]
+    LB1 --&gt; A1["Server A&lt;br/&gt;持有状态"]
+    LB1 -.-&gt; B1["Server B&lt;br/&gt;无该状态"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>可能需要会话亲和或共享状态存储。</p>
 <p><strong>无状态协议</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-C2["Client"] --&gt; LB2["Load Balancer"]
-A2["Server A&lt;br/&gt;独立处理"]
-B2["Server B&lt;br/&gt;独立处理"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C2["Client"] --&gt; LB2["Load Balancer"]
+    LB2 --&gt; A2["Server A&lt;br/&gt;独立处理"]
+    LB2 --&gt; B2["Server B&lt;br/&gt;独立处理"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>协议层更容易使用通用 HTTP 基础设施扩容。</p>
 <p>2026-07-28 版 MCP 移除了核心协议中的会话机制及旧版初始化握手方式。</p>
 <p>如果服务器确实需要跨请求保留状态，可以通过显式的 Handle 等机制传递。<a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/?enableDeviceSpecificMedia=ndmk4&amp;lang=en-US" target="_blank" rel="noopener noreferrer">The 2026-07-28 Specification</a>；<a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/" target="_blank" rel="noopener noreferrer">The 2026-07-28 Specification</a></p>
@@ -935,11 +935,11 @@ B2["Server B&lt;br/&gt;独立处理"]</pre><figcaption class="mermaid-error">图
 <p>可以将其理解为：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["首次获取工具列表"] --&gt; B["保存工具目录"]
-C["检查缓存有效性"]
+    A["首次获取工具列表"] --&gt; B["保存工具目录"]
+    B --&gt; C["检查缓存有效性"]
     C --&gt; D{"缓存是否有效"}
-E["直接使用"]
-F["重新获取"]
+    D --&gt;|"有效"| E["直接使用"]
+    D --&gt;|"失效"| F["重新获取"]
     F --&gt;|"更新缓存"| B</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这与 HTTP Cache、缓存失效和版本管理的基本思想相同。</p>
 <h4 id="structured-tool-output">改进三：Structured Tool Output</h4>
@@ -961,11 +961,11 @@ F["重新获取"]
 <p>一个较完整的 MCP 工具可以具有以下数据契约：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-n0["Input Schema"]
-n1["参数结构校验"]
-n2["工具执行"]
-n3["Output Schema"]
-n4["结果结构校验"]
+    n0["Input Schema"]
+    n1["参数结构校验"]
+    n2["工具执行"]
+    n3["Output Schema"]
+    n4["结果结构校验"]
     n0 --&gt; n1
     n1 --&gt; n2
     n2 --&gt; n3
@@ -975,12 +975,12 @@ n4["结果结构校验"]
 <p>其思想可以简化为下面这个流程：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["tools/call：启动仿真任务"] --&gt; B["返回 Task 对象&lt;br/&gt;task_id = task_001"]
-C["RUNNING（示意进度 65%）"]
-Q["客户端查询状态，或按扩展机制接收更新"]
-D["完成"]
-E["失败"]
-F["取消"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["tools/call：启动仿真任务"] --&gt; B["返回 Task 对象&lt;br/&gt;task_id = task_001"]
+    B --&gt; C["RUNNING（示意进度 65%）"]
+    C --&gt; Q["客户端查询状态，或按扩展机制接收更新"]
+    Q --&gt; D["完成"]
+    Q --&gt; E["失败"]
+    Q --&gt; F["取消"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>状态名称为教学简化，具体消息字段以扩展规范为准。</p>
 <p>这里需要特别注意：Tasks 是扩展能力，而不是所有 MCP Server 和 Client 都必须支持的核心能力。</p>
 <p>它也不能直接替代 Agent 的任务调度器。</p>
@@ -1200,9 +1200,9 @@ F["取消"]</pre><figcaption class="mermaid-error">图表未能渲染，请重�
 <p>它只需要将 GitHub API 包装成 MCP 能够发现和调用的标准工具。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["Agent"] --&gt;|"MCP"| B["GitHub MCP Server"]
-C["GitHub Backend"]
-D["Database"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["Agent"] --&gt;|"MCP"| B["GitHub MCP Server"]
+    B --&gt;|"REST API"| C["GitHub Backend"]
+    C --&gt; D["Database"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>所以 MCP 并不是 REST API 的替代品，而是一种面向 AI 应用的标准能力接入层。</p>
 <p>对于已经拥有 OpenAPI 文档的 REST 服务，也可以自动或半自动地将其转换成 Function Calling 工具或 MCP 工具。</p>
 <hr />
@@ -1212,12 +1212,12 @@ D["Database"]</pre><figcaption class="mermaid-error">图表未能渲染，请重
 <p>从架构设计的角度，可以将这些能力抽象成下面的结构。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["Agent Runtime / LangGraph&lt;br/&gt;ReAct、任务编排、模型决策"]
-B["Tool Registry / 工具注册中心&lt;br/&gt;统一名称、描述、Schema、版本、来源"]
-C["Tool Governance / 工具治理层"]
-D["Tool Dispatcher / 工具分发器&lt;br/&gt;根据工具类型选择执行适配器"]
-E["Result Normalizer / 结果归一化&lt;br/&gt;结构化结果、错误分类、证据、执行状态"]
-F["Checkpoint / Observation&lt;br/&gt;持久化执行状态并反馈模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["Agent Runtime / LangGraph&lt;br/&gt;ReAct、任务编排、模型决策"]
+    A --&gt;|"Function Calling"| B["Tool Registry / 工具注册中心&lt;br/&gt;统一名称、描述、Schema、版本、来源"]
+    B --&gt; C["Tool Governance / 工具治理层"]
+    C --&gt; D["Tool Dispatcher / 工具分发器&lt;br/&gt;根据工具类型选择执行适配器"]
+    D --&gt; E["Result Normalizer / 结果归一化&lt;br/&gt;结构化结果、错误分类、证据、执行状态"]
+    E --&gt; F["Checkpoint / Observation&lt;br/&gt;持久化执行状态并反馈模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这里是根据我们此前讨论的 AgentHub 架构进行的教学抽象，并不是对最新仓库源码逐文件核实后的架构图。</p>
 <p>它体现了一个很重要的设计思想：<strong>上层 Agent 不需要知道工具究竟是本地 Python 函数、REST API，还是 MCP Server。</strong></p>
 <p>这就是适配器模式（Adapter Pattern）。</p>
@@ -1325,10 +1325,10 @@ F["Checkpoint / Observation&lt;br/&gt;持久化执行状态并反馈模型"]</pr
 <p>但是它已经展示了工具管理系统最核心的思想：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-n0["统一定义"]
-n1["统一治理"]
-n2["差异化执行"]
-n3["统一结果"]
+    n0["统一定义"]
+    n1["统一治理"]
+    n2["差异化执行"]
+    n3["统一结果"]
     n0 --&gt; n1
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -1405,20 +1405,20 @@ n3["统一结果"]
 <p>更合理的机制是：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["模型提出付款请求"] --&gt; B["创建稳定的业务 Action ID"]
-C["权限检查、人工审批"]
-D["记录执行意图及幂等键"]
-E["发送付款请求"]
-F["成功"]
-G["明确失败"]
-H["结果未知"]
-F1["提交状态"]
-G1["判断是否可以重试"]
-H1["状态对账"]
-H2["已执行"]
-H3["未执行"]
-H4["确认成功"]
-H5["安全重试"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["模型提出付款请求"] --&gt; B["创建稳定的业务 Action ID"]
+    B --&gt; C["权限检查、人工审批"]
+    C --&gt; D["记录执行意图及幂等键"]
+    D --&gt; E["发送付款请求"]
+    E --&gt; F["成功"]
+    E --&gt; G["明确失败"]
+    E --&gt; H["结果未知"]
+    F --&gt; F1["提交状态"]
+    G --&gt; G1["判断是否可以重试"]
+    H --&gt; H1["状态对账"]
+    H1 --&gt; H2["已执行"]
+    H1 --&gt; H3["未执行"]
+    H2 --&gt; H4["确认成功"]
+    H3 --&gt; H5["安全重试"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果外部系统不支持幂等键，也没有可靠的状态查询接口，那么结果不明确时就应阻止自动重试，转为人工核实。</p>
 <p><strong>MCP 和 Function Calling 都不会自动帮你解决这个问题。</strong></p>
 <p>这恰恰是 Agent Runtime 工程可靠性的价值所在。</p>
@@ -1556,18 +1556,18 @@ H5["安全重试"]</pre><figcaption class="mermaid-error">图表未能渲染，�
 <p>例如，同样是让 AI 使用 WPS 创建一份 PPT，可以有以下几种技术路线：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["用户：帮我制作一份 PPT"] --&gt; B["Agent / LLM"]
-C1["MCP"]
-C2["CLI"]
-C3["Python 库"]
-C4["REST API"]
-C5["GUI 操作"]
-D1["MCP Server"]
-D2["Shell"]
-D3["python-pptx"]
-D4["云服务"]
-D5["模拟鼠标键盘"]
-E["PPTX 文件"]
+    A["用户：帮我制作一份 PPT"] --&gt; B["Agent / LLM"]
+    B --&gt; C1["MCP"]
+    B --&gt; C2["CLI"]
+    B --&gt; C3["Python 库"]
+    B --&gt; C4["REST API"]
+    B --&gt; C5["GUI 操作"]
+    C1 --&gt; D1["MCP Server"]
+    C2 --&gt; D2["Shell"]
+    C3 --&gt; D3["python-pptx"]
+    C4 --&gt; D4["云服务"]
+    C5 --&gt; D5["模拟鼠标键盘"]
+    D1 --&gt; E["PPTX 文件"]
     D2 --&gt; E
     D3 --&gt; E
     D4 --&gt; E
@@ -1595,10 +1595,10 @@ office<span class="w"> </span><span class="nb">export</span><span class="w"> </s
 <p>其调用链路为：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["LLM"] --&gt;|"Function Calling"| B["execute_shell（office create ...）"]
-C["Shell"]
-D["办公软件 CLI"]
-E["生成 PPT 文件"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["LLM"] --&gt;|"Function Calling"| B["execute_shell（office create ...）"]
+    B --&gt; C["Shell"]
+    C --&gt; D["办公软件 CLI"]
+    D --&gt; E["生成 PPT 文件"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>注意，CLI 和 Function Calling 也不是互斥关系。AI 可以通过 Function Calling 调用一个 Shell 工具，再通过 Shell 操作各种 CLI 程序。</p>
 <h2 id="mcp-cli">二、MCP 和 CLI 的本质区别</h2>
 <p>假设同样需要读取 PPT 的第一页内容。</p>
@@ -1623,19 +1623,19 @@ E["生成 PPT 文件"]</pre><figcaption class="mermaid-error">图表未能渲染
 <h3 id="cli_2">CLI 调用链</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["LLM"] --&gt; B["生成命令"]
-C["Shell Runtime"]
-D["命令行参数"]
-E["WPS CLI"]
-F["底层办公接口"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["LLM"] --&gt; B["生成命令"]
+    B --&gt; C["Shell Runtime"]
+    C --&gt; D["命令行参数"]
+    D --&gt; E["WPS CLI"]
+    E --&gt; F["底层办公接口"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h3 id="mcp_5">MCP 调用链</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["LLM"] --&gt; B["结构化参数"]
-C["MCP Client"]
-D["JSON-RPC"]
-E["MCP Server"]
-F["底层办公接口"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["LLM"] --&gt; B["结构化参数"]
+    B --&gt; C["MCP Client"]
+    C --&gt; D["JSON-RPC"]
+    D --&gt; E["MCP Server"]
+    E --&gt; F["底层办公接口"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>注意，二者完全可以调用相同的底层代码，因此最终生成的 PPT 可以没有任何区别。</p>
 <table>
 <thead>
@@ -1753,10 +1753,10 @@ F["底层办公接口"]</pre><figcaption class="mermaid-error">图表未能渲�
 <p>这里的关键不是 CLI 天生比 MCP 高效，而是 CLI 非常容易采用<strong>渐进式披露（Progressive Disclosure）</strong>：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-n0["先了解有哪些能力"] --&gt; n1["需要哪个功能"]
-n2["查看该命令的 --help"]
-n3["生成具体命令"]
-n4["执行并获取结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n0["先了解有哪些能力"] --&gt; n1["需要哪个功能"]
+    n1 --&gt; n2["查看该命令的 --help"]
+    n2 --&gt; n3["生成具体命令"]
+    n3 --&gt; n4["执行并获取结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>不需要提前把整个软件的所有操作接口塞进模型上下文。</p>
 <h3 id="3-cli-ai">3. CLI 可以让 AI 用程序控制执行流程</h3>
 <p>例如制作一个包含 20 页 PPT 的报告。</p>
@@ -1821,9 +1821,9 @@ n4["执行并获取结果"]</pre><figcaption class="mermaid-error">图表未能�
 <h3 id="1-wps-365">1. 官方 WPS 365 的实现方式</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["支持 MCP 的 Agent"] --&gt; B["WPS 365 MCP"]
-C["支持 Shell 的 Agent"] --&gt; D["WPS 365 CLI"]
-E["WPS 365 开放 API&lt;br/&gt;身份认证、业务权限、接口调用"]
+    A["支持 MCP 的 Agent"] --&gt; B["WPS 365 MCP"]
+    C["支持 Shell 的 Agent"] --&gt; D["WPS 365 CLI"]
+    B --&gt; E["WPS 365 开放 API&lt;br/&gt;身份认证、业务权限、接口调用"]
     D --&gt; E</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>WPS 并不需要重新开发两套完整的办公系统，而是可以为底层业务能力提供两种接入方式。</p>
 <p>官方 WPS 365 CLI 甚至支持直接调用开放平台 API，而 MCP 则将相应 API 包装为标准化工具。<a href="https://github.com/wps365-open/cli" target="_blank" rel="noopener noreferrer">GitHub</a>; <a href="https://open.wps.cn/documents/app-integration-dev/mcp-server/introduction" target="_blank" rel="noopener noreferrer">简介</a></p>
@@ -1832,16 +1832,16 @@ E["WPS 365 开放 API&lt;br/&gt;身份认证、业务权限、接口调用"]
 <p>旧架构：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-n0["Agent"] --&gt; n1["Shell"]
-n2["mcporter CLI"]
-n3["MCP Server"]
-n4["金山文档 API"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n0["Agent"] --&gt; n1["Shell"]
+    n1 --&gt; n2["mcporter CLI"]
+    n2 --&gt; n3["MCP Server"]
+    n3 --&gt; n4["金山文档 API"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>新架构：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-n0["Agent"] --&gt; n1["Shell"]
-n2["kdocs-cli"]
-n3["金山文档 API"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n0["Agent"] --&gt; n1["Shell"]
+    n1 --&gt; n2["kdocs-cli"]
+    n2 --&gt; n3["金山文档 API"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>新版专用 CLI 可以直接处理认证、参数解析、错误诊断、输出控制和版本升级等问题，减少通用中间层带来的复杂性。<a href="https://forum.wps.cn/topic/86103" target="_blank" rel="noopener noreferrer">金山文档 Skill 架构升级：从 mcporter 到 kdocs-cli</a></p>
 <p>不过，这是具体产品的架构选择，并不意味着 WPS 已经全面放弃 MCP，也不能证明所有 CLI 都比 MCP 更高效。</p>
 <h3 id="3-cli-mcp">3. CLI 本身也可以提供 MCP 接口</h3>
@@ -1859,11 +1859,11 @@ wps<span class="w"> </span>mcp<span class="w"> </span>status
 <p>也就是说，同一个程序可以同时作为 CLI 工具和 MCP Server 使用。<a href="https://github.com/jjchen17/wps-cli" target="_blank" rel="noopener noreferrer">GitHub - jjchen17/wps-cli: WPS Office CLI - COM automation for WPS Office (Word/Excel/PPT/PDF)</a></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["MCP Client"] --&gt; B["MCP Adapter"]
-C["Shell"] --&gt; D["CLI Parser"]
-E["Core Functions"]
+    A["MCP Client"] --&gt; B["MCP Adapter"]
+    C["Shell"] --&gt; D["CLI Parser"]
+    B --&gt; E["Core Functions"]
     D --&gt; E
-F["WPS COM API"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    E --&gt; F["WPS COM API"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这是比较合理的软件工程设计：<strong>底层业务逻辑只实现一次，上层提供多种接口。</strong></p>
 <hr />
 <h2 id="ai-ppt">五、AI 制作 PPT 通常使用什么方式？</h2>
@@ -1955,15 +1955,15 @@ F["WPS COM API"]</pre><figcaption class="mermaid-error">图表未能渲染，请
 <p>所以更加成熟的 PPT Agent 并不是生成代码后直接交付，而是具有视觉反馈机制。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["理解用户需求与原始资料"] --&gt; B["制定大纲及逐页设计方案"]
-C["生成 PptxGenJS / Python 代码"]
-D["执行代码，生成 PPTX"]
-E["渲染每一页为图片&lt;br/&gt;LibreOffice / PowerPoint / 渲染引擎"]
-F["视觉模型 + 确定性检查&lt;br/&gt;重叠、越界、文字截断、对齐、内容正确性"]
+    A["理解用户需求与原始资料"] --&gt; B["制定大纲及逐页设计方案"]
+    B --&gt; C["生成 PptxGenJS / Python 代码"]
+    C --&gt; D["执行代码，生成 PPTX"]
+    D --&gt; E["渲染每一页为图片&lt;br/&gt;LibreOffice / PowerPoint / 渲染引擎"]
+    E --&gt; F["视觉模型 + 确定性检查&lt;br/&gt;重叠、越界、文字截断、对齐、内容正确性"]
     F --&gt; G{"是否存在问题"}
-H["修改代码并重新渲染"]
+    G --&gt;|"存在问题"| H["修改代码并重新渲染"]
     H --&gt; C
-I["交付 PPTX"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    G --&gt;|"检查通过"| I["交付 PPTX"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这实际上就是我们之前学习的 <strong>Plan-and-Execute + Reflection + Tool Calling</strong> 的组合。</p>
 <p>规划器负责大纲和页面结构，代码工具负责执行，视觉模型负责检查，确定性程序负责检测部分布局和结构问题。</p>
 <hr />
@@ -2011,18 +2011,18 @@ I["交付 PPTX"]</pre><figcaption class="mermaid-error">图表未能渲染，请
 <p>例如一个 PPT Skill 可以包含以下目录：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["pptx-skill/"] --&gt; B["SKILL.md"]
-B1["PPT 制作流程、规范、工具使用说明"]
-C["scripts/"]
-C1["render_slides.py"]
-C2["inspect_pptx.py"]
-C3["validate_layout.py"]
-D["templates/"]
-D1["academic.pptx"]
-D2["business.pptx"]
-E["references/"]
-E1["pptxgenjs.md"]
-E2["design_guidelines.md"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["pptx-skill/"] --&gt; B["SKILL.md"]
+    B --&gt; B1["PPT 制作流程、规范、工具使用说明"]
+    A --&gt; C["scripts/"]
+    C --&gt; C1["render_slides.py"]
+    C --&gt; C2["inspect_pptx.py"]
+    C --&gt; C3["validate_layout.py"]
+    A --&gt; D["templates/"]
+    D --&gt; D1["academic.pptx"]
+    D --&gt; D2["business.pptx"]
+    A --&gt; E["references/"]
+    E --&gt; E1["pptxgenjs.md"]
+    E --&gt; E2["design_guidelines.md"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>其中 <code>SKILL.md</code> 可能包含如下指令：</p>
 <blockquote>
 <p><strong>PPT 制作技能</strong></p>
@@ -2043,15 +2043,15 @@ E2["design_guidelines.md"]</pre><figcaption class="mermaid-error">图表未能�
 <p><strong>传统工具型</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-A["LLM"] --&gt; B["Function Calling"] --&gt; C["MCP Server&lt;br/&gt;标准化工具接入"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["LLM"] --&gt; B["Function Calling"] --&gt; C["MCP Server&lt;br/&gt;标准化工具接入"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p><strong>代码执行型</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-A["LLM + Skill"] --&gt; B["Shell / Code"] --&gt; C["CLI / SDK&lt;br/&gt;灵活程序化执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["LLM + Skill"] --&gt; B["Shell / Code"] --&gt; C["CLI / SDK&lt;br/&gt;灵活程序化执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p><strong>混合型</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-A["LLM + Skill"] --&gt; B["Runtime"] --&gt; C["MCP + CLI + SDK&lt;br/&gt;按任务选择能力"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["LLM + Skill"] --&gt; B["Runtime"] --&gt; C["MCP + CLI + SDK&lt;br/&gt;按任务选择能力"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h2 id="mcp-cli_1">八、不同场景应该选择 MCP 还是 CLI？</h2>
 <table>
 <thead>
@@ -2120,32 +2120,32 @@ A["LLM + Skill"] --&gt; B["Runtime"] --&gt; C["MCP + CLI + SDK&lt;br/&gt;按任�
 <p>你目前已经具备 Built-in、REST、MCP 三类工具接入和比较完整的工具治理机制。如果后续要增加更强的科研智能体、数据分析智能体和办公智能体，可以考虑继续扩展 CLI、代码执行与 Skills。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-R["AgentHub"] --&gt; AR["Agent Runtime"]
-AR1["ReAct"]
-AR2["Planning"]
-AR3["Reflection"]
-CE["Context Engine"]
-CE1["RAG"]
-CE2["Memory"]
-CE3["Tool Retrieval"]
-CE4["Skill Loading"]
-TG["Tool Governance"]
-TG1["Permission"]
-TG2["Approval"]
-TG3["Idempotency"]
-TG4["Audit"]
-TD["Tool Dispatcher"]
-TD1["Built-in Adapter"]
-TD2["REST Adapter"]
-TD3["MCP Adapter"]
-TD4["CLI Adapter（可扩展）"]
-TD5["Code Sandbox（可扩展）"]
-EV["Evaluation"]
-EV1["工具选择评测"]
-EV2["参数正确性评测"]
-EV3["执行策略评测"]
-EV4["真实执行证据"]
-EV5["最终产物质量评测"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R["AgentHub"] --&gt; AR["Agent Runtime"]
+    AR --&gt; AR1["ReAct"]
+    AR --&gt; AR2["Planning"]
+    AR --&gt; AR3["Reflection"]
+    R --&gt; CE["Context Engine"]
+    CE --&gt; CE1["RAG"]
+    CE --&gt; CE2["Memory"]
+    CE --&gt; CE3["Tool Retrieval"]
+    CE --&gt; CE4["Skill Loading"]
+    R --&gt; TG["Tool Governance"]
+    TG --&gt; TG1["Permission"]
+    TG --&gt; TG2["Approval"]
+    TG --&gt; TG3["Idempotency"]
+    TG --&gt; TG4["Audit"]
+    R --&gt; TD["Tool Dispatcher"]
+    TD --&gt; TD1["Built-in Adapter"]
+    TD --&gt; TD2["REST Adapter"]
+    TD --&gt; TD3["MCP Adapter"]
+    TD --&gt; TD4["CLI Adapter（可扩展）"]
+    TD --&gt; TD5["Code Sandbox（可扩展）"]
+    R --&gt; EV["Evaluation"]
+    EV --&gt; EV1["工具选择评测"]
+    EV --&gt; EV2["参数正确性评测"]
+    EV --&gt; EV3["执行策略评测"]
+    EV --&gt; EV4["真实执行证据"]
+    EV --&gt; EV5["最终产物质量评测"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这是基于我们此前讨论的项目架构提出的扩展建议，没有重新审查最新源码。</p>
 <p>不过，不建议把 CLI 简单实现成无限制的 Shell 工具。更适合企业平台的设计是将 CLI 操作纳入现有工具派发治理体系，区分允许执行的程序、参数、文件路径、网络范围以及操作副作用。</p>
 <h2 id="_12">十、最后总结</h2>
@@ -2199,15 +2199,15 @@ EV5["最终产物质量评测"]</pre><figcaption class="mermaid-error">图表未
 <p><strong>传统 Agent</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-A["LLM"] --&gt; B["Tool"] --&gt; C["LLM"] --&gt; D["Tool"] --&gt; E["LLM"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["LLM"] --&gt; B["Tool"] --&gt; C["LLM"] --&gt; D["Tool"] --&gt; E["LLM"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p><strong>程序化 Agent</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-A["LLM"] --&gt; B["生成程序"] --&gt; C["批量执行工具"] --&gt; D["LLM"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["LLM"] --&gt; B["生成程序"] --&gt; C["批量执行工具"] --&gt; D["LLM"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p><strong>技能增强 Agent</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-A["LLM"] --&gt; B["加载 Skill"] --&gt; C["规划"] --&gt; D["执行"] --&gt; E["验证"] --&gt; F["修复"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["LLM"] --&gt; B["加载 Skill"] --&gt; C["规划"] --&gt; D["执行"] --&gt; E["验证"] --&gt; F["修复"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>三种执行方式未来会长期共存。真正成熟的 Agent 平台，应当能够根据任务复杂度、工具类型和安全要求，选择合适的执行模式，而不是只支持某一种技术。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-13.html" target="_blank" rel="noopener noreferrer">← 上一章</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#function-calling">Function Calling</a></li><li class="lv3"><a href="#mcp">MCP</a></li><li class="lv2"><a href="#function-calling_1">第一部分：Function Calling</a></li><li class="lv3"><a href="#1-function-calling">1. Function Calling 解决了什么问题？</a></li><li class="lv3"><a href="#2-function-calling">2. Function Calling 的完整执行过程</a></li><li class="lv3"><a href="#3-function-calling">3. Function Calling 的三个核心组成</a></li><li class="lv3"><a href="#4-function-calling">4. Function Calling 底层是怎么实现的？</a></li><li class="lv3"><a href="#_1">约束解码的简化示意</a></li><li class="lv3"><a href="#5-function-calling">5. Function Calling 有哪些调用模式？</a></li><li class="lv3"><a href="#_2">串行调用与并行调用</a></li><li class="lv3"><a href="#6-function-calling">6. Function Calling 存在哪些问题？</a></li><li class="lv3"><a href="#7-function-calling">7. Function Calling 现在有哪些重要改进？</a></li><li class="lv3"><a href="#_3">工具定义的上下文开销</a></li><li class="lv2"><a href="#mcp_1">第二部分：MCP</a></li><li class="lv3"><a href="#8-function-calling-mcp">8. 为什么有了 Function Calling，还需要 MCP？</a></li><li class="lv3"><a href="#mcp_2">传统集成与 MCP 标准化集成</a></li><li class="lv3"><a href="#9-mcp">9. MCP 的整体架构</a></li><li class="lv3"><a href="#10-mcp">10. MCP 的底层通信原理</a></li><li class="lv3"><a href="#11-mcp">11. MCP 提供了哪些核心能力？</a></li><li class="lv3"><a href="#12-mcp">12. 一次完整的 MCP 工具调用是怎么进行的？</a></li><li class="lv3"><a href="#13-mcp-server">13. 如何自己编写一个 MCP Server？</a></li><li class="lv3"><a href="#14-mcp">14. MCP 存在哪些问题？</a></li><li class="lv3"><a href="#15-mcp">15. MCP 目前有哪些重要改进？</a></li><li class="lv2"><a href="#function-calling-mcp">第三部分：Function Calling 与 MCP 的联系和区别</a></li><li class="lv3"><a href="#16">16. 两者究竟有什么区别？</a></li><li class="lv3"><a href="#17">17. 两者如何配合？</a></li><li class="lv3"><a href="#18-mcp-rest-api">18. MCP 和 REST API 又是什么关系？</a></li><li class="lv2"><a href="#agenthub">第四部分：结合 AgentHub 理解工程实现</a></li><li class="lv3"><a href="#19-agent">19. 一个企业级 Agent 应该如何统一管理工具？</a></li><li class="lv3"><a href="#20">20. 如何通过代码实现统一的工具适配？</a></li><li class="lv3"><a href="#21">21. 如何保证工具调用的可靠性？</a></li><li class="lv3"><a href="#22-function-calling-mcp">22. 如何评测 Function Calling 和 MCP？</a></li><li class="lv2"><a href="#_9">第五部分：自测与面试重点</a></li><li class="lv3"><a href="#23">23. 交互式知识自测</a></li><li class="lv3"><a href="#24">24. 面试高频问题</a></li><li class="lv3"><a href="#25-agent">25. 将我们之前学习的 Agent 技术串联起来</a></li><li class="lv3"><a href="#_10">官方学习资料</a></li><li class="lv2"><a href="#cli">一、CLI 是什么？</a></li><li class="lv2"><a href="#mcp-cli">二、MCP 和 CLI 的本质区别</a></li><li class="lv3"><a href="#cli_2">CLI 调用链</a></li><li class="lv3"><a href="#mcp_5">MCP 调用链</a></li><li class="lv2"><a href="#agent-cli">三、为什么现在很多 Agent 开始重新重视 CLI？</a></li><li class="lv3"><a href="#1-cli">1. CLI 更容易进行复杂的工具组合</a></li><li class="lv3"><a href="#2-cli">2. CLI 可以减少工具定义占用的上下文</a></li><li class="lv3"><a href="#_11">工具上下文开销对比</a></li><li class="lv3"><a href="#3-cli-ai">3. CLI 可以让 AI 用程序控制执行流程</a></li><li class="lv2"><a href="#wps-mcp-cli">四、WPS 为什么同时提供 MCP 和 CLI？</a></li><li class="lv3"><a href="#1-wps-365">1. 官方 WPS 365 的实现方式</a></li><li class="lv3"><a href="#2-mcp-cli">2. 金山文档从 MCP 转向 CLI 的案例</a></li><li class="lv3"><a href="#3-cli-mcp">3. CLI 本身也可以提供 MCP 接口</a></li><li class="lv2"><a href="#ai-ppt">五、AI 制作 PPT 通常使用什么方式？</a></li><li class="lv2"><a href="#chatgptclaude-ai-ppt">六、ChatGPT、Claude 这类 AI 是怎么制作 PPT 的？</a></li><li class="lv3"><a href="#1-pptxgenjs">1. PptxGenJS 生成方式</a></li><li class="lv3"><a href="#2-ai-ppt">2. 为什么 AI 生成 PPT 有时会出现文字重叠？</a></li><li class="lv2"><a href="#skill-cli-skill">七、Skill 又是什么？为什么现在经常看到 CLI + Skill？</a></li><li class="lv2"><a href="#mcp-cli_1">八、不同场景应该选择 MCP 还是 CLI？</a></li><li class="lv2"><a href="#agenthub_1">九、结合你的 AgentHub，未来应该如何设计？</a></li><li class="lv2"><a href="#_12">十、最后总结</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:14",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----

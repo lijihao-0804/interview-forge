@@ -34,7 +34,7 @@
 <p>普通无 VLAN 标签的 Ethernet II 帧结构：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-F1["目的 MAC&lt;br/&gt;6 Byte"] --&gt; F2["源 MAC&lt;br/&gt;6 Byte"] --&gt; F3["类型&lt;br/&gt;2 Byte"] --&gt; F4["数据&lt;br/&gt;46~1500 Byte"] --&gt; F5["FCS&lt;br/&gt;4 Byte"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    F1["目的 MAC&lt;br/&gt;6 Byte"] --&gt; F2["源 MAC&lt;br/&gt;6 Byte"] --&gt; F3["类型&lt;br/&gt;2 Byte"] --&gt; F4["数据&lt;br/&gt;46~1500 Byte"] --&gt; F5["FCS&lt;br/&gt;4 Byte"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>目的 MAC 和源 MAC 用于链路层寻址，类型字段用于标识上层协议。</p>
 <p>例如：</p>
 <ul>
@@ -50,7 +50,7 @@ F1["目的 MAC&lt;br/&gt;6 Byte"] --&gt; F2["源 MAC&lt;br/&gt;6 Byte"] --&gt; F
 <p>如果使用没有额外选项的 IPv4 和 TCP：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-M1["IPv4 首部&lt;br/&gt;20 Byte"] --&gt; M2["TCP 首部&lt;br/&gt;20 Byte"] --&gt; M3["TCP 有效载荷&lt;br/&gt;1460 Byte"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    M1["IPv4 首部&lt;br/&gt;20 Byte"] --&gt; M2["TCP 首部&lt;br/&gt;20 Byte"] --&gt; M3["TCP 有效载荷&lt;br/&gt;1460 Byte"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>以太网 MTU = 1500 字节，因此常见 TCP MSS 为 1460 字节。</p>
 <ul>
 <li>MTU：最大网络层数据包大小。</li>
@@ -60,11 +60,11 @@ M1["IPv4 首部&lt;br/&gt;20 Byte"] --&gt; M2["TCP 首部&lt;br/&gt;20 Byte"] --
 <h3 id="23-arp">2.3 ARP 协议（重点）</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["主机 A 要访问同网段 IP-B"] --&gt; Q{"ARP 缓存里有 B 的 MAC？"}
-Send["直接封装以太网帧发送"]
-Bc["广播 ARP 请求：谁是 IP-B？"]
-Reply["主机 B 单播回复自己的 MAC"]
-Cache["A 写入 ARP 缓存"]
+    A["主机 A 要访问同网段 IP-B"] --&gt; Q{"ARP 缓存里有 B 的 MAC？"}
+    Q --&gt;|"有"| Send["直接封装以太网帧发送"]
+    Q --&gt;|"没有"| Bc["广播 ARP 请求：谁是 IP-B？"]
+    Bc --&gt; Reply["主机 B 单播回复自己的 MAC"]
+    Reply --&gt; Cache["A 写入 ARP 缓存"]
     Cache --&gt; Send</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>ARP（Address Resolution Protocol）是地址解析协议。</p>
 <p><strong>它的作用是在本地 IPv4 网络中，根据下一跳 IP 地址获取对应的 MAC 地址。</strong></p>
@@ -181,9 +181,9 @@ sequenceDiagram
 <p><strong>根据源 MAC 地址学习，根据目的 MAC 地址转发。</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["主机 A（Port 1）"] --&gt;|"发送帧：源 A，目的 B"| SW["交换机&lt;br/&gt;学习源 MAC A → Port 1"]
-B["主机 B（Port 2）"]
-C["主机 C（Port 3）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["主机 A（Port 1）"] --&gt;|"发送帧：源 A，目的 B"| SW["交换机&lt;br/&gt;学习源 MAC A → Port 1"]
+    SW --&gt;|"目的 MAC 未知：同 VLAN 泛洪（不含入端口）"| B["主机 B（Port 2）"]
+    SW --&gt;|"泛洪"| C["主机 C（Port 3）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>当 A 第一次向 B 发送数据时，交换机从入端口学习 A 的 MAC 地址。如果不知道 B 对应哪个端口，就会在同一 VLAN 内进行未知单播泛洪（不包括入端口）。</p>
 <p>当 B 返回数据后，交换机学习到 B 的 MAC 地址和端口，后续就可以直接转发。</p>
 <h4 id="arp-mac">ARP 表与 MAC 地址表有什么区别？</h4>
@@ -259,20 +259,20 @@ C["主机 C（Port 3）"]</pre><figcaption class="mermaid-error">图表未能渲
 </table>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-U["单播：一对一"]
-Ua["A"] --&gt; Ub["B"]
+    subgraph U["单播：一对一"]
+        Ua["A"] --&gt; Ub["B"]
     end
-BR["广播：一对广播域内全部设备"]
-BrA["A"] --&gt; BrB["B"]
-BrC["C"]
-BrD["D"]
+    subgraph BR["广播：一对广播域内全部设备"]
+        BrA["A"] --&gt; BrB["B"]
+        BrA --&gt; BrC["C"]
+        BrA --&gt; BrD["D"]
     end
-MC["组播：一对指定成员组"]
-McA["A"] --&gt; McB["B"]
-McD["D"]
+    subgraph MC["组播：一对指定成员组"]
+        McA["A"] --&gt; McB["B"]
+        McA --&gt; McD["D"]
     end
-AC["任播：多节点中择优一个"]
-AcA["A"] --&gt; AcX["B / C / D 中择优一个"]
+    subgraph AC["任播：多节点中择优一个"]
+        AcA["A"] --&gt; AcX["B / C / D 中择优一个"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Anycast 常用于公共 DNS、CDN 等服务。</p>
 <p>多个服务器可以使用相同的 Anycast IP，网络根据路由策略将请求转发到其中一个节点。这里的“最近”指路由意义上的优选路径，不一定是地理距离最近。</p>
@@ -316,14 +316,14 @@ AcA["A"] --&gt; AcX["B / C / D 中择优一个"]
 <p>它允许在同一个物理交换网络中划分多个逻辑二层网络。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-SW["交换机"]
-V10["VLAN 10 开发部"]
-A["主机 A"]
-B["主机 B"]
+    SW["交换机"]
+    subgraph V10["VLAN 10 开发部"]
+        A["主机 A"]
+        B["主机 B"]
     end
-V20["VLAN 20 财务部"]
-C["主机 C"]
-D["主机 D"]
+    subgraph V20["VLAN 20 财务部"]
+        C["主机 C"]
+        D["主机 D"]
     end
     SW --&gt; A
     SW --&gt; B

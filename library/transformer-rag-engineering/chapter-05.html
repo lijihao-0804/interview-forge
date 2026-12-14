@@ -6,17 +6,17 @@
 <p><strong>训练数据是怎么来的？模型参数是怎么训练出来的？为什么预测下一个 Token 能够产生如此丰富的能力？</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-R["Transformer 训练原理"]
-a1["1. 训练数据与 Tokenizer"]
-a2["2. 自监督学习与训练标签 ★重点"]
-a3["3. Next Token Prediction ★重点"]
-a4["4. Masked Language Modeling"]
-a5["5. Cross Entropy Loss ★重点"]
-a6["6. 反向传播与参数更新 ★重点"]
-a7["7. 训练中的基本概念"]
-a8["8. 训练与推理的区别"]
-a9["9. 为什么预测 Token 能够学会知识"]
-a10["10. 从零训练一个微型 Transformer"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R["Transformer 训练原理"]
+    R --&gt; a1["1. 训练数据与 Tokenizer"]
+    R --&gt; a2["2. 自监督学习与训练标签 ★重点"]
+    R --&gt; a3["3. Next Token Prediction ★重点"]
+    R --&gt; a4["4. Masked Language Modeling"]
+    R --&gt; a5["5. Cross Entropy Loss ★重点"]
+    R --&gt; a6["6. 反向传播与参数更新 ★重点"]
+    R --&gt; a7["7. 训练中的基本概念"]
+    R --&gt; a8["8. 训练与推理的区别"]
+    R --&gt; a9["9. 为什么预测 Token 能够学会知识"]
+    R --&gt; a10["10. 从零训练一个微型 Transformer"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>本阶段以 GPT 类 Decoder-only Transformer 为主线，因为它是理解现代生成式大语言模型训练过程的基础。</p>
 <hr />
 <h2 id="_1">一、训练数据是怎么来的？</h2>
@@ -32,14 +32,14 @@ UDP则是一种无连接的传输层协议。</p>
 <p>训练之前，需要进行数据处理。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-n0["原始语料"]
-n1["文本提取"]
-n2["数据清洗、去重"]
-n3["质量过滤、隐私过滤"]
-n4["不同类型数据按比例混合"]
-n5["Tokenizer 分词"]
-n6["构造训练序列"]
-n7["输入模型训练"]
+    n0["原始语料"]
+    n1["文本提取"]
+    n2["数据清洗、去重"]
+    n3["质量过滤、隐私过滤"]
+    n4["不同类型数据按比例混合"]
+    n5["Tokenizer 分词"]
+    n6["构造训练序列"]
+    n7["输入模型训练"]
     n0 --&gt; n1
     n1 --&gt; n2
     n2 --&gt; n3
@@ -144,11 +144,11 @@ n7["输入模型训练"]
 <p>这就是 <strong>Self-Supervised Learning（自监督学习）</strong>。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-S1["监督学习"]
-a1["原始数据 + 人工提供的标签"] --&gt; a2["训练"]
+    subgraph S1["监督学习"]
+        a1["原始数据 + 人工提供的标签"] --&gt; a2["训练"]
     end
-S2["自监督学习"]
-b1["原始数据"] --&gt; b2["自动构造输入和标签"] --&gt; b3["训练"]
+    subgraph S2["自监督学习"]
+        b1["原始数据"] --&gt; b2["自动构造输入和标签"] --&gt; b3["训练"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>自监督学习非常适合大规模语言模型，因为互联网本身就存在大量文本。</p>
 <p>当然，预训练不需要逐条人工标注，并不意味着大模型的所有训练阶段都不需要人工参与。后续指令微调、偏好学习、安全训练等环节，仍可能使用人工标注或模型生成的数据。</p>
@@ -217,11 +217,11 @@ b1["原始数据"] --&gt; b2["自动构造输入和标签"] --&gt; b3["训练"]
 <p>完整数据流：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["原始 Token ID [8, 1024]"] --&gt; B["Embedding Layer [8, 1024, 768]"]
-C["多个 Transformer Blocks [8, 1024, 768]"]
-D["LM Head [8, 1024, 50000]"]
-E["Cross Entropy Loss"]
-F["真实标签 [8, 1024]"] --&gt; E</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["原始 Token ID [8, 1024]"] --&gt; B["Embedding Layer [8, 1024, 768]"]
+    B --&gt; C["多个 Transformer Blocks [8, 1024, 768]"]
+    C --&gt; D["LM Head [8, 1024, 50000]"]
+    D --&gt; E["Cross Entropy Loss"]
+    F["真实标签 [8, 1024]"] --&gt; E</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>最后的 <code>[8, 1024, 50000]</code> 表示什么？</p>
 <p>表示这个 Batch 中共有：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="8times1024=8192"><mrow><mn>8</mn><mo>×</mo><mn>1024</mn><mo>=</mo><mn>8192</mn></mrow></math></span></p>
@@ -441,21 +441,21 @@ F["真实标签 [8, 1024]"] --&gt; E</pre><figcaption class="mermaid-error">图�
 <p>整个训练过程可以拆成两个方向。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["Token ID"] --&gt; B["Embedding Layer"]
-C["Transformer Block 1"]
-D["Transformer Block 2"]
-E["..."]
-F["LM Head"]
-G["Logits"]
-H["Cross Entropy Loss"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["Token ID"] --&gt; B["Embedding Layer"]
+    B --&gt; C["Transformer Block 1"]
+    C --&gt; D["Transformer Block 2"]
+    D --&gt; E["..."]
+    E --&gt; F["LM Head"]
+    F --&gt; G["Logits"]
+    G --&gt; H["Cross Entropy Loss"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>得到 Loss 之后，沿着计算图反向计算梯度：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["Loss"] --&gt; B["计算 LM Head 的梯度"]
-C["计算最后一层 Transformer 的梯度"]
-D["..."]
-E["计算第一层 Transformer 的梯度"]
-F["计算 Embedding Layer 的梯度"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["Loss"] --&gt; B["计算 LM Head 的梯度"]
+    B --&gt; C["计算最后一层 Transformer 的梯度"]
+    C --&gt; D["..."]
+    D --&gt; E["计算第一层 Transformer 的梯度"]
+    E --&gt; F["计算 Embedding Layer 的梯度"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这些梯度描述了各个参数发生微小变化时，Loss 将如何变化。</p>
 <h3 id="62-loss">6.2 Loss 是如何指导参数更新的？</h3>
 <p>我们继续使用刚刚的例子：</p>
@@ -526,17 +526,17 @@ F["计算 Embedding Layer 的梯度"]</pre><figcaption class="mermaid-error">图
 <p>因此，通过链式求导法则，最终 Loss 可以一路反向计算到所有相关权重。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-Loss["Loss"] --&gt; Z["Attention 输出 Z"]
-A["注意力矩阵 A"]
-V1["V"]
-SM["Softmax"]
-QK["QKᵀ"]
-Q["Q"]
-K["K"]
-Wq["Wq"]
-Wk["Wk"]
-Wv["Wv"]
-G["计算参数梯度"]
+    Loss["Loss"] --&gt; Z["Attention 输出 Z"]
+    Z --&gt; A["注意力矩阵 A"]
+    Z --&gt; V1["V"]
+    A --&gt; SM["Softmax"]
+    SM --&gt; QK["QKᵀ"]
+    QK --&gt; Q["Q"]
+    QK --&gt; K["K"]
+    Q --&gt; Wq["Wq"]
+    K --&gt; Wk["Wk"]
+    V1 --&gt; Wv["Wv"]
+    Wq --&gt; G["计算参数梯度"]
     Wk --&gt; G
     Wv --&gt; G</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这就是为什么我们不需要人工告诉模型：</p>
@@ -591,7 +591,7 @@ G["计算参数梯度"]
 <p>假设训练集包含 10,000 条样本，Batch Size 为 100，不使用梯度累积。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-A["100 条样本"] --&gt; B["Forward"] --&gt; C["Backward"] --&gt; D["更新参数"] --&gt; E["重复 100 次，完成 1 个 Epoch"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["100 条样本"] --&gt; B["Forward"] --&gt; C["Backward"] --&gt; D["更新参数"] --&gt; E["重复 100 次，完成 1 个 Epoch"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -631,11 +631,11 @@ A["100 条样本"] --&gt; B["Forward"] --&gt; C["Backward"] --&gt; D["更新参�
 <p>可以分成 8 个小 Batch，分别计算梯度，最后统一更新参数。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-m1["Micro Batch 1 计算并累积梯度"] --&gt; m2["Micro Batch 2 累积梯度"]
-m3["Micro Batch 3 累积梯度"]
-m4["..."]
-m8["Micro Batch 8 累积梯度"]
-s["optimizer.step() 更新参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    m1["Micro Batch 1 计算并累积梯度"] --&gt; m2["Micro Batch 2 累积梯度"]
+    m2 --&gt; m3["Micro Batch 3 累积梯度"]
+    m3 --&gt; m4["..."]
+    m4 --&gt; m8["Micro Batch 8 累积梯度"]
+    m8 --&gt; s["optimizer.step() 更新参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>代码示例：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
 
@@ -725,14 +725,14 @@ s["optimizer.step() 更新参数"]</pre><figcaption class="mermaid-error">图表
 <h3 id="81">8.1 训练阶段</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-n0["训练文本"]
-n1["Tokenizer"]
-n2["模型前向传播"]
-n3["预测结果"]
-n4["与正确答案比较"]
-n5["计算 Loss"]
-n6["反向传播"]
-n7["优化器更新参数"]
+    n0["训练文本"]
+    n1["Tokenizer"]
+    n2["模型前向传播"]
+    n3["预测结果"]
+    n4["与正确答案比较"]
+    n5["计算 Loss"]
+    n6["反向传播"]
+    n7["优化器更新参数"]
     n0 --&gt; n1
     n1 --&gt; n2
     n2 --&gt; n3
@@ -743,14 +743,14 @@ n7["优化器更新参数"]
 <h3 id="82">8.2 推理阶段</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-n0["用户输入"]
-n1["Tokenizer"]
-n2["模型前向传播"]
-n3["预测下一个 Token"]
-n4["选择 Token"]
-n5["加入上下文"]
+    n0["用户输入"]
+    n1["Tokenizer"]
+    n2["模型前向传播"]
+    n3["预测下一个 Token"]
+    n4["选择 Token"]
+    n5["加入上下文"]
     n6{"遇到结束标记?"}
-n7["生成结束"]
+    n7["生成结束"]
     n0 --&gt; n1
     n1 --&gt; n2
     n2 --&gt; n3
@@ -857,16 +857,16 @@ n7["生成结束"]
 <p>如果训练数据包含大量数学问题、推导过程和正确答案，那么学习数字关系与计算规律，就可能帮助模型更准确地预测后续 Token。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["预测下一个 Token"] --&gt; B["降低预测错误"]
-C1["学习语法"]
-C2["学习知识"]
-C3["学习代码"]
-C4["学习逻辑"]
-D["形成丰富的内部表示"]
+    A["预测下一个 Token"] --&gt; B["降低预测错误"]
+    B --&gt; C1["学习语法"]
+    B --&gt; C2["学习知识"]
+    B --&gt; C3["学习代码"]
+    B --&gt; C4["学习逻辑"]
+    C1 --&gt; D["形成丰富的内部表示"]
     C2 --&gt; D
     C3 --&gt; D
     C4 --&gt; D
-E["泛化到新的任务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    D --&gt; E["泛化到新的任务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这也是为什么大模型能够使用一个相对统一的训练目标，学习非常多样化的任务。</p>
 <p><strong>但预测下一个 Token 并不等于掌握了真实世界的规律。</strong></p>
 <p>模型学习到的可能是真实知识，也可能是语料中的统计关联。因此它依然可能产生幻觉、错误推理以及看起来合理但事实错误的答案。</p>
@@ -885,14 +885,14 @@ E["泛化到新的任务"]</pre><figcaption class="mermaid-error">图表未能�
 <p>要让它成为一个真正的聊天助手，还需要后续训练。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["随机初始化 Transformer"] --&gt; B["Pretraining 预训练"]
-C["学习语言与知识"]
-D["Base Model 基础模型"]
-E["SFT 指令微调"]
-F["学习如何完成任务"]
-G["RLHF / DPO / RLVR 等"]
-H["优化偏好及任务表现"]
-I["Chat Model 对话式模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["随机初始化 Transformer"] --&gt; B["Pretraining 预训练"]
+    B --&gt; C["学习语言与知识"]
+    C --&gt; D["Base Model 基础模型"]
+    D --&gt; E["SFT 指令微调"]
+    E --&gt; F["学习如何完成任务"]
+    F --&gt; G["RLHF / DPO / RLVR 等"]
+    G --&gt; H["优化偏好及任务表现"]
+    H --&gt; I["Chat Model 对话式模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这里先建立整体认识，第五阶段会专门讲解这些训练方式的区别。</p>
 <hr />
 <h2 id="transformer_1">十、从零训练一个微型 Transformer</h2>
@@ -1127,16 +1127,16 @@ I["Chat Model 对话式模型"]</pre><figcaption class="mermaid-error">图表未
 <h2 id="_7">十二、第四阶段知识总结</h2>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["大语言模型训练"] --&gt; B["原始语料"]
-C["Tokenizer"]
-D["构造输入与标签"]
-E["Transformer Forward"]
-F["Logits"]
-G["Cross Entropy 计算 Loss"]
-H["Backpropagation 计算梯度"]
-I["Optimizer 更新参数"]
-J["重复训练"]
-K["训练完成的模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["大语言模型训练"] --&gt; B["原始语料"]
+    B --&gt; C["Tokenizer"]
+    C --&gt; D["构造输入与标签"]
+    D --&gt; E["Transformer Forward"]
+    E --&gt; F["Logits"]
+    F --&gt; G["Cross Entropy 计算 Loss"]
+    G --&gt; H["Backpropagation 计算梯度"]
+    H --&gt; I["Optimizer 更新参数"]
+    I --&gt; J["重复训练"]
+    J --&gt; K["训练完成的模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>本阶段真正需要牢牢记住的五个知识点：</p>
 <table>
 <thead>
@@ -1174,25 +1174,25 @@ K["训练完成的模型"]</pre><figcaption class="mermaid-error">图表未能�
 <p>下一阶段将是我们学习现代 AI 技术最实用的部分。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-R["第五阶段：现代大语言模型"]
-A["BERT、GPT、T5 架构对比"]
-B["模型训练"]
-C["模型推理"]
-D["Attention 优化"]
-E["网络架构优化"]
-B1["Pretraining 预训练"]
-B2["SFT 指令微调"]
-B3["RLHF、DPO"]
-B4["RLVR、GRPO"]
-C1["Prefill 与 Decode"]
-C2["KV Cache"]
-C3["Temperature、Top-K、Top-P"]
-D1["MHA、MQA、GQA、MLA"]
-D2["RoPE"]
-D3["FlashAttention"]
-E1["RMSNorm"]
-E2["SwiGLU"]
-E3["MoE 混合专家"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R["第五阶段：现代大语言模型"]
+    R --&gt; A["BERT、GPT、T5 架构对比"]
+    R --&gt; B["模型训练"]
+    R --&gt; C["模型推理"]
+    R --&gt; D["Attention 优化"]
+    R --&gt; E["网络架构优化"]
+    B --&gt; B1["Pretraining 预训练"]
+    B --&gt; B2["SFT 指令微调"]
+    B --&gt; B3["RLHF、DPO"]
+    B --&gt; B4["RLVR、GRPO"]
+    C --&gt; C1["Prefill 与 Decode"]
+    C --&gt; C2["KV Cache"]
+    C --&gt; C3["Temperature、Top-K、Top-P"]
+    D --&gt; D1["MHA、MQA、GQA、MLA"]
+    D --&gt; D2["RoPE"]
+    D --&gt; D3["FlashAttention"]
+    E --&gt; E1["RMSNorm"]
+    E --&gt; E2["SwiGLU"]
+    E --&gt; E3["MoE 混合专家"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这一阶段我们会重点讲 <strong>KV Cache、GQA、MLA、MoE、SFT 和强化学习</strong>，因为这些不仅是大模型相关岗位的高频面试知识，也是理解现代模型为什么这样设计、如何部署、为什么具有推理能力的重要基础。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#_1">一、训练数据是怎么来的？</a></li><li class="lv3"><a href="#11-tokenizer">1.1 Tokenizer 本身是怎么训练的？</a></li><li class="lv2"><a href="#_2">二、自监督学习：为什么预训练不需要人工标注？</a></li><li class="lv2"><a href="#next-token-predictiongpt">三、Next Token Prediction：GPT 的核心训练任务</a></li><li class="lv3"><a href="#31">3.1 如何构建训练样本？</a></li><li class="lv3"><a href="#32-token">3.2 训练时真的需要一次预测一个 Token 吗？</a></li><li class="lv3"><a href="#33">3.3 训练过程中的矩阵维度</a></li><li class="lv2"><a href="#bert">四、BERT 是怎么训练的？</a></li><li class="lv2"><a href="#cross-entropy-loss">五、Cross Entropy Loss：模型如何知道自己预测错了？</a></li><li class="lv3"><a href="#51">5.1 什么是交叉熵损失？</a></li><li class="lv3"><a href="#52">5.2 为什么使用负对数？</a></li><li class="lv3"><a href="#token-loss">正确 Token 概率与交叉熵 Loss 的关系</a></li><li class="lv3"><a href="#53-batch-loss">5.3 一个 Batch 的 Loss 如何计算？</a></li><li class="lv3"><a href="#54-pytorch">5.4 PyTorch 中如何计算？</a></li><li class="lv3"><a href="#55-perplexity">5.5 Perplexity 困惑度是什么？</a></li><li class="lv2"><a href="#transformer">六、反向传播：Transformer 的参数究竟如何更新？</a></li><li class="lv3"><a href="#61">6.1 前向传播与反向传播</a></li><li class="lv3"><a href="#62-loss">6.2 Loss 是如何指导参数更新的？</a></li><li class="lv3"><a href="#_3">一次训练的优化方向</a></li><li class="lv3"><a href="#63-attention">6.3 反向传播如何进入 Attention？</a></li><li class="lv3"><a href="#64">6.4 梯度计算和参数更新是两件事</a></li><li class="lv2"><a href="#_4">七、训练中需要掌握的基本概念</a></li><li class="lv3"><a href="#71-batchstepepoch">7.1 Batch、Step、Epoch</a></li><li class="lv3"><a href="#72-gradient-accumulation">7.2 梯度累积（Gradient Accumulation）</a></li><li class="lv3"><a href="#73-learning-rate">7.3 学习率（Learning Rate）</a></li><li class="lv3"><a href="#74-adamw">7.4 AdamW 优化器</a></li><li class="lv3"><a href="#75">7.5 其他常见训练技术</a></li><li class="lv2"><a href="#_5">八、训练和推理究竟有什么区别？</a></li><li class="lv3"><a href="#81">8.1 训练阶段</a></li><li class="lv3"><a href="#82">8.2 推理阶段</a></li><li class="lv3"><a href="#83-ai">8.3 为什么我告诉 AI 一个新知识，它能够记住？</a></li><li class="lv2"><a href="#token">九、为什么仅仅预测下一个 Token，就能学会如此多的能力？</a></li><li class="lv3"><a href="#91">9.1 学习语法</a></li><li class="lv3"><a href="#92">9.2 学习知识</a></li><li class="lv3"><a href="#93">9.3 学习代码</a></li><li class="lv3"><a href="#94">9.4 学习一定的推理能力</a></li><li class="lv3"><a href="#95">9.5 为什么预训练完成的模型不一定会聊天？</a></li><li class="lv2"><a href="#transformer_1">十、从零训练一个微型 Transformer</a></li><li class="lv3"><a href="#101">10.1 构造数据</a></li><li class="lv3"><a href="#102-transformer">10.2 定义 Transformer 模型</a></li><li class="lv3"><a href="#103">10.3 开始训练</a></li><li class="lv3"><a href="#104">10.4 使用训练完成的模型生成文字</a></li><li class="lv2"><a href="#_6">十一、本阶段最重要的面试问题</a></li><li class="lv2"><a href="#_7">十二、第四阶段知识总结</a></li><li class="lv3"><a href="#transformer_2">下一阶段：从 Transformer 到现代大语言模型</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:05",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----

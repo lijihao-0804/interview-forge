@@ -36,24 +36,24 @@
 <p>之前学习索引时提到过，数据库通常以页（Page）为单位管理数据，而不是每次单独从磁盘读取一条记录。</p>
 <p>PostgreSQL 默认的数据页大小为 8KB，MySQL InnoDB 默认是 16KB。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["Database"]
-n2["Table A"]
+    n1["Database"]
+    n2["Table A"]
     n1 --&gt; n2
-n3["Page 0"]
+    n3["Page 0"]
     n2 --&gt; n3
-n4["Tuple 1"]
+    n4["Tuple 1"]
     n3 --&gt; n4
-n5["Tuple 2"]
+    n5["Tuple 2"]
     n3 --&gt; n5
-n6["Tuple 3"]
+    n6["Tuple 3"]
     n3 --&gt; n6
-n7["Page 1"]
+    n7["Page 1"]
     n2 --&gt; n7
-n8["Tuple 4"]
+    n8["Tuple 4"]
     n7 --&gt; n8
-n9["Tuple 5"]
+    n9["Tuple 5"]
     n7 --&gt; n9
-n10["Table B"]
+    n10["Table B"]
     n1 --&gt; n10</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
@@ -140,12 +140,12 @@ n10["Table B"]
 <p>因此数据库会在内存中缓存经常访问的数据页。</p>
 <p>PostgreSQL 称为 <strong>Shared Buffers（共享缓冲区）</strong>，MySQL InnoDB 称为 <strong>Buffer Pool（缓冲池）</strong>。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["SQL 查询"]
-n2["数据库共享缓冲区"]
-n3["命中 直接读取内存数据页"]
-n4["未命中"]
-n5["操作系统 Page Cache"]
-n6["磁盘"]
+    n1["SQL 查询"]
+    n2["数据库共享缓冲区"]
+    n3["命中 直接读取内存数据页"]
+    n4["未命中"]
+    n5["操作系统 Page Cache"]
+    n6["磁盘"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -201,14 +201,14 @@ n6["磁盘"]
 </code></pre></div>
 <p>数据库内部的过程可以简化为：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["执行 UPDATE"]
-n2["修改 Shared Buffers 中的数据页"]
-n3["生成 WAL 日志"]
-n4["COMMIT"]
-n5["WAL 持久化"]
-n6["返回提交成功"]
-n7["修改后的数据页"]
-n8["后续由数据库刷入磁盘"]
+    n1["执行 UPDATE"]
+    n2["修改 Shared Buffers 中的数据页"]
+    n3["生成 WAL 日志"]
+    n4["COMMIT"]
+    n5["WAL 持久化"]
+    n6["返回提交成功"]
+    n7["修改后的数据页"]
+    n8["后续由数据库刷入磁盘"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -220,17 +220,17 @@ n8["后续由数据库刷入磁盘"]
 <h5 id="2">2. 为什么先写日志比直接写数据页更快？</h5>
 <p>数据库中的数据可能分布在不同磁盘位置。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["修改数据A Page 10"]
-n2["修改数据B Page 500"]
-n3["修改数据C Page 1024"]
+    n1["修改数据A Page 10"]
+    n2["修改数据B Page 500"]
+    n3["修改数据C Page 1024"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果每次事务提交都必须立即写入所有修改的数据页，就可能产生大量分散的 I/O。</p>
 <p>WAL 则主要按照顺序追加日志：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["WAL文件："]
-n2["[修改A][修改B][修改C][COMMIT]"]
-n3["顺序追加"]
+    n1["WAL文件："]
+    n2["[修改A][修改B][修改C][COMMIT]"]
+    n3["顺序追加"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>通过 WAL 可以：</p>
@@ -248,11 +248,11 @@ n3["顺序追加"]
 <p>此时数据库突然宕机，内存数据丢失。</p>
 <p>数据库重新启动后，可以通过 WAL Replay（日志重放）恢复尚未写入磁盘的数据修改。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["数据库启动"]
-n2["找到恢复起点"]
-n3["读取并重放WAL"]
-n4["恢复数据页"]
-n5["数据库达到一致状态"]
+    n1["数据库启动"]
+    n2["找到恢复起点"]
+    n3["读取并重放WAL"]
+    n4["恢复数据页"]
+    n5["数据库达到一致状态"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -285,9 +285,9 @@ n5["数据库达到一致状态"]
 <h5 id="5-lsn">5. LSN：日志序列号</h5>
 <p>LSN（Log Sequence Number）用于标识 WAL 流中的位置。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["WAL Stream"]
-n2["[Record A][Record B][Record C][Record D]"]
-n3["LSN 1 LSN 3"]
+    n1["WAL Stream"]
+    n2["[Record A][Record B][Record C][Record D]"]
+    n3["LSN 1 LSN 3"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>它类似于 Kafka 的 Offset 或 Redis 主从复制中的复制偏移量。</p>
@@ -301,10 +301,10 @@ n3["LSN 1 LSN 3"]
 <p>如果每次数据库重启都必须从一年前开始重放全部日志，恢复时间将非常长。</p>
 <p>因此 PostgreSQL 使用 Checkpoint（检查点）机制。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["WAL时间线"]
-n2["修改A 修改B 修改C 修改D 修改E"]
-n3["Checkpoint"]
-n4["后续恢复范围"]
+    n1["WAL时间线"]
+    n2["修改A 修改B 修改C 修改D 修改E"]
+    n3["Checkpoint"]
+    n4["后续恢复范围"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -359,14 +359,14 @@ n4["后续恢复范围"]
 <p>PostgreSQL 通过 <code>checkpoint_timeout</code>、<code>max_wal_size</code>、<code>checkpoint_completion_target</code> 等参数控制检查点及其写入过程。[<a href="https://www.postgresql.org/docs/18/wal-configuration.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 28.5. WAL Configuration</a>]</p>
 <h5 id="4-wal-checkpoint">4. WAL 与 Checkpoint 的关系</h5>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["WAL"]
-n2["保证数据库修改能够被恢复"]
+    n1["WAL"]
+    n2["保证数据库修改能够被恢复"]
     n1 --&gt; n2
-n3["Checkpoint"]
-n4["将恢复所需的日志范围控制在合理大小"]
+    n3["Checkpoint"]
+    n4["将恢复所需的日志范围控制在合理大小"]
     n3 --&gt; n4
-n5["Shared Buffers"]
-n6["提高数据页访问与修改效率"]
+    n5["Shared Buffers"]
+    n6["提高数据页访问与修改效率"]
     n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>三者共同构成 PostgreSQL 的主要写入与恢复机制。</p>
 <h4 id="mysql">五、MySQL 的三种核心日志</h4>
@@ -375,11 +375,11 @@ n6["提高数据页访问与修改效率"]
 <h5 id="1-redo-log">1. Redo Log：重做日志</h5>
 <p>Redo Log 属于 InnoDB 存储引擎，主要用于崩溃恢复。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["更新数据"]
-n2["修改Buffer Pool"]
-n3["记录Redo Log"]
-n4["事务提交"]
-n5["后续写入磁盘数据页"]
+    n1["更新数据"]
+    n2["修改Buffer Pool"]
+    n3["记录Redo Log"]
+    n4["事务提交"]
+    n5["后续写入磁盘数据页"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -394,16 +394,16 @@ n5["后续写入磁盘数据页"]
 </ul>
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["初始余额：1000"]
-n2["事务执行 UPDATE 800"]
-n3["Undo Log 保存恢复旧版本所需的信息"]
+    n1["初始余额：1000"]
+    n2["事务执行 UPDATE 800"]
+    n3["Undo Log 保存恢复旧版本所需的信息"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果事务回滚：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["ROLLBACK"]
-n2["根据Undo信息恢复"]
-n3["余额恢复为1000"]
+    n1["ROLLBACK"]
+    n2["根据Undo信息恢复"]
+    n3["余额恢复为1000"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果其他事务的 Read View 需要读取旧版本，也可以通过 Undo 版本链重建余额为 1000 的数据。</p>
@@ -412,14 +412,14 @@ n3["余额恢复为1000"]
 <p>Binlog 属于 MySQL Server 层，主要用于记录数据库变化事件。</p>
 <p>其主要用途：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["Binlog"]
-n2["主从复制"]
+    n1["Binlog"]
+    n2["主从复制"]
     n1 --&gt; n2
-n3["增量数据恢复"]
+    n3["增量数据恢复"]
     n1 --&gt; n3
-n4["CDC 数据变更捕获"]
+    n4["CDC 数据变更捕获"]
     n1 --&gt; n4
-n5["数据同步"]
+    n5["数据同步"]
     n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>MySQL Binlog 主要有三种记录格式：</p>
 <table>
@@ -510,9 +510,9 @@ n5["数据同步"]
 <p>这次修改需要同时体现在 Redo Log 和 Binlog 中。</p>
 <p>如果先提交 Redo Log，再写入 Binlog：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["Redo Log 提交成功"]
-n2["× 数据库宕机"]
-n3["Binlog 尚未写入"]
+    n1["Redo Log 提交成功"]
+    n2["× 数据库宕机"]
+    n3["Binlog 尚未写入"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>可能导致主库恢复后包含这次修改，但从库无法通过 Binlog 获得相应变化。</p>
@@ -520,11 +520,11 @@ n3["Binlog 尚未写入"]
 <h5 id="2-two-phase-commit">2. 两阶段提交（Two-Phase Commit）</h5>
 <p>MySQL 通过内部两阶段提交机制协调 InnoDB 和 Binlog。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["事务执行"]
-n2["Redo Log：PREPARE"]
-n3["写入并按配置持久化 Binlog"]
-n4["Redo Log：COMMIT"]
-n5["事务完成"]
+    n1["事务执行"]
+    n2["Redo Log：PREPARE"]
+    n3["写入并按配置持久化 Binlog"]
+    n4["Redo Log：COMMIT"]
+    n5["事务完成"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -565,9 +565,9 @@ n5["事务完成"]
 <p>PostgreSQL 更新数据时通常会生成新的元组版本。</p>
 <p>例如连续修改 Agent 状态：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["V1：pending"]
-n2["V2：running"]
-n3["V3：succeeded"]
+    n1["V1：pending"]
+    n2["V2：running"]
+    n3["V3：succeeded"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>当 V1、V2 不再被任何相关事务需要时，就成为可以被清理的旧元组。</p>
@@ -656,10 +656,11 @@ n3["V3：succeeded"]
 <h5 id="4-autovacuum">4. Autovacuum：自动清理</h5>
 <p>PostgreSQL 提供 Autovacuum 机制，根据数据修改情况和事务 ID 使用情况，自动执行 VACUUM 和 ANALYZE。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["大量 INSERT / UPDATE / DELETE"]
-n2["Autovacuum 检查"]
-n4["VACUUM ANALYZE"]
-n5["清理旧版本 更新统计信息"]
+    n1["大量 INSERT / UPDATE / DELETE"]
+    n2["Autovacuum 检查"]
+    n3["┌ ┴ ┐"]
+    n4["VACUUM ANALYZE"]
+    n5["清理旧版本 更新统计信息"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -712,11 +713,11 @@ n5["清理旧版本 更新统计信息"]
 </code></pre></div>
 <p>如果修改的字段不影响相关索引，并且原数据页具有足够空间，PostgreSQL 可以采用 HOT（Heap-Only Tuple）更新，避免为新版本建立普通索引条目。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["普通更新："]
-n2["旧元组 新元组"]
-n3["维护索引"]
-n4["HOT更新："]
-n5["索引 原位置 同页新版本"]
+    n1["普通更新："]
+    n2["旧元组 新元组"]
+    n3["维护索引"]
+    n4["HOT更新："]
+    n5["索引 原位置 同页新版本"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -794,10 +795,10 @@ pending：0.5%
 <h4 id="postgresql">九、PostgreSQL 的进程模型</h4>
 <p>Redis 主要使用事件驱动的网络模型，而 PostgreSQL 传统上采用多进程架构。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["FastAPI 客户端A Backend Process A"]
-n2["FastAPI 客户端B Backend Process B"]
-n3["FastAPI 客户端C Backend Process C"]
-n4["Shared Buffers"]
+    n1["FastAPI 客户端A Backend Process A"]
+    n2["FastAPI 客户端B Backend Process B"]
+    n3["FastAPI 客户端C Backend Process C"]
+    n4["Shared Buffers"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -845,9 +846,9 @@ n4["Shared Buffers"]
 <p>如果每一个 HTTP 请求都创建新的 PostgreSQL 连接，就会产生连接建立、认证和后端进程资源开销。</p>
 <p>因此应用通常通过连接池复用数据库连接。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["1000个HTTP请求"]
-n2["数据库连接池：20个连接"]
-n3["PostgreSQL：处理数据库操作"]
+    n1["1000个HTTP请求"]
+    n2["数据库连接池：20个连接"]
+    n3["PostgreSQL：处理数据库操作"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于使用多个 FastAPI Worker 的系统，还需要注意每个 Worker 可能拥有独立的连接池。</p>
@@ -894,20 +895,20 @@ n3["PostgreSQL：处理数据库操作"]
 <h5 id="2_1">2. 异步复制与同步复制</h5>
 <p><strong>异步复制：</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["主库执行事务"]
-n2["本地WAL持久化"]
-n3["返回提交成功"]
-n4["异步同步至从库"]
+    n1["主库执行事务"]
+    n2["本地WAL持久化"]
+    n3["返回提交成功"]
+    n4["异步同步至从库"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>优点是事务提交延迟较低，缺点是主库故障时，尚未同步到从库的数据可能丢失。</p>
 <p><strong>同步复制：</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["主库执行事务"]
-n2["本地WAL持久化"]
-n3["等待指定从库确认"]
-n4["返回提交成功"]
+    n1["主库执行事务"]
+    n2["本地WAL持久化"]
+    n3["等待指定从库确认"]
+    n4["返回提交成功"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -963,12 +964,12 @@ n4["返回提交成功"]
 <p>但是异步复制可能存在延迟。</p>
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["用户创建Agent"]
-n2["主库提交成功"]
-n3["用户立即查询Agent列表"]
-n4["请求被发送至从库"]
-n5["从库尚未完成复制"]
-n6["新Agent暂时不可见"]
+    n1["用户创建Agent"]
+    n2["主库提交成功"]
+    n3["用户立即查询Agent列表"]
+    n4["请求被发送至从库"]
+    n5["从库尚未完成复制"]
+    n6["新Agent暂时不可见"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -986,11 +987,11 @@ n6["新Agent暂时不可见"]
 <h5 id="1_1">1. 物理复制与逻辑复制</h5>
 <p>物理复制主要同步数据库底层 WAL 变化，逻辑复制则从 WAL 中提取具有业务意义的数据变更。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["物理复制："]
-n2["Primary WAL记录 Standby"]
-n3["逻辑复制："]
-n4["Primary 逻辑解码 INSERT / UPDATE / DELETE事件"]
-n5["目标数据库或系统"]
+    n1["物理复制："]
+    n2["Primary WAL记录 Standby"]
+    n3["逻辑复制："]
+    n4["Primary 逻辑解码 INSERT / UPDATE / DELETE事件"]
+    n5["目标数据库或系统"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1030,14 +1031,14 @@ n5["目标数据库或系统"]
 <h5 id="2-cdc">2. CDC 是什么？</h5>
 <p>CDC（Change Data Capture，变更数据捕获）用于将数据库中的数据变化转换为可被其他系统消费的事件。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["PostgreSQL"]
-n2["WAL"]
-n3["逻辑解码"]
-n4["CDC Connector"]
-n5["Kafka"]
-n6["搜索引擎"]
-n7["数据仓库"]
-n8["缓存失效服务"]
+    n1["PostgreSQL"]
+    n2["WAL"]
+    n3["逻辑解码"]
+    n4["CDC Connector"]
+    n5["Kafka"]
+    n6["搜索引擎"]
+    n7["数据仓库"]
+    n8["缓存失效服务"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1047,10 +1048,10 @@ n8["缓存失效服务"]
     n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如之前学习 Redis 缓存一致性时提到的方案：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["修改数据库中的Agent配置"]
-n2["数据库产生变更日志"]
-n3["CDC 捕获变更"]
-n4["Redis 删除对应配置缓存"]
+    n1["修改数据库中的Agent配置"]
+    n2["数据库产生变更日志"]
+    n3["CDC 捕获变更"]
+    n4["Redis 删除对应配置缓存"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -1181,13 +1182,13 @@ n4["Redis 删除对应配置缓存"]
 <h5 id="1-high-availability">1. 高可用（High Availability）</h5>
 <p>高可用的目标是尽可能减少服务故障造成的业务中断。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["正常状态："]
-n2["FastAPI Primary A"]
-n3["Standby B"]
-n4["故障状态："]
-n5["FastAPI Primary A ×"]
-n6["Standby B 提升为主库"]
-n7["FastAPI Primary B"]
+    n1["正常状态："]
+    n2["FastAPI Primary A"]
+    n3["Standby B"]
+    n4["故障状态："]
+    n5["FastAPI Primary A ×"]
+    n6["Standby B 提升为主库"]
+    n7["FastAPI Primary B"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1232,14 +1233,14 @@ RTO = 1分钟
 <p>PostgreSQL 支持将一张逻辑表拆分为多个物理分区。</p>
 <p>例如 AgentHub 的执行日志不断增长，可以按照月份进行分区。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["agent_events"]
-n2["agent_events_2026_10"]
+    n1["agent_events"]
+    n2["agent_events_2026_10"]
     n1 --&gt; n2
-n3["agent_events_2026_11"]
+    n3["agent_events_2026_11"]
     n1 --&gt; n3
-n4["agent_events_2026_12"]
+    n4["agent_events_2026_12"]
     n1 --&gt; n4
-n5["agent_events_2027_01"]
+    n5["agent_events_2027_01"]
     n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>SQL 示例：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">agent_events</span><span class="w"> </span><span class="p">(</span>
@@ -1257,9 +1258,9 @@ n5["agent_events_2027_01"]
 </code></pre></div>
 <p>查询指定时间范围时，数据库可以通过 Partition Pruning（分区裁剪），只访问相关分区。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["查询2026年12月日志"]
-n2["分区裁剪"]
-n3["只访问 agent_events_2026_12"]
+    n1["查询2026年12月日志"]
+    n2["分区裁剪"]
+    n3["只访问 agent_events_2026_12"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>分区还可以方便历史日志归档和批量清理。</p>
@@ -1381,10 +1382,10 @@ progress = 100
 <p>如果每次进度变化都写入 PostgreSQL，就会增加 WAL、元组版本、索引维护和 VACUUM 压力。</p>
 <p>可以进行分层设计：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["Agent Worker"]
-n2["实时进度 Redis Hash"]
-n3["关键阶段变化 PostgreSQL"]
-n4["最终结果与证据 PostgreSQL"]
+    n1["Agent Worker"]
+    n2["实时进度 Redis Hash"]
+    n3["关键阶段变化 PostgreSQL"]
+    n4["最终结果与证据 PostgreSQL"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -1394,8 +1395,8 @@ n4["最终结果与证据 PostgreSQL"]
 <p>假设一次评测产生 1000 条用例结果。</p>
 <p>逐条提交：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["INSERT COMMIT"]
-n2["..."]
+    n1["INSERT COMMIT"]
+    n2["..."]
     n1 --&gt; n2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>会产生大量事务提交与网络通信开销。</p>
 <p>可以根据任务可靠性要求进行合理批量写入：</p>
@@ -1687,68 +1688,68 @@ n2["..."]
 </table>
 <h4 id="_12">三、本阶段知识体系</h4>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["数据库存储、日志与高可用"]
-n2["存储机制"]
+    n1["数据库存储、日志与高可用"]
+    n2["存储机制"]
     n1 --&gt; n2
-n3["Page / Tuple"]
+    n3["Page / Tuple"]
     n2 --&gt; n3
-n4["Heap Table"]
+    n4["Heap Table"]
     n2 --&gt; n4
-n5["TOAST"]
+    n5["TOAST"]
     n2 --&gt; n5
-n6["Shared Buffers"]
+    n6["Shared Buffers"]
     n2 --&gt; n6
-n7["Dirty Page"]
+    n7["Dirty Page"]
     n2 --&gt; n7
-n8["日志机制"]
+    n8["日志机制"]
     n1 --&gt; n8
-n9["PostgreSQL WAL"]
+    n9["PostgreSQL WAL"]
     n8 --&gt; n9
-n10["Checkpoint"]
+    n10["Checkpoint"]
     n8 --&gt; n10
-n11["MySQL Redo Log"]
+    n11["MySQL Redo Log"]
     n8 --&gt; n11
-n12["Undo Log"]
+    n12["Undo Log"]
     n8 --&gt; n12
-n13["Binlog"]
+    n13["Binlog"]
     n8 --&gt; n13
-n14["两阶段提交"]
+    n14["两阶段提交"]
     n8 --&gt; n14
-n15["数据维护"]
+    n15["数据维护"]
     n1 --&gt; n15
-n16["VACUUM"]
+    n16["VACUUM"]
     n15 --&gt; n16
-n17["Autovacuum"]
+    n17["Autovacuum"]
     n15 --&gt; n17
-n18["ANALYZE"]
+    n18["ANALYZE"]
     n15 --&gt; n18
-n19["HOT Update"]
+    n19["HOT Update"]
     n15 --&gt; n19
-n20["表膨胀"]
+    n20["表膨胀"]
     n15 --&gt; n20
-n21["数据复制"]
+    n21["数据复制"]
     n1 --&gt; n21
-n22["物理流复制"]
+    n22["物理流复制"]
     n21 --&gt; n22
-n23["同步 / 异步复制"]
+    n23["同步 / 异步复制"]
     n21 --&gt; n23
-n24["读写分离"]
+    n24["读写分离"]
     n21 --&gt; n24
-n25["逻辑复制"]
+    n25["逻辑复制"]
     n21 --&gt; n25
-n26["CDC"]
+    n26["CDC"]
     n21 --&gt; n26
-n27["可靠性与扩展"]
+    n27["可靠性与扩展"]
     n1 --&gt; n27
-n28["逻辑备份 / 物理备份"]
+    n28["逻辑备份 / 物理备份"]
     n27 --&gt; n28
-n29["PITR"]
+    n29["PITR"]
     n27 --&gt; n29
-n30["高可用"]
+    n30["高可用"]
     n27 --&gt; n30
-n31["RPO / RTO"]
+    n31["RPO / RTO"]
     n27 --&gt; n31
-n32["分区与分库分表"]
+    n32["分区与分库分表"]
     n27 --&gt; n32</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>至此，第五阶段完成。数据库的主要理论知识已经基本覆盖。</p>
 <p><strong>第六阶段：Python、SQLAlchemy 与 FastAPI 数据库开发。</strong></p>

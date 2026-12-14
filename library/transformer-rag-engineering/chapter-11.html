@@ -5,14 +5,14 @@
 <p>Rerank 是一种重排序操作，Reranker 则是负责重排序的模型。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-Q["用户 Query"] --&gt; B["BM25 检索"]
-E["Embedding 检索"]
-R["RRF 融合"]
+    Q["用户 Query"] --&gt; B["BM25 检索"]
+    Q --&gt; E["Embedding 检索"]
+    B --&gt; R["RRF 融合"]
     E --&gt; R
-T50["Top-50"]
-RR["Reranker 重排序"]
-T5["Top-5"]
-L["LLM 生成"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R --&gt; T50["Top-50"]
+    T50 --&gt; RR["Reranker 重排序"]
+    RR --&gt; T5["Top-5"]
+    T5 --&gt; L["LLM 生成"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>在搜索推荐系统中，这种架构通常称为<strong>召回（Recall）+ 精排（Ranking）</strong>。</p>
 <p>召回阶段追求速度和覆盖率，尽量不要遗漏相关文档；精排阶段追求准确性，尽量将最有价值的文档排在前面。</p>
 <h2 id="embedding-reranker">一、为什么有了 Embedding，还需要 Reranker？</h2>
@@ -64,18 +64,18 @@ L["LLM 生成"]</pre><figcaption class="mermaid-error">图表未能渲染，请�
 <h2 id="reranker-cross-encoder">二、Reranker 的核心架构：Cross-Encoder</h2>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-Q["Query"] --&gt; Cat["拼接 [CLS] Query [SEP] Document [SEP]"]
-D["Document"] --&gt; Cat
-Tr["Transformer（联合编码，Query 与 Document 充分交互）"] --&gt; CLS["取 [CLS] 隐藏状态"] --&gt; Lin["Linear 线性层"] --&gt; S["相关性得分"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    Q["Query"] --&gt; Cat["拼接 [CLS] Query [SEP] Document [SEP]"]
+    D["Document"] --&gt; Cat
+    Cat --&gt; Tr["Transformer（联合编码，Query 与 Document 充分交互）"] --&gt; CLS["取 [CLS] 隐藏状态"] --&gt; Lin["Linear 线性层"] --&gt; S["相关性得分"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Embedding 模型通常采用 Bi-Encoder（双塔结构），而经典 Reranker 通常采用 Cross-Encoder（交叉编码器）结构。</p>
 <h3 id="1-embedding">1. Embedding：分别编码</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-Q["Query：TCP 为什么需要三次握手？"] --&gt; QT["Transformer（参数共享）"]
-QV["Query Vector"]
-D["Doc：TCP 三次握手的原理"] --&gt; DT["Transformer（参数共享）"]
-DV["Document Vector"]
-CS["余弦相似度"]
+    Q["Query：TCP 为什么需要三次握手？"] --&gt; QT["Transformer（参数共享）"]
+    QT --&gt; QV["Query Vector"]
+    D["Doc：TCP 三次握手的原理"] --&gt; DT["Transformer（参数共享）"]
+    DT --&gt; DV["Document Vector"]
+    QV --&gt; CS["余弦相似度"]
     DV --&gt; CS</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>可以表示为：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Score(Q,D)=cos(E(Q),E(D))"><mrow><mi>Score</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>=</mo><mi mathvariant="normal">cos</mi><mo>(</mo><mi>E</mi><mo>(</mo><mi>Q</mi><mo>)</mo><mo>,</mo><mi>E</mi><mo>(</mo><mi>D</mi><mo>)</mo><mo>)</mo></mrow></math></span></p>
@@ -85,11 +85,11 @@ CS["余弦相似度"]
 <h3 id="2-reranker">2. Reranker：联合编码</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["Query：TCP 为什么需要三次握手？&lt;br/&gt;Doc：两次握手无法充分确认双向通信及初始序列号"] --&gt; B["[CLS] Query [SEP] Doc [SEP]"]
-C["Transformer Encoder（内部完成 Query 与 Doc 的 Token 级 Attention 交互）"]
-E["CLS 隐藏向量"]
-F["Linear Layer"]
-G["相关性得分：0.96"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["Query：TCP 为什么需要三次握手？&lt;br/&gt;Doc：两次握手无法充分确认双向通信及初始序列号"] --&gt; B["[CLS] Query [SEP] Doc [SEP]"]
+    B --&gt; C["Transformer Encoder（内部完成 Query 与 Doc 的 Token 级 Attention 交互）"]
+    C --&gt; E["CLS 隐藏向量"]
+    E --&gt; F["Linear Layer"]
+    F --&gt; G["相关性得分：0.96"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>可以表示为：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Score(Q,D)=f_θ(Q,D)"><mrow><mi>Score</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>D</mi><mo>)</mo><mo>=</mo><msub><mi>f</mi><mrow><mo>θ</mo></mrow></msub><mo>(</mo><mi>Q</mi><mo>,</mo><mi>D</mi><mo>)</mo></mrow></math></span></p>
 <p>模型直接接收 Query 和 Document，输出一个相关性分数，而不是分别输出两个向量再进行比较。</p>
@@ -158,13 +158,13 @@ G["相关性得分：0.96"]</pre><figcaption class="mermaid-error">图表未能�
 <p>将 Query 和 Document 输入模型，让模型判断它们是否相关。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["Query + Document"] --&gt; B["Transformer"]
-C["Linear 层"]
-D["Sigmoid"]
-E["相关性预测：0.25"]
-G["计算交叉熵 Loss"]
-F["真实标签：1"] --&gt; G
-H["反向传播、更新参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["Query + Document"] --&gt; B["Transformer"]
+    B --&gt; C["Linear 层"]
+    C --&gt; D["Sigmoid"]
+    D --&gt; E["相关性预测：0.25"]
+    E --&gt; G["计算交叉熵 Loss"]
+    F["真实标签：1"] --&gt; G
+    G --&gt; H["反向传播、更新参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>可以使用二元交叉熵损失（BCE）：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=-[ylog(p)+(1-y)log(1-p)]"><mrow><mi>L</mi><mo>=</mo><mo>-</mo><mo>[</mo><mi>y</mi><mi mathvariant="normal">log</mi><mo>(</mo><mi>p</mi><mo>)</mo><mo>+</mo><mo>(</mo><mn>1</mn><mo>-</mo><mi>y</mi><mo>)</mo><mi mathvariant="normal">log</mi><mo>(</mo><mn>1</mn><mo>-</mo><mi>p</mi><mo>)</mo><mo>]</mo></mrow></math></span></p>
 <p>其中 <span class="plain-math" aria-label="y">y</span> 是真实标签，<span class="plain-math" aria-label="p">p</span> 是模型预测的相关概率。</p>
@@ -201,16 +201,16 @@ H["反向传播、更新参数"]</pre><figcaption class="mermaid-error">图表�
 <p>Pointwise 关注每个文档是否相关，而 Pairwise 直接关注两个文档之间的排序关系。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["Query"] --&gt; B["Query + Positive"]
-C["Query + Negative"]
-D["Reranker"]
-E["Reranker"]
-F["Score = 0.4"]
-G["Score = 0.7"]
-H["排序错误"]
+    A["Query"] --&gt; B["Query + Positive"]
+    A --&gt; C["Query + Negative"]
+    B --&gt; D["Reranker"]
+    C --&gt; E["Reranker"]
+    D --&gt; F["Score = 0.4"]
+    E --&gt; G["Score = 0.7"]
+    F --&gt; H["排序错误"]
     G --&gt; H
-I["计算 Ranking Loss"]
-J["更新参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    H --&gt; I["计算 Ranking Loss"]
+    I --&gt; J["更新参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>一种典型的 Pairwise Loss 为：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="L=log(1+e^-(s_p-s_n))"><mrow><mi>L</mi><mo>=</mo><mi mathvariant="normal">log</mi><mo>(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>-</mo><mo>(</mo><msub><mi>s</mi><mi>p</mi></msub><mo>-</mo><msub><mi>s</mi><mi>n</mi></msub><mo>)</mo></mrow></msup><mo>)</mo></mrow></math></span></p>
 <p>其中 <span class="plain-math" aria-label="s_p">s<sub>p</sub></span> 是正样本得分，<span class="plain-math" aria-label="s_n">s<sub>n</sub></span> 是负样本得分。</p>
@@ -223,12 +223,12 @@ J["更新参数"]</pre><figcaption class="mermaid-error">图表未能渲染，�
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["Query：TCP 如何建立连接？"] --&gt; B["候选文档：D1、D2、D3、D4、D5"]
-C["期望排序：D3 &gt; D1 &gt; D5 &gt; D2 &gt; D4"]
-D["模型排序：D1 &gt; D2 &gt; D3 &gt; D5 &gt; D4"]
-E["计算排序损失"]
+    A["Query：TCP 如何建立连接？"] --&gt; B["候选文档：D1、D2、D3、D4、D5"]
+    B --&gt; C["期望排序：D3 &gt; D1 &gt; D5 &gt; D2 &gt; D4"]
+    B --&gt; D["模型排序：D1 &gt; D2 &gt; D3 &gt; D5 &gt; D4"]
+    C --&gt; E["计算排序损失"]
     D --&gt; E
-F["优化整个列表的排序质量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    E --&gt; F["优化整个列表的排序质量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>ListNet、LambdaLoss 等都属于学习排序领域的相关方法。</p>
 <table>
 <thead>
@@ -265,10 +265,10 @@ F["优化整个列表的排序质量"]</pre><figcaption class="mermaid-error">�
 <p>代表模型：BGE-Reranker、MS MARCO MiniLM。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-n0["Query + Document"]
-n1["BERT / XLM-R"]
-n2["Classification Head"]
-n3["相关性分数"]
+    n0["Query + Document"]
+    n1["BERT / XLM-R"]
+    n2["Classification Head"]
+    n3["相关性分数"]
     n0 --&gt; n1
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -576,11 +576,11 @@ TCP 通过三次握手建立连接。</p>
 </table>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["BM25 排名"] --&gt; C["RRF：根据已有排名进行融合"]
-B["Dense 排名"] --&gt; C
-D["候选文档"]
-E["Reranker：重新阅读内容"]
-F["最终排名"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["BM25 排名"] --&gt; C["RRF：根据已有排名进行融合"]
+    B["Dense 排名"] --&gt; C
+    C --&gt; D["候选文档"]
+    D --&gt; E["Reranker：重新阅读内容"]
+    E --&gt; F["最终排名"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>RRF 不需要读取文档正文，只需要知道文档在各路检索中的排名。</p>
 <p>而 Reranker 会根据 Query 和文档内容重新计算相关性。</p>
 <h2 id="reranker_4">九、如何评估 Reranker 的效果？</h2>

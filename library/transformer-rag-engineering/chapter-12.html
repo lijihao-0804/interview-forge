@@ -7,17 +7,17 @@
 <p>例如，在 RAG 系统中：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-S1["离线：文档入库"]
-n0["原始文档"] --&gt; n1["文档解析、Chunk 切分"]
-n2["Embedding 模型（BGE、Qwen 等）"]
-n3["生成向量"]
-n4["存入 Milvus / Qdrant"]
+    subgraph S1["离线：文档入库"]
+        n0["原始文档"] --&gt; n1["文档解析、Chunk 切分"]
+        n1 --&gt; n2["Embedding 模型（BGE、Qwen 等）"]
+        n2 --&gt; n3["生成向量"]
+        n3 --&gt; n4["存入 Milvus / Qdrant"]
     end
-S2["在线：问答检索"]
-n5["用户提出问题"] --&gt; n6["问题向量化"]
-n7["检索 Top-K 相似文档"]
-n8["Reranker 重排序"]
-n9["LLM 生成答案"]
+    subgraph S2["在线：问答检索"]
+        n5["用户提出问题"] --&gt; n6["问题向量化"]
+        n6 --&gt; n7["检索 Top-K 相似文档"]
+        n7 --&gt; n8["Reranker 重排序"]
+        n8 --&gt; n9["LLM 生成答案"]
     end
     n7 -.-&gt;|"相似度检索"| n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Milvus 和 Qdrant 都负责其中的向量存储、索引构建、相似度计算、条件过滤和检索等工作，而不是负责生成 Embedding 或回答问题。</p>
@@ -180,11 +180,11 @@ n9["LLM 生成答案"]
 <p>Inverted File Index，基本思想是先对向量进行聚类，然后只搜索距离查询向量最近的若干个聚类。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["全部向量"] --&gt; B["聚类 A：10000 个向量"]
-C["聚类 B：10000 个向量（搜索）"]
-D["聚类 C：10000 个向量（搜索）"]
-E["聚类 D：10000 个向量"]
-Q["查询向量"] -.-&gt;|"定位最近聚类"| C
+    A["全部向量"] --&gt; B["聚类 A：10000 个向量"]
+    A --&gt; C["聚类 B：10000 个向量（搜索）"]
+    A --&gt; D["聚类 C：10000 个向量（搜索）"]
+    A --&gt; E["聚类 D：10000 个向量"]
+    Q["查询向量"] -.-&gt;|"定位最近聚类"| C
     Q -.-&gt;|"定位最近聚类"| D</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>图注：查询时只搜索最相关的聚类 B 和 C，其余聚类不参与计算。</p>
 <p>Milvus 提供更多的索引选择，可以针对内存、延迟、吞吐量和召回率进行不同的优化。<a href="https://milvus.io/docs/index-explained.md" target="_blank" rel="noopener noreferrer">Index Explained</a>; <a href="https://qdrant.tech/documentation/manage-data/indexing/" target="_blank" rel="noopener noreferrer">Indexing</a></p>
@@ -256,10 +256,10 @@ Q["查询向量"] -.-&gt;|"定位最近聚类"| C
 <p>不过，完全可以设计统一的向量存储抽象层：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["Knowledge Retrieval Service"] --&gt; B["VectorStore 接口"]
-C["Qdrant"]
-D["Milvus"]
-E["pgvector"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["Knowledge Retrieval Service"] --&gt; B["VectorStore 接口"]
+    B --&gt; C["Qdrant"]
+    B --&gt; D["Milvus"]
+    B --&gt; E["pgvector"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样上层业务不需要依赖具体数据库的实现，也方便后续进行数据库性能对比。</p>
 <h2 id="_6">七、面试怎么回答？</h2>
 <p>假如面试官问：<strong>为什么你的 RAG 项目选择 Qdrant，而不是 Milvus？</strong></p>

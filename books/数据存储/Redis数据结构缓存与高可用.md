@@ -134,25 +134,17 @@ mindmap
 
 ```mermaid
 flowchart TD
-n1["用户提交任务"]
-n2["FastAPI 服务"]
-n3["创建任务记录 数据库"]
-n4["Redis 任务队列"]
-n5["Worker 工作进程"]
-n6["Agent 批量评测"]
-n7["在线代码判题"]
-n8["知识库文档处理"]
-n9["结果持久化"]
-n10["用户查询任务状态"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
-    n9 --> n10
+    U["用户提交任务"] --> F["FastAPI 服务"]
+    F --> DB["创建任务记录（数据库）"]
+    F --> Q["Redis 任务队列"]
+    Q --> W["Worker 工作进程"]
+    W --> E1["Agent 批量评测"]
+    W --> E2["在线代码判题"]
+    W --> E3["知识库文档处理"]
+    E1 --> P["结果持久化"]
+    E2 --> P
+    E3 --> P
+    P --> V["用户查询任务状态"]
 ```
 
 通过这个阶段理解为什么耗时任务需要异步化，以及如何处理任务失败、重试、超时和重复消费。
@@ -224,11 +216,11 @@ Redis 宕机后数据会丢失吗？Redis 如何保证高可用？主从复制�
 
 ```mermaid
 flowchart TD
-n1["核心概念与作用"]
-n2["底层原理与设计原因"]
-n3["简短 Python 代码示例"]
-n4["结合自己的项目理解"]
-n5["高频面试题与结构化回答"]
+    n1["核心概念与作用"]
+    n2["底层原理与设计原因"]
+    n3["简短 Python 代码示例"]
+    n4["结合自己的项目理解"]
+    n5["高频面试题与结构化回答"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -243,11 +235,11 @@ n5["高频面试题与结构化回答"]
 
 ```mermaid
 flowchart TD
-A["客户端请求到达 socket"] --> B["epoll 产生就绪事件"]
-C["IO 线程读入缓冲区"]
-D["主线程取出命令并执行"]
-E["结果写入发送缓冲区"]
-F["IO 线程写回 socket"]
+    A["客户端请求到达 socket"] --> B["epoll 产生就绪事件"]
+    B --> C["IO 线程读入缓冲区"]
+    C --> D["主线程取出命令并执行"]
+    D --> E["结果写入发送缓冲区"]
+    E --> F["IO 线程写回 socket"]
 ```
 
 这一阶段主要解决四个问题：
@@ -333,17 +325,10 @@ Redis 的常规核心命令主要由主线程串行执行，减少了多线程�
 
 ```mermaid
 flowchart TD
-n1["客户端 A 请求 A"]
-n2["客户端 B 请求 B 命令执行线程"]
-n3["客户端 C 请求 C"]
-n4["请求 A"]
-n5["请求 B"]
-n6["请求 C"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    A["客户端 A：请求 A"] --> T["命令执行线程"]
+    B["客户端 B：请求 B"] --> T
+    C["客户端 C：请求 C"] --> T
+    T --> R["依次执行并返回结果"]
 ```
 
 这也是 Redis 的许多单条命令天然具有原子性的原因之一。
@@ -356,13 +341,13 @@ n6["请求 C"]
 
 ```mermaid
 flowchart TD
-n1["Socket 1"]
-n2["Socket 2 ┤"]
-n3["Socket 3 I/O 多路复用器"]
-n4["Socket 4 ┤ epoll 等"]
-n5["Socket 5"]
-n6["就绪事件处理"]
-n7["执行命令"]
+    n1["Socket 1"]
+    n2["Socket 2 ┤"]
+    n3["Socket 3 I/O 多路复用器"]
+    n4["Socket 4 ┤ epoll 等"]
+    n5["Socket 5"]
+    n6["就绪事件处理"]
+    n7["执行命令"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -557,14 +542,14 @@ Hash 用于存储具有多个字段的对象，类似于 Python 中的字典。
 
 ```mermaid
 flowchart TD
-n1["agent:task:001"]
-n2["status : running"]
+    n1["agent:task:001"]
+    n2["status : running"]
     n1 --> n2
-n3["progress : 60"]
+    n3["progress : 60"]
     n1 --> n3
-n4["model : deepseek"]
+    n4["model : deepseek"]
     n1 --> n4
-n5["user_id : 1001"]
+    n5["user_id : 1001"]
     n1 --> n5
 ```
 
@@ -630,11 +615,11 @@ List 是一个有序、允许重复的元素集合，支持从两端插入和删
 
 ```mermaid
 flowchart TD
-n1["Redis List"]
-n2["左端 右端"]
-n3["[A] [B] [C] [D] [E]"]
-n4["LPUSH RPUSH"]
-n5["LPOP RPOP"]
+    n1["Redis List"]
+    n2["左端 右端"]
+    n3["[A] [B] [C] [D] [E]"]
+    n4["LPUSH RPUSH"]
+    n5["LPOP RPOP"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -971,13 +956,13 @@ result = await r.get("key")
 
 ```mermaid
 flowchart TD
-n1["FastAPI 请求"]
-n2["Request A"]
-n3["Request B ┤"]
-n4["Request C Redis 连接池"]
-n5["Request D TCP连接1"]
-n6["TCP连接2 Redis"]
-n7["TCP连接3"]
+    n1["FastAPI 请求"]
+    n2["Request A"]
+    n3["Request B ┤"]
+    n4["Request C Redis 连接池"]
+    n5["Request D TCP连接1"]
+    n6["TCP连接2 Redis"]
+    n7["TCP连接3"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -990,11 +975,11 @@ n7["TCP连接3"]
 
 ```mermaid
 flowchart TD
-n1["获取连接"]
-n2["执行Redis命令"]
-n3["接收执行结果"]
-n4["归还连接池"]
-n5["供后续请求复用"]
+    n1["获取连接"]
+    n2["执行Redis命令"]
+    n3["接收执行结果"]
+    n4["归还连接池"]
+    n5["供后续请求复用"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1078,27 +1063,27 @@ async def visit(request: Request):
 
 ```mermaid
 flowchart TD
-n1["PostgreSQL：业务事实与权威记录"]
-n2["Agent评测最终结果"]
+    n1["PostgreSQL：业务事实与权威记录"]
+    n2["Agent评测最终结果"]
     n1 --> n2
-n3["工具调用执行证据"]
+    n3["工具调用执行证据"]
     n1 --> n3
-n4["人工审批记录"]
+    n4["人工审批记录"]
     n1 --> n4
-n5["用户权限配置"]
+    n5["用户权限配置"]
     n1 --> n5
-n6["任务最终执行状态"]
+    n6["任务最终执行状态"]
     n1 --> n6
-n7["Redis：运行时辅助数据"]
-n8["任务实时进度"]
+    n7["Redis：运行时辅助数据"]
+    n8["任务实时进度"]
     n7 --> n8
-n9["临时缓存"]
+    n9["临时缓存"]
     n7 --> n9
-n10["请求计数"]
+    n10["请求计数"]
     n7 --> n10
-n11["并发控制"]
+    n11["并发控制"]
     n7 --> n11
-n12["可重建的临时状态"]
+    n12["可重建的临时状态"]
     n7 --> n12
 ```
 
@@ -1216,30 +1201,30 @@ Redis 支持跨进程和跨服务实例共享数据，同时提供过期机制�
 
 ```mermaid
 flowchart TD
-n1["第一部分：知识学习"]
-n2["核心概念"]
+    n1["第一部分：知识学习"]
+    n2["核心概念"]
     n1 --> n2
-n3["工作原理"]
+    n3["工作原理"]
     n1 --> n3
-n4["为什么这样设计"]
+    n4["为什么这样设计"]
     n1 --> n4
-n5["简短代码示例"]
+    n5["简短代码示例"]
     n1 --> n5
-n6["实际应用与技术选型"]
+    n6["实际应用与技术选型"]
     n1 --> n6
-n7["第二部分：项目结合"]
-n8["AgentHub"]
+    n7["第二部分：项目结合"]
+    n8["AgentHub"]
     n7 --> n8
-n9["Interview-Forge"]
+    n9["Interview-Forge"]
     n7 --> n9
-n10["通用 AI 后端开发场景"]
+    n10["通用 AI 后端开发场景"]
     n7 --> n10
-n11["第三部分：面试题"]
-n12["高频核心问题"]
+    n11["第三部分：面试题"]
+    n12["高频核心问题"]
     n11 --> n12
-n13["结构化面试回答"]
+    n13["结构化面试回答"]
     n11 --> n13
-n14["有价值的进阶问题"]
+    n14["有价值的进阶问题"]
     n11 --> n14
 ```
 
@@ -1261,25 +1246,25 @@ n14["有价值的进阶问题"]
 
 ```mermaid
 flowchart TD
-A["读请求"] --> B["查缓存"]
-C["返回缓存值"]
-D["查数据库"]
-E["回填缓存(带 TTL)"]
-F["返回结果"]
-G["写请求"] --> H["更新数据库"]
-I["删除缓存"]
+    A["读请求"] --> B["查缓存"]
+    B -->|"命中"| C["返回缓存值"]
+    B -->|"未命中"| D["查数据库"]
+    D --> E["回填缓存(带 TTL)"]
+    E --> F["返回结果"]
+    G["写请求"] --> H["更新数据库"]
+    H --> I["删除缓存"]
 ```
 
 ```mermaid
 flowchart TD
-A["请求未命中缓存"] --> B{"数据在 DB 是否存在?"}
-C["正常回填"]
+    A["请求未命中缓存"] --> B{"数据在 DB 是否存在?"}
+    B -->|"存在"| C["正常回填"]
     B -->|"不存在"| D{"是否已布隆/空值?"}
-E["直接拒绝"]
-F["空值缓存 + 布隆登记"]
+    D -->|"是"| E["直接拒绝"]
+    D -->|"否"| F["空值缓存 + 布隆登记"]
     C --> G{"是否热点 key?"}
-H["互斥锁重建 / 逻辑过期"]
-I["普通回填 + TTL 抖动"]
+    G -->|"是"| H["互斥锁重建 / 逻辑过期"]
+    G -->|"否"| I["普通回填 + TTL 抖动"]
 ```
 
 这一阶段是 Redis 学习中最重要的部分之一。第一阶段解决了如何使用 Redis，这一阶段主要解决如何设计一个合理、稳定的缓存系统。
@@ -1302,14 +1287,14 @@ I["普通回填 + TTL 抖动"]
 
 ```mermaid
 flowchart TD
-n1["用户请求"]
-n2["FastAPI 后端"]
-n3["Redis 缓存"]
-n4["/ \"]
-n5["命中 未命中"]
-n6["数据库 / RAG / LLM"]
-n7["写入 Redis"]
-n8["返回结果"]
+    n1["用户请求"]
+    n2["FastAPI 后端"]
+    n3["Redis 缓存"]
+    n4["/ \"]
+    n5["命中 未命中"]
+    n6["数据库 / RAG / LLM"]
+    n7["写入 Redis"]
+    n8["返回结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1370,13 +1355,13 @@ Redis 业务缓存主要利用时间局部性。例如热门知识库、常用�
 
 ```mermaid
 flowchart TD
-n1["读取请求"]
-n2["查询 Redis"]
-n3["命中 返回结果"]
-n4["未命中"]
-n5["查询数据库"]
-n6["写入 Redis"]
-n7["返回结果"]
+    n1["读取请求"]
+    n2["查询 Redis"]
+    n3["命中 返回结果"]
+    n4["未命中"]
+    n5["查询数据库"]
+    n6["写入 Redis"]
+    n7["返回结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1412,10 +1397,10 @@ def get_user(user_id):
 
 ```mermaid
 flowchart TD
-n1["修改请求"]
-n2["更新数据库"]
-n3["数据库事务提交"]
-n4["删除 Redis 缓存"]
+    n1["修改请求"]
+    n2["更新数据库"]
+    n3["数据库事务提交"]
+    n4["删除 Redis 缓存"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1439,11 +1424,11 @@ Cache Aside 的核心特征是：**业务应用负责管理缓存，数据库负
 
 ```mermaid
 flowchart TD
-n1["应用"]
-n2["缓存层"]
-n3["命中 返回"]
-n4["未命中 自动查询数据库"]
-n5["填充缓存"]
+    n1["应用"]
+    n2["缓存层"]
+    n3["命中 返回"]
+    n4["未命中 自动查询数据库"]
+    n5["填充缓存"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1460,10 +1445,10 @@ Cache Aside 由业务代码负责，Read Through 由缓存组件或封装层负�
 
 ```mermaid
 flowchart TD
-n1["应用写入"]
-n2["缓存层"]
-n3["同步更新数据库"]
-n4["更新缓存"]
+    n1["应用写入"]
+    n2["缓存层"]
+    n3["同步更新数据库"]
+    n4["更新缓存"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1477,9 +1462,9 @@ n4["更新缓存"]
 
 ```mermaid
 flowchart TD
-n1["应用写入"]
-n2["更新缓存 立即返回"]
-n3["异步批量写入数据库"]
+    n1["应用写入"]
+    n2["更新缓存 立即返回"]
+    n3["异步批量写入数据库"]
     n1 --> n2
     n2 --> n3
 ```
@@ -1509,11 +1494,11 @@ n3["异步批量写入数据库"]
 
 ```mermaid
 flowchart TD
-n1["请求不存在的 user:9999"]
-n2["Redis"]
-n3["不存在"]
-n4["数据库"]
-n5["返回空值"]
+    n1["请求不存在的 user:9999"]
+    n2["Redis"]
+    n3["不存在"]
+    n4["数据库"]
+    n5["返回空值"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1569,12 +1554,12 @@ def get_user(user_id):
 
 ```mermaid
 flowchart TD
-n1["请求"]
-n2["布隆过滤器"]
-n3["确定不存在 直接返回"]
-n4["可能存在"]
-n5["Redis"]
-n6["数据库"]
+    n1["请求"]
+    n2["布隆过滤器"]
+    n3["确定不存在 直接返回"]
+    n4["可能存在"]
+    n5["Redis"]
+    n6["数据库"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1592,13 +1577,13 @@ n6["数据库"]
 
 ```mermaid
 flowchart TD
-n1["热点缓存失效"]
-n2["请求1 ┤"]
-n3["请求2 ┤"]
-n4["请求3 Redis Miss"]
-n5["请求4 ┤"]
-n6["请求5"]
-n7["同时查询数据库"]
+    n1["热点缓存失效"]
+    n2["请求1 ┤"]
+    n3["请求2 ┤"]
+    n4["请求3 Redis Miss"]
+    n5["请求4 ┤"]
+    n6["请求5"]
+    n7["同时查询数据库"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1617,13 +1602,13 @@ n7["同时查询数据库"]
 
 ```mermaid
 flowchart TD
-n1["100 个并发请求"]
-n2["缓存未命中"]
-n3["竞争互斥锁"]
-n4["获取成功 查询数据源"]
-n5["重建缓存"]
-n6["释放锁"]
-n7["获取失败 等待并重新读取缓存"]
+    n1["100 个并发请求"]
+    n2["缓存未命中"]
+    n3["竞争互斥锁"]
+    n4["获取成功 查询数据源"]
+    n5["重建缓存"]
+    n6["释放锁"]
+    n7["获取失败 等待并重新读取缓存"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1680,11 +1665,11 @@ def get_data(key):
 
 ```mermaid
 flowchart TD
-n1["读取缓存"]
-n2["未过期 返回当前数据"]
-n3["已过期"]
-n4["返回旧数据"]
-n5["后台异步重建缓存"]
+    n1["读取缓存"]
+    n2["未过期 返回当前数据"]
+    n3["已过期"]
+    n4["返回旧数据"]
+    n5["后台异步重建缓存"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1711,13 +1696,13 @@ n5["后台异步重建缓存"]
 
 ```mermaid
 flowchart TD
-n1["Key A 失效"]
-n2["Key B 失效 ┤"]
-n3["Key C 失效 大量缓存未命中"]
-n4["Key D 失效 ┤"]
-n5["Key E 失效"]
-n6["数据库过载"]
-n7["服务异常"]
+    n1["Key A 失效"]
+    n2["Key B 失效 ┤"]
+    n3["Key C 失效 大量缓存未命中"]
+    n4["Key D 失效 ┤"]
+    n5["Key E 失效"]
+    n6["数据库过载"]
+    n7["服务异常"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1748,11 +1733,11 @@ r.set(key, value, ex=ttl)
 
 ```mermaid
 flowchart TD
-n1["用户请求"]
-n2["L1：本地缓存"]
-n3["Miss"]
-n4["L2：Redis 缓存"]
-n5["L3：数据库 / 计算服务"]
+    n1["用户请求"]
+    n2["L1：本地缓存"]
+    n3["Miss"]
+    n4["L2：Redis 缓存"]
+    n5["L3：数据库 / 计算服务"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1826,8 +1811,8 @@ name = Alice             name = Alice
 
 ```mermaid
 flowchart TD
-n1["更新 Redis 成功"]
-n2["更新数据库失败"]
+    n1["更新 Redis 成功"]
+    n2["更新数据库失败"]
     n1 --> n2
 ```
 
@@ -1865,11 +1850,11 @@ n2["更新数据库失败"]
 
 ```mermaid
 flowchart TD
-n1["数据库事务提交"]
-n2["删除缓存"]
-n3["下次读取缓存未命中"]
-n4["重新查询数据库"]
-n5["重建缓存"]
+    n1["数据库事务提交"]
+    n2["删除缓存"]
+    n3["下次读取缓存未命中"]
+    n4["重新查询数据库"]
+    n5["重建缓存"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1914,10 +1899,10 @@ TTL 是降低数据不一致持续时间最简单的方法。
 
 ```mermaid
 flowchart TD
-n1["第一次删除缓存"]
-n2["更新数据库并提交"]
-n3["等待一段时间"]
-n4["第二次删除缓存"]
+    n1["第一次删除缓存"]
+    n2["更新数据库并提交"]
+    n3["等待一段时间"]
+    n4["第二次删除缓存"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1935,9 +1920,9 @@ n4["第二次删除缓存"]
 
 ```mermaid
 flowchart TD
-n1["数据库更新成功"]
-n2["Redis 删除失败"]
-n3["缓存仍然保存旧值"]
+    n1["数据库更新成功"]
+    n2["Redis 删除失败"]
+    n3["缓存仍然保存旧值"]
     n1 --> n2
     n2 --> n3
 ```
@@ -1948,13 +1933,13 @@ Redis 网络异常、服务宕机或者应用进程崩溃，都可能导致删�
 
 ```mermaid
 flowchart TD
-n1["更新数据库"]
-n2["记录缓存失效事件"]
-n3["提交数据库事务"]
-n4["后台 Worker 消费事件"]
-n5["删除 Redis 缓存"]
-n6["成功 确认完成"]
-n7["失败 重试"]
+    n1["更新数据库"]
+    n2["记录缓存失效事件"]
+    n3["提交数据库事务"]
+    n4["后台 Worker 消费事件"]
+    n5["删除 Redis 缓存"]
+    n6["成功 确认完成"]
+    n7["失败 重试"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1990,13 +1975,13 @@ CDC（Change Data Capture）通过监听数据库的变更日志，获取数据�
 
 ```mermaid
 flowchart TD
-n1["业务系统"]
-n2["更新数据库"]
-n3["数据库变更日志"]
-n4["CDC 组件"]
-n5["消息队列"]
-n6["缓存失效服务"]
-n7["删除 Redis 缓存"]
+    n1["业务系统"]
+    n2["更新数据库"]
+    n3["数据库变更日志"]
+    n4["CDC 组件"]
+    n5["消息队列"]
+    n6["缓存失效服务"]
+    n7["删除 Redis 缓存"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -2029,13 +2014,13 @@ rag:kb001:v2:query_hash
 
 ```mermaid
 flowchart TD
-n1["知识库 V1"]
-n2["query_A cache_A_v1"]
-n3["query_B cache_B_v1"]
-n4["知识库更新"]
-n5["知识库 V2"]
-n6["query_A cache_A_v2"]
-n7["query_B cache_B_v2"]
+    n1["知识库 V1"]
+    n2["query_A cache_A_v1"]
+    n3["query_B cache_B_v1"]
+    n4["知识库更新"]
+    n5["知识库 V2"]
+    n6["query_A cache_A_v2"]
+    n7["query_B cache_B_v2"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -2078,10 +2063,10 @@ n7["query_B cache_B_v2"]
 
 ```mermaid
 flowchart TD
-n1["GET key"]
-n2["检查过期时间"]
-n3["未过期 返回数据"]
-n4["已过期 删除并返回空值"]
+    n1["GET key"]
+    n2["检查过期时间"]
+    n3["未过期 返回数据"]
+    n4["已过期 删除并返回空值"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -2095,10 +2080,10 @@ Redis 周期性地检查一部分设置了过期时间的 Key，删除其中已�
 
 ```mermaid
 flowchart TD
-n1["所有设置TTL的Key"]
-n2["抽样检查"]
-n3["未过期 保留"]
-n4["已过期 删除"]
+    n1["所有设置TTL的Key"]
+    n2["抽样检查"]
+    n3["未过期 保留"]
+    n4["已过期 删除"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -2112,14 +2097,14 @@ n4["已过期 删除"]
 
 ```mermaid
 flowchart TD
-n1["Redis 过期删除机制"]
-n2["被动检查"]
+    n1["Redis 过期删除机制"]
+    n2["被动检查"]
     n1 --> n2
-n3["访问Key时检查是否过期"]
+    n3["访问Key时检查是否过期"]
     n2 --> n3
-n4["主动检查"]
+    n4["主动检查"]
     n1 --> n4
-n5["周期性抽样并清理过期Key"]
+    n5["周期性抽样并清理过期Key"]
     n4 --> n5
 ```
 
@@ -2176,8 +2161,8 @@ CONFIG SET maxmemory-policy allkeys-lru
 
 ```mermaid
 flowchart TD
-n1["最近访问 最久未访问"]
-n2["[A] [B] [C] [D]"]
+    n1["最近访问 最久未访问"]
+    n2["[A] [B] [C] [D]"]
     n1 --> n2
 ```
 
@@ -2191,8 +2176,8 @@ n2["[A] [B] [C] [D]"]
 
 ```mermaid
 flowchart TD
-n1["[E] [C] [A] [B]"]
-n2["淘汰 D"]
+    n1["[E] [C] [A] [B]"]
+    n2["淘汰 D"]
     n1 --> n2
 ```
 
@@ -2274,10 +2259,10 @@ Key A：每秒 50000 次访问 Key B：每秒   100 次访问 Key C：每秒    
 
 ```mermaid
 flowchart TD
-n1["100 个相同的 Embedding 请求"]
-n2["请求合并"]
-n3["只执行一次计算"]
-n4["向所有请求返回结果"]
+    n1["100 个相同的 Embedding 请求"]
+    n2["请求合并"]
+    n3["只执行一次计算"]
+    n4["向所有请求返回结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -2343,15 +2328,15 @@ AI 应用与普通 CRUD 系统最大的区别之一，是大量操作具有较�
 
 ```mermaid
 flowchart TD
-n1["用户问题"]
-n2["LLM 响应缓存（可选）"]
-n3["Miss"]
-n4["RAG 检索结果缓存"]
-n5["Embedding 缓存"]
-n6["Embedding 模型"]
-n7["向量数据库"]
-n8["Reranker"]
-n9["LLM 生成"]
+    n1["用户问题"]
+    n2["LLM 响应缓存（可选）"]
+    n3["Miss"]
+    n4["RAG 检索结果缓存"]
+    n5["Embedding 缓存"]
+    n6["Embedding 模型"]
+    n7["向量数据库"]
+    n8["Reranker"]
+    n9["LLM 生成"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -2431,9 +2416,9 @@ LLM 响应缓存分为两种。
 
 ```mermaid
 flowchart TD
-n1["完整输入 + 模型版本 + 生成参数"]
-n2["Hash"]
-n3["Redis 查询"]
+    n1["完整输入 + 模型版本 + 生成参数"]
+    n2["Hash"]
+    n3["Redis 查询"]
     n1 --> n2
     n2 --> n3
 ```
@@ -2442,11 +2427,11 @@ n3["Redis 查询"]
 
 ```mermaid
 flowchart TD
-n1["用户问题"]
-n2["Embedding"]
-n3["搜索历史问题向量"]
-n4["相似度满足阈值 复用历史答案"]
-n5["未命中 调用LLM生成"]
+    n1["用户问题"]
+    n2["Embedding"]
+    n3["搜索历史问题向量"]
+    n4["相似度满足阈值 复用历史答案"]
+    n5["未命中 调用LLM生成"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -2622,66 +2607,66 @@ RAG 系统可以从三个层次设计缓存。
 
 ```mermaid
 flowchart TD
-n1["Redis 缓存机制"]
-n2["缓存模式"]
+    n1["Redis 缓存机制"]
+    n2["缓存模式"]
     n1 --> n2
-n3["Cache Aside ★★★★★"]
+    n3["Cache Aside ★★★★★"]
     n2 --> n3
-n4["Read Through"]
+    n4["Read Through"]
     n2 --> n4
-n5["Write Through"]
+    n5["Write Through"]
     n2 --> n5
-n6["Write Back"]
+    n6["Write Back"]
     n2 --> n6
-n7["缓存异常"]
+    n7["缓存异常"]
     n1 --> n7
-n8["缓存穿透 ★★★★★"]
+    n8["缓存穿透 ★★★★★"]
     n7 --> n8
-n9["缓存击穿 ★★★★★"]
+    n9["缓存击穿 ★★★★★"]
     n7 --> n9
-n10["缓存雪崩 ★★★★★"]
+    n10["缓存雪崩 ★★★★★"]
     n7 --> n10
-n11["数据一致性"]
+    n11["数据一致性"]
     n1 --> n11
-n12["更新数据库后删除缓存 ★★★★★"]
+    n12["更新数据库后删除缓存 ★★★★★"]
     n11 --> n12
-n13["TTL 兜底"]
+    n13["TTL 兜底"]
     n11 --> n13
-n14["延迟双删"]
+    n14["延迟双删"]
     n11 --> n14
-n15["Outbox / CDC"]
+    n15["Outbox / CDC"]
     n11 --> n15
-n16["版本化缓存 ★★★★★"]
+    n16["版本化缓存 ★★★★★"]
     n11 --> n16
-n17["内存管理"]
+    n17["内存管理"]
     n1 --> n17
-n18["惰性删除"]
+    n18["惰性删除"]
     n17 --> n18
-n19["定期删除"]
+    n19["定期删除"]
     n17 --> n19
-n20["内存淘汰策略"]
+    n20["内存淘汰策略"]
     n17 --> n20
-n21["LRU ★★★★★"]
+    n21["LRU ★★★★★"]
     n17 --> n21
-n22["LFU ★★★★★"]
+    n22["LFU ★★★★★"]
     n17 --> n22
-n23["性能问题"]
+    n23["性能问题"]
     n1 --> n23
-n24["热 Key"]
+    n24["热 Key"]
     n23 --> n24
-n25["大 Key"]
+    n25["大 Key"]
     n23 --> n25
-n26["AI 项目应用"]
+    n26["AI 项目应用"]
     n1 --> n26
-n27["Embedding 缓存"]
+    n27["Embedding 缓存"]
     n26 --> n27
-n28["RAG 检索缓存"]
+    n28["RAG 检索缓存"]
     n26 --> n28
-n29["Rerank 缓存"]
+    n29["Rerank 缓存"]
     n26 --> n29
-n30["LLM 精确缓存"]
+    n30["LLM 精确缓存"]
     n26 --> n30
-n31["LLM 语义缓存"]
+    n31["LLM 语义缓存"]
     n26 --> n31
 ```
 
@@ -2720,11 +2705,11 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-A["请求到达"] --> B{"选哪种算法"}
-C["INCR 当前窗口计数, 超限拒绝"]
-D["ZSet 记录时间戳, 清窗口外, 计数判断"]
-E["按速率补令牌, 桶内有令牌才放行"]
-F["放行或拒绝"]
+    A["请求到达"] --> B{"选哪种算法"}
+    B -->|"固定窗口"| C["INCR 当前窗口计数, 超限拒绝"]
+    B -->|"滑动窗口"| D["ZSet 记录时间戳, 清窗口外, 计数判断"]
+    B -->|"令牌桶"| E["按速率补令牌, 桶内有令牌才放行"]
+    C --> F["放行或拒绝"]
     D --> F
     E --> F
 ```
@@ -2759,9 +2744,9 @@ r.incr("count")
 
 ```mermaid
 flowchart TD
-n1["读取 count"]
-n2["count + 1"]
-n3["写回 count"]
+    n1["读取 count"]
+    n2["count + 1"]
+    n3["写回 count"]
     n1 --> n2
     n2 --> n3
 ```
@@ -2786,9 +2771,9 @@ r.set("count", count)
 
 ```mermaid
 flowchart TD
-n1["请求 A：INCR 11"]
-n2["请求 B：INCR 12"]
-n3["最终结果：12"]
+    n1["请求 A：INCR 11"]
+    n2["请求 B：INCR 12"]
+    n3["最终结果：12"]
     n1 --> n2
     n2 --> n3
 ```
@@ -2841,9 +2826,9 @@ success = r.set(
 
 ```mermaid
 flowchart TD
-n1["Worker A SET NX EX 成功"]
-n2["Worker B SET NX EX 失败"]
-n3["Worker C SET NX EX 失败"]
+    n1["Worker A SET NX EX 成功"]
+    n2["Worker B SET NX EX 失败"]
+    n3["Worker C SET NX EX 失败"]
     n1 --> n2
     n2 --> n3
 ```
@@ -2860,11 +2845,11 @@ Redis 保证只有一个请求能够成功创建这个 Key。
 
 ```mermaid
 flowchart TD
-n1["普通执行："]
-n2["客户端 SET A Redis"]
-n3["客户端 OK Redis"]
-n4["客户端 SET B Redis"]
-n5["客户端 SET C Redis"]
+    n1["普通执行："]
+    n2["客户端 SET A Redis"]
+    n3["客户端 OK Redis"]
+    n4["客户端 SET B Redis"]
+    n5["客户端 SET C Redis"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -2877,13 +2862,13 @@ Pipeline 将多个命令批量发送给 Redis，再批量读取结果。
 
 ```mermaid
 flowchart TD
-n1["Pipeline："]
-n2["客户端 SET A"]
-n3["SET B Redis"]
-n4["SET C"]
-n5["客户端 OK"]
-n6["OK Redis"]
-n7["OK"]
+    n1["Pipeline："]
+    n2["客户端 SET A"]
+    n3["SET B Redis"]
+    n4["SET C"]
+    n5["客户端 OK"]
+    n6["OK Redis"]
+    n7["OK"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -2971,13 +2956,13 @@ EXEC
 
 ```mermaid
 flowchart TD
-n1["MULTI"]
-n2["INCR request_count 进入队列"]
-n3["INCRBY token_count 进入队列"]
-n4["EXEC"]
-n5["执行命令1"]
-n6["执行命令2"]
-n7["执行过程中不插入其他客户端命令"]
+    n1["MULTI"]
+    n2["INCR request_count 进入队列"]
+    n3["INCRBY token_count 进入队列"]
+    n4["EXEC"]
+    n5["执行命令1"]
+    n6["执行命令2"]
+    n7["执行过程中不插入其他客户端命令"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3042,13 +3027,13 @@ Redis 提供了 `WATCH`，用于监控指定 Key 是否发生变化。
 
 ```mermaid
 flowchart TD
-n1["WATCH quota"]
-n2["读取 quota"]
-n3["MULTI"]
-n4["提交更新命令"]
-n5["EXEC"]
-n6["quota 未被修改 执行成功"]
-n7["quota 已被修改 事务取消，重新尝试"]
+    n1["WATCH quota"]
+    n2["读取 quota"]
+    n3["MULTI"]
+    n4["提交更新命令"]
+    n5["EXEC"]
+    n6["quota 未被修改 执行成功"]
+    n7["quota 已被修改 事务取消，重新尝试"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3106,10 +3091,10 @@ Lua 脚本可以将这些逻辑直接交给 Redis 服务端执行。
 
 ```mermaid
 flowchart TD
-n1["读取剩余额度"]
-n2["判断额度是否充足"]
-n3["执行扣减"]
-n4["返回结果"]
+    n1["读取剩余额度"]
+    n2["判断额度是否充足"]
+    n3["执行扣减"]
+    n4["返回结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3174,14 +3159,14 @@ Lua 中的常用语法：
 
 ```mermaid
 flowchart TD
-n1["Python 客户端"]
-n2["发送 Lua 脚本"]
-n3["Redis 服务端"]
-n4["GET"]
-n5["条件判断"]
-n6["DECRBY"]
-n7["RETURN"]
-n8["返回执行结果"]
+    n1["Python 客户端"]
+    n2["发送 Lua 脚本"]
+    n3["Redis 服务端"]
+    n4["GET"]
+    n5["条件判断"]
+    n6["DECRBY"]
+    n7["RETURN"]
+    n8["返回执行结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3214,16 +3199,16 @@ Lua 脚本应保持短小，因为执行时间过长会影响 Redis 对其他请
 
 ```mermaid
 flowchart TD
-n1["只需要批量执行命令"]
-n2["Pipeline"]
+    n1["只需要批量执行命令"]
+    n2["Pipeline"]
     n1 --> n2
-n3["需要连续执行多个固定操作"]
-n4["MULTI / EXEC"]
+    n3["需要连续执行多个固定操作"]
+    n4["MULTI / EXEC"]
     n3 --> n4
-n5["需要读取、判断、修改"]
-n6["WATCH + 事务"]
+    n5["需要读取、判断、修改"]
+    n6["WATCH + 事务"]
     n5 --> n6
-n7["Lua（复杂原子逻辑优先考虑）"]
+    n7["Lua（复杂原子逻辑优先考虑）"]
     n5 --> n7
 ```
 
@@ -3258,11 +3243,11 @@ with lock:
 
 ```mermaid
 flowchart TD
-n1["FastAPI A"]
-n2["FastAPI B Redis 分布式锁"]
-n3["FastAPI C"]
-n4["获取锁的实例"]
-n5["共享资源"]
+    n1["FastAPI A"]
+    n2["FastAPI B Redis 分布式锁"]
+    n3["FastAPI C"]
+    n4["获取锁的实例"]
+    n5["共享资源"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3444,14 +3429,14 @@ Java 生态中的 Redisson 提供了成熟的分布式锁及 Watchdog 功能；P
 
 ```mermaid
 flowchart TD
-n1["Worker A 获取锁"]
-n2["进程暂停"]
+    n1["Worker A 获取锁"]
+    n2["进程暂停"]
     n1 --> n2
-n3["锁过期"]
+    n3["锁过期"]
     n2 --> n3
-n4["Worker B 获取锁并完成操作"]
+    n4["Worker B 获取锁并完成操作"]
     n2 --> n4
-n5["Worker A 恢复并继续执行旧操作"]
+    n5["Worker A 恢复并继续执行旧操作"]
     n1 --> n5
 ```
 
@@ -3461,8 +3446,8 @@ Fencing Token 的解决思路是：每次授予锁时，同时分配一个单调
 
 ```mermaid
 flowchart TD
-n1["Worker A 获取锁，令牌 101"]
-n2["Worker B 获取锁，令牌 102"]
+    n1["Worker A 获取锁，令牌 101"]
+    n2["Worker B 获取锁，令牌 102"]
     n1 --> n2
 ```
 
@@ -3470,10 +3455,10 @@ n2["Worker B 获取锁，令牌 102"]
 
 ```mermaid
 flowchart TD
-n1["Worker B 提交操作，token = 102"]
-n2["接受"]
-n3["Worker A 恢复后提交，token = 101"]
-n4["令牌过旧，拒绝"]
+    n1["Worker B 提交操作，token = 102"]
+    n2["接受"]
+    n3["Worker A 恢复后提交，token = 101"]
+    n4["令牌过旧，拒绝"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3592,9 +3577,9 @@ def allow_request(user_id):
 
 ```mermaid
 flowchart TD
-n1["12:00:59 12:01:00"]
-n2["100个请求 100个请求"]
-n3["约1秒内200个"]
+    n1["12:00:59 12:01:00"]
+    n2["100个请求 100个请求"]
+    n3["约1秒内200个"]
     n1 --> n2
     n2 --> n3
 ```
@@ -3623,12 +3608,12 @@ Member          Score（请求时间戳） ────────────�
 
 ```mermaid
 flowchart TD
-n1["删除窗口之外的历史记录"]
-n2["统计当前窗口中的请求数量"]
-n3["已达上限 拒绝请求"]
-n4["未达上限"]
-n5["添加当前请求"]
-n6["允许访问"]
+    n1["删除窗口之外的历史记录"]
+    n2["统计当前窗口中的请求数量"]
+    n3["已达上限 拒绝请求"]
+    n4["未达上限"]
+    n5["添加当前请求"]
+    n6["允许访问"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3716,10 +3701,10 @@ return 1
 
 ```mermaid
 flowchart TD
-n1["rate_limit:user:1001"]
-n2["tokens: 80"]
+    n1["rate_limit:user:1001"]
+    n2["tokens: 80"]
     n1 --> n2
-n3["last_refill: 1800000000"]
+    n3["last_refill: 1800000000"]
     n1 --> n3
 ```
 
@@ -3834,11 +3819,11 @@ Agent 系统中可能出现以下情况：
 
 ```mermaid
 flowchart TD
-n1["Agent 调用工具"]
-n2["工具执行成功"]
-n3["网络超时，Agent 没有收到结果"]
-n4["Agent 自动重试"]
-n5["工具被重复执行"]
+    n1["Agent 调用工具"]
+    n2["工具执行成功"]
+    n3["网络超时，Agent 没有收到结果"]
+    n4["Agent 自动重试"]
+    n5["工具被重复执行"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3876,10 +3861,10 @@ def submit_task(request_id):
 
 ```mermaid
 flowchart TD
-n1["收到请求"]
-n2["根据幂等键进行 SET NX"]
-n3["成功 执行业务"]
-n4["失败 识别为重复请求"]
+    n1["收到请求"]
+    n2["根据幂等键进行 SET NX"]
+    n3["成功 执行业务"]
+    n4["失败 识别为重复请求"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3909,10 +3894,10 @@ judge:submit:{user_id}:{submission_id}
 
 ```mermaid
 flowchart TD
-n1["同一个幂等键 + 相同参数"]
-n2["返回已有执行状态或结果"]
-n3["同一个幂等键 + 不同参数"]
-n4["拒绝请求，防止错误复用"]
+    n1["同一个幂等键 + 相同参数"]
+    n2["返回已有执行状态或结果"]
+    n3["同一个幂等键 + 不同参数"]
+    n4["拒绝请求，防止错误复用"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3924,12 +3909,12 @@ n4["拒绝请求，防止错误复用"]
 
 ```mermaid
 flowchart TD
-n1["首次请求"]
-n2["PROCESSING"]
-n3["/ \"]
-n4["SUCCEEDED FAILED"]
-n5["根据策略重试"]
-n6["返回已保存结果"]
+    n1["首次请求"]
+    n2["PROCESSING"]
+    n3["/ \"]
+    n4["SUCCEEDED FAILED"]
+    n5["根据策略重试"]
+    n6["返回已保存结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3967,8 +3952,8 @@ Redis 用于快速判断、减少重复执行和缓存状态，数据库负责�
 
 ```mermaid
 flowchart TD
-n1["请求 A 获取锁 执行扣款 释放锁"]
-n2["请求 B 获取锁 再次执行扣款 释放锁"]
+    n1["请求 A 获取锁 执行扣款 释放锁"]
+    n2["请求 B 获取锁 再次执行扣款 释放锁"]
     n1 --> n2
 ```
 
@@ -4057,14 +4042,14 @@ RPM：500 TPM：100000 最大并发：20
 
 ```mermaid
 flowchart TD
-n1["用户请求"]
-n2["用户级频率限流"]
-n3["租户级配额检查"]
-n4["模型级 RPM 限流"]
-n5["模型级 TPM 限流"]
-n6["并发控制"]
-n7["调用模型"]
-n8["记录真实消耗"]
+    n1["用户请求"]
+    n2["用户级频率限流"]
+    n3["租户级配额检查"]
+    n4["模型级 RPM 限流"]
+    n5["模型级 TPM 限流"]
+    n6["并发控制"]
+    n7["调用模型"]
+    n8["记录真实消耗"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4092,11 +4077,11 @@ TPM 控制可以采用预估额度预留和真实消耗结算的方式。
 
 ```mermaid
 flowchart TD
-n1["预估请求Token消耗"]
-n2["原子预留Token额度"]
-n3["调用LLM"]
-n4["获取真实Token用量"]
-n5["释放多余额度或补记消耗"]
+    n1["预估请求Token消耗"]
+    n2["原子预留Token额度"]
+    n3["调用LLM"]
+    n4["获取真实Token用量"]
+    n5["释放多余额度或补记消耗"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4117,16 +4102,16 @@ Redis 可以帮助实现三层控制：
 
 ```mermaid
 flowchart TD
-n1["用户提交代码"]
-n2["第一层：接口限流"]
-n3["防止高频重复提交"]
-n4["第二层：幂等控制"]
-n5["防止重复创建任务"]
-n6["第三层：并发控制"]
-n7["限制沙箱运行数量"]
-n8["判题任务队列"]
-n9["Bubblewrap 沙箱"]
-n10["持久化判题结果"]
+    n1["用户提交代码"]
+    n2["第一层：接口限流"]
+    n3["防止高频重复提交"]
+    n4["第二层：幂等控制"]
+    n5["防止重复创建任务"]
+    n6["第三层：并发控制"]
+    n7["限制沙箱运行数量"]
+    n8["判题任务队列"]
+    n9["Bubblewrap 沙箱"]
+    n10["持久化判题结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4295,72 +4280,72 @@ Lua 可以将身份验证和删除操作合并为一个原子过程，保证只�
 
 ```mermaid
 flowchart TD
-n1["Redis 并发控制与限流"]
-n2["原子操作"]
+    n1["Redis 并发控制与限流"]
+    n2["原子操作"]
     n1 --> n2
-n3["INCR / DECR ★★★★★"]
+    n3["INCR / DECR ★★★★★"]
     n2 --> n3
-n4["SET NX EX ★★★★★"]
+    n4["SET NX EX ★★★★★"]
     n2 --> n4
-n5["条件更新"]
+    n5["条件更新"]
     n2 --> n5
-n6["复合操作"]
+    n6["复合操作"]
     n1 --> n6
-n7["Pipeline ★★★★☆"]
+    n7["Pipeline ★★★★☆"]
     n6 --> n7
-n8["MULTI / EXEC ★★★★☆"]
+    n8["MULTI / EXEC ★★★★☆"]
     n6 --> n8
-n9["WATCH 乐观锁 ★★★★☆"]
+    n9["WATCH 乐观锁 ★★★★☆"]
     n6 --> n9
-n10["Lua 脚本 ★★★★★"]
+    n10["Lua 脚本 ★★★★★"]
     n6 --> n10
-n11["分布式锁"]
+    n11["分布式锁"]
     n1 --> n11
-n12["原子加锁 ★★★★★"]
+    n12["原子加锁 ★★★★★"]
     n11 --> n12
-n13["UUID 身份标识"]
+    n13["UUID 身份标识"]
     n11 --> n13
-n14["Lua 原子解锁 ★★★★★"]
+    n14["Lua 原子解锁 ★★★★★"]
     n11 --> n14
-n15["Watchdog 续期"]
+    n15["Watchdog 续期"]
     n11 --> n15
-n16["Fencing Token"]
+    n16["Fencing Token"]
     n11 --> n16
-n17["Redlock"]
+    n17["Redlock"]
     n11 --> n17
-n18["限流"]
+    n18["限流"]
     n1 --> n18
-n19["固定窗口 ★★★★★"]
+    n19["固定窗口 ★★★★★"]
     n18 --> n19
-n20["滑动窗口 ★★★★★"]
+    n20["滑动窗口 ★★★★★"]
     n18 --> n20
-n21["漏桶"]
+    n21["漏桶"]
     n18 --> n21
-n22["令牌桶 ★★★★★"]
+    n22["令牌桶 ★★★★★"]
     n18 --> n22
-n23["并发限制"]
+    n23["并发限制"]
     n18 --> n23
-n24["幂等性"]
+    n24["幂等性"]
     n1 --> n24
-n25["幂等键 ★★★★★"]
+    n25["幂等键 ★★★★★"]
     n24 --> n25
-n26["原子登记"]
+    n26["原子登记"]
     n24 --> n26
-n27["数据库唯一约束"]
+    n27["数据库唯一约束"]
     n24 --> n27
-n28["执行状态机"]
+    n28["执行状态机"]
     n24 --> n28
-n29["结果核验"]
+    n29["结果核验"]
     n24 --> n29
-n30["AI 项目应用"]
+    n30["AI 项目应用"]
     n1 --> n30
-n31["Agent 工具调用控制"]
+    n31["Agent 工具调用控制"]
     n30 --> n31
-n32["LLM RPM / TPM 限流"]
+    n32["LLM RPM / TPM 限流"]
     n30 --> n32
-n33["模型资源配额管理"]
+    n33["模型资源配额管理"]
     n30 --> n33
-n34["在线判题并发控制"]
+    n34["在线判题并发控制"]
     n30 --> n34
 ```
 
@@ -4404,15 +4389,15 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-U["用户提交任务"] --> A["FastAPI 服务"]
-D["数据库: 建任务记录 + Outbox"]
-Q["Redis Stream 任务队列"]
-W["Worker 原子领取"]
-E["Worker 任务<br/>Agent 批量评测 / 在线代码判题(沙箱) / 知识库文档处理"]
-P["结果持久化 PostgreSQL"]
-ACK["XACK 确认消息"]
-S["Redis 更新实时进度"]
-V["用户查询任务状态"]
+    U["用户提交任务"] --> A["FastAPI 服务"]
+    A --> D["数据库: 建任务记录 + Outbox"]
+    A --> Q["Redis Stream 任务队列"]
+    Q --> W["Worker 原子领取"]
+    W --> E["Worker 任务<br/>Agent 批量评测 / 在线代码判题(沙箱) / 知识库文档处理"]
+    E --> P["结果持久化 PostgreSQL"]
+    P --> ACK["XACK 确认消息"]
+    P --> S["Redis 更新实时进度"]
+    S --> V["用户查询任务状态"]
 ```
 
 这一阶段与 AI Agent 开发的关系非常紧密。Agent 批量评测、知识库文档解析、Embedding 计算、在线代码判题、长时间模型推理，都适合采用异步任务架构。
@@ -4438,13 +4423,13 @@ V["用户查询任务状态"]
 
 ```mermaid
 flowchart TD
-n1["用户提交评测请求"]
-n2["FastAPI 接收请求"]
-n3["执行100个测试用例"]
-n4["计算评测指标"]
-n5["保存评测结果"]
-n6["返回HTTP响应"]
-n7["用户需要一直等待"]
+    n1["用户提交评测请求"]
+    n2["FastAPI 接收请求"]
+    n3["执行100个测试用例"]
+    n4["计算评测指标"]
+    n5["保存评测结果"]
+    n6["返回HTTP响应"]
+    n7["用户需要一直等待"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4459,12 +4444,12 @@ n7["用户需要一直等待"]
 
 ```mermaid
 flowchart TD
-n1["用户提交评测请求"]
-n2["FastAPI 创建任务"]
-n3["返回 task_id 用户"]
-n4["消息队列"]
-n5["Worker"]
-n6["执行评测并保存结果"]
+    n1["用户提交评测请求"]
+    n2["FastAPI 创建任务"]
+    n3["返回 task_id 用户"]
+    n4["消息队列"]
+    n5["Worker"]
+    n6["执行评测并保存结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4488,9 +4473,9 @@ n6["执行评测并保存结果"]
 
 ```mermaid
 flowchart TD
-n1["FastAPI 消息队列 Python Worker"]
-n2["Java Worker"]
-n3["GPU Worker"]
+    n1["FastAPI 消息队列 Python Worker"]
+    n2["Java Worker"]
+    n3["GPU Worker"]
     n1 --> n2
     n2 --> n3
 ```
@@ -4503,10 +4488,10 @@ API 服务和任务执行服务可以独立开发、部署和扩容。
 
 ```mermaid
 flowchart TD
-n1["瞬间提交1000个任务"]
-n2["消息队列缓冲"]
-n3["每秒处理20个任务"]
-n4["判题服务"]
+    n1["瞬间提交1000个任务"]
+    n2["消息队列缓冲"]
+    n3["每秒处理20个任务"]
+    n4["判题服务"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4518,12 +4503,12 @@ n4["判题服务"]
 
 ```mermaid
 flowchart TD
-n1["Producer Broker Consumer"]
-n2["生产者 消息中间件 消费者"]
-n3["发送消息"]
-n4["投递消息"]
-n5["执行任务"]
-n6["ACK确认"]
+    n1["Producer Broker Consumer"]
+    n2["生产者 消息中间件 消费者"]
+    n3["发送消息"]
+    n4["投递消息"]
+    n5["执行任务"]
+    n6["ACK确认"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4569,9 +4554,9 @@ n6["ACK确认"]
 
 ```mermaid
 flowchart TD
-n1["生产者 消费者"]
-n2["RPUSH [任务3] [任务2] [任务1] LPOP"]
-n3["按照插入顺序消费：任务1 任务2 任务3"]
+    n1["生产者 消费者"]
+    n2["RPUSH [任务3] [任务2] [任务1] LPOP"]
+    n3["按照插入顺序消费：任务1 任务2 任务3"]
     n1 --> n2
     n2 --> n3
 ```
@@ -4616,11 +4601,11 @@ while True:
 
 ```mermaid
 flowchart TD
-n1["队列为空"]
-n2["BLPOP 阻塞等待"]
-n3["生产者写入任务"]
-n4["消费者被唤醒"]
-n5["执行任务"]
+    n1["队列为空"]
+    n2["BLPOP 阻塞等待"]
+    n3["生产者写入任务"]
+    n4["消费者被唤醒"]
+    n5["执行任务"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4635,11 +4620,11 @@ n5["执行任务"]
 
 ```mermaid
 flowchart TD
-n1["队列中存在 task_001"]
-n2["Worker 执行 LPOP"]
-n3["消息从队列删除"]
-n4["Worker 突然宕机"]
-n5["任务尚未执行，但消息已经丢失"]
+    n1["队列中存在 task_001"]
+    n2["Worker 执行 LPOP"]
+    n3["消息从队列删除"]
+    n4["Worker 突然宕机"]
+    n5["任务尚未执行，但消息已经丢失"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4764,11 +4749,12 @@ Pub/Sub 适合实时通知类场景：
 
 ```mermaid
 flowchart TD
-n1["Worker"]
-n2["Redis Pub/Sub"]
-n4["FastAPI A FastAPI B"]
-n5["WebSocket WebSocket"]
-n6["用户 A 用户 B"]
+    n1["Worker"]
+    n2["Redis Pub/Sub"]
+    n3["├ ┐"]
+    n4["FastAPI A FastAPI B"]
+    n5["WebSocket WebSocket"]
+    n6["用户 A 用户 B"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4947,13 +4933,13 @@ Stream 与 List 最大的区别之一，就是消费者读取消息后，消息�
 
 ```mermaid
 flowchart TD
-n1["Stream 中存在 task_001"]
-n2["Worker 读取 task_001"]
-n3["Redis 记录消息正在处理"]
-n4["Worker 执行任务"]
-n5["持久化任务结果"]
-n6["发送 ACK"]
-n7["Redis 移除待确认记录"]
+    n1["Stream 中存在 task_001"]
+    n2["Worker 读取 task_001"]
+    n3["Redis 记录消息正在处理"]
+    n4["Worker 执行任务"]
+    n5["持久化任务结果"]
+    n6["发送 ACK"]
+    n7["Redis 移除待确认记录"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4993,14 +4979,16 @@ Redis 会为消费者组维护 PEL，即待确认消息列表。
 
 ```mermaid
 flowchart TD
-n1["Stream"]
-n3["T1 T2 T3 T4 T5 T6"]
-n5["Consumer Group: eval_workers"]
-n6["已确认：T1、T2"]
-n7["Pending Entries List："]
-n8["T3 Worker A"]
-n9["T4 Worker B"]
-n10["尚未分配：T5、T6"]
+    n1["Stream"]
+    n2["┌ ┐"]
+    n3["T1 T2 T3 T4 T5 T6"]
+    n4["└ ┘"]
+    n5["Consumer Group: eval_workers"]
+    n6["已确认：T1、T2"]
+    n7["Pending Entries List："]
+    n8["T3 Worker A"]
+    n9["T4 Worker B"]
+    n10["尚未分配：T5、T6"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5033,12 +5021,12 @@ print(pending)
 
 ```mermaid
 flowchart TD
-n1["Worker A 获取 Task 001"]
-n2["执行中"]
-n3["× 进程宕机"]
-n4["Redis："]
-n5["Task 001 仍然存在"]
-n6["PEL 中仍然记录 Task 001 属于 Worker A"]
+    n1["Worker A 获取 Task 001"]
+    n2["执行中"]
+    n3["× 进程宕机"]
+    n4["Redis："]
+    n5["Task 001 仍然存在"]
+    n6["PEL 中仍然记录 Task 001 属于 Worker A"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5063,12 +5051,12 @@ result = r.xautoclaim(
 
 ```mermaid
 flowchart TD
-n1["Worker A 宕机"]
-n2["消息长时间未确认"]
-n3["XAUTOCLAIM"]
-n4["转移给 Worker B"]
-n5["重新执行"]
-n6["ACK"]
+    n1["Worker A 宕机"]
+    n2["消息长时间未确认"]
+    n3["XAUTOCLAIM"]
+    n4["转移给 Worker B"]
+    n5["重新执行"]
+    n6["ACK"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5100,14 +5088,14 @@ Stream 不会仅因为消息超时就自动完成任务重新分配，需要消�
 
 ```mermaid
 flowchart TD
-n1["List"]
-n2["简单排队"]
+    n1["List"]
+    n2["简单排队"]
     n1 --> n2
-n3["Pub/Sub"]
-n4["实时广播"]
+    n3["Pub/Sub"]
+    n4["实时广播"]
     n3 --> n4
-n5["Stream"]
-n6["保存消息 + 消费者组 + 确认 + 恢复"]
+    n5["Stream"]
+    n6["保存消息 + 消费者组 + 确认 + 恢复"]
     n5 --> n6
 ```
 
@@ -5131,8 +5119,8 @@ PostgreSQL：最终业务结果
 
 ```mermaid
 flowchart TD
-n1["消息发送 消费者收到 执行"]
-n2["× 失败后不重新投递"]
+    n1["消息发送 消费者收到 执行"]
+    n2["× 失败后不重新投递"]
     n1 --> n2
 ```
 
@@ -5146,10 +5134,10 @@ Redis Pub/Sub 就采用这种投递语义。
 
 ```mermaid
 flowchart TD
-n1["消息发送"]
-n2["消费者执行"]
-n3["ACK成功 结束"]
-n4["未确认 重新投递"]
+    n1["消息发送"]
+    n2["消费者执行"]
+    n3["ACK成功 结束"]
+    n4["未确认 重新投递"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5169,11 +5157,11 @@ Redis Stream 配合消费者组、ACK、故障恢复和适当的持久化配置�
 
 ```mermaid
 flowchart TD
-n1["Worker 收到扣款任务"]
-n2["扣款成功"]
-n3["× 发送ACK之前宕机"]
-n4["消息重新投递"]
-n5["可能再次扣款"]
+    n1["Worker 收到扣款任务"]
+    n2["扣款成功"]
+    n3["× 发送ACK之前宕机"]
+    n4["消息重新投递"]
+    n5["可能再次扣款"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5200,8 +5188,8 @@ At-least-once 消息投递 + 消费者幂等性 + 数据库事务与唯一约束
 
 ```mermaid
 flowchart TD
-n1["Producer Broker Consumer"]
-n2["发送阶段 存储阶段 消费阶段"]
+    n1["Producer Broker Consumer"]
+    n2["发送阶段 存储阶段 消费阶段"]
     n1 --> n2
 ```
 
@@ -5215,11 +5203,11 @@ n2["发送阶段 存储阶段 消费阶段"]
 
 ```mermaid
 flowchart TD
-n1["数据库事务"]
-n2["创建评测任务"]
-n3["写入Outbox事件"]
-n4["后台事件发布器"]
-n5["Redis Stream"]
+    n1["数据库事务"]
+    n2["创建评测任务"]
+    n3["写入Outbox事件"]
+    n4["后台事件发布器"]
+    n5["Redis Stream"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5274,11 +5262,11 @@ ON evaluation_results(task_id, test_case_id);
 
 ```mermaid
 flowchart TD
-n1["第一次失败 1秒后重试"]
-n2["第二次失败 2秒后重试"]
-n3["第三次失败 4秒后重试"]
-n4["第四次失败 8秒后重试"]
-n5["第五次失败 16秒后重试"]
+    n1["第一次失败 1秒后重试"]
+    n2["第二次失败 2秒后重试"]
+    n3["第三次失败 4秒后重试"]
+    n4["第四次失败 8秒后重试"]
+    n5["第五次失败 16秒后重试"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5317,14 +5305,14 @@ delay += random.uniform(0, 1)
 
 ```mermaid
 flowchart TD
-n1["正常任务队列"]
-n2["Worker"]
-n3["成功 ACK"]
-n4["失败"]
-n5["重试"]
-n6["超过最大次数"]
-n7["死信队列"]
-n8["排查 / 修复 / 重新执行"]
+    n1["正常任务队列"]
+    n2["Worker"]
+    n3["成功 ACK"]
+    n4["失败"]
+    n5["重试"]
+    n6["超过最大次数"]
+    n7["死信队列"]
+    n8["排查 / 修复 / 重新执行"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5373,11 +5361,11 @@ eval:tasks:dead_letter
 
 ```mermaid
 flowchart TD
-n1["任务进入顺序：A B C"]
-n2["Worker A：执行任务A，耗时10秒"]
-n3["Worker B：执行任务B，耗时2秒"]
-n4["Worker C：执行任务C，耗时5秒"]
-n5["任务完成顺序：B C A"]
+    n1["任务进入顺序：A B C"]
+    n2["Worker A：执行任务A，耗时10秒"]
+    n3["Worker B：执行任务B，耗时2秒"]
+    n4["Worker C：执行任务C，耗时5秒"]
+    n5["任务完成顺序：B C A"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5476,9 +5464,9 @@ Celery 常见任务状态：
 
 ```mermaid
 flowchart TD
-n1["PENDING STARTED SUCCESS"]
-n2["RETRY"]
-n3["FAILURE"]
+    n1["PENDING STARTED SUCCESS"]
+    n2["RETRY"]
+    n3["FAILURE"]
     n1 --> n2
     n2 --> n3
 ```
@@ -5611,11 +5599,11 @@ BackgroundTasks 会在 HTTP 响应发送后执行任务，但仍然属于当前�
 
 ```mermaid
 flowchart TD
-n1["轻量、短时间、允许失败的后台任务"]
-n2["BackgroundTasks"]
+    n1["轻量、短时间、允许失败的后台任务"]
+    n2["BackgroundTasks"]
     n1 --> n2
-n3["需要独立执行、失败恢复、状态管理的任务"]
-n4["Celery + Redis / RabbitMQ"]
+    n3["需要独立执行、失败恢复、状态管理的任务"]
+    n4["Celery + Redis / RabbitMQ"]
     n3 --> n4
 ```
 
@@ -5637,12 +5625,12 @@ RabbitMQ 是专门的消息中间件，擅长消息路由、任务分发和可�
 
 ```mermaid
 flowchart TD
-n1["Producer"]
-n2["Exchange（交换机）"]
-n3["Routing Key A Queue A"]
-n4["Routing Key B Queue B"]
-n5["Routing Key C Queue C"]
-n6["Consumer"]
+    n1["Producer"]
+    n2["Exchange（交换机）"]
+    n3["Routing Key A Queue A"]
+    n4["Routing Key B Queue B"]
+    n5["Routing Key C Queue C"]
+    n6["Consumer"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5686,9 +5674,9 @@ Kafka 通过分区和消费者组实现横向扩展，适合大规模日志采�
 
 ```mermaid
 flowchart TD
-n1["Redis + Celery 熟练掌握"]
-n2["RabbitMQ 理解基本架构"]
-n3["Kafka 理解核心概念与选型"]
+    n1["Redis + Celery 熟练掌握"]
+    n2["RabbitMQ 理解基本架构"]
+    n3["Kafka 理解核心概念与选型"]
     n1 --> n2
     n2 --> n3
 ```
@@ -5766,11 +5754,11 @@ r.hincrby(
 
 ```mermaid
 flowchart TD
-n1["PENDING"]
-n2["RUNNING CANCELLED"]
-n3["RETRYING RUNNING"]
-n4["FAILED"]
-n5["SUCCEEDED"]
+    n1["PENDING"]
+    n2["RUNNING CANCELLED"]
+    n3["RETRYING RUNNING"]
+    n4["FAILED"]
+    n5["SUCCEEDED"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5990,78 +5978,78 @@ Kafka 采用分布式分区日志架构，擅长高吞吐量、历史消息回�
 
 ```mermaid
 flowchart TD
-n1["Redis 消息队列与异步任务"]
-n2["消息队列基础"]
+    n1["Redis 消息队列与异步任务"]
+    n2["消息队列基础"]
     n1 --> n2
-n3["异步处理 ★★★★★"]
+    n3["异步处理 ★★★★★"]
     n2 --> n3
-n4["系统解耦"]
+    n4["系统解耦"]
     n2 --> n4
-n5["流量削峰"]
+    n5["流量削峰"]
     n2 --> n5
-n6["Redis 消息传递"]
+    n6["Redis 消息传递"]
     n1 --> n6
-n7["List ★★★☆☆"]
+    n7["List ★★★☆☆"]
     n6 --> n7
-n8["Pub/Sub ★★★★★"]
+    n8["Pub/Sub ★★★★★"]
     n6 --> n8
-n9["Stream ★★★★★"]
+    n9["Stream ★★★★★"]
     n6 --> n9
-n10["Consumer Group"]
+    n10["Consumer Group"]
     n9 --> n10
-n11["ACK"]
+    n11["ACK"]
     n9 --> n11
-n12["PEL"]
+    n12["PEL"]
     n9 --> n12
-n13["XAUTOCLAIM"]
+    n13["XAUTOCLAIM"]
     n9 --> n13
-n14["消息可靠性"]
+    n14["消息可靠性"]
     n1 --> n14
-n15["消息丢失 ★★★★★"]
+    n15["消息丢失 ★★★★★"]
     n14 --> n15
-n16["重复消费 ★★★★★"]
+    n16["重复消费 ★★★★★"]
     n14 --> n16
-n17["至少一次投递"]
+    n17["至少一次投递"]
     n14 --> n17
-n18["幂等消费"]
+    n18["幂等消费"]
     n14 --> n18
-n19["重试与退避"]
+    n19["重试与退避"]
     n14 --> n19
-n20["死信队列"]
+    n20["死信队列"]
     n14 --> n20
-n21["消息积压"]
+    n21["消息积压"]
     n14 --> n21
-n22["Python 任务框架"]
+    n22["Python 任务框架"]
     n1 --> n22
-n23["Celery ★★★★★"]
+    n23["Celery ★★★★★"]
     n22 --> n23
-n24["Broker"]
+    n24["Broker"]
     n22 --> n24
-n25["Worker"]
+    n25["Worker"]
     n22 --> n25
-n26["Result Backend"]
+    n26["Result Backend"]
     n22 --> n26
-n27["BackgroundTasks"]
+    n27["BackgroundTasks"]
     n22 --> n27
-n28["消息中间件选型"]
+    n28["消息中间件选型"]
     n1 --> n28
-n29["Redis"]
+    n29["Redis"]
     n28 --> n29
-n30["RabbitMQ"]
+    n30["RabbitMQ"]
     n28 --> n30
-n31["Kafka"]
+    n31["Kafka"]
     n28 --> n31
-n32["项目应用"]
+    n32["项目应用"]
     n1 --> n32
-n33["Agent 批量评测"]
+    n33["Agent 批量评测"]
     n32 --> n33
-n34["知识库文档处理"]
+    n34["知识库文档处理"]
     n32 --> n34
-n35["在线代码判题"]
+    n35["在线代码判题"]
     n32 --> n35
-n36["模型并发调度"]
+    n36["模型并发调度"]
     n32 --> n36
-n37["实时任务进度推送"]
+    n37["实时任务进度推送"]
     n32 --> n37
 ```
 
@@ -6081,13 +6069,13 @@ n37["实时任务进度推送"]
 
 ```mermaid
 flowchart TD
-A["单机 Redis"] --> B["主从复制: 增加数据副本"]
-C["Sentinel: 增加自动故障转移"]
-D["RDB/AOF: 重启恢复数据"]
-E["Cluster: 切片 + 复制 + 故障转移"]
-F["内存数据"] --> G["RDB 快照"]
-H["AOF 写日志"]
-I["重启恢复"]
+    A["单机 Redis"] --> B["主从复制: 增加数据副本"]
+    B --> C["Sentinel: 增加自动故障转移"]
+    A --> D["RDB/AOF: 重启恢复数据"]
+    C --> E["Cluster: 切片 + 复制 + 故障转移"]
+    F["内存数据"] --> G["RDB 快照"]
+    F --> H["AOF 写日志"]
+    G --> I["重启恢复"]
     H --> I
 ```
 
@@ -6194,9 +6182,10 @@ Redis 使用操作系统的 `fork()` 创建子进程，由子进程负责将数�
 
 ```mermaid
 flowchart TD
-n1["父进程 子进程"]
-n3["共享物理内存"]
-n4["[A] [B] [C] [D]"]
+    n1["父进程 子进程"]
+    n2["└ ┬ ┘"]
+    n3["共享物理内存"]
+    n4["[A] [B] [C] [D]"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6206,9 +6195,9 @@ n4["[A] [B] [C] [D]"]
 
 ```mermaid
 flowchart TD
-n1["父进程 子进程"]
-n2["[A][B'][C][D] [A][B][C][D]"]
-n3["新数据 原始数据"]
+    n1["父进程 子进程"]
+    n2["[A][B'][C][D] [A][B][C][D]"]
+    n3["新数据 原始数据"]
     n1 --> n2
     n2 --> n3
 ```
@@ -6252,14 +6241,14 @@ AOF 会记录相应的写操作。
 
 ```mermaid
 flowchart TD
-n1["AOF 文件"]
-n2["SET count 10"]
+    n1["AOF 文件"]
+    n2["SET count 10"]
     n1 --> n2
-n3["INCR count"]
+    n3["INCR count"]
     n1 --> n3
-n4["INCR count"]
+    n4["INCR count"]
     n1 --> n4
-n5["SET name Alice"]
+    n5["SET name Alice"]
     n1 --> n5
 ```
 
@@ -6278,12 +6267,12 @@ RDB 保存数据状态，AOF 保存数据变化过程。
 
 ```mermaid
 flowchart TD
-n1["Redis 执行写命令"]
-n2["AOF 缓冲区"]
-n3["write()"]
-n4["操作系统 Page Cache"]
-n5["fsync()"]
-n6["磁盘"]
+    n1["Redis 执行写命令"]
+    n2["AOF 缓冲区"]
+    n3["write()"]
+    n4["操作系统 Page Cache"]
+    n5["fsync()"]
+    n6["磁盘"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6334,16 +6323,16 @@ SET count 1000000
 
 ```mermaid
 flowchart TD
-n1["重写前 重写后"]
-n2["SET count 0 SET count 1000000"]
+    n1["重写前 重写后"]
+    n2["SET count 0 SET count 1000000"]
     n1 --> n2
-n3["INCR count"]
+    n3["INCR count"]
     n1 --> n3
-n4["INCR count"]
+    n4["INCR count"]
     n1 --> n4
-n5["..."]
+    n5["..."]
     n1 --> n5
-n6["INCR count"]
+    n6["INCR count"]
     n1 --> n6
 ```
 
@@ -6408,11 +6397,13 @@ Redis 7.0 之后采用多部件 AOF（Multi-Part AOF）机制。
 
 ```mermaid
 flowchart TD
-n2["RDB 格式基础数据"]
-n3["保存某一时刻状态"]
-n5["+"]
-n6["AOF 增量操作"]
-n7["保存后续数据变化"]
+    n1["┌ ┐"]
+    n2["RDB 格式基础数据"]
+    n3["保存某一时刻状态"]
+    n4["└ ┘"]
+    n5["+"]
+    n6["AOF 增量操作"]
+    n7["保存后续数据变化"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6477,13 +6468,13 @@ aof-use-rdb-preamble yes
 
 ```mermaid
 flowchart TD
-n1["Replica 向 Master 发起 PSYNC"]
-n2["Master 开始生成数据快照"]
-n3["记录同步期间的新写操作"]
-n4["发送基础快照给 Replica"]
-n5["Replica 加载快照"]
-n6["同步后续写操作"]
-n7["主从数据逐渐同步"]
+    n1["Replica 向 Master 发起 PSYNC"]
+    n2["Master 开始生成数据快照"]
+    n3["记录同步期间的新写操作"]
+    n4["发送基础快照给 Replica"]
+    n5["Replica 加载快照"]
+    n6["同步后续写操作"]
+    n7["主从数据逐渐同步"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6516,10 +6507,10 @@ Replication Backlog 可以理解为一个固定容量的循环缓冲区。
 
 ```mermaid
 flowchart TD
-n1["复制缓冲区"]
-n2["[旧数据] [数据A] [数据B] [数据C] [最新数据]"]
-n3["从节点进度 主节点进度"]
-n4["只需要补发 A、B、C 等缺失数据"]
+    n1["复制缓冲区"]
+    n2["[旧数据] [数据A] [数据B] [数据C] [最新数据]"]
+    n3["从节点进度 主节点进度"]
+    n4["只需要补发 A、B、C 等缺失数据"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6533,10 +6524,10 @@ Redis 默认采用异步复制。
 
 ```mermaid
 flowchart TD
-n1["客户端写入 Master"]
-n2["Master 执行成功"]
-n3["返回客户端成功"]
-n4["异步同步至 Replica"]
+    n1["客户端写入 Master"]
+    n2["Master 执行成功"]
+    n3["返回客户端成功"]
+    n4["异步同步至 Replica"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6598,10 +6589,10 @@ A 单独认为 Master 下线
 
 ```mermaid
 flowchart TD
-n1["Sentinel A：Master 不可用"]
-n2["Sentinel B：Master 不可用"]
-n3["Sentinel C：Master 不可用"]
-n4["满足 quorum 客观下线"]
+    n1["Sentinel A：Master 不可用"]
+    n2["Sentinel B：Master 不可用"]
+    n3["Sentinel C：Master 不可用"]
+    n4["满足 quorum 客观下线"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6613,14 +6604,14 @@ n4["满足 quorum 客观下线"]
 
 ```mermaid
 flowchart TD
-n1["Master 发生故障"]
-n2["Sentinel 检测异常"]
-n3["主观下线 客观下线"]
-n4["选举负责故障转移的 Sentinel"]
-n5["选择合适的 Replica"]
-n6["将 Replica 提升为新 Master"]
-n7["其他 Replica 同步新 Master"]
-n8["客户端发现并连接新 Master"]
+    n1["Master 发生故障"]
+    n2["Sentinel 检测异常"]
+    n3["主观下线 客观下线"]
+    n4["选举负责故障转移的 Sentinel"]
+    n5["选择合适的 Replica"]
+    n6["将 Replica 提升为新 Master"]
+    n7["其他 Replica 同步新 Master"]
+    n8["客户端发现并连接新 Master"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6634,10 +6625,10 @@ n8["客户端发现并连接新 Master"]
 
 ```mermaid
 flowchart TD
-n1["Master A"]
-n2["Replica B"]
+    n1["Master A"]
+    n2["Replica B"]
     n1 --> n2
-n3["Replica C"]
+    n3["Replica C"]
     n1 --> n3
 ```
 
@@ -6704,11 +6695,11 @@ $$
 
 ```mermaid
 flowchart TD
-n1["SET user:1001 Alice"]
-n2["计算 CRC16(key)"]
-n3["对16384取模"]
-n4["确定所属哈希槽"]
-n5["访问对应Redis节点"]
+    n1["SET user:1001 Alice"]
+    n2["计算 CRC16(key)"]
+    n3["对16384取模"]
+    n4["确定所属哈希槽"]
+    n5["访问对应Redis节点"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6743,14 +6734,14 @@ Key → 固定数量的槽 → 可变化的节点
 
 ```mermaid
 flowchart TD
-n1["扩容前："]
-n2["A：槽 0~5460"]
-n3["B：槽 5461~10922"]
-n4["C：槽 10923~16383"]
-n5["扩容后："]
-n6["A：部分槽"]
-n7["B：部分槽 新节点 D"]
-n8["C：部分槽"]
+    n1["扩容前："]
+    n2["A：槽 0~5460"]
+    n3["B：槽 5461~10922"]
+    n4["C：槽 10923~16383"]
+    n5["扩容后："]
+    n6["A：部分槽"]
+    n7["B：部分槽 新节点 D"]
+    n8["C：部分槽"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6768,10 +6759,10 @@ n8["C：部分槽"]
 
 ```mermaid
 flowchart TD
-n1["客户端请求 Node A"]
-n2["Node A：该Key属于Node B"]
-n3["返回 MOVED 重定向"]
-n4["客户端访问 Node B"]
+    n1["客户端请求 Node A"]
+    n2["Node A：该Key属于Node B"]
+    n3["返回 MOVED 重定向"]
+    n4["客户端访问 Node B"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6824,13 +6815,13 @@ RedisCluster 客户端负责维护节点和哈希槽的映射关系，并将请�
 
 ```mermaid
 flowchart TD
-n1["单机 Redis"]
-n2["增加数据副本"]
-n3["主从复制"]
-n4["增加自动故障转移"]
-n5["Sentinel 哨兵模式"]
-n6["Redis Cluster"]
-n7["数据分片 + 主从复制 + 自动故障转移"]
+    n1["单机 Redis"]
+    n2["增加数据副本"]
+    n3["主从复制"]
+    n4["增加自动故障转移"]
+    n5["Sentinel 哨兵模式"]
+    n6["Redis Cluster"]
+    n7["数据分片 + 主从复制 + 自动故障转移"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6880,8 +6871,10 @@ SDS 可以简化理解为：
 
 ```mermaid
 flowchart TD
-n2["len=5 alloc=10 Redis\0"]
-n4["已用长度 分配容量 数据内容"]
+    n1["┌ ┬ ┬ ┐"]
+    n2["len=5 alloc=10 Redis\0"]
+    n3["└ ┴ ┴ ┘"]
+    n4["已用长度 分配容量 数据内容"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6928,14 +6921,14 @@ result = np.frombuffer(
 
 ```mermaid
 flowchart TD
-n1["Key"]
-n2["Hash Function"]
-n3["索引位置"]
-n4["0 Entry A"]
-n5["1 Entry B"]
-n6["2"]
-n7["3 Entry C"]
-n8["4"]
+    n1["Key"]
+    n2["Hash Function"]
+    n3["索引位置"]
+    n4["0 Entry A"]
+    n5["1 Entry B"]
+    n6["2"]
+    n7["3 Entry C"]
+    n8["4"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6957,12 +6950,12 @@ Redis 经典哈希表实现支持平均 O(1) 的数据查找、插入和删除�
 
 ```mermaid
 flowchart TD
-n1["旧哈希表 HT0 新哈希表 HT1"]
-n2["[A] [A]"]
-n3["[B] [B]"]
-n4["[C] ..."]
-n5["[D] ..."]
-n6["[E]"]
+    n1["旧哈希表 HT0 新哈希表 HT1"]
+    n2["[A] [A]"]
+    n3["[B] [B]"]
+    n4["[C] ..."]
+    n5["[D] ..."]
+    n6["[E]"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6992,8 +6985,10 @@ Listpack：
 
 ```mermaid
 flowchart TD
-n2["Header Entry A Entry B Entry C"]
-n4["连续内存空间"]
+    n1["┌ ┬ ┬ ┬ ┐"]
+    n2["Header Entry A Entry B Entry C"]
+    n3["└ ┴ ┴ ┴ ┘"]
+    n4["连续内存空间"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7118,11 +7113,11 @@ print(r.object("encoding", "user:001"))
 
 ```mermaid
 flowchart TD
-n1["客户端 A 线程 A"]
-n2["客户端 B 线程 B"]
-n3["客户端 C 线程 C"]
-n4["..."]
-n5["客户端 N 线程 N"]
+    n1["客户端 A 线程 A"]
+    n2["客户端 B 线程 B"]
+    n3["客户端 C 线程 C"]
+    n4["..."]
+    n5["客户端 N 线程 N"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7157,16 +7152,16 @@ Linux 下 Redis 通常使用 epoll 实现事件监听。
 
 ```mermaid
 flowchart TD
-n1["客户端请求"]
-n2["网络 I/O 层"]
-n3["核心命令执行"]
-n4["主线程"]
-n5["返回结果"]
-n6["后台线程 / 子进程"]
-n7["持久化同步"]
-n8["异步内存释放"]
-n9["RDB 快照"]
-n10["AOF 重写"]
+    n1["客户端请求"]
+    n2["网络 I/O 层"]
+    n3["核心命令执行"]
+    n4["主线程"]
+    n5["返回结果"]
+    n6["后台线程 / 子进程"]
+    n7["持久化同步"]
+    n8["异步内存释放"]
+    n9["RDB 快照"]
+    n10["AOF 重写"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7416,64 +7411,64 @@ Redis 通过 epoll 等操作系统机制监听 Socket 的就绪事件，只有�
 
 ```mermaid
 flowchart TD
-n1["Redis 系统原理"]
-n2["持久化"]
+    n1["Redis 系统原理"]
+    n2["持久化"]
     n1 --> n2
-n3["RDB ★★★★★"]
+    n3["RDB ★★★★★"]
     n2 --> n3
-n4["AOF ★★★★★"]
+    n4["AOF ★★★★★"]
     n2 --> n4
-n5["fork 与写时复制 ★★★★★"]
+    n5["fork 与写时复制 ★★★★★"]
     n2 --> n5
-n6["AOF Rewrite"]
+    n6["AOF Rewrite"]
     n2 --> n6
-n7["混合持久化"]
+    n7["混合持久化"]
     n2 --> n7
-n8["高可用"]
+    n8["高可用"]
     n1 --> n8
-n9["主从复制 ★★★★★"]
+    n9["主从复制 ★★★★★"]
     n8 --> n9
-n10["全量与增量复制"]
+    n10["全量与增量复制"]
     n8 --> n10
-n11["Sentinel ★★★★★"]
+    n11["Sentinel ★★★★★"]
     n8 --> n11
-n12["自动故障转移"]
+    n12["自动故障转移"]
     n8 --> n12
-n13["分布式扩展"]
+    n13["分布式扩展"]
     n1 --> n13
-n14["Redis Cluster ★★★★★"]
+    n14["Redis Cluster ★★★★★"]
     n13 --> n14
-n15["16384个哈希槽"]
+    n15["16384个哈希槽"]
     n13 --> n15
-n16["数据分片"]
+    n16["数据分片"]
     n13 --> n16
-n17["Hash Tag"]
+    n17["Hash Tag"]
     n13 --> n17
-n18["MOVED / ASK"]
+    n18["MOVED / ASK"]
     n13 --> n18
-n19["底层数据结构"]
+    n19["底层数据结构"]
     n1 --> n19
-n20["SDS ★★★★☆"]
+    n20["SDS ★★★★☆"]
     n19 --> n20
-n21["Hash Table"]
+    n21["Hash Table"]
     n19 --> n21
-n22["渐进式Rehash"]
+    n22["渐进式Rehash"]
     n19 --> n22
-n23["Skip List ★★★★☆"]
+    n23["Skip List ★★★★☆"]
     n19 --> n23
-n24["Listpack"]
+    n24["Listpack"]
     n19 --> n24
-n25["Quicklist"]
+    n25["Quicklist"]
     n19 --> n25
-n26["网络与线程模型"]
+    n26["网络与线程模型"]
     n1 --> n26
-n27["I/O多路复用 ★★★★★"]
+    n27["I/O多路复用 ★★★★★"]
     n26 --> n27
-n28["epoll"]
+    n28["epoll"]
     n26 --> n28
-n29["事件循环"]
+    n29["事件循环"]
     n26 --> n29
-n30["核心命令串行执行"]
+    n30["核心命令串行执行"]
     n26 --> n30
 ```
 
@@ -7489,17 +7484,17 @@ n30["核心命令串行执行"]
 
 ```mermaid
 flowchart TD
-U["用户/前端"] --> F["FastAPI 后端"]
-AE["Agent Engine"]
-RE["RAG Engine"]
-TS["Task Scheduler"]
-R["Redis"]
+    U["用户/前端"] --> F["FastAPI 后端"]
+    F --> AE["Agent Engine"]
+    F --> RE["RAG Engine"]
+    F --> TS["Task Scheduler"]
+    AE --> R["Redis"]
     RE --> R
     TS --> R
     AE --> P[("PostgreSQL 业务事实")]
     RE --> Q[("Qdrant 向量库")]
-L["LLM API"]
-R1["缓存 / 限流 / 状态 / 队列 / 并发控制"]
+    AE --> L["LLM API"]
+    R --> R1["缓存 / 限流 / 状态 / 队列 / 并发控制"]
 ```
 
 这是 Redis 学习的最后一个阶段。前五个阶段已经覆盖了 Redis 的主要知识，现在不再大量引入新概念，而是将这些技术串联起来，解决实际项目中的架构设计问题。
@@ -7545,11 +7540,11 @@ Redis 的价值不仅在于访问速度快，还在于它提供了一个**跨进
 
 ```mermaid
 flowchart TD
-n1["用户 Query"]
-n2["Embedding 向量化"]
-n3["Dense / Sparse / Hybrid 检索"]
-n4["Reranker 重排序"]
-n5["LLM 生成答案"]
+    n1["用户 Query"]
+    n2["Embedding 向量化"]
+    n3["Dense / Sparse / Hybrid 检索"]
+    n4["Reranker 重排序"]
+    n5["LLM 生成答案"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7571,41 +7566,41 @@ n5["LLM 生成答案"]
 
 ```mermaid
 flowchart TD
-n1["Embedding Cache"]
-n2["模型版本"]
+    n1["Embedding Cache"]
+    n2["模型版本"]
     n1 --> n2
-n3["编码参数"]
+    n3["编码参数"]
     n1 --> n3
-n4["文本 Hash"]
+    n4["文本 Hash"]
     n1 --> n4
-n5["Retrieval Cache"]
-n6["知识库 ID"]
+    n5["Retrieval Cache"]
+    n6["知识库 ID"]
     n5 --> n6
-n7["索引版本"]
+    n7["索引版本"]
     n5 --> n7
-n8["用户权限范围"]
+    n8["用户权限范围"]
     n5 --> n8
-n9["检索配置"]
+    n9["检索配置"]
     n5 --> n9
-n10["Query Hash"]
+    n10["Query Hash"]
     n5 --> n10
-n11["Rerank Cache"]
-n12["Reranker 模型版本"]
+    n11["Rerank Cache"]
+    n12["Reranker 模型版本"]
     n11 --> n12
-n13["Query Hash"]
+    n13["Query Hash"]
     n11 --> n13
-n14["候选文档及其内容版本"]
+    n14["候选文档及其内容版本"]
     n11 --> n14
-n15["Response Cache"]
-n16["模型版本"]
+    n15["Response Cache"]
+    n16["模型版本"]
     n15 --> n16
-n17["完整 Prompt"]
+    n17["完整 Prompt"]
     n15 --> n17
-n18["上下文信息"]
+    n18["上下文信息"]
     n15 --> n18
-n19["知识库版本"]
+    n19["知识库版本"]
     n15 --> n19
-n20["生成参数"]
+    n20["生成参数"]
     n15 --> n20
 ```
 
@@ -7701,22 +7696,22 @@ Agent 的记忆通常可以分为多个层次。
 
 ```mermaid
 flowchart TD
-n1["Agent Memory"]
-n2["Working Memory 工作记忆"]
+    n1["Agent Memory"]
+    n2["Working Memory 工作记忆"]
     n1 --> n2
-n3["当前推理过程与工具执行状态"]
+    n3["当前推理过程与工具执行状态"]
     n2 --> n3
-n4["Short-term Memory 短期记忆"]
+    n4["Short-term Memory 短期记忆"]
     n1 --> n4
-n5["最近的对话与任务上下文"]
+    n5["最近的对话与任务上下文"]
     n4 --> n5
-n6["Long-term Memory 长期记忆"]
+    n6["Long-term Memory 长期记忆"]
     n1 --> n6
-n7["用户历史信息与长期偏好"]
+    n7["用户历史信息与长期偏好"]
     n6 --> n7
-n8["Semantic Memory 语义记忆"]
+    n8["Semantic Memory 语义记忆"]
     n1 --> n8
-n9["可通过相似度检索的历史知识"]
+    n9["可通过相似度检索的历史知识"]
     n8 --> n9
 ```
 
@@ -7775,14 +7770,14 @@ Redis 负责存储记忆，而上下文工程负责决定哪些记忆应该进�
 
 ```mermaid
 flowchart TD
-n1["Redis 中的历史消息"]
-n2["上下文管理器"]
-n3["Token预算控制"]
-n4["历史消息截断"]
-n5["对话摘要压缩"]
-n6["相关记忆检索"]
-n7["构建Prompt"]
-n8["LLM"]
+    n1["Redis 中的历史消息"]
+    n2["上下文管理器"]
+    n3["Token预算控制"]
+    n4["历史消息截断"]
+    n5["对话摘要压缩"]
+    n6["相关记忆检索"]
+    n7["构建Prompt"]
+    n8["LLM"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7814,18 +7809,18 @@ Agent 与普通聊天应用最大的区别之一，就是它能够通过工具�
 
 ```mermaid
 flowchart TD
-n1["agent:run:001"]
-n2["status: running"]
+    n1["agent:run:001"]
+    n2["status: running"]
     n1 --> n2
-n3["current_step: 5"]
+    n3["current_step: 5"]
     n1 --> n3
-n4["tool_calls: 3"]
+    n4["tool_calls: 3"]
     n1 --> n4
-n5["token_usage: 12000"]
+    n5["token_usage: 12000"]
     n1 --> n5
-n6["progress: 60"]
+    n6["progress: 60"]
     n1 --> n6
-n7["worker_id: worker_01"]
+    n7["worker_id: worker_01"]
     n1 --> n7
 ```
 
@@ -7882,11 +7877,11 @@ for step in steps:
 
 ```mermaid
 flowchart TD
-n1["用户点击取消"]
-n2["Redis 写入取消标记"]
-n3["Worker 检查标记"]
-n4["停止后续任务"]
-n5["释放资源并更新状态"]
+    n1["用户点击取消"]
+    n2["Redis 写入取消标记"]
+    n3["Worker 检查标记"]
+    n4["停止后续任务"]
+    n5["释放资源并更新状态"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7903,16 +7898,16 @@ n5["释放资源并更新状态"]
 
 ```mermaid
 flowchart TD
-n1["LLM 生成 Tool Call"]
-n2["参数格式校验"]
-n3["权限与策略校验"]
-n4["幂等状态检查"]
-n5["原子领取执行资格"]
-n6["获取资源配额"]
-n7["执行真实工具"]
-n8["核验外部执行结果"]
-n9["持久化执行证据"]
-n10["更新 Redis 状态"]
+    n1["LLM 生成 Tool Call"]
+    n2["参数格式校验"]
+    n3["权限与策略校验"]
+    n4["幂等状态检查"]
+    n5["原子领取执行资格"]
+    n6["获取资源配额"]
+    n7["执行真实工具"]
+    n8["核验外部执行结果"]
+    n9["持久化执行证据"]
+    n10["更新 Redis 状态"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7991,10 +7986,10 @@ llm:rate:user:1001
 
 ```mermaid
 flowchart TD
-n1["初始剩余：10000"]
-n2["请求 A 原子预留4000 剩余6000"]
-n3["请求 B 原子预留4000 剩余2000"]
-n4["请求 C 尝试预留4000 拒绝或排队"]
+    n1["初始剩余：10000"]
+    n2["请求 A 原子预留4000 剩余6000"]
+    n3["请求 B 原子预留4000 剩余2000"]
+    n4["请求 C 尝试预留4000 拒绝或排队"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8010,14 +8005,14 @@ n4["请求 C 尝试预留4000 拒绝或排队"]
 
 ```mermaid
 flowchart TD
-n1["CLOSED 正常状态"]
-n2["连续失败达到阈值"]
-n3["OPEN 熔断状态"]
-n4["等待冷却时间"]
-n5["HALF_OPEN 半开状态"]
-n6["/ \"]
-n7["探测成功 探测失败"]
-n8["CLOSED OPEN"]
+    n1["CLOSED 正常状态"]
+    n2["连续失败达到阈值"]
+    n3["OPEN 熔断状态"]
+    n4["等待冷却时间"]
+    n5["HALF_OPEN 半开状态"]
+    n6["/ \"]
+    n7["探测成功 探测失败"]
+    n8["CLOSED OPEN"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8031,12 +8026,12 @@ Redis 可以在多个 FastAPI 实例之间共享模型的熔断状态。
 
 ```mermaid
 flowchart TD
-n1["llm:circuit:deepseek"]
-n2["state: open"]
+    n1["llm:circuit:deepseek"]
+    n2["state: open"]
     n1 --> n2
-n3["failure_count: 5"]
+    n3["failure_count: 5"]
     n1 --> n3
-n4["retry_after: timestamp"]
+    n4["retry_after: timestamp"]
     n1 --> n4
 ```
 
@@ -8131,13 +8126,13 @@ Worker 提交任务结果时，需要校验对应的 fence，防止失去执行�
 
 ```mermaid
 flowchart TD
-n1["Worker 领取消息"]
-n2["原子领取任务执行资格"]
-n3["执行任务并维护租约"]
-n4["持久化任务结果"]
-n5["更新任务状态"]
-n6["ACK 消息"]
-n7["通知前端"]
+    n1["Worker 领取消息"]
+    n2["原子领取任务执行资格"]
+    n3["执行任务并维护租约"]
+    n4["持久化任务结果"]
+    n5["更新任务状态"]
+    n6["ACK 消息"]
+    n7["通知前端"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8196,15 +8191,15 @@ n7["通知前端"]
 
 ```mermaid
 flowchart TD
-n1["是否需要长期可靠保存数据？"]
-n2["是 PostgreSQL / MySQL"]
-n3["否"]
-n4["是否需要跨进程共享？"]
-n5["否 Python dict / 本地缓存"]
-n6["是"]
-n7["是否需要高频低延迟读写？"]
-n8["是 Redis"]
-n9["根据业务选择其他存储"]
+    n1["是否需要长期可靠保存数据？"]
+    n2["是 PostgreSQL / MySQL"]
+    n3["否"]
+    n4["是否需要跨进程共享？"]
+    n5["否 Python dict / 本地缓存"]
+    n6["是"]
+    n7["是否需要高频低延迟读写？"]
+    n8["是 Redis"]
+    n9["根据业务选择其他存储"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8376,86 +8371,86 @@ Redis 负责快速状态检查和并发协调，持久化数据库负责保存�
 
 ```mermaid
 flowchart TD
-n1["Redis"]
-n2["01 基础知识"]
+    n1["Redis"]
+    n2["01 基础知识"]
     n1 --> n2
-n3["内存数据库"]
+    n3["内存数据库"]
     n2 --> n3
-n4["单线程与I/O多路复用"]
+    n4["单线程与I/O多路复用"]
     n2 --> n4
-n5["String / Hash / List / Set / ZSet"]
+    n5["String / Hash / List / Set / ZSet"]
     n2 --> n5
-n6["TTL"]
+    n6["TTL"]
     n2 --> n6
-n7["Python / FastAPI集成"]
+    n7["Python / FastAPI集成"]
     n2 --> n7
-n8["02 缓存机制"]
+    n8["02 缓存机制"]
     n1 --> n8
-n9["Cache Aside"]
+    n9["Cache Aside"]
     n8 --> n9
-n10["穿透 / 击穿 / 雪崩"]
+    n10["穿透 / 击穿 / 雪崩"]
     n8 --> n10
-n11["缓存与数据库一致性"]
+    n11["缓存与数据库一致性"]
     n8 --> n11
-n12["LRU / LFU"]
+    n12["LRU / LFU"]
     n8 --> n12
-n13["过期删除与内存淘汰"]
+    n13["过期删除与内存淘汰"]
     n8 --> n13
-n14["热Key / 大Key"]
+    n14["热Key / 大Key"]
     n8 --> n14
-n15["03 并发控制"]
+    n15["03 并发控制"]
     n1 --> n15
-n16["原子操作"]
+    n16["原子操作"]
     n15 --> n16
-n17["Pipeline / 事务 / WATCH"]
+    n17["Pipeline / 事务 / WATCH"]
     n15 --> n17
-n18["Lua"]
+    n18["Lua"]
     n15 --> n18
-n19["分布式锁"]
+    n19["分布式锁"]
     n15 --> n19
-n20["幂等性"]
+    n20["幂等性"]
     n15 --> n20
-n21["限流与并发限制"]
+    n21["限流与并发限制"]
     n15 --> n21
-n22["Lease / Fencing Token"]
+    n22["Lease / Fencing Token"]
     n15 --> n22
-n23["04 消息队列"]
+    n23["04 消息队列"]
     n1 --> n23
-n24["List / Pub/Sub / Stream"]
+    n24["List / Pub/Sub / Stream"]
     n23 --> n24
-n25["消费者组 / ACK / PEL"]
+    n25["消费者组 / ACK / PEL"]
     n23 --> n25
-n26["消息丢失与重复消费"]
+    n26["消息丢失与重复消费"]
     n23 --> n26
-n27["Celery / Worker"]
+    n27["Celery / Worker"]
     n23 --> n27
-n28["Kafka / RabbitMQ选型"]
+    n28["Kafka / RabbitMQ选型"]
     n23 --> n28
-n29["05 系统原理"]
+    n29["05 系统原理"]
     n1 --> n29
-n30["RDB / AOF"]
+    n30["RDB / AOF"]
     n29 --> n30
-n31["fork / 写时复制"]
+    n31["fork / 写时复制"]
     n29 --> n31
-n32["主从复制"]
+    n32["主从复制"]
     n29 --> n32
-n33["Sentinel / Cluster"]
+    n33["Sentinel / Cluster"]
     n29 --> n33
-n34["哈希槽"]
+    n34["哈希槽"]
     n29 --> n34
-n35["SDS / 跳表 / Listpack"]
+    n35["SDS / 跳表 / Listpack"]
     n29 --> n35
-n36["06 项目实战"]
+    n36["06 项目实战"]
     n1 --> n36
-n37["RAG多级缓存"]
+    n37["RAG多级缓存"]
     n36 --> n37
-n38["Agent分层记忆"]
+    n38["Agent分层记忆"]
     n36 --> n38
-n39["Agent工具执行控制"]
+    n39["Agent工具执行控制"]
     n36 --> n39
-n40["LLM网关"]
+    n40["LLM网关"]
     n36 --> n40
-n41["异步任务调度系统"]
+    n41["异步任务调度系统"]
     n36 --> n41
 ```
 
@@ -8685,40 +8680,40 @@ used_memory_rss = 1.5GB
 
 ```mermaid
 flowchart TD
-n1["Redis 请求延迟升高"]
-n2["客户端"]
+    n1["Redis 请求延迟升高"]
+    n2["客户端"]
     n1 --> n2
-n3["连接池耗尽"]
+    n3["连接池耗尽"]
     n2 --> n3
-n4["频繁建立连接"]
+    n4["频繁建立连接"]
     n2 --> n4
-n5["客户端阻塞"]
+    n5["客户端阻塞"]
     n2 --> n5
-n6["网络"]
+    n6["网络"]
     n1 --> n6
-n7["RTT升高"]
+    n7["RTT升高"]
     n6 --> n7
-n8["网络带宽不足"]
+    n8["网络带宽不足"]
     n6 --> n8
-n9["连接异常"]
+    n9["连接异常"]
     n6 --> n9
-n10["Redis命令"]
+    n10["Redis命令"]
     n1 --> n10
-n11["大Key"]
+    n11["大Key"]
     n10 --> n11
-n12["热Key"]
+    n12["热Key"]
     n10 --> n12
-n13["慢命令"]
+    n13["慢命令"]
     n10 --> n13
-n14["系统资源"]
+    n14["系统资源"]
     n1 --> n14
-n15["CPU压力"]
+    n15["CPU压力"]
     n14 --> n15
-n16["内存不足与Swap"]
+    n16["内存不足与Swap"]
     n14 --> n16
-n17["fork阻塞"]
+    n17["fork阻塞"]
     n14 --> n17
-n18["磁盘I/O压力"]
+    n18["磁盘I/O压力"]
     n14 --> n18
 ```
 
@@ -8749,13 +8744,13 @@ Redis 客户端发生超时，不一定意味着 Redis 没有执行命令。
 
 ```mermaid
 flowchart TD
-n1["Python 客户端 Redis"]
-n2["INCR count"]
-n3["执行成功"]
-n4["响应丢失 ┤"]
-n5["请求超时"]
-n6["自动重试"]
-n7["再次执行"]
+    n1["Python 客户端 Redis"]
+    n2["INCR count"]
+    n3["执行成功"]
+    n4["响应丢失 ┤"]
+    n5["请求超时"]
+    n6["自动重试"]
+    n7["再次执行"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8820,10 +8815,10 @@ UNKNOWN：执行结果未知
 
 ```mermaid
 flowchart TD
-n1["服务启动"]
-n2["识别历史热点数据"]
-n3["分批加载至Redis"]
-n4["正式接收用户请求"]
+    n1["服务启动"]
+    n2["识别历史热点数据"]
+    n3["分批加载至Redis"]
+    n4["正式接收用户请求"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8886,12 +8881,12 @@ tasks = r.zrangebyscore(
 
 ```mermaid
 flowchart TD
-n1["任务失败"]
-n2["ZSet 延迟队列"]
-n3["Score = 下次执行时间"]
-n4["调度器检查到期任务"]
-n5["Stream 就绪队列"]
-n6["Worker 重新执行"]
+    n1["任务失败"]
+    n2["ZSet 延迟队列"]
+    n3["Score = 下次执行时间"]
+    n4["调度器检查到期任务"]
+    n5["Stream 就绪队列"]
+    n6["Worker 重新执行"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8934,13 +8929,13 @@ r.xadd(
 
 ```mermaid
 flowchart TD
-n1["正常情况："]
-n2["客户端 Master A"]
-n3["Replica B"]
-n4["网络分区后："]
-n5["客户端1 Master A"]
-n6["× 网络隔离 ×"]
-n7["客户端2 Master B"]
+    n1["正常情况："]
+    n2["客户端 Master A"]
+    n3["Replica B"]
+    n4["网络分区后："]
+    n5["客户端1 Master A"]
+    n6["× 网络隔离 ×"]
+    n7["客户端2 Master B"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9649,14 +9644,14 @@ Key 设计方面，将模型版本、知识库版本、用户权限范围、检�
 
 ```mermaid
 flowchart TD
-n1["FastAPI"]
-n2["数据库任务记录 + Outbox"]
-n3["Redis 消息队列"]
-n4["Worker 原子领取"]
-n5["执行评测 / 沙箱判题"]
-n6["持久化结果"]
-n7["ACK 消息"]
-n8["推送任务进度"]
+    n1["FastAPI"]
+    n2["数据库任务记录 + Outbox"]
+    n3["Redis 消息队列"]
+    n4["Worker 原子领取"]
+    n5["执行评测 / 沙箱判题"]
+    n6["持久化结果"]
+    n7["ACK 消息"]
+    n8["推送任务进度"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9725,90 +9720,90 @@ n8["推送任务进度"]
 
 ```mermaid
 flowchart TD
-n1["Redis"]
-n2["为什么快？"]
+    n1["Redis"]
+    n2["为什么快？"]
     n1 --> n2
-n3["内存存储"]
+    n3["内存存储"]
     n2 --> n3
-n4["高效数据结构"]
+    n4["高效数据结构"]
     n2 --> n4
-n5["单线程命令执行"]
+    n5["单线程命令执行"]
     n2 --> n5
-n6["I/O多路复用"]
+    n6["I/O多路复用"]
     n2 --> n6
-n7["如何存储数据？"]
+    n7["如何存储数据？"]
     n1 --> n7
-n8["String / Hash / List"]
+    n8["String / Hash / List"]
     n7 --> n8
-n9["Set / ZSet / Stream"]
+    n9["Set / ZSet / Stream"]
     n7 --> n9
-n10["Bitmap / HyperLogLog"]
+    n10["Bitmap / HyperLogLog"]
     n7 --> n10
-n11["TTL / 底层编码"]
+    n11["TTL / 底层编码"]
     n7 --> n11
-n12["如何设计缓存？"]
+    n12["如何设计缓存？"]
     n1 --> n12
-n13["Cache Aside"]
+    n13["Cache Aside"]
     n12 --> n13
-n14["穿透 / 击穿 / 雪崩"]
+    n14["穿透 / 击穿 / 雪崩"]
     n12 --> n14
-n15["缓存与数据库一致性"]
+    n15["缓存与数据库一致性"]
     n12 --> n15
-n16["LRU / LFU"]
+    n16["LRU / LFU"]
     n12 --> n16
-n17["热Key / 大Key"]
+    n17["热Key / 大Key"]
     n12 --> n17
-n18["如何控制并发？"]
+    n18["如何控制并发？"]
     n1 --> n18
-n19["原子命令"]
+    n19["原子命令"]
     n18 --> n19
-n20["Pipeline / 事务 / WATCH"]
+    n20["Pipeline / 事务 / WATCH"]
     n18 --> n20
-n21["Lua"]
+    n21["Lua"]
     n18 --> n21
-n22["分布式锁"]
+    n22["分布式锁"]
     n18 --> n22
-n23["Lease / Fencing Token"]
+    n23["Lease / Fencing Token"]
     n18 --> n23
-n24["幂等性 / 限流"]
+    n24["幂等性 / 限流"]
     n18 --> n24
-n25["如何处理异步任务？"]
+    n25["如何处理异步任务？"]
     n1 --> n25
-n26["List / Pub/Sub / Stream"]
+    n26["List / Pub/Sub / Stream"]
     n25 --> n26
-n27["消费者组 / ACK / PEL"]
+    n27["消费者组 / ACK / PEL"]
     n25 --> n27
-n28["重试 / 死信 / 延迟队列"]
+    n28["重试 / 死信 / 延迟队列"]
     n25 --> n28
-n29["消息可靠性"]
+    n29["消息可靠性"]
     n25 --> n29
-n30["Celery / Worker"]
+    n30["Celery / Worker"]
     n25 --> n30
-n31["如何保证可靠性？"]
+    n31["如何保证可靠性？"]
     n1 --> n31
-n32["RDB / AOF"]
+    n32["RDB / AOF"]
     n31 --> n32
-n33["主从复制"]
+    n33["主从复制"]
     n31 --> n33
-n34["Sentinel"]
+    n34["Sentinel"]
     n31 --> n34
-n35["Cluster / 哈希槽"]
+    n35["Cluster / 哈希槽"]
     n31 --> n35
-n36["故障恢复"]
+    n36["故障恢复"]
     n31 --> n36
-n37["如何用于AI Agent？"]
+    n37["如何用于AI Agent？"]
     n1 --> n37
-n38["RAG多级缓存"]
+    n38["RAG多级缓存"]
     n37 --> n38
-n39["分层记忆"]
+    n39["分层记忆"]
     n37 --> n39
-n40["工具调用幂等"]
+    n40["工具调用幂等"]
     n37 --> n40
-n41["LLM网关与资源控制"]
+    n41["LLM网关与资源控制"]
     n37 --> n41
-n42["批量评测"]
+    n42["批量评测"]
     n37 --> n42
-n43["在线代码判题"]
+    n43["在线代码判题"]
     n37 --> n43
 ```
 

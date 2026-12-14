@@ -2,11 +2,11 @@
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">9 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：Redis 面试考什么</span></a><a class="shelf-topic-link current" href="chapter-03.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">基础认知与五种数据类型</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">缓存机制与数据一致性</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">原子操作、分布式锁与限流</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">消息队列与异步任务（Stream / PubSub / Celery）</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">持久化、高可用与底层原理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">AI Agent 项目实战与系统设计</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">高频自测与面试题（查漏补缺）</span></a></nav></details>
 <main class="reader" data-page-type="library/chapter" data-content-id="redis:03"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Redis：数据结构、缓存与高可用</a><span aria-hidden="true">›</span><span aria-current="page">基础认知与五种数据类型</span></nav><div class="module-meta">数据存储 · 第 3 / 9 章 · <span class="muted">更新于 2026-12-14</span></div><h1>基础认知与五种数据类型</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><h3 id="_1">本章结构图</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-A["客户端请求到达 socket"] --&gt; B["epoll 产生就绪事件"]
-C["IO 线程读入缓冲区"]
-D["主线程取出命令并执行"]
-E["结果写入发送缓冲区"]
-F["IO 线程写回 socket"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["客户端请求到达 socket"] --&gt; B["epoll 产生就绪事件"]
+    B --&gt; C["IO 线程读入缓冲区"]
+    C --&gt; D["主线程取出命令并执行"]
+    D --&gt; E["结果写入发送缓冲区"]
+    E --&gt; F["IO 线程写回 socket"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这一阶段主要解决四个问题：</p>
 <ul>
 <li>Redis 是什么，为什么后端项目需要 Redis？</li>
@@ -138,29 +138,22 @@ agent:session:001           {...}
 <h4 id="3">3. 核心命令采用单线程执行</h4>
 <p>Redis 的常规核心命令主要由主线程串行执行，减少了多线程竞争共享数据时产生的锁开销和线程切换开销。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["客户端 A 请求 A"]
-n2["客户端 B 请求 B 命令执行线程"]
-n3["客户端 C 请求 C"]
-n4["请求 A"]
-n5["请求 B"]
-n6["请求 C"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["客户端 A：请求 A"] --&gt; T["命令执行线程"]
+    B["客户端 B：请求 B"] --&gt; T
+    C["客户端 C：请求 C"] --&gt; T
+    T --&gt; R["依次执行并返回结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这也是 Redis 的许多单条命令天然具有原子性的原因之一。</p>
 <p>但需要注意，<strong>Redis 的单线程并不意味着整个 Redis 进程只有一个线程。</strong> 网络 I/O、后台持久化、异步释放内存等工作可以由其他线程或进程承担。</p>
 <h4 id="4-io">4. I/O 多路复用</h4>
 <p>结合我们之前学习的计算机网络，I/O 多路复用允许一个线程同时监听多个 Socket，避免为了每个连接都创建一个线程。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["Socket 1"]
-n2["Socket 2 ┤"]
-n3["Socket 3 I/O 多路复用器"]
-n4["Socket 4 ┤ epoll 等"]
-n5["Socket 5"]
-n6["就绪事件处理"]
-n7["执行命令"]
+    n1["Socket 1"]
+    n2["Socket 2 ┤"]
+    n3["Socket 3 I/O 多路复用器"]
+    n4["Socket 4 ┤ epoll 等"]
+    n5["Socket 5"]
+    n6["就绪事件处理"]
+    n7["执行命令"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -345,14 +338,14 @@ OK
 <h4 id="2-hash">2. Hash：哈希</h4>
 <p>Hash 用于存储具有多个字段的对象，类似于 Python 中的字典。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["agent:task:001"]
-n2["status : running"]
+    n1["agent:task:001"]
+    n2["status : running"]
     n1 --&gt; n2
-n3["progress : 60"]
+    n3["progress : 60"]
     n1 --&gt; n3
-n4["model : deepseek"]
+    n4["model : deepseek"]
     n1 --&gt; n4
-n5["user_id : 1001"]
+    n5["user_id : 1001"]
     n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>基本操作：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">r</span><span class="o">.</span><span class="n">hset</span><span class="p">(</span><span class="s2">&quot;agent:task:001&quot;</span><span class="p">,</span> <span class="n">mapping</span><span class="o">=</span><span class="p">{</span>
@@ -458,11 +451,11 @@ n5["user_id : 1001"]
 <h4 id="3-list">3. List：列表</h4>
 <p>List 是一个有序、允许重复的元素集合，支持从两端插入和删除元素。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["Redis List"]
-n2["左端 右端"]
-n3["[A] [B] [C] [D] [E]"]
-n4["LPUSH RPUSH"]
-n5["LPOP RPOP"]
+    n1["Redis List"]
+    n2["左端 右端"]
+    n3["[A] [B] [C] [D] [E]"]
+    n4["LPUSH RPUSH"]
+    n5["LPOP RPOP"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -871,13 +864,13 @@ test:agent:task:001
 <p>如果每次 HTTP 请求都重新创建 Redis TCP 连接，就会产生额外的网络开销。</p>
 <p>连接池通过复用已经建立的连接来解决这个问题。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["FastAPI 请求"]
-n2["Request A"]
-n3["Request B ┤"]
-n4["Request C Redis 连接池"]
-n5["Request D TCP连接1"]
-n6["TCP连接2 Redis"]
-n7["TCP连接3"]
+    n1["FastAPI 请求"]
+    n2["Request A"]
+    n3["Request B ┤"]
+    n4["Request C Redis 连接池"]
+    n5["Request D TCP连接1"]
+    n6["TCP连接2 Redis"]
+    n7["TCP连接3"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -886,11 +879,11 @@ n7["TCP连接3"]
     n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>处理流程：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["获取连接"]
-n2["执行Redis命令"]
-n3["接收执行结果"]
-n4["归还连接池"]
-n5["供后续请求复用"]
+    n1["获取连接"]
+    n2["执行Redis命令"]
+    n3["接收执行结果"]
+    n4["归还连接池"]
+    n5["供后续请求复用"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1032,27 +1025,27 @@ n5["供后续请求复用"]
 <h4 id="redis_6">哪些数据不应该只存储在 Redis？</h4>
 <p>结合 AgentHub 的评测体系，尤其需要注意数据的权威性。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["PostgreSQL：业务事实与权威记录"]
-n2["Agent评测最终结果"]
+    n1["PostgreSQL：业务事实与权威记录"]
+    n2["Agent评测最终结果"]
     n1 --&gt; n2
-n3["工具调用执行证据"]
+    n3["工具调用执行证据"]
     n1 --&gt; n3
-n4["人工审批记录"]
+    n4["人工审批记录"]
     n1 --&gt; n4
-n5["用户权限配置"]
+    n5["用户权限配置"]
     n1 --&gt; n5
-n6["任务最终执行状态"]
+    n6["任务最终执行状态"]
     n1 --&gt; n6
-n7["Redis：运行时辅助数据"]
-n8["任务实时进度"]
+    n7["Redis：运行时辅助数据"]
+    n8["任务实时进度"]
     n7 --&gt; n8
-n9["临时缓存"]
+    n9["临时缓存"]
     n7 --&gt; n9
-n10["请求计数"]
+    n10["请求计数"]
     n7 --&gt; n10
-n11["并发控制"]
+    n11["并发控制"]
     n7 --&gt; n11
-n12["可重建的临时状态"]
+    n12["可重建的临时状态"]
     n7 --&gt; n12</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如 Redis 中的 <code>status=success</code>，不能直接作为 Agent 已经完成真实业务操作的证明。真正的成功需要由执行结果和核验证据确定。</p>
 <p>这与你之前 AgentHub 评测体系中强调的证据核验、执行结果和业务成功判定是相通的。</p>
@@ -1161,30 +1154,30 @@ n12["可重建的临时状态"]
 <p>不再频繁出现“这并不代表……”“这里只是……”“需要特别注意……”等表达。直接讲清楚技术原理、设计原因、适用场景和实际用法。真正重要的技术局限自然融入知识讲解。</p>
 <p><strong>3. 后续统一采用以下教学结构</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["第一部分：知识学习"]
-n2["核心概念"]
+    n1["第一部分：知识学习"]
+    n2["核心概念"]
     n1 --&gt; n2
-n3["工作原理"]
+    n3["工作原理"]
     n1 --&gt; n3
-n4["为什么这样设计"]
+    n4["为什么这样设计"]
     n1 --&gt; n4
-n5["简短代码示例"]
+    n5["简短代码示例"]
     n1 --&gt; n5
-n6["实际应用与技术选型"]
+    n6["实际应用与技术选型"]
     n1 --&gt; n6
-n7["第二部分：项目结合"]
-n8["AgentHub"]
+    n7["第二部分：项目结合"]
+    n8["AgentHub"]
     n7 --&gt; n8
-n9["Interview-Forge"]
+    n9["Interview-Forge"]
     n7 --&gt; n9
-n10["通用 AI 后端开发场景"]
+    n10["通用 AI 后端开发场景"]
     n7 --&gt; n10
-n11["第三部分：面试题"]
-n12["高频核心问题"]
+    n11["第三部分：面试题"]
+    n12["高频核心问题"]
     n11 --&gt; n12
-n13["结构化面试回答"]
+    n13["结构化面试回答"]
     n11 --&gt; n13
-n14["有价值的进阶问题"]
+    n14["有价值的进阶问题"]
     n11 --&gt; n14</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p><strong>4. 控制学习深度与呈现方式</strong></p>
 <ul>

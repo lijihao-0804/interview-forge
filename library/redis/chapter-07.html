@@ -2,13 +2,13 @@
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">9 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：Redis 面试考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">基础认知与五种数据类型</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">缓存机制与数据一致性</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">原子操作、分布式锁与限流</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">消息队列与异步任务（Stream / PubSub / Celery）</span></a><a class="shelf-topic-link current" href="chapter-07.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">持久化、高可用与底层原理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">AI Agent 项目实战与系统设计</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">高频自测与面试题（查漏补缺）</span></a></nav></details>
 <main class="reader" data-page-type="library/chapter" data-content-id="redis:07"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Redis：数据结构、缓存与高可用</a><span aria-hidden="true">›</span><span aria-current="page">持久化、高可用与底层原理</span></nav><div class="module-meta">数据存储 · 第 7 / 9 章 · <span class="muted">更新于 2026-12-14</span></div><h1>持久化、高可用与底层原理</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><h3 id="_1">本章结构图</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-A["单机 Redis"] --&gt; B["主从复制: 增加数据副本"]
-C["Sentinel: 增加自动故障转移"]
-D["RDB/AOF: 重启恢复数据"]
-E["Cluster: 切片 + 复制 + 故障转移"]
-F["内存数据"] --&gt; G["RDB 快照"]
-H["AOF 写日志"]
-I["重启恢复"]
+    A["单机 Redis"] --&gt; B["主从复制: 增加数据副本"]
+    B --&gt; C["Sentinel: 增加自动故障转移"]
+    A --&gt; D["RDB/AOF: 重启恢复数据"]
+    C --&gt; E["Cluster: 切片 + 复制 + 故障转移"]
+    F["内存数据"] --&gt; G["RDB 快照"]
+    F --&gt; H["AOF 写日志"]
+    G --&gt; I["重启恢复"]
     H --&gt; I</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>前四个阶段主要学习了 Redis 的实际应用，包括缓存、并发控制、分布式锁、限流和消息队列。</p>
 <p>这一阶段主要从系统原理出发，理解 Redis 如何解决数据丢失、服务宕机、容量不足和高并发访问等问题。</p>
@@ -153,17 +153,18 @@ save 60 10000
 <h5 id="4">4. 什么是写时复制？</h5>
 <p><code>fork()</code> 完成后，父进程和子进程 initially 共享相同的物理内存页。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["父进程 子进程"]
-n3["共享物理内存"]
-n4["[A] [B] [C] [D]"]
+    n1["父进程 子进程"]
+    n2["└ ┬ ┘"]
+    n3["共享物理内存"]
+    n4["[A] [B] [C] [D]"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果父进程需要修改 B，操作系统才复制对应的内存页。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["父进程 子进程"]
-n2["[A][B'][C][D] [A][B][C][D]"]
-n3["新数据 原始数据"]
+    n1["父进程 子进程"]
+    n2["[A][B'][C][D] [A][B][C][D]"]
+    n3["新数据 原始数据"]
     n1 --&gt; n2
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样，父进程可以继续更新数据，而子进程仍然能够读取快照开始时的数据状态。</p>
@@ -212,14 +213,14 @@ SET<span class="w"> </span>name<span class="w"> </span>Alice
 </code></pre></div>
 <p>AOF 会记录相应的写操作。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["AOF 文件"]
-n2["SET count 10"]
+    n1["AOF 文件"]
+    n2["SET count 10"]
     n1 --&gt; n2
-n3["INCR count"]
+    n3["INCR count"]
     n1 --&gt; n3
-n4["INCR count"]
+    n4["INCR count"]
     n1 --&gt; n4
-n5["SET name Alice"]
+    n5["SET name Alice"]
     n1 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Redis 重启后，通过加载 AOF 恢复数据：</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">count = 12
@@ -229,12 +230,12 @@ name  = Alice
 <h5 id="2-aof">2. AOF 什么时候写入磁盘？</h5>
 <p>理解这一点，需要结合之前学习过的操作系统知识。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["Redis 执行写命令"]
-n2["AOF 缓冲区"]
-n3["write()"]
-n4["操作系统 Page Cache"]
-n5["fsync()"]
-n6["磁盘"]
+    n1["Redis 执行写命令"]
+    n2["AOF 缓冲区"]
+    n3["write()"]
+    n4["操作系统 Page Cache"]
+    n5["fsync()"]
+    n6["磁盘"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -291,16 +292,16 @@ INCR<span class="w"> </span>count
 </code></pre></div>
 <p>这就是 <strong>AOF Rewrite（AOF 重写）</strong> 的核心思想。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["重写前 重写后"]
-n2["SET count 0 SET count 1000000"]
+    n1["重写前 重写后"]
+    n2["SET count 0 SET count 1000000"]
     n1 --&gt; n2
-n3["INCR count"]
+    n3["INCR count"]
     n1 --&gt; n3
-n4["INCR count"]
+    n4["INCR count"]
     n1 --&gt; n4
-n5["..."]
+    n5["..."]
     n1 --&gt; n5
-n6["INCR count"]
+    n6["INCR count"]
     n1 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>AOF 重写不是逐条分析并合并原来的日志，而是根据当前内存中的数据状态重新生成能够恢复这些数据的持久化内容。</p>
 <p>可以手动触发：</p>
@@ -413,11 +414,13 @@ auto-aof-rewrite-min-size 64mb
 <h5 id="2">2. 混合持久化</h5>
 <p>混合持久化结合 RDB 的紧凑快照与 AOF 的增量日志。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n2["RDB 格式基础数据"]
-n3["保存某一时刻状态"]
-n5["+"]
-n6["AOF 增量操作"]
-n7["保存后续数据变化"]
+    n1["┌ ┐"]
+    n2["RDB 格式基础数据"]
+    n3["保存某一时刻状态"]
+    n4["└ ┘"]
+    n5["+"]
+    n6["AOF 增量操作"]
+    n7["保存后续数据变化"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -501,13 +504,13 @@ aof-use-rdb-preamble yes
 <h5 id="2_1">2. 全量复制</h5>
 <p>当一个新的从节点首次连接主节点，通常需要进行全量同步。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["Replica 向 Master 发起 PSYNC"]
-n2["Master 开始生成数据快照"]
-n3["记录同步期间的新写操作"]
-n4["发送基础快照给 Replica"]
-n5["Replica 加载快照"]
-n6["同步后续写操作"]
-n7["主从数据逐渐同步"]
+    n1["Replica 向 Master 发起 PSYNC"]
+    n2["Master 开始生成数据快照"]
+    n3["记录同步期间的新写操作"]
+    n4["发送基础快照给 Replica"]
+    n5["Replica 加载快照"]
+    n6["同步后续写操作"]
+    n7["主从数据逐渐同步"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -545,10 +548,10 @@ n7["主从数据逐渐同步"]
 </table>
 <p>Replication Backlog 可以理解为一个固定容量的循环缓冲区。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["复制缓冲区"]
-n2["[旧数据] [数据A] [数据B] [数据C] [最新数据]"]
-n3["从节点进度 主节点进度"]
-n4["只需要补发 A、B、C 等缺失数据"]
+    n1["复制缓冲区"]
+    n2["[旧数据] [数据A] [数据B] [数据C] [最新数据]"]
+    n3["从节点进度 主节点进度"]
+    n4["只需要补发 A、B、C 等缺失数据"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -556,10 +559,10 @@ n4["只需要补发 A、B、C 等缺失数据"]
 <h5 id="4_1">4. 主从复制的一致性</h5>
 <p>Redis 默认采用异步复制。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["客户端写入 Master"]
-n2["Master 执行成功"]
-n3["返回客户端成功"]
-n4["异步同步至 Replica"]
+    n1["客户端写入 Master"]
+    n2["Master 执行成功"]
+    n3["返回客户端成功"]
+    n4["异步同步至 Replica"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -608,24 +611,24 @@ WAIT<span class="w"> </span><span class="m">1</span><span class="w"> </span><spa
 <p><strong>客观下线（ODOWN）</strong></p>
 <p>当足够数量的 Sentinel 都认为主节点已经不可用，满足配置的 quorum 条件后，主节点被判定为客观下线。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["Sentinel A：Master 不可用"]
-n2["Sentinel B：Master 不可用"]
-n3["Sentinel C：Master 不可用"]
-n4["满足 quorum 客观下线"]
+    n1["Sentinel A：Master 不可用"]
+    n2["Sentinel B：Master 不可用"]
+    n3["Sentinel C：Master 不可用"]
+    n4["满足 quorum 客观下线"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>多个 Sentinel 共同判断，可以减少因单个节点网络异常而造成的错误故障转移。</p>
 <h5 id="3_2">3. 自动故障转移流程</h5>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["Master 发生故障"]
-n2["Sentinel 检测异常"]
-n3["主观下线 客观下线"]
-n4["选举负责故障转移的 Sentinel"]
-n5["选择合适的 Replica"]
-n6["将 Replica 提升为新 Master"]
-n7["其他 Replica 同步新 Master"]
-n8["客户端发现并连接新 Master"]
+    n1["Master 发生故障"]
+    n2["Sentinel 检测异常"]
+    n3["主观下线 客观下线"]
+    n4["选举负责故障转移的 Sentinel"]
+    n5["选择合适的 Replica"]
+    n6["将 Replica 提升为新 Master"]
+    n7["其他 Replica 同步新 Master"]
+    n8["客户端发现并连接新 Master"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -635,10 +638,10 @@ n8["客户端发现并连接新 Master"]
     n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>故障前：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["Master A"]
-n2["Replica B"]
+    n1["Master A"]
+    n2["Replica B"]
     n1 --&gt; n2
-n3["Replica C"]
+    n3["Replica C"]
     n1 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>故障后：</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">Master A ×
@@ -698,11 +701,11 @@ Master B
 </table>
 <p>客户端访问某个 Key 时：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["SET user:1001 Alice"]
-n2["计算 CRC16(key)"]
-n3["对16384取模"]
-n4["确定所属哈希槽"]
-n5["访问对应Redis节点"]
+    n1["SET user:1001 Alice"]
+    n2["计算 CRC16(key)"]
+    n3["对16384取模"]
+    n4["确定所属哈希槽"]
+    n5["访问对应Redis节点"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -721,14 +724,14 @@ n5["访问对应Redis节点"]
 <p>扩容时，只需要将部分哈希槽迁移给新节点，Key 到哈希槽的计算结果保持不变。</p>
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["扩容前："]
-n2["A：槽 0~5460"]
-n3["B：槽 5461~10922"]
-n4["C：槽 10923~16383"]
-n5["扩容后："]
-n6["A：部分槽"]
-n7["B：部分槽 新节点 D"]
-n8["C：部分槽"]
+    n1["扩容前："]
+    n2["A：槽 0~5460"]
+    n3["B：槽 5461~10922"]
+    n4["C：槽 10923~16383"]
+    n5["扩容后："]
+    n6["A：部分槽"]
+    n7["B：部分槽 新节点 D"]
+    n8["C：部分槽"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -740,10 +743,10 @@ n8["C：部分槽"]
 <h5 id="4-moved-ask">4. MOVED 与 ASK 重定向</h5>
 <p>如果客户端将请求发送给不负责该 Key 的节点，Redis Cluster 可以返回重定向信息。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["客户端请求 Node A"]
-n2["Node A：该Key属于Node B"]
-n3["返回 MOVED 重定向"]
-n4["客户端访问 Node B"]
+    n1["客户端请求 Node A"]
+    n2["Node A：该Key属于Node B"]
+    n3["返回 MOVED 重定向"]
+    n4["客户端访问 Node B"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -792,13 +795,13 @@ n4["客户端访问 Node B"]
 <h4 id="_3">八、单机、主从、哨兵、集群的区别</h4>
 <p>这是整个 Redis 高可用体系最重要的归纳。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["单机 Redis"]
-n2["增加数据副本"]
-n3["主从复制"]
-n4["增加自动故障转移"]
-n5["Sentinel 哨兵模式"]
-n6["Redis Cluster"]
-n7["数据分片 + 主从复制 + 自动故障转移"]
+    n1["单机 Redis"]
+    n2["增加数据副本"]
+    n3["主从复制"]
+    n4["增加自动故障转移"]
+    n5["Sentinel 哨兵模式"]
+    n6["Redis Cluster"]
+    n7["数据分片 + 主从复制 + 自动故障转移"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -905,8 +908,10 @@ n7["数据分片 + 主从复制 + 自动故障转移"]
 <p>通过 <code>\0</code> 判断字符串结束。</p>
 <p>SDS 可以简化理解为：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n2["len=5 alloc=10 Redis\0"]
-n4["已用长度 分配容量 数据内容"]
+    n1["┌ ┬ ┬ ┐"]
+    n2["len=5 alloc=10 Redis\0"]
+    n3["└ ┴ ┴ ┘"]
+    n4["已用长度 分配容量 数据内容"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -964,14 +969,14 @@ n4["已用长度 分配容量 数据内容"]
 <h5 id="2-hash-table">2. Hash Table：哈希表</h5>
 <p>哈希表通过哈希函数将 Key 映射到对应的位置。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["Key"]
-n2["Hash Function"]
-n3["索引位置"]
-n4["0 Entry A"]
-n5["1 Entry B"]
-n6["2"]
-n7["3 Entry C"]
-n8["4"]
+    n1["Key"]
+    n2["Hash Function"]
+    n3["索引位置"]
+    n4["0 Entry A"]
+    n5["1 Entry B"]
+    n6["2"]
+    n7["3 Entry C"]
+    n8["4"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -985,12 +990,12 @@ n8["4"]
 <p>如果 Redis 一次性迁移大量哈希表元素，就可能长时间阻塞其他请求。</p>
 <p>因此，经典 Redis 哈希表采用渐进式 Rehash。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["旧哈希表 HT0 新哈希表 HT1"]
-n2["[A] [A]"]
-n3["[B] [B]"]
-n4["[C] ..."]
-n5["[D] ..."]
-n6["[E]"]
+    n1["旧哈希表 HT0 新哈希表 HT1"]
+    n2["[A] [A]"]
+    n3["[B] [B]"]
+    n4["[C] ..."]
+    n5["[D] ..."]
+    n6["[E]"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1007,8 +1012,10 @@ n6["[E]"]
 <p>每个节点都需要额外的指针和内存管理开销。</p>
 <p>Listpack：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n2["Header Entry A Entry B Entry C"]
-n4["连续内存空间"]
+    n1["┌ ┬ ┬ ┬ ┐"]
+    n2["Header Entry A Entry B Entry C"]
+    n3["└ ┴ ┴ ┴ ┘"]
+    n4["连续内存空间"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
@@ -1241,11 +1248,11 @@ n4["连续内存空间"]
 <h5 id="1_1">1. 一个线程如何管理大量连接？</h5>
 <p>最传统的网络服务器模型是为每个客户端连接分配一个线程。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["客户端 A 线程 A"]
-n2["客户端 B 线程 B"]
-n3["客户端 C 线程 C"]
-n4["..."]
-n5["客户端 N 线程 N"]
+    n1["客户端 A 线程 A"]
+    n2["客户端 B 线程 B"]
+    n3["客户端 C 线程 C"]
+    n4["..."]
+    n5["客户端 N 线程 N"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1297,16 +1304,16 @@ n5["客户端 N 线程 N"]
 <h5 id="3-redis">3. Redis 整体线程模型</h5>
 <p>现代 Redis 可以将部分网络 I/O 工作交给 I/O 线程，而常规核心命令仍然主要由主线程执行。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["客户端请求"]
-n2["网络 I/O 层"]
-n3["核心命令执行"]
-n4["主线程"]
-n5["返回结果"]
-n6["后台线程 / 子进程"]
-n7["持久化同步"]
-n8["异步内存释放"]
-n9["RDB 快照"]
-n10["AOF 重写"]
+    n1["客户端请求"]
+    n2["网络 I/O 层"]
+    n3["核心命令执行"]
+    n4["主线程"]
+    n5["返回结果"]
+    n6["后台线程 / 子进程"]
+    n7["持久化同步"]
+    n8["异步内存释放"]
+    n9["RDB 快照"]
+    n10["AOF 重写"]
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
@@ -1586,64 +1593,64 @@ save 300 10
 <p>这样可以减少大量线程带来的上下文切换和资源管理开销，使 Redis 在核心命令主要串行执行的情况下仍然能够高效处理大量并发连接。</p>
 <h4 id="_7">本阶段知识体系总结</h4>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-n1["Redis 系统原理"]
-n2["持久化"]
+    n1["Redis 系统原理"]
+    n2["持久化"]
     n1 --&gt; n2
-n3["RDB ★★★★★"]
+    n3["RDB ★★★★★"]
     n2 --&gt; n3
-n4["AOF ★★★★★"]
+    n4["AOF ★★★★★"]
     n2 --&gt; n4
-n5["fork 与写时复制 ★★★★★"]
+    n5["fork 与写时复制 ★★★★★"]
     n2 --&gt; n5
-n6["AOF Rewrite"]
+    n6["AOF Rewrite"]
     n2 --&gt; n6
-n7["混合持久化"]
+    n7["混合持久化"]
     n2 --&gt; n7
-n8["高可用"]
+    n8["高可用"]
     n1 --&gt; n8
-n9["主从复制 ★★★★★"]
+    n9["主从复制 ★★★★★"]
     n8 --&gt; n9
-n10["全量与增量复制"]
+    n10["全量与增量复制"]
     n8 --&gt; n10
-n11["Sentinel ★★★★★"]
+    n11["Sentinel ★★★★★"]
     n8 --&gt; n11
-n12["自动故障转移"]
+    n12["自动故障转移"]
     n8 --&gt; n12
-n13["分布式扩展"]
+    n13["分布式扩展"]
     n1 --&gt; n13
-n14["Redis Cluster ★★★★★"]
+    n14["Redis Cluster ★★★★★"]
     n13 --&gt; n14
-n15["16384个哈希槽"]
+    n15["16384个哈希槽"]
     n13 --&gt; n15
-n16["数据分片"]
+    n16["数据分片"]
     n13 --&gt; n16
-n17["Hash Tag"]
+    n17["Hash Tag"]
     n13 --&gt; n17
-n18["MOVED / ASK"]
+    n18["MOVED / ASK"]
     n13 --&gt; n18
-n19["底层数据结构"]
+    n19["底层数据结构"]
     n1 --&gt; n19
-n20["SDS ★★★★☆"]
+    n20["SDS ★★★★☆"]
     n19 --&gt; n20
-n21["Hash Table"]
+    n21["Hash Table"]
     n19 --&gt; n21
-n22["渐进式Rehash"]
+    n22["渐进式Rehash"]
     n19 --&gt; n22
-n23["Skip List ★★★★☆"]
+    n23["Skip List ★★★★☆"]
     n19 --&gt; n23
-n24["Listpack"]
+    n24["Listpack"]
     n19 --&gt; n24
-n25["Quicklist"]
+    n25["Quicklist"]
     n19 --&gt; n25
-n26["网络与线程模型"]
+    n26["网络与线程模型"]
     n1 --&gt; n26
-n27["I/O多路复用 ★★★★★"]
+    n27["I/O多路复用 ★★★★★"]
     n26 --&gt; n27
-n28["epoll"]
+    n28["epoll"]
     n26 --&gt; n28
-n29["事件循环"]
+    n29["事件循环"]
     n26 --&gt; n29
-n30["核心命令串行执行"]
+    n30["核心命令串行执行"]
     n26 --&gt; n30</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>至此，Redis 的核心理论知识已经基本学习完成。</p>
 <p><strong>第六阶段：AI Agent 项目实战与综合面试总结。</strong></p>

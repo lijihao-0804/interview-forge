@@ -119,24 +119,24 @@ ORDER BY avg_score DESC;
 
 ```mermaid
 flowchart TD
-n1["User 用户"]
-n2["Agent 智能体"]
+    n1["User 用户"]
+    n2["Agent 智能体"]
     n1 --> n2
-n3["AgentRun 运行记录"]
+    n3["AgentRun 运行记录"]
     n2 --> n3
-n4["ToolCall 工具调用"]
+    n4["ToolCall 工具调用"]
     n3 --> n4
-n5["Evidence 执行证据"]
+    n5["Evidence 执行证据"]
     n3 --> n5
-n6["Approval 审批记录"]
+    n6["Approval 审批记录"]
     n3 --> n6
-n7["KnowledgeBase 知识库"]
+    n7["KnowledgeBase 知识库"]
     n1 --> n7
-n8["Document 文档"]
+    n8["Document 文档"]
     n7 --> n8
-n9["EvaluationRun 评测任务"]
+    n9["EvaluationRun 评测任务"]
     n1 --> n9
-n10["EvaluationResult 评测结果"]
+    n10["EvaluationResult 评测结果"]
     n9 --> n10
 ```
 
@@ -295,26 +295,26 @@ RETURNING id;
 
 ```mermaid
 flowchart TD
-n1["PostgreSQL 存储体系"]
-n2["Shared Buffers"]
+    n1["PostgreSQL 存储体系"]
+    n2["Shared Buffers"]
     n1 --> n2
-n3["内存数据页"]
+    n3["内存数据页"]
     n2 --> n3
-n4["Data Files"]
+    n4["Data Files"]
     n1 --> n4
-n5["持久化数据"]
+    n5["持久化数据"]
     n4 --> n5
-n6["WAL"]
+    n6["WAL"]
     n1 --> n6
-n7["预写日志与故障恢复"]
+    n7["预写日志与故障恢复"]
     n6 --> n7
-n8["Checkpoint"]
+    n8["Checkpoint"]
     n1 --> n8
-n9["控制恢复范围"]
+    n9["控制恢复范围"]
     n8 --> n9
-n10["VACUUM"]
+    n10["VACUUM"]
     n1 --> n10
-n11["清理历史版本"]
+    n11["清理历史版本"]
     n10 --> n11
 ```
 
@@ -358,13 +358,13 @@ VACUUM、WAL 和 MVCC 是 PostgreSQL 区别于传统 MySQL 八股学习的重点
 
 ```mermaid
 flowchart TD
-n1["FastAPI Router"]
-n2["Pydantic Schema"]
-n3["Service 业务层"]
-n4["Repository 数据访问层"]
-n5["SQLAlchemy ORM"]
-n6["数据库驱动"]
-n7["PostgreSQL"]
+    n1["FastAPI Router"]
+    n2["Pydantic Schema"]
+    n3["Service 业务层"]
+    n4["Repository 数据访问层"]
+    n5["SQLAlchemy ORM"]
+    n6["数据库驱动"]
+    n7["PostgreSQL"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -440,54 +440,54 @@ n7["PostgreSQL"]
 
 ```mermaid
 flowchart TD
-n1["关系型数据库通用知识"]
-n2["SQL"]
+    n1["关系型数据库通用知识"]
+    n2["SQL"]
     n1 --> n2
-n3["数据建模"]
+    n3["数据建模"]
     n1 --> n3
-n4["索引"]
+    n4["索引"]
     n1 --> n4
-n5["事务与锁"]
+    n5["事务与锁"]
     n1 --> n5
-n6["MVCC"]
+    n6["MVCC"]
     n1 --> n6
-n7["查询优化"]
+    n7["查询优化"]
     n1 --> n7
-n8["ORM"]
+    n8["ORM"]
     n1 --> n8
-n9["PostgreSQL（主线）"]
+    n9["PostgreSQL（主线）"]
     n8 --> n9
-n10["JSONB"]
+    n10["JSONB"]
     n9 --> n10
-n11["GIN索引"]
+    n11["GIN索引"]
     n9 --> n11
-n12["Heap Table"]
+    n12["Heap Table"]
     n9 --> n12
-n13["WAL"]
+    n13["WAL"]
     n9 --> n13
-n14["VACUUM"]
+    n14["VACUUM"]
     n9 --> n14
-n15["RETURNING"]
+    n15["RETURNING"]
     n9 --> n15
-n16["pgvector"]
+    n16["pgvector"]
     n9 --> n16
-n17["MySQL（面试补充）"]
+    n17["MySQL（面试补充）"]
     n8 --> n17
-n18["InnoDB"]
+    n18["InnoDB"]
     n17 --> n18
-n19["聚簇索引"]
+    n19["聚簇索引"]
     n17 --> n19
-n20["回表"]
+    n20["回表"]
     n17 --> n20
-n21["Undo Log"]
+    n21["Undo Log"]
     n17 --> n21
-n22["Redo Log"]
+    n22["Redo Log"]
     n17 --> n22
-n23["Binlog"]
+    n23["Binlog"]
     n17 --> n23
-n24["Read View"]
+    n24["Read View"]
     n17 --> n24
-n25["Next-Key Lock"]
+    n25["Next-Key Lock"]
     n17 --> n25
 ```
 
@@ -514,26 +514,26 @@ n25["Next-Key Lock"]
 
 ```mermaid
 flowchart TD
-n1["第一部分：纯知识讲解"]
-n2["核心概念"]
+    n1["第一部分：纯知识讲解"]
+    n2["核心概念"]
     n1 --> n2
-n3["工作原理"]
+    n3["工作原理"]
     n1 --> n3
-n4["设计原因"]
+    n4["设计原因"]
     n1 --> n4
-n5["简短SQL或Python代码"]
+    n5["简短SQL或Python代码"]
     n1 --> n5
-n6["PostgreSQL与MySQL对比"]
+    n6["PostgreSQL与MySQL对比"]
     n1 --> n6
-n7["第二部分：结合项目"]
-n8["AgentHub"]
+    n7["第二部分：结合项目"]
+    n8["AgentHub"]
     n7 --> n8
-n9["Interview-Forge"]
+    n9["Interview-Forge"]
     n7 --> n9
-n10["通用AI后端开发"]
+    n10["通用AI后端开发"]
     n7 --> n10
-n11["第三部分：高频面试题"]
-n12["结构化面试回答"]
+    n11["第三部分：高频面试题"]
+    n12["结构化面试回答"]
     n11 --> n12
 ```
 
@@ -549,14 +549,14 @@ n12["结构化面试回答"]
 
 ```mermaid
 flowchart TD
-A["FROM 与 JOIN 组装数据"] --> B["WHERE 过滤行"]
-C["GROUP BY 分组"]
-D["HAVING 过滤分组"]
-E["窗口函数计算"]
-F["SELECT 投影列"]
-G["DISTINCT 去重"]
-H["ORDER BY 排序"]
-I["LIMIT 与 OFFSET 截断"]
+    A["FROM 与 JOIN 组装数据"] --> B["WHERE 过滤行"]
+    B --> C["GROUP BY 分组"]
+    C --> D["HAVING 过滤分组"]
+    D --> E["窗口函数计算"]
+    E --> F["SELECT 投影列"]
+    F --> G["DISTINCT 去重"]
+    G --> H["ORDER BY 排序"]
+    H --> I["LIMIT 与 OFFSET 截断"]
 ```
 
 这一阶段的目标是掌握关系型数据库的基本概念，以及实际项目开发和面试中最常用的 SQL。
@@ -601,30 +601,30 @@ PostgreSQL 和 MySQL 的基础 SQL 语法高度相似，因此这一阶段以通
 
 ```mermaid
 flowchart TD
-n1["PostgreSQL 实例"]
-n2["Database：agenthub"]
+    n1["PostgreSQL 实例"]
+    n2["Database：agenthub"]
     n1 --> n2
-n3["Schema：public"]
+    n3["Schema：public"]
     n2 --> n3
-n4["Table：users"]
+    n4["Table：users"]
     n3 --> n4
-n5["Table：agents"]
+    n5["Table：agents"]
     n3 --> n5
-n6["Table：agent_runs"]
+    n6["Table：agent_runs"]
     n3 --> n6
-n7["Schema：evaluation"]
+    n7["Schema：evaluation"]
     n2 --> n7
-n8["Table：datasets"]
+    n8["Table：datasets"]
     n7 --> n8
-n9["Table：results"]
+    n9["Table：results"]
     n7 --> n9
-n10["Database：interview_forge"]
+    n10["Database：interview_forge"]
     n1 --> n10
-n11["Schema：public"]
+    n11["Schema：public"]
     n10 --> n11
-n12["Table：questions"]
+    n12["Table：questions"]
     n11 --> n12
-n13["Table：submissions"]
+    n13["Table：submissions"]
     n11 --> n13
 ```
 
@@ -769,9 +769,9 @@ price NUMERIC(12, 4)
 
 ```mermaid
 flowchart TD
-n1["评测得分、召回率、nDCG DOUBLE PRECISION"]
-n2["Token调用费用、账户余额 NUMERIC"]
-n3["Token数量、工具调用次数 INTEGER / BIGINT"]
+    n1["评测得分、召回率、nDCG DOUBLE PRECISION"]
+    n2["Token调用费用、账户余额 NUMERIC"]
+    n3["Token数量、工具调用次数 INTEGER / BIGINT"]
     n1 --> n2
     n2 --> n3
 ```
@@ -831,10 +831,10 @@ CRUD 是后端开发最基础的四类操作。
 
 ```mermaid
 flowchart TD
-n1["C：Create 创建数据 INSERT"]
-n2["R：Read 查询数据 SELECT"]
-n3["U：Update 更新数据 UPDATE"]
-n4["D：Delete 删除数据 DELETE"]
+    n1["C：Create 创建数据 INSERT"]
+    n2["R：Read 查询数据 SELECT"]
+    n3["U：Update 更新数据 UPDATE"]
+    n4["D：Delete 删除数据 DELETE"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1092,21 +1092,13 @@ GROUP BY agent_id;
 
 ```mermaid
 flowchart TD
-n1["原始运行记录"]
-n2["Agent 1：运行A、运行B、运行C"]
-n3["Agent 2：运行D、运行E"]
-n4["Agent 3：运行F"]
-n5["GROUP BY"]
-n6["Agent 1：3次运行"]
-n7["Agent 2：2次运行"]
-n8["Agent 3：1次运行"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    R["原始运行记录"] --> L1["Agent 1：运行A、运行B、运行C"]
+    R --> L2["Agent 2：运行D、运行E"]
+    R --> L3["Agent 3：运行F"]
+    R --> G["GROUP BY"]
+    G --> C1["Agent 1：3次运行"]
+    G --> C2["Agent 2：2次运行"]
+    G --> C3["Agent 3：1次运行"]
 ```
 
 GROUP BY 会将多条记录聚合为每组一条结果。
@@ -1148,10 +1140,10 @@ HAVING COUNT(*) > 10;
 
 ```mermaid
 flowchart TD
-n1["WHERE：只保留成功的运行记录"]
-n2["GROUP BY：按照Agent分组"]
-n3["COUNT：统计每组运行次数"]
-n4["HAVING：只保留次数大于10的组"]
+    n1["WHERE：只保留成功的运行记录"]
+    n2["GROUP BY：按照Agent分组"]
+    n3["COUNT：统计每组运行次数"]
+    n4["HAVING：只保留次数大于10的组"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1388,8 +1380,8 @@ WHERE token_usage > (
 
 ```mermaid
 flowchart TD
-n1["先计算所有运行的平均Token消耗"]
-n2["使用平均值筛选原始运行记录"]
+    n1["先计算所有运行的平均Token消耗"]
+    n2["使用平均值筛选原始运行记录"]
     n1 --> n2
 ```
 
@@ -1467,11 +1459,11 @@ CTE 的核心优势是可以将复杂 SQL 拆成多个逻辑步骤。
 
 ```mermaid
 flowchart TD
-n1["WITH"]
-n2["第一步：筛选有效评测结果"]
-n3["第二步：统计各类指标"]
-n4["第三步：计算模型平均得分"]
-n5["SELECT：生成最终报表"]
+    n1["WITH"]
+    n2["第一步：筛选有效评测结果"]
+    n3["第二步：统计各类指标"]
+    n4["第三步：计算模型平均得分"]
+    n5["SELECT：生成最终报表"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1673,11 +1665,11 @@ PostgreSQL 还支持 `IS DISTINCT FROM` 和 `IS NOT DISTINCT FROM`，用于包�
 
 ```mermaid
 flowchart TD
-n1["token_usage"]
-n2["100"]
-n3["200"]
-n4["NULL"]
-n5["300"]
+    n1["token_usage"]
+    n2["100"]
+    n3["200"]
+    n4["NULL"]
+    n5["300"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1840,9 +1832,9 @@ ORDER BY 则可以直接使用 SELECT 中的别名。
 
 ```mermaid
 flowchart TD
-n1["INSERT 插入数据"]
-n2["获取新生成的ID"]
-n3["SELECT 查询完整记录"]
+    n1["INSERT 插入数据"]
+    n2["获取新生成的ID"]
+    n3["SELECT 查询完整记录"]
     n1 --> n2
     n2 --> n3
 ```
@@ -1890,13 +1882,13 @@ RETURNING id;
 
 ```mermaid
 flowchart TD
-n1["初始任务状态：pending"]
-n2["Worker A 执行 UPDATE"]
-n3["成功更新"]
-n4["返回 id = 1001"]
-n5["Worker B 执行 UPDATE"]
-n6["状态条件不再满足"]
-n7["返回空结果"]
+    n1["初始任务状态：pending"]
+    n2["Worker A 执行 UPDATE"]
+    n3["成功更新"]
+    n4["返回 id = 1001"]
+    n5["Worker B 执行 UPDATE"]
+    n6["状态条件不再满足"]
+    n7["返回空结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -1950,9 +1942,9 @@ UPSERT 是 UPDATE 和 INSERT 的组合词。
 
 ```mermaid
 flowchart TD
-n1["尝试插入记录"]
-n2["记录不存在 INSERT"]
-n3["唯一键冲突 UPDATE"]
+    n1["尝试插入记录"]
+    n2["记录不存在 INSERT"]
+    n3["唯一键冲突 UPDATE"]
     n1 --> n2
     n2 --> n3
 ```
@@ -2004,24 +1996,24 @@ ON DUPLICATE KEY UPDATE
 
 ```mermaid
 flowchart TD
-n1["evaluation_results"]
-n2["id"]
+    n1["evaluation_results"]
+    n2["id"]
     n1 --> n2
-n3["run_id"]
+    n3["run_id"]
     n1 --> n3
-n4["model_name"]
+    n4["model_name"]
     n1 --> n4
-n5["test_case_id"]
+    n5["test_case_id"]
     n1 --> n5
-n6["score"]
+    n6["score"]
     n1 --> n6
-n7["success"]
+    n7["success"]
     n1 --> n7
-n8["latency_ms"]
+    n8["latency_ms"]
     n1 --> n8
-n9["token_usage"]
+    n9["token_usage"]
     n1 --> n9
-n10["created_at"]
+    n10["created_at"]
     n1 --> n10
 ```
 
@@ -2138,22 +2130,22 @@ RETURNING id;
 
 ```mermaid
 flowchart TD
-n1["submissions"]
-n2["id"]
+    n1["submissions"]
+    n2["id"]
     n1 --> n2
-n3["user_id"]
+    n3["user_id"]
     n1 --> n3
-n4["problem_id"]
+    n4["problem_id"]
     n1 --> n4
-n5["language"]
+    n5["language"]
     n1 --> n5
-n6["status"]
+    n6["status"]
     n1 --> n6
-n7["execution_time_ms"]
+    n7["execution_time_ms"]
     n1 --> n7
-n8["memory_kb"]
+    n8["memory_kb"]
     n1 --> n8
-n9["created_at"]
+    n9["created_at"]
     n1 --> n9
 ```
 
@@ -2333,80 +2325,80 @@ PostgreSQL 通过 ON CONFLICT 实现，MySQL 通过 ON DUPLICATE KEY UPDATE 实�
 
 ```mermaid
 flowchart TD
-n1["PostgreSQL 基础与SQL"]
-n2["数据库基础"]
+    n1["PostgreSQL 基础与SQL"]
+    n2["数据库基础"]
     n1 --> n2
-n3["Database / Schema / Table"]
+    n3["Database / Schema / Table"]
     n2 --> n3
-n4["INTEGER / BIGINT / UUID"]
+    n4["INTEGER / BIGINT / UUID"]
     n2 --> n4
-n5["VARCHAR / TEXT"]
+    n5["VARCHAR / TEXT"]
     n2 --> n5
-n6["TIMESTAMPTZ"]
+    n6["TIMESTAMPTZ"]
     n2 --> n6
-n7["JSONB"]
+    n7["JSONB"]
     n2 --> n7
-n8["基础查询"]
+    n8["基础查询"]
     n1 --> n8
-n9["CRUD"]
+    n9["CRUD"]
     n8 --> n9
-n10["WHERE"]
+    n10["WHERE"]
     n8 --> n10
-n11["ORDER BY"]
+    n11["ORDER BY"]
     n8 --> n11
-n12["LIMIT / OFFSET"]
+    n12["LIMIT / OFFSET"]
     n8 --> n12
-n13["DISTINCT"]
+    n13["DISTINCT"]
     n8 --> n13
-n14["聚合查询"]
+    n14["聚合查询"]
     n1 --> n14
-n15["COUNT / SUM / AVG"]
+    n15["COUNT / SUM / AVG"]
     n14 --> n15
-n16["GROUP BY"]
+    n16["GROUP BY"]
     n14 --> n16
-n17["HAVING"]
+    n17["HAVING"]
     n14 --> n17
-n18["FILTER"]
+    n18["FILTER"]
     n14 --> n18
-n19["多表查询"]
+    n19["多表查询"]
     n1 --> n19
-n20["INNER JOIN"]
+    n20["INNER JOIN"]
     n19 --> n20
-n21["LEFT JOIN"]
+    n21["LEFT JOIN"]
     n19 --> n21
-n22["ON 与 WHERE"]
+    n22["ON 与 WHERE"]
     n19 --> n22
-n23["进阶查询"]
+    n23["进阶查询"]
     n1 --> n23
-n24["子查询"]
+    n24["子查询"]
     n23 --> n24
-n25["IN / EXISTS"]
+    n25["IN / EXISTS"]
     n23 --> n25
-n26["CTE"]
+    n26["CTE"]
     n23 --> n26
-n27["UNION"]
+    n27["UNION"]
     n23 --> n27
-n28["窗口函数"]
+    n28["窗口函数"]
     n23 --> n28
-n29["SQL语义"]
+    n29["SQL语义"]
     n1 --> n29
-n30["NULL"]
+    n30["NULL"]
     n29 --> n30
-n31["COALESCE / NULLIF"]
+    n31["COALESCE / NULLIF"]
     n29 --> n31
-n32["CASE WHEN"]
+    n32["CASE WHEN"]
     n29 --> n32
-n33["逻辑执行顺序"]
+    n33["逻辑执行顺序"]
     n29 --> n33
-n34["PostgreSQL特色"]
+    n34["PostgreSQL特色"]
     n1 --> n34
-n35["RETURNING"]
+    n35["RETURNING"]
     n34 --> n35
-n36["ON CONFLICT"]
+    n36["ON CONFLICT"]
     n34 --> n36
-n37["UPSERT"]
+    n37["UPSERT"]
     n34 --> n37
-n38["原子条件更新"]
+    n38["原子条件更新"]
     n34 --> n38
 ```
 
@@ -2424,14 +2416,14 @@ n38["原子条件更新"]
 
 ```mermaid
 flowchart TD
-U["User 用户"] --> AG["Agent 智能体"]
-RUN["AgentRun 运行记录"]
-TC["ToolCall 工具调用"]
-EV["Evidence 执行证据"]
-KB["KnowledgeBase 知识库"]
-DOC["Document 文档"]
-ER["EvaluationRun 评测任务"]
-RS["EvaluationResult 评测结果"]
+    U["User 用户"] --> AG["Agent 智能体"]
+    AG --> RUN["AgentRun 运行记录"]
+    RUN --> TC["ToolCall 工具调用"]
+    RUN --> EV["Evidence 执行证据"]
+    U --> KB["KnowledgeBase 知识库"]
+    KB --> DOC["Document 文档"]
+    U --> ER["EvaluationRun 评测任务"]
+    ER --> RS["EvaluationResult 评测结果"]
 ```
 
 第一阶段学习了如何使用 SQL 操作数据，这一阶段主要解决一个更重要的问题：**数据应该如何组织，数据库表应该如何设计？**
@@ -2831,20 +2823,20 @@ CREATE TABLE user_profiles (
 
 ```mermaid
 flowchart TD
-n1["User"]
-n2["Agent A"]
+    n1["User"]
+    n2["Agent A"]
     n1 --> n2
-n3["Run 001"]
+    n3["Run 001"]
     n2 --> n3
-n4["Run 002"]
+    n4["Run 002"]
     n2 --> n4
-n5["Run 003"]
+    n5["Run 003"]
     n2 --> n5
-n6["Agent B"]
+    n6["Agent B"]
     n1 --> n6
-n7["Run 004"]
+    n7["Run 004"]
     n6 --> n7
-n8["Run 005"]
+    n8["Run 005"]
     n6 --> n8
 ```
 
@@ -2867,9 +2859,9 @@ CREATE TABLE agent_runs (
 
 ```mermaid
 flowchart TD
-n1["Agent A Search Tool"]
-n2["Agent B Python Tool"]
-n3["SQL Tool"]
+    n1["Agent A Search Tool"]
+    n2["Agent B Python Tool"]
+    n3["SQL Tool"]
     n1 --> n2
     n2 --> n3
 ```
@@ -3010,8 +3002,8 @@ agent_id   tool_id   agent_name   enabled
 
 ```mermaid
 flowchart TD
-n1["enabled 依赖 agent_id + tool_id"]
-n2["agent_name 只依赖 agent_id"]
+    n1["enabled 依赖 agent_id + tool_id"]
+    n2["agent_name 只依赖 agent_id"]
     n1 --> n2
 ```
 
@@ -3035,9 +3027,9 @@ run_id   agent_id   agent_name   status
 
 ```mermaid
 flowchart TD
-n1["run_id"]
-n2["agent_id"]
-n3["agent_name"]
+    n1["run_id"]
+    n2["agent_id"]
+    n3["agent_name"]
     n1 --> n2
     n2 --> n3
 ```
@@ -3048,17 +3040,17 @@ n3["agent_name"]
 
 ```mermaid
 flowchart TD
-n1["agents"]
-n2["agent_id"]
+    n1["agents"]
+    n2["agent_id"]
     n1 --> n2
-n3["agent_name"]
+    n3["agent_name"]
     n1 --> n3
-n4["agent_runs"]
-n5["run_id"]
+    n4["agent_runs"]
+    n5["run_id"]
     n4 --> n5
-n6["agent_id"]
+    n6["agent_id"]
     n4 --> n6
-n7["status"]
+    n7["status"]
     n4 --> n7
 ```
 
@@ -3092,15 +3084,15 @@ n7["status"]
 
 ```mermaid
 flowchart TD
-n1["evaluation_results"]
-n2["JOIN"]
-n3["evaluation_runs"]
-n4["JOIN"]
-n5["agent_runs"]
-n6["JOIN"]
-n7["agents"]
-n8["JOIN"]
-n9["model_providers"]
+    n1["evaluation_results"]
+    n2["JOIN"]
+    n3["evaluation_runs"]
+    n4["JOIN"]
+    n5["agent_runs"]
+    n6["JOIN"]
+    n7["agents"]
+    n8["JOIN"]
+    n9["model_providers"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3339,24 +3331,24 @@ WHERE id = :id;
 
 ```mermaid
 flowchart TD
-n1["agent_runs"]
-n2["id UUID"]
+    n1["agent_runs"]
+    n2["id UUID"]
     n1 --> n2
-n3["tenant_id BIGINT"]
+    n3["tenant_id BIGINT"]
     n1 --> n3
-n4["agent_id BIGINT"]
+    n4["agent_id BIGINT"]
     n1 --> n4
-n5["status TEXT"]
+    n5["status TEXT"]
     n1 --> n5
-n6["token_usage BIGINT"]
+    n6["token_usage BIGINT"]
     n1 --> n6
-n7["created_at TIMESTAMPTZ"]
+    n7["created_at TIMESTAMPTZ"]
     n1 --> n7
-n8["model_config JSONB"]
+    n8["model_config JSONB"]
     n1 --> n8
-n9["config_snapshot JSONB"]
+    n9["config_snapshot JSONB"]
     n1 --> n9
-n10["runtime_metadata JSONB"]
+    n10["runtime_metadata JSONB"]
     n1 --> n10
 ```
 
@@ -3397,11 +3389,11 @@ JSONB 虽然灵活，但也存在一些成本。
 
 ```mermaid
 flowchart TD
-n1["Pydantic Model"]
-n2["校验动态参数结构"]
-n3["转换为Python dict"]
-n4["PostgreSQL JSONB"]
-n5["查询 / 索引 / 持久化"]
+    n1["Pydantic Model"]
+    n2["校验动态参数结构"]
+    n3["转换为Python dict"]
+    n4["PostgreSQL JSONB"]
+    n5["查询 / 索引 / 持久化"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3554,10 +3546,10 @@ RETURNING version;
 
 ```mermaid
 flowchart TD
-n1["请求 A：根据 version=3 更新"]
-n2["成功，版本变为4"]
-n3["请求 B：根据 version=3 更新"]
-n4["条件不满足，更新失败"]
+    n1["请求 A：根据 version=3 更新"]
+    n2["成功，版本变为4"]
+    n3["请求 B：根据 version=3 更新"]
+    n4["条件不满足，更新失败"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3575,26 +3567,26 @@ AgentHub 作为一个智能体平台，需要支持多个用户或组织共同�
 
 ```mermaid
 flowchart TD
-n1["AgentHub 平台"]
-n2["Tenant A"]
+    n1["AgentHub 平台"]
+    n2["Tenant A"]
     n1 --> n2
-n3["用户"]
+    n3["用户"]
     n2 --> n3
-n4["Agent"]
+    n4["Agent"]
     n2 --> n4
-n5["知识库"]
+    n5["知识库"]
     n2 --> n5
-n6["评测结果"]
+    n6["评测结果"]
     n2 --> n6
-n7["Tenant B"]
+    n7["Tenant B"]
     n1 --> n7
-n8["用户"]
+    n8["用户"]
     n7 --> n8
-n9["Agent"]
+    n9["Agent"]
     n7 --> n9
-n10["知识库"]
+    n10["知识库"]
     n7 --> n10
-n11["评测结果"]
+    n11["评测结果"]
     n7 --> n11
 ```
 
@@ -3677,9 +3669,9 @@ agent_id  = 001
 
 ```mermaid
 flowchart TD
-n1["Agent："]
-n2["Run："]
-n3["联合外键检查 拒绝写入"]
+    n1["Agent："]
+    n2["Run："]
+    n3["联合外键检查 拒绝写入"]
     n1 --> n2
     n2 --> n3
 ```
@@ -3714,10 +3706,10 @@ Agent 执行、批量评测、在线判题、文档入库都属于具有生命�
 
 ```mermaid
 flowchart TD
-n1["PENDING"]
-n2["RUNNING"]
-n3["/ \"]
-n4["SUCCEEDED FAILED CANCELLED"]
+    n1["PENDING"]
+    n2["RUNNING"]
+    n3["/ \"]
+    n4["SUCCEEDED FAILED CANCELLED"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3727,9 +3719,9 @@ n4["SUCCEEDED FAILED CANCELLED"]
 
 ```mermaid
 flowchart TD
-n1["FAILED"]
-n2["RETRYING"]
-n3["RUNNING"]
+    n1["FAILED"]
+    n2["RETRYING"]
+    n3["RUNNING"]
     n1 --> n2
     n2 --> n3
 ```
@@ -3777,10 +3769,10 @@ pending   ✓ running   ✓ unknown_x ×
 
 ```mermaid
 flowchart TD
-n1["状态转换合法："]
-n2["pending running ✓"]
-n3["running succeeded ✓"]
-n4["succeeded pending ×"]
+    n1["状态转换合法："]
+    n2["pending running ✓"]
+    n3["running succeeded ✓"]
+    n4["succeeded pending ×"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -3871,10 +3863,10 @@ if not db.exists(request_id):
 
 ```mermaid
 flowchart TD
-n1["请求 A 查询 不存在"]
-n2["请求 B 查询 不存在"]
-n3["请求 A 插入 成功"]
-n4["请求 B 插入 也成功"]
+    n1["请求 A 查询 不存在"]
+    n2["请求 B 查询 不存在"]
+    n3["请求 A 插入 成功"]
+    n4["请求 B 插入 也成功"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4058,26 +4050,26 @@ CREATE TABLE agent_runs (
 
 ```mermaid
 flowchart TD
-n1["evaluation_results"]
-n2["id"]
+    n1["evaluation_results"]
+    n2["id"]
     n1 --> n2
-n3["evaluation_run_id"]
+    n3["evaluation_run_id"]
     n1 --> n3
-n4["test_case_id"]
+    n4["test_case_id"]
     n1 --> n4
-n5["attempt_no"]
+    n5["attempt_no"]
     n1 --> n5
-n6["success"]
+    n6["success"]
     n1 --> n6
-n7["score"]
+    n7["score"]
     n1 --> n7
-n8["latency_ms"]
+    n8["latency_ms"]
     n1 --> n8
-n9["token_usage"]
+    n9["token_usage"]
     n1 --> n9
-n10["scorer_version"]
+    n10["scorer_version"]
     n1 --> n10
-n11["details JSONB"]
+    n11["details JSONB"]
     n1 --> n11
 ```
 
@@ -4135,18 +4127,18 @@ Approval Compliance
 
 ```mermaid
 flowchart TD
-n1["User"]
-n2["Submission 提交记录"]
+    n1["User"]
+    n2["Submission 提交记录"]
     n1 --> n2
-n3["Problem 题目"]
+    n3["Problem 题目"]
     n2 --> n3
-n4["ProblemVersion 题目版本"]
+    n4["ProblemVersion 题目版本"]
     n3 --> n4
-n5["TestCase 测试用例"]
+    n5["TestCase 测试用例"]
     n4 --> n5
-n6["JudgeResult 判题结果"]
+    n6["JudgeResult 判题结果"]
     n2 --> n6
-n7["CaseResult 用例执行结果"]
+    n7["CaseResult 用例执行结果"]
     n6 --> n7
 ```
 
@@ -4188,14 +4180,14 @@ memory_limit_kb
 
 ```mermaid
 flowchart TD
-n1["分析业务需求"]
-n2["识别核心业务实体"]
-n3["确定实体之间的关系"]
-n4["设计主键与字段类型"]
-n5["添加数据库完整性约束"]
-n6["设计状态机与数据生命周期"]
-n7["根据查询需求设计索引"]
-n8["根据性能需求适当反范式化"]
+    n1["分析业务需求"]
+    n2["识别核心业务实体"]
+    n3["确定实体之间的关系"]
+    n4["设计主键与字段类型"]
+    n5["添加数据库完整性约束"]
+    n6["设计状态机与数据生命周期"]
+    n7["根据查询需求设计索引"]
+    n8["根据性能需求适当反范式化"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4379,66 +4371,66 @@ PostgreSQL 可以通过部分唯一索引，只对未删除的记录进行唯一
 
 ```mermaid
 flowchart TD
-n1["数据库表设计与数据建模"]
-n2["数据完整性"]
+    n1["数据库表设计与数据建模"]
+    n2["数据完整性"]
     n1 --> n2
-n3["PRIMARY KEY"]
+    n3["PRIMARY KEY"]
     n2 --> n3
-n4["FOREIGN KEY"]
+    n4["FOREIGN KEY"]
     n2 --> n4
-n5["UNIQUE"]
+    n5["UNIQUE"]
     n2 --> n5
-n6["NOT NULL"]
+    n6["NOT NULL"]
     n2 --> n6
-n7["CHECK"]
+    n7["CHECK"]
     n2 --> n7
-n8["主键设计"]
+    n8["主键设计"]
     n1 --> n8
-n9["BIGINT"]
+    n9["BIGINT"]
     n8 --> n9
-n10["UUID"]
+    n10["UUID"]
     n8 --> n10
-n11["联合主键"]
+    n11["联合主键"]
     n8 --> n11
-n12["业务主键与代理主键"]
+    n12["业务主键与代理主键"]
     n8 --> n12
-n13["数据关系"]
+    n13["数据关系"]
     n1 --> n13
-n14["一对一"]
+    n14["一对一"]
     n13 --> n14
-n15["一对多"]
+    n15["一对多"]
     n13 --> n15
-n16["多对多"]
+    n16["多对多"]
     n13 --> n16
-n17["数据组织"]
+    n17["数据组织"]
     n1 --> n17
-n18["三大范式"]
+    n18["三大范式"]
     n17 --> n18
-n19["反范式设计"]
+    n19["反范式设计"]
     n17 --> n19
-n20["历史配置快照"]
+    n20["历史配置快照"]
     n17 --> n20
-n21["PostgreSQL特色"]
+    n21["PostgreSQL特色"]
     n1 --> n21
-n22["JSONB"]
+    n22["JSONB"]
     n21 --> n22
-n23["部分唯一索引"]
+    n23["部分唯一索引"]
     n21 --> n23
-n24["ENUM"]
+    n24["ENUM"]
     n21 --> n24
-n25["RLS"]
+    n25["RLS"]
     n21 --> n25
-n26["业务正确性"]
+    n26["业务正确性"]
     n1 --> n26
-n27["软删除"]
+    n27["软删除"]
     n26 --> n27
-n28["多租户隔离"]
+    n28["多租户隔离"]
     n26 --> n28
-n29["任务状态机"]
+    n29["任务状态机"]
     n26 --> n29
-n30["唯一约束与幂等"]
+    n30["唯一约束与幂等"]
     n26 --> n30
-n31["版本号与执行所有权"]
+    n31["版本号与执行所有权"]
     n26 --> n31
 ```
 
@@ -4460,33 +4452,33 @@ n31["版本号与执行所有权"]
 
 ```mermaid
 flowchart TD
-Root["根节点 只存索引键"] --> L1["叶子页 有序 存键与 TID"]
-L2["叶子页 有序 存键与 TID"]
-P["按 TID 访问堆表元组"]
+    Root["根节点 只存索引键"] --> L1["叶子页 有序 存键与 TID"]
+    Root --> L2["叶子页 有序 存键与 TID"]
+    L1 --> P["按 TID 访问堆表元组"]
     L2 --> P
-N["叶子间双向链表 支撑范围扫描"]
+    L1 --> N["叶子间双向链表 支撑范围扫描"]
     L2 --> N
 ```
 
 ```mermaid
 flowchart TD
-A["联合索引 tenant_id, status, created_at"] --> B["先按 tenant_id 排序"]
-C["tenant_id 相同再按 status 排序"]
-D["前两者相同再按 created_at 排序"]
-EFG["tenant_id 等值：用前缀<br/>tenant_id + status 等值：用前两列<br/>仅 status：无法定位连续区间"]
+    A["联合索引 tenant_id, status, created_at"] --> B["先按 tenant_id 排序"]
+    B --> C["tenant_id 相同再按 status 排序"]
+    C --> D["前两者相同再按 created_at 排序"]
+    D --> EFG["tenant_id 等值：用前缀<br/>tenant_id + status 等值：用前两列<br/>仅 status：无法定位连续区间"]
 ```
 
 ```mermaid
 flowchart TD
-A["发现慢 SQL"] --> B["EXPLAIN 预估计划"]
-C["EXPLAIN ANALYZE 看真实耗时与行数"]
+    A["发现慢 SQL"] --> B["EXPLAIN 预估计划"]
+    B --> C["EXPLAIN ANALYZE 看真实耗时与行数"]
     C --> D{"估算行数与实际偏差大"}
-E["ANALYZE 更新统计 或 改写查询"]
+    D -->|"是"| E["ANALYZE 更新统计 或 改写查询"]
     D -->|"否"| F{"是否大表 Seq Scan"}
-G["补索引 部分索引 或 覆盖索引"]
+    F -->|"是"| G["补索引 部分索引 或 覆盖索引"]
     F -->|"否"| H{"JOIN 算法是否低效"}
-I["关联列建索引 让其走 Nested Loop 或 Hash Join"]
-J["深分页改写 减少回表 或拆分查询"]
+    H -->|"是"| I["关联列建索引 让其走 Nested Loop 或 Hash Join"]
+    H -->|"否"| J["深分页改写 减少回表 或拆分查询"]
 ```
 
 这是整个数据库课程中最重要的阶段之一，也是互联网后端面试的核心考点。
@@ -4517,18 +4509,18 @@ WHERE id = 952700;
 
 ```mermaid
 flowchart TD
-n1["数据表"]
-n2["第1条记录 ×"]
+    n1["数据表"]
+    n2["第1条记录 ×"]
     n1 --> n2
-n3["第2条记录 ×"]
+    n3["第2条记录 ×"]
     n1 --> n3
-n4["第3条记录 ×"]
+    n4["第3条记录 ×"]
     n1 --> n4
-n5["..."]
+    n5["..."]
     n1 --> n5
-n6["第952700条记录 ✓"]
+    n6["第952700条记录 ✓"]
     n1 --> n6
-n7["..."]
+    n7["..."]
     n1 --> n7
 ```
 
@@ -4538,10 +4530,10 @@ n7["..."]
 
 ```mermaid
 flowchart TD
-n1["查询条件 id = 952700"]
-n2["索引结构"]
-n3["快速定位"]
-n4["目标记录"]
+    n1["查询条件 id = 952700"]
+    n2["索引结构"]
+    n3["快速定位"]
+    n4["目标记录"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4581,22 +4573,22 @@ PostgreSQL 的默认数据页大小为 8KB，MySQL InnoDB 的默认页大小为 
 
 ```mermaid
 flowchart TD
-n1["磁盘文件"]
-n2["Page 1"]
+    n1["磁盘文件"]
+    n2["Page 1"]
     n1 --> n2
-n3["Record A"]
+    n3["Record A"]
     n2 --> n3
-n4["Record B"]
+    n4["Record B"]
     n2 --> n4
-n5["Record C"]
+    n5["Record C"]
     n2 --> n5
-n6["Page 2"]
+    n6["Page 2"]
     n1 --> n6
-n7["Record D"]
+    n7["Record D"]
     n6 --> n7
-n8["Record E"]
+    n8["Record E"]
     n6 --> n8
-n9["Page 3"]
+    n9["Page 3"]
     n1 --> n9
 ```
 
@@ -4606,9 +4598,9 @@ n9["Page 3"]
 
 ```mermaid
 flowchart TD
-n1["Key"]
-n2["Hash函数"]
-n3["目标位置"]
+    n1["Key"]
+    n2["Hash函数"]
+    n3["目标位置"]
     n1 --> n2
     n2 --> n3
 ```
@@ -4668,14 +4660,10 @@ B+ 树是数据库索引中广泛采用的多路平衡树结构。
 
 ```mermaid
 flowchart TD
-n1["[30 | 60]"]
-n2["/ | \"]
-n3["[10|20] [30|40|50] [60|70|80]"]
-n5["叶子节点链"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    Root["根节点 [30 | 60]"] --> A["子树 [10 | 20]"] --> LA["叶子 [10,20]"]
+    Root --> B["子树 [30 | 40 | 50]"] --> LB["叶子 [30,40,50]"]
+    Root --> C["子树 [60 | 70 | 80]"] --> LC["叶子 [60,70,80]"]
+    LA -. "叶子节点链（兄弟指针）" .-> LB -.-> LC
 ```
 
 B+ 树具有三个重要特征：
@@ -4723,13 +4711,15 @@ MySQL InnoDB 通常使用主键作为聚簇索引。
 
 ```mermaid
 flowchart TD
-n1["主键索引"]
-n2["[100 | 200]"]
-n3["/ \"]
-n5["id: 101 id: 201"]
-n6["name: A name: B"]
-n7["status: 1 status: 0"]
-n8["完整记录 完整记录"]
+    n1["主键索引"]
+    n2["[100 | 200]"]
+    n3["/ \"]
+    n4["┌ ┐ ┌ ┐"]
+    n5["id: 101 id: 201"]
+    n6["name: A name: B"]
+    n7["status: 1 status: 0"]
+    n8["完整记录 完整记录"]
+    n9["└ ┘ └ ┘"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4773,11 +4763,11 @@ id = 1001
 
 ```mermaid
 flowchart TD
-n1["Email 二级索引"]
-n2["[邮箱索引]"]
-n3["alice@example.com"]
-n4["主键聚簇索引"]
-n5["完整用户记录"]
+    n1["Email 二级索引"]
+    n2["[邮箱索引]"]
+    n3["alice@example.com"]
+    n4["主键聚簇索引"]
+    n5["完整用户记录"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4818,10 +4808,10 @@ TID（Tuple Identifier）用于定位堆表中的元组位置，包含数据块�
 
 ```mermaid
 flowchart TD
-n1["MySQL InnoDB："]
-n2["普通索引 主键索引 完整数据"]
-n3["PostgreSQL："]
-n4["索引 TID 堆表数据"]
+    n1["MySQL InnoDB："]
+    n2["普通索引 主键索引 完整数据"]
+    n3["PostgreSQL："]
+    n4["索引 TID 堆表数据"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -4907,9 +4897,9 @@ tenant_id    status       created_at
 
 ```mermaid
 flowchart TD
-n1["先按照 tenant_id 排序"]
-n2["tenant_id 相同，再按照 status 排序"]
-n3["前两者相同，再按照 created_at 排序"]
+    n1["先按照 tenant_id 排序"]
+    n2["tenant_id 相同，再按照 status 排序"]
+    n3["前两者相同，再按照 created_at 排序"]
     n1 --> n2
     n2 --> n3
 ```
@@ -5051,10 +5041,10 @@ WHERE agent_id = 1001;
 
 ```mermaid
 flowchart TD
-n1["普通索引查询："]
-n2["索引 数据表 返回结果"]
-n3["覆盖索引查询："]
-n4["索引 直接返回结果"]
+    n1["普通索引查询："]
+    n2["索引 数据表 返回结果"]
+    n3["覆盖索引查询："]
+    n4["索引 直接返回结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5133,13 +5123,13 @@ WHERE a = 1
 
 ```mermaid
 flowchart TD
-n1["没有ICP："]
-n2["扫描1000条索引记录"]
-n3["回表1000次"]
-n4["过滤后剩余100条"]
-n5["使用ICP："]
-n6["在索引层过滤"]
-n7["只回表100次"]
+    n1["没有ICP："]
+    n2["扫描1000条索引记录"]
+    n3["回表1000次"]
+    n4["过滤后剩余100条"]
+    n5["使用ICP："]
+    n6["在索引层过滤"]
+    n7["只回表100次"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5207,15 +5197,15 @@ GIN（Generalized Inverted Index）特别适合一个字段包含多个可检索
 
 ```mermaid
 flowchart TD
-n1["原始文档："]
-n2["Doc1：Redis PostgreSQL"]
-n3["Doc2：Redis Python"]
-n4["Doc3：PostgreSQL Agent"]
-n5["倒排索引："]
-n6["Redis Doc1, Doc2"]
-n7["PostgreSQL Doc1, Doc3"]
-n8["Python Doc2"]
-n9["Agent Doc3"]
+    n1["原始文档："]
+    n2["Doc1：Redis PostgreSQL"]
+    n3["Doc2：Redis Python"]
+    n4["Doc3：PostgreSQL Agent"]
+    n5["倒排索引："]
+    n6["Redis Doc1, Doc2"]
+    n7["PostgreSQL Doc1, Doc3"]
+    n8["Python Doc2"]
+    n9["Agent Doc3"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5300,11 +5290,11 @@ AI 应用中常见的向量索引 HNSW、IVFFlat，则可以通过 PostgreSQL �
 
 ```mermaid
 flowchart TD
-n1["普通业务查询 B-tree"]
-n2["关键词与JSON查询 GIN"]
-n3["海量时间日志 BRIN"]
-n4["地理空间查询 GiST"]
-n5["向量相似度检索 pgvector HNSW / IVFFlat"]
+    n1["普通业务查询 B-tree"]
+    n2["关键词与JSON查询 GIN"]
+    n3["海量时间日志 BRIN"]
+    n4["地理空间查询 GiST"]
+    n5["向量相似度检索 pgvector HNSW / IVFFlat"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5566,16 +5556,16 @@ WHERE tenant_id = 1001
 
 ```mermaid
 flowchart TD
-n1["SQL"]
-n2["语法解析"]
-n3["语义分析与查询重写"]
-n4["查询优化器"]
-n5["方案A：全表扫描"]
-n6["方案B：索引扫描"]
-n7["方案C：位图扫描"]
-n8["选择估计成本较低的执行计划"]
-n9["执行器"]
-n10["返回结果"]
+    n1["SQL"]
+    n2["语法解析"]
+    n3["语义分析与查询重写"]
+    n4["查询优化器"]
+    n5["方案A：全表扫描"]
+    n6["方案B：索引扫描"]
+    n7["方案C：位图扫描"]
+    n8["选择估计成本较低的执行计划"]
+    n9["执行器"]
+    n10["返回结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5703,14 +5693,14 @@ Execution Time: 850.10 ms
 
 ```mermaid
 flowchart TD
-n1["Heap Table"]
-n2["扫描Page 1"]
+    n1["Heap Table"]
+    n2["扫描Page 1"]
     n1 --> n2
-n3["扫描Page 2"]
+    n3["扫描Page 2"]
     n1 --> n3
-n4["扫描Page 3"]
+    n4["扫描Page 3"]
     n1 --> n4
-n5["..."]
+    n5["..."]
     n1 --> n5
 ```
 
@@ -5722,9 +5712,9 @@ n5["..."]
 
 ```mermaid
 flowchart TD
-n1["B-tree 索引"]
-n2["获取TID"]
-n3["访问对应堆表记录"]
+    n1["B-tree 索引"]
+    n2["获取TID"]
+    n3["访问对应堆表记录"]
     n1 --> n2
     n2 --> n3
 ```
@@ -5735,9 +5725,9 @@ n3["访问对应堆表记录"]
 
 ```mermaid
 flowchart TD
-n1["索引包含全部所需字段"]
-n2["检查Visibility Map"]
-n3["尽可能直接返回结果"]
+    n1["索引包含全部所需字段"]
+    n2["检查Visibility Map"]
+    n3["尽可能直接返回结果"]
     n1 --> n2
     n2 --> n3
 ```
@@ -5760,12 +5750,12 @@ Bitmap Scan 会先将需要访问的位置整理成位图，再按照数据块�
 
 ```mermaid
 flowchart TD
-n1["Bitmap Index Scan"]
-n2["收集需要访问的位置"]
-n3["Bitmap Heap Scan"]
-n4["Page 3"]
-n5["Page 5"]
-n6["Page 10"]
+    n1["Bitmap Index Scan"]
+    n2["收集需要访问的位置"]
+    n3["Bitmap Heap Scan"]
+    n4["Page 3"]
+    n5["Page 5"]
+    n6["Page 10"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5779,10 +5769,10 @@ n6["Page 10"]
 
 ```mermaid
 flowchart TD
-n1["tenant_id 索引 Bitmap A"]
-n2["Bitmap AND"]
-n3["status 索引 Bitmap B"]
-n4["访问目标数据页"]
+    n1["tenant_id 索引 Bitmap A"]
+    n2["Bitmap AND"]
+    n3["status 索引 Bitmap B"]
+    n4["访问目标数据页"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5826,9 +5816,9 @@ $$
 
 ```mermaid
 flowchart TD
-n1["读取外表一行"]
-n2["通过内表索引查找匹配记录"]
-n3["输出结果"]
+    n1["读取外表一行"]
+    n2["通过内表索引查找匹配记录"]
+    n3["输出结果"]
     n1 --> n2
     n2 --> n3
 ```
@@ -5843,12 +5833,12 @@ n3["输出结果"]
 
 ```mermaid
 flowchart TD
-n1["表A"]
-n2["构建哈希表"]
-n3["agent_id=1 Record A"]
-n4["agent_id=2 Record B"]
-n5["agent_id=3 Record C"]
-n6["表B 根据关联字段查找"]
+    n1["表A"]
+    n2["构建哈希表"]
+    n3["agent_id=1 Record A"]
+    n4["agent_id=2 Record B"]
+    n5["agent_id=3 Record C"]
+    n6["表B 根据关联字段查找"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -5874,8 +5864,8 @@ Merge Join 利用两个数据集按照连接字段有序排列的特点，通过
 
 ```mermaid
 flowchart TD
-n1["表A：1 2 3 5 7"]
-n2["表B：1 3 4 5 8"]
+    n1["表A：1 2 3 5 7"]
+    n2["表B：1 3 4 5 8"]
     n1 --> n2
 ```
 
@@ -5883,9 +5873,9 @@ n2["表B：1 3 4 5 8"]
 
 ```mermaid
 flowchart TD
-n1["相等 输出匹配结果"]
-n2["左侧较小 移动左指针"]
-n3["右侧较小 移动右指针"]
+    n1["相等 输出匹配结果"]
+    n2["左侧较小 移动左指针"]
+    n3["右侧较小 移动右指针"]
     n1 --> n2
     n2 --> n3
 ```
@@ -5921,11 +5911,11 @@ LIMIT 20 OFFSET 100000;
 
 ```mermaid
 flowchart TD
-n1["第1页："]
-n2["扫描20条 返回20条"]
-n3["深分页："]
-n4["扫描并跳过100000条"]
-n5["返回20条"]
+    n1["第1页："]
+    n2["扫描20条 返回20条"]
+    n3["深分页："]
+    n4["扫描并跳过100000条"]
+    n5["返回20条"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -6136,14 +6126,14 @@ INCLUDE (status);
 
 ```mermaid
 flowchart TD
-n1["tenant_id、agent_id"]
-n2["等值条件定位"]
+    n1["tenant_id、agent_id"]
+    n2["等值条件定位"]
     n1 --> n2
-n3["created_at、id"]
-n4["排序与游标分页"]
+    n3["created_at、id"]
+    n4["排序与游标分页"]
     n3 --> n4
-n5["status"]
-n6["覆盖查询"]
+    n5["status"]
+    n6["覆盖查询"]
     n5 --> n6
 ```
 
@@ -6562,66 +6552,66 @@ Merge Join 利用两个有序数据集，通过类似双指针归并的方式进
 
 ```mermaid
 flowchart TD
-n1["数据库索引与查询优化"]
-n2["索引原理"]
+    n1["数据库索引与查询优化"]
+    n2["索引原理"]
     n1 --> n2
-n3["磁盘I/O与数据页"]
+    n3["磁盘I/O与数据页"]
     n2 --> n3
-n4["B树与B+树"]
+    n4["B树与B+树"]
     n2 --> n4
-n5["索引的读写成本"]
+    n5["索引的读写成本"]
     n2 --> n5
-n6["数据组织"]
+    n6["数据组织"]
     n1 --> n6
-n7["PostgreSQL堆表"]
+    n7["PostgreSQL堆表"]
     n6 --> n7
-n8["InnoDB聚簇索引"]
+    n8["InnoDB聚簇索引"]
     n6 --> n8
-n9["二级索引"]
+    n9["二级索引"]
     n6 --> n9
-n10["回表"]
+    n10["回表"]
     n6 --> n10
-n11["覆盖索引"]
+    n11["覆盖索引"]
     n6 --> n11
-n12["索引设计"]
+    n12["索引设计"]
     n1 --> n12
-n13["单列索引"]
+    n13["单列索引"]
     n12 --> n13
-n14["联合索引"]
+    n14["联合索引"]
     n12 --> n14
-n15["最左前缀原则"]
+    n15["最左前缀原则"]
     n12 --> n15
-n16["GIN倒排索引"]
+    n16["GIN倒排索引"]
     n12 --> n16
-n17["部分索引"]
+    n17["部分索引"]
     n12 --> n17
-n18["表达式索引"]
+    n18["表达式索引"]
     n12 --> n18
-n19["查询执行"]
+    n19["查询执行"]
     n1 --> n19
-n20["查询优化器"]
+    n20["查询优化器"]
     n19 --> n20
-n21["Seq Scan"]
+    n21["Seq Scan"]
     n19 --> n21
-n22["Index Scan"]
+    n22["Index Scan"]
     n19 --> n22
-n23["Index Only Scan"]
+    n23["Index Only Scan"]
     n19 --> n23
-n24["Bitmap Heap Scan"]
+    n24["Bitmap Heap Scan"]
     n19 --> n24
-n25["三种JOIN算法"]
+    n25["三种JOIN算法"]
     n19 --> n25
-n26["性能优化"]
+    n26["性能优化"]
     n1 --> n26
-n27["索引无法有效使用"]
+    n27["索引无法有效使用"]
     n26 --> n27
-n28["EXPLAIN ANALYZE"]
+    n28["EXPLAIN ANALYZE"]
     n26 --> n28
-n29["深分页"]
+    n29["深分页"]
     n26 --> n29
-n30["慢SQL排查"]
+    n30["慢SQL排查"]
     n26 --> n30
-n31["Agent项目索引设计"]
+    n31["Agent项目索引设计"]
     n26 --> n31
 ```
 
@@ -6645,23 +6635,23 @@ n31["Agent项目索引设计"]
 
 ```mermaid
 flowchart TD
-A["读取一个元组版本"] --> B{"xmin 对应事务是否已提交"}
-X["不可见 跳过"]
+    A["读取一个元组版本"] --> B{"xmin 对应事务是否已提交"}
+    B -->|"未提交"| X["不可见 跳过"]
     B -->|"已提交"| C{"xmin 是否早于快照可见边界"}
     C -->|"否 版本太新"| X
     C -->|"是"| D{"xmax 对应事务是否已提交且早于快照边界"}
     D -->|"是 已删除"| X
-V["可见 返回该版本"]
+    D -->|"否"| V["可见 返回该版本"]
 ```
 
 ```mermaid
 flowchart TD
-T["索引值 10 20 30 40"] --> R["记录锁锁定 20 本身"]
-RU["更新 20 被阻塞"]
-G["间隙锁锁定开区间 10 到 20"]
-GI["插入 15 被阻塞 等待"]
-N["Next-Key Lock 锁定 10 到 20 闭区间"]
-NB["既防更新 20 又防插入 15"]
+    T["索引值 10 20 30 40"] --> R["记录锁锁定 20 本身"]
+    R --> RU["更新 20 被阻塞"]
+    T --> G["间隙锁锁定开区间 10 到 20"]
+    G --> GI["插入 15 被阻塞 等待"]
+    T --> N["Next-Key Lock 锁定 10 到 20 闭区间"]
+    N --> NB["既防更新 20 又防插入 15"]
 ```
 
 这是数据库课程中最核心的原理章节，也是 PostgreSQL 和 MySQL 面试的重点。
@@ -6716,17 +6706,13 @@ COMMIT;
 
 ```mermaid
 flowchart TD
-n1["BEGIN"]
-n2["创建评测任务"]
-n3["扣减用户额度"]
-n4["创建任务事件"]
-n5["全部成功 COMMIT"]
-n6["出现错误 ROLLBACK"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    N1["BEGIN"] --> N2["创建评测任务"]
+    N2 --> N3["扣减用户额度"]
+    N3 --> N4["创建任务事件"]
+    N4 -->|全部成功| N5["COMMIT"]
+    N2 -.->|出错| N6["ROLLBACK"]
+    N3 -.->|出错| N6
+    N4 -.->|出错| N6
 ```
 
 这里假设用户额度已经通过可靠的条件更新或约束检查。
@@ -6997,10 +6983,10 @@ PostgreSQL 虽然接受该隔离级别的设置，但实际按照 Read Committed
 
 ```mermaid
 flowchart TD
-n1["事务A开启"]
-n2["第一次SELECT 快照S1"]
-n3["事务B修改数据并提交"]
-n4["第二次SELECT 快照S2"]
+    n1["事务A开启"]
+    n2["第一次SELECT 快照S1"]
+    n3["事务B修改数据并提交"]
+    n4["第二次SELECT 快照S2"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7016,10 +7002,10 @@ n4["第二次SELECT 快照S2"]
 
 ```mermaid
 flowchart TD
-n1["事务A"]
-n2["第一次查询 建立快照S1"]
-n3["事务B修改数据并提交"]
-n4["第二次查询 仍使用S1"]
+    n1["事务A"]
+    n2["第一次查询 建立快照S1"]
+    n3["事务B修改数据并提交"]
+    n4["第二次查询 仍使用S1"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7039,12 +7025,12 @@ PostgreSQL 的 Repeatable Read 基于快照隔离，可以避免脏读、不可�
 
 ```mermaid
 flowchart TD
-n1["实际执行："]
-n2["事务A"]
-n3["事务B"]
-n4["事务C"]
-n5["最终效果等价于："]
-n6["事务A 事务B 事务C"]
+    n1["实际执行："]
+    n2["事务A"]
+    n3["事务B"]
+    n4["事务C"]
+    n5["最终效果等价于："]
+    n6["事务A 事务B 事务C"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7098,10 +7084,10 @@ MVCC（Multi-Version Concurrency Control）是关系型数据库中非常重要�
 
 ```mermaid
 flowchart TD
-n1["事务A：获取写锁，修改数据"]
-n2["事务B：等待事务A释放锁"]
-n3["事务A提交"]
-n4["事务B读取数据"]
+    n1["事务A：获取写锁，修改数据"]
+    n2["事务B：等待事务A释放锁"]
+    n3["事务A提交"]
+    n4["事务B读取数据"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7113,13 +7099,13 @@ MVCC 的解决思路是：**为同一条逻辑记录保留多个数据版本，�
 
 ```mermaid
 flowchart TD
-n1["同一条逻辑记录"]
-n2["版本V1：balance = 1000"]
-n3["版本V2：balance = 800"]
-n4["版本V3：balance = 600"]
-n5["事务A的快照 读取V1"]
-n6["事务B的快照 读取V2"]
-n7["事务C的快照 读取V3"]
+    n1["同一条逻辑记录"]
+    n2["版本V1：balance = 1000"]
+    n3["版本V2：balance = 800"]
+    n4["版本V3：balance = 600"]
+    n5["事务A的快照 读取V1"]
+    n6["事务B的快照 读取V2"]
+    n7["事务C的快照 读取V3"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7134,26 +7120,26 @@ n7["事务C的快照 读取V3"]
 
 ```mermaid
 flowchart TD
-n1["MVCC"]
-n2["数据版本"]
+    n1["MVCC"]
+    n2["数据版本"]
     n1 --> n2
-n3["保存数据修改前后的不同状态"]
+    n3["保存数据修改前后的不同状态"]
     n2 --> n3
-n4["事务标识"]
+    n4["事务标识"]
     n1 --> n4
-n5["识别创建或修改版本的事务"]
+    n5["识别创建或修改版本的事务"]
     n4 --> n5
-n6["Snapshot / Read View"]
+    n6["Snapshot / Read View"]
     n1 --> n6
-n7["描述事务能够看到的数据范围"]
+    n7["描述事务能够看到的数据范围"]
     n6 --> n7
-n8["可见性判断"]
+    n8["可见性判断"]
     n1 --> n8
-n9["选择当前事务应该读取的版本"]
+    n9["选择当前事务应该读取的版本"]
     n8 --> n9
-n10["历史版本清理"]
+    n10["历史版本清理"]
     n1 --> n10
-n11["回收不再被需要的版本"]
+    n11["回收不再被需要的版本"]
     n10 --> n11
 ```
 
@@ -7184,11 +7170,13 @@ PostgreSQL 通常不会直接覆盖原来的元组，而是创建一个新的元
 
 ```mermaid
 flowchart TD
-n1["Heap Table"]
-n2["旧版本："]
-n4["id=1 | balance=1000"]
-n6["新版本："]
-n7["id=1 | balance=800"]
+    n1["Heap Table"]
+    n2["旧版本："]
+    n3["┌ ┐"]
+    n4["id=1 | balance=1000"]
+    n5["└ ┘"]
+    n6["新版本："]
+    n7["id=1 | balance=800"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7231,19 +7219,19 @@ xmax    = 0
 
 ```mermaid
 flowchart TD
-n1["旧版本 V1"]
-n2["balance = 1000"]
+    n1["旧版本 V1"]
+    n2["balance = 1000"]
     n1 --> n2
-n3["xmin = 100"]
+    n3["xmin = 100"]
     n1 --> n3
-n4["xmax = 200"]
+    n4["xmax = 200"]
     n1 --> n4
-n5["新版本 V2"]
-n6["balance = 800"]
+    n5["新版本 V2"]
+    n6["balance = 800"]
     n5 --> n6
-n7["xmin = 200"]
+    n7["xmin = 200"]
     n5 --> n7
-n8["xmax = 0"]
+    n8["xmax = 0"]
     n5 --> n8
 ```
 
@@ -7265,12 +7253,12 @@ n8["xmax = 0"]
 
 ```mermaid
 flowchart TD
-n1["事务100：已提交"]
-n2["事务101：正在运行"]
-n3["事务102：已提交"]
-n4["事务103：正在运行"]
-n5["建立快照"]
-n6["快照记录活跃事务及事务ID边界"]
+    n1["事务100：已提交"]
+    n2["事务101：正在运行"]
+    n3["事务102：已提交"]
+    n4["事务103：正在运行"]
+    n5["建立快照"]
+    n6["快照记录活跃事务及事务ID边界"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7300,8 +7288,8 @@ n6["快照记录活跃事务及事务ID边界"]
 
 ```mermaid
 flowchart TD
-n1["第一次SELECT Snapshot 1 1000"]
-n2["第二次SELECT Snapshot 2 800"]
+    n1["第一次SELECT Snapshot 1 1000"]
+    n2["第二次SELECT Snapshot 2 800"]
     n1 --> n2
 ```
 
@@ -7309,8 +7297,8 @@ n2["第二次SELECT Snapshot 2 800"]
 
 ```mermaid
 flowchart TD
-n1["第一次SELECT Snapshot 1 1000"]
-n2["第二次SELECT Snapshot 1 1000"]
+    n1["第一次SELECT Snapshot 1 1000"]
+    n2["第二次SELECT Snapshot 1 1000"]
     n1 --> n2
 ```
 
@@ -7338,11 +7326,11 @@ PostgreSQL 主要通过 VACUUM 回收这些已经失效的元组空间。
 
 ```mermaid
 flowchart TD
-n1["数据更新"]
-n2["产生新旧版本"]
-n3["旧版本不再被事务需要"]
-n4["VACUUM清理"]
-n5["空间可以重新使用"]
+    n1["数据更新"]
+    n2["产生新旧版本"]
+    n3["旧版本不再被事务需要"]
+    n4["VACUUM清理"]
+    n5["空间可以重新使用"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7393,17 +7381,11 @@ Read View 是 InnoDB 用于一致性读的可见性判断结构。
 
 ```mermaid
 flowchart TD
-n1["当前版本由自己的事务创建？"]
-n2["是 可见"]
-n3["否"]
-n4["根据事务ID边界和活跃事务集合判断"]
-n5["可见 返回当前版本"]
-n6["不可见 沿Undo版本链查找"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    Q1{"当前版本由自己的事务创建？"}
+    Q1 -->|是| V1["可见：返回当前版本"]
+    Q1 -->|否| Q2["根据事务ID边界和活跃事务集合判断"]
+    Q2 -->|可见| V1
+    Q2 -->|不可见| V2["沿 Undo 版本链查找"]
 ```
 
 重点理解 Read View 的作用，不需要背诵源码中的全部判断条件。
@@ -7479,10 +7461,10 @@ MVCC 主要优化读取与写入之间的并发关系，而多个事务同时修
 
 ```mermaid
 flowchart TD
-n1["Agent运行记录"]
-n2["Row 1 Worker A 持有行锁"]
-n3["Row 2 Worker B 持有行锁"]
-n4["Row 3 Worker C 持有行锁"]
+    n1["Agent运行记录"]
+    n2["Row 1 Worker A 持有行锁"]
+    n3["Row 2 Worker B 持有行锁"]
+    n4["Row 3 Worker C 持有行锁"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7635,11 +7617,11 @@ PostgreSQL 中用于 SSI 的谓词锁主要用于冲突检测，而不是像 Inn
 
 ```mermaid
 flowchart TD
-n1["获取锁"]
-n2["读取数据"]
-n3["判断业务条件"]
-n4["修改数据"]
-n5["提交事务并释放锁"]
+    n1["获取锁"]
+    n2["读取数据"]
+    n3["判断业务条件"]
+    n4["修改数据"]
+    n5["提交事务并释放锁"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7701,10 +7683,10 @@ CAS 是比较并交换的思想。
 
 ```mermaid
 flowchart TD
-n1["Expected Value：期望旧值"]
-n2["New Value：准备写入的新值"]
-n3["实际值等于期望值 更新"]
-n4["实际值不等于期望值 放弃或重试"]
+    n1["Expected Value：期望旧值"]
+    n2["New Value：准备写入的新值"]
+    n3["实际值等于期望值 更新"]
+    n4["实际值不等于期望值 放弃或重试"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7734,10 +7716,10 @@ Redis 中的 WATCH、Java 中的原子变量以及 PostgreSQL 中的条件 UPDAT
 
 ```mermaid
 flowchart TD
-n1["事务A持有资源1"]
-n2["等待资源2"]
-n3["事务B持有资源2"]
-n4["等待资源1"]
+    n1["事务A持有资源1"]
+    n2["等待资源2"]
+    n3["事务B持有资源2"]
+    n4["等待资源1"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7882,11 +7864,11 @@ with db.transaction():
 
 ```mermaid
 flowchart TD
-n1["短事务1：领取任务并提交"]
-n2["调用LLM和工具"]
-n3["不持有数据库事务"]
-n4["短事务2：校验执行资格"]
-n5["保存结果并提交"]
+    n1["短事务1：领取任务并提交"]
+    n2["调用LLM和工具"]
+    n3["不持有数据库事务"]
+    n4["短事务2：校验执行资格"]
+    n5["保存结果并提交"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -7923,8 +7905,8 @@ RETURNING quota;
 
 ```mermaid
 flowchart TD
-n1["额度充足 扣减成功并返回剩余额度"]
-n2["额度不足 不修改数据，返回空结果"]
+    n1["额度充足 扣减成功并返回剩余额度"]
+    n2["额度不足 不修改数据，返回空结果"]
     n1 --> n2
 ```
 
@@ -7997,9 +7979,9 @@ Worker A 锁定 Task 001 后，Worker B 也尝试获取第一个任务。
 
 ```mermaid
 flowchart TD
-n1["Worker A Task 001 执行"]
-n2["Worker B Task 001 等待"]
-n3["Task 002、Task 003仍然空闲"]
+    n1["Worker A Task 001 执行"]
+    n2["Worker B Task 001 等待"]
+    n3["Task 002、Task 003仍然空闲"]
     n1 --> n2
     n2 --> n3
 ```
@@ -8023,10 +8005,10 @@ FOR UPDATE SKIP LOCKED;
 
 ```mermaid
 flowchart TD
-n1["任务队列"]
-n2["Task 001 Worker A 已锁定"]
-n3["Task 002 Worker B 跳过001，领取002"]
-n4["Task 003 Worker C 跳过前两项，领取003"]
+    n1["任务队列"]
+    n2["Task 001 Worker A 已锁定"]
+    n3["Task 002 Worker B 跳过001，领取002"]
+    n4["Task 003 Worker C 跳过前两项，领取003"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8106,9 +8088,9 @@ Worker执行
 
 ```mermaid
 flowchart TD
-n1["Worker A 领取任务"]
-n2["任务状态：running"]
-n3["× Worker A宕机"]
+    n1["Worker A 领取任务"]
+    n2["任务状态：running"]
+    n3["× Worker A宕机"]
     n1 --> n2
     n2 --> n3
 ```
@@ -8186,15 +8168,15 @@ RETURNING id;
 
 ```mermaid
 flowchart TD
-n1["Worker A 领取任务"]
-n2["fence = 101"]
-n3["× 发生故障，租约到期"]
-n4["Worker B 重新领取"]
-n5["fence = 102"]
-n6["Worker B 执行成功"]
-n7["Worker A 恢复并尝试提交"]
-n8["数据库检查 fence = 101"]
-n9["拒绝旧执行者的写入"]
+    n1["Worker A 领取任务"]
+    n2["fence = 101"]
+    n3["× 发生故障，租约到期"]
+    n4["Worker B 重新领取"]
+    n5["fence = 102"]
+    n6["Worker B 执行成功"]
+    n7["Worker A 恢复并尝试提交"]
+    n8["数据库检查 fence = 101"]
+    n9["拒绝旧执行者的写入"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8215,10 +8197,10 @@ n9["拒绝旧执行者的写入"]
 
 ```mermaid
 flowchart TD
-n1["数据库事务"]
-n2["调用外部工单API"]
-n3["保存调用结果"]
-n4["提交事务"]
+    n1["数据库事务"]
+    n2["调用外部工单API"]
+    n3["保存调用结果"]
+    n4["提交事务"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8654,24 +8636,24 @@ PostgreSQL 默认的数据页大小为 8KB，MySQL InnoDB 默认是 16KB。
 
 ```mermaid
 flowchart TD
-n1["Database"]
-n2["Table A"]
+    n1["Database"]
+    n2["Table A"]
     n1 --> n2
-n3["Page 0"]
+    n3["Page 0"]
     n2 --> n3
-n4["Tuple 1"]
+    n4["Tuple 1"]
     n3 --> n4
-n5["Tuple 2"]
+    n5["Tuple 2"]
     n3 --> n5
-n6["Tuple 3"]
+    n6["Tuple 3"]
     n3 --> n6
-n7["Page 1"]
+    n7["Page 1"]
     n2 --> n7
-n8["Tuple 4"]
+    n8["Tuple 4"]
     n7 --> n8
-n9["Tuple 5"]
+    n9["Tuple 5"]
     n7 --> n9
-n10["Table B"]
+    n10["Table B"]
     n1 --> n10
 ```
 
@@ -8746,12 +8728,12 @@ PostgreSQL 称为 **Shared Buffers（共享缓冲区）**，MySQL InnoDB 称为 
 
 ```mermaid
 flowchart TD
-n1["SQL 查询"]
-n2["数据库共享缓冲区"]
-n3["命中 直接读取内存数据页"]
-n4["未命中"]
-n5["操作系统 Page Cache"]
-n6["磁盘"]
+    n1["SQL 查询"]
+    n2["数据库共享缓冲区"]
+    n3["命中 直接读取内存数据页"]
+    n4["未命中"]
+    n5["操作系统 Page Cache"]
+    n6["磁盘"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8812,14 +8794,14 @@ WHERE id = 1;
 
 ```mermaid
 flowchart TD
-n1["执行 UPDATE"]
-n2["修改 Shared Buffers 中的数据页"]
-n3["生成 WAL 日志"]
-n4["COMMIT"]
-n5["WAL 持久化"]
-n6["返回提交成功"]
-n7["修改后的数据页"]
-n8["后续由数据库刷入磁盘"]
+    n1["执行 UPDATE"]
+    n2["修改 Shared Buffers 中的数据页"]
+    n3["生成 WAL 日志"]
+    n4["COMMIT"]
+    n5["WAL 持久化"]
+    n6["返回提交成功"]
+    n7["修改后的数据页"]
+    n8["后续由数据库刷入磁盘"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8837,9 +8819,9 @@ n8["后续由数据库刷入磁盘"]
 
 ```mermaid
 flowchart TD
-n1["修改数据A Page 10"]
-n2["修改数据B Page 500"]
-n3["修改数据C Page 1024"]
+    n1["修改数据A Page 10"]
+    n2["修改数据B Page 500"]
+    n3["修改数据C Page 1024"]
     n1 --> n2
     n2 --> n3
 ```
@@ -8850,9 +8832,9 @@ WAL 则主要按照顺序追加日志：
 
 ```mermaid
 flowchart TD
-n1["WAL文件："]
-n2["[修改A][修改B][修改C][COMMIT]"]
-n3["顺序追加"]
+    n1["WAL文件："]
+    n2["[修改A][修改B][修改C][COMMIT]"]
+    n3["顺序追加"]
     n1 --> n2
     n2 --> n3
 ```
@@ -8880,11 +8862,11 @@ WAL 日志：已经持久化 ✓
 
 ```mermaid
 flowchart TD
-n1["数据库启动"]
-n2["找到恢复起点"]
-n3["读取并重放WAL"]
-n4["恢复数据页"]
-n5["数据库达到一致状态"]
+    n1["数据库启动"]
+    n2["找到恢复起点"]
+    n3["读取并重放WAL"]
+    n4["恢复数据页"]
+    n5["数据库达到一致状态"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8909,9 +8891,9 @@ LSN（Log Sequence Number）用于标识 WAL 流中的位置。
 
 ```mermaid
 flowchart TD
-n1["WAL Stream"]
-n2["[Record A][Record B][Record C][Record D]"]
-n3["LSN 1 LSN 3"]
+    n1["WAL Stream"]
+    n2["[Record A][Record B][Record C][Record D]"]
+    n3["LSN 1 LSN 3"]
     n1 --> n2
     n2 --> n3
 ```
@@ -8938,10 +8920,10 @@ LSN 经常用于数据库恢复、复制进度和 CDC 消费进度管理。
 
 ```mermaid
 flowchart TD
-n1["WAL时间线"]
-n2["修改A 修改B 修改C 修改D 修改E"]
-n3["Checkpoint"]
-n4["后续恢复范围"]
+    n1["WAL时间线"]
+    n2["修改A 修改B 修改C 修改D 修改E"]
+    n3["Checkpoint"]
+    n4["后续恢复范围"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -8974,14 +8956,14 @@ PostgreSQL 通过 `checkpoint_timeout`、`max_wal_size`、`checkpoint_completion
 
 ```mermaid
 flowchart TD
-n1["WAL"]
-n2["保证数据库修改能够被恢复"]
+    n1["WAL"]
+    n2["保证数据库修改能够被恢复"]
     n1 --> n2
-n3["Checkpoint"]
-n4["将恢复所需的日志范围控制在合理大小"]
+    n3["Checkpoint"]
+    n4["将恢复所需的日志范围控制在合理大小"]
     n3 --> n4
-n5["Shared Buffers"]
-n6["提高数据页访问与修改效率"]
+    n5["Shared Buffers"]
+    n6["提高数据页访问与修改效率"]
     n5 --> n6
 ```
 
@@ -8999,11 +8981,11 @@ Redo Log 属于 InnoDB 存储引擎，主要用于崩溃恢复。
 
 ```mermaid
 flowchart TD
-n1["更新数据"]
-n2["修改Buffer Pool"]
-n3["记录Redo Log"]
-n4["事务提交"]
-n5["后续写入磁盘数据页"]
+    n1["更新数据"]
+    n2["修改Buffer Pool"]
+    n3["记录Redo Log"]
+    n4["事务提交"]
+    n5["后续写入磁盘数据页"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9025,9 +9007,9 @@ Undo Log 主要承担两个功能：
 
 ```mermaid
 flowchart TD
-n1["初始余额：1000"]
-n2["事务执行 UPDATE 800"]
-n3["Undo Log 保存恢复旧版本所需的信息"]
+    n1["初始余额：1000"]
+    n2["事务执行 UPDATE 800"]
+    n3["Undo Log 保存恢复旧版本所需的信息"]
     n1 --> n2
     n2 --> n3
 ```
@@ -9036,9 +9018,9 @@ n3["Undo Log 保存恢复旧版本所需的信息"]
 
 ```mermaid
 flowchart TD
-n1["ROLLBACK"]
-n2["根据Undo信息恢复"]
-n3["余额恢复为1000"]
+    n1["ROLLBACK"]
+    n2["根据Undo信息恢复"]
+    n3["余额恢复为1000"]
     n1 --> n2
     n2 --> n3
 ```
@@ -9055,14 +9037,14 @@ Binlog 属于 MySQL Server 层，主要用于记录数据库变化事件。
 
 ```mermaid
 flowchart TD
-n1["Binlog"]
-n2["主从复制"]
+    n1["Binlog"]
+    n2["主从复制"]
     n1 --> n2
-n3["增量数据恢复"]
+    n3["增量数据恢复"]
     n1 --> n3
-n4["CDC 数据变更捕获"]
+    n4["CDC 数据变更捕获"]
     n1 --> n4
-n5["数据同步"]
+    n5["数据同步"]
     n1 --> n5
 ```
 
@@ -9126,9 +9108,9 @@ WHERE id = 1;
 
 ```mermaid
 flowchart TD
-n1["Redo Log 提交成功"]
-n2["× 数据库宕机"]
-n3["Binlog 尚未写入"]
+    n1["Redo Log 提交成功"]
+    n2["× 数据库宕机"]
+    n3["Binlog 尚未写入"]
     n1 --> n2
     n2 --> n3
 ```
@@ -9143,11 +9125,11 @@ MySQL 通过内部两阶段提交机制协调 InnoDB 和 Binlog。
 
 ```mermaid
 flowchart TD
-n1["事务执行"]
-n2["Redo Log：PREPARE"]
-n3["写入并按配置持久化 Binlog"]
-n4["Redo Log：COMMIT"]
-n5["事务完成"]
+    n1["事务执行"]
+    n2["Redo Log：PREPARE"]
+    n3["写入并按配置持久化 Binlog"]
+    n4["Redo Log：COMMIT"]
+    n5["事务完成"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9181,9 +9163,9 @@ PostgreSQL 更新数据时通常会生成新的元组版本。
 
 ```mermaid
 flowchart TD
-n1["V1：pending"]
-n2["V2：running"]
-n3["V3：succeeded"]
+    n1["V1：pending"]
+    n2["V2：running"]
+    n3["V3：succeeded"]
     n1 --> n2
     n2 --> n3
 ```
@@ -9244,10 +9226,11 @@ PostgreSQL 提供 Autovacuum 机制，根据数据修改情况和事务 ID 使�
 
 ```mermaid
 flowchart TD
-n1["大量 INSERT / UPDATE / DELETE"]
-n2["Autovacuum 检查"]
-n4["VACUUM ANALYZE"]
-n5["清理旧版本 更新统计信息"]
+    n1["大量 INSERT / UPDATE / DELETE"]
+    n2["Autovacuum 检查"]
+    n3["┌ ┴ ┐"]
+    n4["VACUUM ANALYZE"]
+    n5["清理旧版本 更新统计信息"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9296,11 +9279,11 @@ WHERE id = 1001;
 
 ```mermaid
 flowchart TD
-n1["普通更新："]
-n2["旧元组 新元组"]
-n3["维护索引"]
-n4["HOT更新："]
-n5["索引 原位置 同页新版本"]
+    n1["普通更新："]
+    n2["旧元组 新元组"]
+    n3["维护索引"]
+    n4["HOT更新："]
+    n5["索引 原位置 同页新版本"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9359,10 +9342,10 @@ Redis 主要使用事件驱动的网络模型，而 PostgreSQL 传统上采用�
 
 ```mermaid
 flowchart TD
-n1["FastAPI 客户端A Backend Process A"]
-n2["FastAPI 客户端B Backend Process B"]
-n3["FastAPI 客户端C Backend Process C"]
-n4["Shared Buffers"]
+    n1["FastAPI 客户端A Backend Process A"]
+    n2["FastAPI 客户端B Backend Process B"]
+    n3["FastAPI 客户端C Backend Process C"]
+    n4["Shared Buffers"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9390,9 +9373,9 @@ n4["Shared Buffers"]
 
 ```mermaid
 flowchart TD
-n1["1000个HTTP请求"]
-n2["数据库连接池：20个连接"]
-n3["PostgreSQL：处理数据库操作"]
+    n1["1000个HTTP请求"]
+    n2["数据库连接池：20个连接"]
+    n3["PostgreSQL：处理数据库操作"]
     n1 --> n2
     n2 --> n3
 ```
@@ -9440,10 +9423,10 @@ PostgreSQL 可以通过流式传输 WAL，将主库的数据变化同步到备�
 
 ```mermaid
 flowchart TD
-n1["主库执行事务"]
-n2["本地WAL持久化"]
-n3["返回提交成功"]
-n4["异步同步至从库"]
+    n1["主库执行事务"]
+    n2["本地WAL持久化"]
+    n3["返回提交成功"]
+    n4["异步同步至从库"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9455,10 +9438,10 @@ n4["异步同步至从库"]
 
 ```mermaid
 flowchart TD
-n1["主库执行事务"]
-n2["本地WAL持久化"]
-n3["等待指定从库确认"]
-n4["返回提交成功"]
+    n1["主库执行事务"]
+    n2["本地WAL持久化"]
+    n3["等待指定从库确认"]
+    n4["返回提交成功"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9496,12 +9479,12 @@ PostgreSQL 可以控制提交时等待的持久化或复制程度。
 
 ```mermaid
 flowchart TD
-n1["用户创建Agent"]
-n2["主库提交成功"]
-n3["用户立即查询Agent列表"]
-n4["请求被发送至从库"]
-n5["从库尚未完成复制"]
-n6["新Agent暂时不可见"]
+    n1["用户创建Agent"]
+    n2["主库提交成功"]
+    n3["用户立即查询Agent列表"]
+    n4["请求被发送至从库"]
+    n5["从库尚未完成复制"]
+    n6["新Agent暂时不可见"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9526,11 +9509,11 @@ n6["新Agent暂时不可见"]
 
 ```mermaid
 flowchart TD
-n1["物理复制："]
-n2["Primary WAL记录 Standby"]
-n3["逻辑复制："]
-n4["Primary 逻辑解码 INSERT / UPDATE / DELETE事件"]
-n5["目标数据库或系统"]
+    n1["物理复制："]
+    n2["Primary WAL记录 Standby"]
+    n3["逻辑复制："]
+    n4["Primary 逻辑解码 INSERT / UPDATE / DELETE事件"]
+    n5["目标数据库或系统"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9552,14 +9535,14 @@ CDC（Change Data Capture，变更数据捕获）用于将数据库中的数据�
 
 ```mermaid
 flowchart TD
-n1["PostgreSQL"]
-n2["WAL"]
-n3["逻辑解码"]
-n4["CDC Connector"]
-n5["Kafka"]
-n6["搜索引擎"]
-n7["数据仓库"]
-n8["缓存失效服务"]
+    n1["PostgreSQL"]
+    n2["WAL"]
+    n3["逻辑解码"]
+    n4["CDC Connector"]
+    n5["Kafka"]
+    n6["搜索引擎"]
+    n7["数据仓库"]
+    n8["缓存失效服务"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9573,10 +9556,10 @@ n8["缓存失效服务"]
 
 ```mermaid
 flowchart TD
-n1["修改数据库中的Agent配置"]
-n2["数据库产生变更日志"]
-n3["CDC 捕获变更"]
-n4["Redis 删除对应配置缓存"]
+    n1["修改数据库中的Agent配置"]
+    n2["数据库产生变更日志"]
+    n3["CDC 捕获变更"]
+    n4["Redis 删除对应配置缓存"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9682,13 +9665,13 @@ PITR 是数据库灾难恢复中非常重要的能力，需要基础物理备份
 
 ```mermaid
 flowchart TD
-n1["正常状态："]
-n2["FastAPI Primary A"]
-n3["Standby B"]
-n4["故障状态："]
-n5["FastAPI Primary A ×"]
-n6["Standby B 提升为主库"]
-n7["FastAPI Primary B"]
+    n1["正常状态："]
+    n2["FastAPI Primary A"]
+    n3["Standby B"]
+    n4["故障状态："]
+    n5["FastAPI Primary A ×"]
+    n6["Standby B 提升为主库"]
+    n7["FastAPI Primary B"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9736,14 +9719,14 @@ PostgreSQL 支持将一张逻辑表拆分为多个物理分区。
 
 ```mermaid
 flowchart TD
-n1["agent_events"]
-n2["agent_events_2026_10"]
+    n1["agent_events"]
+    n2["agent_events_2026_10"]
     n1 --> n2
-n3["agent_events_2026_11"]
+    n3["agent_events_2026_11"]
     n1 --> n3
-n4["agent_events_2026_12"]
+    n4["agent_events_2026_12"]
     n1 --> n4
-n5["agent_events_2027_01"]
+    n5["agent_events_2027_01"]
     n1 --> n5
 ```
 
@@ -9771,9 +9754,9 @@ TO ('2027-01-01 00:00:00+08');
 
 ```mermaid
 flowchart TD
-n1["查询2026年12月日志"]
-n2["分区裁剪"]
-n3["只访问 agent_events_2026_12"]
+    n1["查询2026年12月日志"]
+    n2["分区裁剪"]
+    n3["只访问 agent_events_2026_12"]
     n1 --> n2
     n2 --> n3
 ```
@@ -9842,10 +9825,10 @@ progress = 100
 
 ```mermaid
 flowchart TD
-n1["Agent Worker"]
-n2["实时进度 Redis Hash"]
-n3["关键阶段变化 PostgreSQL"]
-n4["最终结果与证据 PostgreSQL"]
+    n1["Agent Worker"]
+    n2["实时进度 Redis Hash"]
+    n3["关键阶段变化 PostgreSQL"]
+    n4["最终结果与证据 PostgreSQL"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -9863,8 +9846,8 @@ n4["最终结果与证据 PostgreSQL"]
 
 ```mermaid
 flowchart TD
-n1["INSERT COMMIT"]
-n2["..."]
+    n1["INSERT COMMIT"]
+    n2["..."]
     n1 --> n2
 ```
 
@@ -10092,68 +10075,68 @@ PITR 是时间点恢复，通过加载基础物理备份并重放连续归档的
 
 ```mermaid
 flowchart TD
-n1["数据库存储、日志与高可用"]
-n2["存储机制"]
+    n1["数据库存储、日志与高可用"]
+    n2["存储机制"]
     n1 --> n2
-n3["Page / Tuple"]
+    n3["Page / Tuple"]
     n2 --> n3
-n4["Heap Table"]
+    n4["Heap Table"]
     n2 --> n4
-n5["TOAST"]
+    n5["TOAST"]
     n2 --> n5
-n6["Shared Buffers"]
+    n6["Shared Buffers"]
     n2 --> n6
-n7["Dirty Page"]
+    n7["Dirty Page"]
     n2 --> n7
-n8["日志机制"]
+    n8["日志机制"]
     n1 --> n8
-n9["PostgreSQL WAL"]
+    n9["PostgreSQL WAL"]
     n8 --> n9
-n10["Checkpoint"]
+    n10["Checkpoint"]
     n8 --> n10
-n11["MySQL Redo Log"]
+    n11["MySQL Redo Log"]
     n8 --> n11
-n12["Undo Log"]
+    n12["Undo Log"]
     n8 --> n12
-n13["Binlog"]
+    n13["Binlog"]
     n8 --> n13
-n14["两阶段提交"]
+    n14["两阶段提交"]
     n8 --> n14
-n15["数据维护"]
+    n15["数据维护"]
     n1 --> n15
-n16["VACUUM"]
+    n16["VACUUM"]
     n15 --> n16
-n17["Autovacuum"]
+    n17["Autovacuum"]
     n15 --> n17
-n18["ANALYZE"]
+    n18["ANALYZE"]
     n15 --> n18
-n19["HOT Update"]
+    n19["HOT Update"]
     n15 --> n19
-n20["表膨胀"]
+    n20["表膨胀"]
     n15 --> n20
-n21["数据复制"]
+    n21["数据复制"]
     n1 --> n21
-n22["物理流复制"]
+    n22["物理流复制"]
     n21 --> n22
-n23["同步 / 异步复制"]
+    n23["同步 / 异步复制"]
     n21 --> n23
-n24["读写分离"]
+    n24["读写分离"]
     n21 --> n24
-n25["逻辑复制"]
+    n25["逻辑复制"]
     n21 --> n25
-n26["CDC"]
+    n26["CDC"]
     n21 --> n26
-n27["可靠性与扩展"]
+    n27["可靠性与扩展"]
     n1 --> n27
-n28["逻辑备份 / 物理备份"]
+    n28["逻辑备份 / 物理备份"]
     n27 --> n28
-n29["PITR"]
+    n29["PITR"]
     n27 --> n29
-n30["高可用"]
+    n30["高可用"]
     n27 --> n30
-n31["RPO / RTO"]
+    n31["RPO / RTO"]
     n27 --> n31
-n32["分区与分库分表"]
+    n32["分区与分库分表"]
     n27 --> n32
 ```
 
@@ -10185,13 +10168,13 @@ n32["分区与分库分表"]
 
 ```mermaid
 flowchart TD
-App["FastAPI 应用进程"] --> Engine["Engine 应用级单例"]
-Pool["连接池 pool_size 加 max_overflow"]
-C1["连接 1"]
-C2["连接 2"]
-Req["每个请求"] --> Session["独立 Session"]
+    App["FastAPI 应用进程"] --> Engine["Engine 应用级单例"]
+    Engine --> Pool["连接池 pool_size 加 max_overflow"]
+    Pool --> C1["连接 1"]
+    Pool --> C2["连接 2"]
+    Req["每个请求"] --> Session["独立 Session"]
     Session --> Pool
-Tx["begin flush commit rollback"]
+    Session --> Tx["begin flush commit rollback"]
     Tx --> C1
 ```
 
@@ -10222,11 +10205,11 @@ Tx["begin flush commit rollback"]
 
 ```mermaid
 flowchart TD
-n1["FastAPI"]
-n2["Service 业务逻辑"]
-n3["SQLAlchemy"]
-n4["数据库驱动 psycopg / asyncpg"]
-n5["PostgreSQL"]
+    n1["FastAPI"]
+    n2["Service 业务逻辑"]
+    n3["SQLAlchemy"]
+    n4["数据库驱动 psycopg / asyncpg"]
+    n5["PostgreSQL"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -10352,26 +10335,26 @@ SQLAlchemy 实际上包含两个主要层次。
 
 ```mermaid
 flowchart TD
-n1["SQLAlchemy"]
-n2["ORM"]
+    n1["SQLAlchemy"]
+    n2["ORM"]
     n1 --> n2
-n3["Python对象映射"]
+    n3["Python对象映射"]
     n2 --> n3
-n4["对象关系管理"]
+    n4["对象关系管理"]
     n2 --> n4
-n5["Session"]
+    n5["Session"]
     n2 --> n5
-n6["Core"]
+    n6["Core"]
     n1 --> n6
-n7["SQL表达式构建"]
+    n7["SQL表达式构建"]
     n6 --> n7
-n8["Table / Column"]
+    n8["Table / Column"]
     n6 --> n8
-n9["Engine / Connection"]
+    n9["Engine / Connection"]
     n6 --> n9
-n10["数据库驱动"]
+    n10["数据库驱动"]
     n1 --> n10
-n11["PostgreSQL / MySQL"]
+    n11["PostgreSQL / MySQL"]
     n10 --> n11
 ```
 
@@ -10445,11 +10428,11 @@ postgresql+psycopg://user:password@localhost:5432/agenthub
 
 ```mermaid
 flowchart TD
-n1["postgresql 数据库类型"]
-n2["psycopg 数据库驱动"]
-n3["localhost 数据库地址"]
-n4["5432 数据库端口"]
-n5["agenthub 数据库名称"]
+    n1["postgresql 数据库类型"]
+    n2["psycopg 数据库驱动"]
+    n3["localhost 数据库地址"]
+    n4["5432 数据库端口"]
+    n5["agenthub 数据库名称"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -10544,22 +10527,22 @@ with SessionLocal() as session:
 
 ```mermaid
 flowchart TD
-n1["Engine（应用级）"]
-n2["Connection Pool"]
+    n1["Engine（应用级）"]
+    n2["Connection Pool"]
     n1 --> n2
-n3["数据库连接1"]
+    n3["数据库连接1"]
     n2 --> n3
-n4["数据库连接2"]
+    n4["数据库连接2"]
     n2 --> n4
-n5["数据库连接3"]
+    n5["数据库连接3"]
     n2 --> n5
-n6["Session Factory"]
+    n6["Session Factory"]
     n1 --> n6
-n7["Session A（请求A）"]
+    n7["Session A（请求A）"]
     n6 --> n7
-n8["Session B（请求B）"]
+    n8["Session B（请求B）"]
     n6 --> n8
-n9["Session C（请求C）"]
+    n9["Session C（请求C）"]
     n6 --> n9
 ```
 
@@ -10961,14 +10944,14 @@ session.refresh(agent)
 
 ```mermaid
 flowchart TD
-n1["agent = Agent(...)"]
-n2["session.add(agent)"]
-n3["对象进入Session管理"]
-n4["session.flush()"]
-n5["INSERT已发送到PostgreSQL"]
-n6["事务尚未提交"]
-n7["session.commit()"]
-n8["数据库事务正式提交"]
+    n1["agent = Agent(...)"]
+    n2["session.add(agent)"]
+    n3["对象进入Session管理"]
+    n4["session.flush()"]
+    n5["INSERT已发送到PostgreSQL"]
+    n6["事务尚未提交"]
+    n7["session.commit()"]
+    n8["数据库事务正式提交"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -11070,11 +11053,11 @@ session.commit()
 
 ```mermaid
 flowchart TD
-n1["Unit of Work"]
-n2["INSERT 新对象"]
-n3["UPDATE 已修改对象"]
-n4["DELETE 已删除对象"]
-n5["根据关联关系组织执行顺序"]
+    n1["Unit of Work"]
+    n2["INSERT 新对象"]
+    n3["UPDATE 已修改对象"]
+    n4["DELETE 已删除对象"]
+    n5["根据关联关系组织执行顺序"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -11134,10 +11117,10 @@ with SessionLocal.begin() as session:
 
 ```mermaid
 flowchart TD
-n1["进入上下文 创建Session和事务"]
-n2["正常退出 commit"]
-n3["发生异常 rollback"]
-n4["最后 close"]
+    n1["进入上下文 创建Session和事务"]
+    n2["正常退出 commit"]
+    n3["发生异常 rollback"]
+    n4["最后 close"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -11282,14 +11265,14 @@ async def create_agent(name):
 
 ```mermaid
 flowchart TD
-n1["同步模式："]
-n2["线程A 查询数据库 阻塞等待 获得结果"]
-n3["异步模式："]
-n4["协程A 查询数据库 await等待"]
-n5["执行协程B"]
-n6["执行协程C"]
-n7["数据库返回结果"]
-n8["恢复协程A"]
+    n1["同步模式："]
+    n2["线程A 查询数据库 阻塞等待 获得结果"]
+    n3["异步模式："]
+    n4["协程A 查询数据库 await等待"]
+    n5["执行协程B"]
+    n6["执行协程C"]
+    n7["数据库返回结果"]
+    n8["恢复协程A"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -11421,13 +11404,13 @@ async def get_agent(
 
 ```mermaid
 flowchart TD
-n1["HTTP Request"]
-n2["Depends(get_db)"]
-n3["创建AsyncSession"]
-n4["执行数据库操作"]
-n5["返回结果"]
-n6["依赖函数清理Session"]
-n7["归还数据库连接"]
+    n1["HTTP Request"]
+    n2["Depends(get_db)"]
+    n3["创建AsyncSession"]
+    n4["执行数据库操作"]
+    n5["返回结果"]
+    n6["依赖函数清理Session"]
+    n7["归还数据库连接"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -11505,14 +11488,14 @@ async def create_agent(
 
 ```mermaid
 flowchart TD
-n1["AgentCreate"]
-n2["用户创建Agent时提交的字段"]
+    n1["AgentCreate"]
+    n2["用户创建Agent时提交的字段"]
     n1 --> n2
-n3["Agent"]
-n4["数据库中的完整Agent实体"]
+    n3["Agent"]
+    n4["数据库中的完整Agent实体"]
     n3 --> n4
-n5["AgentRead"]
-n6["API允许向客户端返回的字段"]
+    n5["AgentRead"]
+    n6["API允许向客户端返回的字段"]
     n5 --> n6
 ```
 
@@ -11536,11 +11519,11 @@ Agent 项目经常使用 SSE 或 StreamingResponse 实现流式输出。
 
 ```mermaid
 flowchart TD
-n1["读取Agent配置"]
-n2["结束数据库访问"]
-n3["调用LLM"]
-n4["持续流式输出Token"]
-n5["独立短事务保存最终结果"]
+    n1["读取Agent配置"]
+    n2["结束数据库访问"]
+    n3["调用LLM"]
+    n4["持续流式输出Token"]
+    n5["独立短事务保存最终结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -11561,11 +11544,11 @@ n5["独立短事务保存最终结果"]
 
 ```mermaid
 flowchart TD
-n1["HTTP请求"]
-n2["建立TCP连接"]
-n3["数据库身份认证"]
-n4["执行SQL"]
-n5["关闭连接"]
+    n1["HTTP请求"]
+    n2["建立TCP连接"]
+    n3["数据库身份认证"]
+    n4["执行SQL"]
+    n5["关闭连接"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -11641,9 +11624,9 @@ $$
 
 ```mermaid
 flowchart TD
-n1["前15个任务 获取连接"]
-n2["剩余85个任务 等待连接释放"]
-n3["超过pool_timeout 连接池超时异常"]
+    n1["前15个任务 获取连接"]
+    n2["剩余85个任务 等待连接释放"]
+    n3["超过pool_timeout 连接池超时异常"]
     n1 --> n2
     n2 --> n3
 ```
@@ -11667,11 +11650,11 @@ PgBouncer 是 PostgreSQL 专用的轻量级连接池代理。
 
 ```mermaid
 flowchart TD
-n1["多个FastAPI实例"]
-n2["多个Celery Worker"]
-n3["PgBouncer"]
-n4["有限数量的数据库连接"]
-n5["PostgreSQL"]
+    n1["多个FastAPI实例"]
+    n2["多个Celery Worker"]
+    n3["PgBouncer"]
+    n4["有限数量的数据库连接"]
+    n5["PostgreSQL"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -11762,20 +11745,20 @@ alembic init -t async alembic
 
 ```mermaid
 flowchart TD
-n1["project/"]
-n2["app/"]
+    n1["project/"]
+    n2["app/"]
     n1 --> n2
-n3["models/"]
+    n3["models/"]
     n2 --> n3
-n4["database.py"]
+    n4["database.py"]
     n2 --> n4
-n5["alembic/"]
+    n5["alembic/"]
     n1 --> n5
-n6["env.py"]
+    n6["env.py"]
     n5 --> n6
-n7["versions/"]
+    n7["versions/"]
     n5 --> n7
-n8["alembic.ini"]
+    n8["alembic.ini"]
     n1 --> n8
 ```
 
@@ -11838,8 +11821,8 @@ Alembic 通过 revision 以及 down_revision 维护迁移版本之间的依赖�
 
 ```mermaid
 flowchart TD
-n1["Initial Revision 001 Revision 002 Revision 003"]
-n2["HEAD"]
+    n1["Initial Revision 001 Revision 002 Revision 003"]
+    n2["HEAD"]
     n1 --> n2
 ```
 
@@ -11884,12 +11867,12 @@ Base.metadata.create_all(engine)
 
 ```mermaid
 flowchart TD
-n1["第一步：新增允许NULL的字段"]
-n2["第二步：部署兼容新旧结构的代码"]
-n3["第三步：分批回填历史数据"]
-n4["第四步：验证数据完整性"]
-n5["第五步：增加NOT NULL约束"]
-n6["第六步：清理旧字段或旧逻辑"]
+    n1["第一步：新增允许NULL的字段"]
+    n2["第二步：部署兼容新旧结构的代码"]
+    n3["第三步：分批回填历史数据"]
+    n4["第四步：验证数据完整性"]
+    n5["第五步：增加NOT NULL约束"]
+    n6["第六步：清理旧字段或旧逻辑"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -12305,35 +12288,35 @@ async with session.begin():
 
 ```mermaid
 flowchart TD
-n1["app/"]
-n2["api/"]
+    n1["app/"]
+    n2["api/"]
     n1 --> n2
-n3["agents.py # HTTP接口"]
+    n3["agents.py # HTTP接口"]
     n2 --> n3
-n4["schemas/"]
+    n4["schemas/"]
     n1 --> n4
-n5["agent.py # Pydantic模型"]
+    n5["agent.py # Pydantic模型"]
     n4 --> n5
-n6["models/"]
+    n6["models/"]
     n1 --> n6
-n7["agent.py # SQLAlchemy模型"]
+    n7["agent.py # SQLAlchemy模型"]
     n6 --> n7
-n8["repositories/"]
+    n8["repositories/"]
     n1 --> n8
-n9["agent.py # 数据访问"]
+    n9["agent.py # 数据访问"]
     n8 --> n9
-n10["services/"]
+    n10["services/"]
     n1 --> n10
-n11["agent.py # 业务逻辑"]
+    n11["agent.py # 业务逻辑"]
     n10 --> n11
-n12["workers/"]
+    n12["workers/"]
     n1 --> n12
-n13["evaluation.py # 后台任务"]
+    n13["evaluation.py # 后台任务"]
     n12 --> n13
-n14["database.py # Engine和Session"]
+    n14["database.py # Engine和Session"]
     n1 --> n14
-n15["alembic/"]
-n16["versions/ # 数据库迁移"]
+    n15["alembic/"]
+    n16["versions/ # 数据库迁移"]
     n15 --> n16
 ```
 
@@ -12426,9 +12409,9 @@ Router 只需要接收请求并调用业务服务。
 
 ```mermaid
 flowchart TD
-n1["创建Agent"]
-n2["创建默认配置"]
-n3["创建工具关联"]
+    n1["创建Agent"]
+    n2["创建默认配置"]
+    n3["创建工具关联"]
     n1 --> n2
     n2 --> n3
 ```
@@ -12437,14 +12420,14 @@ n3["创建工具关联"]
 
 ```mermaid
 flowchart TD
-n1["AgentRepository.create()"]
-n2["COMMIT成功"]
+    n1["AgentRepository.create()"]
+    n2["COMMIT成功"]
     n1 --> n2
-n3["ConfigRepository.create()"]
-n4["COMMIT成功"]
+    n3["ConfigRepository.create()"]
+    n4["COMMIT成功"]
     n3 --> n4
-n5["ToolRepository.create()"]
-n6["执行失败"]
+    n5["ToolRepository.create()"]
+    n6["执行失败"]
     n5 --> n6
 ```
 
@@ -12466,11 +12449,11 @@ async with session.begin():
 
 ```mermaid
 flowchart TD
-n1["Service统一开启事务"]
-n2["Repository A"]
-n3["Repository B"]
-n4["Repository C"]
-n5["统一COMMIT / ROLLBACK"]
+    n1["Service统一开启事务"]
+    n2["Repository A"]
+    n3["Repository B"]
+    n4["Repository C"]
+    n5["统一COMMIT / ROLLBACK"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -12792,76 +12775,76 @@ Service 是业务逻辑层，负责业务规则校验、流程编排以及事务
 
 ```mermaid
 flowchart TD
-n1["Python数据库工程开发"]
-n2["数据库访问"]
+    n1["Python数据库工程开发"]
+    n2["数据库访问"]
     n1 --> n2
-n3["psycopg / asyncpg"]
+    n3["psycopg / asyncpg"]
     n2 --> n3
-n4["SQLAlchemy Core"]
+    n4["SQLAlchemy Core"]
     n2 --> n4
-n5["SQLAlchemy ORM"]
+    n5["SQLAlchemy ORM"]
     n2 --> n5
-n6["核心对象"]
+    n6["核心对象"]
     n1 --> n6
-n7["Engine"]
+    n7["Engine"]
     n6 --> n7
-n8["Connection"]
+    n8["Connection"]
     n6 --> n8
-n9["Session"]
+    n9["Session"]
     n6 --> n9
-n10["Identity Map"]
+    n10["Identity Map"]
     n6 --> n10
-n11["Unit of Work"]
+    n11["Unit of Work"]
     n6 --> n11
-n12["数据操作"]
+    n12["数据操作"]
     n1 --> n12
-n13["Model定义"]
+    n13["Model定义"]
     n12 --> n13
-n14["CRUD"]
+    n14["CRUD"]
     n12 --> n14
-n15["relationship"]
+    n15["relationship"]
     n12 --> n15
-n16["flush / commit"]
+    n16["flush / commit"]
     n12 --> n16
-n17["rollback / refresh"]
+    n17["rollback / refresh"]
     n12 --> n17
-n18["后端集成"]
+    n18["后端集成"]
     n1 --> n18
-n19["AsyncSession"]
+    n19["AsyncSession"]
     n18 --> n19
-n20["FastAPI Depends"]
+    n20["FastAPI Depends"]
     n18 --> n20
-n21["Pydantic Schema"]
+    n21["Pydantic Schema"]
     n18 --> n21
-n22["连接池"]
+    n22["连接池"]
     n18 --> n22
-n23["PgBouncer"]
+    n23["PgBouncer"]
     n18 --> n23
-n24["工程维护"]
+    n24["工程维护"]
     n1 --> n24
-n25["Alembic"]
+    n25["Alembic"]
     n24 --> n25
-n26["数据库迁移"]
+    n26["数据库迁移"]
     n24 --> n26
-n27["N+1查询"]
+    n27["N+1查询"]
     n24 --> n27
-n28["预加载"]
+    n28["预加载"]
     n24 --> n28
-n29["SQL注入防护"]
+    n29["SQL注入防护"]
     n24 --> n29
-n30["项目架构"]
+    n30["项目架构"]
     n1 --> n30
-n31["Router"]
+    n31["Router"]
     n30 --> n31
-n32["Repository"]
+    n32["Repository"]
     n30 --> n32
-n33["Service"]
+    n33["Service"]
     n30 --> n33
-n34["事务边界"]
+    n34["事务边界"]
     n30 --> n34
-n35["异步Worker"]
+    n35["异步Worker"]
     n30 --> n35
-n36["幂等与故障恢复"]
+    n36["幂等与故障恢复"]
     n30 --> n36
 ```
 
@@ -12894,14 +12877,14 @@ n36["幂等与故障恢复"]
 
 ```mermaid
 flowchart TD
-A["FastAPI 请求"] --> B["开启数据库事务"]
-C["插入业务表 evaluation_runs"]
-D["插入 outbox_events"]
-E["同一事务 COMMIT"]
+    A["FastAPI 请求"] --> B["开启数据库事务"]
+    B --> C["插入业务表 evaluation_runs"]
+    B --> D["插入 outbox_events"]
+    C --> E["同一事务 COMMIT"]
     D --> E
-F["Publisher 轮询待发布事件"]
-G["发布到 Redis Stream 或 Kafka"]
-H["Worker 消费并幂等处理"]
+    E --> F["Publisher 轮询待发布事件"]
+    F --> G["发布到 Redis Stream 或 Kafka"]
+    G --> H["Worker 消费并幂等处理"]
 ```
 
 这是 PostgreSQL 学习的最后一个阶段。
@@ -13027,10 +13010,10 @@ LIMIT 10;
 
 ```mermaid
 flowchart TD
-n1["精确检索（Exact Search）"]
-n2["Query Vector"]
-n3["计算与所有候选向量的距离"]
-n4["排序并返回TopK"]
+    n1["精确检索（Exact Search）"]
+    n2["Query Vector"]
+    n3["计算与所有候选向量的距离"]
+    n4["排序并返回TopK"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -13038,11 +13021,11 @@ n4["排序并返回TopK"]
 
 ```mermaid
 flowchart TD
-n1["近似最近邻检索（ANN）"]
-n2["Query Vector"]
-n3["通过向量索引定位候选区域"]
-n4["计算部分候选向量的距离"]
-n5["返回近似TopK"]
+    n1["近似最近邻检索（ANN）"]
+    n2["Query Vector"]
+    n3["通过向量索引定位候选区域"]
+    n4["计算部分候选向量的距离"]
+    n5["返回近似TopK"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -13069,12 +13052,13 @@ HNSW（Hierarchical Navigable Small World）通过多层图结构实现快速近
 
 ```mermaid
 flowchart TD
-n1["高层：少量节点，快速定位大致区域"]
-n2["A D"]
-n3["中层：更多节点，缩小搜索范围"]
-n4["A B D F"]
-n5["底层：包含所有节点，精细搜索"]
-n6["A B C D E F G"]
+    n1["高层：少量节点，快速定位大致区域"]
+    n2["A D"]
+    n3["中层：更多节点，缩小搜索范围"]
+    n4["A B D F"]
+    n5["底层：包含所有节点，精细搜索"]
+    n6["A B C D E F G"]
+    n7["└ ┘ └ ┘"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -13089,11 +13073,11 @@ n6["A B C D E F G"]
 
 ```mermaid
 flowchart TD
-n1["从高层入口节点开始"]
-n2["沿邻居节点寻找更近的向量"]
-n3["逐层向下缩小搜索范围"]
-n4["在底层搜索候选近邻"]
-n5["返回TopK"]
+    n1["从高层入口节点开始"]
+    n2["沿邻居节点寻找更近的向量"]
+    n3["逐层向下缩小搜索范围"]
+    n4["在底层搜索候选近邻"]
+    n5["返回TopK"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -13130,15 +13114,15 @@ IVFFlat 的核心思想是先对向量进行聚类，再搜索与查询向量最
 
 ```mermaid
 flowchart TD
-n1["所有向量"]
-n2["聚类划分"]
-n3["Cluster A：向量1、2、3"]
-n4["Cluster B：向量4、5、6"]
-n5["Cluster C：向量7、8、9"]
-n6["Cluster D：向量10、11、12"]
-n7["查询向量"]
-n8["寻找最接近的聚类中心"]
-n9["搜索对应聚类中的向量"]
+    n1["所有向量"]
+    n2["聚类划分"]
+    n3["Cluster A：向量1、2、3"]
+    n4["Cluster B：向量4、5、6"]
+    n5["Cluster C：向量7、8、9"]
+    n6["Cluster D：向量10、11、12"]
+    n7["查询向量"]
+    n8["寻找最接近的聚类中心"]
+    n9["搜索对应聚类中的向量"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -13162,8 +13146,8 @@ WITH (lists = 100);
 
 ```mermaid
 flowchart TD
-n1["lists 聚类数量"]
-n2["probes 每次查询搜索的聚类数量"]
+    n1["lists 聚类数量"]
+    n2["probes 每次查询搜索的聚类数量"]
     n1 --> n2
 ```
 
@@ -13206,11 +13190,11 @@ $$
 
 ```mermaid
 flowchart TD
-n1["ANN Recall"]
-n2["与精确向量检索结果比较"]
+    n1["ANN Recall"]
+    n2["与精确向量检索结果比较"]
     n1 --> n2
-n3["RAG Recall"]
-n4["与标准相关文档、证据比较"]
+    n3["RAG Recall"]
+    n4["与标准相关文档、证据比较"]
     n3 --> n4
 ```
 
@@ -13351,20 +13335,20 @@ PostgreSQL 负责管理整个文档生命周期。
 
 ```mermaid
 flowchart TD
-n1["index_version"]
-n2["Embedding模型及版本"]
+    n1["index_version"]
+    n2["Embedding模型及版本"]
     n1 --> n2
-n3["向量维度"]
+    n3["向量维度"]
     n1 --> n3
-n4["距离度量方式"]
+    n4["距离度量方式"]
     n1 --> n4
-n5["Chunk切分策略"]
+    n5["Chunk切分策略"]
     n1 --> n5
-n6["Chunk Size"]
+    n6["Chunk Size"]
     n1 --> n6
-n7["Chunk Overlap"]
+    n7["Chunk Overlap"]
     n1 --> n7
-n8["文档版本集合"]
+    n8["文档版本集合"]
     n1 --> n8
 ```
 
@@ -13376,10 +13360,10 @@ n8["文档版本集合"]
 
 ```mermaid
 flowchart TD
-n1["文档1 模型B向量"]
-n2["文档2 模型B向量"]
-n3["文档3 模型A向量"]
-n4["文档4 模型A向量"]
+    n1["文档1 模型B向量"]
+    n2["文档2 模型B向量"]
+    n3["文档3 模型A向量"]
+    n4["文档4 模型A向量"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -13430,8 +13414,8 @@ RETURNING active_version;
 
 ```mermaid
 flowchart TD
-n1["PostgreSQL 写入成功"]
-n2["Qdrant 写入失败"]
+    n1["PostgreSQL 写入成功"]
+    n2["Qdrant 写入失败"]
     n1 --> n2
 ```
 
@@ -13439,8 +13423,8 @@ n2["Qdrant 写入失败"]
 
 ```mermaid
 flowchart TD
-n1["Qdrant 写入成功"]
-n2["PostgreSQL 更新状态失败"]
+    n1["Qdrant 写入成功"]
+    n2["PostgreSQL 更新状态失败"]
     n1 --> n2
 ```
 
@@ -13567,12 +13551,12 @@ CREATE TABLE messages (
 
 ```mermaid
 flowchart TD
-n1["分析任务"]
-n2["检索知识"]
-n3["调用工具A"]
-n4["等待审批"]
-n5["调用工具B"]
-n6["生成结果"]
+    n1["分析任务"]
+    n2["检索知识"]
+    n3["调用工具A"]
+    n4["等待审批"]
+    n5["调用工具B"]
+    n6["生成结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -13629,21 +13613,21 @@ n6["生成结果"]
 
 ```mermaid
 flowchart TD
-n1["Dataset 测试数据集"]
-n2["TestCase 测试用例"]
+    n1["Dataset 测试数据集"]
+    n2["TestCase 测试用例"]
     n1 --> n2
-n3["EvaluationRun 评测任务"]
-n4["ConfigSnapshot 配置快照"]
+    n3["EvaluationRun 评测任务"]
+    n4["ConfigSnapshot 配置快照"]
     n3 --> n4
-n5["EvaluationResult 用例结果"]
+    n5["EvaluationResult 用例结果"]
     n3 --> n5
-n6["MetricScore 指标得分"]
+    n6["MetricScore 指标得分"]
     n5 --> n6
-n7["ToolCall 工具调用"]
+    n7["ToolCall 工具调用"]
     n5 --> n7
-n8["ExecutionEvidence 执行证据"]
+    n8["ExecutionEvidence 执行证据"]
     n5 --> n8
-n9["VerificationResult 核验结果"]
+    n9["VerificationResult 核验结果"]
     n5 --> n9
 ```
 
@@ -13688,12 +13672,12 @@ n9["VerificationResult 核验结果"]
 
 ```mermaid
 flowchart TD
-n1["真实工具执行"]
-n2["采集执行证据"]
-n3["Verifier核验"]
-n4["确定证据可信等级"]
-n5["Scorer计算指标"]
-n6["聚合最终评测结果"]
+    n1["真实工具执行"]
+    n2["采集执行证据"]
+    n3["Verifier核验"]
+    n4["确定证据可信等级"]
+    n5["Scorer计算指标"]
+    n6["聚合最终评测结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -13711,10 +13695,10 @@ n6["聚合最终评测结果"]
 
 ```mermaid
 flowchart TD
-n1["原始执行轨迹"]
-n2["已保存执行证据"]
-n3["Scorer V1 0.82"]
-n4["Scorer V2 0.87"]
+    n1["原始执行轨迹"]
+    n2["已保存执行证据"]
+    n3["Scorer V1 0.82"]
+    n4["Scorer V2 0.87"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -13818,11 +13802,11 @@ evaluation.completed
 
 ```mermaid
 flowchart TD
-n1["AgentCreated"]
-n2["AgentConfigured"]
-n3["RunStarted"]
-n4["ToolExecuted"]
-n5["RunCompleted"]
+    n1["AgentCreated"]
+    n2["AgentConfigured"]
+    n3["RunStarted"]
+    n4["ToolExecuted"]
+    n5["RunCompleted"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -13871,14 +13855,14 @@ Outbox 的核心思想是：**将业务数据和待发送的事件放入同一�
 
 ```mermaid
 flowchart TD
-n1["FastAPI"]
-n2["PostgreSQL事务"]
-n3["INSERT evaluation_runs"]
-n4["INSERT outbox_events"]
-n5["COMMIT"]
-n6["后台Publisher"]
-n7["Redis Stream / Kafka / RabbitMQ"]
-n8["Worker消费"]
+    n1["FastAPI"]
+    n2["PostgreSQL事务"]
+    n3["INSERT evaluation_runs"]
+    n4["INSERT outbox_events"]
+    n5["COMMIT"]
+    n6["后台Publisher"]
+    n7["Redis Stream / Kafka / RabbitMQ"]
+    n8["Worker消费"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -13943,12 +13927,12 @@ COMMIT;
 
 ```mermaid
 flowchart TD
-n1["查询待发布事件"]
-n2["原子领取事件"]
-n3["提交数据库事务"]
-n4["向消息队列发布"]
-n5["收到可靠发布确认"]
-n6["标记事件已发布"]
+    n1["查询待发布事件"]
+    n2["原子领取事件"]
+    n3["提交数据库事务"]
+    n4["向消息队列发布"]
+    n5["收到可靠发布确认"]
+    n6["标记事件已发布"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -13983,12 +13967,12 @@ CREATE TABLE processed_events (
 
 ```mermaid
 flowchart TD
-n1["登记event_id"]
-n2["已处理过 跳过重复业务操作"]
-n3["首次处理"]
-n4["执行业务数据库修改"]
-n5["统一提交事务"]
-n6["ACK消息"]
+    n1["登记event_id"]
+    n2["已处理过 跳过重复业务操作"]
+    n3["首次处理"]
+    n4["执行业务数据库修改"]
+    n5["统一提交事务"]
+    n6["ACK消息"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -14004,20 +13988,20 @@ n6["ACK消息"]
 
 ```mermaid
 flowchart TD
-n1["Outbox"]
-n2["解决生产者的数据库与消息双写问题"]
+    n1["Outbox"]
+    n2["解决生产者的数据库与消息双写问题"]
     n1 --> n2
-n3["Inbox"]
-n4["记录消费者已经处理的消息"]
+    n3["Inbox"]
+    n4["记录消费者已经处理的消息"]
     n3 --> n4
-n5["Idempotency"]
-n6["防止重复请求产生重复业务效果"]
+    n5["Idempotency"]
+    n6["防止重复请求产生重复业务效果"]
     n5 --> n6
-n7["ACK"]
-n8["向消息中间件确认消费完成"]
+    n7["ACK"]
+    n8["向消息中间件确认消费完成"]
     n7 --> n8
-n9["Lease + Fencing Token"]
-n10["管理长时间任务的执行资格"]
+    n9["Lease + Fencing Token"]
+    n10["管理长时间任务的执行资格"]
     n9 --> n10
 ```
 
@@ -14043,11 +14027,11 @@ RLS（Row-Level Security，行级安全）允许数据库根据访问策略自�
 
 ```mermaid
 flowchart TD
-n1["普通GRANT权限"]
-n2["能否访问agents表？"]
+    n1["普通GRANT权限"]
+    n2["能否访问agents表？"]
     n1 --> n2
-n3["RLS策略"]
-n4["能否访问agents表中的指定记录？"]
+    n3["RLS策略"]
+    n4["能否访问agents表中的指定记录？"]
     n3 --> n4
 ```
 
@@ -14126,14 +14110,14 @@ PostgreSQL 中超级用户、具有 BYPASSRLS 权限的角色可以绕过 RLS，
 
 ```mermaid
 flowchart TD
-n1["用户身份认证"]
-n2["租户成员关系与权限校验"]
-n3["可信服务端绑定tenant_id"]
-n4["PostgreSQL查询条件"]
-n5["PostgreSQL RLS策略"]
-n6["Redis Key租户隔离"]
-n7["Qdrant Payload过滤"]
-n8["文件访问权限"]
+    n1["用户身份认证"]
+    n2["租户成员关系与权限校验"]
+    n3["可信服务端绑定tenant_id"]
+    n4["PostgreSQL查询条件"]
+    n5["PostgreSQL RLS策略"]
+    n6["Redis Key租户隔离"]
+    n7["Qdrant Payload过滤"]
+    n8["文件访问权限"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -14253,28 +14237,28 @@ PostgreSQL事务
 
 ```mermaid
 flowchart TD
-n1["Agent接口响应缓慢"]
-n2["LLM推理慢？"]
+    n1["Agent接口响应缓慢"]
+    n2["LLM推理慢？"]
     n1 --> n2
-n3["RAG检索慢？"]
+    n3["RAG检索慢？"]
     n1 --> n3
-n4["Redis访问慢？"]
+    n4["Redis访问慢？"]
     n1 --> n4
-n5["消息队列积压？"]
+    n5["消息队列积压？"]
     n1 --> n5
-n6["PostgreSQL访问慢？"]
+    n6["PostgreSQL访问慢？"]
     n1 --> n6
-n7["连接池耗尽"]
+    n7["连接池耗尽"]
     n6 --> n7
-n8["SQL执行慢"]
+    n8["SQL执行慢"]
     n6 --> n8
-n9["锁等待"]
+    n9["锁等待"]
     n6 --> n9
-n10["长事务"]
+    n10["长事务"]
     n6 --> n10
-n11["表膨胀"]
+    n11["表膨胀"]
     n6 --> n11
-n12["磁盘I/O"]
+    n12["磁盘I/O"]
     n6 --> n12
 ```
 
@@ -14498,112 +14482,112 @@ RLS 是 PostgreSQL 提供的行级安全机制，可以根据数据库访问策�
 
 ```mermaid
 flowchart TD
-n1["PostgreSQL + MySQL"]
-n2["01 SQL与数据库基础"]
+    n1["PostgreSQL + MySQL"]
+    n2["01 SQL与数据库基础"]
     n1 --> n2
-n3["CRUD"]
+    n3["CRUD"]
     n2 --> n3
-n4["JOIN / GROUP BY"]
+    n4["JOIN / GROUP BY"]
     n2 --> n4
-n5["子查询 / CTE"]
+    n5["子查询 / CTE"]
     n2 --> n5
-n6["窗口函数"]
+    n6["窗口函数"]
     n2 --> n6
-n7["RETURNING"]
+    n7["RETURNING"]
     n2 --> n7
-n8["UPSERT"]
+    n8["UPSERT"]
     n2 --> n8
-n9["02 数据建模"]
+    n9["02 数据建模"]
     n1 --> n9
-n10["主键 / 外键 / 唯一约束"]
+    n10["主键 / 外键 / 唯一约束"]
     n9 --> n10
-n11["三大范式"]
+    n11["三大范式"]
     n9 --> n11
-n12["一对多 / 多对多"]
+    n12["一对多 / 多对多"]
     n9 --> n12
-n13["JSONB"]
+    n13["JSONB"]
     n9 --> n13
-n14["软删除"]
+    n14["软删除"]
     n9 --> n14
-n15["多租户设计"]
+    n15["多租户设计"]
     n9 --> n15
-n16["03 索引与查询优化"]
+    n16["03 索引与查询优化"]
     n1 --> n16
-n17["B+树"]
+    n17["B+树"]
     n16 --> n17
-n18["聚簇索引与回表"]
+    n18["聚簇索引与回表"]
     n16 --> n18
-n19["联合索引"]
+    n19["联合索引"]
     n16 --> n19
-n20["覆盖索引"]
+    n20["覆盖索引"]
     n16 --> n20
-n21["GIN与部分索引"]
+    n21["GIN与部分索引"]
     n16 --> n21
-n22["EXPLAIN ANALYZE"]
+    n22["EXPLAIN ANALYZE"]
     n16 --> n22
-n23["深分页与慢SQL"]
+    n23["深分页与慢SQL"]
     n16 --> n23
-n24["04 事务与并发控制"]
+    n24["04 事务与并发控制"]
     n1 --> n24
-n25["ACID"]
+    n25["ACID"]
     n24 --> n25
-n26["隔离级别"]
+    n26["隔离级别"]
     n24 --> n26
-n27["MVCC"]
+    n27["MVCC"]
     n24 --> n27
-n28["行锁 / 间隙锁"]
+    n28["行锁 / 间隙锁"]
     n24 --> n28
-n29["乐观锁 / 悲观锁"]
+    n29["乐观锁 / 悲观锁"]
     n24 --> n29
-n30["死锁"]
+    n30["死锁"]
     n24 --> n30
-n31["SKIP LOCKED"]
+    n31["SKIP LOCKED"]
     n24 --> n31
-n32["05 存储与可靠性"]
+    n32["05 存储与可靠性"]
     n1 --> n32
-n33["Shared Buffers"]
+    n33["Shared Buffers"]
     n32 --> n33
-n34["WAL / Checkpoint"]
+    n34["WAL / Checkpoint"]
     n32 --> n34
-n35["Redo / Undo / Binlog"]
+    n35["Redo / Undo / Binlog"]
     n32 --> n35
-n36["VACUUM"]
+    n36["VACUUM"]
     n32 --> n36
-n37["主从复制"]
+    n37["主从复制"]
     n32 --> n37
-n38["备份与恢复"]
+    n38["备份与恢复"]
     n32 --> n38
-n39["06 Python数据库开发"]
+    n39["06 Python数据库开发"]
     n1 --> n39
-n40["SQLAlchemy ORM / Core"]
+    n40["SQLAlchemy ORM / Core"]
     n39 --> n40
-n41["Engine / Session"]
+    n41["Engine / Session"]
     n39 --> n41
-n42["flush / commit"]
+    n42["flush / commit"]
     n39 --> n42
-n43["AsyncSession"]
+    n43["AsyncSession"]
     n39 --> n43
-n44["FastAPI集成"]
+    n44["FastAPI集成"]
     n39 --> n44
-n45["Alembic"]
+    n45["Alembic"]
     n39 --> n45
-n46["N+1与连接池"]
+    n46["N+1与连接池"]
     n39 --> n46
-n47["07 Agent项目实战"]
+    n47["07 Agent项目实战"]
     n1 --> n47
-n48["pgvector"]
+    n48["pgvector"]
     n47 --> n48
-n49["RAG数据一致性"]
+    n49["RAG数据一致性"]
     n47 --> n49
-n50["分层记忆"]
+    n50["分层记忆"]
     n47 --> n50
-n51["执行证据与评测"]
+    n51["执行证据与评测"]
     n47 --> n51
-n52["Outbox / Inbox"]
+    n52["Outbox / Inbox"]
     n47 --> n52
-n53["RLS"]
+    n53["RLS"]
     n47 --> n53
-n54["可靠任务系统"]
+    n54["可靠任务系统"]
     n47 --> n54
 ```
 
@@ -14835,9 +14819,9 @@ id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY
 
 ```mermaid
 flowchart TD
-n1["事务A获取ID 101 提交"]
-n2["事务B获取ID 102 回滚"]
-n3["事务C获取ID 103 提交"]
+    n1["事务A获取ID 101 提交"]
+    n2["事务B获取ID 102 回滚"]
+    n3["事务C获取ID 103 提交"]
     n1 --> n2
     n2 --> n3
 ```
@@ -14888,11 +14872,11 @@ PostgreSQL 可以通过 BitmapAnd 将两个索引的结果组合起来。
 
 ```mermaid
 flowchart TD
-n1["tenant_id索引 匹配位置A"]
-n2["\"]
-n3["BitmapAnd 访问堆表"]
-n4["/"]
-n5["status索引 匹配位置B"]
+    n1["tenant_id索引 匹配位置A"]
+    n2["\"]
+    n3["BitmapAnd 访问堆表"]
+    n4["/"]
+    n5["status索引 匹配位置B"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -14959,9 +14943,9 @@ InnoDB 中的意向锁属于表级锁，用来表明事务准备在表中的某�
 
 ```mermaid
 flowchart TD
-n1["事务A准备修改Row 1"]
-n2["获取表级IX锁"]
-n3["获取Row 1的X锁"]
+    n1["事务A准备修改Row 1"]
+    n2["获取表级IX锁"]
+    n3["获取Row 1的X锁"]
     n1 --> n2
     n2 --> n3
 ```
@@ -15011,11 +14995,11 @@ SELECT pg_try_advisory_xact_lock(1001);
 
 ```mermaid
 flowchart TD
-n1["SQL解析"]
-n2["语义分析"]
-n3["查询规划"]
-n4["执行"]
-n5["返回结果"]
+    n1["SQL解析"]
+    n2["语义分析"]
+    n3["查询规划"]
+    n4["执行"]
+    n5["返回结果"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -15073,9 +15057,9 @@ PostgreSQL 使用事务 ID 参与元组版本的可见性判断。
 
 ```mermaid
 flowchart TD
-n1["事务A"]
-n2["事务B WAL / Redo Log 一次同步刷盘"]
-n3["事务C"]
+    n1["事务A"]
+    n2["事务B WAL / Redo Log 一次同步刷盘"]
+    n3["事务C"]
     n1 --> n2
     n2 --> n3
 ```
@@ -15164,14 +15148,14 @@ PostgreSQL事务
 
 ```mermaid
 flowchart TD
-n1["创建Agent任务"]
-n2["PostgreSQL写入任务"]
+    n1["创建Agent任务"]
+    n2["PostgreSQL写入任务"]
     n1 --> n2
-n3["Redis发布消息"]
+    n3["Redis发布消息"]
     n1 --> n3
-n4["Qdrant更新向量"]
+    n4["Qdrant更新向量"]
     n1 --> n4
-n5["外部API创建工单"]
+    n5["外部API创建工单"]
     n1 --> n5
 ```
 
@@ -15194,9 +15178,9 @@ n5["外部API创建工单"]
 
 ```mermaid
 flowchart TD
-n1["预留用户额度"]
-n2["创建外部工单"]
-n3["发送通知"]
+    n1["预留用户额度"]
+    n2["创建外部工单"]
+    n3["发送通知"]
     n1 --> n2
     n2 --> n3
 ```
@@ -15205,10 +15189,10 @@ n3["发送通知"]
 
 ```mermaid
 flowchart TD
-n1["正向操作："]
-n2["预留额度 创建工单 发送通知"]
-n3["补偿操作："]
-n4["释放额度 撤销工单"]
+    n1["正向操作："]
+    n2["预留额度 创建工单 发送通知"]
+    n3["补偿操作："]
+    n4["释放额度 撤销工单"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -15242,10 +15226,10 @@ n4["释放额度 撤销工单"]
 
 ```mermaid
 flowchart TD
-n1["应用发送COMMIT"]
-n2["数据库提交成功"]
-n3["× 网络中断"]
-n4["应用没有收到响应"]
+    n1["应用发送COMMIT"]
+    n2["数据库提交成功"]
+    n3["× 网络中断"]
+    n4["应用没有收到响应"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -15366,15 +15350,15 @@ JSONB 将数据解析为二进制化结构，写入时需要额外转换，但�
 
 ```mermaid
 flowchart TD
-n1["FROM / JOIN / ON"]
-n2["WHERE"]
-n3["GROUP BY"]
-n4["HAVING"]
-n5["窗口函数"]
-n6["SELECT"]
-n7["DISTINCT"]
-n8["ORDER BY"]
-n9["LIMIT / OFFSET"]
+    n1["FROM / JOIN / ON"]
+    n2["WHERE"]
+    n3["GROUP BY"]
+    n4["HAVING"]
+    n5["窗口函数"]
+    n6["SELECT"]
+    n7["DISTINCT"]
+    n8["ORDER BY"]
+    n9["LIMIT / OFFSET"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -15455,10 +15439,10 @@ PostgreSQL 则采用堆表结构，主键索引和普通索引都与表数据分
 
 ```mermaid
 flowchart TD
-n1["MySQL二级索引："]
-n2["索引 主键 聚簇索引中的完整记录"]
-n3["PostgreSQL索引："]
-n4["索引 TID 堆表中的元组"]
+    n1["MySQL二级索引："]
+    n2["索引 主键 聚簇索引中的完整记录"]
+    n3["PostgreSQL索引："]
+    n4["索引 TID 堆表中的元组"]
     n1 --> n2
     n2 --> n3
     n3 --> n4
@@ -16111,40 +16095,40 @@ PostgreSQL RLS 可以在数据库层根据访问策略限制应用角色能够�
 
 ```mermaid
 flowchart TD
-n1["agents"]
-n2["id"]
+    n1["agents"]
+    n2["id"]
     n1 --> n2
-n3["name"]
+    n3["name"]
     n1 --> n3
-n4["tenant_id"]
+    n4["tenant_id"]
     n1 --> n4
-n5["agent_runs"]
-n6["id"]
+    n5["agent_runs"]
+    n6["id"]
     n5 --> n6
-n7["agent_id"]
+    n7["agent_id"]
     n5 --> n7
-n8["tenant_id"]
+    n8["tenant_id"]
     n5 --> n8
-n9["status"]
+    n9["status"]
     n5 --> n9
-n10["token_usage"]
+    n10["token_usage"]
     n5 --> n10
-n11["duration_ms"]
+    n11["duration_ms"]
     n5 --> n11
-n12["created_at"]
+    n12["created_at"]
     n5 --> n12
-n13["evaluation_results"]
-n14["id"]
+    n13["evaluation_results"]
+    n14["id"]
     n13 --> n14
-n15["agent_id"]
+    n15["agent_id"]
     n13 --> n15
-n16["model_name"]
+    n16["model_name"]
     n13 --> n16
-n17["score"]
+    n17["score"]
     n13 --> n17
-n18["latency_ms"]
+    n18["latency_ms"]
     n13 --> n18
-n19["created_at"]
+    n19["created_at"]
     n13 --> n19
 ```
 
@@ -16529,104 +16513,104 @@ RETURNING id;
 
 ```mermaid
 flowchart TD
-n1["关系型数据库"]
-n2["01 如何操作数据？"]
+    n1["关系型数据库"]
+    n2["01 如何操作数据？"]
     n1 --> n2
-n3["CRUD"]
+    n3["CRUD"]
     n2 --> n3
-n4["JOIN / GROUP BY"]
+    n4["JOIN / GROUP BY"]
     n2 --> n4
-n5["子查询 / CTE"]
+    n5["子查询 / CTE"]
     n2 --> n5
-n6["窗口函数"]
+    n6["窗口函数"]
     n2 --> n6
-n7["UPSERT / RETURNING"]
+    n7["UPSERT / RETURNING"]
     n2 --> n7
-n8["02 如何组织数据？"]
+    n8["02 如何组织数据？"]
     n1 --> n8
-n9["主键 / 外键 / 约束"]
+    n9["主键 / 外键 / 约束"]
     n8 --> n9
-n10["三大范式"]
+    n10["三大范式"]
     n8 --> n10
-n11["实体关系"]
+    n11["实体关系"]
     n8 --> n11
-n12["JSONB"]
+    n12["JSONB"]
     n8 --> n12
-n13["状态机 / 多租户"]
+    n13["状态机 / 多租户"]
     n8 --> n13
-n14["03 如何提高查询性能？"]
+    n14["03 如何提高查询性能？"]
     n1 --> n14
-n15["B+树"]
+    n15["B+树"]
     n14 --> n15
-n16["聚簇索引 / 回表"]
+    n16["聚簇索引 / 回表"]
     n14 --> n16
-n17["联合索引 / 覆盖索引"]
+    n17["联合索引 / 覆盖索引"]
     n14 --> n17
-n18["GIN / 部分索引"]
+    n18["GIN / 部分索引"]
     n14 --> n18
-n19["执行计划"]
+    n19["执行计划"]
     n14 --> n19
-n20["慢SQL / 分页"]
+    n20["慢SQL / 分页"]
     n14 --> n20
-n21["04 如何保证并发正确性？"]
+    n21["04 如何保证并发正确性？"]
     n1 --> n21
-n22["ACID"]
+    n22["ACID"]
     n21 --> n22
-n23["隔离级别"]
+    n23["隔离级别"]
     n21 --> n23
-n24["MVCC"]
+    n24["MVCC"]
     n21 --> n24
-n25["行锁 / 间隙锁"]
+    n25["行锁 / 间隙锁"]
     n21 --> n25
-n26["乐观锁 / 悲观锁"]
+    n26["乐观锁 / 悲观锁"]
     n21 --> n26
-n27["死锁 / 原子操作"]
+    n27["死锁 / 原子操作"]
     n21 --> n27
-n28["05 如何保证数据可靠性？"]
+    n28["05 如何保证数据可靠性？"]
     n1 --> n28
-n29["WAL / Checkpoint"]
+    n29["WAL / Checkpoint"]
     n28 --> n29
-n30["Redo / Undo / Binlog"]
+    n30["Redo / Undo / Binlog"]
     n28 --> n30
-n31["VACUUM"]
+    n31["VACUUM"]
     n28 --> n31
-n32["主从复制"]
+    n32["主从复制"]
     n28 --> n32
-n33["备份 / PITR"]
+    n33["备份 / PITR"]
     n28 --> n33
-n34["06 Python如何访问数据库？"]
+    n34["06 Python如何访问数据库？"]
     n1 --> n34
-n35["SQLAlchemy"]
+    n35["SQLAlchemy"]
     n34 --> n35
-n36["Engine / Session"]
+    n36["Engine / Session"]
     n34 --> n36
-n37["事务管理"]
+    n37["事务管理"]
     n34 --> n37
-n38["FastAPI / AsyncSession"]
+    n38["FastAPI / AsyncSession"]
     n34 --> n38
-n39["连接池"]
+    n39["连接池"]
     n34 --> n39
-n40["Alembic"]
+    n40["Alembic"]
     n34 --> n40
-n41["N+1查询"]
+    n41["N+1查询"]
     n34 --> n41
-n42["07 如何设计AI Agent系统？"]
+    n42["07 如何设计AI Agent系统？"]
     n1 --> n42
-n43["PostgreSQL + Redis + 向量库"]
+    n43["PostgreSQL + Redis + 向量库"]
     n42 --> n43
-n44["pgvector"]
+    n44["pgvector"]
     n42 --> n44
-n45["RAG数据一致性"]
+    n45["RAG数据一致性"]
     n42 --> n45
-n46["分层记忆与Checkpoint"]
+    n46["分层记忆与Checkpoint"]
     n42 --> n46
-n47["评测与执行证据"]
+    n47["评测与执行证据"]
     n42 --> n47
-n48["Outbox / Inbox"]
+    n48["Outbox / Inbox"]
     n42 --> n48
-n49["幂等与执行租约"]
+    n49["幂等与执行租约"]
     n42 --> n49
-n50["RLS与多租户"]
+    n50["RLS与多租户"]
     n42 --> n50
 ```
 

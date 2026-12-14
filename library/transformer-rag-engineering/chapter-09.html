@@ -212,9 +212,9 @@
 <p>可以将整个公式拆成三个核心思想：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["BM25"] --&gt; B["IDF：这个关键词有多重要？"]
-C["TF Saturation：出现多少次才算重要？"]
-D["Length Normalization：文档长度是否影响公平性？"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["BM25"] --&gt; B["IDF：这个关键词有多重要？"]
+    A --&gt; C["TF Saturation：出现多少次才算重要？"]
+    A --&gt; D["Length Normalization：文档长度是否影响公平性？"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h3 id="1-idf">1. IDF：罕见词获得更高权重</h3>
 <p>一种常见的 BM25 IDF 计算方式为：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="IDF(t)=ln(1+ N-n(t)+0.5n(t)+0.5)"><mrow><mi>IDF</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mi mathvariant="normal">ln</mi><mo>(</mo><mn>1</mn><mo>+</mo><mspace width=".18em"/><mfrac><mrow><mi>N</mi><mo>-</mo><mi>n</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>+</mo><mn>0.5</mn></mrow><mrow><mi>n</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>+</mo><mn>0.5</mn></mrow></mfrac><mo>)</mo></mrow></math></span></p>
@@ -368,42 +368,42 @@ D["Length Normalization：文档长度是否影响公平性？"]</pre><figcaptio
 <p>倒排索引则反过来：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart LR
-T["TCP"] --&gt; TD1["D1，词频=1"]
-TD3["D3，词频=1"]
-S["三次握手"] --&gt; SD1["D1，词频=1"]
-U["UDP"] --&gt; UD2["D2，词频=1"]
-L["连接"] --&gt; LD1["D1，词频=1"]
-LD3["D3，词频=1"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    T["TCP"] --&gt; TD1["D1，词频=1"]
+    T --&gt; TD3["D3，词频=1"]
+    S["三次握手"] --&gt; SD1["D1，词频=1"]
+    U["UDP"] --&gt; UD2["D2，词频=1"]
+    L["连接"] --&gt; LD1["D1，词频=1"]
+    L --&gt; LD3["D3，词频=1"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>当用户搜索 <code>TCP 三次握手</code> 时：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["查询分词"] --&gt; B["TCP"]
-C["三次握手"]
-D["D1、D3"]
-E["D1"]
-F["候选集合 D1、D3"]
+    A["查询分词"] --&gt; B["TCP"]
+    A --&gt; C["三次握手"]
+    B --&gt; D["D1、D3"]
+    C --&gt; E["D1"]
+    D --&gt; F["候选集合 D1、D3"]
     E --&gt; F
-G["BM25 打分"]
-H["D1 &gt; D3"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    F --&gt; G["BM25 打分"]
+    G --&gt; H["D1 &gt; D3"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样就不需要对完全没有匹配关键词的文档计算分数。</p>
 <p>倒排索引是 Elasticsearch、Lucene 等全文搜索系统的重要基础。</p>
 <p>需要区分：<strong>倒排索引是一种数据结构，BM25 是一种相关性评分算法。</strong></p>
 <h3 id="2-bm25">2. BM25 的完整检索流程</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-OFFLINE["离线阶段"]
-A["原始文档"] --&gt; B["Chunk 切分"]
-C["Tokenizer 分词"]
-D["统计词频、文档频率、文档长度"]
-E["构建倒排索引"]
+    subgraph OFFLINE["离线阶段"]
+        A["原始文档"] --&gt; B["Chunk 切分"]
+        B --&gt; C["Tokenizer 分词"]
+        C --&gt; D["统计词频、文档频率、文档长度"]
+        D --&gt; E["构建倒排索引"]
     end
-ONLINE["在线阶段"]
-F["用户 Query"] --&gt; G["Tokenizer 分词"]
-H["查询倒排索引"]
-I["获得候选文档"]
-J["BM25 相关性打分"]
-K["排序"]
-L["返回 Top-K"]
+    subgraph ONLINE["在线阶段"]
+        F["用户 Query"] --&gt; G["Tokenizer 分词"]
+        G --&gt; H["查询倒排索引"]
+        H --&gt; I["获得候选文档"]
+        I --&gt; J["BM25 相关性打分"]
+        J --&gt; K["排序"]
+        K --&gt; L["返回 Top-K"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>相比 Dense Retrieval，它不需要在每次查询时调用神经网络 Embedding 模型。</p>
 <h3 id="3-python">3. Python 简单实现</h3>
@@ -608,16 +608,16 @@ L["返回 Top-K"]
 <p>这是 RAG 中非常重要的一种检索架构。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-Q["用户 Query"] --&gt; BM["BM25 检索&lt;br/&gt;关键词匹配"]
-DN["Dense 检索&lt;br/&gt;语义匹配"]
-T1["Top-20"]
-T2["Top-20"]
-F["Fusion 结果融合"]
+    Q["用户 Query"] --&gt; BM["BM25 检索&lt;br/&gt;关键词匹配"]
+    Q --&gt; DN["Dense 检索&lt;br/&gt;语义匹配"]
+    BM --&gt; T1["Top-20"]
+    DN --&gt; T2["Top-20"]
+    T1 --&gt; F["Fusion 结果融合"]
     T2 --&gt; F
-C["候选文档集合"]
-R["Reranker 重排"]
-T5["Top-5"]
-LLM["LLM"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    F --&gt; C["候选文档集合"]
+    C --&gt; R["Reranker 重排"]
+    R --&gt; T5["Top-5"]
+    T5 --&gt; LLM["LLM"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>两种检索可以并行执行，最后将结果合并。</p>
 <p>但是这里有一个问题：</p>
 <p>BM25 的得分可能是：</p>
@@ -722,17 +722,17 @@ LLM["LLM"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新
 <p>Reranker 通常使用 Cross-Encoder 等模型，将 Query 和候选文档一起输入模型，更细致地计算相关性。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-DR["Dense Retriever（双塔 / Bi-Encoder）"]
-Q1["Query"] --&gt; E1["Encoder（Query 塔）"]
-V1["Query 向量"]
-D1["Doc"] --&gt; E2["Encoder（Doc 塔）"]
-V2["Doc 向量"]
-S["相似度&lt;br/&gt;（余弦 / 点积）"]
+    subgraph DR["Dense Retriever（双塔 / Bi-Encoder）"]
+        Q1["Query"] --&gt; E1["Encoder（Query 塔）"]
+        E1 --&gt; V1["Query 向量"]
+        D1["Doc"] --&gt; E2["Encoder（Doc 塔）"]
+        E2 --&gt; V2["Doc 向量"]
+        V1 --&gt; S["相似度&lt;br/&gt;（余弦 / 点积）"]
         V2 --&gt; S
     end
-CE["Cross-Encoder Reranker"]
-I["Query + Doc"] --&gt; T["共同输入 Transformer"]
-SC["相关性得分"]
+    subgraph CE["Cross-Encoder Reranker"]
+        I["Query + Doc"] --&gt; T["共同输入 Transformer"]
+        T --&gt; SC["相关性得分"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>因此 Reranker 通常更加精细，但计算开销更大，适合对少量候选文档进行重排序。</p>
 <h2 id="agenthub">九、结合你的 AgentHub 项目理解</h2>
@@ -897,28 +897,28 @@ SC["相关性得分"]
 <p>最后，把 RAG 检索相关知识串联起来：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-R["RAG Retrieval"] --&gt; S["Sparse Retrieval（稀疏检索）"]
-D["Dense Retrieval（稠密检索）"]
-H["Hybrid Retrieval（混合检索）"]
-RR["Reranking（重排序）"]
-E["Retrieval Evaluation（检索评测）"]
-S1["TF-IDF"]
-S2["BM25"]
-S3["SPLADE"]
-S4["Inverted Index&lt;br/&gt;倒排索引（数据结构）"]
-D1["BGE / Qwen / E5"]
-D2["Cosine Similarity"]
-D3["HNSW / IVF"]
-D4["Qdrant / Milvus"]
-H1["RRF 排名融合"]
-H2["Weighted Score Fusion"]
-R1["Cross-Encoder"]
-R2["BGE Reranker"]
-R3["Qwen Reranker"]
-E1["Recall@K"]
-E2["Precision@K"]
-E3["MRR"]
-E4["nDCG@K"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R["RAG Retrieval"] --&gt; S["Sparse Retrieval（稀疏检索）"]
+    R --&gt; D["Dense Retrieval（稠密检索）"]
+    R --&gt; H["Hybrid Retrieval（混合检索）"]
+    R --&gt; RR["Reranking（重排序）"]
+    R --&gt; E["Retrieval Evaluation（检索评测）"]
+    S --&gt; S1["TF-IDF"]
+    S --&gt; S2["BM25"]
+    S --&gt; S3["SPLADE"]
+    S --&gt; S4["Inverted Index&lt;br/&gt;倒排索引（数据结构）"]
+    D --&gt; D1["BGE / Qwen / E5"]
+    D --&gt; D2["Cosine Similarity"]
+    D --&gt; D3["HNSW / IVF"]
+    D --&gt; D4["Qdrant / Milvus"]
+    H --&gt; H1["RRF 排名融合"]
+    H --&gt; H2["Weighted Score Fusion"]
+    RR --&gt; R1["Cross-Encoder"]
+    RR --&gt; R2["BGE Reranker"]
+    RR --&gt; R3["Qwen Reranker"]
+    E --&gt; E1["Recall@K"]
+    E --&gt; E2["Precision@K"]
+    E --&gt; E3["MRR"]
+    E --&gt; E4["nDCG@K"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p><strong>BM25 的本质就是：一个关键词越罕见、在当前文档中出现得越充分、相对于文档长度越集中，那么这个关键词对文档相关性的贡献就越大。</strong></p>
 <p>记住词频饱和、逆文档频率、长度归一化这三个核心思想，就基本掌握了 BM25。</p>
 <hr />
@@ -938,16 +938,16 @@ E4["nDCG@K"]</pre><figcaption class="mermaid-error">图表未能渲染，请重�
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
     subgraph "离线索引阶段"
-A["原始文档"] --&gt; B["文档切块、分词"]
-C["统计词频、文档频率、平均文档长度"]
-D["构建倒排索引"]
+        A["原始文档"] --&gt; B["文档切块、分词"]
+        B --&gt; C["统计词频、文档频率、平均文档长度"]
+        C --&gt; D["构建倒排索引"]
     end
     subgraph "在线检索阶段"
-E["用户 Query"] --&gt; F["查询分词"]
-G["通过倒排索引获取候选文档"]
-H["计算每个关键词的 BM25 得分"]
-I["累加得到文档相关性总分"]
-J["降序排序，返回 Top-K"]
+        E["用户 Query"] --&gt; F["查询分词"]
+        F --&gt; G["通过倒排索引获取候选文档"]
+        G --&gt; H["计算每个关键词的 BM25 得分"]
+        H --&gt; I["累加得到文档相关性总分"]
+        I --&gt; J["降序排序，返回 Top-K"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>倒排索引用于快速找到包含指定关键词的文档，BM25 则负责计算这些文档的相关性并进行排序。</p>
 <h2 id="4-rag">4. 优缺点及在 RAG 中的应用</h2>
@@ -956,12 +956,12 @@ J["降序排序，返回 Top-K"]
 <p>因此，在 RAG 系统中，通常可以将 BM25 与 Dense Embedding 进行混合检索，通过 RRF 等算法融合两路召回结果，再使用 Reranker 进行重排序，从而兼顾关键词匹配和语义理解能力。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-A["Query"] --&gt; B["BM25 检索&lt;br/&gt;关键词匹配"]
-C["Dense 检索&lt;br/&gt;语义匹配"]
-D["RRF 融合"]
+    A["Query"] --&gt; B["BM25 检索&lt;br/&gt;关键词匹配"]
+    A --&gt; C["Dense 检索&lt;br/&gt;语义匹配"]
+    B --&gt; D["RRF 融合"]
     C --&gt; D
-E["Reranker 重排"]
-F["LLM 生成"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    D --&gt; E["Reranker 重排"]
+    E --&gt; F["LLM 生成"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p><strong>面试记忆要点：</strong> 一个定义、三个核心机制、两个运行阶段、一个混合检索应用。按照这个结构回答，大约需要 1～2 分钟，既能说明算法原理，也能体现对 RAG 工程实现的理解。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv2"><a href="#rag-bm25">一、为什么 RAG 需要 BM25？</a></li><li class="lv2"><a href="#bm25-tf-idf">二、学习 BM25 之前，先理解 TF-IDF</a></li><li class="lv3"><a href="#1-tf">1. TF：词频</a></li><li class="lv3"><a href="#2-idf">2. IDF：逆文档频率</a></li><li class="lv3"><a href="#3-tf-idf">3. TF-IDF</a></li><li class="lv2"><a href="#bm25">三、BM25 的核心公式</a></li><li class="lv3"><a href="#1-idf">1. IDF：罕见词获得更高权重</a></li><li class="lv3"><a href="#2">2. 词频饱和：出现次数越多，边际收益越小</a></li><li class="lv3"><a href="#bm25_1">BM25 的词频饱和曲线</a></li><li class="lv3"><a href="#3">3. 文档长度归一化</a></li><li class="lv2"><a href="#bm25_2">四、交互式理解 BM25</a></li><li class="lv3"><a href="#bm25_3">BM25 得分计算器</a></li><li class="lv2"><a href="#bm25_4">五、BM25 在工程中是如何实现的？</a></li><li class="lv3"><a href="#1-inverted-index">1. 倒排索引（Inverted Index）</a></li><li class="lv3"><a href="#2-bm25">2. BM25 的完整检索流程</a></li><li class="lv3"><a href="#3-python">3. Python 简单实现</a></li><li class="lv2"><a href="#bm25_5">六、BM25 存在哪些问题？</a></li><li class="lv2"><a href="#bm25-embedding">七、BM25 和 Embedding 检索的区别</a></li><li class="lv3"><a href="#_1">为什么一个叫稀疏检索，一个叫稠密检索？</a></li><li class="lv2"><a href="#hybrid-searchbm25">八、Hybrid Search：BM25 如何与向量检索结合？</a></li><li class="lv3"><a href="#1-rrf">1. RRF：倒数排名融合</a></li><li class="lv3"><a href="#rrf">RRF 混合检索模拟</a></li><li class="lv3"><a href="#2-weighted-score-fusion">2. Weighted Score Fusion：加权分数融合</a></li><li class="lv3"><a href="#3-reranker">3. Reranker 重排序</a></li><li class="lv2"><a href="#agenthub">九、结合你的 AgentHub 项目理解</a></li><li class="lv3"><a href="#agenthub_1">AgentHub 历史检索实验</a></li><li class="lv2"><a href="#_2">十、面试中需要掌握的问题</a></li><li class="lv2"><a href="#_3">十一、整体知识框架</a></li><li class="lv2"><a href="#1-bm25">1. 什么是 BM25？</a></li><li class="lv2"><a href="#2_1">2. 核心原理</a></li><li class="lv2"><a href="#3_1">3. 大致运行逻辑</a></li><li class="lv2"><a href="#4-rag">4. 优缺点及在 RAG 中的应用</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="transformer-rag-engineering:09",moduleId="transformer-rag-engineering";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
