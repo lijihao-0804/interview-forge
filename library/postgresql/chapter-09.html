@@ -26,32 +26,16 @@
 <h3 id="_2">第一部分：核心知识学习</h3>
 <h4 id="ai-agent">一、AI Agent 系统中的数据库整体架构</h4>
 <p>首先从整体上理解不同存储组件的职责。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    F["FastAPI"] --&gt; S["Service Layer"]
+    S --&gt; PG["PostgreSQL"]
+    S --&gt; RD["Redis"]
+    S --&gt; QD["Qdrant"]
+    PG --&gt; PGD["用户与权限&lt;br/&gt;Agent配置&lt;br/&gt;任务状态&lt;br/&gt;审批记录&lt;br/&gt;执行证据&lt;br/&gt;评测结果"]
+    RD --&gt; RDD["短期记忆&lt;br/&gt;高频缓存&lt;br/&gt;接口限流&lt;br/&gt;实时进度&lt;br/&gt;任务队列&lt;br/&gt;并发协调"]
+    QD --&gt; QDD["文档向量&lt;br/&gt;语义检索&lt;br/&gt;长期语义记忆&lt;br/&gt;混合检索"]
+    PG --&gt; OS["对象存储 / 文件系统"]
+    OS --&gt; OSD["原始文档&lt;br/&gt;大型工具输出&lt;br/&gt;实验数据&lt;br/&gt;执行产物"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -219,19 +203,8 @@
 <h5 id="1-hnsw">1. HNSW：分层可导航小世界图</h5>
 <p>HNSW（Hierarchical Navigable Small World）通过多层图结构实现快速近邻搜索。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["高层：少量节点，快速定位大致区域"]
-    n2["A D"]
-    n3["中层：更多节点，缩小搜索范围"]
-    n4["A B D F"]
-    n5["底层：包含所有节点，精细搜索"]
-    n6["A B C D E F G"]
-    n7["└ ┘ └ ┘"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    L1["高层：少量节点，快速定位大致区域&lt;br/&gt;A D"] --&gt; L2["中层：更多节点，缩小搜索范围&lt;br/&gt;A B D F"]
+    L2 --&gt; L3["底层：包含所有节点，精细搜索&lt;br/&gt;A B C D E F G"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>它的分层导航思想与之前学习的跳表具有相似之处，但 HNSW 本质上是多层近邻图，而不是有序链表。</p>
 <p>查询过程：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -279,23 +252,12 @@
 <h5 id="2-ivfflat">2. IVFFlat：倒排文件向量索引</h5>
 <p>IVFFlat 的核心思想是先对向量进行聚类，再搜索与查询向量最接近的部分聚类。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["所有向量"]
-    n2["聚类划分"]
-    n3["Cluster A：向量1、2、3"]
-    n4["Cluster B：向量4、5、6"]
-    n5["Cluster C：向量7、8、9"]
-    n6["Cluster D：向量10、11、12"]
-    n7["查询向量"]
-    n8["寻找最接近的聚类中心"]
-    n9["搜索对应聚类中的向量"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8
-    n8 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["所有向量"] --&gt; n2["聚类划分"]
+    n2 --&gt; n3["Cluster A：向量1、2、3"]
+    n2 --&gt; n4["Cluster B：向量4、5、6"]
+    n2 --&gt; n5["Cluster C：向量7、8、9"]
+    n2 --&gt; n6["Cluster D：向量10、11、12"]
+    n7["查询向量"] --&gt; n8["寻找最接近的聚类中心"] --&gt; n9["搜索对应聚类中的向量"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>创建索引：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_chunks_ivf</span>
 <span class="k">ON</span><span class="w"> </span><span class="n">document_chunks</span>
@@ -360,7 +322,7 @@
 <p>假设精确向量检索返回的 Top10 中，有 9 条也被 ANN 检索找到了。</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Recall_ANN@10=910=90%"><mrow><msub><mi>Recall</mi><mrow><mi>ANN</mi></mrow></msub><mo>@</mo><mn>10</mn><mo>=</mo><mfrac><mrow><mn>9</mn></mrow><mrow><mn>10</mn></mrow></mfrac><mo>=</mo><mn>90</mn><mi mathvariant="normal">%</mi></mrow></math></span></p>
 <p>它衡量的是近似索引对精确最近邻结果的还原能力。</p>
-<p>而 RAG 的 Recall\@K 衡量的是检索结果对真实相关文档或标准证据的覆盖能力。</p>
+<p>而 RAG 的 Recall@K 衡量的是检索结果对真实相关文档或标准证据的覆盖能力。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["ANN Recall"]
     n2["与精确向量检索结果比较"]
@@ -448,27 +410,14 @@
 </table>
 <p>Qdrant 提供向量检索、Payload 索引与混合检索能力，Milvus 则提供专门的向量存储和可扩展的分布式检索架构。[<a href="https://qdrant.tech/documentation/indexing/" target="_blank" rel="noopener noreferrer">Indexing</a>; <a href="https://qdrant.tech/documentation/hybrid-queries/" target="_blank" rel="noopener noreferrer">Hybrid Queries</a>; <a href="https://milvus.io/docs/architecture_overview.md" target="_blank" rel="noopener noreferrer">Milvus Architecture Overview</a>]</p>
 <h5 id="3_1">3. 实际项目如何选型？</h5>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">已有PostgreSQL
-向量规模适中
-需要大量关系查询和事务
-        │
-        └── pgvector
-
-独立RAG检索服务
-需要Dense + Sparse + Hybrid
-复杂元数据过滤
-        │
-        └── Qdrant
-
-向量规模较大
-需要独立扩展检索和存储资源
-        │
-        └── Milvus等分布式方案
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["已有PostgreSQL&lt;br/&gt;向量规模适中&lt;br/&gt;需要大量关系查询和事务"] --&gt; A1["pgvector"]
+    B["独立RAG检索服务&lt;br/&gt;需要Dense + Sparse + Hybrid&lt;br/&gt;复杂元数据过滤"] --&gt; B1["Qdrant"]
+    C["向量规模较大&lt;br/&gt;需要独立扩展检索和存储资源"] --&gt; C1["Milvus等分布式方案"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于 AgentHub，已经建立的独立向量检索与评测体系具有复用价值，没有必要仅仅因为 PostgreSQL 支持 pgvector 就迁移现有检索后端。</p>
 <p>pgvector 更适合作为新的检索后端选项，通过真实实验比较：</p>
 <ul>
-<li>Recall\@K、nDCG\@K、MRR。</li>
+<li>Recall@K、nDCG@K、MRR。</li>
 <li>查询 P95、P99 延迟。</li>
 <li>索引构建时间。</li>
 <li>内存和磁盘占用。</li>
@@ -479,33 +428,15 @@
 <h4 id="rag">五、RAG 文档管理与数据一致性</h4>
 <p>这一部分是 PostgreSQL 在 RAG 项目中最重要的工程应用。</p>
 <h5 id="1-rag">1. RAG 数据入库的完整流程</h5>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">用户上传文档
-      │
-      ▼
-保存原始文件
-      │
-      ▼
-PostgreSQL创建文档记录
-status = pending
-      │
-      ▼
-异步Worker
-      ├── 文档解析
-      ├── 文本清洗
-      ├── Chunk切分
-      ├── Embedding计算
-      └── 向量写入
-      │
-      ▼
-核验索引构建结果
-      │
-      ▼
-PostgreSQL更新状态
-status = ready
-      │
-      ▼
-文档正式参与检索
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    U["用户上传文档"] --&gt; F["保存原始文件"] --&gt; P["PostgreSQL创建文档记录&lt;br/&gt;status = pending"] --&gt; W["异步Worker"]
+    W --&gt; W1["文档解析"]
+    W --&gt; W2["文本清洗"]
+    W --&gt; W3["Chunk切分"]
+    W --&gt; W4["Embedding计算"]
+    W --&gt; W5["向量写入"]
+    W --&gt; V["核验索引构建结果"]
+    V --&gt; P2["PostgreSQL更新状态&lt;br/&gt;status = ready"] --&gt; R["文档正式参与检索"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>PostgreSQL 负责管理整个文档生命周期。</p>
 <h5 id="2_2">2. 文档相关的数据模型</h5>
 <table>
@@ -580,25 +511,17 @@ status = ready
     n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>不同模型生成的向量可能属于不同的语义空间，混合使用会破坏检索质量。</p>
 <p>更好的方式是采用版本化索引。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">当前线上版本 V1
-Embedding Model A
-       │
-       └── 继续提供服务
-
-后台构建版本 V2
-Embedding Model B
-       │
-       ├── 重新生成Embedding
-       ├── 构建向量索引
-       ├── 完整性检查
-       └── 检索效果评测
-               │
-               ▼
-      PostgreSQL切换active_version
-               │
-               ▼
-         V2正式提供服务
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    V1["当前线上版本 V1&lt;br/&gt;Embedding Model A"] --&gt; C1["继续提供服务"]
+    V2["后台构建版本 V2&lt;br/&gt;Embedding Model B"] --&gt; C2["重新生成Embedding"]
+    V2 --&gt; C3["构建向量索引"]
+    V2 --&gt; C4["完整性检查"]
+    V2 --&gt; C5["检索效果评测"]
+    C2 --&gt; SW["PostgreSQL切换active_version"]
+    C3 --&gt; SW
+    C4 --&gt; SW
+    C5 --&gt; SW
+    SW --&gt; V2P["V2正式提供服务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>切换版本：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">knowledge_bases</span>
 <span class="k">SET</span><span class="w"> </span><span class="n">active_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">new_version</span>
@@ -680,28 +603,38 @@ Embedding Model B
 <h4 id="agent">六、Agent 分层记忆的数据库设计</h4>
 <p>之前 Redis 课程学习过短期记忆，这里从整个持久化体系出发进行设计。</p>
 <h5 id="1">1. 记忆的存储层次</h5>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Agent Memory
-│
-├── 工作记忆
-│   └── 当前推理状态、工具执行上下文
-│       Python内存 / Redis
-│
-├── 短期记忆
-│   └── 最近对话窗口
-│       Redis + PostgreSQL
-│
-├── 情景记忆
-│   └── 历史任务、事件、交互经历
-│       PostgreSQL
-│
-├── 语义记忆
-│   └── 可复用知识、用户偏好
-│       PostgreSQL + 向量数据库
-│
-└── 持久化执行状态
-    └── Agent运行检查点
-        PostgreSQL
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["Agent Memory"]
+    n2["工作记忆"]
+    n3["当前推理状态、工具执行上下文"]
+    n4["Python内存 / Redis"]
+    n5["短期记忆"]
+    n6["最近对话窗口"]
+    n7["Redis + PostgreSQL"]
+    n8["情景记忆"]
+    n9["历史任务、事件、交互经历"]
+    n10["PostgreSQL"]
+    n11["语义记忆"]
+    n12["可复用知识、用户偏好"]
+    n13["PostgreSQL + 向量数据库"]
+    n14["持久化执行状态"]
+    n15["Agent运行检查点"]
+    n16["PostgreSQL"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n2 --&gt; n4
+    n1 --&gt; n5
+    n5 --&gt; n6
+    n5 --&gt; n7
+    n1 --&gt; n8
+    n8 --&gt; n9
+    n8 --&gt; n10
+    n1 --&gt; n11
+    n11 --&gt; n12
+    n11 --&gt; n13
+    n1 --&gt; n14
+    n14 --&gt; n15
+    n14 --&gt; n16</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="2_3">2. 对话历史的数据模型</h5>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">messages</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">GENERATED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">IDENTITY</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
@@ -1309,21 +1242,12 @@ evaluation.completed
 <p>这类自定义事务变量本身并不是身份认证机制。如果用户能够直接执行任意 SQL 或任意修改该变量，就不能仅依靠这个策略保证租户安全。</p>
 <h5 id="4_1">4. 完整的多租户隔离体系</h5>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["用户身份认证"]
-    n2["租户成员关系与权限校验"]
-    n3["可信服务端绑定tenant_id"]
-    n4["PostgreSQL查询条件"]
-    n5["PostgreSQL RLS策略"]
-    n6["Redis Key租户隔离"]
-    n7["Qdrant Payload过滤"]
-    n8["文件访问权限"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["用户身份认证"] --&gt; n2["租户成员关系与权限校验"] --&gt; n3["可信服务端绑定tenant_id"]
+    n3 --&gt; n4["PostgreSQL查询条件"]
+    n3 --&gt; n5["PostgreSQL RLS策略"]
+    n3 --&gt; n6["Redis Key租户隔离"]
+    n3 --&gt; n7["Qdrant Payload过滤"]
+    n3 --&gt; n8["文件访问权限"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -1358,62 +1282,42 @@ evaluation.completed
 <h3 id="_4">第二部分：综合项目设计</h3>
 <h4 id="agenthub">十一、AgentHub 的完整任务执行架构</h4>
 <p>现在可以将前面学习的所有知识整合为一套完整的 Agent 执行系统。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">用户提交Agent任务
-        │
-        ▼
-FastAPI
-├── Pydantic参数校验
-├── 身份认证
-└── 业务权限校验
-        │
-        ▼
-Service Layer
-        │
-        ▼
-PostgreSQL事务
-├── UNIQUE幂等登记
-├── 创建AgentRun
-├── 保存配置快照
-└── 创建Outbox事件
-        │
-      COMMIT
-        │
-        ▼
-Redis Stream / Celery
-        │
-        ▼
-Worker领取任务
-├── 原子条件UPDATE
-├── Lease
-└── Fencing Token
-        │
-        ▼
-Agent Engine
-├── PostgreSQL读取业务配置
-├── Redis读取短期记忆
-├── Qdrant检索相关知识
-├── LLM生成执行计划
-├── 工具权限与审批校验
-└── 执行真实工具
-        │
-        ▼
-Verifier
-├── 核验执行结果
-└── 生成可信执行证据
-        │
-        ▼
-PostgreSQL事务
-├── 校验执行资格
-├── 保存执行证据
-├── 保存最终结果
-└── 更新任务状态
-        │
-      COMMIT
-        │
-        ├── ACK消息
-        ├── Redis更新进度
-        └── SSE通知前端
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    U["用户提交Agent任务"] --&gt; F["FastAPI"]
+    F --&gt; F1["Pydantic参数校验"]
+    F --&gt; F2["身份认证"]
+    F --&gt; F3["业务权限校验"]
+    F --&gt; S["Service Layer"]
+    S --&gt; TX1["PostgreSQL事务"]
+    TX1 --&gt; T11["UNIQUE幂等登记"]
+    TX1 --&gt; T12["创建AgentRun"]
+    TX1 --&gt; T13["保存配置快照"]
+    TX1 --&gt; T14["创建Outbox事件"]
+    TX1 --&gt; C1["COMMIT"]
+    C1 --&gt; R["Redis Stream / Celery"]
+    R --&gt; W["Worker领取任务"]
+    W --&gt; W1["原子条件UPDATE"]
+    W --&gt; W2["Lease"]
+    W --&gt; W3["Fencing Token"]
+    W --&gt; AE["Agent Engine"]
+    AE --&gt; AE1["PostgreSQL读取业务配置"]
+    AE --&gt; AE2["Redis读取短期记忆"]
+    AE --&gt; AE3["Qdrant检索相关知识"]
+    AE --&gt; AE4["LLM生成执行计划"]
+    AE --&gt; AE5["工具权限与审批校验"]
+    AE --&gt; AE6["执行真实工具"]
+    AE --&gt; V["Verifier"]
+    V --&gt; V1["核验执行结果"]
+    V --&gt; V2["生成可信执行证据"]
+    V --&gt; TX2["PostgreSQL事务"]
+    TX2 --&gt; T21["校验执行资格"]
+    TX2 --&gt; T22["保存执行证据"]
+    TX2 --&gt; T23["保存最终结果"]
+    TX2 --&gt; T24["更新任务状态"]
+    TX2 --&gt; C2["COMMIT"]
+    C2 --&gt; ACK["ACK消息"]
+    C2 --&gt; PRG["Redis更新进度"]
+    C2 --&gt; SSE["SSE通知前端"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="_5">各项技术分别解决什么问题？</h5>
 <table>
 <thead>
@@ -1678,21 +1582,15 @@ PostgreSQL事务
 </table>
 <p>其中前四个实验尤其适合 AI Agent 开发与 Python 后端岗位。</p>
 <p>例如并发任务领取实验：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">测试任务：10000条
-
-Worker数量：1 / 4 / 8 / 16
-
-方案A：SELECT + UPDATE
-
-方案B：原子条件UPDATE
-
-方案C：FOR UPDATE SKIP LOCKED
-
-故障注入：
-├── Worker随机宕机
-├── 重复消息
-└── 执行租约过期
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    T["测试任务：10000条"] --&gt; W["Worker数量：1 / 4 / 8 / 16"]
+    W --&gt; A["方案A：SELECT + UPDATE"]
+    W --&gt; B["方案B：原子条件UPDATE"]
+    W --&gt; C["方案C：FOR UPDATE SKIP LOCKED"]
+    W --&gt; FI["故障注入："]
+    FI --&gt; F1["Worker随机宕机"]
+    FI --&gt; F2["重复消息"]
+    FI --&gt; F3["执行租约过期"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>记录最终结果：</p>
 <p>总执行时间 任务处理吞吐量 重复领取次数 重复结果提交次数 未完成任务数量 故障恢复时间</p>
 <p>这样可以将数据库八股知识转化为可验证的工程能力和面试项目亮点。</p>

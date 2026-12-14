@@ -944,13 +944,11 @@ CustomerAgent     NULL      NULL
 <h5 id="5">5. 多表关联导致的重复统计</h5>
 <p>假设一个 Agent 有 3 条运行记录、4 条工具配置记录。</p>
 <p>如果同时连接这两张一对多关系的表：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Agent
-  ├── 3条运行记录
-  └── 4条工具配置记录
-
-直接JOIN后：
-3 × 4 = 12条组合记录
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["Agent"] --&gt; R1["3条运行记录"]
+    A --&gt; R2["4条工具配置记录"]
+    R1 --&gt; J["直接JOIN后：3 × 4 = 12条组合记录"]
+    R2 --&gt; J</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>此时直接 <code>COUNT(*)</code> 可能得到错误的统计结果。</p>
 <p>常见解决方法是先分别聚合两个子表，再进行 JOIN，或者根据实际统计目标使用 <code>COUNT(DISTINCT ...)</code>。</p>
 <p>这在 Agent 评测指标统计和数据看板开发中非常重要。</p>
@@ -1328,33 +1326,15 @@ UNKNOWN
 <span class="k">LIMIT</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
 </code></pre></div>
 <p>其主要逻辑执行顺序：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">1. FROM / JOIN / ON
-   确定数据来源与关联关系
-            ↓
-2. WHERE
-   过滤原始记录
-            ↓
-3. GROUP BY
-   对记录分组
-            ↓
-4. HAVING
-   过滤分组结果
-            ↓
-5. 窗口函数
-   计算窗口统计
-            ↓
-6. SELECT
-   计算并选择输出字段
-            ↓
-7. DISTINCT
-   结果去重
-            ↓
-8. ORDER BY
-   排序
-            ↓
-9. LIMIT / OFFSET
-   限制输出范围
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    S1["1. FROM / JOIN / ON&lt;br/&gt;确定数据来源与关联关系"] --&gt; S2["2. WHERE&lt;br/&gt;过滤原始记录"]
+    S2 --&gt; S3["3. GROUP BY&lt;br/&gt;对记录分组"]
+    S3 --&gt; S4["4. HAVING&lt;br/&gt;过滤分组结果"]
+    S4 --&gt; S5["5. 窗口函数&lt;br/&gt;计算窗口统计"]
+    S5 --&gt; S6["6. SELECT&lt;br/&gt;计算并选择输出字段"]
+    S6 --&gt; S7["7. DISTINCT&lt;br/&gt;结果去重"]
+    S7 --&gt; S8["8. ORDER BY&lt;br/&gt;排序"]
+    S8 --&gt; S9["9. LIMIT / OFFSET&lt;br/&gt;限制输出范围"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这可以解释为什么 PostgreSQL 中以下写法会报错：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">token_usage</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">cost</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
@@ -1409,19 +1389,10 @@ UNKNOWN
 </code></pre></div>
 <p>执行结果：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["初始任务状态：pending"]
-    n2["Worker A 执行 UPDATE"]
-    n3["成功更新"]
-    n4["返回 id = 1001"]
-    n5["Worker B 执行 UPDATE"]
-    n6["状态条件不再满足"]
-    n7["返回空结果"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["初始任务状态：pending"] --&gt; n2["Worker A 执行 UPDATE"]
+    n1 --&gt; n5["Worker B 执行 UPDATE"]
+    n2 --&gt; n3["成功更新"] --&gt; n4["返回 id = 1001"]
+    n5 --&gt; n6["状态条件不再满足"] --&gt; n7["返回空结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>数据库可以将状态判断和状态更新合并为一个操作。</p>
 <p>这就是实际项目中常用的<strong>原子条件更新</strong>，也是任务状态机、并发领取和乐观锁的实现基础。</p>
 <h5 id="3-on-conflict">3. ON CONFLICT：处理唯一约束冲突</h5>

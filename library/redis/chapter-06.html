@@ -57,17 +57,11 @@
 <p>这种方式存在几个问题：HTTP 连接长期占用、请求可能超时、客户端断开后任务管理困难，并且大量耗时任务会增加服务压力。</p>
 <p>使用消息队列后：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["用户提交评测请求"]
-    n2["FastAPI 创建任务"]
-    n3["返回 task_id 用户"]
-    n4["消息队列"]
-    n5["Worker"]
-    n6["执行评测并保存结果"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["用户提交评测请求"] --&gt; B["FastAPI 创建任务"]
+    B --&gt;|"返回 task_id"| U["用户"]
+    B --&gt; C["消息队列"]
+    C --&gt; D["Worker"]
+    D --&gt; E["执行评测并保存结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>用户提交任务后立即获得任务 ID，后台 Worker 独立执行任务，前端可以通过轮询、SSE 或 WebSocket 获取任务进度。</p>
 <h5 id="2">2. 消息队列的三个核心作用</h5>
 <p><strong>① 异步处理</strong></p>
@@ -76,11 +70,10 @@
 <p><strong>② 系统解耦</strong></p>
 <p>生产者只需要发送任务，不需要关心消费者如何实现任务。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["FastAPI 消息队列 Python Worker"]
-    n2["Java Worker"]
-    n3["GPU Worker"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    F["FastAPI"] --&gt; Q["消息队列"]
+    Q --&gt; P["Python Worker"]
+    Q --&gt; J["Java Worker"]
+    Q --&gt; G["GPU Worker"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>API 服务和任务执行服务可以独立开发、部署和扩容。</p>
 <p><strong>③ 流量削峰</strong></p>
 <p>假设在线判题系统瞬间收到 1000 个提交，但服务器每秒只能处理 20 个任务。</p>
@@ -95,17 +88,10 @@
 <p>消息队列将瞬时流量转化为可控的任务处理速度，防止大量任务同时争抢 CPU、GPU 和内存资源。</p>
 <h4 id="_4">二、消息队列的基本概念</h4>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Producer Broker Consumer"]
-    n2["生产者 消息中间件 消费者"]
-    n3["发送消息"]
-    n4["投递消息"]
-    n5["执行任务"]
-    n6["ACK确认"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    P["Producer 生产者"] --&gt;|"发送消息"| B["Broker 消息中间件"]
+    B --&gt;|"投递消息"| C["Consumer 消费者"]
+    C --&gt; E["执行任务"]
+    C --&gt;|"ACK确认"| B</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -196,12 +182,10 @@
 <h4 id="redis-list">三、Redis List：最简单的消息队列</h4>
 <p>第一阶段学习过 List，它支持从两端插入和删除元素，因此天然适合实现 FIFO 队列。</p>
 <h5 id="1_1">1. 基本实现</h5>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["生产者 消费者"]
-    n2["RPUSH [任务3] [任务2] [任务1] LPOP"]
-    n3["按照插入顺序消费：任务1 任务2 任务3"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    P["生产者"] --&gt;|"RPUSH"| Q["[任务3] [任务2] [任务1]"]
+    Q --&gt;|"LPOP"| C["消费者"]
+    C -.-&gt; O["按照插入顺序消费：任务1 → 任务2 → 任务3"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>实际使用 <code>RPUSH</code> 向右端插入，<code>LPOP</code> 从左端取出：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="c1"># producer.py</span>
 
@@ -409,17 +393,13 @@
 </table>
 <p>例如多个 FastAPI 实例之间的 WebSocket 通信：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Worker"]
-    n2["Redis Pub/Sub"]
-    n3["├ ┐"]
-    n4["FastAPI A FastAPI B"]
-    n5["WebSocket WebSocket"]
-    n6["用户 A 用户 B"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    W["Worker"] --&gt; P["Redis Pub/Sub"]
+    P --&gt; A["FastAPI A"]
+    P --&gt; B["FastAPI B"]
+    A --&gt; WA["WebSocket"]
+    B --&gt; WB["WebSocket"]
+    WA --&gt; UA["用户 A"]
+    WB --&gt; UB["用户 B"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>即使任务由 Worker 执行，用户连接到任意一个 FastAPI 实例，都可以收到实时通知。</p>
 <p>对于任务进度，通常采用：</p>
 <p>Hash / 数据库：保存最新进度</p>
@@ -653,25 +633,12 @@
 <p>Redis 会为消费者组维护 PEL，即待确认消息列表。</p>
 <p>它用于记录已经分配给消费者、但尚未确认完成的消息。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Stream"]
-    n2["┌ ┐"]
-    n3["T1 T2 T3 T4 T5 T6"]
-    n4["└ ┘"]
-    n5["Consumer Group: eval_workers"]
-    n6["已确认：T1、T2"]
-    n7["Pending Entries List："]
-    n8["T3 Worker A"]
-    n9["T4 Worker B"]
-    n10["尚未分配：T5、T6"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8
-    n8 --&gt; n9
-    n9 --&gt; n10</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    S["Stream: T1 T2 T3 T4 T5 T6"] --&gt; G["Consumer Group: eval_workers"]
+    G --&gt; C["已确认：T1、T2"]
+    G --&gt; P["Pending Entries List"]
+    P --&gt; W1["T3 → Worker A"]
+    P --&gt; W2["T4 → Worker B"]
+    G --&gt; U["尚未分配：T5、T6"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>通过 PEL，系统可以知道哪些消息还没有完成、由哪个消费者负责、已经被投递过多少次。</p>
 <p>查询待确认消息：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">pending</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">xpending</span><span class="p">(</span>
@@ -818,13 +785,9 @@
 <h5 id="2-at-least-once">2. At-least-once（至少一次）</h5>
 <p>通过消息确认、失败重投等机制，使消息能够被重新处理。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["消息发送"]
-    n2["消费者执行"]
-    n3["ACK成功 结束"]
-    n4["未确认 重新投递"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["消息发送"] --&gt; B["消费者执行"]
+    B --&gt;|"ACK成功"| C["结束"]
+    B --&gt;|"未确认"| D["重新投递"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>优点是降低消息丢失风险，缺点是可能重复执行。</p>
 <p>Redis Stream 配合消费者组、ACK、故障恢复和适当的持久化配置，可以实现至少一次投递。</p>
 <h5 id="3-exactly-once">3. Exactly-once（恰好一次）</h5>
@@ -909,15 +872,10 @@
 </table>
 <p>其中生产者阶段可以结合第二阶段学习的 Outbox 模式。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["数据库事务"]
-    n2["创建评测任务"]
-    n3["写入Outbox事件"]
-    n4["后台事件发布器"]
-    n5["Redis Stream"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    T["数据库事务"] --&gt; A["创建评测任务"]
+    T --&gt; B["写入Outbox事件"]
+    B --&gt; P["后台事件发布器"]
+    P --&gt; S["Redis Stream"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样可以避免数据库已经创建了任务，但消息尚未发送就发生进程崩溃的问题。</p>
 <h5 id="2_4">2. 如何防止重复消费？</h5>
 <p>消息重新投递、生产者重试、Worker 超时，都可能导致重复消费。</p>
@@ -1004,21 +962,12 @@
 <h5 id="4-dlq">4. 死信队列（DLQ）</h5>
 <p>当消息超过最大重试次数，仍然无法处理时，可以将它转移至死信队列。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["正常任务队列"]
-    n2["Worker"]
-    n3["成功 ACK"]
-    n4["失败"]
-    n5["重试"]
-    n6["超过最大次数"]
-    n7["死信队列"]
-    n8["排查 / 修复 / 重新执行"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["正常任务队列"] --&gt; W["Worker"]
+    W --&gt;|"成功"| K["ACK"]
+    W --&gt;|"失败"| R["重试"]
+    R --&gt; M["超过最大次数"]
+    M --&gt; D["死信队列"]
+    D --&gt; F["排查 / 修复 / 重新执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Redis Stream 可以通过独立的 Stream 实现死信队列：</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">eval:tasks
 eval:tasks:retry
@@ -1174,11 +1123,10 @@ eval:tasks:dead_letter
 </code></pre></div>
 <p>Celery 常见任务状态：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["PENDING STARTED SUCCESS"]
-    n2["RETRY"]
-    n3["FAILURE"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    P["PENDING"] --&gt; S["STARTED"]
+    S --&gt; SU["SUCCESS"]
+    S --&gt; R["RETRY"]
+    S --&gt; F["FAILURE"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>其中 <code>STARTED</code> 需要开启相应的状态跟踪配置，<code>PENDING</code> 也可能表示结果后端没有该任务的状态记录。</p>
 <h5 id="3-celery">3. Celery 自动重试</h5>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">task</span><span class="p">(</span>
@@ -1337,17 +1285,13 @@ eval:tasks:dead_letter
 <h5 id="2-rabbitmq">2. RabbitMQ</h5>
 <p>RabbitMQ 是专门的消息中间件，擅长消息路由、任务分发和可靠消息处理。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Producer"]
-    n2["Exchange（交换机）"]
-    n3["Routing Key A Queue A"]
-    n4["Routing Key B Queue B"]
-    n5["Routing Key C Queue C"]
-    n6["Consumer"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    P["Producer"] --&gt; E["Exchange（交换机）"]
+    E --&gt;|"Routing Key A"| A["Queue A"]
+    E --&gt;|"Routing Key B"| B["Queue B"]
+    E --&gt;|"Routing Key C"| C["Queue C"]
+    A --&gt; C0["Consumer"]
+    B --&gt; C0
+    C --&gt; C0</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Exchange 根据路由规则，将消息分发到不同队列。</p>
 <p>RabbitMQ 提供生产者确认、消费者 ACK、消息持久化、死信交换机等机制，适合复杂业务消息和任务调度。[<a href="https://www.rabbitmq.com/docs/confirms" target="_blank" rel="noopener noreferrer">Consumer Acknowledgements and Publisher Confirms</a>; <a href="https://www.rabbitmq.com/docs/publishers" target="_blank" rel="noopener noreferrer">Publishers</a>]</p>
 <h5 id="3-kafka">3. Kafka</h5>
@@ -1556,15 +1500,12 @@ Partition 2: [E3][E6][E9][E12]
 <p>进一步结合 <code>SADD</code> 和 Lua，可以避免同一个测试用例重复消费时，造成进度被重复累加。</p>
 <h5 id="3_2">3. 任务状态机</h5>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["PENDING"]
-    n2["RUNNING CANCELLED"]
-    n3["RETRYING RUNNING"]
-    n4["FAILED"]
-    n5["SUCCEEDED"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    P["PENDING"] --&gt; R["RUNNING"]
+    R --&gt; C["CANCELLED"]
+    R --&gt; T["RETRYING"]
+    T --&gt; R
+    R --&gt; F["FAILED"]
+    R --&gt; S["SUCCEEDED"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>结合 AgentHub 已有的执行策略、证据核验和评分体系，可以进一步区分任务执行成功与真实业务目标成功。</p>
 <p>例如：</p>
 <p>消息处理状态：ACKED</p>

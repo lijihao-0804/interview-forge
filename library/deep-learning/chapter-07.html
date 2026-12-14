@@ -96,30 +96,16 @@ RTT(ms)
 <h4 id="12-mlpcnn-rnn">1.2 MLP、CNN 与 RNN 的区别</h4>
 <p>MLP 可以将多个历史时刻的数据拼接起来进行预测，CNN 也可以通过一维卷积提取时间特征。</p>
 <p>RNN 则专门设计了一种能够持续传递历史信息的结构。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">MLP：
-
-[x1, x2, x3, x4] → 全连接网络 → 预测
-
-一次输入固定长度的全部特征
-
-CNN：
-
-x1  x2  x3  x4  x5  x6  x7
-└────────┘
-   卷积窗口
-
-通过滑动窗口提取局部时间特征
-
-RNN：
-
-x1 → [计算] → 历史状态 h1
-                   ↓
-x2 ───────────→ [计算] → 历史状态 h2
-                              ↓
-x3 ──────────────────────→ [计算] → h3
-
-逐步更新历史状态
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    subgraph M["MLP"]
+        M1["[x1, x2, x3, x4]"] --&gt; M2["全连接网络"] --&gt; M3["预测"]
+    end
+    subgraph C["CNN"]
+        C1["x1 … x7"] --&gt; C2["卷积窗口"] --&gt; C3["通过滑动窗口提取局部时间特征"]
+    end
+    subgraph R["RNN"]
+        R1["x1 → [计算] → 历史状态 h1"] --&gt; R2["x2 → [计算] → 历史状态 h2"] --&gt; R3["x3 → [计算] → h3"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>RNN 最核心的设计就是：<strong>当前时刻的计算不仅接收当前输入，还接收之前的计算结果。</strong></p>
 <h3 id="rnn">二、RNN：循环神经网络</h3>
 <p>RNN 全称 Recurrent Neural Network。</p>
@@ -196,9 +182,9 @@ x3 ──────────────────────→ [计算
 <h4 id="22">2.2 为什么叫循环神经网络？</h4>
 <p>RNN 的基本单元具有循环连接。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["┌ ┐"]
-    n2["输入 xt [ RNN Cell ] ht"]
-    n1 --&gt; n2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    X["输入 xt"] --&gt; C["RNN Cell"]
+    C --&gt; H["ht"]
+    H --&gt;|循环连接| C</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>为了方便理解，可以沿时间维度将其展开。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["时间 t=1 t=2 t=3 t=4"]
@@ -568,17 +554,9 @@ x3 ──────────────────────→ [计算
 <h4 id="52">5.2 如何解决长期依赖问题？</h4>
 <p>我们希望 RNN 能够区分以下三类信息：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["值得长期记住的信息"]
-    n2["持续保留"]
-    n3["已经不重要的信息"]
-    n4["主动遗忘"]
-    n5["新出现的重要信息"]
-    n6["写入记忆"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["值得长期记住的信息"] --&gt; A1["持续保留"]
+    B["已经不重要的信息"] --&gt; B1["主动遗忘"]
+    C["新出现的重要信息"] --&gt; C1["写入记忆"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>普通 RNN 没有专门管理这些行为的结构。</p>
 <p>于是，人们设计了 LSTM：通过独立的记忆单元以及门控机制，让模型自己学习什么信息应该记住、什么信息应该遗忘。</p>
 <p>这就是 LSTM 的设计出发点。</p>
@@ -630,40 +608,27 @@ x3 ──────────────────────→ [计算
 <p>可以将 <span class="plain-math" aria-label="C_t">C<sub>t</sub></span> 理解为内部记忆，将 <span class="plain-math" aria-label="h_t">h<sub>t</sub></span> 理解为根据内部记忆生成的当前工作状态。</p>
 <h4 id="62-lstm">6.2 LSTM 的完整内部结构</h4>
 <p>这是理解 LSTM 最重要的一张图。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">                 LSTM Cell
-
-上一时刻长期记忆 C(t-1)
-         │
-         ↓
-        (×) ─────────────→ (+) ───────→ Ct
-         ↑                  ↑            │
-         │                  │            ↓
-      遗忘门               (×)          Tanh
-        ft              ╱     ╲          │
-                      输入门  候选记忆    ↓
-                        it      C̃t      (×) ──→ ht
-                         ↑       ↑       ↑
-                         │       │     输出门 ot
-                         │       │       │
-         ┌───────────────┴───────┴───────┘
-         │
-     [ht-1, xt]
-         ↑
-上一隐藏状态 + 当前输入
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    IN["上一隐藏状态 + 当前输入 [ht-1, xt]"] --&gt; FT["遗忘门 ft"]
+    IN --&gt; IT["输入门 it"]
+    IN --&gt; CT["候选记忆 C̃t"]
+    IN --&gt; OT["输出门 ot"]
+    C0["上一时刻长期记忆 C(t-1)"] --&gt; M1["(×)"]
+    FT --&gt; M1
+    M1 --&gt; ADD["(+)"]
+    IT --&gt; M2["(×)"]
+    CT --&gt; M2
+    M2 --&gt; ADD
+    ADD --&gt; CT2["Ct"]
+    CT2 --&gt; TN["Tanh"]
+    TN --&gt; M3["(×)"]
+    OT --&gt; M3
+    M3 --&gt; HT["ht"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>虽然结构看起来比较复杂，但核心只有三个问题：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["过去的记忆还需要保留多少？"]
-    n2["遗忘门"]
-    n3["当前的信息需要写入多少？"]
-    n4["输入门"]
-    n5["当前需要从记忆中输出什么？"]
-    n6["输出门"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    Q1["过去的记忆还需要保留多少？"] --&gt; G1["遗忘门"]
+    Q2["当前的信息需要写入多少？"] --&gt; G2["输入门"]
+    Q3["当前需要从记忆中输出什么？"] --&gt; G3["输出门"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h4 id="63-gate">6.3 什么是门控机制（Gate）？</h4>
 <p>门控机制本质上就是利用一个 0～1 之间的数值，控制信息通过的比例。</p>
 <p>这也是为什么 LSTM 大量使用 Sigmoid 函数。</p>
@@ -716,15 +681,11 @@ x3 ──────────────────────→ [计算
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed f_t=σ(W_f[h_t-1,x_t]+b_f)"><mrow><mi mathvariant="normal">boxed</mi><mrow><msub><mi>f</mi><mi>t</mi></msub><mo>=</mo><mo>σ</mo><mo>(</mo><msub><mi>W</mi><mi>f</mi></msub><mo>[</mo><msub><mi>h</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>x</mi><mi>t</mi></msub><mo>]</mo><mo>+</mo><msub><mi>b</mi><mi>f</mi></msub><mo>)</mo></mrow></mrow></math></span></p>
 <p>其中 <span class="plain-math" aria-label="[h_{t-1},x_t]">[h<sub>t-1</sub>,x<sub>t</sub>]</span> 表示将上一隐藏状态与当前输入进行拼接。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["上一时刻隐藏状态 ht-1"]
-    n2["Linear Sigmoid ft"]
-    n3["当前输入 xt"]
-    n4["上一时刻记忆 Ct-1 (×)"]
-    n5["保留下来的记忆"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    H["上一时刻隐藏状态 ht-1"] --&gt; F["Linear → Sigmoid → ft"]
+    X["当前输入 xt"] --&gt; F
+    F --&gt; M["(×)"]
+    C["上一时刻记忆 Ct-1"] --&gt; M
+    M --&gt; O["保留下来的记忆"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如：</p>
 <p>旧记忆：</p>
 <p>[0.8, 0.5, -0.9]</p>
@@ -743,18 +704,14 @@ x3 ──────────────────────→ [计算
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="i_t=σ(W_i[h_t-1,x_t]+b_i)"><mrow><msub><mi>i</mi><mi>t</mi></msub><mo>=</mo><mo>σ</mo><mo>(</mo><msub><mi>W</mi><mi>i</mi></msub><mo>[</mo><msub><mi>h</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>x</mi><mi>t</mi></msub><mo>]</mo><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>)</mo></mrow></math></span></p>
 <p>最后进行逐元素相乘：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="i_t⊙tilde C_t"><mrow><msub><mi>i</mi><mi>t</mi></msub><mo>⊙</mo><mover><mrow></mrow><mo>~</mo></mover><msub><mi>C</mi><mi>t</mi></msub></mrow></math></span></p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["当前输入 + 上一隐藏状态"] --&gt; T["Tanh"]
+    A --&gt; S["Sigmoid"]
+    T --&gt; CT["候选记忆 C̃t"]
+    S --&gt; IT["输入门 it"]
+    CT --&gt; M["(×)"]
+    IT --&gt; M
+    M --&gt; O["实际写入的信息"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如：</p>
 <p>候选记忆：[0.6, -0.4, 0.9]</p>
 <p>输入门：  [0.8,  0.1, 0.0]</p>
@@ -788,19 +745,13 @@ x3 ──────────────────────→ [计算
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed C_t=f_t⊙ C_t-1+i_t⊙tilde C_t"><mrow><mi mathvariant="normal">boxed</mi><mrow><msub><mi>C</mi><mi>t</mi></msub><mo>=</mo><msub><mi>f</mi><mi>t</mi></msub><mo>⊙</mo><mspace width=".18em"/><msub><mi>C</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>i</mi><mi>t</mi></msub><mo>⊙</mo><mover><mrow></mrow><mo>~</mo></mover><msub><mi>C</mi><mi>t</mi></msub></mrow></mrow></math></span></p>
 <p>这是整个 LSTM 最重要的公式。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["旧记忆 Ct-1"]
-    n2["遗忘门 ft"]
-    n3["保留旧信息"]
-    n4["相加 新记忆 Ct"]
-    n5["写入新信息"]
-    n6["输入门 it"]
-    n7["候选记忆 C̃t"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    IN["当前输入 + 上一隐藏状态"] --&gt; T["Tanh"]
+    IN --&gt; S["Sigmoid"]
+    T --&gt; CM["候选记忆 C̃t"]
+    S --&gt; IT["输入门 it"]
+    CM --&gt; M["(×)"]
+    IT --&gt; M
+    M --&gt; W["实际写入的信息"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>假设某个维度的旧记忆为 0.8：</p>
 <p>旧记忆：    0.8 遗忘门：    0.9 候选记忆：  0.6 输入门：    0.5</p>
 <p>新记忆：</p>
@@ -813,13 +764,10 @@ x3 ──────────────────────→ [计算
 <p>最终隐藏状态为：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed h_t=o_t⊙tanh(C_t)"><mrow><mi mathvariant="normal">boxed</mi><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><msub><mi>o</mi><mi>t</mi></msub><mo>⊙</mo><mi mathvariant="normal">tanh</mi><mo>(</mo><msub><mi>C</mi><mi>t</mi></msub><mo>)</mo></mrow></mrow></math></span></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["长期记忆 Ct"]
-    n2["Tanh"]
-    n3["(×) ◀ 输出门 ot"]
-    n4["当前隐藏状态 ht"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C["长期记忆 Ct"] --&gt; T["Tanh"]
+    T --&gt; M["(×)"]
+    O["输出门 ot"] --&gt; M
+    M --&gt; H["当前隐藏状态 ht"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>输出门决定当前时刻需要从内部记忆中提取哪些信息，形成当前的隐藏状态。</p>
 <h4 id="68">6.8 将三个门串联起来</h4>
 <table>
@@ -881,12 +829,9 @@ x3 ──────────────────────→ [计算
 <p>每次传递都可能改变原有的信息，也可能缩小反向传播的梯度。</p>
 <h4 id="72-lstm">7.2 LSTM 的长期记忆通道</h4>
 <p>LSTM 增加了一条相对直接的记忆传递路径。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["记忆传递主干"]
-    n2["C0 (×) (+) C1 (×) (+) C2"]
-    n3["遗忘 写入 遗忘 写入"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    C0["C0"] --&gt; M1["× 遗忘"] --&gt; A1["+ 写入"] --&gt; C1["C1"]
+    C1 --&gt; M2["× 遗忘"] --&gt; A2["+ 写入"] --&gt; C2["C2"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>长期记忆不需要在每一步都经过完整的非线性变换，而是主要通过乘法和加法进行更新。</p>
 <p>回顾公式：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="C_t=f_t⊙ C_t-1+i_t⊙tilde C_t"><mrow><msub><mi>C</mi><mi>t</mi></msub><mo>=</mo><msub><mi>f</mi><mi>t</mi></msub><mo>⊙</mo><mspace width=".18em"/><msub><mi>C</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>i</mi><mi>t</mi></msub><mo>⊙</mo><mover><mrow></mrow><mo>~</mo></mover><msub><mi>C</mi><mi>t</mi></msub></mrow></math></span></p>
@@ -894,13 +839,12 @@ x3 ──────────────────────→ [计算
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="∂ C_t∂ C_t-1=f_t"><mrow><mfrac><mrow><mo>∂</mo><mspace width=".18em"/><msub><mi>C</mi><mi>t</mi></msub></mrow><mrow><mo>∂</mo><mspace width=".18em"/><msub><mi>C</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub></mrow></mfrac><mo>=</mo><msub><mi>f</mi><mi>t</mi></msub></mrow></math></span></p>
 <p>当遗忘门接近 1 时，记忆和梯度都可以较好地保留下来。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通 RNN："]
-    n2["1 0.5 0.25 0.125 0.0625"]
-    n3["LSTM 的直接记忆路径（假设 ft=0.99）："]
-    n4["1 0.99 0.9801 0.9703 0.9606"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph R["普通 RNN"]
+        R1["1 → 0.5 → 0.25 → 0.125 → 0.0625"]
+    end
+    subgraph L["LSTM 的直接记忆路径（假设 ft=0.99）"]
+        L1["1 → 0.99 → 0.9801 → 0.9703 → 0.9606"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -960,11 +904,9 @@ x3 ──────────────────────→ [计算
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="boxed h_t=z_t⊙ h_t-1+(1-z_t)⊙tilde h_t"><mrow><mi mathvariant="normal">boxed</mi><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><msub><mi>z</mi><mi>t</mi></msub><mo>⊙</mo><mspace width=".18em"/><msub><mi>h</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>+</mo><mo>(</mo><mn>1</mn><mo>-</mo><msub><mi>z</mi><mi>t</mi></msub><mo>)</mo><mo>⊙</mo><mover><mrow></mrow><mo>~</mo></mover><msub><mi>h</mi><mi>t</mi></msub></mrow></mrow></math></span></p>
 <p>其中 <span class="math-inline-wrap"><math class="math-inline" aria-label="tilde h_t"><mrow><mover><mrow></mrow><mo>~</mo></mover><msub><mi>h</mi><mi>t</mi></msub></mrow></math></span> 为候选隐藏状态。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["旧隐藏状态 ht-1 × zt"]
-    n2["相加 ht"]
-    n3["候选新状态 h̃t × (1-zt)"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    H["旧隐藏状态 ht-1"] --&gt;|× zt| ADD["相加"]
+    C["候选新状态 h̃t"] --&gt;|×（1-zt）| ADD
+    ADD --&gt; O["ht"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如：</p>
 <p>旧状态：0.8 新状态：0.2</p>
 <p>更新门：0.9</p>
@@ -978,35 +920,21 @@ x3 ──────────────────────→ [计算
 <p>采用一种经典 GRU 表达形式，候选状态为：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="tilde h_t= tanh(W_hx_t+U_h(r_t⊙ h_t-1)+b_h)"><mrow><mover><mrow></mrow><mo>~</mo></mover><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">tanh</mi><mo>(</mo><msub><msub><mi>W</mi><mi>hx</mi></msub><mi>t</mi></msub><mo>+</mo><msub><mi>U</mi><mi>h</mi></msub><mo>(</mo><msub><mi>r</mi><mi>t</mi></msub><mo>⊙</mo><mspace width=".18em"/><msub><mi>h</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>)</mo><mo>+</mo><msub><mi>b</mi><mi>h</mi></msub><mo>)</mo></mrow></math></span></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["上一隐藏状态"]
-    n2["重置门 rt"]
-    n3["筛选历史信息"]
-    n4["Linear + Tanh"]
-    n5["当前输入 xt"]
-    n6["候选新状态"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    H["上一隐藏状态"] --&gt; R["重置门 rt"]
+    R --&gt; F["筛选历史信息"]
+    F --&gt; LT["Linear + Tanh"]
+    X["当前输入 xt"] --&gt; LT
+    LT --&gt; C["候选新状态"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>重置门接近 0 时，生成候选状态的过程就可以较少依赖过去的信息。</p>
 <p>例如，网络从正常运行突然切换至故障状态，模型可能需要更多地关注当前异常，而不是继续沿用之前的正常运行模式。</p>
 <h4 id="84-gru">8.4 GRU 的完整思想</h4>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["当前输入 xt + 上一隐藏状态 ht-1"] --&gt; R["重置门 rt"]
+    A --&gt; Z["更新门 zt"]
+    R --&gt; H["生成候选新状态 h̃t"]
+    H --&gt; F["融合新旧状态"]
+    Z --&gt; F
+    F --&gt; O["当前状态 ht"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>GRU 的优势就是通过更少的门控结构，完成历史信息的筛选与更新。</p>
 <h3 id="rnnlstmgru">九、RNN、LSTM、GRU 的区别</h3>
 <p>这是整个模块最重要的对比。</p>
@@ -1078,8 +1006,12 @@ x3 ──────────────────────→ [计算
 <p>遗忘门   × 1 输入门   × 1 输出门   × 1 候选记忆 × 1</p>
 <p>GRU：</p>
 <p>更新门   × 1 重置门   × 1 候选状态 × 1</p>
-<p>假设输入维度为 32，隐藏维度为 64：</p>
-<p>单层、单向网络的权重数量，不含偏置。</p>
+<p>假设输入维度为 32，隐藏维度为 64，单层、单向网络的权重数量（不含偏置）：</p>
+<ul>
+<li>RNN：<span class="plain-math" aria-label="D \times H + H^2 = 32 \times 64 + 64^2 = 6144">D × H + H<sup>2</sup> = 32 × 64 + 64<sup>2</sup> = 6144</span></li>
+<li>LSTM：<span class="plain-math" aria-label="4 \times 6144 = 24576">4 × 6144 = 24576</span></li>
+<li>GRU：<span class="plain-math" aria-label="3 \times 6144 = 18432">3 × 6144 = 18432</span></li>
+</ul>
 <p>因此 GRU 通常比相同隐藏维度的 LSTM 更轻量。</p>
 <p>在时间序列预测任务中，可以优先使用 GRU 或 LSTM 建立基线，再根据实际预测精度、推理时延和计算成本进行选择。</p>
 <h3 id="_2">十、序列模型的几种输入输出方式</h3>
@@ -1164,15 +1096,12 @@ x3 ──────────────────────→ [计算
 <h4 id="112-rnnbidirectional-rnn">11.2 双向 RNN（Bidirectional RNN）</h4>
 <p>双向 RNN 同时从两个方向处理序列。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["正向："]
-    n2["h1 h2 h3 h4"]
-    n3["x1 x2 x3 x4"]
-    n4["h1' ◀ h2' ◀ h3' ◀ h4'"]
-    n5["反向："]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph F["正向"]
+        A1["x1 → h1"] --&gt; A2["x2 → h2"] --&gt; A3["x3 → h3"] --&gt; A4["x4 → h4"]
+    end
+    subgraph B["反向"]
+        B4["x4 → h4'"] --&gt; B3["x3 → h3'"] --&gt; B2["x2 → h2'"] --&gt; B1["x1 → h1'"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>最终将两个方向的隐藏状态拼接起来。</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="h_t=[overrightarrow h_t;overleftarrow h_t]"><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mo>[</mo><mi mathvariant="normal">overrightarrow</mi><mspace width=".18em"/><msub><mi>h</mi><mi>t</mi></msub><mo>;</mo><mi mathvariant="normal">overleftarrow</mi><mspace width=".18em"/><msub><mi>h</mi><mi>t</mi></msub><mo>]</mo></mrow></math></span></p>
 <p>例如在文本理解中：</p>
@@ -1188,17 +1117,12 @@ x3 ──────────────────────→ [计算
 </code></pre></div>
 <p>输入和输出形状：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["输入：(32, 100, 32)"]
-    n2["双向 LSTM"]
-    n3["正向状态：(32, 100, 64)"]
-    n4["反向状态：(32, 100, 64)"]
-    n5["拼接"]
-    n6["输出：(32, 100, 128)"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    X["输入：(32, 100, 32)"] --&gt; B["双向 LSTM"]
+    B --&gt; F["正向状态：(32, 100, 64)"]
+    B --&gt; R["反向状态：(32, 100, 64)"]
+    F --&gt; C["拼接"]
+    R --&gt; C
+    C --&gt; O["输出：(32, 100, 128)"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果任务是实时预测未来 RTT，可以使用双向模型处理已经完整获得的历史窗口，但不能将预测时尚未发生的未来数据作为输入。</p>
 <h3 id="pytorch-rnnlstm-gru">十二、使用 PyTorch 实现 RNN、LSTM 与 GRU</h3>
 <p>三种模型在 PyTorch 中的接口非常相似。</p>
@@ -1513,39 +1437,32 @@ x3 ──────────────────────→ [计算
 <p><strong>6. 为什么 Transformer 相比 RNN 更适合长序列建模？</strong></p>
 <p>RNN 存在时间步之间的串行依赖，远距离信息需要经过多个中间状态传播。Transformer 通过自注意力机制直接建立不同位置之间的关系，并允许训练时并行计算多个位置的表示，从而改善长距离依赖建模与计算效率。</p>
 <h3 id="_5">十六、本模块知识体系总结</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">序列建模 Sequence Modeling
-│
-├── RNN
-│   ├── Hidden State 隐藏状态
-│   ├── 时间维度权重共享
-│   ├── BPTT
-│   └── 长期依赖问题
-│
-├── LSTM
-│   ├── Cell State 长期记忆
-│   ├── Forget Gate 遗忘门
-│   ├── Input Gate 输入门
-│   ├── Output Gate 输出门
-│   └── 选择性记忆更新
-│
-├── GRU
-│   ├── Update Gate 更新门
-│   ├── Reset Gate 重置门
-│   └── 简化记忆结构
-│
-├── 序列建模方式
-│   ├── Many-to-One
-│   ├── Many-to-Many
-│   ├── Seq2Seq
-│   └── 双向循环网络
-│
-└── 循环结构的局限
-    ├── 串行计算
-    ├── 历史信息压缩
-    └── 长距离传播路径
-            ↓
-         Attention
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    ROOT["序列建模 Sequence Modeling"] --&gt; RNN["RNN"]
+    RNN --&gt; R1["Hidden State 隐藏状态"]
+    RNN --&gt; R2["时间维度权重共享"]
+    RNN --&gt; R3["BPTT"]
+    RNN --&gt; R4["长期依赖问题"]
+    ROOT --&gt; LSTM["LSTM"]
+    LSTM --&gt; L1["Cell State 长期记忆"]
+    LSTM --&gt; L2["Forget Gate 遗忘门"]
+    LSTM --&gt; L3["Input Gate 输入门"]
+    LSTM --&gt; L4["Output Gate 输出门"]
+    LSTM --&gt; L5["选择性记忆更新"]
+    ROOT --&gt; GRU["GRU"]
+    GRU --&gt; G1["Update Gate 更新门"]
+    GRU --&gt; G2["Reset Gate 重置门"]
+    GRU --&gt; G3["简化记忆结构"]
+    ROOT --&gt; WAY["序列建模方式"]
+    WAY --&gt; W1["Many-to-One"]
+    WAY --&gt; W2["Many-to-Many"]
+    WAY --&gt; W3["Seq2Seq"]
+    WAY --&gt; W4["双向循环网络"]
+    ROOT --&gt; LIM["循环结构的局限"]
+    LIM --&gt; X1["串行计算"]
+    LIM --&gt; X2["历史信息压缩"]
+    LIM --&gt; X3["长距离传播路径"]
+    LIM --&gt; ATT["Attention"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>最重要的三个公式：</p>
 <p><strong>RNN：历史状态与当前输入相结合。</strong></p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="h_t=tanh(W_xx_t+W_hh_t-1+b)"><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mi mathvariant="normal">tanh</mi><mo>(</mo><msub><msub><mi>W</mi><mi>xx</mi></msub><mi>t</mi></msub><mo>+</mo><msub><msub><mi>W</mi><mi>hh</mi></msub><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>b</mi><mo>)</mo></mrow></math></span></p>
@@ -1631,31 +1548,18 @@ x3 ──────────────────────→ [计算
 <h4 id="attention-transformer">下一模块：Attention 与 Transformer</h4>
 <p>这是整个深度学习课程中，对于 AI Agent 和大语言模型方向最重要的模块。</p>
 <p>我们将按照以下顺序学习：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Seq2Seq 的信息瓶颈
-        ↓
-Attention 注意力机制
-        ↓
-Query、Key、Value 为什么这样设计？
-        ↓
-Scaled Dot-Product Attention
-        ↓
-Self-Attention 自注意力
-        ↓
-Multi-Head Attention 多头注意力
-        ↓
-位置编码
-        ↓
-Mask 掩码机制
-        ↓
-Transformer Block
-（Attention + FFN + Norm + Residual）
-        ↓
-Encoder 与 Decoder
-        ↓
-Encoder-only、Decoder-only、Encoder-Decoder
-        ↓
-理解 BERT、GPT、T5 的架构基础
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["Seq2Seq 的信息瓶颈"] --&gt; B["Attention 注意力机制"]
+    B --&gt; C["Query、Key、Value 为什么这样设计？"]
+    C --&gt; D["Scaled Dot-Product Attention"]
+    D --&gt; E["Self-Attention 自注意力"]
+    E --&gt; F["Multi-Head Attention 多头注意力"]
+    F --&gt; G["位置编码"]
+    G --&gt; H["Mask 掩码机制"]
+    H --&gt; I["Transformer Block（Attention + FFN + Norm + Residual）"]
+    I --&gt; J["Encoder 与 Decoder"]
+    J --&gt; K["Encoder-only、Decoder-only、Encoder-Decoder"]
+    K --&gt; L["理解 BERT、GPT、T5 的架构基础"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>下一模块会着重使用矩阵图、点图和框线图，把 QKV 如何计算、注意力权重如何产生、Token 之间如何交换信息，以及整个 Transformer 的数据流动过程讲明白。</p>
 <blockquote></blockquote></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">一、为什么需要序列模型？</a></li><li class="lv3"><a href="#rnn">二、RNN：循环神经网络</a></li><li class="lv3"><a href="#rnn_1">三、RNN 中的权重共享与张量维度</a></li><li class="lv3"><a href="#rnn-bptt">四、RNN 如何训练：BPTT</a></li><li class="lv3"><a href="#rnn_2">五、RNN 的核心局限：长期依赖问题</a></li><li class="lv3"><a href="#lstm">六、LSTM：长短期记忆网络</a></li><li class="lv3"><a href="#lstm_1">七、LSTM 为什么能够缓解梯度消失？</a></li><li class="lv3"><a href="#gru">八、GRU：门控循环单元</a></li><li class="lv3"><a href="#rnnlstmgru">九、RNN、LSTM、GRU 的区别</a></li><li class="lv3"><a href="#_2">十、序列模型的几种输入输出方式</a></li><li class="lv3"><a href="#rnn-rnn">十一、单向 RNN 与双向 RNN</a></li><li class="lv3"><a href="#pytorch-rnnlstm-gru">十二、使用 PyTorch 实现 RNN、LSTM 与 GRU</a></li><li class="lv3"><a href="#lstm_2">十三、完整案例：使用 LSTM 进行时间序列预测</a></li><li class="lv3"><a href="#lstm-transformer">十四、为什么有了 LSTM，还需要 Transformer？</a></li><li class="lv3"><a href="#_4">十五、本模块重点面试问题</a></li><li class="lv3"><a href="#_5">十六、本模块知识体系总结</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="deep-learning:07",moduleId="deep-learning";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});

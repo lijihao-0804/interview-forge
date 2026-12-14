@@ -363,19 +363,13 @@ used_memory_rss = 1.5GB
 <p>这是 AI 后端项目中特别重要、但传统 Redis 八股中容易忽略的问题。</p>
 <p>Redis 客户端发生超时，不一定意味着 Redis 没有执行命令。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Python 客户端 Redis"]
-    n2["INCR count"]
-    n3["执行成功"]
-    n4["响应丢失 ┤"]
-    n5["请求超时"]
-    n6["自动重试"]
-    n7["再次执行"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C["Python 客户端"] --&gt;|"INCR count"| R["Redis"]
+    R --&gt; S["执行成功"]
+    S --&gt; L["响应丢失"]
+    L --&gt; T["请求超时"]
+    T --&gt; A["自动重试"]
+    A --&gt;|"INCR count"| R2["Redis"]
+    R2 --&gt; E["再次执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>最终计数器可能被增加两次。</p>
 <p>因此需要区分命令的重复执行效果。</p>
 <table>
@@ -1162,21 +1156,13 @@ min-replicas-max-lag 10
 <p>执行层通过独立 Worker 执行 Agent 评测或沙箱判题，维护任务状态、执行租约，并支持失败重试和任务恢复。</p>
 <p>持久化层保存最终结果及执行证据，在事务提交后确认消息，并通过 Redis 更新实时进度。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["FastAPI"]
-    n2["数据库任务记录 + Outbox"]
-    n3["Redis 消息队列"]
-    n4["Worker 原子领取"]
-    n5["执行评测 / 沙箱判题"]
-    n6["持久化结果"]
-    n7["ACK 消息"]
-    n8["推送任务进度"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["FastAPI"] --&gt; B["数据库任务记录 + Outbox"]
+    B --&gt; C["Redis 消息队列"]
+    C --&gt; D["Worker 原子领取"]
+    D --&gt; E["执行评测 / 沙箱判题"]
+    E --&gt; F["持久化结果"]
+    F --&gt; G["ACK 消息"]
+    F --&gt; H["推送任务进度"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>该架构通过异步任务解耦请求与执行过程，通过幂等性、执行租约和消息确认实现故障恢复。</p>
 <h3 id="_13">第三部分：最终复习重点</h3>
 <h4 id="20">一、时间有限时，优先掌握这 20 道题</h4>

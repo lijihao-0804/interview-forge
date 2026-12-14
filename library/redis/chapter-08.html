@@ -407,21 +407,16 @@
 <h5 id="2">2. 短期记忆与上下文窗口的关系</h5>
 <p>Redis 负责存储记忆，而上下文工程负责决定哪些记忆应该进入模型。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Redis 中的历史消息"]
-    n2["上下文管理器"]
-    n3["Token预算控制"]
-    n4["历史消息截断"]
-    n5["对话摘要压缩"]
-    n6["相关记忆检索"]
-    n7["构建Prompt"]
-    n8["LLM"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["Redis 中的历史消息"] --&gt; B["上下文管理器"]
+    B --&gt; C["Token预算控制"]
+    B --&gt; D["历史消息截断"]
+    B --&gt; E["对话摘要压缩"]
+    B --&gt; F["相关记忆检索"]
+    C --&gt; G["构建Prompt"]
+    D --&gt; G
+    E --&gt; G
+    F --&gt; G
+    G --&gt; H["LLM"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如 Redis 保存最近 100 条消息，但上下文管理器根据 Token 预算只选择其中一部分，并结合历史摘要和长期记忆构造模型输入。</p>
 <p>因此可以将 Agent 记忆系统拆成三个独立模块：</p>
 <table>
@@ -673,21 +668,10 @@ llm:rate:user:1001
 <h5 id="3_2">3. 模型熔断器</h5>
 <p>熔断器一般具有三种状态。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["CLOSED 正常状态"]
-    n2["连续失败达到阈值"]
-    n3["OPEN 熔断状态"]
-    n4["等待冷却时间"]
-    n5["HALF_OPEN 半开状态"]
-    n6["/ \"]
-    n7["探测成功 探测失败"]
-    n8["CLOSED OPEN"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C["CLOSED 正常状态"] --&gt;|"连续失败达到阈值"| O["OPEN 熔断状态"]
+    O --&gt;|"等待冷却时间"| H["HALF_OPEN 半开状态"]
+    H --&gt;|"探测成功"| C
+    H --&gt;|"探测失败"| O</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Redis 可以在多个 FastAPI 实例之间共享模型的熔断状态。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["llm:circuit:deepseek"]
@@ -1005,23 +989,13 @@ llm:rate:user:1001
 <h4 id="redis_2">八、Redis、数据库、本地缓存如何选型？</h4>
 <p>在实际开发中，引入 Redis 之前应该先明确需求。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["是否需要长期可靠保存数据？"]
-    n2["是 PostgreSQL / MySQL"]
-    n3["否"]
-    n4["是否需要跨进程共享？"]
-    n5["否 Python dict / 本地缓存"]
-    n6["是"]
-    n7["是否需要高频低延迟读写？"]
-    n8["是 Redis"]
-    n9["根据业务选择其他存储"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8
-    n8 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    Q1{"是否需要长期可靠保存数据？"}
+    Q1 --&gt;|"是"| P["PostgreSQL / MySQL"]
+    Q1 --&gt;|"否"| Q2{"是否需要跨进程共享？"}
+    Q2 --&gt;|"否"| L["Python dict / 本地缓存"]
+    Q2 --&gt;|"是"| Q3{"是否需要高频低延迟读写？"}
+    Q3 --&gt;|"是"| R["Redis"]
+    Q3 --&gt;|"否"| O["根据业务选择其他存储"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于不同规模的系统，可以采用不同方案。</p>
 <table>
 <thead>

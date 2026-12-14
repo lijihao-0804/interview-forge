@@ -147,19 +147,13 @@ agent:session:001           {...}
 <h4 id="4-io">4. I/O 多路复用</h4>
 <p>结合我们之前学习的计算机网络，I/O 多路复用允许一个线程同时监听多个 Socket，避免为了每个连接都创建一个线程。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Socket 1"]
-    n2["Socket 2 ┤"]
-    n3["Socket 3 I/O 多路复用器"]
-    n4["Socket 4 ┤ epoll 等"]
-    n5["Socket 5"]
-    n6["就绪事件处理"]
-    n7["执行命令"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    S1["Socket 1"] --&gt; M["I/O 多路复用器（epoll 等）"]
+    S2["Socket 2"] --&gt; M
+    S3["Socket 3"] --&gt; M
+    S4["Socket 4"] --&gt; M
+    S5["Socket 5"] --&gt; M
+    M --&gt; R["就绪事件处理"]
+    R --&gt; C["执行命令"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>没有数据到达的连接不需要占用一个线程持续等待，只有发生就绪事件的连接才需要处理。</p>
 <p>因此，Redis 可以同时管理大量客户端连接，同时保持核心命令执行的高效率。</p>
 <h4 id="redis_2">面试题：Redis 为什么这么快？</h4>
@@ -864,19 +858,20 @@ test:agent:task:001
 <p>如果每次 HTTP 请求都重新创建 Redis TCP 连接，就会产生额外的网络开销。</p>
 <p>连接池通过复用已经建立的连接来解决这个问题。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["FastAPI 请求"]
-    n2["Request A"]
-    n3["Request B ┤"]
-    n4["Request C Redis 连接池"]
-    n5["Request D TCP连接1"]
-    n6["TCP连接2 Redis"]
-    n7["TCP连接3"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    F["FastAPI 请求"] --&gt; R1["Request A"]
+    F --&gt; R2["Request B"]
+    F --&gt; R3["Request C"]
+    F --&gt; R4["Request D"]
+    R1 --&gt; P["Redis 连接池"]
+    R2 --&gt; P
+    R3 --&gt; P
+    R4 --&gt; P
+    P --&gt; T1["TCP连接1"]
+    P --&gt; T2["TCP连接2"]
+    P --&gt; T3["TCP连接3"]
+    T1 --&gt; R["Redis"]
+    T2 --&gt; R
+    T3 --&gt; R</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>处理流程：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["获取连接"]

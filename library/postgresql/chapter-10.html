@@ -489,11 +489,9 @@
 <h5 id="2-group-commit">2. Group Commit：组提交</h5>
 <p>如果多个事务几乎同时提交，可以通过一次日志同步操作满足多个事务的持久化需求。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["事务A"]
-    n2["事务B WAL / Redo Log 一次同步刷盘"]
-    n3["事务C"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    T1["事务A"] --&gt; W["WAL / Redo Log 一次同步刷盘"]
+    T2["事务B"] --&gt; W
+    T3["事务C"] --&gt; W</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>组提交可以减少高并发环境中的磁盘同步次数，提高事务吞吐量。</p>
 <p>PostgreSQL 的 WAL 和 MySQL 的事务日志体系都包含类似的批量提交优化思想。</p>
 <h4 id="_8">九、数据库批量操作与测试</h4>
@@ -577,13 +575,13 @@
 <p>虽然前面已经学习了 Outbox，但还需要建立更完整的分布式事务认知。</p>
 <h5 id="1_2">1. 本地事务与分布式事务</h5>
 <p>本地事务发生在同一个数据库事务范围内。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">PostgreSQL事务
-    ├── 创建任务
-    ├── 扣减额度
-    └── 保存Outbox事件
-
-统一提交或回滚
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    T["PostgreSQL事务"] --&gt; A["创建任务"]
+    T --&gt; B["扣减额度"]
+    T --&gt; C["保存Outbox事件"]
+    A --&gt; U["统一提交或回滚"]
+    B --&gt; U
+    C --&gt; U</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>而分布式业务可能涉及多个独立系统。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["创建Agent任务"]

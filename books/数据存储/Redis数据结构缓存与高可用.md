@@ -341,19 +341,13 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["Socket 1"]
-    n2["Socket 2 ┤"]
-    n3["Socket 3 I/O 多路复用器"]
-    n4["Socket 4 ┤ epoll 等"]
-    n5["Socket 5"]
-    n6["就绪事件处理"]
-    n7["执行命令"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    S1["Socket 1"] --> M["I/O 多路复用器（epoll 等）"]
+    S2["Socket 2"] --> M
+    S3["Socket 3"] --> M
+    S4["Socket 4"] --> M
+    S5["Socket 5"] --> M
+    M --> R["就绪事件处理"]
+    R --> C["执行命令"]
 ```
 
 没有数据到达的连接不需要占用一个线程持续等待，只有发生就绪事件的连接才需要处理。
@@ -956,19 +950,20 @@ result = await r.get("key")
 
 ```mermaid
 flowchart TD
-    n1["FastAPI 请求"]
-    n2["Request A"]
-    n3["Request B ┤"]
-    n4["Request C Redis 连接池"]
-    n5["Request D TCP连接1"]
-    n6["TCP连接2 Redis"]
-    n7["TCP连接3"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    F["FastAPI 请求"] --> R1["Request A"]
+    F --> R2["Request B"]
+    F --> R3["Request C"]
+    F --> R4["Request D"]
+    R1 --> P["Redis 连接池"]
+    R2 --> P
+    R3 --> P
+    R4 --> P
+    P --> T1["TCP连接1"]
+    P --> T2["TCP连接2"]
+    P --> T3["TCP连接3"]
+    T1 --> R["Redis"]
+    T2 --> R
+    T3 --> R
 ```
 
 处理流程：
@@ -1287,21 +1282,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["用户请求"]
-    n2["FastAPI 后端"]
-    n3["Redis 缓存"]
-    n4["/ \"]
-    n5["命中 未命中"]
-    n6["数据库 / RAG / LLM"]
-    n7["写入 Redis"]
-    n8["返回结果"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    U["用户请求"] --> F["FastAPI 后端"]
+    F --> C["Redis 缓存"]
+    C -->|"命中"| R["返回结果"]
+    C -->|"未命中"| D["数据库 / RAG / LLM"]
+    D --> W["写入 Redis"]
+    W --> R
 ```
 
 ##### 1. 缓存的核心指标
@@ -1355,19 +1341,11 @@ Redis 业务缓存主要利用时间局部性。例如热门知识库、常用�
 
 ```mermaid
 flowchart TD
-    n1["读取请求"]
-    n2["查询 Redis"]
-    n3["命中 返回结果"]
-    n4["未命中"]
-    n5["查询数据库"]
-    n6["写入 Redis"]
-    n7["返回结果"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    Q0["读取请求"] --> Q["查询 Redis"]
+    Q -->|"命中"| R["返回结果"]
+    Q -->|"未命中"| D["查询数据库"]
+    D --> W["写入 Redis"]
+    W --> R
 ```
 
 Python 实现：
@@ -1424,15 +1402,10 @@ Cache Aside 的核心特征是：**业务应用负责管理缓存，数据库负
 
 ```mermaid
 flowchart TD
-    n1["应用"]
-    n2["缓存层"]
-    n3["命中 返回"]
-    n4["未命中 自动查询数据库"]
-    n5["填充缓存"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    A["应用"] --> C["缓存层"]
+    C -->|"命中"| R["返回"]
+    C -->|"未命中"| D["自动查询数据库"]
+    D --> F["填充缓存"]
 ```
 
 它与 Cache Aside 的主要区别是：缓存加载逻辑由谁负责。
@@ -1445,13 +1418,9 @@ Cache Aside 由业务代码负责，Read Through 由缓存组件或封装层负�
 
 ```mermaid
 flowchart TD
-    n1["应用写入"]
-    n2["缓存层"]
-    n3["同步更新数据库"]
-    n4["更新缓存"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    A["应用写入"] --> C["缓存层"]
+    C --> D["同步更新数据库"]
+    C --> E["更新缓存"]
 ```
 
 优点是写入管理集中，缺点是写入链路更长，而且跨系统更新仍然需要处理失败和一致性问题。
@@ -1554,17 +1523,10 @@ def get_user(user_id):
 
 ```mermaid
 flowchart TD
-    n1["请求"]
-    n2["布隆过滤器"]
-    n3["确定不存在 直接返回"]
-    n4["可能存在"]
-    n5["Redis"]
-    n6["数据库"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    R["请求"] --> B["布隆过滤器"]
+    B -->|"确定不存在"| X["直接返回"]
+    B -->|"可能存在"| RS["Redis"]
+    RS --> D["数据库"]
 ```
 
 布隆过滤器适合数据规模较大、需要快速排除不存在对象的场景。普通布隆过滤器不支持直接删除元素，新增业务数据时也需要同步维护过滤器。
@@ -1577,19 +1539,17 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["热点缓存失效"]
-    n2["请求1 ┤"]
-    n3["请求2 ┤"]
-    n4["请求3 Redis Miss"]
-    n5["请求4 ┤"]
-    n6["请求5"]
-    n7["同时查询数据库"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    H["热点缓存失效"] --> R1["请求1"]
+    H --> R2["请求2"]
+    H --> R3["请求3"]
+    H --> R4["请求4"]
+    H --> R5["请求5"]
+    R1 --> M["Redis Miss"]
+    R2 --> M
+    R3 --> M
+    R4 --> M
+    R5 --> M
+    M --> D["同时查询数据库"]
 ```
 
 例如 AgentHub 中一个热门知识库的检索缓存过期，100 个用户同时发起相同查询。
@@ -1602,19 +1562,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["100 个并发请求"]
-    n2["缓存未命中"]
-    n3["竞争互斥锁"]
-    n4["获取成功 查询数据源"]
-    n5["重建缓存"]
-    n6["释放锁"]
-    n7["获取失败 等待并重新读取缓存"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    A["100 个并发请求"] --> B["缓存未命中"]
+    B --> C["竞争互斥锁"]
+    C -->|"获取成功"| D["查询数据源"]
+    D --> E["重建缓存"]
+    E --> F["释放锁"]
+    C -->|"获取失败"| G["等待并重新读取缓存"]
 ```
 
 核心流程：
@@ -1665,15 +1618,10 @@ def get_data(key):
 
 ```mermaid
 flowchart TD
-    n1["读取缓存"]
-    n2["未过期 返回当前数据"]
-    n3["已过期"]
-    n4["返回旧数据"]
-    n5["后台异步重建缓存"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    R["读取缓存"] -->|"未过期"| A["返回当前数据"]
+    R -->|"已过期"| E["已过期"]
+    E --> B["返回旧数据"]
+    E --> C["后台异步重建缓存"]
 ```
 
 这种方式可以让请求不必等待缓存重建，但短时间内可能返回旧数据。
@@ -1696,19 +1644,13 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["Key A 失效"]
-    n2["Key B 失效 ┤"]
-    n3["Key C 失效 大量缓存未命中"]
-    n4["Key D 失效 ┤"]
-    n5["Key E 失效"]
-    n6["数据库过载"]
-    n7["服务异常"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    KA["Key A 失效"] --> M["大量缓存未命中"]
+    KB["Key B 失效"] --> M
+    KC["Key C 失效"] --> M
+    KD["Key D 失效"] --> M
+    KE["Key E 失效"] --> M
+    M --> O["数据库过载"]
+    O --> E["服务异常"]
 ```
 
 ###### 解决方案一：TTL 随机化
@@ -1933,19 +1875,12 @@ Redis 网络异常、服务宕机或者应用进程崩溃，都可能导致删�
 
 ```mermaid
 flowchart TD
-    n1["更新数据库"]
-    n2["记录缓存失效事件"]
-    n3["提交数据库事务"]
-    n4["后台 Worker 消费事件"]
-    n5["删除 Redis 缓存"]
-    n6["成功 确认完成"]
-    n7["失败 重试"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    A["更新数据库"] --> B["记录缓存失效事件"]
+    B --> C["提交数据库事务"]
+    C --> D["后台 Worker 消费事件"]
+    D --> E["删除 Redis 缓存"]
+    E -->|"成功"| F["确认完成"]
+    E -->|"失败"| G["重试"]
 ```
 
 其中一个成熟的设计叫作 **Transactional Outbox（事务发件箱模式）**。
@@ -2014,19 +1949,11 @@ rag:kb001:v2:query_hash
 
 ```mermaid
 flowchart TD
-    n1["知识库 V1"]
-    n2["query_A cache_A_v1"]
-    n3["query_B cache_B_v1"]
-    n4["知识库更新"]
-    n5["知识库 V2"]
-    n6["query_A cache_A_v2"]
-    n7["query_B cache_B_v2"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    V1["知识库 V1"] --> A1["query_A → cache_A_v1"]
+    V1 --> B1["query_B → cache_B_v1"]
+    V1 -->|"知识库更新"| V2["知识库 V2"]
+    V2 --> A2["query_A → cache_A_v2"]
+    V2 --> B2["query_B → cache_B_v2"]
 ```
 
 版本化缓存特别适合知识库、Embedding 模型、Prompt 模板、Agent 配置等具有明确版本的数据。
@@ -2063,13 +1990,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["GET key"]
-    n2["检查过期时间"]
-    n3["未过期 返回数据"]
-    n4["已过期 删除并返回空值"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    G["GET key"] --> C["检查过期时间"]
+    C -->|"未过期"| R["返回数据"]
+    C -->|"已过期"| D["删除并返回空值"]
 ```
 
 优点是 CPU 开销较小，缺点是长期无人访问的过期 Key 可能持续占用内存。
@@ -2080,13 +2003,9 @@ Redis 周期性地检查一部分设置了过期时间的 Key，删除其中已�
 
 ```mermaid
 flowchart TD
-    n1["所有设置TTL的Key"]
-    n2["抽样检查"]
-    n3["未过期 保留"]
-    n4["已过期 删除"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    A["所有设置TTL的Key"] --> B["抽样检查"]
+    B -->|"未过期"| C["保留"]
+    B -->|"已过期"| D["删除"]
 ```
 
 这种方式在内存回收效率和 CPU 开销之间取得平衡。
@@ -2168,8 +2087,9 @@ flowchart TD
 
 访问 C 后：
 
-```text
-  [C]  ←→  [A]  ←→  [B]  ←→  [D]
+```mermaid
+flowchart LR
+    C["[C]"] --- A["[A]"] --- B["[B]"] --- D["[D]"]
 ```
 
 插入新数据 E：
@@ -2427,15 +2347,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["用户问题"]
-    n2["Embedding"]
-    n3["搜索历史问题向量"]
-    n4["相似度满足阈值 复用历史答案"]
-    n5["未命中 调用LLM生成"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    Q["用户问题"] --> E["Embedding"]
+    E --> S["搜索历史问题向量"]
+    S -->|"相似度满足阈值"| A["复用历史答案"]
+    S -->|"未命中"| L["调用LLM生成"]
 ```
 
 例如：
@@ -2826,11 +2741,9 @@ success = r.set(
 
 ```mermaid
 flowchart TD
-    n1["Worker A SET NX EX 成功"]
-    n2["Worker B SET NX EX 失败"]
-    n3["Worker C SET NX EX 失败"]
-    n1 --> n2
-    n2 --> n3
+    W["多个 Worker 同时执行 SET NX EX"] --> A["Worker A SET NX EX 成功"]
+    W --> B["Worker B SET NX EX 失败"]
+    W --> C["Worker C SET NX EX 失败"]
 ```
 
 Redis 保证只有一个请求能够成功创建这个 Key。
@@ -2845,15 +2758,12 @@ Redis 保证只有一个请求能够成功创建这个 Key。
 
 ```mermaid
 flowchart TD
-    n1["普通执行："]
-    n2["客户端 SET A Redis"]
-    n3["客户端 OK Redis"]
-    n4["客户端 SET B Redis"]
-    n5["客户端 SET C Redis"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    C["客户端"] -->|"SET A"| R["Redis"]
+    R -->|"OK"| C
+    C -->|"SET B"| R
+    R -->|"OK"| C
+    C -->|"SET C"| R
+    R -->|"OK"| C
 ```
 
 如果执行 1000 条命令，就可能产生 1000 次网络往返。
@@ -2862,19 +2772,18 @@ Pipeline 将多个命令批量发送给 Redis，再批量读取结果。
 
 ```mermaid
 flowchart TD
-    n1["Pipeline："]
-    n2["客户端 SET A"]
-    n3["SET B Redis"]
-    n4["SET C"]
-    n5["客户端 OK"]
-    n6["OK Redis"]
-    n7["OK"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    C["客户端"] --> A["SET A"]
+    C --> B["SET B"]
+    C --> D["SET C"]
+    A --> R["Redis"]
+    B --> R
+    D --> R
+    R --> O1["OK"]
+    R --> O2["OK"]
+    R --> O3["OK"]
+    O1 --> C
+    O2 --> C
+    O3 --> C
 ```
 
 Python 实现：
@@ -2956,19 +2865,13 @@ EXEC
 
 ```mermaid
 flowchart TD
-    n1["MULTI"]
-    n2["INCR request_count 进入队列"]
-    n3["INCRBY token_count 进入队列"]
-    n4["EXEC"]
-    n5["执行命令1"]
-    n6["执行命令2"]
-    n7["执行过程中不插入其他客户端命令"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    M["MULTI"] --> A["INCR request_count 进入队列"]
+    M --> B["INCRBY token_count 进入队列"]
+    A --> X["EXEC"]
+    B --> X
+    X --> C1["执行命令1"]
+    X --> C2["执行命令2"]
+    X --- N["执行过程中不插入其他客户端命令"]
 ```
 
 Python 实现：
@@ -3027,19 +2930,12 @@ Redis 提供了 `WATCH`，用于监控指定 Key 是否发生变化。
 
 ```mermaid
 flowchart TD
-    n1["WATCH quota"]
-    n2["读取 quota"]
-    n3["MULTI"]
-    n4["提交更新命令"]
-    n5["EXEC"]
-    n6["quota 未被修改 执行成功"]
-    n7["quota 已被修改 事务取消，重新尝试"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    W["WATCH quota"] --> R["读取 quota"]
+    R --> M["MULTI"]
+    M --> C["提交更新命令"]
+    C --> X["EXEC"]
+    X -->|"quota 未被修改"| S["执行成功"]
+    X -->|"quota 已被修改"| F["事务取消，重新尝试"]
 ```
 
 Python 实现：
@@ -3159,21 +3055,15 @@ Lua 中的常用语法：
 
 ```mermaid
 flowchart TD
-    n1["Python 客户端"]
-    n2["发送 Lua 脚本"]
-    n3["Redis 服务端"]
-    n4["GET"]
-    n5["条件判断"]
-    n6["DECRBY"]
-    n7["RETURN"]
-    n8["返回执行结果"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    P["Python 客户端"] -->|"发送 Lua 脚本"| S["Redis 服务端"]
+    S --> A["GET"]
+    S --> B["条件判断"]
+    S --> C["DECRBY"]
+    S --> D["RETURN"]
+    A --> R["返回执行结果"]
+    B --> R
+    C --> R
+    D --> R
 ```
 
 执行脚本期间，Redis 不会插入其他客户端的数据操作。
@@ -3608,17 +3498,10 @@ Member          Score（请求时间戳） ────────────�
 
 ```mermaid
 flowchart TD
-    n1["删除窗口之外的历史记录"]
-    n2["统计当前窗口中的请求数量"]
-    n3["已达上限 拒绝请求"]
-    n4["未达上限"]
-    n5["添加当前请求"]
-    n6["允许访问"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    A["删除窗口之外的历史记录"] --> B["统计当前窗口中的请求数量"]
+    B -->|"已达上限"| C["拒绝请求"]
+    B -->|"未达上限"| D["添加当前请求"]
+    D --> E["允许访问"]
 ```
 
 使用 Lua 实现原子操作：
@@ -3668,23 +3551,12 @@ return 1
 
 系统按照固定速率向桶中放入令牌，每个请求需要消耗一个或多个令牌。
 
-```text
-         固定速率生成令牌
-             10个/秒
-                 │
-                 ▼
-        ┌────────────────┐
-        │ ● ● ● ● ● ● ● │
-        │ ● ● ● ● ● ● ● │
-        │                │
-        └────────┬───────┘
-                 │
-       请求到达并获取令牌
-                 │
-        ┌────────┴────────┐
-        ▼                 ▼
-     令牌充足           令牌不足
-     允许请求           拒绝或等待
+```mermaid
+flowchart TD
+    G["固定速率生成令牌：10个/秒"] --> B["令牌桶<br/>● ● ● ● ● ● ●<br/>● ● ● ● ● ● ●"]
+    B --> R["请求到达并获取令牌"]
+    R -->|"令牌充足"| A["允许请求"]
+    R -->|"令牌不足"| D["拒绝或等待"]
 ```
 
 假设：
@@ -3861,13 +3733,9 @@ def submit_task(request_id):
 
 ```mermaid
 flowchart TD
-    n1["收到请求"]
-    n2["根据幂等键进行 SET NX"]
-    n3["成功 执行业务"]
-    n4["失败 识别为重复请求"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    A["收到请求"] --> B["根据幂等键进行 SET NX"]
+    B -->|"成功"| C["执行业务"]
+    B -->|"失败"| D["识别为重复请求"]
 ```
 
 ##### 4. 幂等键如何设计？
@@ -3894,13 +3762,8 @@ judge:submit:{user_id}:{submission_id}
 
 ```mermaid
 flowchart TD
-    n1["同一个幂等键 + 相同参数"]
-    n2["返回已有执行状态或结果"]
-    n3["同一个幂等键 + 不同参数"]
-    n4["拒绝请求，防止错误复用"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    A["同一个幂等键 + 相同参数"] --> B["返回已有执行状态或结果"]
+    C["同一个幂等键 + 不同参数"] --> D["拒绝请求，防止错误复用"]
 ```
 
 ##### 5. 更完整的幂等状态机
@@ -3909,17 +3772,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["首次请求"]
-    n2["PROCESSING"]
-    n3["/ \"]
-    n4["SUCCEEDED FAILED"]
-    n5["根据策略重试"]
-    n6["返回已保存结果"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    A["首次请求"] --> P["PROCESSING"]
+    P --> S["SUCCEEDED"]
+    P --> F["FAILED"]
+    S --> R["返回已保存结果"]
+    F --> T["根据策略重试"]
 ```
 
 对于外部服务超时且执行结果不明确的情况，还可以增加 `UNKNOWN` 状态，先查询外部业务结果，再决定是否重试。
@@ -3973,34 +3830,17 @@ flowchart TD
 
 Agent 工具调用可以按照以下流程进行设计：
 
-```text
-                 LLM 生成工具调用
-                         │
-                         ▼
-                   参数格式校验
-                         │
-                         ▼
-                   权限与策略校验
-                         │
-                         ▼
-                   生成幂等标识
-                         │
-                         ▼
-                 查询已有执行状态
-                /                 \
-            首次执行              重复执行
-                │                    │
-                ▼                    ▼
-           获取执行资格          返回已有状态
-                │
-                ▼
-            执行真实工具
-                │
-                ▼
-            核验执行结果
-                │
-                ▼
-           持久化执行证据
+```mermaid
+flowchart TD
+    A["LLM 生成工具调用"] --> B["参数格式校验"]
+    B --> C["权限与策略校验"]
+    C --> D["生成幂等标识"]
+    D --> E["查询已有执行状态"]
+    E -->|"首次执行"| F["获取执行资格"]
+    E -->|"重复执行"| G["返回已有状态"]
+    F --> H["执行真实工具"]
+    H --> I["核验执行结果"]
+    I --> J["持久化执行证据"]
 ```
 
 其中 Redis 可以承担以下功能：
@@ -4444,17 +4284,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["用户提交评测请求"]
-    n2["FastAPI 创建任务"]
-    n3["返回 task_id 用户"]
-    n4["消息队列"]
-    n5["Worker"]
-    n6["执行评测并保存结果"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    A["用户提交评测请求"] --> B["FastAPI 创建任务"]
+    B -->|"返回 task_id"| U["用户"]
+    B --> C["消息队列"]
+    C --> D["Worker"]
+    D --> E["执行评测并保存结果"]
 ```
 
 用户提交任务后立即获得任务 ID，后台 Worker 独立执行任务，前端可以通过轮询、SSE 或 WebSocket 获取任务进度。
@@ -4473,11 +4307,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["FastAPI 消息队列 Python Worker"]
-    n2["Java Worker"]
-    n3["GPU Worker"]
-    n1 --> n2
-    n2 --> n3
+    F["FastAPI"] --> Q["消息队列"]
+    Q --> P["Python Worker"]
+    Q --> J["Java Worker"]
+    Q --> G["GPU Worker"]
 ```
 
 API 服务和任务执行服务可以独立开发、部署和扩容。
@@ -4503,17 +4336,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["Producer Broker Consumer"]
-    n2["生产者 消息中间件 消费者"]
-    n3["发送消息"]
-    n4["投递消息"]
-    n5["执行任务"]
-    n6["ACK确认"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    P["Producer 生产者"] -->|"发送消息"| B["Broker 消息中间件"]
+    B -->|"投递消息"| C["Consumer 消费者"]
+    C --> E["执行任务"]
+    C -->|"ACK确认"| B
 ```
 
 | 概念 | 含义 |
@@ -4553,12 +4379,10 @@ flowchart TD
 ##### 1. 基本实现
 
 ```mermaid
-flowchart TD
-    n1["生产者 消费者"]
-    n2["RPUSH [任务3] [任务2] [任务1] LPOP"]
-    n3["按照插入顺序消费：任务1 任务2 任务3"]
-    n1 --> n2
-    n2 --> n3
+flowchart LR
+    P["生产者"] -->|"RPUSH"| Q["[任务3] [任务2] [任务1]"]
+    Q -->|"LPOP"| C["消费者"]
+    C -.-> O["按照插入顺序消费：任务1 → 任务2 → 任务3"]
 ```
 
 实际使用 `RPUSH` 向右端插入，`LPOP` 从左端取出：
@@ -4749,17 +4573,13 @@ Pub/Sub 适合实时通知类场景：
 
 ```mermaid
 flowchart TD
-    n1["Worker"]
-    n2["Redis Pub/Sub"]
-    n3["├ ┐"]
-    n4["FastAPI A FastAPI B"]
-    n5["WebSocket WebSocket"]
-    n6["用户 A 用户 B"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    W["Worker"] --> P["Redis Pub/Sub"]
+    P --> A["FastAPI A"]
+    P --> B["FastAPI B"]
+    A --> WA["WebSocket"]
+    B --> WB["WebSocket"]
+    WA --> UA["用户 A"]
+    WB --> UB["用户 B"]
 ```
 
 即使任务由 Worker 执行，用户连接到任意一个 FastAPI 实例，都可以收到实时通知。
@@ -4979,25 +4799,12 @@ Redis 会为消费者组维护 PEL，即待确认消息列表。
 
 ```mermaid
 flowchart TD
-    n1["Stream"]
-    n2["┌ ┐"]
-    n3["T1 T2 T3 T4 T5 T6"]
-    n4["└ ┘"]
-    n5["Consumer Group: eval_workers"]
-    n6["已确认：T1、T2"]
-    n7["Pending Entries List："]
-    n8["T3 Worker A"]
-    n9["T4 Worker B"]
-    n10["尚未分配：T5、T6"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
-    n9 --> n10
+    S["Stream: T1 T2 T3 T4 T5 T6"] --> G["Consumer Group: eval_workers"]
+    G --> C["已确认：T1、T2"]
+    G --> P["Pending Entries List"]
+    P --> W1["T3 → Worker A"]
+    P --> W2["T4 → Worker B"]
+    G --> U["尚未分配：T5、T6"]
 ```
 
 通过 PEL，系统可以知道哪些消息还没有完成、由哪个消费者负责、已经被投递过多少次。
@@ -5134,13 +4941,9 @@ Redis Pub/Sub 就采用这种投递语义。
 
 ```mermaid
 flowchart TD
-    n1["消息发送"]
-    n2["消费者执行"]
-    n3["ACK成功 结束"]
-    n4["未确认 重新投递"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    A["消息发送"] --> B["消费者执行"]
+    B -->|"ACK成功"| C["结束"]
+    B -->|"未确认"| D["重新投递"]
 ```
 
 优点是降低消息丢失风险，缺点是可能重复执行。
@@ -5203,15 +5006,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["数据库事务"]
-    n2["创建评测任务"]
-    n3["写入Outbox事件"]
-    n4["后台事件发布器"]
-    n5["Redis Stream"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    T["数据库事务"] --> A["创建评测任务"]
+    T --> B["写入Outbox事件"]
+    B --> P["后台事件发布器"]
+    P --> S["Redis Stream"]
 ```
 
 这样可以避免数据库已经创建了任务，但消息尚未发送就发生进程崩溃的问题。
@@ -5305,21 +5103,12 @@ delay += random.uniform(0, 1)
 
 ```mermaid
 flowchart TD
-    n1["正常任务队列"]
-    n2["Worker"]
-    n3["成功 ACK"]
-    n4["失败"]
-    n5["重试"]
-    n6["超过最大次数"]
-    n7["死信队列"]
-    n8["排查 / 修复 / 重新执行"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    A["正常任务队列"] --> W["Worker"]
+    W -->|"成功"| K["ACK"]
+    W -->|"失败"| R["重试"]
+    R --> M["超过最大次数"]
+    M --> D["死信队列"]
+    D --> F["排查 / 修复 / 重新执行"]
 ```
 
 Redis Stream 可以通过独立的 Stream 实现死信队列：
@@ -5464,11 +5253,10 @@ Celery 常见任务状态：
 
 ```mermaid
 flowchart TD
-    n1["PENDING STARTED SUCCESS"]
-    n2["RETRY"]
-    n3["FAILURE"]
-    n1 --> n2
-    n2 --> n3
+    P["PENDING"] --> S["STARTED"]
+    S --> SU["SUCCESS"]
+    S --> R["RETRY"]
+    S --> F["FAILURE"]
 ```
 
 其中 `STARTED` 需要开启相应的状态跟踪配置，`PENDING` 也可能表示结果后端没有该任务的状态记录。
@@ -5625,17 +5413,13 @@ RabbitMQ 是专门的消息中间件，擅长消息路由、任务分发和可�
 
 ```mermaid
 flowchart TD
-    n1["Producer"]
-    n2["Exchange（交换机）"]
-    n3["Routing Key A Queue A"]
-    n4["Routing Key B Queue B"]
-    n5["Routing Key C Queue C"]
-    n6["Consumer"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    P["Producer"] --> E["Exchange（交换机）"]
+    E -->|"Routing Key A"| A["Queue A"]
+    E -->|"Routing Key B"| B["Queue B"]
+    E -->|"Routing Key C"| C["Queue C"]
+    A --> C0["Consumer"]
+    B --> C0
+    C --> C0
 ```
 
 Exchange 根据路由规则，将消息分发到不同队列。
@@ -5754,15 +5538,12 @@ r.hincrby(
 
 ```mermaid
 flowchart TD
-    n1["PENDING"]
-    n2["RUNNING CANCELLED"]
-    n3["RETRYING RUNNING"]
-    n4["FAILED"]
-    n5["SUCCEEDED"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    P["PENDING"] --> R["RUNNING"]
+    R --> C["CANCELLED"]
+    R --> T["RETRYING"]
+    T --> R
+    R --> F["FAILED"]
+    R --> S["SUCCEEDED"]
 ```
 
 结合 AgentHub 已有的执行策略、证据核验和评分体系，可以进一步区分任务执行成功与真实业务目标成功。
@@ -6182,13 +5963,9 @@ Redis 使用操作系统的 `fork()` 创建子进程，由子进程负责将数�
 
 ```mermaid
 flowchart TD
-    n1["父进程 子进程"]
-    n2["└ ┬ ┘"]
-    n3["共享物理内存"]
-    n4["[A] [B] [C] [D]"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    P["父进程"] --> M["共享物理内存"]
+    C["子进程"] --> M
+    M --> D["[A] [B] [C] [D]"]
 ```
 
 如果父进程需要修改 B，操作系统才复制对应的内存页。
@@ -6397,19 +6174,8 @@ Redis 7.0 之后采用多部件 AOF（Multi-Part AOF）机制。
 
 ```mermaid
 flowchart TD
-    n1["┌ ┐"]
-    n2["RDB 格式基础数据"]
-    n3["保存某一时刻状态"]
-    n4["└ ┘"]
-    n5["+"]
-    n6["AOF 增量操作"]
-    n7["保存后续数据变化"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    R["RDB 格式基础数据<br/>保存某一时刻状态"] --> M["混合持久化"]
+    A["AOF 增量操作<br/>保存后续数据变化"] --> M
 ```
 
 恢复时先加载基础数据，再执行增量日志。
@@ -6468,19 +6234,13 @@ aof-use-rdb-preamble yes
 
 ```mermaid
 flowchart TD
-    n1["Replica 向 Master 发起 PSYNC"]
-    n2["Master 开始生成数据快照"]
-    n3["记录同步期间的新写操作"]
-    n4["发送基础快照给 Replica"]
-    n5["Replica 加载快照"]
-    n6["同步后续写操作"]
-    n7["主从数据逐渐同步"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    R["Replica 向 Master 发起 PSYNC"] --> M["Master 开始生成数据快照"]
+    M --> A["记录同步期间的新写操作"]
+    M --> B["发送基础快照给 Replica"]
+    B --> C["Replica 加载快照"]
+    C --> D["同步后续写操作"]
+    A --> D
+    D --> E["主从数据逐渐同步"]
 ```
 
 全量复制的数据传输量较大，因此 Redis 还提供了增量复制机制。
@@ -6524,13 +6284,9 @@ Redis 默认采用异步复制。
 
 ```mermaid
 flowchart TD
-    n1["客户端写入 Master"]
-    n2["Master 执行成功"]
-    n3["返回客户端成功"]
-    n4["异步同步至 Replica"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    A["客户端写入 Master"] --> B["Master 执行成功"]
+    B --> C["返回客户端成功"]
+    B --> D["异步同步至 Replica"]
 ```
 
 因此，从节点可能暂时落后于主节点。
@@ -6564,10 +6320,15 @@ Redis Sentinel 就是负责自动故障转移的高可用机制。
 
 ##### 1. Sentinel 架构
 
-|  |  |
-|---|---|
-|  |  |
-|  |  |
+```mermaid
+flowchart TD
+    SA["Sentinel A"] --> M["监控集群"]
+    SB["Sentinel B"] --> M
+    SC["Sentinel C"] --> M
+    M --> MA["Master 主节点"]
+    MA --> RA["Replica A"]
+    MA --> RB["Replica B"]
+```
 
 Sentinel 的核心功能包括监控、故障判断、自动故障转移和主节点地址发现。
 
@@ -6634,11 +6395,10 @@ flowchart TD
 
 故障后：
 
-```text
-Master A ×
-
-Master B
- └── Replica C
+```mermaid
+flowchart TD
+    A["Master A ×"]
+    B["Master B"] --> C["Replica C"]
 ```
 
 原来的 Master A 恢复后，可以被重新配置为新 Master 的从节点。
@@ -6708,8 +6468,9 @@ flowchart TD
 
 数据定位分成两层：
 
-```text
-Key → 哈希槽 → Redis 节点
+```mermaid
+flowchart LR
+    K["Key"] --> S["哈希槽"] --> N["Redis 节点"]
 ```
 
 ##### 3. 为什么使用哈希槽，而不是直接对节点数量取模？
@@ -6724,8 +6485,9 @@ node = hash(key) % node_count
 
 哈希槽增加了一层间接映射：
 
-```text
-Key → 固定数量的槽 → 可变化的节点
+```mermaid
+flowchart LR
+    K["Key"] --> S["固定数量的槽"] --> N["可变化的节点"]
 ```
 
 扩容时，只需要将部分哈希槽迁移给新节点，Key 到哈希槽的计算结果保持不变。
@@ -6815,19 +6577,9 @@ RedisCluster 客户端负责维护节点和哈希槽的映射关系，并将请�
 
 ```mermaid
 flowchart TD
-    n1["单机 Redis"]
-    n2["增加数据副本"]
-    n3["主从复制"]
-    n4["增加自动故障转移"]
-    n5["Sentinel 哨兵模式"]
-    n6["Redis Cluster"]
-    n7["数据分片 + 主从复制 + 自动故障转移"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    A["单机 Redis"] -->|"增加数据副本"| B["主从复制"]
+    B -->|"增加自动故障转移"| C["Sentinel 哨兵模式"]
+    D["Redis Cluster"] --> E["数据分片 + 主从复制 + 自动故障转移"]
 ```
 
 | 对比维度 | 单机 | 主从复制 | Sentinel | Cluster |
@@ -6870,14 +6622,8 @@ SDS（Simple Dynamic String）是 Redis 使用的动态字符串结构。
 SDS 可以简化理解为：
 
 ```mermaid
-flowchart TD
-    n1["┌ ┬ ┬ ┐"]
-    n2["len=5 alloc=10 Redis\0"]
-    n3["└ ┴ ┴ ┘"]
-    n4["已用长度 分配容量 数据内容"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+flowchart LR
+    L["len=5<br/>已用长度"] --- A["alloc=10<br/>分配容量"] --- D["Redis\0<br/>数据内容"]
 ```
 
 SDS 相比传统 C 字符串具有以下优势：
@@ -6975,8 +6721,9 @@ Listpack 是一种紧凑的连续内存编码方式。
 
 普通链表：
 
-```text
-[数据A | 指针] → [数据B | 指针] → [数据C | 指针]
+```mermaid
+flowchart LR
+    A["数据A | 指针"] --> B["数据B | 指针"] --> C["数据C | 指针"]
 ```
 
 每个节点都需要额外的指针和内存管理开销。
@@ -6984,14 +6731,8 @@ Listpack 是一种紧凑的连续内存编码方式。
 Listpack：
 
 ```mermaid
-flowchart TD
-    n1["┌ ┬ ┬ ┬ ┐"]
-    n2["Header Entry A Entry B Entry C"]
-    n3["└ ┴ ┴ ┴ ┘"]
-    n4["连续内存空间"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+flowchart LR
+    M["连续内存空间"] --- H["Header"] --- A["Entry A"] --- B["Entry B"] --- C["Entry C"]
 ```
 
 它将多个元素紧凑地存储在连续内存中，减少指针和独立内存分配的开销。
@@ -7022,8 +6763,9 @@ Quicklist 将数据划分为多个紧凑存储块，通过双向链表连接这�
 
 普通有序链表：
 
-```text
-1 → 3 → 5 → 7 → 9 → 11 → 13 → 15
+```mermaid
+flowchart LR
+    N1["1"] --> N2["3"] --> N3["5"] --> N4["7"] --> N5["9"] --> N6["11"] --> N7["13"] --> N8["15"]
 ```
 
 查找 13，需要从头开始逐个遍历，时间复杂度为 O(N)。
@@ -7152,25 +6894,13 @@ Linux 下 Redis 通常使用 epoll 实现事件监听。
 
 ```mermaid
 flowchart TD
-    n1["客户端请求"]
-    n2["网络 I/O 层"]
-    n3["核心命令执行"]
-    n4["主线程"]
-    n5["返回结果"]
-    n6["后台线程 / 子进程"]
-    n7["持久化同步"]
-    n8["异步内存释放"]
-    n9["RDB 快照"]
-    n10["AOF 重写"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
-    n9 --> n10
+    A["客户端请求"] --> B["网络 I/O 层"]
+    B --> C["核心命令执行（主线程）"]
+    C --> D["返回结果"]
+    E["后台线程 / 子进程"] --> F["持久化同步"]
+    E --> G["异步内存释放"]
+    E --> H["RDB 快照"]
+    E --> I["AOF 重写"]
 ```
 
 可以将 Redis 的高性能设计总结为：
@@ -7770,21 +7500,16 @@ Redis 负责存储记忆，而上下文工程负责决定哪些记忆应该进�
 
 ```mermaid
 flowchart TD
-    n1["Redis 中的历史消息"]
-    n2["上下文管理器"]
-    n3["Token预算控制"]
-    n4["历史消息截断"]
-    n5["对话摘要压缩"]
-    n6["相关记忆检索"]
-    n7["构建Prompt"]
-    n8["LLM"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    A["Redis 中的历史消息"] --> B["上下文管理器"]
+    B --> C["Token预算控制"]
+    B --> D["历史消息截断"]
+    B --> E["对话摘要压缩"]
+    B --> F["相关记忆检索"]
+    C --> G["构建Prompt"]
+    D --> G
+    E --> G
+    F --> G
+    G --> H["LLM"]
 ```
 
 例如 Redis 保存最近 100 条消息，但上下文管理器根据 Token 预算只选择其中一部分，并结合历史摘要和长期记忆构造模型输入。
@@ -8005,21 +7730,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["CLOSED 正常状态"]
-    n2["连续失败达到阈值"]
-    n3["OPEN 熔断状态"]
-    n4["等待冷却时间"]
-    n5["HALF_OPEN 半开状态"]
-    n6["/ \"]
-    n7["探测成功 探测失败"]
-    n8["CLOSED OPEN"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    C["CLOSED 正常状态"] -->|"连续失败达到阈值"| O["OPEN 熔断状态"]
+    O -->|"等待冷却时间"| H["HALF_OPEN 半开状态"]
+    H -->|"探测成功"| C
+    H -->|"探测失败"| O
 ```
 
 Redis 可以在多个 FastAPI 实例之间共享模型的熔断状态。
@@ -8191,23 +7905,13 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["是否需要长期可靠保存数据？"]
-    n2["是 PostgreSQL / MySQL"]
-    n3["否"]
-    n4["是否需要跨进程共享？"]
-    n5["否 Python dict / 本地缓存"]
-    n6["是"]
-    n7["是否需要高频低延迟读写？"]
-    n8["是 Redis"]
-    n9["根据业务选择其他存储"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
+    Q1{"是否需要长期可靠保存数据？"}
+    Q1 -->|"是"| P["PostgreSQL / MySQL"]
+    Q1 -->|"否"| Q2{"是否需要跨进程共享？"}
+    Q2 -->|"否"| L["Python dict / 本地缓存"]
+    Q2 -->|"是"| Q3{"是否需要高频低延迟读写？"}
+    Q3 -->|"是"| R["Redis"]
+    Q3 -->|"否"| O["根据业务选择其他存储"]
 ```
 
 对于不同规模的系统，可以采用不同方案。
@@ -8744,19 +8448,13 @@ Redis 客户端发生超时，不一定意味着 Redis 没有执行命令。
 
 ```mermaid
 flowchart TD
-    n1["Python 客户端 Redis"]
-    n2["INCR count"]
-    n3["执行成功"]
-    n4["响应丢失 ┤"]
-    n5["请求超时"]
-    n6["自动重试"]
-    n7["再次执行"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    C["Python 客户端"] -->|"INCR count"| R["Redis"]
+    R --> S["执行成功"]
+    S --> L["响应丢失"]
+    L --> T["请求超时"]
+    T --> A["自动重试"]
+    A -->|"INCR count"| R2["Redis"]
+    R2 --> E["再次执行"]
 ```
 
 最终计数器可能被增加两次。
@@ -9644,21 +9342,13 @@ Key 设计方面，将模型版本、知识库版本、用户权限范围、检�
 
 ```mermaid
 flowchart TD
-    n1["FastAPI"]
-    n2["数据库任务记录 + Outbox"]
-    n3["Redis 消息队列"]
-    n4["Worker 原子领取"]
-    n5["执行评测 / 沙箱判题"]
-    n6["持久化结果"]
-    n7["ACK 消息"]
-    n8["推送任务进度"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    A["FastAPI"] --> B["数据库任务记录 + Outbox"]
+    B --> C["Redis 消息队列"]
+    C --> D["Worker 原子领取"]
+    D --> E["执行评测 / 沙箱判题"]
+    E --> F["持久化结果"]
+    F --> G["ACK 消息"]
+    F --> H["推送任务进度"]
 ```
 
 该架构通过异步任务解耦请求与执行过程，通过幂等性、执行租约和消息确认实现故障恢复。

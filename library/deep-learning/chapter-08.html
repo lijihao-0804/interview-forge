@@ -4,34 +4,12 @@
 <p>因此，本模块不再重复详细计算，而是重点将前五个模块的深度学习知识与 Transformer 串联起来，建立完整的架构演进逻辑。</p>
 <h3 id="rnn-transformer">一、从 RNN 到 Transformer 的演进</h3>
 <p>前面学习的各种神经网络，本质上都在解决如何提取特征、如何传递信息的问题。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">MLP
- │ 全连接：所有输入进行加权组合
- │
- ↓
-CNN
- │ 局部连接：提取空间特征
- │ 权重共享：减少参数数量
- │
- ↓
-RNN
- │ 循环连接：传递历史信息
- │ 隐藏状态：建立序列关系
- │
- ↓
-LSTM / GRU
- │ 门控机制：选择性保留历史信息
- │ 改善长期依赖与梯度消失
- │
- ↓
-Attention
- │ 直接访问其他位置的信息
- │ 根据相关程度分配权重
- │
- ↓
-Transformer
-   使用注意力替代传统循环结构
-   实现序列内部的信息交互
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    M["MLP：全连接，所有输入进行加权组合"] --&gt; C["CNN：局部连接，提取空间特征；权重共享，减少参数数量"]
+    C --&gt; R["RNN：循环连接，传递历史信息；隐藏状态，建立序列关系"]
+    R --&gt; LG["LSTM / GRU：门控机制，选择性保留历史信息；改善长期依赖与梯度消失"]
+    LG --&gt; A["Attention：直接访问其他位置的信息；根据相关程度分配权重"]
+    A --&gt; T["Transformer：使用注意力替代传统循环结构；实现序列内部的信息交互"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这几种架构并不是简单的替代关系，而是针对不同类型的数据结构设计了不同的信息交互方式。</p>
 <table>
 <thead>
@@ -72,19 +50,12 @@ Transformer
 第5个位置需要通过中间状态获得第1个位置的信息。
 </code></pre></div>
 <p>Self-Attention 则允许不同位置直接建立联系。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Self-Attention：
-
-● ──────────────────────────┐
-● ────────────────────┐     │
-● ───────────────┐    │     │
-● ─────────┐     │    │     │
-           ↓     ↓    ↓     ↓
-          [ 根据相关性加权汇总 ]
-                    ↓
-                    ●
-
-当前位置直接提取其他位置的信息。
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    P1["位置1"] --&gt; S["根据相关性加权汇总"]
+    P2["位置2"] --&gt; S
+    P3["位置3"] --&gt; S
+    P4["位置4"] --&gt; S
+    S --&gt; O["输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这种改变带来了三个重要优势：</p>
 <ul>
 <li>缩短远距离信息之间的传播路径。</li>
@@ -98,20 +69,16 @@ Transformer
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Q=XW_Q"><mrow><mi>Q</mi><mo>=</mo><msub><mi>XW</mi><mi>Q</mi></msub></mrow></math></span></p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="K=XW_K"><mrow><mi>K</mi><mo>=</mo><msub><mi>XW</mi><mi>K</mi></msub></mrow></math></span></p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="V=XW_V"><mrow><mi>V</mi><mo>=</mo><msub><mi>XW</mi><mi>V</mi></msub></mrow></math></span></p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    X["输入特征 X"] --&gt; L1["Linear"] --&gt; Q["Q"]
+    X --&gt; L2["Linear"] --&gt; K["K"]
+    X --&gt; L3["Linear"] --&gt; V["V"]
+    Q --&gt; S["QKᵀ"]
+    K --&gt; S
+    S --&gt; SC["缩放分数"] --&gt; SM["Softmax"] --&gt; W["注意力权重"]
+    V --&gt; M["×"]
+    W --&gt; M
+    M --&gt; O["输出特征"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>完整公式：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="Attention(Q,K,V)= Softmax(QK^Td_k)V"><mrow><mi>Attention</mi><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mo>=</mo><mspace width=".18em"/><mi>Softmax</mi><mo>(</mo><mfrac><mrow><msup><mi>QK</mi><mi>T</mi></msup></mrow><mrow><msqrt><mrow><msub><mi>d</mi><mi>k</mi></msub></mrow></msqrt></mrow></mfrac><mo>)</mo><mi>V</mi></mrow></math></span></p>
 <p>这里几乎所有基础操作都已经学过。</p>
@@ -154,19 +121,15 @@ Transformer
 <p>Transformer Block 中，除了 Attention，其他核心组件基本都已经学过。</p>
 <p>下面以常见的 Pre-Norm Transformer Block 为例：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["输入 X"]
-    n2["├ ┐"]
-    n3["LayerNorm"]
-    n4["Multi-Head Attention"]
-    n5["(+) ◀"]
-    n6["FFN 前馈神经网络"]
-    n7["输出 X'"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    X["输入 X"] --&gt; LN1["LayerNorm"]
+    LN1 --&gt; MHA["Multi-Head Attention"]
+    MHA --&gt; A1["(+)"]
+    X --&gt; A1
+    A1 --&gt; LN2["LayerNorm"]
+    LN2 --&gt; FFN["FFN 前馈神经网络"]
+    FFN --&gt; A2["(+)"]
+    A1 --&gt; A2
+    A2 --&gt; OUT["输出 X'"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -226,53 +189,26 @@ Transformer
 <h4 id="attention-ffn">Attention 与 FFN 的分工</h4>
 <p>这是理解 Transformer 架构非常重要的一点。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Attention：Token 之间的信息交互"]
-    n2["Token1"]
-    n3["Token2 更新Token4的表示"]
-    n4["Token3"]
-    n5["FFN：Token 内部的特征变换"]
-    n6["Token1 MLP 新Token1"]
-    n7["Token2 MLP 新Token2"]
-    n8["Token3 MLP 新Token3"]
-    n9["Token4 MLP 新Token4"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8
-    n8 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph A["Attention：Token 之间的信息交互"]
+        T1["Token1"] --&gt; U["更新 Token4 的表示"]
+        T2["Token2"] --&gt; U
+        T3["Token3"] --&gt; U
+    end
+    subgraph F["FFN：Token 内部的特征变换"]
+        F1["Token1"] --&gt; M1["MLP"] --&gt; N1["新Token1"]
+        F2["Token2"] --&gt; M2["MLP"] --&gt; N2["新Token2"]
+        F3["Token3"] --&gt; M3["MLP"] --&gt; N3["新Token3"]
+        F4["Token4"] --&gt; M4["MLP"] --&gt; N4["新Token4"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Attention 负责不同 Token 之间交换信息，FFN 负责对每个 Token 的特征进行进一步加工。</p>
 <p>多个 Transformer Block 不断重复这一过程，就能够逐渐形成复杂的上下文表示。</p>
 <h3 id="_1">五、不同神经网络架构的核心区别</h3>
 <p>假设输入序列包含五个元素。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">MLP：全局固定权重连接
-
-● ● ● ● ●
- ╲╲│╱╱
-   ●
-
-CNN：局部共享权重连接
-
-● ● ● ● ●
-└───┘
-  ↓
-  ●
-
-RNN：历史状态传递
-
-● → ● → ● → ● → ●
-
-Transformer：动态注意力连接
-
-● ──────────────┐
-● ────────┐     │
-● ────┐   │     │
-● ─┐  │   │     │
-   ↓  ↓   ↓     ↓
-        ●
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    ROOT["常见神经网络架构"] --&gt; A["MLP：全局固定权重连接"]
+    ROOT --&gt; B["CNN：局部共享权重连接"]
+    ROOT --&gt; C["RNN：历史状态传递"]
+    ROOT --&gt; D["Transformer：动态注意力连接"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -356,24 +292,10 @@ Transformer：动态注意力连接
 <p>因此标准全局注意力关于序列长度的计算复杂度是平方级的。这也是后来出现 FlashAttention、滑动窗口注意力、稀疏注意力等优化技术的原因。</p>
 <h3 id="transformer_1">六、从 Transformer 到大语言模型</h3>
 <p>Transformer 本身是一种神经网络架构，通过不同的架构组织方式和训练目标，可以构建不同类型的模型。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    T["Transformer"] --&gt; E["Encoder-only"] --&gt; B["BERT"] --&gt; E1["文本理解、特征提取"]
+    T --&gt; D["Decoder-only"] --&gt; G["GPT"] --&gt; D1["文本生成、自回归预测"]
+    T --&gt; ED["Encoder-Decoder"] --&gt; T5["T5"] --&gt; ED1["序列转换、翻译、摘要"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>结合你已经学习过的 RAG 与 Agent 工程，可以进一步建立如下认识：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["Transformer 基础架构"]

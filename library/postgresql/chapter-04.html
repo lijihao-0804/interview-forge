@@ -284,27 +284,20 @@
 </code></pre></div>
 <h5 id="7-pydantic">7. 数据库校验与 Pydantic 校验</h5>
 <p>结合之前学习的 FastAPI：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">用户提交请求
-      │
-      ▼
-Pydantic
-├── 参数格式校验
-├── 数据类型校验
-└── 基础取值校验
-      │
-      ▼
-Service 业务层
-├── 权限校验
-├── 业务规则校验
-└── 状态转换校验
-      │
-      ▼
-PostgreSQL
-├── 主键约束
-├── 唯一约束
-├── 外键约束
-└── CHECK约束
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    U["用户提交请求"] --&gt; P["Pydantic"]
+    P --&gt; P1["参数格式校验"]
+    P --&gt; P2["数据类型校验"]
+    P --&gt; P3["基础取值校验"]
+    P --&gt; S["Service 业务层"]
+    S --&gt; S1["权限校验"]
+    S --&gt; S2["业务规则校验"]
+    S --&gt; S3["状态转换校验"]
+    S --&gt; DB["PostgreSQL"]
+    DB --&gt; C1["主键约束"]
+    DB --&gt; C2["唯一约束"]
+    DB --&gt; C3["外键约束"]
+    DB --&gt; C4["CHECK约束"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -1253,13 +1246,10 @@ run_id   agent_id   agent_name   status
 </code></pre></div>
 <p>如果两个请求同时读取了 version=3：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["请求 A：根据 version=3 更新"]
-    n2["成功，版本变为4"]
-    n3["请求 B：根据 version=3 更新"]
-    n4["条件不满足，更新失败"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    S["两个请求同时读取 version=3"] --&gt; n1["请求 A：根据 version=3 更新"]
+    S --&gt; n3["请求 B：根据 version=3 更新"]
+    n1 --&gt; n2["成功，版本变为4"]
+    n3 --&gt; n4["条件不满足，更新失败"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样可以防止后提交的请求直接覆盖其他请求已经完成的修改。</p>
 <p>这种方式就是基于版本号实现的<strong>乐观锁</strong>，第四阶段会结合 MVCC 和事务深入讲解。</p>
 <h4 id="multi-tenancy">八、多租户数据库设计（Multi-tenancy）</h4>
@@ -1503,7 +1493,48 @@ attempt_count
 <span class="p">);</span>
 </code></pre></div>
 <p>例如：</p>
-<p>task_id   old_status  new_status   reason ────────────────────────────────────────────── 001       pending     running      worker领取 001       running     failed       模型超时 001       failed      retrying     自动重试 001       retrying    running      重新执行 001       running     succeeded    核验通过</p>
+<table>
+<thead>
+<tr>
+<th>task_id</th>
+<th>old_status</th>
+<th>new_status</th>
+<th>reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>001</td>
+<td>pending</td>
+<td>running</td>
+<td>worker领取</td>
+</tr>
+<tr>
+<td>001</td>
+<td>running</td>
+<td>failed</td>
+<td>模型超时</td>
+</tr>
+<tr>
+<td>001</td>
+<td>failed</td>
+<td>retrying</td>
+<td>自动重试</td>
+</tr>
+<tr>
+<td>001</td>
+<td>retrying</td>
+<td>running</td>
+<td>重新执行</td>
+</tr>
+<tr>
+<td>001</td>
+<td>running</td>
+<td>succeeded</td>
+<td>核验通过</td>
+</tr>
+</tbody>
+</table>
 <p>当前状态用于快速查询，状态历史用于审计、故障分析和任务恢复。</p>
 <p>实际更新时，可以在同一个数据库事务中修改任务状态并插入状态历史。</p>
 <h4 id="_8">十、数据库唯一约束与幂等设计</h4>
@@ -1514,13 +1545,8 @@ attempt_count
 </code></pre></div>
 <p>多个请求同时执行时：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["请求 A 查询 不存在"]
-    n2["请求 B 查询 不存在"]
-    n3["请求 A 插入 成功"]
-    n4["请求 B 插入 也成功"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["请求 A 查询 不存在"] --&gt; n3["请求 A 插入 成功"]
+    n2["请求 B 查询 不存在"] --&gt; n4["请求 B 插入 也成功"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>检查和插入是两个独立操作，可能产生并发竞争。</p>
 <h5 id="2-unique">2. 使用 UNIQUE 约束</h5>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">task_requests</span><span class="w"> </span><span class="p">(</span>
@@ -1592,33 +1618,22 @@ attempt_count
 <h4 id="agenthub">十一、AgentHub 的整体数据库建模</h4>
 <p>现在将前面的主键、外键、表关系、JSONB、范式、状态机和幂等性串联起来。</p>
 <h5 id="1_7">1. 核心业务实体关系</h5>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Tenant 租户
-│
-├── User 用户
-│
-├── Agent 智能体
-│   │
-│   ├── AgentVersion 配置版本
-│   │
-│   ├── AgentTool 工具关联 ──── Tool 工具
-│   │
-│   └── AgentRun 运行记录
-│       │
-│       ├── ToolCall 工具调用
-│       │   ├── Evidence 执行证据
-│       │   └── Approval 审批记录
-│       │
-│       └── RunEvent 执行事件
-│
-├── KnowledgeBase 知识库
-│   └── Document 文档
-│       └── Chunk 文档切片
-│
-└── EvaluationRun 评测任务
-    ├── Dataset 测试数据集
-    └── EvaluationResult 评测结果
-        └── MetricScore 指标得分
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    T["Tenant 租户"] --&gt; U["User 用户"]
+    T --&gt; AG["Agent 智能体"]
+    T --&gt; KB["KnowledgeBase 知识库"]
+    T --&gt; ER["EvaluationRun 评测任务"]
+    AG --&gt; AV["AgentVersion 配置版本"]
+    AG --&gt; AT["AgentTool 工具关联"]
+    AG --&gt; AR["AgentRun 运行记录"]
+    AT --&gt; TOOL["Tool 工具"]
+    AR --&gt; TC["ToolCall 工具调用"]
+    AR --&gt; RE["RunEvent 执行事件"]
+    TC --&gt; EV["Evidence 执行证据"]
+    TC --&gt; AP["Approval 审批记录"]
+    KB --&gt; DOC["Document 文档"] --&gt; CH["Chunk 文档切片"]
+    ER --&gt; DS["Dataset 测试数据集"]
+    ER --&gt; ERS["EvaluationResult 评测结果"] --&gt; MS["MetricScore 指标得分"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这是根据 AgentHub 的业务功能抽象出的参考数据模型。</p>
 <h5 id="2_3">2. 各类业务表的设计重点</h5>
 <table>

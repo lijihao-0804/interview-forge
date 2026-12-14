@@ -88,23 +88,10 @@
 <p>当查询某条记录时，数据库通常需要将对应的数据页加载到内存，再从页中获取目标记录。</p>
 <h5 id="2-postgresql">2. PostgreSQL 数据页的内部结构</h5>
 <p>可以将一个数据页简化理解为：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">┌─────────────────────────────┐
-│ Page Header     页头信息     │
-├─────────────────────────────┤
-│ Item 1          元组位置     │
-│ Item 2          元组位置     │
-│ Item 3          元组位置     │
-├─────────────────────────────┤
-│                             │
-│        Free Space           │
-│          空闲空间            │
-│                             │
-├─────────────────────────────┤
-│ Tuple 3         实际记录     │
-│ Tuple 2         实际记录     │
-│ Tuple 1         实际记录     │
-└─────────────────────────────┘
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    H["Page Header 页头信息"] --&gt; I1["Item 1 元组位置"] --&gt; I2["Item 2 元组位置"] --&gt; I3["Item 3 元组位置"]
+    I3 --&gt; F["Free Space 空闲空间"]
+    F --&gt; T3["Tuple 3 实际记录"] --&gt; T2["Tuple 2 实际记录"] --&gt; T1["Tuple 1 实际记录"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>索引通过 TID 定位数据页及其中的条目，进而找到实际元组。</p>
 <p>结合上一阶段的 MVCC，可以理解为什么 PostgreSQL 更新一条记录之后，可能同时存在新旧两个元组版本。</p>
 <h5 id="3-toast">3. TOAST：如何存储大型字段？</h5>
@@ -140,17 +127,10 @@
 <p>因此数据库会在内存中缓存经常访问的数据页。</p>
 <p>PostgreSQL 称为 <strong>Shared Buffers（共享缓冲区）</strong>，MySQL InnoDB 称为 <strong>Buffer Pool（缓冲池）</strong>。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["SQL 查询"]
-    n2["数据库共享缓冲区"]
-    n3["命中 直接读取内存数据页"]
-    n4["未命中"]
-    n5["操作系统 Page Cache"]
-    n6["磁盘"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["SQL 查询"] --&gt; n2["数据库共享缓冲区"]
+    n2 --&gt;|命中| n3["直接读取内存数据页"]
+    n2 --&gt;|未命中| n4["操作系统 Page Cache"]
+    n4 --&gt; n5["磁盘"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这与你之前学习的 Redis 缓存具有相似的设计思想，但两者缓存的对象不同。</p>
 <table>
 <thead>
@@ -201,21 +181,10 @@
 </code></pre></div>
 <p>数据库内部的过程可以简化为：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["执行 UPDATE"]
-    n2["修改 Shared Buffers 中的数据页"]
-    n3["生成 WAL 日志"]
-    n4["COMMIT"]
-    n5["WAL 持久化"]
-    n6["返回提交成功"]
-    n7["修改后的数据页"]
-    n8["后续由数据库刷入磁盘"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["执行 UPDATE"] --&gt; n2["修改 Shared Buffers 中的数据页"]
+    n1 --&gt; n3["生成 WAL 日志"]
+    n3 --&gt; n4["COMMIT"] --&gt; n5["WAL 持久化"] --&gt; n6["返回提交成功"]
+    n2 --&gt; n7["修改后的数据页"] --&gt; n8["后续由数据库刷入磁盘"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>在默认同步提交配置下，数据库只需要保证相关 WAL 已经持久化，就可以确认事务提交，而不需要等待所有修改后的数据页写入磁盘。</p>
 <h5 id="2">2. 为什么先写日志比直接写数据页更快？</h5>
 <p>数据库中的数据可能分布在不同磁盘位置。</p>
@@ -656,15 +625,9 @@
 <h5 id="4-autovacuum">4. Autovacuum：自动清理</h5>
 <p>PostgreSQL 提供 Autovacuum 机制，根据数据修改情况和事务 ID 使用情况，自动执行 VACUUM 和 ANALYZE。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["大量 INSERT / UPDATE / DELETE"]
-    n2["Autovacuum 检查"]
-    n3["┌ ┴ ┐"]
-    n4["VACUUM ANALYZE"]
-    n5["清理旧版本 更新统计信息"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["大量 INSERT / UPDATE / DELETE"] --&gt; n2["Autovacuum 检查"]
+    n2 --&gt; n4["VACUUM ANALYZE"]
+    n4 --&gt; n5["清理旧版本 更新统计信息"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>一般项目应该保持 Autovacuum 开启。</p>
 <p>对于频繁修改任务状态、运行进度和执行统计的数据表，需要关注其清理效率。[<a href="https://www.postgresql.org/docs/18/routine-vacuuming.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 18: 24.1. Routine Vacuuming</a>; <a href="https://www.postgresql.org/docs/17/routine-vacuuming.html" target="_blank" rel="noopener noreferrer">PostgreSQL: Documentation: 17: 24.1. Routine Vacuuming</a>]</p>
 <h5 id="5">5. 如何查看表的死元组数量？</h5>
@@ -861,21 +824,10 @@ pending：0.5%
 <p>持久化解决的是数据库重启后的数据恢复，而复制解决的是多个数据库节点之间的数据冗余与同步。</p>
 <h5 id="1-physical-streaming-replication">1. 物理流复制（Physical Streaming Replication）</h5>
 <p>PostgreSQL 可以通过流式传输 WAL，将主库的数据变化同步到备用节点。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    P["Primary 主库"] --&gt; RW["处理读写请求"] --&gt; W["生成 WAL"]
+    W --&gt; A["Standby A&lt;br/&gt;接收WAL&lt;br/&gt;重放WAL&lt;br/&gt;提供只读查询"]
+    W --&gt; B["Standby B&lt;br/&gt;接收WAL&lt;br/&gt;重放WAL&lt;br/&gt;故障备用"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>基本流程：</p>
 <ol>
 <li>
@@ -949,18 +901,11 @@ pending：0.5%
 <p>对于正常业务系统，理解默认提交行为以及同步、异步复制的区别即可，无需背诵所有配置。</p>
 <h5 id="4_1">4. 读写分离与复制延迟</h5>
 <p>主从复制允许主库负责写入，从库承担部分读取流量。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    F["FastAPI"] --&gt; W["写请求"]
+    F --&gt; R["普通读请求"]
+    W --&gt; P["Primary"]
+    R --&gt; S["Standby"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>但是异步复制可能存在延迟。</p>
 <p>例如：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -1031,21 +976,11 @@ pending：0.5%
 <h5 id="2-cdc">2. CDC 是什么？</h5>
 <p>CDC（Change Data Capture，变更数据捕获）用于将数据库中的数据变化转换为可被其他系统消费的事件。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["PostgreSQL"]
-    n2["WAL"]
-    n3["逻辑解码"]
-    n4["CDC Connector"]
-    n5["Kafka"]
-    n6["搜索引擎"]
-    n7["数据仓库"]
-    n8["缓存失效服务"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["PostgreSQL"] --&gt; n2["WAL"] --&gt; n3["逻辑解码"] --&gt; n4["CDC Connector"]
+    n4 --&gt; n5["Kafka"]
+    n4 --&gt; n6["搜索引擎"]
+    n4 --&gt; n7["数据仓库"]
+    n4 --&gt; n8["缓存失效服务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如之前学习 Redis 缓存一致性时提到的方案：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["修改数据库中的Agent配置"]
@@ -1267,18 +1202,11 @@ RTO = 1分钟
 <h5 id="2-sharding">2. 分库分表（Sharding）</h5>
 <p>分库分表是将数据分散到多个表或数据库节点中。</p>
 <p>例如根据 tenant_id 进行分片：</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["应用服务"] --&gt; R["分片路由"]
+    R --&gt; D1["Database A&lt;br/&gt;部分租户"]
+    R --&gt; D2["Database B&lt;br/&gt;部分租户"]
+    R --&gt; D3["Database C&lt;br/&gt;部分租户"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>优点是扩展存储容量和并发处理能力。</p>
 <p>代价是跨分片事务、关联查询、全局唯一标识、数据迁移和运维管理变得更加复杂。</p>
 <h5 id="3_1">3. 几种扩展方式对比</h5>
@@ -1412,21 +1340,11 @@ progress = 100
 <p>需要实时恢复的独立用例可以及时提交，批量导入历史数据集则更适合集中写入。</p>
 <h4 id="_8">十六、个人项目的数据库部署建议</h4>
 <p>对于目前的 AgentHub 和 Interview-Forge，可以先使用比较简单的部署架构。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    DC["Docker Compose"] --&gt; F["FastAPI"]
+    DC --&gt; P["PostgreSQL"]
+    DC --&gt; R["Redis"]
+    P --&gt; V["持久化数据卷"] --&gt; B["定期备份"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>现阶段最值得做的事情：</p>
 <table>
 <thead>

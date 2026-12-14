@@ -36,7 +36,9 @@
 <p>事务是由一个或多个数据库操作组成的逻辑工作单元，这些操作作为一个整体提交或回滚。</p>
 <p>例如 AgentHub 中，用户创建一次评测任务，需要完成三个操作：</p>
 <ol>
-<li>创建评测任务记录 2. 扣减用户评测额度 3. 创建待执行任务事件</li>
+<li>创建评测任务记录</li>
+<li>扣减用户评测额度</li>
+<li>创建待执行任务事件</li>
 </ol>
 <p>如果第一个操作成功，第二个操作失败，数据库就可能产生一个没有正常扣减额度的任务。</p>
 <p>因此，需要将三个操作放在同一个事务中。</p>
@@ -204,12 +206,77 @@
 <h5 id="1-dirty-read">1. 脏读（Dirty Read）</h5>
 <p>一个事务读取到了另一个事务尚未提交的数据。</p>
 <p>假设初始余额为 1000：</p>
-<p>时间       事务 A                 事务 B ───────────────────────────────────────── T1       BEGIN T2       余额修改为800 T3                              读取余额800 T4       ROLLBACK ─────────────────────────────────────────</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>事务 A</th>
+<th>事务 B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>BEGIN</td>
+<td></td>
+</tr>
+<tr>
+<td>T2</td>
+<td>余额修改为800</td>
+<td></td>
+</tr>
+<tr>
+<td>T3</td>
+<td></td>
+<td>读取余额800</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>ROLLBACK</td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>最终余额：1000 事务B读取的800从未正式提交。</p>
 <p>事务 B 读取了一个后来被回滚的数据，这就是脏读。</p>
 <h5 id="2-non-repeatable-read">2. 不可重复读（Non-repeatable Read）</h5>
 <p>同一个事务两次读取同一条记录，得到不同的结果。</p>
-<p>时间       事务 A                 事务 B ───────────────────────────────────────── T1       BEGIN T2       读取余额1000 T3                              修改余额为800 T4                              COMMIT T5       再次读取余额800 ─────────────────────────────────────────</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>事务 A</th>
+<th>事务 B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>BEGIN</td>
+<td></td>
+</tr>
+<tr>
+<td>T2</td>
+<td>读取余额1000</td>
+<td></td>
+</tr>
+<tr>
+<td>T3</td>
+<td></td>
+<td>修改余额为800</td>
+</tr>
+<tr>
+<td>T4</td>
+<td></td>
+<td>COMMIT</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>再次读取余额800</td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>第一次读取 1000，第二次读取 800。</p>
 <p>不可重复读关注的是<strong>同一条记录的内容发生变化</strong>。</p>
 <h5 id="3-phantom-read">3. 幻读（Phantom Read）</h5>
@@ -219,12 +286,82 @@
 <span class="k">FROM</span><span class="w"> </span><span class="n">agent_runs</span>
 <span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span><span class="p">;</span>
 </code></pre></div>
-<p>时间       事务 A                 事务 B ───────────────────────────────────────── T1       查询待执行任务：10条 T2                              新增待执行任务 T3                              COMMIT T4       再次查询：11条 ─────────────────────────────────────────</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>事务 A</th>
+<th>事务 B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>查询待执行任务：10条</td>
+<td></td>
+</tr>
+<tr>
+<td>T2</td>
+<td></td>
+<td>新增待执行任务</td>
+</tr>
+<tr>
+<td>T3</td>
+<td></td>
+<td>COMMIT</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>再次查询：11条</td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>幻读关注的是<strong>满足查询条件的数据集合发生变化</strong>。</p>
 <h5 id="4-lost-update">4. 更新丢失（Lost Update）</h5>
 <p>两个事务根据同一个旧值进行计算，后提交的更新覆盖前一个更新。</p>
 <p>假设 Token 使用量初始为 1000：</p>
-<p>时间       事务 A                 事务 B ───────────────────────────────────────── T1       读取1000 T2                              读取1000 T3       计算1000+500 T4                              计算1000+300 T5       写入1500并提交 T6                              写入1300并提交 ─────────────────────────────────────────</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>事务 A</th>
+<th>事务 B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>读取1000</td>
+<td></td>
+</tr>
+<tr>
+<td>T2</td>
+<td></td>
+<td>读取1000</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>计算1000+500</td>
+<td></td>
+</tr>
+<tr>
+<td>T4</td>
+<td></td>
+<td>计算1000+300</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>写入1500并提交</td>
+<td></td>
+</tr>
+<tr>
+<td>T6</td>
+<td></td>
+<td>写入1300并提交</td>
+</tr>
+</tbody>
+</table>
 <p>最终结果：1300 正确结果：1800</p>
 <p>解决方案包括原子更新：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">users</span>
@@ -489,19 +626,8 @@ balance = 1000
 </code></pre></div>
 <p>PostgreSQL 通常不会直接覆盖原来的元组，而是创建一个新的元组版本。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Heap Table"]
-    n2["旧版本："]
-    n3["┌ ┐"]
-    n4["id=1 | balance=1000"]
-    n5["└ ┘"]
-    n6["新版本："]
-    n7["id=1 | balance=800"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    T["Heap Table"] --&gt; O["旧版本：id=1 | balance=1000"]
+    T --&gt; N["新版本：id=1 | balance=800"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>旧版本会继续保留一段时间，供仍然需要读取旧数据的事务使用。</p>
 <h5 id="2-xmin-xmax">2. xmin 与 xmax</h5>
 <p>PostgreSQL 的每个元组具有一些系统字段。</p>
@@ -586,7 +712,37 @@ xmax    = 0
 <p>通过这些判断确定应该读取哪个元组版本。</p>
 <h5 id="4-rc-rr-mvcc">4. RC 与 RR 如何通过 MVCC 实现？</h5>
 <p>假设初始余额为 1000。</p>
-<p>时间         事务A                     事务B ────────────────────────────────────────────── T1         第一次SELECT 读取1000 T2                                   UPDATE为800 T3                                   COMMIT T4         第二次SELECT</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>事务A</th>
+<th>事务B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>第一次SELECT 读取1000</td>
+<td></td>
+</tr>
+<tr>
+<td>T2</td>
+<td></td>
+<td>UPDATE为800</td>
+</tr>
+<tr>
+<td>T3</td>
+<td></td>
+<td>COMMIT</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>第二次SELECT</td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p>在 Read Committed 下：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["第一次SELECT Snapshot 1 1000"]
@@ -840,13 +996,9 @@ xmax    = 0
 </table>
 <p>行锁的粒度更小，可以使不同事务同时修改不同记录。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Agent运行记录"]
-    n2["Row 1 Worker A 持有行锁"]
-    n3["Row 2 Worker B 持有行锁"]
-    n4["Row 3 Worker C 持有行锁"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["Agent运行记录"] --&gt; n2["Row 1 Worker A 持有行锁"]
+    n1 --&gt; n3["Row 2 Worker B 持有行锁"]
+    n1 --&gt; n4["Row 3 Worker C 持有行锁"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>三个 Worker 可以并行修改不同记录。</p>
 <h5 id="3-postgresql">3. PostgreSQL 的行级锁</h5>
 <p>PostgreSQL 支持四种显式行级锁定模式。</p>
@@ -1079,15 +1231,39 @@ Next-Key Lock：(10, 20]
 <h5 id="1_2">1. 什么是死锁？</h5>
 <p>死锁指多个事务分别持有其他事务需要的资源，并且相互等待，导致所有相关事务都无法继续执行。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["事务A持有资源1"]
-    n2["等待资源2"]
-    n3["事务B持有资源2"]
-    n4["等待资源1"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["事务A持有资源1"] --&gt; n2["等待资源2"] --&gt; n3["事务B持有资源2"] --&gt; n4["等待资源1"] --&gt; n1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如：</p>
-<p>时间       事务A                  事务B ──────────────────────────────────────── T1       锁定账户1 T2                             锁定账户2 T3       请求锁定账户2 T4                             请求锁定账户1 ────────────────────────────────────────</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>事务A</th>
+<th>事务B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>锁定账户1</td>
+<td></td>
+</tr>
+<tr>
+<td>T2</td>
+<td></td>
+<td>锁定账户2</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>请求锁定账户2</td>
+<td></td>
+</tr>
+<tr>
+<td>T4</td>
+<td></td>
+<td>请求锁定账户1</td>
+</tr>
+</tbody>
+</table>
 <p>事务A等待事务B 事务B等待事务A</p>
 <p>形成循环等待</p>
 <h5 id="2_2">2. 死锁产生的四个必要条件</h5>
@@ -1423,21 +1599,12 @@ Task 003
 <span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span><span class="p">;</span>
 </code></pre></div>
 <p>完整设计：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">部分索引
-    └── 快速定位待执行任务
-
-FOR UPDATE SKIP LOCKED
-    └── 多Worker并发领取
-
-UPDATE RETURNING
-    └── 原子更新并返回任务
-
-短事务提交
-    └── 释放数据库锁
-
-Worker执行
-    └── 独立运行Agent
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["部分索引"] --&gt; A1["快速定位待执行任务"]
+    B["FOR UPDATE SKIP LOCKED"] --&gt; B1["多Worker并发领取"]
+    C["UPDATE RETURNING"] --&gt; C1["原子更新并返回任务"]
+    D["短事务提交"] --&gt; D1["释放数据库锁"]
+    E["Worker执行"] --&gt; E1["独立运行Agent"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于任务规模不大的系统，PostgreSQL 本身就可以实现可靠的任务领取机制，再根据吞吐量和调度需求决定是否引入 Redis 或其他消息中间件。</p>
 <h3 id="ai-agent">第二部分：结合自己的 AI Agent 项目</h3>
 <h4 id="agenthub-fencing-token">十五、AgentHub 的执行租约与 Fencing Token</h4>
@@ -1558,25 +1725,18 @@ Worker执行
 <p>问题在于数据库事务只能控制数据库内部操作。</p>
 <p>如果外部工单已经创建成功，但数据库提交失败，数据库回滚不会自动删除外部工单。</p>
 <p>因此更合理的架构是：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">事务1
-├── 创建逻辑工具调用记录
-├── 保存幂等键
-└── 提交待执行事件
-
-         ↓
-
-Worker
-├── 调用外部API
-└── 核验真实业务结果
-
-         ↓
-
-事务2
-├── 保存工具执行结果
-├── 保存核验证据
-├── 更新执行状态
-└── 提交事务
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    T1["事务1"] --&gt; A1["创建逻辑工具调用记录"]
+    T1 --&gt; A2["保存幂等键"]
+    T1 --&gt; A3["提交待执行事件"]
+    T1 --&gt; W["Worker"]
+    W --&gt; B1["调用外部API"]
+    W --&gt; B2["核验真实业务结果"]
+    W --&gt; T2["事务2"]
+    T2 --&gt; C1["保存工具执行结果"]
+    T2 --&gt; C2["保存核验证据"]
+    T2 --&gt; C3["更新执行状态"]
+    T2 --&gt; C4["提交事务"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>需要处理的业务状态：</p>
 <table>
 <thead>
@@ -1654,27 +1814,14 @@ Worker
 </tbody>
 </table>
 <p>实际选型可以按照以下思路：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">简单计数或条件更新？
-    └── 原子UPDATE
-
-防止重复创建业务记录？
-    └── UNIQUE + ON CONFLICT
-
-防止并发编辑覆盖？
-    └── 乐观锁
-
-多个数据库操作需要共同完成？
-    └── 事务 + 必要的行锁
-
-多个Worker领取任务？
-    └── FOR UPDATE SKIP LOCKED
-
-长时间运行Agent任务？
-    └── Lease + Fencing Token
-
-多个实例竞争缓存重建？
-    └── Redis分布式锁
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    Q1["简单计数或条件更新？"] --&gt; A1["原子UPDATE"]
+    Q2["防止重复创建业务记录？"] --&gt; A2["UNIQUE + ON CONFLICT"]
+    Q3["防止并发编辑覆盖？"] --&gt; A3["乐观锁"]
+    Q4["多个数据库操作需要共同完成？"] --&gt; A4["事务 + 必要的行锁"]
+    Q5["多个Worker领取任务？"] --&gt; A5["FOR UPDATE SKIP LOCKED"]
+    Q6["长时间运行Agent任务？"] --&gt; A6["Lease + Fencing Token"]
+    Q7["多个实例竞争缓存重建？"] --&gt; A7["Redis分布式锁"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>掌握这种选型能力，比单纯记住锁的定义更加重要。</p>
 <h3 id="_9">第三部分：高频面试题与结构化回答</h3>
 <h4 id="q1-acid">Q1. 什么是数据库事务？ACID 是什么？</h4>
@@ -1932,56 +2079,90 @@ Worker
 </tbody>
 </table>
 <h4 id="_13">三、本阶段知识体系</h4>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">数据库事务与并发控制
-│
-├── 事务基础
-│   ├── BEGIN / COMMIT / ROLLBACK
-│   ├── SAVEPOINT
-│   └── ACID
-│
-├── 并发异常
-│   ├── 脏读
-│   ├── 不可重复读
-│   ├── 幻读
-│   ├── 更新丢失
-│   └── 写偏斜
-│
-├── 隔离级别
-│   ├── Read Uncommitted
-│   ├── Read Committed
-│   ├── Repeatable Read
-│   └── Serializable
-│
-├── MVCC
-│   ├── PostgreSQL
-│   │   ├── xmin / xmax
-│   │   ├── Tuple版本
-│   │   ├── Snapshot
-│   │   └── VACUUM
-│   │
-│   └── MySQL InnoDB
-│       ├── Undo Log
-│       ├── Read View
-│       ├── 历史版本链
-│       └── Purge
-│
-├── 锁机制
-│   ├── 表锁与行锁
-│   ├── 共享锁与排他锁
-│   ├── Record Lock
-│   ├── Gap Lock
-│   ├── Next-Key Lock
-│   ├── 乐观锁与悲观锁
-│   └── 死锁
-│
-└── 项目应用
-    ├── 原子UPDATE
-    ├── 唯一约束与幂等
-    ├── FOR UPDATE SKIP LOCKED
-    ├── 任务状态机
-    ├── Lease / Fencing Token
-    └── 短事务与外部工具执行
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    n1["数据库事务与并发控制"]
+    n2["事务基础"]
+    n3["BEGIN / COMMIT / ROLLBACK"]
+    n4["SAVEPOINT"]
+    n5["ACID"]
+    n6["并发异常"]
+    n7["脏读"]
+    n8["不可重复读"]
+    n9["幻读"]
+    n10["更新丢失"]
+    n11["写偏斜"]
+    n12["隔离级别"]
+    n13["Read Uncommitted"]
+    n14["Read Committed"]
+    n15["Repeatable Read"]
+    n16["Serializable"]
+    n17["MVCC"]
+    n18["PostgreSQL"]
+    n19["xmin / xmax"]
+    n20["Tuple版本"]
+    n21["Snapshot"]
+    n22["VACUUM"]
+    n23["MySQL InnoDB"]
+    n24["Undo Log"]
+    n25["Read View"]
+    n26["历史版本链"]
+    n27["Purge"]
+    n28["锁机制"]
+    n29["表锁与行锁"]
+    n30["共享锁与排他锁"]
+    n31["Record Lock"]
+    n32["Gap Lock"]
+    n33["Next-Key Lock"]
+    n34["乐观锁与悲观锁"]
+    n35["死锁"]
+    n36["项目应用"]
+    n37["原子UPDATE"]
+    n38["唯一约束与幂等"]
+    n39["FOR UPDATE SKIP LOCKED"]
+    n40["任务状态机"]
+    n41["Lease / Fencing Token"]
+    n42["短事务与外部工具执行"]
+    n1 --&gt; n2
+    n2 --&gt; n3
+    n2 --&gt; n4
+    n2 --&gt; n5
+    n1 --&gt; n6
+    n6 --&gt; n7
+    n6 --&gt; n8
+    n6 --&gt; n9
+    n6 --&gt; n10
+    n6 --&gt; n11
+    n1 --&gt; n12
+    n12 --&gt; n13
+    n12 --&gt; n14
+    n12 --&gt; n15
+    n12 --&gt; n16
+    n1 --&gt; n17
+    n17 --&gt; n18
+    n18 --&gt; n19
+    n18 --&gt; n20
+    n18 --&gt; n21
+    n18 --&gt; n22
+    n17 --&gt; n23
+    n23 --&gt; n24
+    n23 --&gt; n25
+    n23 --&gt; n26
+    n23 --&gt; n27
+    n1 --&gt; n28
+    n28 --&gt; n29
+    n28 --&gt; n30
+    n28 --&gt; n31
+    n28 --&gt; n32
+    n28 --&gt; n33
+    n28 --&gt; n34
+    n28 --&gt; n35
+    n1 --&gt; n36
+    n36 --&gt; n37
+    n36 --&gt; n38
+    n36 --&gt; n39
+    n36 --&gt; n40
+    n36 --&gt; n41
+    n36 --&gt; n42</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>至此，第四阶段完成。</p>
 <p><strong>第五阶段：数据库存储、日志与高可用。</strong></p>
 <p>下一阶段主要学习 PostgreSQL 的 Heap Page、Shared Buffers、WAL、Checkpoint、VACUUM、Autovacuum、主从复制和数据库恢复，同时补充 MySQL 的 Buffer Pool、Redo Log、Undo Log、Binlog 和两阶段提交。</p>

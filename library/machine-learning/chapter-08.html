@@ -170,7 +170,6 @@
     n1 --&gt; n2
     n2 --&gt; n3
     n3 --&gt; n4
-    n4 --&gt; n5
     n5 --&gt; n6
     n6 --&gt; n7
     n7 --&gt; n8
@@ -438,23 +437,21 @@ min_samples = 4
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["选择一个尚未访问的样本"]
     n2["检查 eps 范围内的样本数量"]
-    n3["是否满足 min_samples？"]
-    n4["/ \"]
-    n5["是 否"]
-    n6["核心点 暂时标记噪声"]
-    n7["建立或扩展一个簇"]
-    n8["继续寻找相邻核心点"]
-    n9["不断扩展密集区域"]
-    n10["完成全部聚类"]
+    n3{"是否满足 min_samples？"}
+    n4["核心点"]
+    n5["暂时标记噪声"]
+    n6["建立或扩展一个簇"]
+    n7["继续寻找相邻核心点"]
+    n8["不断扩展密集区域"]
+    n9["完成全部聚类"]
     n1 --&gt; n2
     n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
+    n3 --&gt;|是| n4
+    n3 --&gt;|否| n5
+    n4 --&gt; n6
     n6 --&gt; n7
     n7 --&gt; n8
-    n8 --&gt; n9
-    n9 --&gt; n10</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n8 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>暂时被标记为噪声的点，后续仍然可能被归入某个簇，成为边界点。</p>
 <p>DBSCAN 最重要的特点是，它不需要预先指定聚类数量。</p>
 <h4 id="35-python">3.5 Python 实现</h4>
@@ -1015,17 +1012,24 @@ z3 = ...
 <p>[10, 11, 12, 13, 14, 100]</p>
 <p>随机选择一个切分点：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["x &lt; 50？"]
-    n2["/ \"]
-    n3["是 否"]
-    n4["[10,11,12,13,14] [100]"]
-    n5["一次就被孤立"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1{"x &lt; 50？"}
+    n2["[10,11,12,13,14]"]
+    n3["[100]"]
+    n4["一次就被孤立"]
+    n1 --&gt;|是| n2
+    n1 --&gt;|否| n3
+    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于正常样本，可能需要多次切分才能单独隔离。</p>
-<p>全部数据 /      \ 正常群体   100 /    \ [10,11] [12,13,14] /   \      /   \ 10   11    12  [13,14] /  \ 13  14</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">             全部数据
+             /      \
+          正常群体   100
+           /    \
+       [10,11] [12,13,14]
+        /   \      /   \
+       10   11    12  [13,14]
+                       /  \
+                      13  14
+</code></pre></div>
 <p>异常值 100 只需要一次切分。</p>
 <p>正常值 13 需要多次切分。</p>
 <p>孤立森林就是利用这种隔离难度来判断异常程度。</p>
@@ -1034,18 +1038,24 @@ z3 = ...
 <p>因此，与随机森林类似，孤立森林会构造多棵随机树，再综合多棵树的隔离结果。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["原始数据"]
-    n2["┌ ┼ ┐"]
-    n3["随机树1 随机树2 随机树3"]
-    n4["隔离深度 隔离深度 隔离深度"]
-    n5["└ ┼ ┘"]
-    n6["平均路径长度"]
-    n7["异常评分"]
+    n2["随机树1"]
+    n3["随机树2"]
+    n4["随机树3"]
+    n5["隔离深度"]
+    n6["隔离深度"]
+    n7["隔离深度"]
+    n8["平均路径长度"]
+    n9["异常评分"]
     n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1 --&gt; n3
+    n1 --&gt; n4
+    n2 --&gt; n5
+    n3 --&gt; n6
+    n4 --&gt; n7
+    n5 --&gt; n8
+    n6 --&gt; n8
+    n7 --&gt; n8
+    n8 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>平均路径越短，通常越可能是异常样本。</p>
 <h4 id="74-python">7.4 Python 实现</h4>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sklearn.ensemble</span> <span class="kn">import</span> <span class="n">IsolationForest</span>
@@ -1295,32 +1305,23 @@ z3 = ...
 </tbody>
 </table>
 <h3 id="_3">十一、本模块知识体系总结</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">无监督学习 Unsupervised Learning
-│
-├── 聚类：寻找数据群体
-│   │
-│   ├── K-Means
-│   │   基于距离与聚类中心
-│   │
-│   ├── DBSCAN
-│   │   基于密度与邻域
-│   │
-│   ├── 层次聚类
-│   │   基于簇之间的层次关系
-│   │
-│   └── GMM
-│       基于概率分布与软聚类
-│
-├── 降维：减少数据维度
-│   │
-│   └── PCA
-│       最大方差、主成分、线性投影
-│
-└── 异常检测：发现异常样本
-    │
-    └── Isolation Forest
-        随机划分、隔离难度
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    root["无监督学习 Unsupervised Learning"]
+    root --&gt; cl["聚类：寻找数据群体"]
+    cl --&gt; kmeans["K-Means"]
+    kmeans --&gt; kmeans1["基于距离与聚类中心"]
+    cl --&gt; dbscan["DBSCAN"]
+    dbscan --&gt; dbscan1["基于密度与邻域"]
+    cl --&gt; hier["层次聚类"]
+    hier --&gt; hier1["基于簇之间的层次关系"]
+    cl --&gt; gmm["GMM"]
+    gmm --&gt; gmm1["基于概率分布与软聚类"]
+    root --&gt; dr["降维：减少数据维度"]
+    dr --&gt; pca["PCA"]
+    pca --&gt; pca1["最大方差、主成分、线性投影"]
+    root --&gt; ad["异常检测：发现异常样本"]
+    ad --&gt; iso["Isolation Forest"]
+    iso --&gt; iso1["随机划分、隔离难度"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>六种算法不需要记住大量公式，只需要记住各自最核心的设计思想：</p>
 <table>
 <thead>

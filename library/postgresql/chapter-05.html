@@ -221,23 +221,9 @@
 <p>聚簇索引（Clustered Index）是指索引结构与完整数据记录组织在一起。</p>
 <p>MySQL InnoDB 通常使用主键作为聚簇索引。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["主键索引"]
-    n2["[100 | 200]"]
-    n3["/ \"]
-    n4["┌ ┐ ┌ ┐"]
-    n5["id: 101 id: 201"]
-    n6["name: A name: B"]
-    n7["status: 1 status: 0"]
-    n8["完整记录 完整记录"]
-    n9["└ ┘ └ ┘"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8
-    n8 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["主键索引"] --&gt; n2["根节点 [100 | 200]"]
+    n2 --&gt; L1["叶子节点：id: 101 | name: A | status: 1 | 完整记录"]
+    n2 --&gt; L2["叶子节点：id: 201 | name: B | status: 0 | 完整记录"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>叶子节点保存完整的数据行。</p>
 <p>因此，按照主键查询：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
@@ -279,21 +265,12 @@
 <h5 id="3-postgresqlheap-table">3. PostgreSQL：Heap Table 堆表</h5>
 <p>PostgreSQL 的组织方式与 InnoDB 不同。</p>
 <p>它将表数据和索引数据分开存储。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    PK["主键索引"] --&gt; PKV["id = 1001&lt;br/&gt;TID = (5, 3)"]
+    EM["Email索引"] --&gt; EMV["alice@test.com&lt;br/&gt;TID = (5, 3)"]
+    PKV --&gt; HT["Heap Table&lt;br/&gt;第5页第3个位置"]
+    EMV --&gt; HT
+    HT --&gt; ROW["完整数据行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>TID（Tuple Identifier）用于定位堆表中的元组位置，包含数据块编号和块内条目编号。</p>
 <p>在 PostgreSQL 中，主键索引和普通索引通常都通过 TID 定位堆表记录。</p>
 <p>因此：</p>
@@ -558,19 +535,8 @@ Heap Fetches: 0
 <p>没有索引条件下推时，可能先根据 a、b 查找索引记录，再回表获取完整数据，然后判断 c 是否符合条件。</p>
 <p>有 ICP 时，可以在二级索引中直接判断 c 是否等于 5，只对符合条件的记录进行回表。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["没有ICP："]
-    n2["扫描1000条索引记录"]
-    n3["回表1000次"]
-    n4["过滤后剩余100条"]
-    n5["使用ICP："]
-    n6["在索引层过滤"]
-    n7["只回表100次"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["没有ICP："] --&gt; n2["扫描1000条索引记录"] --&gt; n3["回表1000次"] --&gt; n4["过滤后剩余100条"]
+    n5["使用ICP："] --&gt; n6["在索引层过滤"] --&gt; n7["只回表100次"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>以上数量为原理示例。</p>
 <p>MySQL 执行计划中经常见到：</p>
 <table>
@@ -702,7 +668,32 @@ Heap Fetches: 0
 <h5 id="3-brin">3. BRIN：块范围索引</h5>
 <p>BRIN（Block Range Index）适合特别大的、数据值与物理存储位置具有较强相关性的表。</p>
 <p>例如按照时间不断追加的 Agent 执行日志：</p>
-<p>数据块范围       时间范围摘要 ────────────────────────────── Block 0~127     12月01日~12月03日 Block 128~255   12月04日~12月06日 Block 256~383   12月07日~12月10日 Block 384~511   12月11日~12月13日</p>
+<table>
+<thead>
+<tr>
+<th>数据块范围</th>
+<th>时间范围摘要</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Block 0~127</td>
+<td>12月01日~12月03日</td>
+</tr>
+<tr>
+<td>Block 128~255</td>
+<td>12月04日~12月06日</td>
+</tr>
+<tr>
+<td>Block 256~383</td>
+<td>12月07日~12月10日</td>
+</tr>
+<tr>
+<td>Block 384~511</td>
+<td>12月11日~12月13日</td>
+</tr>
+</tbody>
+</table>
 <p>查询最近两天的日志时，可以直接排除前面大部分数据块。</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_events_time_brin</span>
 <span class="k">ON</span><span class="w"> </span><span class="n">agent_events</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">BRIN</span><span class="p">(</span><span class="n">created_at</span><span class="p">);</span>
@@ -939,25 +930,14 @@ Heap Fetches: 0
 <p>我们只描述需要什么数据，没有明确规定数据库必须如何查找。</p>
 <p>查询优化器（Query Optimizer）负责选择执行方式。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["SQL"]
-    n2["语法解析"]
-    n3["语义分析与查询重写"]
-    n4["查询优化器"]
-    n5["方案A：全表扫描"]
-    n6["方案B：索引扫描"]
-    n7["方案C：位图扫描"]
-    n8["选择估计成本较低的执行计划"]
-    n9["执行器"]
-    n10["返回结果"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
+    n1["SQL"] --&gt; n2["语法解析"] --&gt; n3["语义分析与查询重写"] --&gt; n4["查询优化器"]
+    n4 --&gt; n5["方案A：全表扫描"]
+    n4 --&gt; n6["方案B：索引扫描"]
+    n4 --&gt; n7["方案C：位图扫描"]
+    n5 --&gt; n8["选择估计成本较低的执行计划"]
+    n6 --&gt; n8
     n7 --&gt; n8
-    n8 --&gt; n9
-    n9 --&gt; n10</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n8 --&gt; n9["执行器"] --&gt; n10["返回结果"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>优化器需要根据表大小、索引、数据分布、预计返回行数以及 I/O 成本等因素进行决策。</p>
 <h5 id="2-explain">2. EXPLAIN</h5>
 <p>EXPLAIN 可以查看数据库预计采用的执行计划。</p>
@@ -1150,31 +1130,20 @@ Execution Time: 850.10 ms
 <p>这是 PostgreSQL 中很有特点的一种扫描方式。</p>
 <p>假设索引查找发现目标记录分布在多个数据页中：</p>
 <p>索引扫描顺序：</p>
-<p>Page 10 Page 3 Page 10 Page 5 Page 3</p>
+<p>Page 10 → Page 3 → Page 10 → Page 5 → Page 3</p>
 <p>如果逐条回表，可能重复访问同一个数据页。</p>
 <p>Bitmap Scan 会先将需要访问的位置整理成位图，再按照数据块组织堆表访问。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Bitmap Index Scan"]
-    n2["收集需要访问的位置"]
-    n3["Bitmap Heap Scan"]
-    n4["Page 3"]
-    n5["Page 5"]
-    n6["Page 10"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["Bitmap Index Scan"] --&gt; n2["收集需要访问的位置"] --&gt; n3["Bitmap Heap Scan"]
+    n3 --&gt; n4["Page 3"]
+    n3 --&gt; n5["Page 5"]
+    n3 --&gt; n6["Page 10"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这样可以减少重复访问和随机 I/O 开销。</p>
 <p>它还可以组合多个索引：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["tenant_id 索引 Bitmap A"]
-    n2["Bitmap AND"]
-    n3["status 索引 Bitmap B"]
-    n4["访问目标数据页"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1["tenant_id 索引 Bitmap A"] --&gt; n3["Bitmap AND"]
+    n2["status 索引 Bitmap B"] --&gt; n3
+    n3 --&gt; n4["访问目标数据页"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="_11">扫描方式总结</h5>
 <table>
 <thead>
@@ -1227,16 +1196,12 @@ Execution Time: 850.10 ms
 <h5 id="2-hash-join">2. Hash Join：哈希连接</h5>
 <p>先选择一个输入数据集构建哈希表，再扫描另一个输入数据集进行匹配。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["表A"]
-    n2["构建哈希表"]
-    n3["agent_id=1 Record A"]
-    n4["agent_id=2 Record B"]
-    n5["agent_id=3 Record C"]
-    n6["表B 根据关联字段查找"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
+    n1["表A"] --&gt; n2["构建哈希表"]
+    n2 --&gt; n3["agent_id=1 Record A"]
+    n2 --&gt; n4["agent_id=2 Record B"]
+    n2 --&gt; n5["agent_id=3 Record C"]
+    n3 --&gt; n6["表B 根据关联字段查找"]
+    n4 --&gt; n6
     n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>理想情况下，时间复杂度接近：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="O(N+M)"><mrow><mi mathvariant="normal">O</mi><mo>(</mo><mi>N</mi><mo>+</mo><mi>M</mi><mo>)</mo></mrow></math></span></p>
@@ -1251,11 +1216,10 @@ Execution Time: 850.10 ms
     n1 --&gt; n2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>比较两个当前位置的值：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["相等 输出匹配结果"]
-    n2["左侧较小 移动左指针"]
-    n3["右侧较小 移动右指针"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    Q{"比较当前位置的值"}
+    Q --&gt;|相等| n1["输出匹配结果"]
+    Q --&gt;|左侧较小| n2["移动左指针"]
+    Q --&gt;|右侧较小| n3["移动右指针"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这与力扣中的合并有序数组、双指针算法是相似的。</p>
 <p>如果两个输入已经有序，连接过程可以非常高效；否则需要额外排序。</p>
 <h5 id="join_1">三种 JOIN 算法对比</h5>
@@ -1438,36 +1402,23 @@ id = 10001
 <p>它允许索引构建期间正常进行大部分数据读写，但通常需要更多时间，并且不能放在普通事务块中执行。</p>
 <p>这一功能在 Alembic 数据库迁移时非常有价值。</p>
 <h5 id="5-sql">5. 慢 SQL 的完整排查流程</h5>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">发现接口响应缓慢
-       │
-       ▼
-确认数据库是否为瓶颈
-       │
-       ├── 连接池耗尽？
-       ├── 锁等待？
-       └── SQL执行缓慢？
-               │
-               ▼
-      pg_stat_statements
-               │
-               ▼
-        找到高成本SQL
-               │
-               ▼
-     EXPLAIN ANALYZE + BUFFERS
-               │
-               ├── 扫描过多数据
-               ├── 索引设计不合理
-               ├── JOIN重复执行
-               ├── 排序发生磁盘溢写
-               └── 行数估计不准确
-                       │
-                       ▼
-              针对原因进行优化
-                       │
-                       ▼
-                对比优化前后指标
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["发现接口响应缓慢"] --&gt; B["确认数据库是否为瓶颈"]
+    B --&gt; C1["连接池耗尽？"]
+    B --&gt; C2["锁等待？"]
+    B --&gt; C3["SQL执行缓慢？"]
+    C3 --&gt; D["pg_stat_statements"] --&gt; E["找到高成本SQL"] --&gt; F["EXPLAIN ANALYZE + BUFFERS"]
+    F --&gt; G1["扫描过多数据"]
+    F --&gt; G2["索引设计不合理"]
+    F --&gt; G3["JOIN重复执行"]
+    F --&gt; G4["排序发生磁盘溢写"]
+    F --&gt; G5["行数估计不准确"]
+    G1 --&gt; H["针对原因进行优化"]
+    G2 --&gt; H
+    G3 --&gt; H
+    G4 --&gt; H
+    G5 --&gt; H
+    H --&gt; I["对比优化前后指标"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于实际项目，优先优化高频、高累计耗时的 SQL，并结合接口 P95、P99 延迟评价整体效果。</p>
 <h3 id="ai-agent">第二部分：结合自己的 AI Agent 项目</h3>
 <h4 id="agenthub">十四、AgentHub 的索引设计</h4>

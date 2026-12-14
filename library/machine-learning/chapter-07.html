@@ -419,19 +419,13 @@
 <p>候选条件1：RTT &gt; 200ms 候选条件2：RTT &gt; 300ms 候选条件3：丢包率 &gt; 20% 候选条件4：丢包率 &gt; 35%</p>
 <p>其中第三个条件能够很好地划分数据。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["全部数据"]
-    n2["[0,0,0,1,1,1]"]
-    n3["丢包率 &gt; 20%"]
-    n4["/ \"]
-    n5["否 是"]
-    n6["[0,0,0] [1,1,1]"]
-    n7["正常 故障"]
+    n1["全部数据 [0,0,0,1,1,1]"]
+    n2{"丢包率 &gt; 20%？"}
+    n3["[0,0,0] 正常"]
+    n4["[1,1,1] 故障"]
     n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n2 --&gt;|否| n3
+    n2 --&gt;|是| n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>决策树希望每一次划分之后，子节点中的样本类别更加一致。</p>
 <p>这种一致程度也称为节点的纯度。</p>
 <h4 id="43">4.3 如何衡量划分的好坏？</h4>
@@ -507,12 +501,26 @@
 <p>现在实际使用时，重点理解 CART 即可。</p>
 <h4 id="45">4.5 决策树为什么容易过拟合？</h4>
 <p>如果不限制树的生长，它可能不断划分，直到每个叶子节点只有一个样本。</p>
-<p>树深度较小：</p>
-<p>特征A /     \ 0       1</p>
-<p>模型简单，可能欠拟合</p>
-<p>树深度过大：</p>
-<p>特征A /     \ 特征B    特征C /   \    /   \ 特征D  ... ...  特征E /   \ ...  ...</p>
-<p>可能记住每个训练样本的特殊情况</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">树深度较小：
+
+        特征A
+       /     \
+      0       1
+
+模型简单，可能欠拟合
+
+树深度过大：
+
+           特征A
+          /     \
+       特征B    特征C
+       /   \    /   \
+    特征D  ... ...  特征E
+    /   \
+   ...  ...
+
+可能记住每个训练样本的特殊情况
+</code></pre></div>
 <p>因此需要限制树的复杂度。</p>
 <table>
 <thead>
@@ -635,19 +643,25 @@
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["原始训练数据"]
     n2["Bootstrap 采样"]
-    n3["┌ ┼ ┐"]
-    n4["数据集1 数据集2 数据集3"]
-    n5["模型1 模型2 模型3"]
-    n6["└ ┼ ┘"]
-    n7["投票或平均"]
-    n8["最终结果"]
+    n3["数据集1"]
+    n4["数据集2"]
+    n5["数据集3"]
+    n6["模型1"]
+    n7["模型2"]
+    n8["模型3"]
+    n9["投票或平均"]
+    n10["最终结果"]
     n1 --&gt; n2
     n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n2 --&gt; n4
+    n2 --&gt; n5
+    n3 --&gt; n6
+    n4 --&gt; n7
+    n5 --&gt; n8
+    n6 --&gt; n9
+    n7 --&gt; n9
+    n8 --&gt; n9
+    n9 --&gt; n10</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Bagging 的主要目标是降低模型的方差，使预测结果更加稳定。</p>
 <h4 id="62-bagging">6.2 随机森林是如何改进 Bagging 的？</h4>
 <p>随机森林就是将多棵决策树组合起来，并且引入两种随机性。</p>
@@ -741,30 +755,17 @@
 <h3 id="boosting">七、Boosting：让模型不断改正错误</h3>
 <p>随机森林采用的是多个模型分别训练、最后汇总结果的方式。</p>
 <p>Boosting 则采用另一种思想：让后面的模型弥补前面模型的不足。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Bagging：
-
-模型1 ──┐
-模型2 ──┼──→ 综合结果
-模型3 ──┘
-
-模型可以相对独立地训练
-
-Boosting：
-
-模型1
-  ↓
-分析预测不足
-  ↓
-训练模型2
-  ↓
-继续分析预测不足
-  ↓
-训练模型3
-  ↓
-组合所有模型
-
-模型之间具有先后依赖关系
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    subgraph BG["Bagging"]
+        b1["模型1"] --&gt; b4["综合结果"]
+        b2["模型2"] --&gt; b4
+        b3["模型3"] --&gt; b4
+    end
+    subgraph BS["Boosting"]
+        c1["模型1"] --&gt; c2["分析预测不足"] --&gt; c3["训练模型2"] --&gt; c4["继续分析预测不足"] --&gt; c5["训练模型3"] --&gt; c6["组合所有模型"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>模型可以相对独立地训练。</p>
+<p>模型之间具有先后依赖关系。</p>
 <p>Boosting 中最经典的两个算法是 AdaBoost 和 GBDT。</p>
 <h4 id="71-adaboost">7.1 AdaBoost</h4>
 <p>AdaBoost 的核心思想是：<strong>提高被错误分类样本的重要程度，让后续模型更加关注这些样本。</strong></p>
@@ -1100,20 +1101,6 @@ Boosting：
 <p>实际哪个模型效果更好，需要使用相同的数据集进行实验。</p>
 <h3 id="gbdt_1">十、随机森林与 GBDT 的本质区别</h3>
 <p>这是传统机器学习面试中非常经典的一道题。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
 <table>
 <thead>
 <tr>

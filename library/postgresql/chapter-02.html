@@ -261,7 +261,7 @@
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">EXPLAIN</span><span class="w"> </span><span class="k">ANALYZE</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="p">...;</span>
 </code></pre></div>
-<h5 id="postgresql-mysql">PostgreSQL 与 MySQL 的重点区别</h5>
+<h4 id="postgresql-mysql">PostgreSQL 与 MySQL 的重点区别</h4>
 <table>
 <thead>
 <tr>
@@ -365,28 +365,17 @@
 </tbody>
 </table>
 <p>重点理解数据库如何在多个用户同时读写数据的情况下保证正确性。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["并发访问"] --&gt; TA["事务A"]
+    A --&gt; TB["事务B"]
+    A --&gt; TC["事务C"]
+    TA --&gt; CC["并发控制机制"]
+    TB --&gt; CC
+    TC --&gt; CC
+    CC --&gt; MV["MVCC"]
+    CC --&gt; LK["锁"]
+    MV --&gt; R1["多版本读取"]
+    LK --&gt; R2["写入冲突控制"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>结合你的项目，这部分尤其重要：</p>
 <div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">agent_runs</span>
 <span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;running&#39;</span><span class="p">,</span>
@@ -397,7 +386,7 @@
 </code></pre></div>
 <p>这条 SQL 可以原子地完成任务状态检查与执行资格领取。</p>
 <p>后续会详细讨论为什么有些场景直接使用数据库原子更新，比额外引入 Redis 分布式锁更加合适。</p>
-<h5 id="postgresql-mysql_1">PostgreSQL 与 MySQL 重点对比</h5>
+<h4 id="postgresql-mysql_1">PostgreSQL 与 MySQL 重点对比</h4>
 <table>
 <thead>
 <tr>
@@ -519,7 +508,7 @@
     n1 --&gt; n10
     n11["清理历史版本"]
     n10 --&gt; n11</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h5 id="mysql">MySQL 重点补充</h5>
+<h4 id="mysql">MySQL 重点补充</h4>
 <table>
 <thead>
 <tr>
@@ -738,32 +727,19 @@
 </tbody>
 </table>
 <p>最终形成如下系统架构：</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    P["AI Agent 平台"] --&gt; F["FastAPI"] --&gt; S["Service Layer"]
+    S --&gt; PG["PostgreSQL"]
+    S --&gt; RD["Redis"]
+    S --&gt; QD["Qdrant"]
+    PG --&gt; PGD["核心业务数据&lt;br/&gt;用户与权限&lt;br/&gt;任务状态&lt;br/&gt;执行证据&lt;br/&gt;评测结果"]
+    RD --&gt; RDD["高频缓存&lt;br/&gt;接口限流&lt;br/&gt;临时状态&lt;br/&gt;消息队列&lt;br/&gt;分布式协调"]
+    QD --&gt; QDD["向量检索&lt;br/&gt;语义记忆&lt;br/&gt;知识检索"]
+    PG --&gt; SA["SQLAlchemy"]
+    PG --&gt; TX["事务与MVCC"]
+    PG --&gt; IX["索引优化"]
+    PG --&gt; WL["WAL与持久化"]
+    PG --&gt; AM["Alembic迁移"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>结合你已经做过的 AgentHub 评测体系、工具执行控制、证据核验和 Interview-Forge 在线判题系统，这一阶段将重点讨论真实业务中的数据一致性、状态管理与执行可靠性。</p>
 <h3 id="_4">整体学习优先级</h3>
 <table>

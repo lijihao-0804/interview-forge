@@ -59,35 +59,22 @@
 <p>前向传播时，每一层的输出都会成为下一层的输入。</p>
 <p>反向传播时，每一层的梯度都会受到后面网络层的影响。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["前向传播：传递特征"]
-    n2["输入 L1 L2 L3 L4 Loss"]
-    n3["反向传播：传递梯度"]
-    n4["输入 L1 ◀ L2 ◀ L3 ◀ L4 ◀ Loss"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph F["前向传播：传递特征"]
+        I1["输入"] --&gt; L1["L1"] --&gt; L2["L2"] --&gt; L3["L3"] --&gt; L4["L4"] --&gt; LS["Loss"]
+    end
+    subgraph B["反向传播：传递梯度"]
+        LS2["Loss"] --&gt; L4B["L4"] --&gt; L3B["L3"] --&gt; L2B["L2"] --&gt; L1B["L1"] --&gt; I2["输入"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这就带来了两个经典问题：梯度消失和梯度爆炸。</p>
 <h4 id="12-vanishing-gradient">1.2 梯度消失（Vanishing Gradient）</h4>
 <p>根据上一模块学习的链式法则，前面网络层的梯度需要经过多次乘法。</p>
 <p>假设每一层传递梯度时，都将梯度缩小为原来的 0.5 倍。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Loss
-  │
-  ↓ 梯度 = 1
-第10层
-  │
-  ↓ 梯度 = 0.5
-第9层
-  │
-  ↓ 梯度 = 0.25
-第8层
-  │
-  ↓ 梯度 = 0.125
-第7层
-  │
-  ⋮
-  ↓ 梯度 ≈ 0.00195
-第1层
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    L["Loss"] --&gt;|梯度 = 1| N10["第10层"]
+    N10 --&gt;|梯度 = 0.5| N9["第9层"]
+    N9 --&gt;|梯度 = 0.25| N8["第8层"]
+    N8 --&gt;|梯度 = 0.125| N7["第7层"]
+    N7 --&gt;|梯度 ≈ 0.00195| N1["第1层"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果经过更多层：</p>
 <table>
 <thead>
@@ -196,10 +183,10 @@
 <h3 id="weight-initialization">二、参数初始化（Weight Initialization）</h3>
 <h4 id="21-0">2.1 为什么不能将所有权重初始化为 0？</h4>
 <p>假设隐藏层有三个完全相同的神经元，所有权重都初始化为 0。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">                 ┌── 神经元1：w = [0, 0]
-输入 [x1, x2] ───┼── 神经元2：w = [0, 0]
-                 └── 神经元3：w = [0, 0]
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    IN["输入 [x1, x2]"] --&gt; N1["神经元1：w = [0, 0]"]
+    IN --&gt; N2["神经元2：w = [0, 0]"]
+    IN --&gt; N3["神经元3：w = [0, 0]"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>由于初始参数完全相同，它们具有相同的输出。在对称的网络连接与训练条件下，它们还会得到相同的梯度，并保持相同的参数。</p>
 <p><strong>初始化</strong>：神经元1 = 神经元2 = 神经元3</p>
 <p><strong>第一次更新</strong>：神经元1 = 神经元2 = 神经元3</p>
@@ -633,23 +620,15 @@ LayerNorm：沿行处理
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="H(x)=x+F(x)"><mrow><mi>H</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>x</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math></span></p>
 <p>例如，希望将输入 100 转换成输出 103。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通网络："]
-    n2["输入100"]
-    n3["学习如何输出103"]
-    n4["输出103"]
-    n5["残差网络："]
-    n6["输入100"]
-    n7["只需要学习变化量3"]
-    n8["3 (+)"]
-    n9["103"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8
-    n8 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph P["普通网络"]
+        P1["输入100"] --&gt; P2["学习如何输出103"] --&gt; P3["输出103"]
+    end
+    subgraph R["残差网络"]
+        R1["输入100"] --&gt; R2["只需要学习变化量3"] --&gt; R3["3"]
+        R3 --&gt; ADD["(+)"]
+        R1 --&gt;|跳跃连接| ADD
+        ADD --&gt; R4["103"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果某一层不需要改变输入，它只需要学习：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="F(x)=0"><mrow><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mn>0</mn></mrow></math></span></p>
 <p>就能够实现：</p>
@@ -669,37 +648,32 @@ LayerNorm：沿行处理
 <p>这里使用标量形式说明原理，多维情况下对应单位矩阵加上残差分支的雅可比矩阵。</p>
 <p>关键在于多出了一个 1。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通网络的梯度传播："]
-    n2["Loss [×0.1] [×0.1] [×0.1]"]
-    n3["梯度：1 0.1 0.01 0.001"]
-    n4["残差网络的梯度传播："]
-    n5["┌ ┐"]
-    n6["直接传播梯度"]
-    n7["输入 x ◀ (+) ◀ F'(x) ◀ 输出 y"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph P["普通网络的梯度传播"]
+        L["Loss 梯度 1"] --&gt;|×0.1| G1["梯度 0.1"]
+        G1 --&gt;|×0.1| G2["梯度 0.01"]
+        G2 --&gt;|×0.1| G3["梯度 0.001"]
+    end
+    subgraph R["残差网络的梯度传播"]
+        Y["输出 y"] --&gt; F["F'(x)"]
+        F --&gt; S["(+)"]
+        Y --&gt;|直接传播梯度| S
+        S --&gt; X["输入 x"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>当残差分支的导数接近 0 时，恒等分支仍然能够传递梯度。</p>
 <p>因此，深层网络不再只能依靠所有复杂网络层的连续乘法来传递梯度。</p>
 <p><strong>残差连接同时改善了前向的信息传递和反向的梯度传播。</strong></p>
 <h4 id="45">4.5 多个残差模块组合起来</h4>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["x"]
-    n2["├ ┐"]
-    n3["[F1]"]
-    n4["(+) ◀"]
-    n5["[F2]"]
-    n6["[F3]"]
-    n7["输出"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    X["x"] --&gt; F1["F1"]
+    F1 --&gt; A1["(+)"]
+    X --&gt; A1
+    A1 --&gt; F2["F2"]
+    F2 --&gt; A2["(+)"]
+    A1 --&gt; A2
+    A2 --&gt; F3["F3"]
+    F3 --&gt; A3["(+)"]
+    A2 --&gt; A3
+    A3 --&gt; OUT["输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>网络中的每个模块都可以在原始特征基础上进行增量修改。</p>
 <p>这就是残差网络（Residual Network）的基本结构。</p>
 <h4 id="46-pytorch">4.6 PyTorch 实现残差模块</h4>

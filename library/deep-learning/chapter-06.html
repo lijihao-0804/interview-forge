@@ -38,17 +38,9 @@
 <p>真实的 8 位灰度图像通常使用 0～255 表示像素亮度。</p>
 <p>彩色图像则通常包含 RGB 三个通道。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["R通道 G通道 B通道"]
-    n2["┌ ┐ ┌ ┐ ┌ ┐"]
-    n3["红色 绿色 蓝色"]
-    n4["强度 强度 强度"]
-    n5["└ ┘ └ ┘ └ ┘"]
-    n6["彩色图像"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R["R通道：红色强度"] --&gt; C["彩色图像"]
+    G["G通道：绿色强度"] --&gt; C
+    B["B通道：蓝色强度"] --&gt; C</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>在 PyTorch 中，图像数据通常使用以下维度表示：</p>
 <p>(N, C, H, W)</p>
 <p>N：Batch Size，样本数量 C：Channels，通道数量 H：Height，图像高度 W：Width，图像宽度</p>
@@ -57,7 +49,7 @@
 </code></pre></div>
 <p>表示 32 张 RGB 彩色图像，每张图像的大小为 224×224。</p>
 <h4 id="12-mlp">1.2 为什么不用 MLP 直接处理图像？</h4>
-<p>当然可以。将图像展平为一维向量，然后送入全连接网络即可。</p>
+<p>可以用。将图像展平为一维向量后送入全连接网络确实能够完成分类，但会丢失图像的空间结构，并且参数量很大。</p>
 <div class="codehilite" data-lang="text"><pre><code class="language-text">原始图像：
 
 ● ● ● ●
@@ -145,35 +137,66 @@
 <p>卷积核（Kernel），也称 Filter，可以理解为一个小型的特征检测器。</p>
 <p>假设有一张 5×5 的图像：</p>
 <p>输入图像：</p>
-<p>1  1  1  0  0 1  1  1  0  0 1  1  1  0  0 1  1  1  0  0 1  1  1  0  0</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">1  1  1  0  0
+1  1  1  0  0
+1  1  1  0  0
+1  1  1  0  0
+1  1  1  0  0
+</code></pre></div>
 <p>它的左边是亮色，右边是暗色，中间存在一条垂直边缘。</p>
 <p>我们设计一个 3×3 的卷积核：</p>
 <p>卷积核 K：</p>
-<p>1  0  -1 1  0  -1 1  0  -1</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text"> 1  0  -1
+ 1  0  -1
+ 1  0  -1
+</code></pre></div>
 <p>它可以用于检测某个方向上的垂直边缘。</p>
 <h4 id="22">2.2 卷积是如何计算的？</h4>
 <p>卷积核从图像左上角开始，每次覆盖一个 3×3 的局部区域。</p>
 <p>对应位置的元素相乘，再将所有结果相加。</p>
 <h5 id="_4">第一次计算</h5>
-<p>图像局部区域           卷积核</p>
-<p>1  1  1               1  0  -1 1  1  1       ×       1  0  -1 1  1  1               1  0  -1</p>
-<p>逐元素相乘：</p>
-<p>1  0  -1 1  0  -1 1  0  -1</p>
-<p>所有元素求和 = 0</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">图像局部区域           卷积核
+
+1  1  1               1  0  -1
+1  1  1       ×       1  0  -1
+1  1  1               1  0  -1
+
+逐元素相乘：
+
+1  0  -1
+1  0  -1
+1  0  -1
+
+所有元素求和 = 0
+</code></pre></div>
 <p>输出为 0，表示该区域没有明显的亮暗变化。</p>
 <h5 id="_5">第二次计算</h5>
 <p>卷积核向右移动一个像素。</p>
-<p>图像局部区域           卷积核</p>
-<p>1  1  0               1  0  -1 1  1  0       ×       1  0  -1 1  1  0               1  0  -1</p>
-<p>逐元素相乘：</p>
-<p>1  0  0 1  0  0 1  0  0</p>
-<p>所有元素求和 = 3</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">图像局部区域           卷积核
+
+1  1  0               1  0  -1
+1  1  0       ×       1  0  -1
+1  1  0               1  0  -1
+
+逐元素相乘：
+
+1  0  0
+1  0  0
+1  0  0
+
+所有元素求和 = 3
+</code></pre></div>
 <p>输出为 3，说明这个区域出现了符合卷积核特征的边缘。</p>
 <h5 id="_6">第三次计算</h5>
 <p>继续向右移动。</p>
-<p>图像局部区域           卷积核</p>
-<p>1  0  0               1  0  -1 1  0  0       ×       1  0  -1 1  0  0               1  0  -1</p>
-<p>所有元素相乘求和 = 3</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">图像局部区域           卷积核
+
+1  0  0               1  0  -1
+1  0  0       ×       1  0  -1
+1  0  0               1  0  -1
+
+所有元素相乘求和 = 3
+</code></pre></div>
 <p>卷积核继续向下移动，直到扫描完全部图像。</p>
 <p>最终输出：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -187,26 +210,27 @@
 <p>这个输出矩阵称为<strong>特征图（Feature Map）</strong>。</p>
 <p>它不再直接表示原始像素，而是表示图像各个位置对某种特征的响应程度。</p>
 <h4 id="23">2.3 卷积核如何在图像中移动？</h4>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["第1次计算： 第2次计算："]
-    n2["┌ ┐ ┌ ┐"]
-    n3["1 1 1 0 0 1 1 1 0 0"]
-    n4["└ ┘ └ ┘"]
-    n5["第3次计算： 换行继续："]
-    n6["┌ ┐"]
-    n7["1 1 1 0 0"]
-    n8["1 1 1 0 0"]
-    n9["1 1 1 0 0"]
-    n10["1 1 1 0 0"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8
-    n8 --&gt; n9
-    n9 --&gt; n10</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">第1次计算：              第2次计算：
+
+┌───────┐                ┌───────┐
+│ 1 1 1 │ 0 0          1 │ 1 1 0 │ 0
+│ 1 1 1 │ 0 0          1 │ 1 1 0 │ 0
+│ 1 1 1 │ 0 0          1 │ 1 1 0 │ 0
+└───────┘                └───────┘
+  1 1 1   0 0          1   1 1 0   0
+  1 1 1   0 0          1   1 1 0   0
+
+第3次计算：              换行继续：
+
+    ┌───────┐
+1 1 │ 1 0 0 │            1 1 1   0 0
+1 1 │ 1 0 0 │          ┌───────┐
+1 1 │ 1 0 0 │          │ 1 1 1 │ 0 0
+    └───────┘          │ 1 1 1 │ 0 0
+1 1   1 0 0            │ 1 1 1 │ 0 0
+1 1   1 0 0            └───────┘
+                         1 1 1   0 0
+</code></pre></div>
 <p>卷积的计算过程可以概括为：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["覆盖局部区域"]
@@ -251,8 +275,9 @@
 <thead>
 <tr>
 <th>垂直边缘检测器</th>
-<th>水平边缘检测器</th>
 <th></th>
+<th></th>
+<th>水平边缘检测器</th>
 <th></th>
 <th></th>
 </tr>
@@ -260,24 +285,27 @@
 <tbody>
 <tr>
 <td>1</td>
-<td>0 -1</td>
+<td>0</td>
+<td>-1</td>
 <td>1</td>
 <td>1</td>
 <td>1</td>
 </tr>
 <tr>
 <td>1</td>
-<td>0 -1</td>
+<td>0</td>
+<td>-1</td>
 <td>0</td>
 <td>0</td>
 <td>0</td>
 </tr>
 <tr>
 <td>1</td>
-<td>0 -1</td>
-<td>-1 -1 -1</td>
-<td></td>
-<td></td>
+<td>0</td>
+<td>-1</td>
+<td>-1</td>
+<td>-1</td>
+<td>-1</td>
 </tr>
 </tbody>
 </table>
@@ -323,13 +351,9 @@
 <h4 id="32-weight-sharing">3.2 权重共享（Weight Sharing）</h4>
 <p>一个卷积核扫描整张图像时，在每个位置使用的都是同一组权重。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["同一个卷积核 K"]
-    n2["┌ ┼ ┐"]
-    n3["左上角区域 中心区域 右下角区域"]
-    n4["特征响应 特征响应 特征响应"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    K["同一个卷积核 K"] --&gt; A["左上角区域"] --&gt; RA["特征响应"]
+    K --&gt; B["中心区域"] --&gt; RB["特征响应"]
+    K --&gt; C["右下角区域"] --&gt; RC["特征响应"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于单通道 3×3 卷积核，整个扫描过程只需要 9 个权重，而不是在每个位置重新设置 9 个权重。</p>
 <p>这样不仅减少了参数数量，还使同一种特征能够在图像的不同位置被检测到。</p>
 <p>这种性质称为平移等变性（Translation Equivariance）。</p>
@@ -560,19 +584,13 @@
 <p>一个卷积核主要学习一种特征响应。</p>
 <p>但是图像中存在很多不同类型的特征。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["输入图像"]
-    n2["┌ ┼ ┐"]
-    n3["卷积核1 卷积核2 卷积核3"]
-    n4["垂直边缘 水平边缘 纹理"]
-    n5["特征图1 特征图2 特征图3"]
-    n6["└ ┼ ┘"]
-    n7["3通道特征图"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    IN["输入图像"] --&gt; K1["卷积核1：垂直边缘"] --&gt; F1["特征图1"]
+    IN --&gt; K2["卷积核2：水平边缘"] --&gt; F2["特征图2"]
+    IN --&gt; K3["卷积核3：纹理"] --&gt; F3["特征图3"]
+    F1 --&gt; CAT["通道维度拼接"]
+    F2 --&gt; CAT
+    F3 --&gt; CAT
+    CAT --&gt; OUT["3通道特征图"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果使用 64 个卷积核，就可以生成 64 张特征图。</p>
 <p>这些特征图共同构成下一层的输入。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
@@ -689,38 +707,46 @@
 <table>
 <thead>
 <tr>
-<th>1   3</th>
-<th>2   4</th>
+<th>1</th>
+<th>3</th>
+<th>2</th>
+<th>4</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>5   6</td>
-<td>1   2</td>
+<td>5</td>
+<td>6</td>
+<td>1</td>
+<td>2</td>
 </tr>
 <tr>
-<td>7   2</td>
-<td>8   3</td>
+<td>7</td>
+<td>2</td>
+<td>8</td>
+<td>3</td>
 </tr>
 <tr>
-<td>1   4</td>
-<td>2   9</td>
+<td>1</td>
+<td>4</td>
+<td>2</td>
+<td>9</td>
 </tr>
 </tbody>
 </table>
 <p>使用 2×2 的池化窗口，步长为 2。</p>
-<p>左上区域最大值：6 右上区域最大值：4 左下区域最大值：7 右下区域最大值：9</p>
+<p>左上区域最大值：6</p>
+<p>右上区域最大值：4</p>
+<p>左下区域最大值：7</p>
+<p>右下区域最大值：9</p>
 <p>输出：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["┌ ┐"]
-    n2["6 4"]
-    n3["7 9"]
-    n4["└ ┘"]
-    n5["4×4 2×2"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">┌───────┐
+│ 6   4 │
+│ 7   9 │
+└───────┘
+
+4×4 → 2×2
+</code></pre></div>
 <p>最大池化保留的是每个局部区域中最强烈的特征响应。</p>
 <h4 id="62-average-pooling">6.2 Average Pooling：平均池化</h4>
 <p>平均池化不再选择最大值，而是计算局部区域的平均值。</p>
@@ -895,13 +921,12 @@
 <p>参数量 = 9C² + 9C² = 18C²</p>
 <p>两个 3×3 卷积层不仅参数量更少，还可以在中间加入一次非线性激活函数。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["方案A："]
-    n2["5×5 Conv ReLU"]
-    n3["方案B："]
-    n4["3×3 Conv ReLU 3×3 Conv ReLU"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph A["方案A"]
+        A1["5×5 Conv → ReLU"]
+    end
+    subgraph B["方案B"]
+        B1["3×3 Conv → ReLU → 3×3 Conv → ReLU"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>方案 B 具有更多非线性变换，能够表达更加复杂的特征关系。</p>
 <p>这也是经典 VGG 网络大量堆叠 3×3 卷积核的设计依据。</p>
 <h3 id="cnn_2">八、CNN 如何逐层提取复杂特征？</h3>
@@ -1123,21 +1148,12 @@
 <p>普通卷积同时进行空间特征提取和通道融合。</p>
 <p>深度可分离卷积将这两个操作拆开。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通卷积："]
-    n2["空间特征提取 + 通道融合"]
-    n3["一次完成"]
-    n4["深度可分离卷积："]
-    n5["Depthwise Conv"]
-    n6["每个通道独立进行空间卷积"]
-    n7["Pointwise Conv（1×1卷积）"]
-    n8["融合不同通道的信息"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    subgraph A["普通卷积"]
+        A1["空间特征提取 + 通道融合，一次完成"]
+    end
+    subgraph B["深度可分离卷积"]
+        B1["Depthwise Conv：每个通道独立进行空间卷积"] --&gt; B2["Pointwise Conv（1×1卷积）：融合不同通道的信息"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如输入有 64 个通道，输出有 128 个通道，使用 3×3 卷积核。</p>
 <p>忽略偏置：</p>
 <p>普通卷积：</p>
@@ -1219,17 +1235,15 @@
 <p>不同大小的物体可能需要不同范围的特征。</p>
 <p>GoogLeNet 提出了 Inception 模块，让多个不同尺寸的卷积并行提取特征。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["输入"]
-    n2["┌ ┬ ┼ ┐"]
-    n3["1×1卷积 3×3卷积 5×5卷积 池化"]
-    n4["└ ┴ ┼ ┘"]
-    n5["通道维度拼接"]
-    n6["输出"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    IN["输入"] --&gt; B1["1×1 卷积"]
+    IN --&gt; B2["3×3 卷积"]
+    IN --&gt; B3["5×5 卷积"]
+    IN --&gt; B4["池化"]
+    B1 --&gt; CAT["通道维度拼接"]
+    B2 --&gt; CAT
+    B3 --&gt; CAT
+    B4 --&gt; CAT
+    CAT --&gt; OUT["输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>实际模块还会使用 1×1 卷积进行通道降维，减少计算量。</p>
 <p>核心思想是：<strong>同时提取不同尺度的特征，再将这些特征进行融合。</strong></p>
 <h4 id="115-resnet">11.5 ResNet：解决深层网络退化问题</h4>
@@ -1237,32 +1251,26 @@
 <p>ResNet 将残差连接引入 CNN，使非常深的卷积神经网络能够更加有效地训练。</p>
 <p>经典 BasicBlock 的简化结构：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["输入 x"]
-    n2["3×3 Conv"]
-    n3["BatchNorm"]
-    n4["ReLU"]
-    n5["(+) ◀"]
-    n6["输出"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    X["输入 x"] --&gt; C1["3×3 Conv"]
+    C1 --&gt; BN1["BatchNorm"]
+    BN1 --&gt; R1["ReLU"]
+    R1 --&gt; C2["3×3 Conv"]
+    C2 --&gt; BN2["BatchNorm"]
+    BN2 --&gt; ADD["(+)"]
+    X --&gt;|跳跃连接| ADD
+    ADD --&gt; R2["ReLU"]
+    R2 --&gt; OUT["输出"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>核心公式仍然是：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="y=x+F(x)"><mrow><mi>y</mi><mo>=</mo><mi>x</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math></span></p>
 <p>经典 ResNet 通过不断堆叠残差模块，构造出 ResNet-18、ResNet-34、ResNet-50、ResNet-101 等不同深度的网络。</p>
 <h5 id="resnet-bottleneck">ResNet Bottleneck：瓶颈结构</h5>
 <p>ResNet-50 等网络使用的经典残差分支：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["输入：256通道"]
-    n2["1×1 Conv：降低至64通道"]
-    n3["3×3 Conv：提取空间特征"]
-    n4["1×1 Conv：恢复至256通道"]
-    n5["与跳跃分支相加"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    IN["输入：256通道"] --&gt; C1["1×1 Conv：降低至64通道"]
+    C1 --&gt; C2["3×3 Conv：提取空间特征"]
+    C2 --&gt; C3["1×1 Conv：恢复至256通道"]
+    C3 --&gt; ADD["与跳跃分支相加"]
+    IN --&gt;|跳跃分支| ADD</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>先降低通道数量，再进行计算成本较高的 3×3 卷积，最后恢复通道数量。</p>
 <p>这样能够降低深层网络的计算成本。</p>
 <h5 id="_9">经典网络演进总结</h5>
@@ -1307,59 +1315,28 @@
 </tr>
 </tbody>
 </table>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">LeNet
-  ↓ CNN基本架构
-AlexNet
-  ↓ 更大规模、更深的网络
-VGG
-  ↓ 规整的小卷积核堆叠
-GoogLeNet
-  ↓ 多尺度特征提取
-ResNet
-  ↓ 深层网络有效训练
-
-另一条优化方向：
-MobileNet → 降低计算量，适应资源受限设备
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["LeNet"] --&gt;|CNN基本架构| B["AlexNet"]
+    B --&gt;|更大规模、更深的网络| C["VGG"]
+    C --&gt;|规整的小卷积核堆叠| D["GoogLeNet"]
+    D --&gt;|多尺度特征提取| E["ResNet"]
+    E --&gt;|深层网络有效训练| F["MobileNet：降低计算量，适应资源受限设备"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h3 id="pytorch-cnn">十二、使用 PyTorch 构建完整 CNN</h3>
 <p>现在我们将本模块的全部核心知识串联起来，构建一个用于 MNIST 手写数字识别的 CNN。</p>
 <p>MNIST 图像大小为 28×28，只有一个灰度通道，需要识别数字 0～9，共十个类别。</p>
 <h4 id="121">12.1 网络结构设计</h4>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">输入图像
-(B, 1, 28, 28)
-        ↓
-Conv2d(1, 32, 3, padding=1)
-(B, 32, 28, 28)
-        ↓
-BatchNorm + ReLU
-(B, 32, 28, 28)
-        ↓
-MaxPool(2)
-(B, 32, 14, 14)
-        ↓
-Conv2d(32, 64, 3, padding=1)
-(B, 64, 14, 14)
-        ↓
-BatchNorm + ReLU
-(B, 64, 14, 14)
-        ↓
-MaxPool(2)
-(B, 64, 7, 7)
-        ↓
-Flatten
-(B, 3136)
-        ↓
-Linear(3136, 128) + ReLU
-(B, 128)
-        ↓
-Dropout
-(B, 128)
-        ↓
-Linear(128, 10)
-(B, 10)
-        ↓
-10个类别的Logits
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A1["输入图像 (B, 1, 28, 28)"] --&gt; A2["Conv2d(1, 32, 3, padding=1) → (B, 32, 28, 28)"]
+    A2 --&gt; A3["BatchNorm + ReLU → (B, 32, 28, 28)"]
+    A3 --&gt; A4["MaxPool(2) → (B, 32, 14, 14)"]
+    A4 --&gt; A5["Conv2d(32, 64, 3, padding=1) → (B, 64, 14, 14)"]
+    A5 --&gt; A6["BatchNorm + ReLU → (B, 64, 14, 14)"]
+    A6 --&gt; A7["MaxPool(2) → (B, 64, 7, 7)"]
+    A7 --&gt; A8["Flatten → (B, 3136)"]
+    A8 --&gt; A9["Linear(3136, 128) + ReLU → (B, 128)"]
+    A9 --&gt; A10["Dropout → (B, 128)"]
+    A10 --&gt; A11["Linear(128, 10) → (B, 10)"]
+    A11 --&gt; A12["10个类别的Logits"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h4 id="122">12.2 定义模型</h4>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
 <span class="kn">import</span> <span class="nn">torch.nn</span> <span class="k">as</span> <span class="nn">nn</span>
@@ -1532,41 +1509,11 @@ Linear(128, 10)
 </tbody>
 </table>
 <p>它们之间的区别可以通过点阵图理解。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">图像分类：
-
-输入图像 → CNN → 猫
-
-目标检测：
-
-┌───────────────────┐
-│ ┌─────┐           │
-│ │ 猫  │  ┌─────┐  │
-│ └─────┘  │ 狗  │  │
-│          └─────┘  │
-└───────────────────┘
-
-识别是什么，同时识别在哪里。
-
-语义分割：
-
-· · A A A · ·
-· A A A A A ·
-· · A A A · ·
-· B B · B B ·
-· B B · B B ·
-
-为每个像素预测所属类别。
-
-实例分割：
-
-· · A A A · ·
-· A A A A A ·
-· · A A A · ·
-· B B · C C ·
-· B B · C C ·
-
-进一步区分同一类别的不同物体。
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["图像分类：输入图像 → CNN → 猫"]
+    B["目标检测：识别是什么，同时识别在哪里"]
+    C["语义分割：为每个像素预测所属类别"]
+    D["实例分割：进一步区分同一类别的不同物体"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h4 id="cnn_6">CNN 不只能处理图像</h4>
 <p>对于一维数据，还可以使用 <code>Conv1d</code>。</p>
 <p>例如，对网络 RTT、丢包率、接收功率等时间序列进行特征提取。</p>

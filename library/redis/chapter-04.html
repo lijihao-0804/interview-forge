@@ -33,21 +33,12 @@
 <p>缓存的核心思想是：<strong>将访问成本较高、需要重复访问的数据，存储到访问成本较低的介质中，以空间换时间。</strong></p>
 <p>在 AI 应用中，访问成本不仅包括数据库查询，还包括向量检索、Embedding 计算、LLM 推理以及外部 API 调用。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["用户请求"]
-    n2["FastAPI 后端"]
-    n3["Redis 缓存"]
-    n4["/ \"]
-    n5["命中 未命中"]
-    n6["数据库 / RAG / LLM"]
-    n7["写入 Redis"]
-    n8["返回结果"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    U["用户请求"] --&gt; F["FastAPI 后端"]
+    F --&gt; C["Redis 缓存"]
+    C --&gt;|"命中"| R["返回结果"]
+    C --&gt;|"未命中"| D["数据库 / RAG / LLM"]
+    D --&gt; W["写入 Redis"]
+    W --&gt; R</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="1">1. 缓存的核心指标</h5>
 <table>
 <thead>
@@ -134,19 +125,11 @@
 <p>这是互联网后端开发中最常用的缓存模式，也是本阶段最需要掌握的模式。</p>
 <p><strong>读取流程：</strong></p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["读取请求"]
-    n2["查询 Redis"]
-    n3["命中 返回结果"]
-    n4["未命中"]
-    n5["查询数据库"]
-    n6["写入 Redis"]
-    n7["返回结果"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    Q0["读取请求"] --&gt; Q["查询 Redis"]
+    Q --&gt;|"命中"| R["返回结果"]
+    Q --&gt;|"未命中"| D["查询数据库"]
+    D --&gt; W["写入 Redis"]
+    W --&gt; R</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Python 实现：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">json</span>
 
@@ -186,27 +169,18 @@
 <h5 id="2-read-through">2. Read Through（读穿透模式）</h5>
 <p>应用只访问缓存层，由缓存层负责在未命中时加载数据库数据。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["应用"]
-    n2["缓存层"]
-    n3["命中 返回"]
-    n4["未命中 自动查询数据库"]
-    n5["填充缓存"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["应用"] --&gt; C["缓存层"]
+    C --&gt;|"命中"| R["返回"]
+    C --&gt;|"未命中"| D["自动查询数据库"]
+    D --&gt; F["填充缓存"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>它与 Cache Aside 的主要区别是：缓存加载逻辑由谁负责。</p>
 <p>Cache Aside 由业务代码负责，Read Through 由缓存组件或封装层负责。</p>
 <h5 id="3-write-through">3. Write Through（直写模式）</h5>
 <p>写入请求经过缓存层，由缓存层同步更新后端存储和缓存，完成后再返回结果。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["应用写入"]
-    n2["缓存层"]
-    n3["同步更新数据库"]
-    n4["更新缓存"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["应用写入"] --&gt; C["缓存层"]
+    C --&gt; D["同步更新数据库"]
+    C --&gt; E["更新缓存"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>优点是写入管理集中，缺点是写入链路更长，而且跨系统更新仍然需要处理失败和一致性问题。</p>
 <h5 id="4-write-back">4. Write Back（回写模式）</h5>
 <p>写入时先更新缓存，之后异步批量写入数据库。</p>
@@ -311,53 +285,37 @@
 </ul>
 <p>因为不同元素可能产生哈希冲突，所以布隆过滤器存在一定的误判率。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["请求"]
-    n2["布隆过滤器"]
-    n3["确定不存在 直接返回"]
-    n4["可能存在"]
-    n5["Redis"]
-    n6["数据库"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R["请求"] --&gt; B["布隆过滤器"]
+    B --&gt;|"确定不存在"| X["直接返回"]
+    B --&gt;|"可能存在"| RS["Redis"]
+    RS --&gt; D["数据库"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>布隆过滤器适合数据规模较大、需要快速排除不存在对象的场景。普通布隆过滤器不支持直接删除元素，新增业务数据时也需要同步维护过滤器。</p>
 <p>对于 AgentHub，例如系统拥有大量文档 ID，需要过滤针对不存在文档的高频查询，就可以考虑使用布隆过滤器。</p>
 <h5 id="2-cache-breakdown">2. 缓存击穿（Cache Breakdown）</h5>
 <p>缓存击穿指某个高频访问的热点 Key 突然失效，大量并发请求同时查询后端数据源。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["热点缓存失效"]
-    n2["请求1 ┤"]
-    n3["请求2 ┤"]
-    n4["请求3 Redis Miss"]
-    n5["请求4 ┤"]
-    n6["请求5"]
-    n7["同时查询数据库"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    H["热点缓存失效"] --&gt; R1["请求1"]
+    H --&gt; R2["请求2"]
+    H --&gt; R3["请求3"]
+    H --&gt; R4["请求4"]
+    H --&gt; R5["请求5"]
+    R1 --&gt; M["Redis Miss"]
+    R2 --&gt; M
+    R3 --&gt; M
+    R4 --&gt; M
+    R5 --&gt; M
+    M --&gt; D["同时查询数据库"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如 AgentHub 中一个热门知识库的检索缓存过期，100 个用户同时发起相同查询。</p>
 <p>如果每个请求都重新进行 Embedding 和向量检索，就会产生大量重复计算。</p>
 <h6 id="mutex-lock">解决方案一：互斥锁（Mutex Lock）</h6>
 <p>当缓存未命中时，只允许一个请求负责重建缓存，其他请求等待缓存重建完成。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["100 个并发请求"]
-    n2["缓存未命中"]
-    n3["竞争互斥锁"]
-    n4["获取成功 查询数据源"]
-    n5["重建缓存"]
-    n6["释放锁"]
-    n7["获取失败 等待并重新读取缓存"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["100 个并发请求"] --&gt; B["缓存未命中"]
+    B --&gt; C["竞争互斥锁"]
+    C --&gt;|"获取成功"| D["查询数据源"]
+    D --&gt; E["重建缓存"]
+    E --&gt; F["释放锁"]
+    C --&gt;|"获取失败"| G["等待并重新读取缓存"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>核心流程：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">get_data</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
@@ -393,15 +351,10 @@
 </code></pre></div>
 <p>读取时根据时间判断缓存是否过期。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["读取缓存"]
-    n2["未过期 返回当前数据"]
-    n3["已过期"]
-    n4["返回旧数据"]
-    n5["后台异步重建缓存"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    R["读取缓存"] --&gt;|"未过期"| A["返回当前数据"]
+    R --&gt;|"已过期"| E["已过期"]
+    E --&gt; B["返回旧数据"]
+    E --&gt; C["后台异步重建缓存"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这种方式可以让请求不必等待缓存重建，但短时间内可能返回旧数据。</p>
 <p>特别适合热门排行榜、统计数据、公开知识检索等允许短暂陈旧的场景。</p>
 <h6 id="_8">两种方案对比</h6>
@@ -444,19 +397,13 @@
 <h5 id="3-cache-avalanche">3. 缓存雪崩（Cache Avalanche）</h5>
 <p>缓存雪崩指大量缓存 Key 在同一时间段失效，或者 Redis 整体不可用，导致大量请求直接访问后端数据源。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Key A 失效"]
-    n2["Key B 失效 ┤"]
-    n3["Key C 失效 大量缓存未命中"]
-    n4["Key D 失效 ┤"]
-    n5["Key E 失效"]
-    n6["数据库过载"]
-    n7["服务异常"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    KA["Key A 失效"] --&gt; M["大量缓存未命中"]
+    KB["Key B 失效"] --&gt; M
+    KC["Key C 失效"] --&gt; M
+    KD["Key D 失效"] --&gt; M
+    KE["Key E 失效"] --&gt; M
+    M --&gt; O["数据库过载"]
+    O --&gt; E["服务异常"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h6 id="ttl">解决方案一：TTL 随机化</h6>
 <p>避免大量缓存使用完全相同的过期时间。</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">random</span>
@@ -640,19 +587,12 @@ name = Alice             name = Alice
 <p>Redis 网络异常、服务宕机或者应用进程崩溃，都可能导致删除失败。</p>
 <p>可以使用持久化任务和消息队列实现可靠重试。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["更新数据库"]
-    n2["记录缓存失效事件"]
-    n3["提交数据库事务"]
-    n4["后台 Worker 消费事件"]
-    n5["删除 Redis 缓存"]
-    n6["成功 确认完成"]
-    n7["失败 重试"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["更新数据库"] --&gt; B["记录缓存失效事件"]
+    B --&gt; C["提交数据库事务"]
+    C --&gt; D["后台 Worker 消费事件"]
+    D --&gt; E["删除 Redis 缓存"]
+    E --&gt;|"成功"| F["确认完成"]
+    E --&gt;|"失败"| G["重试"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>其中一个成熟的设计叫作 <strong>Transactional Outbox（事务发件箱模式）</strong>。</p>
 <p>其核心思想是将业务数据更新和待发送事件放在同一个数据库事务中。</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">db</span><span class="o">.</span><span class="n">transaction</span><span class="p">():</span>
@@ -695,19 +635,11 @@ name = Alice             name = Alice
 </code></pre></div>
 <p>此时系统自然不会命中旧版本的缓存，旧缓存等待 TTL 到期即可。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["知识库 V1"]
-    n2["query_A cache_A_v1"]
-    n3["query_B cache_B_v1"]
-    n4["知识库更新"]
-    n5["知识库 V2"]
-    n6["query_A cache_A_v2"]
-    n7["query_B cache_B_v2"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    V1["知识库 V1"] --&gt; A1["query_A → cache_A_v1"]
+    V1 --&gt; B1["query_B → cache_B_v1"]
+    V1 --&gt;|"知识库更新"| V2["知识库 V2"]
+    V2 --&gt; A2["query_A → cache_A_v2"]
+    V2 --&gt; B2["query_B → cache_B_v2"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>版本化缓存特别适合知识库、Embedding 模型、Prompt 模板、Agent 配置等具有明确版本的数据。</p>
 <p>相比逐个删除大量旧缓存，直接切换版本更加高效。</p>
 <h5 id="_13">一致性方案总结</h5>
@@ -766,24 +698,16 @@ name = Alice             name = Alice
 <h5 id="2-lazy-expiration">2. 惰性删除（Lazy Expiration）</h5>
 <p>只有访问某个 Key 时，才检查它是否过期。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["GET key"]
-    n2["检查过期时间"]
-    n3["未过期 返回数据"]
-    n4["已过期 删除并返回空值"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    G["GET key"] --&gt; C["检查过期时间"]
+    C --&gt;|"未过期"| R["返回数据"]
+    C --&gt;|"已过期"| D["删除并返回空值"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>优点是 CPU 开销较小，缺点是长期无人访问的过期 Key 可能持续占用内存。</p>
 <h5 id="3-active-expiration">3. 定期删除（Active Expiration）</h5>
 <p>Redis 周期性地检查一部分设置了过期时间的 Key，删除其中已经过期的数据，并根据过期情况调整清理力度。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["所有设置TTL的Key"]
-    n2["抽样检查"]
-    n3["未过期 保留"]
-    n4["已过期 删除"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["所有设置TTL的Key"] --&gt; B["抽样检查"]
+    B --&gt;|"未过期"| C["保留"]
+    B --&gt;|"已过期"| D["删除"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这种方式在内存回收效率和 CPU 开销之间取得平衡。</p>
 <h5 id="redis_2">Redis 实际采用什么策略？</h5>
 <p><strong>惰性删除 + 定期删除。</strong></p>
@@ -889,8 +813,8 @@ CONFIG<span class="w"> </span>SET<span class="w"> </span>maxmemory-policy<span c
     n2["[A] [B] [C] [D]"]
     n1 --&gt; n2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>访问 C 后：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">  [C]  ←→  [A]  ←→  [B]  ←→  [D]
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    C["[C]"] --- A["[A]"] --- B["[B]"] --- D["[D]"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>插入新数据 E：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     n1["[E] [C] [A] [B]"]
@@ -1161,15 +1085,10 @@ CONFIG<span class="w"> </span>SET<span class="w"> </span>maxmemory-policy<span c
     n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p><strong>语义缓存（Semantic Cache）：</strong> 将用户问题转换为向量，通过语义相似度查找历史回答。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["用户问题"]
-    n2["Embedding"]
-    n3["搜索历史问题向量"]
-    n4["相似度满足阈值 复用历史答案"]
-    n5["未命中 调用LLM生成"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    Q["用户问题"] --&gt; E["Embedding"]
+    E --&gt; S["搜索历史问题向量"]
+    S --&gt;|"相似度满足阈值"| A["复用历史答案"]
+    S --&gt;|"未命中"| L["调用LLM生成"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>例如：</p>
 <p>问题A：Redis为什么这么快？</p>
 <p>问题B：Redis高性能的原因是什么？</p>

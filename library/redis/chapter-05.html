@@ -168,42 +168,36 @@
 </code></pre></div>
 <p>如果多个 Worker 同时执行：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Worker A SET NX EX 成功"]
-    n2["Worker B SET NX EX 失败"]
-    n3["Worker C SET NX EX 失败"]
-    n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    W["多个 Worker 同时执行 SET NX EX"] --&gt; A["Worker A SET NX EX 成功"]
+    W --&gt; B["Worker B SET NX EX 失败"]
+    W --&gt; C["Worker C SET NX EX 失败"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Redis 保证只有一个请求能够成功创建这个 Key。</p>
 <p>它将判断 Key 是否存在、写入数据、设置过期时间合并为一条原子命令，是实现分布式锁的基础。</p>
 <h4 id="pipeline">二、Pipeline：批量执行命令</h4>
 <h5 id="1-pipeline">1. 为什么需要 Pipeline？</h5>
 <p>客户端每次执行 Redis 命令，都需要经过一次网络请求与响应。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["普通执行："]
-    n2["客户端 SET A Redis"]
-    n3["客户端 OK Redis"]
-    n4["客户端 SET B Redis"]
-    n5["客户端 SET C Redis"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C["客户端"] --&gt;|"SET A"| R["Redis"]
+    R --&gt;|"OK"| C
+    C --&gt;|"SET B"| R
+    R --&gt;|"OK"| C
+    C --&gt;|"SET C"| R
+    R --&gt;|"OK"| C</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>如果执行 1000 条命令，就可能产生 1000 次网络往返。</p>
 <p>Pipeline 将多个命令批量发送给 Redis，再批量读取结果。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Pipeline："]
-    n2["客户端 SET A"]
-    n3["SET B Redis"]
-    n4["SET C"]
-    n5["客户端 OK"]
-    n6["OK Redis"]
-    n7["OK"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    C["客户端"] --&gt; A["SET A"]
+    C --&gt; B["SET B"]
+    C --&gt; D["SET C"]
+    A --&gt; R["Redis"]
+    B --&gt; R
+    D --&gt; R
+    R --&gt; O1["OK"]
+    R --&gt; O2["OK"]
+    R --&gt; O3["OK"]
+    O1 --&gt; C
+    O2 --&gt; C
+    O3 --&gt; C</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Python 实现：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1000</span><span class="p">):</span>
@@ -314,19 +308,13 @@ EXEC
 </code></pre></div>
 <p>执行流程：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["MULTI"]
-    n2["INCR request_count 进入队列"]
-    n3["INCRBY token_count 进入队列"]
-    n4["EXEC"]
-    n5["执行命令1"]
-    n6["执行命令2"]
-    n7["执行过程中不插入其他客户端命令"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    M["MULTI"] --&gt; A["INCR request_count 进入队列"]
+    M --&gt; B["INCRBY token_count 进入队列"]
+    A --&gt; X["EXEC"]
+    B --&gt; X
+    X --&gt; C1["执行命令1"]
+    X --&gt; C2["执行命令2"]
+    X --- N["执行过程中不插入其他客户端命令"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Python 实现：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
     <span class="n">pipe</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="s2">&quot;request_count&quot;</span><span class="p">)</span>
@@ -388,19 +376,12 @@ EXEC
 <p>判断和扣减分成了多个命令，可能发生并发超额使用。</p>
 <p>Redis 提供了 <code>WATCH</code>，用于监控指定 Key 是否发生变化。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["WATCH quota"]
-    n2["读取 quota"]
-    n3["MULTI"]
-    n4["提交更新命令"]
-    n5["EXEC"]
-    n6["quota 未被修改 执行成功"]
-    n7["quota 已被修改 事务取消，重新尝试"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    W["WATCH quota"] --&gt; R["读取 quota"]
+    R --&gt; M["MULTI"]
+    M --&gt; C["提交更新命令"]
+    C --&gt; X["EXEC"]
+    X --&gt;|"quota 未被修改"| S["执行成功"]
+    X --&gt;|"quota 已被修改"| F["事务取消，重新尝试"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Python 实现：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">redis.exceptions</span> <span class="kn">import</span> <span class="n">WatchError</span>
 
@@ -544,21 +525,15 @@ EXEC
 </table>
 <h5 id="3-lua">3. Lua 的工作原理</h5>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["Python 客户端"]
-    n2["发送 Lua 脚本"]
-    n3["Redis 服务端"]
-    n4["GET"]
-    n5["条件判断"]
-    n6["DECRBY"]
-    n7["RETURN"]
-    n8["返回执行结果"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    P["Python 客户端"] --&gt;|"发送 Lua 脚本"| S["Redis 服务端"]
+    S --&gt; A["GET"]
+    S --&gt; B["条件判断"]
+    S --&gt; C["DECRBY"]
+    S --&gt; D["RETURN"]
+    A --&gt; R["返回执行结果"]
+    B --&gt; R
+    C --&gt; R
+    D --&gt; R</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>执行脚本期间，Redis 不会插入其他客户端的数据操作。</p>
 <p>Lua 同时解决了三个问题：</p>
 <ul>
@@ -1044,17 +1019,10 @@ EXEC
 <p>Member          Score（请求时间戳） ───────────────────────────────── request_001     1001 request_002     1005 request_003     1020 request_004     1035</p>
 <p>每次请求到达时：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["删除窗口之外的历史记录"]
-    n2["统计当前窗口中的请求数量"]
-    n3["已达上限 拒绝请求"]
-    n4["未达上限"]
-    n5["添加当前请求"]
-    n6["允许访问"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["删除窗口之外的历史记录"] --&gt; B["统计当前窗口中的请求数量"]
+    B --&gt;|"已达上限"| C["拒绝请求"]
+    B --&gt;|"未达上限"| D["添加当前请求"]
+    D --&gt; E["允许访问"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>使用 Lua 实现原子操作：</p>
 <div class="codehilite" data-lang="lua"><pre><code class="language-lua"><span class="kd">local</span> <span class="n">now</span> <span class="o">=</span> <span class="nb">tonumber</span><span class="p">(</span><span class="n">ARGV</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
 <span class="kd">local</span> <span class="n">window</span> <span class="o">=</span> <span class="nb">tonumber</span><span class="p">(</span><span class="n">ARGV</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
@@ -1099,23 +1067,11 @@ EXEC
 <h5 id="5-token-bucket">5. 令牌桶算法（Token Bucket）</h5>
 <p>令牌桶是实际后端系统中非常常见的一种限流方式。</p>
 <p>系统按照固定速率向桶中放入令牌，每个请求需要消耗一个或多个令牌。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">         固定速率生成令牌
-             10个/秒
-                 │
-                 ▼
-        ┌────────────────┐
-        │ ● ● ● ● ● ● ● │
-        │ ● ● ● ● ● ● ● │
-        │                │
-        └────────┬───────┘
-                 │
-       请求到达并获取令牌
-                 │
-        ┌────────┴────────┐
-        ▼                 ▼
-     令牌充足           令牌不足
-     允许请求           拒绝或等待
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    G["固定速率生成令牌：10个/秒"] --&gt; B["令牌桶&lt;br/&gt;● ● ● ● ● ● ●&lt;br/&gt;● ● ● ● ● ● ●"]
+    B --&gt; R["请求到达并获取令牌"]
+    R --&gt;|"令牌充足"| A["允许请求"]
+    R --&gt;|"令牌不足"| D["拒绝或等待"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>假设：</p>
 <p>桶容量：100个令牌 生成速率：每秒10个令牌 每个请求消耗：1个令牌</p>
 <p>如果系统已经空闲了一段时间，桶中积累了 100 个令牌，就可以立即处理 100 个突发请求。</p>
@@ -1328,13 +1284,9 @@ EXEC
 </code></pre></div>
 <p>其基本流程是：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["收到请求"]
-    n2["根据幂等键进行 SET NX"]
-    n3["成功 执行业务"]
-    n4["失败 识别为重复请求"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["收到请求"] --&gt; B["根据幂等键进行 SET NX"]
+    B --&gt;|"成功"| C["执行业务"]
+    B --&gt;|"失败"| D["识别为重复请求"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="4_1">4. 幂等键如何设计？</h5>
 <p>幂等键用于标识同一个逻辑业务操作。</p>
 <p>常见方式：</p>
@@ -1349,27 +1301,16 @@ judge:submit:{user_id}:{submission_id}
 </code></pre></div>
 <p>幂等键通常需要包含用户或租户范围，同时关联请求参数哈希。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["同一个幂等键 + 相同参数"]
-    n2["返回已有执行状态或结果"]
-    n3["同一个幂等键 + 不同参数"]
-    n4["拒绝请求，防止错误复用"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["同一个幂等键 + 相同参数"] --&gt; B["返回已有执行状态或结果"]
+    C["同一个幂等键 + 不同参数"] --&gt; D["拒绝请求，防止错误复用"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h5 id="5">5. 更完整的幂等状态机</h5>
 <p>仅仅记录某个请求是否存在是不够的，因为任务可能仍在执行、已经完成或执行失败。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["首次请求"]
-    n2["PROCESSING"]
-    n3["/ \"]
-    n4["SUCCEEDED FAILED"]
-    n5["根据策略重试"]
-    n6["返回已保存结果"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["首次请求"] --&gt; P["PROCESSING"]
+    P --&gt; S["SUCCEEDED"]
+    P --&gt; F["FAILED"]
+    S --&gt; R["返回已保存结果"]
+    F --&gt; T["根据策略重试"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>对于外部服务超时且执行结果不明确的情况，还可以增加 <code>UNKNOWN</code> 状态，先查询外部业务结果，再决定是否重试。</p>
 <table>
 <thead>
@@ -1451,34 +1392,16 @@ judge:submit:{user_id}:{submission_id}
 <h3 id="ai-agent">第二部分：结合自己的 AI Agent 项目</h3>
 <h4 id="agenthub">九、AgentHub 的工具调用幂等控制</h4>
 <p>Agent 工具调用可以按照以下流程进行设计：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">                 LLM 生成工具调用
-                         │
-                         ▼
-                   参数格式校验
-                         │
-                         ▼
-                   权限与策略校验
-                         │
-                         ▼
-                   生成幂等标识
-                         │
-                         ▼
-                 查询已有执行状态
-                /                 \
-            首次执行              重复执行
-                │                    │
-                ▼                    ▼
-           获取执行资格          返回已有状态
-                │
-                ▼
-            执行真实工具
-                │
-                ▼
-            核验执行结果
-                │
-                ▼
-           持久化执行证据
-</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["LLM 生成工具调用"] --&gt; B["参数格式校验"]
+    B --&gt; C["权限与策略校验"]
+    C --&gt; D["生成幂等标识"]
+    D --&gt; E["查询已有执行状态"]
+    E --&gt;|"首次执行"| F["获取执行资格"]
+    E --&gt;|"重复执行"| G["返回已有状态"]
+    F --&gt; H["执行真实工具"]
+    H --&gt; I["核验执行结果"]
+    I --&gt; J["持久化执行证据"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>其中 Redis 可以承担以下功能：</p>
 <table>
 <thead>

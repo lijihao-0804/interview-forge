@@ -522,7 +522,7 @@ N = 预测正常
     n2["80次是真故障"]
     n3["40次是误报警"]
     n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Precision 主要衡量预测为正类的结果是否可靠。</p>
 <p>Precision 越高，意味着报警中错误报警所占的比例越低。</p>
 <h4 id="34-recall">3.4 Recall：召回率（查全率）</h4>
@@ -537,7 +537,7 @@ N = 预测正常
     n2["80次成功检测"]
     n3["20次没有检测到"]
     n1 --&gt; n2
-    n2 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    n1 --&gt; n3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>Recall 也称为 TPR（真正率）、Sensitivity（灵敏度）。</p>
 <p>Recall 越高，意味着漏掉的真实正样本比例越低。</p>
 <h4 id="35-precision-recall">3.5 Precision 与 Recall 的区别</h4>
@@ -657,7 +657,7 @@ Recall    = 6 / 10 = 60%
 <tbody>
 <tr>
 <td>Accuracy</td>
-<td>(TP+TN)/全部样本</td>
+<td><span class="math-inline-wrap"><math class="math-inline" aria-label="(TP+TN)/全部样本"><mrow><mo>(</mo><mi>TP</mi><mo>+</mo><mi>TN</mi><mo>)</mo><mo>/</mo><mi mathvariant="normal">全</mi><mi mathvariant="normal">部</mi><mi mathvariant="normal">样</mi><mi mathvariant="normal">本</mi></mrow></math></span></td>
 <td>94.00%</td>
 </tr>
 <tr>
@@ -1301,24 +1301,37 @@ Recall    = 6 / 10 = 60%
 <p>总共有：</p>
 <p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="3times3=9"><mrow><mn>3</mn><mo>×</mo><mn>3</mn><mo>=</mo><mn>9</mn></mrow></math></span></p>
 <p>种参数组合。</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    n1["max_depth"]
-    n2["3 5 10"]
-    n3["┌ ┐"]
-    n4["50 A B C"]
-    n5["n_estimators"]
-    n6["100 D E F"]
-    n7["200 G H I"]
-    n8["└ ┘"]
-    n9["每一种组合都进行训练与验证。"]
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7
-    n7 --&gt; n8
-    n8 --&gt; n9</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>n_estimators / max_depth</th>
+<th>3</th>
+<th>5</th>
+<th>10</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>50</td>
+<td>A</td>
+<td>B</td>
+<td>C</td>
+</tr>
+<tr>
+<td>100</td>
+<td>D</td>
+<td>E</td>
+<td>F</td>
+</tr>
+<tr>
+<td>200</td>
+<td>G</td>
+<td>H</td>
+<td>I</td>
+</tr>
+</tbody>
+</table>
+<p>每一种组合都进行训练与验证。</p>
 <p>如果使用五折交叉验证，就需要进行 45 次模型拟合来比较候选组合，随后通常还会用最佳配置重新训练一次。</p>
 <p>代码：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">sklearn.model_selection</span> <span class="kn">import</span> <span class="n">GridSearchCV</span>
@@ -1581,32 +1594,9 @@ A ●─────×──────● B
 <p><strong>fit_transform()</strong>：先学习规则，再转换数据</p>
 <h4 id="112">11.2 标签泄漏</h4>
 <p>例如预测链路未来是否会断开，却将故障发生之后生成的告警信息作为输入特征。</p>
-<table>
-<thead>
-<tr>
-<th>当前时刻</th>
-<th>未来</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>│</td>
-<td>│</td>
-</tr>
-<tr>
-<td>已有链路数据</td>
-<td>故障发生、告警产生</td>
-</tr>
-<tr>
-<td>│</td>
-<td>│</td>
-</tr>
-<tr>
-<td>└──── 合法输入</td>
-<td>非法提前使用 ────┘</td>
-</tr>
-</tbody>
-</table>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    A["当前时刻：已有链路数据"] --&gt;|合法输入| M["模型输入"]
+    B["未来：故障发生、告警产生"] -.-&gt;|非法提前使用| M</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>真实运行时根本无法提前得到这些信息。</p>
 <h4 id="113">11.3 分组泄漏</h4>
 <p>假设从同一次实验中获得了大量相似样本。</p>
@@ -1829,22 +1819,7 @@ A ●─────×──────● B
 <span class="nb">print</span><span class="p">(</span><span class="n">classification_report</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">))</span>
 </code></pre></div>
 <p>这段代码虽然不长，但已经覆盖了一个基本机器学习项目的核心流程。</p>
-<table>
-<thead>
-<tr>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-</tr>
-<tr>
-<td></td>
-</tr>
-</tbody>
-</table>
-<h5 id="_13">模型保存与加载</h5>
+<h4 id="_13">模型保存与加载</h4>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">joblib</span>
 
 <span class="c1"># 保存完整模型</span>
