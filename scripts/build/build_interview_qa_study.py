@@ -495,7 +495,8 @@ document.querySelectorAll('.toc a[href^="#"]').forEach(function(a){
             f'</main>{right}</div>{copy_js}{qa_cfg}{QA_JS}</body></html>\n')
 
 
-def index_page(chapters):
+def index_page(chapters, version=""):
+    version_label = f" · {html.escape(version)}" if version else ""
     cards = []
     for c in chapters:
         p0, p1, p2 = c["p0"], c["p1"], c["p2"]
@@ -518,7 +519,7 @@ def index_page(chapters):
             f'<meta name="color-scheme" content="light dark"><title>{html.escape(BOOK_TITLE)}</title>'
             f'<link rel="stylesheet" href="../assets/library.css?v={LIBRARY_CSS_VERSION}">{css}</head><body><div class="shell">'
             f'{topbar()}<header class="module-hero"><div><h1>{html.escape(BOOK_TITLE)}</h1>'
-            f'<div class="module-sub">{html.escape(BOOK_CATEGORY)} · {len(chapters)} 章 · 仅本人可见</div>'
+            f'<div class="module-sub">{html.escape(BOOK_CATEGORY)}{version_label} · {len(chapters)} 章 · 仅本人可见</div>'
             f'<div class="module-about">{html.escape(BOOK_ABOUT)}</div>'
             f'<div><a class="mock-entry" href="mock.html">🎯 模拟练习（力扣 / 面试题）</a></div></div>'
             f'<div class="module-stats"><div class="stat"><span>章节</span><strong>{len(chapters)}</strong></div>'
@@ -664,10 +665,13 @@ def mock_page():
 
 def build(source: Path, outdir: Path):
     text = source.read_text(encoding="utf-8")
+    version_match = re.search(r"^>\s*(v\d+\.\d+(?:\.\d+)?)\s*[｜|]", text, re.MULTILINE | re.IGNORECASE)
+    version = version_match[1].lower() if version_match else ""
     raw = split_chapters(text)
-    # 1–5 节是导读/维护/目录/入口题/知识衍生关系等“非学习正文”，按用户要求不显示。
+    # 导读、版本维护、索引和复习记录不占用学习章节编号。
     HIDE_PREFIX = ("更新与长期维护", "使用说明", "第一轮：", "模块目录与题量", "核心知识的衍生关系", "逐章归并索引", "复习与自测记录")
-    raw = [(t, b) for (t, b) in raw if not any(p in t for p in HIDE_PREFIX)]
+    raw = [(t, b) for t, b in raw
+           if not any(p in t for p in HIDE_PREFIX) and not re.match(r"^v\d+\.\d+\b", t, re.IGNORECASE)]
     # 把「三个项目专项深挖」按项目拆成三章（一个项目一章）
     split_raw = []
     done = False
@@ -709,6 +713,7 @@ def build(source: Path, outdir: Path):
                '<button type="button" data-qa-filter="P2">P2</button></span>'
                '</div>')
     qa_index = {}
+    rendered_chapters = []
     for c in chapters:
         body_html = tier_badges(render_markdown(demote_h1(c["body"])))
         content_html, questions = render_question_cards(body_html)
@@ -720,12 +725,30 @@ def build(source: Path, outdir: Path):
                                       "s": q.get("snippet", ""), "p": q["priority"], "c": c["title"]}
         else:
             toc_html = toc_from_html(body_html)
+        anchors = {html.unescape(anchor) for anchor in re.findall(r'\sid="([^"]+)"', content_html)}
+        rendered_chapters.append((c, content_html, toc_html, anchors))
+
+    anchor_pages = {}
+    for c, _, _, anchors in rendered_chapters:
+        for anchor in anchors:
+            anchor_pages.setdefault(anchor, []).append(c["href"])
+    for c, content_html, toc_html, anchors in rendered_chapters:
+        def resolve_fragment(match):
+            anchor = html.unescape(match[1])
+            if anchor == "模块目录与题量":
+                return 'href="index.html"'
+            pages = anchor_pages.get(anchor, [])
+            if anchor not in anchors and len(pages) == 1:
+                return f'href="{pages[0]}#{match[1]}"'
+            return match[0]
+
+        content_html = re.sub(r'href="#([^"\s]+)"', resolve_fragment, content_html)
         (outdir / c["href"]).write_text(
             chapter_page(c["index"], len(chapters), c["title"], c["topic"], content_html, toc_html, chapters),
             encoding="utf-8")
     (outdir / "qa-index.json").write_text(json.dumps(qa_index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (outdir / "mock.html").write_text(mock_page().replace("__TOPBAR__", topbar()), encoding="utf-8")
-    (outdir / "index.html").write_text(index_page(chapters), encoding="utf-8")
+    (outdir / "index.html").write_text(index_page(chapters, version), encoding="utf-8")
     print(f"built {len(chapters)} chapters -> {outdir}")
     for c in chapters:
         print(f"  {c['index']:02d} P0={c['p0']} P1={c['p1']} P2={c['p2']}  {c['title']}")
