@@ -1529,13 +1529,19 @@ def finish_summary(text: str, limit: int) -> str:
 def chapter_summary(body: str, limit: int = 56) -> str:
     """从章节正文提取一句简短摘要；跳过分隔线、代码、表格与残缺半句。"""
     parts: list[str] = []
+    in_fence = False
     for line in body.splitlines():
         stripped = line.strip()
+        if stripped.startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
         if not stripped:
             if parts:
                 break
             continue
-        if stripped.startswith(("```", "~~~", "|", "#")):
+        if stripped.startswith(("|", "#")):
             continue
         if re.fullmatch(r"[-*_]{3,}", stripped):
             continue

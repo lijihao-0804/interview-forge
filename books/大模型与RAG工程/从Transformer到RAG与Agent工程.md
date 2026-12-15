@@ -13652,7 +13652,7 @@ Function Calling 和 MCP（Model Context Protocol，模型上下文协议）是 
 
 但它们不是竞争关系，也不是 MCP 出现之后就可以淘汰 Function Calling。它们解决的是两个不同层次的问题。
 
-### Function Calling
+# Function Calling
 
 **解决模型如何表达工具调用意图的问题。**
 
@@ -13660,7 +13660,7 @@ Function Calling 和 MCP（Model Context Protocol，模型上下文协议）是 
 
 ---
 
-### MCP
+# MCP
 
 **解决 AI 应用如何标准化接入外部工具、数据和上下文的问题。**
 
@@ -15170,7 +15170,7 @@ flowchart TD
 
 这些方式可以独立使用，也可以相互组合。近年来 Agent 开发中重新重视 CLI，也是因为它与代码执行型 Agent 的能力非常契合。
 
-# 一、CLI 是什么？
+### 一、CLI 是什么？
 
 CLI 全称是 Command Line Interface，即命令行接口。
 
@@ -15212,7 +15212,7 @@ flowchart TD
 
 注意，CLI 和 Function Calling 也不是互斥关系。AI 可以通过 Function Calling 调用一个 Shell 工具，再通过 Shell 操作各种 CLI 程序。
 
-# 二、MCP 和 CLI 的本质区别
+### 二、MCP 和 CLI 的本质区别
 
 假设同样需要读取 PPT 的第一页内容。
 
@@ -15286,7 +15286,7 @@ flowchart TD
 | 工具级审计 | 需要额外设计 | 更容易按结构化调用记录 |
 | 跨 Agent 复用 | 依赖命令行环境和说明 | 统一协议接入 |
 
-# 三、为什么现在很多 Agent 开始重新重视 CLI？
+### 三、为什么现在很多 Agent 开始重新重视 CLI？
 
 MCP 流行之后，许多人认为未来所有工具都会以 MCP Server 的形式提供。但随着代码执行型 Agent 的发展，CLI 的优势越来越受到重视。
 
@@ -15374,7 +15374,7 @@ for slide_data in slides:
 
 **真正影响效率的是调用粒度、模型往返次数和执行架构，而不只是接口使用了 CLI 还是 MCP。**
 
-# 四、WPS 为什么同时提供 MCP 和 CLI？
+### 四、WPS 为什么同时提供 MCP 和 CLI？
 
 我查阅了 WPS 官方开放平台和相关开源项目。目前实际上存在几类不同的 WPS 工具，需要区分。
 
@@ -15466,7 +15466,7 @@ flowchart TD
 
 ---
 
-# 五、AI 制作 PPT 通常使用什么方式？
+### 五、AI 制作 PPT 通常使用什么方式？
 
 目前没有唯一的实现方案。主流技术路线可以分成六类。
 
@@ -15510,7 +15510,7 @@ AI 通过识别屏幕、移动鼠标、点击菜单和输入文字，像人一�
 
 一个 MCP 工具内部完全可以使用 PptxGenJS 来生成 PPT。
 
-# 六、ChatGPT、Claude 这类 AI 是怎么制作 PPT 的？
+### 六、ChatGPT、Claude 这类 AI 是怎么制作 PPT 的？
 
 对于能够执行代码的通用 Agent，**程序化生成 + 渲染检查 + 迭代修改**是一条非常重要的技术路线。
 
@@ -15613,7 +15613,7 @@ flowchart TD
 
 ---
 
-# 七、Skill 又是什么？为什么现在经常看到 CLI + Skill？
+### 七、Skill 又是什么？为什么现在经常看到 CLI + Skill？
 
 在 MCP 和 CLI 之外，还有一个非常重要的概念：Agent Skills。
 
@@ -15691,7 +15691,7 @@ flowchart LR
     A["LLM + Skill"] --> B["Runtime"] --> C["MCP + CLI + SDK<br/>按任务选择能力"]
 ```
 
-# 八、不同场景应该选择 MCP 还是 CLI？
+### 八、不同场景应该选择 MCP 还是 CLI？
 
 | 场景 | 优先考虑 |
 |--------|--------|
@@ -15724,7 +15724,7 @@ CLI 最大的问题之一是其权限范围可能过于宽泛。
 
 当然，也可以将 CLI 包装为受控命令，通过参数白名单、沙箱、文件访问限制等方式实现细粒度治理。MCP 本身也不天然安全。
 
-# 九、结合 AgentHub，未来应该如何设计？
+### 九、结合 AgentHub，未来应该如何设计？
 
 目前已经具备 Built-in、REST、MCP 三类工具接入和比较完整的工具治理机制。如果后续要增加更强的科研智能体、数据分析智能体和办公智能体，可以考虑继续扩展 CLI、代码执行与 Skills。
 
@@ -15763,7 +15763,7 @@ flowchart TD
 
 不过，不建议把 CLI 简单实现成无限制的 Shell 工具。更适合企业平台的设计是将 CLI 操作纳入现有工具派发治理体系，区分允许执行的程序、参数、文件路径、网络范围以及操作副作用。
 
-# 十、最后总结
+### 十、最后总结
 
 | 概念 | 类比 |
 |--------|--------|
