@@ -10647,7 +10647,7 @@ $$
 | $t$ | 查询中的某个词 |
 | $f(t,D)$ | 该词在当前文档中的出现次数 |
 | $IDF(t)$ | 该词的逆文档频率 |
-| $\lvert D\rvert$ | 当前文档长度 |
+| `D` | 当前文档长度 |
 | $avgdl$ | 所有文档的平均长度 |
 | $k_1$ | 控制词频饱和程度 |
 | $b$ | 控制文档长度归一化程度 |
@@ -15216,7 +15216,7 @@ flowchart TD
 
 假设同样需要读取 PPT 的第一页内容。
 
-### 使用 CLI
+#### 使用 CLI
 
 AI 生成命令：
 
@@ -15226,7 +15226,7 @@ wps impress get report.pptx "/slide[1]/shape[2]"
 
 操作系统启动对应程序，解析命令行参数，执行操作，并通过标准输出返回结果。
 
-### 使用 MCP
+#### 使用 MCP
 
 AI 生成结构化工具调用：
 
@@ -15245,7 +15245,7 @@ Runtime 再通过 MCP Client 调用 MCP Server。
 
 这里的 CLI 命令来自实际的开源 `wps-cli` 项目，MCP 参数则是用于对比的简化示例。[GitHub - jjchen17/wps-cli: WPS Office CLI - COM automation for WPS Office (Word/Excel/PPT/PDF)](https://github.com/jjchen17/wps-cli)
 
-### CLI 调用链
+#### CLI 调用链
 
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
@@ -15257,7 +15257,7 @@ flowchart TD
     E --> F["底层办公接口"]
 ```
 
-### MCP 调用链
+#### MCP 调用链
 
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
@@ -15290,7 +15290,7 @@ flowchart TD
 
 MCP 流行之后，许多人认为未来所有工具都会以 MCP Server 的形式提供。但随着代码执行型 Agent 的发展，CLI 的优势越来越受到重视。
 
-### 1. CLI 更容易进行复杂的工具组合
+#### 1. CLI 更容易进行复杂的工具组合
 
 例如 AI 需要查找某个目录下的所有 PPT 文件，统计数量，筛选最近修改的文件。
 
@@ -15319,13 +15319,13 @@ done
 
 MCP 同样能够完成批量任务，但通常需要 Runtime 提供循环、并发执行或者程序化工具调用能力。
 
-### 2. CLI 可以减少工具定义占用的上下文
+#### 2. CLI 可以减少工具定义占用的上下文
 
 假设某个办公系统拥有 200 个操作接口。
 
 传统 MCP 接入方式可能将全部工具定义发送给大模型。而 CLI 方式可以只向模型提供一个 `execute_shell` 工具，以及必要的命令使用说明。
 
-### 工具上下文开销对比
+#### 工具上下文开销对比
 
 教学模型：每个工具定义平均 200 Token，Shell 工具与基础使用说明合计假设为 1000 Token。
 
@@ -15349,7 +15349,7 @@ flowchart TD
 
 不需要提前把整个软件的所有操作接口塞进模型上下文。
 
-### 3. CLI 可以让 AI 用程序控制执行流程
+#### 3. CLI 可以让 AI 用程序控制执行流程
 
 例如制作一个包含 20 页 PPT 的报告。
 
@@ -15389,7 +15389,7 @@ for slide_data in slides:
 
 这些工具虽然名称相似，但底层实现并不完全一样。[简介](https://open.wps.cn/documents/app-integration-dev/mcp-server/introduction); [GitHub](https://github.com/wps365-open/cli); [WPS CLI](https://www.wps.ai/zh-hk/wps-ai-features/wps-cli/); [GitHub - jjchen17/wps-cli: WPS Office CLI - COM automation for WPS Office (Word/Excel/PPT/PDF)](https://github.com/jjchen17/wps-cli); [wps-mcp-server/README.md at main · Xiao-rx/wps-mcp-server](https://github.com/Xiao-rx/wps-mcp-server/blob/main/README.md)
 
-### 1. 官方 WPS 365 的实现方式
+#### 1. 官方 WPS 365 的实现方式
 
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
@@ -15404,7 +15404,7 @@ WPS 并不需要重新开发两套完整的办公系统，而是可以为底层�
 
 官方 WPS 365 CLI 甚至支持直接调用开放平台 API，而 MCP 则将相应 API 包装为标准化工具。[GitHub](https://github.com/wps365-open/cli); [简介](https://open.wps.cn/documents/app-integration-dev/mcp-server/introduction)
 
-### 2. 金山文档从 MCP 转向 CLI 的案例
+#### 2. 金山文档从 MCP 转向 CLI 的案例
 
 一个很有意思的实际案例是，WPS 社区发布的金山文档 Skill 架构分析中，介绍了从 mcporter 向专用 kdocs-cli 迁移的过程。
 
@@ -15433,7 +15433,7 @@ flowchart TD
 
 不过，这是具体产品的架构选择，并不意味着 WPS 已经全面放弃 MCP，也不能证明所有 CLI 都比 MCP 更高效。
 
-### 3. CLI 本身也可以提供 MCP 接口
+#### 3. CLI 本身也可以提供 MCP 接口
 
 我还查到了一个很典型的第三方开源项目：[github.com](https://github.com/jjchen17/wps-cli)。
 
@@ -15518,7 +15518,7 @@ Anthropic 公开的 PPTX Skill 就包含使用 PptxGenJS 创建演示文稿的�
 
 这类 Agent 并不需要真的打开 PowerPoint 软件。
 
-### 1. PptxGenJS 生成方式
+#### 1. PptxGenJS 生成方式
 
 例如，AI 可以生成如下 JavaScript 代码：
 
@@ -15580,7 +15580,7 @@ node generate_ppt.js
 
 可以看到，AI 制作 PPT 本质上可以转化为一个编程任务：决定每个元素的内容、位置、尺寸、字体和颜色。
 
-### 2. 为什么 AI 生成 PPT 有时会出现文字重叠？
+#### 2. 为什么 AI 生成 PPT 有时会出现文字重叠？
 
 因为程序接口接受的是数值坐标，并不会天然理解视觉美感。
 

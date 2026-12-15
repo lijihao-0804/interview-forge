@@ -3193,19 +3193,6 @@ flowchart TD
 
 分布式锁通过一个所有服务实例都能够访问的共享组件，实现跨进程、跨服务器的并发控制。
 
-```mermaid
-flowchart TD
-    n1["FastAPI A"]
-    n2["FastAPI B Redis 分布式锁"]
-    n3["FastAPI C"]
-    n4["获取锁的实例"]
-    n5["共享资源"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-```
-
 ##### 2. 分布式锁的基本要求
 
 | 特性 | 含义 |
@@ -6106,7 +6093,7 @@ flowchart TD
 
 ##### 4. 什么是写时复制？
 
-`fork()` 完成后，父进程和子进程 initially 共享相同的物理内存页。
+`fork()` 完成后，父进程和子进程 初始时共享相同的物理内存页。
 
 ```mermaid
 flowchart TD
@@ -6119,11 +6106,15 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["父进程 子进程"]
-    n2["[A][B'][C][D] [A][B][C][D]"]
-    n3["新数据 原始数据"]
-    n1 --> n2
-    n2 --> n3
+    subgraph before["写前：共享同一份内存页"]
+        S["[A] [B] [C] [D]"]
+    end
+    subgraph after["父进程修改 B 后"]
+        P["父进程：[A] [B'] [C] [D]"]
+        C["子进程：[A] [B] [C] [D]"]
+    end
+    S --> P
+    S --> C
 ```
 
 这样，父进程可以继续更新数据，而子进程仍然能够读取快照开始时的数据状态。
@@ -6500,13 +6491,9 @@ A 单独认为 Master 下线
 
 ```mermaid
 flowchart TD
-    n1["Sentinel A：Master 不可用"]
-    n2["Sentinel B：Master 不可用"]
-    n3["Sentinel C：Master 不可用"]
-    n4["满足 quorum 客观下线"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    SA["Sentinel A：Master 不可用"] --> Q["满足 quorum 客观下线"]
+    SB["Sentinel B：Master 不可用"] --> Q
+    SC["Sentinel C：Master 不可用"] --> Q
 ```
 
 多个 Sentinel 共同判断，可以减少因单个节点网络异常而造成的错误故障转移。
@@ -6652,21 +6639,18 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    n1["扩容前："]
-    n2["A：槽 0~5460"]
-    n3["B：槽 5461~10922"]
-    n4["C：槽 10923~16383"]
-    n5["扩容后："]
-    n6["A：部分槽"]
-    n7["B：部分槽 新节点 D"]
-    n8["C：部分槽"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    subgraph before["扩容前（3 节点）"]
+        A1["A：槽 0~5460"]
+        B1["B：槽 5461~10922"]
+        C1["C：槽 10923~16383"]
+    end
+    subgraph after["扩容后（4 节点）"]
+        A2["A：部分槽"]
+        B2["B：部分槽"]
+        C2["C：部分槽"]
+        D2["新节点 D：部分槽"]
+    end
+    before --> after
 ```
 
 这种设计降低了集群扩容、缩容和数据迁移的成本。
@@ -6851,18 +6835,22 @@ Redis 经典哈希表实现支持平均 O(1) 的数据查找、插入和删除�
 因此，经典 Redis 哈希表采用渐进式 Rehash。
 
 ```mermaid
-flowchart TD
-    n1["旧哈希表 HT0 新哈希表 HT1"]
-    n2["[A] [A]"]
-    n3["[B] [B]"]
-    n4["[C] ..."]
-    n5["[D] ..."]
-    n6["[E]"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+flowchart LR
+    subgraph old["旧哈希表 HT0"]
+        A0["[A]"]
+        B0["[B]"]
+        C0["[C]"]
+        D0["[D]"]
+        E0["[E]"]
+    end
+    subgraph new["新哈希表 HT1"]
+        A1["[A]"]
+        B1["[B]"]
+        C1["[C]"]
+        D1["[D]"]
+        E1["[E]"]
+    end
+    old -. "渐进式 Rehash" .-> new
 ```
 
 迁移期间同时维护新旧两张哈希表，将迁移工作分散到多个操作以及后台维护周期中逐步完成。
