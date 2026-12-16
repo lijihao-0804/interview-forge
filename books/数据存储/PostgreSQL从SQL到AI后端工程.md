@@ -9991,17 +9991,7 @@ flowchart TD
 
 **第六阶段：Python、SQLAlchemy 与 FastAPI 数据库开发。**
 
-下一阶段将从数据库理论转向实际工程开发，也是与你的就业方向最直接相关的章节。重点学习：
-
-- ORM 的本质以及 SQLAlchemy Core 与 ORM 的区别。
-- Engine、Connection、Session 的关系。
-- `flush()`、`commit()`、`rollback()`、`refresh()`。
-- 同步与异步数据库访问。
-- FastAPI 数据库依赖注入。
-- 数据库连接池及连接耗尽问题。
-- Alembic 数据库迁移。
-- N+1 查询、懒加载与预加载。
-- Repository、Service 与事务边界。
+下一阶段将从数据库理论转向实际工程开发，也是与你的就业方向最直接相关的章节：从 ORM 与 SQLAlchemy（Core/ORM、Engine/Connection/Session、flush/commit/rollback/refresh）、同步与异步数据库访问、FastAPI 依赖注入，到连接池、Alembic 迁移、N+1 查询和 Repository/Service 事务边界。
 
 这一阶段需要重点理解 Python 应用究竟是如何与 PostgreSQL 进行交互的，以及如何编写可靠、规范的数据库访问代码。
 

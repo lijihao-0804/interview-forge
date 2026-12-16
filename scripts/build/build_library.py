@@ -641,7 +641,7 @@ border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .chapter-shell .sol-rail-right .toc a{display:block;padding:3px 8px;border-radius:6px;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
 .chapter-shell .sol-rail-right .toc a:hover{color:var(--text);background:var(--soft);text-decoration:none}
 .chapter-shell .sol-rail-right .toc a.active{color:var(--brand);background:var(--brand-soft);font-weight:650}
-.chapter-shell .sol-rail-right .toc li.lv3 a{padding-left:20px;font-size:12px}
+.chapter-shell .sol-rail-right .toc li.lv3 a{padding-left:20px;font-size:12px}.chapter-shell .sol-rail-right .toc li.lv4 a{padding-left:34px;font-size:12px}
 .chapter-shell .toc-empty{padding:4px 8px;color:var(--muted);font-size:12px}
 .reader-body video{width:auto}.reader-body img,.reader-body video{max-width:min(100%,680px);max-height:min(72vh,720px);object-fit:contain}
 @media(max-width:1440px){
@@ -2339,6 +2339,8 @@ def build(hot200_only: bool = False) -> None:
             # On This Page：从渲染后的标题（toc 扩展已生成 id）提取 h2/h3 目录；
             # 与 Hot100 题解页一致，右栏始终保留，无标题时显示轻量占位。
             otp_items = re.findall(r'<h([23]) id="([^"]+)"[^>]*>(.*?)</h\1>', content)
+            if str(chapter_id) == "transformer-rag-engineering:14":
+                otp_items = re.findall(r'<h([234]) id="([^"]+)"[^>]*>(.*?)</h\1>', content)
             if otp_items:
                 lis = "".join(
                     f'<li class="lv{level}"><a href="#{hid}">{re.sub("<[^>]+>", "", text).replace("*", "")}</a></li>'

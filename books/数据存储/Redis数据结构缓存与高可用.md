@@ -638,15 +638,11 @@ List 是一个有序、允许重复的元素集合，支持从两端插入和删
 
 ```mermaid
 flowchart TD
-    n1["Redis List"]
-    n2["左端 右端"]
-    n3["[A] [B] [C] [D] [E]"]
-    n4["LPUSH RPUSH"]
-    n5["LPOP RPOP"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    L["Redis List：有序、可重复"]
+    L --> LEF["左端：LPUSH / LPOP"]
+    L --> RIG["右端：RPUSH / RPOP"]
+    LEF --> E["[A] [B] [C] [D] [E]"]
+    RIG --> E
 ```
 
 基本操作：
@@ -1713,15 +1709,12 @@ r.set(key, value, ex=ttl)
 
 ```mermaid
 flowchart TD
-    n1["用户请求"]
-    n2["L1：本地缓存"]
-    n3["Miss"]
-    n4["L2：Redis 缓存"]
-    n5["L3：数据库 / 计算服务"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    n1["用户请求"] --> n2["L1：本地缓存"]
+    n2 -->|命中| H1["直接返回"]
+    n2 -->|未命中| n4["L2：Redis 缓存"]
+    n4 -->|命中| H2["回填 L1 并返回"]
+    n4 -->|未命中| n5["L3：数据库 / 计算服务"]
+    n5 --> R["回填 L2 / L1 后返回"]
 ```
 
 本地缓存可以使用 Python 的 `cachetools.TTLCache` 等组件。
@@ -2298,23 +2291,14 @@ AI 应用与普通 CRUD 系统最大的区别之一，是大量操作具有较�
 
 ```mermaid
 flowchart TD
-    n1["用户问题"]
-    n2["LLM 响应缓存（可选）"]
-    n3["Miss"]
-    n4["RAG 检索结果缓存"]
-    n5["Embedding 缓存"]
-    n6["Embedding 模型"]
-    n7["向量数据库"]
-    n8["Reranker"]
-    n9["LLM 生成"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
+    n1["用户问题"] --> n2["LLM 响应缓存（可选）"]
+    n2 -->|命中| ANS["直接返回答案"]
+    n2 -->|未命中| n4["RAG 检索结果缓存"]
+    n4 -->|命中| n8["Reranker"]
+    n4 -->|未命中| n5["Embedding 缓存"]
+    n5 -->|命中| n7["向量数据库"]
+    n5 -->|未命中| n6["Embedding 模型"] --> n7
+    n7 --> n8 --> n9["LLM 生成"] --> ANS
 ```
 
 ##### 1. Embedding 缓存
@@ -5247,14 +5231,11 @@ eval:tasks:dead_letter
 
 ```mermaid
 flowchart TD
-    n1["任务进入顺序：A B C"]
-    n2["Worker A：执行任务A，耗时10秒"]
-    n3["Worker B：执行任务B，耗时2秒"]
-    n4["Worker C：执行任务C，耗时5秒"]
-    n5["任务完成顺序：B C A"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    n1["任务进入顺序：A B C"] --> n2["Worker A：执行任务 A（耗时10秒）"]
+    n1 --> n3["Worker B：执行任务 B（耗时2秒）"]
+    n1 --> n4["Worker C：执行任务 C（耗时5秒）"]
+    n2 --> n5["任务完成顺序：B C A"]
+    n3 --> n5
     n4 --> n5
 ```
 
@@ -6093,7 +6074,7 @@ flowchart TD
 
 ##### 4. 什么是写时复制？
 
-`fork()` 完成后，父进程和子进程 初始时共享相同的物理内存页。
+`fork()` 完成后，父进程和子进程初始时共享相同的物理内存页。
 
 ```mermaid
 flowchart TD
@@ -7013,15 +6994,10 @@ print(r.object("encoding", "user:001"))
 
 ```mermaid
 flowchart TD
-    n1["客户端 A 线程 A"]
-    n2["客户端 B 线程 B"]
-    n3["客户端 C 线程 C"]
-    n4["..."]
-    n5["客户端 N 线程 N"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    C1["客户端 A"] --> T1["线程 A"]
+    C2["客户端 B"] --> T2["线程 B"]
+    C3["客户端 C"] --> T3["线程 C"]
+    CN["客户端 N"] --> TN["线程 N"]
 ```
 
 当连接数量非常大时，会产生线程调度、上下文切换和内存开销。
@@ -8831,19 +8807,14 @@ r.xadd(
 
 ```mermaid
 flowchart TD
-    n1["正常情况："]
-    n2["客户端 Master A"]
-    n3["Replica B"]
-    n4["网络分区后："]
-    n5["客户端1 Master A"]
-    n6["× 网络隔离 ×"]
-    n7["客户端2 Master B"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    subgraph normal["正常情况"]
+        C0["客户端"] --> MA0["Master A"] --> RB0["Replica B"]
+    end
+    subgraph split["网络分区后"]
+        C1["客户端 1"] --> MA1["Master A（仍在写入）"]
+        C2["客户端 2"] --> MB1["Master B（被提升为新主）"]
+        MA1 ---|网络隔离| MB1
+    end
 ```
 
 Sentinel 可能认为原主节点已经宕机，将从节点 B 提升为新主节点。
