@@ -53,6 +53,17 @@ PROBLEMS = [
     "difficulty": "简单"
   },
   {
+    "id": 88,
+    "title": "合并两个有序数组",
+    "category": "双指针",
+    "folder": "02-双指针",
+    "method": "逆向三指针原地归并",
+    "time": "O(m+n)",
+    "space": "O(1)",
+    "invariant": "从后往前填充 nums1，写指针始终位于未比较元素右侧，不会覆盖尚未读取的值",
+    "difficulty": "简单"
+  },
+  {
     "id": 11,
     "title": "盛最多水的容器",
     "category": "双指针",
@@ -84,6 +95,17 @@ PROBLEMS = [
     "space": "O(1)",
     "invariant": "较低一侧的蓄水量已由该侧最大边界确定",
     "difficulty": "困难"
+  },
+  {
+    "id": 165,
+    "title": "比较版本号",
+    "category": "双指针",
+    "folder": "02-双指针",
+    "method": "双指针逐段解析修订号",
+    "time": "O(m+n)",
+    "space": "O(1)",
+    "invariant": "每次同步解析两个字符串的下一段修订号，较短字符串缺失的修订号视为 0",
+    "difficulty": "中等"
   },
   {
     "id": 3,
@@ -196,6 +218,17 @@ PROBLEMS = [
     "difficulty": "困难"
   },
   {
+    "id": 415,
+    "title": "字符串相加",
+    "category": "普通数组",
+    "folder": "05-普通数组",
+    "method": "双指针倒序竖式模拟",
+    "time": "O(max(m,n))",
+    "space": "O(max(m,n))",
+    "invariant": "循环条件覆盖两个指针与进位 carry，缺失位按 0 参与运算",
+    "difficulty": "简单"
+  },
+  {
     "id": 73,
     "title": "矩阵置零",
     "category": "矩阵",
@@ -262,6 +295,17 @@ PROBLEMS = [
     "difficulty": "简单"
   },
   {
+    "id": 92,
+    "title": "反转链表 II",
+    "category": "链表",
+    "folder": "07-链表",
+    "method": "虚拟头节点 + 区间头插法",
+    "time": "O(n)",
+    "space": "O(1)",
+    "invariant": "pre 始终固定在 left 的前驱，cur 固定在反转区原首节点，每轮把 cur.next 头插到 pre 之后",
+    "difficulty": "中等"
+  },
+  {
     "id": 234,
     "title": "回文链表",
     "category": "链表",
@@ -271,6 +315,17 @@ PROBLEMS = [
     "space": "O(1)",
     "invariant": "只比较等长的两半，结束后恢复链表更稳妥",
     "difficulty": "简单"
+  },
+  {
+    "id": 143,
+    "title": "重排链表",
+    "category": "链表",
+    "folder": "07-链表",
+    "method": "找中点 + 反转后半段 + 交错合并",
+    "time": "O(n)",
+    "space": "O(1)",
+    "invariant": "断开前后两半链表后，反转后半段并与前半段逐节点交替拼接，不产生环",
+    "difficulty": "中等"
   },
   {
     "id": 141,
@@ -304,6 +359,28 @@ PROBLEMS = [
     "space": "O(1)",
     "invariant": "tail 始终指向已合并部分的最后一个节点",
     "difficulty": "简单"
+  },
+  {
+    "id": 83,
+    "title": "删除排序链表中的重复元素",
+    "category": "链表",
+    "folder": "07-链表",
+    "method": "单指针原地跳过重复节点",
+    "time": "O(n)",
+    "space": "O(1)",
+    "invariant": "发现 cur.val == cur.next.val 时只跳过后继不移动 cur，确保连续多个重复值全部删净",
+    "difficulty": "简单"
+  },
+  {
+    "id": 82,
+    "title": "删除排序链表中的重复元素 II",
+    "category": "链表",
+    "folder": "07-链表",
+    "method": "虚拟头节点 + 前驱跳过整段重复值",
+    "time": "O(n)",
+    "space": "O(1)",
+    "invariant": "cur 始终指向已确认无重复部分的尾节点，每次检查 cur.next 与 cur.next.next 是否相等",
+    "difficulty": "中等"
   },
   {
     "id": 2,
@@ -394,6 +471,17 @@ PROBLEMS = [
     "difficulty": "中等"
   },
   {
+    "id": 460,
+    "title": "LFU 缓存",
+    "category": "链表",
+    "folder": "07-链表",
+    "method": "双哈希表 + 频次分桶双向链表",
+    "time": "O(1)",
+    "space": "O(capacity)",
+    "invariant": "minFreq 始终指向当前非空的最小频次桶，每个频次桶内部按最近使用顺序维护 O(1) 双向链表",
+    "difficulty": "困难"
+  },
+  {
     "id": 94,
     "title": "二叉树的中序遍历",
     "category": "二叉树",
@@ -457,6 +545,17 @@ PROBLEMS = [
     "time": "O(n)",
     "space": "O(w)",
     "invariant": "每轮先固定队列长度，它就是当前层节点数",
+    "difficulty": "中等"
+  },
+  {
+    "id": 103,
+    "title": "二叉树的锯齿形层序遍历",
+    "category": "二叉树",
+    "folder": "08-二叉树",
+    "method": "分层 BFS + 双端队列交替写入",
+    "time": "O(n)",
+    "space": "O(w)",
+    "invariant": "每轮固定当前层队列长度，偶数层尾插、奇数层头插，无需改变树节点入队顺序",
     "difficulty": "中等"
   },
   {
@@ -567,6 +666,17 @@ PROBLEMS = [
     "time": "O(mn)",
     "space": "O(mn)",
     "invariant": "发现陆地就立刻标记并扩展整座岛",
+    "difficulty": "中等"
+  },
+  {
+    "id": 695,
+    "title": "岛屿的最大面积",
+    "category": "图论",
+    "folder": "09-图论",
+    "method": "网格 DFS 洪泛计数",
+    "time": "O(mn)",
+    "space": "O(mn)",
+    "invariant": "进入陆地格子立刻沉岛（置 0）并返回 1 加四个方向子面积之和，确保每个格子最多访问一次",
     "difficulty": "中等"
   },
   {
@@ -765,6 +875,17 @@ PROBLEMS = [
     "time": "O(n)",
     "space": "O(n)",
     "invariant": "遇到右括号时必须与栈顶期待值一致",
+    "difficulty": "简单"
+  },
+  {
+    "id": 232,
+    "title": "用栈实现队列",
+    "category": "栈",
+    "folder": "12-栈",
+    "method": "输入栈 + 输出栈均摊 O(1)",
+    "time": "均摊 O(1)",
+    "space": "O(n)",
+    "invariant": "只有当 outStack 为空时才将 inStack 全部倒入 outStack，保证每个元素最多入栈出栈各两次",
     "difficulty": "简单"
   },
   {
@@ -1107,11 +1228,123 @@ PROBLEMS = [
     "space": "O(1)",
     "invariant": "把下标到数值看作 next 指针，重复值就是环入口",
     "difficulty": "中等"
+  },
+  {
+    "id": 9001,
+    "title": "手写数值稳定Softmax与RMSNorm",
+    "category": "AI算子与Agent手撕",
+    "folder": "18-AI算子与Agent手撕",
+    "method": "减最大值防溢出 + 均方根归一化",
+    "time": "O(n)",
+    "space": "O(n)",
+    "invariant": "Softmax 先减 max(x) 保证指数不溢出，RMSNorm 用均方根缩放免去均值中心化",
+    "difficulty": "简单"
+  },
+  {
+    "id": 9002,
+    "title": "手写Multi-Head Attention(MHA)",
+    "category": "AI算子与Agent手撕",
+    "folder": "18-AI算子与Agent手撕",
+    "method": "QKV投影 + 多头拆分 + 缩放点积注意力",
+    "time": "O(L²·D)",
+    "space": "O(H·L²)",
+    "invariant": "先按 (B, L, H, d_k) 拆头再转置为 (B, H, L, d_k)，缩放因子 1/sqrt(d_k) 稳定方差",
+    "difficulty": "中等"
+  },
+  {
+    "id": 9003,
+    "title": "手写带KV Cache的增量注意力",
+    "category": "AI算子与Agent手撕",
+    "folder": "18-AI算子与Agent手撕",
+    "method": "Decode 步增量拼接历史 K/V",
+    "time": "O(L·D) / step",
+    "space": "O(L·D)",
+    "invariant": "每步只对新生成的 1 个 token 计算 q_t/k_t/v_t，将 k_t/v_t 追加到缓存后与全部历史做点积",
+    "difficulty": "中等"
+  },
+  {
+    "id": 9004,
+    "title": "手写余弦相似度与RRF混合检索融合",
+    "category": "AI算子与Agent手撕",
+    "folder": "18-AI算子与Agent手撕",
+    "method": "向量点积归一化 + 倒数排名融合",
+    "time": "O(M·K log K)",
+    "space": "O(N)",
+    "invariant": "RRF 只依赖各路检索的排名名次而非原始打分尺度，score(d) = sum(1 / (k + rank))",
+    "difficulty": "简单"
+  },
+  {
+    "id": 9005,
+    "title": "手写最小可用ReAct Agent Loop",
+    "category": "AI算子与Agent手撕",
+    "folder": "18-AI算子与Agent手撕",
+    "method": "消息历史状态循环 + 工具异常回灌 + 熔断",
+    "time": "O(max_steps)",
+    "space": "O(max_steps)",
+    "invariant": "每轮循环严格满足：调模型 → 无工具调用则收敛返回 → 有工具调用则校验执行并把结果/报错回填消息历史，受最大步数与连续失败熔断保护",
+    "difficulty": "中等"
+  },
+  {
+    "id": 9006,
+    "title": "带TTL过期的线程安全LRU缓存",
+    "category": "并发与工程手撕",
+    "folder": "19-并发与工程手撕",
+    "method": "有序字典/双链表 + 单调时钟惰性过期 + 可重入锁",
+    "time": "平均 O(1)",
+    "space": "O(capacity)",
+    "invariant": "每个条目绑定单调时钟过期时间，get 惰性淘汰过期键，put 满容时先清过期项再淘汰队头最久未用项",
+    "difficulty": "中等"
+  },
+  {
+    "id": 9007,
+    "title": "线程安全令牌桶限流器",
+    "category": "并发与工程手撕",
+    "folder": "19-并发与工程手撕",
+    "method": "惰性按时间差补充令牌 + 互斥锁",
+    "time": "O(1)",
+    "space": "O(1)",
+    "invariant": "无需后台定时线程，每次 allow 时按 elapsed * rate 惰性补桶并封顶于 capacity",
+    "difficulty": "中等"
+  },
+  {
+    "id": 9008,
+    "title": "并发请求控制器(全局限流与同Key串行)",
+    "category": "并发与工程手撕",
+    "folder": "19-并发与工程手撕",
+    "method": "Per-Key 互斥锁 + 全局信号量 + 引用计数回收",
+    "time": "O(1) 调度",
+    "space": "O(活跃 Key 数)",
+    "invariant": "加锁顺序严格为「先拿 Key 锁、再拿全局信号量」，避免同 Key 排队占满全局并发槽导致其他 Key 饿死",
+    "difficulty": "中等"
+  },
+  {
+    "id": 9009,
+    "title": "数字集合构造小于n的最大数",
+    "category": "并发与工程手撕",
+    "folder": "19-并发与工程手撕",
+    "method": "数位贪心 + 回溯",
+    "time": "O(len(n)·|digits|)",
+    "space": "O(len(n))",
+    "invariant": "尽量从高位逐位贴合 n；一旦某位严格小于 n 的对应位，后续所有低位一律填最大数字",
+    "difficulty": "中等"
+  },
+  {
+    "id": 9010,
+    "title": "大文件流式分块查找与外部归并",
+    "category": "并发与工程手撕",
+    "folder": "19-并发与工程手撕",
+    "method": "流式逐行扫描 + 边界块缓冲 / K路堆归并",
+    "time": "O(N)",
+    "space": "O(chunk_size)",
+    "invariant": "任何时刻只将固定大小的缓冲区或单行载入内存，绝不整文件读入，保证 1G 内存稳定处理 10G+ 文件",
+    "difficulty": "中等"
   }
 ]
+
 PROBLEM_BY_ID = {int(problem["id"]): problem for problem in PROBLEMS}
 
 LEETCODE_BASE = "https://leetcode.cn/problems/{slug}/?envType=study-plan-v2&envId=top-100-liked"
+
 _LEETCODE_SLUGS = {
   "1": "two-sum",
   "2": "add-two-numbers",
@@ -1129,9 +1362,9 @@ _LEETCODE_SLUGS = {
   "24": "swap-nodes-in-pairs",
   "25": "reverse-nodes-in-k-group",
   "31": "next-permutation",
-  "34": "find-first-and-last-position-of-element-in-sorted-array",
   "32": "longest-valid-parentheses",
   "33": "search-in-rotated-sorted-array",
+  "34": "find-first-and-last-position-of-element-in-sorted-array",
   "35": "search-insert-position",
   "39": "combination-sum",
   "41": "first-missing-positive",
@@ -1155,11 +1388,16 @@ _LEETCODE_SLUGS = {
   "76": "minimum-window-substring",
   "78": "subsets",
   "79": "word-search",
+  "82": "remove-duplicates-from-sorted-list-ii",
+  "83": "remove-duplicates-from-sorted-list",
   "84": "largest-rectangle-in-histogram",
+  "88": "merge-sorted-array",
+  "92": "reverse-linked-list-ii",
   "94": "binary-tree-inorder-traversal",
   "98": "validate-binary-search-tree",
   "101": "symmetric-tree",
   "102": "binary-tree-level-order-traversal",
+  "103": "binary-tree-zigzag-level-order-traversal",
   "104": "maximum-depth-of-binary-tree",
   "105": "construct-binary-tree-from-preorder-and-inorder-traversal",
   "108": "convert-sorted-array-to-binary-search-tree",
@@ -1174,12 +1412,14 @@ _LEETCODE_SLUGS = {
   "139": "word-break",
   "141": "linked-list-cycle",
   "142": "linked-list-cycle-ii",
+  "143": "reorder-list",
   "146": "lru-cache",
   "148": "sort-list",
   "152": "maximum-product-subarray",
   "153": "find-minimum-in-rotated-sorted-array",
   "155": "min-stack",
   "160": "intersection-of-two-linked-lists",
+  "165": "compare-version-numbers",
   "169": "majority-element",
   "189": "rotate-array",
   "198": "house-robber",
@@ -1191,6 +1431,7 @@ _LEETCODE_SLUGS = {
   "215": "kth-largest-element-in-an-array",
   "226": "invert-binary-tree",
   "230": "kth-smallest-element-in-a-bst",
+  "232": "implement-queue-using-stacks",
   "234": "palindrome-linked-list",
   "236": "lowest-common-ancestor-of-a-binary-tree",
   "238": "product-of-array-except-self",
@@ -1204,11 +1445,14 @@ _LEETCODE_SLUGS = {
   "322": "coin-change",
   "347": "top-k-frequent-elements",
   "394": "decode-string",
+  "415": "add-strings",
   "416": "partition-equal-subset-sum",
   "437": "path-sum-iii",
   "438": "find-all-anagrams-in-a-string",
+  "460": "lfu-cache",
   "543": "diameter-of-binary-tree",
   "560": "subarray-sum-equals-k",
+  "695": "max-area-of-island",
   "739": "daily-temperatures",
   "763": "partition-labels",
   "994": "rotting-oranges",

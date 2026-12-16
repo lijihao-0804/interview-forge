@@ -6950,6 +6950,1547 @@
         "保留旧 Python Floyd 算法，移除与实现不一致的额外变量注解，并用 `[1,3,4,2,2]` 展示映射路径和两次相遇。",
         "补充只读、O(1) 空间约束，避免引入排序或 visited 集合。"
       ]
+    },
+    "88": {
+      "title": "合并两个有序数组",
+      "method": "逆向三指针原地归并",
+      "time": "O(m+n)",
+      "space": "O(1)",
+      "invariant": "从后往前填充 nums1，写指针始终位于未比较元素右侧，不会覆盖尚未读取的值",
+      "why_this_approach": "正向合并需要额外 O(m) 空间备份 nums1；利用 nums1 尾部已有 n 个空位的特点，改为**从后往前比较**：",
+      "derivation": [
+        "正向合并需要额外 O(m) 空间备份 nums1；利用 nums1 尾部已有 n 个空位的特点，改为**从后往前比较**：",
+        "1. 令 `p1 = m - 1`、`p2 = n - 1`、`tail = m + n - 1`。",
+        "2. 每轮比较 `nums1[p1]` 与 `nums2[p2]`，将较大者写入 `nums1[tail]` 并左移对应指针。",
+        "3. 当 `p2 < 0` 时循环结束（`nums1` 剩余前缀本来就在正确位置）；若 `p1 < 0` 而 `p2 >= 0`，继续把 `nums2` 剩余元素拷贝到 `nums1` 前部。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "while",
+          "syntax": "while p2 >= 0",
+          "use": "只要 nums2 还有未合并元素就继续"
+        },
+        {
+          "symbol": "tail",
+          "syntax": "nums1[tail] = nums2[p2]",
+          "use": "从尾部空位倒序写入避免覆盖"
+        }
+      ],
+      "pitfalls": [
+        "若从前往后直接覆写 nums1，会破坏尚未参与比较的元素。",
+        "循环条件写 `p2 >= 0` 即可，因为 `p2` 耗尽后 `nums1` 前部元素已经在位，无需再搬移。"
+      ],
+      "complexity_reason": "时间复杂度 O(m+n)，空间复杂度 O(1)；核心围绕「逆向三指针原地归并」避免冗余扫描。",
+      "code": "from typing import List\n\n\nclass Solution:\n    def merge(self, nums1: List[int], m: int, nums2: List[int], n: int) -> None:\n        p1 = m - 1\n        p2 = n - 1\n        tail = m + n - 1\n        while p2 >= 0:\n            if p1 >= 0 and nums1[p1] > nums2[p2]:\n                nums1[tail] = nums1[p1]\n                p1 -= 1\n            else:\n                nums1[tail] = nums2[p2]\n                p2 -= 1\n            tail -= 1\n",
+      "tests": [
+        {
+          "name": "常规合并",
+          "kind": "mutate",
+          "call": "Solution().merge",
+          "args": "[1,2,3,0,0,0], 3, [2,5,6], 3",
+          "expected": "[1,2,2,3,5,6]"
+        },
+        {
+          "name": "nums1为空",
+          "kind": "mutate",
+          "call": "Solution().merge",
+          "args": "[0], 0, [1], 1",
+          "expected": "[1]"
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n正向合并需要额外 O(m) 空间备份 nums1；利用 nums1 尾部已有 n 个空位的特点，改为**从后往前比较**：\n\n1. 令 `p1 = m - 1`、`p2 = n - 1`、`tail = m + n - 1`。\n2. 每轮比较 `nums1[p1]` 与 `nums2[p2]`，将较大者写入 `nums1[tail]` 并左移对应指针。\n3. 当 `p2 < 0` 时循环结束（`nums1` 剩余前缀本来就在正确位置）；若 `p1 < 0` 而 `p2 >= 0`，继续把 `nums2` 剩余元素拷贝到 `nums1` 前部。",
+      "explanation_markdown": "本题围绕「逆向三指针原地归并」展开，核心不变量为：从后往前填充 nums1，写指针始终位于未比较元素右侧，不会覆盖尚未读取的值。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "165": {
+      "title": "比较版本号",
+      "method": "双指针逐段解析修订号",
+      "time": "O(m+n)",
+      "space": "O(1)",
+      "invariant": "每次同步解析两个字符串的下一段修订号，较短字符串缺失的修订号视为 0",
+      "why_this_approach": "无需 `split` 分配额外数组，直接用两个指针 `i`、`j` 同步扫描两个字符串：",
+      "derivation": [
+        "无需 `split` 分配额外数组，直接用两个指针 `i`、`j` 同步扫描两个字符串：",
+        "1. 只要 `i < m` 或 `j < n`，就分别累加当前段直到遇到 `.` 或字符串末尾，得到整数 `x` 和 `y`。",
+        "2. 跳过分隔符 `.` 后立刻比较 `x` 和 `y`，不等直接返回 `1` 或 `-1`。",
+        "3. 全部段都相等则返回 `0`。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "int",
+          "syntax": "x = x * 10 + int(version1[i])",
+          "use": "原地累加修订号自动忽略前导零"
+        },
+        {
+          "symbol": "len",
+          "syntax": "while i < m or j < n",
+          "use": "任一版本号还有剩余段就继续比较"
+        }
+      ],
+      "pitfalls": [
+        "不能直接按字符串字典序比较，因为 `1.10 > 1.2` 且 `1.01 == 1.001`。",
+        "一个版本号提前结束时不能立刻判小，必须把剩余段与 0 比较（如 `1.0.0 == 1`）。"
+      ],
+      "complexity_reason": "时间复杂度 O(m+n)，空间复杂度 O(1)；核心围绕「双指针逐段解析修订号」避免冗余扫描。",
+      "code": "class Solution:\n    def compareVersion(self, version1: str, version2: str) -> int:\n        m = len(version1)\n        n = len(version2)\n        i = 0\n        j = 0\n        while i < m or j < n:\n            x = 0\n            while i < m and version1[i] != \".\":\n                x = x * 10 + int(version1[i])\n                i += 1\n            i += 1\n            y = 0\n            while j < n and version2[j] != \".\":\n                y = y * 10 + int(version2[j])\n                j += 1\n            j += 1\n            if x != y:\n                return 1 if x > y else -1\n        return 0\n",
+      "tests": [
+        {
+          "name": "忽略前导零",
+          "kind": "method",
+          "call": "Solution().compareVersion",
+          "args": "\"1.01\", \"1.001\"",
+          "expected": "0"
+        },
+        {
+          "name": "末尾补零相等",
+          "kind": "method",
+          "call": "Solution().compareVersion",
+          "args": "\"1.0\", \"1.0.0\"",
+          "expected": "0"
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n无需 `split` 分配额外数组，直接用两个指针 `i`、`j` 同步扫描两个字符串：\n\n1. 只要 `i < m` 或 `j < n`，就分别累加当前段直到遇到 `.` 或字符串末尾，得到整数 `x` 和 `y`。\n2. 跳过分隔符 `.` 后立刻比较 `x` 和 `y`，不等直接返回 `1` 或 `-1`。\n3. 全部段都相等则返回 `0`。",
+      "explanation_markdown": "本题围绕「双指针逐段解析修订号」展开，核心不变量为：每次同步解析两个字符串的下一段修订号，较短字符串缺失的修订号视为 0。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "415": {
+      "title": "字符串相加",
+      "method": "双指针倒序竖式模拟",
+      "time": "O(max(m,n))",
+      "space": "O(max(m,n))",
+      "invariant": "循环条件覆盖两个指针与进位 carry，缺失位按 0 参与运算",
+      "why_this_approach": "从两个字符串末尾向前模拟小学竖式加法：",
+      "derivation": [
+        "从两个字符串末尾向前模拟小学竖式加法：",
+        "1. 维护指针 `i = len(num1) - 1`、`j = len(num2) - 1` 以及进位 `carry = 0`。",
+        "2. 只要 `i >= 0` 或 `j >= 0` 或 `carry > 0`，取出当前位（越界补 0），求和后记录 `total % 10` 并更新 `carry = total // 10`。",
+        "3. 最终把结果列表反转拼接成字符串。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "ord",
+          "syntax": "ord(num1[i]) - ord(\"0\")",
+          "use": "将单个数字字符转为整数值"
+        },
+        {
+          "symbol": "join",
+          "syntax": "\"\".join(res)",
+          "use": "线性时间拼接结果字符避免 O(n^2) 字符串累加"
+        }
+      ],
+      "pitfalls": [
+        "容易漏掉最高位进位（例如 `99 + 1 = 100`），必须在 `while` 条件中保留 `carry`。",
+        "不要在循环里用 `ans = digit + ans` 头部拼接字符串，会退化为 O(n^2)。"
+      ],
+      "complexity_reason": "时间复杂度 O(max(m,n))，空间复杂度 O(max(m,n))；核心围绕「双指针倒序竖式模拟」避免冗余扫描。",
+      "code": "class Solution:\n    def addStrings(self, num1: str, num2: str) -> str:\n        i = len(num1) - 1\n        j = len(num2) - 1\n        carry = 0\n        res = []\n        while i >= 0 or j >= 0 or carry:\n            x = ord(num1[i]) - ord(\"0\") if i >= 0 else 0\n            y = ord(num2[j]) - ord(\"0\") if j >= 0 else 0\n            total = x + y + carry\n            res.append(str(total % 10))\n            carry = total // 10\n            i -= 1\n            j -= 1\n        res.reverse()\n        return \"\".join(res)\n",
+      "tests": [
+        {
+          "name": "常规加法",
+          "kind": "method",
+          "call": "Solution().addStrings",
+          "args": "\"456\", \"77\"",
+          "expected": "\"533\""
+        },
+        {
+          "name": "最高位进位",
+          "kind": "method",
+          "call": "Solution().addStrings",
+          "args": "\"99\", \"1\"",
+          "expected": "\"100\""
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n从两个字符串末尾向前模拟小学竖式加法：\n\n1. 维护指针 `i = len(num1) - 1`、`j = len(num2) - 1` 以及进位 `carry = 0`。\n2. 只要 `i >= 0` 或 `j >= 0` 或 `carry > 0`，取出当前位（越界补 0），求和后记录 `total % 10` 并更新 `carry = total // 10`。\n3. 最终把结果列表反转拼接成字符串。",
+      "explanation_markdown": "本题围绕「双指针倒序竖式模拟」展开，核心不变量为：循环条件覆盖两个指针与进位 carry，缺失位按 0 参与运算。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "92": {
+      "title": "反转链表 II",
+      "method": "虚拟头节点 + 区间头插法",
+      "time": "O(n)",
+      "space": "O(1)",
+      "invariant": "pre 始终固定在 left 的前驱，cur 固定在反转区原首节点，每轮把 cur.next 头插到 pre 之后",
+      "why_this_approach": "使用虚拟头节点统一处理 `left == 1` 的边界，采用一次遍历的**穿针引线头插法**：",
+      "derivation": [
+        "使用虚拟头节点统一处理 `left == 1` 的边界，采用一次遍历的**穿针引线头插法**：",
+        "1. `pre` 从 `dummy` 前进 `left - 1` 步，停在反转区间前驱；`cur = pre.next`。",
+        "2. 循环 `right - left` 次：摘下 `nxt = cur.next`，将 `cur.next` 指向 `nxt.next`，再把 `nxt` 插到 `pre` 与 `pre.next` 之间。",
+        "3. 整个过程 `pre` 和 `cur` 指针本身不移动，自然完成局部反转与前后重连。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "range",
+          "syntax": "for _ in range(right - left)",
+          "use": "精确执行 right-left 次头插操作"
+        },
+        {
+          "symbol": "ListNode",
+          "syntax": "dummy = ListNode(0, head)",
+          "use": "哨兵节点统一处理 left=1 换头场景"
+        }
+      ],
+      "pitfalls": [
+        "头插时 `nxt.next` 必须指向 `pre.next` 而不是 `cur`，否则第二轮开始会断链。",
+        "不要忘记 `left == 1` 时头节点会变化，必须返回 `dummy.next`。"
+      ],
+      "complexity_reason": "时间复杂度 O(n)，空间复杂度 O(1)；核心围绕「虚拟头节点 + 区间头插法」避免冗余扫描。",
+      "code": "from typing import Optional\n\n\nclass Solution:\n    def reverseBetween(\n        self, head: Optional[ListNode], left: int, right: int\n    ) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        pre = dummy\n        for _ in range(left - 1):\n            pre = pre.next\n        cur = pre.next\n        for _ in range(right - left):\n            nxt = cur.next\n            cur.next = nxt.next\n            nxt.next = pre.next\n            pre.next = nxt\n        return dummy.next\n",
+      "tests": [
+        {
+          "name": "中段反转",
+          "kind": "method",
+          "call": "Solution().reverseBetween",
+          "args": "build_list([1,2,3,4,5]), 2, 4",
+          "expected": "[1,4,3,2,5]"
+        },
+        {
+          "name": "单节点不变",
+          "kind": "method",
+          "call": "Solution().reverseBetween",
+          "args": "build_list([5]), 1, 1",
+          "expected": "[5]"
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n使用虚拟头节点统一处理 `left == 1` 的边界，采用一次遍历的**穿针引线头插法**：\n\n1. `pre` 从 `dummy` 前进 `left - 1` 步，停在反转区间前驱；`cur = pre.next`。\n2. 循环 `right - left` 次：摘下 `nxt = cur.next`，将 `cur.next` 指向 `nxt.next`，再把 `nxt` 插到 `pre` 与 `pre.next` 之间。\n3. 整个过程 `pre` 和 `cur` 指针本身不移动，自然完成局部反转与前后重连。",
+      "explanation_markdown": "本题围绕「虚拟头节点 + 区间头插法」展开，核心不变量为：pre 始终固定在 left 的前驱，cur 固定在反转区原首节点，每轮把 cur.next 头插到 pre 之后。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "143": {
+      "title": "重排链表",
+      "method": "找中点 + 反转后半段 + 交错合并",
+      "time": "O(n)",
+      "space": "O(1)",
+      "invariant": "断开前后两半链表后，反转后半段并与前半段逐节点交替拼接，不产生环",
+      "why_this_approach": "组合三个经典链表原子操作，实现 `O(1)` 额外空间重排：",
+      "derivation": [
+        "组合三个经典链表原子操作，实现 `O(1)` 额外空间重排：",
+        "1. **快慢指针找中点**：`slow` 最终停在前半段末尾，令 `second = slow.next` 并**显式断开 `slow.next = None`**。",
+        "2. **反转后半段**：用三指针迭代将 `second` 反转得到 `prev`。",
+        "3. **交错合并**：分别用 `p1 = head`、`p2 = prev`，每轮先保存 `t1 = p1.next`、`t2 = p2.next`，再连 `p1.next = p2`、`p2.next = t1`，同步推进。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "slow",
+          "syntax": "slow.next = None",
+          "use": "断开前半段与后半段防止合并成环"
+        },
+        {
+          "symbol": "prev",
+          "syntax": "second.next = prev",
+          "use": "三指针原地反转后半链表"
+        }
+      ],
+      "pitfalls": [
+        "忘记写 `slow.next = None` 断开两半链表，合并末尾会形成环导致死循环。",
+        "找中点用 `fast.next and fast.next.next`，保证前半段长度始终不少于后半段，合并只需判断 `while p2`。"
+      ],
+      "complexity_reason": "时间复杂度 O(n)，空间复杂度 O(1)；核心围绕「找中点 + 反转后半段 + 交错合并」避免冗余扫描。",
+      "code": "from typing import Optional\n\n\nclass Solution:\n    def reorderList(self, head: Optional[ListNode]) -> None:\n        if not head or not head.next:\n            return\n        slow = head\n        fast = head\n        while fast.next and fast.next.next:\n            slow = slow.next\n            fast = fast.next.next\n        second = slow.next\n        slow.next = None\n        prev = None\n        while second:\n            nxt = second.next\n            second.next = prev\n            prev = second\n            second = nxt\n        p1 = head\n        p2 = prev\n        while p2:\n            t1 = p1.next\n            t2 = p2.next\n            p1.next = p2\n            p2.next = t1\n            p1 = t1\n            p2 = t2\n",
+      "tests": [
+        {
+          "name": "奇数长度",
+          "kind": "mutate",
+          "call": "Solution().reorderList",
+          "args": "build_list([1,2,3,4,5])",
+          "expected": "[1,5,2,4,3]"
+        },
+        {
+          "name": "偶数长度",
+          "kind": "mutate",
+          "call": "Solution().reorderList",
+          "args": "build_list([1,2,3,4])",
+          "expected": "[1,4,2,3]"
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n组合三个经典链表原子操作，实现 `O(1)` 额外空间重排：\n\n1. **快慢指针找中点**：`slow` 最终停在前半段末尾，令 `second = slow.next` 并**显式断开 `slow.next = None`**。\n2. **反转后半段**：用三指针迭代将 `second` 反转得到 `prev`。\n3. **交错合并**：分别用 `p1 = head`、`p2 = prev`，每轮先保存 `t1 = p1.next`、`t2 = p2.next`，再连 `p1.next = p2`、`p2.next = t1`，同步推进。",
+      "explanation_markdown": "本题围绕「找中点 + 反转后半段 + 交错合并」展开，核心不变量为：断开前后两半链表后，反转后半段并与前半段逐节点交替拼接，不产生环。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "83": {
+      "title": "删除排序链表中的重复元素",
+      "method": "单指针原地跳过重复节点",
+      "time": "O(n)",
+      "space": "O(1)",
+      "invariant": "发现 cur.val == cur.next.val 时只跳过后继不移动 cur，确保连续多个重复值全部删净",
+      "why_this_approach": "因为链表已排序，相同元素必定相邻：",
+      "derivation": [
+        "因为链表已排序，相同元素必定相邻：",
+        "1. 指针 `cur` 从 `head` 出发，只要 `cur` 和 `cur.next` 都不为空：",
+        "2. 若 `cur.val == cur.next.val`，执行 `cur.next = cur.next.next`（**不移动 `cur`**，继续检查新的后继）；",
+        "3. 否则 `cur = cur.next`。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "while",
+          "syntax": "while cur and cur.next",
+          "use": "保证访问 cur.next.val 不触发空指针"
+        },
+        {
+          "symbol": "cur",
+          "syntax": "cur.next = cur.next.next",
+          "use": "原地跳过重复节点并保留首个副本"
+        }
+      ],
+      "pitfalls": [
+        "删除重复节点后不能立刻 `cur = cur.next`，否则连续 3 个相同值（如 `[1,1,1]`）会漏删一个。",
+        "空链表 `head is None` 时 `while cur and cur.next` 直接跳过并返回 `None`。"
+      ],
+      "complexity_reason": "时间复杂度 O(n)，空间复杂度 O(1)；核心围绕「单指针原地跳过重复节点」避免冗余扫描。",
+      "code": "from typing import Optional\n\n\nclass Solution:\n    def deleteDuplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:\n        cur = head\n        while cur and cur.next:\n            if cur.val == cur.next.val:\n                cur.next = cur.next.next\n            else:\n                cur = cur.next\n        return head\n",
+      "tests": [
+        {
+          "name": "常规去重",
+          "kind": "method",
+          "call": "Solution().deleteDuplicates",
+          "args": "build_list([1,1,2,3,3])",
+          "expected": "[1,2,3]"
+        },
+        {
+          "name": "全部相同",
+          "kind": "method",
+          "call": "Solution().deleteDuplicates",
+          "args": "build_list([1,1,1])",
+          "expected": "[1]"
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n因为链表已排序，相同元素必定相邻：\n\n1. 指针 `cur` 从 `head` 出发，只要 `cur` 和 `cur.next` 都不为空：\n2. 若 `cur.val == cur.next.val`，执行 `cur.next = cur.next.next`（**不移动 `cur`**，继续检查新的后继）；\n3. 否则 `cur = cur.next`。",
+      "explanation_markdown": "本题围绕「单指针原地跳过重复节点」展开，核心不变量为：发现 cur.val == cur.next.val 时只跳过后继不移动 cur，确保连续多个重复值全部删净。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "82": {
+      "title": "删除排序链表中的重复元素 II",
+      "method": "虚拟头节点 + 前驱跳过整段重复值",
+      "time": "O(n)",
+      "space": "O(1)",
+      "invariant": "cur 始终指向已确认无重复部分的尾节点，每次检查 cur.next 与 cur.next.next 是否相等",
+      "why_this_approach": "因为头节点本身也可能重复而被删除，必须引入虚拟头节点 `dummy`：",
+      "derivation": [
+        "因为头节点本身也可能重复而被删除，必须引入虚拟头节点 `dummy`：",
+        "1. `cur = dummy`，只要 `cur.next` 和 `cur.next.next` 存在：",
+        "2. 若两者值相等（记为 `dup`），内层循环不断 `cur.next = cur.next.next` 直到后继为空或值不等于 `dup`（**`cur` 保持不动**，因为新的 `cur.next` 可能仍是另一段重复值）。",
+        "3. 否则 `cur.next` 确定唯一，安全推进 `cur = cur.next`。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "ListNode",
+          "syntax": "dummy = ListNode(0, head)",
+          "use": "统一处理头节点重复被整段删除的情况"
+        },
+        {
+          "symbol": "dup",
+          "syntax": "while cur.next and cur.next.val == dup",
+          "use": "一次性跳过所有等于 dup 的连续节点"
+        }
+      ],
+      "pitfalls": [
+        "删完一段重复值后不能移动 `cur`，因为紧跟其后的节点也可能是重复段（如 `[1,1,2,2]`）。",
+        "与 LC 83 的区别在于 LC 83 保留一个副本、LC 82 全部删除。"
+      ],
+      "complexity_reason": "时间复杂度 O(n)，空间复杂度 O(1)；核心围绕「虚拟头节点 + 前驱跳过整段重复值」避免冗余扫描。",
+      "code": "from typing import Optional\n\n\nclass Solution:\n    def deleteDuplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        cur = dummy\n        while cur.next and cur.next.next:\n            if cur.next.val == cur.next.next.val:\n                dup = cur.next.val\n                while cur.next and cur.next.val == dup:\n                    cur.next = cur.next.next\n            else:\n                cur = cur.next\n        return dummy.next\n",
+      "tests": [
+        {
+          "name": "中段多组重复",
+          "kind": "method",
+          "call": "Solution().deleteDuplicates",
+          "args": "build_list([1,2,3,3,4,4,5])",
+          "expected": "[1,2,5]"
+        },
+        {
+          "name": "头部全重复",
+          "kind": "method",
+          "call": "Solution().deleteDuplicates",
+          "args": "build_list([1,1,1,2,3])",
+          "expected": "[2,3]"
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n因为头节点本身也可能重复而被删除，必须引入虚拟头节点 `dummy`：\n\n1. `cur = dummy`，只要 `cur.next` 和 `cur.next.next` 存在：\n2. 若两者值相等（记为 `dup`），内层循环不断 `cur.next = cur.next.next` 直到后继为空或值不等于 `dup`（**`cur` 保持不动**，因为新的 `cur.next` 可能仍是另一段重复值）。\n3. 否则 `cur.next` 确定唯一，安全推进 `cur = cur.next`。",
+      "explanation_markdown": "本题围绕「虚拟头节点 + 前驱跳过整段重复值」展开，核心不变量为：cur 始终指向已确认无重复部分的尾节点，每次检查 cur.next 与 cur.next.next 是否相等。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "460": {
+      "title": "LFU 缓存",
+      "method": "双哈希表 + 频次分桶双向链表",
+      "time": "O(1)",
+      "space": "O(capacity)",
+      "invariant": "minFreq 始终指向当前非空的最小频次桶，每个频次桶内部按最近使用顺序维护 O(1) 双向链表",
+      "why_this_approach": "在 LRU 的基础上增加“频次维度”，用两张哈希表协同做到 `O(1)`：",
+      "derivation": [
+        "在 LRU 的基础上增加“频次维度”，用两张哈希表协同做到 `O(1)`：",
+        "1. `keyToNode` 存 `key -> Node(key, val, freq)`；`freqToList` 存 `freq -> 该频次对应的有序链表（或 OrderedDict）`。",
+        "2. 访问或更新已有节点时，将其从 `freq` 桶移到 `freq + 1` 桶尾部；若原 `freq` 桶变空且 `freq == minFreq`，令 `minFreq += 1`。",
+        "3. 插入新键且满容量时，直接淘汰 `freqToList[minFreq]` 队头（最久未用）节点，新节点放入频次 1 桶并重置 `minFreq = 1`。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "OrderedDict",
+          "syntax": "self.freq_to_items[self.min_freq].popitem(last=False)",
+          "use": "O(1) 弹出同频次中最久未使用的键"
+        },
+        {
+          "symbol": "defaultdict",
+          "syntax": "defaultdict(OrderedDict)",
+          "use": "按频次自动创建有序桶避免判空"
+        }
+      ],
+      "pitfalls": [
+        "必须特判 `capacity <= 0`，否则插入新键时会尝试从空桶淘汰触发 KeyError。",
+        "更新已有 key 的值时也要增加频次，且不能在 `capacity` 满时误触发淘汰。"
+      ],
+      "complexity_reason": "时间复杂度 O(1)，空间复杂度 O(capacity)；核心围绕「双哈希表 + 频次分桶双向链表」避免冗余扫描。",
+      "code": "from collections import OrderedDict, defaultdict\n\n\nclass LFUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.min_freq = 0\n        self.key_to_freq = {}\n        self.freq_to_items = defaultdict(OrderedDict)\n\n    def _touch(self, key: int, value=None) -> int:\n        freq = self.key_to_freq[key]\n        old_val = self.freq_to_items[freq].pop(key)\n        if not self.freq_to_items[freq]:\n            del self.freq_to_items[freq]\n            if freq == self.min_freq:\n                self.min_freq += 1\n        new_val = old_val if value is None else value\n        self.key_to_freq[key] = freq + 1\n        self.freq_to_items[freq + 1][key] = new_val\n        return new_val\n\n    def get(self, key: int) -> int:\n        if key not in self.key_to_freq:\n            return -1\n        return self._touch(key)\n\n    def put(self, key: int, value: int) -> None:\n        if self.capacity <= 0:\n            return\n        if key in self.key_to_freq:\n            self._touch(key, value)\n            return\n        if len(self.key_to_freq) >= self.capacity:\n            evict_key, _ = self.freq_to_items[self.min_freq].popitem(last=False)\n            if not self.freq_to_items[self.min_freq]:\n                del self.freq_to_items[self.min_freq]\n            del self.key_to_freq[evict_key]\n        self.key_to_freq[key] = 1\n        self.freq_to_items[1][key] = value\n        self.min_freq = 1\n",
+      "tests": [
+        {
+          "name": "频次与LRU双淘汰",
+          "kind": "design",
+          "operations": [
+            [
+              "LFUCache",
+              [
+                2
+              ]
+            ],
+            [
+              "put",
+              [
+                1,
+                1
+              ]
+            ],
+            [
+              "put",
+              [
+                2,
+                2
+              ]
+            ],
+            [
+              "get",
+              [
+                1
+              ]
+            ],
+            [
+              "put",
+              [
+                3,
+                3
+              ]
+            ],
+            [
+              "get",
+              [
+                2
+              ]
+            ],
+            [
+              "get",
+              [
+                3
+              ]
+            ]
+          ],
+          "expected": [
+            null,
+            null,
+            null,
+            1,
+            null,
+            -1,
+            3
+          ]
+        },
+        {
+          "name": "容量为0",
+          "kind": "design",
+          "operations": [
+            [
+              "LFUCache",
+              [
+                0
+              ]
+            ],
+            [
+              "put",
+              [
+                0,
+                0
+              ]
+            ],
+            [
+              "get",
+              [
+                0
+              ]
+            ]
+          ],
+          "expected": [
+            null,
+            null,
+            -1
+          ]
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n在 LRU 的基础上增加“频次维度”，用两张哈希表协同做到 `O(1)`：\n\n1. `keyToNode` 存 `key -> Node(key, val, freq)`；`freqToList` 存 `freq -> 该频次对应的有序链表（或 OrderedDict）`。\n2. 访问或更新已有节点时，将其从 `freq` 桶移到 `freq + 1` 桶尾部；若原 `freq` 桶变空且 `freq == minFreq`，令 `minFreq += 1`。\n3. 插入新键且满容量时，直接淘汰 `freqToList[minFreq]` 队头（最久未用）节点，新节点放入频次 1 桶并重置 `minFreq = 1`。",
+      "explanation_markdown": "本题围绕「双哈希表 + 频次分桶双向链表」展开，核心不变量为：minFreq 始终指向当前非空的最小频次桶，每个频次桶内部按最近使用顺序维护 O(1) 双向链表。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "103": {
+      "title": "二叉树的锯齿形层序遍历",
+      "method": "分层 BFS + 双端队列交替写入",
+      "time": "O(n)",
+      "space": "O(w)",
+      "invariant": "每轮固定当前层队列长度，偶数层尾插、奇数层头插，无需改变树节点入队顺序",
+      "why_this_approach": "保持标准层序遍历的入队顺序（始终先左后右），只在收集当前层结果时按层奇偶性决定方向：",
+      "derivation": [
+        "保持标准层序遍历的入队顺序（始终先左后右），只在收集当前层结果时按层奇偶性决定方向：",
+        "1. 用双端队列 `level` 记录本层值，布尔标志 `left_to_right` 初始为 `True`。",
+        "2. 弹出本层 `size` 个节点，若 `left_to_right` 为真则尾插，否则头插；子节点依旧按先左后右入队。",
+        "3. 本层结束后将 `level` 收入答案并翻转 `left_to_right`。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "deque",
+          "syntax": "level.appendleft(node.val)",
+          "use": "奇数层 O(1) 头插实现逆序"
+        },
+        {
+          "symbol": "popleft",
+          "syntax": "node = queue.popleft()",
+          "use": "标准 BFS 先进先出遍历当前层"
+        }
+      ],
+      "pitfalls": [
+        "不要去交替修改左右子节点的入队顺序，否则下一层顺序会混乱；只改变输出方向最稳。",
+        "空树 `root is None` 必须直接返回 `[]`，不能把 `None` 入队。"
+      ],
+      "complexity_reason": "时间复杂度 O(n)，空间复杂度 O(w)；核心围绕「分层 BFS + 双端队列交替写入」避免冗余扫描。",
+      "code": "from collections import deque\nfrom typing import List, Optional\n\n\nclass Solution:\n    def zigzagLevelOrder(self, root: Optional[TreeNode]) -> List[List[int]]:\n        if not root:\n            return []\n        ans = []\n        queue = deque([root])\n        left_to_right = True\n        while queue:\n            level = deque()\n            for _ in range(len(queue)):\n                node = queue.popleft()\n                if left_to_right:\n                    level.append(node.val)\n                else:\n                    level.appendleft(node.val)\n                if node.left:\n                    queue.append(node.left)\n                if node.right:\n                    queue.append(node.right)\n            ans.append(list(level))\n            left_to_right = not left_to_right\n        return ans\n",
+      "tests": [
+        {
+          "name": "标准三层树",
+          "kind": "method",
+          "call": "Solution().zigzagLevelOrder",
+          "args": "build_tree([3,9,20,None,None,15,7])",
+          "expected": "[[3],[20,9],[15,7]]"
+        },
+        {
+          "name": "空树",
+          "kind": "method",
+          "call": "Solution().zigzagLevelOrder",
+          "args": "None",
+          "expected": "[]"
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n保持标准层序遍历的入队顺序（始终先左后右），只在收集当前层结果时按层奇偶性决定方向：\n\n1. 用双端队列 `level` 记录本层值，布尔标志 `left_to_right` 初始为 `True`。\n2. 弹出本层 `size` 个节点，若 `left_to_right` 为真则尾插，否则头插；子节点依旧按先左后右入队。\n3. 本层结束后将 `level` 收入答案并翻转 `left_to_right`。",
+      "explanation_markdown": "本题围绕「分层 BFS + 双端队列交替写入」展开，核心不变量为：每轮固定当前层队列长度，偶数层尾插、奇数层头插，无需改变树节点入队顺序。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "695": {
+      "title": "岛屿的最大面积",
+      "method": "网格 DFS 洪泛计数",
+      "time": "O(mn)",
+      "space": "O(mn)",
+      "invariant": "进入陆地格子立刻沉岛（置 0）并返回 1 加四个方向子面积之和，确保每个格子最多访问一次",
+      "why_this_approach": "与 `200. 岛屿数量` 共享完全相同的洪泛遍历骨架，只需把 DFS 改为返回连通块大小：",
+      "derivation": [
+        "与 `200. 岛屿数量` 共享完全相同的洪泛遍历骨架，只需把 DFS 改为返回连通块大小：",
+        "1. 遍历每个格子 `(r, c)`，遇到 `1` 时发起 DFS。",
+        "2. DFS 越界或遇到 `0` 返回 `0`；否则立刻把 `grid[r][c] = 0` 标记已访问，并返回 `1 + 上下左右四方向之和`。",
+        "3. 用所有连通块返回值的最大值更新 `ans`。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "dfs",
+          "syntax": "grid[r][c] = 0",
+          "use": "访问即原地沉岛防止重复计数"
+        },
+        {
+          "symbol": "max",
+          "syntax": "ans = max(ans, dfs(r, c))",
+          "use": "维护所有岛屿连通块的最大面积"
+        }
+      ],
+      "pitfalls": [
+        "必须在递归展开四方向之前先置 `grid[r][c] = 0`，否则会在相邻格子间无限递归。",
+        "全水域矩阵答案应为 `0`，初始化 `ans = 0` 即可自然覆盖。"
+      ],
+      "complexity_reason": "时间复杂度 O(mn)，空间复杂度 O(mn)；核心围绕「网格 DFS 洪泛计数」避免冗余扫描。",
+      "code": "from typing import List\n\n\nclass Solution:\n    def maxAreaOfIsland(self, grid: List[List[int]]) -> int:\n        rows = len(grid)\n        cols = len(grid[0])\n\n        def dfs(r: int, c: int) -> int:\n            if r < 0 or r >= rows or c < 0 or c >= cols or grid[r][c] == 0:\n                return 0\n            grid[r][c] = 0\n            return 1 + dfs(r + 1, c) + dfs(r - 1, c) + dfs(r, c + 1) + dfs(r, c - 1)\n\n        ans = 0\n        for r in range(rows):\n            for c in range(cols):\n                if grid[r][c] == 1:\n                    ans = max(ans, dfs(r, c))\n        return ans\n",
+      "tests": [
+        {
+          "name": "常规岛屿",
+          "kind": "method",
+          "call": "Solution().maxAreaOfIsland",
+          "args": "[[0,0,1,0],[0,1,1,0],[0,0,0,0]]",
+          "expected": "3"
+        },
+        {
+          "name": "全水域",
+          "kind": "method",
+          "call": "Solution().maxAreaOfIsland",
+          "args": "[[0,0],[0,0]]",
+          "expected": "0"
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n与 `200. 岛屿数量` 共享完全相同的洪泛遍历骨架，只需把 DFS 改为返回连通块大小：\n\n1. 遍历每个格子 `(r, c)`，遇到 `1` 时发起 DFS。\n2. DFS 越界或遇到 `0` 返回 `0`；否则立刻把 `grid[r][c] = 0` 标记已访问，并返回 `1 + 上下左右四方向之和`。\n3. 用所有连通块返回值的最大值更新 `ans`。",
+      "explanation_markdown": "本题围绕「网格 DFS 洪泛计数」展开，核心不变量为：进入陆地格子立刻沉岛（置 0）并返回 1 加四个方向子面积之和，确保每个格子最多访问一次。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "232": {
+      "title": "用栈实现队列",
+      "method": "输入栈 + 输出栈均摊 O(1)",
+      "time": "均摊 O(1)",
+      "space": "O(n)",
+      "invariant": "只有当 outStack 为空时才将 inStack 全部倒入 outStack，保证每个元素最多入栈出栈各两次",
+      "why_this_approach": "用 `inStack` 负责入队，`outStack` 负责出队与查队首：",
+      "derivation": [
+        "用 `inStack` 负责入队，`outStack` 负责出队与查队首：",
+        "1. `push(x)` 直接压入 `inStack`。",
+        "2. `pop()` 与 `peek()` 前先调用 `moveIfNeeded()`：**仅当 `outStack` 为空时**，把 `inStack` 所有元素依次弹出压入 `outStack`（两次反转即恢复先进先出顺序）。",
+        "3. 每个元素一生只经历：进 `inStack` → 出 `inStack` → 进 `outStack` → 出 `outStack`，故均摊 `O(1)`。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "pop",
+          "syntax": "self.out_stack.append(self.in_stack.pop())",
+          "use": "倒栈将 LIFO 翻转为 FIFO 顺序"
+        },
+        {
+          "symbol": "append",
+          "syntax": "self.in_stack.append(x)",
+          "use": "O(1) 压入输入栈"
+        }
+      ],
+      "pitfalls": [
+        "绝对不能在 `outStack` 非空时把 `inStack` 倒进去，否则新元素会盖在旧元素上面破坏 FIFO 顺序。",
+        "面试常追问多线程安全：读写共享两个栈，需加锁或在 `push` / `pop` 上同步保护。"
+      ],
+      "complexity_reason": "时间复杂度 均摊 O(1)，空间复杂度 O(n)；核心围绕「输入栈 + 输出栈均摊 O(1)」避免冗余扫描。",
+      "code": "class MyQueue:\n    def __init__(self):\n        self.in_stack = []\n        self.out_stack = []\n\n    def _move(self) -> None:\n        if not self.out_stack:\n            while self.in_stack:\n                self.out_stack.append(self.in_stack.pop())\n\n    def push(self, x: int) -> None:\n        self.in_stack.append(x)\n\n    def pop(self) -> int:\n        self._move()\n        return self.out_stack.pop()\n\n    def peek(self) -> int:\n        self._move()\n        return self.out_stack[-1]\n\n    def empty(self) -> bool:\n        return not self.in_stack and not self.out_stack\n",
+      "tests": [
+        {
+          "name": "基本队列语义",
+          "kind": "design",
+          "operations": [
+            [
+              "MyQueue",
+              []
+            ],
+            [
+              "push",
+              [
+                1
+              ]
+            ],
+            [
+              "push",
+              [
+                2
+              ]
+            ],
+            [
+              "peek",
+              []
+            ],
+            [
+              "pop",
+              []
+            ],
+            [
+              "empty",
+              []
+            ]
+          ],
+          "expected": [
+            null,
+            null,
+            null,
+            1,
+            1,
+            false
+          ]
+        },
+        {
+          "name": "交替入队出队",
+          "kind": "design",
+          "operations": [
+            [
+              "MyQueue",
+              []
+            ],
+            [
+              "push",
+              [
+                1
+              ]
+            ],
+            [
+              "push",
+              [
+                2
+              ]
+            ],
+            [
+              "pop",
+              []
+            ],
+            [
+              "push",
+              [
+                3
+              ]
+            ],
+            [
+              "pop",
+              []
+            ],
+            [
+              "pop",
+              []
+            ]
+          ],
+          "expected": [
+            null,
+            null,
+            null,
+            1,
+            null,
+            2,
+            3
+          ]
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n用 `inStack` 负责入队，`outStack` 负责出队与查队首：\n\n1. `push(x)` 直接压入 `inStack`。\n2. `pop()` 与 `peek()` 前先调用 `moveIfNeeded()`：**仅当 `outStack` 为空时**，把 `inStack` 所有元素依次弹出压入 `outStack`（两次反转即恢复先进先出顺序）。\n3. 每个元素一生只经历：进 `inStack` → 出 `inStack` → 进 `outStack` → 出 `outStack`，故均摊 `O(1)`。",
+      "explanation_markdown": "本题围绕「输入栈 + 输出栈均摊 O(1)」展开，核心不变量为：只有当 outStack 为空时才将 inStack 全部倒入 outStack，保证每个元素最多入栈出栈各两次。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "9001": {
+      "title": "手写数值稳定Softmax与RMSNorm",
+      "method": "减最大值防溢出 + 均方根归一化",
+      "time": "O(n)",
+      "space": "O(n)",
+      "invariant": "Softmax 先减 max(x) 保证指数不溢出，RMSNorm 用均方根缩放免去均值中心化",
+      "why_this_approach": "1. **Softmax 数值稳定性**：由于 $\\text{softmax}(x)_i = \\frac{e^{x_i - m}}{\\sum_j e^{x_j - m}}$ 对任意常数 $m$ 恒等，取 $m = \\max(x)$ 可使所有指数项 $\\le 0$，彻底杜绝上溢且至少有一项为 $e^0 = 1$（分母不会下溢为 0）。",
+      "derivation": [
+        "识别核心不变量：Softmax 先减 max(x) 保证指数不溢出，RMSNorm 用均方根缩放免去均值中心化。",
+        "按主方法「减最大值防溢出 + 均方根归一化」组织状态更新与边界判断。",
+        "验证极端边界并确认复杂度满足时间 O(n)、空间 O(n)。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "max",
+          "syntax": "max_val = max(x)",
+          "use": "求最大值平移输入防止 math.exp 上溢"
+        },
+        {
+          "symbol": "sqrt",
+          "syntax": "math.sqrt(mean_sq + eps)",
+          "use": "计算均方根并加 eps 防止除零"
+        }
+      ],
+      "pitfalls": [
+        "直接 `math.exp(1000)` 会立刻溢出抛出 `OverflowError`，必须先减去 `max(x)`。",
+        "RMSNorm 里 `eps` 必须加在开根号内部（`sqrt(mean_sq + eps)`）而不是外部，防止输入全零时梯度发散。"
+      ],
+      "complexity_reason": "时间复杂度 O(n)，空间复杂度 O(n)；核心围绕「减最大值防溢出 + 均方根归一化」避免冗余扫描。",
+      "code": "import math\nfrom typing import List\n\n\nclass Solution:\n    def stableSoftmax(self, x: List[float]) -> List[float]:\n        max_val = max(x)\n        exps = [math.exp(v - max_val) for v in x]\n        total = sum(exps)\n        return [e / total for e in exps]\n\n    def rmsNorm(self, x: List[float], weight: List[float], eps: float = 1e-6) -> List[float]:\n        mean_sq = sum(v * v for v in x) / len(x)\n        inv_rms = 1.0 / math.sqrt(mean_sq + eps)\n        return [v * inv_rms * w for v, w in zip(x, weight)]\n",
+      "tests": [
+        {
+          "name": "大数不溢出",
+          "kind": "method",
+          "call": "Solution().stableSoftmax",
+          "args": "[1000.0, 1000.0]",
+          "expected": "[0.5, 0.5]"
+        },
+        {
+          "name": "RMSNorm单位向量",
+          "kind": "method",
+          "call": "Solution().rmsNorm",
+          "args": "[1.0, 1.0], [1.0, 1.0], 0.0",
+          "expected": "[1.0, 1.0]"
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n1. **Softmax 数值稳定性**：由于 $\\text{softmax}(x)_i = \\frac{e^{x_i - m}}{\\sum_j e^{x_j - m}}$ 对任意常数 $m$ 恒等，取 $m = \\max(x)$ 可使所有指数项 $\\le 0$，彻底杜绝上溢且至少有一项为 $e^0 = 1$（分母不会下溢为 0）。\n2. **RMSNorm vs LayerNorm**：现代大模型（LLaMA / Qwen / DeepSeek）普遍用 RMSNorm 替代 LayerNorm，去掉了减均值操作，只按均方根缩放再乘可学习权重，减少一次统计量扫描且效果等价。",
+      "explanation_markdown": "本题围绕「减最大值防溢出 + 均方根归一化」展开，核心不变量为：Softmax 先减 max(x) 保证指数不溢出，RMSNorm 用均方根缩放免去均值中心化。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "9002": {
+      "title": "手写Multi-Head Attention(MHA)",
+      "method": "QKV投影 + 多头拆分 + 缩放点积注意力",
+      "time": "O(L²·D)",
+      "space": "O(H·L²)",
+      "invariant": "先按 (B, L, H, d_k) 拆头再转置为 (B, H, L, d_k)，缩放因子 1/sqrt(d_k) 稳定方差",
+      "why_this_approach": "面试写代码前先 30 秒口述维度链路：",
+      "derivation": [
+        "面试写代码前先 30 秒口述维度链路：",
+        "1. **线性映射**：输入 $X \\in \\mathbb{R}^{L \\times D}$ 经 $W_Q, W_K, W_V$ 映射为 $Q, K, V \\in \\mathbb{R}^{L \\times D}$。",
+        "2. **多头拆分**：把 $D$ 拆为 $H \\times d_k$，每个头独立拿到 $(L, d_k)$。",
+        "3. **缩放点积**：对每个头计算 $S = \\frac{QK^\\top}{\\sqrt{d_k}} \\in \\mathbb{R}^{L \\times L}$；若有因果掩码，将上三角（未来位置）置为 `-1e9`（或 `-inf`），再按最后一维做数值稳定 Softmax 得注意力权重 $A$。",
+        "4. **加权拼接与输出投影**：计算 $A V \\in \\mathbb{R}^{L \\times d_k}$，沿特征维拼接所有头还原为 $(L, D)$，最后乘 $W_O$ 输出。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "sqrt",
+          "syntax": "scale = 1.0 / math.sqrt(d_k)",
+          "use": "按单头维度平方根缩放点积防梯度消失"
+        },
+        {
+          "symbol": "exp",
+          "syntax": "math.exp(s - max_s)",
+          "use": "在每个头内部做数值稳定 Softmax"
+        }
+      ],
+      "pitfalls": [
+        "PyTorch 面试版中 `transpose(1, 2)` 之后必须调用 `.contiguous().view(B, L, D)`，否则会因内存不连续报错。",
+        "缩放因子必须除以 `sqrt(d_k)`（单头维度），不是 `sqrt(d_model)`；掩码必须在 Softmax 之前施加。"
+      ],
+      "complexity_reason": "时间复杂度 O(L²·D)，空间复杂度 O(H·L²)；核心围绕「QKV投影 + 多头拆分 + 缩放点积注意力」避免冗余扫描。",
+      "code": "import math\nfrom typing import List\n\n\nclass Solution:\n    def multiHeadAttention(\n        self,\n        Q: List[List[float]],\n        K: List[List[float]],\n        V: List[List[float]],\n        num_heads: int,\n        causal_mask: bool = False,\n    ) -> List[List[float]]:\n        seq_len = len(Q)\n        d_model = len(Q[0])\n        d_k = d_model // num_heads\n        scale = 1.0 / math.sqrt(d_k)\n        out = [[0.0] * d_model for _ in range(seq_len)]\n\n        for h in range(num_heads):\n            offset = h * d_k\n            for i in range(seq_len):\n                scores = []\n                for j in range(seq_len):\n                    if causal_mask and j > i:\n                        scores.append(-1e9)\n                    else:\n                        dot = sum(Q[i][offset + k] * K[j][offset + k] for k in range(d_k))\n                        scores.append(dot * scale)\n                max_s = max(scores)\n                exps = [math.exp(s - max_s) for s in scores]\n                total = sum(exps)\n                for j in range(seq_len):\n                    w = exps[j] / total\n                    for k in range(d_k):\n                        out[i][offset + k] += w * V[j][offset + k]\n        return out\n",
+      "tests": [
+        {
+          "name": "单步注意力",
+          "kind": "method",
+          "call": "Solution().multiHeadAttention",
+          "args": "[[1.0, 0.0]], [[1.0, 0.0]], [[2.0, 3.0]], 1, False",
+          "expected": "[[2.0, 3.0]]"
+        },
+        {
+          "name": "因果掩码首token",
+          "kind": "method",
+          "call": "Solution().multiHeadAttention",
+          "args": "[[1.0, 0.0], [0.0, 1.0]], [[1.0, 0.0], [0.0, 1.0]], [[5.0, 0.0], [0.0, 9.0]], 1, True",
+          "expected": "[[5.0, 0.0], [1.3447071068489755, 6.579527207701844]]"
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n面试写代码前先 30 秒口述维度链路：\n1. **线性映射**：输入 $X \\in \\mathbb{R}^{L \\times D}$ 经 $W_Q, W_K, W_V$ 映射为 $Q, K, V \\in \\mathbb{R}^{L \\times D}$。\n2. **多头拆分**：把 $D$ 拆为 $H \\times d_k$，每个头独立拿到 $(L, d_k)$。\n3. **缩放点积**：对每个头计算 $S = \\frac{QK^\\top}{\\sqrt{d_k}} \\in \\mathbb{R}^{L \\times L}$；若有因果掩码，将上三角（未来位置）置为 `-1e9`（或 `-inf`），再按最后一维做数值稳定 Softmax 得注意力权重 $A$。\n4. **加权拼接与输出投影**：计算 $A V \\in \\mathbb{R}^{L \\times d_k}$，沿特征维拼接所有头还原为 $(L, D)$，最后乘 $W_O$ 输出。",
+      "explanation_markdown": "本题围绕「QKV投影 + 多头拆分 + 缩放点积注意力」展开，核心不变量为：先按 (B, L, H, d_k) 拆头再转置为 (B, H, L, d_k)，缩放因子 1/sqrt(d_k) 稳定方差。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "9003": {
+      "title": "手写带KV Cache的增量注意力",
+      "method": "Decode 步增量拼接历史 K/V",
+      "time": "O(L·D) / step",
+      "space": "O(L·D)",
+      "invariant": "每步只对新生成的 1 个 token 计算 q_t/k_t/v_t，将 k_t/v_t 追加到缓存后与全部历史做点积",
+      "why_this_approach": "1. **Prefill 与 Decode 分离**：Prefill 阶段处理整段 Prompt 并填充初始 KV Cache；Decode 阶段每次只进来 1 个新 token 的 `q_t, k_t, v_t`。",
+      "derivation": [
+        "1. **Prefill 与 Decode 分离**：Prefill 阶段处理整段 Prompt 并填充初始 KV Cache；Decode 阶段每次只进来 1 个新 token 的 `q_t, k_t, v_t`。",
+        "2. **增量更新**：把 `k_t`、`v_t` 追加到 `cache_k`、`cache_v`，计算 `q_t` 与 `cache_k` 中所有历史键的缩放点积，Softmax 后加权求和 `cache_v`，单步复杂度从 $O(L^2 D)$ 降为 $O(L D)$。",
+        "3. **工程延伸**：面试常追问显存占用 $2 \\times \\text{layers} \\times H_{kv} \\times L \\times d_k \\times \\text{bytes}$，以及用 GQA / PagedAttention / Prefix Caching 优化。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "append",
+          "syntax": "self.cache_k.append(k)",
+          "use": "每步增量追加新 token 的 K/V 向量"
+        },
+        {
+          "symbol": "zip",
+          "syntax": "for e, vi in zip(exps, self.cache_v)",
+          "use": "按注意力权重加权聚合全部历史 V"
+        }
+      ],
+      "pitfalls": [
+        "KV Cache 只缓存 K 和 V，**不缓存 Q**，因为历史 token 的 Q 在后续 Decode 步骤永远不会被再次使用。",
+        "多轮 Agent 对话中若动态修改系统提示前缀（例如插入当前时间戳），会导致 Prefix Cache 全部失效。"
+      ],
+      "complexity_reason": "时间复杂度 O(L·D) / step，空间复杂度 O(L·D)；核心围绕「Decode 步增量拼接历史 K/V」避免冗余扫描。",
+      "code": "import math\nfrom typing import List\n\n\nclass KVCacheAttention:\n    def __init__(self):\n        self.cache_k = []\n        self.cache_v = []\n\n    def step(self, q: List[float], k: List[float], v: List[float]) -> List[float]:\n        self.cache_k.append(k)\n        self.cache_v.append(v)\n        scale = 1.0 / math.sqrt(len(q))\n        scores = [sum(a * b for a, b in zip(q, ki)) * scale for ki in self.cache_k]\n        max_s = max(scores)\n        exps = [math.exp(s - max_s) for s in scores]\n        total = sum(exps)\n        d = len(q)\n        out = [0.0] * d\n        for e, vi in zip(exps, self.cache_v):\n            w = e / total\n            for j in range(d):\n                out[j] += w * vi[j]\n        return out\n",
+      "tests": [
+        {
+          "name": "单步缓存",
+          "kind": "design",
+          "operations": [
+            [
+              "KVCacheAttention",
+              []
+            ],
+            [
+              "step",
+              [
+                [
+                  1.0,
+                  0.0
+                ],
+                [
+                  1.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  4.0
+                ]
+              ]
+            ]
+          ],
+          "expected": [
+            null,
+            [
+              3.0,
+              4.0
+            ]
+          ]
+        },
+        {
+          "name": "两步同向累积",
+          "kind": "design",
+          "operations": [
+            [
+              "KVCacheAttention",
+              []
+            ],
+            [
+              "step",
+              [
+                [
+                  1.0
+                ],
+                [
+                  1.0
+                ],
+                [
+                  2.0
+                ]
+              ]
+            ],
+            [
+              "step",
+              [
+                [
+                  1.0
+                ],
+                [
+                  1.0
+                ],
+                [
+                  4.0
+                ]
+              ]
+            ]
+          ],
+          "expected": [
+            null,
+            [
+              2.0
+            ],
+            [
+              3.0
+            ]
+          ]
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n1. **Prefill 与 Decode 分离**：Prefill 阶段处理整段 Prompt 并填充初始 KV Cache；Decode 阶段每次只进来 1 个新 token 的 `q_t, k_t, v_t`。\n2. **增量更新**：把 `k_t`、`v_t` 追加到 `cache_k`、`cache_v`，计算 `q_t` 与 `cache_k` 中所有历史键的缩放点积，Softmax 后加权求和 `cache_v`，单步复杂度从 $O(L^2 D)$ 降为 $O(L D)$。\n3. **工程延伸**：面试常追问显存占用 $2 \\times \\text{layers} \\times H_{kv} \\times L \\times d_k \\times \\text{bytes}$，以及用 GQA / PagedAttention / Prefix Caching 优化。",
+      "explanation_markdown": "本题围绕「Decode 步增量拼接历史 K/V」展开，核心不变量为：每步只对新生成的 1 个 token 计算 q_t/k_t/v_t，将 k_t/v_t 追加到缓存后与全部历史做点积。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "9004": {
+      "title": "手写余弦相似度与RRF混合检索融合",
+      "method": "向量点积归一化 + 倒数排名融合",
+      "time": "O(M·K log K)",
+      "space": "O(N)",
+      "invariant": "RRF 只依赖各路检索的排名名次而非原始打分尺度，score(d) = sum(1 / (k + rank))",
+      "why_this_approach": "1. **余弦相似度**：$\\cos(a, b) = \\frac{a \\cdot b}{\\|a\\|_2 \\|b\\|_2}$，特判任一范数为 0 时返回 `0.0` 防除零。",
+      "derivation": [
+        "1. **余弦相似度**：$\\cos(a, b) = \\frac{a \\cdot b}{\\|a\\|_2 \\|b\\|_2}$，特判任一范数为 0 时返回 `0.0` 防除零。",
+        "2. **RRF 公式**：对每一路检索列表中的第 `rank` 名文档（1-based），累加 $\\frac{1}{k + \\text{rank}}$（常数 $k$ 通常取 60，用于平滑头部名次差异）。",
+        "3. **排序输出**：按累计 RRF 分数降序（分数相同按文档 ID 升序保证确定性）截取 Top-K。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "enumerate",
+          "syntax": "for rank, doc_id in enumerate(ranked_list, start=1)",
+          "use": "生成 1-based 名次计算 1/(k+rank)"
+        },
+        {
+          "symbol": "sorted",
+          "syntax": "sorted(scores.keys(), key=lambda d: (-scores[d], d))",
+          "use": "按 RRF 总分降序、同分按 ID 稳定排序"
+        }
+      ],
+      "pitfalls": [
+        "余弦相似度必须防零向量除零错误。",
+        "RRF 的优势是无需对 BM25 分数和向量余弦分数做 Min-Max 归一化，但最终精排仍建议接入 Cross-Encoder Reranker。"
+      ],
+      "complexity_reason": "时间复杂度 O(M·K log K)，空间复杂度 O(N)；核心围绕「向量点积归一化 + 倒数排名融合」避免冗余扫描。",
+      "code": "import math\nfrom typing import List\n\n\nclass Solution:\n    def cosineSimilarity(self, a: List[float], b: List[float]) -> float:\n        dot = sum(x * y for x, y in zip(a, b))\n        norm_a = math.sqrt(sum(x * x for x in a))\n        norm_b = math.sqrt(sum(y * y for y in b))\n        if norm_a == 0.0 or norm_b == 0.0:\n            return 0.0\n        return dot / (norm_a * norm_b)\n\n    def rrfFuse(self, rankings: List[List[str]], k: int = 60, top_k: int = 5) -> List[str]:\n        scores = {}\n        for ranked_list in rankings:\n            for rank, doc_id in enumerate(ranked_list, start=1):\n                scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)\n        ordered = sorted(scores.keys(), key=lambda d: (-scores[d], d))\n        return ordered[:top_k]\n",
+      "tests": [
+        {
+          "name": "正交向量余弦为0",
+          "kind": "method",
+          "call": "Solution().cosineSimilarity",
+          "args": "[1.0, 0.0], [0.0, 1.0]",
+          "expected": "0.0"
+        },
+        {
+          "name": "双路RRF融合",
+          "kind": "method",
+          "call": "Solution().rrfFuse",
+          "args": "[[\"d1\", \"d2\", \"d3\"], [\"d2\", \"d1\", \"d4\"]], 60, 2",
+          "expected": "[\"d1\", \"d2\"]"
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n1. **余弦相似度**：$\\cos(a, b) = \\frac{a \\cdot b}{\\|a\\|_2 \\|b\\|_2}$，特判任一范数为 0 时返回 `0.0` 防除零。\n2. **RRF 公式**：对每一路检索列表中的第 `rank` 名文档（1-based），累加 $\\frac{1}{k + \\text{rank}}$（常数 $k$ 通常取 60，用于平滑头部名次差异）。\n3. **排序输出**：按累计 RRF 分数降序（分数相同按文档 ID 升序保证确定性）截取 Top-K。",
+      "explanation_markdown": "本题围绕「向量点积归一化 + 倒数排名融合」展开，核心不变量为：RRF 只依赖各路检索的排名名次而非原始打分尺度，score(d) = sum(1 / (k + rank))。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "9005": {
+      "title": "手写最小可用ReAct Agent Loop",
+      "method": "消息历史状态循环 + 工具异常回灌 + 熔断",
+      "time": "O(max_steps)",
+      "space": "O(max_steps)",
+      "invariant": "每轮循环严格满足：调模型 → 无工具调用则收敛返回 → 有工具调用则校验执行并把结果/报错回填消息历史，受最大步数与连续失败熔断保护",
+      "why_this_approach": "1. **清晰的状态退出条件**：① 模型不再请求工具（正常收敛）；② 达到 `max_steps`（防死循环）；③ 连续工具报错达 `max_errors`（防无进展循环）。",
+      "derivation": [
+        "1. **清晰的状态退出条件**：① 模型不再请求工具（正常收敛）；② 达到 `max_steps`（防死循环）；③ 连续工具报错达 `max_errors`（防无进展循环）。",
+        "2. **Error Feedback 自纠错**：工具参数非法或执行异常时，捕获异常并将结构化错误文本回灌进 `role=tool` 消息，让下一轮模型修正参数或换策略。",
+        "3. **上下文预算防线**：单次工具返回做长度截断（生产中配合外部存储 + 引用 ID 卸载）。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "range",
+          "syntax": "for _ in range(max_steps)",
+          "use": "硬性限制最大循环步数防止无限推理"
+        },
+        {
+          "symbol": "append",
+          "syntax": "messages.append({\"role\": \"tool\", \"content\": obs})",
+          "use": "将工具观察结果或错误信息回填上下文"
+        }
+      ],
+      "pitfalls": [
+        "工具执行报错时若直接 `raise` 中断整个循环，模型将失去根据报错修正参数的机会。",
+        "工具成功执行后必须把 `consecutive_errors` 重置为 0，仅对连续失败触发熔断。"
+      ],
+      "complexity_reason": "时间复杂度 O(max_steps)，空间复杂度 O(max_steps)；核心围绕「消息历史状态循环 + 工具异常回灌 + 熔断」避免冗余扫描。",
+      "code": "from typing import Any, Callable, Dict, List\n\n\nclass Solution:\n    def runAgentLoop(\n        self,\n        query: str,\n        llm_call: Callable[[List[Dict[str, str]]], Dict[str, Any]],\n        tools: Dict[str, Callable[[str], str]],\n        max_steps: int = 6,\n        max_errors: int = 3,\n    ) -> str:\n        messages = [{\"role\": \"user\", \"content\": query}]\n        consecutive_errors = 0\n\n        for _ in range(max_steps):\n            resp = llm_call(messages)\n            tool_name = resp.get(\"tool_name\")\n            if not tool_name:\n                return str(resp.get(\"content\", \"\"))\n            tool_args = str(resp.get(\"tool_args\", \"\"))\n            if tool_name not in tools:\n                obs = f\"ERROR: unknown tool {tool_name}\"\n                consecutive_errors += 1\n            else:\n                try:\n                    obs = str(tools[tool_name](tool_args))[:4000]\n                    consecutive_errors = 0\n                except Exception as exc:\n                    obs = f\"ERROR: {type(exc).__name__}: {exc}\"\n                    consecutive_errors += 1\n            messages.append({\"role\": \"tool\", \"content\": obs})\n            if consecutive_errors >= max_errors:\n                return \"ABORTED: consecutive tool failures\"\n        return \"ABORTED: max steps exceeded\"\n",
+      "tests": [
+        {
+          "name": "一步工具调用收敛",
+          "kind": "method",
+          "call": "Solution().runAgentLoop",
+          "args": "\"calc\", lambda m: {\"tool_name\": \"add\", \"tool_args\": \"2\"} if len(m) == 1 else {\"content\": m[-1][\"content\"]}, {\"add\": lambda x: str(int(x) + 1)}",
+          "expected": "\"3\""
+        },
+        {
+          "name": "连续失败熔断",
+          "kind": "method",
+          "call": "Solution().runAgentLoop",
+          "args": "\"bad\", lambda m: {\"tool_name\": \"missing\", \"tool_args\": \"\"}, {}, 5, 2",
+          "expected": "\"ABORTED: consecutive tool failures\""
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n1. **清晰的状态退出条件**：① 模型不再请求工具（正常收敛）；② 达到 `max_steps`（防死循环）；③ 连续工具报错达 `max_errors`（防无进展循环）。\n2. **Error Feedback 自纠错**：工具参数非法或执行异常时，捕获异常并将结构化错误文本回灌进 `role=tool` 消息，让下一轮模型修正参数或换策略。\n3. **上下文预算防线**：单次工具返回做长度截断（生产中配合外部存储 + 引用 ID 卸载）。",
+      "explanation_markdown": "本题围绕「消息历史状态循环 + 工具异常回灌 + 熔断」展开，核心不变量为：每轮循环严格满足：调模型 → 无工具调用则收敛返回 → 有工具调用则校验执行并把结果/报错回填消息历史，受最大步数与连续失败熔断保护。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "9006": {
+      "title": "带TTL过期的线程安全LRU缓存",
+      "method": "有序字典/双链表 + 单调时钟惰性过期 + 可重入锁",
+      "time": "平均 O(1)",
+      "space": "O(capacity)",
+      "invariant": "每个条目绑定单调时钟过期时间，get 惰性淘汰过期键，put 满容时先清过期项再淘汰队头最久未用项",
+      "why_this_approach": "1. **时间源选择**：必须使用单调时钟（Java `System.nanoTime()` / Python `time.monotonic()`），避免 NTP 校时或系统时钟回拨导致过期判定错乱。",
+      "derivation": [
+        "1. **时间源选择**：必须使用单调时钟（Java `System.nanoTime()` / Python `time.monotonic()`），避免 NTP 校时或系统时钟回拨导致过期判定错乱。",
+        "2. **过期清理策略**：`get` 命中时检查 `now >= expireAt`，过期立即删除并返回 `-1`（惰性删除）；`put` 插入新键且达容量上限时，**先扫出已过期条目**，若仍满再淘汰队头最久未用键，避免把有效热键错误挤掉。",
+        "3. **并发安全**：用可重入锁 `ReentrantLock` / `threading.RLock` 保护复合读写；高并发追问可扩展为按 key 哈希分片的分段锁。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "monotonic",
+          "syntax": "time.monotonic()",
+          "use": "单调时钟计算过期时间不受系统时间回拨影响"
+        },
+        {
+          "symbol": "RLock",
+          "syntax": "with self.lock:",
+          "use": "保护 OrderedDict 读写与淘汰操作的原子性"
+        }
+      ],
+      "pitfalls": [
+        "不能用 `time.time()` / `System.currentTimeMillis()` 算过期，系统时间向后调整会导致缓存长期不过期。",
+        "满了先清过期项再淘汰 LRU 队头，防止已过期僵尸键占坑导致热数据被误删。"
+      ],
+      "complexity_reason": "时间复杂度 平均 O(1)，空间复杂度 O(capacity)；核心围绕「有序字典/双链表 + 单调时钟惰性过期 + 可重入锁」避免冗余扫描。",
+      "code": "import threading\nimport time\nfrom collections import OrderedDict\n\n\nclass TTLLRUCache:\n    def __init__(self, capacity: int, default_ttl: float = 60.0):\n        self.capacity = capacity\n        self.default_ttl = default_ttl\n        self.cache = OrderedDict()\n        self.lock = threading.RLock()\n\n    def get(self, key: int) -> int:\n        with self.lock:\n            item = self.cache.get(key)\n            if item is None:\n                return -1\n            val, exp = item\n            if time.monotonic() >= exp:\n                del self.cache[key]\n                return -1\n            self.cache.move_to_end(key)\n            return val\n\n    def put(self, key: int, value: int, ttl: float = None) -> None:\n        with self.lock:\n            now = time.monotonic()\n            exp = now + (self.default_ttl if ttl is None else ttl)\n            if key in self.cache:\n                self.cache[key] = (value, exp)\n                self.cache.move_to_end(key)\n                return\n            if len(self.cache) >= self.capacity:\n                expired = [k for k, (_, e) in self.cache.items() if now >= e]\n                for k in expired:\n                    del self.cache[k]\n            if len(self.cache) >= self.capacity:\n                self.cache.popitem(last=False)\n            self.cache[key] = (value, exp)\n",
+      "tests": [
+        {
+          "name": "LRU正常淘汰",
+          "kind": "design",
+          "operations": [
+            [
+              "TTLLRUCache",
+              [
+                2,
+                60.0
+              ]
+            ],
+            [
+              "put",
+              [
+                1,
+                10
+              ]
+            ],
+            [
+              "put",
+              [
+                2,
+                20
+              ]
+            ],
+            [
+              "get",
+              [
+                1
+              ]
+            ],
+            [
+              "put",
+              [
+                3,
+                30
+              ]
+            ],
+            [
+              "get",
+              [
+                2
+              ]
+            ],
+            [
+              "get",
+              [
+                3
+              ]
+            ]
+          ],
+          "expected": [
+            null,
+            null,
+            null,
+            10,
+            null,
+            -1,
+            30
+          ]
+        },
+        {
+          "name": "过期立即失效",
+          "kind": "design",
+          "operations": [
+            [
+              "TTLLRUCache",
+              [
+                2,
+                60.0
+              ]
+            ],
+            [
+              "put",
+              [
+                1,
+                10,
+                -1.0
+              ]
+            ],
+            [
+              "get",
+              [
+                1
+              ]
+            ]
+          ],
+          "expected": [
+            null,
+            null,
+            -1
+          ]
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n1. **时间源选择**：必须使用单调时钟（Java `System.nanoTime()` / Python `time.monotonic()`），避免 NTP 校时或系统时钟回拨导致过期判定错乱。\n2. **过期清理策略**：`get` 命中时检查 `now >= expireAt`，过期立即删除并返回 `-1`（惰性删除）；`put` 插入新键且达容量上限时，**先扫出已过期条目**，若仍满再淘汰队头最久未用键，避免把有效热键错误挤掉。\n3. **并发安全**：用可重入锁 `ReentrantLock` / `threading.RLock` 保护复合读写；高并发追问可扩展为按 key 哈希分片的分段锁。",
+      "explanation_markdown": "本题围绕「有序字典/双链表 + 单调时钟惰性过期 + 可重入锁」展开，核心不变量为：每个条目绑定单调时钟过期时间，get 惰性淘汰过期键，put 满容时先清过期项再淘汰队头最久未用项。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "9007": {
+      "title": "线程安全令牌桶限流器",
+      "method": "惰性按时间差补充令牌 + 互斥锁",
+      "time": "O(1)",
+      "space": "O(1)",
+      "invariant": "无需后台定时线程，每次 allow 时按 elapsed * rate 惰性补桶并封顶于 capacity",
+      "why_this_approach": "1. **惰性补充替代后台线程**：保存 `tokens` 和 `last_ts`；每次请求到来时计算 `elapsed = now - last_ts`，补充 `elapsed * rate` 个令牌并截断到 `capacity`。",
+      "derivation": [
+        "1. **惰性补充替代后台线程**：保存 `tokens` 和 `last_ts`；每次请求到来时计算 `elapsed = now - last_ts`，补充 `elapsed * rate` 个令牌并截断到 `capacity`。",
+        "2. **原子扣减**：在互斥锁内判断 `tokens >= cost`，满足则扣减并返回 `True`，否则拒绝返回 `False`。",
+        "3. **对比漏桶与滑动窗口**：令牌桶允许最多 `capacity` 大小的突发流量，非常适合 Agent 单次并发调用多个工具的场景。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "Lock",
+          "syntax": "with self.lock:",
+          "use": "保证补令牌、判断、扣减三步原子执行"
+        },
+        {
+          "symbol": "min",
+          "syntax": "min(self.capacity, self.tokens + elapsed * self.rate)",
+          "use": "限制令牌数不超过桶容量"
+        }
+      ],
+      "pitfalls": [
+        "如果另起定时线程往桶里加令牌，不仅浪费线程资源还容易时间漂移；惰性计算是工业界标准写法。",
+        "分布式多实例限流时，需把这套逻辑搬进 Redis Lua 脚本保证跨进程原子性。"
+      ],
+      "complexity_reason": "时间复杂度 O(1)，空间复杂度 O(1)；核心围绕「惰性按时间差补充令牌 + 互斥锁」避免冗余扫描。",
+      "code": "import threading\nimport time\n\n\nclass TokenBucket:\n    def __init__(self, rate: float, capacity: float):\n        self.rate = rate\n        self.capacity = capacity\n        self.tokens = capacity\n        self.last_ts = time.monotonic()\n        self.lock = threading.Lock()\n\n    def allow(self, cost: float = 1.0) -> bool:\n        with self.lock:\n            now = time.monotonic()\n            elapsed = max(0.0, now - self.last_ts)\n            self.tokens = min(self.capacity, self.tokens + elapsed * self.rate)\n            self.last_ts = now\n            if self.tokens >= cost:\n                self.tokens -= cost\n                return True\n            return False\n",
+      "tests": [
+        {
+          "name": "初始容量突发放行后限流",
+          "kind": "design",
+          "operations": [
+            [
+              "TokenBucket",
+              [
+                0.0,
+                2.0
+              ]
+            ],
+            [
+              "allow",
+              [
+                1.0
+              ]
+            ],
+            [
+              "allow",
+              [
+                1.0
+              ]
+            ],
+            [
+              "allow",
+              [
+                1.0
+              ]
+            ]
+          ],
+          "expected": [
+            null,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "name": "大权重超桶拒放",
+          "kind": "design",
+          "operations": [
+            [
+              "TokenBucket",
+              [
+                0.0,
+                3.0
+              ]
+            ],
+            [
+              "allow",
+              [
+                4.0
+              ]
+            ],
+            [
+              "allow",
+              [
+                3.0
+              ]
+            ]
+          ],
+          "expected": [
+            null,
+            false,
+            true
+          ]
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n1. **惰性补充替代后台线程**：保存 `tokens` 和 `last_ts`；每次请求到来时计算 `elapsed = now - last_ts`，补充 `elapsed * rate` 个令牌并截断到 `capacity`。\n2. **原子扣减**：在互斥锁内判断 `tokens >= cost`，满足则扣减并返回 `True`，否则拒绝返回 `False`。\n3. **对比漏桶与滑动窗口**：令牌桶允许最多 `capacity` 大小的突发流量，非常适合 Agent 单次并发调用多个工具的场景。",
+      "explanation_markdown": "本题围绕「惰性按时间差补充令牌 + 互斥锁」展开，核心不变量为：无需后台定时线程，每次 allow 时按 elapsed * rate 惰性补桶并封顶于 capacity。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "9008": {
+      "title": "并发请求控制器(全局限流与同Key串行)",
+      "method": "Per-Key 互斥锁 + 全局信号量 + 引用计数回收",
+      "time": "O(1) 调度",
+      "space": "O(活跃 Key 数)",
+      "invariant": "加锁顺序严格为「先拿 Key 锁、再拿全局信号量」，避免同 Key 排队占满全局并发槽导致其他 Key 饿死",
+      "why_this_approach": "1. **两级同步原语**：全局 `Semaphore(maxConcurrency)` 控总并发；`keyLocks[key]` 保证同 Key 互斥。",
+      "derivation": [
+        "1. **两级同步原语**：全局 `Semaphore(maxConcurrency)` 控总并发；`keyLocks[key]` 保证同 Key 互斥。",
+        "2. **最核心坑点——加锁顺序**：必须**先获取 `keyLock`，再获取 `globalSem`**。如果反过来，同一个 `key` 瞬间涌入 10 个请求会把全局信号量全部占满，但其中 9 个都卡在等 `keyLock`，导致其他无冲突 `key` 全部被饿死！",
+        "3. **防内存泄漏**：为每个 `key` 维护引用计数 `refs`，在 `finally` 里归零时安全从 `keyLocks` 移除。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "Semaphore",
+          "syntax": "with self.sem:",
+          "use": "限制全局最大同时执行任务数"
+        },
+        {
+          "symbol": "Lock",
+          "syntax": "with lock:",
+          "use": "保证相同 key 的任务严格串行不并发冲突"
+        }
+      ],
+      "pitfalls": [
+        "绝对不能先 `with self.sem:` 再 `with lock:`，否则同 key 堆积会占满信号量造成活锁/饿死。",
+        "Python 异步版（FastAPI）只需把 `threading.Lock/Semaphore` 换成 `asyncio.Lock/Semaphore`。"
+      ],
+      "complexity_reason": "时间复杂度 O(1) 调度，空间复杂度 O(活跃 Key 数)；核心围绕「Per-Key 互斥锁 + 全局信号量 + 引用计数回收」避免冗余扫描。",
+      "code": "import threading\nfrom typing import Any, Callable\n\n\nclass KeyedExecutor:\n    def __init__(self, max_concurrency: int):\n        self.sem = threading.Semaphore(max_concurrency)\n        self.meta_lock = threading.Lock()\n        self.key_locks = {}\n        self.key_refs = {}\n\n    def execute(self, key: str, fn: Callable[[], Any]) -> Any:\n        with self.meta_lock:\n            lock = self.key_locks.get(key)\n            if lock is None:\n                lock = threading.Lock()\n                self.key_locks[key] = lock\n                self.key_refs[key] = 0\n            self.key_refs[key] += 1\n        try:\n            with lock:\n                with self.sem:\n                    return fn()\n        finally:\n            with self.meta_lock:\n                self.key_refs[key] -= 1\n                if self.key_refs[key] == 0:\n                    del self.key_locks[key]\n                    del self.key_refs[key]\n",
+      "tests": [
+        {
+          "name": "正常执行并回收key锁",
+          "kind": "design",
+          "operations": [
+            [
+              "KeyedExecutor",
+              [
+                2
+              ]
+            ],
+            [
+              "execute",
+              [
+                "u1",
+                "lambda: 42"
+              ]
+            ]
+          ],
+          "expected": [
+            null,
+            42
+          ]
+        },
+        {
+          "name": "连续同key执行",
+          "kind": "design",
+          "operations": [
+            [
+              "KeyedExecutor",
+              [
+                1
+              ]
+            ],
+            [
+              "execute",
+              [
+                "k",
+                "lambda: 1"
+              ]
+            ],
+            [
+              "execute",
+              [
+                "k",
+                "lambda: 2"
+              ]
+            ]
+          ],
+          "expected": [
+            null,
+            1,
+            2
+          ]
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n1. **两级同步原语**：全局 `Semaphore(maxConcurrency)` 控总并发；`keyLocks[key]` 保证同 Key 互斥。\n2. **最核心坑点——加锁顺序**：必须**先获取 `keyLock`，再获取 `globalSem`**。如果反过来，同一个 `key` 瞬间涌入 10 个请求会把全局信号量全部占满，但其中 9 个都卡在等 `keyLock`，导致其他无冲突 `key` 全部被饿死！\n3. **防内存泄漏**：为每个 `key` 维护引用计数 `refs`，在 `finally` 里归零时安全从 `keyLocks` 移除。",
+      "explanation_markdown": "本题围绕「Per-Key 互斥锁 + 全局信号量 + 引用计数回收」展开，核心不变量为：加锁顺序严格为「先拿 Key 锁、再拿全局信号量」，避免同 Key 排队占满全局并发槽导致其他 Key 饿死。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "9009": {
+      "title": "数字集合构造小于n的最大数",
+      "method": "数位贪心 + 回溯",
+      "time": "O(len(n)·|digits|)",
+      "space": "O(len(n))",
+      "invariant": "尽量从高位逐位贴合 n；一旦某位严格小于 n 的对应位，后续所有低位一律填最大数字",
+      "why_this_approach": "1. 把 `n` 转为长度 `m` 的字符串 `s`，`digits` 去重升序排列，最大数字记为 `maxD`。",
+      "derivation": [
+        "1. 把 `n` 转为长度 `m` 的字符串 `s`，`digits` 去重升序排列，最大数字记为 `maxD`。",
+        "2. **数位 DFS（带 `tight` 标志）**：",
+        "- 若 `tight == False`（前面已经有某一位严格小于 `n`），剩余低位直接全部填 `maxD` 即为最优。",
+        "- 若 `tight == True`，从大到小枚举 `<= s[idx]` 的数字 `d`：优先尝试相等（保持 `tight = True`）继续往后；若后面走不通（或全相等导致等于 `n`），自然回溯到更小的 `d` 并切换为 `tight = False`。",
+        "3. 若连同位数 `m` 都构造不出（如 `digits=[5], n=555`），退化为 `m - 1` 个 `maxD`（即 `55`）。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "reversed",
+          "syntax": "for d in reversed(digits)",
+          "use": "从大到小贪心试探，首个可行解即最大值"
+        },
+        {
+          "symbol": "sorted",
+          "syntax": "digits = sorted(set(digits))",
+          "use": "去重并升序排列便于取最大数字"
+        }
+      ],
+      "pitfalls": [
+        "必须要求**严格小于 `n`**（不能等于 `n`），所以在 `idx == m` 时必须判断 `not tight`。",
+        "容易漏掉退一位的兜底情况（如 `digits=[5, 9], n=555` 时同位数无解，答案是 `99`）。"
+      ],
+      "complexity_reason": "时间复杂度 O(len(n)·|digits|)，空间复杂度 O(len(n))；核心围绕「数位贪心 + 回溯」避免冗余扫描。",
+      "code": "from typing import List\n\n\nclass Solution:\n    def maxNumLessThanN(self, digits: List[int], n: int) -> int:\n        digits = sorted(set(digits))\n        s = str(n)\n        m = len(s)\n        max_d = digits[-1]\n        best = [-1]\n\n        def dfs(idx: int, tight: bool, cur: int) -> bool:\n            if idx == m:\n                if not tight:\n                    best[0] = cur\n                    return True\n                return False\n            if not tight:\n                for _ in range(idx, m):\n                    cur = cur * 10 + max_d\n                best[0] = cur\n                return True\n            target = int(s[idx])\n            for d in reversed(digits):\n                if d > target:\n                    continue\n                if dfs(idx + 1, d == target, cur * 10 + d):\n                    return True\n            return False\n\n        if dfs(0, True, 0):\n            return best[0]\n        return int(str(max_d) * (m - 1)) if m > 1 else -1\n",
+      "tests": [
+        {
+          "name": "字节经典样例",
+          "kind": "method",
+          "call": "Solution().maxNumLessThanN",
+          "args": "[2, 4, 9], 23121",
+          "expected": "22999"
+        },
+        {
+          "name": "同位数无解退一位",
+          "kind": "method",
+          "call": "Solution().maxNumLessThanN",
+          "args": "[5, 9], 555",
+          "expected": "99"
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n1. 把 `n` 转为长度 `m` 的字符串 `s`，`digits` 去重升序排列，最大数字记为 `maxD`。\n2. **数位 DFS（带 `tight` 标志）**：\n   - 若 `tight == False`（前面已经有某一位严格小于 `n`），剩余低位直接全部填 `maxD` 即为最优。\n   - 若 `tight == True`，从大到小枚举 `<= s[idx]` 的数字 `d`：优先尝试相等（保持 `tight = True`）继续往后；若后面走不通（或全相等导致等于 `n`），自然回溯到更小的 `d` 并切换为 `tight = False`。\n3. 若连同位数 `m` 都构造不出（如 `digits=[5], n=555`），退化为 `m - 1` 个 `maxD`（即 `55`）。",
+      "explanation_markdown": "本题围绕「数位贪心 + 回溯」展开，核心不变量为：尽量从高位逐位贴合 n；一旦某位严格小于 n 的对应位，后续所有低位一律填最大数字。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
+    },
+    "9010": {
+      "title": "大文件流式分块查找与外部归并",
+      "method": "流式逐行扫描 + 边界块缓冲 / K路堆归并",
+      "time": "O(N)",
+      "space": "O(chunk_size)",
+      "invariant": "任何时刻只将固定大小的缓冲区或单行载入内存，绝不整文件读入，保证 1G 内存稳定处理 10G+ 文件",
+      "why_this_approach": "1. **流式查找行号**：绝对不能 `read()` / `readlines()` 一次性载入；改为按行流式迭代（或固定块大小 `bufferedReader` 逐行读），内存占用恒定为 `O(单行长度)`。",
+      "derivation": [
+        "1. **流式查找行号**：绝对不能 `read()` / `readlines()` 一次性载入；改为按行流式迭代（或固定块大小 `bufferedReader` 逐行读），内存占用恒定为 `O(单行长度)`。",
+        "2. **多核提速追问**：按字节偏移将 10GB 文件切分为 `P` 个逻辑分片（如每片 128MB），每个 Worker 跳过首个不完整行、补读尾行直到换行符，统计片内换行数后汇总全局行号。",
+        "3. **若需 1G 内存求 10G 数字中位数 / 排序**：① 数值范围有限时用**分桶计数（两趟扫描定位中位数所在桶）**；② 通用场景用**外部归并排序（分块排序写临时文件 + 最小堆 K 路归并）**。"
+      ],
+      "api_hints": [
+        {
+          "symbol": "enumerate",
+          "syntax": "for line_no, line in enumerate(line_stream, start=1)",
+          "use": "惰性流式逐行读取并自动维护 1-based 行号"
+        },
+        {
+          "symbol": "in",
+          "syntax": "if target in line:",
+          "use": "在当前行缓冲区内直接子串匹配"
+        }
+      ],
+      "pitfalls": [
+        "切忌调用 `f.readlines()` 或 `f.read().splitlines()`，10GB 文件会瞬间 OOM。",
+        "若单行本身极大（无换行符的超长 JSON/日志），需改为定长 chunk 滑动读取并保留 `len(target) - 1` 字节重叠尾部防跨块漏匹配。"
+      ],
+      "complexity_reason": "时间复杂度 O(N)，空间复杂度 O(chunk_size)；核心围绕「流式逐行扫描 + 边界块缓冲 / K路堆归并」避免冗余扫描。",
+      "code": "from typing import Iterable, List\n\n\nclass Solution:\n    def findMatchingLines(self, line_stream: Iterable[str], target: str) -> List[int]:\n        matches = []\n        for line_no, line in enumerate(line_stream, start=1):\n            if target in line:\n                matches.append(line_no)\n        return matches\n",
+      "tests": [
+        {
+          "name": "流式命中多行",
+          "kind": "method",
+          "call": "Solution().findMatchingLines",
+          "args": "[\"hello world\", \"agent eval\", \"hello agent\"], \"agent\"",
+          "expected": "[2, 3]"
+        },
+        {
+          "name": "无命中返回空",
+          "kind": "method",
+          "call": "Solution().findMatchingLines",
+          "args": "[\"alpha\", \"beta\"], \"gamma\"",
+          "expected": "[]"
+        }
+      ],
+      "teaching_markdown": "### 核心思路\n\n1. **流式查找行号**：绝对不能 `read()` / `readlines()` 一次性载入；改为按行流式迭代（或固定块大小 `bufferedReader` 逐行读），内存占用恒定为 `O(单行长度)`。\n2. **多核提速追问**：按字节偏移将 10GB 文件切分为 `P` 个逻辑分片（如每片 128MB），每个 Worker 跳过首个不完整行、补读尾行直到换行符，统计片内换行数后汇总全局行号。\n3. **若需 1G 内存求 10G 数字中位数 / 排序**：① 数值范围有限时用**分桶计数（两趟扫描定位中位数所在桶）**；② 通用场景用**外部归并排序（分块排序写临时文件 + 最小堆 K 路归并）**。",
+      "explanation_markdown": "本题围绕「流式逐行扫描 + 边界块缓冲 / K路堆归并」展开，核心不变量为：任何时刻只将固定大小的缓冲区或单行载入内存，绝不整文件读入，保证 1G 内存稳定处理 10G+ 文件。写出主循环后务必核对边界与异常输入。",
+      "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
+      "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
+      "revision_notes": [
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+      ]
     }
   }
 }
