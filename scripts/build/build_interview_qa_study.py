@@ -138,7 +138,7 @@ def topic_of(title: str) -> str:
         return "导读与维护"
     if "项目专项" in t or "项目深挖" in t or t.startswith("三个项目"):
         return "项目专项深挖"
-    if any(k in t for k in ("Agent 编排", "评测", "RAG", "Python", "计算机网络", "Transformer", "手撕")):
+    if any(k in t for k in ("Agent 编排", "Agent 架构", "评测", "RAG", "Python", "FastAPI", "数据库", "Redis", "计算机网络", "Transformer", "手撕")):
         return "核心知识主线"
     return "其他"
 
@@ -206,7 +206,7 @@ QA_CSS = """<style>
 .qa-references ul{margin:8px 0 0;padding-left:1.2em}
 .qa-related{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
 .qa-related .rlabel{color:var(--muted)}
-.qa-related a{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--brand-soft);color:var(--brand);text-decoration:none;font-size:12.5px;font-weight:600}
+.qa-related a{display:inline-block;padding:4px 10px;border-radius:8px;background:var(--brand-soft);color:var(--brand);text-decoration:none;font-size:12.5px;font-weight:600;line-height:1.45;max-width:100%}
 .qa-related.proj a{background:#fdf0df;color:#b5701a}
 .qa-tier-divider{margin:28px 0 8px;display:flex;align-items:center;gap:10px;font-weight:750;color:var(--muted);font-size:14px}
 .qa-tier-divider .badge{font:700 12px/1 var(--font-mono,monospace);padding:3px 8px;border-radius:6px;background:var(--brand-soft);color:var(--brand)}
@@ -394,7 +394,11 @@ def render_question_cards(body_html: str):
             ans_html = "".join(str(n) for n in answer)
             ref_html = ""
             if refs:
-                lis = "".join(f"<li>{str(a)}</li>" for a in refs)
+                def _ext_link(a):
+                    href = html.escape(a.get("href", "#"))
+                    label = html.escape(a.get_text(strip=True))
+                    return f'<li><a href="{href}" target="_blank" rel="noopener noreferrer">{label}</a></li>'
+                lis = "".join(_ext_link(a) for a in refs)
                 ref_html = (f'<details class="qa-references"><summary>小林延伸阅读（{len(refs)} 篇）</summary>'
                             f'<ul>{lis}</ul></details>')
             rel_html = ""
@@ -479,10 +483,21 @@ document.querySelectorAll('.toc a[href^="#"]').forEach(function(a){
 });
 })();</script>"""
     qa_cfg = ('<script>window.__QA=' + json.dumps({"module": "interview-qa-study", "title": BOOK_TITLE}, ensure_ascii=False) + ';</script>')
+    glossary_head = f'<link rel="stylesheet" href="../assets/term-tooltip.css?v={ASSET_VERSION}">'
+    glossary_scripts = (
+        f'<script src="../assets/term-tooltip.js?v={ASSET_VERSION}"></script>'
+        '<script>(function(){function go(){if(!window.GlossaryEngine)return;'
+        'GlossaryEngine.init({root:document.querySelector(".reader-body"),'
+        'glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",'
+        'scopeKey:"interview-qa-study"});}'
+        'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}'
+        'else{go();}})();</script>'
+    )
     return ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">'
             f'<title>{html.escape(title)} · {html.escape(BOOK_TITLE)}</title>'
             f'<link rel="stylesheet" href="../assets/library.css?v={LIBRARY_CSS_VERSION}">'
+            f'{glossary_head}'
             f'{TIER_CSS}{QA_CSS}</head><body><div class="shell chapter-shell site-shell-cols">'
             f'{topbar()}{left}'
             f'<main class="reader" data-page-type="library/chapter"><nav class="breadcrumb" aria-label="章节导航">'
@@ -492,7 +507,7 @@ document.querySelectorAll('.toc a[href^="#"]').forEach(function(a){
             f'<div class="module-meta">{html.escape(BOOK_CATEGORY)} · 第 {idx} / {total} 章 · <span class="muted">仅本人可见</span></div>'
             f'<h1>{html.escape(title)}</h1><div class="reader-grid"><div class="reader-body qa-page" data-mode="read" data-filter="all">{body_html}</div></div>'
             f'<nav class="chapter-nav" aria-label="章节导航">{prev}<a class="nav-toc" href="index.html">目录</a><a class="nav-toc" href="mock.html">模拟</a>{nxt}</nav>'
-            f'</main>{right}</div>{copy_js}{qa_cfg}{QA_JS}</body></html>\n')
+            f'</main>{right}</div>{copy_js}{qa_cfg}{QA_JS}{glossary_scripts}</body></html>\n')
 
 
 def index_page(chapters, version=""):
@@ -743,6 +758,19 @@ def build(source: Path, outdir: Path):
             return match[0]
 
         content_html = re.sub(r'href="#([^"\s]+)"', resolve_fragment, content_html)
+
+        def enrich_related_block(block_match):
+            block = block_match.group(0)
+            def _repl_link(lm):
+                href, text = lm.group(1), html.unescape(lm.group(2)).strip()
+                info = qa_index.get(text)
+                if info and info.get("t"):
+                    full = f"{text} · {info['t']}"
+                    return f'<a href="{href}" title="{html.escape(full)}">{html.escape(full)}</a>'
+                return lm.group(0)
+            return re.sub(r'<a href="([^"]+)">([^<]+)</a>', _repl_link, block)
+
+        content_html = re.sub(r'<div class="qa-related[^"]*">.*?</div>', enrich_related_block, content_html, flags=re.S)
         (outdir / c["href"]).write_text(
             chapter_page(c["index"], len(chapters), c["title"], c["topic"], content_html, toc_html, chapters),
             encoding="utf-8")
