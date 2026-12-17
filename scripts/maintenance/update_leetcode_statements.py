@@ -1,4 +1,4 @@
-"""批量把 Hot 100 题源里的“核心题意”更新为力扣官方中文题面。"""
+"""同步 Hot 100 原始笔记和扩展题源的力扣中文题面及配图。"""
 from __future__ import annotations
 
 import argparse
@@ -8,7 +8,7 @@ import re
 import sys
 import time
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
 
 from bs4 import BeautifulSoup
@@ -16,10 +16,12 @@ from bs4 import BeautifulSoup
 from interview_forge.core.paths import ROOT
 HOT100 = ROOT / "books" / "hot100"
 BUILD_HOT100 = ROOT / "scripts" / "build" / "build_hot100.py"
+EXTENSION_SOURCE = HOT100 / "06-扩展题源"
 ASSET_DIR = ROOT / "assets" / "leetcode"
 LC_IMG_PREFIX = "https://__LC_IMG_ROOT__/"
 
 HEADING_RE = re.compile(r"^\s*### 📝 算法笔记：(\d+)\.")
+EXTENSION_STATEMENT_RE = re.compile(r"(?m)^### 题目与约束[ \t]*\n.*?(?=^### |\Z)", re.S)
 HEADERS = {
     "Content-Type": "application/json",
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
@@ -51,8 +53,9 @@ def fetch_statement(slug: str) -> str:
 
 def download_image(src: str) -> str:
     """下载力扣题面图片到 assets/leetcode/，返回问题页可用的相对路径。"""
+    src = urljoin("https://leetcode.cn/", src) if src else ""
     if not src.startswith(("http://", "https://")):
-        return ""
+        raise ValueError(f"unsupported image URL: {src!r}")
     ext = Path(urlparse(src).path).suffix.lower()
     if ext not in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"}:
         ext = ".png"
@@ -60,13 +63,15 @@ def download_image(src: str) -> str:
     filename = f"lc-{digest}{ext}"
     dest = ASSET_DIR / filename
     if not dest.exists():
-        try:
-            request = Request(src, headers={"User-Agent": HEADERS["User-Agent"]})
-            data = urlopen(request, timeout=30).read()
-            ASSET_DIR.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(data)
-        except Exception:  # noqa: BLE001 - 单张图片失败不影响题面更新
-            return ""
+        request = Request(src, headers={"User-Agent": HEADERS["User-Agent"]})
+        with urlopen(request, timeout=30) as response:
+            if not response.headers.get_content_type().startswith("image/"):
+                raise ValueError(f"expected an image from {src}")
+            data = response.read()
+        if not data:
+            raise ValueError(f"empty image from {src}")
+        ASSET_DIR.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
     return filename
 
 
@@ -98,7 +103,7 @@ def inline_md(node, in_code: bool = False) -> str:
     if node.name == "img":
         alt = (node.get("alt") or "").strip()
         filename = download_image(node.get("src", ""))
-        return f"![{alt}]({LC_IMG_PREFIX}{filename})" if filename else (alt or "")
+        return f"![{alt}]({LC_IMG_PREFIX}{filename})"
     return "".join(inline_md(child, in_code) for child in node.children)
 
 
@@ -123,10 +128,17 @@ def list_md(node) -> str:
 def html_to_md(html: str) -> str:
     soup = BeautifulSoup(html, "html.parser")
     parts: list[str] = []
+    inline_parts: list[str] = []
     for child in soup.children:
-        if getattr(child, "name", None) is None:
+        if getattr(child, "name", None) in (None, "a", "b", "br", "code", "em", "i", "span", "strong", "sub", "sup"):
+            inline_parts.append(inline_md(child))
             continue
-        if child.name in ("p", "div"):
+        if inline_parts:
+            parts.append("".join(inline_parts).strip())
+            inline_parts.clear()
+        if child.name == "div" and "example-block" in child.get("class", []):
+            text = "<br>".join(inline_md(line).strip() for line in child.find_all("p", recursive=False))
+        elif child.name in ("p", "div"):
             text = inline_md(child).strip()
         elif child.name == "pre":
             text = inline_md(child, in_code=True).strip().replace("\n", "<br>")
@@ -140,7 +152,8 @@ def html_to_md(html: str) -> str:
             text = inline_md(child).strip()
         if text:
             parts.append(text)
-    return "\n\n".join(parts).strip()
+    parts.append("".join(inline_parts).strip())
+    return "\n\n".join(part for part in parts if part)
 
 
 def bullet_lines(markdown: str) -> list[str]:
@@ -217,6 +230,26 @@ def update_source_files(statements: dict[int, str]) -> tuple[int, int]:
     return changed_files, changed_sections
 
 
+def update_extension_files(statements: dict[int, str]) -> int:
+    changed = 0
+    for path in sorted(EXTENSION_SOURCE.glob("*.md")):
+        match = re.fullmatch(r"(\d{4,})-.+\.md", path.name)
+        if not match:
+            continue
+        statement = statements.get(int(match.group(1)))
+        if not statement:
+            continue
+        source = path.read_text(encoding="utf-8")
+        replacement = f"### 题目与约束\n\n{statement.strip()}\n\n"
+        updated, count = EXTENSION_STATEMENT_RE.subn(lambda _: replacement, source, count=1)
+        if not count:
+            raise ValueError(f"missing 题目与约束 heading: {path}")
+        if updated != source:
+            path.write_text(updated, encoding="utf-8")
+            changed += 1
+    return changed
+
+
 def update_hardcoded_226(statement: str) -> bool:
     text = BUILD_HOT100.read_text(encoding="utf-8")
     pattern = re.compile(r"(### 题目与约束\n\n).*?(?=\n### 思路推导)", re.S)
@@ -231,11 +264,17 @@ def main() -> None:
     from scripts.build.build_hot100 import LEETCODE_SLUGS
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--limit", type=int, default=None)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--limit", type=int)
+    selection.add_argument("--ids", type=int, nargs="+", metavar="ID")
     args = parser.parse_args()
+    unknown = set(args.ids or ()) - LEETCODE_SLUGS.keys()
+    if unknown:
+        parser.error(f"no LeetCode slug for IDs: {', '.join(map(str, sorted(unknown)))}")
+    targets = [(pid, LEETCODE_SLUGS[pid]) for pid in dict.fromkeys(args.ids or LEETCODE_SLUGS)]
 
     statements: dict[int, str] = {}
-    for index, (pid, slug) in enumerate(LEETCODE_SLUGS.items(), 1):
+    for index, (pid, slug) in enumerate(targets, 1):
         if args.limit and index > args.limit:
             break
         try:
@@ -249,12 +288,12 @@ def main() -> None:
             print(f"[fetch] FAIL {pid} {slug}: {exc}", file=sys.stderr, flush=True)
         time.sleep(0.2)
 
-    if not statements:
-        print("no statements fetched", file=sys.stderr)
-        return
+    if not statements or (args.ids and len(statements) != len(targets)):
+        raise SystemExit("statement sync failed")
 
     files, sections = update_source_files(statements)
     print(f"source files changed: {files}; sections changed: {sections}")
+    print(f"extension files changed: {update_extension_files(statements)}")
 
     if 226 in statements:
         print("hardcoded 226 updated:", update_hardcoded_226(statements[226]))

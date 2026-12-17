@@ -224,6 +224,8 @@ python .\tools\check_hot100.py
 
 正文从 `### 题目与约束` 开始，不写一级标题、顶部元数据表、“核心不变量”和底部按钮导航；这些内容由生成器根据 `PROBLEM_TSV` 自动补齐。
 
+登记力扣 slug 后，可在仓库根目录运行 `python -m scripts.maintenance.update_leetcode_statements --ids 165` 同步中文题面、公开示例、约束和配图。可在 `--ids` 后一次传入多个题号。脚本更新题源的题面小节，将配图保存到 `assets/leetcode/`，随后按第五步重建题页。
+
 正文至少应包含：
 
 1. `### 题目与约束`

@@ -299,10 +299,10 @@ PROBLEMS = [
     "title": "反转链表 II",
     "category": "链表",
     "folder": "07-链表",
-    "method": "虚拟头节点 + 区间头插法",
+    "method": "虚拟头节点 + 迭代反转区间",
     "time": "O(n)",
     "space": "O(1)",
-    "invariant": "pre 始终固定在 left 的前驱，cur 固定在反转区原首节点，每轮把 cur.next 头插到 pre 之后",
+    "invariant": "p0 固定在区间前驱，pre 指向已反转部分的头，cur 指向下一个待处理节点",
     "difficulty": "中等"
   },
   {

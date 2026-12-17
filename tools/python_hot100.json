@@ -6987,15 +6987,23 @@
           "name": "常规合并",
           "kind": "mutate",
           "call": "Solution().merge",
-          "args": "[1,2,3,0,0,0], 3, [2,5,6], 3",
-          "expected": "[1,2,2,3,5,6]"
+          "args": "nums1, 3, [2,5,6], 3",
+          "expected": "[1,2,2,3,5,6]",
+          "bindings": {
+            "nums1": "[1,2,3,0,0,0]"
+          },
+          "observe": "nums1"
         },
         {
           "name": "nums1为空",
           "kind": "mutate",
           "call": "Solution().merge",
-          "args": "[0], 0, [1], 1",
-          "expected": "[1]"
+          "args": "nums1, 0, [1], 1",
+          "expected": "[1]",
+          "bindings": {
+            "nums1": "[0]"
+          },
+          "observe": "nums1"
         }
       ],
       "teaching_markdown": "### 核心思路\n\n正向合并需要额外 O(m) 空间备份 nums1；利用 nums1 尾部已有 n 个空位的特点，改为**从后往前比较**：\n\n1. 令 `p1 = m - 1`、`p2 = n - 1`、`tail = m + n - 1`。\n2. 每轮比较 `nums1[p1]` 与 `nums2[p2]`，将较大者写入 `nums1[tail]` 并左移对应指针。\n3. 当 `p2 < 0` 时循环结束（`nums1` 剩余前缀本来就在正确位置）；若 `p1 < 0` 而 `p2 >= 0`，继续把 `nums2` 剩余元素拷贝到 `nums1` 前部。",
@@ -7039,6 +7047,13 @@
       "code": "class Solution:\n    def compareVersion(self, version1: str, version2: str) -> int:\n        m = len(version1)\n        n = len(version2)\n        i = 0\n        j = 0\n        while i < m or j < n:\n            x = 0\n            while i < m and version1[i] != \".\":\n                x = x * 10 + int(version1[i])\n                i += 1\n            i += 1\n            y = 0\n            while j < n and version2[j] != \".\":\n                y = y * 10 + int(version2[j])\n                j += 1\n            j += 1\n            if x != y:\n                return 1 if x > y else -1\n        return 0\n",
       "tests": [
         {
+          "name": "逐段按数值比较",
+          "kind": "method",
+          "call": "Solution().compareVersion",
+          "args": "\"1.2\", \"1.10\"",
+          "expected": "-1"
+        },
+        {
           "name": "忽略前导零",
           "kind": "method",
           "call": "Solution().compareVersion",
@@ -7049,7 +7064,7 @@
           "name": "末尾补零相等",
           "kind": "method",
           "call": "Solution().compareVersion",
-          "args": "\"1.0\", \"1.0.0\"",
+          "args": "\"1.0\", \"1.0.0.0\"",
           "expected": "0"
         }
       ],
@@ -7118,22 +7133,22 @@
     },
     "92": {
       "title": "反转链表 II",
-      "method": "虚拟头节点 + 区间头插法",
+      "method": "虚拟头节点 + 迭代反转区间",
       "time": "O(n)",
       "space": "O(1)",
-      "invariant": "pre 始终固定在 left 的前驱，cur 固定在反转区原首节点，每轮把 cur.next 头插到 pre 之后",
-      "why_this_approach": "使用虚拟头节点统一处理 `left == 1` 的边界，采用一次遍历的**穿针引线头插法**：",
+      "invariant": "p0 固定在区间前驱，pre 指向已反转部分的头，cur 指向下一个待处理节点",
+      "why_this_approach": "用虚拟头节点定位区间前驱，再用反转整条链表的迭代写法处理指定数量的节点。",
       "derivation": [
-        "使用虚拟头节点统一处理 `left == 1` 的边界，采用一次遍历的**穿针引线头插法**：",
-        "1. `pre` 从 `dummy` 前进 `left - 1` 步，停在反转区间前驱；`cur = pre.next`。",
-        "2. 循环 `right - left` 次：摘下 `nxt = cur.next`，将 `cur.next` 指向 `nxt.next`，再把 `nxt` 插到 `pre` 与 `pre.next` 之间。",
-        "3. 整个过程 `pre` 和 `cur` 指针本身不移动，自然完成局部反转与前后重连。"
+        "用虚拟头节点定位区间前驱，再用反转整条链表的迭代写法处理指定数量的节点。",
+        "1. 从 `dummy` 走 `left - 1` 步，把区间前驱记为 `p0`。初始化 `pre = None`，`cur = p0.next`。",
+        "2. 处理 `right - left + 1` 个节点。每轮先保存 `nxt = cur.next`，再让 `cur.next` 指向 `pre`，最后推进 `pre` 和 `cur`。",
+        "3. `p0.next` 仍指向原区间首节点，它已成为区间尾部。先让它接到 `cur`，再让 `p0.next` 指向反转后的区间首节点 `pre`。"
       ],
       "api_hints": [
         {
           "symbol": "range",
-          "syntax": "for _ in range(right - left)",
-          "use": "精确执行 right-left 次头插操作"
+          "syntax": "range(right - left + 1)",
+          "use": "处理闭区间内的全部节点"
         },
         {
           "symbol": "ListNode",
@@ -7142,29 +7157,48 @@
         }
       ],
       "pitfalls": [
-        "头插时 `nxt.next` 必须指向 `pre.next` 而不是 `cur`，否则第二轮开始会断链。",
-        "不要忘记 `left == 1` 时头节点会变化，必须返回 `dummy.next`。"
+        "改写 next 之前先保存原后继。",
+        "先用 p0.next 接回区间尾部，再更新 p0.next。",
+        "从链表头开始反转时，通过 dummy.next 取得新的头节点。"
       ],
-      "complexity_reason": "时间复杂度 O(n)，空间复杂度 O(1)；核心围绕「虚拟头节点 + 区间头插法」避免冗余扫描。",
-      "code": "from typing import Optional\n\n\nclass Solution:\n    def reverseBetween(\n        self, head: Optional[ListNode], left: int, right: int\n    ) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        pre = dummy\n        for _ in range(left - 1):\n            pre = pre.next\n        cur = pre.next\n        for _ in range(right - left):\n            nxt = cur.next\n            cur.next = nxt.next\n            nxt.next = pre.next\n            pre.next = nxt\n        return dummy.next\n",
+      "complexity_reason": "最多扫描到第 right 个节点，最坏时间 O(n)，额外空间 O(1)。",
+      "code": "from typing import Optional\n\n\nclass Solution:\n    def reverseBetween(\n        self, head: Optional[ListNode], left: int, right: int\n    ) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        p0 = dummy\n        for _ in range(left - 1):\n            p0 = p0.next\n\n        pre = None\n        cur = p0.next\n        for _ in range(right - left + 1):\n            nxt = cur.next\n            cur.next = pre\n            pre = cur\n            cur = nxt\n\n        p0.next.next = cur\n        p0.next = pre\n        return dummy.next\n",
       "tests": [
         {
           "name": "中段反转",
           "kind": "method",
           "call": "Solution().reverseBetween",
-          "args": "build_list([1,2,3,4,5]), 2, 4",
-          "expected": "[1,4,3,2,5]"
+          "args": "ListNode.from_list([1,2,3,4,5]), 2, 4",
+          "expected": "[1,4,3,2,5]",
+          "compare": "linked_values"
         },
         {
           "name": "单节点不变",
           "kind": "method",
           "call": "Solution().reverseBetween",
-          "args": "build_list([5]), 1, 1",
-          "expected": "[5]"
+          "args": "ListNode.from_list([5]), 1, 1",
+          "expected": "[5]",
+          "compare": "linked_values"
+        },
+        {
+          "name": "从头反转并接回后缀",
+          "kind": "method",
+          "call": "Solution().reverseBetween",
+          "args": "ListNode.from_list([1,2,3,4]), 1, 3",
+          "expected": "[3,2,1,4]",
+          "compare": "linked_values"
+        },
+        {
+          "name": "反转整条链表",
+          "kind": "method",
+          "call": "Solution().reverseBetween",
+          "args": "ListNode.from_list([1,2,3]), 1, 3",
+          "expected": "[3,2,1]",
+          "compare": "linked_values"
         }
       ],
-      "teaching_markdown": "### 核心思路\n\n使用虚拟头节点统一处理 `left == 1` 的边界，采用一次遍历的**穿针引线头插法**：\n\n1. `pre` 从 `dummy` 前进 `left - 1` 步，停在反转区间前驱；`cur = pre.next`。\n2. 循环 `right - left` 次：摘下 `nxt = cur.next`，将 `cur.next` 指向 `nxt.next`，再把 `nxt` 插到 `pre` 与 `pre.next` 之间。\n3. 整个过程 `pre` 和 `cur` 指针本身不移动，自然完成局部反转与前后重连。",
-      "explanation_markdown": "本题围绕「虚拟头节点 + 区间头插法」展开，核心不变量为：pre 始终固定在 left 的前驱，cur 固定在反转区原首节点，每轮把 cur.next 头插到 pre 之后。写出主循环后务必核对边界与异常输入。",
+      "teaching_markdown": "### 核心思路\n\n用虚拟头节点定位区间前驱，再用反转整条链表的迭代写法处理指定数量的节点。\n\n1. 从 `dummy` 走 `left - 1` 步，把区间前驱记为 `p0`。初始化 `pre = None`，`cur = p0.next`。\n2. 处理 `right - left + 1` 个节点。每轮先保存 `nxt = cur.next`，再让 `cur.next` 指向 `pre`，最后推进 `pre` 和 `cur`。\n3. `p0.next` 仍指向原区间首节点，它已成为区间尾部。先让它接到 `cur`，再让 `p0.next` 指向反转后的区间首节点 `pre`。",
+      "explanation_markdown": "反转结束时，`pre` 是新区间头，`cur` 是区间后继。区间到达链表尾部时，`cur` 为 `None`，重连顺序相同。",
       "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
       "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
       "revision_notes": [
@@ -7207,15 +7241,25 @@
           "name": "奇数长度",
           "kind": "mutate",
           "call": "Solution().reorderList",
-          "args": "build_list([1,2,3,4,5])",
-          "expected": "[1,5,2,4,3]"
+          "args": "head",
+          "expected": "[1,5,2,4,3]",
+          "bindings": {
+            "head": "ListNode.from_list([1,2,3,4,5])"
+          },
+          "observe": "head",
+          "compare": "linked_values"
         },
         {
           "name": "偶数长度",
           "kind": "mutate",
           "call": "Solution().reorderList",
-          "args": "build_list([1,2,3,4])",
-          "expected": "[1,4,2,3]"
+          "args": "head",
+          "expected": "[1,4,2,3]",
+          "bindings": {
+            "head": "ListNode.from_list([1,2,3,4])"
+          },
+          "observe": "head",
+          "compare": "linked_values"
         }
       ],
       "teaching_markdown": "### 核心思路\n\n组合三个经典链表原子操作，实现 `O(1)` 额外空间重排：\n\n1. **快慢指针找中点**：`slow` 最终停在前半段末尾，令 `second = slow.next` 并**显式断开 `slow.next = None`**。\n2. **反转后半段**：用三指针迭代将 `second` 反转得到 `prev`。\n3. **交错合并**：分别用 `p1 = head`、`p2 = prev`，每轮先保存 `t1 = p1.next`、`t2 = p2.next`，再连 `p1.next = p2`、`p2.next = t1`，同步推进。",
@@ -7262,15 +7306,17 @@
           "name": "常规去重",
           "kind": "method",
           "call": "Solution().deleteDuplicates",
-          "args": "build_list([1,1,2,3,3])",
-          "expected": "[1,2,3]"
+          "args": "ListNode.from_list([1,1,2,3,3])",
+          "expected": "[1,2,3]",
+          "compare": "linked_values"
         },
         {
           "name": "全部相同",
           "kind": "method",
           "call": "Solution().deleteDuplicates",
-          "args": "build_list([1,1,1])",
-          "expected": "[1]"
+          "args": "ListNode.from_list([1,1,1])",
+          "expected": "[1]",
+          "compare": "linked_values"
         }
       ],
       "teaching_markdown": "### 核心思路\n\n因为链表已排序，相同元素必定相邻：\n\n1. 指针 `cur` 从 `head` 出发，只要 `cur` 和 `cur.next` 都不为空：\n2. 若 `cur.val == cur.next.val`，执行 `cur.next = cur.next.next`（**不移动 `cur`**，继续检查新的后继）；\n3. 否则 `cur = cur.next`。",
@@ -7317,15 +7363,17 @@
           "name": "中段多组重复",
           "kind": "method",
           "call": "Solution().deleteDuplicates",
-          "args": "build_list([1,2,3,3,4,4,5])",
-          "expected": "[1,2,5]"
+          "args": "ListNode.from_list([1,2,3,3,4,4,5])",
+          "expected": "[1,2,5]",
+          "compare": "linked_values"
         },
         {
           "name": "头部全重复",
           "kind": "method",
           "call": "Solution().deleteDuplicates",
-          "args": "build_list([1,1,1,2,3])",
-          "expected": "[2,3]"
+          "args": "ListNode.from_list([1,1,1,2,3])",
+          "expected": "[2,3]",
+          "compare": "linked_values"
         }
       ],
       "teaching_markdown": "### 核心思路\n\n因为头节点本身也可能重复而被删除，必须引入虚拟头节点 `dummy`：\n\n1. `cur = dummy`，只要 `cur.next` 和 `cur.next.next` 存在：\n2. 若两者值相等（记为 `dup`），内层循环不断 `cur.next = cur.next.next` 直到后继为空或值不等于 `dup`（**`cur` 保持不动**，因为新的 `cur.next` 可能仍是另一段重复值）。\n3. 否则 `cur.next` 确定唯一，安全推进 `cur = cur.next`。",
@@ -7503,7 +7551,7 @@
           "name": "标准三层树",
           "kind": "method",
           "call": "Solution().zigzagLevelOrder",
-          "args": "build_tree([3,9,20,None,None,15,7])",
+          "args": "TreeNode.from_level([3,9,20,None,None,15,7])",
           "expected": "[[3],[20,9],[15,7]]"
         },
         {
