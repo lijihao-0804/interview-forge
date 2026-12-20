@@ -126,42 +126,45 @@ class MultiHeadAttention {
 
 ```python
 import math
-from typing import List
-
 
 class Solution:
-    def multiHeadAttention(
-        self,
-        Q: List[List[float]],
-        K: List[List[float]],
-        V: List[List[float]],
-        num_heads: int,
-        causal_mask: bool = False,
-    ) -> List[List[float]]:
-        seq_len = len(Q)
-        d_model = len(Q[0])
-        d_k = d_model // num_heads
-        scale = 1.0 / math.sqrt(d_k)
-        out = [[0.0] * d_model for _ in range(seq_len)]
+    def multiHeadAttention(self, Q, K, V, num_heads, causal_mask=False):
+        n, d = len(Q), len(Q[0])
+        dk = d // num_heads
+        scale = 1 / math.sqrt(dk)
+        ans = [[] for _ in range(n)]
+
+        def softmax(scores):
+            m = max(scores)
+            exps = [math.exp(s - m) for s in scores]
+            total = sum(exps)
+            return [e / total for e in exps]
 
         for h in range(num_heads):
-            offset = h * d_k
-            for i in range(seq_len):
-                scores = []
-                for j in range(seq_len):
-                    if causal_mask and j > i:
-                        scores.append(-1e9)
-                    else:
-                        dot = sum(Q[i][offset + k] * K[j][offset + k] for k in range(d_k))
-                        scores.append(dot * scale)
-                max_s = max(scores)
-                exps = [math.exp(s - max_s) for s in scores]
-                total = sum(exps)
-                for j in range(seq_len):
-                    w = exps[j] / total
-                    for k in range(d_k):
-                        out[i][offset + k] += w * V[j][offset + k]
-        return out
+            start, end = h * dk, (h + 1) * dk
+
+            q = [row[start:end] for row in Q]
+            k = [row[start:end] for row in K]
+            v = [row[start:end] for row in V]
+
+            for i in range(n):
+                scores = [
+                    sum(a * b for a, b in zip(q[i], k[j])) * scale
+                    if not causal_mask or j <= i
+                    else float("-inf")
+                    for j in range(n)
+                ]
+
+                weights = softmax(scores)
+
+                output = [
+                    sum(weights[j] * v[j][t] for j in range(n))
+                    for t in range(dk)
+                ]
+
+                ans[i].extend(output)
+
+        return ans
 ```
 
 本题围绕「QKV投影 + 多头拆分 + 缩放点积注意力」展开，核心不变量为：先按 (B, L, H, d_k) 拆头再转置为 (B, H, L, d_k)，缩放因子 1/sqrt(d_k) 稳定方差。写出主循环后务必核对边界与异常输入。

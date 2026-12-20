@@ -7844,7 +7844,7 @@
         "缩放因子必须除以 `sqrt(d_k)`（单头维度），不是 `sqrt(d_model)`；掩码必须在 Softmax 之前施加。"
       ],
       "complexity_reason": "时间复杂度 O(L²·D)，空间复杂度 O(H·L²)；核心围绕「QKV投影 + 多头拆分 + 缩放点积注意力」避免冗余扫描。",
-      "code": "import math\nfrom typing import List\n\n\nclass Solution:\n    def multiHeadAttention(\n        self,\n        Q: List[List[float]],\n        K: List[List[float]],\n        V: List[List[float]],\n        num_heads: int,\n        causal_mask: bool = False,\n    ) -> List[List[float]]:\n        seq_len = len(Q)\n        d_model = len(Q[0])\n        d_k = d_model // num_heads\n        scale = 1.0 / math.sqrt(d_k)\n        out = [[0.0] * d_model for _ in range(seq_len)]\n\n        for h in range(num_heads):\n            offset = h * d_k\n            for i in range(seq_len):\n                scores = []\n                for j in range(seq_len):\n                    if causal_mask and j > i:\n                        scores.append(-1e9)\n                    else:\n                        dot = sum(Q[i][offset + k] * K[j][offset + k] for k in range(d_k))\n                        scores.append(dot * scale)\n                max_s = max(scores)\n                exps = [math.exp(s - max_s) for s in scores]\n                total = sum(exps)\n                for j in range(seq_len):\n                    w = exps[j] / total\n                    for k in range(d_k):\n                        out[i][offset + k] += w * V[j][offset + k]\n        return out\n",
+      "code": "import math\n\nclass Solution:\n    def multiHeadAttention(self, Q, K, V, num_heads, causal_mask=False):\n        n, d = len(Q), len(Q[0])\n        dk = d // num_heads\n        scale = 1 / math.sqrt(dk)\n        ans = [[] for _ in range(n)]\n\n        def softmax(scores):\n            m = max(scores)\n            exps = [math.exp(s - m) for s in scores]\n            total = sum(exps)\n            return [e / total for e in exps]\n\n        for h in range(num_heads):\n            start, end = h * dk, (h + 1) * dk\n\n            q = [row[start:end] for row in Q]\n            k = [row[start:end] for row in K]\n            v = [row[start:end] for row in V]\n\n            for i in range(n):\n                scores = [\n                    sum(a * b for a, b in zip(q[i], k[j])) * scale\n                    if not causal_mask or j <= i\n                    else float(\"-inf\")\n                    for j in range(n)\n                ]\n\n                weights = softmax(scores)\n\n                output = [\n                    sum(weights[j] * v[j][t] for j in range(n))\n                    for t in range(dk)\n                ]\n\n                ans[i].extend(output)\n\n        return ans",
       "tests": [
         {
           "name": "单步注意力",
@@ -7866,7 +7866,8 @@
       "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
       "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
       "revision_notes": [
-        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。",
+        "2026-12-20 按反馈 #80 直接替换为更易读的 multiHeadAttention 版本。"
       ]
     },
     "9003": {
