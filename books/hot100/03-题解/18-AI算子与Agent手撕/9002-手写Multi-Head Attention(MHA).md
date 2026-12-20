@@ -112,6 +112,7 @@ class MultiHeadAttention {
 ### 核心思路
 
 面试写代码前先 30 秒口述维度链路：
+
 1. **线性映射**：输入 $X \in \mathbb{R}^{L \times D}$ 经 $W_Q, W_K, W_V$ 映射为 $Q, K, V \in \mathbb{R}^{L \times D}$。
 2. **多头拆分**：把 $D$ 拆为 $H \times d_k$，每个头独立拿到 $(L, d_k)$。
 3. **缩放点积**：对每个头计算 $S = \frac{QK^\top}{\sqrt{d_k}} \in \mathbb{R}^{L \times L}$；若有因果掩码，将上三角（未来位置）置为 `-1e9`（或 `-inf`），再按最后一维做数值稳定 Softmax 得注意力权重 $A$。

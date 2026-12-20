@@ -6,17 +6,19 @@ import base64
 import binascii
 import html
 import json
+import os
 import re
 import sqlite3
 import threading
 import time
 from contextlib import closing
 from pathlib import Path
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 from interview_forge.core.paths import ROOT
 from interview_forge.core.roles import effective_role
 from interview_forge.core.web_access import canonical_url_path, is_sensitive_path, target_relative_path
+from interview_forge.services.private_archive_store import private_directory
 
 
 _FEEDBACK_ATTEMPTS: dict[str, list[float]] = {}
@@ -53,8 +55,8 @@ def submit_feedback(content: str, contact: str, page: str, user_agent: str, user
                     *, user_id: int | None = None, image_ids: list[int] | None = None) -> dict[str, object]:
     runtime = server_runtime
     content = content.strip()
-    if not (1 <= len(content) <= 2000):
-        raise ValueError("反馈内容需为 1~2000 字")
+    if not (1 <= len(content) <= 8000):
+        raise ValueError("反馈内容需为 1~8000 字")
     if len(contact) > 120 or len(page) > 500:
         raise ValueError("联系方式或页面地址过长")
     ids: list[int] = []
@@ -130,20 +132,37 @@ def _feedback_page_title(path: str, *, private_reader: bool) -> str:
         return "AgentHub 教学档案"
     if not path.endswith(".html") or path.startswith("/api/"):
         return ""
-    project_book = private_reader and re.fullmatch(
-        r"/library/(?:development-history/(?:index|chapters/[a-z0-9-]+)|"
-        r"voltedu-study/(?:index|(?:story|claims|interview|notes)/[a-z0-9-]+)|"
-        r"agenthub-study/(?:index|chapter-\d{2}))\.html", path
-    )
-    if is_sensitive_path(path) and not project_book:
-        return ""
-    if target_relative_path(ROOT, path) != path:
-        return ""
-    try:
-        with (ROOT / path.lstrip("/")).open("rb") as stream:
-            head = stream.read(16384).decode("utf-8", errors="replace")
-    except (OSError, ValueError):
-        return ""
+    qa_match = re.fullmatch(r"/library/interview-qa-study/(index|mock|chapter-\d{2})\.html", path)
+    if qa_match:
+        if not private_reader:
+            return ""
+        raw_dir = os.environ.get("INTERVIEW_FORGE_INTERVIEW_QA_DIR", "").strip()
+        if not raw_dir:
+            return ""
+        try:
+            qa_dir = private_directory(raw_dir)
+            rel = f"{qa_match[1]}.html"
+            target = qa_dir / rel
+            if not target.is_file() or not target.resolve().is_relative_to(qa_dir.resolve()):
+                return ""
+            head = target.read_bytes()[:16384].decode("utf-8", errors="replace")
+        except (OSError, ValueError):
+            return ""
+    else:
+        project_book = private_reader and re.fullmatch(
+            r"/library/(?:development-history/(?:index|chapters/[a-z0-9-]+)|"
+            r"voltedu-study/(?:index|(?:story|claims|interview|notes)/[a-z0-9-]+)|"
+            r"agenthub-study/(?:index|chapter-\d{2}))\.html", path
+        )
+        if is_sensitive_path(path) and not project_book:
+            return ""
+        if target_relative_path(ROOT, path) != path:
+            return ""
+        try:
+            with (ROOT / path.lstrip("/")).open("rb") as stream:
+                head = stream.read(16384).decode("utf-8", errors="replace")
+        except (OSError, ValueError):
+            return ""
     title = re.search(r"<title\b[^>]*>(.*?)</title>", head, re.I | re.S)
     if not title:
         return ""
@@ -182,12 +201,16 @@ def list_feedback(status: str = "", *, viewer=None) -> list[dict[str, object]]:
     agenthub_chapters = None
     private_reader = effective_role(viewer) == "super_admin"
     for item in items:
-        page = item["page"]
+        page = item["page"] or ""
         path = None
-        if page.startswith("/") and not page.startswith("//") and "\\" not in page:
+        if page.startswith(("http://", "https://")):
+            raw_path = urlsplit(page).path
+            if raw_path.startswith("/") and not raw_path.startswith("//") and "\\" not in raw_path:
+                path = canonical_url_path(raw_path)
+        elif page.startswith("/") and not page.startswith("//") and "\\" not in page:
             path = canonical_url_path(page.partition("#")[0].partition("?")[0])
-            if path == "/":
-                path = "/cockpit.html"
+        if path == "/":
+            path = "/cockpit.html"
         if path and path not in titles:
             titles[path] = _feedback_page_title(path, private_reader=private_reader)
         item["page_title"] = titles.get(path, "")

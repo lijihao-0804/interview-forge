@@ -1118,7 +1118,7 @@ def render_topics() -> None:
         python_links: dict[int, str] = {}
         # 练习顺序表行：序号 / 题名链接（相对 02-专题 目录指向 03-题解）/ 难度 / 主方法 / 时间·空间。
         for order, problem in enumerate(grouped[category], start=1):
-            href = f"../03-题解/{folder}/{problem_filename(problem)}"
+            href = f"../03-题解/{folder}/{problem_filename(problem)}".replace("(", "%28").replace(")", "%29")
             python_links[int(problem["id"])] = href
             rows.append(f"| {order} | [{problem['id']}. {problem['title']}]({href}) | {problem['difficulty']} | {problem['method']} | {problem['time']} / {problem['space']} |")
         # 把“下笔顺序”规则列表按 1. 2. 3. 编号渲染成多行文本。
@@ -1503,7 +1503,8 @@ def render_overview_files() -> None:
         checklist.append(f"## {category}")
         checklist.append("")
         for p in grouped[category]:
-            checklist.append(f"- [ ] [{p['id']}. {p['title']}](../03-题解/{folder}/{problem_filename(p)}) — {p['method']}；记忆锚点：{p['invariant']}")
+            hp = f"../03-题解/{folder}/{problem_filename(p)}".replace("(", "%28").replace(")", "%29")
+            checklist.append(f"- [ ] [{p['id']}. {p['title']}]({hp}) — {p['method']}；记忆锚点：{p['invariant']}")
         checklist.append("")
     # 03 复习清单：文件路径 00-总览/03-复习清单.md，行尾追加复习日期用于错题回收。
     write(ROOT / "books" / "hot100" / "00-总览" / "03-复习清单.md", "\n".join(checklist))

@@ -16,7 +16,7 @@ from bs4.element import NavigableString
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from scripts.build.build_library import render_markdown, LIBRARY_CSS_VERSION, ASSET_VERSION  # noqa: E402
+from scripts.build.build_library import render_markdown, LIBRARY_CSS_VERSION, ASSET_VERSION, LIBRARY_MERMAID_VERSION  # noqa: E402
 
 BOOK_TITLE = "智能体开发与 AI 后端 结构化面试知识库"
 BOOK_CATEGORY = "项目学习笔记"
@@ -493,6 +493,8 @@ document.querySelectorAll('.toc a[href^="#"]').forEach(function(a){
         'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}'
         'else{go();}})();</script>'
     )
+    diagram_scripts = (f'<script src="../assets/mermaid-11.16.1.min.js?v={LIBRARY_MERMAID_VERSION}"></script>'
+                       f'<script src="../assets/library-mermaid.js?v={LIBRARY_MERMAID_VERSION}"></script>') if 'class="mermaid-diagram"' in body_html else ''
     return ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">'
             f'<title>{html.escape(title)} · {html.escape(BOOK_TITLE)}</title>'
@@ -507,7 +509,7 @@ document.querySelectorAll('.toc a[href^="#"]').forEach(function(a){
             f'<div class="module-meta">{html.escape(BOOK_CATEGORY)} · 第 {idx} / {total} 章 · <span class="muted">仅本人可见</span></div>'
             f'<h1>{html.escape(title)}</h1><div class="reader-grid"><div class="reader-body qa-page" data-mode="read" data-filter="all">{body_html}</div></div>'
             f'<nav class="chapter-nav" aria-label="章节导航">{prev}<a class="nav-toc" href="index.html">目录</a><a class="nav-toc" href="mock.html">模拟</a>{nxt}</nav>'
-            f'</main>{right}</div>{copy_js}{qa_cfg}{QA_JS}{glossary_scripts}</body></html>\n')
+            f'</main>{right}</div>{copy_js}{qa_cfg}{QA_JS}{glossary_scripts}{diagram_scripts}</body></html>\n')
 
 
 def index_page(chapters, version=""):

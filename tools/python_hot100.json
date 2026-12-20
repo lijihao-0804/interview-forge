@@ -2394,8 +2394,10 @@
       "revision_notes": [
         "优先沿用旧 Python 的单个自环虚拟节点，而不是当前双哨兵结构。",
         "保留旧 Java 的哈希定位加双向链表分工和标准操作序列。",
-        "LRU 所需内部 _Node 保留定义，判题提供的外部链表节点定义不重复。"
-      ]
+        "LRU 所需内部 _Node 保留定义，判题提供的外部链表节点定义不重复。",
+        "2026-12-20 按线上反馈补充带 TTL 的 LRUCache 扩展解法。"
+      ],
+      "alternative_markdown": "### TTL 过期扩展（面试追问）\n\n> 如果要求每个 key 带过期时间（TTL）：在哈希表 + 双向链表的基础上给每个节点增加 `expire` 字段（用 `time.monotonic()` 的绝对时间）。`get` 时若 `time.monotonic() >= node.expire` 就删除节点并返回 `-1`；`put(key, value, ttl)` 时写入新的过期时间，`ttl <= 0` 表示立即失效。\n\n```python\nimport time\n\n\nclass Node:\n    def __init__(self, key=0, value=0, expire=0):\n        self.key = key\n        self.value = value\n        self.expire = expire\n        self.prev = None\n        self.next = None\n\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.nodes = {}\n\n        self.dummy = Node()\n        self.dummy.prev = self.dummy.next = self.dummy\n\n    # 从链表中移除节点\n    def _remove(self, node):\n        node.prev.next = node.next\n        node.next.prev = node.prev\n\n    # 插入链表头部\n    def _push_front(self, node):\n        node.prev = self.dummy\n        node.next = self.dummy.next\n        node.prev.next = node\n        node.next.prev = node\n\n    # 同时从哈希表和链表删除\n    def _delete(self, node):\n        self._remove(node)\n        del self.nodes[node.key]\n\n    def get(self, key: int) -> int:\n        node = self.nodes.get(key)\n\n        if node is None:\n            return -1\n\n        # TTL：过期则删除\n        if time.monotonic() >= node.expire:\n            self._delete(node)\n            return -1\n\n        # LRU：移动到头部\n        self._remove(node)\n        self._push_front(node)\n\n        return node.value\n\n    def put(self, key: int, value: int, ttl: float):\n        if self.capacity <= 0:\n            return\n\n        node = self.nodes.get(key)\n\n        # TTL 非正数，立即失效\n        if ttl <= 0:\n            if node is not None:\n                self._delete(node)\n            return\n\n        expire = time.monotonic() + ttl\n\n        # 已存在：更新值和过期时间\n        if node is not None:\n            node.value = value\n            node.expire = expire\n\n            self._remove(node)\n            self._push_front(node)\n            return\n\n        # 不存在：创建新节点\n        node = Node(key, value, expire)\n        self.nodes[key] = node\n        self._push_front(node)\n\n        # 超出容量，删除尾部节点\n        if len(self.nodes) > self.capacity:\n            self._delete(self.dummy.prev)\n```\n\n要点：TTL 采用惰性过期，只在 `get` 命中或删除操作时检查；过期时间统一用单调时钟（`time.monotonic()`），不能用 `time.time()`，避免系统时间回拨；`put` 的 `ttl` 需显式传入（可给默认值）。"
     },
     "94": {
       "title": "二叉树的中序遍历",
@@ -7859,7 +7861,7 @@
           "expected": "[[5.0, 0.0], [1.3447071068489755, 6.579527207701844]]"
         }
       ],
-      "teaching_markdown": "### 核心思路\n\n面试写代码前先 30 秒口述维度链路：\n1. **线性映射**：输入 $X \\in \\mathbb{R}^{L \\times D}$ 经 $W_Q, W_K, W_V$ 映射为 $Q, K, V \\in \\mathbb{R}^{L \\times D}$。\n2. **多头拆分**：把 $D$ 拆为 $H \\times d_k$，每个头独立拿到 $(L, d_k)$。\n3. **缩放点积**：对每个头计算 $S = \\frac{QK^\\top}{\\sqrt{d_k}} \\in \\mathbb{R}^{L \\times L}$；若有因果掩码，将上三角（未来位置）置为 `-1e9`（或 `-inf`），再按最后一维做数值稳定 Softmax 得注意力权重 $A$。\n4. **加权拼接与输出投影**：计算 $A V \\in \\mathbb{R}^{L \\times d_k}$，沿特征维拼接所有头还原为 $(L, D)$，最后乘 $W_O$ 输出。",
+      "teaching_markdown": "### 核心思路\n\n面试写代码前先 30 秒口述维度链路：\n\n1. **线性映射**：输入 $X \\in \\mathbb{R}^{L \\times D}$ 经 $W_Q, W_K, W_V$ 映射为 $Q, K, V \\in \\mathbb{R}^{L \\times D}$。\n2. **多头拆分**：把 $D$ 拆为 $H \\times d_k$，每个头独立拿到 $(L, d_k)$。\n3. **缩放点积**：对每个头计算 $S = \\frac{QK^\\top}{\\sqrt{d_k}} \\in \\mathbb{R}^{L \\times L}$；若有因果掩码，将上三角（未来位置）置为 `-1e9`（或 `-inf`），再按最后一维做数值稳定 Softmax 得注意力权重 $A$。\n4. **加权拼接与输出投影**：计算 $A V \\in \\mathbb{R}^{L \\times d_k}$，沿特征维拼接所有头还原为 $(L, D)$，最后乘 $W_O$ 输出。",
       "explanation_markdown": "本题围绕「QKV投影 + 多头拆分 + 缩放点积注意力」展开，核心不变量为：先按 (B, L, H, d_k) 拆头再转置为 (B, H, L, d_k)，缩放因子 1/sqrt(d_k) 稳定方差。写出主循环后务必核对边界与异常输入。",
       "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
       "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
@@ -8098,7 +8100,7 @@
     },
     "9006": {
       "title": "带TTL过期的线程安全LRU缓存",
-      "method": "有序字典/双链表 + 单调时钟惰性过期 + 可重入锁",
+      "method": "双向链表 + 单调时钟惰性过期 + 互斥锁",
       "time": "平均 O(1)",
       "space": "O(capacity)",
       "invariant": "每个条目绑定单调时钟过期时间，get 惰性淘汰过期键，put 满容时先清过期项再淘汰队头最久未用项",
@@ -8106,7 +8108,7 @@
       "derivation": [
         "1. **时间源选择**：必须使用单调时钟（Java `System.nanoTime()` / Python `time.monotonic()`），避免 NTP 校时或系统时钟回拨导致过期判定错乱。",
         "2. **过期清理策略**：`get` 命中时检查 `now >= expireAt`，过期立即删除并返回 `-1`（惰性删除）；`put` 插入新键且达容量上限时，**先扫出已过期条目**，若仍满再淘汰队头最久未用键，避免把有效热键错误挤掉。",
-        "3. **并发安全**：用可重入锁 `ReentrantLock` / `threading.RLock` 保护复合读写；高并发追问可扩展为按 key 哈希分片的分段锁。"
+        "3. **并发安全**：用互斥锁 `ReentrantLock` / `threading.Lock` 保护复合读写；高并发追问可扩展为按 key 哈希分片的分段锁。"
       ],
       "api_hints": [
         {
@@ -8115,17 +8117,17 @@
           "use": "单调时钟计算过期时间不受系统时间回拨影响"
         },
         {
-          "symbol": "RLock",
+          "symbol": "Lock",
           "syntax": "with self.lock:",
-          "use": "保护 OrderedDict 读写与淘汰操作的原子性"
+          "use": "用互斥锁保护 复合读写（threading.Lock）"
         }
       ],
       "pitfalls": [
         "不能用 `time.time()` / `System.currentTimeMillis()` 算过期，系统时间向后调整会导致缓存长期不过期。",
         "满了先清过期项再淘汰 LRU 队头，防止已过期僵尸键占坑导致热数据被误删。"
       ],
-      "complexity_reason": "时间复杂度 平均 O(1)，空间复杂度 O(capacity)；核心围绕「有序字典/双链表 + 单调时钟惰性过期 + 可重入锁」避免冗余扫描。",
-      "code": "import threading\nimport time\nfrom collections import OrderedDict\n\n\nclass TTLLRUCache:\n    def __init__(self, capacity: int, default_ttl: float = 60.0):\n        self.capacity = capacity\n        self.default_ttl = default_ttl\n        self.cache = OrderedDict()\n        self.lock = threading.RLock()\n\n    def get(self, key: int) -> int:\n        with self.lock:\n            item = self.cache.get(key)\n            if item is None:\n                return -1\n            val, exp = item\n            if time.monotonic() >= exp:\n                del self.cache[key]\n                return -1\n            self.cache.move_to_end(key)\n            return val\n\n    def put(self, key: int, value: int, ttl: float = None) -> None:\n        with self.lock:\n            now = time.monotonic()\n            exp = now + (self.default_ttl if ttl is None else ttl)\n            if key in self.cache:\n                self.cache[key] = (value, exp)\n                self.cache.move_to_end(key)\n                return\n            if len(self.cache) >= self.capacity:\n                expired = [k for k, (_, e) in self.cache.items() if now >= e]\n                for k in expired:\n                    del self.cache[k]\n            if len(self.cache) >= self.capacity:\n                self.cache.popitem(last=False)\n            self.cache[key] = (value, exp)\n",
+      "complexity_reason": "时间复杂度 平均 O(1)，空间复杂度 O(capacity)；核心围绕「双向链表 + 单调时钟惰性过期 + 互斥锁」避免冗余扫描。",
+      "code": "import threading\nimport time\n\n\nclass Node:\n    def __init__(self, key=0, value=0, expire=0.0):\n        self.key = key\n        self.value = value\n        self.expire = expire\n        self.prev = None\n        self.next = None\n\n\nclass TTLLRUCache:\n    def __init__(self, capacity: int, default_ttl: float = 60.0):\n        self.capacity = capacity\n        self.default_ttl = default_ttl\n        self.nodes = {}\n        self.dummy = Node()\n        self.dummy.prev = self.dummy.next = self.dummy\n        self.lock = threading.Lock()\n\n    # 1. 从链表中移除节点\n    def _remove(self, node: Node) -> None:\n        node.prev.next = node.next\n        node.next.prev = node.prev\n\n    # 2. 插入链表头部（最近使用）\n    def _push_front(self, node: Node) -> None:\n        node.prev = self.dummy\n        node.next = self.dummy.next\n        node.prev.next = node\n        node.next.prev = node\n\n    # 3. 同时从哈希表和链表删除\n    def _delete(self, node: Node) -> None:\n        self._remove(node)\n        del self.nodes[node.key]\n\n    # 4. 清理所有已过期节点\n    def _purge_expired(self, now: float) -> None:\n        curr = self.dummy.prev\n        while curr is not self.dummy:\n            prev_node = curr.prev  # 先保存前驱，防止删除后断链\n            if now >= curr.expire:\n                self._delete(curr)\n            curr = prev_node\n\n    def get(self, key: int) -> int:\n        with self.lock:\n            node = self.nodes.get(key)\n            if node is None:\n                return -1\n            if time.monotonic() >= node.expire:\n                self._delete(node)\n                return -1\n            self._remove(node)\n            self._push_front(node)\n            return node.value\n\n    def put(self, key: int, value: int, ttl: float = None) -> None:\n        if self.capacity <= 0:\n            return\n        with self.lock:\n            ttl = self.default_ttl if ttl is None else ttl\n            node = self.nodes.get(key)\n\n            # TTL 非正数，立即失效\n            if ttl <= 0:\n                if node is not None:\n                    self._delete(node)\n                return\n\n            now = time.monotonic()\n            expire = now + ttl\n\n            # 已存在：更新值和过期时间，移到头部\n            if node is not None:\n                node.value = value\n                node.expire = expire\n                self._remove(node)\n                self._push_front(node)\n                return\n\n            # 容量已满：先清过期，若仍满再删尾部\n            if len(self.nodes) >= self.capacity:\n                self._purge_expired(now)\n            if len(self.nodes) >= self.capacity:\n                self._delete(self.dummy.prev)\n\n            # 插入新节点\n            node = Node(key, value, expire)\n            self.nodes[key] = node\n            self._push_front(node)",
       "tests": [
         {
           "name": "LRU正常淘汰",
@@ -8221,12 +8223,13 @@
           ]
         }
       ],
-      "teaching_markdown": "### 核心思路\n\n1. **时间源选择**：必须使用单调时钟（Java `System.nanoTime()` / Python `time.monotonic()`），避免 NTP 校时或系统时钟回拨导致过期判定错乱。\n2. **过期清理策略**：`get` 命中时检查 `now >= expireAt`，过期立即删除并返回 `-1`（惰性删除）；`put` 插入新键且达容量上限时，**先扫出已过期条目**，若仍满再淘汰队头最久未用键，避免把有效热键错误挤掉。\n3. **并发安全**：用可重入锁 `ReentrantLock` / `threading.RLock` 保护复合读写；高并发追问可扩展为按 key 哈希分片的分段锁。",
-      "explanation_markdown": "本题围绕「有序字典/双链表 + 单调时钟惰性过期 + 可重入锁」展开，核心不变量为：每个条目绑定单调时钟过期时间，get 惰性淘汰过期键，put 满容时先清过期项再淘汰队头最久未用项。写出主循环后务必核对边界与异常输入。",
+      "teaching_markdown": "### 核心思路\n\n1. **时间源选择**：必须使用单调时钟（Java `System.nanoTime()` / Python `time.monotonic()`），避免 NTP 校时或系统时钟回拨导致过期判定错乱。\n2. **过期清理策略**：`get` 命中时检查 `now >= expireAt`，过期立即删除并返回 `-1`（惰性删除）；`put` 插入新键且达容量上限时，**先扫出已过期条目**，若仍满再淘汰队头最久未用键，避免把有效热键错误挤掉。\n3. **并发安全**：用互斥锁 `ReentrantLock` / `threading.Lock` 保护复合读写；高并发追问可扩展为按 key 哈希分片的分段锁。",
+      "explanation_markdown": "本题围绕「双向链表 + 单调时钟惰性过期 + 互斥锁」展开，核心不变量为：每个条目绑定单调时钟过期时间，get 惰性淘汰过期键，put 满容时先清过期项再淘汰队头最久未用项。写出主循环后务必核对边界与异常输入。",
       "source": "2026 Agent 真实面经高频手撕补全（Hot100 扩展）",
       "source_note": "基于 2026 真实面经高频手撕统计补充的 Java + Python 双语教学实现。",
       "revision_notes": [
-        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。"
+        "2026-12-16 按 2026 Agent 面试高频手撕统计纳入 Hot100 扩展体系，提供 Java 与 Python 双语实现。",
+        "2026-12-20 按线上反馈把 Python 实现改为 threading.Lock + 自写双向链表版 TTLLRUCache。"
       ]
     },
     "9007": {

@@ -31,7 +31,7 @@ Softmax、RMSNorm、MHA、KV Cache、RRF、ReAct Loop。完整模板见 [Hot 100
 | 顺序 | 题目 | 难度 | 主方法 | 时间 / 空间 |
 |---:|---|---|---|---|
 | 1 | [9001. 手写数值稳定Softmax与RMSNorm](../03-题解/18-AI算子与Agent手撕/9001-手写数值稳定Softmax与RMSNorm.md) | 简单 | 减最大值防溢出 + 均方根归一化 | O(n) / O(n) |
-| 2 | [9002. 手写Multi-Head Attention(MHA)](../03-题解/18-AI算子与Agent手撕/9002-手写Multi-Head Attention(MHA).md) | 中等 | QKV投影 + 多头拆分 + 缩放点积注意力 | O(L²·D) / O(H·L²) |
+| 2 | [9002. 手写Multi-Head Attention(MHA)](../03-题解/18-AI算子与Agent手撕/9002-手写Multi-Head Attention%28MHA%29.md) | 中等 | QKV投影 + 多头拆分 + 缩放点积注意力 | O(L²·D) / O(H·L²) |
 | 3 | [9003. 手写带KV Cache的增量注意力](../03-题解/18-AI算子与Agent手撕/9003-手写带KV Cache的增量注意力.md) | 中等 | Decode 步增量拼接历史 K/V | O(L·D) / step / O(L·D) |
 | 4 | [9004. 手写余弦相似度与RRF混合检索融合](../03-题解/18-AI算子与Agent手撕/9004-手写余弦相似度与RRF混合检索融合.md) | 简单 | 向量点积归一化 + 倒数排名融合 | O(M·K log K) / O(N) |
 | 5 | [9005. 手写最小可用ReAct Agent Loop](../03-题解/18-AI算子与Agent手撕/9005-手写最小可用ReAct Agent Loop.md) | 中等 | 消息历史状态循环 + 工具异常回灌 + 熔断 | O(max_steps) / O(max_steps) |
@@ -78,7 +78,7 @@ def stable_softmax(scores):
 | 题目 | Python 主方法 | 时间 | 空间 | 本题抓手 |
 |---|---|---|---|---|
 | **[9001. 手写数值稳定Softmax与RMSNorm](../03-题解/18-AI算子与Agent手撕/9001-手写数值稳定Softmax与RMSNorm.md)** | 减最大值防溢出 + 均方根归一化 | O(n) | O(n) | 减最大值防溢出 + 均方根归一化：Softmax 先减 max(x) 保证指数不溢出，RMSNorm 用均方根缩放免去均值中心化。 |
-| **[9002. 手写Multi-Head Attention(MHA)](../03-题解/18-AI算子与Agent手撕/9002-手写Multi-Head Attention(MHA).md)** | QKV投影 + 多头拆分 + 缩放点积注意力 | O(L²·D) | O(H·L²) | QKV投影 + 多头拆分 + 缩放点积注意力：先按 (B, L, H, d_k) 拆头再转置为 (B, H, L, d_k)，缩放因子 1/sqrt(d_k) 稳定方差。 |
+| **[9002. 手写Multi-Head Attention(MHA)](../03-题解/18-AI算子与Agent手撕/9002-手写Multi-Head Attention%28MHA%29.md)** | QKV投影 + 多头拆分 + 缩放点积注意力 | O(L²·D) | O(H·L²) | QKV投影 + 多头拆分 + 缩放点积注意力：先按 (B, L, H, d_k) 拆头再转置为 (B, H, L, d_k)，缩放因子 1/sqrt(d_k) 稳定方差。 |
 | **[9003. 手写带KV Cache的增量注意力](../03-题解/18-AI算子与Agent手撕/9003-手写带KV Cache的增量注意力.md)** | Decode 步增量拼接历史 K/V | O(L·D) / step | O(L·D) | Decode 步增量拼接历史 K/V：每步只对新生成的 1 个 token 计算 q_t/k_t/v_t，将 k_t/v_t 追加到缓存后与全部历史做点积。 |
 | **[9004. 手写余弦相似度与RRF混合检索融合](../03-题解/18-AI算子与Agent手撕/9004-手写余弦相似度与RRF混合检索融合.md)** | 向量点积归一化 + 倒数排名融合 | O(M·K log K) | O(N) | 向量点积归一化 + 倒数排名融合：RRF 只依赖各路检索的排名名次而非原始打分尺度，score(d) = sum(1 / (k + rank))。 |
 | **[9005. 手写最小可用ReAct Agent Loop](../03-题解/18-AI算子与Agent手撕/9005-手写最小可用ReAct Agent Loop.md)** | 消息历史状态循环 + 工具异常回灌 + 熔断 | O(max_steps) | O(max_steps) | 消息历史状态循环 + 工具异常回灌 + 熔断：每轮循环严格满足：调模型 → 无工具调用则收敛返回 → 有工具调用则校验执行并把结果/报错回填消息历史，受最大步数与连续失败熔断保护。 |

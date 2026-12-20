@@ -6,7 +6,7 @@
 
 <div class="meta-badges problem-meta legacy-problem-meta" data-hide-in-language="python" aria-label="Java 及同源语言解题信息"><span class="mb"><span class="mb-k">Java 主方法</span><b>有序字典/双链表 + 单调时钟惰性过期 + 可重入锁</b></span><span class="mb"><span class="mb-k">时间</span><b>平均 O(1)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(capacity)</b></span></div>
 
-<div class="meta-badges problem-meta" data-lang-scope="true" data-lang="python" aria-label="Python 解题信息"><span class="mb"><span class="mb-k">Python 主方法</span><b>有序字典/双链表 + 单调时钟惰性过期 + 可重入锁</b></span><span class="mb"><span class="mb-k">时间</span><b>平均 O(1)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(capacity)</b></span></div>
+<div class="meta-badges problem-meta" data-lang-scope="true" data-lang="python" aria-label="Python 解题信息"><span class="mb"><span class="mb-k">Python 主方法</span><b>双向链表 + 单调时钟惰性过期 + 互斥锁</b></span><span class="mb"><span class="mb-k">时间</span><b>平均 O(1)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(capacity)</b></span></div>
 
 
 ## 题目与约束
@@ -31,7 +31,7 @@
 
 1. **时间源选择**：必须使用单调时钟（Java `System.nanoTime()` / Python `time.monotonic()`），避免 NTP 校时或系统时钟回拨导致过期判定错乱。
 2. **过期清理策略**：`get` 命中时检查 `now >= expireAt`，过期立即删除并返回 `-1`（惰性删除）；`put` 插入新键且达容量上限时，**先扫出已过期条目**，若仍满再淘汰队头最久未用键，避免把有效热键错误挤掉。
-3. **并发安全**：用可重入锁 `ReentrantLock` / `threading.RLock` 保护复合读写；高并发追问可扩展为按 key 哈希分片的分段锁。
+3. **并发安全**：用互斥锁保护复合读写（Java `ReentrantLock` / Python `threading.Lock`）；高并发追问可扩展为按 key 哈希分片的分段锁。
 
 ### Java 实现
 
@@ -115,7 +115,7 @@ class TTLLRUCache {
 
 1. **时间源选择**：必须使用单调时钟（Java `System.nanoTime()` / Python `time.monotonic()`），避免 NTP 校时或系统时钟回拨导致过期判定错乱。
 2. **过期清理策略**：`get` 命中时检查 `now >= expireAt`，过期立即删除并返回 `-1`（惰性删除）；`put` 插入新键且达容量上限时，**先扫出已过期条目**，若仍满再淘汰队头最久未用键，避免把有效热键错误挤掉。
-3. **并发安全**：用可重入锁 `ReentrantLock` / `threading.RLock` 保护复合读写；高并发追问可扩展为按 key 哈希分片的分段锁。
+3. **并发安全**：用互斥锁 `ReentrantLock` / `threading.Lock` 保护复合读写；高并发追问可扩展为按 key 哈希分片的分段锁。
 
 ### Python 实现
 
@@ -126,53 +126,108 @@ class TTLLRUCache {
 ```python
 import threading
 import time
-from collections import OrderedDict
+
+
+class Node:
+    def __init__(self, key=0, value=0, expire=0.0):
+        self.key = key
+        self.value = value
+        self.expire = expire
+        self.prev = None
+        self.next = None
 
 
 class TTLLRUCache:
     def __init__(self, capacity: int, default_ttl: float = 60.0):
         self.capacity = capacity
         self.default_ttl = default_ttl
-        self.cache = OrderedDict()
-        self.lock = threading.RLock()
+        self.nodes = {}
+        self.dummy = Node()
+        self.dummy.prev = self.dummy.next = self.dummy
+        self.lock = threading.Lock()
+
+    # 1. 从链表中移除节点
+    def _remove(self, node: Node) -> None:
+        node.prev.next = node.next
+        node.next.prev = node.prev
+
+    # 2. 插入链表头部（最近使用）
+    def _push_front(self, node: Node) -> None:
+        node.prev = self.dummy
+        node.next = self.dummy.next
+        node.prev.next = node
+        node.next.prev = node
+
+    # 3. 同时从哈希表和链表删除
+    def _delete(self, node: Node) -> None:
+        self._remove(node)
+        del self.nodes[node.key]
+
+    # 4. 清理所有已过期节点
+    def _purge_expired(self, now: float) -> None:
+        curr = self.dummy.prev
+        while curr is not self.dummy:
+            prev_node = curr.prev  # 先保存前驱，防止删除后断链
+            if now >= curr.expire:
+                self._delete(curr)
+            curr = prev_node
 
     def get(self, key: int) -> int:
         with self.lock:
-            item = self.cache.get(key)
-            if item is None:
+            node = self.nodes.get(key)
+            if node is None:
                 return -1
-            val, exp = item
-            if time.monotonic() >= exp:
-                del self.cache[key]
+            if time.monotonic() >= node.expire:
+                self._delete(node)
                 return -1
-            self.cache.move_to_end(key)
-            return val
+            self._remove(node)
+            self._push_front(node)
+            return node.value
 
     def put(self, key: int, value: int, ttl: float = None) -> None:
+        if self.capacity <= 0:
+            return
         with self.lock:
-            now = time.monotonic()
-            exp = now + (self.default_ttl if ttl is None else ttl)
-            if key in self.cache:
-                self.cache[key] = (value, exp)
-                self.cache.move_to_end(key)
+            ttl = self.default_ttl if ttl is None else ttl
+            node = self.nodes.get(key)
+
+            # TTL 非正数，立即失效
+            if ttl <= 0:
+                if node is not None:
+                    self._delete(node)
                 return
-            if len(self.cache) >= self.capacity:
-                expired = [k for k, (_, e) in self.cache.items() if now >= e]
-                for k in expired:
-                    del self.cache[k]
-            if len(self.cache) >= self.capacity:
-                self.cache.popitem(last=False)
-            self.cache[key] = (value, exp)
+
+            now = time.monotonic()
+            expire = now + ttl
+
+            # 已存在：更新值和过期时间，移到头部
+            if node is not None:
+                node.value = value
+                node.expire = expire
+                self._remove(node)
+                self._push_front(node)
+                return
+
+            # 容量已满：先清过期，若仍满再删尾部
+            if len(self.nodes) >= self.capacity:
+                self._purge_expired(now)
+            if len(self.nodes) >= self.capacity:
+                self._delete(self.dummy.prev)
+
+            # 插入新节点
+            node = Node(key, value, expire)
+            self.nodes[key] = node
+            self._push_front(node)
 ```
 
-本题围绕「有序字典/双链表 + 单调时钟惰性过期 + 可重入锁」展开，核心不变量为：每个条目绑定单调时钟过期时间，get 惰性淘汰过期键，put 满容时先清过期项再淘汰队头最久未用项。写出主循环后务必核对边界与异常输入。
+本题围绕「双向链表 + 单调时钟惰性过期 + 互斥锁」展开，核心不变量为：每个条目绑定单调时钟过期时间，get 惰性淘汰过期键，put 满容时先清过期项再淘汰队头最久未用项。写出主循环后务必核对边界与异常输入。
 
 ### 复杂度
 
 - 时间复杂度：`平均 O(1)`。
 - 空间复杂度：`O(capacity)`。
 
-时间复杂度 平均 O(1)，空间复杂度 O(capacity)；核心围绕「有序字典/双链表 + 单调时钟惰性过期 + 可重入锁」避免冗余扫描。
+时间复杂度 平均 O(1)，空间复杂度 O(capacity)；核心围绕「双向链表 + 单调时钟惰性过期 + 互斥锁」避免冗余扫描。
 
 </section>
 

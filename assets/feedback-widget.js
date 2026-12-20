@@ -18,7 +18,7 @@
       var stored = root.sessionStorage && JSON.parse(root.sessionStorage.getItem(draftKey) || "{}");
       if (stored && typeof stored === "object") {
         draft = {
-          content: String(stored.content || "").slice(0, 2000),
+          content: String(stored.content || "").slice(0, 8000),
           contact: String(stored.contact || "").slice(0, 120)
         };
       }
@@ -400,7 +400,7 @@
       panel.innerHTML =
         '<h3>反馈问题 🐞</h3>' +
         '<div class="fap-page"></div>' +
-        '<textarea aria-label="问题描述" id="fb-content" placeholder="遇到什么问题？（必填，1~2000 字）&#10;例如：某某页面打不开 / 复习日期不对 / 显示错乱…"></textarea>' +
+        '<textarea aria-label="问题描述" id="fb-content" maxlength="8000" placeholder="遇到什么问题？（必填，1~8000 字）&#10;例如：某某页面打不开 / 复习日期不对 / 显示错乱…"></textarea>' +
         '<input aria-label="联系方式（选填）" id="fb-contact" placeholder="联系方式（选填：QQ / 微信 / 邮箱）" autocomplete="off">' +
         '<div class="fap-images"><label class="fap-add">＋ 添加图片<input type="file" id="fb-images" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></label></div>' +
         '<div class="fap-preview" id="fb-preview"></div>' +

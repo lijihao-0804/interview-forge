@@ -6,7 +6,7 @@
 
 1. **时间源选择**：必须使用单调时钟（Java `System.nanoTime()` / Python `time.monotonic()`），避免 NTP 校时或系统时钟回拨导致过期判定错乱。
 2. **过期清理策略**：`get` 命中时检查 `now >= expireAt`，过期立即删除并返回 `-1`（惰性删除）；`put` 插入新键且达容量上限时，**先扫出已过期条目**，若仍满再淘汰队头最久未用键，避免把有效热键错误挤掉。
-3. **并发安全**：用可重入锁 `ReentrantLock` / `threading.RLock` 保护复合读写；高并发追问可扩展为按 key 哈希分片的分段锁。
+3. **并发安全**：用互斥锁保护复合读写（Java `ReentrantLock` / Python `threading.Lock`）；高并发追问可扩展为按 key 哈希分片的分段锁。
 
 ### Java 实现
 
