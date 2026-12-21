@@ -41,6 +41,15 @@ class CoachBindingTests(unittest.TestCase):
         mock.start()
         self.addCleanup(mock.stop)
 
+        # Exercise the real identity boundary independently of paid dispatch.
+        async def binding_only(*args, **kwargs):
+            await coach_bindings.prepare_request(*args, **kwargs)
+            raise AIServiceError("binding_verified", "Binding contract test")
+
+        stop = patch.object(chat.chat_router, "prepare_request", binding_only)
+        stop.start()
+        self.addCleanup(stop.stop)
+
     def receive(self, request):
         self.assertEqual(request.method, "PUT")
         self.assertEqual(request.content, b"")
@@ -76,7 +85,7 @@ class CoachBindingTests(unittest.TestCase):
         self.assertFalse(self.sent)
         fake = str(uuid4())
         response = self.send(alice, headers={"X-Coach-Subject": fake, "Authorization": "Bearer forged"})
-        self.assertEqual(response.json()["error_category"], "coach_turns_pending")
+        self.assertEqual(response.json()["error_category"], "binding_verified")
         self.assertNotEqual(str(self.sent[0][0]), fake)
         for value in (self.token, *map(str, self.sent[0])):
             self.assertNotIn(value, response.text)
@@ -102,7 +111,7 @@ class CoachBindingTests(unittest.TestCase):
         os.environ["IF_CHAT_BACKEND"] = "legacy"
         key = "a" * 128
         for logical in (key, key, key[:-1] + "b"):
-            self.assertEqual(self.send(sid, logical).json()["error_category"], "coach_turns_pending")
+            self.assertEqual(self.send(sid, logical).json()["error_category"], "binding_verified")
         self.assertEqual(self.send(sid, key, "other").status_code, 409)
         for field in ({"study_mode": "hint"}, {"page_context": {"title": "page", "path": "/"}},
                       {"study_mode": "code", "practice_snapshot": "private code"}):
@@ -121,8 +130,9 @@ class CoachBindingTests(unittest.TestCase):
                 self.assertEqual(row["payload_hash"], payload_hash("private synthetic text", None))
         path = self.site.users_dir / "ChatAlice" / "hot100-study.db"
         with closing(sqlite3.connect(path)) as db:
-            for table in ("ai_chat_daily_quota", "chat_request_ledger", "chat_messages"):
-                self.assertEqual(db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COALESCE(SUM(used),0) FROM ai_chat_daily_quota").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM chat_messages").fetchone()[0], 0)
+            self.assertFalse(db.execute("SELECT 1 FROM chat_request_ledger WHERE quota_state='charged'").fetchone())
             self.assertFalse(db.execute("SELECT 1 FROM sqlite_master WHERE name LIKE 'coach_%'").fetchone())
         self.assertIn("InterviewForge", self.send(self.session()).text)
 
@@ -166,7 +176,7 @@ class CoachBindingTests(unittest.TestCase):
             self.assertIsNone(conn.execute("SELECT thread_id FROM coach_conversations").fetchone()[0])
         os.environ["IF_CHAT_BACKEND"] = "legacy"
         self.assertEqual(self.send(sid, text="changed").status_code, 409)
-        self.assertEqual(self.send(sid).json()["error_category"], "coach_turns_pending")
+        self.assertEqual(self.send(sid).json()["error_category"], "binding_verified")
         self.assertEqual(self.sent, [self.sent[0]] * 2)
         result = asyncio.run(coach_bindings.prepare_request(self.owner, sid, "req", payload_hash("private synthetic text", None)))
         self.assertEqual(result.client_token, token)

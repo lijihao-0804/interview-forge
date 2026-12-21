@@ -1,14 +1,21 @@
 """Server-to-server coach transport. No browser headers, URLs or credentials."""
 from __future__ import annotations
 
+import json
 import os
 import re
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from http import HTTPStatus
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 import httpx
 
 from interview_forge.ai.errors import AIServiceError
+
+if TYPE_CHECKING:
+    from interview_forge.ai.chat.coach_bindings import CoachRequest
 
 _BASE = "http://127.0.0.1:18084/api/v1/coach/"
 
@@ -65,3 +72,83 @@ async def ensure_conversation(subject: UUID, conversation_id: UUID) -> UUID:
     except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
         # The public response must never disclose credentials or upstream payloads.
         raise unavailable() from None
+
+
+def _uuid(value: object) -> UUID:
+    if not isinstance(value, str):
+        raise unavailable()
+    try:
+        parsed = UUID(value)
+    except ValueError:
+        raise unavailable() from None
+    if parsed.int == 0:
+        raise unavailable()
+    return parsed
+
+
+def _run_path(request: CoachRequest) -> str:
+    if request.run_id is None:
+        raise unavailable()
+    return f"conversations/{request.conversation_id}/runs/{request.run_id}"
+
+
+async def run_detail(request: CoachRequest, *, cancel: bool = False) -> dict:
+    path = _run_path(request)
+    try:
+        async with _client(request.subject) as client:
+            response = await (client.post(path + "/cancel") if cancel else client.get(path))
+        if response.status_code == 404:
+            raise not_found()
+        if response.status_code not in (200, 202):
+            raise unavailable()
+        run = response.json()
+        if (_uuid(run["id"]) != request.run_id or _uuid(run["thread_id"]) != request.thread_id
+                or not isinstance(run["status"], str)):
+            raise unavailable()
+        version = _uuid(run["agent_version_id"])
+        if request.version_id and version != request.version_id:
+            raise unavailable()
+        return run
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, RecursionError):
+        raise unavailable() from None
+
+
+@asynccontextmanager
+async def turn_stream(request: CoachRequest, message: str):
+    """Only an unknown Run may POST. Its stable token survives missing headers."""
+    if request.run_id:
+        method, path = "GET", _run_path(request) + "/stream?after_sequence=0"
+        kwargs = {}
+    else:
+        method, path = "POST", f"conversations/{request.conversation_id}/turns/stream"
+        kwargs = {"json": {"input_text": message, "client_token": request.client_token}}
+    async with _client(request.subject) as client:
+        async with client.stream(method, path, headers={"Accept": "text/event-stream"},
+                                 timeout=httpx.Timeout(55, connect=2), **kwargs) as response:
+            if response.status_code != 200:
+                raise unavailable()
+            run_id, turn_id = request.run_id, request.turn_id
+            if not run_id:
+                run_id = _uuid(response.headers.get("X-AgentHub-Run-Id"))
+                turn_id = _uuid(response.headers.get("X-AgentHub-Turn-Id"))
+            yield run_id, turn_id, response
+
+
+async def events(response: httpx.Response, run_id: UUID, version: UUID) -> AsyncIterator[dict]:
+    """AgentHub emits one JSON data line per event. Sequence gaps are legal on replay."""
+    if response.headers.get("content-type", "").split(";")[0].strip() != "text/event-stream":
+        raise unavailable()
+    sequence, name = 0, ""
+    async for line in response.aiter_lines():
+        if not line or line.startswith(":"):
+            continue
+        if line.startswith("event:"):
+            name = line[6:].strip()
+        elif line.startswith("data:"):
+            event = json.loads(line[5:])
+            if (not name or event["type"] != name or _uuid(event["run_id"]) != run_id
+                    or _uuid(event["agent_version_id"]) != version or not isinstance(event["payload"], dict)
+                    or type(event["sequence"]) is not int or event["sequence"] <= sequence):
+                raise unavailable()
+            sequence, name = event["sequence"], ""
+            yield event

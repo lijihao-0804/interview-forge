@@ -1,0 +1,283 @@
+"""Short, network-free site/Coach contracts using synthetic identities and public prompts."""
+import asyncio
+import json
+import os
+import sqlite3
+import unittest
+from contextlib import closing
+from types import SimpleNamespace
+from unittest.mock import patch
+from uuid import UUID, uuid4
+
+import httpx
+
+from tests import test_ai_chat as chat
+from interview_forge.ai.chat import agenthub_hint, coach_client
+from interview_forge.ai.chat.request_ledger import reconcile_session
+from interview_forge.services.auth import connect_auth, create_session, create_user
+
+
+class Hub:
+    def __init__(self):
+        self.threads = {}
+        self.sent = []
+        self.runs = {}
+        self.keys = {}
+        self.mode = "normal"
+        self.version = str(uuid4())
+        self.calls = []
+
+    def __call__(self, req):
+        self.calls.append((req.method, req.url.path))
+        assert req.url.host == "127.0.0.1" and req.url.port == 18084
+        assert req.headers["authorization"] == "Bearer " + "synthetic" * 5
+        assert "cookie" not in req.headers
+        subject = UUID(req.headers["x-coach-subject"])
+        cid, *tail = req.url.path.split("/conversations/")[1].split("/")
+        if req.method == "PUT":
+            assert not req.content
+            thread = self.threads.setdefault((subject, cid), str(uuid4()))
+            return httpx.Response(200, json={"thread_id": thread, "conversation_id": cid})
+        thread = self.threads[subject, cid]
+        if tail == ["turns", "stream"]:
+            assert req.method == "POST"
+            body = json.loads(req.content)
+            assert set(body) == {"input_text", "client_token"}
+            self.sent.append(body)
+            key = (thread, body["client_token"])
+            rid, tid = self.keys.setdefault(key, (str(uuid4()), str(uuid4())))
+            self.runs.setdefault(rid, dict(
+                id=rid, thread_id=thread, agent_version_id=self.version, status="RUNNING", final_output=None,
+                total_tokens=18, total_input_tokens=12, total_output_tokens=6, tool_call_count=0, model_step_count=1,
+            ))
+            if self.mode == "headers":
+                self.mode = "normal"
+                raise httpx.ReadTimeout("synthetic private diagnostic")
+            return self.frames(rid, tid)
+        assert tail[0] == "runs"
+        rid = tail[1]
+        run = self.runs[rid]
+        assert run["thread_id"] == thread
+        if tail[2:] == ["cancel"]:
+            assert req.method == "POST" and not req.content
+            run["status"] = "CANCELLED"
+            return httpx.Response(200, json=run)
+        assert req.method == "GET"
+        if tail[2:] == ["stream"]:
+            assert req.url.params["after_sequence"] == "0"
+            return self.frames(rid, None)
+        if self.mode == "foreign":
+            return httpx.Response(200, json={**run, "thread_id": str(uuid4()), "final_output": "foreign"})
+        return httpx.Response(200, json=run)
+
+    def complete(self, rid):
+        self.runs[rid].update(status="SUCCEEDED", final_output="考虑访问顺序。")
+
+    def frames(self, rid, tid):
+        headers = {"Content-Type": "text/event-stream; charset=utf-8"}
+        if tid:
+            headers.update({"X-AgentHub-Run-Id": rid, "X-AgentHub-Turn-Id": tid})
+
+        async def stream():
+            for seq, kind, payload in [
+                (1, "run.started", {"status": "RUNNING"}),
+                (2, "tool.requested", {"arguments_summary": "hidden tool detail"}),
+                (5, "message.delta", {"delta": "考虑"}),
+                (8, "run.completed", {"output": "考虑访问顺序。"}),
+            ]:
+                if self.mode == "lost" and seq == 8:
+                    raise httpx.ReadError("synthetic secret")
+                if self.mode == "hold" and seq == 8:
+                    return
+                if not tid and seq == 5:
+                    continue
+                if seq == 8:
+                    self.complete(rid)
+                    if self.mode == "failed":
+                        self.runs[rid].update(status="FAILED", final_output=None)
+                frame = dict(type=kind, run_id=rid, sequence=seq, agent_version_id=self.version, payload=payload)
+                yield (": heartbeat\n\nevent: " + kind + "\ndata: " + json.dumps(frame) + "\n\n").encode()
+
+        class Stream(httpx.AsyncByteStream):
+            def __aiter__(self):
+                return stream()
+
+        return httpx.Response(200, headers=headers, stream=Stream())
+
+
+class CoachTurnTests(unittest.TestCase):
+    def setUp(self):
+        self.site = chat.AIChatContractTests()
+        self.site.setUp()
+        self.addCleanup(self.site.tearDown)
+        self.client = self.site.client
+        self.db = self.site.users_dir / "ChatAlice" / "hot100-study.db"
+        self.hub = Hub()
+        os.environ.update(IF_CHAT_BACKEND="agenthub", IF_COACH_TOKEN="synthetic" * 5)
+        real = httpx.AsyncClient
+        mock = patch.object(coach_client.httpx, "AsyncClient",
+                            side_effect=lambda **kw: real(**kw, transport=httpx.MockTransport(self.hub)))
+        mock.start()
+        self.addCleanup(mock.stop)
+        self.sid = self.client.post("/api/chat/sessions", json={}).json()["id"]
+        self.base = "/api/chat/sessions/" + self.sid
+        self.status = self.base + "/requests/q1"
+        self.body = {"message": "第146题 LRU 缓存，请给我一个提示", "client_request_id": "q1"}
+
+    def send(self, **overrides):
+        return self.client.post(self.base + "/stream", json={**self.body, **overrides})
+
+    def counts(self):
+        with closing(sqlite3.connect(self.db)) as db:
+            return db.execute("""SELECT (SELECT COUNT(*) FROM chat_messages),
+                              (SELECT COALESCE(SUM(used),0) FROM ai_chat_daily_quota),
+                              (SELECT COALESCE(SUM(attempt_count),0) FROM chat_request_ledger)""").fetchone()
+
+    def done(self, response):
+        events = chat.parse_sse(response.text)
+        self.assertEqual(events[-1][0], "message.done", events)
+        self.assertEqual(events[-1][1]["usage"]["input_tokens"], 12)
+        self.assertEqual("".join(x["delta"] for name, x in events if name == "message.delta"), "考虑访问顺序。")
+        self.assertNotIn("hidden tool detail", response.text)
+        for rid in self.hub.runs:
+            self.assertNotIn(rid, response.text)
+        return events[-1][1]["message_id"]
+
+    @patch("interview_forge.ai.quota.AI_CHAT_DAILY_LIMIT", 3)
+    def test_three_turns_and_quota(self):
+        first = self.done(self.send())
+        self.assertEqual(self.done(self.send()), first)
+        self.assertEqual(self.send(message="更换问题").status_code, 409)
+        for i, text in enumerate(("为什么只用哈希表不够？", "能举个反例吗？"), 2):
+            self.done(self.send(message=text, client_request_id="q" + str(i)))
+        self.assertEqual(len(self.hub.threads), 1)
+        self.assertEqual(len(self.hub.runs), 3)
+        self.assertEqual(len(self.hub.sent), 3)
+        self.assertEqual(self.counts(), (6, 3, 3))
+        self.assertEqual(self.send(client_request_id="q4").status_code, 429)
+        self.assertEqual(len(self.hub.sent), 3)
+        with closing(connect_auth()) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM coach_requests").fetchone()[0], 3)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM coach_runs WHERE version_id=?",
+                                        (self.hub.version,)).fetchone()[0], 3)
+
+    def test_headers_lost_and_recovered_by_stable_token(self):
+        self.hub.mode = "headers"
+        self.assertIn("coach_recover", self.send().text)
+        self.assertTrue(self.client.get(self.status).json()["resume_only"])
+        self.assertEqual(self.counts(), (1, 1, 1))
+        self.assertEqual(self.send(client_request_id="q2").status_code, 409)
+        self.assertEqual(self.send(message="different").status_code, 409)
+        self.done(self.send())
+        self.assertEqual(self.hub.sent[0], self.hub.sent[1])
+        self.assertEqual(len(self.hub.runs), 1)
+        self.assertEqual(self.counts(), (2, 1, 1))
+
+    def test_interrupted_stream_reconnects_without_second_post(self):
+        self.hub.mode = "lost"
+        self.assertIn("coach_recover", self.send().text)
+        reconcile_session(self.db, self.sid)
+        self.assertEqual(self.counts(), (1, 1, 1))
+        self.assertEqual(self.client.get(self.status).json()["status"], "in_progress")
+        self.hub.mode = "normal"
+        self.done(self.send())
+        self.assertEqual(len(self.hub.sent), 1)
+        self.assertEqual(self.counts(), (2, 1, 1))
+        self.assertTrue(any(method == "GET" and path.endswith("/stream") for method, path in self.hub.calls))
+
+    def test_browser_disconnect_after_delta_keeps_receipt_until_status_recovery(self):
+        async def exercise():
+            async def receive():
+                await asyncio.Future()
+
+            async def send(event):
+                if b"event: message.delta" in event.get("body", b""):
+                    raise OSError("browser disconnected")
+
+            async def connected():
+                return False
+
+            req = SimpleNamespace(state=SimpleNamespace(request_id="synthetic"), is_disconnected=connected)
+            with patch.object(chat.chat_router, "async_require_user", return_value=(self.site.user, None)), \
+                    patch.object(chat.chat_router, "read_json", return_value=self.body):
+                response = await chat.chat_router.stream_session(req, self.sid)
+            self.assertEqual(response.status_code, 200)
+            with self.assertRaises((OSError, ExceptionGroup)) as stopped:
+                await response({"type": "http", "method": "POST", "asgi": {"spec_version": "2.3"}}, receive, send)
+            self.assertIn("browser disconnected", repr(stopped.exception))
+
+        asyncio.run(exercise())
+        self.assertEqual(self.counts(), (1, 1, 1))
+        self.hub.complete(next(iter(self.hub.runs)))
+        status = self.client.get(self.status).json()
+        self.assertEqual(status["status"], "completed")
+        self.assertEqual(status["message_id"], self.done(self.send()))
+        self.assertEqual(len(self.hub.sent), 1)
+        self.assertEqual(self.counts(), (2, 1, 1))
+
+    def test_commit_failed_status_recovers_once(self):
+        with patch.object(self.site.service, "_save_assistant_message", side_effect=sqlite3.OperationalError()):
+            self.assertIn("coach_recover", self.send().text)
+        self.assertEqual(self.counts(), (1, 1, 1))
+        self.assertEqual(self.client.get(self.status).json()["status"], "completed")
+        self.done(self.send())
+        self.assertEqual(self.counts(), (2, 1, 1))
+        self.assertEqual(len(self.hub.sent), 1)
+
+    def test_cancel_and_cross_account(self):
+        self.hub.mode = "hold"
+        self.assertIn("coach_recover", self.send().text)
+        bob = create_user("CoachBob", "password-x")
+        self.client.cookies.set("forge_session", create_session(int(bob["id"])))
+        count = len(self.hub.calls)
+        self.assertEqual(self.client.get(self.status).status_code, 404)
+        self.assertEqual(self.client.post(self.status + "/cancel", json={}).status_code, 404)
+        self.assertEqual(self.send().status_code, 404)
+        self.client.cookies.set("forge_session", self.site.token)
+        self.assertEqual(self.client.post(self.status + "/cancel", json={"run_id": str(uuid4())}).status_code, 400)
+        self.assertEqual(len(self.hub.calls), count)
+        for _ in range(2):
+            response = self.client.post(self.status + "/cancel", json={})
+            self.assertEqual(response.json()["error_category"], "coach_cancelled", response.text)
+        self.assertEqual(self.send().status_code, 409)
+        self.assertEqual(self.counts(), (0, 0, 1))
+        self.assertEqual(sum(path.endswith("/cancel") for _, path in self.hub.calls), 1)
+
+    def test_failed_terminal_run_refunds_once_and_cannot_be_resubmitted(self):
+        self.hub.mode = "failed"
+        self.assertIn("coach_stopped", self.send().text)
+        self.assertEqual(self.client.get(self.status).json()["error_category"], "coach_failed")
+        self.assertEqual(self.send().status_code, 409)
+        self.assertEqual(self.counts(), (0, 0, 1))
+        self.assertEqual(len(self.hub.sent), 1)
+
+    def test_wrong_thread_never_reaches_browser_or_history(self):
+        self.hub.mode = "foreign"
+        response = self.send()
+        self.assertIn("coach_recover", response.text)
+        self.assertNotIn("foreign", response.text)
+        self.assertNotIn("message.delta", response.text)
+        self.assertEqual(self.client.get(self.status).status_code, 503)
+        self.assertEqual(self.counts(), (1, 1, 1))
+        self.assertEqual(len(self.hub.sent), 1)
+
+    def test_plain_followup_keeps_thread_and_refuses_incompatible_attachments(self):
+        self.done(self.send())
+        reply = self.send(client_request_id="q2", study_mode="code", practice_snapshot="private code")
+        self.assertEqual(reply.status_code, 409)
+        self.assertEqual(reply.json()["error_category"], "coach_context_unavailable")
+        self.assertEqual(self.counts(), (2, 1, 1))
+        self.assertEqual(len(self.hub.sent), 1)
+        self.assertNotIn("private code", str(self.hub.sent))
+
+    def test_unsupported_first_turn_pins_old_hint_and_local_fallback(self):
+        problem = agenthub_hint.public_hot100_problem(146)
+        page = dict(path="/" + problem["local_url"], title="LRU", page_type="problem", problem_id=146)
+        with patch.dict(os.environ, IF_AGENTHUB_HINT_ENABLED="1"), patch.object(
+                agenthub_hint, "_run", side_effect=TimeoutError()) as run:
+            for _ in range(2):
+                reply = self.send(message="本题提示", study_mode="hint", page_context=page)
+                self.assertIn("local_catalog", reply.text)
+            run.assert_awaited_once_with(146)
+        self.assertIn("InterviewForge", self.send(message="请继续", client_request_id="q2").text)
+        self.assertFalse(self.hub.calls)

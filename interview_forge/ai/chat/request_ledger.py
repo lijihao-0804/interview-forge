@@ -20,6 +20,7 @@ from interview_forge.core.runtime import server_runtime
 from interview_forge.runtime.shared import FileLock
 
 DEFAULT_SESSION_TITLE = "新会话"
+_COACH_PENDING = '{"coach":"pending"}'
 _ACTIVE_SESSIONS: dict[tuple[str, str], FileLock] = {}
 _ACTIVE_SESSIONS_LOCK = threading.Lock()
 
@@ -80,6 +81,10 @@ def public_status(row: sqlite3.Row) -> dict:
     if status == "interrupted":
         result.update(error_category="chat_request_interrupted", memory_changed=bool(row["has_memory_effect"]),
                       action_recorded=bool(row["has_action_effect"]))
+        if row["result_json"]:
+            reason = json.loads(row["result_json"]).get("coach")
+            if reason in ("failed", "cancelled"):
+                result.update(error_category="coach_" + reason)
     return result
 
 
@@ -156,6 +161,37 @@ class RequestAttempt:
     def record_start(self, conn: sqlite3.Connection, user_message_id: int) -> None:
         self._advance(conn, "status='started', user_message_id=?", (user_message_id,), expected="reserved")
 
+    def record_coach_dispatch(self, db_path: Path) -> None:
+        # Before crossing the HTTP boundary make the reservation recoverable,
+        # even if the process dies before receiving any response headers.
+        with closing(server_runtime.connect(db_path)) as conn:
+            self._advance(conn, "result_json=?", (_COACH_PENDING,), expected="started")
+            conn.commit()
+
+    def finish_coach_error(self, db_path: Path, *, cancelled: bool) -> None:
+        """Only a confirmed terminal Run may refund the original day's reservation."""
+        with closing(server_runtime.connect(db_path)) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                """SELECT * FROM chat_request_ledger WHERE session_id=? AND client_request_id=?
+                   AND turn_id=? AND status='started' AND result_json=?""",
+                (self.session_id, self.client_request_id, self.turn_id, _COACH_PENDING),
+            ).fetchone()
+            if not row:
+                raise RuntimeError("stale coach request")
+            if row["quota_state"] == "charged":
+                debit = conn.execute(
+                    "UPDATE ai_chat_daily_quota SET used=used-1, updated_at=? WHERE day_key=? AND used>0",
+                    (server_runtime.now_iso(), row["quota_day"]),
+                )
+                if debit.rowcount != 1:
+                    raise RuntimeError("missing coach quota reservation")
+            delete_failed_user(conn, self.session_id, row["user_message_id"])
+            self._advance(conn, """status='interrupted', user_message_id=NULL, result_json=?,
+                          quota_state=CASE WHEN quota_state='charged' THEN 'refunded' ELSE quota_state END""",
+                          (json.dumps({"coach": "cancelled" if cancelled else "failed"}),), expected="started")
+            conn.commit()
+
     def record_memory(self, conn: sqlite3.Connection) -> None:
         self._advance(conn, "has_memory_effect=1", (), expected="started")
 
@@ -220,6 +256,16 @@ def _settle(conn: sqlite3.Connection, row: sqlite3.Row, counts: dict, *, dry_run
     )
 
 
+def pending_coach(db_path: Path, session_id: str) -> sqlite3.Row | None:
+    with closing(server_runtime.connect(db_path)) as conn:
+        return conn.execute(
+            """SELECT r.*, m.created_at AS message_created FROM chat_request_ledger r
+               JOIN chat_messages m ON m.id=r.user_message_id AND m.session_id=r.session_id AND m.role='user'
+               WHERE r.session_id=? AND r.status='started' AND r.result_json=?""",
+            (session_id, _COACH_PENDING),
+        ).fetchone()
+
+
 def reconcile_owned_session(db_path: Path, session_id: str, *, dry_run: bool = False,
                             closing_attempt: RequestAttempt | None = None) -> dict:
     """Caller owns the OS lease. Never settle a different attempt from a response finalizer."""
@@ -230,7 +276,11 @@ def reconcile_owned_session(db_path: Path, session_id: str, *, dry_run: bool = F
             "SELECT * FROM chat_request_ledger WHERE session_id=? AND status IN ('reserved','started')",
             (session_id,),
         ).fetchone()
-        if row is not None and (closing_attempt is None or closing_attempt.turn_id == row["turn_id"]):
+        if row is not None and row["result_json"] == _COACH_PENDING:
+            # An in-flight or completed external Run must be settled by identity,
+            # never by the generic disconnect/maintenance refund path.
+            counts["busy"] = 1
+        elif row is not None and (closing_attempt is None or closing_attempt.turn_id == row["turn_id"]):
             legacy_close = closing_attempt is not None and closing_attempt.client_request_id.startswith("~")
             _settle(conn, row, counts, dry_run=dry_run, keep_started_charge=legacy_close)
         conn.commit()

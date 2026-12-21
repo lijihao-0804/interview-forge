@@ -80,7 +80,7 @@ function backend() {
       if (route === "messages") return json({ session: { title: session }, items: this.rows });
       if (route === "actions?status=pending") return json({ items: this.actions });
       if (route && route.startsWith("requests/")) {
-        this.lookups.push({ session, key: route.slice(9), user: this.username });
+        this.lookups.push({ session, key: route.slice(9), user: this.username, method: options.method });
         return this.lookup();
       }
       assert.equal(route, "stream", "unexpected request " + resource);
@@ -223,6 +223,37 @@ async function reloadAndIsolation() {
   assert.equal(server.posts.length, 1);
   assert.ok(server.lookups.every((x) => x.session === "s2" && x.key === key && x.user === "alice"));
   assert.deepEqual(embedded.bubbles(), ["仅限本账户", "<p>历史答案</p>"]);
+}
+
+async function coachRecoveryAndCancel() {
+  const server = backend();
+  server.sessions = ["coach_abc"];
+  const ui = await boot(server);
+  server.lookup = () => {
+    server.rows = [{ role: "user", content: "如何定位缓存键？" }];
+    return json({ status: "retryable", resume_only: true });
+  };
+  await ui.submit("如何定位缓存键？");
+  assert.equal(ui.get("retryTurn").textContent, "恢复原请求");
+  assert.equal(ui.get("editTurn").hidden, true);
+  server.post = () => stream(event("message.start", {}) +
+    event("message.delta", { delta: "哈希表" }) + event("message.done", {}));
+  await ui.click("retryTurn");
+  await ui.ready();
+  assert.equal(server.posts[0].body, server.posts[1].body);
+  assert.deepEqual(ui.bubbles(), ["如何定位缓存键？", "<p>哈希表</p>"]);
+  server.post = () => stream(new ReadableStream({ start(controller) {
+    controller.enqueue(encode.encode(event("message.start", {})));
+  } }));
+  server.lookup = () => json({ status: "interrupted", error_category: "coach_cancelled" });
+  const sending = ui.submit("请继续");
+  await until(() => server.posts.length === 3, "coach turn started");
+  await ui.click("stop");
+  await sending;
+  const cancel = server.lookups.at(-1);
+  assert.equal(cancel.method, "POST");
+  assert.equal(cancel.key, JSON.parse(server.posts[2].body).client_request_id + "/cancel");
+  assert.match(ui.get("error").textContent, /已停止/);
 }
 
 async function stopAndTerminalEffect() {
@@ -395,6 +426,7 @@ async function lostActionReceiptsCanBeRetried() {
   await frozenRetryAndReader();
   await reloadAndIsolation();
   await stopAndTerminalEffect();
+  await coachRecoveryAndCancel();
   await staleCallbacksAndEdit();
   console.log("chat recovery: receipts, retries, reload, accounts, cancellation and stale callbacks passed");
 })().catch((err) => { console.error(err); process.exitCode = 1; });

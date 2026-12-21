@@ -7,19 +7,20 @@ from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
-from anyio import CancelScope
+from anyio import CancelScope, from_thread, to_thread
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 
 from interview_forge.ai.actions.service import ActionService
 from interview_forge.ai.actions.store import ActionRequestStore
-from interview_forge.ai.chat.coach_bindings import is_coach_session, prepare_request
+from interview_forge.ai.chat import coach_turns
+from interview_forge.ai.chat.coach_bindings import choose_coach, is_coach_session, prepare_request
 from interview_forge.ai.chat.diagnostics import turn_context
 from interview_forge.ai.chat.history_sources import read_source
 from interview_forge.ai.chat.page_context import PageContext
 from interview_forge.ai.chat.study_modes import validate_practice_snapshot, validate_study_mode
 from interview_forge.ai.chat.request_ledger import (
-    RequestAttempt, check_identity, payload_hash, public_status, read_request, reconcile_owned_session,
+    RequestAttempt, check_identity, payload_hash, pending_coach, public_status, read_request, reconcile_owned_session,
     reconcile_session, replay, validate_request_id,
 )
 from interview_forge.ai.chat.service import (
@@ -262,13 +263,32 @@ def _prior_response(request: Request, db_path: Path, row, fingerprint: str):
 
         return _SessionStreamResponse(source(), request)
     if row["status"] == "interrupted":
-        return json_response({"error": "回复中断。该轮已记录操作或记忆，可在会话中查看。",
-                              **public_status(row)}, 409)
+        info = public_status(row)
+        message = ("本轮已停止，请发送新消息。" if info["error_category"].startswith("coach_")
+                   else "回复中断。该轮已记录操作或记忆，可在会话中查看。")
+        return json_response({"error": message, **info}, 409)
     return None
 
 
 @router.get("/api/chat/sessions/{session_id}/requests/{client_request_id}")
 def request_status(request: Request, session_id: str, client_request_id: str):
+    return _request_status(request, session_id, client_request_id, False)
+
+
+@router.post("/api/chat/sessions/{session_id}/requests/{client_request_id}/cancel")
+async def cancel_request(request: Request, session_id: str, client_request_id: str):
+    _, denied = await async_require_user(request)
+    if denied is not None:
+        return denied
+    try:
+        if await read_json(request):
+            raise ValueError("请求参数不正确")
+        return await to_thread.run_sync(_request_status, request, session_id, client_request_id, True)
+    except Exception as exc:
+        return _handled(exc)
+
+
+def _request_status(request: Request, session_id: str, client_request_id: str, cancel: bool):
     user, denied = require_user(request)
     if denied is not None:
         return denied
@@ -280,6 +300,9 @@ def request_status(request: Request, session_id: str, client_request_id: str):
             return error_response("请求记录不存在", 404, error_category="chat_request_not_found",
                                   headers={"Cache-Control": "no-store"})
         if row["status"] in {"reserved", "started"}:
+            if is_coach_session(session_id) and pending_coach(db_path, session_id):
+                result = from_thread.run(coach_turns.recover_status, chat_service, db_path, int(user["id"]), row, cancel)
+                return json_response(result, headers={"Cache-Control": "no-store"})
             # A live generator owns the OS lease even before the first SSE.
             # Only a reader that acquires that lease may repair the account.
             reconcile_session(db_path, session_id)
@@ -329,14 +352,26 @@ async def stream_session(request: Request, session_id: str):
                 if prior is not None:
                     admission.close()
                     return prior
-            # Only a genuinely new attempt needs a provider or a quota debit.
-            if coach:
-                await prepare_request(int(user["id"]), session["id"], key, fingerprint)
-                # Binding only. Until turn streaming is available, never send a
-                # pinned conversation to the legacy model or charge its quota.
-                raise AIServiceError("coach_turns_pending", "教练会话暂未开放。")
-            await asyncio.to_thread(chat_service.preflight)
             role = str(dict(user).get("role", "user"))
+            pending = pending_coach(db_path, session_id) if coach else None
+            if pending and pending["client_request_id"] != key:
+                raise AIServiceError("chat_in_progress", "请先恢复上一条请求。", status=409)
+            if coach:
+                # Unsupported first turns keep the *entire* session on the site.
+                # Page attachments and personal data have separate rollout gates.
+                supported = coach_turns.supports_plain_turn(message, page_context, mode, snapshot)
+                coach = await asyncio.to_thread(choose_coach, int(user["id"]), session_id, supported=supported)
+            config = await asyncio.to_thread(chat_service.preflight)
+            if coach:
+                if pending:
+                    attempt = RequestAttempt(session_id, key, pending["turn_id"])
+                else:
+                    await admission.acquire_quota(fingerprint, role)
+                binding = await prepare_request(int(user["id"]), session_id, key, fingerprint,
+                                                existing=pending is not None)
+                source = coach_turns.stream_reply(chat_service, db_path, attempt, binding, message,
+                                                  page_context, mode, config, pending)
+                return _SessionStreamResponse(source, request, admission)
             await admission.acquire_quota(fingerprint, role)
             source = chat_service.stream_reply(
                 user_db=db_path, session_id=session_id, message=message, page_context=page_context,

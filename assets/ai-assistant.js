@@ -224,8 +224,9 @@
     stop.hidden = phase !== "preparing" && phase !== "stream";
     stop.disabled = !!(state.pending && state.pending.cancelRequested);
     retryTurn.hidden = phase !== "retry" && phase !== "check";
-    retryTurn.textContent = phase === "retry" ? "重试原消息" : "检查状态";
-    editTurn.hidden = phase !== "retry";
+    var resumeOnly = state.pending && state.pending.resumeOnly;
+    retryTurn.textContent = phase === "retry" ? (resumeOnly ? "恢复原请求" : "重试原消息") : "检查状态";
+    editTurn.hidden = phase !== "retry" || !!resumeOnly;
     var labels = { loading: "读取会话中…", connectionFailed: "暂时无法连接", loadFailed: "读取会话失败", ready: "已连接", preparing: "正在发送…",
       stream: "生成中…", checking: "正在核对原请求…", active: "原请求仍在处理…",
       retry: "等待重试", check: "等待核对" };
@@ -1000,7 +1001,11 @@
     try {
       var result;
       try {
-        result = await api(sessionPath(turn.sessionId) + "/requests/" + encodeURIComponent(turn.key));
+        var statusPath = sessionPath(turn.sessionId) + "/requests/" + encodeURIComponent(turn.key);
+        var cancelCoach = turn.cancelRequested && turn.sessionId.indexOf("coach_") === 0;
+        result = cancelCoach ? await api(statusPath + "/cancel", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
+        }) : await api(statusPath);
       } catch (err) {
         if (err.status !== 404 || err.category !== "chat_request_not_found") throw err;
         result = { status: "retryable" };
@@ -1021,6 +1026,14 @@
       // A terminal status is only useful once both committed messages and pending actions are visible.
       await reloadCurrentSession();
       if (!current()) return;
+      if (result.resume_only) {
+        turn.resumeOnly = true;
+        rememberTurn(turn);
+        setError(turn.cancelRequested ? "暂未收到运行编号，无法确认停止。请检查状态，勿重复发送。"
+          : "尚未收到原请求的完整结果。恢复时会沿用原请求，不重复扣除额度。");
+        setPhase(turn.cancelRequested ? "check" : "retry");
+        return;
+      }
       if (result.status === "retryable" && !turn.cancelRequested) {
         var draft = JSON.parse(turn.body);
         input.value = draft.message;
@@ -1032,7 +1045,9 @@
       input.value = "";
       forgetTurn(turn);
       setPhase("ready");
-      if (result.status === "interrupted") {
+      if (result.error_category === "coach_cancelled") setError("已停止生成，额度已退回。");
+      else if (result.error_category === "coach_failed") setError("本轮生成失败，额度已退回。");
+      else if (result.status === "interrupted") {
         var details = [];
         if (result.action_recorded) details.push("此轮已记录操作，待确认的操作会显示在会话中。");
         if (result.memory_changed) details.push("长期记忆已更新，可在“记忆”中查看当前内容。");
@@ -1086,7 +1101,7 @@
     state.controller = controller;
     state.autoFollow = messages.scrollHeight - messages.scrollTop - messages.clientHeight <= AUTO_FOLLOW_THRESHOLD;
     input.value = "";
-    var userNode = renderMessage({ role: "user", content: JSON.parse(turn.body).message });
+    var userNode = turn.resumeOnly ? null : renderMessage({ role: "user", content: JSON.parse(turn.body).message });
     var completed = false, streamError = "";
     setPhase("stream");
     setError("");
@@ -1110,7 +1125,7 @@
       function onEvent(name, payload) {
         if (state.controller !== controller || controller.signal.aborted || completed || streamError) return;
         if (name === "message.start") {
-          setMessageTime(userNode, payload && payload.created_at);
+          if (userNode) setMessageTime(userNode, payload && payload.created_at);
           state.assistantNode = renderAssistantTurn();
           var startedBubble = state.assistantNode.querySelector(".bubble");
           startedBubble._rawText = "";
@@ -1201,7 +1216,7 @@
     else if (state.phase === "retry") streamTurn(state.pending);
   });
   editTurn.addEventListener("click", function () {
-    if (state.phase !== "retry" || !state.pending) return;
+    if (state.phase !== "retry" || !state.pending || state.pending.resumeOnly) return;
     forgetTurn(state.pending);
     setError("");
     setPhase("ready");

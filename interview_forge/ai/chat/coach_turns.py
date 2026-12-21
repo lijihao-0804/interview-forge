@@ -1,0 +1,163 @@
+"""One site receipt per authenticated coach turn, including interrupted streams."""
+from __future__ import annotations
+
+import asyncio
+import logging
+from contextlib import aclosing
+from dataclasses import replace
+from pathlib import Path
+from uuid import UUID
+
+from interview_forge.ai.chat import coach_client
+from interview_forge.ai.chat.coach_bindings import CoachRequest, bind_run, prepare_request, store_version
+from interview_forge.ai.chat.learning_context import select_learning_task
+from interview_forge.ai.chat.page_context import PageContext
+from interview_forge.ai.chat.relevance import (
+    HistorySelection, action_context_is_relevant, page_is_relevant, requests_first_history_match,
+)
+from interview_forge.ai.chat.request_ledger import (
+    RequestAttempt, claim_chat_session, pending_coach, public_status, read_request, release_chat_session,
+)
+from interview_forge.ai.chat.service import ChatService, _event, _release_model, _try_claim_model, _usage_payload
+from interview_forge.ai.memory import is_explicit_memory_request
+
+_LOG = logging.getLogger(__name__)
+_TERMINAL = {"SUCCEEDED", "FAILED", "CANCELLED", "NEEDS_ATTENTION"}
+
+
+def supports_plain_turn(message: str, page: PageContext | None, mode: str, snapshot: str | None) -> bool:
+    """Keep attachments, personal projections and site actions on their existing path."""
+    if mode != "auto" or snapshot or is_explicit_memory_request(message) or select_learning_task(message):
+        return False
+    if page and (page.selected_text or page.chapter_excerpt or page_is_relevant(message, page)):
+        return False
+    return not (requests_first_history_match(message) or action_context_is_relevant(
+        message, HistorySelection((), "independent", "empty_history"),
+    ))
+
+
+async def _detail(request: CoachRequest, *, cancel: bool = False):
+    run = await coach_client.run_detail(request, cancel=cancel)
+    version = UUID(run["agent_version_id"])
+    if request.version_id is None:
+        await asyncio.to_thread(store_version, request, version)
+        request = replace(request, version_id=version)
+    return request, run
+
+
+def _finish(service: ChatService, db: Path, attempt: RequestAttempt, run: dict):
+    """Use the committed projection. Replay streams may omit every text delta."""
+    status = run["status"]
+    if status in {"FAILED", "CANCELLED"}:
+        attempt.finish_coach_error(db, cancelled=status == "CANCELLED")
+        return None
+    answer = run.get("final_output")
+    if status != "SUCCEEDED" or not isinstance(answer, str) or not answer.strip():
+        raise coach_client.unavailable()
+    usage = _usage_payload({
+        key: run.get("total_" + key) for key in ("input_tokens", "output_tokens")
+        if type(run.get("total_" + key)) is int
+    })
+    usage["backend"] = "agenthub"
+    for key in ("model_step_count", "tool_call_count"):
+        if type(run.get(key)) is int and run[key] >= 0:
+            usage[key] = run[key]
+    return service._save_assistant_message(
+        user_db=db, session_id=attempt.session_id, content=answer, stream_message_id=attempt.turn_id,
+        usage=usage, attempt=attempt,
+    )
+
+
+def _attempt(row) -> RequestAttempt:
+    return RequestAttempt(row["session_id"], row["client_request_id"], row["turn_id"])
+
+
+async def recover_status(service: ChatService, db: Path, owner_id: int, row, cancel: bool = False) -> dict:
+    """A status read may finish a known Run, but never starts paid work."""
+    attempt = _attempt(row)
+    sid, key = attempt.session_id, attempt.client_request_id
+    locked = claim_chat_session(db, sid)
+    try:
+        if not locked and not cancel:
+            return public_status(row)
+        active = pending_coach(db, sid)
+        if not active or active["turn_id"] != attempt.turn_id:
+            return public_status(read_request(db, sid, key))
+        request = await prepare_request(owner_id, sid, key, active["payload_hash"], existing=True)
+        if not request.run_id:
+            # Header loss is ambiguous. Only an explicit same-key retry may
+            # submit the original input again. Polling cannot launch a Run.
+            if not locked:
+                return {"status": "in_progress", "cancel_pending": cancel}
+            return {"status": "retryable", "resume_only": True}
+        _, run = await _detail(request, cancel=cancel)
+        if locked and run["status"] in _TERMINAL:
+            _finish(service, db, attempt, run)
+            return public_status(read_request(db, sid, key))
+        return {"status": "in_progress"}
+    finally:
+        if locked:
+            release_chat_session(db, sid)
+
+
+async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, request: CoachRequest,
+                       message: str, page, mode: str, config, pending):
+    if not _try_claim_model(config):
+        yield _event("error", {"code": "busy", "message": "AI 当前请求较多，请稍后重试。"})
+        return
+    try:
+        if pending is None:
+            saved = service._save_user_message(
+                user_db=db, session_id=attempt.session_id, content=message, page_context=page,
+                study_mode=mode, attempt=attempt,
+            )
+            created_at = saved["created_at"]
+        else:
+            created_at = pending["message_created"]
+        yield _event("message.start", {"message_id": attempt.turn_id, "created_at": created_at})
+        if pending is None:
+            attempt.record_coach_dispatch(db)
+        run = None
+        if request.run_id:
+            request, run = await _detail(request)
+        chunks = []
+        if not run or run["status"] not in _TERMINAL:
+            async with coach_client.turn_stream(request, message) as (run_id, turn_id, response):
+                if request.run_id is None:
+                    request = await asyncio.to_thread(bind_run, request, run_id, turn_id)
+                    # Confirm the thread and version before exposing a single delta.
+                    request, run = await _detail(request)
+                if run["status"] not in _TERMINAL:
+                    async with aclosing(coach_client.events(response, run_id, request.version_id)) as events:
+                        async for event in events:
+                            kind = event["type"]
+                            if kind in ("run.completed", "run.failed", "run.cancelled"):
+                                break
+                            if kind == "message.delta":
+                                delta = event["payload"].get("delta")
+                                if not isinstance(delta, str):
+                                    raise coach_client.unavailable()
+                                chunks.append(delta)
+                                yield _event("message.delta", {"delta": delta})
+                            # No tool arguments, intermediate traces, or privileged
+                            # events are forwarded to a browser.
+            if run["status"] not in _TERMINAL:
+                request, run = await _detail(request)
+        done = _finish(service, db, attempt, run)
+        if done is None:
+            yield _event("error", {"code": "coach_stopped", "message": "本轮已停止，额度已退回。"})
+            return
+        emitted, answer = "".join(chunks), run["final_output"]
+        if not answer.startswith(emitted):
+            # A reconnect can start mid-answer. Ask the existing client to reload
+            # the committed transcript instead of concatenating conflicting text.
+            yield _event("error", {"code": "coach_reload", "message": "正在同步完整回复。"})
+            return
+        if len(answer) > len(emitted):
+            yield _event("message.delta", {"delta": answer[len(emitted):]})
+        yield _event("message.done", done)
+    except Exception as exc:
+        _LOG.warning("coach_turn_interrupted reason=%s", type(exc).__name__)
+        yield _event("error", {"code": "coach_recover", "message": "正在核对原请求的结果。"})
+    finally:
+        _release_model()

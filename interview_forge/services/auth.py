@@ -170,12 +170,21 @@ CREATE TABLE IF NOT EXISTS coach_conversations (
     thread_id TEXT UNIQUE
 );
 CREATE INDEX IF NOT EXISTS ix_coach_conversations_user ON coach_conversations(user_id);
+CREATE TABLE IF NOT EXISTS coach_legacy_sessions (
+    session_id TEXT PRIMARY KEY NOT NULL REFERENCES coach_conversations(session_id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS coach_requests (
     session_id TEXT NOT NULL REFERENCES coach_conversations(session_id) ON DELETE CASCADE,
     client_request_id TEXT NOT NULL,
     payload_hash TEXT NOT NULL,
     client_token TEXT NOT NULL UNIQUE,
     PRIMARY KEY (session_id, client_request_id)
+);
+CREATE TABLE IF NOT EXISTS coach_runs (
+    client_token TEXT PRIMARY KEY NOT NULL REFERENCES coach_requests(client_token) ON DELETE CASCADE,
+    run_id TEXT NOT NULL UNIQUE,
+    turn_id TEXT NOT NULL UNIQUE,
+    version_id TEXT
 );
 CREATE TABLE IF NOT EXISTS invite_codes (
     code TEXT PRIMARY KEY,

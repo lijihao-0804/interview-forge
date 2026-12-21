@@ -5,10 +5,12 @@ import asyncio
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass, replace
+from http import HTTPStatus
 from uuid import UUID, uuid4
 
 from interview_forge.ai.chat import coach_client
 from interview_forge.ai.chat.request_ledger import check_identity, validate_request_id
+from interview_forge.ai.errors import AIServiceError
 from interview_forge.services.auth import connect_auth
 
 # This marks a server-generated *site* session, never a platform identifier.
@@ -22,6 +24,9 @@ class CoachRequest:
     conversation_id: UUID
     thread_id: UUID | None
     client_token: str
+    run_id: UUID | None = None
+    turn_id: UUID | None = None
+    version_id: UUID | None = None
 
 
 def is_coach_session(session_id: str) -> bool:
@@ -51,7 +56,32 @@ def new_session_id(owner_id: int | None) -> str:
     return session_id
 
 
-def _reserve(owner_id: int, session_id: str, key: str, fingerprint: str) -> CoachRequest:
+def choose_coach(owner_id: int, session_id: str, *, supported: bool) -> bool:
+    """Only the first request can opt out. Never split an existing conversation."""
+    with closing(connect_auth()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute(
+            """SELECT l.session_id IS NOT NULL AS legacy,
+                      EXISTS(SELECT 1 FROM coach_requests r WHERE r.session_id=c.session_id) AS pinned
+               FROM coach_conversations c JOIN users u ON u.id=c.user_id
+               LEFT JOIN coach_legacy_sessions l ON l.session_id=c.session_id
+               WHERE c.session_id=? AND c.user_id=? AND u.is_active=1""",
+            (session_id, owner_id),
+        ).fetchone()
+        if row is None:
+            raise coach_client.not_found()
+        if row["legacy"]:
+            return False
+        if supported:
+            return True
+        if row["pinned"]:
+            raise AIServiceError("coach_context_unavailable", "此会话暂不支持这个模式或附件，请新建会话。",
+                                 status=HTTPStatus.CONFLICT)
+        conn.execute("INSERT INTO coach_legacy_sessions VALUES (?)", (session_id,))
+        return False
+
+
+def _reserve(owner_id: int, session_id: str, key: str, fingerprint: str, *, existing=False) -> CoachRequest:
     # Keep the full logical key. A retry may have a different site turn_id.
     validate_request_id(key)
     with closing(connect_auth()) as conn, conn:
@@ -60,24 +90,31 @@ def _reserve(owner_id: int, session_id: str, key: str, fingerprint: str) -> Coac
             """SELECT s.subject, c.conversation_id, c.thread_id
                FROM coach_conversations c JOIN coach_subjects s ON s.user_id=c.user_id
                JOIN users u ON u.id=c.user_id
-               WHERE c.session_id=? AND c.user_id=? AND u.is_active=1""",
+               WHERE c.session_id=? AND c.user_id=? AND u.is_active=1
+                 AND NOT EXISTS (SELECT 1 FROM coach_legacy_sessions WHERE session_id=c.session_id)""",
             (session_id, owner_id),
         ).fetchone()
         if binding is None:
             raise coach_client.not_found()
-        conn.execute(
-            """INSERT INTO coach_requests(session_id, client_request_id, payload_hash, client_token)
-               VALUES (?,?,?,?) ON CONFLICT(session_id, client_request_id) DO NOTHING""",
-            (session_id, key, fingerprint, uuid4().hex),
-        )
+        if not existing:
+            conn.execute(
+                """INSERT INTO coach_requests(session_id, client_request_id, payload_hash, client_token)
+                   VALUES (?,?,?,?) ON CONFLICT(session_id, client_request_id) DO NOTHING""",
+                (session_id, key, fingerprint, uuid4().hex),
+            )
         row = conn.execute(
-            "SELECT payload_hash, client_token FROM coach_requests WHERE session_id=? AND client_request_id=?",
+            """SELECT r.payload_hash, r.client_token, a.run_id, a.turn_id, a.version_id
+               FROM coach_requests r LEFT JOIN coach_runs a ON a.client_token=r.client_token
+               WHERE r.session_id=? AND r.client_request_id=?""",
             (session_id, key),
         ).fetchone()
+        if row is None or (existing and not binding["thread_id"]):
+            raise coach_client.not_found()
         check_identity(row, fingerprint)
         return CoachRequest(
             UUID(binding["subject"]), UUID(binding["conversation_id"]),
             UUID(binding["thread_id"]) if binding["thread_id"] else None, row["client_token"],
+            *(UUID(row[k]) if row[k] else None for k in ("run_id", "turn_id", "version_id")),
         )
 
 
@@ -100,9 +137,45 @@ def _bind_thread(owner_id: int, session_id: str, request: CoachRequest, thread: 
             raise coach_client.unavailable()
 
 
-async def prepare_request(owner_id: int, session_id: str, key: str, fingerprint: str) -> CoachRequest:
+def bind_run(request: CoachRequest, run_id: UUID, turn_id: UUID) -> CoachRequest:
+    """Persist upstream identity before the first event or status query."""
+    with closing(connect_auth()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            conn.execute(
+                """INSERT INTO coach_runs(client_token, run_id, turn_id)
+                   SELECT r.client_token, ?, ? FROM coach_requests r
+                   JOIN coach_conversations c ON c.session_id=r.session_id
+                   JOIN coach_subjects s ON s.user_id=c.user_id JOIN users u ON u.id=c.user_id
+                   WHERE r.client_token=? AND s.subject=? AND c.conversation_id=? AND c.thread_id=? AND u.is_active=1
+                   ON CONFLICT(client_token) DO NOTHING""",
+                (str(run_id), str(turn_id), request.client_token, str(request.subject),
+                 str(request.conversation_id), str(request.thread_id)),
+            )
+        except sqlite3.IntegrityError:
+            raise coach_client.unavailable() from None
+        if not conn.execute(
+            "SELECT 1 FROM coach_runs WHERE client_token=? AND run_id=? AND turn_id=?",
+            (request.client_token, str(run_id), str(turn_id)),
+        ).fetchone():
+            raise coach_client.unavailable()
+    return replace(request, run_id=run_id, turn_id=turn_id)
+
+
+def store_version(request: CoachRequest, version: UUID) -> None:
+    with closing(connect_auth()) as conn:
+        if conn.execute(
+            """UPDATE coach_runs SET version_id=? WHERE client_token=? AND run_id=?
+               AND (version_id IS NULL OR version_id=?)""",
+            (str(version), request.client_token, str(request.run_id), str(version)),
+        ).rowcount != 1:
+            raise coach_client.unavailable()
+
+
+async def prepare_request(owner_id: int, session_id: str, key: str, fingerprint: str,
+                          *, existing=False) -> CoachRequest:
     """Caller has already authenticated and verified the site session in the user's DB."""
-    request = await asyncio.to_thread(_reserve, owner_id, session_id, key, fingerprint)
+    request = await asyncio.to_thread(_reserve, owner_id, session_id, key, fingerprint, existing=existing)
     if request.thread_id is not None:
         return request
     thread = await coach_client.ensure_conversation(request.subject, request.conversation_id)
