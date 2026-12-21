@@ -75,7 +75,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 # pygments：代码高亮着色，与高亮函数配合产出带 data-lang 的 codehilite 结构。
 import markdown
 from interview_forge.core.paths import ROOT as HOT100_ROOT
-from scripts.build import build_cache, build_hot200_extra, exam_shelf
+from scripts.build import build_cache, build_hot200_extra, exam_shelf, transformer_labs
 from scripts.build.asset_version import ASSET_VERSION, DELIVERED_ASSET_VERSIONS, LIBRARY_CSS_VERSION, LIBRARY_DIAGRAM_CSS_VERSION
 from scripts.build.reader_fragment_links import repair_contents
 from pygments import highlight as pygments_highlight
@@ -1815,7 +1815,7 @@ guestAuth.ready().then(activateModuleSession).catch(()=>paintAuthState({status:'
 # 与 study_server 的契约：页面里的 JS(MODULE_PAGE_JS)靠 /api/library、/api/daily
 # 填充完成数/轮次/到期，本函数只负责注入静态章节数据。
 # ---------------------------------------------------------------------------
-def module_index_page(module: dict[str, object], page_chapters: list[dict[str, object]]) -> str:
+def module_index_page(module: dict[str, object], page_chapters: list[dict[str, object]], *, after_hero: str = "") -> str:
     """生成与 Interview Forge同风格的模块首页：统计、简介、进度、筛选与卡片。"""
     module_id = str(module["id"])
     unit = str(module.get("unit", "章"))
@@ -1838,6 +1838,8 @@ def module_index_page(module: dict[str, object], page_chapters: list[dict[str, o
                              '<option value="">全部难度</option><option>简单</option><option>中等</option>'
                              '<option>困难</option></select></div>')
     about = html.escape(str(module.get("about") or ""))
+    if module_id == transformer_labs.BOOK:
+        about = "从词向量与注意力出发，拆解 Transformer 的训练和推理，再把它用到检索、精排与工具调用中。"
     # 简介来源优先级：登记表人工文案 > module_about 自动提取 > 兜底文案
     # (后者在 build() 组装模块 dict 时决定)；HTML 转义后放入模块页，防注入。
     return f'''<div class="shell">{topbar("..", "学习书架")}
@@ -1853,7 +1855,7 @@ def module_index_page(module: dict[str, object], page_chapters: list[dict[str, o
     <div class="stat auth-private"><span>已完成</span><strong id="completedCount">0</strong></div>
     <div class="stat auth-private"><span>累计轮次</span><strong id="totalRounds">0</strong></div>
   </div>
-</header>
+</header>{after_hero}
 <section class="guest-mode" id="guestMode" hidden aria-live="polite"><div><strong id="guestModeTitle">游客模式</strong><p id="guestModeCopy">本章节及所有公开题解均可直接阅读；登录后可记录轮次、收藏、安排复习并使用 AI。</p></div><div class="guest-mode-actions"><a id="guestLoginLink" href="../../pages/login.html">登录</a><a class="primary" id="guestRegisterLink" href="../../pages/register.html">注册</a></div></section>
 <div id="serverNotice" class="notice" hidden>暂时无法连接学习服务，当前仅可浏览内容；恢复连接后才能记录学习进度。<button id="serverRetry" type="button">重试</button></div>
 <section class="module-progress auth-private" aria-labelledby="progressLabel"><div class="progress-head"><span id="progressLabel">至少完成一轮的{unit}</span><strong id="progressText">0 / {count}</strong></div><div id="progressBar" class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="{count}" aria-valuenow="0"><div id="progress"></div></div></section>
@@ -2220,6 +2222,12 @@ def build(hot200_only: bool = False) -> None:
             book_title, raw_chapters = split_chapters(text, definition["title"])
             src_sha = build_cache.file_sha256(source)
             updated_at = source.stat().st_mtime
+        labs = []
+        if definition["id"] == transformer_labs.BOOK:
+            labs = transformer_labs.catalog(raw_chapters)
+            # Include content-hashed lab URLs in this book's incremental build key.
+            lab_assets = transformer_labs.assets(transformer_labs.LABS[k][0] for _, k in labs)
+            src_sha = hashlib.sha256((src_sha + lab_assets).encode()).hexdigest()
         # 章节页展示的“最后更新”：取源笔记文件的修改时间（内容真实变更时才前进）
         book_updated = datetime.fromtimestamp(updated_at).strftime("%Y-%m-%d")
         module_dir = OUTPUT_ROOT / definition["id"]
@@ -2249,6 +2257,9 @@ def build(hot200_only: bool = False) -> None:
             if not is_hot200:
                 body = rewrite_local_links(body, source, assets_dir, source_modules)
             prepared_map[chapter_id] = normalize_chapter_markdown(body)
+            if labs:
+                # Keep the invisible placement marks out of summaries and search results.
+                raw_chapter["body"] = transformer_labs.MARKER.sub("", raw_chapter["body"])
         contents_map: dict[str, str] = {}
         if need_render and prepared_map and not is_hot200:
             jobs = list(prepared_map.items())
@@ -2294,6 +2305,9 @@ def build(hot200_only: bool = False) -> None:
             content = contents_map.get(chapter_id)
             if content is None:
                 continue  # 增量跳过：该章输出已存在且源未变
+            lab_head = ""
+            if labs:
+                content, lab_head = transformer_labs.chapter(content)
             chapter_style_version = (
                 LIBRARY_DIAGRAM_STYLE_VERSION
                 if 'class="mermaid-diagram"' in content
@@ -2784,6 +2798,12 @@ loadStatus();document.getElementById('exportChapter').addEventListener('click',a
                     "catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}",
                 ),
             )
+            if labs:
+                reader = _replace_required(
+                    reader, "function restore(){",
+                    "function restore(){if(location.hash.startsWith('#lab-')){restored=true;return;}",
+                    "交互演示直达链接优先于阅读位置",
+                )
             for old_fragment, new_fragment in chapter_ui_replacements:
                 reader = _replace_required(
                     reader, old_fragment, new_fragment, "章节学习状态"
@@ -2859,7 +2879,7 @@ loadStatus();document.getElementById('exportChapter').addEventListener('click',a
                     "../assets/library.css",
                     chapter_scripts,
                     css_version=chapter_style_version,
-                    extra_head=glossary_head + long_chapter_head,
+                    extra_head=glossary_head + long_chapter_head + lab_head,
                 ),
                 encoding="utf-8",
             )
@@ -2888,8 +2908,10 @@ loadStatus();document.getElementById('exportChapter').addEventListener('click',a
             if need_render:
                 build_cache.mark_built(cache, "book:" + rel_source, src_sha, book_outputs)
         else:
-            module_page = module_index_page(module, page_chapters)
-            dashboard = document(f'{module["title"]} · InterviewForge', module_page, "../assets/library.css")
+            directory = transformer_labs.directory(labs) if labs else ""
+            module_page = module_index_page(module, page_chapters, after_hero=directory)
+            dashboard = document(f'{module["title"]} · InterviewForge', module_page, "../assets/library.css",
+                                 extra_head=transformer_labs.assets(["decoder"]) if labs else "")
         (module_dir / "index.html").write_text(dashboard, encoding="utf-8")
     if not hot200_only:
         removed_chapter_pages = _cleanup_stale_chapter_pages(expected_chapter_pages)

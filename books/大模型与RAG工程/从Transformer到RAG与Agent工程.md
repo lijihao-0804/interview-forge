@@ -18,7 +18,11 @@
 
 **为什么需要它 → 它解决了什么问题 → 为什么这样设计 → 内部如何计算 → 如何训练 → 如何应用。**
 
-学习过程中，我会主要使用文字、流程图、具体数值计算和简短的 Python 代码。涉及矩阵运算时也会逐步推导，不默认读者已经掌握深度学习。
+先试着补全一句话。只改开头的一个词，最后的预测为什么会跟着变？下面用一个单层、单头的简化解码器，带你从输入走到输出。暂时看不懂的数字，可以在后续章节逐项复算。
+
+<!--lab:decoder-->
+
+这里演示的是只用解码器的生成模型。第 4 章会用中译英例子讲解原始 Transformer 的编码器与解码器如何配合。
 
 # 第一阶段：Transformer 的诞生背景与前置知识
 
@@ -541,7 +545,9 @@ flowchart TD
 
 这些数字是教学假设，实际向量由模型训练得到。
 
-词向量空间的二维示意。实际词向量通常具有数百至数千个维度。
+<!--lab:vectors-->
+
+这里只展示三个维度。实际词向量通常有数百至数千个维度。
 
 这就是我们之前学习的 Embedding 思想的早期形式。
 
@@ -838,6 +844,8 @@ ReLU 的函数图像是一条折线：当 $x\le 0$ 时输出为 0，当 $x>0$ �
 
 将输入映射到 0～1 之间。
 
+<!--lab:activation-->
+
 神经网络就变成了：
 
 ```mermaid
@@ -1063,9 +1071,9 @@ $$
 
 可以看出，越早输入的信息，在这个简化模型中的影响越小。
 
-**四个输入对最终状态的影响系数**
+<!--lab:memory-->
 
-这是固定递归系数下的简化示例，不代表所有 RNN 都具有完全相同的信息衰减规律。
+这个例子采用固定的递归系数。实际 RNN 对早期输入的保留程度取决于参数和非线性变换。
 
 这就引出了 RNN 的第一个重要问题：长期依赖。
 
@@ -1440,7 +1448,7 @@ flowchart TD
 
 而 Attention 的思想是：**每生成一个词，都重新判断输入序列中哪些位置最重要。**
 
-下面用一张简单的热力图演示翻译过程中可能出现的注意力关系（从低权重到高权重）：
+以“我喜欢苹果”为例，下面列出生成每个英文词时可能重点关注的中文词。
 
 | 生成词 | 重点关注 |
 |--------|--------|
@@ -1448,7 +1456,7 @@ flowchart TD
 | `like` | 喜欢 |
 | `apples` | 苹果 |
 
-以上为假设的注意力示意，并非真实模型运行结果；真实热力图中每一行的权重之和为 1。
+这是翻译对齐的教学示例。第 4 章的交叉注意力演示可以逐词查看完整的权重分布。
 
 这就是注意力机制最直观的含义：根据当前任务，有选择地聚合不同位置的信息。
 
@@ -1616,11 +1624,7 @@ flowchart LR
 
 Self-Attention 则允许同一个序列中的不同位置直接进行信息交互。
 
-**RNN：沿序列逐步传递信息**
-
-**Self-Attention：序列内部直接交互**
-
-下图以不使用因果掩码的全局 Self-Attention 为例。每条连线代表可能的信息交互路径。
+<!--lab:path-->
 
 对于 Transformer Encoder 来说，“苹果”可以直接关注“我”“喜欢”“吃”等位置，不需要等待一个隐藏状态依次传递过来。
 
@@ -1926,19 +1930,7 @@ $$
 
 先不急着看公式，我们按照设计思路一步一步推导它为什么会变成这个样子。
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["Attention 注意力机制"] --> B1["1. Attention 与 Self-Attention"]
-    A --> B2["2. Q、K、V 分别是什么"]
-    A --> B3["3. QKV 是如何计算出来的"]
-    A --> B4["4. 完整手算一次 Self-Attention"]
-    A --> B5["5. 为什么使用点积、缩放、Softmax"]
-    A --> B6["6. QKV 的参数是如何训练的"]
-    A --> B7["7. Multi-Head Attention 多头注意力"]
-    A --> B8["8. Attention Mask 注意力掩码"]
-    A --> B9["9. 使用代码实现 Self-Attention"]
-```
+可以带着三个问题读这一章。先看[“苹果”的两种语境](#lab-context)，再用[三个词手算一次注意力](#lab-attention)，最后用[因果掩码](#lab-mask)检查模型能否提前看到答案。
 
 ---
 
@@ -1959,7 +1951,7 @@ flowchart TD
 
 ### 同一个词，如何通过上下文获得不同含义？
 
-线条越粗，示意注意力权重越大。权重为教学假设，并非真实模型测量结果。
+<!--lab:context-->
 
 在第一个句子中，“苹果”可以重点获取“发布”“手机”的信息。
 
@@ -2339,7 +2331,9 @@ $$
 | 喜欢 | $0, 1$ | $0, 1$ | $3, 1$ |
 | 苹果 | $1, 1$ | $1, 2$ | $4, 3$ |
 
-至此，每个 Token 都拥有了自己的 Q、K、V 向量。
+至此，每个 Token 都拥有了自己的 Q、K、V 向量。试着复算“苹果”的第二个 Value 分量，看看数字 3 是怎么来的。
+
+<!--lab:projection-->
 
 ### 4.3 第三步：计算 Q 与 K 的相关性
 
@@ -2434,8 +2428,6 @@ $$
 为什么要除以根号下的维度？第五部分会详细解释。
 
 ### 4.5 第五步：使用 Softmax 生成注意力权重
-
-![自注意力权重矩阵示例（4×4；因果 Mask：下三角为可见区域，上三角被屏蔽）](assets/attention-heatmap.svg)
 
 原始点积得分可能是负数，也可能很大，并不适合直接作为归一化权重。
 
@@ -2559,6 +2551,8 @@ $$
 - `Z.shape = [3, 2]`
 
 注意，整个计算过程并没有改变 Token 的数量。三个 Token 输入，仍然产生三个新的 Token 表示。
+
+<!--lab:attention-->
 
 ### 4.7 回顾完整计算过程
 
@@ -2692,6 +2686,8 @@ $$
 | $30, 20, 10$ | $0.99995, 0.00005, 约0$ |
 
 输入尺度越大，Softmax 越容易进入饱和区域，梯度也可能变得非常小，不利于模型学习。
+
+<!--lab:scale-->
 
 因此，除以 $\sqrt{d_k}$ 是为了：
 
@@ -2934,21 +2930,7 @@ flowchart TD
 
 每个注意力头都有独立的参数，因此可以形成不同的信息交互方式。
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    X["同一个输入 X"] --> H1["Head 1：Wq1 Wk1 Wv1"]
-    X --> H2["Head 2：Wq2 Wk2 Wv2"]
-    X --> H3["Head 3：Wq3 Wk3 Wv3"]
-    H1 --> Z1["Z1"]
-    H2 --> Z2["Z2"]
-    H3 --> Z3["Z3"]
-    Z1 --> C["Concat 拼接"]
-    Z2 --> C
-    Z3 --> C
-    C --> O["Output Projection W_O"]
-    O --> OUT["最终输出 Z"]
-```
+<!--lab:heads-->
 
 ### 7.3 Multi-Head Attention 的矩阵维度
 
@@ -3107,7 +3089,7 @@ GPT 的训练目标是预测下一个 Token。
 
 ### 8.2 双向注意力与因果注意力
 
-**Attention Mask 可见性演示**
+<!--lab:mask-->
 
 GPT 的注意力可见性矩阵是一个下三角矩阵。
 
@@ -3513,7 +3495,7 @@ $$
 
 ### 注意力矩阵随上下文长度增长
 
-方形面积示意注意力矩阵的元素数量。序列长度扩大 4 倍，矩阵元素数量扩大 16 倍。
+矩阵的行数和列数都等于序列长度。序列长度扩大 4 倍，矩阵元素数量就扩大 16 倍。
 
 假设采用 FP16，每个元素占用 2 字节，仅计算单个注意力头的一张完整矩阵：
 
@@ -3523,6 +3505,8 @@ $$
 | 4,096 | 16,777,216 | 32 MiB |
 | 16,384 | 268,435,456 | 512 MiB |
 | 65,536 | 4,294,967,296 | 8 GiB |
+
+<!--lab:quadratic-->
 
 这还没有计算 Batch、多个注意力头、多个网络层、模型权重及训练中的其他中间变量。
 
@@ -3684,20 +3668,7 @@ flowchart TD
 
 现在我们已经理解了 Transformer 最核心的 Attention 模块，但单独一个 Attention 还不是完整的 Transformer。
 
-下一阶段我们将重点学习：
-
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    S["第三阶段：Transformer 完整架构"] --> P1["Positional Encoding：如何感知顺序？"]
-    S --> P2["FFN：为什么 Attention 后还需要神经网络？"]
-    S --> P3["Residual：为什么要把原始输入加回来？"]
-    S --> P4["LayerNorm：为什么需要归一化？"]
-    S --> P5["Transformer Block：如何组合所有模块？"]
-    S --> P6["Encoder：如何进行文本理解？"]
-    S --> P7["Decoder：如何进行文本生成？"]
-    S --> P8["Cross-Attention：如何连接两个序列？"]
-```
+从位置编码开始，把注意力、前馈网络、残差和归一化组装成一个 Block，再用[中译英演示](chapter-04.html#lab-translate)追踪编码器和解码器之间的信息流。
 
 尤其需要搞清楚 Attention 和 FFN 的分工：
 
@@ -3719,22 +3690,9 @@ flowchart TD
 
 本阶段的学习重点：
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R["Transformer 完整架构"]
-    R --> A1["1. 整体架构与数据流"]
-    R --> A2["2. Positional Encoding：位置编码"]
-    R --> A3["3. FFN：前馈神经网络"]
-    R --> A4["4. Residual Connection：残差连接"]
-    R --> A5["5. LayerNorm：层归一化"]
-    R --> A6["6. Transformer Block：完整网络层"]
-    R --> A7["7. Encoder：编码器"]
-    R --> A8["8. Decoder：解码器"]
-    R --> A9["9. Cross-Attention：交叉注意力"]
-    R --> A10["10. Linear + Softmax：输出层"]
-    R --> A11["11. 完整数据流与代码实现"]
-```
+- **理解顺序**。交换“我”和“你”，看[位置向量](#lab-order)如何改变输出。
+- **理解一层网络**。从注意力输出出发，依次拆开[前馈网络](#lab-ffn)、[残差连接](#lab-residual)和[归一化](#lab-norm)。
+- **理解翻译**。把这些层装回[编码器和解码器](#lab-translate)，观察英文词如何逐个生成。
 
 我们仍然以 2017 年原始 Transformer 为基础进行讲解，适当补充现代大模型的改进，但暂时不深入 RoPE、MoE、KV Cache 等进阶技术。
 
@@ -3750,20 +3708,9 @@ flowchart TD
 
 **输出**：I like learning artificial intelligence.
 
-完整的网络结构如下：
+翻译前，编码器先读完整句中文。解码器从起始标记 BOS 出发，每次多生成一个英文词。原始基础版本两端各有 6 层。
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    IN["输入序列 + 位置编码"] --> ENC["Encoder Block ×N：Self-Attention → Add&Norm → FFN → Add&Norm"]
-    ENC --> ENCOUT["Encoder 输出（Decoder 的 Cross-Attention 使用其 K、V）"]
-    TGT["输出序列（右移/已生成）+ 位置编码"] --> DEC["Decoder Block ×N：Masked Self-Attention → Add&Norm → Cross-Attention（Q 来自 Decoder）→ Add&Norm → FFN → Add&Norm"]
-    ENCOUT --> DEC
-    DEC --> LIN["Linear + Softmax"]
-    LIN --> PROB["下一个 Token 的概率分布"]
-```
-
-*原始 Transformer 的简化数据流。左侧编码输入，右侧根据编码结果和已有输出生成后续 Token。原始基础版本采用 6 层 Encoder 和 6 层 Decoder。*
+<!--lab:translate-->
 
 先记住各模块的分工：
 
@@ -3784,8 +3731,6 @@ flowchart LR
 ---
 
 # 二、Positional Encoding：Transformer 如何知道文字顺序？
-
-![正弦位置编码：不同维度使用不同频率](assets/positional-encoding.svg)
 
 ### 2.1 为什么需要位置编码？
 
@@ -3816,6 +3761,8 @@ $$
 对于没有位置编码、没有位置相关掩码的 Self-Attention，改变输入顺序，只会相应改变输出顺序，而不会改变对应 Token 的计算结果。
 
 数学上称为**排列等变性（Permutation Equivariance）**。
+
+<!--lab:order-->
 
 但语言的顺序显然很重要。
 
@@ -3894,6 +3841,8 @@ $$
 ### 不同维度使用不同频率的位置编码
 
 高频分量变化快，低频分量变化慢。多个不同频率的正弦、余弦分量共同描述一个位置。
+
+<!--lab:position-->
 
 这样设计有几个好处：
 
@@ -4047,6 +3996,8 @@ $$
 $$
 
 然后通过激活函数对这些特征进行非线性处理，再通过第二个线性层将有用的信息组合回原来的维度。
+
+<!--lab:ffn-->
 
 *简化的 FFN 网络示意。扩大中间维度为非线性特征变换提供更多容量，但最终仍保持输入输出维度一致。*
 
@@ -4316,6 +4267,8 @@ $$
 
 这使梯度不必完全依赖复杂网络模块的导数进行传播。
 
+<!--lab:residual-->
+
 *橙色表示反向梯度传播，绿色旁路表示残差连接。残差能够缓解深层网络优化问题，但不保证梯度一定不会消失或爆炸。*
 
 残差连接的另一个优势是：如果某一层没有学到有价值的新变换，它可以让 $F(x)$ 接近 0，使该层整体接近恒等映射。
@@ -4407,9 +4360,7 @@ $$
 [-1.342,-0.447,0.447,1.342]
 $$
 
-**LayerNorm 的数值变换示意**
-
-*标准化后的均值约为 0，方差约为 1。两侧采用不同纵轴尺度，便于展示各分量的变化。*
+标准化后，这四个分量的均值约为 0，方差约为 1。下面第 5.4 节可以逐个检查它们的计算过程。
 
 但是完整的 LayerNorm 还包含两个可训练参数：
 
@@ -4467,6 +4418,8 @@ BatchNorm 对同一特征跨样本统计；LayerNorm 对同一个样本跨特征
 | 小 Batch 适应性 | 可能受到影响 | 相对稳定 |
 | 训练与推理统计 | 通常不同 | 计算方式一致 |
 | 常见使用场景 | CNN、图像网络 | Transformer、语言模型 |
+
+<!--lab:norm-->
 
 *上图是二维矩阵的简化示例。Transformer 的 LayerNorm 通常只沿最后一个隐藏维度进行计算。*
 
@@ -4912,6 +4865,8 @@ $$
 
 Cross-Attention 让 Decoder 根据当前需要，从 Encoder 的输出中动态获取有用信息。
 
+<!--lab:cross-->
+
 *示意 Decoder 的 Query 如何从 Encoder 获取相关信息。注意力权重是假设值；实际预测还会经过其他网络层和词表输出层。*
 
 所以 Cross-Attention 本质上就是一种跨序列的信息检索和融合。
@@ -5184,11 +5139,7 @@ flowchart TD
 
 推理时没有正确的英文答案作为输入，所以只能进行自回归生成。
 
-下面可以逐步查看 Encoder 和 Decoder 之间的工作过程。
-
-### Transformer 翻译推理模拟
-
-*教学模拟，预设翻译结果，不调用真实模型。*
+回到[本章的逐词翻译演示](#lab-translate)，依次选择英文词。每增加一个目标词，交叉注意力就多出一行，中文输入的列数保持不变。
 
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
@@ -5632,22 +5583,7 @@ flowchart TD
 
 第四阶段我们将解决这台机器的能力从哪里来。
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R["第四阶段：Transformer 训练原理"]
-    R --> A1["训练语料从哪里来？"]
-    R --> A2["为什么预训练不需要人工标注？"]
-    R --> A3["Tokenizer 本身如何训练？"]
-    R --> A4["Next Token Prediction"]
-    R --> A5["Masked Language Modeling"]
-    R --> A6["如何构造输入和训练标签？"]
-    R --> A7["Cross Entropy Loss 如何计算？"]
-    R --> A8["反向传播如何更新所有模型参数？"]
-    R --> A9["Batch、Epoch、AdamW、学习率"]
-    R --> A10["训练与推理的根本区别"]
-    R --> A11["用 PyTorch 从零训练一个微型语言模型"]
-```
+下一章从训练语料与分词开始，比较 GPT 和 BERT 如何构造标签，再从[交叉熵损失](chapter-05.html#lab-loss)出发，追踪反向传播、学习率与优化器如何共同改变模型参数。
 
 尤其会重点讲清楚一个非常有意思的问题：**仅仅让模型不断预测下一个 Token，为什么最终能够使它学会语言、知识、代码，甚至表现出一定的推理能力？**
 
@@ -5661,21 +5597,7 @@ flowchart TD
 
 **训练数据是怎么来的？模型参数是怎么训练出来的？为什么预测下一个 Token 能够产生如此丰富的能力？**
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R["Transformer 训练原理"]
-    R --> a1["1. 训练数据与 Tokenizer"]
-    R --> a2["2. 自监督学习与训练标签 ★重点"]
-    R --> a3["3. Next Token Prediction ★重点"]
-    R --> a4["4. Masked Language Modeling"]
-    R --> a5["5. Cross Entropy Loss ★重点"]
-    R --> a6["6. 反向传播与参数更新 ★重点"]
-    R --> a7["7. 训练中的基本概念"]
-    R --> a8["8. 训练与推理的区别"]
-    R --> a9["9. 为什么预测 Token 能够学会知识"]
-    R --> a10["10. 从零训练一个微型 Transformer"]
-```
+用一句“我喜欢吃苹果”串起这三个问题。先从原句构造错开一位的输入和标签，再看[正确词的概率怎样变成损失](#lab-loss)，最后用[梯度下降](#lab-descent)观察损失如何指导参数更新。
 
 本阶段以 GPT 类 Decoder-only Transformer 为主线，因为它是理解现代生成式大语言模型训练过程的基础。
 
@@ -6012,6 +5934,8 @@ $$
 L=\frac{0.223+0.511+1.609+0.105}{4}=0.612
 $$
 
+<!--lab:loss-->
+
 一般形式为：
 
 $$
@@ -6154,15 +6078,7 @@ $$
 
 ### 一次训练的优化方向
 
-**优化前**
-
-Loss ≈ 1.408
-
-**理想优化结果**
-
-Loss ≈ 0.170
-
-右侧是假设优化后的结果，并非一次实际梯度更新的测量值。
+若正确词的预测概率从 0.245 提高到 0.844，交叉熵就会从约 1.408 降到 0.170。这里比较两组假设的预测值。
 
 但是 Logits 不是模型中独立保存的参数，而是根据前面的网络计算出来的。
 
@@ -6328,6 +6244,8 @@ optimizer.step()
 学习率控制每次参数更新的幅度。
 
 简化的一维损失函数示意。学习率过大可能越过最优点，学习率过小则可能导致训练进展缓慢。
+
+<!--lab:descent-->
 
 现代 Transformer 训练通常还会使用学习率调度，例如：
 
@@ -6835,29 +6753,7 @@ flowchart TD
 
 下一阶段将是我们学习现代 AI 技术最实用的部分。
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R["第五阶段：现代大语言模型"]
-    R --> A["BERT、GPT、T5 架构对比"]
-    R --> B["模型训练"]
-    R --> C["模型推理"]
-    R --> D["Attention 优化"]
-    R --> E["网络架构优化"]
-    B --> B1["Pretraining 预训练"]
-    B --> B2["SFT 指令微调"]
-    B --> B3["RLHF、DPO"]
-    B --> B4["RLVR、GRPO"]
-    C --> C1["Prefill 与 Decode"]
-    C --> C2["KV Cache"]
-    C --> C3["Temperature、Top-K、Top-P"]
-    D --> D1["MHA、MQA、GQA、MLA"]
-    D --> D2["RoPE"]
-    D --> D3["FlashAttention"]
-    E --> E1["RMSNorm"]
-    E --> E2["SwiGLU"]
-    E --> E3["MoE 混合专家"]
-```
+先对比 BERT、GPT 与 T5，再顺着模型训练和推理两条线，分别看[组内相对奖励](chapter-06.html#lab-grpo)如何用来训练，以及 [KV Cache](chapter-06.html#lab-cache) 如何减少重复计算。
 
 这一阶段我们会重点讲 **KV Cache、GQA、MLA、MoE、SFT 和强化学习**，因为这些不仅是大模型相关岗位的高频面试知识，也是理解现代模型为什么这样设计、如何部署、为什么具有推理能力的重要基础。
 
@@ -6869,47 +6765,12 @@ flowchart TD
 
 这一阶段内容很多，但不需要每个技术都深入数学推导。我们按照四条主线学习，重点关注设计原因、核心原理和面试中常见的问题。
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    root["现代大语言模型"]
-    a["一、模型架构的发展"]
-    a1["BERT、GPT、T5"]
-    b["二、模型训练体系 ★★★"]
-    b1["Pretraining 预训练"]
-    b2["SFT 指令微调"]
-    b3["RLHF、PPO、DPO"]
-    b4["RLVR、GRPO"]
-    c["三、模型推理与 Attention 优化 ★★★"]
-    c1["Prefill、Decode"]
-    c2["KV Cache"]
-    c3["Temperature、Top-K、Top-P"]
-    c4["MHA、MQA、GQA、MLA"]
-    c5["RoPE"]
-    c6["FlashAttention"]
-    d["四、网络架构优化 ★★"]
-    d1["RMSNorm"]
-    d2["SwiGLU"]
-    d3["MoE 混合专家"]
-    root --> a
-    root --> b
-    root --> c
-    root --> d
-    a --> a1
-    b --> b1
-    b --> b2
-    b --> b3
-    b --> b4
-    c --> c1
-    c --> c2
-    c --> c3
-    c --> c4
-    c --> c5
-    c --> c6
-    d --> d1
-    d --> d2
-    d --> d3
-```
+| 主线 | 带着什么问题读 |
+|---|---|
+| 架构 | BERT、GPT、T5 各保留了哪些模块？ |
+| 训练 | 预训练、SFT 和强化学习分别给模型什么信号？[对比组内奖励](#lab-grpo) |
+| 推理与注意力 | 哪些计算可以[复用](#lab-cache)？怎样[选择下一个词](#lab-sampling)？为什么[旋转向量](#lab-rope)能表示相对位置？ |
+| 网络优化 | FlashAttention 怎样减少数据搬运？MoE 怎样只激活部分专家？ |
 
 ---
 
@@ -7346,14 +7207,7 @@ GRPO 则提出另一种方法：**让模型针对同一个问题生成多个回�
 
 例如模型针对同一个数学问题生成五个回答。
 
-**GRPO 组内相对奖励示意**
-
-问题：37 × 24 = ?
-
-| 统计量 | 数值 |
-|--------|--------|
-| 组内平均奖励 | 0.40 |
-| 组内奖励标准差 | 0.490 |
+<!--lab:grpo-->
 
 最右列为按照总体标准差计算的示例 Advantage。正值表示表现高于组内平均水平，负值表示低于平均水平。
 
@@ -7551,6 +7405,8 @@ $$
 这样就可以获得新增 Token 的 Attention 输出，而不需要重新计算整个历史序列。
 
 实际模型需要在每一层 Attention 中维护对应的缓存。[How caching works](https://huggingface.co/docs/transformers/main/cache_explanation); [Cache strategies](https://huggingface.co/docs/transformers/kv_cache)
+
+<!--lab:cache-->
 
 ### 4.3 为什么叫 KV Cache，而不是 QKV Cache？
 
@@ -7873,10 +7729,6 @@ $$
 
 其中 $T$ 就是 Temperature。
 
-**Temperature 对生成概率的影响**
-
-这里以固定的假设 Logits 进行计算，只演示采样分布变化，不代表真实模型输出。
-
 | Temperature | 效果 |
 |--------|--------|
 | 接近 0 | 趋向贪心解码 |
@@ -7921,6 +7773,8 @@ Top-P 又称 Nucleus Sampling（核采样）。
 Top-P = 0.8，最终在苹果、香蕉、橘子之间重新归一化并采样。
 
 Top-P 的候选数量可以根据模型当前的确定程度动态变化。
+
+<!--lab:sampling-->
 
 | 技术 | 控制什么 |
 |--------|--------|
@@ -7975,17 +7829,7 @@ $$
 
 根据位置不同，给予不同的旋转角度。
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    p0["位置 0：x = [1, 0]"]
-    p1["位置 1：旋转 θ"]
-    p2["位置 2：旋转 2θ"]
-    p3["位置 3：旋转 3θ"]
-    note["相邻位置角度差均为 θ，相对距离一致"]
-    p0 --> p1 --> p2 --> p3
-    p3 -.-> note
-```
+<!--lab:rope-->
 
 二维旋转示意。实际 RoPE 会对高维向量的多个维度对采用不同旋转频率，而非统一每个位置旋转 30°。
 
@@ -8509,31 +8353,9 @@ flowchart TD
 
 第六阶段也是我们这套 Transformer 课程的最后一个阶段，将重点转向实际应用。
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    r["第六阶段"]
-    a1["Transformer 如何改造成 Embedding 模型"]
-    a2["Transformer 如何改造成 Reranker"]
-    a3["Function Calling 与 Agent 能力训练"]
-    a4["上下文工程、RAG 与模型记忆"]
-    a5["全参数微调、LoRA、QLoRA"]
-    a6["知识蒸馏"]
-    a7["FP32、FP16、BF16、INT8、INT4"]
-    a8["模型量化与本地部署"]
-    a9["Transformer 与大模型综合面试题"]
-    r --> a1
-    r --> a2
-    r --> a3
-    r --> a4
-    r --> a5
-    r --> a6
-    r --> a7
-    r --> a8
-    r --> a9
-```
+下一章会把模型接入检索与工具调用流程，再比较全参数微调、[低秩微调](chapter-07.html#lab-lora)、量化和蒸馏的成本与用途。
 
-由于 BM25、Embedding、Reranker 的原理我们之前已经详细学习过，下一阶段不再大量重复这些内容，而会重点讲解 **LoRA、QLoRA、知识蒸馏、模型量化以及模型部署**，将整个 Transformer 知识体系与 AI Agent 开发真正串联起来。
+BM25、Embedding 和 Reranker 的细节安排在本书第二部分。下一阶段会重点讲解 **LoRA、QLoRA、知识蒸馏、模型量化以及模型部署**，将整个 Transformer 知识体系与 AI Agent 开发真正串联起来。
 
 ## 第六阶段：Transformer 与 RAG、Agent、微调及部署
 
@@ -8543,20 +8365,12 @@ flowchart TD
 
 特别是结合项目中的 AgentHub，需要进一步理解：哪些问题应该通过模型训练解决，哪些问题应该通过上下文工程解决，哪些问题必须通过系统工程解决。
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    R["第六阶段：从模型原理走向 AI 应用"]
-    R --> A1["1. Transformer 与 RAG 的底层联系"]
-    R --> A2["2. Function Calling 能力如何形成"]
-    R --> A3["3. 上下文工程与 Agent Memory"]
-    R --> A4["4. 全参数微调、LoRA、QLoRA ★★★"]
-    R --> A5["5. 知识蒸馏 ★★★"]
-    R --> A6["6. 模型精度与量化 ★★★"]
-    R --> A7["7. 大模型推理部署 ★★★"]
-    R --> A8["8. RAG、微调、Agent 的技术选型"]
-    R --> A9["9. 大模型综合面试知识体系"]
-```
+| 工程问题 | 本章拆解的机制 |
+|---|---|
+| 怎样用上外部知识和工具？ | Embedding、Reranker、Function Calling、上下文与记忆 |
+| 怎样改变模型的行为？ | 全参数微调、[LoRA](#lab-lora)、QLoRA、知识蒸馏 |
+| 怎样控制训练和部署成本？ | 数值精度、量化、推理调度 |
+| 怎样做技术选型？ | 对照 RAG、微调与 Agent 的适用场景，回到项目设计 |
 
 这一阶段会更加偏向工程实践，同时深入讲解此前没有系统学习过的微调、量化和部署技术。
 
@@ -9241,6 +9055,8 @@ $$
 - 缩放系数 $= 2$
 
 这里介绍的是经典 LoRA 缩放方式，部分改进版本会使用不同的缩放策略。
+
+<!--lab:lora-->
 
 ### 4.6 LoRA 的 A 和 B 如何初始化？
 
@@ -10414,6 +10230,8 @@ flowchart TD
 
 通过对比学习，让相关文本的向量相互靠近，不相关文本的向量相互远离。
 
+<!--lab:pool-->
+
 ### 2. Reranker 模型
 
 以经典的 BERT Cross-Encoder 为例：
@@ -10692,7 +10510,7 @@ $$
 
 假设文档长度等于平均长度，IDF 为 1。
 
-$k_1$ 越小，词频越快饱和。图中的 2.5 上限对应 $k_1=1.5$，较大的 $k_1$ 具有更高上限。
+$k_1$ 越小，词频越快饱和。取 $k_1=1.5$ 时，词频权重的上限为 2.5。第四节可以调节参数查看整条曲线。
 
 当 $k_1=1.5$ 时：
 
@@ -10756,6 +10574,8 @@ b = 0.75
 ### BM25 得分计算器
 
 固定文档总数 $N = 10{,}000$，平均文档长度 $avgdl = 200$ 个词。
+
+<!--lab:bm25-->
 
 建议分别尝试三种情况：不断增加词频、不断增加文档长度、不断增加包含该词的文档数量。这样就能直观理解 BM25 的三个核心机制。
 
@@ -11023,6 +10843,8 @@ $$
 ### RRF 混合检索模拟
 
 权重为 1 时是标准的等权 RRF，调整权重后为加权 RRF。两路同时召回的文档通常更容易获得较高的融合排名。
+
+<!--lab:rrf-->
 
 RRF 的好处是不用对两个检索系统的原始得分进行归一化，工程实现简单。
 
@@ -11703,13 +11525,9 @@ flowchart TD
 
 ### 4. 一次训练过程中 Loss 的变化
 
-教学示意中，可以改变正样本、困难负样本与普通负样本的相似度来观察 Loss 如何变化，这不是实际的神经网络训练。
+<!--lab:contrast-->
 
-**Softmax 后的概率与 Contrastive Loss**：训练前正样本的预测概率很低，因此 Loss 很大；当正样本的相似度升高、负样本的相似度降低时，Loss 会逐渐减小。
-
-可以看到，训练前正样本的概率很低，因此 Loss 很大。
-
-当正样本的相似度增加、负样本的相似度降低时，Loss 就会逐渐减小。
+初始示例中，困难负例比正例更相似，正例概率很低。拉开两者的差距，让正例领先，损失就会下降。
 
 随后通过梯度下降和反向传播更新 Transformer 的参数。
 
@@ -11778,6 +11596,8 @@ scores = q @ p.T
 ### 相似度矩阵在训练过程中的变化
 
 训练过程中，相似度矩阵会从“训练前”逐渐变化到“训练后”。这里使用假设的相似度矩阵进行插值演示，训练目标是使对角线上的正样本相对于其他候选获得更高得分。
+
+<!--lab:batch-->
 
 然后：
 
@@ -12232,7 +12052,7 @@ Embedding 模型可能召回以下结果：
 
 经过 Reranker 重排后，排序结果会发生变化。
 
-*教学示例，分数与排序并非真实模型测试结果。*
+<!--lab:rerank-->
 
 为什么 Reranker 能够做到更加精细的判断？这就涉及它与 Embedding 模型在网络结构上的区别。
 
@@ -12307,7 +12127,7 @@ Query 和 Document 内部可以进行上下文交互，但两者之间没有直�
 
 ### Cross-Encoder：联合进行 Attention
 
-橙色连线示意跨文本的 Attention 交互，并非真实模型注意力权重。
+<!--lab:encoder-->
 
 Cross-Encoder 在编码文档时已经知道用户在问什么，因此能够更有针对性地判断：
 
@@ -12371,6 +12191,8 @@ $$
 ### Reranker 二分类训练模拟
 
 预测越接近真实标签，Loss 越小。实际训练通过反向传播改变模型参数。
+
+<!--lab:bce-->
 
 核心训练代码：
 
@@ -12880,18 +12702,7 @@ Hierarchical Navigable Small World，分层可导航小世界图。
 
 Inverted File Index，基本思想是先对向量进行聚类，然后只搜索距离查询向量最近的若干个聚类。
 
-```mermaid
-%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart TD
-    A["全部向量"] --> B["聚类 A：10000 个向量"]
-    A --> C["聚类 B：10000 个向量（搜索）"]
-    A --> D["聚类 C：10000 个向量（搜索）"]
-    A --> E["聚类 D：10000 个向量"]
-    Q["查询向量"] -.->|"定位最近聚类"| C
-    Q -.->|"定位最近聚类"| D
-```
-
-图注：查询时只搜索最相关的聚类 B 和 C，其余聚类不参与计算。
+<!--lab:index-->
 
 Milvus 提供更多的索引选择，可以针对内存、延迟、吞吐量和召回率进行不同的优化。[Index Explained](https://milvus.io/docs/index-explained.md); [Indexing](https://qdrant.tech/documentation/manage-data/indexing/)
 
@@ -13258,6 +13069,8 @@ while unfinished_tasks:
 ```
 
 实际工程中还需要处理循环依赖、并发限制、任务失败、超时和资源竞争。
+
+<!--lab:workflow-->
 
 DAG 可以由开发者提前定义，也可以由 Planner 动态生成。
 
@@ -13740,7 +13553,7 @@ def get_weather(city: str):
 
 需要将函数名称、用途、参数定义等信息告诉模型。
 
-下面完整走一遍调用流程，其中天气数据是教学模拟数据，不代表实时天气。
+例如，用户问“南京天气怎么样”，模型可以给出带有城市参数的天气查询请求。宿主校验参数并调用天气服务，再把结果交还模型组织答案。
 
 这里最容易被误解的一点是：
 
@@ -13946,7 +13759,7 @@ Function Calling 解决了工具调用的结构化问题，但距离真正可靠
 | 上下文膨胀 | 大量工具描述与执行结果占用 Token | 动态工具加载、结果裁剪 |
 | 安全问题 | 被工具返回内容诱导执行危险操作 | 权限治理、隔离、人工审批 |
 
-模拟退款工具 `refund_order()`，覆盖正常参数、参数格式错误、业务参数错误、越权访问等情形，用来理解为什么 Function Calling 不能直接执行模型生成的参数。
+以退款工具 `refund_order()` 为例。即使订单号和金额的格式都正确，应用还要核实订单归属、可退余额和是否已经退款。第 12 节的工具调用演示可以对比参数错误和权限拒绝的处理路径。
 
 在企业级 Agent 中，我们要建立一个基本原则：**模型输出是调用提案，而不是可信执行指令。**
 
@@ -14355,6 +14168,8 @@ flowchart TD
 两者属于不同层次，不能混为一谈。
 
 同样，它们通常也不能直接作为业务幂等键使用。
+
+<!--lab:tools-->
 
 ### 13. 如何自己编写一个 MCP Server？
 
