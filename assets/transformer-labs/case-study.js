@@ -1,6 +1,26 @@
 (() => {
   'use strict';
 
+  // Images and diagrams above the case may finish after the initial fragment jump.
+  const article = document.querySelector('.reader-body');
+  const heading = document.getElementById('case-417');
+  if (article && heading && location.hash === '#case-417') {
+    const align = () => heading.scrollIntoView({behavior:'instant', block:'start'});
+    const observer = new ResizeObserver(align);
+    const signal = new AbortController();
+    const stop = () => {
+      observer.disconnect();
+      signal.abort();
+      clearTimeout(timer);
+    };
+    const timer = setTimeout(stop, 60000);
+    for (const type of ['pointerdown','wheel','touchstart','keydown','hashchange','pagehide']) {
+      window.addEventListener(type, stop, {passive:true, signal:signal.signal});
+    }
+    observer.observe(article);
+    align();
+  }
+
   function exercise(root, controls, render) {
     const values = controls.map(c => c.start);
     const options = controls.map(({ name, min, max, choices, start }, i) => choices
