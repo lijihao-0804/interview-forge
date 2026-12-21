@@ -889,7 +889,7 @@
   var welcomeDetail = document.getElementById("welcomeDetail");
   var modeCopy = {
     auto: {title: welcomeTitle.textContent, detail: welcomeDetail.textContent, placeholder: input.placeholder},
-    hint: {title: "卡在哪一步？", detail: "一次看一个线索，想好后再继续。", placeholder: "说说你已经想到哪一步…"},
+    hint: {title: "卡在哪一步？", detail: "一次看一个线索，想好后再继续。", placeholder: "Hot 100 新会话可输入「本题提示」，或说说已想到哪一步…"},
     review: {title: "哪道题值得再做一次？", detail: "结合你的练习记录，回顾错因、安排下一次复习。", placeholder: "写下题号，或问问最近的练习…"},
     code: {title: "一起看看这段代码", detail: "从一个失败的用例，或一段跑得慢的代码开始。", placeholder: "描述运行时遇到的现象…"}
   };

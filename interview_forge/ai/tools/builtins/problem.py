@@ -1,13 +1,15 @@
 """Read-only problem lookup over the canonical Hot100 catalog."""
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from interview_forge.ai.tools.contracts import ToolExecutionContext, ToolResult
-from interview_forge.core.problem_catalog import LEETCODE_BASE
+from interview_forge.core.problem_catalog import LEETCODE_BASE, PROBLEM_BY_ID
 from interview_forge.core.runtime import server_runtime
 from interview_forge.services import hot200, native_acm
 
@@ -64,6 +66,18 @@ def _matched_problem(problem: dict[str, Any]) -> ToolResult:
     if "note" in problem:
         detail["study_notes"] = hot200.study_notes(problem["id"])
     return ToolResult({"found": True, "problem": detail}, "已获取题目与解题要点")
+
+
+def public_hot100_problem(problem_id: int) -> dict[str, Any] | None:
+    """The public Hot100 subset only. No user DB, observations, or fuzzy matching."""
+    raw = PROBLEM_BY_ID.get(problem_id)
+    if raw is None:
+        return None
+    problem = _matched_problem(raw).data["problem"]
+    # A compact content reference for comparing results with the current edition.
+    content = json.dumps(problem, ensure_ascii=False, sort_keys=True).encode()
+    problem["ref"] = hashlib.sha256(content).hexdigest()[:12]
+    return problem
 
 
 def get_problem(_context: ToolExecutionContext, args: GetProblemArgs) -> ToolResult:

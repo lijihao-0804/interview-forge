@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from interview_forge.ai.config import AIConfig
+from interview_forge.ai.chat.agenthub_hint import eligible_problem, public_hint
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.ai.generation import (
     classify_provider_exception,
@@ -611,7 +612,7 @@ class ChatService:
             if attempt is not None:
                 attempt.record_start(connection, int(cursor.lastrowid))
             connection.commit()
-            return {"id": int(cursor.lastrowid), "created_at": timestamp}
+            return {"id": int(cursor.lastrowid), "created_at": timestamp, "first": count == 0}
 
     @staticmethod
     def _save_assistant_message(
@@ -765,6 +766,30 @@ class ChatService:
                     yield _event("error", {"code": "busy", "message": "AI 当前请求较多，请稍后重试。"})
                     return
                 model_claimed = True
+                hint_problem = eligible_problem(
+                    clean_message, normalized_page_context, mode=study_mode,
+                    first=bool(saved_user.get("first") and attempt and not attempt.client_request_id.startswith("~")),
+                    snapshot=practice_snapshot,
+                )
+                if hint_problem is not None and attempt is not None:
+                    # A paid Run cannot be recalled after dispatch. Reconciliation
+                    # must not reopen the same request if the stream disconnects.
+                    with closing(server_runtime.connect(path)) as connection:
+                        attempt.record_action(connection)
+                        connection.commit()
+                    answer, receipt = await public_hint(hint_problem)
+                    usage_payload = {**_usage_payload(receipt), **receipt}
+                    done_payload = self._save_assistant_message(
+                        user_db=path, session_id=session_id, content=answer,
+                        stream_message_id=stream_message_id, usage=usage_payload, attempt=attempt,
+                    )
+                    assistant_saved = True
+                    ttft_ms = (time.perf_counter() - turn_started) * 1000
+                    release_claims()
+                    await record_chat_trace(status="success", usage=usage_payload)
+                    yield _event("message.delta", {"delta": answer})
+                    yield _event("message.done", done_payload)
+                    return
                 model = None
                 explicit_result = await asyncio.to_thread(
                     self._persist_explicit_memory,
