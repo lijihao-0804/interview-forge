@@ -18,10 +18,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from scripts.build.build_library import render_markdown, LIBRARY_CSS_VERSION, ASSET_VERSION, LIBRARY_MERMAID_VERSION  # noqa: E402
 
-BOOK_TITLE = "智能体开发与 AI 后端 结构化面试知识库"
+BOOK_TITLE = "AI 开发与算法面试问答"
 BOOK_CATEGORY = "项目学习笔记"
-BOOK_ABOUT = ("个人结构化面试答案与项目深挖知识库（持续维护）。按主题分章，章内按 P0 必学主干 / "
-              "P1 重要延伸 / P2 非重点三级标注重点，便于先抓主干再补细节。仅本人可见。")
+BOOK_ABOUT = ("先选开发或算法，两条路线都包含通用题。按 P0 基础与高频、P1 进阶追问、"
+              "P2 岗位选练的顺序学习，也可以按题型单独练习。")
 
 HEADING = re.compile(r"^(#{1,6})\s+(\S.*)$")
 TIER_H3 = re.compile(r'<h3 id="([^"]*)">(P[012])([^<]*)</h3>')
@@ -109,29 +109,6 @@ def expand_read_links(text: str, mp: dict) -> str:
     return "\n".join(out)
 
 
-def tier_counts(body: str):
-    def total(tag):
-        s = 0
-        for m in re.finditer(rf"(?m)^###\s*{tag}\b[^\n]*", body):
-            nums = re.findall(r"(\d+)\s*(?:题|道)", m.group(0))
-            s += int(nums[0]) if nums else 1
-        return s
-    p0, p1, p2 = total("P0"), total("P1"), total("P2")
-    if p0 + p1 + p2 == 0:
-        # 项目题用 `#### AH01｜P0｜…` 形式标注优先级
-        for tag, name in (("P0", "p0"), ("P1", "p1"), ("P2", "p2")):
-            n = len(re.findall(rf"(?m)^#{{4}}\s*[A-Z]{{2}}\d{{2}}\s*[｜|]\s*{tag}\b", body))
-            if name == "p0": p0 = n
-            elif name == "p1": p1 = n
-            else: p2 = n
-    return p0, p1, p2
-
-
-def title_count(title: str) -> int:
-    m = re.search(r"(\d+)\s*(?:题|道)", title)
-    return int(m.group(1)) if m else 0
-
-
 def topic_of(title: str) -> str:
     t = title
     if any(k in t for k in ("更新与长期维护", "使用说明", "第一轮", "模块目录", "衍生关系", "复习与自测")):
@@ -146,7 +123,7 @@ def topic_of(title: str) -> str:
 def clean_intro(body: str) -> str:
     for line in body.split("\n"):
         s = line.strip()
-        if not s or s.startswith(("#", "```", "|", ">", "-", "*", "<", "!")):
+        if not s or s.startswith(("#", "```", "|", ">", "-", "*", "<", "!", "本节题目", "本组题号", "本章题号")):
             continue
         s = re.sub(r"[`*_>#\[\]]", "", s)
         s = re.sub(r"\([^)]*\)", "", s).strip()
@@ -208,8 +185,6 @@ QA_CSS = """<style>
 .qa-related .rlabel{color:var(--muted)}
 .qa-related a{display:inline-block;padding:4px 10px;border-radius:8px;background:var(--brand-soft);color:var(--brand);text-decoration:none;font-size:12.5px;font-weight:600;line-height:1.45;max-width:100%}
 .qa-related.proj a{background:#fdf0df;color:#b5701a}
-.qa-tier-divider{margin:28px 0 8px;display:flex;align-items:center;gap:10px;font-weight:750;color:var(--muted);font-size:14px}
-.qa-tier-divider .badge{font:700 12px/1 var(--font-mono,monospace);padding:3px 8px;border-radius:6px;background:var(--brand-soft);color:var(--brand)}
 .qa-group{font-size:1.05em;font-weight:750;margin:30px 0 10px;color:var(--text)}
 .reader-body.qa-page[data-mode="recite"] .qa-answer{display:none}
 .reader-body.qa-page[data-mode="recite"] .qa-card.open .qa-answer{display:block}
@@ -232,6 +207,190 @@ QA_CSS = """<style>
 @media(max-width:640px){.qa-card{padding:16px 15px;border-radius:9px;margin:14px 0}.qa-title{font-size:18px}.reader-body.qa-page{padding:12px 10px 30px}.qa-toolbar{gap:10px}}
 </style>"""
 
+STUDY_CSS = """<style>
+@view-transition{navigation:none}
+.study-row.study-jump{display:none}
+@media(max-width:1100px){.study-row.study-jump{display:flex;margin-top:8px}.study-jump select{width:100%;max-width:100%;flex:auto}}
+.study-panel{margin:16px 0;padding:14px 0;border-block:1px solid var(--line)}
+.study-row,.study-pri{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.study-row{gap:10px 16px;font-size:14px}
+.study-row label,.study-meta,.study-status{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.study-row label{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
+.study-row select,.study-row button{min-width:0;max-width:18em;font:inherit;padding:7px 10px;
+ border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);cursor:pointer}
+.study-pri button[aria-pressed=true]{background:var(--brand-soft);border-color:var(--brand);color:var(--brand)}
+.study-status{margin-top:10px}
+.study-next,.study-status a{font-weight:650;color:var(--brand);margin-left:auto;overflow-wrap:anywhere}
+.study-status a{margin-inline-start:12px}
+.qa-card{scroll-margin-top:78px}
+.shell [hidden]{display:none!important}
+.mk-wrap,.mk-chip,.mk-q,.qa-page,.qa-title,.chapter-card{min-width:0;overflow-wrap:anywhere}
+.mk-chip,.mk-row>*{max-width:100%}
+@media(max-width:640px){
+ .study-row{gap:10px}.study-row label{flex:1 1 125px}.study-row select{flex:1;width:0}
+ .study-status a{display:block;margin:6px 0 0}.qa-actions{flex-wrap:wrap;margin-left:0}
+ .chapter-shell .chapter-nav{display:flex;flex-wrap:wrap;gap:10px}
+}
+</style>"""
+
+
+def study_panel(index):
+    # Share only navigation metadata across private pages.
+    rows = [{"id": key, **{k: v[k] for k in ("f", "a", "p", "track", "type", "devOrder", "algoOrder") if k in v}}
+            for key, v in index.items()]
+    payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    buttons = "".join(f'<button type="button" data-pri="{p}">{p}</button>' for p in PRIORITIES)
+    return f"""<section class="study-panel" aria-label="学习筛选">
+<div class="study-row">
+<label>路线<select id="studyTrack"><option value="">全部</option><option value="dev">开发</option><option value="algo">算法</option></select></label>
+<label>题型<select id="studyType"><option value="">全部</option></select></label>
+<div class="study-pri" role="group" aria-label="优先级"><button type="button" data-pri="">全部级别</button>{buttons}</div>
+<label><input type="checkbox" id="studyFirst">先学前 20 题</label>
+</div><div class="study-status" aria-live="polite"></div></section>
+<script type="application/json" id="studyData">{payload}</script>"""
+
+
+STUDY_JS = r"""<script>
+(function(){
+  const one = selector => document.querySelector(selector);
+  const all = selector => Array.from(document.querySelectorAll(selector));
+  const rows = JSON.parse(one('#studyData').textContent);
+  const track = one('#studyTrack'), kind = one('#studyType');
+  const current = one('.shelf-topic-link.current')?.getAttribute('href');
+  const params = new URLSearchParams(location.search);
+  const firstSet = one('#studyFirst');
+  firstSet.checked = params.get('first') === '20';
+  firstSet.onchange = () => refresh(true);
+  const jump=one('#studyJump');
+  if(jump) jump.onchange=()=>{
+    if(jump.value) location.hash=encodeURIComponent(jump.value);
+    jump.selectedIndex=0;
+  };
+  for(const type of new Set(rows.map(q=>q.type))) kind.add(new Option(type,type));
+  for(const [el,key] of [[track,'track'],[kind,'type']]){
+    el.value=params.get(key)||'';
+    if(el.selectedIndex<0) el.selectedIndex=0;
+    el.onchange=()=>refresh(true);
+  }
+  const priorities = new Set((params.get('priority')||'').split(',').filter(p=>/^P[012]$/.test(p)));
+  for(const b of all('[data-pri]')) b.onclick=()=>{
+    const p=b.dataset.pri;
+    if(!p) priorities.clear();
+    else if(priorities.has(p)) priorities.delete(p);
+    else priorities.add(p);
+    if(priorities.size===3) priorities.clear();
+    refresh(true);
+  };
+  const chapterLinks=all('.shelf-topic-link,.chapter-card a,.breadcrumb a[href="index.html"],.nav-toc,.mock-entry,#mkReport a');
+  const files=new Map(chapterLinks.map(a=>[a,a.getAttribute('href')]));
+  function refresh(change){
+    const query=new URLSearchParams();
+    if(track.value) query.set('track',track.value);
+    if(kind.value) query.set('type',kind.value);
+    if(firstSet.checked) query.set('first','20');
+    if(priorities.size) query.set('priority',[...priorities].sort().join(','));
+    if(params.get('embedded')==='1') query.set('embedded','1');
+    const filtered=!!(track.value||kind.value||priorities.size||firstSet.checked);
+    const suffix=query.size?'?'+query:'';
+    const url=q=>q.f+suffix+'#'+encodeURIComponent(q.a);
+    if(change) {
+      const href = new URL(location.href);
+      href.search = suffix;
+      href.hash = '';
+      history.replaceState(null,'',href.href);
+    }
+    for(const b of all('[data-pri]'))
+      b.setAttribute('aria-pressed',b.dataset.pri?priorities.has(b.dataset.pri):!priorities.size);
+    const matches=rows.filter(q=>(!track.value||q.track==='both'||track.value===q.track)
+      && (!kind.value||kind.value===q.type) && (!priorities.size||priorities.has(q.p)));
+    if(track.value) {
+      const key=track.value+'Order';
+      matches.sort((a,b)=>a.p.localeCompare(b.p)||(a[key]??Infinity)-(b[key]??Infinity));
+    }
+    if(firstSet.checked) matches.splice(20);
+    const byFile=new Map(), positions=new Map();
+    matches.forEach((q,i)=>{
+      if(!byFile.has(q.f)) byFile.set(q.f,[]);
+      byFile.get(q.f).push(q);
+      positions.set(q.id,i);
+    });
+    const local=current?(byFile.get(current)||[]):matches;
+    const status=one('.study-status');
+    status.textContent=(current?'本章 '+local.length+' 题 · ':'')+
+      (matches.length?'共 '+matches.length+' 题 · 按优先级、顺序学习':'没有匹配的题目，请调整筛选');
+    if(!one('#mkSetup') && matches.length){
+      const first=local[0]||matches[0], a=document.createElement('a');
+      a.href=url(first);
+      a.textContent=(local.length?'开始学习':'前往匹配章节')+' · '+first.id+' '+first.type+' →';
+      status.append(a);
+    }
+    for(const [a,file] of files){
+      a.href=file+suffix;
+      if(a.matches('.shelf-topic-link')) a.hidden=filtered&&!byFile.has(file);
+    }
+    for(const card of all('.chapter-card')){
+      const list=byFile.get(files.get(card.querySelector('a')))||[];
+      card.hidden=filtered&&!list.length;
+      for(const p of ['P0','P1','P2']) card.querySelector('.tier-'+p.toLowerCase()).textContent=p+' '+list.filter(q=>q.p===p).length;
+      const link=card.querySelector('.chapter-link');
+      if(list.length){
+        link.href=url(list[0]);
+        link.textContent=list[0].id+' · '+list[0].type+' →';
+      }
+    }
+    const chapters=all('.chapter-card,.shelf-topic-link').filter(el=>!el.hidden);
+    if(one('.module-stats')){
+      const rank=card=>positions.get(byFile.get(files.get(card.querySelector('a')))?.[0]?.id)??Infinity;
+      chapters.sort((a,b)=>rank(a)-rank(b));
+      const stats=all('.module-stats strong');
+      stats[0].textContent=chapters.length;
+      stats[1].textContent=matches.length;
+      chapters.forEach(card=>one('#chapterGrid').append(card));
+    }
+    if(current){
+      if(jump){
+        jump.length=1;
+        const ordered=all('.toc li[data-qid]').sort((a,b)=>
+          (positions.get(a.dataset.qid)??Infinity)-(positions.get(b.dataset.qid)??Infinity));
+        for(const item of ordered){
+          item.parentNode.append(item);
+          if(positions.has(item.dataset.qid)) jump.add(new Option(item.textContent,item.querySelector('a').getAttribute('href').slice(1)));
+        }
+        jump.disabled=!local.length;
+      }
+      one('.shelf-topic-count').textContent=chapters.length+' 章';
+      const rail=all('.shelf-topic-link');
+      const i=rail.findIndex(a=>files.get(a)===current);
+      for(const a of all('[data-chapter-nav]')){
+        const target=(a.dataset.chapterNav==='prev'?rail.slice(0,i).reverse():rail.slice(i+1)).find(el=>!el.hidden);
+        a.hidden=!target;
+        if(target) a.href=target.href;
+      }
+      for(const el of all('.qa-card,.toc li[data-qid]')){
+        const pos=positions.get(el.dataset.qid);
+        el.hidden=pos===undefined;
+        const next=el.querySelector('.study-next');
+        if(next && !el.hidden){
+          const q=matches[pos+1];
+          next.hidden=false;
+          next.href=q?url(q):'index.html'+suffix;
+          next.textContent=q?'下一题 · '+q.id+' →':'返回目录';
+        }
+        const meta=el.querySelector('.study-meta');
+        if(meta && !el.hidden){
+          if(!meta.dataset.title) meta.dataset.title=meta.textContent.split(' · 顺序 ')[0];
+          meta.textContent=meta.dataset.title+' · 第 '+(pos+1)+' / '+matches.length+' 题';
+        }
+      }
+    }
+    window.studySelection={positions,suffix};
+    document.dispatchEvent(new Event('studychange'));
+  }
+  refresh(false);
+})();
+</script>"""
+
+
 QA_JS = r"""<script>(function(){
   var page=document.querySelector('.qa-page'); if(!page) return;
   var CFG=window.__QA||{module:'interview-qa-study',title:''};
@@ -242,18 +401,12 @@ QA_JS = r"""<script>(function(){
     document.querySelectorAll('[data-qa-mode]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-qa-mode')===m)});
     cards.forEach(function(c){ if(m==='read') c.classList.add('open'); else c.classList.remove('open'); });
   }
-  function setFilter(f){
-    page.setAttribute('data-filter',f);
-    document.querySelectorAll('[data-qa-filter]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-qa-filter')===f)});
-    cards.forEach(function(c){ c.hidden = !(f==='all' || c.getAttribute('data-priority')===f); });
-  }
   function markUI(card,mark){ card.setAttribute('data-mark',mark||''); card.querySelectorAll('.qa-mark').forEach(function(b){b.classList.toggle('active', b.getAttribute('data-mark')===mark)}); }
   function jget(u){ return fetch(u,{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}); }
   function jpost(u,b){ return fetch(u,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw 0;return r.json();}); }
   document.querySelectorAll('[data-qa-mode]').forEach(function(b){b.addEventListener('click',function(){setMode(b.getAttribute('data-qa-mode'))})});
-  document.querySelectorAll('[data-qa-filter]').forEach(function(b){b.addEventListener('click',function(){setFilter(b.getAttribute('data-qa-filter'))})});
   var idxP=null;
-  function loadIdx(){ if(!idxP){ idxP=fetch('qa-index.json',{credentials:'same-origin',cache:'force-cache'}).then(function(r){return r.ok?r.json():{};}).catch(function(){return {};}); } return idxP; }
+  function loadIdx(){ if(!idxP){ idxP=fetch('qa-index.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():{};}).catch(function(){return {};}); } return idxP; }
   function showPreview(anchorEl,q){
     loadIdx().then(function(idx){
       var info=idx[q]||null; var old=document.getElementById('qaPreview'); if(old&&old.parentNode) old.parentNode.removeChild(old);
@@ -278,7 +431,7 @@ QA_JS = r"""<script>(function(){
     var mk=e.target.closest&&e.target.closest('.qa-mark');
     if(mk){var mc=mk.closest('.qa-card');var mq=mc.getAttribute('data-qid');var nm=mk.getAttribute('data-mark');var cur=mc.getAttribute('data-mark')||'';var target=(cur===nm)?'':nm;jpost('/api/mark',{target_type:'content',target_id:CFG.module+':'+mq,mark:target}).then(function(){markUI(mc,target);}).catch(function(){});return;}
     var ra=e.target.closest&&e.target.closest('.qa-related a');
-    if(ra){var rq=(ra.textContent||'').trim(); if(rq){e.preventDefault(); showPreview(ra,rq); return;}}
+    if(ra){var rq=(ra.textContent||'').split(' · ')[0].trim(); if(rq){e.preventDefault(); showPreview(ra,rq); return;}}
     if(page.getAttribute('data-mode')==='recite'){var h=e.target.closest&&(e.target.closest('.qa-header')||e.target.closest('.qa-title'));if(h&&!e.target.closest('a')&&!e.target.closest('button')){h.closest('.qa-card').classList.toggle('open');}}
   });
   jget('/api/favorites?type=content&module='+encodeURIComponent(CFG.module)).then(function(d){var pre='content:'+CFG.module+':'; ((d.ids)||[]).forEach(function(k){ if(k.indexOf(pre)===0){var c=byQid[k.slice(pre.length)];if(c){var b=c.querySelector('.qa-fav');if(b){b.classList.add('on');b.textContent='★ 已收藏';}}}});}).catch(function(){});
@@ -295,7 +448,40 @@ def _card_priority_label(p):
     return {"P0": "P0 · 必学主干", "P1": "P1 · 重要延伸", "P2": "P2 · 非重点"}.get(p, p)
 
 
-def render_question_cards(body_html: str):
+TRACKS = {"dev": "开发", "algo": "算法", "both": "通用"}
+PRIORITIES = ("P0", "P1", "P2")
+
+
+def load_plan(path):
+    if path is None:
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict):
+        raise ValueError("学习计划应为按题号索引的 JSON 对象")
+    plan = {}
+    for qid, fields in data.items():
+        if fields is None or (isinstance(fields, str) and not fields.strip()):
+            continue
+        if not isinstance(fields, dict):
+            raise ValueError(f"{qid} 应为对象")
+        row = plan[qid.strip()] = {}
+        for key in ("track", "type", "priority", "order", "devOrder", "algoOrder"):
+            value = fields.get(key)
+            if isinstance(value, str):
+                value = value.strip()
+            if value is None or value == "":
+                continue
+            is_order = key in ("order", "devOrder", "algoOrder")
+            if (is_order and type(value) is not int or
+                    not is_order and not isinstance(value, str) or
+                    key == "track" and value not in TRACKS or
+                    key == "priority" and value not in PRIORITIES):
+                raise ValueError(f"{qid} 的 {key} 无效")
+            row[key] = value
+    return plan
+
+
+def render_question_cards(body_html: str, plan=None, offset=0):
     """Turn a rendered chapter body into <article class=qa-card> per question.
     Content is untouched; only wrapping + moving 延伸阅读/关联知识 into the card
     footer. Returns (html, questions)."""
@@ -329,11 +515,6 @@ def render_question_cards(body_html: str):
         if el.name == "div" and "tier" in cls:
             code = next((c for c in ("P0", "P1", "P2") if ("tier-" + c.lower()) in cls), None)
             tier = code
-            label = el.get_text(" ", strip=True)
-            label = re.sub(r"\s*[（(]\s*\d+\s*题\s*[）)]", "", label)
-            if code:
-                label = re.sub(r"^\s*" + re.escape(code) + r"\s*[·:：]?\s*", "", label)
-            out.append(f'<div class="qa-tier-divider"><span class="badge">{code or ""}</span>{html.escape(label)}</div>')
             i += 1
             continue
         if el.name == "h3":
@@ -351,7 +532,11 @@ def render_question_cards(body_html: str):
                 title = "｜".join(parts[2:]).strip()
             else:
                 title = "｜".join(parts[1:]).strip()
-            prio = prio or "P1"
+            meta = (plan or {}).get(qid, {})
+            prio = meta.get("priority", prio or "P1")
+            track = meta.get("track", "both")
+            kind = meta.get("type", "综合题")
+            order = meta.get("order", offset + len(questions) + 1)
             # collect nodes until next question / tier / group heading
             j = i + 1
             nodes = []
@@ -413,9 +598,10 @@ def render_question_cards(body_html: str):
             pcls = prio.lower()
             htitle = html.escape(title)
             card = (
-                f'<article class="qa-card" id="{html.escape(anchor)}" data-qid="{html.escape(qid)}" data-priority="{prio}" data-mark="">'
+                f'<article class="qa-card" id="{html.escape(anchor)}" data-qid="{html.escape(qid)}" data-track="{track}" data-type="{html.escape(kind)}" data-order="{order}" data-priority="{prio}" data-mark="">'
                 f'<header class="qa-header"><span class="qa-id">{html.escape(qid)}</span>'
                 f'<span class="qa-priority {pcls}">{_card_priority_label(prio)}</span>'
+                f'<span class="study-meta">{TRACKS[track]} · {html.escape(kind)} · 顺序 {order}</span>'
                 f'<span class="qa-actions"><button type="button" class="qa-fav" title="收藏">☆ 收藏</button>'
                 f'<button type="button" class="qa-copy">复制</button>'
                 f'<button type="button" class="qa-collapse">收起</button></span></header>'
@@ -424,16 +610,36 @@ def render_question_cards(body_html: str):
                 f'<div class="qa-track"><span class="rlabel">状态</span>'
                 f'<button type="button" class="qa-mark" data-mark="weak">薄弱</button>'
                 f'<button type="button" class="qa-mark" data-mark="reviewing">复习中</button>'
-                f'<button type="button" class="qa-mark" data-mark="mastered">已掌握</button></div></article>'
+                f'<button type="button" class="qa-mark" data-mark="mastered">已掌握</button><a class="study-next" hidden></a></div></article>'
             )
-            out.append(card)
+            out.append(len(questions))
             questions.append({"anchor": anchor, "qid": qid, "title": title, "priority": prio,
-                              "group": group, "snippet": snippet})
+                              "group": group, "snippet": snippet, "track": track, "type": kind,
+                              "order": order, "card": card})
             i = j
+            continue
+        # Replace the old tier lists of bare IDs with the filtered directory.
+        if el.name == "p" and tier and el.find("a") and all(
+                re.fullmatch(r"[A-Z]{1,2}\d{2}", a.get_text(strip=True)) for a in el.find_all("a")
+        ) and re.fullmatch(r"(?:[^：:]{1,10}[：:])?[、，,·|\s]*",
+                           "".join(el.find_all(string=True, recursive=False)).strip()):
+            i += 1
             continue
         out.append(str(el))
         i += 1
-    return "\n".join(out), questions
+    # Keep prose and subsection headings in place. Sort each run of cards
+    # locally, while the directory and next links follow the full plan.
+    def key(q):
+        return q["priority"], q["order"]
+
+    start = 0
+    for end in range(len(out) + 1):
+        if end < len(out) and isinstance(out[end], int):
+            continue
+        run = sorted((questions[k] for k in out[start:end]), key=key)
+        out[start:end] = [q.pop("card") for q in run]
+        start = end + 1
+    return "\n".join(out), sorted(questions, key=key)
 
 
 def questions_toc(questions):
@@ -441,8 +647,8 @@ def questions_toc(questions):
         return None
     lis = []
     for q in questions:
-        label = f'{q["qid"]} · {q["title"]}'
-        lis.append(f'<li class="lv2 q-{q["priority"].lower()}"><a href="#{q["anchor"]}">{html.escape(label)}</a></li>')
+        label = f'{q["priority"]} · {q["qid"]} · {q["type"]} · {q["title"]}'
+        lis.append(f'<li data-qid="{q["qid"]}" class="lv2 q-{q["priority"].lower()}"><a href="#{html.escape(q["anchor"])}">{html.escape(label)}</a></li>')
     return "<ul>" + "".join(lis) + "</ul>"
 
 
@@ -453,7 +659,7 @@ def topbar() -> str:
             '<a href="../../index.html">Hot 100</a></nav></header>')
 
 
-def chapter_page(idx, total, title, topic, body_html, toc_html, chapters):
+def chapter_page(idx, total, title, topic, body_html, toc_html, chapters, study):
     rail = []
     for c in chapters:
         cur = ' class="shelf-topic-link current" aria-current="page"' if c["index"] == idx else ' class="shelf-topic-link"'
@@ -500,19 +706,19 @@ document.querySelectorAll('.toc a[href^="#"]').forEach(function(a){
             f'<title>{html.escape(title)} · {html.escape(BOOK_TITLE)}</title>'
             f'<link rel="stylesheet" href="../assets/library.css?v={LIBRARY_CSS_VERSION}">'
             f'{glossary_head}'
-            f'{TIER_CSS}{QA_CSS}</head><body><div class="shell chapter-shell site-shell-cols">'
+            f'{TIER_CSS}{QA_CSS}{STUDY_CSS}</head><body><div class="shell chapter-shell site-shell-cols">'
             f'{topbar()}{left}'
             f'<main class="reader" data-page-type="library/chapter"><nav class="breadcrumb" aria-label="章节导航">'
             f'<a href="index.html">{html.escape(BOOK_TITLE)}</a><span aria-hidden="true">›</span>'
             f'<a href="index.html">{html.escape(topic)}</a><span aria-hidden="true">›</span>'
             f'<span aria-current="page">{html.escape(title)}</span></nav>'
             f'<div class="module-meta">{html.escape(BOOK_CATEGORY)} · 第 {idx} / {total} 章 · <span class="muted">仅本人可见</span></div>'
-            f'<h1>{html.escape(title)}</h1><div class="reader-grid"><div class="reader-body qa-page" data-mode="read" data-filter="all">{body_html}</div></div>'
+            f'<h1>{html.escape(title)}</h1>{study}<div class="reader-grid"><div class="reader-body qa-page" data-mode="read">{body_html}</div></div>'
             f'<nav class="chapter-nav" aria-label="章节导航">{prev}<a class="nav-toc" href="index.html">目录</a><a class="nav-toc" href="mock.html">模拟</a>{nxt}</nav>'
-            f'</main>{right}</div>{copy_js}{qa_cfg}{QA_JS}{glossary_scripts}{diagram_scripts}</body></html>\n')
+            f'</main>{right}</div>{STUDY_JS}{copy_js}{qa_cfg}{QA_JS}{glossary_scripts}{diagram_scripts}</body></html>\n')
 
 
-def index_page(chapters, version=""):
+def index_page(chapters, version, study):
     version_label = f" · {html.escape(version)}" if version else ""
     cards = []
     for c in chapters:
@@ -534,14 +740,14 @@ def index_page(chapters, version=""):
            '.mock-entry{display:inline-block;margin-top:6px;padding:9px 16px;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;text-decoration:none}</style>')
     return ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<meta name="color-scheme" content="light dark"><title>{html.escape(BOOK_TITLE)}</title>'
-            f'<link rel="stylesheet" href="../assets/library.css?v={LIBRARY_CSS_VERSION}">{css}</head><body><div class="shell">'
+            f'<link rel="stylesheet" href="../assets/library.css?v={LIBRARY_CSS_VERSION}">{css}{STUDY_CSS}</head><body><div class="shell">'
             f'{topbar()}<header class="module-hero"><div><h1>{html.escape(BOOK_TITLE)}</h1>'
-            f'<div class="module-sub">{html.escape(BOOK_CATEGORY)}{version_label} · {len(chapters)} 章 · 仅本人可见</div>'
+            f'<div class="module-sub">{html.escape(BOOK_CATEGORY)}{version_label} · 仅本人可见</div>'
             f'<div class="module-about">{html.escape(BOOK_ABOUT)}</div>'
-            f'<div><a class="mock-entry" href="mock.html">🎯 模拟练习（力扣 / 面试题）</a></div></div>'
+            f'<div><a class="mock-entry" href="mock.html">模拟练习 →</a></div></div>'
             f'<div class="module-stats"><div class="stat"><span>章节</span><strong>{len(chapters)}</strong></div>'
             f'<div class="stat"><span>题目</span><strong>{sum(c["p0"]+c["p1"]+c["p2"] for c in chapters)}</strong></div></div></header>'
-            f'<section class="chapter-grid" id="chapterGrid">{"".join(cards)}</section></div></body></html>\n')
+            f'{study}<section class="chapter-grid" id="chapterGrid">{"".join(cards)}</section></div>{STUDY_JS}</body></html>\n')
 
 
 def toc_from_html(body_html):
@@ -553,7 +759,7 @@ def toc_from_html(body_html):
     return "<ul>" + "".join(lis) + "</ul>" if lis else '<ul><li class="toc-empty">本页暂无小节</li></ul>'
 
 
-def mock_page():
+def mock_page(study):
     return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
 <title>模拟练习 · 面试题库</title>
@@ -582,23 +788,19 @@ def mock_page():
 .mk-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
 .mk-tag{font-size:12px;color:var(--muted);margin-left:8px}
 @media(max-width:640px){.mk-wrap{padding:10px}.mk-panel,.mk-q{padding:16px}}
-</style></head>
+</style>""" + STUDY_CSS + """</head>
 <body><div class="shell">__TOPBAR__
 <main class="mk-wrap">
   <h1>模拟练习</h1>
-  <p class="mk-note">选择「力扣 Hot 100」或「面试题」出题；面试题支持按模块与 P0/P1/P2 重点筛选，倒计时作答、完成后出报告。</p>
+  <p class="mk-note">选择「力扣 Hot 100」或「面试题」出题；面试题按学习顺序出题，可按路线、题型、优先级和模块筛选，倒计时作答、完成后出报告。</p>
 
   <section class="mk-panel" id="mkSetup">
     <div class="mk-row"><span class="lbl">来源</span>
       <span class="mk-seg"><button type="button" data-src="qa" class="active">面试题</button><button type="button" data-src="hot100">力扣 Hot100</button></span>
     </div>
-    <div id="mkQaOpts">
+    <div id="mkQaOpts">""" + study + """
       <div class="mk-row"><span class="lbl">模块</span><span id="mkModules" class="mk-row" style="margin:0"></span></div>
-      <div class="mk-row"><span class="lbl">重点</span>
-        <button type="button" class="mk-chip on" data-pri="P0">P0</button>
-        <button type="button" class="mk-chip on" data-pri="P1">P1</button>
-        <button type="button" class="mk-chip on" data-pri="P2">P2</button>
-      </div>
+      <label class="mk-note"><input type="checkbox" id="mkShuffle"> 随机抽题</label>
     </div>
     <div class="mk-row"><span class="lbl">题量</span>
       <select id="mkCount" class="mk-select"><option value="5">5 题</option><option value="10" selected>10 题</option><option value="20">20 题</option><option value="50">50 题</option></select>
@@ -615,23 +817,32 @@ def mock_page():
   </section>
 
   <section id="mkReport" hidden><div class="mk-card" id="mkReportBody"></div><div class="mk-actions"><button type="button" class="primary" id="mkAgain">再来一次</button><a class="mk-chip" href="index.html">返回题库</a></div></section>
-</main></div>
+</main></div>""" + STUDY_JS + """
 <script>
 (function(){
-  var S={src:'qa',qa:null,hot:null,pri:{P0:true,P1:true,P2:true},mods:{},queue:[],idx:0,left:0,timer:null,done:[],skipped:[],total:0};
+  var S={src:'qa',qa:null,hot:null,modsOff:Object.create(null),queue:[],idx:0,left:0,timer:null,done:[],skipped:[],total:0};
   function $(id){return document.getElementById(id)}
   function esc(s){var d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
   document.querySelectorAll('.mk-seg button').forEach(function(b){b.addEventListener('click',function(){
     document.querySelectorAll('.mk-seg button').forEach(function(x){x.classList.remove('active')});b.classList.add('active');S.src=b.getAttribute('data-src');
     $('mkQaOpts').style.display=(S.src==='qa')?'':'none'; updatePool();
   })});
-  document.querySelectorAll('[data-pri]').forEach(function(b){b.addEventListener('click',function(){var p=b.getAttribute('data-pri');S.pri[p]=!S.pri[p];b.classList.toggle('on',S.pri[p]);updatePool();})});
-  function loadQA(){ if(S.qa) return Promise.resolve(S.qa); return fetch('qa-index.json',{credentials:'same-origin',cache:'force-cache'}).then(function(r){return r.json()}).then(function(d){
-    S.qa=Object.keys(d).map(function(qid){var v=d[qid];return {qid:qid,title:v.t,hint:v.s,url:v.f+'#'+v.a,pri:v.p,mod:v.c||''}});
-    var mods={};S.qa.forEach(function(q){mods[q.mod]=(mods[q.mod]||0)+1});S.mods=mods;
-    var box=$('mkModules');box.innerHTML='';Object.keys(mods).sort().forEach(function(m){var b=document.createElement('button');b.type='button';b.className='mk-chip on';b.textContent=m+'('+mods[m]+')';b.setAttribute('data-mod',m);b.addEventListener('click',function(){var on=b.classList.toggle('on');if(on)delete S.modsOff[m];else (S.modsOff=S.modsOff||{})[m]=1;updatePool();});box.appendChild(b);});
+  document.addEventListener('studychange', updatePool);
+  $('mkShuffle').onchange=updatePool;
+  let loading;
+  function loadQA(){ if(loading) return loading; return loading=fetch('qa-index.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+    S.qa=Object.keys(d).map(qid=>{
+      const v=d[qid];
+      return {qid,title:v.t,hint:v.s,file:v.f,anchor:v.a,pri:v.p,mod:v.c||'',type:v.type,order:v.order};
+    });
+    for(const mod of new Set(S.qa.map(q=>q.mod))){
+      const b=document.createElement('button');
+      b.type='button'; b.className='mk-chip on'; b.dataset.mod=mod;
+      b.onclick=()=>{S.modsOff[mod]=!b.classList.toggle('on'); updatePool();};
+      $('mkModules').append(b);
+    }
     return S.qa;
-  })}
+  }).catch(error=>{loading=null; throw error;})}
   function loadHot(){ if(S.hot) return Promise.resolve(S.hot); return fetch('/library/manifest.json',{credentials:'same-origin',cache:'force-cache'}).then(function(r){return r.json()}).then(function(d){
     var m=(d.modules||[]).filter(function(x){return x.id==='hot100'})[0];var chs=(m&&m.chapters)||[];
     S.hot=chs.map(function(c){var u=c.url;if(u.indexOf('http')!==0){u=new URL(u,location.origin+'/library/').href;}return {qid:String(c.id).replace(/^hot100:/,''),title:c.title,url:u,pri:'',mod:'Hot100'}});
@@ -639,15 +850,34 @@ def mock_page():
   })}
   function pool(){
     if(S.src==='hot100') return (S.hot||[]).slice();
-    var off=S.modsOff||{};
-    return (S.qa||[]).filter(function(q){ return S.pri[q.pri] && !off[q.mod]; });
+    const {positions,suffix}=window.studySelection;
+    const eligible=(S.qa||[]).filter(q=>positions.has(q.qid))
+      .sort((a,b)=>positions.get(a.qid)-positions.get(b.qid));
+    const counts=new Map();
+    for(const q of eligible) counts.set(q.mod,(counts.get(q.mod)||0)+1);
+    for(const b of $('mkModules').children){
+      const count=counts.get(b.dataset.mod)||0;
+      b.hidden=!count;
+      b.textContent=b.dataset.mod+' ('+count+')';
+    }
+    return eligible.filter(q=>!S.modsOff[q.mod]).map((q,i)=>({...q,order:i+1,url:q.file+suffix+'#'+encodeURIComponent(q.anchor)}));
   }
-  function updatePool(){ var n=0; if(S.src==='qa'&&S.qa)n=pool().length; else if(S.src==='hot100'&&S.hot)n=pool().length; $('mkPool').textContent=n?('可选 '+n+' 题'):''; }
+  function updatePool(){
+    const loaded=S.src==='qa'?S.qa:S.hot;
+    const n=pool().length;
+    if(S.src==='qa' && loaded){
+      document.querySelector('.study-status').textContent=n
+        ? ($('mkShuffle').checked?'随机抽题':'按优先级、顺序学习')
+        : '没有匹配的题目，请调整筛选或模块';
+    }
+    $('mkPool').textContent=loaded?'可选 '+n+' 题':'';
+    $('mkStart').disabled=!!loaded&&!n;
+  }
   function fmt(t){var m=Math.floor(t/60),s=t%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s}
   function start(){
     var load=S.src==='hot100'?loadHot():loadQA();
     load.then(function(){ var p=pool(); if(!p.length){alert('当前筛选没有题目');return;}
-      var n=parseInt($('mkCount').value,10)||10; p=p.slice(); for(var i=p.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=p[i];p[i]=p[j];p[j]=t;}
+      var n=parseInt($('mkCount').value,10)||10; if(S.src==='hot100'||$('mkShuffle').checked) for(var i=p.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=p[i];p[i]=p[j];p[j]=t;}
       S.queue=p.slice(0,n); S.total=S.queue.length; S.idx=0; S.done=[]; S.skipped=[];
       var mins=parseInt($('mkTime').value,10)||0; S.left=mins*60;
       $('mkSetup').hidden=true; $('mkReport').hidden=true; $('mkRunner').hidden=false;
@@ -657,7 +887,7 @@ def mock_page():
     }).catch(function(){alert('加载题目失败，请检查网络后重试');});
   }
   function render(){ var q=S.queue[S.idx]; if(!q){finish();return;} $('mkProg').textContent='第 '+(S.idx+1)+' / '+S.total+' 题';
-    var html='<div><span class="qid">'+esc(q.qid)+'</span>'+(q.pri?'<span class="mk-tag">'+esc(q.pri)+'</span>':'')+'</div><h2>'+esc(q.title)+'</h2>';
+    var html='<div><span class="qid">'+esc(q.qid)+'</span>'+(q.pri?'<span class="mk-tag">'+esc(q.pri+' · '+q.type+' · 顺序 '+q.order)+'</span>':'')+'</div><h2>'+esc(q.title)+'</h2>';
     if(S.src==='qa'){ html+='<button type="button" class="mk-chip" id="mkHintBtn">显示要点提示</button><div class="mk-hint" id="mkHint" hidden>'+esc(q.hint||'')+'</div>'; }
     html+='<div class="mk-actions"><a class="mk-chip" target="_blank" rel="noopener" href="'+esc(q.url)+'">打开'+(S.src==='qa'?'答案/原题':'题面')+'</a></div>';
     $('mkQ').innerHTML=html;
@@ -675,12 +905,13 @@ def mock_page():
   $('mkSkip').addEventListener('click',function(){next(true)});
   $('mkEnd').addEventListener('click',finish);
   $('mkAgain').addEventListener('click',function(){ $('mkReport').hidden=true; $('mkSetup').hidden=false; updatePool(); });
-  loadQA().then(updatePool).catch(function(){});
+  loadQA().then(updatePool).catch(()=>{$('mkPool').textContent='加载失败，点击开始模拟重试';});
 })();
 </script></body></html>"""
 
 
-def build(source: Path, outdir: Path):
+def build(source: Path, outdir: Path, study_plan: Path | None = None):
+    plan = load_plan(study_plan)
     text = source.read_text(encoding="utf-8")
     version_match = re.search(r"^>\s*(v\d+\.\d+(?:\.\d+)?)\s*[｜|]", text, re.MULTILINE | re.IGNORECASE)
     version = version_match[1].lower() if version_match else ""
@@ -712,39 +943,44 @@ def build(source: Path, outdir: Path):
     mp = load_title_map()
     for i, (title, body) in enumerate(raw, 1):
         body = expand_read_links(body, mp)
-        p0, p1, p2 = tier_counts(body)
-        if p0 + p1 + p2 == 0:
-            p0 = title_count(title)  # 项目专项等无 P 分级的章，用标题里的题量兜底
         chapters.append({"index": i, "title": title, "topic": topic_of(title),
                         "intro": clean_intro(body), "href": f"chapter-{i:02d}.html",
-                        "p0": p0, "p1": p1, "p2": p2, "body": body})
+                        "body": body})
     outdir.mkdir(parents=True, exist_ok=True)
     TOOLBAR = ('<div class="qa-toolbar">'
                '<span class="grp"><span class="lbl">模式</span>'
                '<button type="button" data-qa-mode="read" class="active">阅读</button>'
                '<button type="button" data-qa-mode="recite">背诵</button></span>'
-               '<span class="grp"><span class="lbl">优先级</span>'
-               '<button type="button" data-qa-filter="all" class="active">全部</button>'
-               '<button type="button" data-qa-filter="P0">P0</button>'
-               '<button type="button" data-qa-filter="P1">P1</button>'
-               '<button type="button" data-qa-filter="P2">P2</button></span>'
                '</div>')
     qa_index = {}
     rendered_chapters = []
     for c in chapters:
         body_html = tier_badges(render_markdown(demote_h1(c["body"])))
-        content_html, questions = render_question_cards(body_html)
+        content_html, questions = render_question_cards(body_html, plan, len(qa_index))
+        for p in PRIORITIES:
+            c[p.lower()] = sum(q["priority"] == p for q in questions)
         if questions:
-            content_html = TOOLBAR + content_html
+            if not c["intro"] or re.search(r"(?:[A-Z]{1,3}\d{2}、){2}", c["intro"]):
+                c["intro"] = " · ".join(q["title"].rstrip("？") for q in questions[:2])[:88]
+            content_html = (TOOLBAR + '<div class="study-row study-jump"><select id="studyJump" aria-label="本章题目">'
+                            '<option value="">跳转到本章题目…</option></select></div>' + content_html)
             toc_html = questions_toc(questions)
             for q in questions:
+                if q["qid"] in qa_index:
+                    raise ValueError(f"重复题号 {q['qid']}")
                 qa_index[q["qid"]] = {"f": c["href"], "a": q["anchor"], "t": q["title"],
-                                      "s": q.get("snippet", ""), "p": q["priority"], "c": c["title"]}
+                                      "s": q.get("snippet", ""), "p": q["priority"], "c": c["title"],
+                                      "track": q["track"], "type": q["type"], "order": q["order"]}
+                for field in ("devOrder", "algoOrder"):
+                    if field in plan.get(q["qid"], {}):
+                        qa_index[q["qid"]][field] = plan[q["qid"]][field]
         else:
             toc_html = toc_from_html(body_html)
         anchors = {html.unescape(anchor) for anchor in re.findall(r'\sid="([^"]+)"', content_html)}
         rendered_chapters.append((c, content_html, toc_html, anchors))
 
+    qa_index = dict(sorted(qa_index.items(), key=lambda item: (item[1]["p"], item[1]["order"])))
+    study = study_panel(qa_index)
     anchor_pages = {}
     for c, _, _, anchors in rendered_chapters:
         for anchor in anchors:
@@ -774,11 +1010,11 @@ def build(source: Path, outdir: Path):
 
         content_html = re.sub(r'<div class="qa-related[^"]*">.*?</div>', enrich_related_block, content_html, flags=re.S)
         (outdir / c["href"]).write_text(
-            chapter_page(c["index"], len(chapters), c["title"], c["topic"], content_html, toc_html, chapters),
+            chapter_page(c["index"], len(chapters), c["title"], c["topic"], content_html, toc_html, chapters, study),
             encoding="utf-8")
     (outdir / "qa-index.json").write_text(json.dumps(qa_index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    (outdir / "mock.html").write_text(mock_page().replace("__TOPBAR__", topbar()), encoding="utf-8")
-    (outdir / "index.html").write_text(index_page(chapters, version), encoding="utf-8")
+    (outdir / "mock.html").write_text(mock_page(study).replace("__TOPBAR__", topbar()), encoding="utf-8")
+    (outdir / "index.html").write_text(index_page(chapters, version, study), encoding="utf-8")
     print(f"built {len(chapters)} chapters -> {outdir}")
     for c in chapters:
         print(f"  {c['index']:02d} P0={c['p0']} P1={c['p1']} P2={c['p2']}  {c['title']}")
@@ -789,8 +1025,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("source", type=Path)
     ap.add_argument("--output", type=Path, default=Path("output/interview-qa-study"))
+    ap.add_argument("--study-plan", type=Path, metavar="PATH", help="按卡号配置路线、题型、顺序与优先级的 JSON")
     a = ap.parse_args()
-    build(a.source, a.output)
+    build(a.source, a.output, a.study_plan)
 
 
 if __name__ == "__main__":
