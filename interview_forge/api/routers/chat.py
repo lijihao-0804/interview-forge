@@ -13,7 +13,7 @@ from fastapi.responses import StreamingResponse
 
 from interview_forge.ai.actions.service import ActionService
 from interview_forge.ai.actions.store import ActionRequestStore
-from interview_forge.ai.chat import coach_access, coach_learning, coach_turns
+from interview_forge.ai.chat import coach_access, coach_actions, coach_learning, coach_turns
 from interview_forge.ai.chat.coach_bindings import choose_coach, is_coach_session, prepare_request
 from interview_forge.ai.chat.coach_context import check_inputs
 from interview_forge.ai.chat.diagnostics import turn_context
@@ -192,9 +192,28 @@ def pending_actions(request: Request, session_id: str):
         db_path = user_db(user)
         if chat_service.get_session(user_db=db_path, session_id=session_id) is None:
             return error_response("会话不存在", 404)
-        items = ActionRequestStore().list_pending(user_db=db_path, session_id=session_id)
+        store = ActionRequestStore()
+        items = store.list_pending(user_db=db_path, session_id=session_id)
+        if is_coach_session(session_id) and request.query_params.get("receipts") == "1":
+            recent = store.list_recent(user_db=db_path, session_id=session_id)
+            enabled = coach_actions.available(int(user["id"]), session_id)
+            return json_response({"items": items, "proposals": enabled,
+                                  "receipts": [coach_actions.receipt(x) for x in recent] if enabled else []},
+                                 headers={"Cache-Control": "no-store"})
         return json_response({"items": items})
     except BaseException as exc:
+        return _handled(exc)
+
+
+@router.get("/api/chat/actions/{action_id}")
+def action_status(request: Request, action_id: str):
+    user, denied = require_user(request)
+    if denied is not None:
+        return denied
+    try:
+        item, _ = coach_actions.lookup(int(user["id"]), user_db(user), action_id)
+        return json_response(coach_actions.receipt(item), headers={"Cache-Control": "no-store"})
+    except Exception as exc:
         return _handled(exc)
 
 
@@ -205,9 +224,9 @@ async def confirm_action(request: Request, action_id: str):
         return denied
     try:
         payload = await read_json(request)
-        if payload:
+        if payload or request.query_params:
             raise ValueError("确认请求不应包含工具参数")
-        result = await action_service.confirm(user_db=user_db(user), action_id=action_id)
+        result = await coach_actions.decide(action_service, int(user["id"]), user_db(user), action_id, confirm=True)
         return json_response(result)
     except asyncio.CancelledError:
         raise
@@ -222,9 +241,9 @@ async def cancel_action(request: Request, action_id: str):
         return denied
     try:
         payload = await read_json(request)
-        if payload:
+        if payload or request.query_params:
             raise ValueError("取消请求不应包含工具参数")
-        result = await action_service.cancel(user_db=user_db(user), action_id=action_id)
+        result = await coach_actions.decide(action_service, int(user["id"]), user_db(user), action_id, confirm=False)
         return json_response(result)
     except BaseException as exc:
         return _handled(exc, write=True)
@@ -290,7 +309,7 @@ class _SessionStreamResponse(StreamingResponse):
                     self.admission.close()
 
 
-def _prior_response(request: Request, db_path: Path, row, fingerprint: str, user):
+def _prior_response(request: Request, db_path: Path, row, fingerprint: str, user, admission=None):
     if row is None:
         return None
     check_identity(row, fingerprint)
@@ -306,7 +325,7 @@ def _prior_response(request: Request, db_path: Path, row, fingerprint: str, user
                     return
                 yield frame
 
-        return _SessionStreamResponse(source(), request)
+        return _SessionStreamResponse(source(), request, admission)
     if row["status"] == "interrupted":
         info = public_status(row)
         message = ("本轮已停止，请发送新消息。" if info["error_category"].startswith("coach_")
@@ -381,6 +400,10 @@ async def stream_session(request: Request, session_id: str):
         if session is None:
             return error_response("会话不存在", 404)
         coach = is_coach_session(session["id"])
+        action = coach and coach_actions.candidate(message)
+        if action and payload["message"] != message:
+            fingerprint = payload_hash(payload["message"], page_context.to_dict() if page_context else None,
+                                       mode, snapshot)
         if coach and key is None:
             raise ValueError("教练会话需要 client_request_id")
         if key is not None:
@@ -405,12 +428,25 @@ async def stream_session(request: Request, session_id: str):
             if pending and pending["client_request_id"] != key:
                 raise AIServiceError("chat_in_progress", "请先恢复上一条请求。", status=409)
             if coach:
-                read = coach_learning.intent(message, page_context)
+                read = None if action else coach_learning.intent(message, page_context)
                 coach = await asyncio.to_thread(
                     choose_coach, int(user["id"]), session_id,
-                    supported=bool(read) or coach_turns.supports_turn(message),
+                    supported=action or bool(read) or coach_turns.supports_turn(message),
                     legacy_first=coach_turns.is_fixed_hint(message, page_context, mode, snapshot),
                 )
+            if coach and action:
+                if (mode != "auto" or "practice_snapshot" in payload
+                        or page_context and (page_context.selected_text or page_context.chapter_excerpt)):
+                    raise coach_actions.unsupported()
+                coach_actions.parse(payload["message"])
+                if pending:
+                    raise AIServiceError("idempotency_conflict", "此请求正在生成回复。", status=409)
+                attempt.reserve(db_path, fingerprint, role, proposal=True)
+                admission.reserved = True
+                await coach_actions.create(chat_service, db_path, int(user["id"]), attempt,
+                                           fingerprint, payload["message"])
+                return _prior_response(request, db_path, read_request(db_path, session_id, key), fingerprint, user,
+                                       admission=admission)
             config = await asyncio.to_thread(chat_service.preflight)
             if coach:
                 projection = None

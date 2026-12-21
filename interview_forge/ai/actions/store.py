@@ -126,10 +126,14 @@ class ActionRequestStore:
         confirmation_text: str,
         ttl_seconds: int = 600,
         attempt: RequestAttempt | None = None,
+        proposal_card: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         created = _now()
         expires = (_parse_time(created) + timedelta(seconds=max(60, ttl_seconds))).isoformat(timespec="seconds")
-        action_id = uuid.uuid4().hex
+        # A coach proposal reserves a random site ID before the local insert.
+        # Only server code can supply a card. Its replay receipt must commit
+        # with the action so a dropped SSE response cannot mint a second one.
+        action_id = proposal_card["action_id"] if proposal_card is not None else uuid.uuid4().hex
         arguments_json = json.dumps(
             dict(arguments), ensure_ascii=False, separators=(",", ":"), sort_keys=True
         )
@@ -145,6 +149,8 @@ class ActionRequestStore:
                 (session_id, turn_id, tool_name, arguments_json),
             ).fetchone()
             if existing is not None:
+                if proposal_card is not None:
+                    raise ActionRequestError("操作已存在", 409, "action_conflict")
                 connection.commit()
                 payload = _payload(existing)
                 payload["_deduplicated"] = True
@@ -159,6 +165,11 @@ class ActionRequestStore:
                     arguments_json, confirmation_text[:240], created, expires,
                 ),
             )
+            if proposal_card is not None:
+                if attempt is None or attempt.turn_id != turn_id or attempt.session_id != session_id:
+                    raise ValueError("missing proposal ledger")
+                frame = {"event": "tool.confirmation_required", "data": {**proposal_card, "expires_at": expires}}
+                attempt.complete(connection, None, {"message_id": turn_id, "usage": {}}, [frame], "")
             connection.commit()
         payload = {
             "action_id": action_id, "session_id": session_id, "turn_id": turn_id,
@@ -170,11 +181,13 @@ class ActionRequestStore:
         payload["_deduplicated"] = False
         return payload
 
-    def get(self, *, user_db: Path | str, action_id: str) -> dict[str, Any] | None:
+    def get(self, *, user_db: Path | str, action_id: str, check_expiry: bool = False) -> dict[str, Any] | None:
         with closing(server_runtime.connect(Path(user_db))) as connection:
             row = connection.execute(
                 "SELECT * FROM chat_action_requests WHERE id = ?", (str(action_id),)
             ).fetchone()
+        if check_expiry and row is not None and row["status"] == "pending" and _expired(row["expires_at"]):
+            return {**_payload(row), "status": "expired"}
         return _payload(row) if row is not None else None
 
     def list_pending(self, *, user_db: Path | str, session_id: str) -> list[dict[str, Any]]:
@@ -213,14 +226,15 @@ class ActionRequestStore:
             ).fetchall()
         return [_payload(row) for row in rows]
 
-    def claim_pending(self, *, user_db: Path | str, action_id: str) -> dict[str, Any] | None:
+    def claim_pending(self, *, user_db: Path | str, action_id: str,
+                      proposal: bool = False) -> dict[str, Any] | None:
         now = _now()
         with closing(server_runtime.connect(Path(user_db))) as connection:
             cursor = connection.execute(
                 """UPDATE chat_action_requests
-                   SET status = 'executing', decided_at = ?
+                   SET status = 'executing', decided_at = ?, error_code = ?
                    WHERE id = ? AND status = 'pending' AND expires_at > ?""",
-                (now, str(action_id), now),
+                (now, "UNKNOWN_OUTCOME" if proposal else None, str(action_id), now),
             )
             if cursor.rowcount:
                 connection.commit()

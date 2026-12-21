@@ -34,12 +34,12 @@ def is_fixed_hint(message: str, page: PageContext | None, mode: str, snapshot: s
 
 
 def supports_turn(message: str) -> bool:
-    """Personal data and actions require their own authorization paths."""
+    """Action discussions must not fall through to a model with write tools."""
+    if action_context_is_relevant(message, HistorySelection((), "independent", "empty_history")):
+        return True
     if is_explicit_memory_request(message) or select_learning_task(message):
         return False
-    return not (requests_first_history_match(message) or action_context_is_relevant(
-        message, HistorySelection((), "independent", "empty_history"),
-    ))
+    return not requests_first_history_match(message)
 
 
 async def _detail(request: CoachRequest, *, cancel: bool = False):

@@ -81,6 +81,7 @@ function backend() {
       const [, session, route] = resource.match(/^\/api\/chat\/sessions\/(\w+)\/(.+)$/) || [];
       if (route === "messages") return json({ session: { title: session }, items: this.rows });
       if (route === "actions?status=pending") return json({ items: this.actions });
+      if (route === "actions?status=pending&receipts=1") return json({ items: this.actions, proposals: true });
       if (route && route.startsWith("requests/")) {
         this.lookups.push({ session, key: route.slice(9), user: this.username, method: options.method });
         return this.lookup();
@@ -459,6 +460,39 @@ async function codeAndLinksSurviveRendering() {
   }
 }
 
+async function coachProposalRequiresUserDecision() {
+  const server = backend(), requests = [];
+  server.sessions = ["coach_abc"];
+  const original = server.fetch.bind(server);
+  server.fetch = (path, options) => {
+    if (!path.startsWith("/api/chat/actions/")) return original(path, options);
+    requests.push([path, options.method || "GET"]);
+    if (options.method === "POST") throw new TypeError("lost receipt");
+    return json({ status: "unknown" });
+  };
+  const ui = await boot(server);
+  assert.equal(ui.get("coachCommands").hidden, false);
+  ui.get("coachFull").textContent = "完整同步LeetCode";
+  ui.get("messageInput").value = "保留草稿";
+  await ui.click("coachFull");
+  assert.equal(ui.get("messageInput").value, "保留草稿");
+  ui.get("messageInput").value = "";
+  await ui.click("coachFull");
+  assert.equal(ui.get("messageInput").value, "完整同步LeetCode");
+  assert.equal(server.posts.length, 0);
+  server.post = () => stream(event("message.start", {}) + event("tool.confirmation_required", {
+    action_id: "local", proposal: true, message: "将检查关联账号的全部历史提交"
+  }) + event("message.done", {}));
+  await ui.submit(ui.get("messageInput").value);
+  const card = ui.get("messages").querySelector(".action-card");
+  assert.match(card.querySelector(".action-description").textContent, /全部历史/);
+  assert.equal(requests.length, 0);
+  await card.querySelector("button").dispatch("click");
+  await until(() => card.querySelector(".action-actions").hidden, "check original receipt only");
+  assert.match(card.querySelector(".action-state").textContent, /不要重复提交/);
+  assert.deepEqual(requests, [["/api/chat/actions/local/confirm", "POST"], ["/api/chat/actions/local", "GET"]]);
+}
+
 async function lostActionReceiptsCanBeRetried() {
   for (const decision of ["confirm", "cancel"]) {
     const server = backend(), paths = [];
@@ -490,6 +524,7 @@ async function lostActionReceiptsCanBeRetried() {
 }
 
 (async () => {
+  await coachProposalRequiresUserDecision();
   await lostActionReceiptsCanBeRetried();
   await codeAndLinksSurviveRendering();
   await doubleClickCreatesOneSession();

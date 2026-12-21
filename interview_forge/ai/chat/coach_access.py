@@ -22,10 +22,12 @@ def visible_sessions(owner_id: int) -> set[str]:
         return {row[0] for row in db.execute(_VISIBLE, (owner_id,))}
 
 
-def check_session(owner_id: int, sid: str) -> None:
-    with closing(connect_auth()) as db:
-        if not db.execute(_VISIBLE + " AND c.session_id=?", (owner_id, sid)).fetchone():
-            raise coach_client.not_found()
+def check_session(owner_id: int, sid: str, db=None) -> None:
+    if db is None:
+        with closing(connect_auth()) as conn:
+            return check_session(owner_id, sid, conn)
+    if not db.execute(_VISIBLE + " AND c.session_id=?", (owner_id, sid)).fetchone():
+        raise coach_client.not_found()
 
 
 def check_binding(request, db=None) -> None:

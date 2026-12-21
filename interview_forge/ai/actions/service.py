@@ -11,6 +11,13 @@ from interview_forge.ai.tools.runtime import ToolRuntime
 
 from .store import ActionRequestError, ActionRequestStore
 
+UNKNOWN_MESSAGE = "操作已派发，结果尚未核实。请先核对实际记录，不要重复提交。"
+
+
+def _unknown_receipt(action_id: str) -> dict[str, Any]:
+    return {"ok": False, "action_id": action_id, "status": "unknown",
+            "error_code": "UNKNOWN_OUTCOME", "display": UNKNOWN_MESSAGE}
+
 
 class ActionService:
     def __init__(
@@ -25,12 +32,14 @@ class ActionService:
     def _mark_cancelled_if_executing(self, *, user_db: Path, action_id: str) -> None:
         request = self.store.get(user_db=user_db, action_id=action_id)
         if request is not None and str(request.get("status")) == "executing":
+            uncertain = request.get("error_code") == "UNKNOWN_OUTCOME"
             self.store.complete(
                 user_db=user_db,
                 action_id=action_id,
                 status="failed",
-                error_code="cancelled",
-                result_meta={"error": {"code": "cancelled", "message": "操作已取消。"}},
+                error_code="UNKNOWN_OUTCOME" if uncertain else "cancelled",
+                result_meta=(_unknown_receipt(action_id) if uncertain else
+                             {"error": {"code": "cancelled", "message": "操作已取消。"}}),
             )
 
     async def _recover_cancelled_confirmation(self, *, user_db: Path, action_id: str) -> None:
@@ -66,6 +75,8 @@ class ActionService:
         if request is None:
             raise ActionRequestError("操作不存在", 404, "not_found")
         status = str(request["status"])
+        if not request.get("_claimed") and request.get("error_code") == "UNKNOWN_OUTCOME":
+            return _unknown_receipt(action_id)
         if status == "expired":
             raise ActionRequestError("确认已过期", 410, "expired")
         if status == "cancelled":
@@ -103,14 +114,25 @@ class ActionService:
             payload = result.model_payload()
             final_status = "succeeded" if result.status in {"ok", "cache_hit"} else "failed"
             meta = {"result": payload, "display": result.display_text or result.error_message or "操作已处理"}
+            code = result.error_code
+            if request.get("error_code") == "UNKNOWN_OUTCOME" and (
+                result.status == "timeout" or code in {"tool_error", "cancelled", "timeout", "result_too_large"}
+            ):
+                code = "UNKNOWN_OUTCOME"
+                meta = _unknown_receipt(action_id)
             await asyncio.to_thread(
                 self.store.complete,
                 user_db=path,
                 action_id=action_id,
                 status=final_status,
-                error_code=result.error_code,
+                error_code=code,
                 result_meta=meta,
             )
+        except Exception:
+            # The durable dispatch marker survives an interrupted receipt write.
+            if request.get("error_code") == "UNKNOWN_OUTCOME":
+                return _unknown_receipt(action_id)
+            raise
         except asyncio.CancelledError:
             # The executor itself was stopped (for example during shutdown).
             await self._recover_cancelled_confirmation(user_db=path, action_id=action_id)

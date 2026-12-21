@@ -364,6 +364,13 @@
     poll();
   }
 
+  function showActionReceipt(card, receipt) {
+    var labels = { cancelled: "操作已取消", failed: "操作未完成", executing: "正在执行，请稍后查看记录。",
+      expired: "确认已过期", succeeded: "操作已完成", unknown: "操作结果尚未核实。请先核对实际记录，不要重复提交。" };
+    finishActionCard(card, receipt.status === "succeeded" ? "success" : receipt.status === "cancelled" ? "cancelled" : "error",
+      String(receipt.display || labels[receipt.status] || "请重新打开会话核对操作状态。"));
+  }
+
   function decideAction(card, actionId, decision, button) {
     if (button.disabled) return;
     card.querySelectorAll("button").forEach(function (button) { button.disabled = true; });
@@ -390,6 +397,17 @@
     }).catch(function (err) {
       if (err.code === "AUTH_REQUIRED") return;
       if (!err.status || err.status >= 500 || err.status === 408 || err.status === 429 || err.category === "in_progress") {
+        if (card._proposal) {
+          // Lost POST receipt: check the original action only. Never replay a decision automatically.
+          api("/api/chat/actions/" + encodeURIComponent(actionId)).then(function (receipt) {
+            if (receipt.status !== "pending") return showActionReceipt(card, receipt);
+            setActionState(card, "尚未收到决定，请核对后再确认或取消。");
+            card.querySelectorAll("button").forEach(function (item) { item.disabled = false; });
+          }).catch(function () {
+            finishActionCard(card, "error", "暂时无法核对结果。请重新打开会话查看记录，不要重复提交。");
+          });
+          return;
+        }
         setActionState(card, err.category === "in_progress" ? "操作正在执行，可稍后重试以查看结果。" : "还没收到回执，可重试刚才的操作。");
         button.textContent = decision === "confirm" ? "重试确认" : "重试取消";
         button.disabled = false;
@@ -401,9 +419,12 @@
 
   function renderActionCard(action, host) {
     var card = document.createElement("div"); card.className = "action-card";
-    var heading = document.createElement("strong"); heading.textContent = String(action.display_name || "需要确认的操作");
+    card._proposal = Boolean(action.proposal);
+    var receipt = action.status && action.status !== "pending";
+    var heading = document.createElement("strong");
+    heading.textContent = receipt ? "近期学习操作" : String(action.display_name || "需要确认的操作");
     var text = document.createElement("div"); text.className = "action-description";
-    text.textContent = "AI 希望执行：" + String(action.message || action.confirmation_text || "该操作");
+    text.textContent = String(action.message || action.confirmation_text || "请核对操作");
     var stateText = document.createElement("div"); stateText.className = "action-state";
     var actions = document.createElement("div"); actions.className = "action-actions";
     var confirm = document.createElement("button"); confirm.className = "button primary"; confirm.type = "button"; confirm.textContent = "确认";
@@ -412,6 +433,7 @@
     cancel.addEventListener("click", function () { decideAction(card, action.action_id, "cancel", cancel); });
     actions.appendChild(confirm); actions.appendChild(cancel);
     card.appendChild(heading); card.appendChild(text); card.appendChild(stateText); card.appendChild(actions);
+    if (receipt) showActionReceipt(card, action);
     host.appendChild(card);
     return card;
   }
@@ -786,7 +808,8 @@
     var id = state.current, serial = state.sessionLoadSerial;
     if (!id || state.controller) return;
     var path = sessionPath(id);
-    var results = await Promise.all([api(path + "/messages"), api(path + "/actions?status=pending")]);
+    var query = id.indexOf("coach_") === 0 ? "&receipts=1" : "";
+    var results = await Promise.all([api(path + "/messages"), api(path + "/actions?status=pending" + query)]);
     if (!isSelected(id, serial) || state.controller) return;
     var payload = results[0];
     title.textContent = payload.session.title;
@@ -797,7 +820,11 @@
     if (state.assistantNode) cancelStreamRender(state.assistantNode.querySelector(".bubble"));
     state.assistantNode = null;
     messages.replaceChildren(fragment);
-    renderPendingActions(results[1].items || []);
+    if (commands) commands.hidden = !results[1].proposals;
+    renderPendingActions((results[1].receipts || []).slice().reverse());
+    renderPendingActions((results[1].items || []).map(function (item) {
+      return Object.assign({}, item, { proposal: results[1].proposals });
+    }));
     scheduleScrollBottom();
   }
 
@@ -818,6 +845,7 @@
     if (state.assistantNode) cancelStreamRender(state.assistantNode.querySelector(".bubble"));
     state.assistantNode = null;
     state.current = id;
+    if (commands) { commands.hidden = true; commands.open = false; }
     attachment.checked = draft ? draft.attachPractice : false;
     state.pending = readPending(id);
     if (state.pending) restoreTurnOptions(state.pending.body ? JSON.parse(state.pending.body) : { study_mode: state.pending.mode });
@@ -963,6 +991,21 @@
     button.addEventListener("click", function () {
       if (input.disabled) return;
       selectMode(modes[index]);
+      input.focus();
+    });
+  });
+
+  var commands = document.getElementById("coachCommands");
+  ["coachPin", "coachMark", "coachGoal", "coachSync", "coachFull"].forEach(function (id) {
+    var example = document.getElementById(id);
+    if (!commands || !example) return;
+    example.addEventListener("click", function () {
+      if (commands.hidden || input.disabled || state.pending) return;
+      if (input.value.trim()) { setError("请先处理输入框中的草稿，再选择学习操作。"); return; }
+      setError("");
+      selectMode("auto");
+      input.value = example.textContent;
+      commands.open = false;
       input.focus();
     });
   });

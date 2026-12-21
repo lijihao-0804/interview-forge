@@ -8,7 +8,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from http import HTTPStatus
 from typing import TYPE_CHECKING
-from uuid import UUID
+from uuid import UUID, uuid5
 
 import httpx
 
@@ -94,6 +94,48 @@ def _uuid(value: object) -> UUID:
     if parsed.int == 0:
         raise unavailable()
     return parsed
+
+
+def proposal_id(request: CoachRequest) -> UUID:
+    if request.thread_id is None or request.run_id is not None:
+        raise unavailable()
+    return uuid5(request.thread_id, "coach-proposal-v1/" + request.client_token)
+
+
+def _unique_fields(pairs: list[tuple]) -> dict:
+    if len(dict(pairs)) != len(pairs):
+        raise unavailable()
+    return dict(pairs)
+
+
+async def propose(request: CoachRequest, command: str, tool: str, arguments: dict) -> UUID:
+    expected = proposal_id(request)
+    try:
+        async with _client(request.subject) as client:
+            response = await client.post(
+                f"conversations/{request.conversation_id}/proposals",
+                json={"input_text": command, "client_token": request.client_token},
+            )
+        if response.status_code == 404:
+            raise not_found()
+        if response.status_code == 409:
+            raise AIServiceError("idempotency_conflict", "该请求已用于不同的操作。", status=HTTPStatus.CONFLICT)
+        if response.status_code == 422:
+            raise AIServiceError("coach_action_unsupported", "请单独发送一条支持的操作指令。",
+                                 status=HTTPStatus.UNPROCESSABLE_ENTITY)
+        if response.status_code != 200 or len(response.content) > 2048:
+            raise unavailable()
+        data = json.loads(response.content, object_pairs_hook=_unique_fields)
+        if not isinstance(data, dict) or set(data) != {"thread_id", "proposal_id", "tool_name", "arguments"}:
+            raise unavailable()
+        args = data["arguments"]
+        if (data["thread_id"] != str(request.thread_id) or data["proposal_id"] != str(expected)
+                or data["tool_name"] != tool or not isinstance(args, dict) or args != arguments
+                or any(type(args[k]) is not type(v) for k, v in arguments.items())):
+            raise unavailable()
+        return expected
+    except (httpx.HTTPError, ValueError, TypeError, RecursionError):
+        raise unavailable() from None
 
 
 def _run_path(request: CoachRequest) -> str:

@@ -186,6 +186,14 @@ CREATE TABLE IF NOT EXISTS coach_runs (
     turn_id TEXT NOT NULL UNIQUE,
     version_id TEXT
 );
+-- Private proposal receipts. Only the independently allocated action_id
+-- appears in the user's chat DB. No commands, arguments or credentials here.
+CREATE TABLE IF NOT EXISTS coach_proposals (
+    client_token TEXT PRIMARY KEY NOT NULL REFERENCES coach_requests(client_token) ON DELETE CASCADE,
+    proposal_id TEXT NOT NULL UNIQUE,
+    action_id TEXT NOT NULL UNIQUE,
+    command_hash TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS coach_learning_grants (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     grant_id TEXT NOT NULL UNIQUE,
