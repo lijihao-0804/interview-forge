@@ -1,103 +1,313 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>JVM 调优思路与案例 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>JVM 调优思路与案例 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-tune.css?v=8de82bf32c"><script defer src="../../assets/transformer-labs/vm-tune.js?v=902caeaf26"></script><link rel="stylesheet" href="../../assets/transformer-labs/case-study.css?v=2a77e98a46"><script defer src="../../assets/transformer-labs/case-study.js?v=529b47f96f"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">13 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：JVM 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">运行时数据区</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">对象的创建、内存布局与访问</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">垃圾回收基础：哪些对象需要回收</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">垃圾回收算法与分代收集</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">垃圾收集器：Serial 到 ZGC</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">内存分配与回收策略</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">类加载机制与双亲委派</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">JVM 工具与常用参数</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">OOM 排查实战</span></a><a class="shelf-topic-link current" href="chapter-12.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">JVM 调优思路与案例</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="jvm:12"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">JVM 调优思路与案例</span></nav><div class="module-meta">Java 语言 · 第 12 / 13 章 · <span class="muted">更新于 2026-10-10</span></div><h1>JVM 调优思路与案例</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>调优不是“背参数”，而是先定目标、再测量、再针对性调整。面试问“你调过 JVM 吗”，把流程讲清楚比报参数名重要。</p>
-<h3 id="101">10.1 三个目标不可能三角</h3>
-<table>
-<thead>
-<tr>
-<th>目标</th>
-<th>含义</th>
-<th>手段</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>吞吐</td>
-<td>单位时间完成多少业务</td>
-<td>Parallel 收集器、大堆、少 GC</td>
-</tr>
-<tr>
-<td>延迟</td>
-<td>单次请求/GC 停顿多久</td>
-<td>G1/ZGC、控制停顿</td>
-</tr>
-<tr>
-<td>内存</td>
-<td>占用多少内存</td>
-<td>小堆、及时释放</td>
-</tr>
-</tbody>
-</table>
-<p>通常业务优先延迟（响应时间），离线任务优先吞吐。</p>
-<h3 id="102">10.2 调优流程</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">1. 明确指标：RT、QPS、GC 频率与停顿、CPU、内存
-2. 收集数据：GC 日志、jstat、JFR、压测结果
-3. 定位问题：Full GC 频繁？单次停顿长？CPU 飙高？OOM？
-4. 针对性调整：堆大小、代比例、收集器、代码问题
-5. 验证：回压测，对比指标，不要一次改多个变量
-</code></pre></div>
-<h3 id="103">10.3 常见问题与对策</h3>
-<table>
-<thead>
-<tr>
-<th>症状</th>
-<th>可能原因</th>
-<th>对策</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Full GC 频繁</td>
-<td>老年代不足、晋升过快</td>
-<td>调大堆、调大 Survivor、检查大对象</td>
-</tr>
-<tr>
-<td>单次 GC 停顿长</td>
-<td>堆太大 + Parallel、CMS 碎片</td>
-<td>换 G1/ZGC、控制停顿目标</td>
-</tr>
-<tr>
-<td>CPU 100% 且 GC 频繁</td>
-<td>内存泄漏导致回收风暴</td>
-<td>堆转储定位泄漏（第 9 章）</td>
-</tr>
-<tr>
-<td>新生代 GC 频繁</td>
-<td>Eden 太小</td>
-<td>调大 -Xmn 或调整 G1 Region</td>
-</tr>
-<tr>
-<td>直接内存 OOM</td>
-<td>NIO/Netty 未回收</td>
-<td>MaxDirectMemorySize + 池化</td>
-</tr>
-</tbody>
-</table>
-<p><strong>调大 Survivor 为什么有效 + 代价</strong>：Survivor 变大 → 更多短命对象在新生代多熬几轮不晋升 → 老年代压力减小、Full GC 变少；代价是 Eden 相对变小（Minor GC 更频繁）且 Survivor 本身占用内存。<strong>mini 案例</strong>：GC 日志显示老年代 O 占比持续爬升、Full GC 每 5 分钟一次 → 先 <code>-Xmn</code> 从 1g 调 2g 看 YGCT 与晋升率 → 仍高则配合 <code>-XX:SurvivorRatio=6</code>（Survivor 更大）→ 回压测对比 Full GC 间隔与总吞吐，一次只改一个变量。</p>
-<h3 id="104">10.4 典型参数模板</h3>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash"><span class="c1"># 低延迟在线服务（JDK 17）</span>
-java<span class="w"> </span>-Xms4g<span class="w"> </span>-Xmx4g<span class="w"> </span><span class="se">\</span>
-<span class="w">     </span>-XX:MaxMetaspaceSize<span class="o">=</span>512m<span class="w"> </span><span class="se">\</span>
-<span class="w">     </span>-XX:+UseG1GC<span class="w"> </span><span class="se">\</span>
-<span class="w">     </span>-XX:MaxGCPauseMillis<span class="o">=</span><span class="m">100</span><span class="w"> </span><span class="se">\</span>
-<span class="w">     </span>-XX:+HeapDumpOnOutOfMemoryError<span class="w"> </span><span class="se">\</span>
-<span class="w">     </span>-XX:HeapDumpPath<span class="o">=</span>/logs/heap.hprof<span class="w"> </span><span class="se">\</span>
-<span class="w">     </span>-Xlog:gc*:file<span class="o">=</span>/logs/gc.log:time,uptime,level,tags<span class="w"> </span><span class="se">\</span>
-<span class="w">     </span>-jar<span class="w"> </span>app.jar
-</code></pre></div>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash"><span class="c1"># 吞吐优先离线任务（JDK 8）</span>
-java<span class="w"> </span>-Xms8g<span class="w"> </span>-Xmx8g<span class="w"> </span>-XX:+UseParallelGC<span class="w"> </span>-XX:+UseParallelOldGC<span class="w"> </span><span class="se">\</span>
-<span class="w">     </span>-XX:ParallelGCThreads<span class="o">=</span><span class="m">8</span><span class="w"> </span>-jar<span class="w"> </span>batch.jar
-</code></pre></div>
-<h3 id="105">10.5 面试追问</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="jvm:12"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">JVM 调优思路与案例</span></nav><div class="module-meta">Java 语言 · 第 12 / 13 章 · <span class="muted">更新于 2026-12-22</span></div><h1>JVM 调优思路与案例</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-tail">同样的总停顿，不同的尾部</a><a href="#lab-vm-eden">扩幸存区会挤掉多少 Eden</a><a href="#lab-vm-headroom">并发回收能否赶上分配</a><a href="#lab-vm-case">把停顿与请求对齐</a></nav><h3 id="121">12.1 把“调快一点”换成一道可验收的题</h3>
+<p>假设订单团队的要求是：给定请求分布和 CPU、内存限额，持续接收每秒 2000 次报价，端到端 P99 不超过 100 ms，审计不丢失，允许下游有短时抖动。以上全是练习条件。用它们审查三个改动。</p>
 <ul>
-<li>问：G1 停顿目标怎么设置？</li>
-<li>答：<code>-XX:MaxGCPauseMillis=200</code>（默认 200ms）是 G1 的“服务承诺”：每次 GC 尽量在这个时间内完成。G1 的兑现机制：把堆切成 Region，每次 GC 按预算挑选回收集合（CSet）——目标越小，每轮挑的 Region 越少。<strong>设置过小的反效果</strong>：每轮只能回收很少的 Region，垃圾产生速度超过回收速度 → 堆被占满 → 触发 Full G1（退化 Full GC，停顿更长）→ 同时 GC 频率上升，吞吐下降。调参经验：默认 200ms 已适合大多数在线服务；设到 50ms 以下需要评估——回收速度追得上垃圾产生速度才有意义。配合的监控指标：实际停顿是否达成目标（GC 日志）、是否出现 to-space exhausted、并发标记周期频率。本质是“停顿-吞吐”三角权衡，没有免费午餐。</li>
-<li>问：堆设置多大合适？</li>
-<li>答：回答框架是“基线 → 余量 → 验证”：① <strong>算基线</strong>——稳定运行时老年代 Full GC 后的“谷底”使用量就是“活对象基线”（必须常驻内存的数据大小），GC 日志或监控曲线直接读；② <strong>留余量</strong>——堆设为基线的 1.5~2 倍：余量太小则 GC 频繁、稍有流量波动就 Full GC；余量太大则 GC 扫描范围大、单次停顿变长（对 Parallel 这类整堆收集器尤其明显），还挤占机器内存；③ <strong>验证</strong>——压测看 GC 频率与停顿是否达标。两个常见误区：盲目大堆（“内存大就多给点”）——G1 之外大堆意味着更长停顿，且挤占机器内存导致 swapping（swap 一发生性能断崖）；只加堆不改代码——内存泄漏场景加堆只是延缓 OOM，曲线照样爬坡。特殊场景：超大堆 + 低延迟诉求，方向是 ZGC 而不是继续加堆。</li>
-<li>问：调优的第一步是什么？</li>
-<li>答：<strong>测量，不是调参数</strong>。完整方法论：① 定目标——先明确优化的是延迟（RT/停顿）还是吞吐（QPS），目标数值化（如 P99 &lt; 200ms、FGC 每天少于 1 次）；② 收集数据——GC 日志（-Xlog:gc*）、jstat 周期采样、JFR 低开销持续采样、应用指标（RT/错误率）；③ 分析定位——从数据里找症状：Full GC 频繁？停顿长？晋升快？对应到第 10.3 节的“症状-原因-对策”表；④ 单变量实验——一次只改一个参数/一处代码，回压测对比，改多个就不知道是哪个起效；⑤ 固化——有效后写入配置与文档，持续监控防退化。面试的加分答法：讲一个自己调优的完整故事（现象 → 数据 → 定位 → 改动 → 前后指标对比），比背 20 个参数有说服力得多；同时要能说出“大部分 JVM 性能问题根因在代码（泄漏、大对象、同步滥用），参数只是治标”。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-11.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-13.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#101">10.1 三个目标不可能三角</a></li><li class="lv3"><a href="#102">10.2 调优流程</a></li><li class="lv3"><a href="#103">10.3 常见问题与对策</a></li><li class="lv3"><a href="#104">10.4 典型参数模板</a></li><li class="lv3"><a href="#105">10.5 面试追问</a></li></ul></div></aside></div>'
+<li>去掉审计，价格仍对，速度很快。它违反了业务契约。</li>
+<li>降低压测并发直到 P99 合格。若实际到达速率已经低于目标，结论无效。</li>
+<li>把 <code>MaxGCPauseMillis</code> 改成 100。即使每次 GC 都能做到，业务计算、排队和下游等待还要用时间。暂停目标不能由接口指标照抄。</li>
+</ul>
+<p>先定义测量边界。客户端从计划到达时刻开始记，服务端分别记录入队、取得工作线程、规则完成、审计确认和发送结束。区分 offered（计划输入）、accepted（已接受）与 completed（已完成），记录拒绝和超时。只有成功样本的 P99 很容易在最慢请求都超时后“改善”。固定并发、完成一个才发下一个的闭环还会在系统变慢时自动减压，漏测本应在排队的人。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    %% narrow: TD
+    A["计划到达"] --&gt; Q["排队"]
+    Q --&gt; B["报价计算"]
+    B --&gt; W["审计等待"]
+    W --&gt; R["返回"]
+    G["暂停窗口"] -.-&gt; B
+    G -.-&gt; Q</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>一段暂停可能落在远程 I/O 等待里，两个时间段重叠；它也可能制造排队，让恢复后的请求继续受影响。不能用 <code>P99(计算) + P99(下游) + P99(GC)</code> 当作端到端 P99，这些分位点可能来自不同请求。应从每条完整耗时样本计算，并选慢样本回看各段。</p>
+<section class="tl-lab" data-lab="vm-tail" id="lab-vm-tail" aria-labelledby="lab-vm-tail-title"><div class="tl-header"><strong id="lab-vm-tail-title">同样的总停顿，不同的尾部</strong><button class="tl-reset" type="button" hidden aria-label="重置同样的总停顿，不同的尾部">重置</button></div><div class="tl-hint">把固定暂停预算集中到少数事件，比较分位数、最大值和吞吐占比。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="122">12.2 实测案例一：只扩大在途窗口</h3>
+<p>第 10 章的 Traffic 能做一个相当干净的对照。固定 50 万次请求、128 MiB 堆、G1、同一个 JDK 和同一组 class 文件。只把数组槽数从 1024 扩到 8192。每轮另开 JVM，交替运行三对。这个例子测完整短任务，包含冷启动，不代表已预热服务。保留每轮不同文件名，方便核对。</p>
+<div class="codehilite" data-lang="powershell"><pre><code class="language-powershell"><span class="k">foreach</span> <span class="p">(</span><span class="nv">$round</span> <span class="k">in</span> <span class="n">1</span><span class="p">..</span><span class="n">3</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">foreach</span> <span class="p">(</span><span class="nv">$slots</span> <span class="k">in</span> <span class="n">1024</span><span class="p">,</span><span class="n">8192</span><span class="p">)</span> <span class="p">{</span>
+        <span class="nv">$file</span> <span class="p">=</span> <span class="s2">&quot;g1-$round-$slots.log&quot;</span>
+        <span class="n">java</span> <span class="n">-Xms128m</span> <span class="n">-Xmx128m</span> <span class="n">-XX</span><span class="p">:+</span><span class="n">UseG1GC</span> <span class="s2">&quot;-Xlog:gc:file=$file&quot;</span> <span class="n">Traffic</span> <span class="nv">$slots</span> <span class="n">500000</span> <span class="n">0</span>
+        <span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span> <span class="o">-ne</span> <span class="n">0</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s2">&quot;failed $file&quot;</span> <span class="p">}</span>
+        <span class="nv">$durations</span> <span class="p">=</span> <span class="k">foreach</span> <span class="p">(</span><span class="nv">$line</span> <span class="k">in</span> <span class="nb">Get-Content</span> <span class="nv">$file</span><span class="p">)</span> <span class="p">{</span>
+            <span class="k">if</span> <span class="p">(</span><span class="nv">$line</span> <span class="o">-match</span> <span class="s1">&#39;Pause .*?([0-9.]+)ms$&#39;</span><span class="p">)</span> <span class="p">{</span>
+                <span class="no">[double]</span><span class="p">::</span><span class="n">Parse</span><span class="p">(</span><span class="nv">$Matches</span><span class="p">[</span><span class="n">1</span><span class="p">],</span> <span class="no">[cultureinfo]</span><span class="p">::</span><span class="n">InvariantCulture</span><span class="p">)</span>
+            <span class="p">}</span>
+        <span class="p">}</span>
+        <span class="nv">$file</span>
+        <span class="nv">$durations</span> <span class="p">|</span> <span class="nb">Measure-Object</span> <span class="n">-Sum</span> <span class="n">-Maximum</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>这里使用 <code>-Xlog:gc</code> 的摘要行，统计含 Pause 且以毫秒数结尾的事件，包括 Young、Remark、Cleanup 等，避免把开始行和并发周期混进去。Windows HotSpot 25+37 的一次对照记录如下，每次都得到 <code>sum=121500000</code>。环境中的机器负载与自适应策略会使复现值变化。</p>
+<table>
+<thead>
+<tr>
+<th>轮次</th>
+<th style="text-align: right;">槽数</th>
+<th style="text-align: right;">Pause 行数</th>
+<th style="text-align: right;">合计 ms</th>
+<th style="text-align: right;">最大 ms</th>
+<th style="text-align: right;">Full 次数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td style="text-align: right;">1024</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">42.272</td>
+<td style="text-align: right;">2.610</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>1</td>
+<td style="text-align: right;">8192</td>
+<td style="text-align: right;">221</td>
+<td style="text-align: right;">645.159</td>
+<td style="text-align: right;">13.650</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align: right;">1024</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">44.328</td>
+<td style="text-align: right;">2.538</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align: right;">8192</td>
+<td style="text-align: right;">247</td>
+<td style="text-align: right;">600.130</td>
+<td style="text-align: right;">9.323</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align: right;">1024</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">39.533</td>
+<td style="text-align: right;">2.550</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align: right;">8192</td>
+<td style="text-align: right;">233</td>
+<td style="text-align: right;">638.319</td>
+<td style="text-align: right;">11.927</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<p>先别把差异解释成“分配提速”。两边逻辑上都申请 50 万份明细，即 1953.125 MiB。小窗口保住最后 4 MiB 明细，大窗口保住 32 MiB。第三轮的第一次暂停都从显示 48M 开始，前者落到 5M，后者落到 35M。请求生成代码没有变，改变的是新分配的票跨过回收边界的机会。</p>
+<p>展开大窗口第三轮的前几个事件，下面仅保留关键字和净占用。请注意编号 4 出现的位置。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">GC(0)  Young Normal             48M -&gt; 35M
+GC(1)  Young Normal             63M -&gt; 58M
+GC(2)  Young Normal             79M -&gt; 80M
+GC(3)  Young Concurrent Start   94M -&gt; 95M
+GC(5)  Young Normal            105M -&gt; 105M
+GC(6)  Young Normal            111M -&gt; 112M
+GC(4)  Remark                  114M -&gt; 62M
+GC(7)  Young Normal             65M -&gt; 65M
+GC(4)  Cleanup                  74M -&gt; 74M
+GC(8)  Young Prepare Mixed      84M -&gt; 84M
+GC(9)  Young Mixed              97M -&gt; 96M
+</code></pre></div>
+<p>GC(4) 是一个跨越多次暂停的并发周期，按编号排序会破坏真实时间顺序。即使环此刻只保留约 32 MiB 的明细，先前晋升而后被覆盖的对象可能要等老区回收，年轻代暂停后堆使用量就会明显高于环里的对象总量。疏散后统计还受区域占用、分配缓冲尾部和取整影响，<code>79M -&gt; 80M</code> 不能直接推为“暂停时业务又申请了 1 MiB”。要量晋升先加 heap、age 和阶段日志。</p>
+<p><strong>现有证据能支持什么？</strong> 在这台机器的这组小堆运行里，窗口变大伴随更多、更重的暂停，而且完全没有 Full GC。它没有证明请求 P99 变成某个数字，程序本身没有网络或独立到达时钟。要验证“复制占主导”，需要对齐两组 <code>Object Copy</code>、工作线程分布、疏散字节和年龄；要验证“卡扫描占主导”，要查 <code>Scan Heap Roots</code> 等。若简单压低窗口会丢掉待确认订单，应先改成有界并发和明确背压，再重新验证端到端目标。</p>
+<section class="tl-lab" data-lab="vm-eden" id="lab-vm-eden" aria-labelledby="lab-vm-eden-title"><div class="tl-header"><strong id="lab-vm-eden-title">扩幸存区会挤掉多少 Eden</strong><button class="tl-reset" type="button" hidden aria-label="重置扩幸存区会挤掉多少 Eden">重置</button></div><div class="tl-hint">固定年轻代总量，调整两块幸存区，寻找避免溢出所需的最小容量。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="123">12.3 案例二：一次短暂停如何变成一段长队</h3>
+<p>做一个可手算的流体模型。请求均匀到达，速率 λ 为 2000 次/s，系统正常最大完成速率 μ 为 2200 次/s。无积压时发生一次 50 ms 的全停，期间外部还在发请求，恢复时多了约 100 个待处理请求。恢复后每秒只能净消化 200 个，回到零积压约需 <code>100 / (2200 - 2000) = 0.5 s</code>。这半秒是队列消散时间，不是每个人都多等半秒。</p>
+<p>若把处理能力提高到 2500 次/s，积压消散约需 0.2 s。反过来，采用新收集器后每次暂停只有 5 ms，但若 CPU 竞争使 μ 降到 1950，队列将持续增加。稳态公式需要 μ 大于 λ，且服务能力近似稳定。现实中的多阶段并行、批量提交、重试和到达突发都要求用真实队列曲线检验。</p>
+<table>
+<thead>
+<tr>
+<th>观测</th>
+<th>可推翻的解释</th>
+<th>下一项测试</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>慢请求集中在短暂停之后</td>
+<td>停顿形成积压，服务余量小</td>
+<td>降低输入一点，检查消散时间是否按余量变化</td>
+</tr>
+<tr>
+<td>应用慢时 GC 暂停很短</td>
+<td>分配线程等待或 CPU 被限流</td>
+<td>查 Allocation Stall、节流、运行队列</td>
+</tr>
+<tr>
+<td>GC 增多之前审计确认已变慢</td>
+<td>下游先积压，票据活过多轮</td>
+<td>固定下游延时重放，观察在途数先后关系</td>
+</tr>
+<tr>
+<td>所有线程同时卡在首次读取规则</td>
+<td>初始化串行或依赖环</td>
+<td>采集栈和类初始化日志，预先初始化对照</td>
+</tr>
+</tbody>
+</table>
+<h3 id="124">12.4 案例三：从大数组到连续区压力</h3>
+<p>假设团队把每 300 张票合并为一个 byte 数组以减少写出次数。原始负载 <code>300 × 4096 = 1228800</code> 字节，未算头已经超过 1 MiB。G1 区为 1 MiB 时，一个批次至少要两个连续 Region。若同时有 50 批在重试，单聚合数组的区域需求可达 100 MiB，即使真正负载约 58.59 MiB。若原始票据也没释放，两份数据还同时在场。</p>
+<p>排查先按时间对齐 <code>Humongous regions</code>、并发周期的触发原因、分配栈和重试队列。<code>G1 Humongous Allocation</code> 可以是请求启动周期的原因，不能仅凭这个短语宣布已经 Full GC。若多次快照中聚合数组主要被重试任务引用，先给重试设置总字节上限、退避、截止时间和可靠交接。聚合层可尝试流式编码或分段写，不要在最后又把所有段拼成同样大的连续数组。</p>
+<p>在本例中 128 张恰好有 524288 字节负载，加头后仍超过半区；若选 120 张，原始负载为 491520 字节，还要核算帧头、签名、压缩最坏膨胀和库的扩容策略。真正需要控制的是<strong>实际分配的数组容量</strong>。即使有效内容只有 480 KiB，倍增扩容也可能申请 1 MiB。增大 <code>G1HeapRegionSize</code> 可以改变阈值，但也改变区域数量、选区粒度与尾部浪费。把它作为独立对照，先用日志确认新 Region 大小和对象大小分布。</p>
+<section class="tl-lab" data-lab="vm-headroom" id="lab-vm-headroom" aria-labelledby="lab-vm-headroom-title"><div class="tl-header"><strong id="lab-vm-headroom-title">并发回收能否赶上分配</strong><button class="tl-reset" type="button" hidden aria-label="重置并发回收能否赶上分配">重置</button></div><div class="tl-hint">提前启动回收或缩短周期，找出首次释放空间前的余量。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_1">用一份有上限的批次计划替换经验值</h4>
+<p>现在给上面的案例加三项明确约束。单张原始负载仍为 4096 字节。编码器每张再写 12 字节长度与序号，整批另有 64 字节头。发送前需要一次独立副本，失败重试期间两份编码数组和全部原票都要保留。假定两份数组恰按需分配，无额外扩容。给整个发送中队列的这部分对象 48 MiB，另外的网络和索引缓冲已从预算中扣除。要求在第 7 章的 1 MiB G1 区和传统布局下，两份编码数组都不超过半区。</p>
+<p>先算单批可装上限。对 n 张票，一份编码数组的浅大小是 <code>align(16 + 64 + 4108n, 8)</code>。半区本身已经按 8 对齐，所以可先解 <code>80 + 4108n ≤ 524288</code>。127 张得到 521796，补齐后 521800。128 张变成 525904，越过阈值。若只把 4096 乘以 128，恰好会漏掉所有协议和布局费用。</p>
+<p>取容易分组的 120 张。每份数组 <code>80 + 4108 × 120 = 493040</code>，两份共 986080。原票和明细按 4136 计，共 496320。合计 1482400 字节。预算 <code>48 × 1048576 = 50331648</code>，同时最多放 33 个这样的完整批次，因为 33 批是 48919200，34 批是 50401600，已经超出 69952 字节。原先的 50 批即便完全避开大对象区，也仍不满足这项容量约束。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">接收原票          先登记票与明细
+开始编码          给编码数组预订字节
+提交下游          发送副本也必须有额度
+失败等待重试      未释放的三份数据继续占用额度
+确认或可靠移交    解除本地所有权，返还相应额度
+</code></pre></div>
+<p>为什么不能等编码完成再检查队列上限？假设已经有 33 批，剩余 1412448 字节。两个工作者各自在队列外建成两份编码数组，光副本就还要 1972160 字节，检查到超限时峰值已经发生。把并发构建中的数据算回同一预算，或者给构建器单独划出确有上限的工作区，才能让队列边界兑现物理意义。若采用分步预订，还要防止所有批次都拿着原票额度等待最后一份副本，谁都无法完成。一个简单方案是在接纳整批前一次性预留最坏费用，实际少用时退还差额，并为超时和部分失败设计只返还一次的所有权转移。</p>
+<p>最后补上吞吐约束。按每秒 2000 张，120 张一批且始终满批，平均每秒要完成约 16.67 批。若占用额度到确认平均 1.5 秒，稳态平均同时占用约 25 批。若平均变成 2.4 秒，就需要 40 批，已超过 33。假设每批占用全程且始终满批，在 2.4 秒条件下，33 批额度只能支撑约 <code>33 × 120 / 2.4 = 1650</code> 张每秒。此时把 JVM 参数调到没有一次长暂停也无法兑现输入承诺。要么减少同时保留的副本或更早可靠移交，要么提高下游确认能力，或者在入口明确背压。平均数还没有覆盖长尾、部分满批和重试突发，上线前要用真实批次长度与确认分布再验一次。</p>
+<h3 id="125">12.5 给参数改动写一张试验单</h3>
+<p><strong>基线。</strong> 记录 JDK 构建、收集器、有效堆、CPU 配额、内存限额、依赖版本、数据集、请求分布与并发模型。启动和预热单列，稳态测试至少横跨足够多的回收周期、缓存过期和一次可复现的突发。看 P999 时同时给出样本量和超时数，1000 次总请求的最尾部只涉及极少数样本。</p>
+<p><strong>一个变量。</strong> 若 G1 正常 Young 的疏散很长但老区平稳，只改暂停目标观察年轻区规模是否按预期变化。若老区回收启动太晚，查 <code>-Xlog:gc+ihop=debug</code>、标记耗时与分配速率，再评估余量和提前启动。若已给 G1 固定年轻代大小，先单独移除限制做对照。收集器迁移时去掉原收集器专属选项，并把这种必要差异列在记录里。</p>
+<p><strong>对照入口。</strong> 下面是短任务的两个基线示例，使用同一堆预算，区别仅是收集器。在线目标再单独试第 10 章的 ZGC 命令。对离线任务记录完成相同工作量的墙钟和 CPU，对服务记录相同输入下的延迟分布、失败和积压。</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">java<span class="w"> </span>-Xms128m<span class="w"> </span>-Xmx128m<span class="w"> </span>-XX:+UseParallelGC<span class="w"> </span><span class="s2">&quot;-Xlog:gc:file=batch-p.log&quot;</span><span class="w"> </span>Traffic<span class="w"> </span><span class="m">1024</span><span class="w"> </span><span class="m">500000</span><span class="w"> </span><span class="m">0</span>
+java<span class="w"> </span>-Xms128m<span class="w"> </span>-Xmx128m<span class="w"> </span>-XX:+UseG1GC<span class="w"> </span><span class="s2">&quot;-Xlog:gc:file=batch-g.log&quot;</span><span class="w"> </span>Traffic<span class="w"> </span><span class="m">1024</span><span class="w"> </span><span class="m">500000</span><span class="w"> </span><span class="m">0</span>
+</code></pre></div>
+<p><strong>保留还是回滚。</strong> 在同等输入下，若延迟改善却超过内存限额、错误上涨、队列不能排空或出现审计缺失，回滚至保存的配置与程序版本。若收益只出现在第一轮，分开看类加载、JIT、磁盘缓存和环境噪声。若多组结果重叠且无法说明机制，保留更易运维的配置。复盘记录原始日志、时间口径和未验证假设，不只摘最快的一轮。</p>
+<h3 id="126">12.6 最后一题：扩堆能争取多久</h3>
+<p>临时给堆增加 600 MiB，假设其中只有 480 MiB 能用于新增待确认明细，其余给回收与其他对象。审计每秒流入 1000 张，流出 900 张，每张明细 4096 字节。能否安全撑到 30 分钟后的下游恢复？</p>
+<p><strong>解答。</strong> 净增每秒 409600 字节，480 MiB 除以这个速率是 1228.8 秒，约 20.48 分钟。它忽略引用、对象头、索引和速率波动，已经小于 30 分钟。若要撑 1800 秒，净增至多约每秒 68.27 张，仅按负载计算也应把流入压到每秒约 968 张以下或提高有效确认速率。真正方案还要计入安全余量和拒绝后的重试流量。扩堆在这里是争取止损时间的手段，不能消掉持续的净增长。</p>
+<h3 id="case-417">工单 417 · 一张延迟曲线能给垃圾回收定责吗</h3>
+<p>工单 417 的订单服务在一次 100 ms 的超时后仍然执行了数据库操作。一位同事截到一张图，图上 GC 暂停的尖峰恰好和网关的 p99 同一分钟升高。他据此准备切换垃圾收集器。我们拿同一轮教学演练的原始事件做一次复核。</p>
+<h4 id="_2">从分钟缩到毫秒，再从毫秒缩到交集</h4>
+<p>服务启动时记录了 JVM 正常运行时长和应用单调时钟的对应点。映射后，请求开始时刻对应 JVM 启动后 512.000 s，以下均取相对该点的毫秒数。假设对齐误差不超过 1 ms。日志为便于推算而简化，时间区间已经从暂停结束时刻和实际持续时间还原。这里的并发标记只列工作区间，不包含另列的暂停。</p>
+<table>
+<thead>
+<tr>
+<th>事件</th>
+<th style="text-align: right;">开始</th>
+<th style="text-align: right;">结束</th>
+<th>证据来自哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应用等审核返回</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">40</td>
+<td>调用跟踪</td>
+</tr>
+<tr>
+<td>工作线程可运行但没得到 CPU</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">100</td>
+<td>调度跟踪</td>
+</tr>
+<tr>
+<td>一次年轻代暂停</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">18</td>
+<td>GC 日志</td>
+</tr>
+<tr>
+<td>并发标记工作</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">76</td>
+<td>GC 日志</td>
+</tr>
+<tr>
+<td>一次重新标记暂停</td>
+<td style="text-align: right;">76</td>
+<td style="text-align: right;">79</td>
+<td>GC 日志</td>
+</tr>
+<tr>
+<td>与重新标记关联的整个安全点</td>
+<td style="text-align: right;">75</td>
+<td style="text-align: right;">80</td>
+<td>安全点日志</td>
+</tr>
+<tr>
+<td>另一次年轻代暂停</td>
+<td style="text-align: right;">115</td>
+<td style="text-align: right;">143</td>
+<td>GC 日志</td>
+</tr>
+</tbody>
+</table>
+<p><strong>先回答三个不同的问题。</strong> 网关超时前有哪些暂停？有多少时间与 40 到 100 这段缺口重叠？如果消去这些暂停，用户能快多少？</p>
+<p>第一个问题要取暂停集合与请求区间的交集。12–18 和 76–79 都在请求内，加起来 9 ms。若关心包括进入和退出安全点的整段时间，就用 75–80 覆盖较短的 76–79，同一段不能收两次账。再假设第一次暂停没有额外可见开销，两个窗口合计 11 ms。115 ms 才开始的长暂停无论多显眼，都解释不了 100 ms 时已经发生的超时。</p>
+<p>第二个问题缩小到线程已就绪的 60 ms。与安全点窗口相交的只有 75–80，共 5 ms。考虑 1 ms 的对齐误差也无法把它扩成 60 ms。并发标记的 55 ms 中，应用线程本来就可能运行。它可能竞争 CPU 和内存带宽，但把 55 ms 全记成停顿会得到错误的结论。</p>
+<p>第三个问题无法单凭区间相交回答。一个更小的反事实实验能说清楚原因。假设线程组从 25 ms 一直被限额到 100 ms，即使抹掉 75–80 的暂停，线程依然只能从 100 ms 开始执行。另一种情形是组内预算充足，线程恰好在 77 ms 已经得到了调度机会，此时暂停有可能直接拖慢它。区间重叠只是可能的解释范围，实际节省量取决于其他条件。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">covered</span><span class="p">(</span><span class="n">window</span><span class="p">,</span> <span class="n">spans</span><span class="p">):</span>
+    <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">window</span>
+    <span class="n">right</span><span class="p">,</span> <span class="n">total</span> <span class="o">=</span> <span class="n">a</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">spans</span><span class="p">):</span>
+        <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">lo</span><span class="p">,</span> <span class="n">right</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">hi</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">hi</span> <span class="o">&gt;</span> <span class="n">lo</span><span class="p">:</span>
+            <span class="n">total</span> <span class="o">+=</span> <span class="n">hi</span> <span class="o">-</span> <span class="n">lo</span>
+            <span class="n">right</span> <span class="o">=</span> <span class="n">hi</span>
+    <span class="k">return</span> <span class="n">total</span>
+
+<span class="n">pauses</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">12</span><span class="p">,</span> <span class="mi">18</span><span class="p">),</span> <span class="p">(</span><span class="mi">76</span><span class="p">,</span> <span class="mi">79</span><span class="p">),</span> <span class="p">(</span><span class="mi">75</span><span class="p">,</span> <span class="mi">80</span><span class="p">),</span> <span class="p">(</span><span class="mi">115</span><span class="p">,</span> <span class="mi">143</span><span class="p">)]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">covered</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span><span class="p">),</span> <span class="n">pauses</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">covered</span><span class="p">((</span><span class="mi">40</span><span class="p">,</span> <span class="mi">100</span><span class="p">),</span> <span class="n">pauses</span><span class="p">))</span>
+<span class="k">assert</span> <span class="n">covered</span><span class="p">((</span><span class="mi">40</span><span class="p">,</span> <span class="mi">100</span><span class="p">),</span> <span class="p">[(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">40</span><span class="p">),</span> <span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">101</span><span class="p">)])</span> <span class="o">==</span> <span class="mi">0</span>
+<span class="k">assert</span> <span class="n">covered</span><span class="p">((</span><span class="mi">40</span><span class="p">,</span> <span class="mi">100</span><span class="p">),</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">200</span><span class="p">),</span> <span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="mi">60</span><span class="p">)])</span> <span class="o">==</span> <span class="mi">60</span>
+</code></pre></div>
+<p>输出 11 和 5。区间按左闭右开处理。先排序，再用 <code>right</code> 记住已经算过的最右端点。试着删掉 <code>max</code> 里的 <code>right</code>，两个嵌套窗口会被重复计费。这个小程序还可用于检查有重叠的 RPC、锁等待和 I/O 区间，但请分别计算不同性质的集合。</p>
+<section class="tl-lab" data-lab="vm-case" id="lab-vm-case" aria-labelledby="lab-vm-case-title"><div class="tl-header"><strong id="lab-vm-case-title">把停顿与请求对齐</strong><button class="tl-reset" type="button" hidden aria-label="重置把停顿与请求对齐">重置</button></div><div class="tl-hint">拖动观察窗口，比较重叠时间和重复相加的差别。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_3">再看一次“堆快满了”</h4>
+<p>同一个 G1 服务的堆上限是 2 GiB。下面是三个相邻的年轻代回收窗口，MiB 统一按 2²⁰ 字节计。表中间隔指上次暂停结束到本次暂停开始。为简化计算，假定这些间隔内没有其他回收、堆缩放和堆外因素。</p>
+<table>
+<thead>
+<tr>
+<th>暂停</th>
+<th style="text-align: right;">间隔</th>
+<th style="text-align: right;">回收前</th>
+<th style="text-align: right;">回收后</th>
+<th style="text-align: right;">暂停时长</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">1,760 MiB</td>
+<td style="text-align: right;">760 MiB</td>
+<td style="text-align: right;">6 ms</td>
+</tr>
+<tr>
+<td>B</td>
+<td style="text-align: right;">0.50 s</td>
+<td style="text-align: right;">1,780 MiB</td>
+<td style="text-align: right;">780 MiB</td>
+<td style="text-align: right;">7 ms</td>
+</tr>
+<tr>
+<td>C</td>
+<td style="text-align: right;">0.25 s</td>
+<td style="text-align: right;">1,800 MiB</td>
+<td style="text-align: right;">790 MiB</td>
+<td style="text-align: right;">8 ms</td>
+</tr>
+</tbody>
+</table>
+<p>从 A 后到 B 前，堆占用净增加 1,020 MiB，除以 0.50 s 得到约 2,040 MiB/s。B 后到 C 前同样增加 1,020 MiB，间隔却减半，得到约 4,080 MiB/s。在这些假设下，线索指向单位时间分配增加。每次暂停本身只多了一点，单位时间内可能需要更多次暂停。若固定 8 ms 暂停每 250 ms 应用时间发生一次，暂停占墙钟的近似比例为 <code>8 / (250 + 8) ≈ 3.1%</code>。间隔与包含暂停的完整周期不能混用。</p>
+<p>回收后的占用从 760 升到 790 MiB 并不能证明泄漏。一次年轻代回收并不检查所有老年代垃圾。大对象、晋升、保留用于缓存的订单模板、正在排队的任务都可能改变这个读数。应该在相近负载、相近收集阶段比较长期趋势，结合类直方图或分配采样，找出增长的对象类型。若请求结束很久后仍有整批请求对象从某个队列可达，保留路径才是值得追的证据。</p>
+<h4 id="_4">做一次能区分假设的复测</h4>
+<p>用 JDK 21 HotSpot 在独立演练环境启动应用时，可以记录如下日志。文件数量和大小都有边界，工作目录必须可写，演练结束后按数据管理规范保管日志。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">-Xlog:gc*,safepoint:file=order-gc.log:uptimemillis,level,tags:filecount=4,filesize=16M
+</code></pre></div>
+<p>先确认目标进程、收集器、JVM 版本和启动时刻。复测使用同一请求序列和相同预热条件。第一组只减少审核结果的临时拷贝，第二组只放宽容器 CPU 预算。每组都记下成功吞吐、排队时间、暂停并集、分配率和节流周期。如果减少分配后暂停更稀疏，超时数量却几乎没动，而第二组使就绪等待消失，就得把“减少分配”和“解决这次超时”列为两个独立任务。参阅 <a href="https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-garbage-collector-tuning.html" target="_blank" rel="noopener noreferrer">JDK 21 的 G1 调优说明</a>，再决定是否需要改收集器参数。</p>
+<p>最后做一道复核题。假设网关延迟的 p99 为 140 ms，GC 暂停的 p99 为 28 ms，能否向产品经理保证去掉 GC 后 p99 就是 112 ms？两个分位数来自不同事件集合，慢请求与长暂停没有一一配对，即使对每个请求都掌握了独立开销，减掉开销后排序也可能改变。应该先按请求重建时间线，再对复测得到的新分布计算分位数。订单有没有落库则属于另一个证据集合。</p>
+<blockquote>
+<p><strong>跨书实训 3 / 8</strong>　<a href="../java-concurrency/chapter-17.html#case-417" target="_blank" rel="noopener noreferrer">上一篇 · 调用方超时以后，谁还在执行扣库存</a>　·　<a href="../mysql/chapter-12.html#case-417" target="_blank" rel="noopener noreferrer">下一篇 · 没有收到提交回执，如何找回那笔订单</a></p>
+</blockquote></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-11.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-13.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#121">12.1 把“调快一点”换成一道可验收的题</a></li><li class="lv3"><a href="#122">12.2 实测案例一：只扩大在途窗口</a></li><li class="lv3"><a href="#123">12.3 案例二：一次短暂停如何变成一段长队</a></li><li class="lv3"><a href="#124">12.4 案例三：从大数组到连续区压力</a></li><li class="lv3"><a href="#125">12.5 给参数改动写一张试验单</a></li><li class="lv3"><a href="#126">12.6 最后一题：扩堆能争取多久</a></li><li class="lv3"><a href="#case-417">工单 417 · 一张延迟曲线能给垃圾回收定责吗</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="jvm:12",moduleId="jvm";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -228,7 +438,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -397,7 +607,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -422,4 +632,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

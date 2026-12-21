@@ -1,45 +1,439 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>高可用与数据一致性 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>高可用与数据一致性 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/mq-commit.css?v=3c858ccf43"><script defer src="../../assets/transformer-labs/mq-commit.js?v=045ec7df5b"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：消息队列考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">为什么用 MQ</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">MQ 核心模型</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">三大 MQ 对比与选型</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">消息可靠性：不丢消息</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">顺序消息</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">重复消费与幂等</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">消息积压与消费堆积</span></a><a class="shelf-topic-link current" href="chapter-10.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">高可用与数据一致性</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Kafka 核心原理</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="message-queue:10"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">消息队列：Kafka/RocketMQ/RabbitMQ 选型、可靠性与高可用</a><span aria-hidden="true">›</span><span aria-current="page">高可用与数据一致性</span></nav><div class="module-meta">分布式与工程 · 第 10 / 12 章 · <span class="muted">更新于 2026-10-20</span></div><h1>高可用与数据一致性</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><h3 id="81">8.1 副本机制</h3>
-<ul>
-<li><strong>Kafka</strong>：每个分区多副本（leader/follower），ISR 是与 leader 保持同步的副本集合；生产端可配 acks=all 要求 ISR 全部确认；leader 挂了从 ISR 选新 leader；</li>
-<li><strong>RocketMQ</strong>：主从架构，主写从备，同步/异步复制可配；NameServer 负责路由，无状态易部署。故障转移：4.x 默认人工切换（或 DLedger Raft 自动选主），5.x Controller 模式自动选主——与 Kafka ISR 自动选主对比，RocketMQ 历史上偏人工；</li>
-<li><strong>RabbitMQ</strong>：镜像队列/仲裁队列（Quorum Queue），多节点复制，Raft 选主。</li>
-</ul>
-<p><strong>Kafka unclean.leader.election</strong>：默认 false，只从 ISR 选主、保不丢消息；设为 true 可选出落后副本当 leader（可用性优先），代价是丢已确认消息——这是“为什么同步确认仍可能丢”的深挖点。</p>
-<h3 id="82">8.2 数据一致性</h3>
-<p>MQ 体系下业务数据与消息状态很难强一致，常用<strong>最终一致 + 补偿</strong>：</p>
-<ul>
-<li><strong>本地消息表</strong>：业务事务里同时写业务表和消息表，事务提交后异步投递，投递成功更新状态；</li>
-<li><strong>事务消息</strong>：RocketMQ 半消息 + 回查，Broker 与业务事务对账，保证“业务成功则消息必达”；</li>
-<li><strong>对账任务</strong>：定时扫描消息表/状态表，补偿漏投或失败的消息。</li>
-</ul>
-<h3 id="83">8.3 本地消息表代码</h3>
-<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">local_message</span><span class="w"> </span><span class="p">(</span>
-<span class="w">  </span><span class="n">id</span><span class="w">            </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="n">AUTO_INCREMENT</span><span class="p">,</span>
-<span class="w">  </span><span class="n">biz_order_no</span><span class="w">  </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">64</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-<span class="w">  </span><span class="n">payload</span><span class="w">       </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-<span class="w">  </span><span class="n">status</span><span class="w">        </span><span class="n">TINYINT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w">   </span><span class="c1">-- 0 待投递 1 已投递</span>
-<span class="w">  </span><span class="n">retry_count</span><span class="w">   </span><span class="nb">INT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-<span class="w">  </span><span class="n">next_retry_at</span><span class="w"> </span><span class="n">DATETIME</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<main class="reader" data-page-type="library/chapter" data-content-id="message-queue:10"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">消息队列：Kafka/RocketMQ/RabbitMQ 选型、可靠性与高可用</a><span aria-hidden="true">›</span><span aria-current="page">高可用与数据一致性</span></nav><div class="module-meta">分布式与工程 · 第 10 / 12 章 · <span class="muted">更新于 2026-12-22</span></div><h1>高可用与数据一致性</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-mq-outbox">订单与事件怎样一起落库</a><a href="#lab-mq-lease">租约过期后旧请求还能到吗</a><a href="#lab-mq-half">RocketMQ 回查能查到什么</a><a href="#lab-mq-domain">三副本能否跨过机房故障</a></nav><h3 id="101-p7">10.1 有三份消息，为什么还是找不到 P7</h3>
+<p>副本只能复制已经交给它的内容。假设订单库提交后程序立即退出，下一行的 <code>send</code> 根本没执行。即使代理跨三个机房保存数据，三个机房里都不会有这笔收款。高可用设计先要回答“哪份证据还活着”，再谈它有几份副本。</p>
+<p>把数据库和代理当成两个独立记账员。写 D 代表收款事务提交，写 M 代表消息在代理可见。考虑最朴素的两种程序。</p>
+<table>
+<thead>
+<tr>
+<th>顺序</th>
+<th>第一件事完成后宕机</th>
+<th>会出现什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D 再 M</td>
+<td>数据库有 P7，代理没有 E17</td>
+<td>顾客付了钱，没人发积分</td>
+</tr>
+<tr>
+<td>M 再 D</td>
+<td>代理有 E17，数据库没有 P7</td>
+<td>顾客可能拿到没有对应收款的积分</td>
+</tr>
+<tr>
+<td>数据库事务中先 M 后提交 D</td>
+<td>代理写成功，D 因约束冲突回滚</td>
+<td>数据库回滚撤不回代理上的记录</td>
+</tr>
+<tr>
+<td>D 成功后注册内存回调 M</td>
+<td>D 提交后整个进程崩溃</td>
+<td>被注册的回调随进程消失</td>
+</tr>
+</tbody>
+</table>
+<p>可靠方案要把中间状态变成重启后仍然能查询的事实。原来想同时完成“收款记账”和“发到远端”，现在先在一个数据库里同时完成“收款记账”和“承诺稍后发布”。第二步允许延迟和重复，但能被扫描、计数与修复。这就是 transactional outbox，本地消息表。</p>
+<h3 id="102">10.2 搭一张能工作的待发表</h3>
+<p>本节以 PostgreSQL 16 为例。例子简化为每个订单版本恰好一条需要按序发布的事件，版本按订单行锁串行产生。若同一版本会产生多条事件，应再引入版本内序号或独立的发布序列。这里的 payload 保存发布时事实快照，不能等发送时再用订单当前状态临时拼接。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">capture</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">capture_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="n">order_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">user_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">amount_minor</span><span class="w"> </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">amount_minor</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">    </span><span class="n">currency</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
 <span class="p">);</span>
-</code></pre></div>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="nd">@Transactional</span>
-<span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">createOrder</span><span class="p">(</span><span class="n">Order</span><span class="w"> </span><span class="n">order</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">orderMapper</span><span class="p">.</span><span class="na">insert</span><span class="p">(</span><span class="n">order</span><span class="p">);</span><span class="w">                          </span><span class="c1">// 业务数据</span>
-<span class="w">    </span><span class="n">localMessageMapper</span><span class="p">.</span><span class="na">insert</span><span class="p">(</span><span class="n">LocalMessage</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">order</span><span class="p">));</span><span class="w">  </span><span class="c1">// 同事务写入待投递消息</span>
-<span class="p">}</span>
 
-<span class="c1">// 定时任务：扫待投递 → 发 MQ → 成功置 1；失败按 next_retry_at 指数退避，超限告警人工介入</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">order_outbox</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">event_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="n">order_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">seq</span><span class="w"> </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">payload</span><span class="w"> </span><span class="n">jsonb</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="k">state</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span>
+<span class="w">        </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="k">state</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;pending&#39;</span><span class="p">,</span><span class="s1">&#39;leased&#39;</span><span class="p">,</span><span class="s1">&#39;sent&#39;</span><span class="p">,</span><span class="s1">&#39;blocked&#39;</span><span class="p">)),</span>
+<span class="w">    </span><span class="n">attempts</span><span class="w"> </span><span class="nb">integer</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">    </span><span class="n">next_at</span><span class="w"> </span><span class="n">timestamptz</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">(),</span>
+<span class="w">    </span><span class="n">lease_until</span><span class="w"> </span><span class="n">timestamptz</span><span class="p">,</span>
+<span class="w">    </span><span class="n">token</span><span class="w"> </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">    </span><span class="n">created_at</span><span class="w"> </span><span class="n">timestamptz</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">(),</span>
+<span class="w">    </span><span class="n">sent_at</span><span class="w"> </span><span class="n">timestamptz</span><span class="p">,</span>
+<span class="w">    </span><span class="n">last_error</span><span class="w"> </span><span class="nb">text</span><span class="p">,</span>
+<span class="w">    </span><span class="k">UNIQUE</span><span class="w"> </span><span class="p">(</span><span class="n">order_id</span><span class="p">,</span><span class="w"> </span><span class="n">seq</span><span class="p">),</span>
+<span class="w">    </span><span class="k">CHECK</span><span class="w"> </span><span class="p">((</span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;leased&#39;</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">lease_until</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">))</span>
+<span class="p">);</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">order_outbox_due</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">order_outbox</span><span class="p">(</span><span class="n">next_at</span><span class="p">,</span><span class="w"> </span><span class="n">event_id</span><span class="p">)</span>
+<span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span><span class="p">;</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">order_outbox_expired</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">order_outbox</span><span class="p">(</span><span class="n">lease_until</span><span class="p">)</span>
+<span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;leased&#39;</span><span class="p">;</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">order_outbox_before</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">order_outbox</span><span class="p">(</span><span class="n">order_id</span><span class="p">,</span><span class="w"> </span><span class="n">seq</span><span class="p">)</span>
+<span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="s1">&#39;sent&#39;</span><span class="p">;</span>
 </code></pre></div>
-<p>消息记录与业务数据在同一个数据库事务里，“业务成功则待投递消息记录一定存在”；投递异步化、失败可补偿。它保证的是应用数据库中的消息记录与业务事务一致，不等于消息已经到达 Broker，也不等于可以无限重试。</p>
-<h3 id="84">8.4 面试追问</h3>
+<p><code>pending</code> 是可调度状态，<code>leased</code> 指某个工作者在有限时间内负责它，<code>sent</code> 指已拿到符合策略的确认，<code>blocked</code> 是需要人工或专门修复的失败。attempts 计领取次数，包含领完即崩溃的尝试。token 是每次领取递增的代次。时间使用数据库时钟，减少工作机之间的偏差。它仍依赖数据库时钟正常，不能把租约精度当成网络同步证明。</p>
+<p>业务侧只写数据库。下面片段假设订单已经创建，收款验真、商户和金额核对已经完成。事务内锁定订单并执行合法状态转换，得到版本后才生成事件。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="nd">@Transactional</span><span class="p">(</span><span class="n">rollbackFor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Exception</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">recordPaid</span><span class="p">(</span><span class="n">VerifiedCapture</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="n">order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">orders</span><span class="p">.</span><span class="na">lockById</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="na">orderId</span><span class="p">());</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">captures</span><span class="p">.</span><span class="na">insertIfAbsent</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">captures</span><span class="p">.</span><span class="na">requireSameFacts</span><span class="p">(</span><span class="n">c</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">seq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">orders</span><span class="p">.</span><span class="na">applyCaptureAndAdvance</span><span class="p">(</span><span class="n">order</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="n">event</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">events</span><span class="p">.</span><span class="na">fromCapture</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">seq</span><span class="p">);</span>
+<span class="w">    </span><span class="n">outbox</span><span class="p">.</span><span class="na">insert</span><span class="p">(</span><span class="n">event</span><span class="p">.</span><span class="na">id</span><span class="p">(),</span><span class="w"> </span><span class="n">order</span><span class="p">.</span><span class="na">id</span><span class="p">(),</span><span class="w"> </span><span class="n">seq</span><span class="p">,</span><span class="w"> </span><span class="n">event</span><span class="p">.</span><span class="na">payload</span><span class="p">());</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>insertIfAbsent</code> 可使用 <a href="https://www.postgresql.org/docs/16/sql-insert.html" target="_blank" rel="noopener noreferrer">PostgreSQL INSERT 冲突处理</a>。若第一轮提交成功却没能回给渠道，原凭证再次提交走核验分支，不再产生另一个版本。若插待发表失败，整个事务回滚，渠道重试仍可重建。对账发现历史凭证已在但事件真的缺失，要走单独修复程序。重复通知的正常路径不能每来一次就凭空补一份新事件。</p>
+<section class="tl-lab" data-lab="mq-outbox" id="lab-mq-outbox" aria-labelledby="lab-mq-outbox-title"><div class="tl-header"><strong id="lab-mq-outbox-title">订单与事件怎样一起落库</strong><button class="tl-reset" type="button" hidden aria-label="重置订单与事件怎样一起落库">重置</button></div><div class="tl-hint">在订单写入后或代理收件后断电，比较直接发送和本地消息表恢复路径。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="103">10.3 多个工作者怎样安全领取</h3>
+<p>最粗糙的扫描器先 SELECT 一百条，再逐条发，最后批量 UPDATE。两个实例同时 SELECT 看到同一批，会重复发送。把 SELECT 和网络调用放在持锁事务里，又会在代理慢时长时间占用连接和行锁。更合适的做法是用短事务领取，提交后在锁外发，再用短事务登记结果。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    P[待发] --&gt;|领取| L[租约中]
+    L --&gt;|确认| S[已发]
+    L --&gt;|可重试| P
+    L --&gt;|超限| B[隔离]
+    B --&gt;|核准修复| P
+    L --&gt;|到期重领| L</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>以下是一条可在前面表结构上使用的 PostgreSQL 领取语句。批量 20、租约 60 秒均为演示值。它把过期租约直接纳入候选，不要求另一个清理程序先把状态改回 pending。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
+<span class="k">WITH</span><span class="w"> </span><span class="n">picked</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">event_id</span>
+<span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">order_outbox</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">o</span>
+<span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="p">(</span><span class="n">o</span><span class="p">.</span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">next_at</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">now</span><span class="p">())</span>
+<span class="w">        </span><span class="k">OR</span><span class="w"> </span><span class="p">(</span><span class="n">o</span><span class="p">.</span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;leased&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">lease_until</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">now</span><span class="p">())</span>
+<span class="w">    </span><span class="p">)</span>
+<span class="w">    </span><span class="k">AND</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">order_outbox</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">prev</span>
+<span class="w">        </span><span class="k">WHERE</span><span class="w"> </span><span class="n">prev</span><span class="p">.</span><span class="n">order_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">order_id</span>
+<span class="w">          </span><span class="k">AND</span><span class="w"> </span><span class="n">prev</span><span class="p">.</span><span class="n">seq</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">seq</span>
+<span class="w">          </span><span class="k">AND</span><span class="w"> </span><span class="n">prev</span><span class="p">.</span><span class="k">state</span><span class="w"> </span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="s1">&#39;sent&#39;</span>
+<span class="w">    </span><span class="p">)</span>
+<span class="w">    </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">next_at</span><span class="p">,</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">event_id</span>
+<span class="w">    </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">20</span>
+<span class="w">    </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="k">OF</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="n">SKIP</span><span class="w"> </span><span class="n">LOCKED</span>
+<span class="p">)</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">order_outbox</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">o</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;leased&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">lease_until</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nb">interval</span><span class="w"> </span><span class="s1">&#39;60 seconds&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">token</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">attempts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">attempts</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">picked</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">picked</span><span class="p">.</span><span class="n">event_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">event_id</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">event_id</span><span class="p">,</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">order_id</span><span class="p">,</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">seq</span><span class="p">,</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">payload</span><span class="p">,</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">token</span><span class="p">,</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">lease_until</span><span class="p">;</span>
+<span class="k">COMMIT</span><span class="p">;</span>
+</code></pre></div>
+<p>逐句看。括号内找到了期未发或旧持有者失联的工作。<code>NOT EXISTS</code> 让前驱未成功的同一订单继续等待。<code>FOR UPDATE ... SKIP LOCKED</code> 使第二个工作者跳过别人正在领取的行，继续找其他订单。<code>UPDATE ... RETURNING</code> 把任务和新令牌一次带回。应用必须确认领取事务提交成功才开始发送。参见 <a href="https://www.postgresql.org/docs/16/sql-select.html" target="_blank" rel="noopener noreferrer">PostgreSQL 行锁与 SKIP LOCKED</a>。</p>
+<p><strong>这条 SQL 有哪些前提？</strong> 如果上游可以先提交 v3，再晚一分钟才插 v2，查询无法看见不存在的前驱。必须按订单串行建立序列，或额外存储每个订单的期望发布位置。若 v2 变成 blocked，v3 会被有意卡住。要监控受阻订单数和最老受阻年龄。若不同事件之间没有顺序依赖，就按真正的依赖键分流，别让一条通知失败拖住履约。</p>
+<p>收到成功回执后，只允许仍持有相应代次的工作者登记。此处与后续失败更新采用应用命名参数。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">order_outbox</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;sent&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">sent_at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">(),</span><span class="w"> </span><span class="n">lease_until</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">last_error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">NULL</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">event_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">id</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;leased&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">token</span><span class="p">;</span>
+</code></pre></div>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">order_outbox</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">CASE</span><span class="w"> </span><span class="k">WHEN</span><span class="w"> </span><span class="n">attempts</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="p">:</span><span class="n">budget</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="s1">&#39;blocked&#39;</span><span class="w"> </span><span class="k">ELSE</span><span class="w"> </span><span class="s1">&#39;pending&#39;</span><span class="w"> </span><span class="k">END</span><span class="p">,</span>
+<span class="w">    </span><span class="n">next_at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">retry_at</span><span class="p">,</span><span class="w"> </span><span class="n">lease_until</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">last_error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">safe_error</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">event_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">id</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;leased&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">token</span><span class="p">;</span>
+</code></pre></div>
+<p>两条语句都要检查影响行数。零行表示当前状态或代次已变，记录迟到结果并核验，禁止去掉 WHERE 条件强行写回。失败摘要需脱敏。可把第 n 次失败的等待上限设成 <code>min(300 秒, 2^(n−1) 秒)</code>，再在上限内随机取等待，避免上万个任务整点同时醒来。连续领完就崩溃的工作可能根本执行不到失败更新，还应按过期重领次数和总年龄设置独立巡检与隔离。</p>
+<p>这里 60 秒租约尤其值得怀疑。第 6 章的客户端交付预算已经是 120 秒，若还要串行发 20 条，最后一条可能尚未开始就被重领。按批内排队、网络总预算、落库时间和尾部抖动设计租约，必要时缩小批量、受限并行或用同一 token 条件续租。续租失败后停止发起新工作，已经发出的请求仍可能到达。</p>
+<h3 id="104">10.4 独立实验：令牌挡不住已经飞出去的请求</h3>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">sqlite3</span>
+
+<span class="n">db</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">&quot;:memory:&quot;</span><span class="p">)</span>
+<span class="n">db</span><span class="o">.</span><span class="n">executescript</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">CREATE TABLE task(id TEXT PRIMARY KEY, state TEXT, token INT, expires INT);</span>
+<span class="s2">INSERT INTO task VALUES(&#39;E17&#39;,&#39;pending&#39;,0,0);</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">claim</span><span class="p">(</span><span class="n">now</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">db</span><span class="p">:</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">          UPDATE task SET state=&#39;leased&#39;, token=token+1, expires=?</span>
+<span class="s2">          WHERE id=&#39;E17&#39; AND (state=&#39;pending&#39;</span>
+<span class="s2">             OR (state=&#39;leased&#39; AND expires&lt;=?))</span>
+<span class="s2">        &quot;&quot;&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">now</span> <span class="o">+</span> <span class="mi">10</span><span class="p">,</span> <span class="n">now</span><span class="p">))</span><span class="o">.</span><span class="n">rowcount</span>
+        <span class="k">if</span> <span class="n">n</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SELECT token FROM task&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+
+<span class="k">def</span> <span class="nf">finish</span><span class="p">(</span><span class="n">token</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">db</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">          UPDATE task SET state=&#39;sent&#39;</span>
+<span class="s2">          WHERE id=&#39;E17&#39; AND state=&#39;leased&#39; AND token=?</span>
+<span class="s2">        &quot;&quot;&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">token</span><span class="p">,))</span><span class="o">.</span><span class="n">rowcount</span>
+
+<span class="n">broker</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">claim</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">broker</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;E17&quot;</span><span class="p">)</span>  <span class="c1"># 代理已接受，甲迟迟收不到确认</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">claim</span><span class="p">(</span><span class="mi">5</span><span class="p">))</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">claim</span><span class="p">(</span><span class="mi">11</span><span class="p">)</span>
+<span class="n">broker</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;E17&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">finish</span><span class="p">(</span><span class="n">b</span><span class="p">),</span> <span class="n">finish</span><span class="p">(</span><span class="n">a</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">broker</span><span class="p">,</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SELECT state, token FROM task&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">())</span>
+<span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">broker</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">broker</span><span class="p">))</span> <span class="o">==</span> <span class="mi">1</span>
+</code></pre></div>
+<p>预期前两行是 <code>1 None</code> 和 <code>2 1 0</code>，最后数据库为 <code>('sent', 2)</code>，代理列表却有两条 E17。令牌保护的是检查令牌的那张表。若甲的原始网络请求比乙更迟到，甚至可能出现在下一版本事件之后。消费端仍要执行第 7 章的版本检查与第 8 章的业务去重。</p>
+<p><strong>另一个实现选择</strong>是从数据库变更日志捕获新插入的 outbox 行，即 CDC。它能减少轮询扫描，借用数据库已提交变更的顺序。代价转移到了连接器位置、快照切换、日志留存、表结构变更和故障恢复。连接器长时间离线可能导致源库需要保留大量日志。恢复时若从旧位置重读，消费端仍需幂等。要明确哪些表和操作会转成事件，避免发布状态更新又触发一次业务发布。</p>
+<section class="tl-lab" data-lab="mq-lease" id="lab-mq-lease" aria-labelledby="lab-mq-lease-title"><div class="tl-header"><strong id="lab-mq-lease-title">租约过期后旧请求还能到吗</strong><button class="tl-reset" type="button" hidden aria-label="重置租约过期后旧请求还能到吗">重置</button></div><div class="tl-hint">延长甲的网络延迟，观察乙何时接管，再关闭回写令牌校验。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="105-rocketmq">10.5 RocketMQ 半消息如何处理未知结果</h3>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant P as 生产者
+    participant R as 代理
+    participant D as 订单库
+    participant C as 消费者
+    P-&gt;&gt;R: 发送半消息
+    R--&gt;&gt;P: 已接收
+    P-&gt;&gt;D: 收款与凭证同交
+    D--&gt;&gt;P: 成功
+    P--xR: 提交决定丢失
+    R-&gt;&gt;P: 回查事务号
+    P-&gt;&gt;D: 查持久凭证
+    D--&gt;&gt;P: 已提交
+    P--&gt;&gt;R: Commit
+    R-&gt;&gt;C: 消息可见</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>发送半消息后，普通订阅者暂时看不到它。生产者执行本地事务并告知代理最终决定。回查可能由同一生产者集群里的另一个进程接到，所以把结果放在原线程的内存 Map 里不够。要用可跨实例查到的稳定事务号，凭证和业务写入必须同生共死。流程见 <a href="https://rocketmq.apache.org/docs/featureBehavior/04transactionmessage/" target="_blank" rel="noopener noreferrer">RocketMQ 事务消息</a>。</p>
+<table>
+<thead>
+<tr>
+<th>回查看到的事实</th>
+<th>回答</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>明确已提交且内容一致</td>
+<td>Commit</td>
+<td>可以让订阅者看到事实</td>
+</tr>
+<tr>
+<td>明确终止，旧事务不能再提交</td>
+<td>Rollback</td>
+<td>不会再产生对应成功</td>
+</tr>
+<tr>
+<td>本地事务仍在执行</td>
+<td>Unknown</td>
+<td>此时回滚会吞掉即将成功的事实</td>
+</tr>
+<tr>
+<td>只读副本查不到、数据库超时</td>
+<td>Unknown 并核验</td>
+<td>证据不足，可能只是读取滞后</td>
+</tr>
+</tbody>
+</table>
+<p>若一直没有本地记录，怎样最终结束 Unknown？给业务事务建立可核验的终态和截止协议。例如在同一事务号的状态行上竞争“提交”与“终止”，终止成功后迟到的执行者不能再改成成功。单纯等待五分钟再猜失败，在长暂停后仍可能出错。代理回查有次数和时间边界，持续未知要告警、保留对账入口，不能把回查当成无限期的可靠存储。</p>
+<p>与本地消息表比较，半消息把一部分调度和追问交给代理，本地表把待发事实握在业务库。前者要求团队实现可靠回查，后者要求团队维护领取、退避与清理。两者都没替积分服务完成入账。只要看清系统失联时是谁主动发问，就能讲明两种方案的差别。</p>
+<section class="tl-lab" data-lab="mq-half" id="lab-mq-half" aria-labelledby="lab-mq-half-title"><div class="tl-header"><strong id="lab-mq-half-title">RocketMQ 回查能查到什么</strong><button class="tl-reset" type="button" hidden aria-label="重置RocketMQ 回查能查到什么">重置</button></div><div class="tl-hint">让本地结果晚于第二次回查，再切换未知时的处理方式。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_1">用一行终态挡住迟到的本地提交</h4>
+<p>先给这个方案一个具体用途。支付渠道已经收钱，订单服务要落 P7。事务消息的本地事务只能决定“本库是否记下了这次收款并应发出 E17”。即使它最后回滚，渠道也没有撤销扣款。渠道对账的未落单清单必须另有入口。为了不混淆两件事，给这次本地办理分配事务号 T17，P7 仍是收款凭证。</p>
+<p>在 PostgreSQL 16 的隔离测试库先建一行待裁决记录并单独提交。此处只允许一个事务号对应一份冻结的业务请求，生产中还需核验商户、金额、用户、事件摘要，记录到期时间及原因。状态 pending 只证明登记过意图。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">decision</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">tx</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="n">capture_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">verdict</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">verdict</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;pending&#39;</span><span class="p">,</span><span class="s1">&#39;commit&#39;</span><span class="p">,</span><span class="s1">&#39;abort&#39;</span><span class="p">)),</span>
+<span class="w">    </span><span class="n">deadline</span><span class="w"> </span><span class="n">timestamptz</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="p">);</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">decision</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;T17&#39;</span><span class="p">,</span><span class="s1">&#39;P7&#39;</span><span class="p">,</span><span class="s1">&#39;pending&#39;</span><span class="p">,</span><span class="n">now</span><span class="p">()</span><span class="o">+</span><span class="nb">interval</span><span class="w"> </span><span class="s1">&#39;1 minute&#39;</span><span class="p">);</span>
+</code></pre></div>
+<p>收到半消息回执后，执行者尝试取得办理权。以下用 8.2 的空 capture 表，刻意让状态修改排在业务插入之前，让读者观察未提交的 commit 字样会不会泄露。生产端必须检查两条写入均成功才提交。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
+<span class="k">WITH</span><span class="w"> </span><span class="n">won</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">decision</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">verdict</span><span class="o">=</span><span class="s1">&#39;commit&#39;</span>
+<span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="n">tx</span><span class="o">=</span><span class="s1">&#39;T17&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">verdict</span><span class="o">=</span><span class="s1">&#39;pending&#39;</span>
+<span class="w">    </span><span class="n">RETURNING</span><span class="w"> </span><span class="n">capture_id</span>
+<span class="p">)</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">capture</span><span class="p">(</span><span class="n">capture_id</span><span class="p">,</span><span class="n">order_id</span><span class="p">,</span><span class="n">user_id</span><span class="p">,</span><span class="n">amount_minor</span><span class="p">,</span><span class="n">currency</span><span class="p">)</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">capture_id</span><span class="p">,</span><span class="s1">&#39;O42&#39;</span><span class="p">,</span><span class="s1">&#39;U3&#39;</span><span class="p">,</span><span class="mi">9900</span><span class="p">,</span><span class="s1">&#39;CNY&#39;</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">won</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">capture_id</span><span class="p">;</span>
+</code></pre></div>
+<p>甲先停在这里。乙用独立连接做普通 SELECT，仍然只能看到 pending，回查应答 UNKNOWN。若到期清理者想结束它，在乙的自动提交模式下运行下一句。为免等一分钟，可在本轮建行时把截止改为过去。例子把到期定义为<strong>清理者可以开始争夺终态</strong>，允许仍在执行的办理者先胜出。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">decision</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">verdict</span><span class="o">=</span><span class="s1">&#39;abort&#39;</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">tx</span><span class="o">=</span><span class="s1">&#39;T17&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">verdict</span><span class="o">=</span><span class="s1">&#39;pending&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">deadline</span><span class="o">&lt;=</span><span class="n">clock_timestamp</span><span class="p">()</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">tx</span><span class="p">,</span><span class="w"> </span><span class="n">verdict</span><span class="p">;</span>
+</code></pre></div>
+<p>乙会等甲释放行锁。若甲 COMMIT，乙重检条件后返回零行，另查终态为 commit，P7 存在。若甲 ROLLBACK，乙可把 pending 改成 abort，P7 不存在。最后再试一次迟到执行者的 WITH，返回零行，连 INSERT 的来源都没有。零行要另查状态，不能继续告诉代理本地提交成功。参见 <a href="https://www.postgresql.org/docs/16/transaction-iso.html" target="_blank" rel="noopener noreferrer">PostgreSQL 并发 UPDATE</a>。在线回查不宜无限等锁，可以只读状态，争夺终态由独立超时任务执行。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                 办理者胜出并提交
+pending ───────────────────────→ commit  → 回查提交
+    │
+    └──── 清理者胜出并提交 ─────→ abort   → 回查回滚
+</code></pre></div>
+<p>若半消息根本没发出去，pending 也能走到 abort。若发送回执丢失，执行者没有办理业务，代理可能反复回查，直到能确认 abort。若需要为同一 P7 重新办理，使用新的办理号并保留旧号终态，收款唯一约束继续保护 P7。不能把 T17 的 abort 直接更新成 commit，旧半消息以后可能还会拿 T17 来问。</p>
+<h4 id="java-sdk">用新 Java SDK 做一次回查探针</h4>
+<p>下面把两种主题放进一个小程序，但一次只发送一种消息。需要已有 RocketMQ 5.x 测试集群和兼容的新客户端 Proxy 端点，预建 <code>LabTx</code> 为 TRANSACTION、<code>LabDelay</code> 为 DELAY，分别接好只打印测试消息的观察订阅。NameServer 的 Remoting 地址不能替代 Proxy 端点。实验假定端点允许该客户端连接，实际认证和 TLS 跟随获准环境。API 对照 <a href="https://rocketmq.apache.org/docs/sdk/02java/" target="_blank" rel="noopener noreferrer">5.x Java SDK</a>、<a href="https://rocketmq.apache.org/docs/featureBehavior/04transactionmessage/" target="_blank" rel="noopener noreferrer">事务示例</a> 和 <a href="https://rocketmq.apache.org/docs/featureBehavior/02delaymessage/" target="_blank" rel="noopener noreferrer">延时示例</a>。</p>
+<p>使用 JDK 17，Maven 工程加入 <code>org.apache.rocketmq:rocketmq-client-java:5.0.7</code>。保存为无包名的 RocketProbe.java。这里用实验员输入模拟查询数据库，内存开关只为控制时序，进程重启不保留决定。确保测试端点上没有其他负责 LabTx 回查的生产者。每轮换唯一编号，否则难以区分重试和新的演示。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.charset.StandardCharsets</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Scanner</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicReference</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.apache.rocketmq.client.apis.ClientConfiguration</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.apache.rocketmq.client.apis.ClientServiceProvider</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.apache.rocketmq.client.apis.producer.TransactionResolution</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">RocketProbe</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="o">[</span><span class="mi">1</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="o">[</span><span class="mi">2</span><span class="o">]</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">boolean</span><span class="w"> </span><span class="n">delay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mode</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="s">&quot;delay&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">topic</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">delay</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">&quot;LabDelay&quot;</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">&quot;LabTx&quot;</span><span class="p">;</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">api</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ClientServiceProvider</span><span class="p">.</span><span class="na">loadService</span><span class="p">();</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">cfg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ClientConfiguration</span><span class="p">.</span><span class="na">newBuilder</span><span class="p">()</span>
+<span class="w">                </span><span class="p">.</span><span class="na">setEndpoints</span><span class="p">(</span><span class="n">args</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">).</span><span class="na">build</span><span class="p">();</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AtomicReference</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="n">TransactionResolution</span><span class="p">.</span><span class="na">UNKNOWN</span><span class="p">);</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">builder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">api</span><span class="p">.</span><span class="na">newProducerBuilder</span><span class="p">()</span>
+<span class="w">                </span><span class="p">.</span><span class="na">setClientConfiguration</span><span class="p">(</span><span class="n">cfg</span><span class="p">).</span><span class="na">setTopics</span><span class="p">(</span><span class="n">topic</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">delay</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">builder</span><span class="p">.</span><span class="na">setTransactionChecker</span><span class="p">(</span><span class="n">view</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">String</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">view</span><span class="p">.</span><span class="na">getProperties</span><span class="p">().</span><span class="na">get</span><span class="p">(</span><span class="s">&quot;labId&quot;</span><span class="p">);</span>
+<span class="w">                </span><span class="kd">var</span><span class="w"> </span><span class="n">reply</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">id</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">answer</span><span class="p">.</span><span class="na">get</span><span class="p">()</span>
+<span class="w">                        </span><span class="p">:</span><span class="w"> </span><span class="n">TransactionResolution</span><span class="p">.</span><span class="na">UNKNOWN</span><span class="p">;</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;check &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">reply</span><span class="p">);</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="n">reply</span><span class="p">;</span>
+<span class="w">            </span><span class="p">});</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">builder</span><span class="p">.</span><span class="na">build</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">api</span><span class="p">.</span><span class="na">newMessageBuilder</span><span class="p">().</span><span class="na">setTopic</span><span class="p">(</span><span class="n">topic</span><span class="p">).</span><span class="na">setKeys</span><span class="p">(</span><span class="n">id</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">.</span><span class="na">addProperty</span><span class="p">(</span><span class="s">&quot;labId&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">.</span><span class="na">setBody</span><span class="p">(</span><span class="n">id</span><span class="p">.</span><span class="na">getBytes</span><span class="p">(</span><span class="n">StandardCharsets</span><span class="p">.</span><span class="na">UTF_8</span><span class="p">));</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">delay</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kt">long</span><span class="w"> </span><span class="n">due</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">currentTimeMillis</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">90_000</span><span class="p">;</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;due &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">due</span><span class="p">);</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="na">send</span><span class="p">(</span><span class="n">msg</span><span class="p">.</span><span class="na">setDeliveryTimestamp</span><span class="p">(</span><span class="n">due</span><span class="p">).</span><span class="na">build</span><span class="p">()));</span>
+<span class="w">                </span><span class="k">return</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="n">tx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="na">beginTransaction</span><span class="p">();</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="na">send</span><span class="p">(</span><span class="n">msg</span><span class="p">.</span><span class="na">build</span><span class="p">(),</span><span class="w"> </span><span class="n">tx</span><span class="p">));</span>
+<span class="w">            </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">mode</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">case</span><span class="w"> </span><span class="s">&quot;commit&quot;</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">tx</span><span class="p">.</span><span class="na">commit</span><span class="p">();</span>
+<span class="w">                </span><span class="k">case</span><span class="w"> </span><span class="s">&quot;abort&quot;</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">tx</span><span class="p">.</span><span class="na">rollback</span><span class="p">();</span>
+<span class="w">                </span><span class="k">case</span><span class="w"> </span><span class="s">&quot;check&quot;</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="kd">var</span><span class="w"> </span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Scanner</span><span class="p">(</span><span class="n">System</span><span class="p">.</span><span class="na">in</span><span class="p">);</span>
+<span class="w">                    </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;Enter COMMIT or ROLLBACK&quot;</span><span class="p">);</span>
+<span class="w">                    </span><span class="n">answer</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">TransactionResolution</span><span class="p">.</span><span class="na">valueOf</span><span class="p">(</span><span class="n">in</span><span class="p">.</span><span class="na">nextLine</span><span class="p">().</span><span class="na">trim</span><span class="p">()));</span>
+<span class="w">                    </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;Wait for check, then press Enter&quot;</span><span class="p">);</span>
+<span class="w">                    </span><span class="n">in</span><span class="p">.</span><span class="na">nextLine</span><span class="p">();</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">default</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">(</span><span class="n">mode</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>在已有 Maven 项目根目录执行下列 Bash 命令，依赖复制到本次实验专用的空目录。PROXY 是获准的测试端点。以下 Java 命令采用类 Unix 路径分隔符，Windows 把 classpath 中的冒号换成分号。</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">mvn<span class="w"> </span>dependency:copy-dependencies<span class="w"> </span>-DoutputDirectory<span class="o">=</span>target/lab-lib
+javac<span class="w"> </span>--release<span class="w"> </span><span class="m">17</span><span class="w"> </span>-cp<span class="w"> </span><span class="s1">&#39;target/lab-lib/*&#39;</span><span class="w"> </span>RocketProbe.java
+java<span class="w"> </span>-cp<span class="w"> </span><span class="s1">&#39;.:target/lab-lib/*&#39;</span><span class="w"> </span>RocketProbe<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PROXY</span><span class="s2">&quot;</span><span class="w"> </span>commit<span class="w"> </span>T101
+java<span class="w"> </span>-cp<span class="w"> </span><span class="s1">&#39;.:target/lab-lib/*&#39;</span><span class="w"> </span>RocketProbe<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PROXY</span><span class="s2">&quot;</span><span class="w"> </span>abort<span class="w"> </span>T102
+java<span class="w"> </span>-cp<span class="w"> </span><span class="s1">&#39;.:target/lab-lib/*&#39;</span><span class="w"> </span>RocketProbe<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PROXY</span><span class="s2">&quot;</span><span class="w"> </span>check<span class="w"> </span>T103
+java<span class="w"> </span>-cp<span class="w"> </span><span class="s1">&#39;.:target/lab-lib/*&#39;</span><span class="w"> </span>RocketProbe<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PROXY</span><span class="s2">&quot;</span><span class="w"> </span>delay<span class="w"> </span>A104
+</code></pre></div>
+<p>先看前两条。两次半消息都可以返回发送回执，只有 T101 应成为普通订阅可见的业务消息。第三次故意不发二次决定。等控制台出现一次 <code>check T103 UNKNOWN</code> 就输入 COMMIT 并回车，保持进程在线，看到后续 <code>check T103 COMMIT</code> 和订阅结果再回车退出。换编号重复一次输入 ROLLBACK，预期普通订阅读不到它。若没有回查，检查主题类型、回查请求落到哪个实例、回查扫描和超时设置，不能用固定睡眠几秒来证明已经回滚。服务端的未知窗口有限，超过窗口默认按回滚处理，不能靠无限次 UNKNOWN 保活。</p>
+<p>最后一轮记录 A104 的 due 和观察订阅收到它的毫秒值。若差 2500，表示这套钟下观测迟到约 2.5 秒，需要继续分离时钟差、代理调度和消费等待。若一发即收，要查主题类型、单位、允许范围和两个时钟。切勿把演示里的决策开关部署到真实回查进程。生产代码应从消息属性读稳定事务号，从共享存储读取上一实验的终态，并确认该号确实对应这份消息。</p>
+<p><strong>预算反推。</strong> 假定运维在测试环境测到从首次发送至最后可成功裁决约 15 分钟，这个数字是题设。主库故障已经用掉 9 分钟，恢复后等下一轮检查按 2 分钟估，验证和执行再留 1 分钟，可用于主动核实的余量只有 3 分钟。若已提交的 P7 在代理最终放弃后才被查清，重复调用旧 checker 不能重建已经结束的半消息。用收款和订阅结果做差集，建立有审计引用的补发任务，保持 P7 的业务身份。若此前其实已可见，补发仍可能重复。</p>
+<h3 id="106">10.6 副本、控制面与故障域</h3>
+<p>把一个节点停掉，系统可能仍能读旧数据，却不能接受新写，也可能现有领导者尚能服务、下一次选主却无法进行。要把保存用户数据的副本和决定元数据、成员、主从关系的控制面分别画出来。</p>
+<table>
+<thead>
+<tr>
+<th>系统</th>
+<th>数据如何保留</th>
+<th>哪个故障容易被测试遗漏</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kafka 4.0</td>
+<td>分区 leader 与 follower 复制，按 ISR 和确认策略约束写入</td>
+<td>数据副本可用但 KRaft 控制器失去多数，无法顺利变更元数据或选主</td>
+</tr>
+<tr>
+<td>RabbitMQ 4.1 quorum queue</td>
+<td>队列成员按 Raft 复制，进展需要多数</td>
+<td>集群有五台机器，该队列实际只分布在其中三台</td>
+</tr>
+<tr>
+<td>RocketMQ</td>
+<td>查看 Broker 副本、刷盘与复制策略，按实际部署确定切换机制</td>
+<td>NameServer 可访问不代表有可提升且数据足够新的副本</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Kafka 的一致性代价。</strong> 假设 A、B 已有记录 41，C 只有 40。A、B 同时离线。如果允许一个缺少 41 的非同步副本 C 强行接管，后续追加可能覆盖原有历史，A、B 恢复后也可能按新日志截断。默认不启用 <code>unclean.leader.election.enable</code> 的设计倾向于等待安全候选。定位时还要检查实际版本的候选资格机制与主题覆盖配置。不能把“节点还活着”直接当作有权接管的证据。</p>
+<p><strong>RabbitMQ 的多数。</strong> 三成员队列需要两票，五成员需要三票，分别能承受一名和两名成员离线而保有多数。三成员分布在两个机房，若两名都放在 A，整个 A 故障就没有多数。把第三个节点放在同一台宿主机的另一个容器里，不能抵御宿主机失败。RabbitMQ 4.0 起已经移除经典镜像队列，新设计核查 <a href="https://www.rabbitmq.com/docs/4.1/quorum-queues" target="_blank" rel="noopener noreferrer">quorum queues 的复制与可用性</a>。</p>
+<p><strong>RocketMQ 的切换。</strong> 传统主从项目要检查同步或异步复制、主故障后的提升流程，以及是否使用 DLedger 等部署。5.x 也要明确是否部署了 Controller 自动切换。Controller 可以独立部署或嵌入 NameServer 进程，其选主状态要可靠保留。路由查询成功不能证明控制器有多数。参阅 <a href="https://rocketmq.apache.org/docs/deploymentOperations/03autofailover/" target="_blank" rel="noopener noreferrer">主从自动切换部署</a>。</p>
+<section class="tl-lab" data-lab="mq-domain" id="lab-mq-domain" aria-labelledby="lab-mq-domain-title"><div class="tl-header"><strong id="lab-mq-domain-title">三副本能否跨过机房故障</strong><button class="tl-reset" type="button" hidden aria-label="重置三副本能否跨过机房故障">重置</button></div><div class="tl-hint">改变三副本摆放，再让不同机房离线，检查多数派是否还在。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_2">故障域演算：把三种“多数”放在同一张机架图上</h4>
+<p>设三个机房 X、Y、Z，每处各一名 Kafka 控制器，各一名数据 broker。RabbitMQ 的测试集群独立部署，目标队列三名成员也各占一个机房。以下故障均在原系统健康的基础上分别注入。Kafka 主题 RF=3，下限 2，acks=all，起初 ISR 完整，禁止不干净选主，忽略切换中的瞬时错误。先把控制器与数据复制分成两行画。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">                   X          Y          Z
+元数据投票         K1         K2         K3
+订单分区           A 主       B 从       C 从
+仲裁队列           Q1         Q2         Q3
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>单独发生的事件</th>
+<th>Kafka 控制面</th>
+<th>Kafka 的订单分区</th>
+<th>RabbitMQ 该队列</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>机房 X 整体离线</td>
+<td>2/3 可形成多数</td>
+<td>B、C 若保持同步，选主恢复后可继续可靠写</td>
+<td>Q2、Q3 可形成多数</td>
+</tr>
+<tr>
+<td>只停 K1 和 K2</td>
+<td>无多数</td>
+<td>不能指望顺利改变 ISR 或另选 leader，原有请求另测</td>
+<td>不受这两个进程直接影响</td>
+</tr>
+<tr>
+<td>B、C 数据盘同时不可用</td>
+<td>仍有多数</td>
+<td>A 可持有旧数据，只有一份同步时新可靠写受阻</td>
+<td>独立部署不受直接影响</td>
+</tr>
+<tr>
+<td>仅 Q3 所在节点离线</td>
+<td>不变</td>
+<td>不变</td>
+<td>两票仍可进展，已没有余票</td>
+</tr>
+</tbody>
+</table>
+<p>为什么控制面需要多数？三个投票者中的任意两个多数集合至少重叠一个成员，任何新多数都不能完全绕开旧多数。实际安全还依赖任期、日志新旧和投票规则，集合相交本身并不实现选举。再看 Kafka 数据分区，A、B 已追加而 C 仍在 ISR 内落后一批，即使物理上已是三取二，仍要等 C 或等待成员状态发生有效变化。RabbitMQ 三成员 quorum queue 使用多数复制确认，不需要第三个落后成员也保存到同一位置才具备多数。对照 <a href="https://kafka.apache.org/40/design/design/" target="_blank" rel="noopener noreferrer">Kafka 复制</a> 与 <a href="https://www.rabbitmq.com/docs/4.1/quorum-queues" target="_blank" rel="noopener noreferrer">RabbitMQ quorum queue 确认与成员</a>。</p>
+<p>如果把全部数据节点加到五台而目标队列成员仍是 Q1、Q2、Q3，损失 Q1、Q2 后集群里还有三台，目标队列却只剩一票。相反，把目标队列扩成四成员，多数从二变三，仍然只能容忍一名成员离线。五成员才允许两名离线。增加成员还会增加复制与追赶工作，不能从容错数推出确认更快。</p>
+<h4 id="_3">修复期间的第二个故障</h4>
+<p>考虑 Kafka 只剩 A、B 同步，C 已恢复网络，落后 180 GiB。C 从 A 复制数据的实测速度每秒 80 MiB，同期新日志每秒增加 50 MiB。真正追赶速度每秒只有 30 MiB。按二进制单位换算，追完约需 <code>180×1024/30=6144</code> 秒，即 1 小时 42 分 24 秒。网络连通不代表已经恢复原冗余。若审计回放把可用带宽压到 45 MiB/s，C 每秒反而多欠 5 MiB。</p>
+<p>现在维护计划要求 45 分钟后重启 B。要在此之前追平，至少需要 <code>50+180×1024/2700≈118.27 MiB/s</code> 的持续复制速度，还没留入组确认和波动时间。观察到 80 时应推迟维护或降低竞争，等待实际 ISR 和复制状态满足条件。把下限调成一会改变后续成功响应可承受的故障，不能当作本次恢复已经完成。</p>
+<p>再用 RocketMQ 的术语回答同题。先看该部署是否启用 Controller，查询当前主副本、可参与切换的同步集合和落后量，再回答提升条件。若是传统异步主从，主成功返回到备份追上之间存在窗口。若 Controller 使用独立投票节点，仍需检查裁决侧与数据侧的两条路径。<a href="https://rocketmq.apache.org/docs/deploymentOperations/03autofailover/" target="_blank" rel="noopener noreferrer">自动切换部署说明</a>列出了 Controller、Broker 的配置职责。不能把 Kafka 的 min ISR 数值或 RabbitMQ 的三取二直接套给它。</p>
+<p>验收时留一小批带唯一测试号的收款，分别保存故障前收到肯定确认的集合 K、结果未知的集合 U、恢复后可从权威路径重读的集合 R。先算 K 减 R，再算 U 与 R 的交集。前者若非空，需要查保留、路由、读取边界和承诺是否破坏；后者非空正好证明超时仍可能写成。测试 RabbitMQ 时提前停用测试队列的业务读取或保留可靠的接收台账，已经 ACK 移除的消息当然不会还在队列里。Kafka 事务输出要按已提交的事务取 K，单条 send 成功不足以入选。</p>
+<h3 id="107">10.7 地域级故障：切过去之前先算会丢什么</h3>
+<p>RPO 是事故发生时允许损失多远以来的数据，RTO 是允许多久恢复约定服务。要给“约定服务”下定义。能打开首页、能接受新付款、能追平所有历史积分可能对应三个不同时间点。异地异步复制时，平时延迟很低也不能证明事故时 RPO 为零。</p>
+<p>题设 14:00:00 主地域失联。备用订单库能证明完整到 13:59:52，备用消息流完整到 13:59:48，积分流水只到 13:59:40。时间是假设已通过一致检查点核验的业务水位，不是简单取各表最大时间戳。</p>
 <ul>
-<li>问：Broker 挂了会丢消息吗？</li>
-<li>答：多副本 + 同步确认 + ISR 选主可大幅降低丢失；acks=all 且 min.insync.replicas 配置合理时不丢。</li>
-<li>问：本地消息表和事务消息区别？</li>
-<li>答：都是事务与消息一致性方案；本地消息表应用侧实现，事务消息由 RocketMQ 半消息机制保证。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-09.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-11.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#81">8.1 副本机制</a></li><li class="lv3"><a href="#82">8.2 数据一致性</a></li><li class="lv3"><a href="#83">8.3 本地消息表代码</a></li><li class="lv3"><a href="#84">8.4 面试追问</a></li></ul></div></aside></div>'
+<li>13:59:40 到 13:59:48，消息可能已在，但积分库落后。按收款键补做，处理外部通知时另查回执。</li>
+<li>13:59:48 到 13:59:52，订单事实可重建消息。主库可能已把待发表标记 sent，而异地代理没有相应记录，单扫 pending 会漏。按订单流水与异地结果差集重建。</li>
+<li>最后 8 秒，备用订单库自身也缺证据。只有外部渠道、同步异地凭证或恢复后的旧库能补回。若入口稳定每秒 3000 笔，约 24000 笔需要核验，不能直接宣布永久丢失 24000 笔。</li>
+</ul>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A[确认故障范围] --&gt; B[隔离旧写者]
+    B --&gt; C[核对恢复水位]
+    C --&gt; D[恢复交易入口]
+    D --&gt; E[限速补账]
+    E --&gt; F[逐笔核对]
+    F --&gt; G[验证回切]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>隔离旧写者</strong>是防止两个地域同时接收不可合并的写入。可利用独立仲裁授予新的写入代次，要求存储或写入网关拒绝旧代次，并核实旧发布器、定时任务和外部调用出口均受控。只改 DNS 不会断开所有旧连接。若无法确证只有一个有效写方，关键交易应保持受限或只读，明确可接受的业务损失。</p>
+<p>跨 Kafka 集群复制还要考虑主题映射、消费组检查点与位置换算。目标集群 offset 数值未必对应源集群同一条记录。按 <a href="https://kafka.apache.org/40/operations/geo-replication-cross-cluster-data-mirroring/" target="_blank" rel="noopener noreferrer">Kafka 跨集群镜像文档</a>核验同步范围和检查点，再选择保守起点重读并按业务键核对。切回前先同步故障期间新产生的数据，验证旧集群不会把过期事实重新发给外部。</p>
+<h3 id="108">10.8 恢复演练作业：服务起来了算完成吗</h3>
+<p>一次隔离演练记录如下。发现故障 2 分钟，仲裁并隔离旧主 3 分钟，核对检查点和切换连接 4 分钟，验证交易 1 分钟。恢复后有 90 万笔需补，在线每秒 3000，备用区稳定处理每秒 4500。各阶段按顺序执行，无额外失败。业务要求 12 分钟内恢复新交易、18 分钟内补完历史。</p>
+<p><strong>解答</strong>　新交易恢复耗时 10 分钟，满足第一项目标。补账余量每秒 1500，90 万需要 600 秒，整体 20 分钟，第二项超时 2 分钟。若仍到第 10 分钟才开始补，剩余 480 秒，至少要每秒 1875 的净补账能力，即总能力 4875，还要留给异常、核验和追赶复制的余量。</p>
+<p>演练完成后保存收款清单、缺失与重复差集、恢复前后各组位置、外部副作用核对结果和回切记录。再演一次应用误删除，而不只演断电。副本可能把误删忠实地复制到所有机器，只有独立备份、历史日志和验证过的按时间点恢复路径能覆盖这一类事故。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-09.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-11.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#101-p7">10.1 有三份消息，为什么还是找不到 P7</a></li><li class="lv3"><a href="#102">10.2 搭一张能工作的待发表</a></li><li class="lv3"><a href="#103">10.3 多个工作者怎样安全领取</a></li><li class="lv3"><a href="#104">10.4 独立实验：令牌挡不住已经飞出去的请求</a></li><li class="lv3"><a href="#105-rocketmq">10.5 RocketMQ 半消息如何处理未知结果</a></li><li class="lv3"><a href="#106">10.6 副本、控制面与故障域</a></li><li class="lv3"><a href="#107">10.7 地域级故障：切过去之前先算会丢什么</a></li><li class="lv3"><a href="#108">10.8 恢复演练作业：服务起来了算完成吗</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="message-queue:10",moduleId="message-queue";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -170,7 +564,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -339,7 +733,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -364,4 +758,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

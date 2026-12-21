@@ -1,153 +1,258 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>垃圾收集器：Serial 到 ZGC · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>垃圾收集器：Serial 到 ZGC · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-collect.css?v=2e9590d5ac"><script defer src="../../assets/transformer-labs/vm-collect.js?v=b84addd52e"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">13 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：JVM 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">运行时数据区</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">对象的创建、内存布局与访问</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">垃圾回收基础：哪些对象需要回收</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">垃圾回收算法与分代收集</span></a><a class="shelf-topic-link current" href="chapter-07.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">垃圾收集器：Serial 到 ZGC</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">内存分配与回收策略</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">类加载机制与双亲委派</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">JVM 工具与常用参数</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">OOM 排查实战</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">JVM 调优思路与案例</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="jvm:07"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">垃圾收集器：Serial 到 ZGC</span></nav><div class="module-meta">Java 语言 · 第 7 / 13 章 · <span class="muted">更新于 2026-10-10</span></div><h1>垃圾收集器：Serial 到 ZGC</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>收集器是算法的工程实现。校招必须能对比 Serial、Parallel、CMS、G1，并说出 JDK 各版本默认收集器和 ZGC 的定位。</p>
-<h3 id="51">5.1 新生代收集器</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="jvm:07"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">垃圾收集器：Serial 到 ZGC</span></nav><div class="module-meta">Java 语言 · 第 7 / 13 章 · <span class="muted">更新于 2026-12-22</span></div><h1>垃圾收集器：Serial 到 ZGC</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-workers">并行回收的关键路径</a><a href="#lab-vm-regions">给混合回收挑选老年代分区</a><a href="#lab-vm-relocate">读屏障如何修复旧地址</a></nav><h3 id="71">7.1 先画执行时间，再记名字</h3>
+<p>同样要搬 100 份数据，可以让一个 GC 工作线程搬，或让多个线程并行搬。若搬的时候所有业务线程都停下，这两个方案都是 STW（Stop The World）。还可以让一部分追踪或移动与业务同时推进，这叫并发。并发阶段内部照样可以并行。用户在乎最长等了多久，运营还在乎全天能完成多少次报价，这两个目标对 CPU 的使用方式提出了不同要求。</p>
 <table>
 <thead>
 <tr>
-<th>收集器</th>
-<th>线程模型</th>
-<th>特点</th>
+<th>HotSpot 家族</th>
+<th>主要组织方式</th>
+<th>适合先验证的场景</th>
+<th>要测的代价</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Serial</td>
-<td>单线程</td>
-<td>客户端默认；简单、停顿可控</td>
+<td>典型年轻代单线程复制，老年代停顿整理</td>
+<td>小堆、资源受限的短任务</td>
+<td>单次暂停随存活量增长</td>
 </tr>
-<tr>
-<td>ParNew</td>
-<td>多线程</td>
-<td>Serial 的并行版，CMS 的新生代搭档</td>
-</tr>
-<tr>
-<td>Parallel Scavenge</td>
-<td>多线程</td>
-<td>吞吐优先，可精确控制吞吐量与停顿</td>
-</tr>
-</tbody>
-</table>
-<h3 id="52">5.2 老年代收集器</h3>
-<table>
-<thead>
-<tr>
-<th>收集器</th>
-<th>算法</th>
-<th>特点</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Serial Old</td>
-<td>标记-整理</td>
-<td>Serial 的老年代版，CMS 失败的兜底</td>
-</tr>
-<tr>
-<td>Parallel Old</td>
-<td>标记-整理</td>
-<td>与 Parallel Scavenge 配套，JDK 8 默认组合</td>
-</tr>
-<tr>
-<td>CMS</td>
-<td>标记-清除</td>
-<td>并发收集、低停顿；JDK 9 弃用，JDK 14 移除</td>
-</tr>
-</tbody>
-</table>
-<p><strong>CMS（Concurrent Mark Sweep）</strong> 四阶段：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    A["初始标记（STW：标记 GC Roots 直接引用）"] --&gt; B["并发标记"]
-    B --&gt; C["重新标记（STW：修正并发期间变化）"]
-    C --&gt; D["并发清除"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>CMS 的问题：标记-清除产生碎片；并发阶段占 CPU；并发失败（Concurrent Mode Failure）时退化为 Serial Old 全停顿；浮动垃圾（标记期间新产生的垃圾留到下次）。</p>
-<h3 id="53-g1jdk-9">5.3 G1：JDK 9+ 默认</h3>
-<p><strong>G1（Garbage First）</strong> 把堆划分为多个大小相等的 <strong>Region</strong>（逻辑分代，物理不连续），可预测停顿：</p>
-<ul>
-<li>每个 Region 可以扮演 Eden/Survivor/Old/Humongous（大对象区）；</li>
-<li>维护各 Region 的回收价值，<strong>优先回收垃圾最多的 Region</strong>（Garbage First 的含义）；</li>
-<li>目标：<code>-XX:MaxGCPauseMillis</code> 指定的停顿时间内尽量多回收；</li>
-<li>触发 Mixed GC 的堆占用阈值 <code>-XX:InitiatingHeapOccupancyPercent</code>（IHOP）默认 45%；<code>-XX:G1HeapWastePercent</code> 默认 5%，可回收空间比例不足时提前结束 Mixed GC；</li>
-<li>采用记忆集维护跨 Region 引用，Young GC 用标记-复制，Mixed GC 处理老年代 Region；</li>
-<li>缺点：大对象（Humongous）处理不如连续堆友好，调参比 Parallel 复杂。</li>
-</ul>
-<h3 id="54-zgc">5.4 ZGC：超低停顿</h3>
-<p><strong>ZGC</strong>（JDK 11 实验、JDK 15 正式）目标是停顿不超过 10ms，甚至 1ms 级别，且<strong>停顿不随堆大小线性增长</strong>：</p>
-<ul>
-<li>基于<strong>着色指针（colored pointers）</strong>与<strong>读屏障</strong>实现并发转移；</li>
-<li>标记、转移都可以并发执行，几乎全程不 STW；</li>
-<li>适合超大堆（几十 GB 以上）、低延迟场景；</li>
-<li>支持堆上限：JDK 12 前 4TB、JDK 13 起 16TB；着色指针的 4 个状态位（Finalizable/Remapped/Marked0/Marked1）承载标记与重映射信息；</li>
-<li>JDK 21 加入<strong>分代 ZGC</strong>，进一步降低年轻代回收停顿。</li>
-</ul>
-<p><strong>self-healing（自愈）闭环</strong>：读屏障在访问到已被转移的对象时返回新地址并顺手修正旧地址（remap），让访问者参与转移收敛；代价是每次引用访问都要过读屏障（CPU 开销），且堆上限、JDK 版本间行为差异（11→13→15→21）都要说清楚。</p>
-<p><strong>Shenandoah</strong>（JEP 189 实验、JEP 379 JDK 15 正式）：与 ZGC 并列的超低停顿收集器，同样支持并发转移；实现路线不同（无着色指针，靠 Brooks 指针与读屏障），选型时与 ZGC 二选一即可。</p>
-<h3 id="55">5.5 收集器选型对比</h3>
-<table>
-<thead>
-<tr>
-<th>收集器</th>
-<th>停顿</th>
-<th>吞吐</th>
-<th>适用</th>
-</tr>
-</thead>
-<tbody>
 <tr>
 <td>Parallel</td>
-<td>较高</td>
-<td>最高</td>
-<td>JDK 8 默认，批处理、离线任务</td>
+<td>多线程停顿收集，吞吐优先</td>
+<td>可容忍阶段性停顿的批处理</td>
+<td>工作者竞争、长尾暂停</td>
 </tr>
 <tr>
-<td>CMS</td>
-<td>较低</td>
-<td>中</td>
-<td>已移除，仅历史</td>
+<td>ParNew 与 CMS</td>
+<td>历史组合，年轻代并行复制，老年代并发标记清除</td>
+<td>阅读旧 JDK 8 事故记录</td>
+<td>碎片与并发失败</td>
 </tr>
 <tr>
 <td>G1</td>
-<td>可预测</td>
-<td>中高</td>
-<td>JDK 9+ 默认，服务端通用</td>
+<td>Region 选区，并发标记，暂停中疏散</td>
+<td>兼顾尾延迟和吞吐的通用服务</td>
+<td>跨区扫描、复制与预留</td>
 </tr>
 <tr>
 <td>ZGC</td>
-<td>极低</td>
-<td>中</td>
-<td>超大堆 + 低延迟</td>
-</tr>
-<tr>
-<td>Shenandoah</td>
-<td>极低</td>
-<td>中</td>
-<td>JDK 15 正式（JEP 379），超低停顿的另一选择</td>
+<td>并发标记和迁移，屏障协助访问</td>
+<td>对长暂停特别敏感且有资源余量</td>
+<td>并发 CPU、分配等待</td>
 </tr>
 </tbody>
 </table>
-<p><strong>选型决策链</strong>：先定目标，再选候选，最后说代价，不要一上来背收集器名。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">吞吐优先（批处理/离线）      → Parallel（开销最小）
-延迟可预测（服务端通用）      → G1（JDK 9+ 默认）
-超低停顿 + 超大堆             → ZGC / Shenandoah（二选一）
+<p>先运行 <code>java -Xlog:gc -version</code> 查看实际选择。<a href="https://openjdk.org/jeps/248" target="_blank" rel="noopener noreferrer">JEP 248</a> 从 JDK 9 在服务器配置上将默认改为 G1，资源受限环境仍要核实。JDK 8 常见服务器配置使用 Parallel，不能从历史默认推出现有容器的选择。不同发行版对 Shenandoah 等收集器的支持也不同，比较前看目标发行包。</p>
+<p>老事故里出现 CMS 时，沿着初始标记暂停、并发标记、重新标记暂停、并发清除理解主流程。业务继续分配，清除还没交回足够空间就可能出现 concurrent mode failure，进入前台收集；即使总空闲尚可，也可能因连续块不足而分配困难。历史调参试图提前启动就是为并发过程留时间。CMS 在 9 废弃、14 移除，参见 <a href="https://openjdk.org/jeps/363" target="_blank" rel="noopener noreferrer">JEP 363</a>。不要在 17 的启动脚本里沿用 CMS 参数。</p>
+<section class="tl-lab" data-lab="vm-workers" id="lab-vm-workers" aria-labelledby="lab-vm-workers-title"><div class="tl-header"><strong id="lab-vm-workers-title">并行回收的关键路径</strong><button class="tl-reset" type="button" hidden aria-label="重置并行回收的关键路径">重置</button></div><div class="tl-hint">改变工作线程数，检查最长任务怎样限制加速比。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="72-g1">7.2 G1 在哪一刻搬对象</h3>
+<p>设一块教学用堆分成 12 个等大 Region，E 是 Eden，S 是 Survivor，O 是老区，点为空闲。E、S、O 是角色，地址不必各自连续。一次年轻代收集把年轻区纳入 Collection Set，简称 CSet。若本轮还选择了部分老区，就进入 Mixed 的情形。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">收集前      E E O1 . S O2 E . O3 . . .
+混合候选    * *    . * *  * .    . . .
 </code></pre></div>
-<ul>
-<li>G1 的代价：Region 元数据、卡表/记忆集带来 <strong>5%~20% 额外内存</strong>，并发标记还占 CPU；小堆（如 4GB 以下）上这些开销占比高，用 Parallel 更划算；</li>
-<li>ZGC 的代价：读屏障影响每次引用访问、堆上限 16TB、JDK 版本间行为有差异（JDK 21 分代 ZGC）；</li>
-<li>面试答法四步：<strong>目标 → 候选 → 代价 → 验证</strong>（如“我要延迟可预测，选 G1；它多占 5~20% 内存，先看堆是否够，再压测对比 YGCT/FGC”）。</li>
-</ul>
-<h3 id="56">5.6 面试追问</h3>
-<ul>
-<li>问：JDK 8 和 JDK 17 默认收集器？</li>
-<li>答：JDK 8 默认 <strong>Parallel Scavenge（新生代）+ Parallel Old（老年代）</strong>——纯吞吐优先的多线程收集器，GC 期间全程 STW，适合批处理、后台计算这类“不在乎单次停顿、只求总吞吐”的场景。JDK 9 起默认 <strong>G1</strong>——面向服务端、可预测停顿的收集器，把堆划分为等大的 Region，优先回收垃圾最多的区域，目标是“在 MaxGCPauseMillis 时间内尽量多回收”。演进逻辑：Parallel（吞吐）→ CMS（低延迟先行者，但有碎片和并发失败问题，JDK 14 移除）→ G1（区域化 + 停顿可控）→ ZGC/Shenandoah（亚毫秒级停顿）。选型速记：JDK 8 老项目想降低停顿可显式切 CMS/G1；JDK 17 新项目默认 G1 即可覆盖绝大多数场景；超大堆（几十 GB）+ 极低延迟要求再上 ZGC。</li>
-<li>问：G1 和 CMS 的区别？</li>
-<li>答：六个维度：① 内存布局——CMS 仍是传统的连续分代（新生代+老年代），G1 把堆切成 2048 个左右等大 Region（1~32MB），每个 Region 可动态扮演 Eden/Survivor/老年代；② 算法——CMS 用标记-清除（碎片累积，最终靠 Full GC 整理，停顿不可控），G1 整体是标记-整理、Region 间是复制（无碎片）；③ 停顿——CMS 尽力而为不可控，G1 可以设 -XX:MaxGCPauseMillis 目标并按“回收价值”挑选 Region 集合来兑现；④ 并发失败——CMS 有“并发模式失败”风险（老年代预留空间不够，退化为 Serial Full GC），G1 有 to-space exhausted 类似问题但概率低；⑤ 内存开销——G1 的 Remembered Set 占堆 10%~20%，小堆场景反而是负担；⑥ 生命周期——CMS JDK 9 废弃、14 移除，G1 是官方推荐的继任者。选型：中小堆（&lt;8G）CMS 尚可，大堆 + 可控停顿选 G1。</li>
-<li>问：G1 为什么叫 Garbage First？</li>
-<li>答：名字就是它的核心策略。G1 把堆切成几百到几千个等大的 Region，每次 GC 时它<strong>统计每个 Region 里“垃圾占该 Region 的比例”和回收它需要的时间</strong>，然后优先挑“垃圾最多（回收价值最高）”的 Region 组成一个回收集合（CSet）——用有限的时间预算（如 MaxGCPauseMillis=200ms），回收最多的空间。这是“停顿可控”的实现原理：时间是预算，Region 是可选单元，挑多少个由预算决定。对比传统收集器的“必须整代回收”，G1 实现了<strong>局部回收</strong>：堆里哪个区域最脏先扫哪个，垃圾占比低的区域晚点再说。由此 G1 才能承诺“停顿不超过 N 毫秒”——代价是要维护每个 Region 的记忆集与统计信息（内存开销 10%~20%）。</li>
-<li>问：ZGC 为什么停顿低？</li>
-<li>答：ZGC（JDK 11 实验、15 生产、21 支持任意堆大小）把停顿压到<strong>亚毫秒级</strong>且与堆大小无关（TB 级堆也一样），靠两件武器：① <strong>着色指针（Colored Pointers）</strong>——64 位指针中拿出几个 bit 存 GC 状态（标记、重映射信息），对象引用本身就携带 GC 元数据，让“对象搬没搬家、搬到了哪”这类信息直接记在指针上；② <strong>读屏障（Load Barrier）</strong>——用户线程每次从堆里读一个引用时执行一小段检查，如果指向的对象正被 GC 移动，就地完成指针修正再继续——把“整理内存”这件本来需要 STW 的大事，化整为零地分摊到每次读操作里。效果：标记、转移全部与用户线程并发，只有极短的根扫描 STW。适用场景：超大堆（几十 GB~TB）+ 对延迟极度敏感的服务（交易、实时风控）；代价：吞吐比 G1 略低（读屏障开销）+ 更高的内存占用。版本演进：JDK 21 的分代 ZGC 进一步提升吞吐，生产建议直接用分代 ZGC。</li>
-<li>问：Full GC 频繁一般是什么原因？</li>
-<li>答：Full GC 是“整个堆的大扫除”，停顿最长，频繁出现一定要排查。常见原因按概率排：① <strong>内存泄漏</strong>——对象只进不出，老年代使用量呈爬坡曲线，每次 Full GC 后的“谷底”一次比一次高（这是泄漏的标志性曲线）；② <strong>晋升过快</strong>——Survivor 太小/动态年龄判定导致年轻代对象大批提前晋升，老年代被快速填满（GC 日志看晋升总量）；③ <strong>大对象直接进老年代</strong>——一次分配几十 MB 的数组/集合（常见于一次性查询全表、未分页的报表），反复分配直接塞满老年代；④ <strong>元空间/直接内存不足连带触发</strong>；⑤ <strong>显式 System.gc()</strong>——代码或 RMI 等框架调用（可用 -XX:+DisableExplicitGC 屏蔽，但需确认无依赖）。排查入口：GC 日志（-Xlog:gc*）+ 老年代使用曲线 + jmap -histo 看对象分布，先定位“什么东西占着老年代”，再判断是泄漏还是配置问题。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#51">5.1 新生代收集器</a></li><li class="lv3"><a href="#52">5.2 老年代收集器</a></li><li class="lv3"><a href="#53-g1jdk-9">5.3 G1：JDK 9+ 默认</a></li><li class="lv3"><a href="#54-zgc">5.4 ZGC：超低停顿</a></li><li class="lv3"><a href="#55">5.5 收集器选型对比</a></li><li class="lv3"><a href="#56">5.6 面试追问</a></li></ul></div></aside></div>'
+<p>这里 O2 的大部分对象已死，O1 和 O3 仍很满。复制出 O2 的少数活对象就能收回较多空间，因此值得选。若 O2 的外来引用特别多，扫描成本可能抵消好处。实际策略会根据历史成本、存活估计、候选条件和暂停目标综合决定。所谓 Garbage First 是在约束下争取回收收益，绝非每轮按垃圾字节数从大到小扫完整堆。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    Y["普通 Young"] --&gt; S["Concurrent Start 暂停"]
+    S --&gt; M["并发标记"]
+    M --&gt; R["Remark 暂停"]
+    R --&gt; C["清理及 Cleanup 暂停"]
+    C --&gt;|候选足够| P["Prepare Mixed"]
+    P --&gt; X["Mixed 暂停"]
+    X --&gt;|仍有收益| X
+    X --&gt; Y
+    C --&gt;|收益不足| Y</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>读图要留意两条并行的时间线。应用持续消耗 Eden，标记周期进行中仍可有年轻代暂停。另一条时间线估算老区存活度。达到启动条件时，一次 Young 暂停顺带完成并发周期启动工作。根区域扫描等工作与后续年轻代回收存在先后约束。并发标记追踪对象图；Remark 暂停完成剩余标记和引用处理等；清理阶段有并发工作和短暂停顿，决定是否值得进入空间回收阶段。部分完全空的区域可较早释放，无需等到每个老区都参加 Mixed。</p>
+<p>Mixed 的含义是同一次疏散同时覆盖年轻区和一部分老区。它不是整堆 Full GC。每次选区后，在暂停窗口里找根、合并待扫描的堆入口、扫描引用、复制幸存对象、修正引用、处理收尾。G1 并发标记并不意味着普通对象的疏散也和应用并发。对照 <a href="https://docs.oracle.com/en/java/javase/17/gctuning/garbage-first-g1-garbage-collector1.html" target="_blank" rel="noopener noreferrer">Oracle 17 G1 工作周期</a>。</p>
+<section class="tl-lab" data-lab="vm-regions" id="lab-vm-regions" aria-labelledby="lab-vm-regions-title"><div class="tl-header"><strong id="lab-vm-regions-title">给混合回收挑选老年代分区</strong><button class="tl-reset" type="button" hidden aria-label="重置给混合回收挑选老年代分区">重置</button></div><div class="tl-hint">调整停顿目标和复制余量，比较按垃圾量与回收效率选择的结果。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_1">先在区内划线，再给老区估价</h4>
+<p>并发标记回答的是某次快照的问题。设 O2 大小 1 MiB，以 KiB 为单位，标记开始时 top 在 768，记录当时的分配边界 TAMS（top at mark start）。结束核算时 top 已经推进到 896。为了单独讨论边界，假定这是本轮角色始终未变的普通老区，区内顺序追加，无重新分配、疏散失败或特殊大对象。把它画成三段。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">0                   768         896       1024 KiB
+| 快照前已分配部分    | 新追加部分 | 未用尾部 |
+                      ↑           ↑
+                   起始边界      当前 top
+</code></pre></div>
+<p>在左段从位图与对象大小累计出标记存活 288 KiB。右侧追加的 128 KiB 按这条模型路径隐式计活，得到保守存活估计 416 KiB。若只数标记位对应的 288，会错误地把 128 KiB 新对象当成垃圾。若数位图中置位的个数再乘平均对象大小，又会引入大小分布误差。一个置位起点可能属于一张小票，也可能属于它的大数组。</p>
+<p>继续把两个经常都叫“收益”的数分开。已分配部分中估计可回收的垃圾是 <code>896 − 416 = 480 KiB</code>。若最终恰好搬走 416，整区释放扣掉副本后能提供的区域容量是 <code>1024 − 416 = 608 KiB</code>。两者相差的 128 原本就在尾部，能否在不疏散时直接利用取决于分配器。这部分不能再算作刚刚死亡的对象。如果并发期间有 96 KiB 快照对象失去最后一条边，估计还可能偏保守。不能从标记统计精确复原暂停时每一个真实引用。</p>
+<p>在 <a href="https://github.com/openjdk/jdk/blob/jdk-17%2B35/src/hotspot/share/gc/g1/heapRegion.hpp" target="_blank" rel="noopener noreferrer">HotSpot 17 的 HeapRegion 定义</a> 中查 <code>top_at_mark_start</code>、<code>marked_bytes</code>、<code>live_bytes</code>，先区分上一轮可用结果与本轮正在形成的结果。再查 <a href="https://github.com/openjdk/jdk/blob/jdk-17%2B35/src/hotspot/share/gc/g1/g1ConcurrentMark.cpp" target="_blank" rel="noopener noreferrer">并发标记的区统计</a>。实现中会交换标记信息，区也可能在周期中被回收或改变角色。这里冻结一个区，是为了说明边界的作用。</p>
+<h4 id="_2">把一个并发周期排成两列</h4>
+<p>假设开始时一个根指向幸存区中的票 S，S 指向老区 O2 的对象 P。年轻代随时可能再次收集，若还没沿 S 找到 P 就重用 S 的区，单靠并发线程之后按原地址追踪已经来不及。这是理解根区域扫描约束的切入点。下图只放发生先后，不用线段长度表示耗时。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant Y as 疏散工作
+    participant M as 并发标记
+    participant A as 应用
+    Y-&gt;&gt;M: 启动周期，留下幸存区入口
+    M-&gt;&gt;M: 扫根区域，发现老区引用
+    A-&gt;&gt;A: 创建下一批票
+    M--&gt;&gt;Y: 根区域扫描完成
+    Y-&gt;&gt;Y: 可以进行下一轮年轻代疏散
+    M-&gt;&gt;M: 在周期内继续追踪老区
+    A-&gt;&gt;M: 覆盖旧边时留下快照工作
+    M-&gt;&gt;M: 在 Remark 完成剩余追踪</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>如果下一次年轻代收集很早就有需求，根区域扫描需要先完成。约束只到这一步，后面的大部分标记可以跨越多次年轻代收集。图中应用和并发线程的若干行可交错，遇到暂停时应用不继续写。用 <a href="https://docs.oracle.com/en/java/javase/17/gctuning/garbage-first-g1-garbage-collector1.html" target="_blank" rel="noopener noreferrer">Oracle 对 G1 标记各阶段的描述</a> 核对。看到一次 Concurrent Start，接着好几次 Normal，最后才出现 Remark，不意味着每一个 Normal 都重启了一轮全新标记。</p>
+<p>现在再问为何有时 Remark 后根本没有 Mixed。若候选区除全空可直接归还者以外大多很满，为少数空洞去复制大量存活对象，代价可能超过收益。即使进入 Mixed，仍要从当前入口重新找到需要疏散和改写的引用。位图提供的是对象存活估计，无法告诉收集器应用的哪个数组槽里还留着旧地址。这里恰好需要第 6 章的入边索引。</p>
+<h3 id="73">7.3 从阶段名倒推工程问题</h3>
+<p>打开 <code>-Xlog:gc+phases=debug</code>。版本不同会调整名称，先把大阶段和子项的包含关系画好。下面按 17 常见输出解释。</p>
+<table>
+<thead>
+<tr>
+<th>阶段或子项</th>
+<th>主要工作</th>
+<th>报价服务中优先核对</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pre Evacuate Collection Set</td>
+<td>准备本次疏散</td>
+<td>选区规模、准备成本</td>
+</tr>
+<tr>
+<td>Merge Heap Roots</td>
+<td>整合待扫描的堆入口</td>
+<td>脏卡积压、记忆集规模</td>
+</tr>
+<tr>
+<td>Ext Root Scanning</td>
+<td>从堆外部入口找引用</td>
+<td>活动线程及根的规模</td>
+</tr>
+<tr>
+<td>Scan Heap Roots</td>
+<td>扫描卡片等堆中入口</td>
+<td>长寿命数组跨区更新</td>
+</tr>
+<tr>
+<td>Object Copy</td>
+<td>复制幸存对象并处理相关引用</td>
+<td>在途明细、晋升与有效带宽</td>
+</tr>
+<tr>
+<td>Post Evacuate Collection Set</td>
+<td>引用处理、释放区域及其他收尾</td>
+<td>引用对象数量、疏散失败</td>
+</tr>
+</tbody>
+</table>
+<p>父阶段包含子项。多个 worker 的 Sum 是各线程用时累加，不能把它当成墙钟暂停。设四个线程的某项分别用了 2、2、2、9 ms，Sum 为 15 ms，平均 3.75 ms；等待最慢工作者就可能要接近 9 ms。若 Max 远高于 Avg，考虑负载倾斜、调度和 CPU 限额，继续看其他阶段及系统指标。不能仅凭一项最大值就定性。</p>
+<p>读 <a href="https://github.com/openjdk/jdk/blob/jdk-17%2B35/src/hotspot/share/gc/g1/g1CollectedHeap.cpp" target="_blank" rel="noopener noreferrer">G1 的暂停执行代码</a> 时先找 <code>do_collection_pause_at_safepoint</code>，再沿 <code>evacuate_initial_collection_set</code> 找根扫描和疏散。接着打开 <a href="https://github.com/openjdk/jdk/blob/jdk-17%2B35/src/hotspot/share/gc/g1/g1Policy.cpp" target="_blank" rel="noopener noreferrer">g1Policy.cpp</a> 搜 <code>predict</code>，区分“如何估价”和“如何执行”。把方法职责写在日志边上，比背十几个选项有效。</p>
+<p><strong>一次预算练习。</strong> 假设历史样本估计某次暂停基础成本 6 ms，年轻区还需 12 ms，目标 30 ms。三个可选老区的预计花费为 4、7、8 ms，净回收 6、7、5 MiB。按收益/时间排序，前两个合计 11 ms，预估总计 29 ms，能收回 13 MiB。若本轮年轻对象突然大量存活，年轻部分实际花 25 ms，光基础加年轻就超标。这是教学估算，真实策略还有最小进度等约束。<code>-XX:MaxGCPauseMillis</code> 是软目标，目标更紧可能令年轻区更小、暂停更频繁。</p>
+<h3 id="74">7.4 三种“空间不够”不能混着治</h3>
+<p><strong>找不到连续区。</strong> G1 对达到半个 Region 量级的大对象使用 Humongous 路径。精确边界要看版本源码，HotSpot 17 的 <code>is_humongous</code> 对按 HeapWord 计的对象大小使用严格大于阈值判断，见 <a href="https://github.com/openjdk/jdk/blob/jdk-17%2B35/src/hotspot/share/gc/g1/g1CollectedHeap.hpp" target="_blank" rel="noopener noreferrer">g1CollectedHeap.hpp</a>。计算包含对象头和对齐。Region 为 1 MiB 时，<code>byte[524288]</code> 加头已超过半区。一个总长 2.1 MiB 的对象需要三个连续区，最后一段尾部通常不能分给普通对象。四个分散的空闲区也未必能满足它。部分大对象能被较早回收，不能认为都必须等 Full GC。</p>
+<p><strong>疏散落点不足。</strong> 复制要先得到目标空间才有机会释放来源。<code>To-space exhausted</code> 表示疏散中可用目标空间吃紧，部分对象可能留在原地，需要额外修复工作。此时要一起检查堆余量、突然升高的幸存率和晋升，以及是否有大数组争用空区。疏散失败不必然在同一条日志后立刻出现 Full GC。</p>
+<p><strong>回收速度落后。</strong> 设老区净消耗 80 MiB/s，从启动标记到有足够空间返回需要 3 s，中间就要约 240 MiB，尚未计尖峰和疏散预留。若启动时实际可支配的余量仅 150 MiB，单纯调低暂停目标救不了这笔账。G1 的自适应 IHOP 会根据历史分配和周期耗时等调整启动时机。<code>InitiatingHeapOccupancyPercent</code> 在启用自适应时有初始引导作用，不能当成全过程固定的堆使用率开关。参阅 <a href="https://docs.oracle.com/en/java/javase/17/gctuning/garbage-first-garbage-collector-tuning.html" target="_blank" rel="noopener noreferrer">G1 调优指南</a>。</p>
+<h4 id="_3">同样空出三个区，为什么一个方案能搬另一个不能</h4>
+<p>给一次 Mixed 配三个全空目标区，每区 1024 KiB，没有其他可接纳副本的位置。年轻幸存者要留在 Survivor 的有 900 KiB，晋升的有 800 KiB，候选老区甲、乙分别估计要搬 416、640 KiB。暂不计并行分配尾部，并假定对象足够小能按总量装箱，同角色可以共享目标。来源区在成功前都不算落点。</p>
+<table>
+<thead>
+<tr>
+<th>选择</th>
+<th style="text-align: right;">Survivor 需求</th>
+<th style="text-align: right;">Old 需求</th>
+<th style="text-align: right;">分别向上取整所需区数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>只收年轻区</td>
+<td style="text-align: right;">900</td>
+<td style="text-align: right;">800</td>
+<td style="text-align: right;">1 + 1</td>
+</tr>
+<tr>
+<td>再加甲</td>
+<td style="text-align: right;">900</td>
+<td style="text-align: right;">1216</td>
+<td style="text-align: right;">1 + 2</td>
+</tr>
+<tr>
+<td>再加甲、乙</td>
+<td style="text-align: right;">900</td>
+<td style="text-align: right;">1856</td>
+<td style="text-align: right;">1 + 2</td>
+</tr>
+</tbody>
+</table>
+<p>最后一行看似正好，老区余 192，幸存区余 124。现在有 220 KiB 原预计死亡的对象需要直接晋升。总需求 <code>900 + 2076 = 2976 KiB</code> 仍小于 3072，Old 却要第三个区。把剩余 124 KiB 当成通用现金会错误地通过这张预算单。若撤下乙，Old 降到 1436，能放进两个区。若额外存活的 220 全部要进 Survivor，则 Survivor 变成 1120，Old 仍为 1856，同样需要四区。真实策略还有幸存失败后转入老区等选择，后一种情况若允许把溢出的 96 移到 Old，理论上又能放下。首先说清允许怎样改变去向，才能判断容量是否足够。</p>
+<p>再给第二个方案加一道对象不可拆分的限制。两个老目标各剩 300 KiB 时来了一个普通的 400 KiB 对象，合计仍余 600，单个目标却放不下。小对象近似在这里失效。若对象为 600 KiB，按本例区大小又要转入大对象问题，不能继续使用同一个装箱规则。实际收集器会尝试其他分配路径、处理失败对象和自适应调整，表中没有复刻其决策器。对照 <a href="https://github.com/openjdk/jdk/blob/jdk-17%2B35/src/hotspot/share/gc/g1/g1ParScanThreadState.cpp" target="_blank" rel="noopener noreferrer">G1ParScanThreadState 的复制和失败处理</a> 找 <code>copy_to_survivor_space</code> 与 <code>handle_evacuation_failure_par</code>。重点读失败后怎样防止别的工作者把同一旧对象误当成未处理对象。</p>
+<h4 id="_4">只差一个字节的边界实验</h4>
+<p>用固定的 1 MiB 区验证“半区”到底是按负载还是按整个对象算。传统 16 字节数组基址、8 字节对齐下，负载 524272 加头恰好 524288。再加一个字节则向上对齐到 524296。HotSpot 17 这条严格大于的判断应区分这两批数组。不要靠一次小分配是否引起 GC 来判定，在数组仍被引用时制造足够的普通分配以输出区域统计。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Boundary</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">byte</span><span class="o">[][]</span><span class="w"> </span><span class="n">keep</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">byte</span><span class="o">[</span><span class="mi">8</span><span class="o">][]</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">volatile</span><span class="w"> </span><span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="n">last</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Integer</span><span class="p">.</span><span class="na">parseInt</span><span class="p">(</span><span class="n">args</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">);</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">keep</span><span class="p">.</span><span class="na">length</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">keep</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">byte</span><span class="o">[</span><span class="n">n</span><span class="o">]</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">4096</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">byte</span><span class="o">[</span><span class="mi">16384</span><span class="o">]</span><span class="p">;</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">keep</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; x &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">keep</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">.</span><span class="na">length</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="codehilite" data-lang="powershell"><pre><code class="language-powershell"><span class="n">javac</span> <span class="p">-</span><span class="n">-release</span> <span class="n">17</span> <span class="n">-g</span> <span class="n">Boundary</span><span class="p">.</span><span class="n">java</span>
+<span class="k">foreach</span> <span class="p">(</span><span class="nv">$n</span> <span class="k">in</span> <span class="n">524272</span><span class="p">,</span><span class="n">524273</span><span class="p">,</span><span class="n">1048576</span><span class="p">)</span> <span class="p">{</span>
+    <span class="n">java</span> <span class="n">-Xms32m</span> <span class="n">-Xmx32m</span> <span class="n">-XX</span><span class="p">:+</span><span class="n">UseG1GC</span> <span class="n">-XX</span><span class="p">:</span><span class="n">G1HeapRegionSize</span><span class="p">=</span><span class="n">1m</span> <span class="s2">&quot;-Xlog:gc+heap=info,gc+init=info:file=b-$n.log&quot;</span> <span class="n">Boundary</span> <span class="nv">$n</span>
+    <span class="nb">Select-String</span> <span class="n">-Path</span> <span class="s2">&quot;b-$n.log&quot;</span> <span class="n">-Pattern</span> <span class="s1">&#39;Heap Region Size|Humongous regions&#39;</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">-Last</span> <span class="n">4</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>三批业务数组对大对象区的预期贡献依次为 0、8、16 个区。最后一批负载刚好一整区，加头后每个数组多要一个区，八个数组末尾浪费合计 <code>8 × (1048576 − 16)</code> 字节。对照多轮中数组全部创建后的稳定行，启动时还没填满 keep 的行会偏小，运行环境的其他大对象也可能抬高基线。若第一、二批没有分开，先用第 4 章 agent 测两个数组的浅大小，再核对实际区大小、对象头和当前 JDK 源码的判定。<code>--release 17</code> 不会锁定这些参数。</p>
+<p>反问一句，第一批没有大对象区就一定更省吗？第一批对象需要普通分配空间，幸存时还可能在疏散中占用落点，两个恰好半区的对象也不保证总被紧密排到同一区。第二批有明显尾部浪费，却有不同的分配和回收路径。这个实验能判别边界和区需求，选择业务分片长度还需要测复制、峰值并存和编码次数。</p>
+<h3 id="75-zgc">7.5 ZGC 怎样允许一边读一边搬</h3>
+<p>想象线程取到旧票地址 p，GC 已经决定迁移这张票。若任由应用向旧位置写入，另一线程却读新位置，就会产生两份不一致的状态。ZGC 把一部分判断放到引用访问路径上。带有元信息的引用可让屏障快速判断当前阶段能否直接使用；需要协助时走慢路径，查找转发信息或参与迁移，返回可用引用，并在适当时修复原引用槽。下面是概念图，各版本的编码和屏障职责不同。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    %% narrow: TD
+    A["加载引用"] --&gt; B{"可直接用"}
+    B --&gt;|是| C["访问对象"]
+    B --&gt;|否| D["查转发或协助迁移"]
+    D --&gt; E["取得有效引用"]
+    E --&gt; C
+    E -.-&gt; F["按需修复槽位"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>以非分代 ZGC 的典型周期理解日志。Pause Mark Start 切换到标记阶段，并发追踪大部分对象；Pause Mark End 尝试完成标记，必要时继续并发工作；并发选择迁移集合，Pause Relocate Start 切换迁移状态，随后进行并发迁移。不要将整条 Garbage Collection 周期的时间当成应用全程停止的时间。同步边界、线程到达安全点和系统调度仍有成本。</p>
+<p>分代 ZGC 利用年轻对象死亡率高的现象。它需要发现老到新的边，在写引用时借助存储屏障维护记忆信息，并承担并发标记相关工作；读屏障主要处理访问对象时的地址有效性。不要把 G1 的卡表实现逐行套到分代 ZGC，也不要拿某一版着色指针的位分配当作规范。设计动机及屏障分工见 <a href="https://openjdk.org/jeps/439" target="_blank" rel="noopener noreferrer">JEP 439</a>。</p>
+<table>
+<thead>
+<tr>
+<th>运行版本</th>
+<th>实验选择</th>
+<th>阅读旧文章时要改的地方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11 至 14</td>
+<td>实验阶段，依平台和构建确认支持</td>
+<td>旧文可能需要解锁实验选项</td>
+</tr>
+<tr>
+<td>15 至 20</td>
+<td><code>-XX:+UseZGC</code> 为非分代</td>
+<td><a href="https://openjdk.org/jeps/377" target="_blank" rel="noopener noreferrer">JEP 377</a> 转正</td>
+</tr>
+<tr>
+<td>21、22</td>
+<td>分代需另加 <code>-XX:+ZGenerational</code></td>
+<td>只开 ZGC 仍走非分代</td>
+</tr>
+<tr>
+<td>23</td>
+<td>只开 ZGC 默认分代</td>
+<td><a href="https://openjdk.org/jeps/474" target="_blank" rel="noopener noreferrer">JEP 474</a> 切换默认模式</td>
+</tr>
+<tr>
+<td>24 起</td>
+<td><code>-XX:+UseZGC</code></td>
+<td><a href="https://openjdk.org/jeps/490" target="_blank" rel="noopener noreferrer">JEP 490</a> 移除非分代模式，去掉旧模式开关</td>
+</tr>
+</tbody>
+</table>
+<p>最后两行说的是<strong>选择 ZGC 后</strong>的行为。即使各段 Pause 都很短，若并发回收还没腾出空间，申请内存的线程也可能发生 Allocation Stall。若 CPU 已被配额卡满，屏障与并发线程还会和业务抢时间。低暂停设计不能给每个请求承诺一个固定时限。</p>
+<section class="tl-lab" data-lab="vm-relocate" id="lab-vm-relocate" aria-labelledby="lab-vm-relocate-title"><div class="tl-header"><strong id="lab-vm-relocate-title">读屏障如何修复旧地址</strong><button class="tl-reset" type="button" hidden aria-label="重置读屏障如何修复旧地址">重置</button></div><div class="tl-hint">搬迁对象后反复读取两个引用槽，观察慢路径次数。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="76">7.6 选型答辩</h3>
+<p><strong>题目。</strong> 相同堆上，G1 的暂停最长 28 ms，ZGC 最长 1 ms。能否建议所有实例切换？这些数字仅是题设。</p>
+<p><strong>解答。</strong> 先补齐在同一到达速率、请求大小、预热和 CPU 配额下的完成吞吐、超时率、端到端 P99/P999、分配等待、RSS 与 CPU。若 G1 的 28 ms 很少落在慢请求上，瓶颈可能是审计队列；若 ZGC 把暂停压低却让处理能力低于到达速率，排队会不断加长。小堆短任务可把 Serial 或 Parallel 也列入基线。只有在延迟目标得到改善、吞吐与资源预算都能满足、长时间测试没有失速时才逐步放量。第 10 章给出同一程序切换收集器的命令。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#71">7.1 先画执行时间，再记名字</a></li><li class="lv3"><a href="#72-g1">7.2 G1 在哪一刻搬对象</a></li><li class="lv3"><a href="#73">7.3 从阶段名倒推工程问题</a></li><li class="lv3"><a href="#74">7.4 三种“空间不够”不能混着治</a></li><li class="lv3"><a href="#75-zgc">7.5 ZGC 怎样允许一边读一边搬</a></li><li class="lv3"><a href="#76">7.6 选型答辩</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="jvm:07",moduleId="jvm";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -278,7 +383,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -472,4 +577,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script src="../assets/library-mermaid.js?v=20261010-compact-flowcharts"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

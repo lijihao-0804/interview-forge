@@ -1,0 +1,617 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>MVCC 原理 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/my-snapshot.css?v=33d30a664f"><script defer src="../../assets/transformer-labs/my-snapshot.js?v=34e25e2b2b"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：MySQL 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">架构与存储引擎</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">索引与 B+ 树</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">事务与 ACID</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">并发问题与隔离级别</span></a><a class="shelf-topic-link current" href="chapter-07.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">MVCC 原理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">锁机制</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">日志体系：binlog、redo log、undo log</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">SQL 优化</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">分库分表</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="mysql:07"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">MySQL：从一条 SQL 到 InnoDB 事务与故障恢复</a><span aria-hidden="true">›</span><span aria-current="page">MVCC 原理</span></nav><div class="module-meta">数据存储 · 第 7 / 12 章 · <span class="muted">更新于 2026-12-22</span></div><h1>MVCC 原理</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-my-view">ReadView可见性裁判</a><a href="#lab-my-chain">回滚指针要追几跳</a></nav><h3 id="71-2-1">7.1 两个顾客怎么同时读到 2 和 1</h3>
+<p>第 6 章 B 提交后，主键 10 的当前记录里只需要保存一份最新库存。早先建立快照的 A 却还能读到 2。直觉上可以在 A 开始时拷贝全库，但即使 A 只查一个 SKU，这种做法也要复制全部历史订单。InnoDB 把问题倒过来：读者记下一个很小的判断依据，写者保存足以恢复旧状态的修改历史。读到一行时才决定沿历史退多远。这就是多版本并发控制（MVCC）在这里解决的问题。</p>
+<p>聚簇记录中有几个对应用隐藏的字段。<code>DB_TRX_ID</code> 占 6 字节，标记最近插入或更新该记录的事务。<code>DB_ROLL_PTR</code> 占 7 字节，指向相应回滚信息。只有需要引擎生成隐藏聚簇键时才要用 6 字节 <code>DB_ROW_ID</code> 充当行标识。我们的两张表都有显式主键。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-multi-versioning.html" target="_blank" rel="noopener noreferrer">InnoDB 多版本实现</a></p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    %% narrow: TD
+    R[当前余量0] --&gt;|回滚指针| U[撤销第二次扣减]
+    U --&gt; B[重建余量1]
+    B --&gt; V[撤销第一次扣减]
+    V --&gt; C[重建余量2]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>图中的“余量 1”可以是读者利用 undo 临时重建出的记录。真实 undo 不必每次保存一整行副本，它保存还原所需信息，包括继续追溯所需的旧系统字段。更新会改变当前记录，把恢复旧版本所需的信息写进 undo。把图理解成一串逻辑版本比较方便，别推导出“数据页上的旧记录从来不被改写”。</p>
+<p>还有两个边界。新插入行对旧视图不可见且没有更早的行，追到头就是不存在。删除通常先打删除标记，若删除对当前视图可见，应返回不存在，不能继续捞出更早的活行。若删除不可见，才需要沿历史重建删除之前的内容。</p>
+<h3 id="72">7.2 只存一个最大的已提交编号为什么会错</h3>
+<p>事务编号标识写入者。事务可以开始很早，先做普通读，到后来才获得读写事务 ID。只读事务甚至可以一直没有常规读写 ID。编号的大小不能代表提交顺序。</p>
+<p>设 101 改了鼠标后等很久，102 改键盘很快就提交。此时若只记“最大已提交为 102”，就会把 101 尚未提交的鼠标也读出来。若只允许读取 101 以前的版本，又会错过已经提交的 102。必须在一个区间内记住尚未完成的写事务，才能识别这种空洞。</p>
+<p>下面按 MySQL 8.0 的 <a href="https://dev.mysql.com/doc/dev/mysql-server/8.0.45/classReadView.html" target="_blank" rel="noopener noreferrer">ReadView 类定义</a> 给字段换上容易推理的名字。上下界的英文名字很容易记反，先用数轴想。</p>
+<table>
+<thead>
+<tr>
+<th>教学记号</th>
+<th>源码字段</th>
+<th>创建视图时的含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>self</td>
+<td>m_creator_trx_id</td>
+<td>创建者自己的读写事务 ID，尚未获分配时可为 0</td>
+</tr>
+<tr>
+<td>active</td>
+<td>m_ids</td>
+<td>视图记录的其他活跃读写事务 ID 集合</td>
+</tr>
+<tr>
+<td>L</td>
+<td>m_up_limit_id</td>
+<td>小于它的版本号通过可见性检查</td>
+</tr>
+<tr>
+<td>H</td>
+<td>m_low_limit_id</td>
+<td>从它开始的其他新事务版本不可见</td>
+</tr>
+</tbody>
+</table>
+<p>简化模型中 H 取创建时下一可分配 ID 的边界，L 取 active 的最小值，集合为空则取 H。这里讨论普通用户表的版本判定，省略内部事务与分配间隔。H 不能靠“当前活跃最大号加一”算出。例如 101 仍活跃，102 至 150 都已提交，151 尚未分配，此时 H 可以是 151，绝不能用 102。用于清理历史的事务序列边界也不要混作行可见性边界。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">visible(writer, view):
+    if writer == view.self: return true
+    if writer &lt; view.L:     return true
+    if writer &gt;= view.H:    return false
+    return writer not in view.active
+
+read(current, view):
+    while current exists:
+        if visible(current.writer, view):
+            if current.deleted: return ABSENT
+            return current
+        current = rebuild_previous(current)
+    return ABSENT
+</code></pre></div>
+<p>这是逻辑伪代码。先单独判断自己的写入很重要。先读后写的事务可能在创建视图之后才分到 ID，这个编号甚至能达到原来的 H，自己仍要读到自己的修改。落在中间区间也只检查<strong>视图创建时</strong>的集合。若每次回到实时事务表里查 101 是否已经提交，RR 的旧快照就会偷偷改变。</p>
+<section class="tl-lab" data-lab="my-view" id="lab-my-view" aria-labelledby="lab-my-view-title"><div class="tl-header"><strong id="lab-my-view-title">ReadView可见性裁判</strong><button class="tl-reset" type="button" hidden aria-label="重置ReadView可见性裁判">重置</button></div><div class="tl-hint">移动版本事务号，依次测试活跃集合中的洞、自己和未来事务。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="73">7.3 把第七页演示里的编号排成合法时间线</h3>
+<p>下面数字是教学编号，和订单 id、会话连接号、库存 ver 分属四种不同标识。为了让较小的事务编号写出较新的键盘版本，需要明确它先在哪里获得了编号。假定期间没有其他编号消耗。</p>
+<table>
+<thead>
+<tr>
+<th>顺序</th>
+<th>动作</th>
+<th>键盘行的最新写入者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>T0 以 100 写入 v1 并提交</td>
+<td>100</td>
+</tr>
+<tr>
+<td>2</td>
+<td>T1 先改鼠标，拿到 101，未结束</td>
+<td>100</td>
+</tr>
+<tr>
+<td>3</td>
+<td>T2 得到 102，改键盘为 v2 并提交</td>
+<td>102</td>
+</tr>
+<tr>
+<td>4</td>
+<td>T1 此时才改键盘为 v3，仍未提交</td>
+<td>101</td>
+</tr>
+<tr>
+<td>5</td>
+<td>T3 先改支架取得 103，然后首次普通读键盘</td>
+<td>101</td>
+</tr>
+</tbody>
+</table>
+<p>T3 先写支架用的是按主键 UPDATE，之前没有建立一致性读视图。第 5 步做普通读时，系统中活跃的读写事务是 101、103，创建者是 103。演示用 <code>[101,103]</code> 表示含自己的活跃名单，并先特判自己。按源码的普通读视图来算，<strong>去掉创建者后的 m_ids 为 [101]，self=103，L=101，H=104</strong>。两种画法对本例三个外部版本的判定一致。演示中的 min、max 是教学边界名，max 代表排他的未来边界。</p>
+<div class="demo-embed"><iframe src="../../books/hot100/05-可视化/ReadView版本链可视化.html?embed=1" title="交互演示：ReadView版本链可视化" loading="lazy" scrolling="no"></iframe></div>
+
+<p>从头走一次。v3 的 101 等于 L，不能走“小于 L”捷径，查集合命中，跳过。v2 的 102 在区间内但不在集合，说明当时已完成且留下了这个版本，返回 v2。v1 的 100 虽也可见，却没有机会被返回。版本链的顺序是 <code>101 → 102 → 100</code>，所以不能先按事务号排序再挑一个最大值。</p>
+<p>继续推演演示最后一步。先让 T1 提交释放键盘锁，再让 T4 获得 104、写 v4、提交。T3 保持原 RR 视图且没有亲自改键盘。104 在未来边界，101 仍在冻结名单，跳过两次后还是 102。若 T1 没有先释放锁，T4 就无法先把同一行改完。若 T3 结束后开新事务，此时没有别的修改，就会看到 v4。</p>
+<h4 id="_1">把数轴译成一张能运行的判卷表</h4>
+<p>先不碰真实内部页。只给读者三个输入，链上的位置、写入者、该位置是否表示删除。要输出的是每条链上第一个能通过视图检查的位置。用 SQL 写一次模拟器能发现两种常见错误，按 writer 最大值排序会改变历史，提前删除墓碑会让旧记录复活。墓碑在这里指代表行已被删除的版本。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WITH</span><span class="w"> </span><span class="k">versions</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;K&#39;</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">item</span><span class="p">,</span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">hop</span><span class="p">,</span><span class="mi">104</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">writer</span><span class="p">,</span><span class="mi">0</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">gone</span>
+<span class="w">  </span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;K&#39;</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">101</span><span class="p">,</span><span class="mi">0</span>
+<span class="w">  </span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;K&#39;</span><span class="p">,</span><span class="mi">3</span><span class="p">,</span><span class="mi">102</span><span class="p">,</span><span class="mi">0</span>
+<span class="w">  </span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;K&#39;</span><span class="p">,</span><span class="mi">4</span><span class="p">,</span><span class="mi">100</span><span class="p">,</span><span class="mi">0</span>
+<span class="w">  </span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;M&#39;</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">102</span><span class="p">,</span><span class="mi">1</span>
+<span class="w">  </span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;M&#39;</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">100</span><span class="p">,</span><span class="mi">0</span>
+<span class="w">  </span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;N&#39;</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">104</span><span class="p">,</span><span class="mi">0</span>
+<span class="w">  </span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;S&#39;</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">103</span><span class="p">,</span><span class="mi">0</span>
+<span class="p">),</span><span class="w"> </span><span class="n">tested</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="k">CASE</span>
+<span class="w">    </span><span class="k">WHEN</span><span class="w"> </span><span class="n">writer</span><span class="o">=</span><span class="mi">103</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">    </span><span class="k">WHEN</span><span class="w"> </span><span class="n">writer</span><span class="o">&lt;</span><span class="mi">101</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">    </span><span class="k">WHEN</span><span class="w"> </span><span class="n">writer</span><span class="o">&gt;=</span><span class="mi">104</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">    </span><span class="k">WHEN</span><span class="w"> </span><span class="n">writer</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="mi">101</span><span class="p">)</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">    </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">END</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">can_see</span>
+<span class="w">  </span><span class="k">FROM</span><span class="w"> </span><span class="k">versions</span>
+<span class="p">),</span><span class="w"> </span><span class="n">choices</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="n">ROW_NUMBER</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="n">PARTITION</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">hop</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pick</span>
+<span class="w">  </span><span class="k">FROM</span><span class="w"> </span><span class="n">tested</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">can_see</span><span class="o">=</span><span class="mi">1</span>
+<span class="p">)</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">item</span><span class="p">,</span><span class="n">hop</span><span class="p">,</span><span class="n">writer</span><span class="p">,</span><span class="n">gone</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">choices</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">pick</span><span class="o">=</span><span class="mi">1</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">item</span><span class="p">;</span>
+</code></pre></div>
+<p>四个字母代表四条独立的练习链，沿用 self=103 的视图。K 就是上一节的键盘。M 是另一条在视图建立前已删除的记录。N 是视图后才插入的记录。S 是本事务的写入。先把最终查询换成 <code>SELECT * FROM tested ORDER BY item,hop;</code>，用笔从每个字母的第一行开始向下圈第一个 1，再恢复查询。</p>
+<table>
+<thead>
+<tr>
+<th>链</th>
+<th>从近到远的判定</th>
+<th>圈中的版本</th>
+<th>用户最终应得到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K</td>
+<td>0、0、1、1</td>
+<td>第三跳 102</td>
+<td>返回该版</td>
+</tr>
+<tr>
+<td>M</td>
+<td>1、1</td>
+<td>第一跳 102</td>
+<td>已删除，不返回</td>
+</tr>
+<tr>
+<td>N</td>
+<td>0</td>
+<td>没有入选行</td>
+<td>从未出现</td>
+</tr>
+<tr>
+<td>S</td>
+<td>1</td>
+<td>第一跳 103</td>
+<td>自己的记录</td>
+</tr>
+</tbody>
+</table>
+<p>结果集应含 K、M、S 三行。若只要模拟业务可见行，在最外层加 <code>AND gone=0</code>，只剩 K、S。故意把它放在 choices 的 WHERE，M 的第一跳在编号前消失，第二跳被编号为 1，输出中错误地多出 M。第 2 章“先取最近再看状态”和“先看状态再取最近”在版本判断中有了另一个具体例子。</p>
+<p>再把 K 中第二跳的 writer 从 101 改成 100，同时把第四跳改成 99，作为另一个假定的版本序列。现在第二跳和第三跳都通过，按位置应取 100，按最大号却会取 102。要让新的序列成立，100 需要比 102 更早取得编号，却在 102 释放 K 之后才更新它，并在视图创建前提交。这个练习只实现可见性谓词，不能从查询结果推断真正访问了几页 undo，也没有模拟 purge。字段与分支可对照 <a href="https://github.com/mysql/mysql-server/blob/8.0/storage/innobase/include/read0types.h" target="_blank" rel="noopener noreferrer">MySQL 8.0 ReadView 源码</a>。</p>
+<h3 id="74">7.4 两个窗口实测一条链上的三种读法</h3>
+<p>本轮只改库存，模拟调拨过程，期间暂不对订单做对账。先核实 SKU 10 为 2，ver 为 0。A：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SET</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="k">ISOLATION</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">REPEATABLE</span><span class="w"> </span><span class="k">READ</span><span class="p">;</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="p">,</span><span class="n">ver</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+</code></pre></div>
+<p>B 自动提交开启，逐句提交两个版本：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="o">=</span><span class="n">available</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="o">=</span><span class="n">available</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="p">,</span><span class="n">ver</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+</code></pre></div>
+<p>B 得到 (0,2)。回 A：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="p">,</span><span class="n">ver</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="p">,</span><span class="n">ver</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="p">,</span><span class="n">ver</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="o">=</span><span class="n">available</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="p">,</span><span class="n">ver</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+</code></pre></div>
+<p>三个读数先是 (2,0)、(0,2)、(2,0)。锁定读取得当前记录的锁，没有把原视图替换掉。随后 UPDATE 以当前的 0 为基础加 1，最后普通读返回自己的 (1,3)。它和历史上的 (1,1) 数量相同，版本不同。这也解释了为什么只打印一个库存数字可能得出错误结论。A 回滚后 B 执行：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="p">,</span><span class="n">ver</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span><span class="n">ver</span><span class="o">=</span><span class="mi">0</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+</code></pre></div>
+<p>应先读到 (0,2)，回滚只撤销 A 的修改。B 的两次提交仍在。把 A 改为 RC 重演，B 连续提交后，A 后续三次读都应是 (0,2)。清理步骤相同。</p>
+<section class="tl-lab" data-lab="my-chain" id="lab-my-chain" aria-labelledby="lab-my-chain-title"><div class="tl-header"><strong id="lab-my-chain-title">回滚指针要追几跳</strong><button class="tl-reset" type="button" hidden aria-label="重置回滚指针要追几跳">重置</button></div><div class="tl-hint">推迟第一次快照读，再对照读已提交下第二次读的路径。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_2">从二级键的两端同时看一次搬家</h4>
+<p>主键不变，索引里的分类从 A 改到 B，旧快照从哪里找到它？上面的库存实验没有修改二级索引列，所以还回答不了。做一张只有两行的共享表。用不同的 payload 观察回表读到的是哪一版。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- B，自动提交</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">mv_lab</span><span class="w"> </span><span class="p">(</span>
+<span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">bucket</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">payload</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="n">by_bucket</span><span class="p">(</span><span class="n">bucket</span><span class="p">)</span>
+<span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">mv_lab</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">10</span><span class="p">,</span><span class="s1">&#39;old&#39;</span><span class="p">),(</span><span class="mi">2</span><span class="p">,</span><span class="mi">10</span><span class="p">,</span><span class="s1">&#39;stay&#39;</span><span class="p">);</span>
+<span class="c1">-- A</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="k">ISOLATION</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">REPEATABLE</span><span class="w"> </span><span class="k">READ</span><span class="p">;</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">bucket</span><span class="p">,</span><span class="n">payload</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">mv_lab</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="c1">-- B</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">mv_lab</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">bucket</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span><span class="n">payload</span><span class="o">=</span><span class="s1">&#39;moved&#39;</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">1</span><span class="p">;</span>
+<span class="k">DELETE</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">mv_lab</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">2</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">mv_lab</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="mi">10</span><span class="p">,</span><span class="s1">&#39;new&#39;</span><span class="p">);</span>
+<span class="k">COMMIT</span><span class="p">;</span>
+</code></pre></div>
+<p>B 没有把旧键中的数字直接改掉再留在原位置。若那样做，二级键的排序就会被破坏。逻辑上要从 (10,1) 移到 (20,1)，同时让旧读者还能重建旧成员。画两张纸，别把主键历史和二级记录混成一条链。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">按 bucket 找候选                 按 id 回到聚簇记录判断
+(10,1) 旧位置，已标删    ─┐
+(20,1) 新位置            ─┴→ id 1  moved,20   ← old,10
+(10,2) 已标删             → id 2  删除        ← stay,10
+(10,3) 新插入             → id 3  new,10      ← 无
+</code></pre></div>
+<p>在 A 保持旧事务、B 已自动提交的状态下，两边都运行下面三句。强制索引只是为了让两条入口可比较。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">mv_lab</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="n">by_bucket</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">bucket</span><span class="o">=</span><span class="mi">10</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">payload</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">mv_lab</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="n">by_bucket</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">bucket</span><span class="o">=</span><span class="mi">20</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">bucket</span><span class="p">,</span><span class="n">payload</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">mv_lab</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="k">PRIMARY</span><span class="p">)</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>入口</th>
+<th>A</th>
+<th>B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>旧桶，只取编号</td>
+<td>1、2</td>
+<td>3</td>
+</tr>
+<tr>
+<td>新桶，带内容</td>
+<td>空</td>
+<td>1，moved</td>
+</tr>
+<tr>
+<td>主键遍历</td>
+<td>1 old、2 stay</td>
+<td>1 moved、3 new</td>
+</tr>
+</tbody>
+</table>
+<p>若 A 在新桶找到 (20,1)，再沿主键重建出对自己可见的 (1,10,old)，还需检查它能否代表这个二级条目。它属于 10，不能从 20 返回。反过来，在旧桶只看删除标志立即丢弃也会漏掉 A 要的 1、2。二级条目不像聚簇记录那样携带完整的逐行版本信息，InnoDB 在需要时借助聚簇记录判定版本及条目对应关系。这正是“查询列都在索引内”和“全过程不查聚簇树”之间的缝隙。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-multi-versioning.html" target="_blank" rel="noopener noreferrer">二级索引与 MVCC</a></p>
+<p>先不要让 A 结束。执行一条有点出人意料的语句，看看旧视图中从未有过的 3 能否被它改到。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- A</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">mv_lab</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">payload</span><span class="o">=</span><span class="s1">&#39;mine&#39;</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">3</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">();</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">bucket</span><span class="p">,</span><span class="n">payload</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">mv_lab</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">bucket</span><span class="p">,</span><span class="n">payload</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">mv_lab</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="k">DROP</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">mv_lab</span><span class="p">;</span>
+</code></pre></div>
+<p>A 的 UPDATE 找到当前的 3，影响 1 行。紧随的普通读同时看到 1 old、2 stay、3 mine。这个三行组合没有在任何一次提交后存在过。旧视图保留了 1、2，本事务又让 3 以自己的新版本出现。回滚后重新读取才是 1 moved、3 new。A 回滚没有撤销 B 的插入。若业务试图用一笔会修改数据的长事务导出“开始时的全部行”，这就是反例。只读报表可在 RR 中显式选择 <code>START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY</code>，让误写普通持久表的行为尽早暴露。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-consistent-read.html" target="_blank" rel="noopener noreferrer">一致性读对本事务修改的例外</a></p>
+<h3 id="75">7.5 为什么一条慢报表会拖累写入系统</h3>
+<p>一笔事务提交以后，其更新 undo 可能仍是旧视图唯一能追到历史的路径。后台 purge 需要等到没有相关旧视图依赖这些历史，才可以清理不再需要的更新历史与删除标记。插入 undo 主要用于回滚，新行在插入之前并不存在，提交后通常无需靠它重建旧行。长时间持有旧快照会让历史累积，热点行重建路径也可能变长。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-undo-logs.html" target="_blank" rel="noopener noreferrer">Undo 日志</a></p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">trx_mysql_thread_id</span><span class="p">,</span><span class="n">trx_started</span><span class="p">,</span><span class="n">trx_state</span><span class="p">,</span>
+<span class="w">       </span><span class="n">trx_rows_locked</span><span class="p">,</span><span class="n">trx_rows_modified</span><span class="p">,</span><span class="n">trx_query</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">information_schema</span><span class="p">.</span><span class="n">innodb_trx</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">trx_started</span><span class="p">;</span>
+<span class="k">SHOW</span><span class="w"> </span><span class="n">ENGINE</span><span class="w"> </span><span class="n">INNODB</span><span class="w"> </span><span class="n">STATUS</span><span class="p">;</span>
+</code></pre></div>
+<p>在 B 观察仍未结束的 A。检查开始时间、连接号、当前语句和 InnoDB 状态中的 History list length 趋势。空闲事务此刻可能没有正在跑的 SQL，<code>trx_query</code> 为空不代表事务已结束。历史列表长度也不能直接换算成行数或字节。先关联应用请求和事务边界，排查漏掉的 commit、报表长时间拉取、异常路径未归还连接。</p>
+<p>把大报表切成多批短事务有利于释放快照，却可能读到不同时点。若财务要求同一截面，可在有明确截止点的副本或导出快照上处理，记录截止位置。若只是逐条扫待处理任务，可使用按稳定主键推进的短批次，并对并发变更做重扫与去重。</p>
+<p><strong>练习。</strong> 一个视图 self=57、active={50,54}、L=50、H=60。某行从新到旧为 61、54、56、49。读到谁？如果 56 是删除标记呢？如果最前面又出现 57 写的活记录呢？</p>
+<p><strong>解。</strong> 61 太新，54 当时未完成，56 在中间但不在集合，停在 56。若它记录了可见的删除，答案是无此行，49 不应复活。若 57 自己后来写入新的活记录，先命中自己，直接返回。要构造这样的实际历史，54 必须先从别处取得较小编号，等 56 释放该行后再改，随后依次释放给其他写者。</p>
+<h4 id="_3">用短脉冲观察历史保留</h4>
+<p>不必真的把磁盘填满。A 在 RR 开启事务并普通读取 <code>SELECT ver FROM stock WHERE sku=30;</code>，应为 0，保持连接。B 在自动提交模式先执行一次下面的观测语句，记下基线。该指标属于整个实例，只在独立实验环境里讨论趋势。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">NAME</span><span class="p">,</span><span class="k">COUNT</span><span class="p">,</span><span class="n">STATUS</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">information_schema</span><span class="p">.</span><span class="n">innodb_metrics</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">NAME</span><span class="o">=</span><span class="s1">&#39;trx_rseg_history_len&#39;</span><span class="p">;</span>
+</code></pre></div>
+<p>接着 B 将下列三句作为一组执行两遍。每一句都是一笔独立提交，改的是练习用版本号，数量不动。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">30</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">30</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">30</span><span class="p">;</span>
+</code></pre></div>
+<p>B 查询版本应为 6。A 普通读仍为 0。再取一次指标并记录时间。A 结束事务后再次查询也为 6，再由 B 在确认没有其他写者的前提下执行 <code>UPDATE stock SET ver=0 WHERE sku=30 AND ver=6;</code>。最后间隔观察几次指标。旧视图不再要求保留这段历史，后台才有机会清理。若返回空、指标未启用或没有权限，保留两个版本读数即可，不要为练习改变全局采集开关。</p>
+<p>将六次 UPDATE 包在同一个事务里再做一轮。两轮最终版本差都是 6，提交次数却从六次变一次。第二轮在 B 提交以前，新开的普通 RC 读取也看不到中间的 1 到 5。由此能看出三个量各有单位，业务字段修改次数、需要保留的历史日志组织单元和实际空间占用不能彼此替代。即使历史长度后来降下去，文件也不必立刻缩小。遇到持续增长，先画最老视图的时间段、写入速率和清理进度，确认长事务结束后趋势是否改变。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-purge-configuration.html" target="_blank" rel="noopener noreferrer">InnoDB 历史清理</a></p>
+<p>回到报表的批次大小。假定一共 120 万行，稳定读取和处理速度为每秒 2000 行，单次连续读至少持有快照 600 秒。每 2 万行结束一次事务，单批处理约 10 秒，共 60 批。若第 1 批已经读过订单 101，第 60 批才读对应的支付更正，跨批汇总就可能混合两个截面。把批次调小只能缩短单个视图的寿命。要同时保留严格截面，可以先在固定一致性视图中把需要的列快速导出，再把慢速的 Java 转换、压缩和网络交付移到事务外。若仅导出主键而稍后回库取金额，金额可能已经改变，仍然没有固定报表事实。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#71-2-1">7.1 两个顾客怎么同时读到 2 和 1</a></li><li class="lv3"><a href="#72">7.2 只存一个最大的已提交编号为什么会错</a></li><li class="lv3"><a href="#73">7.3 把第七页演示里的编号排成合法时间线</a></li><li class="lv3"><a href="#74">7.4 两个窗口实测一条链上的三种读法</a></li><li class="lv3"><a href="#75">7.5 为什么一条慢报表会拖累写入系统</a></li></ul></div></aside></div>'
+<script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="mysql:07",moduleId="mysql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
+// ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
+(function(){
+  // 仅章节页：页面上必须有章节导航容器
+  if(!document.querySelector('.chapter-nav'))return;
+  function isTyping(){
+    var el=document.activeElement;
+    if(!el)return false;
+    var tag=(el.tagName||'').toLowerCase();
+    return tag==='input'||tag==='textarea'||tag==='select'||el.isContentEditable;
+  }
+  document.addEventListener('keydown',function(e){
+    if(!(e.ctrlKey||e.metaKey))return;
+    if(e.altKey||e.shiftKey)return;
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    if(isTyping())return;
+    var dir=e.key==='ArrowRight'?'next':'prev';
+    var link=document.querySelector('[data-chapter-nav="'+dir+'"]');
+    // 没有上一章/下一章时不拦截、不跳转
+    if(!link||!link.getAttribute('href'))return;
+    e.preventDefault();
+    link.click();
+  });
+})();
+document.querySelectorAll('.reader-body pre:not(.mermaid)').forEach(function(pre){
+pre.style.position='relative';
+var btn=document.createElement('button');btn.type='button';btn.className='copy-btn';btn.textContent='复制';
+btn.addEventListener('click',function(){
+var code=pre.querySelector('code');var text=(code||pre).innerText;
+var done=function(ok){btn.textContent=ok?'已复制':'复制失败';setTimeout(function(){btn.textContent='复制'},1200)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(false)})}
+else{var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');ta.remove();done(ok)}
+});
+pre.appendChild(btn);
+});
+var otpLinks=[].slice.call(document.querySelectorAll('.sol-rail-right .toc a[href^="#"]'));
+if(otpLinks.length){var otpMap=new Map(otpLinks.map(function(a){return [a.getAttribute('href').slice(1),a]}));
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){otpLinks.forEach(function(a){a.classList.remove('active')});var a=otpMap.get(e.target.id);if(a)a.classList.add('active')}})},{rootMargin:'-12% 0px -78% 0px'});
+otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(h)});}
+
+// ---- 记住上次浏览位置 ----
+// 只存滚动位置，不存正文；用 localStorage 按「模块:章节」记录。
+// 上限：最近 30 条 + 7 天有效期，两者任一超出即清理，避免无限增长。
+(function(){
+  if(!document.querySelector('.reader-body'))return;
+  var KEY='readingPos:v1';
+  var MAX_ITEMS=30;
+  var MAX_AGE_MS=7*24*60*60*1000;
+  var here=moduleId+':'+contentId;
+  var saveTimer=null, restored=false, hintEl=null, fixTimer=null;
+  var totalCache=0, totalCacheAt=0, ignoreScrollUntil=0;
+
+  function readAll(){
+    try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):{};}catch(e){return {};}
+  }
+  function writeAll(obj){
+    try{
+      var now=Date.now();
+      var entries=Object.keys(obj).map(function(k){return [k,obj[k]];})
+        .filter(function(e){return e[1]&&typeof e[1].ratio==='number'&&(now-(e[1].ts||0))<MAX_AGE_MS;})
+        .sort(function(a,b){return (b[1].ts||0)-(a[1].ts||0);})
+        .slice(0,MAX_ITEMS);
+      if(!entries.length){localStorage.removeItem(KEY);return;}
+      var out={};
+      entries.forEach(function(e){out[e[0]]=e[1];});
+      localStorage.setItem(KEY,JSON.stringify(out));
+    }catch(e){}
+  }
+  function docTotal(){
+    var now=Date.now();
+    if(!totalCache || now-totalCacheAt>1000){
+      totalCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      totalCacheAt=now;
+    }
+    return totalCache;
+  }
+  function currentPos(){
+    var total=docTotal();
+    return {y:Math.round(window.scrollY),ratio:Math.min(1,Math.max(0,window.scrollY/total))};
+  }
+  function save(){
+    if(!restored)return;
+    var p=currentPos();
+    var all=readAll();
+    if(p.y<40){ if(all[here]){delete all[here];writeAll(all);} return; }
+    all[here]={y:p.y,ratio:p.ratio,ts:Date.now()};
+    writeAll(all);
+  }
+  function scheduleSave(){
+    if(!restored)return;
+    if(saveTimer)clearTimeout(saveTimer);
+    saveTimer=setTimeout(save,600);
+  }
+  function scrollToQuiet(y){
+    // 页面全局的 scroll-behavior:smooth 会让 scrollTo 变成动画，
+    // 恢复位置与「回到顶部」都需要瞬时跳转，故显式用 instant 并兜底。
+    ignoreScrollUntil=Date.now()+120;  // 这段滚动是程序触发的，不算用户操作
+    try{
+      window.scrollTo({top:y,left:0,behavior:'instant'});
+    }catch(e){
+      var el=document.documentElement;
+      var prev=el.style.scrollBehavior;
+      el.style.scrollBehavior='auto';
+      window.scrollTo(0,y);
+      el.style.scrollBehavior=prev;
+    }
+  }
+  function showHint(){
+    if(hintEl||!document.body)return;
+    hintEl=document.createElement('div');
+    hintEl.className='reading-pos-hint';
+    hintEl.innerHTML='<span>已回到上次阅读位置</span><button type="button">回到顶部</button>';
+    hintEl.querySelector('button').addEventListener('click',function(){
+      if(fixTimer){clearInterval(fixTimer);fixTimer=null;}
+      window.__readingPosRestoreUntil=0;   // 恢复结束，后续滚动正常计进度
+      scrollToQuiet(0);
+      hintEl.classList.remove('show');
+    });
+    document.body.appendChild(hintEl);
+    requestAnimationFrame(function(){hintEl.classList.add('show');});
+    var hintHideTimer=setTimeout(function(){ if(hintEl) hintEl.classList.remove('show'); },10000);
+    var hintStartY=window.scrollY;
+    function hintHideNow(){ if(hintHideTimer){clearTimeout(hintHideTimer);hintHideTimer=null;} if(hintEl)hintEl.classList.remove('show'); }
+    function hintOnScroll(){ if(Date.now()<=ignoreScrollUntil)return; if(Math.abs(window.scrollY-hintStartY)>80)hintHideNow(); }
+    window.addEventListener('wheel',hintHideNow,{passive:true,once:true});
+    window.addEventListener('touchmove',hintHideNow,{passive:true,once:true});
+    window.addEventListener('pointerdown',hintHideNow,{once:true});
+    window.addEventListener('scroll',hintOnScroll,{passive:true});
+  }
+
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
+    var all=readAll();
+    var rec=all[here];
+    if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
+    if(Date.now()-(rec.ts||0)>MAX_AGE_MS){restored=true;return;}
+    var total=docTotal();
+    var target=Math.round((rec.ratio||0)*total);
+    // 图片懒加载会让 scrollHeight 变化；若按像素与按比例差太多，优先按比例
+    if(target<40){restored=true;return;}
+    // 标记：恢复期间的滚动不计入自动判定的阅读进度
+    window.__readingPosRestoreUntil=Date.now()+1600;
+    scrollToQuiet(target);
+    restored=true;
+    showHint();
+    // 图片陆续加载后高度会变，短时间内多次校正，直到稳定或用户主动滚动
+    var tries=0, userScrolled=false;
+    function onUserScroll(){userScrolled=true;}
+    window.addEventListener('pointerdown',onUserScroll,{passive:true});
+    window.addEventListener('keydown',onUserScroll);
+    window.addEventListener('wheel',onUserScroll,{passive:true,once:true});
+    window.addEventListener('touchmove',onUserScroll,{passive:true,once:true});
+    window.addEventListener('scroll',function(){
+      // scrollToQuiet 自身触发的滚动不算用户拖动，避免刚恢复就被误取消
+      if(Date.now()>ignoreScrollUntil)userScrolled=true;
+    },{passive:true});
+    fixTimer=setInterval(function(){
+      tries++;
+      if(userScrolled||tries>8){clearInterval(fixTimer);fixTimer=null;return;}
+      var t2=Math.round((rec.ratio||0)*docTotal());
+      if(Math.abs(window.scrollY-t2)>60)scrollToQuiet(t2);
+    },250);
+  }
+
+  window.addEventListener('scroll',scheduleSave,{passive:true});
+  window.addEventListener('resize',function(){totalCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(document.hidden)save(); });
+  window.addEventListener('pagehide',save);
+  restore();
+})();
+
+// ---- 自动判定「已看过」：停留满 3 分钟 + 滚动到 80% ----
+(function(){
+  if(!document.querySelector('.chapter-status'))return;
+  // 短章节 3 分钟读不完，改为 20 秒：只要认真读完就自动记一轮
+  var READ_MS=20*1000;        // 需要累计可见阅读时长
+  var SCROLL_GOAL=0.8;        // 需要滚动到的文档深度
+  var visibleMs=0, lastTick=0, maxScroll=0, done=false, autoTried=false;
+
+  var docCache=0, docCacheAt=0, scrollRaf=0;
+  function docDepth(){
+    var now=Date.now();
+    // 缓存文档总高度：滚动事件里不再每帧读取 scrollHeight 触发强制布局。
+    if(!docCache || now-docCacheAt>1000){
+      docCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      docCacheAt=now;
+    }
+    return Math.min(1,Math.max(0,window.scrollY/docCache));
+  }
+  function scheduleProgress(){
+    if(scrollRaf)return;
+    scrollRaf=requestAnimationFrame(function(){scrollRaf=0;progress();});
+  }
+  function progress(){
+    // 若刚由「上次浏览位置」恢复滚动，这一次不算用户阅读进度，
+    // 否则一进页面就满足 80% 会立刻误判已读。
+    if(window.__readingPosRestoreUntil && Date.now() < window.__readingPosRestoreUntil)return;
+    maxScroll=Math.max(maxScroll,docDepth());
+  }
+
+  // 可见性：隐藏时暂停累计
+  function tick(){
+    var now=Date.now();
+    if(!document.hidden&&lastTick)visibleMs+=now-lastTick;
+    lastTick=now;
+  }
+  function maybeAuto(){
+    if(authStatus!=='authenticated'||done||autoTried)return;
+    if(visibleMs<READ_MS||maxScroll<SCROLL_GOAL)return;
+    autoTried=true;
+    var btn=document.getElementById('completeChapter');
+    var toast=document.getElementById('chapterToast');
+    // 已手动点过（按钮禁用中）就不重复
+    if(!btn||btn.disabled)return;
+    guestAuth.request('/api/content/complete',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({module_id:moduleId,content_id:contentId})
+    }).then(function(r){return r.ok?r.json():Promise.reject();})
+      .then(function(res){
+        done=true;
+        if(toast){toast.style.color='var(--success)';
+          toast.textContent='已读满 '+Math.round(READ_MS/1000)+' 秒且读到文末，自动记为第 '+res.round_no+' 轮';}
+        if(typeof loadStatus==='function')loadStatus();
+      })
+      .catch(function(){autoTried=false;});
+  }
+
+  // 每 5 秒累计一次可见时长，并检查是否达标
+  lastTick=Date.now();
+  setInterval(function(){
+    tick();progress();maybeAuto();
+  },5000);
+  window.addEventListener('scroll',scheduleProgress,{passive:true});
+  window.addEventListener('resize',function(){docCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){tick();lastTick=0;}else{lastTick=Date.now();}
+  });
+  window.addEventListener('beforeunload',function(){tick();});
+  progress();
+})();
+
+// ---- 章节收藏：写入 favorites 表，收藏中心按模块筛选 ----
+(function(){
+  var btn=document.getElementById('favoriteChapter');
+  if(!btn)return;
+  var URL_KEY='/library/'+moduleId+'/chapter-'+(contentId.indexOf(':')>=0?contentId.split(':').pop():contentId)+'.html';
+  function paint(on){
+    btn.setAttribute('aria-pressed',on?'true':'false');
+    btn.textContent=on?'⭐ 已收藏':'⭐ 收藏';
+  }
+  function key(){ return 'content:'+moduleId+':'+contentId; }
+  // 初始状态只在账号确认后读取；游客不会发起私有请求。
+  guestAuth.ready().then(function(session){
+    if(session.status!=='authenticated')return;
+    return fetch('/api/favorites',{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(d){
+        var k='content:'+contentId;
+        var list=Array.isArray(d.ids)?d.ids:[];
+        paint(list.indexOf('content:'+moduleId+':'+contentId)>=0 || list.indexOf(k)>=0);
+      });
+  }).catch(function(){});
+  btn.addEventListener('click',async function(){
+    if(!await requireChapterAuth('收藏本章'))return;
+    btn.disabled=true;
+    var h1=document.querySelector('.reader h1')||document.querySelector('h1');
+    guestAuth.request('/api/favorites/toggle',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        target_type:'content',
+        target_id:moduleId+':'+contentId,
+        module_id:moduleId,
+        module_title:(document.querySelector('.breadcrumb a:nth-of-type(3)')||{}).textContent||moduleId,
+        title:h1?h1.textContent.trim():contentId,
+        url:URL_KEY
+      })
+    },'收藏本章').then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(res){
+        paint(res.favorited);
+        var t=document.getElementById('chapterToast');
+        if(t){t.style.color=res.favorited?'var(--success)':'';t.textContent=res.favorited?'已收藏，可在「我的收藏」中找到':'已取消收藏';}
+      })
+      .catch(function(error){var t=document.getElementById('chapterToast');if(t)t.textContent=error&&error.category==='unauthorized'?'登录状态已失效，请重新登录后收藏':'收藏失败，请重试';})
+      .finally(function(){btn.disabled=false;});
+  });
+})();
+
+// 底部「完成本章」按钮：与顶部状态条按钮行为一致，点击后同步状态
+(function(){
+  var bottom=document.getElementById('completeChapterBottom');
+  var topBtn=document.getElementById('completeChapter');
+  if(!bottom||!topBtn)return;
+  bottom.addEventListener('click',function(){ topBtn.click(); });
+  // 顶部按钮状态变化时同步底部（进行中/已完成/禁用）
+  var obs=new MutationObserver(function(){
+    bottom.disabled=topBtn.disabled;
+    bottom.textContent=topBtn.textContent.indexOf('完成')>=0?'✓ 完成本章一轮':'已完成 ✓';
+    bottom.classList.toggle('done',topBtn.textContent.indexOf('完成')<0);
+  });
+  obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
+})();
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+<script>
+/* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
+(function(){
+  function parentOf(){
+    var path=location.pathname;
+    // 顺序很重要：先匹配更具体的章节页，再搜模块页，最后才是搜索页
+    // 章节页：/library/<module>/chapter-NN.html → 同目录模块首页
+    if(/\/library\/[^/]+\/chapter-\d+\.html$/.test(path))return 'index.html';
+    // 搜索页：/library/search.html → 书架
+    if(/\/library\/search\.html$/.test(path))return 'index.html';
+    // 模块首页：/library/<module>/index.html → 书架（注意是两层）
+    if(/\/library\/[^/]+\/index\.html$/.test(path))return '../index.html';
+    return null;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(document.querySelector('[role="dialog"]:not([hidden])'))return;
+    var el=document.activeElement,tag=el?(el.tagName||'').toLowerCase():'';
+    if(tag==='input'||tag==='textarea'||tag==='select'||(el&&el.isContentEditable))return;
+    var target=parentOf();
+    if(target){e.preventDefault();location.href=target;}
+  });
+})();
+</script>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

@@ -1,0 +1,247 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>MySQL：从一条 SQL 到 InnoDB 事务与故障恢复 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/foundations.css?v=7ad8dfd681"><script defer src="../../assets/transformer-labs/foundations.js?v=d0a18af577"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<header class="module-hero">
+  <div>
+    <h1>MySQL：从一条 SQL 到 InnoDB 事务与故障恢复</h1>
+    <div class="module-sub">数据存储 · 12 章 · 支持多轮学习记录</div>
+    <div class="module-about">从一笔订单出发，观察 InnoDB 如何定位一行、隔离两次更新，并在崩溃后恢复。</div>
+    <div id="connection" class="connection">正在确认账号状态</div>
+  </div>
+  <div class="module-stats">
+    <div class="stat"><span>章数</span><strong>12</strong></div>
+    <div class="stat auth-private"><span>已完成</span><strong id="completedCount">0</strong></div>
+    <div class="stat auth-private"><span>累计轮次</span><strong id="totalRounds">0</strong></div>
+  </div>
+</header><section class="tl-directory" aria-label="交互演示"><div class="tl-intro" data-foundation="my" data-lesson="chapter-06.html" hidden></div><div class="tl-filter"><strong>30 个交互演示</strong><button type="button" aria-controls="tl-group-1" aria-pressed="true">SQL 与索引</button><button type="button" aria-controls="tl-group-5" aria-pressed="false">事务与隔离</button><button type="button" aria-controls="tl-group-7" aria-pressed="false">版本与锁</button><button type="button" aria-controls="tl-group-9" aria-pressed="false">恢复与优化</button></div><div id="tl-group-1" class="tl-links"><a href="chapter-03.html#lab-my-pipeline" target="_blank" rel="noopener noreferrer"><span>第 3 章</span>一条订单查询经过哪几层</a><a href="chapter-03.html#lab-my-pool" target="_blank" rel="noopener noreferrer"><span>第 3 章</span>缓冲池里的热点页</a><a href="chapter-04.html#lab-my-seek" target="_blank" rel="noopener noreferrer"><span>第 4 章</span>B+树定位与叶页续扫</a><a href="chapter-04.html#lab-my-directory" target="_blank" rel="noopener noreferrer"><span>第 4 章</span>页目录怎样缩短链表查找</a><a href="chapter-04.html#lab-my-height" target="_blank" rel="noopener noreferrer"><span>第 4 章</span>从订单行宽推算树高</a><a href="chapter-04.html#lab-my-split" target="_blank" rel="noopener noreferrer"><span>第 4 章</span>叶页满了往哪里分</a><a href="chapter-04.html#lab-my-cover" target="_blank" rel="noopener noreferrer"><span>第 4 章</span>从二级叶到整行</a><a href="chapter-04.html#lab-my-prefix" target="_blank" rel="noopener noreferrer"><span>第 4 章</span>在联合索引上画扫描区间</a><a href="chapter-04.html#lab-my-icp" target="_blank" rel="noopener noreferrer"><span>第 4 章</span>索引下推能省多少回表</a></div><div id="tl-group-5" class="tl-links"><a href="chapter-05.html#lab-my-transfer" target="_blank" rel="noopener noreferrer"><span>第 5 章</span>订单付款的两笔记账</a><a href="chapter-05.html#lab-my-stock" target="_blank" rel="noopener noreferrer"><span>第 5 章</span>两个买家争最后几件货</a><a href="chapter-06.html#lab-my-isolation" target="_blank" rel="noopener noreferrer"><span>第 6 章</span>三次读库存的并发时间线</a><a href="chapter-06.html#lab-my-phantom" target="_blank" rel="noopener noreferrer"><span>第 6 章</span>同一范围为何多出一单</a></div><div id="tl-group-7" class="tl-links"><a href="chapter-07.html#lab-my-view" target="_blank" rel="noopener noreferrer"><span>第 7 章</span>ReadView可见性裁判</a><a href="chapter-07.html#lab-my-chain" target="_blank" rel="noopener noreferrer"><span>第 7 章</span>回滚指针要追几跳</a><a href="chapter-08.html#lab-my-intent" target="_blank" rel="noopener noreferrer"><span>第 8 章</span>表意向与行冲突分两关</a><a href="chapter-08.html#lab-my-interval" target="_blank" rel="noopener noreferrer"><span>第 8 章</span>在数轴上试探锁边界</a><a href="chapter-08.html#lab-my-cycle" target="_blank" rel="noopener noreferrer"><span>第 8 章</span>画出两笔补货的等待环</a></div><div id="tl-group-9" class="tl-links"><a href="chapter-09.html#lab-my-wal" target="_blank" rel="noopener noreferrer"><span>第 9 章</span>脏页能否先于日志落盘</a><a href="chapter-09.html#lab-my-xid" target="_blank" rel="noopener noreferrer"><span>第 9 章</span>两阶段提交的断电判决</a><a href="chapter-09.html#lab-my-replay" target="_blank" rel="noopener noreferrer"><span>第 9 章</span>崩溃后先重做再撤销</a><a href="chapter-09.html#lab-my-lag" target="_blank" rel="noopener noreferrer"><span>第 9 章</span>异步复制积压在哪一段</a><a href="chapter-10.html#lab-my-slow" target="_blank" rel="noopener noreferrer"><span>第 10 章</span>慢日志会漏掉哪类负载</a><a href="chapter-10.html#lab-my-explain" target="_blank" rel="noopener noreferrer"><span>第 10 章</span>用EXPLAIN估算连接工作量</a><a href="chapter-10.html#lab-my-paging" target="_blank" rel="noopener noreferrer"><span>第 10 章</span>深分页到底省在哪一步</a><a href="chapter-10.html#lab-my-cursor" target="_blank" rel="noopener noreferrer"><span>第 10 章</span>同秒订单怎样续页</a><a href="chapter-11.html#lab-my-route" target="_blank" rel="noopener noreferrer"><span>第 11 章</span>热点买家与分片路由</a><a href="chapter-11.html#lab-my-id" target="_blank" rel="noopener noreferrer"><span>第 11 章</span>把全局订单号拆回三段</a><a href="chapter-11.html#lab-my-merge" target="_blank" rel="noopener noreferrer"><span>第 11 章</span>跨片取最新订单</a><a href="chapter-12.html#lab-my-case" target="_blank" rel="noopener noreferrer"><span>第 12 章</span>唯一键之后还要做什么</a></div><a class="fd-case" href="chapter-12.html#case-417" target="_blank" rel="noopener noreferrer"><span>跨书实训 · 4 / 8</span><strong>没有收到提交回执，如何找回那笔订单？</strong><b aria-hidden="true">→</b></a></section>
+<section class="guest-mode" id="guestMode" hidden aria-live="polite"><div><strong id="guestModeTitle">游客模式</strong><p id="guestModeCopy">本章节及所有公开题解均可直接阅读；登录后可记录轮次、收藏、安排复习并使用 AI。</p></div><div class="guest-mode-actions"><a id="guestLoginLink" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="guestRegisterLink" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></section>
+<div id="serverNotice" class="notice" hidden>暂时无法连接学习服务，当前仅可浏览内容；恢复连接后才能记录学习进度。<button id="serverRetry" type="button">重试</button></div>
+<section class="module-progress auth-private" aria-labelledby="progressLabel"><div class="progress-head"><span id="progressLabel">至少完成一轮的章</span><strong id="progressText">0 / 12</strong></div><div id="progressBar" class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"><div id="progress"></div></div></section>
+<section id="moduleDue" class="module-due auth-private" aria-labelledby="moduleDueTitle"><div class="due-head"><h2 id="moduleDueTitle">本模块待复习</h2><span id="moduleDueSummary" class="due-summary">正在读取…</span></div><div id="moduleDueList" class="due-list"></div></section>
+<section class="module-controls" aria-label="筛选章节">
+  <div class="field"><label for="search">搜索</label><input id="search" type="search" placeholder="标题、方法或简介" autocomplete="off"></div>
+  <div class="field" id="topicWrap"><label for="topic">专题</label><select id="topic"><option value="">全部专题</option></select></div>
+  <div class="field auth-private"><label for="status">学习轮次</label><select id="status"><option value="">全部轮次</option><option value="due">待复习</option><option value="new">尚未完成</option><option value="once">完成 1 轮</option><option value="repeat">完成 2 轮以上</option></select></div>
+</section>
+<section class="chapter-grid" id="chapterGrid"></section>
+<div id="empty" class="empty" hidden>没有匹配的内容，请调整搜索词或筛选条件。</div>
+<div id="toast" class="toast" aria-live="polite"></div></div>
+<script>
+const moduleId="mysql";
+const chapters=[{"id": "mysql:01", "title": "怎么用这份笔记", "url": "mysql/chapter-01.html", "intro": "周五晚上，一款键盘只剩两把。顾客点了两次“购买”，页面先超时，再显示订单为空。仓库却收到了一张发货单。你接手这个…", "href": "chapter-01.html"}, {"id": "mysql:02", "title": "学习地图：MySQL 考什么", "url": "mysql/chapter-02.html", "intro": "“用户可以买键盘”太宽泛。先约定一张订单只买一种 SKU，即一种确定规格的商品。下单即占库存，支付不再扣，取消只…", "href": "chapter-02.html"}, {"id": "mysql:03", "title": "架构与存储引擎", "url": "mysql/chapter-03.html", "intro": "Java 线程从连接池借到一个连接，准备按请求号查订单。这个“借”字很重要。一次 HTTP 调用、一个 Java…", "href": "chapter-03.html"}, {"id": "mysql:04", "title": "索引与 B+ 树", "url": "mysql/chapter-04.html", "intro": "假设订单已经积累到一千万条。查 105 号订单，逐页读到目标的办法在最坏情况下要读完整张表。若把每一页的最小键和…", "href": "chapter-04.html"}, {"id": "mysql:05", "title": "事务与 ACID", "url": "mysql/chapter-05.html", "intro": "经典转账题里，甲扣 100，乙加 100。若第一句自动提交，第二句找不到乙，钱就从账上消失。即使把两句都放进事务…", "href": "chapter-05.html"}, {"id": "mysql:06", "title": "并发问题与隔离级别", "url": "mysql/chapter-06.html", "intro": "同一张商品详情页上，库存数字从 2 变成 1 可能是正确刷新。对一份需要同一时点的对账报表，前半张用昨天的库存…", "href": "chapter-06.html"}, {"id": "mysql:07", "title": "MVCC 原理", "url": "mysql/chapter-07.html", "intro": "第 6 章 B 提交后，主键 10 的当前记录里只需要保存一份最新库存。早先建立快照的 A 却还能读到 2。直觉…", "href": "chapter-07.html"}, {"id": "mysql:08", "title": "锁机制", "url": "mysql/chapter-08.html", "intro": "A 想确保订单 105 在检查到修改之间不变。普通快照只能让 A 重读旧状态，挡不住付款线程修改它。A 需要向引…", "href": "chapter-08.html"}, {"id": "mysql:09", "title": "日志体系：binlog、redo log、undo log", "url": "mysql/chapter-09.html", "intro": "回到那张 106。把键盘从 2 改到 0，写入一张数量 2 的订单。库存聚簇页变了，订单聚簇页变了，请求唯一索引…", "href": "chapter-09.html"}, {"id": "mysql:10", "title": "SQL 优化", "url": "mysql/chapter-10.html", "intro": "客服说订单列表慢。先问是所有用户都慢，还是少数大客户翻到后面才慢。一次耗时很长可能是锁等待，短查询每秒执行几千次…", "href": "chapter-10.html"}, {"id": "mysql:11", "title": "分库分表", "url": "mysql/chapter-11.html", "intro": "活动前有人提议“订单到两千万行就分库”。第 4 章已经算过，某些记录宽度下，三层树就可能容纳这个量级。平时按主键…", "href": "chapter-11.html"}, {"id": "mysql:12", "title": "高频自测题与参考资料", "url": "mysql/chapter-12.html", "intro": "把开头的事故补全。用户 7 购买两把键盘，请求号 e，订单号 106。请求先超时，列表又显示为空。客服拿到了下列…", "href": "chapter-12.html"}];
+const topics=[];
+const hasTopics=topics.length>0;
+const grid=document.getElementById('chapterGrid');
+const empty=document.getElementById('empty');
+const search=document.getElementById('search');
+const topic=document.getElementById('topic');
+const difficulty=document.getElementById('difficulty');
+const status=document.getElementById('status');
+const toast=document.getElementById('toast');
+const topicWrap=document.getElementById('topicWrap');
+const connection=document.getElementById('connection');
+const serverNotice=document.getElementById('serverNotice');
+const serverRetry=document.getElementById('serverRetry');
+const moduleDue=document.getElementById('moduleDue');
+const moduleDueList=document.getElementById('moduleDueList');
+const guestAuth=window.InterviewForgeGuestAuth;
+let authStatus='checking';
+const state={online:false,data:{modules:{},contents:{}},due:{today:'',items:{}}};
+function fetchWithTimeout(input,options,timeout=12000){
+  const controller=new AbortController();
+  const request=Object.assign({},options||{},{signal:controller.signal});
+  const timer=setTimeout(()=>controller.abort(),timeout);
+  return fetch(input,request).finally(()=>clearTimeout(timer));
+}
+function paintAuthState(session){
+  authStatus=session&&session.status||'error';
+  document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');
+  document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');
+  const guestMode=document.getElementById('guestMode');
+  guestMode.hidden=authStatus==='authenticated';
+  document.getElementById('guestModeTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';
+  document.getElementById('guestModeCopy').textContent=authStatus==='error'
+    ?'章节内容仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本页。'
+    :'本模块所有章节均可直接阅读；登录后可记录轮次、收藏、安排复习并使用 AI。';
+  const page=location.pathname+location.search+location.hash;
+  document.getElementById('guestLoginLink').href=guestAuth.authHref('../../pages/login.html',page);
+  document.getElementById('guestRegisterLink').href=guestAuth.authHref('../../pages/register.html',page);
+  status.disabled=authStatus!=='authenticated';
+  if(authStatus!=='authenticated'){
+    state.online=false;
+    connection.classList.remove('online');
+    connection.textContent=authStatus==='error'?'账号状态未确认 · 章节可阅读':'游客模式 · 章节可阅读';
+    renderCards();
+  }
+}
+async function requireAuthenticated(feature){
+  try{await guestAuth.requireUser(feature);return true}catch(_){return false}
+}
+if(!hasTopics){topicWrap.hidden=true;topicWrap.style.display='none'}
+topics.forEach(name=>{const option=document.createElement('option');option.value=name;option.textContent=name;topic.appendChild(option)});
+function esc(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
+function localTime(value){if(!value)return '尚无记录';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}
+function moduleInfo(){return state.data.modules[moduleId]||{completed:0,total:chapters.length}}
+function contentInfo(id){return state.data.contents[id]||{rounds:0,last_activity_at:null}}
+function dueInfo(id){return state.due.items[id]||null}
+function renderDue(){
+  if(!moduleDue)return;
+  const due=state.due.items;
+  const items=chapters.filter(c=>due[c.id]).map(c=>({...c,due:due[c.id],overdue:due[c.id]<state.due.today}));
+  const overdueCount=items.filter(item=>item.overdue).length;
+  const head=moduleDue.querySelector('.due-summary');
+  if(head)head.textContent=items.length?`本模块 ${items.length} 章到期${overdueCount?`（逾期 ${overdueCount}）`:''}，完成一轮后自动推进下次复习。`:'';
+  moduleDueList.className='due-list'+(items.length>3?' is-scrollable':'');
+  moduleDueList.innerHTML=items.length?items.map(item=>`<div class="due-item ${item.overdue?'due-overdue':''}"><a href="${esc(item.href)}" target="_blank" rel="noopener noreferrer" title="${esc(item.title)}">${esc(item.title)}</a><span class="due-date">${item.overdue?`逾期 ${esc(item.due)}`:`今日 ${esc(item.due)}`}</span></div>`).join(''):'<div class="due-empty">本模块暂无到期章节，完成一轮后会自动出现在这里。</div>';
+}
+function updateStats(){
+  const info=moduleInfo();
+  const rounds=chapters.reduce((sum,c)=>sum+Number(contentInfo(c.id).rounds||0),0);
+  document.getElementById('completedCount').textContent=info.completed;
+  document.getElementById('totalRounds').textContent=rounds;
+  const percent=Math.round(info.completed/info.total*100);
+  document.getElementById('progress').style.width=`${percent}%`;
+  document.getElementById('progressText').textContent=`${info.completed} / ${info.total}`;
+  document.getElementById('progressBar').setAttribute('aria-valuenow',String(info.completed));
+}
+function renderCards(){
+  const query=search.value.trim().toLowerCase();
+  const personal=authStatus==='authenticated'&&state.online;
+  const list=chapters.filter(c=>{
+    const rounds=Number(contentInfo(c.id).rounds||0);
+    const due=dueInfo(c.id);
+    const isDue=Boolean(due);
+    const text=`${c.title} ${c.intro||''} ${c.method||''} ${c.category||''}`.toLowerCase();
+    const matchesText=!query||text.includes(query);
+    const matchesTopic=!hasTopics||!topic.value||c.category===topic.value;
+    const matchesStatus=!status.value||(status.value==='new'&&rounds===0)||(status.value==='once'&&rounds===1)||(status.value==='repeat'&&rounds>=2)||(status.value==='due'&&isDue);
+    const matchesDifficulty=!difficulty||!difficulty.value||c.difficulty===difficulty.value;
+    return matchesText&&matchesTopic&&matchesStatus&&matchesDifficulty;
+  });
+  grid.innerHTML=list.map(c=>{
+    const info=contentInfo(c.id);const rounds=Number(info.rounds||0);
+    const due=dueInfo(c.id);const overdue=due&&due<state.due.today;
+    const meta=[];
+    if(c.category)meta.push(`<span class="pill">${esc(c.category)}</span>`);
+    if(c.difficulty)meta.push(`<span class="difficulty-${c.difficulty}">${esc(c.difficulty)}</span>`);
+    const dueBadge=personal&&due?`<span class="due-pill ${overdue?'overdue':''}">${overdue?'逾期':'待复习'}</span>`:'';
+    const personalStatus=personal?`<span class="round-count">${rounds} 轮</span>${dueBadge}`:'<span class="guest-read-note">公开阅读</span>';
+    const actions=personal
+      ?`<div class="card-actions"><span class="last-study">最近：${localTime(info.last_activity_at)}</span><button class="round-button" type="button" data-chapter="${esc(c.id)}" ${state.online?'':'disabled'}>完成一轮</button></div>`
+      :`<div class="card-actions"><span class="last-study">登录后可记录学习轮次与复习。</span><a class="round-button" href="${guestAuth.authHref('../../pages/login.html')}">登录后记录</a></div>`;
+    return `<article class="chapter-card ${personal&&rounds?'studied':''}"><div class="card-head"><h2><a href="${esc(c.href)}" target="_blank" rel="noopener noreferrer">${esc(c.title)}</a></h2>${personalStatus}</div>${meta.length?`<div class="meta">${meta.join('')}</div>`:''}${actions}</article>`;
+  }).join('');
+  empty.hidden=list.length!==0;
+  grid.querySelectorAll('[data-chapter]').forEach(button=>button.addEventListener('click',()=>completeChapter(button)));
+}
+async function completeChapter(button,rating){
+  if(!await requireAuthenticated('记录本章学习进度'))return;
+  if(rating===undefined){
+    const host=button.parentNode;
+    if(!host)return;
+    const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');
+    const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);
+    [['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{
+      const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.dataset.rating=grade;
+      choice.addEventListener('click',()=>{picker.remove();button.hidden=false;completeChapter(button,Number(grade))});picker.appendChild(choice)
+    });
+    button.hidden=true;host.appendChild(picker);return
+  }
+  const chapter=chapters.find(item=>item.id===button.dataset.chapter);
+  if(!chapter){button.disabled=false;return}
+  const previousInfo=state.data.contents[chapter.id]?{...state.data.contents[chapter.id]}:null;
+  const previousDue=state.due.items[chapter.id]||null;
+  const currentRounds=Number(previousInfo&&previousInfo.rounds||0);
+  state.data.contents[chapter.id]={...(previousInfo||{}),rounds:currentRounds+1,last_activity_at:new Date().toISOString()};
+  delete state.due.items[chapter.id];
+  updateStats();renderDue();renderCards();
+  button.disabled=true;button.textContent='记录中…';toast.textContent='正在保存学习记录…';
+  try{
+    const isProblem=Boolean(chapter.problem_id);
+    const payload=isProblem?{problem_id:Number(chapter.problem_id),rating}:{module_id:moduleId,content_id:chapter.id,rating};
+    const response=await guestAuth.request(isProblem?'/api/complete':'/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},'记录本章学习进度');
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||'记录失败');
+    const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||{1:'忘了',2:'有点困难',3:'记得',4:'很轻松'}[rating];
+    toast.textContent=result.already_reviewed_today
+      ?`今天已记录过「${chapter.title}」评分，沿用「${ratingName}」（${result.interval_days} 天后复习）`
+      :`已记录「${chapter.title}」第 ${result.round_no} 轮（${ratingName}，${result.interval_days} 天后复习）`;
+    await refresh();
+  }catch(error){
+    if(previousInfo)state.data.contents[chapter.id]=previousInfo;else delete state.data.contents[chapter.id];
+    if(previousDue)state.due.items[chapter.id]=previousDue;
+    updateStats();renderDue();renderCards();
+    toast.textContent=`记录失败：${error.message}`;button.disabled=false;button.textContent='完成一轮'
+  }
+}
+async function refresh(){
+  if(authStatus!=='authenticated'){
+    paintAuthState(guestAuth.getState());
+    return;
+  }
+  try{
+    const [libraryResponse,dailyResponse]=await Promise.all([
+      guestAuth.request('/api/library',{cache:'no-store'},'查看学习进度'),
+      guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'},'查看复习计划')
+    ]);
+    if(!libraryResponse.ok||!dailyResponse.ok)throw new Error('database unavailable');
+    state.data=await libraryResponse.json();
+    const daily=await dailyResponse.json();
+    state.due.today=daily.today;
+    state.due.items={};
+    daily.contents.forEach(item=>{state.due.items[item.content_id]=item.due_date});
+    state.online=true;
+    connection.classList.add('online');connection.textContent='学习服务已连接';serverNotice.hidden=true;
+  }catch(error){
+    if(error&&error.category==='unauthorized'){
+      paintAuthState(guestAuth.getState());
+      return;
+    }
+    state.online=false;
+    state.due.today='';state.due.items={};
+    connection.classList.remove('online');connection.textContent='暂时无法连接学习服务';serverNotice.hidden=false;
+  }
+  updateStats();renderDue();renderCards();
+}
+search.addEventListener('input',renderCards);
+[topic,status,difficulty].filter(Boolean).forEach(control=>control.addEventListener('change',renderCards));
+if(serverRetry)serverRetry.addEventListener('click',refresh);
+let moduleSessionKey='';
+function activateModuleSession(session){
+  if(!session||session.status==='checking')return;
+  paintAuthState(session);
+  if(session.status!=='authenticated'){moduleSessionKey='';return}
+  const key=String(session.user&&(session.user.id||session.user.username)||'authenticated');
+  if(moduleSessionKey===key)return;
+  moduleSessionKey=key;
+  refresh();
+}
+document.addEventListener('interviewforge:auth-change',event=>{
+  if(event&&event.detail&&event.detail.status!=='checking')activateModuleSession(event.detail);
+});
+renderCards();
+guestAuth.ready().then(activateModuleSession).catch(()=>paintAuthState({status:'error',reason:'session_check_failed'}));
+</script>
+<script>
+/* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
+(function(){
+  function parentOf(){
+    var path=location.pathname;
+    // 顺序很重要：先匹配更具体的章节页，再搜模块页，最后才是搜索页
+    // 章节页：/library/<module>/chapter-NN.html → 同目录模块首页
+    if(/\/library\/[^/]+\/chapter-\d+\.html$/.test(path))return 'index.html';
+    // 搜索页：/library/search.html → 书架
+    if(/\/library\/search\.html$/.test(path))return 'index.html';
+    // 模块首页：/library/<module>/index.html → 书架（注意是两层）
+    if(/\/library\/[^/]+\/index\.html$/.test(path))return '../index.html';
+    return null;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(document.querySelector('[role="dialog"]:not([hidden])'))return;
+    var el=document.activeElement,tag=el?(el.tagName||'').toLowerCase():'';
+    if(tag==='input'||tag==='textarea'||tag==='select'||(el&&el.isContentEditable))return;
+    var target=parentOf();
+    if(target){e.preventDefault();location.href=target;}
+  });
+})();
+</script>
+</body></html>

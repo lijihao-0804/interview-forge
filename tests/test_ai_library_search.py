@@ -120,7 +120,8 @@ class LibrarySearchTests(TestCase):
     def test_real_index_results_open_locally_and_fit_the_registered_budget(self):
         spec = build_default_tool_registry().get("search_library")
         for term, path in (
-            ("TCP", "/library/computer-network/chapter-04.html"),
+            ("TCP", "/library/computer-network-deep/chapter-05.html"),
+            ("MySQL ReadView", "/library/mysql/chapter-07.html"),
             ("线程池", "/library/java-concurrency/chapter-11.html"),
             ("0146 LRU 缓存", "/books/hot100/03-题解/07-链表/0146-LRU 缓存.html"),
         ):

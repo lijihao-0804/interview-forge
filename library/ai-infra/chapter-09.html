@@ -1,52 +1,395 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>大模型并行策略 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>大模型并行策略 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/infra-parallel.css?v=dfca74f1da"><script defer src="../../assets/transformer-labs/infra-parallel.js?v=cf8edcd2c7"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">26 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">AI Infra 是什么</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">AI Infra 岗位知识地图</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">Linux 与系统基础</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CPU、内存、存储与网络</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">GPU 与 CUDA 基础</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">单卡训练性能分析</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">分布式系统基本概念</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">分布式训练</span></a><a class="shelf-topic-link current" href="chapter-09.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">大模型并行策略</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">通信、NCCL 与集群网络</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">数据流水线与存储</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">实验追踪、模型注册与 MLOps</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">模型推理基础</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">大语言模型推理</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">推理服务架构</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">Docker、Kubernetes 与 GPU 调度</span></a><a class="shelf-topic-link" href="chapter-17.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">17</span><span class="shelf-topic-label">可观测性与故障排查</span></a><a class="shelf-topic-link" href="chapter-18.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">18</span><span class="shelf-topic-label">可靠性、安全与多租户</span></a><a class="shelf-topic-link" href="chapter-19.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">19</span><span class="shelf-topic-label">成本与容量规划</span></a><a class="shelf-topic-link" href="chapter-20.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">20</span><span class="shelf-topic-label">常见技术栈与选型</span></a><a class="shelf-topic-link" href="chapter-21.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">21</span><span class="shelf-topic-label">完整项目：从训练到推理服务</span></a><a class="shelf-topic-link" href="chapter-22.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">22</span><span class="shelf-topic-label">高频面试问题</span></a><a class="shelf-topic-link" href="chapter-23.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">23</span><span class="shelf-topic-label">学习路线</span></a><a class="shelf-topic-link" href="chapter-24.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">24</span><span class="shelf-topic-label">一页速记</span></a><a class="shelf-topic-link" href="chapter-25.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">25</span><span class="shelf-topic-label">关联笔记与官方资料</span></a><a class="shelf-topic-link" href="chapter-26.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">26</span><span class="shelf-topic-label">结语</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="ai-infra:09"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">AI Infra：训练、推理与 MLOps</a><span aria-hidden="true">›</span><span aria-current="page">大模型并行策略</span></nav><div class="module-meta">编程基础与训练 · 第 9 / 26 章 · <span class="muted">更新于 2026-10-10</span></div><h1>大模型并行策略</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>当模型、激活和优化器状态无法放入单卡，必须分片。</p>
-<h3 id="91-zero-fsdp">9.1 ZeRO 与 FSDP</h3>
-<p>普通 DDP 每卡复制参数、梯度和优化器状态。ZeRO/FSDP 逐步分片：</p>
+<main class="reader" data-page-type="library/chapter" data-content-id="ai-infra:09"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">AI Infra：训练、推理与 MLOps</a><span aria-hidden="true">›</span><span aria-current="page">大模型并行策略</span></nav><div class="module-meta">编程基础与训练 · 第 9 / 26 章 · <span class="muted">更新于 2026-12-22</span></div><h1>大模型并行策略</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-infra-mesh">在十六卡中找出三个通信组</a><a href="#lab-infra-zero">逐级拆分训练状态</a><a href="#lab-infra-tensor">手算行并行线性层</a><a href="#lab-infra-bubble">填满流水线的空时隙</a><a href="#lab-infra-expert">专家路由的局部过载</a></nav><h3 id="640-gib">八张卡合计 640 GiB，为什么还会报错</h3>
+<p>普通数据并行把相同的 104.31 GiB 状态复制八次。一次分配只能用所在设备上的可用空间。要利用其他卡的容量，必须明确由谁保存哪部分、需要时怎样取回、算完如何归还。先分优化器，再分梯度，最后分参数，是一条容易核账的路线。</p>
+<p>沿用每参数 16 字节的约定，其中主权重与两个矩共 12 字节归到优化器。下表按 8 路均匀分片，忽略对齐、临时缓冲和重复的小参数。</p>
 <table>
 <thead>
 <tr>
-<th>层级</th>
-<th>分片内容</th>
+<th>状态安排</th>
+<th style="text-align: right;">每卡折算字节/参数</th>
+<th style="text-align: right;">每卡常驻 GiB</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Stage 1</td>
-<td>优化器状态</td>
+<td>完整副本</td>
+<td style="text-align: right;">2+2+12</td>
+<td style="text-align: right;">104.31</td>
 </tr>
 <tr>
-<td>Stage 2</td>
-<td>优化器状态 + 梯度</td>
+<td>仅优化器分片</td>
+<td style="text-align: right;">2+2+12/8</td>
+<td style="text-align: right;">35.86</td>
 </tr>
 <tr>
-<td>Stage 3 / Full Shard</td>
-<td>优化器状态 + 梯度 + 参数</td>
+<td>再分梯度</td>
+<td style="text-align: right;">2+(2+12)/8</td>
+<td style="text-align: right;">24.45</td>
+</tr>
+<tr>
+<td>三类全分</td>
+<td style="text-align: right;">16/8</td>
+<td style="text-align: right;">13.04</td>
 </tr>
 </tbody>
 </table>
-<p>FSDP Full Shard 在计算前 All-Gather 当前模块参数，计算后重新分片；梯度通过 Reduce-Scatter 聚合并分片。显存下降的代价是更多通信和更复杂的 checkpoint。</p>
-<h3 id="92-tensor-parallel">9.2 Tensor Parallel</h3>
-<p>把单个大矩阵乘法按行或列分到多个 GPU。每层都可能通信，适合节点内高速互联。Transformer 的 Attention 和 MLP 可设计成列并行/行并行组合，减少中间通信次数。</p>
-<h3 id="93-pipeline-parallel">9.3 Pipeline Parallel</h3>
-<p>把模型不同层放到不同设备，再把 batch 切成 Micro-batch，让不同阶段并行处理。流水线开始和结束会出现空泡（Bubble）；Micro-batch 越多，利用率通常越高，但调度和激活缓存更复杂。</p>
-<h3 id="94-sequencecontext-parallel">9.4 Sequence/Context Parallel</h3>
-<p>长序列的激活和注意力矩阵很大，可按序列维度分片。需要在 Attention、归一化或其他操作中交换必要信息。它解决的是长上下文内存，而不是简单复制 batch。</p>
-<h3 id="95-expert-parallel-moe">9.5 Expert Parallel 与 MoE</h3>
-<p>Mixture-of-Experts 每个 Token 只路由到少数专家，使参数量增加但每 Token 计算增长较少。All-to-All 负责 Token 在专家所在 GPU 之间交换。</p>
-<p>难点包括负载均衡、热门专家拥塞、通信和 Capacity Factor。路由不均会让部分 GPU 忙、部分 GPU 空闲。</p>
-<h3 id="96">9.6 多维并行</h3>
-<p>超大模型常组合 Data + Tensor + Pipeline + Sequence/Expert Parallel。选型取决于：</p>
-<ul>
-<li>模型参数与层结构；</li>
-<li>序列长度与 batch；</li>
-<li>单卡显存；</li>
-<li>节点内/节点间拓扑；</li>
-<li>通信带宽；</li>
-<li>框架支持和运维复杂度。</li>
-</ul>
-<p>优先选择能满足容量的最简单策略，再用 Profile 决定是否增加维度。</p>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#91-zero-fsdp">9.1 ZeRO 与 FSDP</a></li><li class="lv3"><a href="#92-tensor-parallel">9.2 Tensor Parallel</a></li><li class="lv3"><a href="#93-pipeline-parallel">9.3 Pipeline Parallel</a></li><li class="lv3"><a href="#94-sequencecontext-parallel">9.4 Sequence/Context Parallel</a></li><li class="lv3"><a href="#95-expert-parallel-moe">9.5 Expert Parallel 与 MoE</a></li><li class="lv3"><a href="#96">9.6 多维并行</a></li></ul></div></aside></div>'
+<p>这对应 ZeRO 的逐级分片思路。若只需把常驻压到 40 GiB 以下，第一档分片已值得测。为追求最低常驻直接选最细分片，可能付出不必要的通信。真实实现还要查清主权重归属和梯度精度。</p>
+<section class="tl-lab" data-lab="infra-mesh" id="lab-infra-mesh" aria-labelledby="lab-infra-mesh-title"><div class="tl-header"><strong id="lab-infra-mesh-title">在十六卡中找出三个通信组</strong><button class="tl-reset" type="button" hidden aria-label="重置在十六卡中找出三个通信组">重置</button></div><div class="tl-hint">选中一个进程，增加张量并行度，观察哪些同步伙伴消失。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="_1">全分片一次前向究竟发生什么</h3>
+<p>以逐层收集、前向后重新分片的策略为例。平时每个进程保有每层的一小片。轮到某层，进程组执行 All-Gather，拼出完整权重，计算本地样本的输出。释放临时完整权重后，下一层继续。反向回到该层时再收集，算出本地完整梯度，通过 Reduce-Scatter 把合并后的各段交给对应持有者。每人只更新自己的一片。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+  participant S as 常驻分片
+  participant W as 层工作区
+  participant G as 通信组
+  S-&gt;&gt;G: 参数片
+  G-&gt;&gt;W: 完整层
+  W-&gt;&gt;W: 前向后释放
+  S-&gt;&gt;G: 再取参数
+  G-&gt;&gt;W: 反向所需层
+  W-&gt;&gt;G: 梯度
+  G-&gt;&gt;S: 归约后的片</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>若一个包裹单元有 5 亿参数，完整两字节权重约 0.93 GiB。预取下一单元时，两份完整缓冲可能同时存在。把整本模型包成一个单元，瞬间可能多出约 13 GiB。包得太细又会变成许多短消息。先按 Transformer 块试，量实际峰值和暴露的通信，再调粒度。保留前向完整参数到反向能少一次收集，但延长占用。具体开关和保存方式要跟所用 <a href="https://docs.pytorch.org/docs/stable/fsdp.html" target="_blank" rel="noopener noreferrer">PyTorch FSDP 接口</a> 匹配。</p>
+<section class="tl-lab" data-lab="infra-zero" id="lab-infra-zero" aria-labelledby="lab-infra-zero-title"><div class="tl-header"><strong id="lab-infra-zero-title">逐级拆分训练状态</strong><button class="tl-reset" type="button" hidden aria-label="重置逐级拆分训练状态">重置</button></div><div class="tl-hint">逐级开启分片，找出常驻显存第一次低于 24 GB 的配置。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="_2">给全分片画一个有刻度的峰值</h3>
+<p>只记住“用前收集，用后释放”，常常会在第一次预取时报错。假设当前包和下一包各 5 亿参数。每份 BF16 完整权重为 1 GB。以下统一用十进制 GB。每卡常驻 14 GB，已含自己的参数片、预留的梯度片和优化器状态。另有本步已存激活 49 GB，底账共 63 GB。假设完整缓冲都是额外分配，当前包未归约的梯度也是 1 GB，算子工作区 0.6 GB，通信工作区 0.4 GB。给这段只批 66 GB，怎么走完反向？</p>
+<table>
+<thead>
+<tr>
+<th>反向阶段</th>
+<th>额外仍活着的对象</th>
+<th style="text-align: right;">总 GB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>收集当前包</td>
+<td>权重一、通信区</td>
+<td style="text-align: right;">64.4</td>
+</tr>
+<tr>
+<td>当前包计算，预取下一包</td>
+<td>两份权重、算子区、通信区</td>
+<td style="text-align: right;">66</td>
+</tr>
+<tr>
+<td>当前包梯度产生且前述对象尚未释放</td>
+<td>再加完整梯度</td>
+<td style="text-align: right;">67</td>
+</tr>
+<tr>
+<td>当前权重和算子区已释放</td>
+<td>下一权重、完整梯度、通信区</td>
+<td style="text-align: right;">65.4</td>
+</tr>
+</tbody>
+</table>
+<p>先把第三行的预取推迟到第四行，且当前计算不再占通信区，第三行降为 65.6。新增等待取决于推迟后还能藏多少。设下一包收集用 20 ms，原可覆盖 18 ms，现在只能覆盖 5 ms，暴露从 2 增至 15，每个这样的边界多 13 ms。若 14 个包之间都有这种边界，单次遍历增加 169 ms。在 3 秒左右的步时里，这是一笔需要放进训练预算的代价。</p>
+<p>也可以切成半包。近似认为完整缓冲都减半，但工作区固定，第三行变为 63+1+0.5+0.6+0.4=65.5。假设每次收集有固定 0.2 ms，一整个包耗 20 ms，分两次各耗 10.1 ms。若带宽不掉，单纯增加的启动成本仅 0.2 ms。若半包导致带宽减半，载荷时间就从 19.8 增至 39.6 ms。分别测三种消息尺寸，别把这两种情形都写成“包小了通信多”。</p>
+<p>在 <a href="https://docs.pytorch.org/docs/2.12/distributed.fsdp.fully_shard.html" target="_blank" rel="noopener noreferrer">FSDP2 的 fully_shard</a> 中要把模块划分、前向后是否重新分片以及根模块的处理一起记录。不要把旧式 FSDP 包装器的所有参数名照抄过来。做对照时列出每次 All-Gather 对应模块、字节、使用前的等待、使用后的释放，再看它有没有与下一份同时活着。上表是推导用的上界场景，框架可能复用底层存储，也可能因流依赖延迟回收。分片原始设计见 <a href="https://arxiv.org/abs/1910.02054" target="_blank" rel="noopener noreferrer">ZeRO 论文</a>。</p>
+<h4 id="_3">保留完整权重到底换回多少时间</h4>
+<p>再把 14 包看成同一组，八路分片。每个包的 1 GB 中本地已有 1/8，按环模型收齐需要每卡发 0.875 GB。保留所有包可在反向少发 12.25 GB，按独享 50 GB/s 约可省 245 ms 的载荷服务量。若反向原本只暴露 60 ms，单看关键路径不能许诺省 245 ms。代价是前向结束时可能多留接近 14 GB 的完整副本。保留哪几个包更好？</p>
+<p>假设只剩 2 GB 可用，候选 A、B、C 的完整尺寸和各自可消除的独占等待分别为 (2,9)、(1,6)、(1,5)，单位是 GB 和 ms。选最大单项 A 得 9，选 B、C 得 11。按下面的小规模穷举复算，再把 B 和 C 的等待改成重叠的区间 [10,16)、[12,17)，看看答案为什么会变。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">combinations</span>
+<span class="n">items</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;A&quot;</span><span class="p">:(</span><span class="mi">2</span><span class="p">,</span><span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="mi">9</span><span class="p">)),</span> <span class="s2">&quot;B&quot;</span><span class="p">:(</span><span class="mi">1</span><span class="p">,</span><span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="mi">16</span><span class="p">)),</span> <span class="s2">&quot;C&quot;</span><span class="p">:(</span><span class="mi">1</span><span class="p">,</span><span class="nb">range</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="mi">17</span><span class="p">))}</span>
+<span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">3</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">combinations</span><span class="p">(</span><span class="n">items</span><span class="p">,</span><span class="n">r</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="n">items</span><span class="p">[</span><span class="n">k</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">group</span><span class="p">)</span><span class="o">&lt;=</span><span class="mi">2</span><span class="p">:</span>
+            <span class="n">spans</span> <span class="o">=</span> <span class="p">[</span><span class="nb">set</span><span class="p">(</span><span class="n">items</span><span class="p">[</span><span class="n">k</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">group</span><span class="p">]</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">group</span><span class="p">,</span><span class="nb">sum</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span><span class="n">spans</span><span class="p">)),</span><span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">()</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="o">*</span><span class="n">spans</span><span class="p">)))</span>
+</code></pre></div>
+<p>B 和 C 的区间并集只有 7 ms，已小于 A 的 9。并集也只是能消掉的时间上限，若有另一路独立工作仍在跑，重排后还要重算依赖。实际可以先按少量候选做这张筛选表，再实测能装下的组合。</p>
+<h3 id="_4">一层本身也太大，怎么办</h3>
+<p>设 X 是 2×4 的输入，W 是 4×6，输出 Y 是 2×6。按输出列切 W，每人持有 4×3，拿到相同 X 后各算 2×3，拼起来就是 Y。下一层若是逐元素激活，每片可以独自算。再接一个 6×4 矩阵 V，按输入行把 V 切成两个 3×4。两边都算出 2×4 的部分结果，求和就还原了输出。这样，中间的 2×6 无需先拼再拆。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">x</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">]</span>
+<span class="n">w</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">]</span>
+<span class="n">parts</span> <span class="o">=</span> <span class="p">[</span><span class="nb">sum</span><span class="p">(</span><span class="n">a</span><span class="o">*</span><span class="n">b</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span><span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">2</span><span class="p">],</span> <span class="n">w</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">2</span><span class="p">]))</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="mi">2</span><span class="p">)]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">parts</span><span class="p">,</span> <span class="nb">sum</span><span class="p">(</span><span class="n">parts</span><span class="p">))</span>
+</code></pre></div>
+<p>这是一列输出的行切分，部分点积为 8 和 32，结果 40。若每边都额外加偏置 1，合并后变成 42，正确值应为 41。张量并行要懂算子的代数性质。尤其非线性函数通常不能移到求和之前。层层都要交换激活时，优先把该组放在高速互连域内。</p>
+<section class="tl-lab" data-lab="infra-tensor" id="lab-infra-tensor" aria-labelledby="lab-infra-tensor-title"><div class="tl-header"><strong id="lab-infra-tensor-title">手算行并行线性层</strong><button class="tl-reset" type="button" hidden aria-label="重置手算行并行线性层">重置</button></div><div class="tl-hint">修改输入末项，观察哪张卡的局部积改变，再合并输出。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="_5">把列切和行切的反向也算完</h3>
+<p>只会画前向容易漏算一半通信。把输入缩成一行 X=[1,2]，中间两列分给甲乙。甲拿 W 的第一列 [2,−1]，乙拿第二列 [1,3]，投影得到 0 和 7。中间暂取平方函数，导数是 2u。第二层 V 按行分，甲拿 4，乙拿 2。最终标量 y=4×0²+2×7²=98。以 y 本身作目标，从末端送回导数 1。</p>
+<p>逐片逆行。V 的梯度就是 [0,49]，对中间投影的导数分别为 4×2×0=0、2×2×7=28。对输入的贡献是各列权重乘对应导数，甲给 [0,0]，乙给 [28,84]。两片必须相加，才能交给前一层一个完整 dX。把输入第一项改成 2 再算，甲的贡献就不再是零，漏掉甲的程序会在第二组数据暴露。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">cols</span> <span class="o">=</span> <span class="p">[(</span><span class="mf">2.</span><span class="p">,</span><span class="o">-</span><span class="mf">1.</span><span class="p">),(</span><span class="mf">1.</span><span class="p">,</span><span class="mf">3.</span><span class="p">)]</span>
+<span class="n">v</span> <span class="o">=</span> <span class="p">[</span><span class="mf">4.</span><span class="p">,</span><span class="mf">2.</span><span class="p">]</span>
+<span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="n">u</span> <span class="o">=</span> <span class="p">[</span><span class="nb">sum</span><span class="p">(</span><span class="n">a</span><span class="o">*</span><span class="n">b</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span><span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="n">col</span><span class="p">))</span> <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">cols</span><span class="p">]</span>
+    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">t</span><span class="o">*</span><span class="n">t</span><span class="o">*</span><span class="n">c</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span><span class="n">c</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="n">v</span><span class="p">)),</span><span class="n">u</span>
+<span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">([</span><span class="mf">1.</span><span class="p">,</span><span class="mf">2.</span><span class="p">],[</span><span class="mf">2.</span><span class="p">,</span><span class="mf">2.</span><span class="p">]):</span>
+    <span class="n">y</span><span class="p">,</span><span class="n">u</span> <span class="o">=</span> <span class="n">forward</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="p">[[</span><span class="mi">2</span><span class="o">*</span><span class="n">t</span><span class="o">*</span><span class="n">c</span><span class="o">*</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">col</span><span class="p">]</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span><span class="n">c</span><span class="p">,</span><span class="n">col</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="n">v</span><span class="p">,</span><span class="n">cols</span><span class="p">)]</span>
+    <span class="n">dx</span> <span class="o">=</span> <span class="p">[</span><span class="nb">sum</span><span class="p">(</span><span class="n">pair</span><span class="p">)</span> <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">parts</span><span class="p">)]</span>
+    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span>
+        <span class="n">lo</span><span class="p">,</span><span class="n">hi</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span><span class="n">x</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">lo</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">-=</span> <span class="mf">1e-5</span>
+        <span class="n">hi</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">1e-5</span>
+        <span class="n">estimate</span> <span class="o">=</span> <span class="p">(</span><span class="n">forward</span><span class="p">(</span><span class="n">hi</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">-</span><span class="n">forward</span><span class="p">(</span><span class="n">lo</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span><span class="o">/</span><span class="mf">2e-5</span>
+        <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">estimate</span><span class="o">-</span><span class="n">dx</span><span class="p">[</span><span class="n">j</span><span class="p">])</span><span class="o">&lt;</span><span class="mf">1e-6</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">y</span><span class="p">,</span><span class="n">parts</span><span class="p">,</span><span class="n">dx</span><span class="p">)</span>
+</code></pre></div>
+<p>第二次 y=4×4+2×64=144，甲给 [32,−16]，乙给 [32,96]，结果为 [64,80]。用中心差分检查的是整个函数，参考路径不复用反向实现，能发现少一片或偏置多加。若把平方换成 ReLU，不要恰好在零点拿中心差分验证某个单侧导数。</p>
+<p>再看参数。W 的本地列梯度为 X 转置乘本地投影导数，V 的本地行梯度已经在本卡。如果还有数据并行，甲的这列要与另一个数据副本的甲合并，绝不能与旁边乙的另一列平均。图里只画一对投影，省略激活和偏置。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+  X[相同输入] --&gt; A[第一列和第一行]
+  X --&gt; B[第二列和第二行]
+  A --&gt; C[局部输出甲]
+  B --&gt; D[局部输出乙]
+  C --&gt; E[求和得到输出]
+  D --&gt; E</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>正向在输出求和一次，逆向在输入贡献求和一次。这里按每个成员持有完整输入和完整输出的逻辑推导，反向种子只代表同一个目标。若把两份复制的输出独立计入总损失，梯度可能再乘并行度。实际框架会用特定的前反向通信映射，不能把每个复制视图当成新样本。原始列行配对可读 <a href="https://arxiv.org/abs/1909.08053" target="_blank" rel="noopener noreferrer">Megatron-LM</a>。</p>
+<h4 id="_6">把一次求和放回八卡地图</h4>
+<p>改用开头的八卡，两台各四张，令编号 r=4d+2p+t。d 是数据副本，p 是流水段，t 是张量片，各取 0 或 1。分组时只改变一个坐标。试着从 5 号卡出发，先还原它的坐标 (1,0,1)。</p>
+<table>
+<thead>
+<tr>
+<th>5 号要做的事</th>
+<th>固定的坐标</th>
+<th style="text-align: right;">伙伴</th>
+<th>伙伴保存什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>合并行切部分和</td>
+<td>d、p</td>
+<td style="text-align: right;">4</td>
+<td>同一行数据的另一片计算</td>
+</tr>
+<tr>
+<td>把激活交下一段</td>
+<td>d、t</td>
+<td style="text-align: right;">7</td>
+<td>后半层的相同片号</td>
+</tr>
+<tr>
+<td>合并参数梯度</td>
+<td>p、t</td>
+<td style="text-align: right;">1</td>
+<td>另一批数据的同一参数片</td>
+</tr>
+</tbody>
+</table>
+<p>取每微批两条、每条 2048 个位置、隐藏维 4096，BF16。一次完整激活求和的消息为 32 MiB，双卡环每人发送也是 32 MiB。一对投影每微批前反各一次，故每人发 64 MiB。假定本段有 16 对这样的投影、累积 4 批，单卡仅这些求和便发 4 GiB。若另一个子层也做同样的一对，要再算一次。流水边界若两片各传完整激活，节点内同一数据副本前向每微批共发 64 MiB，若能无损拆开传输并在接收侧还原，则是 32 MiB 加还原成本。</p>
+<p>参数均匀分成两段两片，每个成员持有 70 亿/4=17.5 亿参数，按 16 B 约 28 GB。d 维没有分片时每卡仍是 28 GB，不能再除二。其两字节梯度为 3.5 GB，和另一个副本只在更新边界做一次双卡归约，每节点四个组向对端合发 14 GB。若把 d 换成节点内维度而 t 横跨两机，整节点单方向仅上述逐层求和就有 4×4 GiB=16 GiB，且拆成很多依赖紧的小消息。先按方向算字节，再按频率数屏障。第 10 章会让这两份安排在同一条窄链路上竞争。</p>
+<p>做一次反向核对。拿到一条“组成员 1、5，消息 32 MiB”的记录，它的成员像数据组，大小却恰好像激活。仅凭尺寸不能判错，某个梯度桶也可能恰有 32 MiB。查它发生在每个微批还是每次更新，关联上一条算子和参数名，再看组中两人输入的样本身份。若两份完全相同，先排除数据分片错误，再决定是否建错了组。</p>
+<h3 id="_7">流水线的空泡从哪里来</h3>
+<p>把模型按层切成 P 段，前一段输出发给后一段。一个微批经过四段，每段耗时一个单位，第四段到第四拍才开始。若有 M 个微批，理想单向流水耗时 M+P−1，满负荷等价工作为 M，利用比例 M/(M+P−1)。四段八批为 8/11，增加到 32 批为 32/35。该推导假设各段等时、传输可忽略。训练还有反向依赖，先全前向再全反向会保留很多激活，交替前反向可以缩短部分激活的生存期。</p>
+<table>
+<thead>
+<tr>
+<th>拍</th>
+<th>段一</th>
+<th>段二</th>
+<th>段三</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>A</td>
+<td>空</td>
+<td>空</td>
+</tr>
+<tr>
+<td>2</td>
+<td>B</td>
+<td>A</td>
+<td>空</td>
+</tr>
+<tr>
+<td>3</td>
+<td>C</td>
+<td>B</td>
+<td>A</td>
+</tr>
+<tr>
+<td>4</td>
+<td>空</td>
+<td>C</td>
+<td>B</td>
+</tr>
+<tr>
+<td>5</td>
+<td>空</td>
+<td>空</td>
+<td>C</td>
+</tr>
+</tbody>
+</table>
+<p>切分不能只按层数。词表投影可能远比一个普通层重。若三段分别耗 1、1、3 ms，填满后每 3 ms 才能出一批。把最后一段的一部分移给前段，哪怕多传一点数据，也可能缩短关键路径。</p>
+<section class="tl-lab" data-lab="infra-bubble" id="lab-infra-bubble" aria-labelledby="lab-infra-bubble-title"><div class="tl-header"><strong id="lab-infra-bubble-title">填满流水线的空时隙</strong><button class="tl-reset" type="button" hidden aria-label="重置填满流水线的空时隙">重置</button></div><div class="tl-hint">固定四段，逐步增加微批并数出两端气泡。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="_8">检验一次切段是否值得跨机</h3>
+<p>假定当前三段前向耗时分别 1、1、3 ms，传输原本可以忽略。准备将第三段开头的一层移到第二段，三段变成 1、2、2 ms。新边界从窄投影变为宽激活，第二到第三段要过一条独占链路。若新消息每批 32 MiB，带宽按 16 GiB/s 计，纯传输 1.953125 ms。它已经接近一段计算的长度。</p>
+<p>先假设发送有独立资源、收发缓冲充足，把链路作为第四道流水工序插在第二段和第三段之间。八批旧版耗时 1+1+3+7×3=26 ms。新方案首批 6.953125 ms，稳态每 2 ms 一批，完工约 20.95 ms。若发送期间第二段完全不能计算下一批，则把这两项合并成 3.953125 ms 的独占阶段，首批不变，最后完工约 34.63 ms。相同切分，结论反向。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">finish_line</span><span class="p">(</span><span class="n">costs</span><span class="p">,</span><span class="n">count</span><span class="p">):</span>
+    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">costs</span><span class="p">)</span><span class="o">+</span><span class="p">(</span><span class="n">count</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">*</span><span class="nb">max</span><span class="p">(</span><span class="n">costs</span><span class="p">)</span>
+<span class="n">wire</span> <span class="o">=</span> <span class="mi">32</span><span class="o">/</span><span class="mi">1024</span><span class="o">/</span><span class="mi">16</span><span class="o">*</span><span class="mi">1000</span>
+<span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="p">[[</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">3</span><span class="p">],[</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="n">wire</span><span class="p">,</span><span class="mi">2</span><span class="p">],[</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="o">+</span><span class="n">wire</span><span class="p">,</span><span class="mi">2</span><span class="p">]]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">finish_line</span><span class="p">(</span><span class="n">line</span><span class="p">,</span><span class="mi">8</span><span class="p">),</span><span class="mi">3</span><span class="p">))</span>
+</code></pre></div>
+<p>读时间线时找“上一批发送尚未结束，下一批同段计算是否已经开始”，再确认共用带宽时两者各自变慢多少。这个小实验只看前向。若反向梯度也跨同一条链路，别忘了再画返程，并标明两个方向能否并发。</p>
+<h3 id="_9">把反向画回来，才能估计流水激活</h3>
+<p>下面只有两段、三个微批，前向和反向各占一拍，传输在拍间完成且不占拍，所有微批使用同一权重版本。F1 读入批一并保存反向所需量，B1 完成后才能删除它。第一段必须等第二段的 B1 完成才有梯度。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">拍</th>
+<th>先做完所有前向，段一</th>
+<th>段二</th>
+<th>交替方案，段一</th>
+<th>段二</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td>F1</td>
+<td>空</td>
+<td>F1</td>
+<td>空</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>F2</td>
+<td>F1</td>
+<td>F2</td>
+<td>F1</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>F3</td>
+<td>F2</td>
+<td>空</td>
+<td>B1</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>空</td>
+<td>F3</td>
+<td>B1</td>
+<td>F2</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td>空</td>
+<td>B3</td>
+<td>F3</td>
+<td>B2</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td>B3</td>
+<td>B2</td>
+<td>B2</td>
+<td>F3</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td>B2</td>
+<td>B1</td>
+<td>空</td>
+<td>B3</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td>B1</td>
+<td>空</td>
+<td>B3</td>
+<td>空</td>
+</tr>
+</tbody>
+</table>
+<p>两种都在第八拍结束。沿段一数未配对的 F，左边最高 3，右边最高 2。段二左边最高 3，右边最高 1。若一个微批在段一留 1.6 GiB、段二留 2.4 GiB，左边两张卡各需 4.8 和 7.2，右边降到 3.2 和 2.4。交替的价值即使吞吐不变也能体现。第 3 拍段一刻意留空，若把 F3 抢进来，激活峰值会重新升到 3。</p>
+<p>试着写一个验表器。每拍开始只能读取前一拍及更早完成的结果，同一拍中不能因为程序先遍历段一就提前看到它的输出。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">check</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
+    <span class="n">done</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="n">live</span> <span class="o">=</span> <span class="p">[</span><span class="nb">set</span><span class="p">()</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">]</span>
+    <span class="n">peak</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">*</span><span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">tick</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">],</span><span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="n">pending</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span><span class="n">op</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tick</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">op</span><span class="o">==</span><span class="s2">&quot;-&quot;</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">kind</span><span class="p">,</span><span class="n">k</span> <span class="o">=</span> <span class="n">op</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="nb">int</span><span class="p">(</span><span class="n">op</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+            <span class="k">assert</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="n">op</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">done</span>
+            <span class="k">if</span> <span class="n">kind</span><span class="o">==</span><span class="s2">&quot;F&quot;</span><span class="p">:</span>
+                <span class="k">assert</span> <span class="n">i</span><span class="o">==</span><span class="mi">0</span> <span class="ow">or</span> <span class="p">(</span><span class="n">i</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="n">op</span><span class="p">)</span> <span class="ow">in</span> <span class="n">done</span>
+                <span class="n">live</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">assert</span> <span class="n">kind</span><span class="o">==</span><span class="s2">&quot;B&quot;</span> <span class="ow">and</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">live</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+                <span class="k">assert</span> <span class="n">i</span><span class="o">==</span><span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span><span class="o">-</span><span class="mi">1</span> <span class="ow">or</span> <span class="p">(</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span><span class="n">op</span><span class="p">)</span> <span class="ow">in</span> <span class="n">done</span>
+                <span class="n">live</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
+            <span class="n">pending</span><span class="o">.</span><span class="n">add</span><span class="p">((</span><span class="n">i</span><span class="p">,</span><span class="n">op</span><span class="p">))</span>
+            <span class="n">peak</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">peak</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="nb">len</span><span class="p">(</span><span class="n">live</span><span class="p">[</span><span class="n">i</span><span class="p">]))</span>
+        <span class="n">done</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">pending</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="nb">all</span><span class="p">(</span><span class="ow">not</span> <span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">live</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">done</span> <span class="o">==</span> <span class="p">{(</span><span class="n">i</span><span class="p">,</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">a</span><span class="si">}{</span><span class="n">j</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span>
+                    <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="s2">&quot;FB&quot;</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">3</span><span class="p">)}</span>
+    <span class="k">return</span> <span class="n">peak</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">check</span><span class="p">([</span><span class="s2">&quot;F1 F2 F3 - - B3 B2 B1&quot;</span><span class="p">,</span><span class="s2">&quot;- F1 F2 F3 B3 B2 B1 -&quot;</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">check</span><span class="p">([</span><span class="s2">&quot;F1 F2 - B1 F3 B2 - B3&quot;</span><span class="p">,</span><span class="s2">&quot;- F1 B1 F2 B2 F3 B3 -&quot;</span><span class="p">]))</span>
+</code></pre></div>
+<p>应输出 [3,3] 和 [2,1]。将第二个方案段一的 B1 提前到第三拍，应触发依赖断言。这个小工具只验拍表的拓扑可行性。要换成真实毫秒，为每项操作加三个前驱，所在设备上次空闲、相邻段的输入到达、本地所需的前向完成。取最迟者再加本项耗时。若发送要复用设备缓冲，再加对端接收确认。常见流水调度的分析可读<a href="https://arxiv.org/abs/2104.04473" target="_blank" rel="noopener noreferrer">大规模并行训练论文</a>。</p>
+<h4 id="_10">固定全局批时重新检查空泡公式</h4>
+<p>每个数据副本有 16 条可分。若拆 m 批，每批 16/m 条。假设均衡的四段各自对一批的前向成本为 0.2+0.4×16/m ms，0.2 是固定启动成本。单向流水总时间 (m+3)(0.2+6.4/m)，展开为 0.2m+7+19.2/m。两项可变部分相等时 m≈9.80，但等分只允许 1、2、4、8、16。八批用 11 ms，十六批用 11.4 ms。后者空泡比例更低，反而慢 0.4 ms。若把固定成本改成 0.05，两个候选分别为 9.35 和 8.55，才轮到十六批占优。用同一张表再加上激活约束，剔掉放不下的选择。</p>
+<h3 id="_11">序列长、专家多时换哪个维度</h3>
+<p>长上下文下，若问题出在重复的归一化与残差激活，可以在部分算子间沿序列切分，在需要完整数据处重排。若整段注意力的上下文本身太长，把不同位置分给不同设备，仍要让本地查询看见合法的远端键值。分块注意力必须用统一的归一化分母，不能直接平均各块 softmax 输出。</p>
+<p>举例，两个分块各一个分数 0 和 ln 3，对应值 2 和 10。各块单独归一后平均得 6。全局权重比为 1:3，正确输出是 8。实现可传递每块最大值、移位后的指数和与加权和，再按全局最大值重缩放合并。因果掩码也必须按全局位置构造。</p>
+<p>稀疏专家层由路由器为每个 token 选专家。专家分散在不同设备上时，按目的地打包 All-to-All，计算后送回原位置再按路由权重合并。平均每个专家收到一百条，最忙者却收到四百条时，全组会等它。监测每专家负载分布、跨节点字节、溢出和丢弃比例，避免用丢难样本换来漂亮步时。</p>
+<section class="tl-lab" data-lab="infra-expert" id="lab-infra-expert" aria-labelledby="lab-infra-expert-title"><div class="tl-header"><strong id="lab-infra-expert-title">专家路由的局部过载</strong><button class="tl-reset" type="button" hidden aria-label="重置专家路由的局部过载">重置</button></div><div class="tl-hint">把更多词元路由给首个专家，检查总容量够时能否仍丢词。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="_12">专家路由表的行和列分别在等谁</h3>
+<p>设四张卡各放一个专家，每卡有八个 token，每个只投一个专家。下表每一行从本卡出发，每列送到一个专家。对角线留在本地。</p>
+<table>
+<thead>
+<tr>
+<th>来源</th>
+<th style="text-align: right;">专家零</th>
+<th style="text-align: right;">专家一</th>
+<th style="text-align: right;">专家二</th>
+<th style="text-align: right;">专家三</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>零</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>一</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>二</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>三</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+<p>列和是 20、4、5、3。若每个专家每毫秒只能处理 4 条，四卡本轮耗时至少 5 ms，完美均衡只要 2 ms。实际还要分发和收回。32 条里 12 条走本地，20 条过卡。假设每条携带 4096 个两字节数，去程累计发 160 KiB，等大小返回再发 160 KiB。零号卡自己只向外发两条，却要从外面接 14 条。给它调高发端带宽，未必能缩短去程。</p>
+<p>两台机器分别装 (0,1)、(2,3)。跨机只数矩阵右上角和左下角。第一台向第二台发 2 条，第二台向第一台发 10 条，所以全双工出口也会被单向流量卡住。若设置容量上限每专家 10 条，零号还有 10 条需要明确处理。记录被重路由、延迟、丢弃的各有多少，不能假设余下三个专家有空就一定能替代零号。这次 All-to-All 还必须保存源位置和路由权重。验收时让每个专家原样返回输入，给 32 条各写唯一编号，逆置换后应与输入逐项相同。若改成每条两路并让权重和为 1，同样的恒等专家仍应还原原向量，这能同时检查重复累加与加权。</p>
+<p><strong>设计题。</strong> 八卡用张量并行 2、流水线 2、数据并行 2，每个数据副本微批 2、累积 4 次。全局样本只有 16 条。张量和流水线组共同处理同一批。要恢复 64 条可以累积 16 次，再核对每段的激活峰值、更新间隔和通信。若原先八路状态分片改成两路，必须先按模型切分后本地拥有的参数量重新做表，不能重复除以八。</p>
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#640-gib">八张卡合计 640 GiB，为什么还会报错</a></li><li class="lv3"><a href="#_1">全分片一次前向究竟发生什么</a></li><li class="lv3"><a href="#_2">给全分片画一个有刻度的峰值</a></li><li class="lv3"><a href="#_4">一层本身也太大，怎么办</a></li><li class="lv3"><a href="#_5">把列切和行切的反向也算完</a></li><li class="lv3"><a href="#_7">流水线的空泡从哪里来</a></li><li class="lv3"><a href="#_8">检验一次切段是否值得跨机</a></li><li class="lv3"><a href="#_9">把反向画回来，才能估计流水激活</a></li><li class="lv3"><a href="#_11">序列长、专家多时换哪个维度</a></li><li class="lv3"><a href="#_12">专家路由表的行和列分别在等谁</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="ai-infra:09",moduleId="ai-infra";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -177,7 +520,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -346,7 +689,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -371,4 +714,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

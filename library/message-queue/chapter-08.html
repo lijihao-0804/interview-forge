@@ -1,79 +1,459 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>重复消费与幂等 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>重复消费与幂等 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/mq-order.css?v=6346b63a10"><script defer src="../../assets/transformer-labs/mq-order.js?v=0e9209fbec"></script><link rel="stylesheet" href="../../assets/transformer-labs/case-study.css?v=2a77e98a46"><script defer src="../../assets/transformer-labs/case-study.js?v=529b47f96f"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：消息队列考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">为什么用 MQ</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">MQ 核心模型</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">三大 MQ 对比与选型</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">消息可靠性：不丢消息</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">顺序消息</span></a><a class="shelf-topic-link current" href="chapter-08.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">重复消费与幂等</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">消息积压与消费堆积</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">高可用与数据一致性</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Kafka 核心原理</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="message-queue:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">消息队列：Kafka/RocketMQ/RabbitMQ 选型、可靠性与高可用</a><span aria-hidden="true">›</span><span aria-current="page">重复消费与幂等</span></nav><div class="module-meta">分布式与工程 · 第 8 / 12 章 · <span class="muted">更新于 2026-10-20</span></div><h1>重复消费与幂等</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><h3 id="61">6.1 为什么会重复</h3>
-<ul>
-<li>生产端重试：Broker 已写入但确认丢失，重发造成重复；</li>
-<li>消费端重投：业务处理成功但 ACK 前宕机，重启后重投；</li>
-<li>消费者重平衡：分区重新分配导致消息重复消费。</li>
-</ul>
-<p>“至少一次”语义（at-least-once）必然带来重复，只能靠<strong>消费端幂等</strong>兜底。</p>
-<h3 id="62">6.2 幂等方案</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="message-queue:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">消息队列：Kafka/RocketMQ/RabbitMQ 选型、可靠性与高可用</a><span aria-hidden="true">›</span><span aria-current="page">重复消费与幂等</span></nav><div class="module-meta">分布式与工程 · 第 8 / 12 章 · <span class="muted">更新于 2026-12-22</span></div><h1>重复消费与幂等</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-mq-race">两次查空与一次唯一插入</a><a href="#lab-mq-marker">去重标记比流水更长寿</a><a href="#lab-mq-case">让五次投递经过仓库</a></nav><h3 id="81">8.1 “执行两次没关系”要说出观察范围</h3>
+<p>记积分余额为 x。单纯做 <code>x = x + 99</code>，从 0 连做两次得到 198。改为 <code>x = 99</code>，连做两次表面上仍是 99，却抹掉顾客其他订单的积分。真正想要的函数依赖流水集合 S。只有 S 中不存在这笔奖励时，才把 P7 加入 S，并把余额增加 99。对同一输入再执行一次，S 和余额都不变。</p>
+<p>写成数学关系，若 F 是对某笔固定收款的完整业务操作，希望 <code>F(F(state)) = F(state)</code>。这里的 state 至少包括流水和余额。如果每次调用还会向外部发短信，短信次数也属于顾客能观察的状态，得另外保护。只验证一个字段相等，无法证明全部副作用安全。</p>
+<h3 id="82">8.2 各类身份只能回答各自的问题</h3>
 <table>
 <thead>
 <tr>
-<th>方案</th>
-<th>做法</th>
-<th>适用</th>
+<th>收到的输入</th>
+<th>事件身份</th>
+<th>业务身份</th>
+<th>应有的结果</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>唯一键 + 去重表</td>
-<td>消息带业务唯一 ID，处理前查/插去重表</td>
-<td>通用</td>
+<td>正常发布</td>
+<td>E17</td>
+<td>P7 奖励</td>
+<td>新增 99</td>
 </tr>
 <tr>
-<td>数据库唯一约束</td>
-<td>用唯一索引防重复插入</td>
-<td>落库场景</td>
+<td>进度提交失败后再投</td>
+<td>E17</td>
+<td>P7 奖励</td>
+<td>核实后不再增加</td>
 </tr>
 <tr>
-<td>状态机校验</td>
-<td>只有合法状态流转才处理（已支付不重复支付）</td>
-<td>订单状态</td>
+<td>补数系统重建事件</td>
+<td>E18</td>
+<td>P7 奖励</td>
+<td>业务层仍应拦截</td>
 </tr>
 <tr>
-<td>Redis SETNX</td>
-<td>用消息 ID 做分布式锁/去重标记</td>
-<td>高频幂等</td>
+<td>O42 的第二笔收款</td>
+<td>E19</td>
+<td>P8 奖励</td>
+<td>合法新增</td>
 </tr>
 <tr>
-<td>版本号/乐观锁</td>
-<td>update 时带 version 条件</td>
-<td>更新场景</td>
+<td>P7 部分退款</td>
+<td>E20</td>
+<td>R1 冲正</td>
+<td>按退款凭证另记负数</td>
+</tr>
+<tr>
+<td>P7 另一笔退款</td>
+<td>E21</td>
+<td>R2 冲正</td>
+<td>核实累计上限后另记</td>
 </tr>
 </tbody>
 </table>
-<p>关键：幂等键最稳的是<strong>业务唯一标识</strong>（订单号+事件类型）。补充各 MQ 的消息 ID 差异：Kafka 没有消息级 ID（靠 offset+分区定位，重投是同一条）；RocketMQ 的 msgId（客户端生成）重投<strong>不变</strong>、offsetMsgId（broker 生成）才变；RabbitMQ 的 delivery tag 重投会变。所以不能说“消息 ID 一定变”——RocketMQ msgId 不变很适合做幂等键，但最稳的仍是业务唯一键。</p>
-<h3 id="63-redis">6.3 幂等代码：去重表 + Redis 预去重</h3>
-<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">consume_record</span><span class="w"> </span><span class="p">(</span>
-<span class="w">  </span><span class="n">biz_key</span><span class="w">     </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">64</span><span class="p">)</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w">   </span><span class="c1">-- 业务唯一键：订单号 + 事件类型</span>
-<span class="w">  </span><span class="n">consumed_at</span><span class="w"> </span><span class="n">DATETIME</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
-<span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">InnoDB</span><span class="p">;</span>
-</code></pre></div>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="nd">@Transactional</span>
-<span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">onPaySuccess</span><span class="p">(</span><span class="n">PayMessage</span><span class="w"> </span><span class="n">msg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="n">bizKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">msg</span><span class="p">.</span><span class="na">getOrderNo</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;:PAID&quot;</span><span class="p">;</span>
-<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="n">consumeRecordMapper</span><span class="p">.</span><span class="na">insert</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">ConsumeRecord</span><span class="p">(</span><span class="n">bizKey</span><span class="p">));</span><span class="w">  </span><span class="c1">// 唯一键冲突 = 已处理</span>
-<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">DuplicateKeyException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">return</span><span class="p">;</span><span class="w">                                                  </span><span class="c1">// 重复消息直接吞掉</span>
+<p>事件收件表（inbox）回答“这个处理者是否见过 E17”。可用 <code>(handler, event_id)</code> 作主键。积分流水回答“这笔收款是否已获基础奖励”。本例用 <code>(capture_id, benefit_type)</code>。如果还有跨店铺、活动或多租户，按实际允许重复的维度细分。规则版本通常用于核验与重算，未经业务批准不要把每次新上线的版本都自动算作一份新权益。</p>
+<p>Kafka 的主题、分区和位置可以定位一条日志记录，重新发布会换位置。RabbitMQ 的 delivery tag 只有通道内意义。RocketMQ 要分清客户端消息标识、代理存储标识和业务键，具体重投路径可能保留某些字段，也可能由应用另造消息。即便一个物理消息号在重试中完全不变，也挡不住补数工具造出另一个号。</p>
+<h3 id="83">8.3 两个线程如何同时通过“查无此单”</h3>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant A as 甲
+    participant D as 数据库
+    participant B as 乙
+    A-&gt;&gt;D: 查询 P7
+    D--&gt;&gt;A: 不存在
+    B-&gt;&gt;D: 查询 P7
+    D--&gt;&gt;B: 不存在
+    A-&gt;&gt;D: 加 99
+    B-&gt;&gt;D: 再加 99</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>把查询和更新放入普通事务也不能凭空锁住所有“不存在”的行。让数据库用唯一约束仲裁谁有资格执行。甲插入唯一键未提交时，乙对同一键的写入可能等待。甲提交后乙走冲突分支。若甲回滚，乙还有机会真正插入并完成工作。关键是<strong>取得执行资格和产生效果要一起提交</strong>。</p>
+<section class="tl-lab" data-lab="mq-race" id="lab-mq-race" aria-labelledby="lab-mq-race-title"><div class="tl-header"><strong id="lab-mq-race-title">两次查空与一次唯一插入</strong><button class="tl-reset" type="button" hidden aria-label="重置两次查空与一次唯一插入">重置</button></div><div class="tl-hint">让乙在甲提交前查询，再加上数据库唯一约束，观察冲突落在哪一步。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="java">用两个 Java 线程固定复现竞争</h4>
+<p>不要靠碰运气多跑几千次。安排一个屏障，强制两个线程都完成“查询”之后才允许任何一个线程写入。把下面完整程序保存为 <code>GrantRace.java</code>，在 JDK 17 或更高版本执行 <code>java GrantRace.java</code>。这个实验只需 JDK，不连接数据库。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.ConcurrentHashMap</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.CyclicBarrier</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicInteger</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">GrantRace</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="kt">boolean</span><span class="w"> </span><span class="n">atomicClaim</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">InterruptedException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">seen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHashMap</span><span class="p">.</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="n">newKeySet</span><span class="p">();</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">();</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">bothRead</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CyclicBarrier</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Runnable</span><span class="w"> </span><span class="n">work</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">boolean</span><span class="w"> </span><span class="n">absent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">!</span><span class="n">seen</span><span class="p">.</span><span class="na">contains</span><span class="p">(</span><span class="s">&quot;P7&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">bothRead</span><span class="p">.</span><span class="na">await</span><span class="p">();</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="n">e</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">atomicClaim</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">seen</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">&quot;P7&quot;</span><span class="p">))</span><span class="w"> </span><span class="n">balance</span><span class="p">.</span><span class="na">addAndGet</span><span class="p">(</span><span class="mi">99</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">absent</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">seen</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">&quot;P7&quot;</span><span class="p">);</span>
+<span class="w">                </span><span class="n">balance</span><span class="p">.</span><span class="na">addAndGet</span><span class="p">(</span><span class="mi">99</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">};</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Thread</span><span class="p">(</span><span class="n">work</span><span class="p">);</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Thread</span><span class="p">(</span><span class="n">work</span><span class="p">);</span>
+<span class="w">        </span><span class="n">a</span><span class="p">.</span><span class="na">start</span><span class="p">();</span>
+<span class="w">        </span><span class="n">b</span><span class="p">.</span><span class="na">start</span><span class="p">();</span>
+<span class="w">        </span><span class="n">a</span><span class="p">.</span><span class="na">join</span><span class="p">();</span>
+<span class="w">        </span><span class="n">b</span><span class="p">.</span><span class="na">join</span><span class="p">();</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">balance</span><span class="p">.</span><span class="na">get</span><span class="p">();</span>
 <span class="w">    </span><span class="p">}</span>
-<span class="w">    </span><span class="n">orderMapper</span><span class="p">.</span><span class="na">markPaid</span><span class="p">(</span><span class="n">msg</span><span class="p">.</span><span class="na">getOrderNo</span><span class="p">());</span><span class="w">   </span><span class="c1">// 业务处理与去重记录同库同事务</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">InterruptedException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">broken</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">guarded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">broken</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">guarded</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">broken</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">198</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">guarded</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">99</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AssertionError</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 高频场景：Redis SETNX 预去重挡流量（必须设过期时间），DB 唯一键兜底</span>
-<span class="n">Boolean</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">redis</span><span class="p">.</span><span class="na">opsForValue</span><span class="p">().</span><span class="na">setIfAbsent</span><span class="p">(</span><span class="s">&quot;dedup:&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">bizKey</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;1&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">HOURS</span><span class="p">);</span>
-<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Boolean</span><span class="p">.</span><span class="na">FALSE</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">first</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<p>输出为 <code>198 99</code>。两次运行都使用线程安全的集合与原子整数，因此差异并非普通整数自增丢失。第一轮两个线程都依据先前读到的 absent 作决定，即使其中一个 add 已经返回 false，它仍然执行加分。第二轮把决定放在集合插入的返回值上，只有真正插入的线程获得资格。</p>
+<p>再问一步，若在 <code>seen.add</code> 成功后、<code>balance.addAndGet</code> 之前抛异常，另一个线程还能补救吗？集合已有 P7，余额却为零。两个动作各自原子，合起来仍然存在故障窗口。再开一个 JVM，连集合也不共享。这正是下一步要把资格和结果交给同一个数据库事务的原因。</p>
+<h4 id="_1">把执行资格写进流水</h4>
+<p>下面给出简化的 PostgreSQL 表结构。流水金额和规则作为事实保留，便于识别同键不同内容。余额只是便于读取的汇总，能从流水恢复。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">point_account</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">user_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="n">balance</span><span class="w"> </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="mi">0</span>
+<span class="p">);</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">point_grant</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">capture_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">benefit_type</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">user_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">point_account</span><span class="p">(</span><span class="n">user_id</span><span class="p">),</span>
+<span class="w">    </span><span class="n">amount_minor</span><span class="w"> </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">amount_minor</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">    </span><span class="n">currency</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">rule_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">points</span><span class="w"> </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">points</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">    </span><span class="n">source_event</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">capture_id</span><span class="p">,</span><span class="w"> </span><span class="n">benefit_type</span><span class="p">)</span>
+<span class="p">);</span>
 </code></pre></div>
-<p>可靠性排序：同库同事务的去重表 &gt; 独立去重表 &gt; Redis 预去重（Redis 丢数据时靠 DB 唯一键兜底）。</p>
-<h3 id="64">6.4 面试追问</h3>
-<ul>
-<li>问：重复消费怎么解决？</li>
-<li>答：消费端幂等；唯一业务键 + 去重表/唯一约束/状态机。</li>
-<li>问：为什么 at-least-once 会重复？</li>
-<li>答：确认丢失或处理成功未 ACK 都会重投，语义上必然可能重复。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61">6.1 为什么会重复</a></li><li class="lv3"><a href="#62">6.2 幂等方案</a></li><li class="lv3"><a href="#63-redis">6.3 幂等代码：去重表 + Redis 预去重</a></li><li class="lv3"><a href="#64">6.4 面试追问</a></li></ul></div></aside></div>'
+<p>第一次接入时先插入基础奖励流水。<code>ON CONFLICT</code> 只处理指定的唯一约束，其他错误仍然抛出。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">point_grant</span>
+<span class="w">  </span><span class="p">(</span><span class="n">capture_id</span><span class="p">,</span><span class="w"> </span><span class="n">benefit_type</span><span class="p">,</span><span class="w"> </span><span class="n">user_id</span><span class="p">,</span><span class="w"> </span><span class="n">amount_minor</span><span class="p">,</span>
+<span class="w">   </span><span class="n">currency</span><span class="p">,</span><span class="w"> </span><span class="n">rule_id</span><span class="p">,</span><span class="w"> </span><span class="n">points</span><span class="p">,</span><span class="w"> </span><span class="n">source_event</span><span class="p">)</span>
+<span class="k">VALUES</span>
+<span class="w">  </span><span class="p">(:</span><span class="n">capture</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;BASE&#39;</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="k">user</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="n">minor</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="n">currency</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="k">rule</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="n">points</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="n">event</span><span class="p">)</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">CONFLICT</span><span class="w"> </span><span class="p">(</span><span class="n">capture_id</span><span class="p">,</span><span class="w"> </span><span class="n">benefit_type</span><span class="p">)</span><span class="w"> </span><span class="k">DO</span><span class="w"> </span><span class="k">NOTHING</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">points</span><span class="p">;</span>
+</code></pre></div>
+<p>返回一行时，在同一事务执行 <code>UPDATE point_account SET balance=balance+:points WHERE user_id=:user</code>，必须恰好更新一行。返回零行时，再读已存在的流水，比较用户、原金额、币种、规则和算出的积分。相同才是安全重复。原始 event_id 不同可以单记追踪关系。同键金额从 9900 变为 19900，直接吞掉冲突就隐藏了上游账务错误。若隔离级别导致当前快照不能看见相应行，要回滚重试或调查，不能据此宣布成功。</p>
+<h3 id="84-java">8.4 Java 事务边界放在哪里</h3>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 由监听器调用另一个受 Spring 事务代理管理的 Bean</span>
+<span class="nd">@Transactional</span><span class="p">(</span><span class="n">rollbackFor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Exception</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">Outcome</span><span class="w"> </span><span class="nf">grant</span><span class="p">(</span><span class="n">Paid</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">validateCurrencyAndRule</span><span class="p">(</span><span class="n">e</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">amountMinor</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">100L</span><span class="p">;</span><span class="w">  </span><span class="c1">// 本例只接受正数 CNY 和 reward-v1</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">inserted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">grants</span><span class="p">.</span><span class="na">tryInsertBase</span><span class="p">(</span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">inserted</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">existing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">grants</span><span class="p">.</span><span class="na">findBase</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">captureId</span><span class="p">());</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">existing</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">existing</span><span class="p">.</span><span class="na">sameFacts</span><span class="p">(</span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ConflictingGrant</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">captureId</span><span class="p">());</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Outcome</span><span class="p">.</span><span class="na">ALREADY_DONE</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">inserted</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">accounts</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">userId</span><span class="p">(),</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">&quot;grant/account mismatch&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Outcome</span><span class="p">.</span><span class="na">APPLIED</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>这里仓储把上一段 SQL 有无返回行转换成 1 或 0。另一个实现可用不带 RETURNING 的同类语句读取影响行数。监听器要等代理方法返回后再确认。若同类内部直接调用方法绕过事务代理，或去重表使用了另开并提前提交的事务，就要重新检查原子性。出现死锁等瞬时事务失败时，重跑整个事务，不能只重跑最后一条余额更新。</p>
+<p>老项目中常见 <code>catch (DuplicateKeyException e) { return; }</code>。它隐含两个过强假设：该异常一定来自预期的业务键，并且连接仍可安全完成后续事务。在 PostgreSQL 中，未经保存点等机制恢复的语句错误会使当前事务进入失败状态。把预期冲突写进 SQL，并只对一个约束分支处理，更容易检查。MySQL 项目则按所用驱动和语句核验影响行数，不要用宽泛的忽略错误把类型、截断或其他约束问题一起掩盖。</p>
+<h4 id="_2">两个会话实验：插入返回零行，为什么同一句查询也看不到旧行</h4>
+<p>使用 6.3 节的 PostgreSQL 16 空表，在两个 psql 窗口采用 READ COMMITTED。先在甲自动提交一行 <code>INSERT INTO point_account(user_id) VALUES ('U3');</code>。本轮只验证快照与冲突，测试行用 L7，和其他实验分开。甲接着执行下列代码，先不要结束事务。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="w"> </span><span class="k">ISOLATION</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">READ</span><span class="w"> </span><span class="k">COMMITTED</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">point_grant</span><span class="w"> </span><span class="k">VALUES</span>
+<span class="w"> </span><span class="p">(</span><span class="s1">&#39;L7&#39;</span><span class="p">,</span><span class="s1">&#39;BASE&#39;</span><span class="p">,</span><span class="s1">&#39;U3&#39;</span><span class="p">,</span><span class="mi">9900</span><span class="p">,</span><span class="s1">&#39;CNY&#39;</span><span class="p">,</span><span class="s1">&#39;reward-v1&#39;</span><span class="p">,</span><span class="mi">99</span><span class="p">,</span><span class="s1">&#39;E17&#39;</span><span class="p">);</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">point_account</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">balance</span><span class="o">=</span><span class="n">balance</span><span class="o">+</span><span class="mi">99</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="s1">&#39;U3&#39;</span><span class="p">;</span>
+</code></pre></div>
+<p>乙希望在一次往返里拿到结果。它把插入放在 WITH 中，插不进去就从原表读取，看起来两条分支总有一条会给出答案。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="w"> </span><span class="k">ISOLATION</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">READ</span><span class="w"> </span><span class="k">COMMITTED</span><span class="p">;</span>
+<span class="k">WITH</span><span class="w"> </span><span class="n">added</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">point_grant</span><span class="w"> </span><span class="k">VALUES</span>
+<span class="w">   </span><span class="p">(</span><span class="s1">&#39;L7&#39;</span><span class="p">,</span><span class="s1">&#39;BASE&#39;</span><span class="p">,</span><span class="s1">&#39;U3&#39;</span><span class="p">,</span><span class="mi">9900</span><span class="p">,</span><span class="s1">&#39;CNY&#39;</span><span class="p">,</span><span class="s1">&#39;reward-v1&#39;</span><span class="p">,</span><span class="mi">99</span><span class="p">,</span><span class="s1">&#39;E18&#39;</span><span class="p">)</span>
+<span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">CONFLICT</span><span class="w"> </span><span class="p">(</span><span class="n">capture_id</span><span class="p">,</span><span class="n">benefit_type</span><span class="p">)</span><span class="w"> </span><span class="k">DO</span><span class="w"> </span><span class="k">NOTHING</span>
+<span class="w">  </span><span class="n">RETURNING</span><span class="w"> </span><span class="n">source_event</span>
+<span class="p">)</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;new&#39;</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="n">source_event</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">added</span>
+<span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;old&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">source_event</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">point_grant</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">capture_id</span><span class="o">=</span><span class="s1">&#39;L7&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">benefit_type</span><span class="o">=</span><span class="s1">&#39;BASE&#39;</span><span class="p">;</span>
+</code></pre></div>
+<p>等乙确实阻塞在刚才那句，再在甲执行 <code>COMMIT;</code>。乙整条语句预期返回 <strong>0 行</strong>。在乙同一事务中另发 <code>SELECT source_event FROM point_grant WHERE capture_id='L7' AND benefit_type='BASE';</code>，现在得到 E17。最后乙 COMMIT，查余额为 99。</p>
+<p>为什么唯一约束看得见，SELECT 却看不见？乙开始语句时取得的快照不包含甲未提交的行。判断能否写入唯一键必须等甲作决定，否则两个事务都可能写成。甲提交后冲突判定拒绝乙插入，added 为空；同一句的原表扫描仍沿用旧快照。直到下一条语句才取得新快照。见 <a href="https://www.postgresql.org/docs/16/transaction-iso.html" target="_blank" rel="noopener noreferrer">PostgreSQL 16 对 DO NOTHING 的特别说明</a> 和 <a href="https://www.postgresql.org/docs/16/queries-with.html" target="_blank" rel="noopener noreferrer">数据修改型 WITH 的快照</a>。</p>
+<p>对照轮把两边 L7 都改为 L8。甲这次回滚，乙应得到 new、E18。此时乙已经取得资格，必须在乙事务内把 U3 增加 99 再提交，最终余额 198。若甲先提交完乙才开始第一轮，乙会直接看到 old、E17。三个结果取决于事务相遇的时间。测试报告若没有标明阻塞发生在谁提交以前，很难复现这个看似偶发的空结果。</p>
+<p>在应用里，返回零行后按业务键另发 SELECT，核对金额、用户、币种和规则。若允许别人同时清理原流水，第二句仍可能没有结果，需要把清理和重放边界协调好。别为拿到 RETURNING 就加一个无意义的 UPDATE，它可能触发审计、更新修改时间，甚至让另一套监听更新的程序多做一次工作。</p>
+<h3 id="85-sql">8.5 独立实验：在两条 SQL 中间拔掉电源</h3>
+<p>下面用 SQLite 内存库精简为一种权益。故障注入触发事务回滚，模拟事务未能完成。程序故意让 E18 同样引用 P7。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">sqlite3</span>
+
+<span class="n">db</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">&quot;:memory:&quot;</span><span class="p">)</span>
+<span class="n">db</span><span class="o">.</span><span class="n">executescript</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">CREATE TABLE account(uid TEXT PRIMARY KEY, balance INTEGER NOT NULL);</span>
+<span class="s2">INSERT INTO account VALUES (&#39;U3&#39;, 0);</span>
+<span class="s2">CREATE TABLE grant_log(</span>
+<span class="s2">    capture TEXT PRIMARY KEY, uid TEXT, minor INTEGER, event TEXT</span>
+<span class="s2">);</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">grant</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">capture</span><span class="p">,</span> <span class="n">uid</span><span class="p">,</span> <span class="n">minor</span><span class="p">,</span> <span class="n">stop</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">minor</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;amount&quot;</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">db</span><span class="p">:</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">            INSERT INTO grant_log VALUES (?, ?, ?, ?)</span>
+<span class="s2">            ON CONFLICT(capture) DO NOTHING</span>
+<span class="s2">        &quot;&quot;&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">capture</span><span class="p">,</span> <span class="n">uid</span><span class="p">,</span> <span class="n">minor</span><span class="p">,</span> <span class="n">event</span><span class="p">))</span><span class="o">.</span><span class="n">rowcount</span>
+        <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">old</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+                <span class="s2">&quot;SELECT uid, minor FROM grant_log WHERE capture=?&quot;</span><span class="p">,</span>
+                <span class="p">(</span><span class="n">capture</span><span class="p">,))</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">old</span> <span class="o">!=</span> <span class="p">(</span><span class="n">uid</span><span class="p">,</span> <span class="n">minor</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;conflict&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="s2">&quot;seen&quot;</span>
+        <span class="k">if</span> <span class="n">stop</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;crash&quot;</span><span class="p">)</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+            <span class="s2">&quot;UPDATE account SET balance=balance+? WHERE uid=?&quot;</span><span class="p">,</span>
+            <span class="p">(</span><span class="n">minor</span> <span class="o">//</span> <span class="mi">100</span><span class="p">,</span> <span class="n">uid</span><span class="p">))</span><span class="o">.</span><span class="n">rowcount</span>
+        <span class="k">if</span> <span class="n">n</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;account&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="s2">&quot;applied&quot;</span>
+
+<span class="k">def</span> <span class="nf">state</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">        SELECT balance, (SELECT count(*) FROM grant_log)</span>
+<span class="s2">        FROM account WHERE uid=&#39;U3&#39;</span>
+<span class="s2">    &quot;&quot;&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">grant</span><span class="p">(</span><span class="s2">&quot;E17&quot;</span><span class="p">,</span> <span class="s2">&quot;P7&quot;</span><span class="p">,</span> <span class="s2">&quot;U3&quot;</span><span class="p">,</span> <span class="mi">9900</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">RuntimeError</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;rollback&quot;</span><span class="p">,</span> <span class="n">state</span><span class="p">())</span>
+<span class="k">for</span> <span class="n">args</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;E17&quot;</span><span class="p">,</span> <span class="s2">&quot;P7&quot;</span><span class="p">,</span> <span class="s2">&quot;U3&quot;</span><span class="p">,</span> <span class="mi">9900</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;E17&quot;</span><span class="p">,</span> <span class="s2">&quot;P7&quot;</span><span class="p">,</span> <span class="s2">&quot;U3&quot;</span><span class="p">,</span> <span class="mi">9900</span><span class="p">),</span>
+             <span class="p">(</span><span class="s2">&quot;E18&quot;</span><span class="p">,</span> <span class="s2">&quot;P7&quot;</span><span class="p">,</span> <span class="s2">&quot;U3&quot;</span><span class="p">,</span> <span class="mi">9900</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;E19&quot;</span><span class="p">,</span> <span class="s2">&quot;P8&quot;</span><span class="p">,</span> <span class="s2">&quot;U3&quot;</span><span class="p">,</span> <span class="mi">1500</span><span class="p">),</span>
+             <span class="p">(</span><span class="s2">&quot;E20&quot;</span><span class="p">,</span> <span class="s2">&quot;P7&quot;</span><span class="p">,</span> <span class="s2">&quot;U3&quot;</span><span class="p">,</span> <span class="mi">19900</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;E21&quot;</span><span class="p">,</span> <span class="s2">&quot;P9&quot;</span><span class="p">,</span> <span class="s2">&quot;U9&quot;</span><span class="p">,</span> <span class="mi">500</span><span class="p">)]:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">grant</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">),</span> <span class="n">state</span><span class="p">())</span>
+    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">err</span><span class="p">,</span> <span class="n">state</span><span class="p">())</span>
+<span class="k">assert</span> <span class="n">state</span><span class="p">()</span> <span class="o">==</span> <span class="p">(</span><span class="mi">114</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+</code></pre></div>
+<p>第一行应为 <code>rollback (0, 0)</code>。说明发生故障时连“处理过”的标志也没留下。随后第一次成功为 <code>applied (99, 1)</code>，连续两次 seen 仍为 99。P8 增加 15，最后两个异常分别是 conflict 和 account，最终为 <code>(114, 2)</code>。把 <code>if stop</code> 前面插入一次显式 <code>db.commit()</code> 再思考。第一条流水会先存活，重试认为 P7 处理过，99 分再也不会增加，最终断言失败。</p>
+<p>该程序只能验证串行重入和本地回滚。检验真实并发时，应在目标数据库开两个独立事务，甲执行插入后暂不提交，乙同时插入相同键，观察等待。第一轮甲提交，第二轮用新键让甲回滚。分别记录乙的返回和最终余额，再做不同收款同一用户的并发累加实验，确认没有因“读旧余额再写绝对值”而丢更新。</p>
+<h3 id="86-redis">8.6 Redis 快速去重为什么会少发</h3>
+<p>请找出这段反例里数据库唯一键也救不回来的窗口。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="n">Boolean</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">redis</span><span class="p">.</span><span class="na">opsForValue</span><span class="p">().</span><span class="na">setIfAbsent</span><span class="p">(</span>
+<span class="w">        </span><span class="s">&quot;grant:&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">captureId</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;working&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">HOURS</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Boolean</span><span class="p">.</span><span class="na">FALSE</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">first</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="p">;</span><span class="w">  </span><span class="c1">// 错误：外层将正常返回解释为处理成功</span>
+<span class="p">}</span>
+<span class="n">pointsService</span><span class="p">.</span><span class="na">grant</span><span class="p">(</span><span class="n">event</span><span class="p">);</span>
+</code></pre></div>
+<p>甲抢到标志，写库前崩溃。乙立刻重投，见标志就返回，外层确认了消息。一天后 Redis 键过期，却没有任何新投递会自动出现。唯一键根本没有参与仲裁。即使 TTL 只有十秒，也只是缩短了这个危险窗口。</p>
+<p>缓存可以用来挡住短时并发，但“有人在做”只能导向稍后再查或重试。最终成功以同库流水为准。若缓存存的是已提交的完成证明，还要处理数据库回档、命名空间冲突、事实摘要变化与缓存失效。对大多数校招项目，先做一条受唯一约束的写路径，量出数据库成本，再决定是否增加一层状态。</p>
+<section class="tl-lab" data-lab="mq-marker" id="lab-mq-marker" aria-labelledby="lab-mq-marker-title"><div class="tl-header"><strong id="lab-mq-marker-title">去重标记比流水更长寿</strong><button class="tl-reset" type="button" hidden aria-label="重置去重标记比流水更长寿">重置</button></div><div class="tl-hint">在标记写入后断电，推迟重投直到标记过期，比较三种事务边界。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="87">8.7 当副作用越过数据库</h3>
+<p>用户还要求发一条短信。数据库事务里调用短信平台，平台受理后连接超时，数据库回滚。下次事务再调，就可能发两条。把发送放在事务后面也有“数据库成功、进程退出、短信永远没发”的间隙。可把“要发的通知”作为本地待发任务和奖励一起提交，由专门工作者对外发送。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A[奖励事务] --&gt; B[流水和通知任务]
+    B --&gt; C[固定请求号发送]
+    C --&gt; D{结果}
+    D --&gt;|已受理| E[保存回执]
+    D --&gt;|明确拒绝| F[按原因处理]
+    D --&gt;|未知| G[按原号查单]
+    G --&gt;|查到| E
+    G --&gt;|仍未知| H[待核验]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>如果供应商支持请求幂等，使用稳定的 <code>merchant + capture + notice_type</code>，重试时检查参数一致性和对方保留请求号的期限。若只能查单，先核实“未找到”是否可能来自索引延迟。如果既不支持幂等也不支持查单，单方面无法保证既不漏发又绝不重复。普通提醒可以接受有上限的重复，实际扣费通常要停在待核验状态并对账，把风险选择交给明确的业务规则。</p>
+<h3 id="88">8.8 练习：七天去重表遇到一个月前的退款</h3>
+<p>某系统七天后删除 inbox，Kafka 允许回放三十天，另有一年归档。今天客服要修复第 20 天前漏发的奖励，其中 P7 已经发过且部分退款。有人建议把组位置重置到当天，重新跑一遍。</p>
+<p><strong>第一步，判断证据还在不在。</strong> 如果永久奖励流水有唯一业务键，inbox 过期后仍可识别原发放。若只剩余额，无法从 200 分判断里面是否包含 P7 的 99 分。先从原始账本、备份和冲正记录恢复明细，禁止盲目重跑。去重保留期要覆盖允许重复到达的最长路径，包括离线归档、人工操作、跨区恢复和迟到重试。超出边界应改走专门核对流程。</p>
+<p><strong>第二步，设计冲正。</strong> P7 原奖励 99，先后两次退款 3000 分、2000 分。假设规则按累计退款金额向下取整、最多冲回已发分，累计应冲 30、50，第二次只追加 20。按退款号唯一，在同一事务锁定或条件更新原奖励的已冲数量并追加负流水。若退款先于原奖励到达，登记等待关系，不能因为找不到原行就把退款确认掉。</p>
+<p><strong>第三步，限定回放。</strong> 使用独立读取进度和待修复键清单，先影子计算预期净额，再对缺口补记有审计引用的修复流水。屏蔽已完成的短信等外部效果。最后核对每笔原奖励、已冲、应有净额和当前余额。原消费组继续服务在线流量，下一章要算它究竟还剩多少容量可借给回放。</p>
+<h4 id="_3">把退款拆成两笔一分钱，会不会改变奖励</h4>
+<p>将 P7 的退款改为 R1 退 99 分、R2 退 1 分。若独立计算每笔退款冲掉多少积分，得到 0 和 0。若按累计退款算，合计 100 分就要冲掉 1 分。分拆退款改变了结果，即使一条消息都没有重复，账也已经错了。</p>
+<p>设本金 M、原奖励 G、已核验的累计退款 F。沿用本节约定，累计需要冲回的积分为 <code>D(F)=min(G,F//100)</code>。本次退 r，只能追加 <code>D(F+r)-D(F)</code> 的冲正。把三次追加量写开，中间项逐个抵消，最后只留下终点 D 减起点 D。只要本金、规则和最终有效退款集合一致，净额就与分拆、到达顺序无关。每笔退款分摊到的积分却可能不同。若客服要逐笔给出固定解释，还需规定按渠道结算序号分摊，并处理迟到记录。</p>
+<p>试着把规则改成“剩余实收重新计奖”。M 为 9900，退款 1 分后剩余 9899 分，只能获 98 分，新规则会立即冲 1 分。原规则要等累计达到 100 才冲 1 分。这是业务定义的差异。算法测试应保存一组让两种定义产生不同结果的边界输入，不能只用整百退款验收。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">permutations</span>
+
+<span class="k">def</span> <span class="nf">settle</span><span class="p">(</span><span class="n">stream</span><span class="p">):</span>
+    <span class="n">refunds</span><span class="p">,</span> <span class="n">postings</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+    <span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">rid</span><span class="p">,</span> <span class="n">amount</span> <span class="ow">in</span> <span class="n">stream</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">rid</span> <span class="ow">in</span> <span class="n">refunds</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">refunds</span><span class="p">[</span><span class="n">rid</span><span class="p">]</span> <span class="o">!=</span> <span class="n">amount</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;same refund, different amount&quot;</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">amount</span> <span class="o">&lt;=</span> <span class="mi">9900</span> <span class="o">-</span> <span class="n">total</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;outside principal&quot;</span><span class="p">)</span>
+        <span class="n">before</span> <span class="o">=</span> <span class="n">total</span> <span class="o">//</span> <span class="mi">100</span>
+        <span class="n">total</span> <span class="o">+=</span> <span class="n">amount</span>
+        <span class="n">refunds</span><span class="p">[</span><span class="n">rid</span><span class="p">]</span> <span class="o">=</span> <span class="n">amount</span>
+        <span class="n">postings</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">rid</span><span class="p">,</span> <span class="n">before</span> <span class="o">-</span> <span class="n">total</span> <span class="o">//</span> <span class="mi">100</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">total</span><span class="p">,</span> <span class="mi">99</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span><span class="n">v</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">postings</span><span class="p">),</span> <span class="n">postings</span>
+
+<span class="n">items</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">&quot;R1&quot;</span><span class="p">,</span> <span class="mi">99</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;R2&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;R3&quot;</span><span class="p">,</span> <span class="mi">201</span><span class="p">)]</span>
+<span class="k">for</span> <span class="n">order</span> <span class="ow">in</span> <span class="n">permutations</span><span class="p">(</span><span class="n">items</span><span class="p">):</span>
+    <span class="n">total</span><span class="p">,</span> <span class="n">net</span><span class="p">,</span> <span class="n">rows</span> <span class="o">=</span> <span class="n">settle</span><span class="p">(</span><span class="n">order</span> <span class="o">+</span> <span class="p">(</span><span class="n">order</span><span class="p">[</span><span class="mi">0</span><span class="p">],))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="p">(</span><span class="n">total</span><span class="p">,</span> <span class="n">net</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">))</span> <span class="o">==</span> <span class="p">(</span><span class="mi">301</span><span class="p">,</span> <span class="mi">96</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+</code></pre></div>
+<p>第一行 R1、R2、R3 分别记 0、−1、−2。倒过来 R3、R2、R1 分别记 −2、0、−1。零分那次仍要保存退款金额和凭证，否则下一笔计算会丢掉不足一百的余数。程序里的三个容器更新代表一次不可分割的转移，实际实现要靠同库事务。</p>
+<p>现在用两笔不同凭证打破它。设已退 9800，R4 与 R5 各退 80。两线程同时检查时都看到还可退 100。它们的退款号完全不同，因此退款唯一索引不会拦截。一旦都生效就超出本金 60。另一种实现用绝对值覆盖累计，两条明细共退 160，汇总却只增加 80。要保护的是同一收款上所有退款共同消费的额度。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">refund_budget</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">capture_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="n">principal</span><span class="w"> </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">principal</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">    </span><span class="n">refunded</span><span class="w"> </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">    </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">refunded</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">principal</span><span class="p">)</span>
+<span class="p">);</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">refund_budget</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;P7&#39;</span><span class="p">,</span><span class="mi">9900</span><span class="p">,</span><span class="mi">9800</span><span class="p">);</span>
+</code></pre></div>
+<p>在两个 PostgreSQL 16 会话分别 BEGIN，甲先执行下句不提交，乙再执行同一句。甲提交后读乙的结果。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">refund_budget</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">refunded</span><span class="o">=</span><span class="n">refunded</span><span class="o">+</span><span class="mi">80</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">capture_id</span><span class="o">=</span><span class="s1">&#39;P7&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">principal</span><span class="o">-</span><span class="n">refunded</span><span class="o">&gt;=</span><span class="mi">80</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">refunded</span><span class="p">,</span><span class="w"> </span><span class="n">refunded</span><span class="o">/</span><span class="mi">100</span><span class="o">-</span><span class="p">(</span><span class="n">refunded</span><span class="o">-</span><span class="mi">80</span><span class="p">)</span><span class="o">/</span><span class="mi">100</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">reverse_now</span><span class="p">;</span>
+</code></pre></div>
+<p>甲返回 9880、0，乙等待后返回零行，因为 READ COMMITTED 会在更新后的行上重新判断条件。若甲回滚，乙可返回 9880、0。见 <a href="https://www.postgresql.org/docs/16/transaction-iso.html" target="_blank" rel="noopener noreferrer">并发更新的条件重检</a>。这条语句只演示额度仲裁，单独重放它没有幂等性。完整事务先确认凭证是首次处理，再按正数参数扣额度、写明细、调整积分，任一检查失败全部回滚。处理多个收款时统一加锁次序。若上游已实际退了超额款项，保留外部异常凭证并转人工，不能以本地更新失败为由抹去渠道事实。</p>
+<h3 id="case-417">工单 417 · 仓库收了两条消息，怎样只出一张拣货单</h3>
+<p>工单 417 已经确认用户 417 只有一张订单 941701。稍后支付完成，仓库系统却打印了两份拣货任务。团队检查 Kafka，两个记录的 offset 不同，于是认定一定发生了两次购买。先把位置、事件和业务动作分开。</p>
+<h4 id="_4">从五条记录还原三种重复</h4>
+<p>以下是为练习构造的仓库接收日志。所有记录都来自主题 <code>paid</code> 的分区 2。一个订单可以拆成两个包裹，包裹版本为 1。事件号由上游生成，投递位置由 Kafka 分配，仓库按拣货业务定义自己的唯一键。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">次序</th>
+<th style="text-align: right;">offset</th>
+<th>事件号</th>
+<th style="text-align: right;">订单</th>
+<th>包裹</th>
+<th>发生的事</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">830</td>
+<td>E17</td>
+<td style="text-align: right;">941701</td>
+<td>A</td>
+<td>本地已提交，回报消费进度前进程退出</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">830</td>
+<td>E17</td>
+<td style="text-align: right;">941701</td>
+<td>A</td>
+<td>新消费者从旧进度恢复</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">831</td>
+<td>E17</td>
+<td style="text-align: right;">941701</td>
+<td>A</td>
+<td>上游再次投递同一事件</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">832</td>
+<td>E92</td>
+<td style="text-align: right;">941701</td>
+<td>A</td>
+<td>修复程序用新事件号补发同一动作</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">833</td>
+<td>E93</td>
+<td style="text-align: right;">941701</td>
+<td>B</td>
+<td>第二个包裹确实需要拣货</td>
+</tr>
+</tbody>
+</table>
+<p>按 offset 去重只能识别第 2 行。按事件号去重还能识别第 3 行，却拦不住第 4 行。按订单号去重能阻止重复出单，却会吞掉第 5 行。业务要求是每个订单的每个包裹在同一有效版本下只创建一份拣货任务，所以这里选择 <code>(order_id, parcel, generation)</code>。如果仓库撤销旧任务后需要重新拣货，必须由明确的业务流程产生下一代编号，不能让消费重试自己加一。</p>
+<h4 id="_5">把每一个崩溃点放进本地事务里</h4>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant K as 分区 2
+    participant C as 消费者
+    participant D as 仓库库
+    K-&gt;&gt;C: 830，E17，包裹 A
+    C-&gt;&gt;D: 事务内记 E17
+    C-&gt;&gt;D: 创建唯一拣货任务
+    D--&gt;&gt;C: 本地提交成功
+    Note over C: 回报进度前进程退出
+    K-&gt;&gt;C: 重新交付 830
+    C-&gt;&gt;D: E17 已有结果
+    D--&gt;&gt;C: 确认原任务存在
+    C-&gt;&gt;K: 提交位置 831</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>先用内存 SQLite 做一个可复验的实验。它只模拟本地事务和从旧 offset 重新投递，完全不需要消息服务器。试着先遮住最后两行输出，猜猜收件表和拣货表各有几行。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">sqlite3</span>
+
+<span class="n">db</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">&quot;:memory:&quot;</span><span class="p">)</span>
+<span class="n">db</span><span class="o">.</span><span class="n">executescript</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">CREATE TABLE inbox (</span>
+<span class="s2">    event TEXT PRIMARY KEY, oid INTEGER NOT NULL,</span>
+<span class="s2">    parcel TEXT NOT NULL, generation INTEGER NOT NULL</span>
+<span class="s2">);</span>
+<span class="s2">CREATE TABLE pick (</span>
+<span class="s2">    oid INTEGER NOT NULL, parcel TEXT NOT NULL,</span>
+<span class="s2">    generation INTEGER NOT NULL, origin TEXT NOT NULL,</span>
+<span class="s2">    PRIMARY KEY (oid, parcel, generation)</span>
+<span class="s2">);</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">receive</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">oid</span><span class="p">,</span> <span class="n">parcel</span><span class="p">,</span> <span class="n">generation</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+    <span class="n">intent</span> <span class="o">=</span> <span class="p">(</span><span class="n">oid</span><span class="p">,</span> <span class="n">parcel</span><span class="p">,</span> <span class="n">generation</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">db</span><span class="p">:</span>
+        <span class="n">seen</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+            <span class="s2">&quot;SELECT oid, parcel, generation FROM inbox WHERE event=?&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">event</span><span class="p">,)</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">seen</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">seen</span> <span class="o">!=</span> <span class="n">intent</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;同一个事件号携带不同业务内容&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="s2">&quot;事件已处理&quot;</span>
+        <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;INSERT INTO inbox VALUES (?,?,?,?)&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="o">*</span><span class="n">intent</span><span class="p">))</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">            INSERT INTO pick VALUES (?,?,?,?)</span>
+<span class="s2">            ON CONFLICT (oid, parcel, generation) DO NOTHING</span>
+<span class="s2">        &quot;&quot;&quot;</span><span class="p">,</span> <span class="p">(</span><span class="o">*</span><span class="n">intent</span><span class="p">,</span> <span class="n">event</span><span class="p">))</span>
+        <span class="k">return</span> <span class="s2">&quot;新建任务&quot;</span> <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">rowcount</span> <span class="k">else</span> <span class="s2">&quot;业务动作已存在&quot;</span>
+
+<span class="n">records</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">830</span><span class="p">,</span> <span class="s2">&quot;E17&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">),</span> <span class="p">(</span><span class="mi">830</span><span class="p">,</span> <span class="s2">&quot;E17&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">),</span> <span class="p">(</span><span class="mi">831</span><span class="p">,</span> <span class="s2">&quot;E17&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">),</span>
+           <span class="p">(</span><span class="mi">832</span><span class="p">,</span> <span class="s2">&quot;E92&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">),</span> <span class="p">(</span><span class="mi">833</span><span class="p">,</span> <span class="s2">&quot;E93&quot;</span><span class="p">,</span> <span class="s2">&quot;B&quot;</span><span class="p">)]</span>
+<span class="k">for</span> <span class="n">offset</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="n">parcel</span> <span class="ow">in</span> <span class="n">records</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">offset</span><span class="p">,</span> <span class="n">receive</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="mi">941701</span><span class="p">,</span> <span class="n">parcel</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SELECT COUNT(*) FROM inbox&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SELECT * FROM pick ORDER BY parcel&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">())</span>
+</code></pre></div>
+<p>收件表有三行，保存 E17、E92、E93。拣货表只有两行，来源分别为 E17、E93。E92 没有创建新任务，但收件表会记住它已经得到了确定处理。再执行 <code>receive("E17", 941701, "B")</code>，这次必须报警。它表示同号消息载荷不一致，静默跳过会让数据损坏伪装成正常重试。</p>
+<p>上面代码只跑单连接顺序投递。若两个消费者同时看到 <code>seen is None</code>，一方仍可能撞到收件表唯一键，需要回滚重查或按所用数据库的并发写入语义处理。真实消息中还有商户、仓库、地址、数量和明细，需要把决定业务动作的不可变字段一起核验，不能仅因为主键冲突就认定所有内容都等价。</p>
+<section class="tl-lab" data-lab="mq-case" id="lab-mq-case" aria-labelledby="lab-mq-case-title"><div class="tl-header"><strong id="lab-mq-case-title">让五次投递经过仓库</strong><button class="tl-reset" type="button" hidden aria-label="重置让五次投递经过仓库">重置</button></div><div class="tl-hint">选一条去重规则，逐条送达，看看拣货任务是遗漏了还是重复了。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_6">同一个分区并行处理，进度该报到哪</h4>
+<p>现在把 830 至 833 都交给工作线程。830、832、833 的本地事务已提交，831 因锁等待尚未完成。假设这段消费记录连续且全部可见，提交值指<strong>下一条要读取的位置</strong>。此时最多只能提交 831。如果提交 834，消费者退出后新成员会跳过未完成的 831。等 831 也成功以后，才可以把进度推进到 834。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">next_offset</span> <span class="o">=</span> <span class="mi">830</span>
+<span class="n">finished</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">offset</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">832</span><span class="p">,</span> <span class="mi">830</span><span class="p">,</span> <span class="mi">833</span><span class="p">,</span> <span class="mi">831</span><span class="p">]:</span>
+    <span class="n">finished</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">offset</span><span class="p">)</span>
+    <span class="k">while</span> <span class="n">next_offset</span> <span class="ow">in</span> <span class="n">finished</span><span class="p">:</span>
+        <span class="n">finished</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">next_offset</span><span class="p">)</span>
+        <span class="n">next_offset</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">offset</span><span class="p">,</span> <span class="s2">&quot;完成，安全进度&quot;</span><span class="p">,</span> <span class="n">next_offset</span><span class="p">)</span>
+</code></pre></div>
+<p>得到的安全进度依次为 830、831、831、834。这段程序专门练习连续整数模型。真实环境下压缩日志、事务过滤等可能留下 offset 空洞，不能永远等每一个自然数到齐。维护实际取到的有序记录及其完成情况，用分区内第一条未处理记录和客户端返回的位置计算提交点。处理分区撤销时还要阻止旧任务把过期结果报给新的分配代次。<code>KafkaConsumer</code> 的调用应遵守其线程安全约定，参见 <a href="https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html" target="_blank" rel="noopener noreferrer">Kafka 消费者 API</a>。</p>
+<h4 id="_7">“只出一张拣货单”的最后一米</h4>
+<p>数据库里只有一行 <code>pick</code>，打印机却可能已经吐出两张纸。假设发送打印任务成功后回执丢失，重发会多打一张，不重发又可能漏打。解决路径取决于执行端。如果打印网关能按拣货号查到受理结果，可以沿用同号恢复。若设备做不到，可以让两张纸携带同一任务条码，要求出库口在核销时对同一任务只允许一次有效状态迁移，并保留异常处理流程。这样保护的是出库动作，仍不能宣称打印机只动作了一次。</p>
+<p>交接记录应同时给出消费位置、事件收据、拣货任务与实际核销四种数量。四个数字可能不同。Kafka 的<a href="https://kafka.apache.org/41/design/design/" target="_blank" rel="noopener noreferrer">投递语义</a>需要同下游事务边界一起理解。工单中究竟有几笔订单、几条消息、几次真实出库，必须逐层作答。</p>
+<p>在这条链路的更前面，服务还曾等待一个风险审核分数。假如想把更多请求送去人工复核，应该如何计算误伤和漏放的代价？</p>
+<blockquote>
+<p><strong>跨书实训 6 / 8</strong>　<a href="../distributed-basics/chapter-08.html#case-417" target="_blank" rel="noopener noreferrer">上一篇 · 重试遇到新价格，还算同一个请求吗</a>　·　<a href="../ai-math-review/chapter-09.html#case-417" target="_blank" rel="noopener noreferrer">下一篇 · 模型给出风险分，拦截阈值设在哪里</a></p>
+</blockquote></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#81">8.1 “执行两次没关系”要说出观察范围</a></li><li class="lv3"><a href="#82">8.2 各类身份只能回答各自的问题</a></li><li class="lv3"><a href="#83">8.3 两个线程如何同时通过“查无此单”</a></li><li class="lv3"><a href="#84-java">8.4 Java 事务边界放在哪里</a></li><li class="lv3"><a href="#85-sql">8.5 独立实验：在两条 SQL 中间拔掉电源</a></li><li class="lv3"><a href="#86-redis">8.6 Redis 快速去重为什么会少发</a></li><li class="lv3"><a href="#87">8.7 当副作用越过数据库</a></li><li class="lv3"><a href="#88">8.8 练习：七天去重表遇到一个月前的退款</a></li><li class="lv3"><a href="#case-417">工单 417 · 仓库收了两条消息，怎样只出一张拣货单</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="message-queue:08",moduleId="message-queue";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -204,7 +584,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -373,7 +753,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -398,4 +778,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

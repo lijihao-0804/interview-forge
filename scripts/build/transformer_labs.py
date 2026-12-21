@@ -70,6 +70,22 @@ COURSES = {
                    (("SQL 与建模", 1, 4), ("索引与优化", 5, 5), ("事务与存储", 6, 7), ("工程实践", 8, 10))),
     "computer-network-deep": ("net", "跟随数据包跨越链路和路由，观察 TCP 传输、应用层协议与网络 I/O，再定位服务故障。",
                               (("链路与路由", 1, 4), ("传输层", 5, 5), ("应用与编程", 6, 7), ("架构与可靠性", 8, 9))),
+    "operating-system": ("os", "启动一个任务，看看它何时占用 CPU、何时进入等待，以及操作系统怎样管理地址与文件。",
+                         (("进程与调度", 1, 4), ("通信与同步", 5, 6), ("内存管理", 7, 7), ("I/O 与排查", 8, 10))),
+    "ai-math-review": ("math", "把公式画成图，用小样本手算一次，再用它解释一次模型预测。",
+                       (("向量与变换", 1, 2), ("求导与优化", 3, 3), ("概率与分布", 4, 6), ("统计与信息", 7, 10))),
+    "mysql": ("my", "从一笔订单出发，观察 InnoDB 如何定位一行、隔离两次更新，并在崩溃后恢复。",
+              (("SQL 与索引", 1, 4), ("事务与隔离", 5, 6), ("版本与锁", 7, 8), ("恢复与优化", 9, 12))),
+    "java-concurrency": ("jc", "让两条线程交错执行，跟踪一次读写、一次等待和一次任务提交，找出并发程序出错的那一步。",
+                         (("线程与内存", 1, 5), ("原子操作与锁", 6, 9), ("容器与任务", 10, 14), ("故障与实践", 15, 18))),
+    "jvm": ("vm", "从一帧方法调用追到一批对象的回收，学会用内存数据和日志解释一次停顿。",
+            (("运行时与对象", 1, 4), ("回收机制", 5, 7), ("分配与加载", 8, 9), ("诊断与调优", 10, 13))),
+    "ai-infra": ("infra", "先算清一张卡能装下什么，再分析多卡训练、在线推理的速度和服务成本。",
+                 (("硬件与性能", 1, 6), ("并行与训练", 7, 12), ("推理与部署", 13, 16), ("容量与运维", 17, 26))),
+    "distributed-basics": ("dist", "让一次跨服务请求遇到延迟、分区和重试，检查系统还能够保证什么。",
+                           (("复制与一致性", 1, 4), ("跨服务事务", 5, 6), ("标识与幂等", 7, 8), ("分片与锁", 9, 11))),
+    "message-queue": ("mq", "跟随订单消息从写入到确认，判断在哪里可能丢失、重复、乱序，怎样恢复消费。",
+                      (("模型与选型", 1, 5), ("投递与顺序", 6, 7), ("幂等与积压", 8, 9), ("副本与恢复", 10, 12))),
 }
 
 
@@ -83,7 +99,8 @@ def registry(book=BOOK):
         if not (re.fullmatch(prefix + r"-[a-z0-9-]+", key)
                 and isinstance(spec, list) and len(spec) == 3
                 and all(isinstance(s, str) and s.strip() for s in spec)
-                and re.fullmatch(prefix + r"-[a-z0-9-]+", spec[0])):
+                and (re.fullmatch(prefix + r"-[a-z0-9-]+", spec[0])
+                     or (key == prefix + "-case" and spec[0] == "case-study" and book in CASE_STUDIES))):
             raise ValueError(f"Invalid {book} lab: {key}")
     return data
 
@@ -97,26 +114,60 @@ def catalog(chapters, book=BOOK):
     return entries
 
 
+# Each opening experiment links to the chapter that explains the example.
+FOUNDATIONS = {
+    "operating-system": 4, "ai-math-review": 1, "mysql": 6, "java-concurrency": 5,
+    "jvm": 5, "ai-infra": 6, "distributed-basics": 4, "message-queue": 9,
+}
+
+
+# One incident, eight viewpoints. Each scene has a stable, hand-authored anchor.
+CASE_STUDIES = {
+    "operating-system": (1, 9, "机器很闲，订单线程为什么等了 60 毫秒"),
+    "java-concurrency": (2, 17, "调用方超时以后，谁还在执行扣库存"),
+    "jvm": (3, 12, "一张延迟曲线能给垃圾回收定责吗"),
+    "mysql": (4, 12, "没有收到提交回执，如何找回那笔订单"),
+    "distributed-basics": (5, 8, "重试遇到新价格，还算同一个请求吗"),
+    "message-queue": (6, 8, "仓库收了两条消息，怎样只出一张拣货单"),
+    "ai-math-review": (7, 9, "模型给出风险分，拦截阈值设在哪里"),
+    "ai-infra": (8, 21, "增加批量大小，能救回审核服务的延迟吗"),
+}
+
+
+def case_link(book):
+    position, chapter, title = CASE_STUDIES[book]
+    return (f'<a class="fd-case" href="chapter-{chapter:02d}.html#case-417">'
+            f'<span>跨书实训 · {position} / {len(CASE_STUDIES)}</span>'
+            f'<strong>{escape(title)}？</strong><b aria-hidden="true">→</b></a>')
+
+
 def preview_assets(book):
+    if book in FOUNDATIONS:
+        return assets(["foundations"])
     return assets(["decoder" if book == BOOK else "previews"])
 
 
 def fingerprint(book):
     definitions = registry(book)
     links = assets(spec[0] for spec in definitions.values())
-    return links + preview_assets(book) + json.dumps([definitions, COURSES[book]], sort_keys=True)
+    data = [definitions, COURSES[book]]
+    if book in FOUNDATIONS:
+        data.extend([CASE_STUDIES, FOUNDATIONS[book]])
+        links += asset_tag("foundation-diagrams.js")
+    return links + preview_assets(book) + json.dumps(data, sort_keys=True)
+
+
+def asset_tag(name):
+    version = hashlib.sha256((ASSETS / name).read_bytes()).hexdigest()[:10]
+    url = f"../../assets/transformer-labs/{name}?v={version}"
+    if name.endswith(".css"):
+        return f'<link rel="stylesheet" href="{url}">'
+    return f'<script defer src="{url}"></script>'
 
 
 def assets(bundles):
-    tags = []
-    for bundle in dict.fromkeys(["reader", *bundles]):
-        for ext in ("css", "js"):
-            name = f"{bundle}.{ext}"
-            version = hashlib.sha256((ASSETS / name).read_bytes()).hexdigest()[:10]
-            url = f"../../assets/transformer-labs/{name}?v={version}"
-            tags.append(f'<link rel="stylesheet" href="{url}">' if ext == "css"
-                        else f'<script defer src="{url}"></script>')
-    return "".join(tags)
+    return "".join(asset_tag(f"{bundle}.{ext}")
+                   for bundle in dict.fromkeys(["reader", *bundles]) for ext in ("css", "js"))
 
 
 def chapter(content, book=BOOK):
@@ -164,10 +215,13 @@ def directory(entries, book=BOOK):
             '<a href="chapter-01.html#lab-decoder">逐步拆解模型</a></div>'
             '<div class="tl-preview"></div></div>'
         )
+    elif book in FOUNDATIONS:
+        preview = (f'<div class="tl-intro" data-foundation="{prefix}" '
+                   f'data-lesson="chapter-{FOUNDATIONS[book]:02d}.html" hidden></div>')
     else:
         preview = f'<div class="tl-intro" data-preview="{prefix}" hidden></div>'
     return (
         f'<section class="tl-directory" aria-label="交互演示">{preview}'
         f'<div class="tl-filter"><strong>{len(entries)} 个交互演示</strong>{"".join(filters)}</div>'
-        f'{"".join(panes)}</section>'
+        f'{"".join(panes)}{case_link(book) if book in CASE_STUDIES else ""}</section>'
     )

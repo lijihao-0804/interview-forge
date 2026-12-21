@@ -1049,6 +1049,13 @@ def rewrite_local_links(text: str, source: Path, assets_dir: Path, source_module
             return match.group(0)
         # 先把 URL 做百分号解码(unquote：中文/空格文件名在源里常被编码)，
         # 再基于源文件所在目录解析出绝对路径，避免跨目录相对路径计算错误。
+        # Keep the linked curriculum navigable both in the source books and on the shelf.
+        if raw.endswith(".md#case-417"):
+            chapter_source = (source.parent / unquote(raw.split("#")[0])).resolve()
+            module = source_modules.get(chapter_source)
+            if module in transformer_labs.CASE_STUDIES:
+                _, chapter, _ = transformer_labs.CASE_STUDIES[module]
+                return f"{match.group(1)}../{module}/chapter-{chapter:02d}.html#case-417{match.group(3)}"
         target = (source.parent / unquote(raw)).resolve()
         # 兜底：单行本/ 等收纳层会让"以书籍根(books/)为基准书写的跨书相对链接"解析失败，
         # 此时改按 books 根再解一次（./ 或 ../ 点前缀剥掉一层后再拼）。
@@ -2183,18 +2190,38 @@ def prepare_library_assets() -> None:
     shutil.copy2(mermaid_source, mermaid_vendor)
 
 
-def build(hot200_only: bool = False) -> None:
+def _write_shelf_file(name: str, text: str) -> None:
+    """Publish complete shelf files even when a reader still has the old file open."""
+    target = OUTPUT_ROOT / name
+    temporary = target.with_suffix(f"{target.suffix}.{os.getpid()}.building")
+    try:
+        temporary.write_text(text, encoding="utf-8")
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def build(hot200_only: bool = False, *, book_ids: set[str] | None = None) -> None:
+    """Rebuild the shelf, optionally replacing only selected books in an existing release."""
+    if hot200_only:
+        if book_ids is not None:
+            raise ValueError("Choose either --hot200-only or --book")
+        book_ids = {build_hot200_extra.MODULE_ID}
+    if book_ids is not None:
+        known = {item["id"] for item in LIBRARY_MODULES}
+        if not book_ids or book_ids - known:
+            raise ValueError(f"Invalid library selection: {book_ids - known}")
     # 增量构建缓存：脚本自身哈希或资源版本变化时整体失效（详见 build_cache）。
     cache = build_cache.load_cache(HOT100_ROOT)
     cache = build_cache.invalidate_on_tool_change(cache, Path(__file__).resolve())
-    if hot200_only:
+    if book_ids is not None:
         # Preserve unrelated release content, including independently generated banks.
         manifest = json.loads((OUTPUT_ROOT / "manifest.json").read_text(encoding="utf-8"))
         old_index = json.loads((OUTPUT_ROOT / "search-index.json").read_text(encoding="utf-8"))
-        modules = [m for m in manifest["modules"] if m["id"] != build_hot200_extra.MODULE_ID]
+        modules = [m for m in manifest["modules"] if m["id"] not in book_ids]
         routes = {url: target for url, target in manifest["routes"].items()
-                  if target["module_id"] != build_hot200_extra.MODULE_ID}
-        search_entries = [e for e in old_index if e["module_id"] != build_hot200_extra.MODULE_ID]
+                  if target["module_id"] not in book_ids}
+        search_entries = [e for e in old_index if e["module_id"] not in book_ids]
     else:
         prepare_library_assets()
         # 模块列表以 Hot 100 模块打头(数据流第 1 步的“登记”对它是程序生成)：
@@ -2223,7 +2250,7 @@ def build(hot200_only: bool = False) -> None:
     source_modules = {(NOTES_ROOT / definition["source"]).resolve(): str(definition["id"]) for definition in LIBRARY_MODULES}
     # 逐个课程模块：读源(utf-8-sig 兼容带 BOM 的源文件)→ 拆章 → 建模块目录。
     for definition in LIBRARY_MODULES:
-        if hot200_only and definition["id"] != build_hot200_extra.MODULE_ID:
+        if book_ids is not None and definition["id"] not in book_ids:
             continue
         source = NOTES_ROOT / definition["source"]
         text = source.read_text(encoding="utf-8-sig")
@@ -2326,6 +2353,8 @@ def build(hot200_only: bool = False) -> None:
             if labs:
                 content, lab_head = transformer_labs.chapter(content, book_id)
                 lab_head = lab_head or transformer_labs.assets([])
+                if book_id in transformer_labs.FOUNDATIONS and 'class="mermaid-diagram"' in content:
+                    lab_head += transformer_labs.asset_tag("foundation-diagrams.js")
             chapter_style_version = (
                 LIBRARY_DIAGRAM_STYLE_VERSION
                 if 'class="mermaid-diagram"' in content
@@ -2817,9 +2846,12 @@ loadStatus();document.getElementById('exportChapter').addEventListener('click',a
                 ),
             )
             if labs:
+                direct_link = "location.hash.startsWith('#lab-')"
+                if book_id in transformer_labs.CASE_STUDIES:
+                    direct_link += "||location.hash==='#case-417'"
                 reader = _replace_required(
                     reader, "function restore(){",
-                    "function restore(){if(location.hash.startsWith('#lab-')){restored=true;return;}",
+                    "function restore(){if(" + direct_link + "){restored=true;return;}",
                     "交互演示直达链接优先于阅读位置",
                 )
             for old_fragment, new_fragment in chapter_ui_replacements:
@@ -2937,12 +2969,13 @@ loadStatus();document.getElementById('exportChapter').addEventListener('click',a
             dashboard = document(f'{module["title"]} · InterviewForge', module_page, "../assets/library.css",
                                  extra_head=transformer_labs.preview_assets(book_id) if labs else "")
         (module_dir / "index.html").write_text(dashboard, encoding="utf-8")
-    if not hot200_only:
+    if book_ids is None:
         removed_chapter_pages = _cleanup_stale_chapter_pages(expected_chapter_pages)
         if removed_chapter_pages:
             print(f"Removed stale library chapter pages: {removed_chapter_pages}")
     from scripts.build.ai_employment_research import register as register_employment_research
-    register_employment_research(modules, routes, search_entries)
+    if book_ids is None:
+        register_employment_research(modules, routes, search_entries)
     # 按显式学习顺序表重排模块卡片与分类按钮；未登记的新模块追加到末尾。
     module_order = MODULE_ORDER + [
         str(module["id"]) for module in modules if str(module["id"]) not in MODULE_ORDER
@@ -2954,15 +2987,13 @@ loadStatus();document.getElementById('exportChapter').addEventListener('click',a
     #   - routes：URL → {module_id, content_id} 映射，/api/content/complete、
     #     /api/complete 记录事件时据此反查，写进 SQLite 的 content_events。
     manifest = {"modules": modules, "routes": routes}
-    (OUTPUT_ROOT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    _write_shelf_file("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
     # 搜索资产：search-index.json 用紧凑分隔符(去掉多余空格)减小体积；
     # search.html 全文搜索页(见 search_page 的客户端评分说明)。
-    if not hot200_only:
+    if book_ids is None:
         search_entries.extend(public_question_entries())
-    (OUTPUT_ROOT / "search-index.json").write_text(
-        json.dumps(search_entries, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
-    )
-    (OUTPUT_ROOT / "search.html").write_text(search_page(len(search_entries)), encoding="utf-8")
+    _write_shelf_file("search-index.json", json.dumps(search_entries, ensure_ascii=False, separators=(",", ":")))
+    _write_shelf_file("search.html", search_page(len(search_entries)))
     build_bookshelf(modules)
     build_cache.save_cache(HOT100_ROOT, cache)
     print(f"Library modules: {len(modules)}; chapters: {sum(module['chapter_count'] for module in modules)}")
@@ -3130,10 +3161,7 @@ def build_bookshelf(modules: list[dict[str, object]]) -> None:
     index_body += (
         f'<script src="assets/engagement-tracker.js?v={ASSET_VERSION}" defer></script>'
     )
-    index_path = OUTPUT_ROOT / "index.html"
-    index_tmp = OUTPUT_ROOT / "index.html.building"
-    index_tmp.write_text(document("学习书架 · InterviewForge", index_body, "assets/library.css"), encoding="utf-8")
-    os.replace(index_tmp, index_path)
+    _write_shelf_file("index.html", document("学习书架 · InterviewForge", index_body, "assets/library.css"))
 
 
 # 入口约定：直接运行本文件 = 只重建书架；
@@ -3142,5 +3170,8 @@ def build_bookshelf(modules: list[dict[str, object]]) -> None:
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--hot200-only", action="store_true", help="仅重建 Hot 200 补充题和书架索引")
-    build(hot200_only=parser.parse_args().hot200_only)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--hot200-only", action="store_true", help="仅重建 Hot 200 补充题和书架索引")
+    group.add_argument("--book", nargs="+", metavar="ID", help="只更新所选课程及书架、路由与搜索索引")
+    args = parser.parse_args()
+    build(hot200_only=args.hot200_only, book_ids=set(args.book) if args.book else None)

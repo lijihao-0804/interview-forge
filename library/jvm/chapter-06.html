@@ -1,67 +1,320 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>垃圾回收算法与分代收集 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>垃圾回收算法与分代收集 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-collect.css?v=2e9590d5ac"><script defer src="../../assets/transformer-labs/vm-collect.js?v=b84addd52e"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-trace.css?v=0ab3350374"><script defer src="../../assets/transformer-labs/vm-trace.js?v=6346c4ca97"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">13 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：JVM 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">运行时数据区</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">对象的创建、内存布局与访问</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">垃圾回收基础：哪些对象需要回收</span></a><a class="shelf-topic-link current" href="chapter-06.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">垃圾回收算法与分代收集</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">垃圾收集器：Serial 到 ZGC</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">内存分配与回收策略</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">类加载机制与双亲委派</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">JVM 工具与常用参数</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">OOM 排查实战</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">JVM 调优思路与案例</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="jvm:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">垃圾回收算法与分代收集</span></nav><div class="module-meta">Java 语言 · 第 6 / 13 章 · <span class="muted">更新于 2026-10-10</span></div><h1>垃圾回收算法与分代收集</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>三种基础算法是收集器设计的最小单元，理解它们才能看懂 G1/ZGC 为什么那样设计。</p>
-<h3 id="41-mark-sweep">4.1 标记-清除（Mark-Sweep）</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">标记：标记所有可达对象
-清除：回收所有未标记对象
+<main class="reader" data-page-type="library/chapter" data-content-id="jvm:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">垃圾回收算法与分代收集</span></nav><div class="module-meta">Java 语言 · 第 6 / 13 章 · <span class="muted">更新于 2026-12-22</span></div><h1>垃圾回收算法与分代收集</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-holes">空闲总量为何够用却分配失败</a><a href="#lab-vm-compact">原地滑动与引用修正</a><a href="#lab-vm-copy">用两根指针完成半区复制</a><a href="#lab-vm-cards">从字段偏移定位脏卡</a><a href="#lab-vm-colors">手推三色标记队列</a><a href="#lab-vm-satb">重放一次并发漏标</a></nav><h3 id="61">6.1 把一小块堆当成练习纸</h3>
+<p>上章解决了“哪些要留”。现在有一段 16 格的内存，每格代表一个对齐单位。X、Y、Z 不再可达，A、B、C 仍然存活。假定每个对象要求连续空间，暂时忽略对象头和元数据开销。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">下标   0 1 2 3 4 5 6 7 8 9 a b c d e f
+原始   A A X X B B B Y Y C C Z Z Z Z .
+清除   A A . . B B B . . C C . . . . .
+整理   A A B B B C C . . . . . . . . .
 </code></pre></div>
-<ul>
-<li>优点：实现简单；</li>
-<li>缺点：产生大量<strong>内存碎片</strong>；碎片多了以后分配大对象困难，可能提前触发 GC。</li>
-</ul>
-<h3 id="42-mark-copy">4.2 标记-复制（Mark-Copy）</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">把存活对象复制到另一块区域，然后整块清空原区域
+<p>标记从根走图，把 A、B、C 起点在位图里记下来。<strong>清除</strong>扫描后把未标记对象对应区间归还分配器，相邻空闲块可以合并。合并后总空闲 9 格，最大块却只有 5 格。申请连续 6 格失败。这是外部碎片；对象为对齐在内部补齐的 4 字节，是另一种浪费。清除通常不要求立刻把每个死对象的每个字节写成零。</p>
+<section class="tl-lab" data-lab="vm-holes" id="lab-vm-holes" aria-labelledby="lab-vm-holes-title"><div class="tl-header"><strong id="lab-vm-holes-title">空闲总量为何够用却分配失败</strong><button class="tl-reset" type="button" hidden aria-label="重置空闲总量为何够用却分配失败">重置</button></div><div class="tl-hint">增大连续请求，再释放中间对象 B 让两个洞合并。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<p><strong>整理</strong>给活对象排新位置，保持顺序时 A 仍从 0 开始，B 从 4 改到 2，C 从 9 改到 5。要修正根和堆内的引用，还要注意目标区和来源区重叠时不能覆盖尚未读出的数据。完成后空闲尾部连续 9 格。下次分配容易，代价是这次要规划移动、更新入口并搬数据。</p>
+<section class="tl-lab" data-lab="vm-compact" id="lab-vm-compact" aria-labelledby="lab-vm-compact-title"><div class="tl-header"><strong id="lab-vm-compact-title">原地滑动与引用修正</strong><button class="tl-reset" type="button" hidden aria-label="重置原地滑动与引用修正">重置</button></div><div class="tl-hint">保留或清除前缀对象，再移动整理边界，计算实际搬移量。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<p><strong>复制</strong>靠另一段可用空间把访问到的活对象迁走，旧区整体重用。如果只有 7 格存活，就只需给这 7 格安排落点，未必逐个处理每个死对象。最朴素的等大双半区交换牺牲一半容量，适合存活率低的负载；实际分代和分区方案可以向其他区域要空间，但一定得回答“万一这次全活怎么办”。</p>
+<table>
+<thead>
+<tr>
+<th>选择</th>
+<th>主要工作</th>
+<th>容易踩到的边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>标记后清除</td>
+<td>追踪及识别空闲区间</td>
+<td>大量不连续空洞，查找与合并成本</td>
+</tr>
+<tr>
+<td>标记后整理</td>
+<td>追踪、位置计算、修正、移动</td>
+<td>活数据很大时搬迁昂贵</td>
+</tr>
+<tr>
+<td>从选区复制</td>
+<td>找所有入口、复制存活对象、更新引用</td>
+<td>缺少目标空间或要扫描很多外部入口</td>
+</tr>
+</tbody>
+</table>
+<h3 id="62">6.2 手做一次广度优先复制</h3>
+<p>设根 R1 指 A，R2 指 B。A 的两个字段分别指向 B 和 C，B 又指回 A。把空的目标区开头记作 0，设置两个游标，<code>free</code> 表示下次复制的位置，<code>scan</code> 表示第一个还没扫描字段的副本。现在按顺序处理根。</p>
+<table>
+<thead>
+<tr>
+<th>动作</th>
+<th>转发记录，旧起点到新起点</th>
+<th style="text-align: right;">scan</th>
+<th style="text-align: right;">free</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>复制 R1 指向的 A，改 R1</td>
+<td>0→0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>复制 R2 指向的 B，改 R2</td>
+<td>4→2</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td>扫描 A，B 已有副本，只复制 C</td>
+<td>9→5</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr>
+<td>扫描 B，回边指向新 A</td>
+<td>无新增</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr>
+<td>扫描无引用的 C</td>
+<td>无新增</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">7</td>
+</tr>
+</tbody>
+</table>
+<p>表里的 0→0 是两个不同空间的相对位置。<code>scan == free</code> 时没有待扫描副本了。环不会导致死循环，因为对象一经复制便能查到转发位置。这个过程是理解 Cheney 复制算法的简化模型。并行疏散有多个工作队列和竞争，需要保证两个线程发现同一对象时最终只认一个成功发布的副本。并发移动还要解决业务线程正在读取旧引用的问题。</p>
+<section class="tl-lab" data-lab="vm-copy" id="lab-vm-copy" aria-labelledby="lab-vm-copy-title"><div class="tl-header"><strong id="lab-vm-copy-title">用两根指针完成半区复制</strong><button class="tl-reset" type="button" hidden aria-label="重置用两根指针完成半区复制">重置</button></div><div class="tl-hint">移动扫描游标，切换 C 的存活状态，核对转发表。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_1">把转发表落实为可检验的不变量</h4>
+<p>上一张表里根先指向 A 再指向 B。如果并行工作者先见到 B，是否必须等待 A？把旧地址写成整数，新空间也用整数编号。对每个旧对象只保留大小和一串引用，先忽略非引用字段。我们要检查的是同一旧对象的所有引用最终指向同一副本，副本区间不重叠，所有根能走到的对象都被处理。相对顺序无需和上一张表相同。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Evacuate</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">record</span> <span class="nc">Obj</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="o">[]</span><span class="w"> </span><span class="n">refs</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">Integer</span><span class="p">,</span><span class="w"> </span><span class="n">Obj</span><span class="o">&gt;</span><span class="w"> </span><span class="n">src</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span>
+<span class="w">        </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Obj</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">int</span><span class="o">[]</span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">}),</span>
+<span class="w">        </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Obj</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">int</span><span class="o">[]</span><span class="p">{</span><span class="mi">0</span><span class="p">}),</span>
+<span class="w">        </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Obj</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">int</span><span class="o">[]</span><span class="p">{}),</span>
+<span class="w">        </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Obj</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">int</span><span class="o">[]</span><span class="p">{</span><span class="mi">11</span><span class="p">}));</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">Integer</span><span class="p">,</span><span class="w"> </span><span class="n">Integer</span><span class="o">&gt;</span><span class="w"> </span><span class="n">forward</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">LinkedHashMap</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">Integer</span><span class="p">,</span><span class="w"> </span><span class="n">Obj</span><span class="o">&gt;</span><span class="w"> </span><span class="n">dst</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">TreeMap</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">free</span><span class="p">,</span><span class="w"> </span><span class="n">scan</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">capacity</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Evacuate</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">capacity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">copy</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">old</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Integer</span><span class="w"> </span><span class="n">hit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">forward</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">old</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">hit</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">hit</span><span class="p">;</span>
+<span class="w">        </span><span class="n">Obj</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">src</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">old</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">o</span><span class="p">.</span><span class="na">size</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">capacity</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">free</span><span class="p">)</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">&quot;need &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="na">size</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; at &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">free</span><span class="p">);</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">free</span><span class="p">;</span>
+<span class="w">        </span><span class="n">free</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="na">size</span><span class="p">();</span>
+<span class="w">        </span><span class="n">dst</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Obj</span><span class="p">(</span><span class="n">o</span><span class="p">.</span><span class="na">size</span><span class="p">(),</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="na">refs</span><span class="p">().</span><span class="na">clone</span><span class="p">()));</span>
+<span class="w">        </span><span class="n">forward</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="n">old</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="kt">int</span><span class="o">[]</span><span class="w"> </span><span class="n">roots</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">roots</span><span class="p">.</span><span class="na">length</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">roots</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">copy</span><span class="p">(</span><span class="n">roots</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">);</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">scan</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">free</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">Obj</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dst</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">scan</span><span class="p">);</span>
+<span class="w">            </span><span class="kt">int</span><span class="o">[]</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="na">refs</span><span class="p">();</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="na">length</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">r</span><span class="o">[</span><span class="n">j</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">copy</span><span class="p">(</span><span class="n">r</span><span class="o">[</span><span class="n">j</span><span class="o">]</span><span class="p">);</span>
+<span class="w">            </span><span class="n">scan</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="na">size</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">forward</span><span class="p">.</span><span class="na">entrySet</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">int</span><span class="o">[]</span><span class="w"> </span><span class="n">before</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">src</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">getKey</span><span class="p">()).</span><span class="na">refs</span><span class="p">();</span>
+<span class="w">            </span><span class="kt">int</span><span class="o">[]</span><span class="w"> </span><span class="n">after</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dst</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">getValue</span><span class="p">()).</span><span class="na">refs</span><span class="p">();</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">before</span><span class="p">.</span><span class="na">length</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">after</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">forward</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">before</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AssertionError</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">forward</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; roots=&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Arrays</span><span class="p">.</span><span class="na">toString</span><span class="p">(</span><span class="n">roots</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">new</span><span class="w"> </span><span class="n">Evacuate</span><span class="p">(</span><span class="mi">7</span><span class="p">).</span><span class="na">run</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="kt">int</span><span class="o">[]</span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">});</span>
+<span class="w">        </span><span class="k">new</span><span class="w"> </span><span class="n">Evacuate</span><span class="p">(</span><span class="mi">7</span><span class="p">).</span><span class="na">run</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="kt">int</span><span class="o">[]</span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">});</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Evacuate</span><span class="p">(</span><span class="mi">6</span><span class="p">).</span><span class="na">run</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="kt">int</span><span class="o">[]</span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">});</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">IllegalStateException</span><span class="w"> </span><span class="n">ex</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">ex</span><span class="p">.</span><span class="na">getMessage</span><span class="p">());</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
 </code></pre></div>
-<ul>
-<li>优点：没有碎片，分配只需移动指针；复制时对象紧凑；</li>
-<li>缺点：内存利用率低（需要一块空闲区），存活对象多时复制成本高；</li>
-<li>应用：经典分代收集器的新生代。常见示意是 Eden:S0:S1 = 8:1:1，每次把 Eden + 一块 Survivor 的存活对象复制到另一块 Survivor；具体比例、年龄晋升和是否存在独立 Survivor 区由收集器实现决定。</li>
-</ul>
-<h3 id="43-mark-compact">4.3 标记-整理（Mark-Compact）</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">标记存活对象 → 把存活对象向一端移动 → 清理边界之外的空间
+<p>这里的“格”只收取抽象复制费用，引用数组放在模拟器自己的内存中。11 是一个无根的自环。预期三行如下。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">{0=0, 4=2, 9=5} roots=[0, 2]
+{4=0, 0=3, 9=5} roots=[0, 3, 0]
+need 2 at 5
 </code></pre></div>
-<ul>
-<li>优点：没有碎片，内存利用率高；</li>
-<li>缺点：移动对象成本高，需要 STW；</li>
-<li>应用：老年代。</li>
-</ul>
-<p><strong>成本模型</strong>：标记-清除的碎片会让大对象分配失败，进而<strong>提前触发 Minor GC</strong>，形成恶性循环；标记-复制成本 O(存活对象数)、标记-清除/整理成本 O(堆大小)——新生代存活少所以用复制划算，这是分代选型的数学理由。</p>
-<h3 id="44">4.4 分代收集</h3>
+<p>从第二行倒推。B 先来，占新空间 0、1、2，A 从 3 开始。第三个根重复指向 B，复用 0。检查命中不能用“新地址大于零”，否则恰好漏掉第一个副本。扫描 B，旧引用 0 表示 A，翻译成新引用 3。扫描 A，第一个字段原来是 4，现在是 0。若没有克隆字段数组，改副本会同时篡改原图，最后就失去可供核验的底稿。地址只是相对数，什么时候按旧空间解释、什么时候按新空间解释，必须由算法决定。</p>
+<p>可以给 while 写一个逐步成立的证明。区间 <code>[0,scan)</code> 已经全是翻译好的引用，<code>[scan,free)</code> 都有副本但还欠字段扫描，<code>[free,capacity)</code> 没被分配。每轮把一个正大小的对象从中间段移到第一段，可能在中间段尾端追加新副本。每个旧起点至多追加一次，因而有限图不会无限追加。若结束后仍有某个可达对象没副本，沿一条最短根路径找第一个漏掉的对象。它要么直接在根中，要么前驱已经扫描过，这两种情况都应调用 copy，矛盾。证明依赖的条件是根集合完整、扫描器没有漏字段、期间图不变并且容量充足。</p>
+<p>第三行恰好推翻最后一个条件。此时两个根已经改过，A 的一部分字段也可能改过，抛错后直接把旧空间整段丢弃将造成损坏。实验通过废弃整个模拟器来结束，真实虚拟机必须保有一致的可继续执行状态。第 7 章讲的疏散失败正需要处理已经搬走与留在原地的对象同时存在的局面。</p>
+<h3 id="63">6.3 报价服务为什么可以少扫一些</h3>
+<p>假设绝大多数临时票在一次请求内死亡，少量审计票要跨过很多次回收。每次为了清理新票都遍历历史审计，成本会越来越大。弱分代假说描述了这种“很多对象很快死亡”的经验，强分代假说则认为熬过多轮的对象往往更难很快死亡。它们是工作负载假设，整个批次一同创建、积压、同时释放时就要重新评估。</p>
+<p>传统示意图中，新对象进入 Eden。年轻代收集从 Eden 和 From 中找出幸存者，一部分去 To，另一部分晋升。结束时原 Eden、From 可供重新分配，原 To 成为下一轮的 From。两个 Survivor 角色让本轮来源和目的分离，减少原地空洞管理。不要求每种收集器都保留两段固定地址，更不保证固定 8∶1∶1。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
-    subgraph 新生代
-        E[Eden] --&gt; S0[Survivor0]
-        S0 --&gt; S1[Survivor1]
-    end
-    S1 --&gt;|晋升| O[老年代]
-    E --&gt;|大对象| O</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>分代假设（弱分代假说）：绝大多数对象“朝生夕灭”，活过几轮 GC 的对象倾向于长期存活。</p>
-<ul>
-<li><strong>新生代</strong>：对象优先分配在这里，GC 频繁但快（Minor GC / Young GC），用标记-复制；</li>
-<li><strong>老年代</strong>：长期存活对象，GC 频率低（Major GC / Full GC），用标记-整理或标记-清除；</li>
-<li><strong>跨代引用</strong>：老年代对象引用新生代对象时，用<strong>记忆集/卡表</strong>记录，避免每次 GC 都全堆扫描。</li>
-</ul>
-<h3 id="45">4.5 并发标记：三色标记与写屏障</h3>
-<p>并发标记（CMS/G1 的标记阶段）用<strong>三色标记</strong>描述对象状态：</p>
-<ul>
-<li><strong>白色</strong>：尚未被访问，可能是垃圾；</li>
-<li><strong>灰色</strong>：自身已被访问，但它的引用还没扫描完；</li>
-<li><strong>黑色</strong>：自身与它的引用都扫描完了。</li>
-</ul>
-<p>并发标记会漏标，必须同时满足两个条件：① 黑色对象新增了对白色对象的引用；② 灰色对象同时失去了对该白色对象的引用。JVM 用<strong>写屏障</strong>在引用变化时记录，两种应对策略：</p>
-<ul>
-<li><strong>CMS 增量更新（Incremental Update）</strong>：把黑色对象“变灰”，重新扫描它新增的引用；</li>
-<li><strong>G1 SATB（Snapshot-At-The-Beginning）</strong>：记录并发标记开始时刻的引用快照，并发期间被覆盖/删除的旧引用（快照时刻存在的引用）也会保留并在标记结束重扫，防止灰色对象在并发期间失去对存量白色对象的引用而漏标；代价是多保留一些本可回收的对象（浮动垃圾）。</li>
-</ul>
-<p>记忆集/卡表就是写屏障维护的跨代/跨 Region 引用记录，避免每次 GC 全堆扫描。</p>
-<h3 id="46">4.6 面试追问</h3>
-<ul>
-<li>问：三种 GC 算法的区别？</li>
-<li>答：三种基础算法是所有收集器的积木：① <strong>标记-清除</strong>：先标记存活对象，再清除死对象——实现简单，缺点是清除后内存出现大量不连续<strong>碎片</strong>（大对象放不下，明明总空间够），且效率不高；② <strong>标记-复制</strong>：把内存对半分（或 Eden+2 Survivor），活着的对象复制到另一半，然后整体清空——无碎片、复制效率与存活数成正比（存活少就快），缺点是内存利用率减半；③ <strong>标记-整理</strong>：标记后把存活对象向一端移动，清理边界外内存——无碎片且利用率 100%，代价是移动对象要更新所有引用，成本高且需要 STW。搭配逻辑：新生代存活率低 → 复制算法（浪费 10% 空间换效率）；老年代存活率高 → 复制不划算 → 整理（或 CMS 的清除+定期整理）。三色标记法是现代收集器把“标记”做并发化的实现基础。</li>
-<li>问：为什么新生代用复制、老年代用整理？</li>
-<li>答：核心依据是“对象存活率决定算法成本”。新生代的特点：绝大多数对象朝生夕死（99% 的对象在一次 Minor GC 内死亡），每次 GC 只有极少数存活——复制算法的成本正比于<strong>存活对象数</strong>，所以复制很便宜（复制 1% 的对象），清空剩下 99% 的空间零碎片；老年代的特点：对象大多是长期存活的（存活率高达 90%+），复制意味着把 90% 的对象搬来搬去，成本爆炸——标记-整理虽然要移动对象，但只整理一次、不产生碎片。再补一句“为什么要有老年代”：如果所有对象都在新生代反复复制，长期存活对象每轮 GC 都要被搬一次，成本不可接受；分代的本质是按存活时间把对象分区，各区用最匹配的算法——这也是“绝大多数对象都是朝生夕死的”这个经验假设（弱分代假说）的价值。</li>
-<li>问：什么是卡表/记忆集？</li>
-<li>答：解决一个跨代引用问题：Minor GC 只回收新生代，但老年代的对象可能引用着新生代对象（比如一个老对象的字段指向新创建的小对象），这些老年代对象也是新生代对象的 GC Root——不扫描它们就会漏标、错误回收活对象。最笨的办法是 Minor GC 时把整个老年代也扫一遍（等于每次 Minor GC 都做了全堆扫描，分代失去意义）。卡表的方案：把老年代按 512 字节一组划分成“卡页”，用一个字节数组记录“哪一页存在跨代引用”——写屏障在引用字段赋值时把对应卡页标记为“脏”；Minor GC 只扫描被标记的卡页，扫描范围从整个老年代缩小到几个卡页。G1 的 Remembered Set 是更细粒度的版本（每个 Region 一个记忆集），代价是内存与维护开销更大——这是 G1 实现按 Region 回收的支撑技术。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#41-mark-sweep">4.1 标记-清除（Mark-Sweep）</a></li><li class="lv3"><a href="#42-mark-copy">4.2 标记-复制（Mark-Copy）</a></li><li class="lv3"><a href="#43-mark-compact">4.3 标记-整理（Mark-Compact）</a></li><li class="lv3"><a href="#44">4.4 分代收集</a></li><li class="lv3"><a href="#45">4.5 并发标记：三色标记与写屏障</a></li><li class="lv3"><a href="#46">4.6 面试追问</a></li></ul></div></aside></div>'
+    %% narrow: TD
+    E["Eden"] --&gt; V["幸存对象"]
+    F["From"] --&gt; V
+    V --&gt;|留在年轻代| T["To"]
+    V --&gt;|晋升| O["Old"]
+    T -.-&gt; N["下轮 From"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>只扫年轻代会遇到一个致命反例。老列表的内部数组已有足够容量，刚刚写入一个年轻票据。调用者退栈，唯一强边来自老数组的第 213 个槽。如果只从线程根开始，遇到老对象就停，年轻票会被误删。如果遇到老对象就展开所有字段，又回到了全堆扫描。</p>
+<p>办法是让赋值操作付出少量额外成本。把堆地址按固定跨度划为卡片，卡表记录哪一小段源地址可能发生引用变化。写入 <code>elements[213] = t</code> 时，写后屏障可根据<strong>被写槽位</strong>定位源卡，标脏并按策略安排后续处理。回收时扫描候选卡里的引用，过滤掉已覆盖或根本不指向本次收集区的值。卡表粒度粗，会有误报，允许多查，不允许漏掉必要的边。</p>
+<section class="tl-lab" data-lab="vm-cards" id="lab-vm-cards" aria-labelledby="lab-vm-cards-title"><div class="tl-header"><strong id="lab-vm-cards-title">从字段偏移定位脏卡</strong><button class="tl-reset" type="button" hidden aria-label="重置从字段偏移定位脏卡">重置</button></div><div class="tl-hint">把第二次写入移过 512 字节边界，看扫描范围如何合并。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<p>G1 的收集集合可以只包括部分 Region。要找“谁指向区 Y”，光知道“区 O 有写入”还不够。记忆集按目标组织潜在的外来引用位置。可把它理解成 Y 的入边索引，记录某个源区的某些卡可能指进 Y。脏卡队列、并发细化以及暂停中的补充处理共同保证扫描入口完整。不同版本对年轻区域、共享集合和精度有优化，不应假定每个对象都有一份精确反向指针表。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    S["老数组槽位"] --&gt;|写入| Y["年轻票据"]
+    S --&gt; P["写后屏障"]
+    P --&gt; C["源卡变脏"]
+    C --&gt; R["细化与合并"]
+    R --&gt; I["目标区记忆集"]
+    I --&gt;|回收时复查| S</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>小算例。</strong> 教学模型中每卡覆盖 512 字节，每个引用槽 4 字节。忽略头且起点对齐，连续写 128 个槽可能只弄脏一张卡；跨 128 张卡各写一个槽，赋值次数相同，待检查范围却可能大得多。观察日志时即使复制字节数相同，扫描时间仍可能改变。</p>
+<h4 id="_2">从一个数组下标算到目标区的入边</h4>
+<p>把“记录某张卡”改写为能从原始地址验算的查询。教学堆基址 H 对齐到 512 字节。老数组起点为 H 加 96，头 16，每槽 4。槽 i 的相对地址是 <code>112 + 4i</code>，卡号是向下取整的 <code>（112 + 4i）/512</code>。卡 0 最后一个槽满足 <code>112 + 4i ≤ 508</code>，所以 i 最大为 99。下标 100 刚好进入卡 1。下标 213 落在偏移 964，也在卡 1。下标 228 刚到卡 2。如果只给数组起点标卡 0，213 那条边就会漏掉。</p>
+<p>假设只有一个外部源区 O，另外两个目标区 Y、Z 各存一些对象。为便于手算，用两个集合 IY、IZ 分别表示“哪些源卡可能指向这个目标区”。再用 D 表示已修改但尚未处理完的卡。教学模型只增加索引项，直到暂停时才检查失效条目。以空数组开始做下面的操作。</p>
+<table>
+<thead>
+<tr>
+<th>操作结束后</th>
+<th>D</th>
+<th>IY</th>
+<th>IZ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>槽 99 写 Y1，100 写 Y2，213 写 Z1</td>
+<td>0、1</td>
+<td>空</td>
+<td>空</td>
+</tr>
+<tr>
+<td>细化卡 1，读到 Y2、Z1</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>槽 100 改写 Z2，卡 1 再脏</td>
+<td>0、1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>槽 228 写 Y3</td>
+<td>0、1、2</td>
+<td>1</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>现在只收 Y。若只读 IY，就只查到卡 1，恰好这张卡上的唯一 Y 已经被覆盖。先合并 D 或通过等价流程处理仍在途的更新，才会找到卡 0 和 2。复查当前槽值后，得到 Y1、Y3 两个入口。若同时收 Y、Z，候选卡去重后仍是三张，卡 1 这次有两个有效入口。四个槽、三张卡、两个目标区、四个有效入口，分别回答不同问题。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">从写入一侧读    槽 213 → 源卡 1 → 这张卡需要复查
+从回收一侧读    要收 Z → 候选有源卡 1 → 查 100、213 等当前槽
+从复制一侧读    槽 213 仍指向 Z1 → 查转发 → 把新引用写回 213
+</code></pre></div>
+<p>为什么细化时不能简单地“先读卡，最后宣布这张卡干净”？想象细化线程已读过槽 100，应用又把新目标 Y4 写入 100。若应用看到卡仍脏便省略重复通知，细化线程随后无条件清卡，两个线程都以为另一个已经照顾到这次写。结果 Y4 没进索引，也没有待查卡。正确协议必须让这次写被本次扫描看见，或留下之后可处理的记录。真实实现还要处理队列交接、卡状态变化、内存序和暂停接管。上表把这些操作串行化，不能把它直接改写成并发代码。</p>
+<p>读 HotSpot 17 时，可在 <a href="https://github.com/openjdk/jdk/blob/jdk-17%2B35/src/hotspot/share/gc/g1/g1RemSet.cpp" target="_blank" rel="noopener noreferrer">g1RemSet.cpp</a> 里沿 <code>refine_card_concurrently</code>、<code>merge_heap_roots</code>、<code>scan_heap_roots</code> 分三次查找。第一次只圈出把卡定位到源地址范围的代码，第二次看哪些入口被合并，第三次再找如何访问该范围的引用。扫描从卡中间开始时，起始字节可能属于前一张卡就开始的大对象。需要能够找回对象边界，再依据对象类型识别引用。原始字节数组覆盖几十张卡也没有几十张卡的 Java 引用元素。这个区别解释了为什么等量 Object 数组与 byte 数组不能按字节数直接换算扫描成本。</p>
+<h3 id="64">6.4 并发标记怎样丢掉一张票</h3>
+<p>把对象分为白、灰、黑。白色尚未发现，灰色已发现但引用未扫完，黑色已经扫完。颜色表示遍历进度，用位图加工作队列就可以表达。设黑色 A 是已扫过的热缓存，灰色 B 是待扫描的队列节点，白色 C 是只有 B 指向的票据。工作线程把票从 B 转移给 A。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">时刻       A 的字段       B 的字段       标记线程
+t0         null           C              A 已扫，B 排队
+t1         C              C              不打算再扫 A
+t2         C              null           即将扫描 B
+t3         C              null           扫完 B，未发现 C
+</code></pre></div>
+<section class="tl-lab" data-lab="vm-colors" id="lab-vm-colors" aria-labelledby="lab-vm-colors-title"><div class="tl-header"><strong id="lab-vm-colors-title">手推三色标记队列</strong><button class="tl-reset" type="button" hidden aria-label="重置手推三色标记队列">重置</button></div><div class="tl-hint">改变扫描顺序，跟踪共享子节点 D 是否会重复入队。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<p>要形成这次漏标，同时发生了两个变化。已扫的黑对象新增指向白对象的边，原来能够从灰色前沿发现它的路径都被破坏。C 在结束时仍可达，这种错误会破坏内存安全。反过来，保留一张后来就没用的票，只是本轮多留了浮动垃圾。</p>
+<p>两种修复思路正好对应两个变化。增量更新可以记录新增关系或使来源再次待扫，让 A 的变化可见。SATB（Snapshot At The Beginning）努力保住开始时的可达集合，在覆盖 B 的字段<strong>之前</strong>记录旧值 C，稍后排空缓冲继续追踪。它无需在开始时复制整张对象图。并发期间新分配的对象还需要专门规则，G1 借助标记开始时区内分配边界等信息处理。标记结束时即便 C 已经从 A 移除，也可能保留到后续周期。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">教学伪代码，省略空值、过滤、队列与内存序细节
+old = slot.load()
+if marking: remember_old(old)
+slot.store(value)
+if cross_region(slot, value): dirty_card(slot)
+</code></pre></div>
+<p>同一次写入可以既触发 SATB 的旧值处理，又涉及跨区写后的脏卡。前者解决并发快照，后者解决局部回收入口。两者都叫屏障，也都不同于 Java 并发语义里的 volatile 读写。源码对照 <a href="https://github.com/openjdk/jdk/blob/jdk-17%2B35/src/hotspot/share/gc/g1/g1BarrierSet.inline.hpp" target="_blank" rel="noopener noreferrer">G1BarrierSet 的实现</a>，读 <code>write_ref_field_pre</code> 和 <code>write_ref_field_post</code>，再尝试回答为什么写 null 仍可能有前置工作。</p>
+<section class="tl-lab" data-lab="vm-satb" id="lab-vm-satb" aria-labelledby="lab-vm-satb-title"><div class="tl-header"><strong id="lab-vm-satb-title">重放一次并发漏标</strong><button class="tl-reset" type="button" hidden aria-label="重置重放一次并发漏标">重置</button></div><div class="tl-hint">先接上黑到白的新边，再删除旧边，比较开启 SATB 前后的终局。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_3">两种遗漏能不能用同一个队列修复</h4>
+<p>转移例子里 A 和 B 若刚好都在 C 的同一区域，赋值并不产生新的跨区边，但标记线程仍会错过 C。把所有写后跨区记录都交给标记器也无济于事。反过来，旧字段原本为 null，在并发标记没有启动时写入一张新的跨区票，SATB 没有旧目标可记，局部收集仍要求能从外部找回新票。用这两个反例检查任何“写屏障就是记录引用”的回答。</p>
+<p>下面写一个单线程重放器。给每个对象一个名字，黑色集合表示已扫描，灰色队列表示待扫描。为了突出删除旧边的作用，B 之前先扫描 A，转移后才继续。新边的跨区问题另用一个布尔值表示，故意不把它当作标记根。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Snapshot</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">replay</span><span class="p">(</span><span class="kt">boolean</span><span class="w"> </span><span class="n">satb</span><span class="p">,</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">drop</span><span class="p">,</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">keepOriginal</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">edge</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">HashMap</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="n">edge</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">&quot;B&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;C&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="n">edge</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">&quot;C&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;D&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Set</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">done</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">TreeSet</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="n">Deque</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">work</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayDeque</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">&quot;A&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;B&quot;</span><span class="p">));</span>
+<span class="w">        </span><span class="n">done</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">work</span><span class="p">.</span><span class="na">removeFirst</span><span class="p">());</span>
+<span class="w">        </span><span class="n">edge</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">&quot;A&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;C&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">keepOriginal</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">satb</span><span class="p">)</span><span class="w"> </span><span class="n">work</span><span class="p">.</span><span class="na">addLast</span><span class="p">(</span><span class="n">edge</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="s">&quot;B&quot;</span><span class="p">));</span>
+<span class="w">            </span><span class="n">edge</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="s">&quot;B&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">drop</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">satb</span><span class="p">)</span><span class="w"> </span><span class="n">work</span><span class="p">.</span><span class="na">addLast</span><span class="p">(</span><span class="n">edge</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="s">&quot;A&quot;</span><span class="p">));</span>
+<span class="w">            </span><span class="n">edge</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="s">&quot;A&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">work</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">String</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">work</span><span class="p">.</span><span class="na">removeFirst</span><span class="p">();</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">done</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">x</span><span class="p">))</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">edge</span><span class="p">.</span><span class="na">containsKey</span><span class="p">(</span><span class="n">x</span><span class="p">))</span><span class="w"> </span><span class="n">work</span><span class="p">.</span><span class="na">addLast</span><span class="p">(</span><span class="n">edge</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">x</span><span class="p">));</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">done</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; liveC=&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">edge</span><span class="p">.</span><span class="na">containsValue</span><span class="p">(</span><span class="s">&quot;C&quot;</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">replay</span><span class="p">(</span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
+<span class="w">        </span><span class="n">replay</span><span class="p">(</span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
+<span class="w">        </span><span class="n">replay</span><span class="p">(</span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
+<span class="w">        </span><span class="n">replay</span><span class="p">(</span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>这里 C 后面特意拖着一个 D。若实现只给旧目标打一个“见过”的标记，却从未处理它的出边，D 仍会消失。程序中的 done 是已经展开或在本次循环立即展开的集合，不能在入队时直接塞入 done 又在出队时跳过。<code>liveC</code> 只在本图成立，因为所有能指向 C 的对象恰好都是根，不能拿 containsValue 判断任意图的可达性。</p>
+<table>
+<thead>
+<tr>
+<th>运行</th>
+<th>扫描结束</th>
+<th>结束时 C 可达</th>
+<th>判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>A、B</td>
+<td>是</td>
+<td>C 与 D 都漏了</td>
+</tr>
+<tr>
+<td>2</td>
+<td>A、B、C、D</td>
+<td>是</td>
+<td>旧边挽救整条链</td>
+</tr>
+<tr>
+<td>3</td>
+<td>A、B、C、D</td>
+<td>否</td>
+<td>两次记录同一旧目标，只展开一次，留下浮动垃圾</td>
+</tr>
+<tr>
+<td>4</td>
+<td>A、B、C、D</td>
+<td>是</td>
+<td>B 的边还在，黑到白的新边本身不足以造成遗漏</td>
+</tr>
+</tbody>
+</table>
+<p>再将真实并发的困难加回来。应用线程甲手里还有一小段未交出的旧值缓冲，工作线程乙已经看到公共队列空。此时宣布结束会让第二轮退化为第一轮。结束协议必须把各处可能产生或持有工作的位置都考虑进去，包括取走但尚未展开的工作和未发布的缓冲。HotSpot 17 可查 <a href="https://github.com/openjdk/jdk/blob/jdk-17%2B35/src/hotspot/share/gc/shared/satbMarkQueue.cpp" target="_blank" rel="noopener noreferrer">SATBMarkQueue</a> 的过滤、缓冲交接，再在 <a href="https://github.com/openjdk/jdk/blob/jdk-17%2B35/src/hotspot/share/gc/g1/g1ConcurrentMark.cpp" target="_blank" rel="noopener noreferrer">G1ConcurrentMark</a> 里找 remark。过滤已经确定无需再次追踪的值与丢掉尚未检查的一整段缓冲有本质差别。</p>
+<h3 id="65">6.5 把局部回收做成反例题</h3>
+<p><strong>题目。</strong> 老数组一直指着一张年轻票。应用已不再使用数组，但这轮只收年轻代。票一定会消失吗？若改为先把数组槽写 null，卡表仍脏，是否仍要保留这张票？</p>
+<p><strong>解答。</strong> 局部收集通常不能证明外部老数组已死，扫描到指向票的真实边时会保守地留下它。主动写空后，脏卡只提示“这里要查”，复查读到 null 就没有这条强边了。是否能当轮释放仍取决于其他路径和并发快照。若删除发生在 SATB 标记中，旧值还可能被保留。这正是一次回收与一次业务删除不能逐项对账的原因。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61">6.1 把一小块堆当成练习纸</a></li><li class="lv3"><a href="#62">6.2 手做一次广度优先复制</a></li><li class="lv3"><a href="#63">6.3 报价服务为什么可以少扫一些</a></li><li class="lv3"><a href="#64">6.4 并发标记怎样丢掉一张票</a></li><li class="lv3"><a href="#65">6.5 把局部回收做成反例题</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="jvm:06",moduleId="jvm";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -192,7 +445,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -386,4 +639,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script src="../assets/library-mermaid.js?v=20261010-compact-flowcharts"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

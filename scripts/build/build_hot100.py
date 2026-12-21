@@ -1233,6 +1233,7 @@ def render_readme() -> None:
 
 - 校招主线全覆盖：语言根基、并发、JVM、MySQL、网络、Spring 家族、设计模式、消息队列、分布式、微服务、部署运维、RAG/Agent 等；
 - 新增《小林面试笔记》系列 7 本与《Agent 面经》，覆盖大厂 Agent、RAG、工具调用、大模型工程、LangChain 面试题与图解专栏；
+- [工单 417](library/operating-system/chapter-09.html#case-417) 串联八本书的实训。从一次订单超时出发，沿着操作系统、Java 并发、JVM、[MySQL](library/mysql/index.html)、分布式、消息队列、AI 数学和推理服务逐步核对证据。
 - Mermaid 流程图渲染（浅色主题、品牌配色）、Pygments 代码高亮（Java/Python 等）、章节内嵌交互演示；
 - 模块页“本模块待复习”区块、章节卡到期徽标、章节页“下次复习”日期、章节级多轮学习记录；
 - [全文搜索](library/search.html)：{library_chapters or "当前清单"} 章索引，标题 / 模块名 / 正文命中排序；服务异常时回退到浏览器缓存索引。

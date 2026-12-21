@@ -1,34 +1,508 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Kafka 核心原理 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Kafka 核心原理 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/mq-kafka.css?v=3b2d981a63"><script defer src="../../assets/transformer-labs/mq-kafka.js?v=832473c62c"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：消息队列考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">为什么用 MQ</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">MQ 核心模型</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">三大 MQ 对比与选型</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">消息可靠性：不丢消息</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">顺序消息</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">重复消费与幂等</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">消息积压与消费堆积</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">高可用与数据一致性</span></a><a class="shelf-topic-link current" href="chapter-11.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Kafka 核心原理</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="message-queue:11"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">消息队列：Kafka/RocketMQ/RabbitMQ 选型、可靠性与高可用</a><span aria-hidden="true">›</span><span aria-current="page">Kafka 核心原理</span></nav><div class="module-meta">分布式与工程 · 第 11 / 12 章 · <span class="muted">更新于 2026-10-20</span></div><h1>Kafka 核心原理</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><h3 id="91-kafka">9.1 为什么 Kafka 快</h3>
-<p><strong>元数据演进：ZooKeeper → KRaft</strong>：早期 Kafka 依赖 ZK 存元数据并做 controller 选举；2.8 引入 KRaft（Raft 协议）、3.3 生产可用、3.x 双模式并存、<strong>4.0 彻底移除 ZK</strong>。面试答“为什么不用 ZK 了”：去外部依赖，元数据存于 controller 节点的元数据分区并经 Raft 复制、controller 选举更简单。</p>
-<ol>
-<li><strong>顺序写磁盘</strong>：消息追加到 Partition 日志文件尾部，顺序 IO 接近内存速度；</li>
-<li><strong>页缓存</strong>：读写走 OS Page Cache，不重复在用户态缓存，<strong>进程</strong>重启后页缓存仍在（OS 重启/宕机会丢未 flush 数据，靠 ISR 多副本兜底）；</li>
-<li><strong>零拷贝</strong>：消费时用 sendfile 直接从磁盘/页缓存发到网卡，省去用户态拷贝；</li>
-<li><strong>分区并行</strong>：多分区多消费者并行，横向扩展。</li>
-</ol>
-<p><strong>幂等生产者与事务</strong>：<code>enable.idempotence=true</code>（3.0 起默认）用 producer ID + 序列号在 broker 端去重“生产重试导致的重复”；再往上 Kafka 事务 API（<code>transactional.id</code>）解决跨分区原子写——与 RocketMQ 半消息是两类事务。</p>
-<h3 id="92">9.2 存储结构</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Topic → 多个 Partition（每个分区一个日志目录）
-      → Segment 段文件（日志 + 索引），按 offset 二分查找
-      → 消息落盘后按保留策略（时间/大小）清理
+<main class="reader" data-page-type="library/chapter" data-content-id="message-queue:11"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">消息队列：Kafka/RocketMQ/RabbitMQ 选型、可靠性与高可用</a><span aria-hidden="true">›</span><span aria-current="page">Kafka 核心原理</span></nav><div class="module-meta">分布式与工程 · 第 11 / 12 章 · <span class="muted">更新于 2026-12-22</span></div><h1>Kafka 核心原理</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-mq-water">复制水位与事务稳定边界</a><a href="#lab-mq-prefix">并行完成时该提交哪里</a><a href="#lab-mq-rebalance">旧成员退出后谁能提交</a></nav><h3 id="111">11.1 沿着一条记录走到磁盘</h3>
+<p>现在重新发送 E17。应用提供 <code>order-events</code>、键 O42 和事件内容。序列化器把对象变成字节，分区策略选择 P2。客户端查元数据知道 P2 的 leader 在哪台 broker 上。若 leader 变了，旧路由可能收到错误，客户端需要刷新元数据再按预算重试。一次发送调用与一次网络往返并不一一对应。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A[序列化] --&gt; B[按分区组批]
+    B --&gt; C[发送请求]
+    C --&gt; D[主副本追加]
+    D --&gt; E[从副本拉取]
+    E --&gt; F[推进水位]
+    F --&gt; G[消费者读取]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>生产者可以把同一分区的多条记录组成批次，去同一代理的多个分区批次又能共用发送请求。小记录单独发送时，连接调度、协议头、系统调用等固定开销占比高。合成批次后，这些成本分摊到多条记录上，相似的 JSON 字段也更容易压缩。代价是缓冲占用、压缩 CPU 和填批等待。</p>
+<p><strong>一道填批算术题。</strong> 假定同一分区每秒均匀到达 1000 条，每条编码后 1 KiB，目标约 16 KiB 一批，忽略协议头。第一条在 0 ms，等第十六条到来约 15 ms。如果最多只愿为填批等 5 ms，通常会送出更小的批。把同样总流量摊到十个分区，每分区平均约 10 ms 才有一条，更难凑满。增加分区有助于并行，却可能降低每个分区的批量效率。<code>linger.ms</code> 只是组批等待参数，代理背压或网络拥塞仍可能增加实际延迟。</p>
+<h3 id="112">11.2 分区目录里为什么有那么多文件</h3>
+<p>把 P2 看作一条没有预定长度的序列。若全部写在一个大文件里，想删除前天的部分可能要移动后面的数据。Kafka 把日志滚动成多个段（segment）。活跃段负责追加，旧段可以按策略清理或重写。下面是教学目录，数字为段的起始 offset，省略辅助文件。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">order-events-2/
+  00000000000000000000.log
+  00000000000000000000.index
+  00000000000000000000.timeindex
+  00000000000000001000.log
+  00000000000000001000.index
+  00000000000000001000.timeindex
+  00000000000000002000.log
 </code></pre></div>
-<h3 id="93">9.3 消费者组与重平衡</h3>
+<p>应用请求从 1372 开始读。先在段起点中找不大于 1372 的最大值，得到 1000。再查段内稀疏位置索引，假定它记录了相对 offset 320 对应文件位置 64000，相对 offset 400 对应 82000。目标相对值是 372，先定位到 320 对应的字节位置，再向后扫描记录批次，找到包含目标或其后继的区间。稀疏索引省空间，代价是多扫一小段。offset 既不是字节地址，也不能乘以平均消息大小得到准确地址。</p>
+<p>按时间查询可以借助时间索引缩小范围，最终仍然要按记录时间和位置读取。若客户端时间有偏差，或旧事实在今天重新发布，记录时间未必就是业务发生时间。按事故的业务时间回放，应从更宽的日志范围读，再按可信业务字段和清单筛选。</p>
+<p><strong>独立实验：目标位置被清理了。</strong></p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">bisect</span> <span class="kn">import</span> <span class="n">bisect_right</span>
+<span class="n">bases</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="mi">2000</span><span class="p">]</span>
+<span class="n">sparse</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="mi">320</span><span class="p">,</span> <span class="mi">64000</span><span class="p">),</span> <span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="mi">82000</span><span class="p">)]</span>
+<span class="n">records</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">1320</span><span class="p">,</span> <span class="mi">64000</span><span class="p">),</span> <span class="p">(</span><span class="mi">1360</span><span class="p">,</span> <span class="mi">71300</span><span class="p">),</span> <span class="p">(</span><span class="mi">1374</span><span class="p">,</span> <span class="mi">73000</span><span class="p">),</span> <span class="p">(</span><span class="mi">1400</span><span class="p">,</span> <span class="mi">82000</span><span class="p">)]</span>
+<span class="n">target</span> <span class="o">=</span> <span class="mi">1372</span>
+<span class="n">base</span> <span class="o">=</span> <span class="n">bases</span><span class="p">[</span><span class="n">bisect_right</span><span class="p">(</span><span class="n">bases</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+<span class="n">i</span> <span class="o">=</span> <span class="n">bisect_right</span><span class="p">([</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">sparse</span><span class="p">],</span> <span class="n">target</span> <span class="o">-</span> <span class="n">base</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+<span class="n">start</span> <span class="o">=</span> <span class="n">sparse</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">found</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">pos</span> <span class="ow">in</span> <span class="n">records</span> <span class="k">if</span> <span class="n">pos</span> <span class="o">&gt;=</span> <span class="n">start</span> <span class="ow">and</span> <span class="n">n</span> <span class="o">&gt;=</span> <span class="n">target</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">found</span><span class="p">)</span>
+</code></pre></div>
+<p>预期 <code>1000 64000 1374</code>。程序只为目标在第二段内的样例准备了索引和数据，真实实现以批次定位并处理越界。结果提醒我们，两次取到的 offset 相差 14，不能据此证明中间漏掉了 13 笔收款。</p>
+<h3 id="113">11.3 顺序写、页缓存与零拷贝各省了什么</h3>
+<p>追加日志让存储系统主要处理连续写，避免为每条消息随机更新一大批分散位置。机械盘上能减少寻道，固态设备上也受益于较大的顺序请求和批量组织。实际性能仍取决于并行分区、后台清理、刷写压力和设备队列深度。“顺序写接近内存”不能用来估计一次真实确认延迟。</p>
+<p>操作系统页缓存把最近写入的文件页留在内存。消费者紧跟生产者时，刚写入的数据常能直接从页缓存读到。消费组回放一个月前的冷数据，可能需要大量实际磁盘读，还可能挤出线上热点页。进程重启和操作系统重启对这份缓存的影响不同。页缓存能提高效率，不能作断电后仍有数据的凭证。</p>
+<p>传统文件发送路径通常要把文件内容从内核缓冲读到用户缓冲，再交回套接字。合适的明文传输路径可借助 <code>sendfile</code> 等机制减少这种往返和 CPU 拷贝。所谓零拷贝，强调省去特定的数据搬运步骤，网卡与内存之间仍要传输。Kafka 4.0 <a href="https://kafka.apache.org/40/design/design/" target="_blank" rel="noopener noreferrer">设计文档</a>说明 SSL 传输不使用该 sendfile 路径。不能为跑分牺牲加密要求，应按部署所需的加密、认证和消息格式测量。</p>
+<p><strong>诊断练习</strong>　线上写入量没变，审计开始从最早位置重算后，代理磁盘读、请求排队和生产确认延迟一起升高。为何一个“只读任务”能拖慢写入？</p>
+<p>回放命中冷段，引入额外磁盘读、网络发送和缓存竞争，可能同时拖慢 follower 的抓取，导致同步集合收缩。先按客户端和代理定位流量来源，再限制回放速率、错峰、评估独立副本或归档读取。若只调大生产者超时，面板上的失败可能减少，资源竞争仍在继续。</p>
+<h3 id="114">11.4 五个位置放到一根尺子上</h3>
+<p>设某分区 leader 已追加到 109，副本共同确认的范围到 106。位置 103 开始有一笔尚未决定的事务。为避免最后一条与下一条混淆，下面所有边界都按<strong>右端不包含</strong>书写。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">记录位置      100 101 102 | 103 104 105 106 | 107 108 109 |
+稳定可读区     &lt;----------&gt;|
+复制确认区     &lt;----------------------------&gt;|
+本地日志区     &lt;-----------------------------------------&gt;|
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>量</th>
+<th style="text-align: right;">本例</th>
+<th>它决定什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>leader 的 LEO</td>
+<td style="text-align: right;">110</td>
+<td>本地日志末端的下一位置</td>
+</tr>
+<tr>
+<td>高水位 HW 的排他边界</td>
+<td style="text-align: right;">107</td>
+<td>常规消费者不能越过的复制可见边界</td>
+</tr>
+<tr>
+<td>稳定边界 LSO，按排他位置表述</td>
+<td style="text-align: right;">103</td>
+<td><code>read_committed</code> 要等最早未决事务有结论</td>
+</tr>
+<tr>
+<td>应用 position</td>
+<td style="text-align: right;">102</td>
+<td>当前实例下一次准备取的位置</td>
+</tr>
+<tr>
+<td>committed offset</td>
+<td style="text-align: right;">100</td>
+<td>普通消费组接手时的恢复位置</td>
+</tr>
+</tbody>
+</table>
+<p>在这个瞬间，<code>read_committed</code> 的读者还可以取到 102，无法越过 103 去读取 105，即使 105 自身是一条普通消息。因为按位置交付不能让尚未确定的前驱被无声越过。事务提交后相应记录可以进入可读范围，事务中止时会跳过其事务数据。控制标记和被过滤的数据也会消耗位置。<code>read_uncommitted</code> 可以看见复制可见范围内尚未决定的事务数据，不能借此读到尚未达到高水位的 109。</p>
+<p>若监控以 leader 本地末端减提交点，差是 10；以稳定边界减提交点，差是 3；应用还没拿到的稳定范围只剩 1 个位置。不同工具使用的 end offset 和隔离级别需要核实。看到 lag 不降、poll 一直空时，除了查消费者是否暂停、分区是否分配，还要看长事务、隔离级别和复制进度。参阅 <a href="https://kafka.apache.org/40/configuration/consumer-configs/" target="_blank" rel="noopener noreferrer">Kafka 4.0 消费隔离参数</a>。</p>
+<section class="tl-lab" data-lab="mq-water" id="lab-mq-water" aria-labelledby="lab-mq-water-title"><div class="tl-header"><strong id="lab-mq-water-title">复制水位与事务稳定边界</strong><button class="tl-reset" type="button" hidden aria-label="重置复制水位与事务稳定边界">重置</button></div><div class="tl-hint">推进最慢副本，再解除未决事务，对照两种隔离级别可读的记录。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="hw">把 HW 拆成三次网络往返</h4>
+<p>为什么一个副本已经落到本地日志，leader 仍然在等它？把第 6 章的例子慢放。假定 A、B、C 稳定在 ISR 内，副本都从下一位置 100 起步。A 一次追加 100 到 109，共十个位置。为了展示不同批次，假设 B 已能一口气取完，C 第一次只取到 106，余下三个位置在下一批。副本主动发 Fetch，leader 需要从后续请求获知它已经走到哪。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant C as 副本 C
+    participant A as 主副本 A
+    C-&gt;&gt;A: 从 100 拉取
+    A--&gt;&gt;C: 返回 100 到 106
+    C-&gt;&gt;C: 追加完成，本地 LEO 变 107
+    C-&gt;&gt;A: 下一次从 107 拉取
+    A-&gt;&gt;A: 更新已知的 C 进度
+    A--&gt;&gt;C: 返回 107 到 109
+    C-&gt;&gt;A: 下一次从 110 拉取</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>把 B 的追赶也放进来。表中“已知”取 A 端的观测值。为了手算，忽略换主、截断、在途 ISR 变更、候选副本和其他延迟，假定每次条件满足就完成一次水位更新。</p>
+<table>
+<thead>
+<tr>
+<th>时刻</th>
+<th style="text-align: right;">A 本地</th>
+<th style="text-align: right;">B 本地</th>
+<th style="text-align: right;">C 本地</th>
+<th>A 已知的 B、C</th>
+<th style="text-align: right;">HW</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>起点</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">100</td>
+<td>100、100</td>
+<td style="text-align: right;">100</td>
+</tr>
+<tr>
+<td>A 已追加</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">100</td>
+<td>100、100</td>
+<td style="text-align: right;">100</td>
+</tr>
+<tr>
+<td>B、C 都收到首批</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">107</td>
+<td>100、100</td>
+<td style="text-align: right;">100</td>
+</tr>
+<tr>
+<td>B 报告下一次从 110 取</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">107</td>
+<td>110、100</td>
+<td style="text-align: right;">100</td>
+</tr>
+<tr>
+<td>C 报告下一次从 107 取</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">107</td>
+<td>110、107</td>
+<td style="text-align: right;">107</td>
+</tr>
+<tr>
+<td>C 又追加了三条</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">110</td>
+<td>110、107</td>
+<td style="text-align: right;">107</td>
+</tr>
+<tr>
+<td>C 报告 110</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">110</td>
+<td>110、110</td>
+<td style="text-align: right;">110</td>
+</tr>
+</tbody>
+</table>
+<p>倒数第二行是定位延迟的好题。去三台机器逐一查本地末端，完全可能都看到 110，但等待 110 的请求还没完成。把复制延迟拆成数据送达和进度反馈两段，才能解释为什么代理请求队列变长也会增加发布等待。HW 到 107 能覆盖末端要求为 107 的早一批请求，覆盖不了要求 110 的后一批。表格假设 106 与 107 之间确实是批边界，不能把任意压缩批从中切开来解释实际抓取。</p>
+<p>现在读 <a href="https://github.com/apache/kafka/blob/4.0.0/core/src/main/scala/kafka/cluster/Partition.scala" target="_blank" rel="noopener noreferrer">Kafka 4.0.0 Partition.scala</a>。先搜 <code>appendRecordsToLeader</code>，找 requiredAcks 与有效最小同步数的判断。再搜 <code>maybeIncrementLeaderHW</code>，它在低于同步下限时直接放弃推进。其余路径还看 maximalIsr 和符合条件、正在追入的副本。最后搜 <code>checkEnoughReplicasReachOffset</code>，先比较 HW 与请求要求的排他位置，再判同步集合。源码里的判断顺序很重要。</p>
 <ul>
-<li>同一个消费者组内，一个分区同一时刻只被组内<strong>一个</strong>消费者消费（分摊）；不同组可以各消费一份（广播）；</li>
-<li><strong>重平衡（Rebalance）</strong>：消费者加入/退出/分区数变化时，触发分区重新分配，期间短暂停止消费；</li>
-<li>offset 记录在 <code>__consumer_offsets</code> 主题里（默认 50 个分区 + compact 清理），消费者恢复后从记录位置继续消费。<strong>提交语义</strong>：手动提交的是“已处理消息的<strong>下一个</strong> offset”；<code>enable.auto.commit</code> 默认 true，生产建议关闭改手动，处理成功再提交。</li>
+<li>若 C 已慢到退出 ISR，剩 A、B 达到下限 2，且不再有其他等待条件，水位可以向 110 前进。这里只是解除 C 的等待，C 没有凭空得到数据。</li>
+<li>如果 B 也退出，只剩 A，假定此刻 HW 还是 107，下限 2，单看 A 的 LEO=110 不能把 HW 推到 110。即使另一生产者使用 acks=1 获得本地追加确认，普通读者也未必看得到它。</li>
+<li>如果 HW 已经到 110，等待中的请求再次检查时副本数却已不够，源码存在返回追加后副本不足的分支。反过来，HW 始终没到 110 的等待可以耗到超时。命令行某一帧 ISR 只剩 A，推不出先前请求究竟走过哪条分支。</li>
 </ul>
-<h3 id="94">9.4 面试追问</h3>
+<p>因此课堂常写的“HW 等于 ISR 里最短那份日志的末端”只适合作为稳定阶段的近似计算。它省略了观测延迟、同步下限、成员变动和水位推进规则。另看 <a href="https://kafka.apache.org/40/operations/eligible-leader-replicas/" target="_blank" rel="noopener noreferrer">Kafka 4.0 ELR</a>。4.0 的 Eligible Leader Replicas 功能默认未启用。严格限制低于下限时的水位推进，让控制器有机会记录某些离开 ISR 却仍具备安全资格的候选者。启用时要查询实际候选状态。它没有授权运维从任意落后的副本强行选主。</p>
+<h4 id="_1">稳定边界为什么还需要过滤表</h4>
+<p>回到本节最初的尺子。给每个位置写上内容。事务 T 的第一条在 103，事务 U 的第一条在 104。T 暂时不作决定，U 先结束。两者来自不同事务生产者。假定 100 到 102 已经交付，下面只列新位置，所有末端仍按排他边界计。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">103 T 收款甲     104 U 收款乙    105 普通通知    106 U 提交标记
+107 普通收款     108 T 补充行    109 普通通知    110 T 中止标记
+</code></pre></div>
+<p>先让 HW 走到 107。稳定读者必须停在 103，U 虽有提交标记，仍排在最早不稳定的位置之后。HW 走到 110 时，T 的中止标记即便已追加到 leader，也还没有落在 HW 左侧。此时不能只凭 leader 本地存在标记就放行。HW 到 111，假设没有别的未决事务，LSO 才能走到 111。现在稳定区内有 103、108 这两条中止数据。只用 <code>offset &lt; LSO</code> 判断会把它们也发给顾客。还需要辨认中止事务的记录，并跳过控制标记。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">复制边界</th>
+<th style="text-align: right;">稳定边界</th>
+<th>从 103 起 read_uncommitted 可见的数据位置</th>
+<th>read_committed 可见的数据位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">107</td>
+<td style="text-align: right;">103</td>
+<td>103、104、105</td>
+<td>空</td>
+</tr>
+<tr>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">103</td>
+<td>103、104、105、107、108、109</td>
+<td>空</td>
+</tr>
+<tr>
+<td style="text-align: right;">111</td>
+<td style="text-align: right;">111</td>
+<td>同上一行</td>
+<td>104、105、107、109</td>
+</tr>
+</tbody>
+</table>
+<p>这里最后一次水位只前进一个位置，稳定读者却突然多了四条业务记录。若 T 改成提交，两个读者最后各见六条。若另有未决事务从 107 起步，并把该位置改成它的事务记录，T 结束后稳定边界先走到 107，只有 104、105 对稳定读者开放。用“当前有几个事务没结束”估算阻塞量是不够的，最早那笔从哪里开始才关键。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">log</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;T&quot;</span><span class="p">,</span> <span class="s2">&quot;U&quot;</span><span class="p">,</span> <span class="s2">&quot;-&quot;</span><span class="p">,</span> <span class="s2">&quot;commit:U&quot;</span><span class="p">,</span> <span class="s2">&quot;-&quot;</span><span class="p">,</span> <span class="s2">&quot;T&quot;</span><span class="p">,</span> <span class="s2">&quot;-&quot;</span><span class="p">,</span> <span class="s2">&quot;abort:T&quot;</span><span class="p">]</span>
+<span class="k">def</span> <span class="nf">view</span><span class="p">(</span><span class="n">hw</span><span class="p">):</span>
+    <span class="n">decided</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{},</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">pos</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">log</span><span class="p">,</span> <span class="mi">103</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">pos</span> <span class="o">&gt;=</span> <span class="n">hw</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="k">if</span> <span class="s2">&quot;:&quot;</span> <span class="ow">in</span> <span class="n">item</span><span class="p">:</span>
+            <span class="n">verb</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;:&quot;</span><span class="p">)</span>
+            <span class="n">decided</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">verb</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">item</span> <span class="o">!=</span> <span class="s2">&quot;-&quot;</span><span class="p">:</span>
+                <span class="n">first</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">pos</span><span class="p">)</span>
+            <span class="n">data</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">pos</span><span class="p">,</span> <span class="n">item</span><span class="p">))</span>
+    <span class="n">stable</span> <span class="o">=</span> <span class="nb">min</span><span class="p">([</span><span class="n">hw</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">first</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">decided</span><span class="p">])</span>
+    <span class="n">plain</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">data</span><span class="p">]</span>
+    <span class="n">committed</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">data</span>
+                 <span class="k">if</span> <span class="n">p</span> <span class="o">&lt;</span> <span class="n">stable</span> <span class="ow">and</span> <span class="n">decided</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">&quot;abort&quot;</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">stable</span><span class="p">,</span> <span class="n">plain</span><span class="p">,</span> <span class="n">committed</span>
+
+<span class="k">for</span> <span class="n">hw</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">107</span><span class="p">,</span> <span class="mi">110</span><span class="p">,</span> <span class="mi">111</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">hw</span><span class="p">,</span> <span class="n">view</span><span class="p">(</span><span class="n">hw</span><span class="p">))</span>
+<span class="k">assert</span> <span class="n">view</span><span class="p">(</span><span class="mi">111</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="mi">104</span><span class="p">,</span> <span class="mi">105</span><span class="p">,</span> <span class="mi">107</span><span class="p">,</span> <span class="mi">109</span><span class="p">]</span>
+</code></pre></div>
+<p>这个小模型每个字母只代表一笔事务，且所有起点都在给出的片段中。真实日志上同一生产者可先后开启许多事务，不能永远把某个生产者加入黑名单。定位时查 <a href="https://kafka.apache.org/40/design/protocol/" target="_blank" rel="noopener noreferrer">Fetch 协议中的 high_watermark、last_stable_offset 和 aborted_transactions</a> 以及 <a href="https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html" target="_blank" rel="noopener noreferrer">KafkaConsumer.endOffsets</a>。后者对未隔离事务的读者给 HW，对稳定读者给 LSO。它不会替你查出 leader 的物理 LEO。</p>
+<h4 id="_2">用两个隔离级别测同一条日志</h4>
+<p>准备 Kafka 4.0 测试集群，事务协调与内部主题可用，JDK 17，Maven 依赖 <code>org.apache.kafka:kafka-clients:4.0.0</code>。以下命令在 Kafka 发行目录用 Bash 执行，指向已有的三 broker 测试环境。要求新主题名且没有其他写者。示例客户端使用隔离环境的明文监听器，需认证的环境按批准的客户端配置接入。不要拿业务主题作实验。</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">bin/kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BROKERS</span><span class="s2">&quot;</span><span class="w"> </span>--create<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--topic<span class="w"> </span>lab-stable-a<span class="w"> </span>--partitions<span class="w"> </span><span class="m">1</span><span class="w"> </span>--replication-factor<span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--config<span class="w"> </span>min.insync.replicas<span class="o">=</span><span class="m">2</span>
+bin/kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BROKERS</span><span class="s2">&quot;</span><span class="w"> </span>--describe<span class="w"> </span>--topic<span class="w"> </span>lab-stable-a
+</code></pre></div>
+<p>先确认 Replicas 和 Isr 都有三个成员，Leader 有效。下面在独立 Maven 项目中保存 StableProbe.java。两个消费者手工 assign 同一分区，禁用自动提交，不加入订阅组。每次读都重新定位到起点，因此前后两张照片会包含相同的旧记录。本实验测事务可见性，不测分区分配。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.time.Duration</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.apache.kafka.clients.consumer.KafkaConsumer</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.apache.kafka.clients.producer.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.apache.kafka.common.TopicPartition</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.apache.kafka.common.serialization.*</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">StableProbe</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="n">KafkaProducer</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">writer</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">host</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Properties</span><span class="p">();</span>
+<span class="w">        </span><span class="n">p</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">&quot;bootstrap.servers&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">host</span><span class="p">);</span>
+<span class="w">        </span><span class="n">p</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">&quot;acks&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;all&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">&quot;transactional.id&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">KafkaProducer</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">StringSerializer</span><span class="p">(),</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">StringSerializer</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">host</span><span class="p">,</span><span class="w"> </span><span class="n">TopicPartition</span><span class="w"> </span><span class="n">tp</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">isolation</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Properties</span><span class="p">();</span>
+<span class="w">        </span><span class="n">p</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">&quot;bootstrap.servers&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">host</span><span class="p">);</span>
+<span class="w">        </span><span class="n">p</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">&quot;enable.auto.commit&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;false&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="n">p</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">&quot;isolation.level&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">isolation</span><span class="p">);</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">KafkaConsumer</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="n">String</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">                </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">StringDeserializer</span><span class="p">(),</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">StringDeserializer</span><span class="p">()))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="n">one</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">tp</span><span class="p">);</span>
+<span class="w">            </span><span class="n">c</span><span class="p">.</span><span class="na">assign</span><span class="p">(</span><span class="n">one</span><span class="p">);</span>
+<span class="w">            </span><span class="n">c</span><span class="p">.</span><span class="na">seek</span><span class="p">(</span><span class="n">tp</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">            </span><span class="kt">long</span><span class="w"> </span><span class="n">end</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">endOffsets</span><span class="p">(</span><span class="n">one</span><span class="p">).</span><span class="na">get</span><span class="p">(</span><span class="n">tp</span><span class="p">);</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="n">rows</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="p">();</span>
+<span class="w">            </span><span class="kt">long</span><span class="w"> </span><span class="n">limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Duration</span><span class="p">.</span><span class="na">ofSeconds</span><span class="p">(</span><span class="mi">4</span><span class="p">).</span><span class="na">toNanos</span><span class="p">();</span>
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="na">position</span><span class="p">(</span><span class="n">tp</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">end</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">limit</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">poll</span><span class="p">(</span><span class="n">Duration</span><span class="p">.</span><span class="na">ofMillis</span><span class="p">(</span><span class="mi">200</span><span class="p">)))</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="na">offset</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">end</span><span class="p">)</span><span class="w"> </span><span class="n">rows</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="na">offset</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;=&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="na">value</span><span class="p">());</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">isolation</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; end=&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">end</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; rows=&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">rows</span>
+<span class="w">                    </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; position=&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">position</span><span class="p">(</span><span class="n">tp</span><span class="p">));</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">tp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">TopicPartition</span><span class="p">(</span><span class="n">a</span><span class="o">[</span><span class="mi">1</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">tx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">writer</span><span class="p">(</span><span class="n">a</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;probe-&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="o">[</span><span class="mi">1</span><span class="o">]</span><span class="p">);</span>
+<span class="w">             </span><span class="kd">var</span><span class="w"> </span><span class="n">plain</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">writer</span><span class="p">(</span><span class="n">a</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">tx</span><span class="p">.</span><span class="na">initTransactions</span><span class="p">();</span>
+<span class="w">            </span><span class="n">tx</span><span class="p">.</span><span class="na">beginTransaction</span><span class="p">();</span>
+<span class="w">            </span><span class="n">tx</span><span class="p">.</span><span class="na">send</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">ProducerRecord</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="n">a</span><span class="o">[</span><span class="mi">1</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;O42&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;T&quot;</span><span class="p">)).</span><span class="na">get</span><span class="p">();</span>
+<span class="w">            </span><span class="n">plain</span><span class="p">.</span><span class="na">send</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">ProducerRecord</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="n">a</span><span class="o">[</span><span class="mi">1</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;O43&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;N&quot;</span><span class="p">)).</span><span class="na">get</span><span class="p">();</span>
+<span class="w">            </span><span class="n">read</span><span class="p">(</span><span class="n">a</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="n">tp</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;read_uncommitted&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="n">read</span><span class="p">(</span><span class="n">a</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="n">tp</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;read_committed&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="s">&quot;abort&quot;</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">a</span><span class="o">[</span><span class="mi">2</span><span class="o">]</span><span class="p">))</span><span class="w"> </span><span class="n">tx</span><span class="p">.</span><span class="na">abortTransaction</span><span class="p">();</span>
+<span class="w">            </span><span class="k">else</span><span class="w"> </span><span class="n">tx</span><span class="p">.</span><span class="na">commitTransaction</span><span class="p">();</span>
+<span class="w">            </span><span class="n">read</span><span class="p">(</span><span class="n">a</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="n">tp</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;read_uncommitted&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="n">read</span><span class="p">(</span><span class="n">a</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="n">tp</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;read_committed&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">mvn<span class="w"> </span>dependency:copy-dependencies<span class="w"> </span>-DoutputDirectory<span class="o">=</span>target/lab-lib
+javac<span class="w"> </span>--release<span class="w"> </span><span class="m">17</span><span class="w"> </span>-cp<span class="w"> </span><span class="s1">&#39;target/lab-lib/*&#39;</span><span class="w"> </span>StableProbe.java
+java<span class="w"> </span>-cp<span class="w"> </span><span class="s1">&#39;.:target/lab-lib/*&#39;</span><span class="w"> </span>StableProbe<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BROKERS</span><span class="s2">&quot;</span><span class="w"> </span>lab-stable-a<span class="w"> </span>abort
+</code></pre></div>
+<p>在空分区、没有额外控制记录且标记已经完成复制的理想情况下，关注以下模拟输出。动作期间若客户端初始化过慢导致事务超时，应先排除连接问题。end 是查询时的边界，若 position 未达到 end，记录本轮观测未完成，不能直接按空列表判丢失。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">read_uncommitted end=2 rows=[0=T, 1=N] position=2
+read_committed end=0 rows=[] position=0
+read_uncommitted end=3 rows=[0=T, 1=N] position=3
+read_committed end=3 rows=[1=N] position=3
+</code></pre></div>
+<p>第 2 行没有执行 poll，end 已经说明没有稳定范围。第 3、4 行若仍采到标记传播中的旧边界，保留程序里的 read 调用，在事务结束后延迟取第二组样本，直到确认稳定。观察时不要重跑整个写入程序冒充重新采样。换一个空主题 lab-stable-b，用同样建题命令创建，末参数改为 commit。最后应看到两条业务数据，依然没有第三条控制消息。若只改读者隔离级别，无法使已中止的事务变成已提交。调用语义查 <a href="https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/producer/KafkaProducer.html" target="_blank" rel="noopener noreferrer">事务 API</a>。</p>
+<h3 id="115">11.5 保留、压缩与可恢复起点</h3>
+<p>删除式保留按时间或容量清理符合条件的段。Kafka 不会为了照顾一个长期停机的订阅者永久保留历史。压缩式清理则按键逐步淘汰旧值，适合恢复“每个订单当前是什么状态”。同一个键在清理前仍可能同时存在多个版本，读取者仍需处理更新。带键的空值记录可表达删除意图，删除标记自身也有保留窗口，离线过久的旧视图可能错过删除。</p>
+<p>假设日志最早可用位置变成 80，组提交位置仍是 41。<code>auto.offset.reset</code> 用于没有可用提交位置或位置越界等场景。<code>earliest</code> 只能从现在还剩的最早位置开始，<code>latest</code> 从末端开始可能连 80 之后已有的工作也跳过，<code>none</code> 使缺少有效位置的问题显式暴露。对账务类组可选择失败并报警，再从归档补缺。已有合法提交位置时，把配置改成 earliest 并不会令整个组自动从头再读。</p>
+<h3 id="116">11.6 消费组怎样记住自己读到哪</h3>
+<p>每个组有协调者。消费者通过订阅加入组，得到分区集合，周期性维持成员关系，向协调者提交各分区的恢复位置。组元数据与提交位置通过内部主题 <code>__consumer_offsets</code> 管理。重启后沿用 group.id 和有效的已提交位置，就能找到原书签。每次部署随机创建一个新组，可能导致全量重读或跳过历史。把提交位置写入组也不会立即删除业务主题的记录。</p>
+<p>先看一个易验证的单线程实现。假设没有并发派发，关闭自动提交，一次处理完整个 poll 返回值。这里使用 Kafka 4.0 的 <code>nextOffsets()</code>，让客户端提供各分区下一位置。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 片段：consumer 已 subscribe，enable.auto.commit=false</span>
+<span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">consumer</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">running</span><span class="p">.</span><span class="na">get</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">ConsumerRecords</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">records</span><span class="w"> </span><span class="o">=</span>
+<span class="w">                </span><span class="n">consumer</span><span class="p">.</span><span class="na">poll</span><span class="p">(</span><span class="n">Duration</span><span class="p">.</span><span class="na">ofMillis</span><span class="p">(</span><span class="mi">500</span><span class="p">));</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">records</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">record</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">records</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">pointsService</span><span class="p">.</span><span class="na">applyOrVerify</span><span class="p">(</span><span class="n">record</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">consumer</span><span class="p">.</span><span class="na">commitSync</span><span class="p">(</span><span class="n">records</span><span class="p">.</span><span class="na">nextOffsets</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>若处理抛异常，片段直接退出，不能在外层悄悄吞异常后继续 poll。已成功但未提交的记录将有重做机会，靠业务幂等保护。长期无法处理的消息要进入第 6 章的定位、隔离与修复流程。提交报错要区分暂时故障和已失去分区。没有所有权时不能沿用旧分配继续推进。</p>
+<p><code>enable.auto.commit</code> 的自动提交依据客户端消费位置和轮询进度，它不理解异步线程里还有多少数据库操作在执行。即使关闭自动提交，若 poll 取得 200 条，刚处理完 1 条就调用无参数 <code>commitSync()</code>，仍可能提交整批已返回的位置。要么整批全成功再提交，要么显式按分区提供安全位置。</p>
+<h3 id="117">11.7 并行处理的核心算法：只推进已完成前缀</h3>
+<p>一个 poll 交付分区 2 的位置 41、42、45。中间 43、44 因清理或过滤没有交给应用。工作线程完成顺序为 45、41、42。哪个位置可以提交？</p>
 <ul>
-<li>问：Kafka 为什么吞吐高？</li>
-<li>答：顺序写 + 页缓存 + 零拷贝 + 分区并行。</li>
-<li>问：消费者组怎么工作？</li>
-<li>答：组内分摊分区、组间独立消费；重平衡时重新分配分区。</li>
-<li>问：offset 存哪？</li>
-<li>答：内部主题 __consumer_offsets，记录每个分区消费位置。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-10.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-12.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#91-kafka">9.1 为什么 Kafka 快</a></li><li class="lv3"><a href="#92">9.2 存储结构</a></li><li class="lv3"><a href="#93">9.3 消费者组与重平衡</a></li><li class="lv3"><a href="#94">9.4 面试追问</a></li></ul></div></aside></div>'
+<li>45 完成，41 仍在执行，恢复点留在 41。提交最大已完成值加一会漏掉 41、42。</li>
+<li>41 完成，42 是第一条未完成记录，提交到 42。</li>
+<li>42 也完成，45 早就完成，若本批下一位置为 46，就能提交到 46。不能因为一直等不存在的 43、44 而停住。</li>
+</ul>
+<p>独立实验用双端队列存实际交付顺序，用集合标记完成。最后再加一次分区交接，看看旧回调能否污染新任务。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">deque</span>
+
+<span class="k">class</span> <span class="nc">Progress</span><span class="p">:</span>
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">epoch</span><span class="p">,</span> <span class="n">offsets</span><span class="p">,</span> <span class="n">next_pos</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">epoch</span> <span class="o">=</span> <span class="n">epoch</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">order</span> <span class="o">=</span> <span class="n">deque</span><span class="p">(</span><span class="n">offsets</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">next_pos</span> <span class="o">=</span> <span class="n">next_pos</span>
+
+    <span class="k">def</span> <span class="nf">finish</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">epoch</span><span class="p">,</span> <span class="n">offset</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">epoch</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">epoch</span> <span class="ow">or</span> <span class="n">offset</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">order</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">offset</span><span class="p">)</span>
+        <span class="k">while</span> <span class="bp">self</span><span class="o">.</span><span class="n">order</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">order</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">order</span><span class="o">.</span><span class="n">popleft</span><span class="p">())</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">order</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">order</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">next_pos</span>
+
+<span class="n">old</span> <span class="o">=</span> <span class="n">Progress</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="p">[</span><span class="mi">41</span><span class="p">,</span> <span class="mi">42</span><span class="p">,</span> <span class="mi">45</span><span class="p">],</span> <span class="mi">46</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">([</span><span class="n">old</span><span class="o">.</span><span class="n">finish</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">45</span><span class="p">,</span> <span class="mi">41</span><span class="p">,</span> <span class="mi">42</span><span class="p">]])</span>
+<span class="n">new</span> <span class="o">=</span> <span class="n">Progress</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="p">[</span><span class="mi">42</span><span class="p">,</span> <span class="mi">45</span><span class="p">],</span> <span class="mi">46</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">new</span><span class="o">.</span><span class="n">finish</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">42</span><span class="p">),</span> <span class="n">new</span><span class="o">.</span><span class="n">finish</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">45</span><span class="p">),</span> <span class="n">new</span><span class="o">.</span><span class="n">finish</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">42</span><span class="p">))</span>
+</code></pre></div>
+<p>预期 <code>[41, 42, 46]</code>，随后 <code>None 42 46</code>。第二行假定上次真正成功提交到代理的只有 42，新一轮又拿到 42 和 45。旧轮工作者迟到的通知被忽略。这里的 epoch 是应用自己给本地任务的代次，不能代替协议成员身份，也不能阻止已在数据库执行的旧请求。</p>
+<p>真实系统每个分区维护独立队列，派发前先登记整批，后续 poll 追加到尾部，并更新可提交的末端边界。工作者只回传成功、失败及任务代次。由拥有 KafkaConsumer 的线程处理 poll、pause、resume、seek 和提交。消费者对象通常不能由不同工作线程并发操作。若异步提交失败，不要无条件重试较旧的位置覆盖后来成功的新位置，需结合当前代次和单调进度重算。</p>
+<section class="tl-lab" data-lab="mq-prefix" id="lab-mq-prefix" aria-labelledby="lab-mq-prefix-title"><div class="tl-header"><strong id="lab-mq-prefix-title">并行完成时该提交哪里</strong><button class="tl-reset" type="button" hidden aria-label="重置并行完成时该提交哪里">重置</button></div><div class="tl-hint">先点 43 和 42，最后完成 41，观察提交点一次跨过多少条。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="118">11.8 重平衡在交接什么</h3>
+<p>原来甲处理 P0 和 P1，乙处理 P2。新成员丙加入后，组可能让丙接管 P1。协调协议分配的是未来读写进度的权利，不能隔空终止甲已经发出的 SQL。上节算法必须与交接回调配合。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant A as 甲
+    participant G as 协调者
+    participant B as 丙
+    participant D as 积分库
+    A-&gt;&gt;D: 处理 P1 的 41
+    G--&gt;&gt;A: 撤销 P1
+    A-&gt;&gt;A: 停派，限时收尾
+    A-&gt;&gt;G: 安全位置仍是 41
+    G--&gt;&gt;B: 分配 P1
+    B-&gt;&gt;D: 从 41 重做
+    D--&gt;&gt;A: 旧请求迟到完成
+    D--&gt;&gt;B: 唯一键核验
+    B-&gt;&gt;G: 提交 42</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>正常撤销 <code>onPartitionsRevoked</code> 到来时，对即将交出的分区停派新任务，在有限时间内收集已完成工作，提交能证明安全的前缀，然后使旧代次失效并释放资源。不能无限等待一个永远不返回的 HTTP 请求。对于未交出的分区，按实际协议和回调集合保留有效状态。</p>
+<p><code>onPartitionsLost</code> 表示可能已经失去所有权，别再假设自己有资格提交。清理本地状态、使回调失效，靠幂等和新成员恢复。<code>onPartitionsAssigned</code> 到来时只初始化新分配所需的跟踪状态，核对恢复位置和所需暂停条件。三者区别可查 <a href="https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/ConsumerRebalanceListener.html" target="_blank" rel="noopener noreferrer">ConsumerRebalanceListener API</a>。</p>
+<p><strong>为什么心跳还在，分区却被拿走？</strong> 会话超时关注协调者能否及时感知成员。<code>max.poll.interval.ms</code> 约束应用两次 poll 的间隔，防止一个仍有后台心跳、实际不再取数的成员长期占有工作。静态成员到达 poll 上限后的重新分配时机还有会话超时等差异。不能把调大心跳相关超时当成处理慢批次的唯一解法。</p>
+<p>题设某实例每批至多 200 条，故障时每条都等 2 秒外部请求，串行一批 400 秒。若 poll 间隔预算 300 秒，就有超限风险。先给每次请求设限，缩小批量并留出 GC、提交和回调余量，必要时按上节方案分离拉取与有界执行。若只是把预算加到 20 分钟，失去进展的实例也可能更晚才被发现。</p>
+<section class="tl-lab" data-lab="mq-rebalance" id="lab-mq-rebalance" aria-labelledby="lab-mq-rebalance-title"><div class="tl-header"><strong id="lab-mq-rebalance-title">旧成员退出后谁能提交</strong><button class="tl-reset" type="button" hidden aria-label="重置旧成员退出后谁能提交">重置</button></div><div class="tl-hint">改变最后一次轮询间隔，再让旧成员尝试提交，追踪新成员从哪里接手。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_3">让一次重平衡可复盘</h4>
+<p>模拟一轮滚动更新。甲持有 P0、P1，乙持有 P2。应用给 P0、P1 分别分配本地任务代次 11、23。P1 因数据库连接池满而暂停。现在丙加入，目标是让丙处理 P1。把分配变化写成差集，撤销项是旧集合减保留集合，新增项是新集合减保留集合。注意这里的保留集合指协议交接中实际没有交还的分区，不能只拿最终两张成员表的交集替代。</p>
+<table>
+<thead>
+<tr>
+<th>回调现场</th>
+<th>P0</th>
+<th>P1</th>
+<th>需要保存的证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>甲原有分配</td>
+<td>正常，代次 11</td>
+<td>暂停，代次 23</td>
+<td>暂停原因、当前在途</td>
+</tr>
+<tr>
+<td>增量撤销只给出 P1</td>
+<td>继续保留</td>
+<td>停派，限时收尾</td>
+<td>本次撤销集合与耗时</td>
+</tr>
+<tr>
+<td>丙获得 P1</td>
+<td>甲仍处理</td>
+<td>重建本地跟踪</td>
+<td>已提交恢复点、阻塞原因</td>
+</tr>
+<tr>
+<td>甲收到旧 P1 完成事件</td>
+<td>不受影响</td>
+<td>拒收旧代次结果</td>
+<td>外部操作号、迟到次数</td>
+</tr>
+</tbody>
+</table>
+<p>把增量撤销改成 eager 全量交还。即使最后 P0 又分给甲，也必须按实际撤销使旧 P0 代次失效，重新建立跟踪。若每次 assigned 都把全部分区的队列清空，增量路径会丢掉仍在执行的 P0 任务状态；若始终按最终集合交集保留，又会在全量撤销时接纳不应再接受的旧回调。两种实现各在一种策略下看似正确。</p>
+<p>还有一个容易漏掉的变量是暂停状态。<a href="https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html" target="_blank" rel="noopener noreferrer">KafkaConsumer 的 pause 说明</a>提示重平衡不保留暂停状态。不要假设丙会自动继承甲的背压。每次分配后用当前 assignment、实际 paused 集合和本地预算重建应暂停集合。因甲自己的连接耗尽而暂停，丙有空位可以恢复；因 O42 的毒消息被人工冻结而暂停，丙必须从共享的隔离记录重建限制。相同的 pause 调用背后，责任范围完全不同。</p>
+<p><strong>画一张时间预算表。</strong> 请求约定从停派到交还最多 5 秒，给最后一次提交留 1.2 秒，给调度抖动留 0.8 秒，工作者最多等 3 秒。甲有三件并行任务，剩余耗时分别为 0.4、2.1、8 秒。若从停派时同时计算，前两项能进入本次收尾，第三项不能。循环里给每个 Future 单独等 3 秒会把局部上限乘以任务数。应用按单调时钟算统一截止时间，每次只等剩余时间，且提交调用本身也要有时限。这个预算由本题自定，不能当成代理保证的宽限期。</p>
+<p>若收到 lost，连这五秒都不能当作自己仍然拥有分区的证据。日志要明确区分回调类型、提交请求和提交成功。只写“rebalance completed”会抹掉最重要的失败点。<a href="https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/ConsumerRebalanceListener.html" target="_blank" rel="noopener noreferrer">回调文档</a>还规定默认 lost 实现会转调 revoked。若 revoked 中有提交逻辑，要显式处理 lost，防止回落到错误路径。</p>
+<h3 id="119">11.9 协议升级和控制器升级不要混为一谈</h3>
+<p>classic 组协议下，传统 eager 分配会在重分配时大范围交还分区。采用 cooperative 分配策略可以分阶段迁移需要交接的分区，减少不必要的中断。无论哪一种，都要正确响应撤销与分配，不能依赖“每次重平衡所有状态都会清空”的假设。</p>
+<p>Kafka 4.0 支持新的消费者组协议，Java 客户端通过 <code>group.protocol=consumer</code> 选择，4.0 中并非客户端默认。协调和分配更多由服务端负责，心跳间隔、会话超时要看服务端对应的 <code>group.consumer.*</code> 配置。不能把 classic 的客户端参数原样套用。迁移前核查客户端、分配策略与升级条件，见 <a href="https://kafka.apache.org/40/operations/consumer-rebalance-protocol/" target="_blank" rel="noopener noreferrer">Consumer Rebalance Protocol</a>。</p>
+<p>KRaft 解决的是集群元数据控制问题。早期 Kafka 借助 ZooKeeper，KRaft 使用控制器仲裁组复制元数据日志并选出活动控制器。Kafka 3.3 的 KRaft 达到生产可用阶段，4.0 移除了 ZooKeeper 模式，老集群升级前先完成相应迁移，参阅 <a href="https://kafka.apache.org/40/getting-started/upgrade/" target="_blank" rel="noopener noreferrer">4.0 升级说明</a>。控制器多数、业务分区 ISR、消费组协调者分别负责不同事情。升级到 KRaft 不会自动把业务分区变成按固定多数确认，也不会替应用提交 offset。</p>
+<h3 id="1110-kafka">11.10 幂等生产者再往前一步，才是 Kafka 事务</h3>
+<p>生产者协议用生产者身份、代次和分区序列号识别请求重试。它不理解 P7，也不知道某条新记录是否来自客服补发。现在考虑一种真正位于 Kafka 内的操作：从 <code>order-events</code> 读一批，把合格的写入 <code>point-commands</code>，无法解析的写入 <code>point-errors</code>，同时推进输入组位置。若输出已写、位置没进，重读就会产生第二批输出。若位置已进、输出没写，输入就被跳过。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A[读入批次] --&gt; B[开始事务]
+    B --&gt; C[写正常和错误流]
+    C --&gt; D[加入组位置]
+    D --&gt; E{事务决定}
+    E --&gt;|提交| F[结果可读且位置推进]
+    E --&gt;|中止| G[恢复输入位置再处理]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>使用同一 Kafka 集群，配置稳定且在并发实例间互不冲突的 <code>transactional.id</code>，初始化事务生产者，输入禁用自动提交，按需使用 <code>read_committed</code>。下游也要使用 <code>read_committed</code> 才能屏蔽中止的事务输出。以下只展示正常路径，初始化一次，批内所有输入都要有处理决定。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="n">producer</span><span class="p">.</span><span class="na">initTransactions</span><span class="p">();</span>
+<span class="kd">var</span><span class="w"> </span><span class="n">batch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">consumer</span><span class="p">.</span><span class="na">poll</span><span class="p">(</span><span class="n">Duration</span><span class="p">.</span><span class="na">ofSeconds</span><span class="p">(</span><span class="mi">1</span><span class="p">));</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">batch</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">producer</span><span class="p">.</span><span class="na">beginTransaction</span><span class="p">();</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">input</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">batch</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">producer</span><span class="p">.</span><span class="na">send</span><span class="p">(</span><span class="n">toCommandOrError</span><span class="p">(</span><span class="n">input</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">producer</span><span class="p">.</span><span class="na">sendOffsetsToTransaction</span><span class="p">(</span>
+<span class="w">            </span><span class="n">batch</span><span class="p">.</span><span class="na">nextOffsets</span><span class="p">(),</span><span class="w"> </span><span class="n">consumer</span><span class="p">.</span><span class="na">groupMetadata</span><span class="p">());</span>
+<span class="w">    </span><span class="n">producer</span><span class="p">.</span><span class="na">commitTransaction</span><span class="p">();</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>这里不再独立调用消费者的 commitSync。事务中送入的组位置与输出共享提交决定。提交并不保证多个下游在同一毫秒看到更新。一个消费者可能正忙着别的分区，业务观察仍有时间差。参阅 <a href="https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/producer/KafkaProducer.html" target="_blank" rel="noopener noreferrer">事务生产者 API</a>。</p>
+<p>异常路径要按客户端文档分类。可中止的事务错误执行 abort 后，还要把输入恢复到已提交位置或重新建立消费者，客户端已推进的 position 不会自动倒回。提交超时可能结果未明，按具体 API 允许的方式重试同一提交或关闭并恢复，不能在决定不明时直接开始一个新的业务批次。生产者被 fencing 表示同一事务身份已有其他有效实例，旧实例应停止使用。两个活跃实例错配同一个 transactional.id 会互相干扰。</p>
+<p>如果 <code>toCommandOrError</code> 内部顺手执行了一次 SQL 或发送邮件，它们不属于 Kafka 事务。哪怕下游只看见一个 Kafka 命令，两次调用产生的两封邮件也不会消失。现在能看出第 8 章为什么坚持用业务流水定义效果。</p>
+<h4 id="_4">事务提交的两个观察者</h4>
+<p>稳定读者和接班消费者各有一个问题。前者问输出是否可读，后者问下次输入从哪开始。为了让两者服从同一决定，sendOffsetsToTransaction 要带本批对应的组元数据。单独把 group.id 填成另一个组，或者先把位置按普通方式提交，都会破坏题设。把一次执行拆成下表，假设输入只有一条，组初始位置 51。</p>
+<table>
+<thead>
+<tr>
+<th>故障发生点</th>
+<th>稳定输出读者</th>
+<th>组恢复时的调查方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输出 send 已成功，尚未提交事务</td>
+<td>等待决定</td>
+<td>不能凭 send 回执跳到 52</td>
+</tr>
+<tr>
+<td>已送入位置，事务最终中止</td>
+<td>看不到该批有效输出</td>
+<td>原有效位置仍是 51</td>
+</tr>
+<tr>
+<td>提交请求已发，客户端没有收到决定</td>
+<td>取决于最终决定和标记进展</td>
+<td>等协调恢复，读取已生效的位置</td>
+</tr>
+<tr>
+<td>事务已提交，输出消费者尚未 poll</td>
+<td>可读范围推进仍受其他未决事务约束</td>
+<td>位置可以已为 52</td>
+</tr>
+</tbody>
+</table>
+<p>若要把这个推理用在值班现场，先按事务身份追踪生产者是否重启、是否发生 fencing，再分别看组和输出分区。稳定消费者暂时没读到那条消息，可能是更早的另一笔事务压住 LSO，也可能是消费者暂停。不能据此断言本次提交失败。相反，中止后 read_uncommitted 仍然能从物理日志里找到命令，不能用它证明命令已经生效。</p>
+<p>假设计算环节另调一次发券 HTTP，供应商已受理，随后输入分区被撤销，事务没能提交。接班者从 51 重试，稳定输出中最终仍只有一条命令，供应商却可能已经受理两次。改造时让计算环节只产生待发券命令，执行者根据原始兑换号向供应商核实并登记结果。如果现有供应商只提供一次性请求而不提供幂等或查询，失败窗口仍然存在。拆成两段的收益是能把不确定性留在专门的执行记录里，供核验和处置。</p>
+<p>最后检查成本。假设每笔事务写 1000 条，输入速率每秒 2000 条，均匀填批本身约需半秒。若从收到第一条就开启事务，它会比填好批后再开启多占约半秒生命周期。若过早把第一条输出写进热点分区，别的生产者即使每秒写 8000 条普通数据，稳定读者也可能因这半秒多等约 4000 个位置。缩短事务要同时看首次写入到决定的跨度、参与分区数、每秒提交次数和事务协调成本。只降低 poll 批量却在事务里等待外部 API，最慢的那段时间仍然没变。</p>
+<h3 id="1111">11.11 章末综合题：三条迹象能否指向同一故障</h3>
+<p>组位置长期为 41，监控显示消息处理成功数仍在上涨，成员每隔几分钟更换一次，数据库里大量重复键冲突。请给出一个能同时解释三种现象的时序，并说明如何证伪。</p>
+<p><strong>一种解释</strong>　甲拿到 41～240，先做完前一部分并写库，后半批外部查询太慢，超过 poll 间隔。乙接手仍从 41 读，命中前面已写的唯一键，随后同样超时。成功计数若包含重复核验会不断上升，实际安全位置始终未推进。</p>
+<p><strong>验证方法</strong>　把每个实例的分区分配、首尾 offset、批次耗时、最后一次 poll、撤销与提交异常按时间排列。核对同一业务键是否来自同一物理位置。若来自不同位置，可能是上游反复发布。若成员稳定、没有超限而只有 41 卡住，查连续前缀和工作队列是否等错了空洞。若 poll 正常但读不到后续事务记录，再去查稳定边界。用能排除备选解释的观测，才能决定是优化批次、修复算法还是追查生产者。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-10.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-12.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#111">11.1 沿着一条记录走到磁盘</a></li><li class="lv3"><a href="#112">11.2 分区目录里为什么有那么多文件</a></li><li class="lv3"><a href="#113">11.3 顺序写、页缓存与零拷贝各省了什么</a></li><li class="lv3"><a href="#114">11.4 五个位置放到一根尺子上</a></li><li class="lv3"><a href="#115">11.5 保留、压缩与可恢复起点</a></li><li class="lv3"><a href="#116">11.6 消费组怎样记住自己读到哪</a></li><li class="lv3"><a href="#117">11.7 并行处理的核心算法：只推进已完成前缀</a></li><li class="lv3"><a href="#118">11.8 重平衡在交接什么</a></li><li class="lv3"><a href="#119">11.9 协议升级和控制器升级不要混为一谈</a></li><li class="lv3"><a href="#1110-kafka">11.10 幂等生产者再往前一步，才是 Kafka 事务</a></li><li class="lv3"><a href="#1111">11.11 章末综合题：三条迹象能否指向同一故障</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="message-queue:11",moduleId="message-queue";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -159,7 +633,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -328,7 +802,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -353,4 +827,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
