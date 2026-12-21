@@ -38,7 +38,9 @@
         const desc = document.querySelector(".dk-desc").textContent;
         const why = desc.replace(/^\d+\.\s*/, "");
         check(!!why && desc.startsWith((i+1)+". "), "missing step narration", i);
-        check(document.querySelector(".dk-progress + .dk-progress").textContent === (i+1)+" / "+steps, "wrong progress", i);
+        check(document.querySelector(".dk-timeline .dk-progress").textContent === (i+1)+" / "+steps, "wrong progress", i);
+        const seek = document.querySelector(".dk-timeline .dk-seek");
+        check(Number(seek.value) === i+1 && Number(seek.max) === steps, "timeline out of sync", i);
         check(document.documentElement.scrollWidth <= innerWidth+2, "horizontal page overflow", i);
         let item = {step:i+1, title, explanation:why};
         if (graph) {

@@ -1,6 +1,6 @@
 /* InterviewForge 演示统一框架（demo-kit）
  * 所有 Hot 100 动画演示共用：统一外壳/控制条/步骤播放器/视图原语。
- * 设计令牌与站点一致（品牌 #5654d4，亮暗自动），无任何外部依赖。
+ * 设计令牌与站点一致（品牌 #4f46e5，亮暗自动），无任何外部依赖。
  * 用法：
  *   DemoKit.mount({
  *     no: "94", title: "二叉树的中序遍历", tag: "二叉树 · 递归",
@@ -34,13 +34,34 @@
  */
 (function (global) {
   "use strict";
-  var CSS = `
-:root{--dk-bg:#f4f6fb;--dk-panel:#ffffff;--dk-soft:#f6f7fb;--dk-text:#1b2434;--dk-muted:#68758c;
---dk-line:#dfe4ee;--dk-brand:#5654d4;--dk-brand-strong:#4543bd;--dk-brand-soft:#eeedff;
---dk-ok:#157a52;--dk-warn:#a85b00;--dk-err:#b3372f;--dk-code-bg:#151a24;--dk-radius:14px}
-@media(prefers-color-scheme:dark){:root{--dk-bg:#0f131b;--dk-panel:#181e29;--dk-soft:#141a24;--dk-text:#eaf0fa;
+  // 独立回放页没有普通演示页的主题脚本。只订阅一次，切题无需重绑。
+  (function syncTheme() {
+    var root = document.documentElement;
+    if (!root || document.getElementById("hot100-theme-sync") || !global.addEventListener) return;
+    function apply(mode) {
+      if (mode === "light" || mode === "dark") root.setAttribute("data-theme", mode);
+      else root.removeAttribute("data-theme");
+    }
+    try { apply(global.localStorage.getItem("forge-theme")); } catch (e) {}
+    global.addEventListener("storage", function (event) {
+      if (event.key === "forge-theme" || event.key === null) apply(event.newValue);
+    });
+    global.addEventListener("message", function (event) {
+      if (event.source === global.parent && event.data && event.data.type === "forge-theme") {
+        apply(event.data.theme);
+      }
+    });
+  })();
+
+  var darkTokens = `--dk-bg:#0f131b;--dk-panel:#181e29;--dk-soft:#141a24;--dk-text:#eaf0fa;
 --dk-muted:#9aa6ba;--dk-line:#313b4c;--dk-brand:#b1afff;--dk-brand-strong:#c4c2ff;--dk-brand-soft:#292955;
---dk-ok:#79d8a8;--dk-warn:#ffc174;--dk-err:#ff969d;--dk-code-bg:#10151f}}
+--dk-ok:#79d8a8;--dk-warn:#ffc174;--dk-err:#ff969d;--dk-code-bg:#10151f;color-scheme:dark`;
+  var CSS = `
+:root,html[data-theme="light"]{color-scheme:light;--dk-bg:#fafbfe;--dk-panel:#ffffff;--dk-soft:#f6f7fb;--dk-text:#17243b;--dk-muted:#586781;
+--dk-line:#dfe4ee;--dk-brand:#4f46e5;--dk-brand-strong:#3730a3;--dk-brand-soft:#eeedff;
+--dk-ok:#087565;--dk-warn:#a85b00;--dk-err:#b3372f;--dk-code-bg:#151a24;--dk-radius:14px}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){${darkTokens}}}
+html[data-theme="dark"]{${darkTokens}}
 *{box-sizing:border-box;margin:0;padding:0}
 .dk-wrap{font:15px/1.7 "Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
 color:var(--dk-text);background:var(--dk-bg);padding:18px 18px 26px;min-height:100%}
@@ -64,8 +85,8 @@ border:1px solid var(--dk-line);color:var(--dk-muted)}
 padding:7px 14px;min-height:38px;flex:0 0 auto;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
 .dk-btn.primary{min-width:104px}
 .dk-btn:hover{border-color:var(--dk-brand);color:var(--dk-brand)}
-.dk-btn.primary{background:var(--dk-brand);border-color:var(--dk-brand);color:#fff}
-.dk-btn.primary:hover{background:var(--dk-brand-strong)}
+.dk-btn.primary{background:var(--dk-brand);border-color:var(--dk-brand);color:var(--dk-panel)}
+.dk-btn.primary:hover{background:var(--dk-brand-strong);color:var(--dk-panel)}
 .dk-btn:disabled{opacity:.45;cursor:not-allowed}
 .dk-progress{font-size:13px;color:var(--dk-muted);font-variant-numeric:tabular-nums;flex:0 0 auto}
 .dk-speed{display:flex;gap:4px;flex:0 0 auto}
@@ -85,7 +106,7 @@ font-variant-numeric:tabular-nums;position:relative;transition:background-color 
 .dk-cell .idx{position:absolute;top:-20px;left:50%;transform:translateX(-50%);
 font-size:11px;color:var(--dk-muted);font-weight:400}
 .dk-cell.hot{border-color:var(--dk-brand);background:var(--dk-brand-soft);color:var(--dk-brand-strong);
-box-shadow:0 6px 14px rgba(86,84,212,.25)}
+box-shadow:inset 0 -3px var(--dk-brand)}
 .dk-cell.done{background:var(--dk-soft);color:var(--dk-muted)}
 .dk-cell.target{border-color:var(--dk-ok);background:color-mix(in srgb,var(--dk-ok) 14%,var(--dk-panel));color:var(--dk-ok)}
 .dk-cell.cmp{border-color:var(--dk-warn);background:color-mix(in srgb,var(--dk-warn) 16%,var(--dk-panel));color:var(--dk-warn)}
@@ -121,7 +142,7 @@ border-radius:999px;color:var(--dk-brand-strong);background:var(--dk-brand-soft)
 .dk-enter{animation:dk-enter-pop .32s cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes dk-enter-pop{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:none}}
 .dk-pulse{animation:dk-pulse-flash .42s ease}
-@keyframes dk-pulse-flash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--dk-brand) 55%,transparent)}
+@keyframes dk-pulse-flash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--dk-warn) 65%,transparent)}
 100%{box-shadow:0 0 0 9px transparent}}
 /* ---- 主区：舞台 + 代码窗格 ---- */
 .dk-main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch}
@@ -185,6 +206,79 @@ border-radius:9px;background:var(--dk-panel);color:var(--dk-text);font-size:13px
 .dk-trace-player #return{display:inline-flex;align-items:center;min-height:40px;padding:4px 10px;
 color:var(--dk-brand-strong);background:var(--dk-brand-soft);border-radius:8px}
 @media(max-width:560px){.dk-trace-vars{grid-template-columns:minmax(4em,30%) minmax(0,1fr)}}
+/* 播放区独立于页面自带的选题栏。 */
+.dk-wrap{overflow-wrap:anywhere;min-width:0}
+.dk-head>*,.dk-select,.dk-inv,.dk-cell,.dk-cell>.dk-ptr{min-width:0;max-width:100%}
+.dk-cell{min-width:min(44px,100%)}
+.dk-cell>.dk-ptr{white-space:normal}
+.dk-cells:has(.idx){row-gap:25px;padding-top:18px}
+.dk-stage{isolation:isolate;scrollbar-width:thin}
+.dk-stage svg[viewBox]:not([style*="position"]){max-width:100%;height:auto}
+/* 紧凑 DP 表仍保持上下行同列对应，超长序列只在表内滚动。 */
+.dk-stage>table:has(td.dk-cell){display:block;max-width:100%;overflow-x:auto;scrollbar-width:thin;
+border-spacing:3px!important;padding:4px 0}
+.dk-stage>table td.dk-cell{min-width:2.35em!important;padding:7px 4px}
+@media(max-width:620px){
+.dk-stage>table:has(td.dk-cell){border-spacing:2px!important}
+.dk-stage>table td.dk-cell{font-size:13px;min-width:1.55em!important;padding:6px 2px}
+}
+.dk-stage h2.dk-head{font-size:16px;line-height:1.5;margin-bottom:10px}
+.dk-trace-change,.dk-vars .changed b{color:var(--dk-warn)}
+.dk-vars{align-items:center;scrollbar-width:thin}
+.dk-vars .dk-var{flex:none;white-space:nowrap;line-height:1.5}
+.dk-vars .changed{border-color:var(--dk-warn);background:color-mix(in srgb,var(--dk-warn) 10%,var(--dk-panel))}
+.dk-wrap>:is(.dk-vars,.dk-invs){margin:6px 0}
+.dk-wrap>.dk-vars:empty{display:none}
+.dk-stage .dk-vars,.dk-stage .dk-cells{max-width:100%}
+.dk-stage [style*="align-items: flex-end"]:has(> div > .dk-cell[style*="height:"]){max-width:100%;gap:3px!important}
+.dk-stage [style*="align-items: flex-end"]>div:has(> .dk-cell[style*="height:"]){min-width:0}
+.dk-stage [style*="align-items: flex-end"]>div>.dk-cell[style*="height:"]{max-width:100%}
+.dk-invs{align-content:start;align-items:start}
+.dk-inv{border-radius:10px;line-height:1.55}
+.dk-inv .mark{flex:none}
+.dk-inv .why:empty{display:none}
+.dk-desc{margin:8px 0 0;border-radius:4px 10px 10px 4px;border-left:3px solid var(--dk-brand);
+color:var(--dk-text);background:color-mix(in srgb,var(--dk-brand) 6%,var(--dk-panel))}
+.dk-controls{margin-top:0;gap:6px}
+.dk-timeline{display:flex;align-items:center;gap:12px;flex:1 0 100%;min-width:0}
+.dk-status{font-size:13px;font-weight:650;white-space:nowrap;color:var(--dk-brand-strong)}
+.dk-status[data-state="end"]{color:var(--dk-ok)}
+.dk-progress{text-align:right;font-weight:600}
+.dk-seek{min-width:0;flex:1;height:40px;cursor:pointer;touch-action:pan-y;appearance:none;
+background:linear-gradient(to right,var(--dk-brand) var(--fill),var(--dk-line) var(--fill)) center/100% 5px no-repeat!important;border:0;padding:0}
+.dk-seek::-webkit-slider-thumb{appearance:none;width:17px;height:17px;border-radius:50%;
+background:var(--dk-brand);border:2px solid var(--dk-panel);box-shadow:0 0 0 1px var(--dk-brand)}
+.dk-seek::-moz-range-thumb{background:var(--dk-brand);border:2px solid var(--dk-panel)}
+.dk-seek:disabled{opacity:.5;cursor:default}
+.dk-wrap :focus-visible{outline:3px solid var(--dk-brand);outline-offset:2px}
+.dk-controls button{min-height:42px;touch-action:manipulation;padding:6px 10px}
+.dk-speed{margin-left:auto}
+.dk-speed button{min-width:42px;font-variant-numeric:tabular-nums}
+.dk-controls .primary{min-width:118px}
+@media(max-width:850px){
+.dk-controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.dk-timeline{grid-column:1/-1}
+.dk-speed{grid-column:span 4;margin:0}
+.dk-speed button{flex:1}
+.dk-controls .dk-btn{min-width:0;padding:5px 2px}
+.dk-toggle{grid-column:1/-1;justify-content:center}
+}
+@media(max-width:590px){
+.dk-wrap{padding:10px 10px 16px;font-size:14px}
+.dk-stage{padding:12px}
+.dk-stage [style*="flex-wrap: nowrap"]:has(> .dk-var:first-child){
+max-width:100%;flex-wrap:wrap!important;row-gap:36px!important}
+.dk-stage [style*="flex-wrap: nowrap"]>.dk-var:first-child{min-width:0!important}
+.dk-stage .dk-cell{min-width:min(38px,100%)}
+.dk-head{gap:6px}.dk-head h1{font-size:17px;line-height:1.4}
+.dk-controls{grid-template-columns:1fr 1.3fr 1fr;gap:5px}
+.dk-controls .dk-btn:first-of-type{grid-row:3;grid-column:1}
+.dk-controls .dk-btn:nth-of-type(5){grid-row:3;grid-column:3}
+.dk-controls .dk-btn:last-of-type{grid-row:3;grid-column:2}
+.dk-speed{grid-column:1/-1}
+.dk-controls button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.dk-wrap *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(prefers-reduced-motion:reduce){.dk-flip,.dk-enter,.dk-pulse,.dk-exit{animation:none!important;
 transition:none!important;transform:none!important}}
 `;
@@ -209,10 +303,10 @@ transition:none!important;transform:none!important}}
     return !!node && typeof node.querySelectorAll === "function" &&
       typeof node.getBoundingClientRect === "function";
   }
-  var reducedMotion = (function () {
+  function reducedMotion() {
     try { return !!(global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches); }
     catch (e) { return false; }
-  })();
+  }
   function raf(fn) {
     if (typeof global.requestAnimationFrame === "function") global.requestAnimationFrame(fn);
     else fn();
@@ -239,7 +333,9 @@ transition:none!important;transform:none!important}}
     var map = Object.create(null);
     var clone = nodes.length <= MAX_CLONE;
     for (var i = 0; i < nodes.length; i++) {
-      var n = nodes[i], r = n.getBoundingClientRect();
+      var n = nodes[i];
+      if (n.closest && n.closest(".dk-exit-layer")) continue;
+      var r = n.getBoundingClientRect();
       map[n.getAttribute("data-key")] = {
         x: r.left - base.left - (stage.clientLeft || 0) + (stage.scrollLeft || 0),
         y: r.top - base.top - (stage.clientTop || 0) + (stage.scrollTop || 0),
@@ -254,7 +350,7 @@ transition:none!important;transform:none!important}}
 
   /* 重绘后：同 key 反向位移再放行（FLIP），新 key 淡入，旧 key 留残影淡出。 */
   function animate(stage, before) {
-    if (reducedMotion || !before || !canMeasure(stage)) return;
+    if (reducedMotion() || !before || !canMeasure(stage)) return;
     var base;
     try { base = stage.getBoundingClientRect(); } catch (e) { return; }
     var nodes = stage.querySelectorAll("[data-key]");
@@ -284,6 +380,8 @@ transition:none!important;transform:none!important}}
     for (key in before) { if (!seen[key] && before[key].ghost) exits.push(before[key]); }
     if (exits.length) {
       var layer = el("div", "dk-exit-layer");
+      layer.setAttribute("aria-hidden", "true");
+      layer.inert = true;
       exits.forEach(function (o) {
         if (o.ghost.classList) o.ghost.classList.remove.apply(o.ghost.classList, FX_CLASSES);
         var box = el("div", "dk-exit");
@@ -323,8 +421,8 @@ transition:none!important;transform:none!important}}
   }
 
   /* 把一帧画进舞台：测量 → 清空 → 交给页面的 render → 补动画。 */
-  function paint(stage, view, renderFn, ctx) {
-    var before = snapshot(stage);
+  function paint(stage, view, renderFn, ctx, instant) {
+    var before = !instant && !reducedMotion() ? snapshot(stage) : null;
     stage.textContent = "";
     if (view && renderFn) {
       try { renderFn(view, stage, ctx); }
@@ -492,7 +590,7 @@ transition:none!important;transform:none!important}}
       curLang = lang;
       paintCode();
       if (typeof measureStage === "function") measureStage();
-      if (steps && steps.length) highlightCode(steps[idx] ? steps[idx].line : null);
+      if (steps && steps.length) show(idx, true);
       if (persist) broadcastLang(lang);
     }
     activeLangSink = function (lang) { applyLang(lang, false); };
@@ -593,29 +691,42 @@ transition:none!important;transform:none!important}}
     desc.setAttribute("aria-atomic", "true");
     wrap.appendChild(desc);
 
-    var bar = el("div", "dk-bar");
+    var bar = el("div", "dk-bar dk-controls");
     var btnFirst = el("button", "dk-btn", "⏮ 开头");
     var btnPrev = el("button", "dk-btn", "◀ 上一步");
     var btnPlay = el("button", "dk-btn primary", "▶ 自动播放");
     var btnNext = el("button", "dk-btn", "下一步 ▶");
     var btnLast = el("button", "dk-btn", "末尾 ⏭");
     var progress = el("span", "dk-progress", "0 / 0");
+    var timeline = el("div", "dk-timeline");
+    var status = el("span", "dk-status");
+    var seek = el("input", "dk-seek");
+    seek.type = "range";
+    seek.min = "1";
+    seek.step = "1";
+    seek.setAttribute("aria-label", "演示进度");
+    seek.title = "拖动定位 · 左右键逐步 · Home / End 首尾";
+    timeline.appendChild(status);
+    timeline.appendChild(seek);
+    timeline.appendChild(progress);
+    bar.appendChild(timeline);
     var speed = el("div", "dk-speed");
+    speed.setAttribute("role", "group");
+    speed.setAttribute("aria-label", "播放速度");
     var speeds = [[2, "0.5×"], [1, "1×"], [0.5, "2×"], [0.25, "4×"]];
     var speedIdx = 1;
     speeds.forEach(function (s, i) {
       var b = el("button", i === speedIdx ? "on" : null, s[1]);
+      b.setAttribute("aria-pressed", String(i === speedIdx));
       b.onclick = function () {
         speedIdx = i;
-        [].forEach.call(speed.children, function (c) { c.classList.remove("on"); });
+        [].forEach.call(speed.children, function (c) { c.classList.remove("on"); c.setAttribute("aria-pressed", "false"); });
         b.classList.add("on");
+        b.setAttribute("aria-pressed", "true");
       };
       speed.appendChild(b);
     });
     [btnFirst, btnPrev, btnPlay, btnNext, btnLast].forEach(function (b) { bar.appendChild(b); });
-    bar.appendChild(el("span", "dk-progress", "　"));
-    bar.appendChild(progress);
-    bar.appendChild(el("span", null, "　"));
     bar.appendChild(speed);
     var resetBtn = el("button", "dk-btn", "↻ 重置");
     resetBtn.onclick = rebuild;
@@ -634,8 +745,9 @@ transition:none!important;transform:none!important}}
           if (main.__paneB) main.__paneB.style.display = compareOn ? "" : "none";
           if (main.__titleA) main.__titleA.style.display = compareOn ? "" : "none";
         }
+        reserveDescription();
         measureStage();
-        show(idx);
+        show(idx, true);
         window.dispatchEvent(new CustomEvent("hot100:demo-rebuilt"));
       };
       bar.appendChild(cmpToggle);
@@ -728,31 +840,68 @@ transition:none!important;transform:none!important}}
         } else { slot.mark.textContent = "·"; slot.why.textContent = ""; }
       });
     }
-    function show(i) {
+    function updateStatus() {
+      var end = steps.length && idx === steps.length - 1;
+      status.dataset.state = end ? "end" : playing ? "playing" : "idle";
+      status.textContent = !steps.length ? "无步骤" : end ? "已完成" : playing ? "播放中" : idx ? "已暂停" : "待播放";
+    }
+
+    function syncControls() {
+      var count = steps.length;
+      var current = count ? idx + 1 : 0;
+      progress.textContent = current + " / " + count;
+      progress.style.minWidth = (String(count).length * 2 + 4) + "ch";
+      seek.max = String(count || 1);
+      seek.value = String(current || 1);
+      seek.disabled = btnPlay.disabled = count < 2;
+      seek.setAttribute("aria-valuetext", "第 " + current + " 步，共 " + count + " 步");
+      seek.style.setProperty("--fill", (count > 1 ? idx / (count - 1) : count) * 100 + "%");
+      btnPrev.disabled = btnFirst.disabled = idx === 0;
+      btnNext.disabled = btnLast.disabled = idx >= count - 1;
+      updateStatus();
+    }
+
+    var priorVars = new Map();
+    function markChanges() {
+      var current = new Map();
+      if (!wrap.querySelectorAll) return;
+      [].forEach.call(wrap.querySelectorAll(".dk-vars"), function (row, i) {
+        [].forEach.call(row.children, function (chip, j) {
+          var key = chip.querySelector("b");
+          var name = i + ":" + (chip.dataset.k || (key && key.textContent) || j);
+          current.set(name, chip.textContent);
+          chip.classList.toggle("changed", priorVars.has(name) && priorVars.get(name) !== chip.textContent);
+        });
+      });
+      priorVars = current;
+    }
+
+    function show(i, instant) {
       idx = Math.max(0, Math.min(steps.length - 1, i));
       window.__dk = { steps: steps, idx: idx, progressEl: progress, stageEl: stage };
       var s = steps[idx];
-      if (!s) { progress.textContent = "0 / 0"; return; }
+      syncControls();
+      if (!s) return;
       var phase = String(s.phase || "update").replace(/[^a-zA-Z0-9_-]/g, "-");
       stage.dataset.phase = phase;
       stage.className = "dk-stage phase-" + phase;
       if (s.desc) desc.textContent = (idx + 1) + ". " + s.desc;
       else desc.textContent = "";
-      paint(stage, s.view, cfg.render, ctx);
+      paint(stage, s.view, cfg.render, ctx, instant);
+      markChanges();
       highlightCode(s.line);
       updateInvariants(s.view);
       if (compareOn && stageB && cmpSteps.length) {
         var cs = cmpSteps[Math.min(idx, cmpSteps.length - 1)];
         stageB.className = "dk-stage phase-" + String(cs.phase || "update").replace(/[^a-zA-Z0-9_-]/g, "-");
-        paint(stageB, cs.view, compare.render || cfg.render, cmpCtx);
+        paint(stageB, cs.view, compare.render || cfg.render, cmpCtx, instant);
         if (descB) descB.textContent = cs.desc || "";
       }
-      progress.textContent = steps.length ? (idx + 1) + " / " + steps.length : "0 / 0";
-      btnPrev.disabled = btnFirst.disabled = idx === 0;
-      btnNext.disabled = btnLast.disabled = idx === steps.length - 1;
     }
     function rebuild() {
       stop();
+      priorVars.clear();
+      desc.style.color = "";
       steps = [];
       cmpSteps = [];
       stage.textContent = ""; desc.textContent = ""; vars.textContent = ""; log.textContent = "";
@@ -766,8 +915,20 @@ transition:none!important;transform:none!important}}
         desc.textContent = "演示构建出错：" + (err && err.message ? err.message : err);
         desc.style.color = "var(--dk-err)";
         console.error("demo build error:", err);
-        progress.textContent = "0 / 0";
+        steps = [];
+        show(0, true);
         return;
+      }
+      // 旧表格演示可能用 rows 描述输入帧，后续才进入 table 协议。
+      var first = steps[0] && steps[0].view;
+      if (first && !first.table && Array.isArray(first.rows) &&
+          first.rows.every(function (row) { return Array.isArray(row.vals); }) &&
+          steps[1] && steps[1].view && Array.isArray(steps[1].view.table)) {
+        steps[0].view = Object.assign({}, first, {
+          table: first.rows.map(function (row) {
+            return row.vals.map(function (v) { return { v: v }; });
+          })
+        });
       }
       if (compare) {
         try { compare.build(cmpCtx, size); }
@@ -780,24 +941,28 @@ transition:none!important;transform:none!important}}
       btnPlay.textContent = "▶ 自动播放";
       reserveDescription();
       measureStage();
-      show(0);
+      show(0, true);
       window.dispatchEvent(new CustomEvent("hot100:demo-rebuilt"));
     }
 
-    // Reserve room for long narrations without clipping at narrow widths. If a
-    // shorter string wraps onto more lines, the normal block can still grow.
-    function reserveDescription() {
-      if (!desc.offsetWidth || !steps.length) return;
-      var longest = steps.reduce(function (text, step) {
-        var next = String(step.desc || "");
-        return next.length > text.length ? next : text;
-      }, "");
-      var measure = el("div", "dk-desc", steps.length + ". " + longest);
+    // 同一网格内叠放文案，一次布局得到实际换行后的最大高度。
+    function reserveText(box, frames, numbered) {
+      if (!box || !box.offsetWidth) return;
+      var measure = el("div", box.className);
       measure.setAttribute("aria-hidden", "true");
-      measure.style.cssText = "position:absolute;visibility:hidden;min-height:0;width:" + desc.offsetWidth + "px";
-      wrap.appendChild(measure);
-      desc.style.minHeight = Math.max(68, measure.offsetHeight) + "px";
+      measure.style.cssText = "position:fixed;visibility:hidden;display:grid;inset:0 auto auto 0;width:" + box.offsetWidth + "px";
+      frames.forEach(function (frame, i) {
+        var line = el("div", null, (numbered ? (i + 1) + ". " : "") + (frame.desc || ""));
+        line.style.gridArea = "1 / 1";
+        measure.appendChild(line);
+      });
+      box.parentNode.appendChild(measure);
+      box.style.minHeight = Math.ceil(measure.getBoundingClientRect().height) + "px";
       measure.remove();
+    }
+    function reserveDescription() {
+      reserveText(desc, steps, true);
+      if (compareOn) reserveText(descB, cmpSteps, false);
     }
 
     /* ---- 舞台高度自适应 ----
@@ -813,7 +978,7 @@ transition:none!important;transform:none!important}}
       node.style.visibility = "hidden";
       var h = 0;
       try {
-        if (renderFn) { node.textContent = ""; renderFn(view, node, ctx); }
+        if (renderFn) { node.textContent = ""; renderFn(view, node, node === stageB ? cmpCtx : ctx); }
         h = node.scrollHeight || 0;
       } catch (e) { h = 0; }
       node.style.height = prevH;
@@ -827,12 +992,22 @@ transition:none!important;transform:none!important}}
       // 步数很多时抽样，避免每次重建都做几十次布局。
       var span = Math.max(1, Math.ceil(steps.length / 60));
       var max = 0, i, h;
+      var invHeight = 0;
+      if (invBar) invBar.style.minHeight = "";
       for (i = 0; i < steps.length; i += span) {
         h = naturalHeight(stage, steps[i].view, cfg.render);
+        if (invBar) {
+          updateInvariants(steps[i].view);
+          invHeight = Math.max(invHeight, Math.ceil(invBar.getBoundingClientRect().height));
+        }
         if (h > max) max = h;
       }
       h = naturalHeight(stage, steps[steps.length - 1].view, cfg.render);
       if (h > max) max = h;
+      if (invBar) {
+        updateInvariants(steps[steps.length - 1].view);
+        invBar.style.minHeight = Math.max(invHeight, Math.ceil(invBar.getBoundingClientRect().height)) + "px";
+      }
       if (compareOn && stageB && cmpSteps.length) {
         for (i = 0; i < cmpSteps.length; i++) {
           h = naturalHeight(stageB, cmpSteps[i].view, compare.render || cfg.render);
@@ -858,14 +1033,22 @@ transition:none!important;transform:none!important}}
     function stop() {
       if (timer) { clearTimeout(timer); timer = null; }
       playing = false;
+      updateStatus();
       btnPlay.textContent = "▶ 自动播放";
       btnPlay.setAttribute("aria-pressed", "false");
       desc.setAttribute("aria-live", "polite");
     }
 
+    seek.onpointerdown = stop;
+    seek.oninput = function () {
+      stop();
+      show(Number(seek.value) - 1, true);
+    };
+    btnPlay.title = "播放或暂停（空格）";
     btnPlay.onclick = function () {
+      if (steps.length < 2) return;
       if (playing) { stop(); return; }
-      if (idx >= steps.length - 1) show(0);
+      if (idx >= steps.length - 1) show(0, true);
       playing = true; btnPlay.textContent = "⏸ 暂停";
       btnPlay.setAttribute("aria-pressed", "true");
       desc.setAttribute("aria-live", "off");
@@ -883,15 +1066,38 @@ transition:none!important;transform:none!important}}
     function keydown(e) {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.isContentEditable ||
           ["INPUT", "TEXTAREA", "BUTTON", "SELECT", "A"].includes(e.target.tagName)) return;
-      if (e.key === "ArrowRight") { stop(); show(idx + 1); }
-      if (e.key === "ArrowLeft") { stop(); show(idx - 1); }
-      if (e.key === " ") { e.preventDefault(); btnPlay.click(); }
+      if (e.key === " ") {
+        e.preventDefault();
+        if (!e.repeat) btnPlay.click();
+        return;
+      }
+      var targets = { ArrowRight: idx + 1, ArrowLeft: idx - 1, Home: 0, End: steps.length - 1 };
+      if (typeof targets[e.key] !== "number") return;
+      e.preventDefault();
+      stop();
+      show(targets[e.key], e.repeat || Math.abs(targets[e.key] - idx) > 1);
     }
     document.addEventListener("keydown", keydown);
 
     rebuild();
     window.addEventListener("pagehide", stop);
+    var width = wrap.clientWidth;
+    function remeasure() {
+      width = wrap.clientWidth;
+      if (!width || !steps.length) return;
+      reserveDescription();
+      measureStage();
+      show(idx, true);
+      window.dispatchEvent(new CustomEvent("hot100:demo-rebuilt"));
+    }
+    var observer = global.ResizeObserver && new global.ResizeObserver(function () {
+      if (width !== wrap.clientWidth) remeasure();
+    });
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", remeasure);
+    if (observer) observer.observe(wrap);
     disposeMount = function () {
+      if (observer) observer.disconnect();
+      if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener("loadingdone", remeasure);
       stop();
       document.removeEventListener("keydown", keydown);
       window.removeEventListener("pagehide", stop);
