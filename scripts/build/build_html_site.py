@@ -3027,6 +3027,13 @@ LANG_BOOTSTRAP = r"""
 def render_markdown(source: Path, *, output: Path | None = None, raw: str | None = None,
                     collection: SolutionCollectionPage | None = None) -> None:
     output = output or output_for_markdown(source)
+    page = render_markdown_page(source, output=output, raw=raw, collection=collection)
+    output.write_text(page, encoding="utf-8")
+
+
+def render_markdown_page(source: Path, *, output: Path, raw: str | None = None,
+                         collection: SolutionCollectionPage | None = None) -> str:
+    """Render with links relative to the final output, before collection-specific edits."""
     if raw is None:
         raw = source.read_text(encoding="utf-8-sig")
     # 独立演示链接属于旧信息架构；网页中统一在题解末尾内嵌交互组件。
@@ -3206,7 +3213,7 @@ def render_markdown(source: Path, *, output: Path | None = None, raw: str | None
         )
     page = annotate_language_toc(page)
     page = mark_cross_page_links(page)
-    output.write_text(repair_contents(page), encoding="utf-8")
+    return repair_contents(page)
 
 
 # =============================================================================

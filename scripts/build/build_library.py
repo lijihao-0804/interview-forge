@@ -2256,9 +2256,7 @@ def build(hot200_only: bool = False, *, book_ids: set[str] | None = None) -> Non
             continue
         if definition["id"] == "ai-handwriting":
             from scripts.build import build_handwriting
-            module, paths, entries = build_handwriting.build(
-                NOTES_ROOT, OUTPUT_ROOT, definition, render_markdown
-            )
+            module, paths, entries = build_handwriting.build(NOTES_ROOT, OUTPUT_ROOT, definition)
             modules.append(module)
             routes.update(paths)
             search_entries.extend(entries)

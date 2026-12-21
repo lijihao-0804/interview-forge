@@ -1,4 +1,4 @@
-"""Generate the engineering practice list and split-pane readers from local sources."""
+"""Generate the engineering practice list and Hot 100 readers from local sources."""
 from __future__ import annotations
 
 import ast
@@ -6,6 +6,12 @@ import html
 import json
 import re
 from pathlib import Path
+
+from bs4 import BeautifulSoup
+from bs4.formatter import HTMLFormatter
+
+from interview_forge.core.paths import ROOT
+from scripts.build.asset_version import ASSET_VERSION
 
 MODULE = "ai-handwriting"
 TRACKS = {"dev": "开发", "algo": "算法", "both": "通用"}
@@ -77,90 +83,103 @@ def load(source: Path) -> list[dict]:
     return sorted((records[i] for i in ORDER), key=lambda d: d["priority"])
 
 
-def document(title: str, content: str, items: list[dict], current: int = 0) -> str:
-    catalog = [{k: p[k] for k in ("number", "title", "filename", "category", "priority", "difficulty", "track")}
-               for p in items]
+def catalog_script(items: list[dict]) -> str:
+    fields = ("number", "title", "filename", "category", "priority", "difficulty", "track", "method")
+    catalog = [{k: p[k] for k in fields} for p in items]
     data = json.dumps(catalog, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    return f"""<!doctype html><html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(title)} · Interview Forge</title>
-<link rel="stylesheet" href="../../assets/handwriting.css?v=1">
-<script src="../../assets/guest-auth.js?v=3"></script>
-<script defer src="../../assets/handwriting.js?v=1"></script>
-</head><body data-problem="{current}">
-<header class="site-bar"><a class="brand" href="../../index.html"><img width="26" height="26" src="../../assets/icons/icon-192.png" alt="">Interview Forge</a>
-<nav><a href="../index.html">学习书架</a><a href="../../index.html">Hot 100</a>
-<a href="../hot200-extra/index.html">补充 100</a>
-<a href="index.html" aria-current="page" data-back>AI 与工程手写题</a></nav>
-<div class="account-tools"><div id="workspaceUtilities"></div><div id="workspaceAccount"></div></div></header>
-{content}
-<script type="application/json" id="questions">{data}</script>
-</body></html>
-"""
+    return f'<script type="application/json" id="questions">{data}</script>'
+
+
+class DashboardFormatter(HTMLFormatter):
+    """Preserve the dashboard template's attribute order for static link checks."""
+    def attributes(self, tag):
+        return tag.attrs.items()
 
 
 def dashboard(items: list[dict]) -> str:
-    cats = dict.fromkeys(p["category"] for p in items)
-    buttons = "".join(f'<button data-cat="{html.escape(k)}">{html.escape(k)}</button>' for k in cats)
-    content = f"""
-<main class="desk">
-<aside class="collection">
-<div class="cover" aria-hidden="true"><svg viewBox="0 0 80 80" width="82" height="82">
-<path d="M13 20H68V60H13Z" fill="#fff" opacity=".18"/><path d="M15 12H65Q70 12 70 17V63Q70 68 65 68H15Q10 68 10 63V17Q10 12 15 12ZM11 27H69M20 20H21M27 20H28M34 20H35M23 39L31 46L23 53M38 53H51" stroke="white" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<h1>AI 与工程手写题</h1>
-<p class="muted">{len(items)} 道练习 · {len(cats)} 个专题</p>
-<p>按方向练习。先完成 P0 核心题，再做 P1 进阶题，最后按岗位选练 P2。</p>
-<div class="actions"><a class="primary" id="start" href="{items[0]['filename']}">开始练习</a><button id="random">随机一题</button></div>
-<div class="progress-card"><b>练习进度</b><strong id="count"></strong><progress id="meter" value="0" max="{len(items)}"></progress><div id="levels"></div><small class="muted" id="sync">仅在本机保存</small></div></aside>
-<section class="bank" aria-label="筛选和题目">
-<div class="toolbar"><div id="tracks" class="seg"><button data-track="">全部</button><button data-track="dev">开发</button><button data-track="algo">算法</button></div>
-<input id="search" type="search" aria-label="搜索题目" placeholder="搜索题号、题名或专题"></div>
-<div class="cats"><button data-cat="">全部专题</button>{buttons}</div>
-<div class="filters">
-<select id="tier" aria-label="优先级"><option value="">优先级</option><option>P0</option><option>P1</option><option>P2</option></select>
-<select id="difficulty" aria-label="难度"><option value="">难度</option><option>简单</option><option>中等</option><option>困难</option></select>
-<select id="status" aria-label="状态"><option value="">状态</option><option value="open">未完成</option><option value="done">已完成</option><option value="star">已收藏</option></select>
-<button id="clear">重置</button><span class="muted" id="total" aria-live="polite"></span></div>
-<div class="row legend"><span>状态</span><span>题目</span><span>专题</span><span>难度</span><span>优先级</span><span>收藏</span></div>
-<div id="rows"></div></section></main>"""
-    return document("AI 与工程手写题", content, items)
+    """Use the Hot 100 shell, but keep study data on the library content API."""
+    template = (ROOT / "tools/templates/dashboard.tpl").read_text(encoding="utf-8")
+    shell, separator, _ = template.partition("const problems=__HOT100_PROBLEMS__;")
+    if not separator:
+        raise ValueError("Missing problem data slot in dashboard.tpl")
+    # Preserve the styles and static UI. The Hot 100 client assumes LeetCode IDs,
+    # language-specific AC events and account-wide exports, none of which apply here.
+    shell = shell.rsplit("<script>", 1)[0]
+    shell = re.sub(r'((?:href|src)="|url\(")(?!(?:#|/))', r"\1../../", shell)
+    shell = shell.replace("Hot 100 算法题库", "AI 与工程手写题")
+    shell = shell.replace("__ASSET_VERSION__", ASSET_VERSION).replace("__PROBLEM_COUNT__", str(len(items)))
+    page = BeautifulSoup(shell, "html.parser")
+    page.head.append(page.new_tag("link", rel="stylesheet", href="../../assets/handwriting.css?v=2"))
+
+    def fragment(markup):
+        return BeautifulSoup(markup, "html.parser")
+
+    def replace(selector, markup):
+        page.select_one(selector).replace_with(fragment(markup))
+
+    def field(name, label, options):
+        values = "".join(f'<option value="{html.escape(k)}">{html.escape(v)}</option>'
+                         for k, v in options.items())
+        return (f'<div class="field"><label for="{name}">{label}</label>'
+                f'<select id="{name}">{values}</select></div>')
+
+    home = page.select_one('.nav-primary a[href$="/ai-handwriting/index.html"]')
+    home["href"], home.string = "../../index.html", "Hot 100 题库"
+    replace("#leetcodeSyncBtn", '<button class="lc-button" id="random" type="button">随机一题</button>')
+    example = page.select_one(".example")
+    example["href"] = "chapter-9001.html"
+    example["aria-label"] = "查看稳定 Softmax 题解。每个输入减去最大值 1000，归一化结果不变。"
+    example.select_one(".example-title").string = "稳定 Softmax"
+    for cell, value in zip(example.select(".example-cell"), range(997, 1001), strict=True):
+        cell["class"] = ["example-cell"] + (["is-sum"] if value == 1000 else [])
+        cell.string = str(value)
+    replace(".example-result", '<span class="example-result">减去最大值 <b>−3，−2，−1，0</b></span>')
+
+    for selector in ('[href="#practice"]', '[href="#activity"]', "#practice", "#activity",
+                     ".export-buttons", "#weakness .review-summary", "#remindButton",
+                     "#reviewForecast", "#leetcodeSyncModal", "#serverNotice",
+                     '[href$="/leetcode-connect.html"]', '[src*="/uplot."]', '[href*="/uplot."]'):
+        for node in page.select(selector):
+            node.decompose()
+    page.select_one("#shelfDueLink").string = "学习书架 →"
+    page.select_one("#guestModeCopy").string = "游客进度保存在本机，登录后可与学习书架同步。"
+    stats = page.select(".stats .stat")
+    stats[0].clear()
+    stats[0].append(fragment('<span>累计练习</span><strong id="rounds"></strong>'
+                             '<span class="metric-note" id="dueCount"></span>'))
+    stats[1]["title"] = "至少完成一轮的手写题"
+    page.select_one("#progressLabel").string = "首轮进度"
+    stats[1].select_one(".metric-note").decompose()
+    for index, (node, name) in enumerate(zip(stats[2:], ("简单", "中等", "困难"), strict=True)):
+        node.clear()
+        node.append(fragment(f'<span>{name}</span><strong id="level{index}"></strong>'
+                             '<span class="metric-note">已完成 / 全部</span>'))
+
+    replace(".controls .field:has(#progressLanguage)",
+            field("track", "方向", {"": "全部方向", "dev": "开发", "algo": "算法"})
+            + field("tier", "优先级", {"": "全部优先级", "P0": "P0 核心", "P1": "P1 进阶", "P2": "P2 选练"}))
+    replace("#statusField", field("status", "学习状态", {
+        "": "全部状态", "open": "未完成", "done": "已完成", "star": "已收藏",
+        "weak": "薄弱", "reviewing": "复习中", "mastered": "已掌握", "due": "待复习",
+    }))
+    page.select_one("#sortOrder").insert(0, fragment('<option value="">学习顺序</option>'))
+    page.select_one("#filterSummary").string = "学习顺序"
+    page.select_one("#catalogProgress")["class"] = ["catalog-progress"]
+    page.select_one("#catalogProgress p").string = (
+        "按 P0 核心、P1 进阶、P2 选练的顺序学习。开发和算法方向均包含通用题。"
+        "完成进度按自评记录，登录后同题同日计一轮。收藏、标记、笔记和草稿保存在本机。"
+    )
+    replace("footer", '<footer><a href="../../guide.html">完整使用指南</a> · '
+                      '<a href="../../index.html">Hot 100 题库</a> · '
+                      '<span id="connection" class="connection"></span></footer>')
+    page.body.append(fragment(catalog_script(items)))
+    page.body.append(fragment('<script defer src="../../assets/handwriting.js?v=2"></script>'))
+    return page.decode(formatter=DashboardFormatter(entity_substitution=HTMLFormatter.substitute_xml)) + "\n"
 
 
-def problem(p: dict, items: list[dict], render) -> str:
-    esc = html.escape
-    name = f"{p['number']}. {p['title']}"
-    schema = f'<details open><summary>样例数据</summary><pre id="schema">{esc(p["schema"])}</pre></details>' if p["schema"] else ""
-    lang = "Python 3" if p["lang"] == "python" else "SQL · SQLite"
-    content = f"""
-<main class="reader">
-<div class="breadcrumb"><a href="index.html" data-back>☰　题单</a>
-<nav class="chapter-nav"><a href="index.html" data-back>全部练习</a><a id="prev">‹ 上一题</a><a id="next">下一题 ›</a></nav>
-<div id="chapterStatus" role="status"></div><button id="star" aria-label="收藏本题">☆</button></div>
-<div class="panes">
-<section class="description panel">
-<div class="tabs"><button data-tab="question" class="active">题目描述</button><button data-tab="answer">题解</button><button data-tab="notes">笔记</button></div>
-<div class="copy"><h1>{esc(name)}</h1>
-<div class="tags"><strong class="d{p['difficulty']}">{p['difficulty']}</strong><span>{esc(p['category'])}</span><span>{TRACKS[p['track']]}</span><span>{p['priority']}</span></div>
-<article id="question">{render(p['question'])}{schema}
-<details class="hint"><summary>提示 · 展开查看</summary><p>{esc(p['invariant'])}</p></details></article>
-<article id="answer" hidden>{render(p['answer'])}</article>
-<article id="notes" hidden><textarea aria-label="复盘笔记" placeholder="记录漏掉的边界、复杂度和下一次要验证的输入。"></textarea><small>笔记保存在当前设备。</small></article></div>
-</section>
-<section class="panel editor" data-lang="{p['lang']}"><div class="tabs"><b>代码</b><span>{lang}</span>
-<button id="copyCode">复制</button><button id="reset">重置</button></div>
-<div class="buffer"><pre id="lines" aria-hidden="true">1</pre><textarea id="code" aria-label="代码编辑器" spellcheck="false" wrap="off">{esc(p['initial'])}</textarea></div>
-<div class="controls"><small id="saved">草稿保存在当前设备</small><button id="run">▷ 运行</button><button class="primary" id="finish">完成练习</button></div>
-<div class="console"><div class="tabs"><button data-console="examples" class="active">{'预期输出' if p['schema'] else '样例测试'}</button><button data-console="input">自测输入</button><button data-console="result">运行结果</button>
-<label><input id="check" type="checkbox" checked>运行样例</label></div>
-<pre id="examples">{esc(p['examples'])}</pre>
-<textarea hidden id="input" aria-label="标准输入" spellcheck="false" placeholder="按行输入 stdin。取消“运行样例”即可只执行编辑器中的代码。"></textarea>
-<pre id="result" role="status" hidden></pre></div>
-<small class="foot">运行需登录并使用站内沙箱，第三方库需环境支持。完成练习按自评记录。</small>
-</section></div></main>"""
-    return document(name, content, items, p["number"])
+def build(notes: Path, library: Path, definition: dict):
+    from scripts.build.handwriting_reader import problem
 
-
-def build(notes: Path, library: Path, definition: dict, render):
     items = load(notes / MODULE / "source")
     folder = library / MODULE
     folder.mkdir(parents=True, exist_ok=True)
@@ -175,7 +194,8 @@ def build(notes: Path, library: Path, definition: dict, render):
         entries.append(dict(id=cid, module_id=MODULE, module_title=definition["title"],
                             title=title, url=url, kind="question",
                             text=" ".join((p["category"], p["method"], p["invariant"], p["question"][:450]))))
-        (folder / p["filename"]).write_text(problem(p, items, render), encoding="utf-8")
+        output = folder / p["filename"]
+        output.write_text(problem(p, items, output), encoding="utf-8")
     (folder / "index.html").write_text(dashboard(items), encoding="utf-8")
     module = dict(**definition, chapters=chapters, chapter_count=len(chapters), url=f"{MODULE}/index.html")
     return module, routes, entries

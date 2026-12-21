@@ -9,10 +9,30 @@ from fastapi.testclient import TestClient
 
 from interview_forge.api.app import app
 from interview_forge.core.problem_catalog import PROBLEMS
-from scripts.build.build_handwriting import MODULE, load
+from scripts.build.build_handwriting import MODULE, dashboard, load
 from tests import test_private_archive as fixtures
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_handwriting_reuses_hot100_catalog_without_leetcode_actions():
+    items = load(ROOT / "books" / MODULE / "source")
+    html = (ROOT / "library" / MODULE / "index.html").read_text("utf8")
+    assert html == dashboard(items)
+    soup = BeautifulSoup(html, "html.parser")
+    assert soup.select_one('body[data-forge-page="catalog"] .shell > .masthead')
+    assert soup.select_one('.hero .example[href="chapter-9001.html"]')
+    assert soup.select_one('link[href^="../../assets/workspace-layout.css"]')
+    assert soup.select_one("#problemGrid .catalog-toolbar #compactView")
+    assert soup.select_one("#problemGrid #grid.grid")
+    for name in ("search", "category", "difficulty", "track", "tier", "status", "sortOrder"):
+        assert soup.select_one(f'label[for="{name}"]')
+        assert soup.find(id=name)
+    assert not soup.select_one("#leetcodeSyncBtn, #leetcodeSyncModal")
+    assert "/api/leetcode" not in html
+    questions = json.loads(soup.select_one("#questions").string)
+    assert [q["number"] for q in questions] == [q["number"] for q in items]
+    assert all(q["method"] and q["filename"] and "answer" not in q for q in questions)
 
 
 def test_scope_and_catalog_are_in_sync():
@@ -36,6 +56,14 @@ def test_scope_and_catalog_are_in_sync():
         }
         soup = BeautifulSoup((ROOT / "library" / url).read_text("utf8"), "html.parser")
         assert soup.body["data-problem"] == str(p["number"])
+        assert soup.select_one(".site-shell-cols .sol-rail-left .sol-nav-item.current")["href"] == p["filename"]
+        assert soup.select_one(".sol-rail-right a[href='#question-title']")
+        assert soup.select_one("main.reader-card .hot100-solution #selftestToggle")
+        assert soup.select_one("#solutionProgress")["data-content-id"] == chapter["id"]
+        assert not soup.select_one('script[src*="/solution-progress.js"]')
+        assert soup.select_one("#editor #code") and soup.select_one("#notes textarea")
+        assert soup.select_one(".chapter-nav #prev") and soup.select_one(".chapter-nav #next")
+        assert not soup.select_one("#answer .legacy-solution-panel .language-panel")
         assert soup.select_one("#examples").text == p["examples"]
         assert soup.select_one("#code").text == p["initial"]
         assert soup.select_one("#question").get_text(strip=True)
