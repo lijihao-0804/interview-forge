@@ -42,6 +42,28 @@ PROBLEMS = [
     "difficulty": "中等"
   },
   {
+    "id": 706,
+    "title": "设计哈希映射",
+    "category": "哈希表",
+    "folder": "01-哈希表",
+    "method": "分桶与拉链法",
+    "time": "平均 O(1+n/B)",
+    "space": "O(B+n)",
+    "invariant": "相同键总能定位到同一个桶，不同键即使同桶也要逐个核对原始键",
+    "difficulty": "简单"
+  },
+  {
+    "id": 380,
+    "title": "O(1) 时间插入、删除和获取随机元素",
+    "category": "哈希表",
+    "folder": "01-哈希表",
+    "method": "稠密数组与反向索引",
+    "time": "均摊 O(1)",
+    "space": "O(n)",
+    "invariant": "每个元素恰好占一个数组位置，索引表始终指向它当前的位置",
+    "difficulty": "中等"
+  },
+  {
     "id": 283,
     "title": "移动零",
     "category": "双指针",
@@ -105,6 +127,17 @@ PROBLEMS = [
     "time": "O(m+n)",
     "space": "O(1)",
     "invariant": "每次同步解析两个字符串的下一段修订号，较短字符串缺失的修订号视为 0",
+    "difficulty": "中等"
+  },
+  {
+    "id": 16,
+    "title": "最接近的三数之和",
+    "category": "双指针",
+    "folder": "02-双指针",
+    "method": "排序后双指针逼近",
+    "time": "O(n²)",
+    "space": "O(n)",
+    "invariant": "固定首元素后，若和偏小，同一个左端点与更小的右端点都不会更优",
     "difficulty": "中等"
   },
   {
@@ -658,6 +691,39 @@ PROBLEMS = [
     "difficulty": "困难"
   },
   {
+    "id": 110,
+    "title": "平衡二叉树",
+    "category": "二叉树",
+    "folder": "08-二叉树",
+    "method": "后序汇总子树高度",
+    "time": "O(n)",
+    "space": "O(h)",
+    "invariant": "非负高度表示子树平衡，-1 表示已经发现失衡，父节点只需原样上传失败信号",
+    "difficulty": "简单"
+  },
+  {
+    "id": 297,
+    "title": "二叉树的序列化与反序列化",
+    "category": "二叉树",
+    "folder": "08-二叉树",
+    "method": "前序写空指针标记",
+    "time": "O(n)",
+    "space": "O(n)",
+    "invariant": "每次解码调用恰好消费一棵子树的全部标记，返回时游标已经指向下一个待填位置",
+    "difficulty": "困难"
+  },
+  {
+    "id": 662,
+    "title": "二叉树最大宽度",
+    "category": "二叉树",
+    "folder": "08-二叉树",
+    "method": "层序遍历与相对编号",
+    "time": "O(n)",
+    "space": "O(w)",
+    "invariant": "同层最右与最左的位置差保留了内部空位，把整层坐标平移不会改变宽度",
+    "difficulty": "中等"
+  },
+  {
     "id": 200,
     "title": "岛屿数量",
     "category": "图论",
@@ -867,6 +933,17 @@ PROBLEMS = [
     "difficulty": "困难"
   },
   {
+    "id": 2035,
+    "title": "将数组分成两个数组并最小化数组和的差",
+    "category": "二分查找",
+    "folder": "11-二分查找",
+    "method": "折半枚举与分桶二分",
+    "time": "O(n·2ⁿ)",
+    "space": "O(2ⁿ)",
+    "invariant": "从左半边选 k 个时，右半边只能选 n-k 个。固定左和后，在对应桶里寻找最接近总和一半的补数",
+    "difficulty": "困难"
+  },
+  {
     "id": 20,
     "title": "有效的括号",
     "category": "栈",
@@ -1007,6 +1084,17 @@ PROBLEMS = [
     "time": "O(n)",
     "space": "O(字符集)",
     "invariant": "当前片段结束位置是片段内所有字符最后位置的最大值",
+    "difficulty": "中等"
+  },
+  {
+    "id": 179,
+    "title": "最大数",
+    "category": "贪心",
+    "folder": "14-贪心",
+    "method": "拼接比较器",
+    "time": "O(nk log n)",
+    "space": "O(nk)",
+    "invariant": "对相邻块 a 和 b，交换成拼接值较大的顺序能保证整个结果不会变小",
     "difficulty": "中等"
   },
   {
@@ -1175,6 +1263,17 @@ PROBLEMS = [
     "difficulty": "困难"
   },
   {
+    "id": 221,
+    "title": "最大正方形",
+    "category": "多维动态规划",
+    "folder": "16-多维动态规划",
+    "method": "滚动边长 DP",
+    "time": "O(mn)",
+    "space": "O(n)",
+    "invariant": "当前位置为 1 时，向左上扩张的能力由左、上、左上三个相邻正方形中最小的边长决定",
+    "difficulty": "中等"
+  },
+  {
     "id": 136,
     "title": "只出现一次的数字",
     "category": "技巧",
@@ -1230,113 +1329,14 @@ PROBLEMS = [
     "difficulty": "中等"
   },
   {
-    "id": 9001,
-    "title": "手写数值稳定Softmax与RMSNorm",
-    "category": "AI算子与Agent手撕",
-    "folder": "18-AI算子与Agent手撕",
-    "method": "减最大值防溢出 + 均方根归一化",
-    "time": "O(n)",
-    "space": "O(n)",
-    "invariant": "Softmax 先减 max(x) 保证指数不溢出，RMSNorm 用均方根缩放免去均值中心化",
-    "difficulty": "简单"
-  },
-  {
-    "id": 9002,
-    "title": "手写Multi-Head Attention(MHA)",
-    "category": "AI算子与Agent手撕",
-    "folder": "18-AI算子与Agent手撕",
-    "method": "QKV投影 + 多头拆分 + 缩放点积注意力",
-    "time": "O(L²·D)",
-    "space": "O(H·L²)",
-    "invariant": "先按 (B, L, H, d_k) 拆头再转置为 (B, H, L, d_k)，缩放因子 1/sqrt(d_k) 稳定方差",
-    "difficulty": "中等"
-  },
-  {
-    "id": 9003,
-    "title": "手写带KV Cache的增量注意力",
-    "category": "AI算子与Agent手撕",
-    "folder": "18-AI算子与Agent手撕",
-    "method": "Decode 步增量拼接历史 K/V",
-    "time": "O(L·D) / step",
-    "space": "O(L·D)",
-    "invariant": "每步只对新生成的 1 个 token 计算 q_t/k_t/v_t，将 k_t/v_t 追加到缓存后与全部历史做点积",
-    "difficulty": "中等"
-  },
-  {
-    "id": 9004,
-    "title": "手写余弦相似度与RRF混合检索融合",
-    "category": "AI算子与Agent手撕",
-    "folder": "18-AI算子与Agent手撕",
-    "method": "向量点积归一化 + 倒数排名融合",
-    "time": "O(M·K log K)",
-    "space": "O(N)",
-    "invariant": "RRF 只依赖各路检索的排名名次而非原始打分尺度，score(d) = sum(1 / (k + rank))",
-    "difficulty": "简单"
-  },
-  {
-    "id": 9005,
-    "title": "手写最小可用ReAct Agent Loop",
-    "category": "AI算子与Agent手撕",
-    "folder": "18-AI算子与Agent手撕",
-    "method": "消息历史状态循环 + 工具异常回灌 + 熔断",
-    "time": "O(max_steps)",
-    "space": "O(max_steps)",
-    "invariant": "每轮循环严格满足：调模型 → 无工具调用则收敛返回 → 有工具调用则校验执行并把结果/报错回填消息历史，受最大步数与连续失败熔断保护",
-    "difficulty": "中等"
-  },
-  {
-    "id": 9006,
-    "title": "带TTL过期的线程安全LRU缓存",
-    "category": "并发与工程手撕",
-    "folder": "19-并发与工程手撕",
-    "method": "有序字典/双链表 + 单调时钟惰性过期 + 可重入锁",
-    "time": "平均 O(1)",
-    "space": "O(capacity)",
-    "invariant": "每个条目绑定单调时钟过期时间，get 惰性淘汰过期键，put 满容时先清过期项再淘汰队头最久未用项",
-    "difficulty": "中等"
-  },
-  {
-    "id": 9007,
-    "title": "线程安全令牌桶限流器",
-    "category": "并发与工程手撕",
-    "folder": "19-并发与工程手撕",
-    "method": "惰性按时间差补充令牌 + 互斥锁",
-    "time": "O(1)",
+    "id": 470,
+    "title": "用 Rand7() 实现 Rand10()",
+    "category": "技巧",
+    "folder": "17-技巧",
+    "method": "拒绝采样",
+    "time": "期望 O(1)",
     "space": "O(1)",
-    "invariant": "无需后台定时线程，每次 allow 时按 elapsed * rate 惰性补桶并封顶于 capacity",
-    "difficulty": "中等"
-  },
-  {
-    "id": 9008,
-    "title": "并发请求控制器(全局限流与同Key串行)",
-    "category": "并发与工程手撕",
-    "folder": "19-并发与工程手撕",
-    "method": "Per-Key 互斥锁 + 全局信号量 + 引用计数回收",
-    "time": "O(1) 调度",
-    "space": "O(活跃 Key 数)",
-    "invariant": "加锁顺序严格为「先拿 Key 锁、再拿全局信号量」，避免同 Key 排队占满全局并发槽导致其他 Key 饿死",
-    "difficulty": "中等"
-  },
-  {
-    "id": 9009,
-    "title": "数字集合构造小于n的最大数",
-    "category": "并发与工程手撕",
-    "folder": "19-并发与工程手撕",
-    "method": "数位贪心 + 回溯",
-    "time": "O(len(n)·|digits|)",
-    "space": "O(len(n))",
-    "invariant": "尽量从高位逐位贴合 n；一旦某位严格小于 n 的对应位，后续所有低位一律填最大数字",
-    "difficulty": "中等"
-  },
-  {
-    "id": 9010,
-    "title": "大文件流式分块查找与外部归并",
-    "category": "并发与工程手撕",
-    "folder": "19-并发与工程手撕",
-    "method": "流式逐行扫描 + 边界块缓冲 / K路堆归并",
-    "time": "O(N)",
-    "space": "O(chunk_size)",
-    "invariant": "任何时刻只将固定大小的缓冲区或单行载入内存，绝不整文件读入，保证 1G 内存稳定处理 10G+ 文件",
+    "invariant": "两次独立抽样产生 49 个等概率格子，保留前 40 个能让每种结果恰好分到四格",
     "difficulty": "中等"
   }
 ]
@@ -1353,6 +1353,7 @@ _LEETCODE_SLUGS = {
   "5": "longest-palindromic-substring",
   "11": "container-with-most-water",
   "15": "3sum",
+  "16": "3sum-closest",
   "17": "letter-combinations-of-a-phone-number",
   "19": "remove-nth-node-from-end-of-list",
   "20": "valid-parentheses",
@@ -1401,6 +1402,7 @@ _LEETCODE_SLUGS = {
   "104": "maximum-depth-of-binary-tree",
   "105": "construct-binary-tree-from-preorder-and-inorder-traversal",
   "108": "convert-sorted-array-to-binary-search-tree",
+  "110": "balanced-binary-tree",
   "114": "flatten-binary-tree-to-linked-list",
   "118": "pascals-triangle",
   "121": "best-time-to-buy-and-sell-stock",
@@ -1421,6 +1423,7 @@ _LEETCODE_SLUGS = {
   "160": "intersection-of-two-linked-lists",
   "165": "compare-version-numbers",
   "169": "majority-element",
+  "179": "largest-number",
   "189": "rotate-array",
   "198": "house-robber",
   "199": "binary-tree-right-side-view",
@@ -1429,6 +1432,7 @@ _LEETCODE_SLUGS = {
   "207": "course-schedule",
   "208": "implement-trie-prefix-tree",
   "215": "kth-largest-element-in-an-array",
+  "221": "maximal-square",
   "226": "invert-binary-tree",
   "230": "kth-smallest-element-in-a-bst",
   "232": "implement-queue-using-stacks",
@@ -1441,22 +1445,28 @@ _LEETCODE_SLUGS = {
   "283": "move-zeroes",
   "287": "find-the-duplicate-number",
   "295": "find-median-from-data-stream",
+  "297": "serialize-and-deserialize-binary-tree",
   "300": "longest-increasing-subsequence",
   "322": "coin-change",
   "347": "top-k-frequent-elements",
+  "380": "insert-delete-getrandom-o1",
   "394": "decode-string",
   "415": "add-strings",
   "416": "partition-equal-subset-sum",
   "437": "path-sum-iii",
   "438": "find-all-anagrams-in-a-string",
   "460": "lfu-cache",
+  "470": "implement-rand10-using-rand7",
   "543": "diameter-of-binary-tree",
   "560": "subarray-sum-equals-k",
+  "662": "maximum-width-of-binary-tree",
   "695": "max-area-of-island",
+  "706": "design-hashmap",
   "739": "daily-temperatures",
   "763": "partition-labels",
   "994": "rotting-oranges",
-  "1143": "longest-common-subsequence"
+  "1143": "longest-common-subsequence",
+  "2035": "partition-array-into-two-arrays-to-minimize-sum-difference"
 }
 LEETCODE_SLUGS = {int(problem_id): slug for problem_id, slug in _LEETCODE_SLUGS.items()}
 

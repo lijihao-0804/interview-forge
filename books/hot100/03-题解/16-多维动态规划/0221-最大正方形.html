@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<meta content="light dark" name="color-scheme"/>
+<title>221. 最大正方形 · InterviewForge</title>
+<script id="forge-lang-bootstrap">
+(() => {
+  const supported = new Set(['java', 'python', 'cpp', 'go', 'c']);
+  let lang = 'java';
+  try {
+    const fromUrl = new URLSearchParams(location.search).get('lang');
+    const stored = localStorage.getItem('forge-lang');
+    if (supported.has(fromUrl)) lang = fromUrl;
+    else if (supported.has(stored)) lang = stored;
+  } catch (e) { }
+  document.documentElement.dataset.codeLanguage = lang;
+})();
+</script>
+<link href="../../../../assets/site.css?v=20261212-mobile-layout" rel="stylesheet"/>
+<link data-interviewforge-ai="" href="../../../../assets/ai-launcher.css?v=7" rel="stylesheet"/>
+<script defer="" src="../../../../assets/navigation-policy.js?v=2"></script>
+<script defer="" src="../../../../assets/ui.js?v=20261112-guest-python"></script>
+<style>
+.selftest-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
+.selftest-toggle{padding:7px 14px;border:1px solid color-mix(in srgb,var(--brand) 35%,var(--line));border-radius:999px;color:var(--brand-strong);background:var(--panel);cursor:pointer;font:inherit;font-size:13px;font-weight:650}
+.selftest-toggle:hover{border-color:var(--brand);background:var(--brand-soft)}
+.selftest-toggle[aria-pressed="true"]{border-color:var(--brand);color:#fff;background:var(--brand)}
+.selftest-toggle:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 45%,transparent);outline-offset:2px}
+.selftest-hint{color:var(--muted);font-size:12px}
+.selftest-reveal{width:100%;display:flex;align-items:center;justify-content:center;min-height:44px;margin:8px 0;padding:12px 16px;border:1px dashed color-mix(in srgb,var(--brand) 40%,var(--line));border-radius:12px;color:var(--brand-strong);background:color-mix(in srgb,var(--brand) 6%,var(--panel));cursor:pointer;font:inherit;font-size:14px}
+.selftest-reveal:hover{background:var(--brand-soft)}
+.selftest-reveal:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 45%,transparent);outline-offset:2px}
+
+/* 自测模式：右侧目录隐藏后，正文占满整行 */
+.selftest-active .reader-grid{grid-template-columns:minmax(0,1fr) !important}
+.selftest-active .sol-rail-right{display:none !important}
+@media print{.selftest-bar,.selftest-reveal{display:none}.selftest-content[hidden]{display:block}}
+</style>
+<link href="../../../../assets/solution-progress.css?v=20261009-static" rel="stylesheet"/>
+<link href="../../../../assets/term-tooltip.css?v=20261112-guest-python" rel="stylesheet"/>
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳到正文</a>
+<div class="site-shell site-shell-cols">
+<header class="site-topbar">
+<a class="site-brand" href="../../../../index.html" target="_blank" rel="noopener noreferrer">Hot 100 深度学习库</a>
+<nav aria-label="主导航" class="site-nav">
+<a href="../../../../index.html" target="_blank" rel="noopener noreferrer">题目面板</a>
+<a href="../../../../cockpit.html" target="_blank" rel="noopener noreferrer">中控台</a>
+<a href="../../../../library/index.html" target="_blank" rel="noopener noreferrer">学习书架</a>
+<a href="../../00-总览/01-学习路线.html" target="_blank" rel="noopener noreferrer">学习路线</a>
+<a href="../../00-总览/02-算法模式地图.html" target="_blank" rel="noopener noreferrer">模式地图</a>
+<a href="../../00-总览/03-复习清单.html" target="_blank" rel="noopener noreferrer">复习清单</a>
+<a href="../../../../pages/leetcode-connect.html" target="_blank" rel="noopener noreferrer">力扣连接</a>
+</nav>
+</header>
+<aside aria-label="本专题题目" class="sol-rail sol-rail-left"><div class="sol-rail-title">本专题题目</div><a class="sol-nav-item" href="0062-不同路径.html" target="_blank" rel="noopener noreferrer">0062 不同路径</a><a class="sol-nav-item" href="0064-最小路径和.html" target="_blank" rel="noopener noreferrer">0064 最小路径和</a><a class="sol-nav-item" href="0005-最长回文子串.html" target="_blank" rel="noopener noreferrer">0005 最长回文子串</a><a class="sol-nav-item" href="1143-最长公共子序列.html" target="_blank" rel="noopener noreferrer">1143 最长公共子序列</a><a class="sol-nav-item" href="0072-编辑距离.html" target="_blank" rel="noopener noreferrer">0072 编辑距离</a><a aria-current="page" class="sol-nav-item current" href="0221-最大正方形.html" target="_blank" rel="noopener noreferrer">0221 最大正方形</a></aside><main class="reader-card" id="main-content">
+<article class="markdown-body hot100-solution" data-active-language="java">
+<nav aria-label="当前位置" class="page-kicker page-breadcrumb"><a href="../../../../index.html" target="_blank" rel="noopener noreferrer">Hot 100 面板</a><span aria-hidden="true">›</span><span>题解</span><span aria-hidden="true">›</span><span aria-current="page">多维动态规划专题</span></nav>
+<h1 id="221">221. 最大正方形</h1><section aria-label="本题学习状态" class="solution-progress" data-problem-id="221" id="solutionProgress"><div class="solution-progress-copy"><strong>本题学习状态</strong><span id="solutionProgressSummary">正在读取学习记录…</span><span id="solutionProgressDue">下次复习：—</span><button aria-label="复习间隔说明：下次复习时间由 FSRS 记忆模型根据本次评分动态计算，不是固定间隔表。" class="solution-progress-help" title="下次复习时间由 FSRS 记忆模型根据本次评分动态计算，不是固定间隔表。" type="button">?</button></div><label for="solutionProgressMark">本题标记<select disabled="" id="solutionProgressMark"><option value="">无标记</option><option value="mastered">已掌握</option><option value="reviewing">复习中</option><option value="weak">薄弱</option></select></label><button aria-pressed="false" disabled="" id="solutionWeakToggle" type="button">标记薄弱</button><button aria-pressed="false" class="solution-fav-toggle" data-problem-id="221" id="solutionFavoriteToggle" type="button">⭐ 收藏</button><div aria-label="本次复习记忆情况" class="solution-review-ratings" role="group"><span>本次复习：</span><button data-review-rating="1" disabled="" type="button">忘了</button><button data-review-rating="2" disabled="" type="button">有点困难</button><button data-review-rating="3" disabled="" type="button">记得</button><button data-review-rating="4" disabled="" type="button">很轻松</button></div><button aria-controls="solutionProgressHistory" aria-expanded="false" id="solutionProgressHistoryButton" type="button">查看 AC 记录</button><div aria-live="polite" class="solution-progress-history" hidden="" id="solutionProgressHistory"></div><span class="solution-shortcut">按 M 快速切换薄弱标记</span></section><div class="selftest-bar" id="selftestBar"><button aria-pressed="false" class="selftest-toggle" id="selftestToggle" type="button">自测模式</button><span class="selftest-hint">遮住推导与代码，先自己想，再逐段揭示</span></div><div aria-live="polite" class="toast solution-progress-toast" id="solutionProgressToast"></div>
+<p><a href="../../02-专题/16-多维动态规划.html" target="_blank" rel="noopener noreferrer">← 多维动态规划专题</a> · <a href="../../../../index.html" target="_blank" rel="noopener noreferrer">总目录</a> · <a href="../../00-总览/03-复习清单.html" target="_blank" rel="noopener noreferrer">复习清单</a></p>
+<div aria-label="公共题目信息" class="meta-badges problem-meta-common"><span class="mb diff-中等"><span class="mb-k">难度</span><b>中等</b></span></div>
+<div aria-label="Java 及同源语言解题信息" class="meta-badges problem-meta legacy-problem-meta" data-hide-in-language="python"><span class="mb"><span class="mb-k">Java 主方法</span><b>滚动边长 DP</b></span><span class="mb"><span class="mb-k">时间</span><b>O(mn)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(n)</b></span></div>
+<div aria-label="Python 解题信息" class="meta-badges problem-meta" data-lang="python" data-lang-scope="true"><span class="mb"><span class="mb-k">Python 主方法</span><b>滚动边长 DP</b></span><span class="mb"><span class="mb-k">时间</span><b>O(mn)</b></span><span class="mb"><span class="mb-k">空间</span><b>O(n)</b></span></div>
+<h2 id="_1">题目与约束</h2>
+<p>在一个由 <code>'0'</code> 和 <code>'1'</code> 组成的二维矩阵内，找到只包含 <code>'1'</code> 的最大正方形，并返回其面积。</p>
+<p>示例 1：</p>
+<p><img alt="题面插图" decoding="async" loading="lazy" src="../../../../assets/leetcode/lc-e2ee8a1306.jpg"/></p>
+<p>输入：matrix = [["1","0","1","0","0"],["1","0","1","1","1"],["1","1","1","1","1"],["1","0","0","1","0"]]</p>
+<p>输出：4</p>
+<p>示例 2：</p>
+<p><img alt="题面插图" decoding="async" loading="lazy" src="../../../../assets/leetcode/lc-6c1bba24c5.jpg"/></p>
+<p>输入：matrix = [["0","1"],["1","0"]]</p>
+<p>输出：1</p>
+<p>示例 3：</p>
+<p>输入：matrix = [["0"]]</p>
+<p>输出：0</p>
+<p>提示：</p>
+<ul>
+<li>
+<p><code>m == matrix.length</code></p>
+</li>
+<li>
+<p><code>n == matrix[i].length</code></p>
+</li>
+<li>
+<p><code>1 &lt;= m, n &lt;= 300</code></p>
+</li>
+<li>
+<p><code>matrix[i][j]</code> 为 <code>'0'</code> 或 <code>'1'</code></p>
+</li>
+</ul>
+<p><a href="https://leetcode.cn/problems/maximal-square/" target="_blank" rel="noopener noreferrer">🔗 前往力扣原题验证 →</a></p>
+<p><a href="https://leetcode.cn/problems/maximal-square/?envType=study-plan-v2&amp;envId=top-100-liked" target="_blank" rel="noopener noreferrer">🔗 前往力扣原题验证 →</a></p>
+<section class="legacy-solution-panel java-solution-panel" data-hide-in-language="python" data-legacy-scope="true">
+<h2 id="java">Java 完整推导</h2>
+<h3 id="java_1">Java 核心不变量</h3>
+<blockquote>
+<p>当前位置为 1 时，向左上扩张的能力由左、上、左上三个相邻正方形中最小的边长决定。</p>
+</blockquote>
+<h2 id="_2">完整推导</h2>
+<h3 id="_3">思路推导</h3>
+<ol>
+<li>
+<p><strong>直觉与痛点</strong>：如果对每个 <code>'1'</code> 都向四周暴力扩展检查正方形，最坏是 O((mn)·min(m,n))，太慢。我们希望复用"已经算过的较小正方形"的信息。</p>
+</li>
+<li>
+<p><strong>状态定义</strong>：设 <code>dp[i][j]</code> 为以格子 <code>(i,j)</code> 作为右下角时，能构成的最大全 <code>'1'</code> 正方形边长。若 <code>matrix[i][j] == '0'</code>，显然 <code>dp[i][j] = 0</code>。</p>
+</li>
+<li>
+<p><strong>转移方程</strong>：若 <code>matrix[i][j] == '1'</code>，则
+   <code>dp[i][j] = min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]) + 1</code>。
+   含义很直观：一个边长 <code>s</code> 的正方形要求它的上方、左方、左上三个方向都能撑起 <code>s-1</code> 的正方形，三者取最小再 +1。</p>
+</li>
+</ol>
+<p>小例子：某格子上方能撑 2、左方能撑 3、左上方能撑 2，则当前最多撑 <code>min(2,3,2)+1 = 3</code>。</p>
+<ol start="4">
+<li><strong>答案</strong>：遍历过程中记录最大的 <code>dp</code> 值 <code>maxSide</code>，最终面积就是 <code>maxSide * maxSide</code>。</li>
+</ol>
+<div class="lang-section" data-lang="java" data-lang-scope="true"><h3 id="java-dp">Java 实现（滚动一维 DP）</h3>
+<div class="codehilite" data-lang="java"><pre><span></span><code><span class="kd">class</span> <span class="nc">Solution</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">maximalSquare</span><span class="p">(</span><span class="kt">char</span><span class="o">[][]</span><span class="w"> </span><span class="n">matrix</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">matrix</span><span class="p">.</span><span class="na">length</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">matrix</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">.</span><span class="na">length</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">int</span><span class="o">[]</span><span class="w"> </span><span class="n">dp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">int</span><span class="o">[</span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="o">]</span><span class="p">;</span><span class="w">   </span><span class="c1">// dp[j] 等价于 dp[i][j]</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">maxSide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">m</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">diagonal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">        </span><span class="c1">// 保存 dp[i-1][j-1]</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kt">int</span><span class="w"> </span><span class="n">up</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dp</span><span class="o">[</span><span class="n">j</span><span class="o">]</span><span class="p">;</span><span class="w">      </span><span class="c1">// 覆盖前的 dp[j] 就是 dp[i-1][j]</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">matrix</span><span class="o">[</span><span class="n">i</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="o">][</span><span class="n">j</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="o">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'1'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">dp</span><span class="o">[</span><span class="n">j</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="na">min</span><span class="p">(</span><span class="n">Math</span><span class="p">.</span><span class="na">min</span><span class="p">(</span><span class="n">up</span><span class="p">,</span><span class="w"> </span><span class="n">dp</span><span class="o">[</span><span class="n">j</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="o">]</span><span class="p">),</span><span class="w"> </span><span class="n">diagonal</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">                    </span><span class="n">maxSide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="na">max</span><span class="p">(</span><span class="n">maxSide</span><span class="p">,</span><span class="w"> </span><span class="n">dp</span><span class="o">[</span><span class="n">j</span><span class="o">]</span><span class="p">);</span>
+<span class="w">                </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">dp</span><span class="o">[</span><span class="n">j</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">       </span><span class="c1">// 该格为 '0'，不能作为正方形右下角</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">diagonal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">up</span><span class="p">;</span><span class="w">       </span><span class="c1">// 为下一列准备 dp[i-1][j-1]</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">maxSide</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">maxSide</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</div><h3 id="_4">复杂度</h3>
+<ul>
+<li>时间：O(m·n)，每个格子只做常数次比较。</li>
+<li>空间：O(n)，滚动一维数组；若不优化则为 O(m·n)。</li>
+</ul>
+<div class="aside aside-warn" id="_5"><span class="aside-title">易错点与扩展（面试高频考点）</span>
+<ol>
+<li><strong>返回的是面积不是边长</strong>：题目要面积，记得 <code>maxSide * maxSide</code>。</li>
+<li><strong>一维滚动时 <code>diagonal</code> 的更新时机</strong>：必须在用 <code>up</code> 覆盖 <code>dp[j]</code> 前把旧的 <code>dp[j]</code>（即 <code>dp[i-1][j]</code>）存进 <code>up</code>，循环末尾再把它赋给 <code>diagonal</code> 供下一列使用，顺序错了就会用到被污染的值。</li>
+<li><strong>字符是 <code>'0'/'1'</code> 不是数字</strong>：比较要用 <code>== '1'</code>，别写成 <code>== 1</code>。</li>
+<li><strong>初值</strong>：<code>dp</code> 多开一列（下标 0 处恒为 0）作为哨兵，避免处理边界。</li>
+<li><strong>扩展</strong>：本题求最大正方形；若改成"最大矩形"，则需要对每一行做柱状图 + 单调栈（LeetCode 85）。</li>
+</ol>
+</div></section>
+<section class="language-panel" data-lang="python" data-lang-scope="true">
+<h2 id="python">Python 完整推导</h2>
+<h3 id="_6">核心思路</h3>
+<p>当前位置为 1 时，向左上扩张的能力由左、上、左上三个相邻正方形中最小的边长决定。</p>
+<ol>
+<li>
+<p>在表格外补一圈 0。遇到字符 0，当前结尾的正方形边长直接归零。</p>
+</li>
+<li>
+<p>取三个邻居的最小值 k，它们的覆盖区域加当前格恰好能拼出边长 k+1 的正方形。更大正方形会要求三个邻居都更大。</p>
+</li>
+<li>
+<p>滚动更新时先取出旧的上方值。对两行 11，右下角读到三个 1，得到边长 2，最终返回 4。</p>
+</li>
+</ol>
+<h3 id="python_1">Python 实现</h3>
+<blockquote>
+<p>参考来源：本站企业高频题解</p>
+<p>按力扣 221 的输入约定讲解，练习时可在原题页提交。</p>
+</blockquote>
+<div class="codehilite" data-lang="python"><pre><span></span><code><span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
+    <span class="k">def</span> <span class="nf">maximalSquare</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">matrix</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="n">m</span><span class="p">,</span> <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">matrix</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">matrix</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">dp</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">n</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">max_side</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">m</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">diagonal</span> <span class="o">=</span> <span class="mi">0</span>            <span class="c1"># dp[i-1][j-1]</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+                <span class="n">up</span> <span class="o">=</span> <span class="n">dp</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>          <span class="c1"># 覆盖前即 dp[i-1][j]</span>
+                <span class="k">if</span> <span class="n">matrix</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">][</span><span class="n">j</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'1'</span><span class="p">:</span>
+                    <span class="n">dp</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">up</span><span class="p">,</span> <span class="n">dp</span><span class="p">[</span><span class="n">j</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="n">diagonal</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+                    <span class="n">max_side</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">max_side</span><span class="p">,</span> <span class="n">dp</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">dp</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+                <span class="n">diagonal</span> <span class="o">=</span> <span class="n">up</span>
+        <span class="k">return</span> <span class="n">max_side</span> <span class="o">*</span> <span class="n">max_side</span>
+</code></pre></div>
+<h3 id="_7">读懂实现</h3>
+<ul>
+<li><code>min(up, dp[j - 1], diagonal)</code>　上方是旧值，左边是本行新值。</li>
+<li><code>max(max_side, dp[j])</code>　跨行保留最大边长。</li>
+</ul>
+<h3 id="_8">边界与追问</h3>
+<ul>
+<li>每行第一列之前恢复 diagonal 为 0。</li>
+<li>题目要面积，边长最后再平方。</li>
+</ul>
+<h3 id="_9">复杂度</h3>
+<ul>
+<li>时间复杂度：<code>O(mn)</code>。</li>
+<li>空间复杂度：<code>O(n)</code>。</li>
+</ul>
+<p>每个位置执行常数次比较，只保留 n+1 个 DP 单元。</p>
+</section>
+<h2 id="_10">力扣原题</h2>
+<p><a href="https://leetcode.cn/problems/maximal-square/?envType=study-plan-v2&amp;envId=top-100-liked" target="_blank" rel="noopener noreferrer">🔗 前往力扣原题验证 →</a></p>
+<section aria-labelledby="interactive-demo-title" class="reader-visual">
+<h2 id="interactive-demo-title">交互演示</h2>
+<iframe class="reader-visual-frame" loading="lazy" scrolling="no" src="../../05-可视化/折半枚举与矩阵实验室.html?embed=1&amp;mode=0221" title="221. 最大正方形的交互演示"></iframe>
+</section>
+<div class="problem-nav">
+<a class="problem-nav-btn" href="../16-多维动态规划/0072-编辑距离.html" target="_blank" rel="noopener noreferrer">← 上一题</a>
+<a class="problem-nav-btn" href="../../../../index.html" target="_blank" rel="noopener noreferrer">🏠 回到 Hot 100 目录</a>
+<a class="problem-nav-btn primary" href="../17-技巧/0136-只出现一次的数字.html" target="_blank" rel="noopener noreferrer">下一题 →</a>
+</div>
+</article>
+</main><aside aria-label="本页目录" class="sol-rail sol-rail-right"><div class="sol-rail-title">本页目录</div><div class="toc">
+<ul>
+<li><a href="#_1">题目与约束</a></li>
+<li><a data-hide-in-language="python" href="#java">Java 完整推导</a><ul>
+<li><a data-hide-in-language="python" href="#java_1">Java 核心不变量</a></li>
+</ul>
+</li>
+<li><a data-hide-in-language="python" href="#_2">完整推导</a><ul>
+<li><a data-hide-in-language="python" href="#_3">思路推导</a></li>
+<li><a data-hide-in-language="python" data-lang="java" data-lang-scope="true" href="#java-dp">Java 实现（滚动一维 DP）</a></li>
+<li><a data-hide-in-language="python" href="#_4">复杂度</a></li>
+<li><a data-hide-in-language="python" href="#_5">易错点与扩展（面试高频考点）</a></li>
+</ul>
+</li>
+<li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_6">核心思路</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_7">读懂实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_8">边界与追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_9">复杂度</a></li>
+</ul>
+</li>
+<li><a href="#_10">力扣原题</a></li>
+</ul>
+</div>
+</aside>
+<footer class="site-footer">Interview Forge · 在线学习站</footer>
+</div>
+<script defer="" src="../../../../assets/site.js?v=20261212-mobile-layout"></script>
+<script data-interviewforge-ai="" defer="" src="../../../../assets/ai-page-context.js?v=4"></script>
+<script data-interviewforge-ai="" defer="" src="../../../../assets/ai-launcher.js?v=7"></script>
+<script>
+(function () {
+  "use strict";
+  var KEY = "forgeSelfTestMode";
+  // 自测模式下必须遮罩的分区：推导、代码、解析、模板、复杂度、易错点、延伸。
+  // 题面相关分区（题目描述、输入/输出描述、示例、说明、备注）必须保持可见，
+  // 否则自测时连题目都看不到；「核心不变量」会泄露思路，仍按解法内容遮罩。
+  var KEEP = {
+    "题目与约束": 1, "力扣原题": 1,
+    "题目描述": 1, "输入描述": 1, "输出描述": 1, "示例描述": 1, "样例": 1, "样例解释": 1,
+    "备注": 1, "说明": 1, "补充说明": 1
+  };
+  function isKeepTitle(title) {
+    if (KEEP[title]) return true;
+    // 兼容「示例一/示例 1」「输入描述s」等标题变体
+    return /^(示例|样例|输入描述|输出描述|题目描述|说明|备注|提示)/.test(title);
+  }
+  var toggle = document.getElementById("selftestToggle");
+  if (!toggle) return;
+
+  // 一次性 URL 开关：从「限时模拟」点进来时地址带 ?selftest=1，
+  // 只对本次打开生效——不写 localStorage，因此从书架/搜索等其它入口
+  // 进入的题解页不会被连带打开自测。
+  // 参数读取后立即从地址栏移除：刷新、前进后退、复制分享都不会重复触发，
+  // 即"进来自动自测，刷新回到普通模式"。
+  var sessionOn = false;
+  try {
+    var params = new URLSearchParams(window.location.search);
+    if (params.get("selftest") === "1") {
+      sessionOn = true;
+      params.delete("selftest");
+      var search = params.toString();
+      var next = window.location.pathname + (search ? "?" + search : "") + window.location.hash;
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", next);
+      }
+    }
+  } catch (error) { sessionOn = false; }
+
+  // 自测状态只活在「当前这一页」：
+  //   · 从考试链接带 ?selftest=1 进来 → sessionOn 开启（仅本次）
+  //   · 页面上手动点按钮 → manualOn 切换，刷新/离开即失效
+  // 不写 localStorage，避免「手动开过一次后，从书架/搜索进任何题解页都变自测」。
+  var manualOn = false;
+  try { localStorage.removeItem(KEY); } catch (error) {}  // 清理旧版本残留
+  function modeOn() {
+    return sessionOn || manualOn;
+  }
+  function writeMode(on) {
+    sessionOn = false;
+    manualOn = on;
+  }
+  function unwrapAll() {
+    var blocks = document.querySelectorAll("article.markdown-body .selftest-block");
+    Array.prototype.forEach.call(blocks, function (wrap) {
+      var content = wrap.querySelector(".selftest-content");
+      var parent = wrap.parentNode;
+      if (!parent) return;
+      if (content) { while (content.firstChild) parent.insertBefore(content.firstChild, wrap); }
+      parent.removeChild(wrap);
+    });
+  }
+  function collectSections() {
+    var article = document.querySelector("article.markdown-body");
+    if (!article) return [];
+    function hasClass(node, name) {
+      return node && node.nodeType === 1 &&
+        (" " + node.className + " ").indexOf(" " + name + " ") !== -1;
+    }
+    function isLanguageContainer(node) {
+      return hasClass(node, "language-panel") ||
+        hasClass(node, "lang-section") || hasClass(node, "legacy-solution-panel");
+    }
+    var out = [];
+    // 语言面板内部也有自己的 H2。只扫描 article.children 会把整个面板误归入
+    // 前面公共「题目与约束」区；这里同时扫描语言面板内的 H2，并让每段只遍历
+    // 同父级的后续兄弟节点。wrapper 留在 panel 内，因此 Java/Python/C++
+    // 面板显隐时，隐藏正文和揭示按钮会随容器一起切换。
+    Array.prototype.forEach.call(article.querySelectorAll("h2"), function (head) {
+      var parent = head.parentNode;
+      if (parent !== article && !isLanguageContainer(parent)) return;
+      var section = { title: head.textContent.trim(), head: head, nodes: [] };
+      var node = head.nextSibling;
+      while (node) {
+        if (node.nodeType === 1 && node.tagName === "H2") break;
+        if (node.nodeType === 1 && hasClass(node, "problem-nav")) break;
+        // 顶层的语言面板由它自己的 H2 分段处理，不能整块算进公共题面。
+        if (parent === article && node.nodeType === 1 && isLanguageContainer(node)) {
+          node = node.nextSibling;
+          continue;
+        }
+        section.nodes.push(node);
+        node = node.nextSibling;
+      }
+      out.push(section);
+    });
+    return out;
+  }
+  function maskElement(el, title) {
+    var wrap = document.createElement("div");
+    wrap.className = "selftest-block";
+    var content = document.createElement("div");
+    content.className = "selftest-content";
+    content.hidden = true;
+    var reveal = document.createElement("button");
+    reveal.type = "button";
+    reveal.className = "selftest-reveal";
+    reveal.textContent = "已隐藏 · " + title + " · 点击揭示";
+    reveal.addEventListener("click", function () {
+      content.hidden = false;
+      if (reveal.parentNode) reveal.parentNode.removeChild(reveal);
+    });
+    wrap.appendChild(reveal);
+    wrap.appendChild(content);
+    el.parentNode.insertBefore(wrap, el);
+    content.appendChild(el);
+  }
+  function apply() {
+    unwrapAll();
+    var on = modeOn();
+    toggle.setAttribute("aria-pressed", on ? "true" : "false");
+    toggle.textContent = on ? "退出自测" : "自测模式";
+    document.body.classList.toggle("selftest-active", on);
+    // 右侧目录列出的是各节标题（如「双指针收缩」「哈希表优化」），
+    // 本身就是解题思路提示，自测时必须隐藏；退出自测再恢复。
+    // 左侧「本专题题目」是题目列表，不含解法信息，保留不动。
+    var rails = document.querySelectorAll(".sol-rail-right, .otp-rail, .chapter-side");
+    Array.prototype.forEach.call(rails, function (rail) {
+      if (on) {
+        rail.setAttribute("data-selftest-hidden", "1");
+        rail.style.display = "none";
+      } else {
+        if (rail.getAttribute("data-selftest-hidden") === "1") {
+          rail.style.display = "";
+          rail.removeAttribute("data-selftest-hidden");
+        }
+      }
+    });
+    if (!on) return;
+    collectSections().forEach(function (section, index) {
+      // 第一段兜底保留（题面），其余按白名单；打印/复制场景不受影响
+      if (index === 0 || isKeepTitle(section.title) || !section.nodes.length) return;
+      var wrap = document.createElement("div");
+      wrap.className = "selftest-block";
+      var content = document.createElement("div");
+      content.className = "selftest-content";
+      content.hidden = true;
+      var reveal = document.createElement("button");
+      reveal.type = "button";
+      reveal.className = "selftest-reveal";
+      reveal.textContent = "已隐藏 · " + section.title + " · 点击揭示";
+      reveal.addEventListener("click", function () {
+        content.hidden = false;
+        if (reveal.parentNode) reveal.parentNode.removeChild(reveal);
+      });
+      wrap.appendChild(reveal);
+      wrap.appendChild(content);
+      section.head.parentNode.insertBefore(wrap, section.head.nextSibling);
+      section.nodes.forEach(function (node) { content.appendChild(node); });
+    });
+    // 交互演示按 h2 分区收集不到（h2 嵌在 section 内），单独遮罩——
+    // 演示会逐步动画出答案，自测时应与推导一同隐藏
+    Array.prototype.forEach.call(
+      document.querySelectorAll("article.markdown-body > section.reader-visual"),
+      function (section) { maskElement(section, "交互演示"); }
+    );
+  }
+  toggle.addEventListener("click", function () {
+    writeMode(!modeOn());
+    apply();
+  });
+  // ←/→ 切换上一题/下一题；输入控件聚焦或按了修饰键时不劫持
+  document.addEventListener("keydown", function (event) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    var target = event.target;
+    if (target && (target.isContentEditable || (target.closest && target.closest("input, textarea, select, button, a, [contenteditable='true']")))) return;
+    var wanted = event.key === "ArrowLeft" ? "\u4e0a\u4e00" : "\u4e0b\u4e00";
+    var buttons = document.querySelectorAll(".problem-nav-btn");
+    for (var i = 0; i < buttons.length; i++) {
+      if (buttons[i].textContent.indexOf(wanted) !== -1) {
+        event.preventDefault();
+        buttons[i].click();
+        return;
+      }
+    }
+  });
+  apply();
+})();
+</script>
+<script defer="" src="../../../../assets/solution-progress.js?v=20261118-reader-progress"></script>
+<script defer="" src="../../../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../../../assets/term-tooltip.js?v=20261112-guest-python"></script>
+<script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
+</body>
+</html>

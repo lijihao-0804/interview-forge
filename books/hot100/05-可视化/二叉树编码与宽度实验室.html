@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<script id="hot100-embed-bootstrap">
+(() => {
+  const params = new URLSearchParams(location.search);
+  if (params.get('embed') !== '1') return;
+  document.documentElement.classList.add('hot100-embedded');
+  if (params.has('panel')) document.documentElement.classList.add('hot100-single-panel');
+})();
+</script>
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="hot100-visual-theme">
+/* ===== 演示页统一主题层（demo-kit 同源令牌，元素级归一化，不改各页逻辑） ===== */
+:root{--dk-bg:#f4f6fb;--dk-panel:#ffffff;--dk-soft:#f6f7fb;--dk-text:#1b2434;--dk-muted:#68758c;
+--dk-line:#dfe4ee;--dk-brand:#5654d4;--dk-brand-strong:#4543bd;--dk-brand-soft:#eeedff;
+--dk-ok:#157a52;--dk-warn:#a85b00;--dk-err:#b3372f;--dk-radius:14px;
+--font-sans:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+--font-mono:"JetBrains Mono","Cascadia Code",Consolas,"Microsoft YaHei",monospace}
+@media(prefers-color-scheme:dark){:root{--dk-bg:#0f131b;--dk-panel:#181e29;--dk-soft:#141a24;--dk-text:#eaf0fa;
+--dk-muted:#9aa6ba;--dk-line:#313b4c;--dk-brand:#b1afff;--dk-brand-strong:#c4c2ff;--dk-brand-soft:#292955;
+--dk-ok:#79d8a8;--dk-warn:#ffc174;--dk-err:#ff969d}
+html[data-theme="light"]{--dk-bg:#f4f6fb;--dk-panel:#ffffff;--dk-soft:#f6f7fb;--dk-text:#1b2434;--dk-muted:#68758c;
+--dk-line:#dfe4ee;--dk-brand:#5654d4;--dk-brand-strong:#4543bd;--dk-brand-soft:#eeedff;
+--dk-ok:#157a52;--dk-warn:#a85b00;--dk-err:#b3372f}}
+html[data-theme="dark"]{--dk-bg:#0f131b;--dk-panel:#181e29;--dk-soft:#141a24;--dk-text:#eaf0fa;
+--dk-muted:#9aa6ba;--dk-line:#313b4c;--dk-brand:#b1afff;--dk-brand-strong:#c4c2ff;--dk-brand-soft:#292955;
+--dk-ok:#79d8a8;--dk-warn:#ffc174;--dk-err:#ff969d}
+@font-face{font-family:"Inter";src:url("../../../assets/fonts/Inter-Variable.woff2") format("woff2");
+font-weight:100 900;font-style:normal;font-display:swap;
+unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"JetBrains Mono";src:url("../../../assets/fonts/JetBrainsMono-Variable.woff2") format("woff2");
+font-weight:100 800;font-style:normal;font-display:swap;
+unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+body{font-family:var(--font-sans)!important;background:var(--dk-bg)!important;color:var(--dk-text)!important}
+button,input,select,textarea{font-family:var(--font-sans)!important;border-radius:9px!important}
+button{border:1px solid var(--dk-line)!important;background:var(--dk-panel)!important;color:var(--dk-text)!important;
+cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+button:hover{border-color:var(--dk-brand)!important;color:var(--dk-brand)!important}
+select,input[type=text],input[type=number]{border:1px solid var(--dk-line)!important;
+background:var(--dk-panel)!important;color:var(--dk-text)!important;padding:5px 9px}
+table{border-collapse:collapse}
+th{background:var(--dk-soft)}
+th,td{border-color:var(--dk-line)}
+h1,h2,h3{letter-spacing:-.01em}
+a{color:var(--dk-brand)}
+code,pre{font-family:var(--font-mono)!important}
+</style>
+
+<meta charset="utf-8">
+<title>二叉树编码与宽度实验室 · Hot 100</title>
+<script src="assets/demo-kit.js"></script>
+<style>
+#pick {padding:12px 16px 0;background:var(--dk-bg)}
+#pick select {max-width:100%}
+#app .dk-stage {padding:10px}
+.tree-frame {text-align:center;font-size:13px;line-height:1.6}
+.tree-frame svg {display:block;width:100%;max-width:390px;margin:auto;font-weight:700}
+.tree-frame strong {color:var(--dk-brand-strong);font-size:15px}
+.tree-strip {display:flex;justify-content:center;gap:2px;margin:4px auto;max-width:380px}
+.tree-strip span {flex:1;min-width:0;border:1px solid var(--dk-line);border-radius:5px;color:var(--dk-muted);background:var(--dk-soft);font-weight:700}
+.tree-strip .used {color:var(--dk-ok)}
+.tree-strip .active {color:var(--dk-panel);background:var(--dk-brand)}
+.tree-strip .gap {border-style:dashed}
+</style>
+<script id="hot100-theme-sync">
+(() => {
+  const root = document.documentElement;
+  const apply = (v) => {
+    if (v === "light" || v === "dark") root.setAttribute("data-theme", v);
+    else root.removeAttribute("data-theme");
+  };
+  try { apply(localStorage.getItem("forge-theme")); } catch (e) { }
+  window.addEventListener("storage", (e) => {
+    if (!e || e.key === null || e.key === "forge-theme") {
+      let v = null;
+      try { v = localStorage.getItem("forge-theme"); } catch (err) { }
+      apply(v);
+    }
+  });
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "forge-theme") apply(e.data.theme);
+  });
+})();
+</script><script id="hot100-language-sync">
+(() => {
+  const root = document.documentElement;
+  const supported = new Set(["java", "python", "cpp", "go", "c"]);
+  const params = new URLSearchParams(location.search);
+  let current = "java";
+  let ready = false;
+
+  function readStored() {
+    try {
+      const value = localStorage.getItem("forge-lang");
+      return supported.has(value) ? value : "java";
+    } catch (e) { return "java"; }
+  }
+  function neutralTitle(text) {
+    return String(text || "")
+      .replace(/（\s*Java\s*）/gi, "")
+      .replace(/\(\s*Java\s*\)/gi, "")
+      .replace(/\s*[-·|—]\s*Java(?:\s*版)?\s*$/i, "")
+      .replace(/Java\s*(?:专属)?(?:代码|实现|版)/gi, "语言无关演示")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+  function syncTitles() {
+    if (!ready) return;
+    const nodes = [document.querySelector("title"), ...document.querySelectorAll(".hot100-topnav strong, body h1")];
+    nodes.forEach((node) => {
+      if (!node) return;
+      if (!node.dataset.hot100OriginalText) node.dataset.hot100OriginalText = node.textContent;
+      node.textContent = current === "java"
+        ? node.dataset.hot100OriginalText
+        : neutralTitle(node.dataset.hot100OriginalText);
+    });
+  }
+  function syncNote() {
+    if (!ready) return;
+    const codeNodes = document.querySelectorAll(
+      ".code-section, .status > .code, [data-language=\"java\"], [data-lang=\"java\"], .language-java, .java-code"
+    );
+    let note = document.getElementById("hot100-language-note");
+    if (!note && codeNodes.length) {
+      note = document.createElement("p");
+      note.id = "hot100-language-note";
+      note.className = "hot100-language-note";
+      note.setAttribute("role", "note");
+      note.textContent = "当前语言模式隐藏 Java 专属代码；下方动画、控制与状态变化为语言无关演示。完整实现请回到题解的对应语言面板。";
+      const main = document.querySelector("main, .container, .shell") || document.body;
+      main.insertBefore(note, main.firstChild);
+    }
+    if (note) note.hidden = current === "java";
+  }
+  function apply(lang) {
+    const value = supported.has(lang) ? lang : "java";
+    current = value;
+    root.dataset.codeLanguage = value;
+    syncTitles();
+    syncNote();
+    document.dispatchEvent(new CustomEvent("forge-lang-change", { detail: { lang: value } }));
+    requestAnimationFrame(() => window.__hot100ScheduleEmbeddedMeasure?.("language-change"));
+  }
+
+  const initial = params.get("lang");
+  current = supported.has(initial) ? initial : readStored();
+  root.dataset.codeLanguage = current;
+  ready = document.readyState !== "loading";
+  const boot = () => { ready = true; apply(params.get("lang") || readStored()); };
+  if (ready) boot();
+  else document.addEventListener("DOMContentLoaded", boot, { once: true });
+  window.addEventListener("storage", (event) => {
+    if (!event || event.key === null || event.key === "forge-lang") apply(readStored());
+  });
+  window.addEventListener("message", (event) => {
+    if (event.data && event.data.type === "forge-lang" && event.data.lang) apply(event.data.lang);
+  });
+  window.addEventListener("hot100:demo-rebuilt", () => { syncTitles(); syncNote(); });
+})();
+</script>
+<style id="hot100-polish">
+:root {
+  color-scheme: light dark;
+  --hot-bg: #f4f6fb;
+  --hot-surface: #ffffff;
+  --hot-surface-soft: #f8f9fd;
+  --hot-text: #182235;
+  --hot-muted: #66748a;
+  --hot-line: #dfe4ee;
+  --hot-brand: #5654d4;
+  --hot-brand-soft: #eeedff;
+  --hot-on-brand: #ffffff;
+  --hot-hero-start: #314fc7;
+  --hot-hero-end: #5546ca;
+  --hot-hero-text: #ffffff;
+  --hot-hero-muted: #e7ebff;
+  --hot-success: #167a52;
+  --hot-success-soft: #def7e9;
+  --hot-warning: #934b00;
+  --hot-warning-soft: #fff0d8;
+  --hot-danger: #b52b3a;
+  --hot-danger-soft: #ffe5e9;
+  --hot-canvas-bg: #f8fafc;
+  --hot-canvas-line: #c9d2df;
+  --hot-shadow: 0 12px 34px rgba(33,45,73,.075);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hot-bg: #0f131b;
+    --hot-surface: #181e29;
+    --hot-surface-soft: #141a24;
+    --hot-text: #eaf0fa;
+    --hot-muted: #a3afc2;
+    --hot-line: #313b4c;
+    --hot-brand: #b1afff;
+    --hot-brand-soft: #292955;
+    --hot-on-brand: #111521;
+    --hot-hero-start: #263677;
+    --hot-hero-end: #39256f;
+    --hot-hero-text: #f8f9ff;
+    --hot-hero-muted: #dfe4ff;
+    --hot-success: #79d8a8;
+    --hot-success-soft: #183c2d;
+    --hot-warning: #ffc174;
+    --hot-warning-soft: #47311b;
+    --hot-danger: #ff9ba6;
+    --hot-danger-soft: #47242b;
+    /* 旧 Canvas 内部仍使用深色文字，因此绘图区保持柔和浅底以确保可读。 */
+    --hot-canvas-bg: #edf2f7;
+    --hot-canvas-line: #bac5d2;
+    --hot-shadow: 0 16px 42px rgba(0,0,0,.22);
+  }
+}
+* { box-sizing: border-box; }
+html { min-width: 0; background: var(--hot-bg) !important; }
+body {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 0 34px !important;
+  color: var(--hot-text) !important;
+  background: radial-gradient(circle at 12% 0%, color-mix(in srgb,var(--hot-brand) 9%,transparent), transparent 34rem), var(--hot-bg) !important;
+}
+:focus-visible { outline: 3px solid color-mix(in srgb,var(--hot-brand) 48%,transparent) !important; outline-offset: 3px; }
+.hot100-topnav {
+  width: min(100% - 24px, 1400px);
+  margin: 12px auto 16px;
+  padding: 10px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--hot-muted);
+  background: color-mix(in srgb,var(--hot-surface) 94%,transparent);
+  border: 1px solid var(--hot-line);
+  border-radius: 13px;
+  box-shadow: var(--hot-shadow);
+  font: 14px/1.45 system-ui, "Microsoft YaHei", sans-serif;
+}
+.hot100-topnav .hot100-links { display: flex; gap: 7px; flex-wrap: wrap; }
+.hot100-topnav a { padding: 6px 9px; color: var(--hot-brand); background: var(--hot-brand-soft); border-radius: 7px; text-decoration: none; }
+.hot100-topnav a:hover { filter: brightness(.97); }
+.hot100-topnav strong { min-width: 0; color: var(--hot-text); overflow-wrap: anywhere; }
+body > .container, body > .shell, body > main, body > .wrap {
+  width: min(100% - 24px, 1400px) !important;
+  max-width: 1400px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-bottom: 44px;
+}
+body > h1, body > h2, body > h3, body > .info, body > .desc, body > .btn-group {
+  width: min(100% - 24px, 1400px);
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+canvas, svg, img { max-width: 100% !important; }
+button, input, select, textarea { max-width: 100%; }
+body h1 {
+  margin-top: 0;
+  color: var(--hot-text) !important;
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+body h2 { color: var(--hot-text); line-height: 1.3; }
+body h3 { color: var(--hot-text); line-height: 1.4; }
+button, input, select, textarea { font: inherit; }
+button {
+  min-height: 36px;
+  padding: 8px 12px;
+  color: var(--hot-text);
+  background: var(--hot-surface);
+  border: 1px solid var(--hot-line) !important;
+  border-radius: 9px !important;
+  box-shadow: 0 2px 8px rgba(33,45,73,.04);
+  transition: transform .16s ease, border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+}
+button:hover:not(:disabled) {
+  border-color: color-mix(in srgb,var(--hot-brand) 42%,var(--hot-line)) !important;
+  background: color-mix(in srgb,var(--hot-brand-soft) 58%,var(--hot-surface));
+  box-shadow: 0 5px 14px rgba(33,45,73,.08);
+  transform: translateY(-1px);
+}
+button:active:not(:disabled) { transform: translateY(0); }
+button:disabled { opacity: .52; cursor: not-allowed; box-shadow: none; }
+button.primary, button.btn-primary, button.btn-apply, .primary, .btn-primary, .btn-apply {
+  color: var(--hot-on-brand) !important;
+  background: var(--hot-brand) !important;
+  border-color: var(--hot-brand) !important;
+}
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea {
+  min-height: 36px;
+  padding: 7px 10px !important;
+  color: var(--hot-text) !important;
+  background: var(--hot-surface) !important;
+  border: 1px solid var(--hot-line) !important;
+  border-radius: 8px !important;
+}
+input[type="range"] { accent-color: var(--hot-brand); }
+.controls, .toolbar, .input-row, .preset-row, .sort-tabs, .ds-tabs, .op-bar, .btn-group, .legend { flex-wrap: wrap !important; }
+.controls, .toolbar, .input-row, .preset-row, .op-bar, .btn-group { gap: 9px !important; }
+/* 原生实验室也统一成“舞台/状态说明 → 控制条”。历史页面的 toolbar
+   有些写在 panel 之前，这里用稳定的视觉顺序兜底；新页面应直接按该顺序写 DOM。 */
+body > main.shell { display: flex; flex-direction: column; }
+body > main.shell > .panel,
+body > main.shell > .layout { order: 20; }
+body > main.shell > .toolbar {
+  order: 30;
+  width: 100%;
+  margin: 14px 0 0 !important;
+  padding: 12px 0 0 !important;
+  border-top: 1px solid var(--hot-line);
+  justify-content: flex-start;
+}
+.sort-tabs, .ds-tabs {
+  display: flex;
+  gap: 7px !important;
+  margin-block: 18px !important;
+  padding: 4px !important;
+  background: color-mix(in srgb,var(--hot-surface) 84%,transparent) !important;
+  border: 1px solid var(--hot-line) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 6px 20px rgba(33,45,73,.045);
+}
+.sort-tab, .ds-tab, .code-tab, .preset-btn {
+  padding: 8px 11px !important;
+  color: var(--hot-muted) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  cursor: pointer;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+.sort-tab:hover, .ds-tab:hover, .code-tab:hover, .preset-btn:hover {
+  color: var(--hot-brand) !important;
+  background: var(--hot-brand-soft) !important;
+}
+.sort-tab.active, .ds-tab.active, .code-tab.active, .preset-btn.active {
+  color: var(--hot-brand) !important;
+  background: var(--hot-brand-soft) !important;
+  border-color: color-mix(in srgb,var(--hot-brand) 28%,var(--hot-line)) !important;
+  box-shadow: 0 3px 10px rgba(33,45,73,.065);
+}
+.container, .shell, main, .wrap, .content, .layout, .code-section, .vis-section, .content > *, .layout > *, .wrap > * { min-width: 0 !important; }
+.vis-canvas-wrap, .panel, .box, .table-responsive, .code-scroll, .notes-section { max-width: 100%; }
+.table-responsive, .code-scroll, .notes-section { overflow: auto; }
+.panel { overflow: hidden !important; }
+.box { overflow: visible; }
+.panel, .box {
+  color: var(--hot-text);
+  background-color: var(--hot-surface) !important;
+  border: 1px solid var(--hot-line) !important;
+  border-radius: 15px !important;
+  box-shadow: var(--hot-shadow) !important;
+}
+.code-section { border-color: var(--hot-line) !important; }
+.vis-section { background-color: var(--hot-surface-soft) !important; }
+.vis-msg, .target-info, .algo-desc, .desc, .status, .log {
+  color: var(--hot-text) !important;
+  border-color: var(--hot-line) !important;
+}
+.vis-msg, .target-info, .algo-desc, .desc {
+  background: color-mix(in srgb,var(--hot-brand-soft) 48%,var(--hot-surface)) !important;
+}
+.legend {
+  color: var(--hot-muted) !important;
+  background: var(--hot-surface) !important;
+  border-color: var(--hot-line) !important;
+}
+.step-info, .size-info, .sub, .muted { color: var(--hot-muted) !important; }
+/* 题头必须使用独立的前景/背景色对；不能继承正文的灰色文字。 */
+.panel-header {
+  color: var(--hot-hero-text) !important;
+  background: linear-gradient(135deg,var(--hot-hero-start),var(--hot-hero-end)) !important;
+}
+.panel-header h1, .panel-header h2, .panel-header h3 {
+  color: inherit !important;
+}
+.panel-header .sub, .panel-header p, .panel-header .info {
+  max-width: 88ch;
+  color: var(--hot-hero-muted) !important;
+  opacity: 1 !important;
+  line-height: 1.65;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+/* 复杂度徽标中的色点不是第二层徽标，避免白块套白块。 */
+.complexity .badge-time, .complexity .badge-space {
+  display: inline !important;
+  margin-right: 6px;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+/* 动画安全区：标签、指针和高亮不再贴边或被相邻区域裁掉。 */
+.lane { min-height: 220px !important; padding: 36px 6px !important; row-gap: 52px !important; overflow: visible !important; }
+.lane .label.top { bottom: 66px !important; }
+.lane .label.bottom { top: 66px !important; }
+.bars { height: 300px !important; padding-top: 38px !important; padding-bottom: 34px !important; overflow: visible !important; }
+.bars .col { min-width: 0; }
+.bars .idx, .bars .answer { z-index: 2; }
+.hot100-bar-stage {
+  min-height: 300px !important;
+  padding: 32px 12px 32px !important;
+  overflow-x: auto !important;
+  overflow-y: clip !important;
+  scroll-padding-inline: 12px;
+}
+.hot100-bar-stage .bar-wrapper { z-index: 2; }
+.hot100-bar-stage .water-rect { z-index: 1; }
+.hot100-native-canvas {
+  min-height: clamp(400px, 48vh, 540px) !important;
+  padding: 0 !important;
+  overflow: clip !important;
+  isolation: isolate;
+  background: var(--hot-canvas-bg) !important;
+  border: 1px solid var(--hot-canvas-line);
+}
+.hot100-native-canvas > canvas { display: block; max-width: 100% !important; }
+/* 高亮使用边框/阴影，不再放大后覆盖相邻格子。 */
+.curr, .board-cell.current, .val-box.current, .val-box.found, .set-num.checking { transform: none !important; }
+.curr, .board-cell.current { box-shadow: inset 0 0 0 2px color-mix(in srgb,var(--hot-brand) 58%,transparent) !important; }
+.bar-label, .idx { color: var(--hot-muted) !important; }
+pre { max-width: 100%; overflow: auto !important; }
+table { max-width: 100%; }
+
+@media (prefers-color-scheme: dark) {
+  body > .container > h1, body > .shell > h1, body > main > h1, body > h1, body > h2 { color: var(--hot-text) !important; }
+  .panel, .box, .code-section, .vis-section, .notes-section, .input-section, .top-tags,
+  .controls, .complexity, .complexity-bar, .code-header, .code-tab, .legend, .algo-desc,
+  .op-bar, .map-container, .formula-box, .desc, .false, .token, .status, .log {
+    color: var(--hot-text) !important;
+    background-color: var(--hot-surface) !important;
+    border-color: var(--hot-line) !important;
+  }
+  .vis-canvas-wrap, .table-responsive { background-color: var(--hot-surface-soft) !important; }
+  .sub, .muted, .info, .row-label, .step-info, .size-info { color: var(--hot-muted) !important; }
+  input, select, textarea { color: var(--hot-text) !important; background: var(--hot-surface) !important; border-color: var(--hot-line) !important; }
+  button:not(.primary):not(.btn-primary):not(.active) { color: var(--hot-text); background-color: var(--hot-surface); border-color: var(--hot-line); }
+}
+/* 状态配色：前景与底色成对定义，避免只改背景造成文字消失。 */
+.code-line.highlight-line {
+  color: var(--hot-text) !important;
+  background: var(--hot-warning-soft) !important;
+  box-shadow: inset 3px 0 var(--hot-warning);
+}
+.code-line.highlight-line .lineno { color: var(--hot-warning) !important; }
+.code .active {
+  display: inline-block;
+  margin-inline: -4px;
+  padding-inline: 4px;
+  color: var(--hot-warning) !important;
+  background: var(--hot-warning-soft) !important;
+  border-radius: 4px;
+}
+.token, .pair, .node, .dp-cell, .cell:not(.wall) {
+  color: var(--hot-text);
+  background-color: var(--hot-surface-soft);
+  border-color: color-mix(in srgb,var(--hot-text) 17%,var(--hot-line)) !important;
+}
+.header { color: var(--hot-muted) !important; background: transparent !important; border-color: transparent !important; }
+.filled, .cell.in, .frontier {
+  color: var(--hot-text) !important;
+  background: var(--hot-brand-soft) !important;
+  border-color: color-mix(in srgb,var(--hot-brand) 58%,var(--hot-line)) !important;
+}
+.true, .map-pair.found, .op-badge.found, .board-cell.matched, .queen-cell.safe, .cell.visited, .source {
+  color: var(--hot-success) !important;
+  background: var(--hot-success-soft) !important;
+  border-color: color-mix(in srgb,var(--hot-success) 66%,var(--hot-line)) !important;
+}
+.false {
+  color: var(--hot-muted) !important;
+  background: var(--hot-surface-soft) !important;
+  border-color: var(--hot-line) !important;
+}
+.curr, .board-cell.current, .val-tag.active, .str-token.current, .set-num.checking, .cell.current, .col.current .bar {
+  color: var(--hot-warning) !important;
+  background: var(--hot-warning-soft) !important;
+  border-color: var(--hot-warning) !important;
+  outline-color: color-mix(in srgb,var(--hot-warning) 56%,transparent) !important;
+}
+.val-box.current {
+  color: var(--hot-on-brand) !important;
+  background: var(--hot-warning) !important;
+  border-color: color-mix(in srgb,var(--hot-warning) 78%,#000) !important;
+}
+.val-box.found {
+  color: var(--hot-on-brand) !important;
+  background: var(--hot-success) !important;
+  border-color: color-mix(in srgb,var(--hot-success) 78%,#000) !important;
+}
+.board-cell.visited, .queen-cell.conflict, .set-num.active-check {
+  color: var(--hot-danger) !important;
+  background: var(--hot-danger-soft) !important;
+  border-color: color-mix(in srgb,var(--hot-danger) 68%,var(--hot-line)) !important;
+}
+.wall { color: #fff !important; background: #465066 !important; border-color: #465066 !important; }
+.saved { outline-color: var(--hot-warning) !important; background: var(--hot-warning-soft) !important; }
+.hot100-native-canvas { background: var(--hot-canvas-bg) !important; }
+/* 题解页内嵌模式：只保留交互状态、必要图例和控制器。 */
+html.hot100-embedded { background: transparent !important; }
+html.hot100-embedded body {
+  padding: 12px !important;
+  overflow-x: hidden !important;
+  background: transparent !important;
+  font-size: 15px;
+}
+html.hot100-embedded .hot100-topnav,
+html.hot100-embedded body > h1,
+html.hot100-embedded body > h2,
+html.hot100-embedded body > .info,
+html.hot100-embedded .container > h1,
+html.hot100-embedded .shell > a:first-child,
+html.hot100-embedded .shell > h1,
+html.hot100-embedded .shell > h1 + .muted,
+html.hot100-embedded .shell > h1 + div:not(.toolbar),
+html.hot100-embedded .panel-header,
+html.hot100-embedded .top-tags,
+html.hot100-embedded .notes-section,
+html.hot100-embedded .input-section,
+html.hot100-embedded .complexity,
+html.hot100-embedded .complexity-bar,
+html.hot100-embedded .code-section,
+html.hot100-embedded .algo-desc,
+html.hot100-embedded .status > .code {
+  display: none !important;
+}
+html.hot100-single-panel .container > .sort-tabs,
+html.hot100-single-panel .container > .ds-tabs {
+  display: none !important;
+}
+/* Java 专属代码只属于 Java 语言视图；非 Java 题解模式保留通用动画并给出说明。 */
+html:not([data-code-language="java"]) .code-section,
+html:not([data-code-language="java"]) .status > .code,
+html:not([data-code-language="java"]) [data-language="java"],
+html:not([data-code-language="java"]) [data-lang="java"].language-panel,
+html:not([data-code-language="java"]) .language-java,
+html:not([data-code-language="java"]) .java-code {
+  display: none !important;
+}
+.hot100-language-note {
+  width: min(100% - 24px, 1400px);
+  margin: 10px auto 12px;
+  padding: 9px 12px;
+  color: var(--hot-muted);
+  background: var(--hot-surface-soft);
+  border: 1px solid var(--hot-line);
+  border-left: 3px solid var(--hot-brand);
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+html.hot100-embedded .hot100-language-note {
+  width: 100%;
+  margin: 0 0 10px;
+}
+.hot100-trace-switch {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 40px;
+  margin-bottom: 8px;
+  padding: 4px 10px;
+  color: var(--hot-brand);
+  background: var(--hot-brand-soft);
+  border-radius: 8px;
+}
+html.hot100-embedded body > .container,
+html.hot100-embedded body > .shell,
+html.hot100-embedded body > main,
+html.hot100-embedded body > .wrap {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.hot100-embedded .content { min-height: 0 !important; }
+html.hot100-embedded .vis-section { width: 100% !important; flex: 1 1 100% !important; }
+html.hot100-embedded .panel {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html.hot100-embedded .sort-tabs,
+html.hot100-embedded .ds-tabs { margin-top: 0 !important; }
+@media (max-width: 760px) {
+  .hot100-topnav { width: min(100% - 16px, 1400px); margin-top: 8px; padding: 9px 10px; align-items: flex-start; }
+  .hot100-topnav .hot100-links { width: 100%; }
+  body > .container, body > .shell, body > main, body > .wrap { width: min(100% - 12px, 1400px) !important; padding-left: 4px !important; padding-right: 4px !important; }
+  body > h1, body > h2, body > h3, body > .info, body > .desc, body > .btn-group { width: min(100% - 20px, 1400px); }
+  .content, .layout, .wrap { flex-direction: column !important; grid-template-columns: minmax(0,1fr) !important; }
+  .box, .panel { width: 100% !important; min-width: 0 !important; }
+  .code-section { width: 100% !important; border-right: 0 !important; }
+  .vis-canvas-wrap:not(.hot100-native-canvas):not(.hot100-bar-stage) { padding-left: 10px !important; padding-right: 10px !important; }
+  .hot100-native-canvas { min-height: 360px !important; }
+  .hot100-bar-stage { min-height: 280px !important; padding: 30px 10px 30px !important; }
+  .bar { min-width: 4px !important; }
+  .code-line, pre, pre code { white-space: pre !important; }
+  .step-info { width: 100%; margin-left: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<script src="../../../assets/navigation-policy.js?v=2" defer></script>
+</head>
+<body>
+<nav class="hot100-topnav" data-hot100-nav aria-label="学习导航"><strong>二叉树编码与宽度实验室 · Hot 100</strong><span class="hot100-links"><a href="../../../index.html" target="_blank" rel="noopener noreferrer">学习面板</a><a href="index.html" target="_blank" rel="noopener noreferrer">可视化中心</a></span></nav>
+<div id="pick"><select class="dk-select" aria-label="切换题目"></select></div>
+<div id="app"></div>
+<script>
+(() => {
+  // 下标只定位画面中的槽位，根为 1。宽度算法另行维护相对编号。
+  function render(v, stage) {
+    const x = i => {
+      const first = 2 ** Math.floor(Math.log2(i));
+      return (i - first + .5) * 320 / first;
+    };
+    const y = i => 21 + Math.floor(Math.log2(i)) * 62;
+    const ids = Object.keys(v.tree).map(Number);
+    const edges = [], nodes = [];
+    for (const i of ids) {
+      const current = v.focus.includes(i);
+      const label = v.labels[i];
+      const empty = v.tree[i] === "#";
+      const color = label === "−1" ? "err" : current ? "brand" :
+        label != null || v.done?.includes(i) ? "ok" : "muted";
+      const ink = 'var(--dk-' + color + ')';
+      if (i > 1) {
+        const p = Math.floor(i / 2);
+        edges.push(`<line x1="${x(p)}" y1="${y(p)}" x2="${x(i)}" y2="${y(i)}"
+          stroke="${current ? ink : 'var(--dk-line)'}" stroke-width="2"/>`);
+      }
+      nodes.push(`<g transform="translate(${x(i)} ${y(i)})">
+        <circle r="${empty ? 12 : 16}" fill="${current ? ink : 'var(--dk-panel)'}"
+          stroke="${ink}" stroke-width="2" stroke-dasharray="${empty ? '3 2' : 'none'}"/>
+        <text y="5" font-size="15" fill="${current ? 'var(--dk-panel)' : ink}">${v.tree[i]}</text>
+        ${label == null ? '' : `<rect x="-18" y="18" width="36" height="17" rx="5" fill="var(--dk-soft)"/>
+        <text y="31" font-size="13" fill="${ink}">${label}</text>`}
+      </g>`);
+    }
+    const strip = v.cells?.map((s,i) =>
+      `<span class="${i === v.cursor ? 'active' : s === '·' ? 'gap' : i < v.cursor ? 'used' : ''}">${s}</span>`
+    ).join('');
+    stage.innerHTML = `<div class="tree-frame"><strong>${v.head}</strong>
+      <svg viewBox="0 0 320 245" text-anchor="middle" role="img" aria-label="${v.head}">
+      ${edges.join('')}${nodes.join('')}</svg>
+      ${strip ? '<div class="tree-strip">'+strip+'</div>' : ''}
+      <div>${v.note}</div></div>`;
+  }
+
+  function balance(ctx, sample) {
+    const tree = sample.value, labels = {};
+    function show(i, head, desc) {
+      ctx.step(desc, {tree, labels:{...labels}, focus:[i], head,
+        note:"节点下方为返回值　h 表示高度，−1 表示失衡"});
+    }
+    function height(i) {
+      if (!(i in tree)) return 0;
+      const n = tree[i];
+      show(i, '进入节点 '+n, '先求左子树高度，再求右子树高度。空树高度为 0。');
+      const l = height(2*i);
+      const r = l === -1 ? null : height(2*i+1);
+      if (l === -1 || r === -1) {
+        labels[i] = '−1';
+        show(i, n+' 收到 −1', (l === -1 ? '左子树已失衡，跳过右子树' : '右子树已失衡')+'，直接向上返回 −1。');
+        return -1;
+      }
+      const diff = Math.abs(l-r);
+      const h = diff > 1 ? -1 : 1+Math.max(l,r);
+      labels[i] = h === -1 ? '−1' : 'h='+h;
+      show(i, `节点 ${n}　|${l} − ${r}| = ${diff}`, h === -1 ?
+        '高度差超过 1，返回失衡标记 −1。' : `高度差不超过 1，返回 max(${l}, ${r}) + 1 = ${h}。`);
+      return h;
+    }
+    const ok = height(1) !== -1;
+    show(1, 'isBalanced = '+ok, ok ? '所有节点的左右子树高度差都不超过 1。' : '根收到失衡标记，整棵树不平衡。');
+  }
+
+  function codec(ctx) {
+    const source = {1:1,2:2,3:3,6:4,7:5};
+    const tokens = [], written = {}, restored = {};
+    function frame(read,i,k,desc) {
+      ctx.step(desc, {tree:{...(read ? restored : {...source,...written})}, labels:{},
+        done:Object.keys(read ? restored : written).map(Number), focus:[i],
+        head:(read ? '反序列化 · 读取' : '先序序列化 · 写入')+'第 '+(k+1)+' 项',
+        cells:tokens.slice(), cursor:k, note:'根 → 左 → 右　# 占一个空指针位置'});
+    }
+    function visit(i,read) {
+      const k = read ? pos++ : tokens.length;
+      const val = read ? tokens[k] : source[i] ?? '#';
+      if (read) restored[i] = val;
+      else { tokens.push(val); written[i] = val; }
+      const slot = i === 1 ? '根' : (read ? restored : source)[i>>1]+' 的'+(i%2 ? '右' : '左')+'孩子';
+      frame(read,i,k,slot+(val === '#' ? '为空，'+(read ? '读到 #，立即返回空指针。' : '写入 #，结束这条分支。') :
+        (read ? '位置新建节点 ' : '位置写入 ')+val+'，接着处理它的左孩子。'));
+      if (val !== '#') { visit(2*i,read); visit(2*i+1,read); }
+    }
+    let pos = 0;
+    visit(1,false);
+    ctx.step('编码完成。清空画布，从第一项开始，每次递归只消费当前项，再按顺序恢复孩子。',{
+      tree:{},focus:[],labels:{},head:'准备还原 · 读指针回到开头',cells:tokens.slice(),cursor:-1,note:tokens.join(',')});
+    visit(1,true);
+    ctx.step('所有项恰好用完。去掉图中的空指针标记后，节点值和左右结构都与原树一致。',{
+      tree:Object.fromEntries(Object.entries(restored).filter(([,v])=>v!=='#')),
+      labels:{},focus:[],done:Object.keys(restored).map(Number),head:'还原完成',cells:tokens,cursor:pos,note:'已读取 '+pos+' 项'});
+  }
+
+  function width(ctx) {
+    const tree = {1:1,2:3,3:2,5:5,7:9,10:6,15:7};
+    let q = [[1,0]], best = 0, depth = 0;
+    while (q.length) {
+      depth++;
+      const base = q[0][1], next = [], labels = {};
+      const count = q.at(-1)[1]-base+1;
+      const cells = Array(count).fill('·');
+      for (const [i,j] of q) {
+        labels[i] = j-base;
+        cells[j-base] = tree[i];
+      }
+      function show(focus,head,desc) {
+        ctx.step(desc,{tree,focus,labels,head,cells,cursor:-1,
+          note:'下标为本层相对编号　· 为空位　最大宽度 '+best});
+      }
+      const ends = [q[0][0],q.at(-1)[0]];
+      show(ends,'第 '+depth+' 层 · 编号减去 '+base,
+        `本层首编号为 ${base}，统一减去它，首尾距离不变。下方按位置排列节点值。`);
+      best = Math.max(best,count);
+      show(ends,`宽度 = ${count-1} − 0 + 1 = ${count}`,
+        `两端之间有 ${q.length} 个节点和 ${count-q.length} 个空位，最大宽度更新为 ${best}。`);
+      for (const [i,j] of q) {
+        const children = [];
+        for (const bit of [0,1]) {
+          const child = 2*i+bit, index = 2*(j-base)+bit;
+          if (!(child in tree)) continue;
+          next.push([child,index]);
+          children.push((bit ? '右' : '左')+'孩子 '+tree[child]+' 的编号为 '+index);
+        }
+        if (children.length) show([i],`节点 ${tree[i]} · p = ${j-base}`,
+          '按 2p、2p+1 编号，只有非空孩子入队。'+children.join('，')+'。');
+      }
+      if (!next.length) show(ends,'最大宽度 = '+best,'下一层队列为空，返回各层宽度的最大值。');
+      q = next;
+    }
+  }
+
+  const demos = {
+    "0110": {title:"平衡二叉树",tag:"后序递归",example:"每个节点都要检查左右高度差。切换样例可比较两种返回路径。",
+      sizes:[{label:"失衡示例",value:{1:1,2:2,3:3,4:4,8:5}},{label:"平衡示例",value:{1:3,2:9,3:20,6:15,7:7}}],build:balance},
+    "0297": {title:"二叉树的序列化与反序列化",tag:"先序遍历",example:"输入 [1,2,3,null,null,4,5]。用 # 保留空孩子的位置，再从序列还原树。",build:codec},
+    "0662": {title:"二叉树最大宽度",tag:"层序遍历",example:"宽度包含最左与最右非空节点之间的空位。每层从 0 重新编号。",build:width}
+  };
+  const params = new URLSearchParams(location.search);
+  const select = document.querySelector('#pick select');
+  for (const [no,d] of Object.entries(demos)) select.add(new Option(no+'. '+d.title,no));
+  select.value = Object.hasOwn(demos,params.get('mode')) ? params.get('mode') : '0110';
+  if (params.get('embed') === '1') select.parentNode.style.display = 'none';
+  select.onchange = () => {
+    const no = select.value;
+    document.title = no+'. '+demos[no].title+' · 动画演示';
+    DemoKit.mount({no,...demos[no],render,stageHeight:440});
+  };
+  select.onchange();
+})();
+</script>
+<script id="hot100-a11y" src="assets/embed-runtime.js"></script>
+</body>
+</html>

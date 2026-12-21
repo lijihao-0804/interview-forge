@@ -370,6 +370,7 @@ html[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--panel-so
       <div class="nav-primary">
         <a href="cockpit.html">中控台</a>
         <a href="library/index.html">学习书架</a>
+        <a href="library/ai-handwriting/index.html" data-navigation-policy="same-tab">AI 与工程手写题</a>
         <a href="library/search.html">全文搜索</a>
       </div>
       <details class="nav-more" id="navMore">

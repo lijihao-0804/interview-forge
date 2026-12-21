@@ -2208,7 +2208,7 @@ def build(hot200_only: bool = False, *, book_ids: set[str] | None = None) -> Non
             raise ValueError("Choose either --hot200-only or --book")
         book_ids = {build_hot200_extra.MODULE_ID}
     if book_ids is not None:
-        known = {item["id"] for item in LIBRARY_MODULES}
+        known = {"hot100"} | {item["id"] for item in LIBRARY_MODULES}
         if not book_ids or book_ids - known:
             raise ValueError(f"Invalid library selection: {book_ids - known}")
     # 增量构建缓存：脚本自身哈希或资源版本变化时整体失效（详见 build_cache）。
@@ -2224,15 +2224,17 @@ def build(hot200_only: bool = False, *, book_ids: set[str] | None = None) -> Non
         search_entries = [e for e in old_index if e["module_id"] not in book_ids]
     else:
         prepare_library_assets()
+        modules, routes, search_entries = [], {}, []
+    if book_ids is None or "hot100" in book_ids:
         # 模块列表以 Hot 100 模块打头(数据流第 1 步的“登记”对它是程序生成)：
         # 它没有源笔记，url 直接指向 Interview Forge首页；routes 先并入它的题目映射。
         hot100_module, hot100_routes = build_hot100_module()
-        modules = [hot100_module]
-        routes: dict[str, dict[str, str]] = dict(hot100_routes)
+        modules.append(hot100_module)
+        routes.update(hot100_routes)
         # Hot 100 章节的搜索条目：题解页由 build_hot100 维护，这里没有可清洗的正文，
         # 索引用 方法(method) + 难度(difficulty) 作为检索字段——搜“滑动窗口”能命中
         # 对应题解，再经 module_title / url 跳转到题解页。
-        search_entries: list[dict[str, object]] = [
+        search_entries.extend([
             {
                 "id": str(chapter["id"]),
                 "module_id": "hot100",
@@ -2243,7 +2245,7 @@ def build(hot200_only: bool = False, *, book_ids: set[str] | None = None) -> Non
                 "text": f"{chapter.get('method', '')} {chapter.get('difficulty', '')}",
             }
             for chapter in hot100_module["chapters"]
-        ]
+        ])
     expected_chapter_pages: set[Path] = set()
     # source_modules：把登记表里的相对路径源笔记解析成“绝对路径 → 模块 id”映射，
     # rewrite_local_links 靠它把“指向其他课程 .md 的链接”改写为对应模块首页。
@@ -2251,6 +2253,16 @@ def build(hot200_only: bool = False, *, book_ids: set[str] | None = None) -> Non
     # 逐个课程模块：读源(utf-8-sig 兼容带 BOM 的源文件)→ 拆章 → 建模块目录。
     for definition in LIBRARY_MODULES:
         if book_ids is not None and definition["id"] not in book_ids:
+            continue
+        if definition["id"] == "ai-handwriting":
+            from scripts.build import build_handwriting
+            module, paths, entries = build_handwriting.build(
+                NOTES_ROOT, OUTPUT_ROOT, definition, render_markdown
+            )
+            modules.append(module)
+            routes.update(paths)
+            search_entries.extend(entries)
+            expected_chapter_pages.update(OUTPUT_ROOT / ch["url"] for ch in module["chapters"])
             continue
         source = NOTES_ROOT / definition["source"]
         text = source.read_text(encoding="utf-8-sig")

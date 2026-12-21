@@ -1,0 +1,90 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9036. 目标人群筛选引擎 · Interview Forge</title>
+<link rel="stylesheet" href="../../assets/handwriting.css?v=1">
+<script src="../../assets/guest-auth.js?v=3"></script>
+<script defer src="../../assets/handwriting.js?v=1"></script>
+</head><body data-problem="9036">
+<header class="site-bar"><a class="brand" href="../../index.html"><img width="26" height="26" src="../../assets/icons/icon-192.png" alt="">Interview Forge</a>
+<nav><a href="../index.html">学习书架</a><a href="../../index.html">Hot 100</a>
+<a href="../hot200-extra/index.html">补充 100</a>
+<a href="index.html" aria-current="page" data-back>AI 与工程手写题</a></nav>
+<div class="account-tools"><div id="workspaceUtilities"></div><div id="workspaceAccount"></div></div></header>
+
+<main class="reader">
+<div class="breadcrumb"><a href="index.html" data-back>☰　题单</a>
+<nav class="chapter-nav"><a href="index.html" data-back>全部练习</a><a id="prev">‹ 上一题</a><a id="next">下一题 ›</a></nav>
+<div id="chapterStatus" role="status"></div><button id="star" aria-label="收藏本题">☆</button></div>
+<div class="panes">
+<section class="description panel">
+<div class="tabs"><button data-tab="question" class="active">题目描述</button><button data-tab="answer">题解</button><button data-tab="notes">笔记</button></div>
+<div class="copy"><h1>9036. 目标人群筛选引擎</h1>
+<div class="tags"><strong class="d中等">中等</strong><span>数据与编程</span><span>通用</span><span>P2</span></div>
+<article id="question"><p>自编练习。输入用户到标签列表的映射（用户 ID 为唯一字符串），以及必选 all_of、任选 any_of、排除 none_of 三组标签。必选须全部具备，任选非空时至少命中一个，排除命中任一即淘汰。空规则放行全部，重复标签不改变结果。按用户输入顺序返回 ID。</p>
+<p>例如 u3 有 a、b，u1 有 a、c，u2 有 a、b、x。要求 a，任选 b 或 c，排除 x，输出 ["u3","u1"]。</p>
+<details class="hint"><summary>提示 · 展开查看</summary><p>候选集合始终满足已处理的全部必选条件，排除条件最终生效。</p></details></article>
+<article id="answer" hidden><h3 id="_1">思路推导</h3>
+<p>为每个标签建立用户集合。初始候选包含所有用户，包括没有任何标签的用户。对必选逐次取交集，任选先求并集再取交集，最后做差集。按原顺序扫描用户可恢复稳定顺序。</p>
+<h3 id="python">Python 实现</h3>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">class</span> <span class="nc">Audience</span><span class="p">:</span>
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">users</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ids</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">users</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">index</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">uid</span><span class="p">,</span> <span class="n">tags</span> <span class="ow">in</span> <span class="n">users</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="n">tags</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">uid</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">select</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">all_of</span><span class="o">=</span><span class="p">(),</span> <span class="n">any_of</span><span class="o">=</span><span class="p">(),</span> <span class="n">none_of</span><span class="o">=</span><span class="p">()):</span>
+        <span class="n">keep</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ids</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="n">all_of</span><span class="p">:</span>
+            <span class="n">keep</span><span class="o">.</span><span class="n">intersection_update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="p">()))</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">keep</span><span class="p">:</span>
+                <span class="k">return</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">any_of</span><span class="p">:</span>
+            <span class="n">possible</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="n">any_of</span><span class="p">:</span>
+                <span class="n">possible</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="p">()))</span>
+            <span class="n">keep</span><span class="o">.</span><span class="n">intersection_update</span><span class="p">(</span><span class="n">possible</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="n">none_of</span><span class="p">:</span>
+            <span class="n">keep</span><span class="o">.</span><span class="n">difference_update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="p">()))</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">uid</span> <span class="k">for</span> <span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ids</span> <span class="k">if</span> <span class="n">uid</span> <span class="ow">in</span> <span class="n">keep</span><span class="p">]</span>
+
+<span class="n">a</span> <span class="o">=</span> <span class="n">Audience</span><span class="p">({</span><span class="s2">&quot;u3&quot;</span><span class="p">:[</span><span class="s2">&quot;a&quot;</span><span class="p">,</span><span class="s2">&quot;b&quot;</span><span class="p">],</span> <span class="s2">&quot;u1&quot;</span><span class="p">:[</span><span class="s2">&quot;a&quot;</span><span class="p">,</span><span class="s2">&quot;c&quot;</span><span class="p">],</span> <span class="s2">&quot;u2&quot;</span><span class="p">:[</span><span class="s2">&quot;a&quot;</span><span class="p">,</span><span class="s2">&quot;b&quot;</span><span class="p">,</span><span class="s2">&quot;x&quot;</span><span class="p">],</span> <span class="s2">&quot;u0&quot;</span><span class="p">:[]})</span>
+<span class="k">assert</span> <span class="n">a</span><span class="o">.</span><span class="n">select</span><span class="p">([</span><span class="s2">&quot;a&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;b&quot;</span><span class="p">,</span><span class="s2">&quot;c&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;x&quot;</span><span class="p">])</span> <span class="o">==</span> <span class="p">[</span><span class="s2">&quot;u3&quot;</span><span class="p">,</span><span class="s2">&quot;u1&quot;</span><span class="p">]</span>
+<span class="k">assert</span> <span class="n">a</span><span class="o">.</span><span class="n">select</span><span class="p">()</span> <span class="o">==</span> <span class="p">[</span><span class="s2">&quot;u3&quot;</span><span class="p">,</span><span class="s2">&quot;u1&quot;</span><span class="p">,</span><span class="s2">&quot;u2&quot;</span><span class="p">,</span><span class="s2">&quot;u0&quot;</span><span class="p">]</span>
+<span class="k">assert</span> <span class="n">a</span><span class="o">.</span><span class="n">select</span><span class="p">([</span><span class="s2">&quot;missing&quot;</span><span class="p">])</span> <span class="o">==</span> <span class="p">[]</span>
+<span class="k">assert</span> <span class="n">a</span><span class="o">.</span><span class="n">select</span><span class="p">([</span><span class="s2">&quot;a&quot;</span><span class="p">],</span> <span class="n">none_of</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;a&quot;</span><span class="p">])</span> <span class="o">==</span> <span class="p">[]</span>
+<span class="k">assert</span> <span class="n">a</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">any_of</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;missing&quot;</span><span class="p">])</span> <span class="o">==</span> <span class="p">[]</span>
+</code></pre></div>
+<h3 id="_2">复杂度</h3>
+<p>O(M + U × (K + 1)) 时间，O(M + U) 空间。U 为用户数，M 为标签出现总数，K 为规则标签数。按哈希平均开销计，建索引后可复用，每次查询最坏扫描 K 个大小为 U 的集合并遍历用户。空用户库单独计规则遍历 O(K)。</p>
+<h3 id="_3">易错点与扩展</h3>
+<p>任选列表为空与任选标签全部未知含义不同。候选集合要独立创建，直接在索引集合上求原地交集会污染下一次查询。</p></article>
+<article id="notes" hidden><textarea aria-label="复盘笔记" placeholder="记录漏掉的边界、复杂度和下一次要验证的输入。"></textarea><small>笔记保存在当前设备。</small></article></div>
+</section>
+<section class="panel editor" data-lang="python"><div class="tabs"><b>代码</b><span>Python 3</span>
+<button id="copyCode">复制</button><button id="reset">重置</button></div>
+<div class="buffer"><pre id="lines" aria-hidden="true">1</pre><textarea id="code" aria-label="代码编辑器" spellcheck="false" wrap="off">
+class Audience:
+
+    def __init__(self, users):
+        raise NotImplementedError()
+
+    def select(self, all_of=(), any_of=(), none_of=()):
+        raise NotImplementedError()
+</textarea></div>
+<div class="controls"><small id="saved">草稿保存在当前设备</small><button id="run">▷ 运行</button><button class="primary" id="finish">完成练习</button></div>
+<div class="console"><div class="tabs"><button data-console="examples" class="active">样例测试</button><button data-console="input">自测输入</button><button data-console="result">运行结果</button>
+<label><input id="check" type="checkbox" checked>运行样例</label></div>
+<pre id="examples">a = Audience({&quot;u3&quot;:[&quot;a&quot;,&quot;b&quot;], &quot;u1&quot;:[&quot;a&quot;,&quot;c&quot;], &quot;u2&quot;:[&quot;a&quot;,&quot;b&quot;,&quot;x&quot;], &quot;u0&quot;:[]})
+assert a.select([&quot;a&quot;], [&quot;b&quot;,&quot;c&quot;], [&quot;x&quot;]) == [&quot;u3&quot;,&quot;u1&quot;]
+assert a.select() == [&quot;u3&quot;,&quot;u1&quot;,&quot;u2&quot;,&quot;u0&quot;]
+assert a.select([&quot;missing&quot;]) == []
+assert a.select([&quot;a&quot;], none_of=[&quot;a&quot;]) == []
+assert a.select(any_of=[&quot;missing&quot;]) == []</pre>
+<textarea hidden id="input" aria-label="标准输入" spellcheck="false" placeholder="按行输入 stdin。取消“运行样例”即可只执行编辑器中的代码。"></textarea>
+<pre id="result" role="status" hidden></pre></div>
+<small class="foot">运行需登录并使用站内沙箱，第三方库需环境支持。完成练习按自评记录。</small>
+</section></div></main>
+<script type="application/json" id="questions">[{"number":9001,"title":"手写数值稳定Softmax与RMSNorm","filename":"chapter-9001.html","category":"模型与训练","priority":"P0","difficulty":"简单","track":"both"},{"number":9002,"title":"手写Multi-Head Attention(MHA)","filename":"chapter-9002.html","category":"模型与训练","priority":"P0","difficulty":"中等","track":"both"},{"number":9004,"title":"手写余弦相似度与RRF混合检索融合","filename":"chapter-9004.html","category":"智能体工程","priority":"P0","difficulty":"简单","track":"both"},{"number":9005,"title":"手写最小可用ReAct Agent Loop","filename":"chapter-9005.html","category":"智能体工程","priority":"P0","difficulty":"中等","track":"dev"},{"number":9022,"title":"Agent工具调度器","filename":"chapter-9022.html","category":"智能体工程","priority":"P0","difficulty":"中等","track":"both"},{"number":9006,"title":"带TTL过期的线程安全LRU缓存","filename":"chapter-9006.html","category":"并发与服务","priority":"P0","difficulty":"中等","track":"dev"},{"number":9007,"title":"线程安全令牌桶限流器","filename":"chapter-9007.html","category":"并发与服务","priority":"P0","difficulty":"中等","track":"dev"},{"number":9025,"title":"按用户统计5秒滑窗请求量和命中率","filename":"chapter-9025.html","category":"并发与服务","priority":"P0","difficulty":"中等","track":"dev"},{"number":9028,"title":"日志分析与可视化","filename":"chapter-9028.html","category":"数据与编程","priority":"P0","difficulty":"中等","track":"dev"},{"number":9012,"title":"DPO偏好损失","filename":"chapter-9012.html","category":"模型与训练","priority":"P0","difficulty":"中等","track":"algo"},{"number":9011,"title":"GRPO裁剪损失","filename":"chapter-9011.html","category":"模型与训练","priority":"P0","difficulty":"困难","track":"algo"},{"number":9009,"title":"数字集合构造小于n的最大数","filename":"chapter-9009.html","category":"算法变式","priority":"P0","difficulty":"中等","track":"both"},{"number":9016,"title":"稳定交叉熵","filename":"chapter-9016.html","category":"模型与训练","priority":"P1","difficulty":"中等","track":"algo"},{"number":9017,"title":"梯度下降线性回归","filename":"chapter-9017.html","category":"模型与训练","priority":"P1","difficulty":"简单","track":"algo"},{"number":9015,"title":"分组查询注意力GQA","filename":"chapter-9015.html","category":"模型与训练","priority":"P1","difficulty":"困难","track":"algo"},{"number":9003,"title":"手写带KV Cache的增量注意力","filename":"chapter-9003.html","category":"模型与训练","priority":"P1","difficulty":"中等","track":"both"},{"number":9013,"title":"奖励分布KL告警","filename":"chapter-9013.html","category":"模型与训练","priority":"P1","difficulty":"中等","track":"algo"},{"number":9014,"title":"蒙特卡洛树搜索","filename":"chapter-9014.html","category":"模型与训练","priority":"P1","difficulty":"困难","track":"algo"},{"number":9024,"title":"幂等工具执行器","filename":"chapter-9024.html","category":"智能体工程","priority":"P1","difficulty":"中等","track":"dev"},{"number":9023,"title":"多轮对话并发状态缓存","filename":"chapter-9023.html","category":"智能体工程","priority":"P1","difficulty":"困难","track":"both"},{"number":9008,"title":"并发请求控制器(全局限流与同Key串行)","filename":"chapter-9008.html","category":"并发与服务","priority":"P1","difficulty":"中等","track":"dev"},{"number":9026,"title":"网关鉴权限流与路由","filename":"chapter-9026.html","category":"并发与服务","priority":"P1","difficulty":"中等","track":"dev"},{"number":9030,"title":"合并嵌套JSON","filename":"chapter-9030.html","category":"数据与编程","priority":"P1","difficulty":"中等","track":"both"},{"number":9029,"title":"格式校验与报告","filename":"chapter-9029.html","category":"数据与编程","priority":"P1","difficulty":"中等","track":"dev"},{"number":9031,"title":"交互CLI","filename":"chapter-9031.html","category":"数据与编程","priority":"P1","difficulty":"简单","track":"dev"},{"number":9010,"title":"大文件流式分块查找与外部归并","filename":"chapter-9010.html","category":"数据与编程","priority":"P1","difficulty":"中等","track":"dev"},{"number":9032,"title":"SQL筛选不及格学生","filename":"chapter-9032.html","category":"数据与编程","priority":"P1","difficulty":"简单","track":"dev"},{"number":9033,"title":"SQL各部门并列最高薪","filename":"chapter-9033.html","category":"数据与编程","priority":"P1","difficulty":"中等","track":"dev"},{"number":9018,"title":"判断树的子结构","filename":"chapter-9018.html","category":"算法变式","priority":"P1","difficulty":"中等","track":"both"},{"number":9019,"title":"用rand5实现rand7","filename":"chapter-9019.html","category":"算法变式","priority":"P1","difficulty":"中等","track":"both"},{"number":9021,"title":"有序流式求交","filename":"chapter-9021.html","category":"算法变式","priority":"P2","difficulty":"中等","track":"both"},{"number":9020,"title":"连通分量最长边之和","filename":"chapter-9020.html","category":"算法变式","priority":"P2","difficulty":"中等","track":"both"},{"number":9027,"title":"事件总线","filename":"chapter-9027.html","category":"并发与服务","priority":"P2","difficulty":"中等","track":"dev"},{"number":9034,"title":"闭包计数","filename":"chapter-9034.html","category":"数据与编程","priority":"P2","difficulty":"简单","track":"both"},{"number":9035,"title":"三段程序排错","filename":"chapter-9035.html","category":"数据与编程","priority":"P2","difficulty":"中等","track":"dev"},{"number":9036,"title":"目标人群筛选引擎","filename":"chapter-9036.html","category":"数据与编程","priority":"P2","difficulty":"中等","track":"both"}]</script>
+</body></html>

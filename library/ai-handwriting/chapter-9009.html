@@ -1,0 +1,154 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9009. 数字集合构造小于n的最大数 · Interview Forge</title>
+<link rel="stylesheet" href="../../assets/handwriting.css?v=1">
+<script src="../../assets/guest-auth.js?v=3"></script>
+<script defer src="../../assets/handwriting.js?v=1"></script>
+</head><body data-problem="9009">
+<header class="site-bar"><a class="brand" href="../../index.html"><img width="26" height="26" src="../../assets/icons/icon-192.png" alt="">Interview Forge</a>
+<nav><a href="../index.html">学习书架</a><a href="../../index.html">Hot 100</a>
+<a href="../hot200-extra/index.html">补充 100</a>
+<a href="index.html" aria-current="page" data-back>AI 与工程手写题</a></nav>
+<div class="account-tools"><div id="workspaceUtilities"></div><div id="workspaceAccount"></div></div></header>
+
+<main class="reader">
+<div class="breadcrumb"><a href="index.html" data-back>☰　题单</a>
+<nav class="chapter-nav"><a href="index.html" data-back>全部练习</a><a id="prev">‹ 上一题</a><a id="next">下一题 ›</a></nav>
+<div id="chapterStatus" role="status"></div><button id="star" aria-label="收藏本题">☆</button></div>
+<div class="panes">
+<section class="description panel">
+<div class="tabs"><button data-tab="question" class="active">题目描述</button><button data-tab="answer">题解</button><button data-tab="notes">笔记</button></div>
+<div class="copy"><h1>9009. 数字集合构造小于n的最大数</h1>
+<div class="tags"><strong class="d中等">中等</strong><span>算法变式</span><span>通用</span><span>P0</span></div>
+<article id="question"><p>用给定数字构造严格小于上界的最大正整数。</p>
+<ul>
+<li><strong>输入</strong>　非空数组 <code>digits</code> 和正整数 <code>n</code>。</li>
+<li><strong>输出</strong>　仅用数组中的数字组成的最大正整数 <code>x</code>，满足 <code>x &lt; n</code>。无解返回 <code>-1</code>。</li>
+<li><strong>约束</strong>　<code>1 &lt;= n &lt;= 2147483647</code>，数字取自 <code>1..9</code>，数组可有重复项，每个数字可使用任意次。</li>
+<li><strong>样例</strong>　<code>digits=[2,4,9], n=23121</code> 返回 <code>22999</code>。<code>digits=[5,9], n=555</code> 返回 <code>99</code>。<code>digits=[2], n=2</code> 返回 <code>-1</code>。</li>
+</ul>
+<details class="hint"><summary>提示 · 展开查看</summary><p>尽量从高位逐位贴合 n；一旦某位严格小于 n 的对应位，后续所有低位一律填最大数字</p></details></article>
+<article id="answer" hidden><h3 id="_1">思路推导</h3>
+<p>同位数的整数按字典序比较。先去重并升序排序，再从高位开始，每层从大到小尝试候选数字。<code>tight</code> 表示当前前缀仍等于上界前缀。</p>
+<ul>
+<li>相等时继续递归。若最后一位也相等，得到的恰好是 <code>n</code>，必须回溯。</li>
+<li>选到更小的数字后，余下位置全部填最大数字。该前缀下没有更大的合法后缀，更小的前缀也无法赶超它。第一例的第一位取 2，第二位只能降到 2，随后补三个 9。</li>
+<li>同位数无解时，少一位并全部填最大数字。第二例沿 <code>555</code> 回溯时每一位都无法降低，只能取 <code>99</code>。若原本只有一位，则无正整数可选。</li>
+</ul>
+<h3 id="_2">复杂度与边界</h3>
+<p>设原数组长 <code>N</code>，去重后有 <code>K &lt;= 9</code> 个数字，<code>n</code> 有 <code>m</code> 位。去重和排序平均用时 <code>O(N + K log K)</code>。每层至多一个相等分支继续搜索，较小分支直接补齐，搜索耗时 <code>O(mK)</code>。含递归栈的辅助空间为 <code>O(m+K)</code>。</p>
+<h3 id="java">Java 实现</h3>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Arrays</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">Solution</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">maxNumLessThanN</span><span class="p">(</span><span class="kt">int</span><span class="o">[]</span><span class="w"> </span><span class="n">digits</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">digits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Arrays</span><span class="p">.</span><span class="na">stream</span><span class="p">(</span><span class="n">digits</span><span class="p">).</span><span class="na">distinct</span><span class="p">().</span><span class="na">sorted</span><span class="p">().</span><span class="na">toArray</span><span class="p">();</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">String</span><span class="p">.</span><span class="na">valueOf</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">length</span><span class="p">();</span>
+<span class="w">        </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dfs</span><span class="p">(</span><span class="n">digits</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">best</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">m</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">ans</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">maxD</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">digits</span><span class="o">[</span><span class="n">digits</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="o">]</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">ans</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ans</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">maxD</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ans</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">dfs</span><span class="p">(</span><span class="kt">int</span><span class="o">[]</span><span class="w"> </span><span class="n">digits</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">idx</span><span class="p">,</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">tight</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">cur</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">length</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">idx</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">m</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">tight</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cur</span><span class="p">;</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">tight</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">maxD</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">digits</span><span class="o">[</span><span class="n">digits</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="o">]</span><span class="p">;</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">idx</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">m</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">cur</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cur</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">maxD</span><span class="p">;</span>
+<span class="w">            </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cur</span><span class="p">;</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">charAt</span><span class="p">(</span><span class="n">idx</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="sc">&#39;0&#39;</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">digits</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">--</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">digits</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">d</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">target</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dfs</span><span class="p">(</span><span class="n">digits</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">idx</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">target</span><span class="p">,</span><span class="w"> </span><span class="n">cur</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">d</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="python">Python 实现</h3>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span>
+
+
+<span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
+    <span class="k">def</span> <span class="nf">maxNumLessThanN</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">digits</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="n">digits</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">digits</span><span class="p">))</span>
+        <span class="n">s</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+        <span class="n">m</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+        <span class="n">max_d</span> <span class="o">=</span> <span class="n">digits</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">best</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+        <span class="k">def</span> <span class="nf">dfs</span><span class="p">(</span><span class="n">idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">tight</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">cur</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">idx</span> <span class="o">==</span> <span class="n">m</span><span class="p">:</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">tight</span><span class="p">:</span>
+                    <span class="n">best</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">cur</span>
+                    <span class="k">return</span> <span class="kc">True</span>
+                <span class="k">return</span> <span class="kc">False</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">tight</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">idx</span><span class="p">,</span> <span class="n">m</span><span class="p">):</span>
+                    <span class="n">cur</span> <span class="o">=</span> <span class="n">cur</span> <span class="o">*</span> <span class="mi">10</span> <span class="o">+</span> <span class="n">max_d</span>
+                <span class="n">best</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">cur</span>
+                <span class="k">return</span> <span class="kc">True</span>
+            <span class="n">target</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="n">idx</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">digits</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">d</span> <span class="o">&gt;</span> <span class="n">target</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="n">dfs</span><span class="p">(</span><span class="n">idx</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">d</span> <span class="o">==</span> <span class="n">target</span><span class="p">,</span> <span class="n">cur</span> <span class="o">*</span> <span class="mi">10</span> <span class="o">+</span> <span class="n">d</span><span class="p">):</span>
+                    <span class="k">return</span> <span class="kc">True</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+        <span class="k">if</span> <span class="n">dfs</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="mi">0</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">best</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">max_d</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">m</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span> <span class="k">if</span> <span class="n">m</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
+
+
+<span class="n">solve</span> <span class="o">=</span> <span class="n">Solution</span><span class="p">()</span><span class="o">.</span><span class="n">maxNumLessThanN</span>
+<span class="k">assert</span> <span class="n">solve</span><span class="p">([</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">9</span><span class="p">],</span> <span class="mi">23121</span><span class="p">)</span> <span class="o">==</span> <span class="mi">22999</span>
+<span class="k">assert</span> <span class="n">solve</span><span class="p">([</span><span class="mi">5</span><span class="p">,</span> <span class="mi">9</span><span class="p">],</span> <span class="mi">555</span><span class="p">)</span> <span class="o">==</span> <span class="mi">99</span>
+<span class="k">assert</span> <span class="n">solve</span><span class="p">([</span><span class="mi">2</span><span class="p">],</span> <span class="mi">2</span><span class="p">)</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span>
+<span class="k">assert</span> <span class="n">solve</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="mi">211</span><span class="p">)</span> <span class="o">==</span> <span class="mi">122</span>
+</code></pre></div></article>
+<article id="notes" hidden><textarea aria-label="复盘笔记" placeholder="记录漏掉的边界、复杂度和下一次要验证的输入。"></textarea><small>笔记保存在当前设备。</small></article></div>
+</section>
+<section class="panel editor" data-lang="python"><div class="tabs"><b>代码</b><span>Python 3</span>
+<button id="copyCode">复制</button><button id="reset">重置</button></div>
+<div class="buffer"><pre id="lines" aria-hidden="true">1</pre><textarea id="code" aria-label="代码编辑器" spellcheck="false" wrap="off">from typing import List
+
+class Solution:
+
+    def maxNumLessThanN(self, digits: List[int], n: int) -&gt; int:
+        raise NotImplementedError()
+</textarea></div>
+<div class="controls"><small id="saved">草稿保存在当前设备</small><button id="run">▷ 运行</button><button class="primary" id="finish">完成练习</button></div>
+<div class="console"><div class="tabs"><button data-console="examples" class="active">样例测试</button><button data-console="input">自测输入</button><button data-console="result">运行结果</button>
+<label><input id="check" type="checkbox" checked>运行样例</label></div>
+<pre id="examples">solve = Solution().maxNumLessThanN
+assert solve([2, 4, 9], 23121) == 22999
+assert solve([5, 9], 555) == 99
+assert solve([2], 2) == -1
+assert solve([1, 1, 2], 211) == 122</pre>
+<textarea hidden id="input" aria-label="标准输入" spellcheck="false" placeholder="按行输入 stdin。取消“运行样例”即可只执行编辑器中的代码。"></textarea>
+<pre id="result" role="status" hidden></pre></div>
+<small class="foot">运行需登录并使用站内沙箱，第三方库需环境支持。完成练习按自评记录。</small>
+</section></div></main>
+<script type="application/json" id="questions">[{"number":9001,"title":"手写数值稳定Softmax与RMSNorm","filename":"chapter-9001.html","category":"模型与训练","priority":"P0","difficulty":"简单","track":"both"},{"number":9002,"title":"手写Multi-Head Attention(MHA)","filename":"chapter-9002.html","category":"模型与训练","priority":"P0","difficulty":"中等","track":"both"},{"number":9004,"title":"手写余弦相似度与RRF混合检索融合","filename":"chapter-9004.html","category":"智能体工程","priority":"P0","difficulty":"简单","track":"both"},{"number":9005,"title":"手写最小可用ReAct Agent Loop","filename":"chapter-9005.html","category":"智能体工程","priority":"P0","difficulty":"中等","track":"dev"},{"number":9022,"title":"Agent工具调度器","filename":"chapter-9022.html","category":"智能体工程","priority":"P0","difficulty":"中等","track":"both"},{"number":9006,"title":"带TTL过期的线程安全LRU缓存","filename":"chapter-9006.html","category":"并发与服务","priority":"P0","difficulty":"中等","track":"dev"},{"number":9007,"title":"线程安全令牌桶限流器","filename":"chapter-9007.html","category":"并发与服务","priority":"P0","difficulty":"中等","track":"dev"},{"number":9025,"title":"按用户统计5秒滑窗请求量和命中率","filename":"chapter-9025.html","category":"并发与服务","priority":"P0","difficulty":"中等","track":"dev"},{"number":9028,"title":"日志分析与可视化","filename":"chapter-9028.html","category":"数据与编程","priority":"P0","difficulty":"中等","track":"dev"},{"number":9012,"title":"DPO偏好损失","filename":"chapter-9012.html","category":"模型与训练","priority":"P0","difficulty":"中等","track":"algo"},{"number":9011,"title":"GRPO裁剪损失","filename":"chapter-9011.html","category":"模型与训练","priority":"P0","difficulty":"困难","track":"algo"},{"number":9009,"title":"数字集合构造小于n的最大数","filename":"chapter-9009.html","category":"算法变式","priority":"P0","difficulty":"中等","track":"both"},{"number":9016,"title":"稳定交叉熵","filename":"chapter-9016.html","category":"模型与训练","priority":"P1","difficulty":"中等","track":"algo"},{"number":9017,"title":"梯度下降线性回归","filename":"chapter-9017.html","category":"模型与训练","priority":"P1","difficulty":"简单","track":"algo"},{"number":9015,"title":"分组查询注意力GQA","filename":"chapter-9015.html","category":"模型与训练","priority":"P1","difficulty":"困难","track":"algo"},{"number":9003,"title":"手写带KV Cache的增量注意力","filename":"chapter-9003.html","category":"模型与训练","priority":"P1","difficulty":"中等","track":"both"},{"number":9013,"title":"奖励分布KL告警","filename":"chapter-9013.html","category":"模型与训练","priority":"P1","difficulty":"中等","track":"algo"},{"number":9014,"title":"蒙特卡洛树搜索","filename":"chapter-9014.html","category":"模型与训练","priority":"P1","difficulty":"困难","track":"algo"},{"number":9024,"title":"幂等工具执行器","filename":"chapter-9024.html","category":"智能体工程","priority":"P1","difficulty":"中等","track":"dev"},{"number":9023,"title":"多轮对话并发状态缓存","filename":"chapter-9023.html","category":"智能体工程","priority":"P1","difficulty":"困难","track":"both"},{"number":9008,"title":"并发请求控制器(全局限流与同Key串行)","filename":"chapter-9008.html","category":"并发与服务","priority":"P1","difficulty":"中等","track":"dev"},{"number":9026,"title":"网关鉴权限流与路由","filename":"chapter-9026.html","category":"并发与服务","priority":"P1","difficulty":"中等","track":"dev"},{"number":9030,"title":"合并嵌套JSON","filename":"chapter-9030.html","category":"数据与编程","priority":"P1","difficulty":"中等","track":"both"},{"number":9029,"title":"格式校验与报告","filename":"chapter-9029.html","category":"数据与编程","priority":"P1","difficulty":"中等","track":"dev"},{"number":9031,"title":"交互CLI","filename":"chapter-9031.html","category":"数据与编程","priority":"P1","difficulty":"简单","track":"dev"},{"number":9010,"title":"大文件流式分块查找与外部归并","filename":"chapter-9010.html","category":"数据与编程","priority":"P1","difficulty":"中等","track":"dev"},{"number":9032,"title":"SQL筛选不及格学生","filename":"chapter-9032.html","category":"数据与编程","priority":"P1","difficulty":"简单","track":"dev"},{"number":9033,"title":"SQL各部门并列最高薪","filename":"chapter-9033.html","category":"数据与编程","priority":"P1","difficulty":"中等","track":"dev"},{"number":9018,"title":"判断树的子结构","filename":"chapter-9018.html","category":"算法变式","priority":"P1","difficulty":"中等","track":"both"},{"number":9019,"title":"用rand5实现rand7","filename":"chapter-9019.html","category":"算法变式","priority":"P1","difficulty":"中等","track":"both"},{"number":9021,"title":"有序流式求交","filename":"chapter-9021.html","category":"算法变式","priority":"P2","difficulty":"中等","track":"both"},{"number":9020,"title":"连通分量最长边之和","filename":"chapter-9020.html","category":"算法变式","priority":"P2","difficulty":"中等","track":"both"},{"number":9027,"title":"事件总线","filename":"chapter-9027.html","category":"并发与服务","priority":"P2","difficulty":"中等","track":"dev"},{"number":9034,"title":"闭包计数","filename":"chapter-9034.html","category":"数据与编程","priority":"P2","difficulty":"简单","track":"both"},{"number":9035,"title":"三段程序排错","filename":"chapter-9035.html","category":"数据与编程","priority":"P2","difficulty":"中等","track":"dev"},{"number":9036,"title":"目标人群筛选引擎","filename":"chapter-9036.html","category":"数据与编程","priority":"P2","difficulty":"中等","track":"both"}]</script>
+</body></html>

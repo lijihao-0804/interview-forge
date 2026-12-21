@@ -169,6 +169,9 @@ LIBRARY_MODULES = [
      "about": "用四篇学习笔记串起项目配置、任务执行、工具循环与跨会话记忆，每篇附小林原文。"},
     {"id": "agent-mianjing", "title": "Agent 面经", "category": "公司面经", "source": "agent面经/《Agent 面经》.md",
      "about": "大模型与 AI Agent 面试笔记合集：LLM 基础、Transformer、微调、Prompt、RAG、Agent 架构、Function Calling/MCP、记忆与 Multi-Agent。"},
+    {"id": "ai-handwriting", "title": "AI 与工程手写题", "category": "后端与算法题",
+     "source": "ai-handwriting/README.md", "unit": "题",
+     "about": "按开发或算法路线动手练习，从注意力和偏好优化，到工具调度、并发控制、数据处理与算法变式。"},
     {"id": "hot200-extra", "title": "Hot 200 补充 100 题", "category": "后端与算法题",
      "source": "hot200-extra/README.md", "unit": "题",
      "about": "按力扣「精选算法 200 题」的展示顺序，收录第 101–200 位。100 道题均在本站 Hot 100 之外，17 道可对照企业高频题解。本站可直接阅读 Java、Python 实现，力扣原题标为会员题。"},
@@ -235,6 +238,7 @@ MODULE_ORDER = [
     # 算法刷题
     "hot100",
     "hot200-extra",
+    "ai-handwriting",
     # 校招冲刺
     "interview-sprint",
     # AI 主线

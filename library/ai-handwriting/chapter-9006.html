@@ -1,0 +1,270 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9006. 带TTL过期的线程安全LRU缓存 · Interview Forge</title>
+<link rel="stylesheet" href="../../assets/handwriting.css?v=1">
+<script src="../../assets/guest-auth.js?v=3"></script>
+<script defer src="../../assets/handwriting.js?v=1"></script>
+</head><body data-problem="9006">
+<header class="site-bar"><a class="brand" href="../../index.html"><img width="26" height="26" src="../../assets/icons/icon-192.png" alt="">Interview Forge</a>
+<nav><a href="../index.html">学习书架</a><a href="../../index.html">Hot 100</a>
+<a href="../hot200-extra/index.html">补充 100</a>
+<a href="index.html" aria-current="page" data-back>AI 与工程手写题</a></nav>
+<div class="account-tools"><div id="workspaceUtilities"></div><div id="workspaceAccount"></div></div></header>
+
+<main class="reader">
+<div class="breadcrumb"><a href="index.html" data-back>☰　题单</a>
+<nav class="chapter-nav"><a href="index.html" data-back>全部练习</a><a id="prev">‹ 上一题</a><a id="next">下一题 ›</a></nav>
+<div id="chapterStatus" role="status"></div><button id="star" aria-label="收藏本题">☆</button></div>
+<div class="panes">
+<section class="description panel">
+<div class="tabs"><button data-tab="question" class="active">题目描述</button><button data-tab="answer">题解</button><button data-tab="notes">笔记</button></div>
+<div class="copy"><h1>9006. 带TTL过期的线程安全LRU缓存</h1>
+<div class="tags"><strong class="d中等">中等</strong><span>并发与服务</span><span>开发</span><span>P0</span></div>
+<article id="question"><p>实现线程安全的 LRU 缓存，每个键可以单独指定存活时间（TTL）。</p>
+<ul>
+<li><strong>输入</strong>　容量 <code>C</code>、默认 TTL 和一系列 <code>put(key,value,ttl)</code>、<code>get(key)</code>。传 <code>null</code> 或 <code>None</code> 使用默认值。Java 用毫秒，Python 用秒。</li>
+<li><strong>输出</strong>　写入无返回值。读取有效键返回其值，缺失或过期返回 <code>-1</code>。</li>
+<li><strong>约束</strong>　容量非负，零容量不存储。键为整数，值为非负整数。TTL 有限且绝对值不超过一年，非正时立即删除该键。写入刷新期限，读取只更新访问顺序。到达截止时刻即过期。</li>
+<li><strong>样例</strong>　容量 2，默认 10 秒。第 0 秒写入键值对 <code>(1,10)</code> 和 <code>(2,20)</code>，第二项 TTL 为 1 秒。第 1 秒写入 <code>(3,30)</code>，依次读取 <code>1,2,3</code> 得 <code>10,-1,30</code>。</li>
+</ul>
+<details class="hint"><summary>提示 · 展开查看</summary><p>满容插入新键时先清过期项，仍满才淘汰最久未使用项</p></details></article>
+<article id="answer" hidden><h3 id="_1">思路推导</h3>
+<p>哈希表定位节点，双向链表记录访问顺序。Java 的 <code>LinkedHashMap</code> 开启访问排序，最旧项在开头。Python 用循环哨兵，最近访问的节点插到头部，尾部最旧。读命中也会改链表，因此检查、删除和移动都在同一把锁内完成。</p>
+<p>用单调时钟计算期限。Java 通过时间差判断到期，避免直接比较纳秒时间戳跨越有符号边界时出错。自定义 TTL 使访问顺序与过期顺序无关。样例中较新的键 2 先过期，若直接淘汰最旧项会误删键 1。</p>
+<h3 id="_2">复杂度与边界</h3>
+<p>哈希操作按平均情况计，读取、覆盖和未满插入通常用时 <code>O(1)</code>。满容量插入新键要扫描全部条目，即使没有过期项也需 <code>O(C)</code>，连续插入可能反复扫描。空间 <code>O(C)</code>。</p>
+<h3 id="java">Java 实现</h3>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.locks.ReentrantLock</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">TTLLRUCache</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Entry</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">val</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">expireNanos</span><span class="p">;</span>
+<span class="w">        </span><span class="n">Entry</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">val</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">expireNanos</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">this</span><span class="p">.</span><span class="na">val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">val</span><span class="p">;</span>
+<span class="w">            </span><span class="k">this</span><span class="p">.</span><span class="na">expireNanos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">expireNanos</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">capacity</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">defaultTtlNanos</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">LinkedHashMap</span><span class="o">&lt;</span><span class="n">Integer</span><span class="p">,</span><span class="w"> </span><span class="n">Entry</span><span class="o">&gt;</span><span class="w"> </span><span class="n">map</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">ReentrantLock</span><span class="w"> </span><span class="n">lock</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ReentrantLock</span><span class="p">();</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">TTLLRUCache</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">capacity</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">defaultTtlMillis</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">capacity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">capacity</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">defaultTtlNanos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">defaultTtlMillis</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1_000_000L</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">map</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">LinkedHashMap</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="n">capacity</span><span class="p">,</span><span class="w"> </span><span class="mf">0.75f</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">lock</span><span class="p">.</span><span class="na">lock</span><span class="p">();</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">Entry</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">map</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">key</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">expireNanos</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">map</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="n">key</span><span class="p">);</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">val</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">lock</span><span class="p">.</span><span class="na">unlock</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">put</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">ttlMillis</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">lock</span><span class="p">.</span><span class="na">lock</span><span class="p">();</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">long</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">();</span>
+<span class="w">            </span><span class="kt">long</span><span class="w"> </span><span class="n">ttl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ttlMillis</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">defaultTtlNanos</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ttlMillis</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1_000_000L</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">capacity</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ttl</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">map</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="n">key</span><span class="p">);</span>
+<span class="w">                </span><span class="k">return</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">map</span><span class="p">.</span><span class="na">containsKey</span><span class="p">(</span><span class="n">key</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">map</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Entry</span><span class="p">(</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ttl</span><span class="p">));</span>
+<span class="w">                </span><span class="k">return</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">map</span><span class="p">.</span><span class="na">size</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">capacity</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">map</span><span class="p">.</span><span class="na">entrySet</span><span class="p">().</span><span class="na">removeIf</span><span class="p">(</span><span class="n">en</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">en</span><span class="p">.</span><span class="na">getValue</span><span class="p">().</span><span class="na">expireNanos</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">map</span><span class="p">.</span><span class="na">size</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">capacity</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">Integer</span><span class="w"> </span><span class="n">oldest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">map</span><span class="p">.</span><span class="na">keySet</span><span class="p">().</span><span class="na">iterator</span><span class="p">().</span><span class="na">next</span><span class="p">();</span>
+<span class="w">                </span><span class="n">map</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="n">oldest</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">map</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Entry</span><span class="p">(</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ttl</span><span class="p">));</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">lock</span><span class="p">.</span><span class="na">unlock</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="python">Python 实现</h3>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">threading</span>
+<span class="kn">import</span> <span class="nn">time</span>
+
+
+<span class="k">class</span> <span class="nc">Node</span><span class="p">:</span>
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">expire</span><span class="o">=</span><span class="mf">0.0</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">key</span> <span class="o">=</span> <span class="n">key</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">expire</span> <span class="o">=</span> <span class="n">expire</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">prev</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="kc">None</span>
+
+
+<span class="k">class</span> <span class="nc">TTLLRUCache</span><span class="p">:</span>
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">capacity</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">default_ttl</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">60.0</span><span class="p">,</span> <span class="n">clock</span><span class="o">=</span><span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">clock</span> <span class="o">=</span> <span class="n">clock</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">capacity</span> <span class="o">=</span> <span class="n">capacity</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">default_ttl</span> <span class="o">=</span> <span class="n">default_ttl</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">nodes</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dummy</span> <span class="o">=</span> <span class="n">Node</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dummy</span><span class="o">.</span><span class="n">prev</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dummy</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dummy</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">lock</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
+
+    <span class="c1"># 1. 从链表中移除节点</span>
+    <span class="k">def</span> <span class="nf">_remove</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">Node</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">node</span><span class="o">.</span><span class="n">prev</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">next</span>
+        <span class="n">node</span><span class="o">.</span><span class="n">next</span><span class="o">.</span><span class="n">prev</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">prev</span>
+
+    <span class="c1"># 2. 插入链表头部（最近使用）</span>
+    <span class="k">def</span> <span class="nf">_push_front</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">Node</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">node</span><span class="o">.</span><span class="n">prev</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dummy</span>
+        <span class="n">node</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dummy</span><span class="o">.</span><span class="n">next</span>
+        <span class="n">node</span><span class="o">.</span><span class="n">prev</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="n">node</span>
+        <span class="n">node</span><span class="o">.</span><span class="n">next</span><span class="o">.</span><span class="n">prev</span> <span class="o">=</span> <span class="n">node</span>
+
+    <span class="c1"># 3. 同时从哈希表和链表删除</span>
+    <span class="k">def</span> <span class="nf">_delete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">Node</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_remove</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+        <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span>
+
+    <span class="c1"># 4. 清理所有已过期节点</span>
+    <span class="k">def</span> <span class="nf">_purge_expired</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">now</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">curr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dummy</span><span class="o">.</span><span class="n">prev</span>
+        <span class="k">while</span> <span class="n">curr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">dummy</span><span class="p">:</span>
+            <span class="n">prev_node</span> <span class="o">=</span> <span class="n">curr</span><span class="o">.</span><span class="n">prev</span>  <span class="c1"># 先保存前驱，防止删除后断链</span>
+            <span class="k">if</span> <span class="n">now</span> <span class="o">&gt;=</span> <span class="n">curr</span><span class="o">.</span><span class="n">expire</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_delete</span><span class="p">(</span><span class="n">curr</span><span class="p">)</span>
+            <span class="n">curr</span> <span class="o">=</span> <span class="n">prev_node</span>
+
+    <span class="k">def</span> <span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">lock</span><span class="p">:</span>
+            <span class="n">node</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">nodes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="o">-</span><span class="mi">1</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span> <span class="o">&gt;=</span> <span class="n">node</span><span class="o">.</span><span class="n">expire</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_delete</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+                <span class="k">return</span> <span class="o">-</span><span class="mi">1</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_remove</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_push_front</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">node</span><span class="o">.</span><span class="n">value</span>
+
+    <span class="k">def</span> <span class="nf">put</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">ttl</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">capacity</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">lock</span><span class="p">:</span>
+            <span class="n">ttl</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_ttl</span> <span class="k">if</span> <span class="n">ttl</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">ttl</span>
+            <span class="n">node</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">nodes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+
+            <span class="c1"># TTL 非正数，立即失效</span>
+            <span class="k">if</span> <span class="n">ttl</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_delete</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+                <span class="k">return</span>
+
+            <span class="n">now</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span>
+            <span class="n">expire</span> <span class="o">=</span> <span class="n">now</span> <span class="o">+</span> <span class="n">ttl</span>
+
+            <span class="c1"># 已存在：更新值和过期时间，移到头部</span>
+            <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">node</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">value</span>
+                <span class="n">node</span><span class="o">.</span><span class="n">expire</span> <span class="o">=</span> <span class="n">expire</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_remove</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_push_front</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+                <span class="k">return</span>
+
+            <span class="c1"># 容量已满：先清过期，若仍满再删尾部</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nodes</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">capacity</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_purge_expired</span><span class="p">(</span><span class="n">now</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nodes</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">capacity</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_delete</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dummy</span><span class="o">.</span><span class="n">prev</span><span class="p">)</span>
+
+            <span class="c1"># 插入新节点</span>
+            <span class="n">node</span> <span class="o">=</span> <span class="n">Node</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">expire</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_push_front</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+
+
+<span class="n">now</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">c</span> <span class="o">=</span> <span class="n">TTLLRUCache</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">now</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<span class="n">c</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+<span class="n">c</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">now</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="n">c</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">30</span><span class="p">)</span>
+<span class="k">assert</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">)]</span> <span class="o">==</span> <span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">30</span><span class="p">]</span>
+<span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">c</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">40</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span>
+<span class="n">c</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">99</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span>
+</code></pre></div></article>
+<article id="notes" hidden><textarea aria-label="复盘笔记" placeholder="记录漏掉的边界、复杂度和下一次要验证的输入。"></textarea><small>笔记保存在当前设备。</small></article></div>
+</section>
+<section class="panel editor" data-lang="python"><div class="tabs"><b>代码</b><span>Python 3</span>
+<button id="copyCode">复制</button><button id="reset">重置</button></div>
+<div class="buffer"><pre id="lines" aria-hidden="true">1</pre><textarea id="code" aria-label="代码编辑器" spellcheck="false" wrap="off">import threading
+import time
+
+class Node:
+
+    def __init__(self, key=0, value=0, expire=0.0):
+        raise NotImplementedError()
+
+class TTLLRUCache:
+
+    def __init__(self, capacity: int, default_ttl: float=60.0, clock=time.monotonic):
+        raise NotImplementedError()
+
+    def _remove(self, node: Node) -&gt; None:
+        raise NotImplementedError()
+
+    def _push_front(self, node: Node) -&gt; None:
+        raise NotImplementedError()
+
+    def _delete(self, node: Node) -&gt; None:
+        raise NotImplementedError()
+
+    def _purge_expired(self, now: float) -&gt; None:
+        raise NotImplementedError()
+
+    def get(self, key: int) -&gt; int:
+        raise NotImplementedError()
+
+    def put(self, key: int, value: int, ttl: float=None) -&gt; None:
+        raise NotImplementedError()
+</textarea></div>
+<div class="controls"><small id="saved">草稿保存在当前设备</small><button id="run">▷ 运行</button><button class="primary" id="finish">完成练习</button></div>
+<div class="console"><div class="tabs"><button data-console="examples" class="active">样例测试</button><button data-console="input">自测输入</button><button data-console="result">运行结果</button>
+<label><input id="check" type="checkbox" checked>运行样例</label></div>
+<pre id="examples">now = [0]
+c = TTLLRUCache(2, 10, lambda: now[0])
+c.put(1, 10)
+c.put(2, 20, 1)
+now[0] = 1
+c.put(3, 30)
+assert [c.get(k) for k in (1, 2, 3)] == [10, -1, 30]
+c.get(1)
+c.put(4, 40)
+assert c.get(3) == -1
+c.put(1, 99, 0)
+assert c.get(1) == -1</pre>
+<textarea hidden id="input" aria-label="标准输入" spellcheck="false" placeholder="按行输入 stdin。取消“运行样例”即可只执行编辑器中的代码。"></textarea>
+<pre id="result" role="status" hidden></pre></div>
+<small class="foot">运行需登录并使用站内沙箱，第三方库需环境支持。完成练习按自评记录。</small>
+</section></div></main>
+<script type="application/json" id="questions">[{"number":9001,"title":"手写数值稳定Softmax与RMSNorm","filename":"chapter-9001.html","category":"模型与训练","priority":"P0","difficulty":"简单","track":"both"},{"number":9002,"title":"手写Multi-Head Attention(MHA)","filename":"chapter-9002.html","category":"模型与训练","priority":"P0","difficulty":"中等","track":"both"},{"number":9004,"title":"手写余弦相似度与RRF混合检索融合","filename":"chapter-9004.html","category":"智能体工程","priority":"P0","difficulty":"简单","track":"both"},{"number":9005,"title":"手写最小可用ReAct Agent Loop","filename":"chapter-9005.html","category":"智能体工程","priority":"P0","difficulty":"中等","track":"dev"},{"number":9022,"title":"Agent工具调度器","filename":"chapter-9022.html","category":"智能体工程","priority":"P0","difficulty":"中等","track":"both"},{"number":9006,"title":"带TTL过期的线程安全LRU缓存","filename":"chapter-9006.html","category":"并发与服务","priority":"P0","difficulty":"中等","track":"dev"},{"number":9007,"title":"线程安全令牌桶限流器","filename":"chapter-9007.html","category":"并发与服务","priority":"P0","difficulty":"中等","track":"dev"},{"number":9025,"title":"按用户统计5秒滑窗请求量和命中率","filename":"chapter-9025.html","category":"并发与服务","priority":"P0","difficulty":"中等","track":"dev"},{"number":9028,"title":"日志分析与可视化","filename":"chapter-9028.html","category":"数据与编程","priority":"P0","difficulty":"中等","track":"dev"},{"number":9012,"title":"DPO偏好损失","filename":"chapter-9012.html","category":"模型与训练","priority":"P0","difficulty":"中等","track":"algo"},{"number":9011,"title":"GRPO裁剪损失","filename":"chapter-9011.html","category":"模型与训练","priority":"P0","difficulty":"困难","track":"algo"},{"number":9009,"title":"数字集合构造小于n的最大数","filename":"chapter-9009.html","category":"算法变式","priority":"P0","difficulty":"中等","track":"both"},{"number":9016,"title":"稳定交叉熵","filename":"chapter-9016.html","category":"模型与训练","priority":"P1","difficulty":"中等","track":"algo"},{"number":9017,"title":"梯度下降线性回归","filename":"chapter-9017.html","category":"模型与训练","priority":"P1","difficulty":"简单","track":"algo"},{"number":9015,"title":"分组查询注意力GQA","filename":"chapter-9015.html","category":"模型与训练","priority":"P1","difficulty":"困难","track":"algo"},{"number":9003,"title":"手写带KV Cache的增量注意力","filename":"chapter-9003.html","category":"模型与训练","priority":"P1","difficulty":"中等","track":"both"},{"number":9013,"title":"奖励分布KL告警","filename":"chapter-9013.html","category":"模型与训练","priority":"P1","difficulty":"中等","track":"algo"},{"number":9014,"title":"蒙特卡洛树搜索","filename":"chapter-9014.html","category":"模型与训练","priority":"P1","difficulty":"困难","track":"algo"},{"number":9024,"title":"幂等工具执行器","filename":"chapter-9024.html","category":"智能体工程","priority":"P1","difficulty":"中等","track":"dev"},{"number":9023,"title":"多轮对话并发状态缓存","filename":"chapter-9023.html","category":"智能体工程","priority":"P1","difficulty":"困难","track":"both"},{"number":9008,"title":"并发请求控制器(全局限流与同Key串行)","filename":"chapter-9008.html","category":"并发与服务","priority":"P1","difficulty":"中等","track":"dev"},{"number":9026,"title":"网关鉴权限流与路由","filename":"chapter-9026.html","category":"并发与服务","priority":"P1","difficulty":"中等","track":"dev"},{"number":9030,"title":"合并嵌套JSON","filename":"chapter-9030.html","category":"数据与编程","priority":"P1","difficulty":"中等","track":"both"},{"number":9029,"title":"格式校验与报告","filename":"chapter-9029.html","category":"数据与编程","priority":"P1","difficulty":"中等","track":"dev"},{"number":9031,"title":"交互CLI","filename":"chapter-9031.html","category":"数据与编程","priority":"P1","difficulty":"简单","track":"dev"},{"number":9010,"title":"大文件流式分块查找与外部归并","filename":"chapter-9010.html","category":"数据与编程","priority":"P1","difficulty":"中等","track":"dev"},{"number":9032,"title":"SQL筛选不及格学生","filename":"chapter-9032.html","category":"数据与编程","priority":"P1","difficulty":"简单","track":"dev"},{"number":9033,"title":"SQL各部门并列最高薪","filename":"chapter-9033.html","category":"数据与编程","priority":"P1","difficulty":"中等","track":"dev"},{"number":9018,"title":"判断树的子结构","filename":"chapter-9018.html","category":"算法变式","priority":"P1","difficulty":"中等","track":"both"},{"number":9019,"title":"用rand5实现rand7","filename":"chapter-9019.html","category":"算法变式","priority":"P1","difficulty":"中等","track":"both"},{"number":9021,"title":"有序流式求交","filename":"chapter-9021.html","category":"算法变式","priority":"P2","difficulty":"中等","track":"both"},{"number":9020,"title":"连通分量最长边之和","filename":"chapter-9020.html","category":"算法变式","priority":"P2","difficulty":"中等","track":"both"},{"number":9027,"title":"事件总线","filename":"chapter-9027.html","category":"并发与服务","priority":"P2","difficulty":"中等","track":"dev"},{"number":9034,"title":"闭包计数","filename":"chapter-9034.html","category":"数据与编程","priority":"P2","difficulty":"简单","track":"both"},{"number":9035,"title":"三段程序排错","filename":"chapter-9035.html","category":"数据与编程","priority":"P2","difficulty":"中等","track":"dev"},{"number":9036,"title":"目标人群筛选引擎","filename":"chapter-9036.html","category":"数据与编程","priority":"P2","difficulty":"中等","track":"both"}]</script>
+</body></html>
