@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第四阶段：Transformer 的训练原理 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=42bf3331b2"><script defer src="../../assets/transformer-labs/reader.js?v=d9970518ca"></script><link rel="stylesheet" href="../../assets/transformer-labs/training.css?v=927e4f67fa"><script defer src="../../assets/transformer-labs/training.js?v=575c9a8de5"></script><link rel="stylesheet" href="../../assets/transformer-labs/optimize.css?v=7566e1b725"><script defer src="../../assets/transformer-labs/optimize.js?v=869c5ec372"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>第四阶段：Transformer 的训练原理 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/training.css?v=927e4f67fa"><script defer src="../../assets/transformer-labs/training.js?v=575c9a8de5"></script><link rel="stylesheet" href="../../assets/transformer-labs/optimize.css?v=7566e1b725"><script defer src="../../assets/transformer-labs/optimize.js?v=869c5ec372"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">14 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">Transformer 六阶段学习路线</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">第一阶段：Transformer 的诞生背景与前置知识</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">第二阶段：Attention 注意力机制</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">第三阶段：Transformer 完整网络结构</span></a><a class="shelf-topic-link current" href="chapter-05.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">第四阶段：Transformer 的训练原理</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">第五阶段：从 Transformer 到现代大语言模型</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">第六阶段：Transformer 与 RAG、Agent、微调及部署</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">Transformer 与 Embedding / Reranker / LLM 的关系</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">RAG 中的 BM25 算法（含面试结构化答案）</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">Embedding 模型：如何训练、如何使用</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Rerank 重排序：Cross-Encoder 精排</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">向量数据库：Milvus 与 Qdrant</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">任务编排：从设计范式到 LangGraph</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">Function Calling、MCP 与 CLI/Skill</span></a></nav></details>
 <main class="reader" data-page-type="library/chapter" data-content-id="transformer-rag-engineering:05"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">从 Transformer 到 RAG 与 Agent 工程</a><span aria-hidden="true">›</span><span aria-current="page">第四阶段：Transformer 的训练原理</span></nav><div class="module-meta">大模型应用 · 第 5 / 14 章 · <span class="muted">更新于 2026-12-21</span></div><h1>第四阶段：Transformer 的训练原理</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-loss">下一词预测与交叉熵</a><a href="#lab-descent">梯度下降与学习率</a></nav><p>前三个阶段，我们已经学习了 Transformer 的诞生背景、Attention 注意力机制以及完整的网络结构。</p>
 <p>但目前我们只是搭建了一台具有大量可训练参数的机器，它还没有真正获得语言理解能力。</p>
@@ -20,21 +20,10 @@ UDP则是一种无连接的传输层协议。</p>
 <p>训练之前，需要进行数据处理。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    n0["原始语料"]
-    n1["文本提取"]
-    n2["数据清洗、去重"]
-    n3["质量过滤、隐私过滤"]
-    n4["不同类型数据按比例混合"]
-    n5["Tokenizer 分词"]
-    n6["构造训练序列"]
-    n7["输入模型训练"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["原始语料 → 文本提取"] --&gt; B["清洗、去重&lt;br/&gt;质量过滤与隐私过滤"]
+    B --&gt; C["按比例混合不同类型的数据"]
+    C --&gt; D["Tokenizer 分词 → 构造训练序列"]
+    D --&gt; E["输入模型训练"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这里的数据质量非常重要。模型的语言能力、知识范围、代码能力，都与训练数据的质量和分布密切相关。</p>
 <h3 id="11-tokenizer">1.1 Tokenizer 本身是怎么训练的？</h3>
 <p>之前我们一直直接使用 Tokenizer，但实际上 Tokenizer 也可以通过大量语料学习词表。</p>
@@ -431,13 +420,10 @@ flowchart TD
 <p>整个训练过程可以拆成两个方向。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["Token ID"] --&gt; B["Embedding Layer"]
-    B --&gt; C["Transformer Block 1"]
-    C --&gt; D["Transformer Block 2"]
-    D --&gt; E["..."]
-    E --&gt; F["LM Head"]
-    F --&gt; G["Logits"]
-    G --&gt; H["Cross Entropy Loss"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["Token ID → Embedding Layer"] --&gt; B["Transformer Block 1 → 2 → …"]
+    B --&gt; C["LM Head → Logits"]
+    C --&gt; L["Cross Entropy Loss"]
+    Y["目标 Token ID"] --&gt; L</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>得到 Loss 之后，沿着计算图反向计算梯度：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
@@ -512,19 +498,15 @@ flowchart TD
 <p>因此，通过链式求导法则，最终 Loss 可以一路反向计算到所有相关权重。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    Loss["Loss"] --&gt; Z["Attention 输出 Z"]
-    Z --&gt; A["注意力矩阵 A"]
-    Z --&gt; V1["V"]
-    A --&gt; SM["Softmax"]
-    SM --&gt; QK["QKᵀ"]
-    QK --&gt; Q["Q"]
-    QK --&gt; K["K"]
-    Q --&gt; Wq["Wq"]
-    K --&gt; Wk["Wk"]
-    V1 --&gt; Wv["Wv"]
-    Wq --&gt; G["计算参数梯度"]
-    Wk --&gt; G
-    Wv --&gt; G</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    L["Loss"] --&gt; Z["传回 Attention 输出 Z = AV 的梯度 G"]
+    Z --&gt; A["注意力矩阵梯度&lt;br/&gt;∂L/∂A = GVᵀ"]
+    Z --&gt; V["值梯度&lt;br/&gt;∂L/∂V = AᵀG"]
+    A --&gt; S["经 Softmax 反传&lt;br/&gt;得到缩放前 QKᵀ 的梯度 D"]
+    S --&gt; Q["∂L/∂Q = DK"]
+    S --&gt; K["∂L/∂K = DᵀQ"]
+    Q --&gt; WQ["Wq 梯度 = Xᵀ(DK)"]
+    K --&gt; WK["Wk 梯度 = Xᵀ(DᵀQ)"]
+    V --&gt; WV["Wv 梯度 = Xᵀ(AᵀG)"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这就是为什么我们不需要人工告诉模型：</p>
 <ul>
 <li>Wq 的第一个数字应该是 0.83</li>
@@ -576,8 +558,11 @@ flowchart TD
 <h3 id="71-batchstepepoch">7.1 Batch、Step、Epoch</h3>
 <p>假设训练集包含 10,000 条样本，Batch Size 为 100，不使用梯度累积。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    A["100 条样本"] --&gt; B["Forward"] --&gt; C["Backward"] --&gt; D["更新参数"] --&gt; E["重复 100 次，完成 1 个 Epoch"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+flowchart TD
+    A["10,000 条样本 · 每批 100 条"] --&gt; B["取一批样本"]
+    B --&gt; C["Forward → Backward → 更新参数"]
+    C --&gt;|还有样本| B
+    C --&gt;|累计更新 100 次| D["完成 1 个 Epoch"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -616,12 +601,9 @@ flowchart LR
 <p>假设希望 Batch Size 为 64，但 GPU 显存只能同时容纳 8 条数据。</p>
 <p>可以分成 8 个小 Batch，分别计算梯度，最后统一更新参数。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
-flowchart LR
-    m1["Micro Batch 1 计算并累积梯度"] --&gt; m2["Micro Batch 2 累积梯度"]
-    m2 --&gt; m3["Micro Batch 3 累积梯度"]
-    m3 --&gt; m4["..."]
-    m4 --&gt; m8["Micro Batch 8 累积梯度"]
-    m8 --&gt; s["optimizer.step() 更新参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+flowchart TD
+    A["Micro Batch 1&lt;br/&gt;计算并累积梯度"] --&gt; B["Micro Batch 2、3、…、8&lt;br/&gt;依次累加梯度"]
+    B --&gt; C["optimizer.step() 更新一次参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>代码示例：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
 
@@ -713,21 +695,9 @@ flowchart LR
 <h3 id="81">8.1 训练阶段</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    n0["训练文本"]
-    n1["Tokenizer"]
-    n2["模型前向传播"]
-    n3["预测结果"]
-    n4["与正确答案比较"]
-    n5["计算 Loss"]
-    n6["反向传播"]
-    n7["优化器更新参数"]
-    n0 --&gt; n1
-    n1 --&gt; n2
-    n2 --&gt; n3
-    n3 --&gt; n4
-    n4 --&gt; n5
-    n5 --&gt; n6
-    n6 --&gt; n7</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["训练文本 → Tokenizer"] --&gt; B["模型前向传播 → 预测结果"]
+    A --&gt;|正确答案| L["比较预测与目标，计算 Loss"]
+    B --&gt; L --&gt; U["反向传播 → 优化器更新参数"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <h3 id="82">8.2 推理阶段</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
@@ -873,14 +843,11 @@ flowchart TD
 <p>要让它成为一个真正的聊天助手，还需要后续训练。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["随机初始化 Transformer"] --&gt; B["Pretraining 预训练"]
-    B --&gt; C["学习语言与知识"]
-    C --&gt; D["Base Model 基础模型"]
-    D --&gt; E["SFT 指令微调"]
-    E --&gt; F["学习如何完成任务"]
-    F --&gt; G["RLHF / DPO / RLVR 等"]
-    G --&gt; H["优化偏好及任务表现"]
-    H --&gt; I["Chat Model 对话式模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["随机初始化 Transformer"] --&gt; B["Pretraining 预训练&lt;br/&gt;学习语言与知识"]
+    B --&gt; C["Base Model 基础模型"]
+    C --&gt; D["SFT 指令微调&lt;br/&gt;学习如何完成任务"]
+    D --&gt; E["RLHF / DPO / RLVR 等&lt;br/&gt;优化偏好及任务表现"]
+    E --&gt; F["Chat Model 对话式模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>这里先建立整体认识，第五阶段会专门讲解这些训练方式的区别。</p>
 <hr />
 <h2 id="transformer_1">十、从零训练一个微型 Transformer</h2>
@@ -1115,16 +1082,12 @@ flowchart TD
 <h2 id="_7">十二、第四阶段知识总结</h2>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">%%{init: {"themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 20, "padding": 6}}}%%
 flowchart TD
-    A["大语言模型训练"] --&gt; B["原始语料"]
-    B --&gt; C["Tokenizer"]
-    C --&gt; D["构造输入与标签"]
-    D --&gt; E["Transformer Forward"]
-    E --&gt; F["Logits"]
-    F --&gt; G["Cross Entropy 计算 Loss"]
-    G --&gt; H["Backpropagation 计算梯度"]
-    H --&gt; I["Optimizer 更新参数"]
-    I --&gt; J["重复训练"]
-    J --&gt; K["训练完成的模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    A["原始语料 → Tokenizer"] --&gt; B["按批构造输入与标签"]
+    B --&gt;|输入| C["Transformer Forward → Logits"]
+    B --&gt;|标签| L["Cross Entropy 计算 Loss"]
+    C --&gt; L --&gt; G["Backpropagation 计算梯度&lt;br/&gt;Optimizer 更新参数"]
+    G --&gt;|继续训练| B
+    G --&gt;|训练结束| M["训练完成的大语言模型"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <p>本阶段真正需要牢牢记住的五个知识点：</p>
 <table>
 <thead>
@@ -1486,4 +1449,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script src="../assets/library-mermaid.js?v=20261010-compact-flowcharts"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

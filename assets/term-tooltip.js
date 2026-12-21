@@ -84,6 +84,8 @@
         return;
       }
       if (el.nodeType !== 1) return;
+      // Inline experiments own their labels and replace their DOM on reset.
+      if (el.hasAttribute("data-lab")) return;
       // 先判断标题：小节边界必须在「跳过标签」之前处理，
       // 否则 h3 会被 SKIP_TAGS 拦掉、section 永远停在 0。
       if (el.tagName === "H2" || el.tagName === "H3") { ctx.section++; return; }

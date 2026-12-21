@@ -1,8 +1,10 @@
-"""Inline, offline-capable experiments for the Transformer reader."""
+"""Inline, offline-capable experiments for the library reader."""
 from __future__ import annotations
 
 import hashlib
+import json
 import re
+from functools import lru_cache
 from html import escape
 from pathlib import Path
 
@@ -52,12 +54,57 @@ LABS = {
 }
 
 
-def catalog(chapters):
+
+# (file prefix, short introduction, directory tabs with inclusive chapter ranges).
+# Chapter numbers follow the manuscript, including introductory chapters.
+COURSES = {
+    BOOK: ("", "从词向量与注意力出发，拆解 Transformer 的训练和推理，再把它用到检索、精排与工具调用中。",
+           (("入门与注意力", 1, 3), ("网络结构", 4, 4), ("训练与推理", 5, 7), ("检索与 Agent", 8, 14))),
+    "machine-learning": ("ml", "用样本和几何图形理解损失、回归与分类，再动手做聚类、特征处理和模型评估。",
+                         (("样本与数学", 1, 4), ("损失与回归", 5, 6), ("分类与聚类", 7, 8), ("模型评估", 9, 9))),
+    "deep-learning": ("dl", "从一个神经元算起，跟踪误差如何反向传播，再进入卷积、序列建模和注意力机制。",
+                      (("神经元与训练", 1, 4), ("深层网络", 5, 5), ("卷积", 6, 6), ("序列与注意力", 7, 8))),
+    "redis": ("rd", "跟踪一次读写，理解数据结构、缓存一致性、分布式锁与消息投递，再看故障后如何恢复服务。",
+              (("数据结构", 1, 3), ("缓存与并发", 4, 5), ("消息队列", 6, 6), ("高可用与实战", 7, 9))),
+    "postgresql": ("pg", "沿一条 SQL 的执行过程，理解建模、索引、事务与日志，再把数据库接入 Python 和 AI 应用。",
+                   (("SQL 与建模", 1, 4), ("索引与优化", 5, 5), ("事务与存储", 6, 7), ("工程实践", 8, 10))),
+    "computer-network-deep": ("net", "跟随数据包跨越链路和路由，观察 TCP 传输、应用层协议与网络 I/O，再定位服务故障。",
+                              (("链路与路由", 1, 4), ("传输层", 5, 5), ("应用与编程", 6, 7), ("架构与可靠性", 8, 9))),
+}
+
+
+@lru_cache(maxsize=None)
+def registry(book=BOOK):
+    if book == BOOK:
+        return LABS
+    prefix = COURSES[book][0]
+    data = json.loads((ASSETS / f"{prefix}.json").read_text(encoding="utf-8-sig"))
+    for key, spec in data.items():
+        if not (re.fullmatch(prefix + r"-[a-z0-9-]+", key)
+                and isinstance(spec, list) and len(spec) == 3
+                and all(isinstance(s, str) and s.strip() for s in spec)
+                and re.fullmatch(prefix + r"-[a-z0-9-]+", spec[0])):
+            raise ValueError(f"Invalid {book} lab: {key}")
+    return data
+
+
+def catalog(chapters, book=BOOK):
+    definitions = registry(book)
     entries = [(i, key) for i, ch in enumerate(chapters, 1) for key in MARKER.findall(ch["body"])]
     keys = [key for _, key in entries]
-    if len(keys) != len(set(keys)) or set(keys) != LABS.keys():
-        raise ValueError(f"Check duplicate or missing lab markers: {keys}, difference: {set(keys) ^ LABS.keys()}")
+    if not keys or len(keys) != len(set(keys)) or set(keys) != definitions.keys():
+        raise ValueError(f"Check {book} lab markers: {keys}, difference: {set(keys) ^ definitions.keys()}")
     return entries
+
+
+def preview_assets(book):
+    return assets(["decoder" if book == BOOK else "previews"])
+
+
+def fingerprint(book):
+    definitions = registry(book)
+    links = assets(spec[0] for spec in definitions.values())
+    return links + preview_assets(book) + json.dumps([definitions, COURSES[book]], sort_keys=True)
 
 
 def assets(bundles):
@@ -72,14 +119,16 @@ def assets(bundles):
     return "".join(tags)
 
 
-def chapter(content):
+def chapter(content, book=BOOK):
     keys = MARKER.findall(content)
     if not keys:
         return content, ""
 
+    definitions = registry(book)
+
     def embed(match):
         key = match[1]
-        _, title, hint = LABS[key]
+        _, title, hint = definitions[key]
         return (
             f'<section class="tl-lab" data-lab="{key}" id="lab-{key}" aria-labelledby="lab-{key}-title">'
             f'<div class="tl-header"><strong id="lab-{key}-title">{escape(title)}</strong>'
@@ -89,28 +138,36 @@ def chapter(content):
             '</section>'
         )
 
-    jumps = "".join(f'<a href="#lab-{k}">{escape(LABS[k][1])}</a>' for k in keys)
+    jumps = "".join(f'<a href="#lab-{k}">{escape(definitions[k][1])}</a>' for k in keys)
     nav = f'<nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong>{jumps}</nav>'
-    return nav + MARKER.sub(embed, content), assets(LABS[k][0] for k in keys)
+    return nav + MARKER.sub(embed, content), assets(definitions[k][0] for k in keys)
 
 
-def directory(entries):
+def directory(entries, book=BOOK):
+    definitions = registry(book)
+    prefix, _, groups = COURSES[book]
     filters, panes = [], []
-    for label, start, end in (("入门与注意力", 1, 3), ("网络结构", 4, 4),
-                              ("训练与推理", 5, 7), ("检索与 Agent", 8, 14)):
-        filters.append(f'<button type="button" aria-controls="tl-group-{start}" '
-                       f'aria-pressed="{"true" if start == 1 else "false"}">{label}</button>')
+    for label, start, end in groups:
         links = "".join(
-            f'<a href="chapter-{ch:02d}.html#lab-{key}"><span>第 {ch} 章</span>{escape(LABS[key][1])}</a>'
+            f'<a href="chapter-{ch:02d}.html#lab-{key}"><span>第 {ch} 章</span>{escape(definitions[key][1])}</a>'
             for ch, key in entries if start <= ch <= end
         )
+        if not links:
+            continue
+        filters.append(f'<button type="button" aria-controls="tl-group-{start}" '
+                       f'aria-pressed="{"false" if panes else "true"}">{label}</button>')
         panes.append(f'<div id="tl-group-{start}" class="tl-links">{links}</div>')
+    if book == BOOK:
+        preview = (
+            '<div class="tl-intro"><div><h2>下一个词会是什么？</h2>'
+            '<div>切换主语，看同一个微型 Transformer 怎样续写。</div>'
+            '<a href="chapter-01.html#lab-decoder">逐步拆解模型</a></div>'
+            '<div class="tl-preview"></div></div>'
+        )
+    else:
+        preview = f'<div class="tl-intro" data-preview="{prefix}" hidden></div>'
     return (
-        '<section class="tl-directory" aria-label="交互演示">'
-        '<div class="tl-intro"><div><h2>下一个词会是什么？</h2>'
-        '<div>切换主语，看同一个微型 Transformer 怎样续写。</div>'
-        '<a href="chapter-01.html#lab-decoder">逐步拆解模型</a></div>'
-        '<div class="tl-preview"></div></div>'
+        f'<section class="tl-directory" aria-label="交互演示">{preview}'
         f'<div class="tl-filter"><strong>{len(entries)} 个交互演示</strong>{"".join(filters)}</div>'
         f'{"".join(panes)}</section>'
     )

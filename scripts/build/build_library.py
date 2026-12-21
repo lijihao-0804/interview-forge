@@ -829,7 +829,20 @@ MERMAID_JS = r"""
     });
     // 逐图、按顺序渲染：某一张图语法异常时只标记该图，不阻断同页其他图；
     // 同时避免并发生成 Mermaid 临时 ID 时发生冲突。
+    // On long illustrated chapters, let controls and text become interactive
+    // before the whole book section has finished laying out SVGs.
+    const progressive = diagrams.length > 5 && document.querySelector('script[data-lab-diagrams]');
+    let yieldAt = 0;
+    if (progressive) {
+      for (const node of diagrams) {
+        if (!node.querySelector('svg')) node.closest('.mermaid-diagram')?.setAttribute('aria-busy', 'true');
+      }
+    }
     for (const node of diagrams) {
+      if (progressive && performance.now() >= yieldAt) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        yieldAt = performance.now() + 45;
+      }
       const figure = node.closest('.mermaid-diagram');
       figure?.classList.remove('is-error', 'is-rendered');
       try {
@@ -842,11 +855,15 @@ MERMAID_JS = r"""
         console.error('[mermaid] render failed:', e);
         window.__mermaidErr = String(e && (e.message || e));
         markFailed(node);
+      } finally {
+        figure?.removeAttribute('aria-busy');
       }
     }
   };
 
+  const initialTheme = document.documentElement.dataset.theme;
   await renderAll();
+  if (document.documentElement.dataset.theme !== initialTheme) await renderAll();
 
   // 主题切换（手动 data-theme 属性或系统深浅切换）后按新配色防抖重渲染
   let rerenderTimer = null;
@@ -1838,8 +1855,8 @@ def module_index_page(module: dict[str, object], page_chapters: list[dict[str, o
                              '<option value="">全部难度</option><option>简单</option><option>中等</option>'
                              '<option>困难</option></select></div>')
     about = html.escape(str(module.get("about") or ""))
-    if module_id == transformer_labs.BOOK:
-        about = "从词向量与注意力出发，拆解 Transformer 的训练和推理，再把它用到检索、精排与工具调用中。"
+    if module_id in transformer_labs.COURSES:
+        about = html.escape(transformer_labs.COURSES[module_id][1])
     # 简介来源优先级：登记表人工文案 > module_about 自动提取 > 兜底文案
     # (后者在 build() 组装模块 dict 时决定)；HTML 转义后放入模块页，防注入。
     return f'''<div class="shell">{topbar("..", "学习书架")}
@@ -2223,10 +2240,10 @@ def build(hot200_only: bool = False) -> None:
             src_sha = build_cache.file_sha256(source)
             updated_at = source.stat().st_mtime
         labs = []
-        if definition["id"] == transformer_labs.BOOK:
-            labs = transformer_labs.catalog(raw_chapters)
-            # Include content-hashed lab URLs in this book's incremental build key.
-            lab_assets = transformer_labs.assets(transformer_labs.LABS[k][0] for _, k in labs)
+        book_id = definition["id"]
+        if book_id in transformer_labs.COURSES:
+            labs = transformer_labs.catalog(raw_chapters, book_id)
+            lab_assets = transformer_labs.fingerprint(book_id)
             src_sha = hashlib.sha256((src_sha + lab_assets).encode()).hexdigest()
         # 章节页展示的“最后更新”：取源笔记文件的修改时间（内容真实变更时才前进）
         book_updated = datetime.fromtimestamp(updated_at).strftime("%Y-%m-%d")
@@ -2307,7 +2324,8 @@ def build(hot200_only: bool = False) -> None:
                 continue  # 增量跳过：该章输出已存在且源未变
             lab_head = ""
             if labs:
-                content, lab_head = transformer_labs.chapter(content)
+                content, lab_head = transformer_labs.chapter(content, book_id)
+                lab_head = lab_head or transformer_labs.assets([])
             chapter_style_version = (
                 LIBRARY_DIAGRAM_STYLE_VERSION
                 if 'class="mermaid-diagram"' in content
@@ -2820,7 +2838,13 @@ loadStatus();document.getElementById('exportChapter').addEventListener('click',a
             # 图表脚本使用独立版本号，避免影响其他前端资源缓存。
             diagram_scripts = ""
             if 'class="mermaid-diagram"' in content:
-                diagram_scripts = f'<script src="../assets/mermaid-11.16.1.min.js?v={LIBRARY_MERMAID_VERSION}"></script><script src="../assets/library-mermaid.js?v={LIBRARY_MERMAID_VERSION}"></script>'
+                defer = " defer" if labs else ""
+                driver = " defer data-lab-diagrams" if labs else ""
+                driver_version = LIBRARY_MERMAID_VERSION + ("-progressive" if labs else "")
+                diagram_scripts = (
+                    f'<script{defer} src="../assets/mermaid-11.16.1.min.js?v={LIBRARY_MERMAID_VERSION}"></script>'
+                    f'<script{driver} src="../assets/library-mermaid.js?v={driver_version}"></script>'
+                )
             # 术语注释：词典由服务端维护（assets/glossary.json 由
             # interview_forge/data/glossary.py 导出），前端只做匹配与展示。
             glossary_scripts = (
@@ -2908,10 +2932,10 @@ loadStatus();document.getElementById('exportChapter').addEventListener('click',a
             if need_render:
                 build_cache.mark_built(cache, "book:" + rel_source, src_sha, book_outputs)
         else:
-            directory = transformer_labs.directory(labs) if labs else ""
+            directory = transformer_labs.directory(labs, book_id) if labs else ""
             module_page = module_index_page(module, page_chapters, after_hero=directory)
             dashboard = document(f'{module["title"]} · InterviewForge', module_page, "../assets/library.css",
-                                 extra_head=transformer_labs.assets(["decoder"]) if labs else "")
+                                 extra_head=transformer_labs.preview_assets(book_id) if labs else "")
         (module_dir / "index.html").write_text(dashboard, encoding="utf-8")
     if not hot200_only:
         removed_chapter_pages = _cleanup_stale_chapter_pages(expected_chapter_pages)

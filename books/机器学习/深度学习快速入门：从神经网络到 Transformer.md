@@ -40,16 +40,13 @@
 
 ```mermaid
 flowchart TD
-    A1["线性模型（已经学过）"] --> A2["感知机：实现简单分类"]
-    A2 --> A3["多层感知机 MLP：学习复杂非线性关系"]
-    A3 --> A4["反向传播：解决多层网络的参数学习"]
-    A4 --> A5["深层神经网络：提高特征表达能力"]
-    A5 --> A6["CNN：提取空间特征"]
-    A6 --> A7["RNN：处理序列信息"]
-    A7 --> A8["LSTM / GRU：改善长期记忆"]
-    A8 --> A9["Attention：直接建立不同位置之间的联系"]
-    A9 --> A10["Transformer：以注意力为核心构建网络"]
-    A10 --> A11["预训练与迁移学习"]
+    A["线性模型 → 感知机：简单分类"] --> B["多层感知机 MLP：学习复杂非线性关系"]
+    B --> C["反向传播学习参数<br/>加深网络增强表达能力"]
+    C --> D["CNN：空间特征"]
+    C --> E["RNN：序列信息<br/>LSTM / GRU：改善长期记忆"]
+    E --> F["Attention：直接联系不同位置<br/>Transformer：以注意力为核心"]
+    F --> G["预训练与迁移学习"]
+    D --> G
 ```
 
 全程继续使用文字、公式、流程图和简短代码。深度学习学完之后，再单独系统学习大语言模型。
@@ -232,6 +229,8 @@ $$
 
 输入达到某个条件，就输出 1，否则输出 0。
 
+<!--lab:dl-neuron-->
+
 ##### 使用感知机实现 AND 逻辑门
 
 AND 的规则是：只有两个输入都是 1，输出才为 1。
@@ -324,7 +323,7 @@ XOR(A,B)=AND(OR(A,B),NAND(A,B))
 $$
 
 ```mermaid
-flowchart LR
+flowchart TD
     X1["输入 x1"] --> OR["OR"]
     X2["输入 x2"] --> OR
     X1 --> NAND["NAND"]
@@ -353,6 +352,8 @@ print(xor(1, 1))  # 0
 ```
 
 这就是一个由三个计算神经元组成的多层网络。
+
+<!--lab:dl-xor-->
 
 单个神经元只能完成简单判断，而多个神经元可以先提取中间信息，再组合这些信息完成复杂判断。
 
@@ -682,6 +683,8 @@ $$
 
 后面学习 Transformer 时会再次遇到这些函数。
 
+<!--lab:dl-activation-->
+
 #### 4.6 常见激活函数总结
 
 | 激活函数 | 输出范围 | 核心特点 | 常见应用 |
@@ -759,25 +762,7 @@ h3 = ReLU(0.3x1 + 0.4x2 - 0.8x3 + b3)
 
 ```mermaid
 flowchart TD
-    n1["原始特征："]
-    n2["[x1, x2, x3]"]
-    n3["第一层神经网络"]
-    n4["中间特征："]
-    n5["[h1, h2, h3, h4]"]
-    n6["第二层神经网络"]
-    n7["进一步组合后的特征："]
-    n8["[g1, g2]"]
-    n9["输出层"]
-    n10["预测结果"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
-    n9 --> n10
+    N0["原始特征 [x1, x2, x3]"] --> N1["第一层 → 中间特征 [h1, h2, h3, h4]"] --> N2["第二层 → 组合特征 [g1, g2]"] --> N3["输出层 → 预测结果"]
 ```
 
 这也是深度学习中非常重要的思想：**特征不是全部由人工设计的，而是可以在模型训练过程中自动学习出来。**
@@ -840,9 +825,7 @@ H：(32, 4)
 
 ```mermaid
 flowchart TD
-    n1["输入层 隐藏层1 隐藏层2 输出层"]
-    n2["10 64 32 3"]
-    n1 --> n2
+    N0["输入层 10"] --> N1["隐藏层 1：64"] --> N2["隐藏层 2：32"] --> N3["输出层 3"]
 ```
 
 网络的宽度（Width）表示每层神经元的数量。
@@ -879,13 +862,9 @@ $$
 #### 6.1 浅层网络与深层网络
 
 ```mermaid
-flowchart LR
-    subgraph S["浅层神经网络"]
-        s1["输入"] --> s2["隐藏层"] --> s3["输出"]
-    end
-    subgraph D["深层神经网络"]
-        d1["输入"] --> d2["隐藏层1"] --> d3["隐藏层2"] --> d4["隐藏层3"] --> d5["..."] --> d6["输出"]
-    end
+flowchart TD
+    X["输入"] --> S["浅层：1 个隐藏层"] --> Y["输出"]
+    X --> D["深层：隐藏层 1、2、3、…"] --> Y
 ```
 
 单个隐藏层只要足够宽，在一定条件下就能够逼近非常复杂的连续函数。
@@ -965,21 +944,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["输入特征"]
-    n2["隐藏层"]
-    n3["Linear(32, 1)"]
-    n4["Logit"]
-    n5["Sigmoid"]
-    n6["故障概率：0.87"]
-    n7["阈值判断"]
-    n8["故障"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    N0["输入特征 → 隐藏层"] --> N1["Linear(32, 1) → Logit"] --> N2["Sigmoid → 故障概率 0.87"] --> N3["阈值判断 → 故障"]
 ```
 
 常见损失函数：二元交叉熵 BCE。
@@ -990,21 +955,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["输入特征"]
-    n2["隐藏层"]
-    n3["Linear(32, 3)"]
-    n4["Logits："]
-    n5["[2.0, 1.0, 0.1]"]
-    n6["Softmax"]
-    n7["[0.659, 0.242, 0.099]"]
-    n8["选择概率最大的类别"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    N0["输入特征 → 隐藏层"] --> N1["Linear(32, 3)<br/>Logits [2.0, 1.0, 0.1]"] --> N2["Softmax<br/>[0.659, 0.242, 0.099]"] --> N3["选择概率最大的类别"]
 ```
 
 Softmax 的公式：
@@ -1076,25 +1027,7 @@ print(logits.shape)
 
 ```mermaid
 flowchart TD
-    n1["输入 X"]
-    n2["(16, 10)"]
-    n3["Linear(10, 64)"]
-    n4["(16, 64)"]
-    n5["ReLU"]
-    n6["Linear(64, 32)"]
-    n7["(16, 32)"]
-    n8["Linear(32, 3)"]
-    n9["(16, 3)"]
-    n10["输出 Logits"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
-    n9 --> n10
+    N0["输入 X (16, 10)"] --> N1["Linear(10, 64) + ReLU → (16, 64)"] --> N2["Linear(64, 32) + ReLU → (16, 32)"] --> N3["Linear(32, 3) → (16, 3)<br/>每个样本得到 3 个 Logits"]
 ```
 
 可以发现，激活函数不会改变张量的形状，而全连接层会改变特征维度。
@@ -1255,60 +1188,13 @@ Transformer 通过注意力建立元素之间的关系 适合文本、图像、�
 ### 十一、本模块知识总结
 
 ```mermaid
-flowchart TD
-    n1["神经网络基础"]
-    n2["人工神经元"]
-    n1 --> n2
-    n3["Weight 权重"]
-    n2 --> n3
-    n4["Bias 偏置"]
-    n2 --> n4
-    n5["加权求和"]
-    n2 --> n5
-    n6["感知机"]
-    n1 --> n6
-    n7["阶跃函数"]
-    n6 --> n7
-    n8["线性分类"]
-    n6 --> n8
-    n9["XOR 局限"]
-    n6 --> n9
-    n10["激活函数"]
-    n1 --> n10
-    n11["Sigmoid"]
-    n10 --> n11
-    n12["Tanh"]
-    n10 --> n12
-    n13["ReLU"]
-    n10 --> n13
-    n14["GELU / SiLU"]
-    n10 --> n14
-    n15["Softmax"]
-    n10 --> n15
-    n16["多层感知机 MLP"]
-    n1 --> n16
-    n17["输入层"]
-    n16 --> n17
-    n18["隐藏层"]
-    n16 --> n18
-    n19["输出层"]
-    n16 --> n19
-    n20["全连接层"]
-    n16 --> n20
-    n21["分层特征学习"]
-    n16 --> n21
-    n22["PyTorch 基础"]
-    n1 --> n22
-    n23["nn.Module"]
-    n22 --> n23
-    n24["nn.Linear"]
-    n22 --> n24
-    n25["nn.Sequential"]
-    n22 --> n25
-    n26["forward()"]
-    n22 --> n26
-    n27["parameters()"]
-    n22 --> n27
+flowchart LR
+    R["神经网络基础"]
+    R --> A0["人工神经元"] --> B0["Weight 权重<br/>Bias 偏置<br/>加权求和"]
+    R --> A1["感知机"] --> B1["阶跃函数<br/>线性分类<br/>XOR 局限"]
+    R --> A2["激活函数"] --> B2["Sigmoid<br/>Tanh<br/>ReLU<br/>GELU / SiLU<br/>Softmax"]
+    R --> A3["多层感知机 MLP"] --> B3["输入层<br/>隐藏层<br/>输出层<br/>全连接层<br/>分层特征学习"]
+    R --> A4["PyTorch 基础"] --> B4["nn.Module<br/>nn.Linear<br/>nn.Sequential<br/>forward()<br/>parameters()"]
 ```
 
 本模块最重要的是理解三个公式：
@@ -1450,6 +1336,8 @@ $$
 
 这就是一次完整的前向传播。
 
+<!--lab:dl-forward-->
+
 #### 1.2 使用矩阵进行批量前向传播
 
 实际训练时，不会只输入一个样本，而是一次输入一批样本。
@@ -1464,19 +1352,7 @@ $$
 
 ```mermaid
 flowchart TD
-    n1["输入 X (32, 10)"]
-    n2["全连接层1 (32, 64)"]
-    n3["ReLU (32, 64)"]
-    n4["全连接层2 (32, 32)"]
-    n5["ReLU (32, 32)"]
-    n6["全连接层3 (32, 3)"]
-    n7["32个样本各自的3个类别分数"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    N0["输入 X (32, 10)"] --> N1["Linear(10, 64) + ReLU → (32, 64)"] --> N2["Linear(64, 32) + ReLU → (32, 32)"] --> N3["Linear(32, 3) → (32, 3)<br/>每个样本得到 3 个 Logits"]
 ```
 
 PyTorch 代码：
@@ -1574,6 +1450,8 @@ loss = loss_fn(logits, labels)
 print(loss.item())  # 约0.417
 ```
 
+<!--lab:dl-loss-->
+
 #### 2.2 为什么只有损失函数还不够？
 
 假设网络有 100 万个参数，当前 Loss 为 0.8。
@@ -1581,16 +1459,11 @@ print(loss.item())  # 约0.417
 我们虽然知道预测存在错误，但是还不知道：
 
 ```mermaid
-flowchart TD
-    n1["Loss = 0.8"]
-    n2["第1个参数应该增大还是减小？"]
-    n1 --> n2
-    n3["第2个参数应该修改多少？"]
-    n1 --> n3
-    n4["第3个参数对误差有什么影响？"]
-    n1 --> n4
-    n5["剩余999997个参数应该怎么办？"]
-    n1 --> n5
+flowchart LR
+    L["Loss = 0.8"] --> A["第 1 个参数<br/>增大还是减小？"]
+    L --> B["第 2 个参数<br/>修改多少？"]
+    L --> C["第 3 个参数<br/>怎样影响误差？"]
+    L --> D["其余 999997 个<br/>如何处理？"]
 ```
 
 损失函数提供了学习目标，但没有直接告诉我们每个参数应该怎样调整。
@@ -1706,6 +1579,8 @@ Loss
   不断调整参数，逐渐接近最低点
 ```
 
+<!--lab:dl-descent-->
+
 Python 手写实现：
 
 ```python
@@ -1769,21 +1644,7 @@ $$
 
 ```mermaid
 flowchart TD
-    n1["输入 X"]
-    n2["第一层 W1"]
-    n3["中间特征 H1"]
-    n4["第二层 W2"]
-    n5["中间特征 H2"]
-    n6["第三层 W3"]
-    n7["预测结果 ŷ"]
-    n8["损失函数 Loss"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    N0["输入 X"] --> N1["第一层 W1 → H1"] --> N2["第二层 W2 → H2"] --> N3["第三层 W3 → 预测 ŷ"] --> N4["损失 Loss"]
 ```
 
 最后一层参数 $W_3$ 会直接影响预测结果。
@@ -1848,15 +1709,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["前向传播"]
-    n2["输入 x [ w1 × x + b1 ] ReLU h"]
-    n3["[ w2 × h + b2 ]"]
-    n4["ŷ"]
-    n5["Loss"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    X["输入 x"] --> Z["z1 = w1 × x + b1"] --> H["h = ReLU(z1)"]
+    H --> P["ŷ = w2 × h + b2"] --> L["Loss"]
+    Y["目标 y"] --> L
 ```
 
 假设初始参数：
@@ -1903,9 +1758,8 @@ Loss = 0.5
 
 ```mermaid
 flowchart TD
-    n1["ŷ = 4"]
-    n2["真实值 = 3"]
-    n1 --> n2
+    P["ŷ = 4"] --> L["半平方误差 = 0.5"]
+    Y["真实值 = 3"] --> L
 ```
 
 #### 第二步：计算输出层梯度
@@ -1985,21 +1839,18 @@ x=2 ──→ z1=2 ──→ h=2 ──→ ŷ=4 ──→ Loss=0.5
 
 ```mermaid
 flowchart TD
-    subgraph F["前向计算"]
-        Z1["z1"] --> H["h = ReLU(z1)"] --> YH["ŷ"] --> L["Loss"]
-    end
-    subgraph B["反向计算"]
-        L --> D1["梯度 = 2"] --> D2["梯度 = 2"] --> D3["梯度 = 1"]
-        D1 --> GW2["w2.grad = 2"]
-        D2 --> GW1["w1.grad = 4"]
-        D3 --> GB1["b1.grad = 2"]
-        D1 --> GB2["b2.grad = 1"]
-    end
+    L["前向：z1 = 2 → h = 2 → ŷ = 4<br/>Loss = 0.5"] --> D["∂L/∂ŷ = 1"]
+    D --> O["w2.grad = 2<br/>b2.grad = 1"]
+    D -->|乘 w2| H["∂L/∂h = 2"]
+    H -->|乘 ReLU 导数| Z["∂L/∂z1 = 2"]
+    Z --> I["w1.grad = 4<br/>b1.grad = 2"]
 ```
 
 可以看出，计算前面网络层的梯度时，可以复用后面已经计算好的中间梯度。
 
 这样就不需要为每个参数重新计算一遍完整的网络。
+
+<!--lab:dl-chain-->
 
 #### 4.4 第四步：更新参数
 
@@ -2223,10 +2074,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    ALL["全部训练数据"] --> B1["Batch 1：100个样本 → 更新参数"]
-    ALL --> B2["Batch 2：100个样本 → 更新参数"]
-    ALL --> B3["Batch 3：100个样本 → 更新参数"]
-    ALL --> B100["Batch 100：100个样本 → 更新参数"]
+    N0["全部训练数据分成 100 批，每批 100 个样本"] --> N1["Batch 1 → 更新一次"] --> N2["Batch 2 → 再更新一次"] --> N3["Batch 3 至 100 各更新一次"]
 ```
 
 这种方式兼顾计算效率、显存开销和梯度稳定性，是现代深度学习最常见的训练方式。
@@ -2286,16 +2134,7 @@ epochs = 3
 
 ```mermaid
 flowchart TD
-    E1["Epoch 1"] --> E1B1["Batch 1 → Step 1"]
-    E1 --> E1B2["Batch 2 → Step 2"]
-    E1 --> E1B3["..."]
-    E1 --> E1B100["Batch 100 → Step 100"]
-    E2["Epoch 2"] --> E2B1["Batch 1 → Step 101"]
-    E2 --> E2B2["..."]
-    E2 --> E2B100["Batch 100 → Step 200"]
-    E3["Epoch 3"] --> E3B1["Batch 1 → Step 201"]
-    E3 --> E3B2["..."]
-    E3 --> E3B100["Batch 100 → Step 300"]
+    N0["Epoch 1：Batch 1 至 100<br/>Step 1、2、…、100"] --> N1["Epoch 2：Batch 1 至 100<br/>Step 101 至 200"] --> N2["Epoch 3：Batch 1 至 100<br/>Step 201 至 300"]
 ```
 
 在每个 Batch 更新一次参数的常规训练中：
@@ -2323,15 +2162,7 @@ PyTorch 中主要使用两个组件管理训练数据。
 
 ```mermaid
 flowchart TD
-    n1["Dataset"]
-    n2["负责提供单个样本"]
-    n3["DataLoader"]
-    n4["负责采样、打乱顺序、组装Batch"]
-    n5["神经网络"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    N0["Dataset：提供单个样本"] --> N1["DataLoader：采样、打乱并组装 Batch"] --> N2["神经网络"]
 ```
 
 代码：
@@ -2492,6 +2323,8 @@ optimizer = torch.optim.SGD(
     momentum=0.9
 )
 ```
+
+<!--lab:dl-momentum-->
 
 #### 7.5 AdaGrad 与 RMSProp：自适应学习率
 
@@ -3221,95 +3054,25 @@ flowchart TD
 ### 十四、本模块知识总结
 
 ```mermaid
-flowchart TD
-    n1["神经网络训练原理"]
-    n2["数据组织"]
-    n1 --> n2
-    n3["Dataset"]
-    n2 --> n3
-    n4["DataLoader"]
-    n2 --> n4
-    n5["Batch Size"]
-    n2 --> n5
-    n6["Epoch"]
-    n2 --> n6
-    n7["Step"]
-    n2 --> n7
-    n8["前向传播"]
-    n1 --> n8
-    n9["全连接计算"]
-    n8 --> n9
-    n10["激活函数"]
-    n8 --> n10
-    n11["模型预测"]
-    n8 --> n11
-    n12["损失函数"]
-    n1 --> n12
-    n13["MSE"]
-    n12 --> n13
-    n14["BCE"]
-    n12 --> n14
-    n15["Cross Entropy"]
-    n12 --> n15
-    n16["反向传播"]
-    n1 --> n16
-    n17["导数与梯度"]
-    n16 --> n17
-    n18["链式法则"]
-    n16 --> n18
-    n19["计算图"]
-    n16 --> n19
-    n20["Autograd"]
-    n16 --> n20
-    n21["参数优化"]
-    n1 --> n21
-    n22["学习率"]
-    n21 --> n22
-    n23["SGD"]
-    n21 --> n23
-    n24["Momentum"]
-    n21 --> n24
-    n25["Adam"]
-    n21 --> n25
-    n26["AdamW"]
-    n21 --> n26
-    n27["训练工程"]
-    n1 --> n27
-    n28["train / eval"]
-    n27 --> n28
-    n29["no_grad / inference_mode"]
-    n27 --> n29
-    n30["验证与测试"]
-    n27 --> n30
-    n31["state_dict"]
-    n27 --> n31
-    n32["Checkpoint"]
-    n27 --> n32
+flowchart LR
+    R["神经网络训练原理"]
+    R --> A0["数据组织"] --> B0["Dataset<br/>DataLoader<br/>Batch Size<br/>Epoch<br/>Step"]
+    R --> A1["前向传播"] --> B1["全连接计算<br/>激活函数<br/>模型预测"]
+    R --> A2["损失函数"] --> B2["MSE<br/>BCE<br/>Cross Entropy"]
+    R --> A3["反向传播"] --> B3["导数与梯度<br/>链式法则<br/>计算图<br/>Autograd"]
+    R --> A4["参数优化"] --> B4["学习率<br/>SGD<br/>Momentum<br/>Adam<br/>AdamW"]
+    R --> A5["训练工程"] --> B5["train / eval<br/>no_grad / inference_mode<br/>验证与测试<br/>state_dict<br/>Checkpoint"]
 ```
 
 如果整个模块只记住一个流程，那就是：
 
 ```mermaid
 flowchart TD
-    n1["神经网络训练"]
-    n2["输入 X 真实标签 y"]
-    n3["model(X)"]
-    n4["预测值 loss_fn"]
-    n5["Loss"]
-    n6["loss.backward()"]
-    n7["各参数梯度"]
-    n8["optimizer.step()"]
-    n9["新模型参数"]
-    n10["下一轮训练"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
-    n9 --> n10
+    X["输入 X"] --> M["model(X) → 预测值"] --> L["loss_fn → Loss"]
+    Y["真实标签 y"] --> L
+    L --> B["清空旧梯度<br/>loss.backward() 计算参数梯度"]
+    B --> U["optimizer.step() 更新参数"]
+    U -->|下一批| M
 ```
 
 #### 当前学习进度：2 / 7
@@ -3355,36 +3118,13 @@ flowchart TD
 本模块的学习主线：
 
 ```mermaid
-flowchart TD
-    n1["神经网络不断加深"]
-    n2["初始参数设置不合理"]
-    n1 --> n2
-    n3["Xavier / Kaiming 初始化"]
-    n2 --> n3
-    n4["中间层数值尺度不稳定"]
-    n1 --> n4
-    n5["BatchNorm / LayerNorm"]
-    n4 --> n5
-    n6["梯度消失、梯度爆炸"]
-    n1 --> n6
-    n7["残差连接"]
-    n6 --> n7
-    n8["梯度裁剪"]
-    n6 --> n8
-    n9["参数过多，容易过拟合"]
-    n1 --> n9
-    n10["Dropout"]
-    n9 --> n10
-    n11["Weight Decay"]
-    n9 --> n11
-    n12["Early Stopping"]
-    n9 --> n12
-    n13["参数更新过程不稳定"]
-    n1 --> n13
-    n14["Warmup"]
-    n13 --> n14
-    n15["学习率调度"]
-    n13 --> n15
+flowchart LR
+    R["神经网络不断加深"]
+    R --> A0["初始参数设置不合理"] --> B0["Xavier / Kaiming 初始化"]
+    R --> A1["中间层数值尺度不稳定"] --> B1["BatchNorm / LayerNorm"]
+    R --> A2["梯度消失、梯度爆炸"] --> B2["残差连接<br/>梯度裁剪"]
+    R --> A3["参数过多，容易过拟合"] --> B3["Dropout<br/>Weight Decay<br/>Early Stopping"]
+    R --> A4["参数更新过程不稳定"] --> B4["Warmup<br/>学习率调度"]
 ```
 
 这些技术不是孤立的知识点，而是围绕**信号传播、梯度传播、泛化能力和优化稳定性**设计出来的。
@@ -3397,18 +3137,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    subgraph S["浅层网络"]
-        direction LR
-        s1["输入"] --> s2["L1"] --> s3["L2"] --> s4["输出"]
-    end
-    subgraph M["较深网络"]
-        direction LR
-        m1["输入"] --> m2["L1"] --> m3["L2"] --> m4["L3"] --> m5["L4"] --> m6["输出"]
-    end
-    subgraph D["深层网络"]
-        direction LR
-        d1["输入"] --> d2["L1"] --> d3["L2"] --> d4["..."] --> d5["L99"] --> d6["L100"] --> d7["输出"]
-    end
+    X["输入"] --> S["浅层：L1、L2"] --> Y["输出"]
+    X --> M["较深：L1 至 L4"] --> Y
+    X --> D["深层：L1、L2、…、L99、L100"] --> Y
 ```
 
 随着网络层数增加，模型能够进行更多次特征变换，表达能力也随之增强。
@@ -3421,12 +3152,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    subgraph F["前向传播：传递特征"]
-        I1["输入"] --> L1["L1"] --> L2["L2"] --> L3["L3"] --> L4["L4"] --> LS["Loss"]
-    end
-    subgraph B["反向传播：传递梯度"]
-        LS2["Loss"] --> L4B["L4"] --> L3B["L3"] --> L2B["L2"] --> L1B["L1"] --> I2["输入"]
-    end
+    N0["前向传递特征：输入 → L1 → L2 → L3 → L4"] --> N1["计算 Loss"] --> N2["反向传递梯度：L4 → L3 → L2 → L1 → 输入"]
 ```
 
 这就带来了两个经典问题：梯度消失和梯度爆炸。
@@ -3443,7 +3169,7 @@ flowchart TD
     N10 -->|梯度 = 0.5| N9["第9层"]
     N9 -->|梯度 = 0.25| N8["第8层"]
     N8 -->|梯度 = 0.125| N7["第7层"]
-    N7 -->|梯度 ≈ 0.00195| N1["第1层"]
+    N7 -->|再回传 6 层，梯度 ≈ 0.00195| N1["第1层"]
 ```
 
 如果经过更多层：
@@ -3493,6 +3219,8 @@ $$
 网络虽然有很多层，但前面的层没有得到有效训练。
 
 这就是梯度消失。
+
+<!--lab:dl-depth-->
 
 #### 1.3 梯度爆炸（Exploding Gradient）
 
@@ -3906,12 +3634,13 @@ x = [10, 20, 30]
 LayerNorm 通常针对每个 Token 的 768 维隐藏特征进行归一化。
 
 ```mermaid
-flowchart TD
-    R["每个 Token 独立归一化"]
-    R --> T1["Token 1：[x1, x2, x3, ... , x768]"]
-    R --> T2["Token 2：[x1, x2, x3, ... , x768]"]
-    R --> T3["Token 3：[x1, x2, x3, ... , x768]"]
+flowchart LR
+    R["每个 Token 独立归一化"] --> A["Token 1：[x1, x2, …, x768]"]
+    R --> B["Token 2：[x1, x2, …, x768]"]
+    R --> C["Token 3：[x1, x2, …, x768]"]
 ```
+
+<!--lab:dl-norm-->
 
 它不依赖其他样本的统计信息，也不依赖 Batch Size 的大小。
 
@@ -4139,6 +3868,8 @@ flowchart TD
 因此，深层网络不再只能依靠所有复杂网络层的连续乘法来传递梯度。
 
 **残差连接同时改善了前向的信息传递和反向的梯度传播。**
+
+<!--lab:dl-residual-->
 
 #### 4.5 多个残差模块组合起来
 
@@ -4453,20 +4184,12 @@ optimizer.step()
 
 ```mermaid
 flowchart TD
-    n1["前向传播"]
-    n2["计算损失"]
-    n3["反向传播"]
-    n4["获得原始梯度"]
-    n5["梯度裁剪"]
-    n6["优化器更新参数"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    N0["前向传播 → 计算损失"] --> N1["反向传播 → 原始梯度"] --> N2["梯度裁剪"] --> N3["优化器更新参数"]
 ```
 
 梯度裁剪必须发生在反向传播之后、优化器更新之前。
+
+<!--lab:dl-clip-->
 
 #### 6.3 两种梯度裁剪方式
 
@@ -4606,17 +4329,7 @@ Warmup 的思想是：**先从较小的学习率开始，逐渐增加到目标�
 
 ```mermaid
 flowchart TD
-    n1["训练初期"]
-    n2["较小学习率，逐步预热"]
-    n3["训练中期"]
-    n4["达到目标学习率，充分学习"]
-    n5["训练后期"]
-    n6["逐渐降低学习率，精细优化"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    N0["初期：从小学习率逐步预热"] --> N1["中期：达到目标学习率，充分学习"] --> N2["后期：逐渐降低学习率，精细优化"]
 ```
 
 #### 7.6 Optimizer 与 Scheduler 的区别
@@ -4666,25 +4379,11 @@ GPU 可容纳：32
 
 ```mermaid
 flowchart TD
-    n1["Batch 1：32个样本"]
-    n2["梯度1"]
-    n3["Batch 2：32个样本"]
-    n4["梯度2"]
-    n5["Batch 3：32个样本"]
-    n6["梯度3"]
-    n7["Batch 4：32个样本"]
-    n8["梯度4"]
-    n9["累积平均梯度"]
-    n10["更新一次参数"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
-    n9 --> n10
+    A["Batch 1、2<br/>各 32 个样本"] --> B["梯度 1 + 梯度 2"]
+    C["Batch 3、4<br/>各 32 个样本"] --> D["梯度 3 + 梯度 4"]
+    B --> M["四批共用同一组参数<br/>梯度求和后除以 4"]
+    D --> M
+    M --> U["更新一次参数"]
 ```
 
 因此：
@@ -4910,48 +4609,13 @@ for name, param in model.named_parameters():
 ### 十二、本模块知识总结
 
 ```mermaid
-flowchart TD
-    n1["深层神经网络训练技术"]
-    n2["1. 参数如何初始化？"]
-    n1 --> n2
-    n3["随机初始化：打破对称性"]
-    n2 --> n3
-    n4["Xavier：平衡信号尺度"]
-    n2 --> n4
-    n5["Kaiming：适配ReLU"]
-    n2 --> n5
-    n6["2. 如何稳定中间特征？"]
-    n1 --> n6
-    n7["BatchNorm：跨样本归一化"]
-    n6 --> n7
-    n8["LayerNorm：样本内部归一化"]
-    n6 --> n8
-    n9["RMSNorm：均方根归一化"]
-    n6 --> n9
-    n10["3. 如何稳定梯度传播？"]
-    n1 --> n10
-    n11["ReLU：缓解激活函数饱和问题"]
-    n10 --> n11
-    n12["残差连接：提供直接传播路径"]
-    n10 --> n12
-    n13["梯度裁剪：限制过大梯度"]
-    n10 --> n13
-    n14["4. 如何提高泛化能力？"]
-    n1 --> n14
-    n15["Dropout"]
-    n14 --> n15
-    n16["Weight Decay"]
-    n14 --> n16
-    n17["Early Stopping"]
-    n14 --> n17
-    n18["5. 如何改善训练过程？"]
-    n1 --> n18
-    n19["Warmup：稳定起步"]
-    n18 --> n19
-    n20["Scheduler：动态调整学习率"]
-    n18 --> n20
-    n21["Gradient Accumulation：降低显存需求"]
-    n18 --> n21
+flowchart LR
+    R["深层神经网络训练技术"]
+    R --> A0["1. 参数如何初始化？"] --> B0["随机初始化：打破对称性<br/>Xavier：平衡信号尺度<br/>Kaiming：适配ReLU"]
+    R --> A1["2. 如何稳定中间特征？"] --> B1["BatchNorm：跨样本归一化<br/>LayerNorm：样本内部归一化<br/>RMSNorm：均方根归一化"]
+    R --> A2["3. 如何稳定梯度传播？"] --> B2["ReLU：缓解激活函数饱和问题<br/>残差连接：提供直接传播路径<br/>梯度裁剪：限制过大梯度"]
+    R --> A3["4. 如何提高泛化能力？"] --> B3["Dropout<br/>Weight Decay<br/>Early Stopping"]
+    R --> A4["5. 如何改善训练过程？"] --> B4["Warmup：稳定起步<br/>Scheduler：动态调整学习率<br/>Gradient Accumulation：降低显存需求"]
 ```
 
 #### 最重要的六个设计思想
@@ -4994,23 +4658,7 @@ CNN（Convolutional Neural Network，卷积神经网络）主要解决一个问�
 
 ```mermaid
 flowchart TD
-    n1["普通全连接网络 MLP"]
-    n2["处理图像时参数过多、缺乏空间结构建模"]
-    n3["局部连接 + 权重共享"]
-    n4["卷积核与卷积层"]
-    n5["步长、填充、通道、特征图"]
-    n6["池化与下采样"]
-    n7["感受野与多层特征提取"]
-    n8["完整的 CNN"]
-    n9["LeNet AlexNet VGG ResNet"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
+    N0["MLP 处理图像：参数多，难利用空间结构"] --> N1["局部连接与权重共享 → 卷积核与卷积层"] --> N2["步长、填充、通道与特征图"] --> N3["池化与下采样 → 感受野与多层特征"] --> N4["完整 CNN：LeNet、AlexNet、VGG、ResNet"]
 ```
 
 ### 一、为什么需要 CNN？
@@ -5260,6 +4908,8 @@ CNN 的设计正是围绕这些问题展开的：
 这个输出矩阵称为**特征图（Feature Map）**。
 
 它不再直接表示原始像素，而是表示图像各个位置对某种特征的响应程度。
+
+<!--lab:dl-kernel-->
 
 #### 2.3 卷积核如何在图像中移动？
 
@@ -5512,15 +5162,7 @@ Stride = 2：
 
 ```mermaid
 flowchart TD
-    n1["28×28"]
-    n2["3×3卷积"]
-    n3["26×26"]
-    n4["24×24"]
-    n5["22×22"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    A["28×28"] -->|3×3 卷积| B["26×26"] -->|3×3 卷积| C["24×24"] -->|3×3 卷积| D["22×22"]
 ```
 
 为了解决这个问题，可以在图像周围填充像素。
@@ -5605,6 +5247,8 @@ nn.Conv2d(
 
 它能够改变通道数量，同时保持图像的高度和宽度不变。
 
+<!--lab:dl-stride-->
+
 ### 五、通道与多卷积核
 
 这是 CNN 中比较容易混淆、但非常重要的一部分。
@@ -5634,15 +5278,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["输入图像："]
-    n2["(1, 28, 28)"]
-    n3["32个卷积核"]
-    n4["输出特征："]
-    n5["(32, 28, 28)"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    N0["输入图像 (1, 28, 28)"] --> N1["32 个卷积核，保持空间尺寸"] --> N2["输出特征 (32, 28, 28)"]
 ```
 
 这里省略了 Batch 维度。
@@ -5682,19 +5318,13 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    IN["输入：(3, 224, 224)"]
-    IN --> K1["卷积核1：(3, 3, 3)"]
-    IN --> K2["卷积核2：(3, 3, 3)"]
-    IN --> K3["卷积核3：(3, 3, 3)"]
-    IN --> KN["…… 卷积核64：(3, 3, 3)"]
-    K1 --> F1["特征图1"]
-    K2 --> F2["特征图2"]
-    K3 --> F3["特征图3"]
-    KN --> FN["…… 特征图64"]
-    F1 --> OUT["输出：(64, 224, 224)"]
-    F2 --> OUT
-    F3 --> OUT
-    FN --> OUT
+    X["输入 (3, 224, 224)<br/>64 个核，形状均为 (3, 3, 3)"]
+    X --> A["核 1 → 特征图 1"]
+    X --> B["核 2 → 特征图 2"]
+    X --> C["核 3 至 64<br/>各产生一张特征图"]
+    A --> O["按通道堆叠 (64, 224, 224)"]
+    B --> O
+    C --> O
 ```
 
 这里使用 Padding=1、Stride=1。
@@ -5836,6 +5466,8 @@ Average Pooling：
 | Max Pooling | 取局部最大值 | 保留最显著的特征 |
 | Average Pooling | 取局部平均值 | 保留整体响应信息 |
 
+<!--lab:dl-pool-->
+
 #### 6.3 为什么池化能够增强位置鲁棒性？
 
 假设某个特征在局部区域内发生了轻微移动。
@@ -5894,9 +5526,7 @@ print(Y.shape)
 
 ```mermaid
 flowchart TD
-    n1["Conv BatchNorm ReLU Pooling"]
-    n2["提取特征 稳定尺度 非线性 压缩尺寸"]
-    n1 --> n2
+    N0["Conv：提取特征"] --> N1["BatchNorm：稳定尺度"] --> N2["ReLU：引入非线性"] --> N3["Pooling：压缩尺寸"]
 ```
 
 ### 七、感受野（Receptive Field）
@@ -5989,6 +5619,8 @@ flowchart TD
 
 这也是经典 VGG 网络大量堆叠 3×3 卷积核的设计依据。
 
+<!--lab:dl-field-->
+
 ### 八、CNN 如何逐层提取复杂特征？
 
 现在我们将卷积核、特征图和感受野串联起来。
@@ -6012,19 +5644,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["输入图像"]
-    n2["224 × 224 × 3"]
-    n3["112 × 112 × 64"]
-    n4["56 × 56 × 128"]
-    n5["28 × 28 × 256"]
-    n6["14 × 14 × 512"]
-    n7["7 × 7 × 512"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    N0["输入图像 224 × 224 × 3"] --> N1["112 × 112 × 64 → 56 × 56 × 128"] --> N2["28 × 28 × 256 → 14 × 14 × 512"] --> N3["7 × 7 × 512"]
 ```
 
 观察两个趋势：
@@ -6113,19 +5733,7 @@ GAP ↓              GAP ↓
 
 ```mermaid
 flowchart TD
-    n1["输入：(512, 7, 7)"]
-    n2["全局平均池化"]
-    n3["输出：(512, 1, 1)"]
-    n4["Flatten"]
-    n5["输出：(512,)"]
-    n6["Linear(512, 10)"]
-    n7["10个类别分数"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    N0["输入 (512, 7, 7)"] --> N1["全局平均池化 → (512, 1, 1)"] --> N2["Flatten → (512,)"] --> N3["Linear(512, 10) → 10 个类别分数"]
 ```
 
 PyTorch 实现：
@@ -6353,15 +5961,11 @@ ResNet 将残差连接引入 CNN，使非常深的卷积神经网络能够更加
 
 ```mermaid
 flowchart TD
-    X["输入 x"] --> C1["3×3 Conv"]
-    C1 --> BN1["BatchNorm"]
-    BN1 --> R1["ReLU"]
-    R1 --> C2["3×3 Conv"]
-    C2 --> BN2["BatchNorm"]
-    BN2 --> ADD["(+)"]
-    X -->|跳跃连接| ADD
-    ADD --> R2["ReLU"]
-    R2 --> OUT["输出"]
+    X["输入 x"] --> A["3×3 Conv → BatchNorm → ReLU"]
+    A --> B["3×3 Conv → BatchNorm"]
+    B --> S["相加"]
+    X -->|跳跃连接| S
+    S --> O["ReLU → 输出"]
 ```
 
 核心公式仍然是：
@@ -6402,11 +6006,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["LeNet"] -->|CNN基本架构| B["AlexNet"]
-    B -->|更大规模、更深的网络| C["VGG"]
-    C -->|规整的小卷积核堆叠| D["GoogLeNet"]
-    D -->|多尺度特征提取| E["ResNet"]
-    E -->|深层网络有效训练| F["MobileNet：降低计算量，适应资源受限设备"]
+    A["LeNet：奠定 CNN 基本架构"] --> B["AlexNet：扩大规模、加深网络"]
+    B --> C["VGG：规整堆叠小卷积核"]
+    B --> D["GoogLeNet：多尺度特征提取"]
+    C --> E["ResNet：有效训练深层网络"]
+    D --> E
+    E --> F["MobileNet：降低计算量，适应资源受限设备"]
 ```
 
 ### 十二、使用 PyTorch 构建完整 CNN
@@ -6419,17 +6024,7 @@ MNIST 图像大小为 28×28，只有一个灰度通道，需要识别数字 0�
 
 ```mermaid
 flowchart TD
-    A1["输入图像 (B, 1, 28, 28)"] --> A2["Conv2d(1, 32, 3, padding=1) → (B, 32, 28, 28)"]
-    A2 --> A3["BatchNorm + ReLU → (B, 32, 28, 28)"]
-    A3 --> A4["MaxPool(2) → (B, 32, 14, 14)"]
-    A4 --> A5["Conv2d(32, 64, 3, padding=1) → (B, 64, 14, 14)"]
-    A5 --> A6["BatchNorm + ReLU → (B, 64, 14, 14)"]
-    A6 --> A7["MaxPool(2) → (B, 64, 7, 7)"]
-    A7 --> A8["Flatten → (B, 3136)"]
-    A8 --> A9["Linear(3136, 128) + ReLU → (B, 128)"]
-    A9 --> A10["Dropout → (B, 128)"]
-    A10 --> A11["Linear(128, 10) → (B, 10)"]
-    A11 --> A12["10个类别的Logits"]
+    N0["输入图像 (B, 1, 28, 28)"] --> N1["Conv2d(1, 32, 3, padding=1)<br/>BatchNorm + ReLU 保持 (B, 32, 28, 28)<br/>MaxPool(2) → (B, 32, 14, 14)"] --> N2["Conv2d(32, 64, 3, padding=1)<br/>BatchNorm + ReLU 保持 (B, 64, 14, 14)<br/>MaxPool(2) → (B, 64, 7, 7)"] --> N3["Flatten → (B, 3136)<br/>Linear(3136, 128) + ReLU → (B, 128)<br/>Dropout 保持 (B, 128)"] --> N4["Linear(128, 10) → (B, 10)<br/>10 个类别的 Logits"]
 ```
 
 #### 12.2 定义模型
@@ -6599,11 +6194,11 @@ CNN 并不仅仅用于图像分类。
 它们之间的区别可以通过点阵图理解。
 
 ```mermaid
-flowchart TD
-    A["图像分类：输入图像 → CNN → 猫"]
-    B["目标检测：识别是什么，同时识别在哪里"]
-    C["语义分割：为每个像素预测所属类别"]
-    D["实例分割：进一步区分同一类别的不同物体"]
+flowchart LR
+    R["CNN 任务"] --> A["图像分类：输入图像 → CNN → 猫"]
+    R --> B["目标检测：识别是什么、在哪里"]
+    R --> C["语义分割：预测每个像素的类别"]
+    R --> D["实例分割：区分同类的不同物体"]
 ```
 
 #### CNN 不只能处理图像
@@ -6680,68 +6275,14 @@ print(Y.shape)
 ### 十五、本模块知识总结
 
 ```mermaid
-flowchart TD
-    n1["CNN 卷积神经网络"]
-    n2["核心设计"]
-    n1 --> n2
-    n3["局部连接"]
-    n2 --> n3
-    n4["权重共享"]
-    n2 --> n4
-    n5["层次化特征提取"]
-    n2 --> n5
-    n6["卷积计算"]
-    n1 --> n6
-    n7["Kernel：特征检测器"]
-    n6 --> n7
-    n8["Stride：移动步长"]
-    n6 --> n8
-    n9["Padding：边缘填充"]
-    n6 --> n9
-    n10["Channel：特征通道"]
-    n6 --> n10
-    n11["Feature Map：特征响应"]
-    n6 --> n11
-    n12["特征处理"]
-    n1 --> n12
-    n13["ReLU：非线性"]
-    n12 --> n13
-    n14["BatchNorm：归一化"]
-    n12 --> n14
-    n15["Pooling：下采样"]
-    n12 --> n15
-    n16["Receptive Field：感受野"]
-    n12 --> n16
-    n17["分类输出"]
-    n1 --> n17
-    n18["Flatten"]
-    n17 --> n18
-    n19["Global Average Pooling"]
-    n17 --> n19
-    n20["Linear"]
-    n17 --> n20
-    n21["特殊卷积"]
-    n1 --> n21
-    n22["1×1卷积"]
-    n21 --> n22
-    n23["空洞卷积"]
-    n21 --> n23
-    n24["深度可分离卷积"]
-    n21 --> n24
-    n25["经典架构"]
-    n1 --> n25
-    n26["LeNet"]
-    n25 --> n26
-    n27["AlexNet"]
-    n25 --> n27
-    n28["VGG"]
-    n25 --> n28
-    n29["GoogLeNet"]
-    n25 --> n29
-    n30["ResNet"]
-    n25 --> n30
-    n31["MobileNet"]
-    n25 --> n31
+flowchart LR
+    R["CNN 卷积神经网络"]
+    R --> A0["核心设计"] --> B0["局部连接<br/>权重共享<br/>层次化特征提取"]
+    R --> A1["卷积计算"] --> B1["Kernel：特征检测器<br/>Stride：移动步长<br/>Padding：边缘填充<br/>Channel：特征通道<br/>Feature Map：特征响应"]
+    R --> A2["特征处理"] --> B2["ReLU：非线性<br/>BatchNorm：归一化<br/>Pooling：下采样<br/>Receptive Field：感受野"]
+    R --> A3["分类输出"] --> B3["Flatten<br/>Global Average Pooling<br/>Linear"]
+    R --> A4["特殊卷积"] --> B4["1×1卷积<br/>空洞卷积<br/>深度可分离卷积"]
+    R --> A5["经典架构"] --> B5["LeNet<br/>AlexNet<br/>VGG<br/>GoogLeNet<br/>ResNet<br/>MobileNet"]
 ```
 
 整个模块最需要掌握的三个公式：
@@ -6818,23 +6359,13 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["MLP：独立处理输入"]
-    n2["如何利用之前的信息？"]
-    n3["RNN：引入隐藏状态，传递历史信息"]
-    n4["BPTT：沿时间维度进行反向传播"]
-    n5["长期依赖、梯度消失"]
-    n6["LSTM：引入记忆单元与门控机制"]
-    n7["GRU：简化 LSTM 的门控结构"]
-    n8["循环网络的串行计算与信息瓶颈"]
-    n9["引出 Attention 与 Transformer"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
+    M["MLP 独立处理输入：如何利用历史？"] --> R["RNN 隐藏状态传递历史"]
+    R --> B["BPTT 沿时间反传<br/>长期依赖与梯度消失"]
+    B --> L["LSTM：记忆与门控"]
+    B --> G["GRU：简化门控"]
+    L --> P["串行计算与信息瓶颈"]
+    G --> P
+    P --> A["Attention 与 Transformer"]
 ```
 
 本模块最重要的是理解**隐藏状态、长期依赖和门控机制**。理解这三个概念，就基本理解了循环神经网络的发展过程。
@@ -6896,16 +6427,10 @@ MLP 可以将多个历史时刻的数据拼接起来进行预测，CNN 也可以
 RNN 则专门设计了一种能够持续传递历史信息的结构。
 
 ```mermaid
-flowchart TD
-    subgraph M["MLP"]
-        M1["[x1, x2, x3, x4]"] --> M2["全连接网络"] --> M3["预测"]
-    end
-    subgraph C["CNN"]
-        C1["x1 … x7"] --> C2["卷积窗口"] --> C3["通过滑动窗口提取局部时间特征"]
-    end
-    subgraph R["RNN"]
-        R1["x1 → [计算] → 历史状态 h1"] --> R2["x2 → [计算] → 历史状态 h2"] --> R3["x3 → [计算] → h3"]
-    end
+flowchart LR
+    X["序列输入"] --> M["MLP：把 x1 至 x4 一起送入全连接网络预测"]
+    X --> C["CNN：窗口滑过 x1 至 x7<br/>提取局部时间特征"]
+    X --> R["RNN：依次读入 x1、x2、x3<br/>更新历史状态 h1、h2、h3"]
 ```
 
 RNN 最核心的设计就是：**当前时刻的计算不仅接收当前输入，还接收之前的计算结果。**
@@ -6961,30 +6486,28 @@ RNN 的基本单元具有循环连接。
 
 ```mermaid
 flowchart TD
-    X["输入 xt"] --> C["RNN Cell"]
-    C --> H["ht"]
-    H -->|循环连接| C
+    X["当前输入 xt"] --> C["RNN Cell"]
+    P["上一状态 h(t−1)"] --> C
+    C --> H["当前状态 ht"]
+    H -.->|下一时间步的历史输入| P
 ```
 
 为了方便理解，可以沿时间维度将其展开。
 
 ```mermaid
-flowchart LR
-    H0["h0"] --> R1["RNN(t=1)"]
-    X1["x1"] --> R1
-    R1 --> H1["h1"]
-    H1 --> R2["RNN(t=2)"]
-    X2["x2"] --> R2
-    R2 --> H2["h2"]
-    H2 --> R3["RNN(t=3)"]
-    X3["x3"] --> R3
-    R3 --> H3["h3"]
-    H3 --> R4["RNN(t=4)"]
-    X4["x4"] --> R4
-    R4 --> H4["h4"]
+flowchart TD
+    H0["h0"]
+    X1["x1"] --> H1
+    H0 --> H1["RNN · t=1 → h1"]
     H1 --> Y1["y1"]
+    X2["x2"] --> H2
+    H1 --> H2["RNN · t=2 → h2"]
     H2 --> Y2["y2"]
+    X3["x3"] --> H3
+    H2 --> H3["RNN · t=3 → h3"]
     H3 --> Y3["y3"]
+    X4["x4"] --> H4
+    H3 --> H4["RNN · t=4 → h4"]
     H4 --> Y4["y4"]
 ```
 
@@ -7080,6 +6603,8 @@ flowchart TD
 
 这就是 RNN 能够进行上下文建模的基本原因。
 
+<!--lab:dl-rnn-->
+
 #### 2.4 使用 Python 手写 RNN
 
 ```python
@@ -7117,19 +6642,13 @@ h = f(x, h)
 RNN 在不同时间点使用相同的参数。
 
 ```mermaid
-flowchart LR
-    W["所有时间步共享同一组权重 Wx、Wh"]
-    X1["x1"] --> R1["RNN"]
-    X2["x2"] --> R2["RNN"]
-    X3["x3"] --> R3["RNN"]
-    X4["x4"] --> R4["RNN"]
-    R1 --> R2
-    R2 --> R3
-    R3 --> R4
-    W -.-> R1
-    W -.-> R2
-    W -.-> R3
-    W -.-> R4
+flowchart TD
+    W["共享参数<br/>Wx、Wh"]
+    A["x1 → RNN"] -->|h1| B["x2 → RNN"] -->|h2| C["x3 → RNN"] -->|h3| D["x4 → RNN"]
+    W -.-> A
+    W -.-> B
+    W -.-> C
+    W -.-> D
 ```
 
 这与 CNN 的权重共享思想非常相似。
@@ -7175,17 +6694,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    n1["输入张量："]
-    n2["(Batch Size, Sequence Length, Input Size)"]
-    n3["例如：(32, 100, 3)"]
-    n4["RNN"]
-    n5["输出张量："]
-    n6["(32, 100, 64)"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
+    N0["输入 (Batch Size, Sequence Length, Input Size)<br/>例如 (32, 100, 3)"] --> N1["RNN：隐藏维度 64"] --> N2["输出 (32, 100, 64)"]
 ```
 
 每个时间点原本只有三个特征，经过 RNN 后，变成了包含历史信息的 64 维特征。
@@ -7284,24 +6793,27 @@ RNN 与其他神经网络一样，通过损失函数、反向传播和优化器�
 
 ```mermaid
 flowchart TD
-    n1["前向传播："]
-    n2["x1 x2 x3 x4"]
-    n3["[RNN] [RNN] [RNN] [RNN]"]
-    n4["预测值"]
-    n5["Loss"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    H0["h0"]
+    X1["x1"] --> H1
+    H0 --> H1["RNN · t=1 → h1"]
+    X2["x2"] --> H2
+    H1 --> H2["RNN · t=2 → h2"]
+    X3["x3"] --> H3
+    H2 --> H3["RNN · t=3 → h3"]
+    X4["x4"] --> H4
+    H3 --> H4["RNN · t=4 → h4"]
+    H4 --> P["预测值"]
+    P --> L["Loss"]
 ```
 
 计算损失之后，梯度需要沿时间维度从后向前传播。
 
 反向传播：
 
-[RNN] ◀─── [RNN] ◀─── [RNN] ◀─── [RNN] ◀── Loss
-
-t1          t2          t3          t4
+```text
+Loss → h4 → h3 → h2 → h1
+       t4   t3   t2   t1
+```
 
 因为所有时间步共享同一组参数，所以来自不同时间步的梯度贡献会汇总到这些共享参数上，最终由优化器进行更新。
 
@@ -7341,6 +6853,8 @@ RNN 虽然可能只有一层，但沿时间展开之后，相当于经过了大�
 
 这会导致 RNN 在学习长期依赖关系时遇到困难。
 
+<!--lab:dl-bptt-->
+
 ### 五、RNN 的核心局限：长期依赖问题
 
 #### 5.1 什么是长期依赖？
@@ -7352,7 +6866,7 @@ RNN 虽然可能只有一层，但沿时间展开之后，相当于经过了大�
 正确预测最后的内容，需要利用很早之前出现的“中国”这一信息。
 
 ```mermaid
-flowchart LR
+flowchart TD
     n1["我出生在中国（关键信息）"]
     n2["很长一段内容 ..."]
     n3["最熟悉的语言是？"]
@@ -7409,7 +6923,7 @@ LSTM（Long Short-Term Memory）是在 RNN 基础上发展出来的循环神经�
 普通 RNN 只有一个隐藏状态 $h_t$。
 
 ```mermaid
-flowchart LR
+flowchart TD
     H0["h0"] --> R1["RNN"]
     X1["x1"] --> R1
     R1 --> H1["h1"]
@@ -7421,7 +6935,7 @@ flowchart LR
 LSTM 同时维护两个状态：
 
 ```mermaid
-flowchart LR
+flowchart TD
     C0["C0"] --> L1["LSTM"]
     H0["h0"] --> L1
     X1["x1"] --> L1
@@ -7626,13 +7140,12 @@ $$
 
 ```mermaid
 flowchart TD
-    IN["当前输入 + 上一隐藏状态"] --> T["Tanh"]
-    IN --> S["Sigmoid"]
-    T --> CM["候选记忆 C̃t"]
-    S --> IT["输入门 it"]
-    CM --> M["(×)"]
-    IT --> M
-    M --> W["实际写入的信息"]
+    P["旧记忆 C(t−1)"] --> A["保留 fₜ × C(t−1)"]
+    F["遗忘门 fₜ"] --> A
+    I["输入门 iₜ"] --> B["写入 iₜ × 候选记忆"]
+    V["候选记忆"] --> B
+    A --> C["相加得到 Cₜ"]
+    B --> C
 ```
 
 假设某个维度的旧记忆为 0.8：
@@ -7699,6 +7212,8 @@ LSTM 可以学习类似下面的信息管理方式：
 
 这种选择性的信息管理能力，是 LSTM 相比普通 RNN 的主要改进。
 
+<!--lab:dl-lstm-->
+
 ### 七、LSTM 为什么能够缓解梯度消失？
 
 这是理解 LSTM 设计原理的关键。
@@ -7709,13 +7224,7 @@ LSTM 可以学习类似下面的信息管理方式：
 
 ```mermaid
 flowchart TD
-    n1["h1 Linear + Tanh h2"]
-    n2["Linear + Tanh h3"]
-    n3["Linear + Tanh h4"]
-    n4["..."]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    A["h1"] -->|Linear + Tanh| B["h2"] -->|Linear + Tanh| C["h3"] -->|Linear + Tanh| D["h4 …"]
 ```
 
 每次传递都可能改变原有的信息，也可能缩小反向传播的梯度。
@@ -7725,9 +7234,9 @@ flowchart TD
 LSTM 增加了一条相对直接的记忆传递路径。
 
 ```mermaid
-flowchart LR
-    C0["C0"] --> M1["× 遗忘"] --> A1["+ 写入"] --> C1["C1"]
-    C1 --> M2["× 遗忘"] --> A2["+ 写入"] --> C2["C2"]
+flowchart TD
+    A["C0"] -->|乘遗忘门，再加写入量| B["C1"]
+    B -->|乘遗忘门，再加写入量| C["C2"]
 ```
 
 长期记忆不需要在每一步都经过完整的非线性变换，而是主要通过乘法和加法进行更新。
@@ -7857,10 +7366,12 @@ $$
 ```mermaid
 flowchart TD
     H["上一隐藏状态"] --> R["重置门 rt"]
-    R --> F["筛选历史信息"]
-    F --> LT["Linear + Tanh"]
-    X["当前输入 xt"] --> LT
-    LT --> C["候选新状态"]
+    X["当前输入 xt"] --> R
+    H --> M["逐元素相乘"]
+    R --> M
+    M --> T["Linear + Tanh"]
+    X --> T
+    T --> C["候选新状态"]
 ```
 
 重置门接近 0 时，生成候选状态的过程就可以较少依赖过去的信息。
@@ -7871,15 +7382,19 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["当前输入 xt + 上一隐藏状态 ht-1"] --> R["重置门 rt"]
+    A["输入 xt 与旧状态 h(t−1)"] --> R["重置门 rt"]
     A --> Z["更新门 zt"]
-    R --> H["生成候选新状态 h̃t"]
-    H --> F["融合新旧状态"]
+    A --> C["计算候选状态"]
+    R --> C
+    C --> F["按 zt 融合新旧状态"]
     Z --> F
+    H["旧状态 h(t−1)"] --> F
     F --> O["当前状态 ht"]
 ```
 
 GRU 的优势就是通过更少的门控结构，完成历史信息的筛选与更新。
+
+<!--lab:dl-gru-->
 
 ### 九、RNN / LSTM / GRU 的区别
 
@@ -7949,11 +7464,16 @@ RNN、LSTM 和 GRU 并不只能预测下一个时间点，它们可以根据任�
 
 ```mermaid
 flowchart TD
-    n1["x1 x2 x3 x4"]
-    n2["[RNN] [RNN] [RNN] [RNN]"]
-    n3["预测值"]
-    n1 --> n2
-    n2 --> n3
+    H0["h0"]
+    X1["x1"] --> H1
+    H0 --> H1["RNN · t=1 → h1"]
+    X2["x2"] --> H2
+    H1 --> H2["RNN · t=2 → h2"]
+    X3["x3"] --> H3
+    H2 --> H3["RNN · t=3 → h3"]
+    X4["x4"] --> H4
+    H3 --> H4["RNN · t=4 → h4"]
+    H4 --> P["预测值"]
 ```
 
 典型应用：文本情感分类、链路状态分类、下一时刻 RTT 预测。
@@ -7975,11 +7495,19 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["x1 x2 x3 x4"]
-    n2["[RNN] [RNN] [RNN] [RNN]"]
-    n3["y1 y2 y3 y4"]
-    n1 --> n2
-    n2 --> n3
+    H0["h0"]
+    X1["x1"] --> H1
+    H0 --> H1["RNN · t=1 → h1"]
+    H1 --> Y1["y1"]
+    X2["x2"] --> H2
+    H1 --> H2["RNN · t=2 → h2"]
+    H2 --> Y2["y2"]
+    X3["x3"] --> H3
+    H2 --> H3["RNN · t=3 → h3"]
+    H3 --> Y3["y3"]
+    X4["x4"] --> H4
+    H3 --> H4["RNN · t=4 → h4"]
+    H4 --> Y4["y4"]
 ```
 
 典型应用：序列标注、逐时间点异常检测、词性标注。
@@ -7996,11 +7524,13 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["输入特征"]
-    n2["[RNN] [RNN] [RNN]"]
-    n3["y1 y2 y3"]
-    n1 --> n2
-    n2 --> n3
+    H0["输入特征"]
+    H0 --> H1["RNN · t=1 → h1"]
+    H1 --> Y1["y1"]
+    H1 --> H2["RNN · t=2 → h2"]
+    H2 --> Y2["y2"]
+    H2 --> H3["RNN · t=3 → h3"]
+    H3 --> Y3["y3"]
 ```
 
 典型应用：早期图像描述生成模型。
@@ -8012,15 +7542,9 @@ flowchart TD
 这是早期机器翻译系统的重要架构。
 
 ```mermaid
-flowchart LR
-    subgraph E["Encoder（编码器）"]
-        E1["我"] --> E2["爱"] --> E3["中国"]
-    end
-    subgraph D["Decoder（解码器）"]
-        D1["I"] --> D2["love"] --> D3["China"]
-    end
-    E3 --> C["上下文向量"]
-    C --> D1
+flowchart TD
+    A["Encoder 编码器<br/>我 → 爱 → 中国"] --> C["上下文向量"]
+    C --> B["Decoder 解码器<br/>I → love → China"]
 ```
 
 Encoder 将输入序列编码为内部表示，Decoder 根据这个表示逐步生成输出序列。
@@ -8047,12 +7571,10 @@ x1 ─────→ x2 ─────→ x3 ─────→ x4
 
 ```mermaid
 flowchart TD
-    subgraph F["正向"]
-        A1["x1 → h1"] --> A2["x2 → h2"] --> A3["x3 → h3"] --> A4["x4 → h4"]
-    end
-    subgraph B["反向"]
-        B4["x4 → h4'"] --> B3["x3 → h3'"] --> B2["x2 → h2'"] --> B1["x1 → h1'"]
-    end
+    X["同一输入序列 x1、x2、x3、x4"] --> A["正向：x1 → h1，x2 → h2<br/>x3 → h3，x4 → h4"]
+    X --> B["反向：x4 → h4′，x3 → h3′<br/>x2 → h2′，x1 → h1′"]
+    A --> C["按原位置 t 拼接 ht 与 ht′"]
+    B --> C
 ```
 
 最终将两个方向的隐藏状态拼接起来。
@@ -8199,21 +7721,7 @@ def create_dataset(data, window):
 
 ```mermaid
 flowchart TD
-    n1["输入"]
-    n2["(Batch, 20, 3)"]
-    n3["LSTM(3, 64)"]
-    n4["(Batch, 20, 64)"]
-    n5["取最后一个时间步"]
-    n6["(Batch, 64)"]
-    n7["Linear(64, 1)"]
-    n8["预测下一个RTT"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    N0["输入 (Batch, 20, 3)"] --> N1["LSTM(3, 64) → (Batch, 20, 64)"] --> N2["取最后一步 → (Batch, 64)"] --> N3["Linear(64, 1) → 下一个 RTT"]
 ```
 
 代码：
@@ -8338,9 +7846,7 @@ RNN 必须先计算前一个隐藏状态，才能计算下一个隐藏状态。
 
 ```mermaid
 flowchart TD
-    n1["h1 h2 h3 h4 h5"]
-    n2["必须等待前一步完成"]
-    n1 --> n2
+    A["h1"] -->|等待 h1| B["h2"] --> C["h3"] --> D["h4"] --> E["h5"]
 ```
 
 即使使用 GPU，时间步之间仍然存在计算依赖。
@@ -8389,19 +7895,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["Token 1"]
-    n2["Token 2"]
-    n3["Token 3"]
-    n4["..."]
-    n5["Token 99"]
-    n6["Token 100"]
-    n7["直接访问相关位置的信息"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    A["Token 1"] -->|直接联系| O["Token 100 的新表示"]
+    B["Token 2、3、…、99"] --> O
+    Q["Token 100"] -->|提供查询| O
 ```
 
 这个想法就是 Attention（注意力机制）的重要出发点。
@@ -8457,32 +7953,13 @@ RNN 存在时间步之间的串行依赖，远距离信息需要经过多个中�
 ### 十六、本模块知识总结
 
 ```mermaid
-flowchart TD
-    ROOT["序列建模 Sequence Modeling"] --> RNN["RNN"]
-    RNN --> R1["Hidden State 隐藏状态"]
-    RNN --> R2["时间维度权重共享"]
-    RNN --> R3["BPTT"]
-    RNN --> R4["长期依赖问题"]
-    ROOT --> LSTM["LSTM"]
-    LSTM --> L1["Cell State 长期记忆"]
-    LSTM --> L2["Forget Gate 遗忘门"]
-    LSTM --> L3["Input Gate 输入门"]
-    LSTM --> L4["Output Gate 输出门"]
-    LSTM --> L5["选择性记忆更新"]
-    ROOT --> GRU["GRU"]
-    GRU --> G1["Update Gate 更新门"]
-    GRU --> G2["Reset Gate 重置门"]
-    GRU --> G3["简化记忆结构"]
-    ROOT --> WAY["序列建模方式"]
-    WAY --> W1["Many-to-One"]
-    WAY --> W2["Many-to-Many"]
-    WAY --> W3["Seq2Seq"]
-    WAY --> W4["双向循环网络"]
-    ROOT --> LIM["循环结构的局限"]
-    LIM --> X1["串行计算"]
-    LIM --> X2["历史信息压缩"]
-    LIM --> X3["长距离传播路径"]
-    LIM --> ATT["Attention"]
+flowchart LR
+    R["序列建模<br/>Sequence Modeling"]
+    R --> A0["RNN"] --> B0["Hidden State 隐藏状态<br/>时间维度权重共享<br/>BPTT<br/>长期依赖问题"]
+    R --> A1["LSTM"] --> B1["Cell State 长期记忆<br/>Forget Gate 遗忘门<br/>Input Gate 输入门<br/>Output Gate 输出门<br/>选择性记忆更新"]
+    R --> A2["GRU"] --> B2["Update Gate 更新门<br/>Reset Gate 重置门<br/>简化记忆结构"]
+    R --> A3["序列建模方式"] --> B3["Many-to-One<br/>Many-to-Many<br/>Seq2Seq<br/>双向循环网络"]
+    R --> A4["循环结构的局限"] --> B4["串行计算<br/>历史信息压缩<br/>长距离传播路径<br/>Attention"]
 ```
 
 最重要的三个公式：
@@ -8531,17 +8008,12 @@ $$
 
 ```mermaid
 flowchart TD
-    A["Seq2Seq 的信息瓶颈"] --> B["Attention 注意力机制"]
-    B --> C["Query、Key、Value 为什么这样设计？"]
-    C --> D["Scaled Dot-Product Attention"]
-    D --> E["Self-Attention 自注意力"]
-    E --> F["Multi-Head Attention 多头注意力"]
-    F --> G["位置编码"]
-    G --> H["Mask 掩码机制"]
-    H --> I["Transformer Block（Attention + FFN + Norm + Residual）"]
-    I --> J["Encoder 与 Decoder"]
-    J --> K["Encoder-only、Decoder-only、Encoder-Decoder"]
-    K --> L["理解 BERT、GPT、T5 的架构基础"]
+    B["Seq2Seq 信息瓶颈"] --> A["Attention：为何需要 Q、K、V？<br/>Scaled Dot-Product Attention"]
+    A --> S["Self-Attention 与多头注意力"]
+    P["位置编码与 Mask"] --> T["Transformer Block<br/>Attention、FFN、Norm、Residual"]
+    S --> T
+    T --> E["Encoder 与 Decoder"]
+    E --> M["Encoder-only：BERT<br/>Decoder-only：GPT<br/>Encoder-Decoder：T5"]
 ```
 
 下一模块会着重使用矩阵图、点图和流程图，把 QKV 如何计算、注意力权重如何产生、Token 之间如何交换信息，以及整个 Transformer 的数据流动过程讲明白。
@@ -8558,11 +8030,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    M["MLP：全连接，所有输入进行加权组合"] --> C["CNN：局部连接，提取空间特征；权重共享，减少参数数量"]
-    C --> R["RNN：循环连接，传递历史信息；隐藏状态，建立序列关系"]
-    R --> LG["LSTM / GRU：门控机制，选择性保留历史信息；改善长期依赖与梯度消失"]
-    LG --> A["Attention：直接访问其他位置的信息；根据相关程度分配权重"]
-    A --> T["Transformer：使用注意力替代传统循环结构；实现序列内部的信息交互"]
+    M["MLP：全连接加权组合输入"] --> C["CNN：局部连接提取空间特征<br/>共享权重减少参数"]
+    M --> R["RNN：循环连接<br/>隐藏状态传递历史、建立序列关系"]
+    R --> L["LSTM / GRU：选择性保留历史<br/>改善长期依赖与梯度消失"]
+    L --> A["Attention：直接访问其他位置<br/>按相关程度分配权重"]
+    A --> T["Transformer：用注意力替代循环<br/>实现序列内部交互"]
 ```
 
 这几种架构并不是简单的替代关系，而是针对不同类型的数据结构设计了不同的信息交互方式。
@@ -8608,6 +8080,8 @@ flowchart TD
 
 CNN 学习的是一组训练完成后相对固定的卷积核，而 Attention 会根据不同输入动态计算注意力权重。
 
+<!--lab:dl-route-->
+
 ### 三、QKV 与之前学习的神经网络有什么关系？
 
 Q、K、V 实际上都是通过全连接层对输入特征进行变换得到的。
@@ -8626,15 +8100,14 @@ $$
 
 ```mermaid
 flowchart TD
-    X["输入特征 X"] --> L1["Linear"] --> Q["Q"]
-    X --> L2["Linear"] --> K["K"]
-    X --> L3["Linear"] --> V["V"]
-    Q --> S["QKᵀ"]
+    X["输入特征 X"] --> Q["Linear → Q"]
+    X --> K["Linear → K"]
+    X --> V["Linear → V"]
+    Q --> S["QKᵀ 除以 √dₖ"]
     K --> S
-    S --> SC["缩放分数"] --> SM["Softmax"] --> W["注意力权重"]
-    V --> M["×"]
-    W --> M
-    M --> O["输出特征"]
+    S --> W["Softmax → 注意力权重"]
+    W --> M["矩阵相乘得到输出特征"]
+    V --> M
 ```
 
 完整公式：
@@ -8656,6 +8129,8 @@ $$
 | 学习投影矩阵 | 反向传播与梯度下降 |
 
 **Attention 并不是一种全新的学习机制，而是将我们已经学过的数学运算和神经网络组件进行重新组合。**
+
+<!--lab:dl-qkv-->
 
 ### 四、Transformer 如何复用前面学过的技术？
 
@@ -8694,17 +8169,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    subgraph A["Attention：Token 之间的信息交互"]
-        T1["Token1"] --> U["更新 Token4 的表示"]
-        T2["Token2"] --> U
-        T3["Token3"] --> U
-    end
-    subgraph F["FFN：Token 内部的特征变换"]
-        F1["Token1"] --> M1["MLP"] --> N1["新Token1"]
-        F2["Token2"] --> M2["MLP"] --> N2["新Token2"]
-        F3["Token3"] --> M3["MLP"] --> N3["新Token3"]
-        F4["Token4"] --> M4["MLP"] --> N4["新Token4"]
-    end
+    X["Token 1、2、3、4"] --> A["Attention：跨位置交互<br/>例如位置 4 汇总各位置的信息"]
+    A --> F["FFN：各位置独立使用同一个 MLP"]
+    F --> P["位置 1、2 分别得到<br/>新 Token 1、2"]
+    F --> Q["位置 3、4 分别得到<br/>新 Token 3、4"]
 ```
 
 Attention 负责不同 Token 之间交换信息，FFN 负责对每个 Token 的特征进行进一步加工。
@@ -8716,7 +8184,7 @@ Attention 负责不同 Token 之间交换信息，FFN 负责对每个 Token 的�
 假设输入序列包含五个元素。
 
 ```mermaid
-flowchart TD
+flowchart LR
     ROOT["常见神经网络架构"] --> A["MLP：全局固定权重连接"]
     ROOT --> B["CNN：局部共享权重连接"]
     ROOT --> C["RNN：历史状态传递"]
@@ -8762,17 +8230,11 @@ flowchart TD
 结合你已经学习过的 RAG 与 Agent 工程，可以进一步建立如下认识：
 
 ```mermaid
-flowchart TD
-    T["Transformer 基础架构"]
-    T --> E["Embedding Model"]
-    E --> E1["学习文本的语义向量表示"]
-    T --> R["Reranker Model"]
-    R --> R1["判断 Query 与 Document 的相关性"]
-    T --> L["Large Language Model"]
-    L --> L1["根据上下文生成后续 Token"]
-    L --> RAG["RAG：引入外部知识"]
-    L --> AG["Agent：引入工具与任务执行"]
-    L --> FT["Fine-tuning：调整模型参数"]
+flowchart LR
+    T["Transformer 基础架构"] --> E["Embedding Model<br/>学习文本语义向量"]
+    T --> R["Reranker Model<br/>判断 Query 与 Document 的相关性"]
+    T --> L["Large Language Model<br/>根据上下文生成后续 Token"]
+    L --> A["RAG：引入外部知识<br/>Agent：引入工具与任务执行<br/>Fine-tuning：调整模型参数"]
 ```
 
 这些模型或系统虽然承担不同任务，但很多都建立在相似的深度学习基础之上。
@@ -8784,68 +8246,15 @@ flowchart TD
 ### 七、深度学习整体知识体系
 
 ```mermaid
-flowchart TD
-    n1["深度学习"]
-    n2["第一模块：模型表达能力"]
-    n1 --> n2
-    n3["神经元"]
-    n2 --> n3
-    n4["激活函数"]
-    n2 --> n4
-    n5["MLP"]
-    n2 --> n5
-    n6["第二模块：模型学习机制"]
-    n1 --> n6
-    n7["前向传播"]
-    n6 --> n7
-    n8["损失函数"]
-    n6 --> n8
-    n9["反向传播"]
-    n6 --> n9
-    n10["优化器"]
-    n6 --> n10
-    n11["第三模块：深层网络训练"]
-    n1 --> n11
-    n12["参数初始化"]
-    n11 --> n12
-    n13["归一化"]
-    n11 --> n13
-    n14["残差连接"]
-    n11 --> n14
-    n15["正则化"]
-    n11 --> n15
-    n16["第四模块：空间特征建模"]
-    n1 --> n16
-    n17["CNN"]
-    n16 --> n17
-    n18["第五模块：序列特征建模"]
-    n1 --> n18
-    n19["RNN"]
-    n18 --> n19
-    n20["LSTM"]
-    n18 --> n20
-    n21["GRU"]
-    n18 --> n21
-    n22["第六模块：全局信息交互"]
-    n1 --> n22
-    n23["Attention"]
-    n22 --> n23
-    n24["Transformer"]
-    n22 --> n24
-    n25["第七模块：模型训练与复用范式"]
-    n1 --> n25
-    n26["预训练"]
-    n25 --> n26
-    n27["迁移学习"]
-    n25 --> n27
-    n28["自监督学习"]
-    n25 --> n28
-    n29["微调"]
-    n25 --> n29
-    n30["LoRA"]
-    n25 --> n30
-    n31["知识蒸馏"]
-    n25 --> n31
+flowchart LR
+    R["深度学习"]
+    R --> A0["第一模块：模型表达能力"] --> B0["神经元<br/>激活函数<br/>MLP"]
+    R --> A1["第二模块：模型学习机制"] --> B1["前向传播<br/>损失函数<br/>反向传播<br/>优化器"]
+    R --> A2["第三模块：深层网络训练"] --> B2["参数初始化<br/>归一化<br/>残差连接<br/>正则化"]
+    R --> A3["第四模块：空间特征建模"] --> B3["CNN"]
+    R --> A4["第五模块：序列特征建模"] --> B4["RNN<br/>LSTM<br/>GRU"]
+    R --> A5["第六模块：全局信息交互"] --> B5["Attention<br/>Transformer"]
+    R --> A6["第七模块：模型训练与复用范式"] --> B6["预训练<br/>迁移学习<br/>自监督学习<br/>微调<br/>LoRA<br/>知识蒸馏"]
 ```
 
 | 第一模块 | 神经网络基础 | 已完成 |
