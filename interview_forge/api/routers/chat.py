@@ -13,6 +13,7 @@ from fastapi.responses import StreamingResponse
 
 from interview_forge.ai.actions.service import ActionService
 from interview_forge.ai.actions.store import ActionRequestStore
+from interview_forge.ai.chat.coach_bindings import is_coach_session, prepare_request
 from interview_forge.ai.chat.diagnostics import turn_context
 from interview_forge.ai.chat.history_sources import read_source
 from interview_forge.ai.chat.page_context import PageContext
@@ -28,6 +29,7 @@ from interview_forge.ai.chat.service import (
     normalize_message,
     release_chat_session,
 )
+from interview_forge.ai.errors import AIServiceError
 from interview_forge.api.support import (
     async_require_user,
     error_response,
@@ -57,7 +59,8 @@ async def create_session(request: Request):
         payload = await read_json(request)
         if payload:
             raise ValueError("请求参数不正确")
-        return json_response(chat_service.create_session(user_db=user_db(user)), 201)
+        session = await asyncio.to_thread(chat_service.create_session, user_db=user_db(user), owner_id=int(user["id"]))
+        return json_response(session, 201)
     except BaseException as exc:
         return _handled(exc, write=True)
 
@@ -303,8 +306,12 @@ async def stream_session(request: Request, session_id: str):
         snapshot = validate_practice_snapshot(payload.get("practice_snapshot"), mode)
         fingerprint = payload_hash(message, page_context.to_dict() if page_context else None, mode, snapshot)
         db_path = user_db(user)
-        if chat_service.get_session(user_db=db_path, session_id=session_id) is None:
+        session = chat_service.get_session(user_db=db_path, session_id=session_id)
+        if session is None:
             return error_response("会话不存在", 404)
+        coach = is_coach_session(session["id"])
+        if coach and key is None:
+            raise ValueError("教练会话需要 client_request_id")
         if key is not None:
             prior = _prior_response(request, db_path, read_request(db_path, session_id, key), fingerprint)
             if prior is not None:
@@ -323,6 +330,11 @@ async def stream_session(request: Request, session_id: str):
                     admission.close()
                     return prior
             # Only a genuinely new attempt needs a provider or a quota debit.
+            if coach:
+                await prepare_request(int(user["id"]), session["id"], key, fingerprint)
+                # Binding only. Until turn streaming is available, never send a
+                # pinned conversation to the legacy model or charge its quota.
+                raise AIServiceError("coach_turns_pending", "教练会话暂未开放。")
             await asyncio.to_thread(chat_service.preflight)
             role = str(dict(user).get("role", "user"))
             await admission.acquire_quota(fingerprint, role)

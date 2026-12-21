@@ -17,6 +17,7 @@ from typing import Any
 
 from interview_forge.ai.config import AIConfig
 from interview_forge.ai.chat.agenthub_hint import eligible_problem, public_hint
+from interview_forge.ai.chat.coach_bindings import new_session_id
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.ai.generation import (
     classify_provider_exception,
@@ -378,8 +379,8 @@ class ChatService:
         task.add_done_callback(self._background_memory_tasks.discard)
 
     @staticmethod
-    def create_session(*, user_db: Path | str) -> dict[str, Any]:
-        session_id = uuid.uuid4().hex
+    def create_session(*, user_db: Path | str, owner_id: int | None = None) -> dict[str, Any]:
+        session_id = new_session_id(owner_id)
         timestamp = _now()
         with closing(server_runtime.connect(_db_path(user_db))) as connection:
             connection.execute(

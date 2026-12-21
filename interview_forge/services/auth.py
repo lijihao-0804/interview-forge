@@ -158,6 +158,25 @@ CREATE TABLE IF NOT EXISTS sessions (
     expires_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_sessions_expiry ON sessions(expires_at);
+-- Private integration identifiers must stay out of downloadable learning DBs.
+CREATE TABLE IF NOT EXISTS coach_subjects (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    subject TEXT NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS coach_conversations (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES coach_subjects(user_id) ON DELETE CASCADE,
+    conversation_id TEXT NOT NULL UNIQUE,
+    thread_id TEXT UNIQUE
+);
+CREATE INDEX IF NOT EXISTS ix_coach_conversations_user ON coach_conversations(user_id);
+CREATE TABLE IF NOT EXISTS coach_requests (
+    session_id TEXT NOT NULL REFERENCES coach_conversations(session_id) ON DELETE CASCADE,
+    client_request_id TEXT NOT NULL,
+    payload_hash TEXT NOT NULL,
+    client_token TEXT NOT NULL UNIQUE,
+    PRIMARY KEY (session_id, client_request_id)
+);
 CREATE TABLE IF NOT EXISTS invite_codes (
     code TEXT PRIMARY KEY,
     status TEXT NOT NULL DEFAULT 'unused' CHECK (status IN ('unused', 'used', 'revoked')),
