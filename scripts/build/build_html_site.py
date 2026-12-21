@@ -2122,6 +2122,19 @@ class MathMLParser:
             return f"<msqrt><mrow>{MathMLParser(self.raw_group()).parse()}</mrow></msqrt>"
         if name == "text":
             return f"<mtext>{html.escape(self.raw_group())}</mtext>"
+        if name == "boxed":
+            inner = MathMLParser(self.raw_group()).parse()
+            return f'<menclose notation="box"><mrow>{inner}</mrow></menclose>'
+        if name == "underbrace":
+            inner = MathMLParser(self.raw_group()).parse()
+            brace = f'<munder accentunder="true"><mrow>{inner}</mrow><mo stretchy="true">⏟</mo></munder>'
+            label = re.match(r"\s*_", self.source[self.pos:])
+            if label:
+                self.pos += label.end()
+                return f"<munder>{brace}{self.atom()}</munder>"
+            return brace
+        if name == "ldots":
+            return "<mo>…</mo>"
         if name in {"operatorname", "mathrm", "mathbf", "mathit", "mathcal", "boldsymbol"}:
             inner = self.raw_group()
             if name in {"operatorname", "mathrm"}:
@@ -2130,9 +2143,15 @@ class MathMLParser:
         if name == "mathbb":
             inner = self.raw_group()
             return f'<mi mathvariant="double-struck">{html.escape(inner)}</mi>'
-        if name in {"hat", "bar", "vec", "tilde", "dot"}:
-            inner = MathMLParser(self.raw_group()).parse()
-            accent = {"hat": "^", "bar": "¯", "vec": "→", "tilde": "~", "dot": "˙"}[name]
+        if name in {"hat", "bar", "vec", "tilde", "dot", "widetilde"}:
+            # \hat y、\bar r、\widetilde C_t 的重音只作用于一个字母。
+            letter = re.match(r"\s*([A-Za-z])", self.source[self.pos:])
+            if letter and name in {"hat", "bar", "widetilde"}:
+                self.pos += letter.end()
+                inner = MathMLParser(letter.group(1)).parse()
+            else:
+                inner = MathMLParser(self.raw_group()).parse()
+            accent = {"hat": "^", "bar": "¯", "vec": "→", "tilde": "~", "dot": "˙", "widetilde": "˜"}[name]
             return f"<mover><mrow>{inner}</mrow><mo>{accent}</mo></mover>"
         if name in {"mathbin", "mathrel"}:
             return f"<mrow>{MathMLParser(self.raw_group()).parse()}</mrow>"
@@ -2151,11 +2170,16 @@ class MathMLParser:
             if end >= 0:
                 content = self.source[self.pos:end]
                 self.pos = end + len(end_token)
+                if environment == "array":
+                    content = re.sub(r"^\s*\{[clr|]+\}", "", content)
+                    content = re.sub(r"\\hline\b", "", content)
                 rows = re.split(r"\\\\", content)
                 table_rows = []
                 for row in rows:
                     cells = "".join(f"<mtd><mrow>{MathMLParser(cell).parse()}</mrow></mtd>" for cell in row.split("&"))
                     table_rows.append(f"<mtr>{cells}</mtr>")
+                if environment == "array":
+                    return f"<mtable>{''.join(table_rows)}</mtable>"
                 open_char, close_char = ("[", "]") if "bmatrix" in environment else ("(", ")")
                 return f"<mrow><mo>{open_char}</mo><mtable>{''.join(table_rows)}</mtable><mo>{close_char}</mo></mrow>"
         if name in MATH_COMMANDS:
@@ -2242,6 +2266,9 @@ class MathMLParser:
 # （仅辅助读屏用，不参与视觉渲染）。
 def formula_label(source: str) -> str:
     label = re.sub(r"\\(?:left|right)\b", "", source)
+    label = re.sub(r"\\begin\{array\}\s*\{[clr|]+\}|\\end\{array\}", "", label)
+    label = re.sub(r"\\(?:boxed|operatorname|underbrace|widetilde|hline)\b", "", label)
+    label = re.sub(r"\\ldots\b", "…", label)
     for command, symbol in MATH_COMMANDS.items():
         label = re.sub(rf"\\{re.escape(command)}\b", symbol, label)
     label = re.sub(r"\\(?:text|begin|end|quad|qquad|frac|sqrt)\b", "", label)
