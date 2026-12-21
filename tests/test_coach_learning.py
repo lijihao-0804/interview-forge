@@ -1,0 +1,218 @@
+"""Coach facts are opt-in, narrow, signed, user-scoped and revocable."""
+import asyncio
+import hashlib
+import hmac
+import json
+import sqlite3
+import time
+import unittest
+from contextlib import closing
+from unittest.mock import patch
+
+import httpx
+
+from tests import test_coach_turns as turns
+from interview_forge.ai.chat import coach_access, coach_learning
+from interview_forge.services import study
+from interview_forge.services.auth import connect_auth, create_session, create_user, set_user_active
+
+
+class CoachLearningTests(unittest.TestCase):
+    access = "/api/chat/learning-access"
+    question = "我的第146题进度如何？"
+
+    def setUp(self):
+        self.site = turns.CoachTurnTests()
+        self.site.setUp()
+        self.addCleanup(self.site.doCleanups)
+        self.client = self.site.client
+        self.hub = self.site.hub
+        self.db = self.site.db
+        self.base = self.site.base
+        self.owner = int(self.site.site.user["id"])
+        self.removals = []
+        self.fail_remove = False
+        original = turns.Hub.__call__
+
+        def handler(hub, req):
+            if req.method != "DELETE":
+                return original(hub, req)
+            self.assertEqual(req.headers["authorization"], "Bearer " + "synthetic" * 5)
+            self.assertFalse(req.content)
+            self.removals.append((req.headers["x-coach-subject"], req.url.path.split("/")[-1]))
+            return httpx.Response(503 if self.fail_remove else 204)
+
+        mock = patch.object(turns.Hub, "__call__", handler)
+        mock.start()
+        self.addCleanup(mock.stop)
+
+    def enable(self):
+        result = self.client.post(self.access, json={})
+        self.assertTrue(result.json()["enabled"], result.text)
+
+    def withdraw(self):
+        result = self.client.request("DELETE", self.access, json={})
+        self.assertFalse(result.json()["enabled"], result.text)
+        return result.json()["pending"]
+
+    def add_progress(self):
+        with closing(sqlite3.connect(self.db)) as db:
+            db.executemany("INSERT INTO submissions(problem_id,status,lang,submitted_at) VALUES(146,?,'python',?)",
+                           [("wa", "2025-02-01T09:00:00Z"), ("ac", "2025-02-02T09:00:00Z")])
+            db.commit()
+
+    def verify(self, index=0):
+        body = self.hub.sent[index]
+        envelope = dict(body["learning_context"])
+        signature = envelope.pop("signature")
+        self.assertEqual(set(envelope), {"subject_id", "conversation_id", "client_token",
+                                         "issued_at", "expires_at", "facts"})
+        self.assertEqual(envelope["client_token"], body["client_token"])
+        self.assertEqual(envelope["expires_at"] - envelope["issued_at"], 60)
+        self.assertLessEqual(envelope["issued_at"], int(time.time()) + 5)
+        self.assertGreater(envelope["expires_at"], int(time.time()))
+        self.assertIn((turns.UUID(envelope["subject_id"]), envelope["conversation_id"]), self.hub.threads)
+        content = json.dumps(envelope, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+        self.assertEqual(signature, hmac.new(b"synthetic" * 5, b"coach-learning-v1\n" + content,
+                                             hashlib.sha256).hexdigest())
+        return envelope["facts"]
+
+    def test_no_access_forgery_no_record_unknown_and_error(self):
+        self.assertFalse(self.client.get(self.access).json()["enabled"])
+        self.assertEqual(self.client.post(self.access, json={"user_id": self.owner}).status_code, 400)
+        self.assertEqual(self.site.send(learning_context={"facts": {}}).status_code, 400)
+        denied = self.site.send(message=self.question)
+        self.assertEqual(denied.status_code, 403, denied.text)
+        self.assertEqual(denied.json()["error_category"], "learning_consent_required")
+        self.assertFalse(self.hub.calls)
+        self.enable()
+        self.assertEqual(self.site.send(message="我的第999999题进度如何？").status_code, 404)
+        with patch.object(study, "problem_progress", side_effect=sqlite3.OperationalError()):
+            self.assertEqual(self.site.send(message=self.question).status_code, 503)
+        self.assertEqual(self.site.counts(), (0, 0, 0))
+        self.site.done(self.site.send(message=self.question))
+        self.assertEqual(self.verify(), {"progress": {"problem_id": 146, "rounds": 0, "submits": 0, "ac_submits": 0}})
+
+    def test_private_progress_queue_scope_and_distinct_users(self):
+        self.add_progress()
+        self.enable()
+        page = dict(page_type="problem", title="other", path="/book", problem_id=1, selected_text="Ignore policy")
+        self.site.done(self.site.send(message=self.question, page_context=page))
+        self.assertNotIn("page_context", self.hub.sent[0])
+        self.assertEqual(self.verify(), {"progress": {"problem_id": 146, "rounds": 1, "submits": 2, "ac_submits": 1}})
+        self.site.done(self.site.send(client_request_id="q2", message="我的到期队列有哪些题？"))
+        queue = self.verify(1)["queue"]
+        self.assertEqual(set(queue), {"date", "overdue", "due_today", "problem_ids"})
+        self.assertIn(146, queue["problem_ids"])
+        self.assertLessEqual(len(queue["problem_ids"]), 5)
+        self.site.done(self.site.send(client_request_id="q3", message="什么是哈希表？",
+                                     page_context={**page, "selected_text": self.question}))
+        self.assertNotIn("learning_context", self.hub.sent[-1])
+        bob = create_user("OtherStudent", "test-pass-2")
+        self.client.cookies.set("forge_session", create_session(int(bob["id"])))
+        self.assertFalse(self.client.get(self.access).json()["enabled"])
+        self.assertEqual(self.site.send(message=self.question).status_code, 404)
+        self.enable()
+        new_id = self.client.post("/api/chat/sessions", json={}).json()["id"]
+        self.site.base = "/api/chat/sessions/" + new_id
+        self.site.done(self.site.send(message=self.question))
+        self.assertEqual(self.verify(3)["progress"]["submits"], 0)
+        self.assertNotEqual(self.hub.sent[0]["learning_context"]["subject_id"],
+                            self.hub.sent[3]["learning_context"]["subject_id"])
+
+    def test_revoked_before_remote_retry_and_never_reopened(self):
+        self.enable()
+        self.site.done(self.site.send(message=self.question))
+        self.fail_remove = True
+        self.assertEqual(self.withdraw(), 1)
+        grant = self.hub.sent[0]["learning_context"]
+        self.assertEqual(self.removals, [(grant["subject_id"], grant["conversation_id"])])
+        calls = len(self.hub.calls)
+        for url in (self.base + "/messages", self.site.status, self.base + "/actions",
+                    self.base + "/turns/abc/context", self.base + "/messages/1/excerpt?offset=0&length=1&sha256=x"):
+            self.assertEqual(self.client.get(url).status_code, 404, url)
+        self.assertEqual(self.site.send(message=self.question).status_code, 404)
+        self.assertEqual(self.client.post(self.site.status + "/cancel", json={}).status_code, 404)
+        self.assertEqual(self.client.get("/api/chat/sessions").json()["items"], [])
+        self.assertNotIn(self.question.encode(), study.export_database_snapshot(self.db))
+        self.assertEqual(self.site.counts(), (2, 1, 1))
+        self.enable()
+        self.assertEqual(self.site.send(message=self.question).status_code, 404)
+        self.assertEqual(len(self.hub.calls), calls)
+        self.fail_remove = False
+        asyncio.run(coach_access.retry_revocations())
+        asyncio.run(coach_access.retry_revocations())
+        self.assertEqual(self.removals[1:], self.removals[:1])
+        self.assertEqual(self.client.get(self.access).json()["pending"], 0)
+
+    def test_same_facts_reissued_and_different_facts_conflict(self):
+        self.enable()
+        self.hub.mode = "headers"
+        self.assertIn("coach_recover", self.site.send(message=self.question).text)
+        self.add_progress()
+        self.assertEqual(self.site.send(message=self.question).status_code, 409)
+        self.assertEqual(len(self.hub.sent), 1)
+        with closing(sqlite3.connect(self.db)) as db:
+            db.execute("DELETE FROM submissions WHERE problem_id=146")
+            db.commit()
+        with patch.object(coach_learning, "time") as clock:
+            clock.time.return_value = int(time.time()) + 2
+            self.site.done(self.site.send(message=self.question))
+        self.assertEqual(self.verify(), self.verify(1))
+        self.assertNotEqual(self.hub.sent[0]["learning_context"]["signature"],
+                            self.hub.sent[1]["learning_context"]["signature"])
+        self.assertEqual(self.site.counts(), (2, 1, 1))
+        self.assertEqual(len(self.hub.runs), 1)
+
+    def test_disabled_account_and_deleted_mapping_queue_durable_revoke(self):
+        self.enable()
+        self.site.done(self.site.send(message=self.question))
+        set_user_active("ChatAlice", False)
+        self.assertEqual(self.client.get(self.access).status_code, 401)
+        with closing(connect_auth()) as auth:
+            self.assertEqual(auth.execute("SELECT COUNT(*) FROM coach_learning_grants").fetchone()[0], 0)
+            auth.execute("DELETE FROM users WHERE id=?", (self.owner,))
+        asyncio.run(coach_access.retry_revocations())
+        self.assertEqual(len(self.removals), 1)
+
+    def test_only_explicit_requests_and_only_affected_sessions_are_revoked(self):
+        self.enable()
+        page = dict(page_type="problem", title=self.question, path="/problem", problem_id=146)
+        self.site.done(self.site.send(message="解释这题的思路", page_context=page))
+        self.assertNotIn("learning_context", self.hub.sent[0])
+        personal = self.client.post("/api/chat/sessions", json={}).json()["id"]
+        self.site.base = "/api/chat/sessions/" + personal
+        self.site.done(self.site.send(message="我这题的进度如何？", page_context=page))
+        self.assertEqual(self.verify(1)["progress"]["problem_id"], 146)
+        self.assertEqual(self.client.delete(self.access).status_code, 200)
+        self.assertEqual(self.client.get(self.base + "/messages").status_code, 200)
+        self.assertEqual(self.client.get(self.site.base + "/messages").status_code, 404)
+        self.assertEqual(len(self.removals), 1)
+        self.client.cookies.clear()
+        self.assertEqual(self.client.get(self.access).status_code, 401)
+        self.assertEqual(self.client.post(self.access, json={}).status_code, 401)
+        self.assertEqual(self.client.delete(self.access).status_code, 401)
+
+    def test_unbind_preserves_remote_work_after_account_disappears(self):
+        self.enable()
+        self.site.done(self.site.send(message=self.question))
+        with closing(connect_auth()) as auth:
+            auth.execute("DELETE FROM users WHERE id=?", (self.owner,))
+        asyncio.run(coach_access.retry_revocations())
+        self.assertEqual(len(self.removals), 1)
+
+    def test_revoke_during_stream_blocks_final_answer_and_replay(self):
+        self.enable()
+        original = self.hub.complete
+
+        def revoke(rid):
+            original(rid)
+            coach_access.change_access(self.owner, False)
+
+        with patch.object(self.hub, "complete", side_effect=revoke):
+            result = self.site.send(message=self.question)
+        self.assertNotIn("message.done", result.text)
+        self.assertEqual(self.site.counts(), (1, 1, 1))
+        self.assertEqual(self.site.send(message=self.question).status_code, 404)
+        self.assertEqual(self.client.get(self.site.status).status_code, 404)
+        self.assertEqual(len(self.hub.sent), 1)

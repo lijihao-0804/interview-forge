@@ -74,6 +74,16 @@ async def ensure_conversation(subject: UUID, conversation_id: UUID) -> UUID:
         raise unavailable() from None
 
 
+async def revoke(subject: UUID, conversation_id: UUID) -> None:
+    try:
+        async with _client(subject) as client:
+            result = await client.delete(f"conversations/{conversation_id}", timeout=3)
+        if result.status_code != 204:
+            raise unavailable()
+    except httpx.HTTPError:
+        raise unavailable() from None
+
+
 def _uuid(value: object) -> UUID:
     if not isinstance(value, str):
         raise unavailable()

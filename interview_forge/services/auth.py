@@ -186,6 +186,43 @@ CREATE TABLE IF NOT EXISTS coach_runs (
     turn_id TEXT NOT NULL UNIQUE,
     version_id TEXT
 );
+CREATE TABLE IF NOT EXISTS coach_learning_grants (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    grant_id TEXT NOT NULL UNIQUE,
+    granted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+-- Independent of the account FK so deletion cannot lose a pending remote revoke.
+CREATE TABLE IF NOT EXISTS coach_learning_sessions (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    subject TEXT NOT NULL,
+    conversation_id TEXT NOT NULL UNIQUE,
+    grant_id TEXT NOT NULL,
+    revoked_at TEXT,
+    delivered_at TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ix_coach_learning_grant ON coach_learning_sessions(grant_id);
+CREATE INDEX IF NOT EXISTS ix_coach_revoke_queue ON coach_learning_sessions(attempts, revoked_at)
+    WHERE revoked_at IS NOT NULL AND delivered_at IS NULL;
+CREATE TABLE IF NOT EXISTS coach_learning_receipts (
+    client_token TEXT PRIMARY KEY NOT NULL REFERENCES coach_requests(client_token) ON DELETE CASCADE,
+    facts_hash TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS coach_learning_withdraw AFTER DELETE ON coach_learning_grants
+BEGIN
+    UPDATE coach_learning_sessions SET revoked_at=CURRENT_TIMESTAMP
+    WHERE grant_id=OLD.grant_id AND revoked_at IS NULL;
+END;
+CREATE TRIGGER IF NOT EXISTS coach_learning_disabled AFTER UPDATE OF is_active ON users
+WHEN NEW.is_active=0
+BEGIN
+    DELETE FROM coach_learning_grants WHERE user_id=NEW.id;
+END;
+CREATE TRIGGER IF NOT EXISTS coach_learning_unbind BEFORE DELETE ON coach_conversations
+BEGIN
+    UPDATE coach_learning_sessions SET revoked_at=CURRENT_TIMESTAMP
+    WHERE session_id=OLD.session_id AND revoked_at IS NULL;
+END;
 CREATE TABLE IF NOT EXISTS invite_codes (
     code TEXT PRIMARY KEY,
     status TEXT NOT NULL DEFAULT 'unused' CHECK (status IN ('unused', 'used', 'revoked')),

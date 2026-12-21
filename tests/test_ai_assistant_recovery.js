@@ -50,6 +50,8 @@ class Element {
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
   setAttribute(name, value) { this[name] = value; }
   focus() {}
+  showModal() { this.open = true; }
+  close() { this.open = false; }
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
   dispatch(type, detail = {}) {
     return Promise.all((this.listeners[type] || []).map((fn) => fn({ preventDefault() {}, ...detail })));
@@ -223,6 +225,40 @@ async function reloadAndIsolation() {
   assert.equal(server.posts.length, 1);
   assert.ok(server.lookups.every((x) => x.session === "s2" && x.key === key && x.user === "alice"));
   assert.deepEqual(embedded.bubbles(), ["仅限本账户", "<p>历史答案</p>"]);
+}
+
+async function optInAndRevokeCoachAccess() {
+  const server = backend(), fetchNormally = server.fetch.bind(server);
+  server.sessions = ["coach_private", "s1"];
+  const requests = [];
+  let enabled = false, pending = 0;
+  server.fetch = function (path, options = {}) {
+    if (path === "/api/chat/memories") return json({ items: [] });
+    if (path !== "/api/chat/learning-access") return fetchNormally(path, options);
+    const method = options.method || "GET";
+    requests.push(method);
+    if (method !== "GET") assert.equal(options.body, "{}");
+    if (method === "POST") enabled = true;
+    if (method === "DELETE") {
+      pending = enabled ? 1 : 0;
+      enabled = false;
+      server.sessions = ["s1"];
+    }
+    return json({ available: true, enabled, pending });
+  };
+  const ui = await boot(server);
+  await ui.click("memoryButton");
+  assert.equal(ui.get("learningGrant").hidden, false);
+  assert.equal(ui.get("learningRevoke").hidden, true);
+  await ui.click("learningGrant");
+  assert.equal(ui.get("learningRevoke").hidden, false);
+  await ui.click("learningRevoke");
+  assert.equal(ui.get("chatTitle").textContent, "s1");
+  assert.match(ui.get("learningState").textContent, /正在重试/);
+  await ui.click("learningRevoke");
+  assert.equal(ui.get("learningRevoke").hidden, true);
+  assert.deepEqual(requests, ["GET", "POST", "DELETE", "DELETE"]);
+  assert.equal(server.posts.length, 0);
 }
 
 async function coachRecoveryAndCancel() {
@@ -464,6 +500,7 @@ async function lostActionReceiptsCanBeRetried() {
   await reloadAndIsolation();
   await stopAndTerminalEffect();
   await coachRecoveryAndCancel();
+  await optInAndRevokeCoachAccess();
   await staleCallbacksAndEdit();
   console.log("chat recovery: receipts, retries, reload, accounts, cancellation and stale callbacks passed");
 })().catch((err) => { console.error(err); process.exitCode = 1; });

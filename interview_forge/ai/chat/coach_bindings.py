@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from http import HTTPStatus
 from uuid import UUID, uuid4
 
-from interview_forge.ai.chat import coach_client
+from interview_forge.ai.chat import coach_access, coach_client
 from interview_forge.ai.chat.request_ledger import check_identity, validate_request_id
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.services.auth import connect_auth
@@ -65,7 +65,9 @@ def choose_coach(owner_id: int, session_id: str, *, supported: bool, legacy_firs
                       EXISTS(SELECT 1 FROM coach_requests r WHERE r.session_id=c.session_id) AS pinned
                FROM coach_conversations c JOIN users u ON u.id=c.user_id
                LEFT JOIN coach_legacy_sessions l ON l.session_id=c.session_id
-               WHERE c.session_id=? AND c.user_id=? AND u.is_active=1""",
+               WHERE c.session_id=? AND c.user_id=? AND u.is_active=1
+                 AND NOT EXISTS (SELECT 1 FROM coach_learning_sessions
+                                 WHERE session_id=c.session_id AND revoked_at IS NOT NULL)""",
             (session_id, owner_id),
         ).fetchone()
         if row is None:
@@ -91,6 +93,8 @@ def _reserve(owner_id: int, session_id: str, key: str, fingerprint: str, *, exis
                FROM coach_conversations c JOIN coach_subjects s ON s.user_id=c.user_id
                JOIN users u ON u.id=c.user_id
                WHERE c.session_id=? AND c.user_id=? AND u.is_active=1
+                 AND NOT EXISTS (SELECT 1 FROM coach_learning_sessions
+                                 WHERE session_id=c.session_id AND revoked_at IS NOT NULL)
                  AND NOT EXISTS (SELECT 1 FROM coach_legacy_sessions WHERE session_id=c.session_id)""",
             (session_id, owner_id),
         ).fetchone()
@@ -141,6 +145,7 @@ def bind_run(request: CoachRequest, run_id: UUID, turn_id: UUID) -> CoachRequest
     """Persist upstream identity before the first event or status query."""
     with closing(connect_auth()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
+        coach_access.check_binding(request, conn)
         try:
             conn.execute(
                 """INSERT INTO coach_runs(client_token, run_id, turn_id)
@@ -163,7 +168,9 @@ def bind_run(request: CoachRequest, run_id: UUID, turn_id: UUID) -> CoachRequest
 
 
 def store_version(request: CoachRequest, version: UUID) -> None:
-    with closing(connect_auth()) as conn:
+    with closing(connect_auth()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        coach_access.check_binding(request, conn)
         if conn.execute(
             """UPDATE coach_runs SET version_id=? WHERE client_token=? AND run_id=?
                AND (version_id IS NULL OR version_id=?)""",

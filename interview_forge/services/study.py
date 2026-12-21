@@ -2069,6 +2069,22 @@ def export_database_snapshot(db_path: Path = DB_PATH) -> bytes:
         destination = sqlite3.connect(temp_path)
         try:
             source.backup(destination)
+            # A downloadable snapshot must respect revoked coach access too.
+            # Filter only the private copy, never edit the original transcript.
+            if destination.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='chat_sessions'").fetchone():
+                coach_ids = {row[0] for row in destination.execute(
+                    "SELECT id FROM chat_sessions WHERE id GLOB 'coach_*'"
+                )}
+                if coach_ids:
+                    from interview_forge.services.auth import connect_auth
+                    with closing(connect_auth()) as auth:
+                        blocked = [(row[0],) for row in auth.execute(
+                            "SELECT session_id FROM coach_learning_sessions WHERE revoked_at IS NOT NULL"
+                        ) if row[0] in coach_ids]
+                    if blocked:
+                        destination.execute("PRAGMA foreign_keys=ON")
+                        destination.execute("PRAGMA secure_delete=ON")
+                        destination.executemany("DELETE FROM chat_sessions WHERE id=?", blocked)
             # A full learning-db export must never contain live LeetCode
             # cookies.  Remove the table from the copy, not the source DB.
             has_credentials = destination.execute(

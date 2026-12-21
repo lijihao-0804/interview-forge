@@ -65,6 +65,12 @@ def _recovery_worker(users_dir: Path, stop: threading.Event) -> None:
         try:
             if lease.acquire():
                 while not stop.is_set():
+                    # Reuse the existing single-worker maintenance lease.
+                    from interview_forge.ai.chat.coach_access import retry_revocations
+                    try:
+                        asyncio.run(retry_revocations())
+                    except (sqlite3.Error, OSError) as exc:
+                        log_event("coach_revoke_retry_failed", level="WARNING", error_type=type(exc).__name__)
                     stats = reconcile_accounts(users_dir, dry_run=False, stop=stop)
                     if stats["sessions"] or stats["failures"]:
                         log_event("chat_request_reconciliation", **stats)

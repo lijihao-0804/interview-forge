@@ -13,7 +13,7 @@ from fastapi.responses import StreamingResponse
 
 from interview_forge.ai.actions.service import ActionService
 from interview_forge.ai.actions.store import ActionRequestStore
-from interview_forge.ai.chat import coach_turns
+from interview_forge.ai.chat import coach_access, coach_learning, coach_turns
 from interview_forge.ai.chat.coach_bindings import choose_coach, is_coach_session, prepare_request
 from interview_forge.ai.chat.coach_context import check_inputs
 from interview_forge.ai.chat.diagnostics import turn_context
@@ -52,6 +52,34 @@ def _handled(exc: BaseException, *, write: bool = False):
     return service_error(exc, write=write) or error_response("服务暂时不可用", 500)
 
 
+def _authorize_session(user, sid: str) -> None:
+    if is_coach_session(sid):
+        coach_access.check_session(int(user["id"]), sid)
+
+
+@router.get("/api/chat/learning-access")
+@router.post("/api/chat/learning-access")
+@router.delete("/api/chat/learning-access")
+async def learning_access(request: Request):
+    user, denied = await async_require_user(request)
+    if denied is not None:
+        return denied
+    try:
+        owner = int(user["id"])
+        if request.method != "GET":
+            empty_delete = (request.method == "DELETE" and request.headers.get("content-length", "0") == "0"
+                            and not request.headers.get("transfer-encoding"))
+            if request.query_params or (not empty_delete and await read_json(request)):
+                raise ValueError("请求参数不正确")
+            await asyncio.to_thread(coach_access.change_access, owner, request.method == "POST")
+            if request.method == "DELETE":
+                await coach_access.retry_revocations(owner)
+        return json_response(await asyncio.to_thread(coach_access.settings, owner),
+                             headers={"Cache-Control": "private, no-store"})
+    except Exception as exc:
+        return _handled(exc, write=request.method != "GET")
+
+
 @router.post("/api/chat/sessions")
 async def create_session(request: Request):
     user, denied = await async_require_user(request)
@@ -73,7 +101,11 @@ def list_sessions(request: Request):
     if denied is not None:
         return denied
     try:
-        return json_response({"items": chat_service.list_sessions(user_db=user_db(user))})
+        items = chat_service.list_sessions(user_db=user_db(user))
+        if any(is_coach_session(item["id"]) for item in items):
+            visible = coach_access.visible_sessions(int(user["id"]))
+            items = [item for item in items if not is_coach_session(item["id"]) or item["id"] in visible]
+        return json_response({"items": items})
     except BaseException as exc:
         return _handled(exc)
 
@@ -84,6 +116,7 @@ def list_messages(request: Request, session_id: str):
     if denied is not None:
         return denied
     try:
+        _authorize_session(user, session_id)
         db_path = user_db(user)
         session = chat_service.get_session(user_db=db_path, session_id=session_id)
         if session is None:
@@ -98,7 +131,11 @@ def history_excerpt(request: Request, session_id: str, message_id: int, offset: 
     user, denied = require_user(request)
     if denied is not None:
         return denied
-    excerpt = read_source(user_db(user), session_id, message_id, offset, length, sha256)
+    try:
+        _authorize_session(user, session_id)
+        excerpt = read_source(user_db(user), session_id, message_id, offset, length, sha256)
+    except Exception as exc:
+        return _handled(exc)
     headers = {"Cache-Control": "private, no-store"}
     if excerpt is None:
         return error_response("这段原文已无法核对。", 404, headers=headers)
@@ -111,6 +148,7 @@ def context_details(request: Request, session_id: str, turn_id: str):
     if denied is not None:
         return denied
     try:
+        _authorize_session(user, session_id)
         result = turn_context(user_db(user), session_id, turn_id)
         if result is None:
             return error_response("该轮暂无上下文记录", 404)
@@ -150,6 +188,7 @@ def pending_actions(request: Request, session_id: str):
     if denied is not None:
         return denied
     try:
+        _authorize_session(user, session_id)
         db_path = user_db(user)
         if chat_service.get_session(user_db=db_path, session_id=session_id) is None:
             return error_response("会话不存在", 404)
@@ -251,7 +290,7 @@ class _SessionStreamResponse(StreamingResponse):
                     self.admission.close()
 
 
-def _prior_response(request: Request, db_path: Path, row, fingerprint: str):
+def _prior_response(request: Request, db_path: Path, row, fingerprint: str, user):
     if row is None:
         return None
     check_identity(row, fingerprint)
@@ -260,6 +299,11 @@ def _prior_response(request: Request, db_path: Path, row, fingerprint: str):
 
         async def source() -> AsyncGenerator[dict[str, Any], None]:
             for frame in frames:
+                try:
+                    _authorize_session(user, row["session_id"])
+                except AIServiceError:
+                    yield {"event": "error", "data": {"code": "session_not_found", "message": "会话已停用。"}}
+                    return
                 yield frame
 
         return _SessionStreamResponse(source(), request)
@@ -295,6 +339,7 @@ def _request_status(request: Request, session_id: str, client_request_id: str, c
         return denied
     try:
         key = validate_request_id(client_request_id)
+        _authorize_session(user, session_id)
         db_path = user_db(user)
         row = read_request(db_path, session_id, key)
         if row is None:
@@ -330,6 +375,7 @@ async def stream_session(request: Request, session_id: str):
         mode = validate_study_mode(payload.get("study_mode", "auto"))
         snapshot = validate_practice_snapshot(payload.get("practice_snapshot"), mode)
         fingerprint = payload_hash(message, page_context.to_dict() if page_context else None, mode, snapshot)
+        _authorize_session(user, session_id)
         db_path = user_db(user)
         session = chat_service.get_session(user_db=db_path, session_id=session_id)
         if session is None:
@@ -338,7 +384,7 @@ async def stream_session(request: Request, session_id: str):
         if coach and key is None:
             raise ValueError("教练会话需要 client_request_id")
         if key is not None:
-            prior = _prior_response(request, db_path, read_request(db_path, session_id, key), fingerprint)
+            prior = _prior_response(request, db_path, read_request(db_path, session_id, key), fingerprint, user)
             if prior is not None:
                 return prior
         # Acquire synchronously: cancelling an offloaded acquisition can lose
@@ -350,7 +396,7 @@ async def stream_session(request: Request, session_id: str):
         try:
             reconcile_owned_session(db_path, session_id)
             if key is not None:
-                prior = _prior_response(request, db_path, read_request(db_path, session_id, key), fingerprint)
+                prior = _prior_response(request, db_path, read_request(db_path, session_id, key), fingerprint, user)
                 if prior is not None:
                     admission.close()
                     return prior
@@ -359,21 +405,29 @@ async def stream_session(request: Request, session_id: str):
             if pending and pending["client_request_id"] != key:
                 raise AIServiceError("chat_in_progress", "请先恢复上一条请求。", status=409)
             if coach:
+                read = coach_learning.intent(message, page_context)
                 coach = await asyncio.to_thread(
                     choose_coach, int(user["id"]), session_id,
-                    supported=coach_turns.supports_turn(message),
+                    supported=bool(read) or coach_turns.supports_turn(message),
                     legacy_first=coach_turns.is_fixed_hint(message, page_context, mode, snapshot),
                 )
             config = await asyncio.to_thread(chat_service.preflight)
             if coach:
+                projection = None
+                if read and not pending:
+                    projection = await asyncio.to_thread(coach_learning.project, int(user["id"]), db_path, read)
                 if pending:
                     attempt = RequestAttempt(session_id, key, pending["turn_id"])
                 else:
                     await admission.acquire_quota(fingerprint, role)
                 binding = await prepare_request(int(user["id"]), session_id, key, fingerprint,
                                                 existing=pending is not None)
+                if read and binding.run_id is None:
+                    if projection is None:
+                        projection = await asyncio.to_thread(coach_learning.project, int(user["id"]), db_path, read)
+                    await asyncio.to_thread(coach_learning.reserve, int(user["id"]), session_id, binding, projection)
                 source = coach_turns.stream_reply(chat_service, db_path, attempt, binding, message,
-                                                  page_context, mode, snapshot, config, pending)
+                                                  page_context, mode, snapshot, config, pending, projection)
                 return _SessionStreamResponse(source, request, admission)
             await admission.acquire_quota(fingerprint, role)
             source = chat_service.stream_reply(

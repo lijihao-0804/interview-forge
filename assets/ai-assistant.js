@@ -452,6 +452,52 @@
     renderMemories(payload.items || []);
   }
 
+  var learningAccess = document.getElementById("learningAccess");
+  var learningGrant = document.getElementById("learningGrant");
+  var learningRevoke = document.getElementById("learningRevoke");
+  var learningState = document.getElementById("learningState");
+  var changingAccess = false;
+
+  async function learningPermission(method) {
+    if (!learningAccess || changingAccess) return;
+    changingAccess = true;
+    learningGrant.disabled = learningRevoke.disabled = true;
+    try {
+      var result = await api("/api/chat/learning-access", method === "GET" ? {} : {
+        method: method, headers: { "Content-Type": "application/json" }, body: "{}"
+      });
+      learningAccess.hidden = !result.available && !result.enabled && !result.pending;
+      learningGrant.hidden = result.enabled || !result.available;
+      learningRevoke.hidden = !result.enabled && !result.pending;
+      learningRevoke.textContent = result.enabled ? "撤销授权" : "重试同步撤销";
+      learningState.textContent = (result.enabled ? "已授权。试着问「我的第 146 题进度如何？」" : "未授权。") +
+        (result.pending ? " 旧会话已在本站停用，平台撤销正在重试。" : "");
+      if (method === "DELETE") {
+        var current = state.current;
+        await refreshSessionList();
+        if (current && !state.sessions.some(function (entry) { return entry.id === current; })) {
+          if (state.controller) state.controller.abort();
+          if (state.pending) forgetTurn(state.pending);
+          delete state.drafts[current];
+          state.current = null;
+          messages.replaceChildren();
+          await loadSessions();
+        }
+      }
+    } catch (_) {
+      learningAccess.hidden = false;
+      learningState.textContent = "暂时无法核对授权状态，请重新打开此窗口。";
+    } finally {
+      changingAccess = false;
+      learningGrant.disabled = learningRevoke.disabled = false;
+    }
+  }
+  if (learningAccess) {
+    learningGrant.addEventListener("click", function () { return learningPermission("POST"); });
+    learningRevoke.addEventListener("click", function () { return learningPermission("DELETE"); });
+    memoryButton.addEventListener("click", function () { return learningPermission("GET"); });
+  }
+
   function renderSessions() {
     if (!state.sessions.length) { list.innerHTML = '<div class="empty">还没有会话，点击“新建”。</div>'; return; }
     list.innerHTML = state.sessions.map(function (item) {

@@ -43,7 +43,8 @@ class Hub:
             assert req.method == "POST"
             body = json.loads(req.content)
             assert {"input_text", "client_token"} <= set(body)
-            assert not set(body) - {"input_text", "client_token", "study_mode", "practice_snapshot", "page_context"}
+            assert not set(body) - {"input_text", "client_token", "study_mode", "practice_snapshot", "page_context",
+                                    "learning_context"}
             self.sent.append(body)
             key = (thread, body["client_token"])
             rid, tid = self.keys.setdefault(key, (str(uuid4()), str(uuid4())))
