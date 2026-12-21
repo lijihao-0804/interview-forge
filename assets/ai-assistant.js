@@ -706,13 +706,13 @@
     if (state.pendingBySession[id]) return state.pendingBySession[id];
     try {
       var turn = JSON.parse(sessionStorage.getItem(storageKey(id)));
-      if (turn && turn.sessionId === id && typeof turn.body === "string") {
-        var body = JSON.parse(turn.body);
-        if (typeof turn.key === "string" && body.client_request_id === turn.key && typeof body.message === "string" &&
-            /^[A-Za-z0-9._:-]{1,128}$/.test(turn.key)) {
-          state.pendingBySession[id] = turn;
-          return turn;
-        }
+      if (turn && turn.sessionId === id && typeof turn.key === "string" && /^[A-Za-z0-9._:-]{1,128}$/.test(turn.key)) {
+        // Old clients stored a complete request. Discard it on first read.
+        var marker = { sessionId: id, key: turn.key, cancelRequested: !!turn.cancelRequested,
+          mode: modes.indexOf(turn.mode) < 0 ? "auto" : turn.mode };
+        state.pendingBySession[id] = marker;
+        sessionStorage.setItem(storageKey(id), JSON.stringify(marker));
+        return marker;
       }
     } catch (_) { /* Tab storage may be unavailable. */ }
     return null;
@@ -721,7 +721,10 @@
   function rememberTurn(turn) {
     state.pendingBySession[turn.sessionId] = turn;
     state.pending = turn;
-    try { sessionStorage.setItem(storageKey(turn.sessionId), JSON.stringify(turn)); } catch (_) { }
+    // Frozen retry bytes stay in this page's memory. Reloads need only a receipt key.
+    var marker = { sessionId: turn.sessionId, key: turn.key, cancelRequested: !!turn.cancelRequested,
+      mode: turn.body ? JSON.parse(turn.body).study_mode || "auto" : turn.mode };
+    try { sessionStorage.setItem(storageKey(turn.sessionId), JSON.stringify(marker)); } catch (_) { }
   }
 
   function forgetTurn(turn) {
@@ -769,9 +772,9 @@
     if (state.assistantNode) cancelStreamRender(state.assistantNode.querySelector(".bubble"));
     state.assistantNode = null;
     state.current = id;
-    attachment.checked = draft ? draft.attachPractice : true;
+    attachment.checked = draft ? draft.attachPractice : false;
     state.pending = readPending(id);
-    if (state.pending) restoreTurnOptions(JSON.parse(state.pending.body));
+    if (state.pending) restoreTurnOptions(state.pending.body ? JSON.parse(state.pending.body) : { study_mode: state.pending.mode });
     else selectMode(draft ? draft.mode : "auto");
     state.autoFollow = true;
     input.value = draft && !state.pending ? draft.text : "";
@@ -862,7 +865,8 @@
       var text = String(value || "");
       if (text.length <= limit) return text;
       var edge = Math.floor((limit - 10) / 2);
-      return text.slice(0, edge) + "\n…已截断…\n" + text.slice(-edge);
+      return text.slice(0, edge).replace(/[\uD800-\uDBFF]$/, "") + "\n…已截断…\n" +
+        text.slice(-edge).replace(/^[\uDC00-\uDFFF]/, "");
     }
     function field(id) {
       var el = page.getElementById(id);
@@ -870,7 +874,8 @@
     }
     var mirror = page.querySelector(".CodeMirror");
     var code = mirror && mirror.CodeMirror ? mirror.CodeMirror.getValue() : field("code-editor");
-    var parts = ["当前练习 " + field("problem-context"), "语言 " + field("language-select"),
+    if (!String(code || "").trim() && !field("run-status")) return "";
+    var parts = ["当前练习 " + clip(field("problem-context"), 400), "语言 " + clip(field("language-select"), 60),
       "编辑器代码\n" + clip(code, 4200)];
     [["stdin-area", "当前输入"], ["expected-area", "期望输出"], ["run-status", "页面运行状态"],
       ["diff-result", "比较结果"], ["suite-summary", "用例汇总"]].forEach(function (entry) {
@@ -878,7 +883,7 @@
       if (value) parts.push(entry[1] + "\n" + clip(value, 400));
     });
     if (field("run-status")) parts.push("输出区\n" + clip(field("stdout-area"), 600));
-    return parts.join("\n\n");
+    return clip(parts.join("\n\n"), 8000);
   }
 
   var modes = ["auto", "hint", "review", "code"];
@@ -892,12 +897,13 @@
     auto: {title: welcomeTitle.textContent, detail: welcomeDetail.textContent, placeholder: input.placeholder},
     hint: {title: "卡在哪一步？", detail: "一次看一个线索，想好后再继续。", placeholder: "Hot 100 新会话可输入「本题提示」，或说说已想到哪一步…"},
     review: {title: "哪道题值得再做一次？", detail: "结合你的练习记录，回顾错因、安排下一次复习。", placeholder: "写下题号，或问问最近的练习…"},
-    code: {title: "一起看看这段代码", detail: "从一个失败的用例，或一段跑得慢的代码开始。", placeholder: "描述运行时遇到的现象…"}
+    code: {title: "一起看看这段代码", detail: "仅作静态走查，不运行代码。勾选后只附上本轮的代码和运行结果。", placeholder: "描述运行时遇到的现象…"}
   };
   function selectMode(mode) {
     if (modes.indexOf(mode) < 0) mode = "auto";
     var copy = modeCopy[mode];
     state.studyMode = mode;
+    if (mode !== "code") attachment.checked = false;
     welcomeTitle.textContent = copy.title;
     welcomeDetail.textContent = copy.detail;
     input.placeholder = copy.placeholder;
@@ -1026,6 +1032,21 @@
       // A terminal status is only useful once both committed messages and pending actions are visible.
       await reloadCurrentSession();
       if (!current()) return;
+      if (!turn.body && result.status === "retryable" && !turn.cancelRequested) {
+        // No stored draft. Re-entering an ambiguous turn must use its old
+        // key, so changed text or attachments cannot create another Run.
+        attachment.checked = false;
+        if (result.resume_only) {
+          turn.reenter = true;
+          turn.resumeOnly = true;
+          setError("未保存原文和附件。请重新输入原消息并按原样附加，系统会核对原请求。");
+        } else {
+          forgetTurn(turn);
+          setError("原请求未完成，浏览器未保存原文和附件，请重新输入。");
+        }
+        setPhase("ready");
+        return;
+      }
       if (result.resume_only) {
         turn.resumeOnly = true;
         rememberTurn(turn);
@@ -1043,6 +1064,7 @@
         return;
       }
       input.value = "";
+      attachment.checked = false;
       forgetTurn(turn);
       setPhase("ready");
       if (result.error_category === "coach_cancelled") setError("已停止生成，额度已退回。");
@@ -1064,7 +1086,7 @@
 
   async function sendMessage(event) {
     event.preventDefault();
-    if (!state.current || state.phase !== "ready" || state.pending) return;
+    if (!state.current || state.phase !== "ready" || (state.pending && !state.pending.reenter)) return;
     var text = input.value; if (!text.trim()) return;
     var id = state.current, serial = state.sessionLoadSerial;
     var controller = new AbortController();
@@ -1075,15 +1097,19 @@
     try {
       var pageContext = await requestFreshPageContext();
       if (!isSelected(id, serial) || controller.signal.aborted) return;
-      var key = Array.from(window.crypto.getRandomValues(new Uint8Array(16)), function (byte) {
+      var recovery = state.pending && state.pending.reenter;
+      var key = recovery ? state.pending.key : Array.from(window.crypto.getRandomValues(new Uint8Array(16)), function (byte) {
         return byte.toString(16).padStart(2, "0");
       }).join("");
       var requestBody = { client_request_id: key, message: text };
       if (state.studyMode !== "auto") requestBody.study_mode = state.studyMode;
       var practice = state.studyMode === "code" && attachment.checked && practiceDocument();
-      if (practice) requestBody.practice_snapshot = practiceSnapshot(practice).slice(0, 8000);
+      var snapshot = practice && practiceSnapshot(practice);
+      if (snapshot) requestBody.practice_snapshot = snapshot;
+      attachment.checked = false;
       if (pageContext) requestBody.page_context = pageContext;
-      var turn = { sessionId: id, key: key, body: JSON.stringify(requestBody), cancelRequested: false };
+      var turn = { sessionId: id, key: key, body: JSON.stringify(requestBody), cancelRequested: false,
+        resumeOnly: !!recovery };
       rememberTurn(turn);
       await streamTurn(turn);
     } catch (err) {
@@ -1165,13 +1191,20 @@
       if (err.code === "AUTH_REQUIRED") { state.controller = null; return; }
       if (err.category === "idempotency_conflict") {
         state.controller = null;
-        forgetTurn(turn);
+        if (turn.resumeOnly) {
+          turn.mode = JSON.parse(turn.body).study_mode || "auto";
+          turn.reenter = true;
+          delete turn.body;
+          rememberTurn(turn);
+        } else forgetTurn(turn);
         try { await reloadCurrentSession(); } catch (_) { }
         if (isSelected(turn.sessionId, serial)) {
           setPhase("ready");
-          var draft = JSON.parse(turn.body);
-          input.value = draft.message;
-          restoreTurnOptions(draft);
+          if (turn.body) {
+            var draft = JSON.parse(turn.body);
+            input.value = draft.message;
+            restoreTurnOptions(draft);
+          }
           setError("该请求标识已用于其他内容。请核对会话后再发送。");
         }
         return;
@@ -1181,6 +1214,7 @@
     if (state.controller !== controller) return;
     state.controller = null;
     if (completed && state.assistantNode) {
+      attachment.checked = false;
       state.assistantNode = null;
       forgetTurn(turn);
       setPhase("ready");
@@ -1218,6 +1252,7 @@
   editTurn.addEventListener("click", function () {
     if (state.phase !== "retry" || !state.pending || state.pending.resumeOnly) return;
     forgetTurn(state.pending);
+    attachment.checked = false;
     setError("");
     setPhase("ready");
     input.focus();

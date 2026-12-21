@@ -580,12 +580,19 @@ class ChatService:
     def _save_user_message(
         *, user_db: Path, session_id: str, content: str, page_context: PageContext | None = None,
         study_mode: str = "auto",
+        attachment_clipped: bool = False,
         attempt: RequestAttempt | None = None,
     ) -> dict[str, Any]:
         timestamp = _now()
-        fields: dict[str, Any] = {"page_context": page_context.to_dict()} if page_context is not None else {}
+        fields: dict[str, Any] = {}
+        if page_context is not None:
+            # Keep the legacy page locator, never persist turn-only excerpts.
+            fields["page_context"] = {k: v for k, v in page_context.to_dict().items()
+                                      if k in {"path", "title", "page_type", "problem_id"}}
         if study_mode != "auto":
             fields["study_mode"] = study_mode
+        if attachment_clipped:
+            fields["attachment_clipped"] = True
         metadata = json.dumps(
             fields,
             ensure_ascii=False,

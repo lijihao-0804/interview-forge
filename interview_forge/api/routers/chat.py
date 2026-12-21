@@ -15,6 +15,7 @@ from interview_forge.ai.actions.service import ActionService
 from interview_forge.ai.actions.store import ActionRequestStore
 from interview_forge.ai.chat import coach_turns
 from interview_forge.ai.chat.coach_bindings import choose_coach, is_coach_session, prepare_request
+from interview_forge.ai.chat.coach_context import check_inputs
 from interview_forge.ai.chat.diagnostics import turn_context
 from interview_forge.ai.chat.history_sources import read_source
 from interview_forge.ai.chat.page_context import PageContext
@@ -322,6 +323,7 @@ async def stream_session(request: Request, session_id: str):
         allowed = {"message", "page_context", "client_request_id", "study_mode", "practice_snapshot"}
         if "message" not in payload or set(payload) - allowed:
             raise ValueError("请求参数不正确")
+        check_inputs(payload)
         message = normalize_message(payload.get("message"))
         page_context = PageContext.from_payload(payload.get("page_context"))
         key = validate_request_id(payload["client_request_id"]) if "client_request_id" in payload else None
@@ -357,10 +359,11 @@ async def stream_session(request: Request, session_id: str):
             if pending and pending["client_request_id"] != key:
                 raise AIServiceError("chat_in_progress", "请先恢复上一条请求。", status=409)
             if coach:
-                # Unsupported first turns keep the *entire* session on the site.
-                # Page attachments and personal data have separate rollout gates.
-                supported = coach_turns.supports_plain_turn(message, page_context, mode, snapshot)
-                coach = await asyncio.to_thread(choose_coach, int(user["id"]), session_id, supported=supported)
+                coach = await asyncio.to_thread(
+                    choose_coach, int(user["id"]), session_id,
+                    supported=coach_turns.supports_turn(message),
+                    legacy_first=coach_turns.is_fixed_hint(message, page_context, mode, snapshot),
+                )
             config = await asyncio.to_thread(chat_service.preflight)
             if coach:
                 if pending:
@@ -370,7 +373,7 @@ async def stream_session(request: Request, session_id: str):
                 binding = await prepare_request(int(user["id"]), session_id, key, fingerprint,
                                                 existing=pending is not None)
                 source = coach_turns.stream_reply(chat_service, db_path, attempt, binding, message,
-                                                  page_context, mode, config, pending)
+                                                  page_context, mode, snapshot, config, pending)
                 return _SessionStreamResponse(source, request, admission)
             await admission.acquire_quota(fingerprint, role)
             source = chat_service.stream_reply(

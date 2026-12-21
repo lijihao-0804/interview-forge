@@ -259,7 +259,7 @@ def _settle(conn: sqlite3.Connection, row: sqlite3.Row, counts: dict, *, dry_run
 def pending_coach(db_path: Path, session_id: str) -> sqlite3.Row | None:
     with closing(server_runtime.connect(db_path)) as conn:
         return conn.execute(
-            """SELECT r.*, m.created_at AS message_created FROM chat_request_ledger r
+            """SELECT r.*, m.created_at AS message_created, m.metadata_json AS message_metadata FROM chat_request_ledger r
                JOIN chat_messages m ON m.id=r.user_message_id AND m.session_id=r.session_id AND m.role='user'
                WHERE r.session_id=? AND r.status='started' AND r.result_json=?""",
             (session_id, _COACH_PENDING),

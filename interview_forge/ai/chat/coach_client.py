@@ -114,14 +114,14 @@ async def run_detail(request: CoachRequest, *, cancel: bool = False) -> dict:
 
 
 @asynccontextmanager
-async def turn_stream(request: CoachRequest, message: str):
+async def turn_stream(request: CoachRequest, message: str, fields: dict):
     """Only an unknown Run may POST. Its stable token survives missing headers."""
     if request.run_id:
         method, path = "GET", _run_path(request) + "/stream?after_sequence=0"
         kwargs = {}
     else:
         method, path = "POST", f"conversations/{request.conversation_id}/turns/stream"
-        kwargs = {"json": {"input_text": message, "client_token": request.client_token}}
+        kwargs = {"json": {"input_text": message, "client_token": request.client_token, **fields}}
     async with _client(request.subject) as client:
         async with client.stream(method, path, headers={"Accept": "text/event-stream"},
                                  timeout=httpx.Timeout(55, connect=2), **kwargs) as response:

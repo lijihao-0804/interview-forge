@@ -54,7 +54,8 @@ class PageContextContractTests(unittest.TestCase):
             "title": "AgentHub · 网关", "page_type": "library/chapter",
             "chapter_excerpt": "可见正文" * 600, "selected_text": "选中的术语",
         })
-        self.assertEqual(len(context.chapter_excerpt), 1200)
+        self.assertEqual(len(context.chapter_excerpt), 2000)
+        self.assertIn("[…]", context.chapter_excerpt)
         block = PageContextProvider().build(context)
         self.assertIn("当前阅读区域节选：可见正文", block.content)
         self.assertIn("用户选中文本：选中的术语", block.content)

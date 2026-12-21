@@ -56,7 +56,7 @@ def new_session_id(owner_id: int | None) -> str:
     return session_id
 
 
-def choose_coach(owner_id: int, session_id: str, *, supported: bool) -> bool:
+def choose_coach(owner_id: int, session_id: str, *, supported: bool, legacy_first: bool = False) -> bool:
     """Only the first request can opt out. Never split an existing conversation."""
     with closing(connect_auth()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
@@ -72,7 +72,7 @@ def choose_coach(owner_id: int, session_id: str, *, supported: bool) -> bool:
             raise coach_client.not_found()
         if row["legacy"]:
             return False
-        if supported:
+        if supported and (row["pinned"] or not legacy_first):
             return True
         if row["pinned"]:
             raise AIServiceError("coach_context_unavailable", "此会话暂不支持这个模式或附件，请新建会话。",

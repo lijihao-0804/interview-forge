@@ -314,8 +314,9 @@ async function editablePracticeReview() {
   const server = backend();
   const fields = { "code-editor": { value: "stale fallback" }, "language-select": { value: "python" },
     "stdin-area": { value: "4" }, "run-status": { textContent: "完成" }, "stdout-area": { textContent: "7" } };
+  let reads = 0;
   const page = { getElementById: (id) => fields[id], querySelector: () => ({
-    CodeMirror: { getValue: () => "def solve():\n    print(7)" },
+    CodeMirror: { getValue: () => { reads++; return "def solve():\n    print(7)"; } },
   }) };
   const ui = await boot(server, storage(), storage(), true, page);
   ui.get("messageInput").value = "哪里错了？";
@@ -323,6 +324,7 @@ async function editablePracticeReview() {
   const draft = ui.get("messageInput").value;
   assert.equal(draft, "哪里错了？");
   assert.equal(ui.get("practiceOption").hidden, false);
+  assert.equal(ui.get("attachPractice").checked, false);
   assert.equal(server.posts.length, 0);
   ui.get("attachPractice").checked = true;
   await ui.submit(draft);
@@ -333,10 +335,14 @@ async function editablePracticeReview() {
   assert.match(body.practice_snapshot, /当前输入\n4/);
   assert.match(body.practice_snapshot, /输出区\n7/);
   assert.doesNotMatch(body.practice_snapshot, /stale fallback/);
+  assert.equal(reads, 1);
+  const marker = JSON.parse(ui.tab.getItem("forge-ai:alice:pending:s1"));
+  assert.equal(marker.key, body.client_request_id);
+  assert.equal(marker.body, undefined);
+  assert.doesNotMatch(JSON.stringify(marker), /print|LRU|哪里错了/);
   const recovered = await boot(server, ui.tab, ui.local, true, page);
-  assert.equal(recovered.get("attachPractice").checked, true);
-  assert.equal(recovered.get("attachPractice").disabled, true);
-  await recovered.click("editTurn");
+  assert.equal(recovered.get("attachPractice").checked, false);
+  assert.match(recovered.get("error").textContent, /未保存/);
   assert.equal(recovered.get("attachPractice").disabled, false);
   recovered.get("attachPractice").checked = false;
   await recovered.submit("再看一次");
@@ -344,11 +350,41 @@ async function editablePracticeReview() {
   assert.notEqual(edited.client_request_id, body.client_request_id);
   assert.equal(edited.study_mode, "code");
   assert.equal(edited.practice_snapshot, undefined);
+  assert.equal(reads, 1);
+  server.lookup = () => json({ status: "retryable", resume_only: true });
   const withoutAttachment = await boot(server, ui.tab, ui.local, true, page);
   assert.equal(withoutAttachment.get("attachPractice").checked, false);
-  assert.equal(withoutAttachment.get("attachPractice").disabled, true);
-  await withoutAttachment.click("retryTurn");
+  assert.equal(withoutAttachment.get("attachPractice").disabled, false);
+  await withoutAttachment.submit("再看一次");
   assert.equal(server.posts[2].body, server.posts[1].body);
+  assert.equal(reads, 1);
+}
+
+async function explicitLargeAttachmentOnlyOnce() {
+  const server = backend();
+  server.post = () => stream(event("message.start", {}) + event("message.delta", { delta: "静态走查" }) +
+    event("message.done", { message_id: "m" }));
+  let reads = 0;
+  const values = { "run-status": "失败", "stdout-area": "x".repeat(9000) + "Traceback: final error" };
+  const page = { getElementById: (id) => ({ value: values[id] || "" }), querySelector: () => ({
+    CodeMirror: { getValue: () => { reads++; return "def snippet():\n" + "y".repeat(9000); } },
+  }) };
+  const ui = await boot(server, storage(), storage(), true, page);
+  await ui.click("studyCode");
+  await ui.submit("未附上代码");
+  assert.equal(reads, 0);
+  assert.equal(JSON.parse(server.posts[0].body).practice_snapshot, undefined);
+  ui.get("attachPractice").checked = true;
+  await ui.submit("解释失败");
+  const snapshot = JSON.parse(server.posts[1].body).practice_snapshot;
+  assert.ok(snapshot.length <= 8000);
+  assert.match(snapshot, /def snippet/);
+  assert.match(snapshot, /已截断/);
+  assert.match(snapshot, /Traceback: final error/);
+  assert.equal(ui.get("attachPractice").checked, false);
+  await ui.submit("再说明一下");
+  assert.equal(reads, 1);
+  assert.equal(JSON.parse(server.posts[2].body).practice_snapshot, undefined);
 }
 
 async function doubleClickCreatesOneSession() {
@@ -422,6 +458,7 @@ async function lostActionReceiptsCanBeRetried() {
   await codeAndLinksSurviveRendering();
   await doubleClickCreatesOneSession();
   await editablePracticeReview();
+  await explicitLargeAttachmentOnlyOnce();
   await lostDoneAndNewTurn();
   await frozenRetryAndReader();
   await reloadAndIsolation();

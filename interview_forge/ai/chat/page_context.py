@@ -30,10 +30,11 @@ def _bounded_text(value: Any, *, field: str, limit: int, required: bool = False)
         return None
     if not isinstance(value, str):
         raise ValueError(f"page_context.{field} 必须是字符串")
-    value = " ".join(value.split()).strip()
+    excerpt = field in ("selected_text", "chapter_excerpt")
+    value = value.rstrip() if excerpt else " ".join(value.split()).strip()
     if required and not value:
         raise ValueError(f"page_context.{field} 不能为空")
-    if field == "selected_text" and len(value) > limit:
+    if excerpt and len(value) > limit:
         edge = (limit - 5) // 2
         return value[:edge] + " […] " + value[-(limit - 5 - edge):]
     return value[:limit] or ("" if required else None)
@@ -58,8 +59,7 @@ class PageContext:
             raise ValueError("page_context 必须是对象")
         unknown = set(value) - _ALLOWED_FIELDS
         if unknown:
-            names = ", ".join(sorted(str(item) for item in unknown))
-            raise ValueError(f"page_context 包含未知字段：{names}")
+            raise ValueError("page_context 包含未知字段")
         problem_id = value.get("problem_id")
         if problem_id is not None:
             if isinstance(problem_id, bool) or not isinstance(problem_id, int) or problem_id <= 0:
@@ -75,7 +75,7 @@ class PageContext:
             content_id=_bounded_text(value.get("content_id"), field="content_id", limit=200),
             heading=_bounded_text(value.get("heading"), field="heading", limit=300),
             selected_text=_bounded_text(value.get("selected_text"), field="selected_text", limit=2000),
-            chapter_excerpt=_bounded_text(value.get("chapter_excerpt"), field="chapter_excerpt", limit=1200),
+            chapter_excerpt=_bounded_text(value.get("chapter_excerpt"), field="chapter_excerpt", limit=2000),
         )
 
     def to_dict(self) -> dict[str, Any]:

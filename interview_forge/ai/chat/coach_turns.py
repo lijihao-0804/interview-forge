@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from contextlib import aclosing
 from dataclasses import replace
@@ -9,11 +10,13 @@ from pathlib import Path
 from uuid import UUID
 
 from interview_forge.ai.chat import coach_client
+from interview_forge.ai.chat.agenthub_hint import eligible_problem
 from interview_forge.ai.chat.coach_bindings import CoachRequest, bind_run, prepare_request, store_version
+from interview_forge.ai.chat.coach_context import turn_fields
 from interview_forge.ai.chat.learning_context import select_learning_task
 from interview_forge.ai.chat.page_context import PageContext
 from interview_forge.ai.chat.relevance import (
-    HistorySelection, action_context_is_relevant, page_is_relevant, requests_first_history_match,
+    HistorySelection, action_context_is_relevant, requests_first_history_match,
 )
 from interview_forge.ai.chat.request_ledger import (
     RequestAttempt, claim_chat_session, pending_coach, public_status, read_request, release_chat_session,
@@ -25,11 +28,13 @@ _LOG = logging.getLogger(__name__)
 _TERMINAL = {"SUCCEEDED", "FAILED", "CANCELLED", "NEEDS_ATTENTION"}
 
 
-def supports_plain_turn(message: str, page: PageContext | None, mode: str, snapshot: str | None) -> bool:
-    """Keep attachments, personal projections and site actions on their existing path."""
-    if mode != "auto" or snapshot or is_explicit_memory_request(message) or select_learning_task(message):
-        return False
-    if page and (page.selected_text or page.chapter_excerpt or page_is_relevant(message, page)):
+def is_fixed_hint(message: str, page: PageContext | None, mode: str, snapshot: str | None) -> bool:
+    return eligible_problem(message, page, mode=mode, first=True, snapshot=snapshot) is not None
+
+
+def supports_turn(message: str) -> bool:
+    """Personal data and actions require their own authorization paths."""
+    if is_explicit_memory_request(message) or select_learning_task(message):
         return False
     return not (requests_first_history_match(message) or action_context_is_relevant(
         message, HistorySelection((), "independent", "empty_history"),
@@ -45,7 +50,14 @@ async def _detail(request: CoachRequest, *, cancel: bool = False):
     return request, run
 
 
-def _finish(service: ChatService, db: Path, attempt: RequestAttempt, run: dict):
+def _notice(mode: str, clipped: bool) -> str:
+    info = "静态走查，未运行代码。" if mode == "code" else ""
+    if clipped:
+        info += "附件过长，已保留开头和结尾，中间内容已截断。"
+    return info + "\n\n" if info else ""
+
+
+def _finish(service: ChatService, db: Path, attempt: RequestAttempt, run: dict, notice: str):
     """Use the committed projection. Replay streams may omit every text delta."""
     status = run["status"]
     if status in {"FAILED", "CANCELLED"}:
@@ -63,7 +75,7 @@ def _finish(service: ChatService, db: Path, attempt: RequestAttempt, run: dict):
         if type(run.get(key)) is int and run[key] >= 0:
             usage[key] = run[key]
     return service._save_assistant_message(
-        user_db=db, session_id=attempt.session_id, content=answer, stream_message_id=attempt.turn_id,
+        user_db=db, session_id=attempt.session_id, content=notice + answer, stream_message_id=attempt.turn_id,
         usage=usage, attempt=attempt,
     )
 
@@ -92,7 +104,9 @@ async def recover_status(service: ChatService, db: Path, owner_id: int, row, can
             return {"status": "retryable", "resume_only": True}
         _, run = await _detail(request, cancel=cancel)
         if locked and run["status"] in _TERMINAL:
-            _finish(service, db, attempt, run)
+            metadata = json.loads(active["message_metadata"])
+            notice = _notice(metadata.get("study_mode", "auto"), metadata.get("attachment_clipped", False))
+            _finish(service, db, attempt, run, notice)
             return public_status(read_request(db, sid, key))
         return {"status": "in_progress"}
     finally:
@@ -101,20 +115,25 @@ async def recover_status(service: ChatService, db: Path, owner_id: int, row, can
 
 
 async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, request: CoachRequest,
-                       message: str, page, mode: str, config, pending):
+                       message: str, page, mode: str, snapshot: str | None, config, pending):
     if not _try_claim_model(config):
         yield _event("error", {"code": "busy", "message": "AI 当前请求较多，请稍后重试。"})
         return
     try:
+        clipped = "…已截断…" in (snapshot or "") or bool(page and any(
+            "[…]" in (text or "") for text in (page.selected_text, page.chapter_excerpt)
+        ))
+        notice = _notice(mode, clipped)
         if pending is None:
             saved = service._save_user_message(
-                user_db=db, session_id=attempt.session_id, content=message, page_context=page,
-                study_mode=mode, attempt=attempt,
+                user_db=db, session_id=attempt.session_id, content=message,
+                study_mode=mode, attachment_clipped=clipped, attempt=attempt,
             )
             created_at = saved["created_at"]
         else:
             created_at = pending["message_created"]
         yield _event("message.start", {"message_id": attempt.turn_id, "created_at": created_at})
+        fields = turn_fields(message, page, mode, snapshot) if request.run_id is None else {}
         if pending is None:
             attempt.record_coach_dispatch(db)
         run = None
@@ -122,7 +141,7 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
             request, run = await _detail(request)
         chunks = []
         if not run or run["status"] not in _TERMINAL:
-            async with coach_client.turn_stream(request, message) as (run_id, turn_id, response):
+            async with coach_client.turn_stream(request, message, fields) as (run_id, turn_id, response):
                 if request.run_id is None:
                     request = await asyncio.to_thread(bind_run, request, run_id, turn_id)
                     # Confirm the thread and version before exposing a single delta.
@@ -137,17 +156,21 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
                                 delta = event["payload"].get("delta")
                                 if not isinstance(delta, str):
                                     raise coach_client.unavailable()
+                                if not chunks and notice:
+                                    yield _event("message.delta", {"delta": notice})
                                 chunks.append(delta)
                                 yield _event("message.delta", {"delta": delta})
                             # No tool arguments, intermediate traces, or privileged
                             # events are forwarded to a browser.
             if run["status"] not in _TERMINAL:
                 request, run = await _detail(request)
-        done = _finish(service, db, attempt, run)
+        done = _finish(service, db, attempt, run, notice)
         if done is None:
             yield _event("error", {"code": "coach_stopped", "message": "本轮已停止，额度已退回。"})
             return
         emitted, answer = "".join(chunks), run["final_output"]
+        if not chunks and notice:
+            yield _event("message.delta", {"delta": notice})
         if not answer.startswith(emitted):
             # A reconnect can start mid-answer. Ask the existing client to reload
             # the committed transcript instead of concatenating conflicting text.
