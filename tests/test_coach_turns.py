@@ -195,6 +195,19 @@ class CoachTurnTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM coach_runs WHERE version_id=?",
                                         (self.hub.version,)).fetchone()[0], 3)
 
+    def test_manual_resolution_holds_quota_and_does_not_submit_again(self):
+        self.hub.mode = "headers"
+        self.assertIn("coach_recover", self.send().text)
+        self.hub.resolution = 200
+        self.hub.runs[next(iter(self.hub.runs))]["status"] = "NEEDS_ATTENTION"
+        for _ in range(2):
+            self.assertEqual(self.client.get(self.status).json(),
+                             {"status": "in_progress", "error_category": "coach_needs_attention"})
+        self.assertEqual(self.send(client_request_id="q2").status_code, 409)
+        self.send()
+        self.assertEqual(len(self.hub.sent), 1)
+        self.assertEqual(self.counts(), (1, 1, 1))
+
     def test_headers_lost_and_recovered_by_stable_token(self):
         self.hub.mode = "headers"
         self.assertIn("coach_recover", self.send().text)

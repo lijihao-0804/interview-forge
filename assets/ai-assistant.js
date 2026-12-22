@@ -1032,6 +1032,11 @@
   async function recheckAccess(withdrawal) {
     if (!state.account) return;
     if (withdrawal && profile) profile.reset();
+    if (!withdrawal && learningAccess && !changingAccess) {
+      learningState.textContent = "";
+      if (memoryDialog.open) await learningPermission("GET");
+      else if (profile) await profile.revalidate();
+    }
     if (withdrawal) sessionListApplied = ++sessionListSerial;
     try {
       await checkCurrentAccount();
@@ -1311,6 +1316,15 @@
         result = { status: "retryable" };
       }
       if (!current()) return;
+      if (result.error_category === "coach_needs_attention") {
+        turn.cancelRequested = false;
+        turn.resumeOnly = true;
+        delete turn.body;
+        rememberTurn(turn);
+        setPhase("check");
+        setError("原请求需要人工核对，额度暂时保留。请联系站点管理员核对该会话，勿重新发送。");
+        return;
+      }
       if (result.status === "in_progress") {
         if (!attempt) await reloadCurrentSession();
         if (!current()) return;
@@ -1444,16 +1458,34 @@
     state.autoFollow = messages.scrollHeight - messages.scrollTop - messages.clientHeight <= AUTO_FOLLOW_THRESHOLD;
     input.value = "";
     var body = turn.resumeOnly ? null : upload || JSON.parse(turn.body);
-    var userNode = turn.resumeOnly ? null : renderMessage({ role: "user", content: body.message,
-      session_id: turn.sessionId, metadata: {teaching_step: body.teaching_step} });
+    var userNode = null;
     var completed = false, streamError = "";
     setPhase("stream");
     setError("");
-    scheduleScrollBottom();
+    function stopBeforeDispatch() {
+      if (state.controller !== controller || !turn.cancelRequested || !isSelected(turn.sessionId, serial)) return;
+      state.controller = null;
+      if (turn.resumeOnly) {
+        turn.cancelRequested = false;
+        rememberTurn(turn);
+        setPhase("check");
+        setError("已停止恢复，原请求仍可检查状态。");
+      } else {
+        forgetTurn(turn);
+        input.value = body.message;
+        setPhase("ready");
+        setError("已停止，消息未发送。");
+      }
+    }
     try {
-      await checkCurrentAccount();
-      if (!isSelected(turn.sessionId, serial) || controller.signal.aborted) return;
+      controller.signal.addEventListener("abort", stopBeforeDispatch, {once:true});
+      try { await checkCurrentAccount(); }
+      finally { controller.signal.removeEventListener("abort", stopBeforeDispatch); }
+      if (state.controller !== controller || !isSelected(turn.sessionId, serial) || controller.signal.aborted) return;
       if (turn.editor && !study.canSend(turn.key)) throw new Error("原附件已移除。");
+      if (body) userNode = renderMessage({ role: "user", content: body.message,
+        session_id: turn.sessionId, metadata: {teaching_step: body.teaching_step} });
+      scheduleScrollBottom();
       var response = await fetch(sessionPath(turn.sessionId) + "/stream", {
         method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
         body: upload ? JSON.stringify(upload) : turn.body, signal: controller.signal

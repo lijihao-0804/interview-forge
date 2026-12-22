@@ -301,6 +301,30 @@ async function withdrawalRacesWithCompletion() {
   }
 }
 
+async function stopBeforeDispatchAndAttention() {
+  const server = backend(), normal = server.fetch.bind(server);
+  let hold=false, release;
+  server.sessions=["coach_1"];
+  server.fetch=(p,opt)=>hold && p==="/api/me" ? new Promise(resolve=>release=()=>resolve(normal(p,opt))) : normal(p,opt);
+  const ui=await boot(server);
+  hold=true;
+  const req=ui.submit("解释LRU");
+  await until(()=>release,"account preflight");
+  await ui.click("stop");
+  assert.equal(ui.get("messageInput").disabled,false);
+  assert.equal(ui.get("messageInput").value,"解释LRU");
+  hold=false; release(); await req;
+  assert.deepEqual([server.posts.length,server.lookups.length,ui.bubbles().length],[0,0,0]);
+  server.lookup=()=>json({status:"in_progress",error_category:"coach_needs_attention"});
+  await ui.submit("再问一次");
+  assert.match(ui.get("error").textContent,/人工核对.*额度暂时保留/);
+  assert.equal(ui.get("retryTurn").textContent,"检查状态");
+  await ui.click("retryTurn");
+  await until(()=>server.lookups.length===2,"manual status lookup");
+  assert.equal(server.posts.length,1);
+  assert.equal(ui.get("messageInput").disabled,true);
+}
+
 async function coachRecoveryAndCancel() {
   const server = backend();
   server.sessions = ["coach_abc"];
@@ -688,6 +712,7 @@ async function lostActionReceiptsCanBeRetried() {
   await frozenRetryAndReader();
   await reloadAndIsolation();
   await stopAndTerminalEffect();
+  await stopBeforeDispatchAndAttention();
   await coachRecoveryAndCancel();
   await optInAndRevokeCoachAccess();
   await withdrawalRacesWithCompletion();

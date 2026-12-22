@@ -128,6 +128,9 @@ async def recover_status(service: ChatService, db: Path, owner_id: int, row, can
                 return {"status": "in_progress", "cancel_pending": cancel}
             return {"status": "retryable", "resume_only": True}
         _, run = await _detail(request, cancel=cancel)
+        if run["status"] == "NEEDS_ATTENTION":
+            # No definitive outcome. Keep the reservation and original binding.
+            return {"status": "in_progress", "error_category": "coach_needs_attention"}
         if locked and run["status"] in _TERMINAL:
             metadata = json.loads(active["message_metadata"])
             notice = _notice(metadata.get("study_mode", "auto"), metadata.get("attachment_clipped", False))

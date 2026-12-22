@@ -27,7 +27,8 @@ module.exports = async function verify(ctx,origin,width,shots,errors,root,python
       const req = route.request(), u = new URL(req.url()), data = req.postDataJSON();
       if (u.pathname.endsWith("/stream")) streams.push(data);
       const reply = await request(u.pathname+u.search,req.method(),data);
-      if (reply.status >= 400) errors.push(req.method()+" "+u.pathname+" "+reply.status);
+      if (reply.status >= 400 && !(remoteRevoke && u.pathname === "/api/chat/learning-profile" &&
+        [403,404,409].includes(reply.status))) errors.push(req.method()+" "+u.pathname+" "+reply.status);
       return route.fulfill({status:reply.status,body:reply.text,
         contentType:u.pathname.endsWith("/stream") ? "text/event-stream" : "application/json"});
     });
@@ -35,6 +36,7 @@ module.exports = async function verify(ctx,origin,width,shots,errors,root,python
     await page.locator("#send:enabled").waitFor();
     return page;
   }
+  let remoteRevoke=false;
   try {
     const page = await tab();
     const by = id => page.locator("#"+id);
@@ -112,6 +114,15 @@ module.exports = async function verify(ctx,origin,width,shots,errors,root,python
     await by("learningRevoke").click();
     await second.locator("#learningGrant").waitFor();
     assert.doesNotMatch(await second.locator("#learningState").innerText(), /已授权/);
+    await second.locator("#learningGrant").click();
+    await second.locator("#profileOpen").click();
+    await second.locator("#profileContent").waitFor();
+    remoteRevoke=true;
+    assert.equal((await request("/api/chat/learning-access","DELETE",{})).status,200);
+    await second.evaluate(()=>window.dispatchEvent(new Event("focus")));
+    await second.locator("#profileDialog").waitFor({state:"hidden"});
+    assert.equal(await second.locator("#profileOverview").textContent(),"");
+    assert.doesNotMatch(await second.locator("#learningState").textContent(), /已授权/);
     assert.equal(await second.locator("#profileContent").textContent().then(t=>t.includes("独立完成 3 道")),false);
     assert.equal(streams.length,1);
     assert.deepEqual(errors,[]);

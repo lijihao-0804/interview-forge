@@ -226,7 +226,7 @@
         } else if (stamp === serial) await refresh("已保存自报记录。");
       } catch (err) {failed(stamp,err);}
     }
-    async function refresh(notice="") {
+    async function refresh(notice="", rechecking=false) {
       if (!dialog.open) return;
       const stamp = ++serial;
       clearData();
@@ -240,7 +240,12 @@
         ask.onclick = () => draft("请解读我的近"+p.days+"天学习画像，可用"+p.minutes+"分钟");
         ask.disabled = content.hidden = false;
         status.textContent = notice;
-      } catch (err) {failed(stamp,err);}
+      } catch (err) {
+        if (rechecking && stamp === serial) {
+          reset();
+          setError("学习记录或授权无法核实，请重新打开「记忆与授权」。");
+        } else failed(stamp,err);
+      }
     }
     open.onclick = async () => {
       if (!grant || !memoryDialog.open || open.disabled) return;
@@ -271,7 +276,7 @@
       const s = window.getSelection();
       return !!s?.rangeCount && s.getRangeAt(0).intersectsNode(dialog);
     }
-    return {reset,offer,isQuestion,containsSelection};
+    return {reset,offer,isQuestion,containsSelection,revalidate:()=>refresh("",true)};
   }
   window.ForgeCoachProfile = Object.freeze({create});
 })();
