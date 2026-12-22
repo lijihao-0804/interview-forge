@@ -19,7 +19,7 @@ from interview_forge.ai.chat import (
 )
 from interview_forge.ai.chat.coach_bindings import activate, prepare_request
 from interview_forge.core.runtime import server_runtime
-from interview_forge.ai.chat.coach_context import check_inputs
+from interview_forge.ai.chat.coach_context import check_inputs, shareable_page
 from interview_forge.ai.chat.diagnostics import turn_context
 from interview_forge.ai.chat.history_sources import read_source
 from interview_forge.ai.chat.page_context import PageContext
@@ -508,6 +508,12 @@ async def stream_session(request: Request, session_id: str):
             raise ValueError("请单独发送画像解读请求，不附页面或代码。")
         if extended and action:
             raise coach_actions.unsupported()
+        # Hash and replay the original body unchanged. New turns must not
+        # inherit an attachment, personal topic or evidence from a private page.
+        safe_page = shareable_page(page_context)
+        if action and page_context and not safe_page and (page_context.selected_text or page_context.chapter_excerpt):
+            raise coach_actions.unsupported()
+        page_context = safe_page
         # Acquire synchronously: cancelling an offloaded acquisition can lose
         # ownership after the thread has obtained the OS lock.
         if not claim_chat_session(db_path, session_id):

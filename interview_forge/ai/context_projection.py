@@ -117,6 +117,9 @@ def _build_llm_context(
         anomalies.append(_prune_empty(clean))
     quality_notes = digest.get("data_quality_notes", [])
     quality = {"status": "attention", "notes": quality_notes} if quality_notes else {"status": "ok"}
+    profile = context.get("profile")
+    preferences = {key: profile[key] for key in ("learning_goal", "available_minutes", "preferred_language")
+                   if isinstance(profile, Mapping) and key in profile}
     result = {
         "llm_context_version": LLM_CONTEXT_VERSION,
         "task": "learning_diagnosis",
@@ -132,7 +135,7 @@ def _build_llm_context(
         "anomalies": anomalies,
         "coverage": _semantic_coverage(digest),
         "data_quality": quality,
-        "profile": context.get("profile"),
+        "profile": preferences,
     }
     if include_user_request:
         result["user_request"] = context.get("user_request")
@@ -399,6 +402,10 @@ def project_learning_context_for_chat(
 
 
 def _projection_json(projection: Mapping[str, Any]) -> str:
+    from interview_forge.ai.chat.coach_context import contains_private_text
+
+    if contains_private_text(projection):
+        raise ValueError("学习资料包含疑似凭据或个人标识，请移除后重试。")
     serialized = json.dumps(projection, ensure_ascii=False, separators=(",", ":"))
     forbidden = ("evidence:", "signal:", "metric:", '"trace_map"', '"selection_reasons"', '"rule_version"')
     # A quoted user request may legitimately ask what “metric:” means. It
@@ -410,7 +417,9 @@ def _projection_json(projection: Mapping[str, Any]) -> str:
     )
     if any(token in server_data for token in forbidden):
         raise ValueError("模型上下文包含内部追溯字段")
-    return serialized
+    # Include escaping in the token budget for both original and repair calls.
+    # JSON round-trips the exact text without letting a title close the data tag.
+    return serialized.replace("<", "\\u003c").replace(">", "\\u003e")
 
 
 def _context_json(context: Mapping[str, Any]) -> str:

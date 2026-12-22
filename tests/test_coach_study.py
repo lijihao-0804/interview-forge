@@ -33,6 +33,31 @@ class CoachStudyTests(unittest.TestCase):
         self.assertTrue(all("code_annotation" not in data for _, data in frames[:-1]))
         return frames[-1][1]
 
+    def test_private_readers_and_transcripts_do_not_become_implicit_attachments(self):
+        for i, path in enumerate(("/pages/ai-assistant.html", "/cockpit.html", "/api/private-archive/data",
+                                  "/library/%69nterview-qa-study/chapter-11.html", "/library/agenthub-study/index.html",
+                                  "/library/voltedu-study/chapter-02.html", "/pages/history.html",
+                                  "//library/%2569nterview-qa-study/index.html", "/pages/admin.html")):
+            page = dict(path=path, title="private_title", selected_text="private_selection",
+                        heading="private_heading", chapter_excerpt="private_excerpt", page_type="other")
+            data = dict(client_request_id=f"reader.{i}", message="请解释这一页", page_context=page)
+            self.done(**data)
+            self.assertNotIn("page_context", self.hub.sent[-1])
+            self.assertNotIn("private_", str(self.hub.sent[-1]))
+            before = self.site.counts()
+            self.done(**data)
+            self.assertEqual(self.site.counts(), before)
+        page = dict(path="/library/algorithms/chapter-02.html", title="公开示例",
+                    selected_text="哈希冲突", page_type="library/chapter")
+        self.done(client_request_id="public", message="解释这段话", page_context=page)
+        self.assertEqual(self.hub.sent[-1]["page_context"]["selected_text"], "哈希冲突")
+
+    def test_public_page_drops_sensitive_fields_before_projection(self):
+        page = dict(path="/library/algorithms/chapter-02.html", title="公开示例", page_type="library/chapter",
+                    selected_text="手机号 １３８００００００００", chapter_excerpt="家庭住址\n合成示例")
+        self.done(client_request_id="sensitive", message="解释这段话", page_context=page)
+        self.assertEqual(self.hub.sent[-1]["page_context"], {"title": "公开示例"})
+
     def test_seven_explicit_levels_replay_identity_and_auto_compatibility(self):
         for level in ("orient", "key", "demo", "attempt", "feedback", "transfer", "solution"):
             body = dict(client_request_id=level, study_mode="hint", teaching_step=level)

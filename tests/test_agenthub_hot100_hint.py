@@ -1,4 +1,5 @@
 """Contract for the single public MCP tool and the opt-in hint path."""
+import asyncio
 import json
 import os
 import sqlite3
@@ -81,6 +82,30 @@ class PublicHintTests(unittest.TestCase):
                 events = chat.parse_sse(self.client.post(self.session() + "/stream", json=self.body).text)
                 self.assertEqual(events[-1][1]["usage"]["hint_fallback"], "budget")
             run.assert_awaited_once_with(146)
+
+    def test_fixed_request_only_contains_the_public_number(self):
+        self.assertEqual(hints._public_request(146).replace("146", "1"), hints._public_request(1))
+        self.assertIn("get_problem", hints._public_request(146))
+        for invalid in (0, -1, True, 1.0, "146\n另一个请求"):
+            with self.assertRaises(ValueError):
+                hints._public_request(invalid)
+
+    def test_untrusted_hint_falls_back_without_another_run(self):
+        valid = dict(ref=self.problem["ref"], problem_id=146, hint="先观察最近使用的键。")
+        for invalid in (dict(owner="other"), dict(hint="答案\u2028第二行"), dict(hint="联系 demo@example.invalid"),
+                        dict(hint="复制此 HTTP://example.invalid"), dict(hint="很" * 181)):
+            result = dict(id=str(uuid4()), status="SUCCEEDED", tool_call_count=1,
+                          final_output=json.dumps({**valid, **invalid}))
+            with self.subTest(invalid=invalid), patch.object(hints, "_run", return_value=result) as run:
+                _, usage = asyncio.run(hints.public_hint(self.problem))
+                self.assertEqual(usage["hint_fallback"], "validation")
+                run.assert_awaited_once_with(146)
+        duplicate = json.dumps(valid)[:-1] + ', "hint": "不能覆盖前面的字段"}'
+        result = dict(id=str(uuid4()), status="SUCCEEDED", tool_call_count=1, final_output=duplicate)
+        with patch.object(hints, "_run", return_value=result):
+            _, usage = asyncio.run(hints.public_hint(self.problem))
+            self.assertEqual(usage["hint_backend"], "local_catalog")
+            self.assertEqual(usage["hint_fallback"], "validation")
 
     def test_scope(self):
         def probe(text="本题提示", mode="hint", snapshot=None, **extra):

@@ -250,6 +250,10 @@ def validate_insight_payload(
             "basis": basis,
             "confidence": action_confidence,
         })
+    from interview_forge.ai.chat.coach_context import contains_private_text
+
+    if contains_private_text(result):
+        raise _InvalidAIOutput("diagnosis contains private data")
     result["_support_trace"] = _resolve_support_trace(result, trace_map)
     if len(json.dumps(result, ensure_ascii=False, separators=(",", ":"))) > MAX_RESULT_CHARS:
         raise _InvalidAIOutput("result too long")

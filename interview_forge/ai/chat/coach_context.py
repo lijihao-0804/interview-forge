@@ -9,6 +9,7 @@ from typing import Any
 from interview_forge.ai.chat.page_context import PageContext
 from interview_forge.ai.chat.relevance import page_is_relevant
 from interview_forge.ai.tools.builtins.problem import public_hot100_problem
+from interview_forge.core.web_access import is_admin_path, is_public_get, policy_key
 
 # Reject recognizable credentials instead of changing the meaning of submitted
 # code. Never put the matching value or the raw input into the validation error.
@@ -99,6 +100,22 @@ def _private(text: str, *, page: bool = False) -> bool:
     )
 
 
+_PERSONAL = re.compile(
+    r"(?<!\d)1[3-9]\d{9}(?!\d)|(?:身份证号?|真实姓名|家庭住址|手机号|个人邮箱)(?:\s*[:：=是为]|\s+)\s*\S"
+)
+
+
+def contains_private_text(value: Any) -> bool:
+    """Guard diagnostic JSON leaves, including server-derived titles and proposed feedback."""
+    if isinstance(value, dict):
+        return any(contains_private_text(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(contains_private_text(v) for v in value)
+    if not isinstance(value, str):
+        return False
+    return _private(value, page=True) or any(_PERSONAL.search(text) for text in scan_variants(value))
+
+
 def check_inputs(payload: dict) -> None:
     # Scan before page truncation, whitespace normalization and request hashing.
     page = payload.get("page_context")
@@ -112,8 +129,24 @@ def check_inputs(payload: dict) -> None:
             raise ValueError("内容可能包含凭据，请移除密钥、密码或登录信息后重试。")
 
 
+def shareable_page(page: PageContext | None) -> PageContext | None:
+    """Older drawers can send headings and selections from private surfaces."""
+    if not page or page.page_type in {"history", "cockpit", "leetcode"}:
+        return None
+    path = policy_key(page.path.partition("?")[0].partition("#")[0])
+    if not path or is_admin_path(path) or "?" in path or "#" in path:
+        return None
+    if path in {"/pages/ai-assistant.html", "/pages/history.html", "/pages/leetcode-connect.html", "/cockpit.html"}:
+        return None
+    if (path + "/").startswith(("/api/", "/library/interview-qa-study/")):
+        return None
+    if path.startswith("/library/") and not is_public_get(path):
+        return None
+    return page
+
+
 def _safe_text(value: str | None, limit: int) -> str | None:
-    if not value or not value.strip() or _private(value, page=True):
+    if not value or not value.strip() or contains_private_text(value):
         return None
     return value[:limit]
 
