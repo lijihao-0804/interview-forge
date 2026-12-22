@@ -57,7 +57,7 @@ module.exports = async function checkReplies(ctx, origin, width, shots, errors, 
   const cache = page.locator(".teach-reply .teach[data-kind=lru_cache]");
   const capacity = cache.getByLabel("容量");
   await page.goto(origin + "/pages/ai-assistant.html");
-  await page.locator("#teachingOpen").waitFor();
+  await page.locator("#send:enabled").waitFor();
   await start("LRU 缓存怎么决定淘汰谁？");
   await finish({view:lru, text:"先把最近使用的键移到左边。写入新键前，观察最右边的键。"});
   await cache.waitFor();

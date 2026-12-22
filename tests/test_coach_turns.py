@@ -73,7 +73,7 @@ class Hub:
                 assert body["study_mode"] == "code" and body["practice_snapshot"]
                 assert not {"learning_context","teaching_step"}.intersection(body)
             elif "presentation" in body:
-                assert body["presentation"] == "teaching-v1"
+                assert body["presentation"] in ("teaching-v1", "interactive-v1")
                 assert "study_mode" not in body or body["teaching_step"] == "demo"
                 assert not {"learning_context", "practice_snapshot"}.intersection(body)
                 assert not {"chapter_excerpt", "selected_text"}.intersection(body.get("page_context", {}))

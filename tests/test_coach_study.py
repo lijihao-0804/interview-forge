@@ -14,14 +14,14 @@ from tests import test_coach_turns as turns
 class CoachStudyTests(unittest.TestCase):
     source = "print('synthetic_editor_only')  \r\n\r\nprint(2) \r\n"
     marker = {"v": 1, "line": 3, "category": "boundary"}
-    visual = {"v": 1, "kind": "lru_cache", "problem_id": 146, "example_id": "lru_cache-v1"}
+    visual = {"v": 1, "blocks": [{"type": "animation", "problem_id": 146}]}
 
     def setUp(self):
         self.site = turns.CoachTurnTests()
         self.site.setUp()
         self.addCleanup(self.site.doCleanups)
         self.hub = self.site.hub
-        self.hub.complete_fields = {"code_annotation": self.marker, "teaching_view": self.visual}
+        self.hub.complete_fields = {"code_annotation": self.marker, "interactive_view": self.visual}
         self.client = self.site.client
         self.editor = dict(study_mode="code", practice_source="editor", practice_snapshot=self.source)
 
@@ -39,8 +39,8 @@ class CoachStudyTests(unittest.TestCase):
             done = self.done(**body)
             self.assertEqual(done, self.done(**body))
             self.assertEqual(self.hub.sent[-1]["teaching_step"], level)
-            self.assertEqual(self.hub.sent[-1].get("presentation"), "teaching-v1" if level == "demo" else None)
-            self.assertEqual(done.get("teaching_view"), self.visual if level == "demo" else None)
+            self.assertEqual(self.hub.sent[-1].get("presentation"), "interactive-v1" if level == "demo" else None)
+            self.assertEqual(done.get("interactive_view"), self.visual if level == "demo" else None)
             self.assertNotIn("code_annotation", done)
             self.assertEqual(self.site.send(**{**body, "teaching_step":"demo" if level != "demo" else "solution"}).status_code, 409)
         history = self.client.get(self.site.base + "/messages").json()["items"]
@@ -70,7 +70,7 @@ class CoachStudyTests(unittest.TestCase):
         page = dict(path="/example", title="LRU", page_type="problem", problem_id=146)
         with patch.object(coach_learning, "project") as project:
             demo = self.done(study_mode="hint", teaching_step="demo", message="本题提示", page_context=page)
-            self.assertEqual(demo.get("teaching_view"), self.visual)
+            self.assertEqual(demo.get("interactive_view"), self.visual)
             page.update(selected_text="private_selection", chapter_excerpt="private_excerpt")
             self.done(**self.editor, message="请查询我的第146题进度", page_context=page, client_request_id="editor")
             project.assert_not_called()
@@ -84,7 +84,7 @@ class CoachStudyTests(unittest.TestCase):
             done = self.done(**self.editor)
             runner.assert_not_called()
         self.assertEqual(done["code_annotation"], self.marker)
-        self.assertNotIn("teaching_view", done)
+        self.assertNotIn("interactive_view", done)
         wire = self.hub.sent[-1]
         self.assertEqual(wire["practice_snapshot"], self.source)
         self.assertEqual(wire["presentation"], "code-v1")

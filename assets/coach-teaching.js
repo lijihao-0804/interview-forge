@@ -211,7 +211,7 @@
     return form;
   }
 
-  function panel(root, state, save, close, clearOther, fixed = false) {
+  function panel(root, state, save, close, clearOther, fixed = false, sample = null) {
     const header = el("div", "teach-header");
     const menu = fixed ? el("strong", "teach-caption") : select("选择演示题目", available.map(kind => [kind, presentation(kind, {})[0]]), state.view.kind, kind => {
       if (!spec(kind)) return;
@@ -339,7 +339,7 @@
         clearOther();
         config.hidden = true;
         intro.textContent = "仅在本页演示，不会发送或保存。切换题目或离开页面会清空。";
-        currentInput.textContent = "下方仍是预设示例。";
+        currentInput.textContent = sample ? "下方仍是回复中的示例。" : "下方仍是预设示例。";
         const editor = trialForm(state.view.kind, example.tryInput, data => {
           custom = true;
           root.dataset.trial = "true";
@@ -356,7 +356,14 @@
         editor.querySelector("input").focus();
       }, "teach-try"));
       updateDescription();
-      steps = example.build(state.settings);
+      if (sample) {
+        const raw = typeof sample.input === "string" ? sample.input : JSON.stringify(sample.input);
+        const generated = example.tryInput(raw, String(sample.target));
+        steps = generated.steps;
+        intro.textContent = "按这条回复给出的参数在本页计算。";
+        currentInput.textContent = "本轮示例  " + generated.label;
+        for (const option of config.querySelectorAll("label")) option.remove();
+      } else steps = example.build(state.settings);
       move(state.index);
     }
     root.onkeydown = event => {
@@ -388,8 +395,8 @@
     } catch (_) { /* in-memory only */ }
   }
 
-  function attach(trigger, transcript) {
-    if (!trigger || !available.length) return null;
+  function attach(transcript, input) {
+    if (!available.length) return null;
     let current = null;
     function clearPrivate() {
       current?.discard?.();
@@ -412,8 +419,6 @@
         if (forget) remove(current.key);
       }
       current = null;
-      trigger.hidden = true;
-      trigger.setAttribute("aria-expanded", "false");
     }
     function enter(account, session, focus) {
       if (!account || !session) return leave(false);
@@ -422,7 +427,6 @@
         leave(false);
         current = {key, session, replies: new Map()};
       }
-      trigger.hidden = false;
       const nodes = Array.from(transcript.children);
       const byId = new Map();
       for (const node of nodes) {
@@ -433,7 +437,9 @@
       // only when an authorized reload returns the same message and view.
       for (const [id, entry] of current.replies) {
         const node = byId.get(id);
-        if (!accepts(node?._teachingView) || node._teachingView.kind !== entry.kind) {
+        if (!node || identity(node._teachingView) !== entry.identity) {
+          entry.discard?.();
+          entry.host.remove();
           current.replies.delete(id);
           remove(entry.key);
         }
@@ -445,7 +451,6 @@
         else {
           current.root = null;
           remove(key);
-          trigger.setAttribute("aria-expanded", "false");
         }
       } else restoreManual(key, byId);
       const answers = nodes.filter(n => n.classList.contains("assistant") && n._teachingAnchor);
@@ -468,21 +473,33 @@
       remove(key);
     }
 
-    function reply(node, view, latest = true) {
+    function identity(view) {
+      return accepts(view) || window.ForgeInteractive?.block(view, available) ? JSON.stringify(view) : null;
+    }
+    function reply(node, payload, latest = true) {
       const owner = current, id = node._teachingAnchor;
-      if (!owner?.session.startsWith("coach_") || !accepts(view) || !validAnchor(id) ||
+      const block = window.ForgeInteractive?.block(payload, available);
+      const view = block ? spec(block.kind) : payload;
+      if (!owner?.session.startsWith("coach_") || (!block && !accepts(view)) || !validAnchor(id) ||
           node.parentNode !== transcript || !node.classList.contains("assistant")) return;
       const content = node.querySelector(".message-content");
       if (!content) return;
       const existing = owner.replies.get(id);
       if (existing) {
-        if (!existing.host.isConnected && existing.kind === view.kind) content.append(existing.host);
+        if (!existing.host.isConnected && existing.identity === identity(payload)) content.append(existing.host);
         return;
       }
       const key = owner.key + ":reply:" + encodeURIComponent(id);
       const host = el("div", "teach-reply");
-      const entry = {key, host, kind:view.kind};
+      const entry = {key, host, identity:identity(payload)};
       const active = () => current === owner && owner.replies.get(id) === entry && transcript.contains(host);
+      if (block?.type === "animation") {
+        content.append(host);
+        owner.replies.set(id, entry);
+        window.ForgeInteractive.animation(entry, active, block.problem_id).catch(() => host.remove());
+        return;
+      }
+      const sample = block && Object.hasOwn(block, "input") ? block : null;
       let state = initialState(view.kind, id), expanded = latest && !transcript.querySelector(".teach:not([hidden])");
       try {
         const saved = JSON.parse(sessionStorage.getItem(key));
@@ -510,7 +527,7 @@
           root.tabIndex = 0;
           root.setAttribute("aria-label", "本条回复的算法演示，左右方向键切换步骤");
           host.append(root);
-          entry.discard = panel(root, state, save, () => toggle(false, true), clearPrivate, true);
+          entry.discard = panel(root, state, save, () => toggle(false, true), clearPrivate, true, sample);
         }
         if (root) root.hidden = !show;
         if (user) {
@@ -534,7 +551,6 @@
       root.setAttribute("aria-label", "算法演示，左右方向键切换步骤，Esc 关闭");
       owner.root = root;
       owner.anchor = state.anchor;
-      trigger.setAttribute("aria-expanded", "true");
       if (anchor) anchor.after(root);
       else transcript.prepend(root);
       owner.discard = panel(root, state, () => {
@@ -547,11 +563,10 @@
         root.remove();
         owner.root = null;
         remove(owner.key);
-        trigger.setAttribute("aria-expanded", "false");
-        trigger.focus();
+        input.focus();
       }, clearPrivate);
     }
-    trigger.addEventListener("click", () => {
+    function openExamples() {
       if (!current) return;
       if (!current.root) {
         clearPrivate();
@@ -560,14 +575,14 @@
       }
       current.root.focus({preventScroll: true});
       current.root.scrollIntoView({block: "nearest"});
-    });
+    }
     function containsSelection() {
       if (document.activeElement?.closest(".teach-trial")) return true;
       const selection = window.getSelection();
       return !!current && !!selection?.rangeCount && Array.from(transcript.querySelectorAll(".teach,.teach-launch"))
         .some(node => selection.getRangeAt(0).intersectsNode(node));
     }
-    return {enter, leave, prune, containsSelection, reply, focused, clearPrivate};
+    return {enter, leave, prune, containsSelection, reply, focused, clearPrivate, openExamples};
   }
   window.ForgeTeaching = Object.freeze({spec, accepts, attach});
 })();

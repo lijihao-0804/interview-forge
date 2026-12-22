@@ -66,13 +66,13 @@ module.exports = async function study(ctx, origin, width, shots, errors, writes,
     return streams[n];
   };
   const topic = async problem_id => {
-    await page.evaluate(problem_id => window.dispatchEvent(new MessageEvent("message",{origin:location.origin,
+    await page.evaluate(problem_id => window.dispatchEvent(new MessageEvent("message",{source:window.parent,origin:location.origin,
       data:{type:"interviewforge:page-context",context:{problem_id,page_type:"problem",path:"/example"}}})), problem_id);
   };
   const noStorage = () => page.evaluate(() => !/synthetic_code|stdin_private|expected_private|code_annotation/.test(
     JSON.stringify([localStorage,sessionStorage])));
   await page.goto(origin+"/pages/ai-assistant.html");
-  await by("studyHint").click();
+  await by("messageInput").fill("给我一点提示");
   const level = by("coachLevel");
   await level.selectOption("solution");
   await topic(146);
@@ -91,7 +91,7 @@ module.exports = async function study(ctx, origin, width, shots, errors, writes,
   assert.equal(await page.locator(".teach-reply").count(),1);
   assert.match(await page.locator(".teach-reply").innerText(),/公共示例，参数可能不同/);
   await page.reload();
-  await by("studyCode").click();
+  await by("messageInput").fill("检查这段代码");
   assert.equal(await page.locator(".coach-level-tag").count(),7);
   await by("openCodeLab").click();
   const original = "n = int(input())  # synthetic_code\n\nprint(n + 1)  \n";
@@ -244,7 +244,7 @@ module.exports = async function study(ctx, origin, width, shots, errors, writes,
     assert.equal(resumed.practice_snapshot,original);
   }
   await page.reload();
-  await by("studyCode").click();
+  await by("messageInput").fill("检查这段代码");
   await by("openCodeLab").click();
   assert.equal(await source.inputValue(),"");
   await source.fill(original);

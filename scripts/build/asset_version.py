@@ -9,7 +9,7 @@ SITE_CSS_VERSION = INTERACTION_VERSION
 LIBRARY_CSS_VERSION = INTERACTION_VERSION
 LIBRARY_DIAGRAM_CSS_VERSION = LIBRARY_CSS_VERSION + "-compact-diagrams"
 SOLUTION_PROGRESS_VERSION = "20261118-reader-progress"
-SITE_JS_VERSION = INTERACTION_VERSION
+SITE_JS_VERSION = "20261222-frame-source"
 DELIVERED_ASSET_VERSIONS = {
     "workspace-layout.css": INTERACTION_VERSION,
     "teaching-surface.css": INTERACTION_VERSION,
@@ -22,8 +22,8 @@ DELIVERED_ASSET_VERSIONS = {
     "feedback-widget.js": "8",
     "theme-toggle.js": "4",
     "guest-auth.js": "3",
-    "ai-assistant.js": "28",
-    "ai-assistant.css": "12",
+    "ai-assistant.js": "29",
+    "ai-assistant.css": "13",
     "ai-launcher.js": "7",
     "ai-launcher.css": "7",
     "ai-page-context.js": "4",

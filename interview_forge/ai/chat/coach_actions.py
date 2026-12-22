@@ -38,7 +38,7 @@ def available(owner: int, sid: str) -> bool:
 
 
 def unsupported() -> AIServiceError:
-    return AIServiceError("coach_action_unsupported", "请在自由提问中单独发送一条完整操作指令，不要附带选区或代码。",
+    return AIServiceError("coach_action_unsupported", "请单独发送一条完整操作指令，不要附带选区或代码。",
                           status=HTTPStatus.UNPROCESSABLE_ENTITY)
 
 

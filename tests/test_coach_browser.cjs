@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, "..");
 const origin = "https://if-coach.invalid";
 const assets = new Set(["pages/ai-assistant.html", "assets/time-utils.js", "assets/ai-page-context.js",
   "assets/ai-assistant.js", "assets/ai-assistant.css", "assets/icons/icon-192.png",
-  "assets/coach-teaching.css", "assets/coach-teaching.js", "assets/coach-cache.js", "assets/coach-arrays.js",
+  "assets/coach-interactive.js", "assets/coach-teaching.css", "assets/coach-teaching.js", "assets/coach-cache.js", "assets/coach-arrays.js",
   "assets/coach-structures.js", "assets/coach-traces.js", "assets/practice-checker.js",
   "assets/coach-study.css", "assets/coach-study.js", "assets/coach-python-trace.js",
   "assets/coach-profile.css", "assets/coach-profile.js"]);
@@ -29,7 +29,9 @@ async function teaching(page, width) {
     if (shots) await page.screenshot({path: path.join(shots, kind + "-" + width + ".png")});
   };
   assert.ok((await page.locator("#coachCommands summary").boundingBox()).height >= 40);
-  await page.locator("#teachingOpen").click();
+  await page.locator("#messageInput").fill("打开算法演示");
+  await page.locator("#messageInput").press("Enter");
+  await page.locator("#teachingBoard").waitFor();
   assert.equal(await pick.inputValue(), "lru_cache");
   for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
   assert.match(await panel.innerText(), /淘汰键 1/);
@@ -145,13 +147,15 @@ async function teaching(page, width) {
   await panel.focus();
   await page.keyboard.press("Escape");
   assert.equal(await panel.count(), 0);
-  await page.locator("#teachingOpen").click();
+  await page.locator("#messageInput").fill("打开算法演示");
+  await page.locator("#messageInput").press("Enter");
+  await page.locator("#teachingBoard").waitFor();
   await pick.selectOption("tree");
   assert.ok(await page.evaluate(() => Object.keys(sessionStorage).some(k => k.includes(":teaching:"))));
   const history = async title => {
     if (await page.locator("#historyToggle").isVisible()) await page.locator("#historyToggle").click();
     await page.locator(".session-item").filter({hasText:title}).click();
-    await page.locator("#teachingOpen").waitFor();
+    await page.locator("#send:enabled").waitFor();
   };
   await history("普通对话");
   assert.equal(await panel.count(), 0);
@@ -164,9 +168,11 @@ async function teaching(page, width) {
     sessionStorage.setItem(key, JSON.stringify(data));
   });
   await page.reload();
-  await page.locator("#teachingOpen").waitFor();
+  await page.locator("#send:enabled").waitFor();
   assert.equal(await panel.count(), 0);
-  await page.locator("#teachingOpen").click();
+  await page.locator("#messageInput").fill("打开算法演示");
+  await page.locator("#messageInput").press("Enter");
+  await page.locator("#teachingBoard").waitFor();
   console.log(width, "10 teaching templates, keyboard, reload, history, invalid view passed");
 }
 async function syntheticTurn(page, writes) {
@@ -309,7 +315,9 @@ async function verify(browser, width) {
     await first.getByText("合成普通回复", {exact: true}).waitFor();
     await first.getByRole("button", {name: "核对结果"}).click();
     await first.getByText("回执已核实", {exact: false}).waitFor();
-    await first.locator("#teachingOpen").click();
+    await first.locator("#messageInput").fill("打开算法演示");
+  await first.locator("#messageInput").press("Enter");
+  await first.locator("#teachingBoard").waitFor();
     await first.locator("#teachingBoard").waitFor();
     await first.locator("#messageInput").fill("上个账号的草稿");
     user = "sample_two";

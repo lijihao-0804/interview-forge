@@ -132,7 +132,7 @@ async function boot(server, tab = storage(), local = storage(), embedded = false
     requestAnimationFrame: (callback) => setTimeout(callback, 0),
   });
   window.parent = embedded ? { postMessage(msg) {
-    window.dispatch("message", { origin: window.location.origin, data: {
+    window.dispatch("message", { source: window.parent, origin: window.location.origin, data: {
       type: "interviewforge:page-context", request_id: msg.request_id, context: window.InterviewForgeAI.getPageContext(),
     } });
   } } : window;
@@ -442,7 +442,7 @@ async function privateAttachmentRecovery() {
     const page = { getElementById: id => ({value: id === "code-editor" ? "private example" : ""}), querySelector: () => null };
     const ui = await boot(server,storage(),storage(),true,page);
     if (field === "practice_snapshot") {
-      await ui.click("studyCode");
+      ui.get("messageInput").value = "请检查代码"; await ui.get("messageInput").dispatch("input");
       ui.get("attachPractice").checked = true;
     } else ui.window.InterviewForgeAI.getPageContext = () => ({...originalContext,[field]:"private example"});
     await ui.submit("看看");
@@ -472,10 +472,10 @@ async function editablePracticeReview() {
     CodeMirror: { getValue: () => { reads++; return "def solve():\n    print(7)"; } },
   }) };
   const ui = await boot(server, storage(), storage(), true, page);
-  ui.get("messageInput").value = "哪里错了？";
-  await ui.click("studyCode");
+  ui.get("messageInput").value = "这段代码哪里错了？";
+  await ui.get("messageInput").dispatch("input");
   const draft = ui.get("messageInput").value;
-  assert.equal(draft, "哪里错了？");
+  assert.equal(draft, "这段代码哪里错了？");
   assert.equal(ui.get("practiceOption").hidden, false);
   assert.equal(ui.get("attachPractice").checked, false);
   assert.equal(server.posts.length, 0);
@@ -500,7 +500,7 @@ async function editablePracticeReview() {
   assert.match(recovered.get("error").textContent, /未保存/);
   assert.equal(recovered.get("attachPractice").disabled, false);
   recovered.get("attachPractice").checked = false;
-  await recovered.submit("再看一次");
+  await recovered.submit("再检查代码");
   const edited = JSON.parse(server.posts[1].body);
   assert.notEqual(edited.client_request_id, body.client_request_id);
   assert.equal(edited.study_mode, "code");
@@ -510,7 +510,7 @@ async function editablePracticeReview() {
   const withoutAttachment = await boot(server, ui.tab, ui.local, true, page);
   assert.equal(withoutAttachment.get("attachPractice").checked, false);
   assert.equal(withoutAttachment.get("attachPractice").disabled, false);
-  await withoutAttachment.submit("再看一次");
+  await withoutAttachment.submit("再检查代码");
   assert.equal(server.posts[2].body, server.posts[1].body);
   assert.equal(reads, 1);
 }
@@ -525,7 +525,7 @@ async function explicitLargeAttachmentOnlyOnce() {
     CodeMirror: { getValue: () => { reads++; return "def snippet():\n" + "y".repeat(9000); } },
   }) };
   const ui = await boot(server, storage(), storage(), true, page);
-  await ui.click("studyCode");
+  ui.get("messageInput").value = "请检查代码"; await ui.get("messageInput").dispatch("input");
   await ui.submit("未附上代码");
   assert.equal(reads, 0);
   assert.equal(JSON.parse(server.posts[0].body).practice_snapshot, undefined);

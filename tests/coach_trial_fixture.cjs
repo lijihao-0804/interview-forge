@@ -53,7 +53,9 @@ module.exports = async function trials(ctx, origin, width, shots, errors, writes
     await page.reload();
     assert.ok((await launch.innerText()).includes("#"+pid+" "));
   }
-  await page.locator("#teachingOpen").click();
+  await page.locator("#messageInput").fill("打开算法演示");
+  await page.locator("#messageInput").press("Enter");
+  await page.locator("#teachingBoard").waitFor();
   const menu=board.getByLabel("选择演示题目");
   await menu.selectOption("binary_search");
   await run(board,"3,1","1");

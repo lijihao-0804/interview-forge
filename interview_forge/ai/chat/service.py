@@ -643,7 +643,7 @@ class ChatService:
         *, user_db: Path, session_id: str, content: str, stream_message_id: str, usage: Mapping[str, Any],
         library_sources: tuple[LibrarySource, ...] = (), attempt: RequestAttempt | None = None,
         confirmations: list[dict] | None = None, history_sources: tuple[HistorySource, ...] = (),
-        teaching_view: dict | None = None,
+        teaching_view: dict | None = None, interactive_view: dict | None = None,
     ) -> dict[str, Any]:
         """Commit the reply and its replay receipt before emitting message.done."""
         done = {"message_id": stream_message_id, "usage": dict(usage)}
@@ -657,7 +657,9 @@ class ChatService:
                     done["library_sources"] = metadata["library_sources"] = list(library_sources)
                 if history_sources:
                     done["history_sources"] = metadata["history_sources"] = list(history_sources)
-                if teaching_view is not None:
+                if interactive_view is not None:
+                    done["interactive_view"] = metadata["interactive_view"] = interactive_view
+                elif teaching_view is not None:
                     done["teaching_view"] = metadata["teaching_view"] = teaching_view
                 cursor = connection.execute(
                     "INSERT INTO chat_messages(session_id, role, content, metadata_json, created_at) "

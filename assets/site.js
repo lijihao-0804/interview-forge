@@ -294,7 +294,9 @@ readerVisualFrames.forEach((frame) => {
     if (!event || event.key === null || event.key === 'forge-lang') applyLang(getLang());
   });
   window.addEventListener('message', (event) => {
-    if (event && event.data && event.data.type === 'forge-lang' && event.data.lang && event.data.lang !== getLang()) {
+    if (event.origin === location.origin && event.source &&
+        event.data?.type === 'forge-lang' && SUPPORTED.has(event.data.lang) &&
+        readerVisualFrames.some(frame => frame.contentWindow === event.source) && event.data.lang !== getLang()) {
       setLang(event.data.lang, true);
     }
   });

@@ -78,7 +78,7 @@ module.exports = async function verify(ctx,origin,width,shots,errors,root,python
     await shot("memory");
     assert.match(await by("profileErrors").innerText(),/边界条件/);
     assert.deepEqual(await counts(),[[0,0,0],0]);
-    await page.evaluate(()=>window.dispatchEvent(new MessageEvent("message",{origin:location.origin,data:{
+    await page.evaluate(()=>window.dispatchEvent(new MessageEvent("message",{source:window.parent,origin:location.origin,data:{
       type:"interviewforge:page-context",context:{path:"/book",title:"hidden",selected_text:"must not send"}}})));
     await by("profileAsk").click();
     const question = "请解读我的近7天学习画像，可用30分钟";

@@ -89,7 +89,7 @@ def _commit(service: ChatService, db: Path, attempt: RequestAttempt, run: dict, 
             usage[key] = run[key]
     return service._save_assistant_message(
         user_db=db, session_id=attempt.session_id, content=notice + answer, stream_message_id=attempt.turn_id,
-        usage=usage, attempt=attempt, teaching_view=coach_teaching.project(run, negotiated),
+        usage=usage, attempt=attempt, **coach_teaching.project(run, negotiated),
     )
 
 

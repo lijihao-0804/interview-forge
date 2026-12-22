@@ -33,15 +33,13 @@
   var retryConnection = document.getElementById("retryConnection");
   var sessionListSerial = 0, sessionListApplied = 0, selectionIntent = 0;
   var messages = document.getElementById("messages");
-  var teaching = window.ForgeTeaching && window.ForgeTeaching.attach(document.getElementById("teachingOpen"), messages);
+  var teaching = window.ForgeTeaching && window.ForgeTeaching.attach(messages, document.getElementById("messageInput"));
   var title = document.getElementById("chatTitle");
   var status = document.getElementById("status");
   var error = document.getElementById("error");
   var input = document.getElementById("messageInput");
   var attachment = document.getElementById("attachPractice");
-  var studyButtons = ["studyAuto", "studyHint", "studyReview", "studyCode"].map(function (id) {
-    return document.getElementById(id);
-  });
+  var intentLabel = document.getElementById("composeIntent");
   var send = document.getElementById("send");
   var stop = document.getElementById("stop");
   var retryTurn = document.getElementById("retryTurn");
@@ -305,7 +303,6 @@
     var ready = phase === "ready" && !!state.current;
     input.disabled = !ready;
     attachment.disabled = !ready;
-    studyButtons.forEach(function (button) { if (button) button.disabled = !ready; });
     send.disabled = !ready;
     retryConnection.hidden = phase !== "connectionFailed" && phase !== "loadFailed";
     send.hidden = phase === "retry" || phase === "check" || !retryConnection.hidden;
@@ -831,7 +828,7 @@
       node._teachingAnchor = item.metadata.stream_message_id;
       if (item.session_id === state.current && typeof item.content === "string" && item.content.trim() &&
           item.metadata.usage?.backend === "agenthub")
-        node._teachingView = item.metadata.teaching_view;
+        node._teachingView = replyView(item.metadata);
       renderLibrarySources(content, item.metadata.library_sources);
       renderHistorySources(content, item.metadata.history_sources);
       renderContextDetails(content, item.metadata.stream_message_id);
@@ -1186,6 +1183,40 @@
   }
 
   var modes = ["auto", "hint", "review", "code"];
+  function replyView(payload) {
+    return Object.hasOwn(payload, "interactive_view")
+      ? (Object.hasOwn(payload, "teaching_view") ? null : payload.interactive_view)
+      : payload.teaching_view;
+  }
+  // Only classify this draft. No client inference can authorize personal facts,
+  // submit source, run code or approve an action.
+  function routeDraft(raw) {
+    const text = raw.normalize("NFKC").trim();
+    if (state.pending) return {mode:state.studyMode};
+    if (attachment.checked || study?.attached()) return {mode:"code"};
+    if (text === "本题提示") return {mode:"hint"};
+    if (study?.hasLevel()) return {mode:"hint"};
+    if (!text || /[\r\n\x60“”「」]|^(?:>|#\s)|(?:别|不要|不用|无需|不必|拒绝|不需要|不想).{0,10}(?:提示|复盘|检查|代码|编辑器|走查|演示)/.test(text))
+      return {mode:"auto"};
+    if (/^(?:请|帮我|请帮我|我想|我想要)?(?:(?:打开|进入|使用|调出|启动)?(?:代码编辑器|代码面板|代码走查|代码实验室|编写与验证代码|粘贴代码|附上代码)|(?:检查|看看|分析|走查|调试|审查)(?:一下)?(?:我的|这段|我的这段)?代码)(?:吧|好吗|可以吗)?[。!?]?$/.test(text))
+      return {mode:"code",local:"editor"};
+    if (/^(?:请|帮我|请帮我|我想)?(?:打开|进入|使用|看看)?(?:算法演示|本地演示|试自己的例子)[。!！]?$/.test(text))
+      return {mode:"auto",local:"examples"};
+    if (/代码(?:走查|检查|审查|诊断|调试|报错|哪里|为什么|编辑器)|(?:检查|分析|走查|调试|看看|看下|审查|评审|修改|贴出|附上).{0,10}(?:代码|程序|实现)|(?:debug|review)\s+(?:my\s+)?code/i.test(text))
+      return {mode:"code"};
+    if (/(?:提示|给.{0,5}线索|引导我|只(?:给|讲).{0,4}思路|不要直接给.{0,3}答案|别直接告诉我|给我.{0,4}方向)/.test(text))
+      return {mode:"hint"};
+    if (study?.canOpen() && /复盘|回顾.{0,6}错题|(?:分析|总结|梳理).{0,6}(?:错因|做错)|错题(?:分析|总结)/.test(text))
+      return {mode:"review"};
+    return {mode:"auto"};
+  }
+  const intentNames = {hint:"本轮提示", review:"本轮复盘", code:"代码走查"};
+  input.addEventListener("input", function () {
+    if (state.phase !== "ready" || state.pending) return;
+    const route = routeDraft(input.value);
+    if (route.mode !== state.studyMode) selectMode(route.mode);
+    if (intentLabel) intentLabel.textContent = route.local ? "本地打开，不扣额度" : intentNames[route.mode] || "";
+  });
   function restoreTurnOptions(body) {
     selectMode(body.study_mode || "auto");
     if (state.studyMode === "code") attachment.checked = Boolean(body.practice_snapshot && !body.practice_source);
@@ -1195,7 +1226,7 @@
   var modeCopy = {
     auto: {title: welcomeTitle.textContent, detail: welcomeDetail.textContent, placeholder: input.placeholder},
     hint: {title: "卡在哪一步？", detail: "一次看一个线索，想好后再继续。", placeholder: "Hot 100 新会话可输入「本题提示」，或说说已想到哪一步…"},
-    review: {title: "哪道题值得再做一次？", detail: "结合你的练习记录，回顾错因、安排下一次复习。", placeholder: "写下题号，或问问最近的练习…"},
+    review: {title: "哪道题值得再做一次？", detail: "说说哪一步卡住了，可以写出预期和实际结果。", placeholder: "写下题号，或问问最近的练习…"},
     code: {title: "一起看看这段代码", detail: "AI 只作静态走查。请附上本轮代码，说明期望和实际现象。", placeholder: "描述运行时遇到的现象…"}
   };
   function selectMode(mode) {
@@ -1208,18 +1239,8 @@
     input.placeholder = copy.placeholder;
     document.getElementById("practiceOption").hidden = !(mode === "code" && practiceDocument());
     if (study) study.modeChanged();
-    studyButtons.forEach(function (button, index) {
-      if (button) button.setAttribute("aria-pressed", String(mode === modes[index]));
-    });
+    if (intentLabel) intentLabel.textContent = intentNames[mode] || "";
   }
-  studyButtons.forEach(function (button, index) {
-    if (!button) return;
-    button.addEventListener("click", function () {
-      if (input.disabled) return;
-      selectMode(modes[index]);
-      input.focus();
-    });
-  });
 
   var commands = document.getElementById("coachCommands");
   ["coachPin", "coachMark", "coachGoal", "coachSync", "coachFull"].forEach(function (id) {
@@ -1415,6 +1436,8 @@
     event.preventDefault();
     if (!state.current || state.phase !== "ready" || (state.pending && !state.pending.reenter)) return;
     var text = input.value; if (!text.trim()) return;
+    var route = routeDraft(text);
+    if (route.mode !== state.studyMode) selectMode(route.mode);
     var id = state.current, serial = state.sessionLoadSerial;
     var controller = new AbortController();
     state.controller = controller;
@@ -1426,6 +1449,18 @@
       var pageContext = decodingProfile ? null : await requestFreshPageContext();
       if (!isSelected(id, serial) || controller.signal.aborted) return;
       if (!decodingProfile && study && study.observe(pageContext)) throw new Error("题目已切换，请重新选择提示或代码。");
+      if (route.local) {
+        await checkCurrentAccount(true);
+        if (!isSelected(id, serial) || controller.signal.aborted) return;
+        if (route.local === "editor" && !study?.canOpen()) throw new Error("请在新教练会话中打开代码编辑器。");
+        if (route.local === "examples" && !teaching) throw new Error("演示资源暂不可用，请刷新后再试。");
+        input.value = "";
+        setPhase("ready");
+        selectMode(route.mode);
+        if (route.local === "editor") document.getElementById("openCodeLab").click();
+        else teaching.openExamples();
+        return;
+      }
       var recovery = state.pending && state.pending.reenter;
       var key = recovery ? state.pending.key : Array.from(window.crypto.getRandomValues(new Uint8Array(16)), function (byte) {
         return byte.toString(16).padStart(2, "0");
@@ -1436,6 +1471,7 @@
       var snapshot = practice && practiceSnapshot(practice);
       if (snapshot) requestBody.practice_snapshot = snapshot;
       if (study) study.decorate(requestBody);
+      if (text.trim() === "本题提示" && !state.pending) delete requestBody.teaching_step;
       if (recovery && state.pending.editor && requestBody.practice_source !== "editor")
         throw new Error("请重新附上原代码，或先检查原请求状态。");
       attachment.checked = false;
@@ -1563,7 +1599,7 @@
                 (!payload.session_id || payload.session_id === turn.sessionId) &&
                 payload.message_id === state.assistantNode._startId && payload.usage?.backend === "agenthub" &&
                 state.assistantNode.querySelector(".bubble").textContent.trim()) {
-              if (teaching) teaching.reply(state.assistantNode, payload.teaching_view);
+              if (teaching) teaching.reply(state.assistantNode, replyView(payload));
               if (study) study.annotation(state.assistantNode, turn, payload.code_annotation);
             }
             if (payload?.usage?.hint_backend && isSelected(turn.sessionId, serial)) {
@@ -1671,7 +1707,7 @@
   });
   messages.addEventListener("scroll", updateAutoFollow, { passive: true });
   window.addEventListener("message", function (event) {
-    if (event.origin !== window.location.origin || !event.data) return;
+    if (event.source !== window.parent || event.origin !== window.location.origin || !event.data) return;
     if (event.data.type === "interviewforge:page-context") {
       var topic = function (context) { return context && (context.problem_id || context.content_id || context.path); };
       if (teaching && topic(state.pageContext) !== topic(event.data.context)) teaching.clearPrivate();

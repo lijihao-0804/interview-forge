@@ -78,7 +78,7 @@
 
     function refresh() {
       byId("coachLevelBar").hidden = !active() || state.studyMode !== "hint";
-      byId("coachEditorBar").hidden = !active() || state.studyMode !== "code";
+      byId("coachEditorBar").hidden = !active() || (state.studyMode !== "code" && !code.value);
       byId("coachLevelHelp").textContent = steps[level.value]?.[1] || "可选一个层级，只对这一轮生效。";
       byId("editorState").textContent = queued ? "将附本轮 · " + lines(code.value).length + " 行" : "未附代码";
       detach.hidden = !queued;
@@ -337,7 +337,8 @@
     function canSend(key) {
       return active() && submitted?.key === key && submitted.revision === revision && baseline?.source === code.value;
     }
-    return {enable, reset, observe, modeChanged, decorate, annotation, refresh, showLevel, containsSelection, canSend};
+    return {enable, reset, observe, modeChanged, decorate, annotation, refresh, showLevel, containsSelection, canSend,
+      canOpen: active, attached: () => active() && queued, hasLevel: () => active() && !!level.value};
   }
   window.ForgeCoachStudy = Object.freeze({create});
 })();

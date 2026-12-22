@@ -363,7 +363,10 @@ def static_path(request: Request, path: str):
     target = (ROOT / decoded.lstrip("/")).resolve()
     if not target.is_file() or not target.is_relative_to(ROOT.resolve()):
         return _not_found_response(request, decoded)
-    if user is not None and decoded.lower().endswith(".html"):
+    coach_player = (request.query_params.get("coach") == "1" and request.query_params.get("embed") == "1"
+                    and (decoded.startswith("/books/hot100/05-可视化/")
+                         or hot200_demo_embed_url(decoded, "1")))
+    if user is not None and decoded.lower().endswith(".html") and not coach_player:
         try:
             _record_view(decoded, user_db(user))
         except PermissionError:
@@ -373,12 +376,23 @@ def static_path(request: Request, path: str):
         embedded = request.query_params.get("embedded") == "1" or (
             demo_embed and request.headers.get("sec-fetch-dest") == "iframe"
         )
-        body = _inject_html(decoded, target.read_bytes(), embedded=embedded)
+        # The public player needs only its own authored scripts and styles. Never inject
+        # account, navigation or assistant bridges into the sandbox.
+        body = target.read_bytes()
+        if not coach_player:
+            body = _inject_html(decoded, body, embedded=embedded)
         # HTML 协商缓存：注入后的页面按内容指纹发 ETag，浏览器以 no-cache
         # 回存并在每次导航时重验证（命中即 304，不再全量下载 771 个阅读页）。
         # 注入内容只取决于页面本身，与用户身份无关；_record_view 在上方
         # 已执行，浏览计数不受 304 影响。
         headers = _security_headers(decoded)
+        if coach_player:
+            headers["Content-Security-Policy"] = (
+                "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; "
+                "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; "
+                "connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+            )
+            headers["Referrer-Policy"] = "no-referrer"
         if demo_embed:
             headers["Vary"] = "Sec-Fetch-Dest"
         headers["Cache-Control"] = "private, no-cache"
