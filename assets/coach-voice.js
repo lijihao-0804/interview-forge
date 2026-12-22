@@ -67,13 +67,15 @@
     function stop(t, cancel) {
       if (!t || t !== turn) return;
       turn = null;
+      clearTimeout(t.gapTimer);
       // Mirror the lab PCM gate. Silence the graph before any WS operation.
       if (t.gate) {
         t.gate.gain.value = 0;
         t.gate.disconnect();
       }
-      for (const node of t.sources) {node.stop(); node.disconnect();}
+      for (const node of t.sources) {node.onended = null; node.stop(); node.disconnect();}
       t.sources.clear();
+      if (t.monitor) t.monitor.port.onmessage = null;
       t.monitor?.disconnect();
       if (!t.loop) {
         t.vad?.close();
@@ -89,7 +91,7 @@
       clearTimeout(t.timeout);
       if (cancel && !t.done && t.socket?.readyState === WebSocket.OPEN) {
         send(t, {type:"cancel"});
-        if (t.loop) {
+        if (panel) {
           // Release is acknowledged by the site's close, never by a repeated ticket request.
           const socket = t.socket;
           const deadline = setTimeout(() => socket.close(), 1800);
@@ -207,7 +209,7 @@
       p.interview = null;
       byId("voiceReviewCue").hidden = true;
       show("summary",p.finished ? "面试结束" : "已达到轮次上限",
-        p.finished ? (textOnly ? "语音未完整播放，请查看复盘文字。" : "") +
+        p.finished ? (textOnly ? (answer.hidden ? "播放已打断。" : "语音未完整播放，请查看复盘文字。") : "") +
           "麦克风已关闭。关闭面板后清除本次复盘。" : "麦克风已关闭，本次未收到复盘。");
       return true;
     }
@@ -227,6 +229,7 @@
     // Port of tools/voice_lab/client.js output scheduling. Each source is
     // detached when it finishes. Only the current turn may fill the queue.
     function play(t, bytes) {
+      clearTimeout(t.gapTimer);
       const pcm = new Int16Array(bytes);
       const audio = t.ctx.createBuffer(1, pcm.length, 24000);
       audio.copyToChannel(Float32Array.from(pcm, x => x / 32768), 0);
@@ -234,7 +237,19 @@
       node.buffer = audio;
       node.connect(t.gate);
       const at = Math.max(t.ctx.currentTime + .02, t.next);
-      node.onended = () => { node.disconnect(); t.sources.delete(node); complete(t); };
+      node.onended = () => {
+        node.disconnect();
+        t.sources.delete(node);
+        if (turn !== t || t.sources.size || t.playbackFailed) return;
+        if (t.done) return complete(t);
+        // A drained queue is not a completed turn. Do not invent a reasoning
+        // stage or issue a new request. Keep the same interrupt control live.
+        t.gapTimer = setTimeout(() => {
+          if (turn !== t || t.done || t.sources.size || t.playbackFailed) return;
+          show("waiting","等待后续回答",t.loop?.stream ?
+            "麦克风开启，开口或点「打断」即可停止。" : "麦克风已关闭，可随时打断。","打断");
+        }, 250);
+      };
       node.start(at);
       t.next = at + audio.duration;
       t.sources.add(node);
@@ -297,9 +312,9 @@
 
     function connect(t, ticket) {
       const socket = t.socket = new WebSocket(location.origin.replace(/^http/, "ws") + endpoint + "/stream");
-      if (t.loop) {
-        t.loop.closed = new Promise(resolve => socket.addEventListener("close", resolve, {once:true}));
-      }
+      // A new ticket cannot race the release of the previous one, including
+      // after manual interruption. Local mute never waits for this promise.
+      panel.closed = new Promise(resolve => socket.addEventListener("close", resolve, {once:true}));
       socket.binaryType = "arraybuffer";
       socket.onopen = () => { if (turn === t) send(t, {type:"start",ticket}); };
       socket.onmessage = ({data}) => {
@@ -343,9 +358,9 @@
               return complete(t);
             case "cancelled":
               stop(t, false);
+              clear();
               if (review(panel)) return;
               practice.cue(panel);
-              clear();
               if (t.loop) return listen(panel);
               return show("idle","已打断","麦克风已关闭。","再说一句");
             case "error":
@@ -443,7 +458,7 @@
       show("recording","正在听",loop.prompt + "也可手动提交。","说完了");
       t.timeout = setTimeout(() => failed(t,"连接超时，本轮不会自动重发。"), 150000);
       try {
-        if (loop.closed) await loop.closed;
+        if (p.closed) await p.closed;
         if (t !== turn) return;
         await checkAccount();
         if (t !== turn) return;
@@ -515,6 +530,8 @@
       if (p.completed) {
         transcript.textContent = "";
         transcript.hidden = true;
+        timing.hidden = true;
+        timing.textContent = "";
       } else clear();
       p.completed = false;
       const t = turn = {sources:new Set(), samples:0, next:0, done:false};
@@ -527,7 +544,8 @@
         await Promise.all([
           t.ctx.resume(),
           t.ctx.audioWorklet.addModule("/assets/coach-voice-worklet.js?v=2"),
-          checkAccount()
+          checkAccount(),
+          p.closed
         ]);
         if (turn !== t) return;
         if (p.id) {
@@ -604,9 +622,9 @@
         finishInput(turn);
       } else if (phase === "waiting" || phase === "playing" || phase === "finishing") {
         stop(turn, true);
+        clear();
         if (review(p, true)) return;
         practice.cue(p);
-        clear();
         if (p.loop) return listen(p);
         show("idle","已打断","麦克风已关闭。","再说一句");
       } else close();

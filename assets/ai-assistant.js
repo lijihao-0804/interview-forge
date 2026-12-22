@@ -356,6 +356,24 @@
     state.streamDiagnostics.delta_count = 0;
     state.streamDiagnostics.render_count = 0;
     state.streamDiagnostics.max_render_ms = 0;
+    state.streamDiagnostics.timings = {};
+    streamEpoch = performance.now();
+  }
+  var streamEpoch;
+  // Explicit local diagnostic mode only. No text, identity or network reporting.
+  function measureStream(key, node) {
+    if (!STREAM_DIAGNOSTICS_ENABLED || streamEpoch == null) return;
+    var timings = state.streamDiagnostics.timings;
+    if (Object.hasOwn(timings, key)) return;
+    if (!node) { timings[key] = Math.round(performance.now() - streamEpoch); return; }
+    window.requestAnimationFrame(function () {
+      if (state.streamDiagnostics.timings !== timings || !node.isConnected || !node.textContent.trim()) return;
+      var range = document.createRange();
+      range.selectNodeContents(node);
+      var box = range.getBoundingClientRect(), area = messages.getBoundingClientRect();
+      if (box.width && box.height && box.bottom > area.top && box.top < area.bottom)
+        timings[key] = Math.round(performance.now() - streamEpoch);
+    });
   }
   function updateAutoFollow() {
     var distance = messages.scrollHeight - messages.scrollTop - messages.clientHeight;
@@ -1697,6 +1715,7 @@
     setError("");
     resetStreamDiagnostics();
     var preview = route.local || state.pending?.reenter ? null : previewMessage(text);
+    if (preview) measureStream("echoFrame", preview.querySelector(".bubble"));
     function cancelPreparation() {
       dropPageWaiters();
       if (state.controller !== controller || !isSelected(id, serial)) return;
@@ -1709,6 +1728,7 @@
       var decodingProfile = state.studyMode === "auto" && profile && profile.isQuestion(text);
       var pageContext = decodingProfile || question ? null : await requestFreshPageContext();
       if (!isSelected(id, serial) || controller.signal.aborted) return;
+      measureStream("contextReady");
       if (!question && !decodingProfile && study && study.observe(pageContext)) throw new Error("题目已切换，请重新选择提示或代码。");
       if (route.local) {
         await checkCurrentAccount(true);
@@ -1803,9 +1823,11 @@
     }
     try {
       controller.signal.addEventListener("abort", stopBeforeDispatch, {once:true});
+      measureStream("authStart");
       try { await checkCurrentAccount(true); }
       finally { controller.signal.removeEventListener("abort", stopBeforeDispatch); }
       if (state.controller !== controller || !isSelected(turn.sessionId, serial) || controller.signal.aborted) return;
+      measureStream("authReady");
       if (turn.question) {
         if (!upload || questions?.peek() !== upload.view_event) {
           throw new Error("所选步骤已清除，请重新选择。");
@@ -1820,6 +1842,7 @@
       setPhase("waiting");
       delivery(userNode, "waiting", "等待回答");
       dispatched = true;
+      measureStream("dispatch");
       var response = await fetch(sessionPath(turn.sessionId) + "/stream", {
         method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
         body: wire, signal: controller.signal
@@ -1840,6 +1863,7 @@
       if (!response.body || !(response.headers.get("Content-Type") || "").includes("text/event-stream")) {
         throw new Error("服务器未返回对话流");
       }
+      measureStream("headers");
       function onEvent(name, payload) {
         if (state.controller !== controller || controller.signal.aborted || completed || streamError) return;
         if (payload?.session_id && payload.session_id !== turn.sessionId) throw new Error("会话已变更，请核对原请求。");
@@ -1849,6 +1873,7 @@
             return;
           }
           started = true;
+          measureStream("start");
           if (userNode) {
             delete userNode.dataset.delivery;
             stamp(userNode.querySelector(".message-time"), payload?.created_at);
@@ -1865,11 +1890,16 @@
         else if (name === "message.delta") {
           if (!started || !state.assistantNode) throw new Error("缺少回复开始记录。");
           if (!payload?.delta) return;
-          if (state.phase !== "stream") setPhase("stream");
+          var first = state.phase !== "stream";
+          if (first) setPhase("stream");
           var bubble = state.assistantNode.querySelector(".bubble");
           bubble._rawText = (bubble._rawText || "") + String(payload.delta || "");
           state.streamDiagnostics.delta_count += 1;
           scheduleStreamRender(bubble);
+          if (first) {
+            measureStream("firstDelta");
+            measureStream("answerFrame", bubble);
+          }
         }
         else if (name === "tool.start" || name === "tool.done" || name === "tool.error") {
           ensureAssistantNode();
@@ -1898,6 +1928,8 @@
             state.assistantNode._teachingAnchor = payload && payload.message_id;
             var completedBubble = state.assistantNode.querySelector(".bubble");
             finalizeAssistant(completedBubble);
+            measureStream("done");
+            measureStream("finalFrame", completedBubble);
             enhanceReply(completedBubble);
             setMessageTime(state.assistantNode, payload && payload.created_at);
             renderLibrarySources(state.assistantNode.querySelector(".message-content"), payload && payload.library_sources);
@@ -2096,7 +2128,10 @@
   retryTurn.addEventListener("click", function () {
     if (!state.pending) return;
     if (state.phase === "check") recoverTurn(state.pending, state.sessionLoadSerial);
-    else if (state.phase === "retry") streamTurn(state.pending);
+    else if (state.phase === "retry") {
+      resetStreamDiagnostics();
+      streamTurn(state.pending);
+    }
   });
   editTurn.addEventListener("click", function () {
     if (state.phase !== "retry" || !state.pending || state.pending.resumeOnly) return;

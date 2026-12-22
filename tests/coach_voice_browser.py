@@ -83,6 +83,7 @@ class Hub:
         self.continuous_audio = None
         self.practice_brief = None
         self.progress = None
+        self.on_commit = None
         path = "/api/v1/coach/conversations/{cid}"
 
         def check(req, cid):
@@ -110,7 +111,7 @@ class Hub:
             index = self.bindings.count(binding)
             self.bindings.append(binding)
             script = self.script
-            if not script:
+            if not script and not self.on_commit:
                 prompt, answer = self.interview[max(0, index - 1)]
             token = ws.headers["x-voice-request"]
             assert re.fullmatch("[0-9a-f]{32}", token) and token not in self.requests
@@ -147,6 +148,8 @@ class Hub:
                 if control["type"] == "commit":
                     result["commit"] += 1
                     assert result["commit"] == 1 and result["samples"] > 0
+                    if self.on_commit:
+                        return await self.on_commit(ws, result)
                     if script:
                         mode, prompt, answer = script
                         await ws.send_json({"type":"transcript","text":"初步转写"})
