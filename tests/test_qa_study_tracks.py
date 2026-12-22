@@ -168,6 +168,19 @@ def test_mobile_study_flow(generate):
 
         page.goto("https://study.test/library/interview-qa-study/index.html")
         check_width()
+        # BE01 in chapter 03 comes before ML01 in the study plan. The
+        # directory must retain book order across filters and their removal.
+        def visible_chapters():
+            return page.locator(".chapter-card:visible .chapter-num").all_text_contents()
+
+        assert visible_chapters() == ["01", "02", "03"]
+        assert "AD02" in page.locator(".study-status a").inner_text()
+        page.select_option("#studyTrack", "dev")
+        assert visible_chapters() == ["01", "03"]
+        page.select_option("#studyTrack", "algo")
+        assert visible_chapters() == ["01", "02", "03"]
+        page.select_option("#studyTrack", "")
+        assert visible_chapters() == ["01", "02", "03"]
         page.check("#studyFirst")
         page.select_option("#studyTrack", "dev")
         page.click('[data-pri="P0"]')

@@ -340,12 +340,10 @@ STUDY_JS = r"""<script>
     }
     const chapters=all('.chapter-card,.shelf-topic-link').filter(el=>!el.hidden);
     if(one('.module-stats')){
-      const rank=card=>positions.get(byFile.get(files.get(card.querySelector('a')))?.[0]?.id)??Infinity;
-      chapters.sort((a,b)=>rank(a)-rank(b));
+      // Chapter order follows the book. Only the study links follow question priority.
       const stats=all('.module-stats strong');
       stats[0].textContent=chapters.length;
       stats[1].textContent=matches.length;
-      chapters.forEach(card=>one('#chapterGrid').append(card));
     }
     if(current){
       if(jump){
