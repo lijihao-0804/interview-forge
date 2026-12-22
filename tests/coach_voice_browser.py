@@ -80,6 +80,7 @@ class Hub:
         self.bindings = []
         self.binds = []
         self.script = None
+        self.continuous_audio = None
         path = "/api/v1/coach/conversations/{cid}"
 
         def check(req, cid):
@@ -123,10 +124,18 @@ class Hub:
                 pcm = frame.get("bytes")
                 if pcm:
                     assert 0 < len(pcm) <= 3200 and len(pcm) % 2 == 0
+                    if self.continuous_audio is not None:
+                        result["max_packet"] = max(result.get("max_packet", 0), len(pcm))
+                        if result["samples"] < 6400:
+                            result["head_peak"] = max(result.get("head_peak", 0), max(map(abs, memoryview(pcm).cast("h"))))
                     result["samples"] += len(pcm) // 2
                     continue
                 control = json.loads(frame["text"])
-                assert set(control) == CONTROLS[control["type"]]
+                if self.continuous_audio is not None and control["type"] == "commit" and "endpoint_ms" in control:
+                    assert set(control) == {"type","endpoint_ms"}
+                    result["endpoint_ms"] = control["endpoint_ms"]
+                else:
+                    assert set(control) == CONTROLS[control["type"]]
                 if control["type"] == "commit":
                     result["commit"] += 1
                     assert result["commit"] == 1 and result["samples"] > 0
@@ -146,6 +155,10 @@ class Hub:
                         return
                     await ws.send_json({"type":"transcript","text":prompt})
                     await ws.send_json({"type":"answer","text":answer})
+                    if self.continuous_audio is not None:
+                        for chunk in self.continuous_audio:
+                            await ws.send_bytes(chunk)
+                        continue
                     tone = b"".join(struct.pack("<h", int(3100 * math.sin(i * .12))) for i in range(4800))
                     for _ in range(6):
                         await ws.send_bytes(tone)

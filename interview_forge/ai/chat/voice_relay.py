@@ -6,7 +6,7 @@ import json
 import logging
 from contextlib import suppress
 
-from anyio import CancelScope
+from anyio import CancelScope, move_on_after
 from starlette.websockets import WebSocketDisconnect
 from websockets.asyncio.client import connect
 
@@ -109,11 +109,15 @@ async def _duplex(ws, hub, turn: Turn):
                 if not terminal:
                     await hub.send(json.dumps(msg, separators=(",", ":")))
                 continue
-            if committed or size < 3200 or msg != {"type": "commit"}:
+            if committed or size < 3200 or kind != "commit" or set(msg) - {"type", "endpoint_ms"}:
                 raise ValueError
+            if "endpoint_ms" in msg:
+                elapsed = msg["endpoint_ms"]
+                if not turn.continuous or type(elapsed) is not int or not 0 <= elapsed <= 10000:
+                    raise ValueError
             await asyncio.to_thread(turn.check)
             committed = True
-            await hub.send('{"type":"commit"}')
+            await hub.send(json.dumps(msg, separators=(",", ":")))
 
     async def download():
         nonlocal audio_sent, terminal
@@ -147,9 +151,12 @@ async def _duplex(ws, hub, turn: Turn):
             await asyncio.sleep(0.35)
             await asyncio.to_thread(turn.check)
 
-    tasks = [asyncio.create_task(f()) for f in (monitor, upload, download)]
+    tasks = []
     finished = False
     try:
+        # A peer can disconnect during the ASGI ready send itself.
+        await ws.send_json(READY)
+        tasks = [asyncio.create_task(f()) for f in (monitor, upload, download)]
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         winner = next(t for t in tasks if t in done)
         result = winner.result()
@@ -161,10 +168,10 @@ async def _duplex(ws, hub, turn: Turn):
         with CancelScope(shield=True):
             for t in tasks:
                 t.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
             if not finished and not terminal:
-                with suppress(Exception):
-                    await asyncio.wait_for(hub.send(CANCEL), timeout=0.5)
+                with suppress(Exception), move_on_after(0.5):
+                    await hub.send(CANCEL)
+            await asyncio.gather(*tasks, return_exceptions=True)
 
 
 async def relay(ws, turn: Turn):
@@ -180,5 +187,4 @@ async def relay(ws, turn: Turn):
         if ready != READY:
             raise ValueError
         await asyncio.to_thread(turn.check)
-        await ws.send_json(READY)
         return await _duplex(ws, hub, turn)

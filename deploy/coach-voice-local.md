@@ -7,6 +7,12 @@
 
 点击「打断」先在本地静音并停止已排程的音频，再发取消指令。关闭、隐藏或切换账号会释放设备并撤销面板授权。重新打开需要重新同意。浏览器授予网站的设备权限由用户在浏览器设置中管理。
 
+### 连续对话
+
+每次打开默认使用手动模式。勾选「连续对话」并点「同意并开启连续对话」后，麦克风持续开启。选择「面试停顿」可留出约 1.8 秒组织语言，选择「快问停顿」约 0.76 秒。也可点「说完了」提前提交。听到回答时开口即可打断并进入下一轮。点「结束并撤销」退出，每个连续面板最多 6 轮，等待开口约 45 秒后自动退出。
+
+检测在浏览器本地完成。检测到持续发声后，站点才申请本轮票据并连接上游，送出包含开头在内的语音。开头最多保留约 480 毫秒，包含判断是否有人声的时间。上传通常每包 80 毫秒，末包可以更短。每轮票据只消费一次，已开始但被打断的轮次也计入上限。失败不自动重发。发声检测可能误判附近说话声或复杂回声。建议戴耳机，在安静环境使用。检测模块无法加载时，可关闭面板后改用手动模式。
+
 ## 启动和验证
 
 站点和 AgentHub 都只绑定本机回环地址。站点默认关闭语音。本机检查默认使用替身，不调用付费模型。真实模型联调单独授权、手动执行。沿用站点 Python 环境和 requirements-server.txt。请使用隔离的临时认证库及学习库，不要复用日常站点或生产登录态。
@@ -32,7 +38,15 @@ python -B -m tests.coach_voice_browser --connection /path/to/local/connection.js
 
 站点参考 [LiveKit 的转写和异常事件](https://docs.livekit.io/agents/build/events/) 与 [Pipecat 的转写确认流程](https://github.com/pipecat-ai/pipecat/blob/main/src/pipecat/services/stt_service.py)，按现有协议区分转写、生成中的回答和正式终稿。相同轮次的转写更新原位替换。只有收到有效 `done` 时才保留文字终稿。未检测到有效播放或播放失败时，面板提示查看文字。断线或报错会停止录音和播放，清除未完成内容并发起撤销，不自动重发，也不将转写转交文字聊天。
 
-## 合成语音输入与百炼真实模型联调
+### 连续模式的本机验收
+
+在专用工作树根目录运行 `node tests/test_coach_voice_vad.cjs` 检查静音、稳态音、噪声、脉冲和延迟回声。再运行 `python -B -m tests.coach_voice_continuous` 检查 Chrome 双屏。后者使用站内 `tools/voice_lab/synthesize.py` 通过 Windows 本地语音合成的两段样音。缺少样音时先运行该脚本。测试只连接随机回环端口上的替身，不能传入外部服务地址。
+
+Chrome 检查包括静候零领票、句中停顿 1.24 秒、播放声延迟 120 毫秒并以 38% 增益回送、开口打断、手动结束、快问判停、跨窗撤销、后台和换号释放。计数与时延保存在 `output/playwright/coach-voice/continuous-{1280,390}.json`。近端发声至本地关断从合成插话首个有效输入帧算起，关断至静音从增益归零算到工作线程观察到首个静音参考帧。该值受 40 毫秒采样帧影响，不代表硬件静音时延。
+
+双端联调需要另行启动已授权的 AgentHub 实例。选择连续模式，先静候确认平台没有新增请求，再分别测试面试档和快问档。自动提交会附上 `endpoint_ms`，记录最后一个有效语音帧至本地判停的时间。手动提交不带该值。界面单独显示提交至首声耗时。每轮核对单次票据、同一面板的会话绑定与独立请求号，关闭后核对平台撤销。不要把替身计时计入模型评测。
+
+## 先前手动模式的合成语音输入与百炼真实模型联调
 
 本次用 Chrome 的 1280 和 390 像素视口完成三轮。桌面前两轮复用同一语音会话，手机视口另开会话。三段合成语音均完成转写和回答，每轮仅提交一次。下表的两组计时均已与 AgentHub 核对。
 
@@ -47,5 +61,7 @@ python -B -m tests.coach_voice_browser --connection /path/to/local/connection.js
 三轮合计估价约 0.04541 元，实际费用以账单为准。结束时两个会话均已撤销，平台活跃绑定为 0，站点撤销待办为 0，临时数据库已清理。
 
 ## 实现依据
+
+连续模式离线使用 [libfvad 的 WebAssembly 构建](https://github.com/OzymandiasTheGreat/libfvad-wasm)，来自 `@ozymandiasthegreat/vad` 2.0.7 的 `dist/libfvad.wasm`。站点只复用该二进制文件，许可、专利说明和作者名单随附在 [libfvad-LICENSE](../assets/vendor/libfvad-LICENSE)。SHA-256 为 `3fadafc9c5c1c3117d0178ae631484c6dabc72e0f8742b95c370cd39f46cf171`。语音起止判断参考 [Pipecat](https://github.com/pipecat-ai/pipecat/blob/main/src/pipecat/audio/vad/vad_analyzer.py) 的持续时间判断和 [Silero](https://github.com/snakers4/silero-vad/blob/master/src/silero_vad/utils_vad.py) 的语音边界留白，插话处理参考 [LiveKit](https://docs.livekit.io/agents/build/turns/)。
 
 复用 `tools/voice_lab/client.js` 的单声道 PCM 播放排程和增益门控逻辑，麦克风采集与首声观测使用 AudioWorklet。任务退出和打断时清理音频缓冲的实现参考了 [LiveKit Agents](https://github.com/livekit/agents/blob/main/livekit-agents/livekit/agents/voice/audio_recognition.py) 与 [Pipecat](https://github.com/pipecat-ai/pipecat/blob/main/src/pipecat/transports/base_output.py)。无需额外媒体服务器或浏览器 SDK。

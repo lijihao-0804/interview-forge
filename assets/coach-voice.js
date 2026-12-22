@@ -23,11 +23,14 @@
     const title = byId("voiceState"), help = byId("voiceHelp"), action = byId("voiceAction");
     const revoke = byId("voiceRevoke"), transcript = byId("voiceTranscript"), answer = byId("voiceAnswer");
     const wave = dialog.querySelector(".voice-wave"), lines = dialog.querySelector(".voice-lines");
+    const continuous = byId("voiceContinuous"), modeHelp = byId("voiceModeHelp");
+    const pace = byId("voicePace"), timing = byId("voiceTiming");
+    const maxRounds = 6;
     let account = "", ready = false, panel = null, turn = null, phase = "", serial = 0;
     function show(state, label, detail, button) {
       phase = dialog.dataset.phase = state;
       byId("voiceIntro").hidden = state !== "consent";
-      if (state === "consent") action.setAttribute("aria-describedby","voicePrivacy voiceContext");
+      if (state === "consent") action.setAttribute("aria-describedby","voiceModeHelp voicePrivacy voiceContext");
       else action.removeAttribute("aria-describedby");
       title.textContent = label;
       help.textContent = detail;
@@ -38,6 +41,8 @@
     }
     function level(v) { wave.style.setProperty("--volume", String(Math.min(.62, v * 3))); }
     function clear() {
+      timing.hidden = true;
+      timing.textContent = "";
       for (const node of [transcript, answer]) {node.textContent = ""; node.hidden = true;}
       lines.hidden = true;
     }
@@ -67,17 +72,46 @@
       }
       for (const node of t.sources) {node.stop(); node.disconnect();}
       t.sources.clear();
-      releaseMic(t);
-      t.mic?.disconnect();
       t.monitor?.disconnect();
-      t.ctx?.close().catch(() => {});
+      if (!t.loop) {
+        t.vad?.close();
+        releaseMic(t);
+        t.mic?.disconnect();
+        t.ctx?.close().catch(() => {});
+      }
+      clearTimeout(t.flushTimer);
+      if (t.frames) {
+        for (const frame of t.frames) frame.fill(0);
+        t.frames.length = 0;
+      }
       clearTimeout(t.timeout);
-      if (cancel && !t.done) send(t, {type:"cancel"});
+      if (cancel && !t.done && t.socket?.readyState === WebSocket.OPEN) {
+        send(t, {type:"cancel"});
+        if (t.loop) {
+          // Release is acknowledged by the site's close, never by a repeated ticket request.
+          const socket = t.socket;
+          const deadline = setTimeout(() => socket.close(), 1800);
+          socket.addEventListener("close", () => clearTimeout(deadline), {once:true});
+          return;
+        }
+      }
       t.socket?.close();
     }
     function leave(id) { return control({op:"close", panel:id}).catch(() => null); }
     function withdraw(p) {
       clearTimeout(p.expire);
+      if (p.loop) {
+        const loop = p.loop;
+        p.loop = null;
+        clearInterval(loop.watch);
+        releaseMic(loop);
+        loop.mic.port.onmessage = null;
+        loop.mic.port.close();
+        loop.mic.disconnect();
+        loop.vad.close();
+        loop.ctx.close().catch(() => {});
+      }
+      dialog.removeAttribute("data-continuous");
       if (p.id) leave(p.id);
       p.id = null;
       p.completed = false;
@@ -92,9 +126,9 @@
     }
     async function stillActive(p) {
       // A revoked panel may be idle, without a socket to announce the change.
-      const status = await control().catch(() => null);
+      const status = await control({op:"check",panel:p.id}).catch(() => null);
       if (panel !== p || !p.id) return false;
-      if (!status?.available || !status.active || status.scope !== p.scope) {
+      if (!status?.active) {
         close();
         return false;
       }
@@ -113,6 +147,9 @@
     }
     async function inspect() {
       const p = panel = {};
+      continuous.checked = false;
+      pace.value = "45";
+      modeHelp.hidden = pace.hidden = true;
       clear();
       show("checking","语音对话","正在确认登录状态…");
       dialog.showModal();
@@ -147,6 +184,7 @@
       if (t !== turn || !t.done || t.sources.size) return;
       stop(t, false);
       panel.completed = true;
+      if (t.loop) return listen(panel, !t.sounded || t.playbackFailed);
       if (!t.sounded || t.playbackFailed) {
         show("idle","已收到文字回答","语音未完整播放，请查看下方文字。","继续回答");
         return;
@@ -167,20 +205,30 @@
       node.start(at);
       t.next = at + audio.duration;
       t.sources.add(node);
-      if (phase !== "playing") show("playing","正在回答","随时可以停止播放。","打断");
+      if (phase !== "playing") show("playing","正在回答", t.loop && t.loop.rounds < maxRounds ?
+        "开口即可打断，也可以点「打断」。" : "随时可以停止播放。","打断");
     }
     function commit(t) {
       if (t !== turn || t.commit || !t.samples) return;
-      t.mic.disconnect();
+      if (!t.loop) t.mic.disconnect();
       answer.hidden = true;
       answer.textContent = "";
       lines.hidden = transcript.hidden;
       t.commit = performance.now();
-      send(t, {type:"commit"});
-      show("waiting","正在思考","已关闭麦克风。","打断");
+      if (t.loop) {
+        timing.textContent = t.endpointMs !== undefined ? "判停 " + t.endpointMs + " ms" :
+          t.captured >= 750 ? "已达 30 秒" : "手动提交";
+        timing.hidden = false;
+      }
+      const command = {type:"commit"};
+      if (t.endpointMs !== undefined) command.endpoint_ms = t.endpointMs;
+      send(t, command);
+      if (t.loop?.rounds === maxRounds) releaseMic(t.loop);
+      show("waiting","正在思考",t.loop?.stream ? "麦克风开启，开口可打断。" : "已关闭麦克风。","打断");
     }
     function finishInput(t) {
       if (t !== turn || phase !== "recording") return;
+      if (t.loop) return finishContinuous(t, false);
       releaseMic(t);
       show("finishing","结束录音","已关闭麦克风。","打断");
       t.mic.port.postMessage("finish");
@@ -216,6 +264,9 @@
 
     function connect(t, ticket) {
       const socket = t.socket = new WebSocket(location.origin.replace(/^http/, "ws") + endpoint + "/stream");
+      if (t.loop) {
+        t.loop.closed = new Promise(resolve => socket.addEventListener("close", resolve, {once:true}));
+      }
       socket.binaryType = "arraybuffer";
       socket.onopen = () => { if (turn === t) send(t, {type:"start",ticket}); };
       socket.onmessage = ({data}) => {
@@ -239,6 +290,11 @@
           switch (event.type) {
             case "ready":
               if (event.input_rate !== 16000 || event.output_rate !== 24000 || t.mic) throw new Error();
+              if (t.loop) {
+                if (t.ready) throw new Error();
+                t.ready = true;
+                return flush(t);
+              }
               return record(t);
             case "transcript": return render(transcript, event.text);
             case "answer": return render(answer, event.text);
@@ -249,6 +305,7 @@
             case "cancelled":
               stop(t, false);
               clear();
+              if (t.loop) return listen(panel);
               return show("idle","已打断","麦克风已关闭。","再说一句");
             case "error":
               if (event.code === "revoked") return close();
@@ -259,6 +316,164 @@
       socket.onclose = () => {
         if (!t.done) failed(t,"连接已中断，本轮不会自动重发。可关闭后重试或手动输入文字。");
       };
+    }
+
+    // Capture belongs to the opted-in panel. Network turns are short-lived and
+    // begin only after the local detector has confirmed a run of voiced frames.
+    function listen(p, textOnly = false) {
+      const loop = p.loop;
+      if (!loop || p !== panel) return;
+      if (loop.rounds >= maxRounds) {
+        withdraw(p);
+        show("dismiss","本次对话已结束","已达到 6 轮上限，麦克风已关闭。","关闭");
+        return;
+      }
+      loop.idleSince = performance.now();
+      show("listening","等你开口", (textOnly ? "请查看文字回答。" : "") +
+        "麦克风开启 · 下一轮 " + (loop.rounds + 1) + " / " + maxRounds + "，可随时结束。");
+    }
+
+    // Two 40 ms frames per packet. Pace queued pre-roll after a slow handshake
+    // so that starting ASR does not receive a 20 ms packet burst.
+    function flush(t) {
+      if (turn !== t || !t.ready || t.commit || t.flushTimer) return;
+      if (t.frames.length >= 2 || (t.finishing && t.frames.length)) {
+        if (t.socket.readyState !== WebSocket.OPEN || t.socket.bufferedAmount > 64000) {
+          return failed(t,"音频发送中断，本轮不会自动重发。");
+        }
+        const packet = new Int16Array(640 * Math.min(2, t.frames.length));
+        for (let pos = 0; pos < packet.length; pos += 640) {
+          const frame = t.frames.shift();
+          packet.set(frame, pos);
+          frame.fill(0);
+        }
+        t.socket.send(packet);
+        t.samples += packet.length;
+        if (t.frames.length) {
+          t.flushTimer = setTimeout(() => { t.flushTimer = null; flush(t); }, 45);
+          return;
+        }
+      }
+      if (t.finishing && !t.frames.length) commit(t);
+    }
+    function finishContinuous(t, automatic) {
+      if (turn !== t || t.finishing) return;
+      t.finishing = true;
+      if (automatic) {
+        const elapsed = Math.round(performance.now() - t.lastSpoken);
+        if (elapsed >= 0 && elapsed <= 10000) t.endpointMs = elapsed;
+      }
+      t.loop.vad.clear();
+      show("finishing","正在提交","麦克风开启，本轮只发送一次。","打断");
+      flush(t);
+    }
+    function attachOutput(t) {
+      t.gate = t.ctx.createGain();
+      t.monitor = new AudioWorkletNode(t.ctx,"forge-voice-output",{outputChannelCount:[1]});
+      t.gate.connect(t.monitor).connect(t.ctx.destination);
+      if (t.loop) t.monitor.connect(t.loop.mic, 0, 1);
+      t.monitor.port.onmessage = ({data}) => {
+        if (turn !== t || !t.commit) return;
+        if (phase === "playing") level(data.level);
+        if (data.sound) t.sounded = true;
+        if (data.sound) {
+          const ms = Math.round(performance.now() - t.commit);
+          if (ms >= 0 && ms <= 120000) {
+            if (t.loop) timing.textContent += " · 提交至首声 " + ms + " ms";
+            if (!t.done) send(t, {type:"playback", first_sound_ms:ms});
+          }
+        }
+      };
+    }
+    async function beginContinuous(p, head) {
+      const loop = p.loop;
+      if (turn) {
+        stop(turn, true); // Silence first, before awaiting release or a ticket.
+        clear();
+      } else {
+        transcript.textContent = "";
+        transcript.hidden = true;
+      }
+      const t = turn = {loop, ctx:loop.ctx, sources:new Set(), next:0, samples:0, frames:head,
+        lastSpoken:performance.now(), quiet:0, captured:head.length, done:false};
+      loop.rounds++;
+      timing.hidden = true;
+      show("recording","正在听",loop.prompt + "也可手动提交。","说完了");
+      t.timeout = setTimeout(() => failed(t,"连接超时，本轮不会自动重发。"), 150000);
+      try {
+        if (loop.closed) await loop.closed;
+        if (t !== turn) return;
+        await checkAccount();
+        if (t !== turn) return;
+        const result = await control({op:"ticket",panel:p.id});
+        if (t !== turn) return;
+        attachOutput(t);
+        connect(t, result.ticket);
+      } catch (_) {
+        failed(t,"无法开始本轮，已停止录音，不会自动重发。");
+      }
+    }
+    function observe(p, loop, data) {
+      if (panel !== p || loop !== p.loop || !loop.stream || !data) return;
+      const t = turn, recording = t && !t.finishing;
+      if (t && t.finishing && !t.commit) return;
+      const {frame, reference} = data;
+      const result = loop.vad.detect(frame, reference, recording, !!t && !recording);
+      if (recording) {
+        t.frames.push(frame);
+        t.captured++;
+        if (result.voiced) {
+          t.quiet = 0;
+          t.lastSpoken = performance.now();
+        } else t.quiet++;
+        level(data.level);
+        if (t.captured >= 750 || t.quiet >= loop.pause) {
+          finishContinuous(t, t.quiet >= loop.pause);
+        } else {
+          if (t.captured % 25 === 0) help.textContent = "还可说 " +
+            Math.ceil((750 - t.captured) / 25) + " 秒，" + loop.prompt;
+          flush(t);
+        }
+      } else if (result.head) {
+        beginContinuous(p, result.head);
+      }
+    }
+    function continuousMic(p, initial, vad) {
+      const ctx = initial.ctx;
+      const mic = new AudioWorkletNode(ctx,"forge-voice-mic",{
+        numberOfInputs:2, outputChannelCount:[1], processorOptions:{continuous:true}
+      });
+      const source = ctx.createMediaStreamSource(initial.stream);
+      const pause = pace.value === "19" ? 19 : 45;
+      const prompt = "停顿约 " + (pause / 25) + " 秒自动发送。";
+      const loop = p.loop = {ctx, vad, mic, source, stream:initial.stream, rounds:0, pause, prompt};
+      clearTimeout(initial.timeout);
+      turn = null;
+      dialog.setAttribute("data-continuous","");
+      const broken = () => {
+        if (p !== panel || loop !== p.loop) return;
+        stop(turn, true);
+        withdraw(p);
+        clear();
+        show("dismiss","连续对话已停止","麦克风或语音检测不可用，请关闭后改用手动模式。","关闭");
+      };
+      for (const track of loop.stream.getAudioTracks()) track.onended = () => { if (loop.stream) broken(); };
+      mic.onprocessorerror = broken;
+      mic.port.onmessage = e => {
+        try { observe(p, loop, e.data); }
+        catch (_) { broken(); }
+      };
+      source.connect(mic);
+      mic.connect(ctx.destination);
+      listen(p);
+      loop.watch = setInterval(async () => {
+        if (loop !== p.loop || p !== panel) return;
+        if (!turn && performance.now() - loop.idleSince >= 45000) return close();
+        if (loop.checking) return;
+        loop.checking = true;
+        await stillActive(p);
+        loop.checking = false;
+      }, 2000);
     }
 
     async function start(p) {
@@ -280,36 +495,37 @@
         if (p.id) {
           if (!await stillActive(p) || turn !== t) return;
         } else {
-          const opened = await control({op:"open",scope:p.scope,consent:true});
+          p.auto = continuous.checked;
+          const opened = await control({op:"open",scope:p.scope,consent:true,...(p.auto ? {continuous:true} : {})});
           if (turn !== t) return leave(opened.panel);
           p.id = opened.panel;
           p.expire = setTimeout(close, opened.expires_in * 1000);
           revoke.hidden = false;
         }
-        await t.ctx.audioWorklet.addModule("/assets/coach-voice-worklet.js?v=1");
+        await t.ctx.audioWorklet.addModule("/assets/coach-voice-worklet.js?v=2");
         if (turn !== t) return;
+        if (p.auto) {
+          let vad;
+          try {
+            vad = await window.ForgeVoiceVAD.create();
+          } catch (_) {
+            return failed(t,"本地语音检测无法加载。请关闭后重新打开，使用手动模式。");
+          }
+          if (turn !== t) return vad.close();
+          t.vad = vad;
+        }
         const stream = await navigator.mediaDevices.getUserMedia({
           video:false, audio:{channelCount:1, echoCancellation:true, noiseSuppression:true}
         });
         if (turn !== t) return stopTracks(stream);
         t.stream = stream;
+        if (p.auto) return continuousMic(p, t, t.vad);
         for (const track of stream.getAudioTracks()) track.onended = () => {
           if (turn === t && t.stream) failed(t,"麦克风已断开。");
         };
         const result = await control({op:"ticket",panel:p.id});
         if (turn !== t) return;
-        t.gate = t.ctx.createGain();
-        t.monitor = new AudioWorkletNode(t.ctx,"forge-voice-output",{outputChannelCount:[1]});
-        t.gate.connect(t.monitor).connect(t.ctx.destination);
-        t.monitor.port.onmessage = ({data}) => {
-          if (turn !== t || !t.commit) return;
-          if (phase === "playing") level(data.level);
-          if (data.sound) t.sounded = true;
-          if (data.sound && !t.done) {
-            const ms = Math.round(performance.now() - t.commit);
-            if (ms >= 0 && ms <= 120000) send(t, {type:"playback", first_sound_ms:ms});
-          }
-        };
+        attachOutput(t);
         connect(t, result.ticket);
       } catch (e) {
         failed(t, e.name === "NotAllowedError" ? "未获得麦克风权限。请在浏览器中允许后再试。" :
@@ -317,6 +533,11 @@
       }
     }
 
+    continuous.onchange = () => {
+      modeHelp.hidden = pace.hidden = !continuous.checked;
+      help.textContent = continuous.checked ? "同意后直接开口，随时可结束并撤销。" : "点下方按钮开始，说完点「说完了」。";
+      action.textContent = continuous.checked ? "同意并开启连续对话" : "同意并开始说话";
+    };
     open.onclick = () => { if (ready && account && !panel) inspect(); };
     byId("voiceClose").onclick = close;
     revoke.onclick = close;
@@ -340,6 +561,7 @@
       } else if (phase === "waiting" || phase === "playing" || phase === "finishing") {
         stop(turn, true);
         clear();
+        if (p.loop) return listen(p);
         show("idle","已打断","麦克风已关闭。","再说一句");
       } else close();
     };

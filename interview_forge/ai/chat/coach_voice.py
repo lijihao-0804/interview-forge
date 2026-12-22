@@ -17,6 +17,7 @@ from interview_forge.services.auth import _session_digest, connect_auth
 
 PANEL_SECONDS = 15 * 60
 TICKET_SECONDS = 15
+CONTINUOUS_LIMIT = 6
 
 
 class Denied(Exception):
@@ -71,7 +72,8 @@ def manage(owner: int, cookie: str, body: dict | None) -> dict:
     scope = _hash("voice-scope/" + cookie)[:32]
     now = int(time.time())
     with closing(connect_auth()) as db, db:
-        db.execute("BEGIN IMMEDIATE" if body is not None else "BEGIN")
+        probe = body is not None and body.get("op") == "check"
+        db.execute("BEGIN" if body is None or probe else "BEGIN IMMEDIATE")
         _live(db, owner, login)
         if body is None:
             active = db.execute("SELECT 1 FROM coach_voice_panels WHERE user_id=? AND expires>?",
@@ -86,21 +88,28 @@ def manage(owner: int, cookie: str, body: dict | None) -> dict:
             return {"closed": True}
         if not enabled():
             raise Denied()
-        if body == {"op": "open", "consent": True, "scope": scope} and body["consent"] is True:
+        opening = {"op": "open", "consent": True, "scope": scope}
+        continuous = body == {**opening, "continuous": True} and body.get("continuous") is True
+        if (body == opening or continuous) and body["consent"] is True:
             db.execute("DELETE FROM coach_voice_panels WHERE user_id=? AND expires<=?", (owner, now))
             if db.execute("SELECT 1 FROM coach_voice_panels WHERE user_id=?", (owner,)).fetchone():
                 raise Busy()
             panel, sid = secrets.token_hex(16), "voice_" + uuid4().hex
             coach_bindings.create_mapping(db, owner, sid)
-            db.execute("""INSERT INTO coach_voice_panels(user_id,login,session_id,panel,expires)
-                          VALUES (?,?,?,?,?)""", (owner, login, sid, _hash(panel), now + PANEL_SECONDS))
+            db.execute("""INSERT INTO coach_voice_panels(user_id,login,session_id,panel,expires,continuous_left)
+                          VALUES (?,?,?,?,?,?)""", (owner, login, sid, _hash(panel), now + PANEL_SECONDS,
+                                                   CONTINUOUS_LIMIT if continuous else None))
             return {"panel": panel, "expires_in": PANEL_SECONDS}
-        if set(body) != {"op", "panel"} or body["op"] != "ticket" or not handle(body["panel"]):
+        if set(body) != {"op", "panel"} or body["op"] not in ("ticket", "check") or not handle(body["panel"]):
             raise Denied()
         args = (owner, login, _hash(body["panel"]), now)
-        row = db.execute("""SELECT active,ticket_until FROM coach_voice_panels
+        row = db.execute("""SELECT active,ticket_until,continuous_left FROM coach_voice_panels
                             WHERE user_id=? AND login=? AND panel=? AND expires>?""", args).fetchone()
         if not row:
+            raise Denied()
+        if probe:
+            return {"active": True}
+        if row["continuous_left"] == 0:
             raise Denied()
         if row["active"] or (row["ticket_until"] or 0) > now:
             raise Busy()
@@ -116,6 +125,7 @@ class Turn:
     login: str
     sid: str
     binding: coach_bindings.CoachRequest
+    continuous: bool = False
 
     def check(self) -> None:
         if not enabled():
@@ -154,17 +164,20 @@ def consume(owner: int, cookie: str, ticket: str) -> Turn:
     with closing(connect_auth()) as db, db:
         db.execute("BEGIN IMMEDIATE")
         _live(db, owner, login)
-        row = db.execute("""SELECT v.session_id,s.subject,c.conversation_id,c.thread_id
+        row = db.execute("""SELECT v.session_id,s.subject,c.conversation_id,c.thread_id,v.continuous_left
             FROM coach_voice_panels v JOIN coach_subjects s ON s.user_id=v.user_id
             JOIN coach_conversations c ON c.session_id=v.session_id AND c.user_id=v.user_id
             WHERE v.user_id=? AND v.login=? AND v.ticket=? AND v.ticket_until>? AND v.expires>?
+              AND (v.continuous_left IS NULL OR v.continuous_left>0)
               AND v.active IS NULL AND NOT EXISTS (
                   SELECT 1 FROM coach_learning_sessions l WHERE l.session_id=v.session_id)""",
             (owner, login, _hash(ticket), now, now)).fetchone()
         if not row:
             raise Denied()
         request_id = secrets.token_hex(16)
-        db.execute("""UPDATE coach_voice_panels SET ticket=NULL,ticket_until=NULL,active=?,started=1
+        db.execute("""UPDATE coach_voice_panels SET ticket=NULL,ticket_until=NULL,active=?,started=1,
+                      continuous_left=continuous_left-1
                       WHERE session_id=?""", (request_id, row[0]))
         return Turn(owner, login, row[0], coach_bindings.CoachRequest(
-            UUID(row[1]), UUID(row[2]), UUID(row[3]) if row[3] else None, request_id))
+            UUID(row[1]), UUID(row[2]), UUID(row[3]) if row[3] else None, request_id),
+            continuous=row[4] is not None)

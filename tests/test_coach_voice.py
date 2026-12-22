@@ -47,7 +47,7 @@ class Echo:
 
     async def send(self, packet):
         self.got.append(packet)
-        if packet == '{"type":"commit"}':
+        if isinstance(packet, str) and json.loads(packet)["type"] == "commit":
             for item in self.response:
                 if self.hold and isinstance(item, dict) and item["type"] == "done":
                     return
@@ -370,3 +370,50 @@ class VoiceTests(unittest.TestCase):
             ws.send_json(playback)
             self.assertEqual(ws.receive_json()["type"], "error")
             self.assertEqual(self.calls[-1].got, [voice_relay.CANCEL])
+
+    def test_continuous_panel_explicit_opt_in_idle_and_turn_limit(self):
+        scope = self.client.get(CONTROL).json()["scope"]
+        for value in (1, "true", False, None):
+            self.assertEqual(self.post(op="open", consent=True, scope=scope, continuous=value).status_code, 403)
+        self.panel = self.post(op="open", consent=True, scope=scope, continuous=True).json()["panel"]
+        self.assertEqual(self.post(op="check",panel=self.panel).json(), {"active":True})
+        self.assertFalse(self.calls)
+        self.assertFalse(self.base.hub.calls)
+        with closing(connect_auth()) as db:
+            self.assertIsNone(db.execute("SELECT ticket FROM coach_voice_panels").fetchone()[0])
+        for index in range(coach_voice.CONTINUOUS_LIMIT):
+            ticket = self.ticket()
+            with self.socket() as ws:
+                ws.send_json({"type":"start","ticket":ticket})
+                self.assertEqual(ws.receive_json(), voice_relay.READY)
+                ws.send_bytes(bytes(3200))
+                commit = {"type":"commit"}
+                if index:
+                    commit["endpoint_ms"] = (0, 1800, 10000)[index%3]
+                ws.send_json(commit)
+                ws.receive_json()
+                ws.receive_json()
+                ws.receive_bytes()
+                self.assertEqual(ws.receive_json()["type"], "done")
+                self.assertEqual(json.loads(self.calls[-1].got[1]),commit)
+        self.assertEqual(self.post(op="ticket",panel=self.panel).status_code,403)
+        self.assertEqual(len({h.binding.client_token for h in self.calls}),coach_voice.CONTINUOUS_LIMIT)
+        self.assertEqual(len({h.binding.thread_id for h in self.calls}),1)
+        self.assertTrue(self.post(op="close",panel=self.panel).json()["closed"])
+        self.assertEqual(self.post(op="check",panel=self.panel).status_code,403)
+
+    def test_endpoint_clock_is_continuous_only_and_strict(self):
+        self.open()
+        for i,fields in enumerate(({"endpoint_ms": 120}, {"endpoint_ms": False}, {"endpoint_ms":-1},
+                                   {"endpoint_ms":10001}, {"endpoint_ms":"1800"}, {"endpoint_ms":1.5},
+                                   {"endpoint_ms":500,"user_id":3})):
+            if i == 1:
+                self.assertTrue(self.post(op="close", panel=self.panel).json()["closed"])
+                self.panel = self.post(op="open", consent=True, scope=self.scope, continuous=True).json()["panel"]
+            with self.socket() as ws:
+                ws.send_json({"type":"start","ticket":self.ticket()})
+                self.assertEqual(ws.receive_json(),voice_relay.READY)
+                ws.send_bytes(bytes(3200))
+                ws.send_json({"type":"commit", **fields})
+                self.assertEqual(ws.receive_json()["type"],"error")
+                self.assertEqual(self.calls[-1].got,[bytes(3200),voice_relay.CANCEL])

@@ -1,7 +1,11 @@
-// This processor lives only for one turn. The input branch never reaches the speakers.
+// Manual turns stop the processor at commit. A continuous panel owns one
+// processor until consent ends. Neither microphone path reaches the speakers.
 class ForgeMic extends AudioWorkletProcessor {
-  constructor() {
+  constructor(options) {
     super();
+    this.continuous = options.processorOptions?.continuous;
+    this.reference = new Int16Array(640);
+    this.refSum = 0;
     this.pcm = new Int16Array(640); // 40 ms of little-endian mono at 16 kHz
     this.n = this.count = this.peak = this.sum = 0;
     this.closed = false;
@@ -13,14 +17,20 @@ class ForgeMic extends AudioWorkletProcessor {
   }
   flush() {
     const frame = this.pcm.slice(0, this.n);
-    this.port.postMessage({frame, level:this.peak}, [frame.buffer]);
+    const reference = this.continuous ? this.reference.slice(0, this.n) : null;
+    this.port.postMessage({frame, reference, level:this.peak}, [frame.buffer]);
     this.n = this.peak = 0;
   }
   process(inputs) {
     if (this.closed) return false;
-    for (const x of inputs[0][0] || []) {
-      this.sum += x;
+    const mic = inputs[0][0], ref = inputs[1]?.[0];
+    if (!mic) return true;
+    for (let i=0; i<mic.length; i++) {
+      this.sum += mic[i];
+      if (ref) this.refSum += ref[i];
       if (++this.count !== 3) continue; // context is fixed at 48 kHz
+      if (this.continuous) this.reference[this.n] = Math.round(32767 * Math.min(1, Math.max(-1, this.refSum / 3)));
+      this.refSum = 0;
       const v = Math.min(1, Math.max(-1, this.sum / 3));
       this.peak = Math.max(this.peak, Math.abs(v));
       this.pcm[this.n++] = Math.round(v * (v < 0 ? 32768 : 32767));

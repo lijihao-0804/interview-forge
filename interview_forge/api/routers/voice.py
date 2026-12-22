@@ -5,7 +5,7 @@ import asyncio
 import re
 from contextlib import suppress
 
-from anyio import CancelScope
+from anyio import CancelScope, fail_after
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
 
 from interview_forge.ai.chat import coach_access, coach_voice, voice_relay
@@ -87,7 +87,8 @@ async def stream(ws: WebSocket):
             raise coach_voice.Denied()
         turn = await _consume(int(user["id"]), ws.state.session_token, msg["ticket"])
         try:
-            result = await asyncio.wait_for(voice_relay.relay(ws, turn), timeout=135)
+            with fail_after(135):
+                result = await voice_relay.relay(ws, turn)
             # An upstream close handshake may outlast the consent or login
             # checked by the relay. Keep the turn reserved until delivery.
             if result["type"] == "done":
