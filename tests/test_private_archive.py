@@ -2,6 +2,7 @@
 from contextlib import ExitStack, closing
 from datetime import timedelta, timezone
 from pathlib import Path
+import os
 import sqlite3
 import tempfile
 import time
@@ -49,6 +50,11 @@ class PrivateArchiveTests(unittest.TestCase):
         self.stack.enter_context(patch.object(private_archive, 'AGENTHUB_STUDY_DIR', self.root / 'agenthub-study'))
         self.stack.enter_context(patch.object(private_archive, 'VOLTEDU_DIR', self.root / 'voltedu'))
         self.stack.enter_context(patch.object(private_archive, 'REPORT_DIR', self.report))
+        # The background chat reconciler must not open a second connection
+        # against this intentionally minimal, temporary authentication schema.
+        self.stack.enter_context(patch('interview_forge.api.app.run_recovery', return_value=None))
+        self.qa = self.root / 'qa-study'
+        self.stack.enter_context(patch.dict('os.environ', {'INTERVIEW_FORGE_INTERVIEW_QA_DIR': str(self.qa)}))
         self.client = self.stack.enter_context(TestClient(app))
 
     def connect(self):
@@ -57,6 +63,16 @@ class PrivateArchiveTests(unittest.TestCase):
     def request(self,path,token=None,method='GET'):
         self.client.cookies.clear()
         return self.client.request(method,path,headers={'Cookie':'forge_session='+token} if token else {})
+
+    def test_interview_directory_requires_permanent_admin(self):
+        self.qa.mkdir()
+        (self.qa / 'index.html').write_text('<html><body>QA_PRIVATE_INDEX</body></html>', encoding='utf8')
+        url = '/library/interview-qa-study/index.html'
+        for token, status in [(None, 401), ('reader-token', 403), ('admin-token', 403), ('owner-token', 200)]:
+            response = self.request(url, token)
+            self.assertEqual(response.status_code, status)
+            self.assertEqual('QA_PRIVATE_INDEX' in response.text, status == 200)
+            self.assertIn('no-store', response.headers['cache-control'])
 
     def test_every_resource_requires_permanent_admin_session(self):
         for path in ['/api/private-archive-status','/api/private-archive/index.html',
@@ -181,6 +197,20 @@ class PrivateArchiveTests(unittest.TestCase):
         self.assertEqual(self.request('/api/private-archive/index.html','owner-token','HEAD').content,b'')
 
 
+    def test_no_unsafe_fallback_without_secure_directory_open(self):
+        site = self.root / 'unsupported'
+        site.mkdir()
+        (site / 'index.html').write_text("DO_NOT_SERVE", encoding='utf8')
+        with patch.dict(os.environ, {'INTERVIEW_FORGE_PRIVATE_ARCHIVE_DIR':str(site)}), \
+                patch.object(os, 'supports_dir_fd', set()):
+            response = self.request('/api/private-archive/index.html', 'owner-token')
+            self.assertEqual(response.status_code, 503)
+            self.assertNotIn('DO_NOT_SERVE', response.text)
+            self.assertNotIn('PRIVATE_FIXTURE', response.text)
+
+
+@unittest.skipUnless(os.open in os.supports_dir_fd and hasattr(os, "O_NOFOLLOW"),
+                     "Extracted archive serving requires secure POSIX openat")
 class PrivateDirectoryTests(PrivateArchiveTests):
     """Run the same real-session boundary suite against an extracted fixture."""
     def setUp(self):
@@ -206,7 +236,6 @@ class PrivateDirectoryTests(PrivateArchiveTests):
         self.assertEqual(self.request('/api/private-archive/assets/app.js','owner-token').text,'window.extracted = true;')
 
     def test_links_special_files_and_disallowed_members_are_never_served(self):
-        import os
         target = self.site/'assets/app.js'
         target.unlink()
         outside = self.root/'outside.js';outside.write_text('PRIVATE_OUTSIDE')
