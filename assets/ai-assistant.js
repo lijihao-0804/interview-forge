@@ -19,7 +19,7 @@
   var state = {
     sessions: [], current: null, controller: null, assistantNode: null,
     account: "", drafts: Object.create(null), phase: "loading", pending: null, pendingBySession: Object.create(null),
-    recoveryTimer: null, pageContext: null,
+    recoveryTimer: null, pageContext: null, historyRevision: 0,
     pageContextWaiters: Object.create(null), contextRequestSerial: 0, sessionLoadSerial: 0,
     studyMode: "auto", autoFollow: true, scrollFrame: null,
     streamDiagnostics: { delta_count: 0, render_count: 0, max_render_ms: 0 }
@@ -163,6 +163,7 @@
   }
 
   function clearTranscript() {
+    dropPageWaiters();
     voice?.close();
     clearSearch();
     if (profile) profile.reset();
@@ -170,6 +171,7 @@
     if (teaching) teaching.leave(true);
     state.sessionLoadSerial++;
     window.clearTimeout(state.recoveryTimer);
+    if (state.assistantNode) cancelStreamRender(state.assistantNode.querySelector(".bubble"));
     if (state.controller) state.controller.abort();
     state.controller = null;
     state.current = null;
@@ -268,7 +270,8 @@
     if (fresh && checkingAccount) await checkingAccount;
     if (!checkingAccount) {
       var owner = state.account;
-      checkingAccount = fetch("/api/me", { credentials: "same-origin", cache: "no-store" })
+      checkingAccount = fetch("/api/me", { credentials: "same-origin", cache: "no-store",
+        signal:window.AbortSignal?.timeout?.(10000) })
         .then(async function (res) {
           if (!res.ok && res.status !== 401) throw new Error("暂时无法确认登录状态");
           var user = res.ok ? await res.json() : null;
@@ -313,8 +316,14 @@
   }
 
   function setError(value) { error.textContent = value || ""; }
+  var deliveryNotice = document.getElementById("deliveryNotice");
   function setPhase(phase) {
+    var previous = state.phase;
     state.phase = phase;
+    if (deliveryNotice) {
+      // Never announce the entire transcript again after a history refresh.
+      deliveryNotice.textContent = phase === "ready" && previous === "stream" ? "回答已完成，可在对话记录中阅读。" : "";
+    }
     if (study) study.refresh();
     var ready = phase === "ready" && !!state.current;
     voice?.sync(state.account, ready);
@@ -322,15 +331,18 @@
     attachment.disabled = !ready;
     send.disabled = !ready;
     retryConnection.hidden = phase !== "connectionFailed" && phase !== "loadFailed";
-    send.hidden = phase === "retry" || phase === "check" || !retryConnection.hidden;
-    stop.hidden = phase !== "preparing" && phase !== "stream";
+    var working = phase === "preparing" || phase === "waiting" || phase === "stream";
+    send.hidden = working || phase === "retry" || phase === "check" || !retryConnection.hidden;
+    stop.hidden = !working;
+    stop.title = phase === "preparing" ? "取消发送" : "停止生成";
+    stop.setAttribute("aria-label", stop.title);
     stop.disabled = !!(state.pending && state.pending.cancelRequested);
     retryTurn.hidden = phase !== "retry" && phase !== "check";
     var resumeOnly = state.pending && state.pending.resumeOnly;
     retryTurn.textContent = phase === "retry" ? (resumeOnly ? "恢复原请求" : "重试原消息") : "检查状态";
     editTurn.hidden = phase !== "retry" || !!resumeOnly;
     var labels = { loading: "读取会话中…", connectionFailed: "暂时无法连接", loadFailed: "读取会话失败", ready: "已连接", preparing: "正在发送…",
-      stream: "生成中…", checking: "正在核对原请求…", active: "原请求仍在处理…",
+      waiting: "等待回答…", stream: "正在回答…", checking: "正在核对原请求…", active: "原请求仍在处理…",
       retry: "等待重试", check: "等待核对" };
     status.textContent = labels[phase];
     if (hasChatControls) {
@@ -352,9 +364,13 @@
 
   function scheduleScrollBottom() {
     if (!state.autoFollow || state.scrollFrame != null) return;
+    var serial = state.sessionLoadSerial;
     var run = function () {
       state.scrollFrame = null;
-      if (state.autoFollow && !messages.querySelector?.(".teach:focus-within")) messages.scrollTop = messages.scrollHeight;
+      if (serial !== state.sessionLoadSerial) return scheduleScrollBottom();
+      var selection = window.getSelection?.();
+      if (selection && !selection.isCollapsed && messages.contains(selection.anchorNode)) return;
+      if (state.autoFollow && !messages.querySelector?.(":focus-within")) messages.scrollTop = messages.scrollHeight;
     };
     state.scrollFrame = window.requestAnimationFrame
       ? window.requestAnimationFrame(run)
@@ -370,7 +386,14 @@
   function renderStreamPreview(bubble) {
     if (!bubble) return;
     var started = performance.now();
-    bubble.textContent = bubble._rawText || "";
+    // The live preview is append-only plain text. Parse Markdown once at the end.
+    var text = bubble._rawText || "";
+    if (bubble._previewText) bubble._previewText.appendData(text.slice(bubble._previewLength));
+    else {
+      bubble.textContent = text;
+      bubble._previewText = bubble.firstChild;
+    }
+    bubble._previewLength = text.length;
     bubble._lastStreamRenderAt = Date.now();
     state.streamDiagnostics.render_count += 1;
     state.streamDiagnostics.max_render_ms = Math.max(
@@ -381,6 +404,7 @@
 
   function scheduleStreamRender(bubble) {
     if (!bubble || bubble._streamRenderTimer != null) return;
+    if (!bubble._lastStreamRenderAt) return renderStreamPreview(bubble);
     var elapsed = Date.now() - (bubble._lastStreamRenderAt || 0);
     var delay = Math.max(0, STREAM_RENDER_INTERVAL - elapsed);
     bubble._streamRenderTimer = window.setTimeout(function () {
@@ -392,6 +416,7 @@
   function finalizeAssistant(bubble) {
     if (!bubble) return;
     cancelStreamRender(bubble);
+    bubble._previewText = null;
     bubble.innerHTML = markdown(bubble._rawText || "");
     sizeReplyTables(bubble);
     bubble.classList.remove("streaming");
@@ -964,6 +989,38 @@
     return node;
   }
 
+  // Only the user's own draft is visible here. Never put preview rows into
+  // receipts, history, storage, or the assistant's context.
+  function previewMessage(text) {
+    input.value = "";
+    if (intentLabel) intentLabel.textContent = "";
+    var node = renderMessage({role: "user", content: text});
+    var label = node.querySelector(".message-time");
+    label.hidden = false;
+    label.textContent = "发送中";
+    node.dataset.delivery = "sending";
+    // An explicit send returns to the conversation tail. Subsequent replies
+    // respect scrolling and keyboard focus inside an interactive example.
+    state.autoFollow = true;
+    messages.scrollTop = messages.scrollHeight;
+    return node;
+  }
+
+  function delivery(node, phase, text) {
+    if (!node) return;
+    node.dataset.delivery = phase;
+    var label = node.querySelector(".message-time");
+    label.hidden = false;
+    label.textContent = text;
+  }
+
+  function restoreUnsent(node, text) {
+    if (node) node.remove();
+    input.value = text;
+    setPhase("ready");
+    if (intentLabel) intentLabel.textContent = intentNames[state.studyMode] || "";
+  }
+
   function ensureAssistantNode() {
     if (!state.assistantNode) state.assistantNode = renderAssistantTurn();
     return state.assistantNode;
@@ -1046,11 +1103,18 @@
   async function reloadCurrentSession() {
     var id = state.current, serial = state.sessionLoadSerial;
     if (!id || state.controller) return;
+    var revision = ++state.historyRevision;
+    function current() { return isSelected(id, serial) && !state.controller && revision === state.historyRevision; }
     var path = sessionPath(id);
     var query = "&receipts=1";
     var results = await Promise.all([api(path + "/messages"), api(path + "/actions?status=pending" + query)]);
-    if (!isSelected(id, serial) || state.controller) return;
+    if (!current()) return;
     var payload = results[0];
+    if (payload.session?.id !== id || !Array.isArray(payload.items) ||
+        payload.items.some(row => row.session_id && row.session_id !== id)) throw new Error("会话已变更，请重新连接。");
+    // Cookie changes need not produce a storage or focus notification.
+    await checkCurrentAccount(true);
+    if (!current()) return;
     title.textContent = payload.session.title;
     var selected = state.sessions.find(function (item) { return item.id === id; });
     if (selected) { selected.title = payload.session.title; renderSessions(); }
@@ -1112,7 +1176,10 @@
     renderSessions();
     try { sessionStorage.setItem(storageKey(), id); } catch (_) { }
     try { localStorage.setItem(storageKey(), id); } catch (_) { }
-    if (state.pending) {
+    if (state.pending?.accessDenied) {
+      setPhase("check");
+      setError("原请求暂不可访问，请检查权限后再核对。");
+    } else if (state.pending) {
       await recoverTurn(state.pending, serial);
     } else {
       try {
@@ -1271,8 +1338,12 @@
     } catch (_) { return null; }
   }
 
+  function dropPageWaiters() {
+    Object.values(state.pageContextWaiters).forEach(function (resolve) { resolve(null); });
+  }
   function requestFreshPageContext() {
     if (!embedded || !window.parent || window.parent === window) return Promise.resolve(currentPageContext());
+    dropPageWaiters();
     var requestId = "page-context-" + Date.now() + "-" + (++state.contextRequestSerial);
     return new Promise(function (resolve) {
       var settled = false;
@@ -1280,7 +1351,8 @@
         if (settled) return;
         settled = true;
         delete state.pageContextWaiters[requestId];
-        resolve(state.pageContext || null);
+        // A cached selection may belong to the previous chapter or tab.
+        resolve(null);
       }, 250);
       state.pageContextWaiters[requestId] = function (context) {
         if (settled) return;
@@ -1493,10 +1565,21 @@
     }
   }
 
+  function deniedTurn(turn) {
+    // A temporarily stale list may still contain a revoked session. Only
+    // retain the receipt, and don't auto-select/recover in a request loop.
+    turn.accessDenied = true;
+    delete turn.body;
+    delete turn.reenter;
+    rememberTurn(turn);
+    return invalidateAccess();
+  }
+
   async function recoverTurn(turn, serial, attempt, reason) {
     function current() { return state.pending === turn && isSelected(turn.sessionId, serial); }
     if (!current()) return;
     if (teaching) teaching.clearPrivate();
+    if (state.assistantNode) cancelStreamRender(state.assistantNode.querySelector(".bubble"));
     window.clearTimeout(state.recoveryTimer);
     setPhase("checking");
     try {
@@ -1512,6 +1595,7 @@
         result = { status: "retryable" };
       }
       if (!current()) return;
+      delete turn.accessDenied;
       if (result.error_category === "coach_needs_attention") {
         turn.cancelRequested = false;
         turn.resumeOnly = true;
@@ -1565,7 +1649,7 @@
         var draft = JSON.parse(turn.body);
         input.value = draft.message;
         restoreTurnOptions(draft);
-        setError((reason ? reason.replace(/[。.!]+$/, "") + "。" : "") + "可重试原消息，或编辑后作为新消息发送。");
+        setError("发送失败。" + (reason ? reason.replace(/[。.!]+$/, "") + "。" : "") + "可重试原消息，或编辑后作为新消息发送。");
         setPhase("retry");
         return;
       }
@@ -1586,6 +1670,7 @@
       else setError("");
     } catch (err) {
       if (!current() || err.code === "AUTH_REQUIRED") return;
+      if (err.status === 404 || err.status === 403) return deniedTurn(turn);
       setPhase("check");
       setError("暂时无法核对原请求，恢复连接后可检查状态。");
     }
@@ -1606,9 +1691,20 @@
     var id = state.current, serial = state.sessionLoadSerial;
     var controller = new AbortController();
     state.controller = controller;
+    state.historyRevision++;
+    var keyboardSend = document.activeElement === input;
     setPhase("preparing");
     setError("");
     resetStreamDiagnostics();
+    var preview = route.local || state.pending?.reenter ? null : previewMessage(text);
+    function cancelPreparation() {
+      dropPageWaiters();
+      if (state.controller !== controller || !isSelected(id, serial)) return;
+      state.controller = null;
+      restoreUnsent(preview, text);
+      setError("已取消，消息未发送。");
+    }
+    controller.signal.addEventListener("abort", cancelPreparation, {once:true});
     try {
       var decodingProfile = state.studyMode === "auto" && profile && profile.isQuestion(text);
       var pageContext = decodingProfile || question ? null : await requestFreshPageContext();
@@ -1659,11 +1755,18 @@
       if (turn.editor || turn.practice || turn.selection || turn.question) {
         turn.mode = requestBody.study_mode || "auto";
       } else turn.body = JSON.stringify(requestBody);
-      rememberTurn(turn);
-      await streamTurn(turn, turn.body ? null : requestBody);
+      await streamTurn(turn, turn.body ? null : requestBody, preview);
+      if (keyboardSend && isSelected(id, serial) && state.phase === "ready" && state.autoFollow &&
+          document.activeElement === document.body && !document.hidden && !window.getSelection?.()?.toString()) {
+        input.focus({preventScroll:true});
+      }
     } catch (err) {
-      if (isSelected(id, serial)) setError(err.message || "发送失败");
+      if (isSelected(id, serial) && state.controller === controller) {
+        restoreUnsent(preview, text);
+        setError(err.message || "消息未发送，请检查后重试。");
+      }
     } finally {
+      controller.signal.removeEventListener("abort", cancelPreparation);
       if (state.controller === controller) {
         state.controller = null;
         setPhase("ready");
@@ -1671,19 +1774,21 @@
     }
   }
 
-  async function streamTurn(turn, upload) {
+  async function streamTurn(turn, upload, preview) {
     if (!turn.body && !upload) return recoverTurn(turn, state.sessionLoadSerial);
     var serial = state.sessionLoadSerial, controller = new AbortController();
+    state.historyRevision++;
     state.controller = controller;
-    state.autoFollow = messages.scrollHeight - messages.scrollTop - messages.clientHeight <= AUTO_FOLLOW_THRESHOLD;
-    input.value = "";
     var body = turn.resumeOnly ? null : upload || JSON.parse(turn.body);
-    var userNode = null;
+    var userNode = preview || (body ? previewMessage(body.message) : null);
+    input.value = "";
+    if (body?.teaching_step) study?.showLevel(userNode, body.teaching_step);
+    var dispatched = false, started = false;
     var completed = false, streamError = "";
-    setPhase("stream");
+    setPhase("preparing");
     setError("");
     function stopBeforeDispatch() {
-      if (state.controller !== controller || !turn.cancelRequested || !isSelected(turn.sessionId, serial)) return;
+      if (state.controller !== controller || !isSelected(turn.sessionId, serial)) return;
       state.controller = null;
       if (turn.resumeOnly) {
         turn.cancelRequested = false;
@@ -1692,38 +1797,41 @@
         setError("已停止恢复，原请求仍可检查状态。");
       } else {
         forgetTurn(turn);
-        input.value = body.message;
-        setPhase("ready");
+        restoreUnsent(userNode, body.message);
         setError("已停止，消息未发送。");
       }
     }
     try {
       controller.signal.addEventListener("abort", stopBeforeDispatch, {once:true});
-      try { await checkCurrentAccount(); }
+      try { await checkCurrentAccount(true); }
       finally { controller.signal.removeEventListener("abort", stopBeforeDispatch); }
       if (state.controller !== controller || !isSelected(turn.sessionId, serial) || controller.signal.aborted) return;
       if (turn.question) {
         if (!upload || questions?.peek() !== upload.view_event) {
-          state.controller = null;
-          if (!turn.resumeOnly) forgetTurn(turn);
-          input.value = upload?.message || "";
-          setPhase("ready");
-          setError("所选步骤已清除，消息未发送。请重新选择。");
-          return;
+          throw new Error("所选步骤已清除，请重新选择。");
         }
         questions.clear();
       }
       if (turn.editor && !study.canSend(turn.key)) throw new Error("原附件已移除。");
-      if (body) userNode = renderMessage({ role: "user", content: body.message,
-        session_id: turn.sessionId, metadata: {teaching_step: body.teaching_step} });
-      scheduleScrollBottom();
+      var wire = upload ? JSON.stringify(upload) : turn.body;
+      // Record the replay key just before the first possible dispatch. A stop
+      // during local preparation or login must never cancel a previous request.
+      rememberTurn(turn);
+      setPhase("waiting");
+      delivery(userNode, "waiting", "等待回答");
+      dispatched = true;
       var response = await fetch(sessionPath(turn.sessionId) + "/stream", {
         method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-        body: upload ? JSON.stringify(upload) : turn.body, signal: controller.signal
+        body: wire, signal: controller.signal
       });
       if (state.controller !== controller) return;
+      if (controller.signal.aborted) throw controller.signal.reason || new DOMException("已停止", "AbortError");
       if (response.status === 401) { authPromise = Promise.resolve(false); showAuthGate(); throw authError(); }
       if (!response.ok) {
+        if (response.status === 404 || response.status === 403) {
+          await deniedTurn(turn);
+          return;
+        }
         var failed = await response.json().catch(function () { return {}; });
         var failure = new Error(failed.error || "发送失败");
         failure.category = failed.error_category;
@@ -1734,23 +1842,40 @@
       }
       function onEvent(name, payload) {
         if (state.controller !== controller || controller.signal.aborted || completed || streamError) return;
+        if (payload?.session_id && payload.session_id !== turn.sessionId) throw new Error("会话已变更，请核对原请求。");
         if (name === "message.start") {
-          if (userNode) setMessageTime(userNode, payload && payload.created_at);
-          state.assistantNode = renderAssistantTurn();
+          if (started) {
+            if (payload?.message_id !== state.assistantNode._startId) throw new Error("回复编号已变更，请核对原请求。");
+            return;
+          }
+          started = true;
+          if (userNode) {
+            delete userNode.dataset.delivery;
+            stamp(userNode.querySelector(".message-time"), payload?.created_at);
+          }
+          ensureAssistantNode();
           if (payload && (!payload.session_id || payload.session_id === turn.sessionId))
             state.assistantNode._startId = payload.message_id;
           var startedBubble = state.assistantNode.querySelector(".bubble");
           startedBubble._rawText = "";
           startedBubble.classList.add("streaming");
           startedBubble.textContent = "";
+          scheduleScrollBottom();
         }
-        else if (name === "message.delta" && state.assistantNode) {
+        else if (name === "message.delta") {
+          if (!started || !state.assistantNode) throw new Error("缺少回复开始记录。");
+          if (!payload?.delta) return;
+          if (state.phase !== "stream") setPhase("stream");
           var bubble = state.assistantNode.querySelector(".bubble");
           bubble._rawText = (bubble._rawText || "") + String(payload.delta || "");
           state.streamDiagnostics.delta_count += 1;
           scheduleStreamRender(bubble);
         }
-        else if (name === "tool.start" || name === "tool.done" || name === "tool.error") { updateToolStatus(name, payload || {}); scheduleScrollBottom(); }
+        else if (name === "tool.start" || name === "tool.done" || name === "tool.error") {
+          ensureAssistantNode();
+          updateToolStatus(name, payload || {});
+          scheduleScrollBottom();
+        }
         else if (name === "tool.receipt") {
           if (payload && payload.status && payload.status !== "pending") {
             renderActionCard(payload, actionHost(ensureAssistantNode()));
@@ -1765,6 +1890,9 @@
           scheduleScrollBottom();
         }
         else if (name === "message.done") {
+          if (!started) throw new Error("缺少回复开始记录。");
+          if (state.assistantNode?._startId && payload?.message_id && payload.message_id !== state.assistantNode._startId)
+            throw new Error("回复编号不一致，请核对原请求。");
           completed = true;
           if (state.assistantNode) {
             state.assistantNode._teachingAnchor = payload && payload.message_id;
@@ -1781,7 +1909,16 @@
                 ["agenthub","site_animation"].includes(payload.usage?.backend) &&
                 state.assistantNode.querySelector(".bubble").textContent.trim()) {
               state.assistantNode._sitePlayer = payload.usage.backend === "site_animation";
-              if (teaching) teaching.reply(state.assistantNode, replyView(payload));
+              if (teaching) teaching.reply(state.assistantNode, replyView(payload), true, function (host, testFollow) {
+                if (!state.autoFollow || !isSelected(turn.sessionId, serial) ||
+                    !messages.lastElementChild?.contains(host) || messages.querySelector(".teach-reply:focus-within")) return;
+                if (testFollow) return true;
+                // Async catalog resolution may finish after the final scroll.
+                // Keep the first controls in view even when a mixed reply is taller than the viewport.
+                var offset = host.getBoundingClientRect().top - messages.getBoundingClientRect().top;
+                if (offset > messages.clientHeight - 120) messages.scrollTop += offset - 12;
+                updateJump();
+              });
               if (study && !state.assistantNode._sitePlayer) study.annotation(state.assistantNode, turn, payload.code_annotation);
             }
             if (payload?.usage?.hint_backend && isSelected(turn.sessionId, serial)) {
@@ -1790,12 +1927,23 @@
             scheduleScrollBottom();
           }
         }
-        else if (name === "error") { streamError = payload.message || "AI 暂时不可用"; }
+        else if (name === "error") {
+          if (payload.code === "session_not_found") { deniedTurn(turn); return; }
+          streamError = payload.message || "AI 暂时不可用";
+        }
       }
       await readEvents(response.body, controller.signal, onEvent);
     } catch (err) {
       if (state.controller !== controller) return;
       if (err.code === "AUTH_REQUIRED") { state.controller = null; return; }
+      if (!dispatched) {
+        state.controller = null;
+        if (!turn.resumeOnly) forgetTurn(turn);
+        restoreUnsent(userNode, body?.message || upload?.message || "");
+        if (turn.resumeOnly && !upload) setPhase("check");
+        setError("消息未发送。" + (err.message || "请检查网络后重试。"));
+        return;
+      }
       if (err.category === "idempotency_conflict") {
         state.controller = null;
         if (turn.resumeOnly) {
@@ -1827,6 +1975,7 @@
       setPhase("ready");
       try { await refreshSessionList(); } catch (_) { /* The committed reply is already displayed. */ }
     } else {
+      if (!started) delivery(userNode, "checking", "正在核对");
       await recoverTurn(turn, serial, 0, streamError);
     }
   }
@@ -1858,7 +2007,23 @@
       updateJump();
     });
     messages.addEventListener("scroll", updateJump, { passive: true });
-    if (window.ResizeObserver) new ResizeObserver(updateJump).observe(messages);
+    if (window.ResizeObserver) new ResizeObserver(function () {
+      updateJump();
+      if (state.autoFollow) scheduleScrollBottom();
+    }).observe(messages);
+    // Some mobile browsers resize only the visual viewport for the keyboard.
+    // Leave pinch zoom and parent-managed drawer bounds alone.
+    var viewport = window.visualViewport;
+    if (viewport && !embedded) {
+      function fitKeyboard() {
+        var covered = viewport.scale === 1 && window.innerHeight - viewport.height > 90;
+        if (covered) document.body.style.setProperty("--chat-visible-height", Math.floor(viewport.height) + "px");
+        else document.body.style.removeProperty("--chat-visible-height");
+      }
+      viewport.addEventListener("resize", fitKeyboard, {passive:true});
+      window.addEventListener("pageshow", fitKeyboard);
+      fitKeyboard();
+    }
 
     function fitCommandMenu() {
       if (!commands.open) return;
@@ -1913,17 +2078,19 @@
     if (event.isComposing || event.keyCode === 229) return;
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
+      if (event.repeat) return;
       document.getElementById("composer").requestSubmit();
     }
   });
   stop.addEventListener("click", function () {
     if (!state.controller) return;
     questions?.clear();
-    if (state.pending) {
+    if (state.pending && state.phase !== "preparing") {
       state.pending.cancelRequested = true;
       rememberTurn(state.pending);
     }
     stop.disabled = true;
+    status.textContent = state.phase === "preparing" ? "正在取消…" : "正在停止…";
     state.controller.abort();
   });
   retryTurn.addEventListener("click", function () {
@@ -1941,7 +2108,7 @@
   });
   window.addEventListener("online", function () {
     if (!retryConnection.hidden) reconnect();
-    else if (state.pending && state.phase === "check") recoverTurn(state.pending, state.sessionLoadSerial);
+    else if (state.pending && !state.pending.accessDenied && state.phase === "check") recoverTurn(state.pending, state.sessionLoadSerial);
   });
   messages.addEventListener("click", async function (event) {
     var button = event.target.closest(".copy-code");
@@ -1960,6 +2127,8 @@
   window.addEventListener("message", function (event) {
     if (event.source !== window.parent || event.origin !== window.location.origin || !event.data) return;
     if (event.data.type === "interviewforge:page-context") {
+      if (event.data.request_id && !state.pageContextWaiters[event.data.request_id]) return;
+      if (!event.data.request_id) dropPageWaiters();
       var topic = function (context) { return context && (context.problem_id || context.content_id || context.path); };
       if (teaching && topic(state.pageContext) !== topic(event.data.context)) teaching.clearPrivate();
       state.pageContext = event.data.context || null;

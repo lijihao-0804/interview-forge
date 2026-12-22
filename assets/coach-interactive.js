@@ -102,15 +102,26 @@
     launch.setAttribute("aria-expanded", "false");
     host.append(launch);
     let frame = null, channel = "", loads = 0, cancel, wait;
-    let revealTimer, layoutFrame;
+    let revealTimer, viewport, align;
+    function releaseAlignment() {
+      align = false;
+      for (const key of ["wheel","pointerdown","touchstart","keydown"])
+        viewport?.removeEventListener(key, releaseAlignment, true);
+    }
     function reveal(source) {
-      if (source !== frame || !active() || !source.inert) return;
+      if (source !== frame || !active() || !source.style.visibility) return;
       clearTimeout(revealTimer);
-      cancelAnimationFrame(layoutFrame);
-      layoutFrame = requestAnimationFrame(() => {
+      // Measure first, align once, and let the sandbox's hit-test region
+      // settle before revealing its controls. Never chase a scrolling reader.
+      if (align && window.getSelection?.()?.isCollapsed !== false) {
+        const gap = source.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom;
+        if (gap > 0) viewport.scrollTop += gap + 6;
+      }
+      releaseAlignment();
+      window.requestAnimationFrame(() => {
         if (source !== frame || !active()) return;
-        source.inert = false;
         source.style.visibility = "";
+        host.setAttribute("aria-busy", "false");
         ready(false);
       });
     }
@@ -152,15 +163,18 @@
     function resize(event) {
       if (!frame || !active() || event.source !== frame.contentWindow || event.origin !== "null") return;
       if (event.data?.type !== "hot100:visual-height" || !Number.isFinite(event.data.height)) return;
-      frame.style.height = Math.max(320, Math.min(1360, Math.ceil(event.data.height))) + "px";
+      const height = Math.max(320, Math.min(1360, Math.ceil(event.data.height))) + "px";
+      if (frame.style.height === height) return;
+      frame.style.height = height;
       if (loads) reveal(frame);
     }
     function collapse() {
+      releaseAlignment();
       window.removeEventListener("message", resize);
       clearTimeout(revealTimer);
-      cancelAnimationFrame(layoutFrame);
       frame?.remove();
       frame = null;
+      host.setAttribute("aria-busy", "false");
       channel = "";
       cancel?.();
       entry.clearQuestion?.();
@@ -169,7 +183,7 @@
       launch.textContent = "播放动画 · " + player.label;
     }
     entry.discard = collapse;
-    launch.onclick = () => {
+    launch.onclick = event => {
       if (!active()) return;
       if (frame) return collapse();
       frame = document.createElement("iframe");
@@ -180,8 +194,8 @@
       frame.loading = "lazy";
       // Avoid scrolling a provisional 520px viewport just as the first
       // controls receive a click. Older players may omit a height report.
-      frame.inert = true;
       frame.style.visibility = "hidden";
+      host.setAttribute("aria-busy", "true");
       loads = 0;
       ready(true);
       const source = frame;
@@ -202,6 +216,10 @@
       host.append(frame);
       launch.textContent = "收起动画 · " + player.label;
       launch.setAttribute("aria-expanded", "true");
+      viewport = host.closest(".messages");
+      align = viewport && (event?.isTrusted || entry.follow?.());
+      if (align) for (const key of ["wheel","pointerdown","touchstart","keydown"])
+        viewport.addEventListener(key, releaseAlignment, {capture:true, passive:true});
     };
   }
   window.ForgeInteractive = Object.freeze({blocks, resolve, animation, parseReceipt});

@@ -7,6 +7,7 @@ const {chromium} = require(process.argv[2] || "playwright");
 const root = path.resolve(__dirname, "..");
 const origin = "https://if-coach.invalid";
 const assets = new Set(["pages/ai-assistant.html", "assets/time-utils.js", "assets/ai-page-context.js",
+  "assets/coach-voice.css", "assets/coach-voice.js", "assets/coach-voice-vad.js", "assets/coach-voice-practice.js",
   "assets/vendor/preact-signals-core-1.15.0.min.js", "assets/coach-components.js", "assets/coach-components.css", "assets/coach-motion.js",
   "assets/ai-assistant.js", "assets/ai-assistant.css", "assets/icons/icon-192.png", "assets/coach-question.js",
   "assets/coach-interactive.js", "assets/coach-teaching.css", "assets/coach-teaching.js", "assets/coach-cache.js", "assets/coach-arrays.js",
@@ -185,7 +186,8 @@ async function syntheticTurn(page, writes) {
   await page.evaluate(() => {
     const selection = window.getSelection();
     selection.selectAllChildren(document.querySelector("#teachingBoard .teach-question"));
-    if (!window.InterviewForgeAI.getPageContext().selected_text) throw new Error("no teaching selection");
+    if (!selection.toString()) throw new Error("no teaching selection");
+    if (window.InterviewForgeAI.getPageContext()) throw new Error("chat must not become its own page context");
     document.getElementById("composer").requestSubmit();
   });
   await page.getByText("合成流式终稿", {exact:true}).waitFor();
@@ -211,7 +213,7 @@ function asset(name) {
 async function verify(browser, width) {
   const ctx = await browser.newContext({viewport: {width, height: 780}, serviceWorkers: "block"});
   const errors = [], writes = [];
-  let user = "sample_one", enabled = true, originalPage;
+  let user = "sample_one", enabled = true;
   const privateChat = {id: "coach_private", title: "缓存淘汰策略"};
   const response = process.argv.includes("--table") ?
     "|步骤|操作|左边界|右边界|当前窗口|执行前的缓存顺序|执行后的缓存顺序|\n"+
@@ -231,18 +233,21 @@ async function verify(browser, width) {
     if (name === "favicon.ico") return route.fulfill({status: 204});
     if (req.method() !== "GET") writes.push([req.method(), name]);
     if (name === "api/me") return json({username: user});
+    if (name === "api/chat/voice" && req.method() === "GET") return json({available:false,active:false});
     if (name === "api/chat/memories") return json({items: []});
     if (name === "api/chat/learning-access") {
       if (req.method() === "DELETE") enabled = false;
       return json({available: true, enabled, pending: 0});
     }
-    if (name === "api/chat/sessions") return json({items: enabled ? [privateChat, regular] : [regular]});
+    const other = {id: "coach_second", title: "另一账号"};
+    if (name === "api/chat/sessions") return json({items: user === "sample_two" ? [other] : enabled ? [privateChat, regular] : [regular]});
+    if (user === "sample_two" && name === "api/chat/sessions/coach_second/messages") return json({session: other, items: []});
+    if (user === "sample_two" && name === "api/chat/sessions/coach_second/actions") return json({items: [], receipts: []});
     for (const session of [privateChat, regular]) {
       const base = "api/chat/sessions/" + session.id;
       if (name === base + "/stream") {
         const body = req.postDataJSON();
-        if (Object.keys(body).sort().join() !== "client_request_id,message,page_context" ||
-            JSON.stringify(body.page_context) !== JSON.stringify(originalPage)) errors.push("teaching changed the chat request");
+        if (Object.keys(body).sort().join() !== "client_request_id,message") errors.push("teaching changed the chat request");
         const view = {v:1, kind:"tree", example_id:"tree-v1", problem_id:94};
         const event = (type, data) => "event: " + type + "\ndata: " + JSON.stringify(data) + "\n\n";
         return route.fulfill({contentType:"text/event-stream", body:
@@ -301,7 +306,7 @@ async function verify(browser, width) {
       return await require("./coach_reply_fixture.cjs")(ctx, origin, width, shots, errors, writes, privateChat, regular);
     }
     const first = await open(), second = await open();
-    originalPage = await first.evaluate(() => window.InterviewForgeAI.getPageContext());
+    assert.equal(await first.evaluate(() => window.InterviewForgeAI.getPageContext()), null);
     await teaching(first, width);
     await syntheticTurn(first, writes);
     await first.locator("#messageInput").fill("旧草稿");
@@ -317,13 +322,18 @@ async function verify(browser, width) {
     await first.getByRole("button", {name: "核对结果"}).click();
     await first.getByText("回执已核实", {exact: false}).waitFor();
     await first.locator("#messageInput").fill("打开算法演示");
-  await first.locator("#messageInput").press("Enter");
-  await first.locator("#teachingBoard").waitFor();
+    await first.locator("#messageInput").press("Enter");
     await first.locator("#teachingBoard").waitFor();
     await first.locator("#messageInput").fill("上个账号的草稿");
     user = "sample_two";
-    await first.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true})));
-    await first.getByText("合成普通回复", {exact: true}).waitFor({state: "detached"});
+    // A fresh identity mismatch clears the transcript and reloads with
+    // the second user's own history. Check after the new document is ready.
+    await Promise.all([
+      first.waitForEvent("domcontentloaded"),
+      first.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true})))
+    ]);
+    await first.locator("#send:enabled").waitFor();
+    assert.equal(await first.getByText("合成普通回复", {exact: true}).count(), 0);
     assert.equal(await first.locator("#teachingBoard").count(), 0);
     assert.ok(await first.evaluate(() => !Object.keys(sessionStorage).some(k => k.includes(":teaching:"))));
     assert.equal(await first.locator("#messageInput").inputValue(), "");

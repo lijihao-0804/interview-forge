@@ -522,9 +522,13 @@
       t.timeout = setTimeout(() => failed(t,"语音连接超时，请重新打开。"), 150000);
       try {
         t.ctx = new AudioContext({sampleRate:48000});
-        await t.ctx.resume();
-        if (turn !== t) return;
-        await checkAccount();
+        // After consent, overlap only local audio setup with the identity
+        // check. No panel, mic, ticket or voice socket until all three pass.
+        await Promise.all([
+          t.ctx.resume(),
+          t.ctx.audioWorklet.addModule("/assets/coach-voice-worklet.js?v=2"),
+          checkAccount()
+        ]);
         if (turn !== t) return;
         if (p.id) {
           if (!await stillActive(p) || turn !== t) return;
@@ -537,8 +541,6 @@
           watchPanel(p);
           revoke.hidden = false;
         }
-        await t.ctx.audioWorklet.addModule("/assets/coach-voice-worklet.js?v=2");
-        if (turn !== t) return;
         if (p.auto) {
           let vad;
           try {

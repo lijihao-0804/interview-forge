@@ -14,8 +14,11 @@ QUESTIONS = "--questions" in sys.argv
 AUDIT = "--audit" in sys.argv
 TAKEOVER = "--takeover" in sys.argv
 LAYOUT = "--layout" in sys.argv
+DELIVERY = "--delivery" in sys.argv
 SHOTS = Path("output/playwright") / ("coach-dynamic-p4" if QUESTIONS else "coach-dynamic-p3" if MOTION else "coach-dynamic-p2" if COMBINED else "coach-dynamic-p1")
-if LAYOUT:
+if DELIVERY:
+    SHOTS = Path("output/playwright/coach-voice/v3")
+elif LAYOUT:
     SHOTS = Path("output/playwright/chat-layout")
 elif AUDIT or TAKEOVER:
     SHOTS = Path("output/playwright/coach-dynamic-audit")
@@ -76,6 +79,11 @@ def verify(browser, width):
         page.goto(ORIGIN+"/pages/ai-assistant.html")
         ready.wait_for()
         assert not page.locator("#studyAuto,#studyHint,#studyReview,#studyCode,#teachingOpen").count()
+        if DELIVERY:
+            from tests.coach_delivery_fixture import check
+            check(page, site, shot, width, posts)
+            assert not errors, errors
+            return
         if LAYOUT:
             from tests.coach_layout_fixture import check
             check(page, site, shot, width, posts)

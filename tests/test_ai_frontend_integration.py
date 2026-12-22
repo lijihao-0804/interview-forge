@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 import tempfile
@@ -125,7 +126,15 @@ class AiFrontendIntegrationTests(unittest.TestCase):
 
     def test_generated_library_page_does_not_receive_duplicate_launcher(self):
         page = ROOT / "library" / "agent-cli" / "chapter-01.html"
-        body = page.read_bytes()
+        # Generated chapters may be excluded in the UI-only sparse checkout.
+        if page.is_file():
+            body = page.read_bytes()
+        else:
+            relative = page.relative_to(ROOT).as_posix()
+            env = dict(os.environ)
+            flags = subprocess.check_output(["git", "ls-files", "-t", "--", relative], cwd=ROOT, env=env)
+            self.assertTrue(flags.startswith(b"S "))
+            body = subprocess.check_output(["git", "show", f"HEAD:{relative}"], cwd=ROOT, env=env)
         rendered = _inject_html("/library/agent-cli/chapter-01.html", body).decode()
         self.assertEqual(rendered.count("ai-launcher.js"), 1)
         self.assertEqual(rendered.count("ai-page-context.js"), 1)

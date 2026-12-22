@@ -172,6 +172,7 @@ function flush() {
   let finishAnimation;
   current.closeAnimation = { finished: new Promise((resolve) => { finishAnimation = resolve; }) };
   current.closeButton.dispatch("click");
+  assert.strictEqual(current.frame.message.type, "interviewforge:voice-close");
   current.closeButton.dispatch("click");
   assert(current.classList.contains("is-closing"));
   assert.strictEqual(authenticated.drawer(), current, "closing keeps the dialog mounted during the exit transition");

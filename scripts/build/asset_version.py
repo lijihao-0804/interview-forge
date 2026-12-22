@@ -22,11 +22,11 @@ DELIVERED_ASSET_VERSIONS = {
     "feedback-widget.js": "8",
     "theme-toggle.js": "4",
     "guest-auth.js": "3",
-    "ai-assistant.js": "34",
-    "ai-assistant.css": "15",
-    "ai-launcher.js": "8",
+    "ai-assistant.js": "35",
+    "ai-assistant.css": "16",
+    "ai-launcher.js": "9",
     "ai-launcher.css": "7",
-    "ai-page-context.js": "4",
+    "ai-page-context.js": "5",
     "shelf-filters.js": "3",
 }
 SERVICE_WORKER_VERSION = "hot100-v58-20261212-mobile-layout"

@@ -521,7 +521,7 @@
     function identity(view) {
       return accepts(view) || window.ForgeInteractive?.blocks(view, available) ? JSON.stringify(view) : null;
     }
-    function reply(node, payload, latest = true) {
+    function reply(node, payload, latest = true, mounted) {
       const owner = current, id = node._teachingAnchor;
       const blocks = window.ForgeInteractive?.blocks(payload, available);
       const local = node._sitePlayer === true;
@@ -587,7 +587,10 @@
                 }, "coach-ask");
                 ask.title = "只把公开题号和题名填入草稿，确认发送后才提问，不附播放位置";
                 player.host.append(ask);
-                if (latest) player.host.querySelector(".teach-launch").click();
+                if (latest) {
+                  player.follow = () => mounted?.(host, true);
+                  player.host.querySelector(".teach-launch").click();
+                }
               } else attach(player.host,player,route.label);
             } else if (block.type === "example") {
               const slot = el("div","coach-player");
@@ -609,7 +612,11 @@
       const animation = blocks?.find(b => b.type === "animation");
       // Resolve the entire composition before showing even its first component.
       if (animation) window.ForgeInteractive.resolve(animation.problem_id)
-        .then(route => route ? render(route) : reject()).catch(reject);
+        .then(route => {
+          if (!route) return reject();
+          render(route);
+          if (active()) mounted?.(host);
+        }).catch(reject);
       else render(null);
     }
     function renderExample(entry, host, key, id, active, latest, view, block) {

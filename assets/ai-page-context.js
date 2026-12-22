@@ -49,7 +49,18 @@
 
   function getPageContext() {
     var path = global.location.pathname || "/";
-    try { path = decodeURI(path); } catch (_) {}
+    try {
+      for (var i = 0; i < 4; i++) {
+        var decoded = decodeURIComponent(path);
+        if (path === decoded) break;
+        path = decoded;
+      }
+      if (i === 4 || /(?:^|\/)\.\.?(?:\/|$)|[?#:]|[. ](?:\/|$)/.test(path)) return null;
+      path = path.replace(/[\\/]+/g, "/");
+    } catch (_) { return null; }
+    // Never turn text selected in another answer, a saved conversation, or
+    // the personal reading room into a silent prompt attachment.
+    if (/^\/(?:api|library\/(?:development-history|interview-qa-study|agenthub(?:-study)?|voltedu-study)|pages\/(?:tools|(?:admin|tools|ai-assistant|history|leetcode-connect)\.html)|cockpit\.html)(?:\/|$)/i.test(path)) return null;
     var root = document.querySelector("[data-content-id]");
     var practice = path === "/books/ai-exam/acm-playground.html";
     var exercise = practice && document.getElementById("problem-context");

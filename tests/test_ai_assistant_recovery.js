@@ -35,7 +35,11 @@ class Element {
   set textContent(value) { this.text = String(value); this.children = []; }
   get textContent() { return this.text || ""; }
   get childElementCount() { return this.children.length; }
-  appendChild(child) { this.children.push(child); return child; }
+  appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
+  remove() {
+    if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(item => item !== this);
+    this.parentNode = null;
+  }
   append(...children) { this.children.push(...children); }
   insertBefore(child, sibling) { this.children.splice(this.children.indexOf(sibling), 0, child); }
   replaceChildren(...children) {
@@ -305,6 +309,63 @@ async function withdrawalRacesWithCompletion() {
   }
 }
 
+async function deliveryBoundaries() {
+  const server = backend(), normal = server.fetch.bind(server);
+  let offline = false;
+  server.fetch = (p, opt) => offline && p === "/api/me" ? json({},503) : normal(p,opt);
+  const ui = await boot(server, storage(), storage(), true);
+  let pendingContext;
+  const answer = ui.window.parent.postMessage;
+  ui.window.parent.postMessage = msg => { pendingContext = msg; };
+  const first = ui.submit("等待父页面");
+  assert.deepEqual(ui.bubbles(), ["等待父页面"]);
+  await ui.get("composer").dispatch("submit");
+  await ui.click("stop");
+  assert.equal(ui.get("messageInput").value, "等待父页面");
+  assert.deepEqual(ui.bubbles(), []);
+  ui.window.parent.postMessage = answer;
+  answer(pendingContext);
+  await first;
+  offline = true;
+  await ui.submit("登录网络中断");
+  assert.match(ui.get("error").textContent,/未发送/);
+  assert.equal(ui.get("messageInput").value,"登录网络中断");
+  assert.deepEqual([server.posts.length, server.lookups.length, ui.bubbles().length],[0,0,0]);
+  offline = false;
+  const start = event("message.start",{message_id:"m1"});
+  server.post = () => stream(event("tool.start",{call_id:"t",name:"get_problem"}) + start + event("message.delta",{delta:"先"}) + start +
+    event("message.delta",{delta:"看"}) + event("message.done",{message_id:"m1"}) + start);
+  await ui.submit("原文");
+  assert.deepEqual(ui.bubbles(),["原文","<p>先看</p>"]);
+  for (const malformed of [event("message.done",{}),start+event("message.start",{message_id:"other"}),
+      start+event("message.done",{message_id:"other"}), start+event("message.done",{session_id:"other"})]) {
+    server.post = () => stream(malformed);
+    server.lookup = () => {
+      server.rows = [{role:"user",content:"相同内容"},{role:"assistant",content:"以历史为准"}];
+      return json({status:"completed"});
+    };
+    await ui.submit("相同内容");
+    assert.deepEqual(ui.bubbles(),["相同内容","<p>以历史为准</p>"]);
+  }
+  assert.equal(server.lookups.length,4);
+  assert.equal(server.posts.length,5);
+  assert.equal(new Set(server.posts.map(x => JSON.parse(x.body).client_request_id)).size,5);
+  // An access denial is not chat_request_not_found. The server may still
+  // list the session. Wait for a manual check instead of looping or retrying.
+  server.post = () => { throw new Error("disconnected"); };
+  server.lookup = () => json({}, 403);
+  await ui.submit("失效的请求");
+  assert.deepEqual(ui.bubbles(), []);
+  assert.equal(ui.get("status").textContent, "等待核对");
+  await ui.window.dispatch("online");
+  assert.equal(server.lookups.length,5);
+  server.lookup = () => json({status:"completed"});
+  await ui.click("retryTurn");
+  await ui.ready();
+  assert.equal(server.lookups.length,6);
+  assert.equal(server.posts.length,6);
+}
+
 async function stopBeforeDispatchAndAttention() {
   const server = backend(), normal = server.fetch.bind(server);
   let hold=false, release;
@@ -314,6 +375,8 @@ async function stopBeforeDispatchAndAttention() {
   hold=true;
   const req=ui.submit("解释LRU");
   await until(()=>release,"account preflight");
+  assert.deepEqual(ui.bubbles(),["解释LRU"]);
+  assert.equal(server.posts.length,0);
   await ui.click("stop");
   assert.equal(ui.get("messageInput").disabled,false);
   assert.equal(ui.get("messageInput").value,"解释LRU");
@@ -718,6 +781,7 @@ async function lostActionReceiptsCanBeRetried() {
   await frozenRetryAndReader();
   await reloadAndIsolation();
   await stopAndTerminalEffect();
+  await deliveryBoundaries();
   await stopBeforeDispatchAndAttention();
   await coachRecoveryAndCancel();
   await optInAndRevokeCoachAccess();

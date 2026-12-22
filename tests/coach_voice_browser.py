@@ -263,8 +263,22 @@ def run(browser, origin, site, width, hub):
         assert active()==1
         page.wait_for_timeout(480)
         shot("respond" if i == 2 else "record")
+        # The loopback answer can arrive between Playwright polls. Observe
+        # actual DOM transitions rather than extending the fake response.
+        state.evaluate("""el => {
+          window.thinking = null;
+          const changes = new MutationObserver(records => {
+            for (const m of records) for (const node of m.addedNodes) {
+              if (node.textContent !== '正在思考') continue;
+              window.thinking = {live:voiceTracks.filter(t=>t.readyState==='live').length};
+              changes.disconnect();
+            }
+          });
+          changes.observe(el, {childList:true});
+        }""")
         action.click()
-        expect(state).to_have_text("正在思考")
+        page.wait_for_function("window.thinking !== null", timeout=5000)
+        assert page.evaluate("window.thinking.live") == 0
         assert active()==0
         if i==0:
             expect(state).to_have_text("正在回答")
