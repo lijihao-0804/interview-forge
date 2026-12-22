@@ -84,6 +84,8 @@
         return;
       }
       if (el.nodeType !== 1) return;
+      // Inline experiments own their labels and replace their DOM on reset.
+      if (el.hasAttribute("data-lab")) return;
       // 先判断标题：小节边界必须在「跳过标签」之前处理，
       // 否则 h3 会被 SKIP_TAGS 拦掉、section 永远停在 0。
       if (el.tagName === "H2" || el.tagName === "H3") { ctx.section++; return; }
@@ -329,13 +331,16 @@
       reannotate();
     });
   }
-  // 重新标注：还原原文后重建（依赖原始 HTML 备份）
+  // 只撤掉词典创建的标注。重建整章会丢掉实验控件的状态和图表事件。
   function reannotate() {
-    if (window.__glossaryOriginalHTML && state.root) {
-      state.root.innerHTML = window.__glossaryOriginalHTML;
-    }
-    var n = annotate();
-    return n;
+    if (!state.root || !state.glossary) return 0;
+    var parents = new Set();
+    state.root.querySelectorAll("span.glossary-term[data-gkey]").forEach(function (term) {
+      parents.add(term.parentNode);
+      term.replaceWith(document.createTextNode(term.textContent));
+    });
+    parents.forEach(function (parent) { parent.normalize(); });
+    return annotate();
   }
 
   function loadGlossary(url) {
@@ -347,6 +352,11 @@
   window.GlossaryEngine = {
     init: function (opts) {
       opts = opts || {};
+      // 本地直接打开的章节无法用 fetch 读取 file: 词典，仍可使用内联词典。
+      if (!opts.glossary && location.protocol === "file:" &&
+          new URL(opts.glossaryUrl || "/assets/glossary.json", document.baseURI).protocol === "file:") {
+        return Promise.resolve({ annotated: 0, terms: 0 });
+      }
       state.root = opts.root || document.querySelector(".reader-body") || document.body;
       state.style = opts.style || "underline";
       state.trigger = opts.trigger || "hover";
@@ -361,8 +371,6 @@
         ? Promise.resolve().then(function () { state.glossary = opts.glossary.entries || []; state.index = opts.glossary.index || {}; })
         : loadGlossary(opts.glossaryUrl || "/assets/glossary.json");
       return p.then(function () {
-        // 备份原始 HTML，切密度/重置时可无损还原
-        window.__glossaryOriginalHTML = state.root ? state.root.innerHTML : "";
         var n = annotate();
         bind();
         return { annotated: n, terms: (state.glossary || []).length };

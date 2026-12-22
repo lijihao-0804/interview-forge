@@ -1,41 +1,301 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>消息积压与消费堆积 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>消息积压与消费堆积 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/mq-load.css?v=36b891bf43"><script defer src="../../assets/transformer-labs/mq-load.js?v=4ee5c25794"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：消息队列考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">为什么用 MQ</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">MQ 核心模型</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">三大 MQ 对比与选型</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">消息可靠性：不丢消息</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">顺序消息</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">重复消费与幂等</span></a><a class="shelf-topic-link current" href="chapter-09.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">消息积压与消费堆积</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">高可用与数据一致性</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Kafka 核心原理</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="message-queue:09"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">消息队列：Kafka/RocketMQ/RabbitMQ 选型、可靠性与高可用</a><span aria-hidden="true">›</span><span aria-current="page">消息积压与消费堆积</span></nav><div class="module-meta">分布式与工程 · 第 9 / 12 章 · <span class="muted">更新于 2026-10-20</span></div><h1>消息积压与消费堆积</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><h3 id="71">7.1 为什么积压</h3>
-<ul>
-<li>消费者消费能力不足（数量少、单条处理慢）；</li>
-<li>消费者宕机或阻塞（死循环、锁等待、下游 DB 慢）；</li>
-<li>生产突发流量（秒杀、热点事件）。</li>
-</ul>
-<h3 id="72">7.2 排查与解决</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">1. 看积压量：消费 lag（Kafka 用 kafka-consumer-groups 查，RocketMQ 控制台，RabbitMQ 队列深度）
-2. 找瓶颈：消费者日志、下游接口耗时、是否阻塞
-3. 应急扩容：增加消费者实例（分区数要足够，Kafka 消费者数不超过分区数）
-4. 提升单条处理速度：批量消费、合并写库、异步化
-5. 终极兜底：先捞消息落表/落对象存储，再慢慢回放；不要无限追 lag
+<main class="reader" data-page-type="library/chapter" data-content-id="message-queue:09"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">消息队列：Kafka/RocketMQ/RabbitMQ 选型、可靠性与高可用</a><span aria-hidden="true">›</span><span aria-current="page">消息积压与消费堆积</span></nav><div class="module-meta">分布式与工程 · 第 9 / 12 章 · <span class="muted">更新于 2026-12-22</span></div><h1>消息积压与消费堆积</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-mq-drain">从两个快照估算排空时间</a><a href="#lab-mq-hot">空闲容量救不了热分区</a><a href="#lab-mq-pressure">有界缓冲把压力传到哪里</a><a href="#lab-mq-batch">批量摊薄固定开销</a></nav><h3 id="91">9.1 一次值班电话</h3>
+<p>14:00，客服说积分慢了。值班面板写着“消费组落后 210 万”。同事有三个建议，扩十台机器、把批量调到一千、把位置跳到最新。你先把面板时间拉长，找第二个采样点。单独一个存量数字无法告诉你事故正在恶化还是已经恢复，更看不出还有多久会碰到保留期限。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    A[收款] --&gt; B[待发]
+    B --&gt; C[待取]
+    C --&gt; D[在途]
+    D --&gt; E[入账]
+    D --&gt; F[重试区]
+    F --&gt; D</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>画这张图是为了找<strong>等待发生在哪里</strong>。发布器挂了，订单库待发送不断增长，代理上什么都没有。消费者先提交位置再把任务放进线程池，代理的积压下降，应用堆内存上涨。转死信的速度比发放还快时，代理甚至能显示“全部完成”。因此要把四个时间记下来：事实发生、发布成功、开始处理、业务结果提交。为排查重试再记首次失败与最后一次尝试。</p>
+<table>
+<thead>
+<tr>
+<th>想知道什么</th>
+<th>指标举例</th>
+<th>容易误读的地方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>上游是否交得出去</td>
+<td>待发数、最老待发年龄、确认耗时</td>
+<td>租约中的任务也可能已卡住</td>
+</tr>
+<tr>
+<td>代理是否还在等</td>
+<td>各分区 lag、ready、组堆积</td>
+<td>数量相同，消息大小可能差百倍</td>
+</tr>
+<tr>
+<td>客户端是否拿多了</td>
+<td>unacked、执行队列、最老在途年龄</td>
+<td>已拉取不等于已落库</td>
+</tr>
+<tr>
+<td>顾客实际等多久</td>
+<td>超时未入账笔数、完成延迟分位数</td>
+<td>只统计成功样本会漏掉永远失败的键</td>
+</tr>
+<tr>
+<td>有多少容量被空耗</td>
+<td>每秒处理尝试与唯一成功笔数</td>
+<td>重复、回滚和重放都会消耗资源</td>
+</tr>
+</tbody>
+</table>
+<h3 id="92">9.2 从两个快照推导速度</h3>
+<p>先用理想化的 Kafka 普通追加主题。记录位置连续，没有事务控制记录、压缩空洞、位置重置或额外过滤。一条输入对应一份工作。某组各分区末端位置总和记为 E，已提交位置总和记为 C。位置差 B 为 <code>E − C</code>。计算时必须用相同分区集合，并单看是否存在从未提交的分区。</p>
+<table>
+<thead>
+<tr>
+<th>时刻</th>
+<th style="text-align: right;">E</th>
+<th style="text-align: right;">C</th>
+<th style="text-align: right;">B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14:00:00</td>
+<td style="text-align: right;">10,000,000</td>
+<td style="text-align: right;">7,900,000</td>
+<td style="text-align: right;">2,100,000</td>
+</tr>
+<tr>
+<td>14:01:00</td>
+<td style="text-align: right;">10,180,000</td>
+<td style="text-align: right;">8,020,000</td>
+<td style="text-align: right;">2,160,000</td>
+</tr>
+<tr>
+<td>14:02:00</td>
+<td style="text-align: right;">10,360,000</td>
+<td style="text-align: right;">8,260,000</td>
+<td style="text-align: right;">2,100,000</td>
+</tr>
+</tbody>
+</table>
+<p>第一分钟新到 180000 条，平均到达率 λ 为 3000 条/秒。推进 120000 条，观察到的完成率 μ 为 2000 条/秒。相减每秒净增 1000，正好一分钟多 60000。第二分钟推进 240000 条，μ 变成 4000，终于有每秒 1000 的净消化能力。</p>
+<p>从 14:02 起若速率不变，清空需要 <code>2,100,000 ÷ (4000 − 3000) = 2100 秒 = 35 分钟</code>。错用 <code>2,100,000 ÷ 4000</code> 得到 525 秒，相当于假设没有新流量，或者估计严格先来先服务时一个刚入队任务前方已有的工作时间。中途若新订单优先、重试插队或单分区阻塞，后一个估计也会失效。</p>
+<p>一般写法如下，取样间隔 Δt 以秒计，μ 表示有足够工作时稳定可提供的处理能力。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">下期积压 = max(0, 本期积压 + (λ - μ) × Δt)
+清空秒数 = 当前积压 / (μ - λ)      仅当积压大于零且 μ &gt; λ
+目标能力 ≥ λ + 当前积压 / 允许的清空秒数
 </code></pre></div>
-<p>注意：Kafka 增加消费者实例不能超过分区数，否则多余消费者闲置；分区数在 Topic 创建时规划好，扩容分区影响顺序性。</p>
-<h3 id="73">7.3 积压应急：批量消费代码</h3>
+<p>若老板要求 14:12 追平，即从 14:02 只有 600 秒，至少需要 <code>3000 + 2100000/600 = 6500</code> 条/秒。还没算扩容生效耗时。假设原能力 4000 继续跑两分钟，剩余 198 万，留给新能力的时间只有 480 秒，需要 <code>3000 + 1980000/480 = 7125</code> 条/秒。故障时先算这个数，可以避免许诺物理上做不到的恢复时间。</p>
+<section class="tl-lab" data-lab="mq-drain" id="lab-mq-drain" aria-labelledby="lab-mq-drain-title"><div class="tl-header"><strong id="lab-mq-drain-title">从两个快照估算排空时间</strong><button class="tl-reset" type="button" hidden aria-label="重置从两个快照估算排空时间">重置</button></div><div class="tl-hint">调整一分钟内的新增和完成量，判断何时能追上生产端。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_1">两张面板都对，为什么结论相反</h4>
+<p>把第二分钟拆开。下表逐项计数，教学假设一次尝试耗用一个工作槽，转重试先持久登记再结束源工作，且每条任务同一瞬间只归一个逻辑状态。物理上可能保留多个副本。期初主队列 216 万，重试区 3 万，隔离区 1 万。在途数起止相同，期间没有人工修复。</p>
+<table>
+<thead>
+<tr>
+<th>一分钟内的流向</th>
+<th style="text-align: right;">条数</th>
+<th>从哪里扣</th>
+<th>加到哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>接受新单</td>
+<td style="text-align: right;">180000</td>
+<td>外部</td>
+<td>主队列</td>
+</tr>
+<tr>
+<td>首次入账</td>
+<td style="text-align: right;">150000</td>
+<td>主队列</td>
+<td>已完成</td>
+</tr>
+<tr>
+<td>瞬时失败转出</td>
+<td style="text-align: right;">84000</td>
+<td>主队列</td>
+<td>重试区</td>
+</tr>
+<tr>
+<td>格式错误隔离</td>
+<td style="text-align: right;">6000</td>
+<td>主队列</td>
+<td>隔离区</td>
+</tr>
+<tr>
+<td>重试后成功</td>
+<td style="text-align: right;">12000</td>
+<td>重试区</td>
+<td>已完成</td>
+</tr>
+<tr>
+<td>重试仍失败</td>
+<td style="text-align: right;">18000</td>
+<td>重试区</td>
+<td>重试区</td>
+</tr>
+</tbody>
+</table>
+<p>主队列末值 210 万，与原面板完全相符。重试区是 <code>30000+84000-12000=102000</code>，隔离区是 16000。三处合计由 220 万增至 221.8 万。再从顾客一侧独立验算，18 万新单只完成 16.2 万，欠账增加 1.8 万。主队列每秒消下去 1000，实际每秒反而多欠 300。</p>
+<p>第三条核对线是机器负载。主路径发起 24 万次处理，重试又用了 3 万次，合计每秒 4500 次尝试，换来每秒 2700 笔唯一完成。直接把 4500 代入清空公式会得出乐观的 1500 条净余量。若本轮错误比例稳定且可按相同比例放大，想每秒完成 3600 笔，需要约 <code>3600×4500/2700=6000</code> 次尝试。若故障集中于一个不兼容版本，增加尝试不会修正任何一条，线性外推也就失效了。</p>
+<p>怎样在现场测这个数？先固定一批 accepted 的收款键，再取其中有有效基础积分流水的键，差集按最新责任人分组。若 E17 同时在发布重试表和消费隔离表，计一笔未完成和两份资源占用。反过来，如果消费者还没来得及 ACK，积分已经提交，该键对顾客已经完成，仍然要算进代理和数据库重做成本。业务存量用集合，资源存量用实际副本和尝试次数。这一步能解释为什么把各种仪表上的数字直接相加也会错。</p>
+<h3 id="93">9.3 独立实验：总容量够，为什么还越积越多</h3>
+<p>三个分区各有独立工作者，不能互借服务能力。下面的输入特意让分区 0 过热。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">simulate</span><span class="p">(</span><span class="n">arrivals</span><span class="p">,</span> <span class="n">capacity</span><span class="p">,</span> <span class="n">seconds</span><span class="p">):</span>
+    <span class="n">queued</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">arrivals</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">seconds</span><span class="p">):</span>
+        <span class="n">queued</span> <span class="o">=</span> <span class="p">[</span><span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span> <span class="o">+</span> <span class="n">a</span> <span class="o">-</span> <span class="n">c</span><span class="p">)</span>
+                  <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">queued</span><span class="p">,</span> <span class="n">arrivals</span><span class="p">,</span> <span class="n">capacity</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="n">queued</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">simulate</span><span class="p">([</span><span class="mi">1800</span><span class="p">,</span> <span class="mi">600</span><span class="p">,</span> <span class="mi">600</span><span class="p">],</span> <span class="p">[</span><span class="mi">1200</span><span class="p">,</span> <span class="mi">1200</span><span class="p">,</span> <span class="mi">1200</span><span class="p">],</span> <span class="mi">60</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">simulate</span><span class="p">([</span><span class="mi">1000</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="mi">1000</span><span class="p">],</span> <span class="p">[</span><span class="mi">1200</span><span class="p">,</span> <span class="mi">1200</span><span class="p">,</span> <span class="mi">1200</span><span class="p">],</span> <span class="mi">60</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">simulate</span><span class="p">([</span><span class="mi">1800</span><span class="p">,</span> <span class="mi">600</span><span class="p">,</span> <span class="mi">600</span><span class="p">],</span> <span class="p">[</span><span class="mi">2000</span><span class="p">,</span> <span class="mi">800</span><span class="p">,</span> <span class="mi">800</span><span class="p">],</span> <span class="mi">60</span><span class="p">))</span>
+</code></pre></div>
+<p>第一行是 <code>[36000, 0, 0]</code>。整个系统每秒有 3600 的名义容量，却只有 2400 个有效完成，因为后两台各空闲 600，第一台仍欠 600。第二行代表均匀分布，第三行代表把容量按热点调整，均能跟上。示例是三个独立的空队列起点，不能误读成第三行瞬间清掉了第一行旧债。</p>
+<p>已有积压时，各分区同时运行，整体追平时间取每个有债分区清空时间的最大值。若热点分区始终没有正余量，其他分区再快也无法整体追平。单一热点 key 还要求严格按序时，不能随意给 key 加随机后缀。先看能否把相互独立的计算移到串行区之外，只在最终版本提交时排序，或把多条可结合的更新合并一次提交。</p>
+<section class="tl-lab" data-lab="mq-hot" id="lab-mq-hot" aria-labelledby="lab-mq-hot-title"><div class="tl-header"><strong id="lab-mq-hot-title">空闲容量救不了热分区</strong><button class="tl-reset" type="button" hidden aria-label="重置空闲容量救不了热分区">重置</button></div><div class="tl-hint">把流量集中到零号区，再提高各区处理能力，看总量与局部瓶颈。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="94">9.4 容量还有字节和时间两个单位</h3>
+<p>假设每条记录平均编码后 2 KiB，3000 条/秒，保留一天，不计压缩和额外开销。单份数据是 <code>3000 × 2048 × 86400 = 530841600000</code> 字节，约 494.4 GiB。RF=3 时整组约 1483.2 GiB，即约 1.45 TiB。这个结果是全体代理的量，分布不均时不能简单除以机器数当作每台的安全值。</p>
+<p>Kafka 的正常保留日志包含已消费和未消费两部分，消费追平不会立刻释放一天的日志。按时间或大小清理、索引、段粒度、压缩、重分配临时副本和安全空闲量都会改变实际磁盘曲线。RabbitMQ 普通任务队列则要观察未消费任务、未确认投递、复制和存储回收。估算网络时还要考虑副本复制与多个独立读组重复读取。</p>
+<p>保留期 24 小时，最老未处理记录已有 22 小时，名义余量约 2 小时。再去看实际最早可读位置、大小限制、记录时间戳和删除粒度。若先到大小限制，时间余量可能更小。若严格从最老向前读，队首持续前进，不能机械地说“总清空要 3 小时，所以必丢 1 小时”。逐分区比较最早未完成位置和清理边界的移动速度。最危险的是毒消息把同一分区钉在原处。</p>
+<h3 id="95">9.5 只读排查，从代理一路走到数据库</h3>
+<p>以下 shell 命令使用已安装的对应版本命令行工具。变量由测试环境提供，认证配置按部署方式补齐。先记录集群、时间、主题、组、虚拟主机，避免查到另一套同名环境。每隔一个合适的观测窗口取快照，保留原始输出。</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">bin/kafka-consumer-groups.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BROKERS</span><span class="s2">&quot;</span><span class="w"> </span>--describe<span class="w"> </span>--group<span class="w"> </span>points
+bin/kafka-consumer-groups.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BROKERS</span><span class="s2">&quot;</span><span class="w"> </span>--describe<span class="w"> </span>--group<span class="w"> </span>points<span class="w"> </span>--members<span class="w"> </span>--verbose
+bin/kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BROKERS</span><span class="s2">&quot;</span><span class="w"> </span>--describe<span class="w"> </span>--topic<span class="w"> </span>order-events
+</code></pre></div>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">TOPIC         PARTITION CURRENT-OFFSET LOG-END-OFFSET LAG   CONSUMER-ID
+order-events  0         41200          77200          36000 worker-a
+order-events  1         51000          51000          0     worker-b
+order-events  2         49000          49000          0     worker-c
+</code></pre></div>
+<p>先看分布。只有 0 落后，下一次若末端还在走而提交点完全不变，就到 worker-a 找最早未完成 offset、该订单的锁等待和错误重试。提交点成阶梯跳跃可能只是大批次提交。所有分区同时停住又伴随成员反复变化，应看 poll 间隔、长 GC、发布重启和协调日志。若连末端也不变而订单还在增长，回头查发布器、生产配额、leader 和 ISR。参阅 <a href="https://kafka.apache.org/40/operations/basic-kafka-operations/" target="_blank" rel="noopener noreferrer">Kafka 组运维命令</a> 与 <a href="https://kafka.apache.org/40/operations/monitoring/" target="_blank" rel="noopener noreferrer">监控指标</a>。</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">rabbitmqctl<span class="w"> </span>list_queues<span class="w"> </span>-p<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$VHOST</span><span class="s2">&quot;</span><span class="w"> </span>name<span class="w"> </span>messages_ready<span class="w"> </span>messages_unacknowledged<span class="w"> </span>consumers
+rabbitmqctl<span class="w"> </span>list_consumers<span class="w"> </span>-p<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$VHOST</span><span class="s2">&quot;</span>
+</code></pre></div>
+<p>ready 高、consumers 为 0，先检查消费者是否连对 vhost、队列和权限。ready 上涨、unacked 贴近各消费者有效预取窗口，查消费线程栈、数据库连接池和外部超时。ready 不多、unacked 很大，说明任务已被客户端领走，盲目加实例未必能接到旧工作。若发布很快却两个量都低，核查路由、退回、过期、死信和消费端是否过早确认。列名见 <a href="https://www.rabbitmq.com/docs/4.1/man/rabbitmqctl.8" target="_blank" rel="noopener noreferrer">rabbitmqctl 手册</a>。</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">sh<span class="w"> </span>bin/mqadmin<span class="w"> </span>consumerProgress<span class="w"> </span>-n<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$NAMESRV</span><span class="s2">&quot;</span><span class="w"> </span>-g<span class="w"> </span>points
+sh<span class="w"> </span>bin/mqadmin<span class="w"> </span>topicStatus<span class="w"> </span>-n<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$NAMESRV</span><span class="s2">&quot;</span><span class="w"> </span>-t<span class="w"> </span>order-events
+</code></pre></div>
+<p>RocketMQ 要把主题写入变化、组进度、路由与具体队列联系起来。再查消费耗时、失败重试、死信、过滤条件和在线实例。使用不可见窗口时，核对长任务和再次投递时间是否吻合。不能只看客户端进程存活。权限和子命令见 <a href="https://rocketmq.apache.org/docs/deploymentOperations/02admintool/" target="_blank" rel="noopener noreferrer">RocketMQ 管理工具</a>。</p>
+<p>接下来在应用侧找一笔具体的慢请求，把时间拆成等待工作线程、等待连接、执行 SQL、等待外部响应、等待确认。连接池排队 800 ms、SQL 只跑 5 ms 的场景，优化 SQL 到 3 ms 未必能解决其他业务长期占用连接的问题。先看持有连接期间是否还在做 HTTP 调用，排除长事务和热点行锁。</p>
+<h3 id="96">9.6 背压的目标是让上一层知道下一层已经满了</h3>
+<p>如果工作者每秒只能可靠提交 2000 条，拉取线程每秒拉 5000 条，差额 3000 条留在内存。每条反序列化后连同对象开销按 8 KiB 估计，一分钟增长约 1.37 GiB。进程会先花越来越多时间回收内存，随后可能超时退出，重启后又拉满。背压要在内存耗尽前就减少流入。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A[代理] --&gt; B[拉取线程]
+    B --&gt; C[有界队列]
+    C --&gt; D[限量工作者]
+    D --&gt; E[连接池]
+    C -.高水位暂停.-&gt; B
+    E -.等待上升.-&gt; D</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>给每个分区设置在途上限，同时设全局字节预算。例如 800 条时暂停该分区，降到 300 才恢复。两个阈值相隔可以避免每处理一条就频繁切换。留出一次 poll 已返回记录的空间，跟踪客户端缓存与对象膨胀。Kafka 的 <code>max.poll.records</code> 限制一次交给应用的记录数，无法独立限制底层所有抓取字节。暂停期间仍按协议要求调用 poll 并处理分区交接。控制方法由拥有消费者的线程调用。</p>
+<p>RabbitMQ 可以收紧 prefetch 和工作并发，完成后才 ACK。RocketMQ SimpleConsumer 可在有空闲令牌时才接收下一批，令牌持续占用到成功或可靠移交，避免领来后在本地等到不可见时间过期。入口也应有界。订单未被接受之前可返回繁忙并要求带原请求号退避重试，已经收款的回调要走单独的可靠接收与对账路径。</p>
+<p><strong>重试会消耗同一份预算。</strong> 假定每次独立失败概率 p=0.2，最多尝试三次。一条原始任务需要第二次尝试的概率是 0.2，第三次是 0.04，平均尝试 <code>1 + 0.2 + 0.04 = 1.24</code> 次。每秒 3000 条输入就需要约 3720 次尝试，仍有约 <code>3000 × 0.008 = 24</code> 条每秒耗尽重试。真实数据库宕机时错误高度相关，三次都失败反而接近常态。用熔断、退避和随机抖动让探测稀疏，给恢复中的依赖留出容量。</p>
+<section class="tl-lab" data-lab="mq-pressure" id="lab-mq-pressure" aria-labelledby="lab-mq-pressure-title"><div class="tl-header"><strong id="lab-mq-pressure-title">有界缓冲把压力传到哪里</strong><button class="tl-reset" type="button" hidden aria-label="重置有界缓冲把压力传到哪里">重置</button></div><div class="tl-hint">调小缓冲并切换满载策略，比较上游等待与本地丢弃。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_2">从连接池反推每台机器能领几条</h4>
+<p>积分库给后台留 24 条连接，另有在线专用容量，任何自动扩容都不能借用。假设一次处理从借到归还平均 12 ms，稳定饱和的理想上限为 <code>24/0.012=2000</code> 次/秒。只使用八成连接时间，先定每秒 1600 次尝试。数据库变慢到 40 ms，上限落到 600，留同样余量只能发 480。给定速率下平均所需连接数是速率乘持有时间。若还按 1600 发，平均需要 64 条，后来的请求只能排队。</p>
+<p>所以同时设两道门。速率门限制一段时间内能开始多少次，槽位门限制眼下有多少次没结束。旧请求耗时变长时，槽位会先被耗完，下一次调速前也不至于无限排队。槽位占用从开始工作到实际释放资源，调用线程超时但底层 SQL 尚在跑，不能假装那条连接已经空闲。重试和离线重算也经过同一预算。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">在线消费 ─┐
+失败重试 ─┼→ 按类别取额度 → 取得执行槽 → 借连接 → 提交或回滚 → 归还
+历史回放 ─┘                     ↑                          │
+                              └──────── 释放执行槽 ─────────┘
+</code></pre></div>
+<p>先给四台机器各分每秒 400 次、6 个槽。如果扩到八台仍照搬配置，峰值变成 3200 次和 48 个槽。更隐蔽的情况是滚动升级时新四台已经启动，旧四台还在收尾。可以由中心按租期下发配额，在旧份额未释放时不重复发放，或在共享入口做最终限流。只按消费组成员数平均分，忽略独立重放程序，会在事故中刚好超额。</p>
+<h4 id="_3">独立实验：为什么平均限速仍会打出尖峰</h4>
+<p>令桶容量为 b，补充速率为 r，每开始一次扣一枚，结束后不退回。经过 t 秒，最多得到初始 b 加新增 rt 枚，空闲太久时超过容量的部分丢弃。因此任意长度 t 的区间都有一个宽松上界 <code>b+rt</code>。如果供应商要求任意一秒最多 100 次，把 b 和 r 都设为 100 就不满足。刚开始用完 100 枚，随后的 990 毫秒还能得到 99 枚。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">replay</span><span class="p">(</span><span class="n">burst</span><span class="p">,</span> <span class="n">rate</span><span class="p">,</span> <span class="n">slots</span><span class="p">,</span> <span class="n">cost_ms</span><span class="p">):</span>
+    <span class="c1"># 每毫秒补 rate 个千分之一令牌，避免浮点舍入</span>
+    <span class="n">credit</span> <span class="o">=</span> <span class="n">burst</span> <span class="o">*</span> <span class="mi">1000</span>
+    <span class="n">busy</span><span class="p">,</span> <span class="n">starts</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1000</span><span class="p">):</span>
+        <span class="n">busy</span> <span class="o">=</span> <span class="p">[</span><span class="n">end</span> <span class="k">for</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">busy</span> <span class="k">if</span> <span class="n">end</span> <span class="o">&gt;</span> <span class="n">t</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">t</span><span class="p">:</span>
+            <span class="n">credit</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">burst</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">credit</span> <span class="o">+</span> <span class="n">rate</span><span class="p">)</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">credit</span> <span class="o">//</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">slots</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">busy</span><span class="p">))</span>
+        <span class="n">busy</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">t</span> <span class="o">+</span> <span class="n">cost_ms</span><span class="p">]</span> <span class="o">*</span> <span class="n">n</span><span class="p">)</span>
+        <span class="n">starts</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">t</span><span class="p">]</span> <span class="o">*</span> <span class="n">n</span><span class="p">)</span>
+        <span class="n">credit</span> <span class="o">-=</span> <span class="n">n</span> <span class="o">*</span> <span class="mi">1000</span>
+    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">),</span> <span class="nb">sum</span><span class="p">(</span><span class="n">t</span> <span class="o">&lt;</span> <span class="mi">100</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">starts</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">args</span> <span class="ow">in</span> <span class="p">[(</span><span class="mi">100</span><span class="p">,</span><span class="mi">100</span><span class="p">,</span><span class="mi">500</span><span class="p">,</span><span class="mi">20</span><span class="p">),</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="mi">90</span><span class="p">,</span><span class="mi">500</span><span class="p">,</span><span class="mi">20</span><span class="p">),</span>
+             <span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="mi">90</span><span class="p">,</span><span class="mi">4</span><span class="p">,</span><span class="mi">100</span><span class="p">),</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="mi">90</span><span class="p">,</span><span class="mi">4</span><span class="p">,</span><span class="mi">250</span><span class="p">)]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">replay</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">))</span>
+</code></pre></div>
+<p>第一行输出 199、109。第二行 99、18，牺牲了一点持续吞吐以便用上界守住任意一秒的 100 次。第三行和第四行分别只有 40、16 次，前 100 毫秒都只有 4 次。把第四行速率翻倍，仍然是 16。每个槽在 0、250、500、750 毫秒开始四次，瓶颈已经转移。若必须精确用满滑动一秒内的 100 次，可维护最近 100 个开始时刻，每次仅在最老一个已离开窗口时补位，分布式实现要有共同的计数与时间依据。</p>
+<p>上例假定一直有任务，统计的是开始次数。要测完成次数，时刻 1000 仍未结束的工作要带入下一窗口。如果所有任务在同一毫秒重试，桶能削去部分峰值，但失败任务可能排在新业务前面。可给在线保底 70、重试 15、修复 5 次/秒，共享上限 90。修复能暂借空闲份额，新的在线工作到来后停止续借。已借出且正在执行的慢调用无法立刻收回，仍要给在线预留槽位。</p>
+<h4 id="_4">把两道门接到三种客户端上</h4>
+<p><strong>Kafka 4.0。</strong> 假设应用最多容纳 1000 条已交付未释放的记录，<code>max.poll.records=200</code>，某次 poll 前已经有 850 条。即使只放开一个分区，它也可能贡献完整 200 条。此时要暂停所有尚未暂停的已分配分区，继续短 poll 处理协调，直到全局至少能接纳一整批再按分区恢复。若分区只剩 20 个空位，还需预留全局暂存区或继续暂停该分区。一次 poll 返回之后再判断容量已迟，丢掉尾部记录又继续提交会越过它们。</p>
+<p>条数预算再换成字节。若业务契约保证单条解码对象最多 64 KiB，200 条需另留 12.5 MiB，1000 条最多约 62.5 MiB。还没包括客户端缓存、压缩批解压、工作者的中间对象。若 64 KiB 只是 P99，不能用它证明上界。<a href="https://kafka.apache.org/40/configuration/consumer-configs/" target="_blank" rel="noopener noreferrer">Kafka 抓取配置</a>说明抓取首个非空分区的首批过大时仍可返回以保证进展。入口要验证实际载荷大小，客户端先接原始字节，超出解码预算的走受控隔离。</p>
+<p><strong>RabbitMQ 4.1。</strong> 对四个普通手动确认消费者分别设置 prefetch 16，按默认每消费者应用的方式，在没有其他约束时可有 64 条未确认投递。若四人共用四个工作线程，每条占用 100 ms，理想情况下最后一波等约 1.5 秒才开始。降到每人 2，最多 8 条，最后一波等待约 100 ms。吞吐是否下降取决于 ACK 到下一条补货的延迟。对照 <a href="https://www.rabbitmq.com/docs/4.1/consumer-prefetch" target="_blank" rel="noopener noreferrer">预取作用范围</a>。这个推理针对订阅推送，不能套在第 6 章的 basic.get 单次拉取上。</p>
+<p>若生产者写入突然变慢，检查连接是否处于 <a href="https://www.rabbitmq.com/docs/4.1/flow-control" target="_blank" rel="noopener noreferrer">flow 状态</a> 或出现 <a href="https://www.rabbitmq.com/docs/4.1/alarms" target="_blank" rel="noopener noreferrer">内存、磁盘告警</a>。前者可能是代理内部快慢组件之间持续调节，后者会阻塞发布连接。收发分用连接，留出消费者继续排空的路径。把发布重试调到零间隔会制造更多等待者，根本不会增加磁盘余量。</p>
+<p><strong>RocketMQ 5.x SimpleConsumer。</strong> 同一时刻领 32 条，只有 4 个工作槽，每条固定 3 秒。最后一波到 21 秒才开始，24 秒才结束，若 ACK 还要 2 秒，20 秒不可见窗口显然不够。若再留 3 秒余量，可以容纳 <code>floor((20-2-3)/3)=5</code> 波，即一次最多 20 条，前提是四个槽一开始全部空闲。前一批未结束就继续领，要重新算队尾。调用变更不可见时间时还应确认是否成功，长暂停后保留并发重投的防护。见 <a href="https://rocketmq.apache.org/docs/featureBehavior/06consumertype/" target="_blank" rel="noopener noreferrer">消费者类型</a> 和 <a href="https://rocketmq.apache.org/docs/featureBehavior/10consumerretrypolicy/" target="_blank" rel="noopener noreferrer">SimpleConsumer 重试时间线</a>。</p>
+<h3 id="97">9.7 批量消费的收益要算也要测</h3>
+<p>每次数据库往返固定 4 ms，每行处理 0.2 ms。单线程逐条提交，理想速度约 <code>1000/4.2 = 238</code> 条/秒。一批 50 条合用一次固定成本，耗时 <code>4 + 50 × 0.2 = 14 ms</code>，理想速度约 3571 条/秒。即使批量无限增大，理论吞吐也只能趋近每秒 5000 条，因为每行仍要花 0.2 ms。实际还会遇到锁、WAL、网络包、参数数量和排队成本。</p>
 <div class="codehilite" data-lang="yaml"><pre><code class="language-yaml"><span class="nt">spring</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">kafka</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">consumer</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">group-id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">points</span>
+<span class="w">      </span><span class="nt">enable-auto-commit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">      </span><span class="nt">max-poll-records</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200</span>
 <span class="w">    </span><span class="nt">listener</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">batch</span><span class="w">                          </span><span class="c1"># 开启批量消费</span>
-<span class="w">      </span><span class="nt">consumer</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">max-poll-records</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200</span><span class="w">              </span><span class="c1"># 单次最多拉 200 条</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">batch</span>
+<span class="w">      </span><span class="nt">ack-mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">batch</span>
 </code></pre></div>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="nd">@KafkaListener</span><span class="p">(</span><span class="n">topics</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;order-events&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">groupId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;order-group&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">batch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;true&quot;</span><span class="p">)</span>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="nd">@KafkaListener</span><span class="p">(</span><span class="n">topics</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;order-events&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">groupId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;points&quot;</span><span class="p">)</span>
 <span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">onBatch</span><span class="p">(</span><span class="n">List</span><span class="o">&lt;</span><span class="n">ConsumerRecord</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">records</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">OrderEvent</span><span class="o">&gt;</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">records</span><span class="p">.</span><span class="na">stream</span><span class="p">().</span><span class="na">map</span><span class="p">(</span><span class="k">this</span><span class="p">::</span><span class="n">toEvent</span><span class="p">).</span><span class="na">toList</span><span class="p">();</span>
-<span class="w">    </span><span class="n">orderService</span><span class="p">.</span><span class="na">batchProcess</span><span class="p">(</span><span class="n">events</span><span class="p">);</span><span class="w">     </span><span class="c1">// 合并写库：一次批量 insert，比逐条快数倍</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">records</span><span class="p">.</span><span class="na">stream</span><span class="p">().</span><span class="na">map</span><span class="p">(</span><span class="k">this</span><span class="p">::</span><span class="n">decode</span><span class="p">).</span><span class="na">toList</span><span class="p">();</span>
+<span class="w">    </span><span class="n">pointsService</span><span class="p">.</span><span class="na">applyBatchInTransaction</span><span class="p">(</span><span class="n">events</span><span class="p">);</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>批量消费 + 批量落库是“不扩容也能提速”的第一手段；千万级积压再加“临时 Topic 分流”：写一个消费者把积压消息转发到 10 倍分区的临时 Topic，开 10 倍消费者消化后再切回。</p>
-<h3 id="74">7.4 面试追问</h3>
-<ul>
-<li>问：消息积压了怎么办？</li>
-<li>答：查 lag → 定位消费慢点 → 扩容消费者 + 批量消费 + 下游优化，紧急时落表后回放。</li>
-<li>问：为什么加消费者不一定提速？</li>
-<li>答：消费者数超过分区数就闲置，且单分区内串行。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#71">7.1 为什么积压</a></li><li class="lv3"><a href="#72">7.2 排查与解决</a></li><li class="lv3"><a href="#73">7.3 积压应急：批量消费代码</a></li><li class="lv3"><a href="#74">7.4 面试追问</a></li></ul></div></aside></div>'
+<p>这里用 Spring Kafka 容器批次监听，<code>max-poll-records</code> 是 consumer 侧参数。示例假设一批全部成功才正常返回，数据库方法提交时仍做单笔唯一约束，失败交给经过验证的容器错误处理。收到 200 是上限，没承诺凑满 200 才返回。详细模式可对照 <a href="https://docs.spring.io/spring-kafka/reference/kafka/receiving-messages/listener-annotation.html" target="_blank" rel="noopener noreferrer">Spring Kafka 批量监听</a>。</p>
+<p>若第 137 条无法解析，整批原地再来不会修好它。可以先保留原始记录并定位错误，再按分区和顺序依赖切小批次，可靠隔离坏记录。若账务事务整体回滚，不能只重试第 137 条而把其他 199 条记成功。分别测批量 1、20、50、200 的唯一完成率、最慢一批耗时、锁等待、重试放大和回放成本。宁愿选择吞吐已接近平台且尾延迟较低的点。</p>
+<section class="tl-lab" data-lab="mq-batch" id="lab-mq-batch" aria-labelledby="lab-mq-batch-title"><div class="tl-header"><strong id="lab-mq-batch-title">批量摊薄固定开销</strong><button class="tl-reset" type="button" hidden aria-label="重置批量摊薄固定开销">重置</button></div><div class="tl-hint">提高批量，观察每秒吞吐上限和第一条消息的等待代价。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="137">第 137 条到底坏在哪一层</h4>
+<p>把一批 200 条的故障分成三个位置。字节不能按 UTF-8 解码、能解码但 schema 不支持、字段都合法却与已有 P7 金额冲突。第一类可能在监听器收到业务对象之前就发生。如果错误处理只写在监听器里面，日志会反复报同一个位置，业务断点一次都进不去。用 Kafka 的 ByteArrayDeserializer 接收键和值，在应用内记录物理来源，再分层解码，才能拿到无法解析的原始输入。需要保留空值与空字节串的差别，特别是压缩主题的删除标记。</p>
+<p>下面的实验限定为非压缩、非空值的收款流，只测分类和隔离写入失败。故意把坏字节藏在第 137 条。隔离服务在第一轮不可用，第二轮恢复。正常记录只做预检，尚未产生任何业务效果。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">json</span>
+
+<span class="n">sample</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">&#39;{&quot;schema_version&quot;:1,&quot;amount_minor&quot;:9900}&#39;</span>
+<span class="n">batch</span> <span class="o">=</span> <span class="p">[</span><span class="n">sample</span><span class="p">]</span> <span class="o">*</span> <span class="mi">200</span>
+<span class="n">batch</span><span class="p">[</span><span class="mi">136</span><span class="p">]</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">&#39;</span><span class="se">\xff</span><span class="s1">&#39;</span>
+<span class="n">batch</span><span class="p">[</span><span class="mi">150</span><span class="p">]</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">&#39;{&quot;schema_version&quot;:2}&#39;</span>
+<span class="n">batch</span><span class="p">[</span><span class="mi">170</span><span class="p">]</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">&#39;{&quot;schema_version&quot;:1,&quot;amount_minor&quot;:true}&#39;</span>
+
+<span class="k">def</span> <span class="nf">classify</span><span class="p">(</span><span class="n">raw</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">obj</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">))</span>
+    <span class="k">except</span> <span class="ne">UnicodeDecodeError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">&quot;encoding&quot;</span>
+    <span class="k">except</span> <span class="n">json</span><span class="o">.</span><span class="n">JSONDecodeError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">&quot;syntax&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">&quot;shape&quot;</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;schema_version&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">v</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">&quot;schema&quot;</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;amount_minor&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s2">&quot;ok&quot;</span> <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="ow">is</span> <span class="nb">int</span> <span class="ow">and</span> <span class="n">n</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="s2">&quot;amount&quot;</span>
+
+<span class="n">bad</span> <span class="o">=</span> <span class="p">[(</span><span class="n">i</span><span class="p">,</span> <span class="n">classify</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">classify</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">&quot;ok&quot;</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">bad</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">available</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">):</span>
+    <span class="n">saved</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">bad</span><span class="p">)</span> <span class="k">if</span> <span class="n">available</span> <span class="k">else</span> <span class="mi">0</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;ready for next stage&quot;</span><span class="p">,</span> <span class="n">saved</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">bad</span><span class="p">),</span> <span class="s2">&quot;good&quot;</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span><span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">bad</span><span class="p">))</span>
+<span class="k">assert</span> <span class="n">bad</span> <span class="o">==</span> <span class="p">[(</span><span class="mi">137</span><span class="p">,</span><span class="s2">&quot;encoding&quot;</span><span class="p">),</span> <span class="p">(</span><span class="mi">151</span><span class="p">,</span><span class="s2">&quot;schema&quot;</span><span class="p">),</span> <span class="p">(</span><span class="mi">171</span><span class="p">,</span><span class="s2">&quot;amount&quot;</span><span class="p">)]</span>
+</code></pre></div>
+<p>预期 197 条通过，第一轮不能进入下一阶段，第二轮可以。这里的布尔值只代表隔离前置条件满足，绝不代表已经入账。把第 171 条的 true 改为 1，预计通过数升至 198。Python 的布尔值容易被宽松整数判断接受，金额验证要按契约明确类型。真实解析还要限制大小、嵌套、数值范围和重复字段，业务冲突需要查权威流水，不能从单条 JSON 得出结论。</p>
+<p>若隔离库不可用，暂停受影响的来源并报警。若隔离库可用但最近 1000 条中突然有 950 条同样的 schema 异常，先抽查生产者版本，停止批量转移。若只有一条坏金额，其他订单独立，隔离后按正常路径继续。这里的 950 是事故样本，报警门槛应从正常错误率、最小样本数和可承受隔离容量推出。举例，隔离写入每秒上限 50，实时输入每秒 3000，持续错误率超过约 1.67% 就会积压，等错误率过半才报警已经太晚。</p>
+<h3 id="98">9.8 应急题：千万条积压要不要搬家</h3>
+<p>已积压 1000 万条，实时入口每秒 3000 条，正常库可持续完成每秒 5000 条，另有一组修复任务每秒要占 500 条相同资源。有人提议把旧消息转发到十倍分区的新主题，开十倍消费者。</p>
+<p><strong>先算下限。</strong> 若瓶颈在这一个数据库，恢复可用余量是 <code>5000 − 3000 − 500 = 1500</code> 条/秒。清空约 6667 秒，即 1 小时 51 分。若要一小时清空，旧债需要约 2778 条/秒，连在线与修复一共至少 6278 条/秒。仅改变分区数不能提升这个数据库上限。</p>
+<p><strong>再定动作。</strong> 先暂停可延期的修复任务，压低重试，确认批量能否提高库的真实完成率。若受保留期限威胁，评估可用磁盘后延长保留或把原始记录连同位置、键、版本、校验值持久归档并核对完整性。清理源进度前确认归档可读可恢复。搬到临时主题只有在消费并行度确为瓶颈、下游有余量、顺序与双写交接都有方案时才值得做。</p>
+<p><strong>最后验收。</strong> 逐分区看净消化率、最老未完成年龄和预计追平时间。确认没有从主队列把同样数量搬进重试区。回收临时并发后继续观察一个峰谷周期，按收款与积分流水做差集。重置到末端能让面板立即变绿，却会把一千万件事交给客服。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#91">9.1 一次值班电话</a></li><li class="lv3"><a href="#92">9.2 从两个快照推导速度</a></li><li class="lv3"><a href="#93">9.3 独立实验：总容量够，为什么还越积越多</a></li><li class="lv3"><a href="#94">9.4 容量还有字节和时间两个单位</a></li><li class="lv3"><a href="#95">9.5 只读排查，从代理一路走到数据库</a></li><li class="lv3"><a href="#96">9.6 背压的目标是让上一层知道下一层已经满了</a></li><li class="lv3"><a href="#97">9.7 批量消费的收益要算也要测</a></li><li class="lv3"><a href="#98">9.8 应急题：千万条积压要不要搬家</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="message-queue:09",moduleId="message-queue";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -166,7 +426,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -335,7 +595,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -360,4 +620,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

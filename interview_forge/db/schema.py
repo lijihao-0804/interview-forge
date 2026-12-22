@@ -67,6 +67,17 @@ CREATE TABLE IF NOT EXISTS review_cards (
     PRIMARY KEY (target_type, target_id)
 );
 CREATE INDEX IF NOT EXISTS ix_review_cards_due ON review_cards(due_date, target_type);
+-- Prefer a native chapter card once it exists, including in the forecast.
+CREATE VIEW IF NOT EXISTS learning_review_cards AS
+    SELECT * FROM review_cards
+    WHERE NOT (target_type = 'problem' AND target_id BETWEEN '9001' AND '9010' AND length(target_id) = 4)
+    UNION ALL
+    SELECT 'content', 'ai-handwriting:' || target_id, stability, difficulty, due_date,
+           last_reviewed_at, scheduled_days, reps, lapses, scheduler, updated_at
+    FROM review_cards AS old
+    WHERE target_type = 'problem' AND target_id BETWEEN '9001' AND '9010' AND length(target_id) = 4
+      AND NOT EXISTS (SELECT 1 FROM review_cards WHERE target_type = 'content'
+                      AND target_id = 'ai-handwriting:' || old.target_id);
 CREATE TABLE IF NOT EXISTS review_logs (
     id INTEGER PRIMARY KEY,
     target_type TEXT NOT NULL CHECK (target_type IN ('problem', 'content')),
@@ -141,6 +152,39 @@ CREATE VIEW IF NOT EXISTS hot100_learning_submissions AS
     SELECT -id, CAST(substr(problem_key, 8) AS INTEGER), CASE accepted WHEN 1 THEN 'ac' ELSE 'wa' END,
            language, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%S', submitted_at, '+8 hours') || '+08:00', 'acm'
     FROM acm_submissions WHERE problem_key GLOB 'hot100-*';
+-- Keep the original union available for submission history, including on
+-- databases where that view already exists. Only current problems count.
+CREATE VIEW IF NOT EXISTS hot100_current_submissions AS
+    SELECT * FROM hot100_learning_submissions WHERE problem_id NOT BETWEEN 9001 AND 9010;
+CREATE VIEW IF NOT EXISTS hot100_study_events AS
+    SELECT * FROM study_events WHERE problem_id NOT BETWEEN 9001 AND 9010;
+
+-- A manual round can also have an AC receipt. Merge both with chapter
+-- completions by business day, without copying attempts or changing the ledger.
+CREATE VIEW IF NOT EXISTS library_events AS
+    WITH handwriting AS (
+        SELECT id, 'ai-handwriting:' || problem_id AS content_id, action, studied_at,
+               COALESCE(date(studied_at, '+8 hours'), study_date) AS study_date
+        FROM study_events WHERE problem_id BETWEEN 9001 AND 9010
+        UNION ALL
+        SELECT id, 'ai-handwriting:' || problem_id, 'complete', submitted_at, date(submitted_at, '+8 hours')
+        FROM hot100_learning_submissions WHERE problem_id BETWEEN 9001 AND 9010 AND status = 'ac'
+        UNION ALL
+        SELECT id, replace(content_id, 'hot100:', 'ai-handwriting:'), action, studied_at, study_date
+        FROM content_events WHERE module_id = 'ai-handwriting'
+            OR (module_id = 'hot100' AND length(content_id) = 11 AND content_id BETWEEN 'hot100:9001' AND 'hot100:9010')
+    )
+    SELECT id, module_id, content_id, action, studied_at, study_date, round_no
+    FROM content_events WHERE module_id <> 'ai-handwriting'
+        AND NOT (module_id = 'hot100' AND length(content_id) = 11 AND content_id BETWEEN 'hot100:9001' AND 'hot100:9010')
+    UNION ALL
+    SELECT id, 'ai-handwriting', content_id, action, studied_at, study_date, NULL
+    FROM handwriting WHERE action = 'view'
+    UNION ALL
+    SELECT MAX(id), 'ai-handwriting', content_id, 'complete', MAX(studied_at), study_date,
+           ROW_NUMBER() OVER (PARTITION BY content_id ORDER BY study_date)
+    FROM handwriting WHERE action = 'complete' AND study_date IS NOT NULL
+    GROUP BY content_id, study_date;
 CREATE VIEW IF NOT EXISTS hot200_learning_submissions AS
     SELECT content_id, status, language, submitted_at FROM supplement_submissions
     UNION ALL

@@ -723,8 +723,10 @@ html.hot100-embedded .ds-tabs { margin-top: 0 !important; }
   });
   window.addEventListener("hot100:demo-rebuilt", () => { syncTitles(); syncNote(); });
 })();
-</script></head>
-<body>
+</script><link rel="stylesheet" href="assets/demo-teaching.css" />
+<script src="assets/legacy-player.js"></script>
+</head>
+<body class="legacy-demo legacy-back">
 <nav aria-label="学习导航" class="hot100-topnav" data-hot100-nav=""><strong>10-回溯算法可视化</strong><span class="hot100-links"><a href="../../../index.html" target="_blank" rel="noopener noreferrer">学习面板</a><a href="index.html" target="_blank" rel="noopener noreferrer">可视化中心</a></span></nav>
 <div class="container">
 <h1>🌲 回溯算法可视化</h1>
@@ -920,7 +922,7 @@ void backtrack(char[][] b, int row, int n,
 function buildPermuteSteps(inputNums) {
   const nums = (inputNums&&inputNums.length)?inputNums:[1,2,3];
   const steps=[], res=[];
-  function push(o){steps.push({nums:nums.slice(),path:o.path.slice(),used:o.used.slice(),action:o.action,chosenIdx:o.chosenIdx,results:res.map(r=>r.slice()),line:o.line,msg:o.msg})}
+  function push(o){steps.push({nums:nums.slice(),path:o.path.slice(),used:o.used.slice(),action:o.action,chosenIdx:o.chosenIdx,results:res.slice(),line:o.line,msg:o.msg})}
   function sim(used,path){
     if(path.length===nums.length){res.push(path.slice());push({path,used,action:'found',chosenIdx:-1,line:4,msg:'🎉 找到排列 ['+path.join(',')+']'});return}
     for(let i=0;i<nums.length;i++){
@@ -934,14 +936,14 @@ function buildPermuteSteps(inputNums) {
   }
   push({path:[],used:new Array(nums.length).fill(false),action:'start',chosenIdx:-1,results:[],line:1,msg:'开始全排列 nums=['+nums.join(',')+']'});
   sim(new Array(nums.length).fill(false),[]);
-  push({path:[],used:[],action:'done',chosenIdx:-1,results:res.map(r=>r.slice()),line:0,msg:'✅ 完成！共 '+res.length+' 个排列'});
+  push({path:[],used:[],action:'done',chosenIdx:-1,results:res.slice(),line:0,msg:'✅ 完成！共 '+res.length+' 个排列'});
   return steps;
 }
 
 function buildSubsetSteps(inputNums) {
   const nums=(inputNums&&inputNums.length)?inputNums:[1,2,3];
   const steps=[],res=[];
-  function push(o){steps.push({nums:nums.slice(),path:o.path.slice(),start:o.start,action:o.action,chosenIdx:o.chosenIdx,results:res.map(r=>r.slice()),line:o.line,msg:o.msg})}
+  function push(o){steps.push({nums:nums.slice(),path:o.path.slice(),start:o.start,action:o.action,chosenIdx:o.chosenIdx,results:res.slice(),line:o.line,msg:o.msg})}
   function sim(start,path){
     res.push(path.slice());
     push({path,start,action:'collect',chosenIdx:-1,line:3,msg:'📥 收集子集 ['+path.join(',')+']'});
@@ -955,7 +957,7 @@ function buildSubsetSteps(inputNums) {
   }
   push({path:[],start:0,action:'start',chosenIdx:-1,results:[],line:1,msg:'开始生成子集 nums=['+nums.join(',')+']'});
   sim(0,[]);
-  push({path:[],start:0,action:'done',chosenIdx:-1,results:res.map(r=>r.slice()),line:0,msg:'✅ 完成！共 '+res.length+' 个子集'});
+  push({path:[],start:0,action:'done',chosenIdx:-1,results:res.slice(),line:0,msg:'✅ 完成！共 '+res.length+' 个子集'});
   return steps;
 }
 
@@ -988,16 +990,16 @@ function buildPhoneSteps(inputDigits) {
 
 function buildComboSteps(inputCandidates,inputTarget) {
   const c=(inputCandidates&&inputCandidates.length)?inputCandidates:[2,3,6,7];
-  const target=inputTarget||7;
+  const target=inputTarget??7;
   const sorted=c.slice().sort((a,b)=>a-b);
   const steps=[],res=[];
-  function push(o){steps.push({candidates:sorted.slice(),path:o.path.slice(),remain:o.remain,start:o.start,action:o.action,chosenIdx:o.chosenIdx,results:res.map(r=>r.slice()),pruneIdx:o.pruneIdx,line:o.line,msg:o.msg})}
+  function push(o){steps.push({candidates:sorted.slice(),path:o.path.slice(),remain:o.remain,start:o.start,action:o.action,chosenIdx:o.chosenIdx,results:res.slice(),pruneIdx:o.pruneIdx,line:o.line,msg:o.msg})}
   function sim(remain,start,path){
     if(remain===0){res.push(path.slice());push({path,remain,start,action:'found',chosenIdx:-1,pruneIdx:-1,line:3,msg:'🎯 达成目标！组合 ['+path.join(',')+']'});return}
     for(let i=start;i<sorted.length;i++){
       if(sorted[i]>remain){push({path,remain,start,action:'prune',chosenIdx:-1,pruneIdx:i,line:6,msg:'✂️ 剪枝：c['+i+']='+sorted[i]+' > '+remain+' 后面全砍！'});break}
       path.push(sorted[i]);
-      push({path,remain,start,action:'choose',chosenIdx:i,pruneIdx:-1,line:7,msg:'→ 选 '+sorted[i]+'  剩余='+(remain-sorted[i])+'  路径 ['+path.join(',')+']'});
+      push({path,remain:remain-sorted[i],start,action:'choose',chosenIdx:i,pruneIdx:-1,line:7,msg:'→ 选 '+sorted[i]+'  剩余='+(remain-sorted[i])+'  路径 ['+path.join(',')+']'});
       sim(remain-sorted[i],i,path);
       path.pop();
       push({path,remain,start,action:'backtrack',chosenIdx:i,pruneIdx:-1,line:9,msg:'← 回溯 '+sorted[i]+'  路径 ['+path.join(',')+']'});
@@ -1005,7 +1007,7 @@ function buildComboSteps(inputCandidates,inputTarget) {
   }
   push({path:[],remain:target,start:0,action:'start',chosenIdx:-1,pruneIdx:-1,results:[],line:1,msg:'开始目标 '+target+'  candidates=['+sorted.join(',')+']（已排序）'});
   sim(target,0,[]);
-  push({path:[],remain:target,start:0,action:'done',chosenIdx:-1,pruneIdx:-1,results:res.map(r=>r.slice()),line:0,msg:'✅ 完成！共 '+res.length+' 种组合'});
+  push({path:[],remain:target,start:0,action:'done',chosenIdx:-1,pruneIdx:-1,results:res.slice(),line:0,msg:'✅ 完成！共 '+res.length+' 种组合'});
   return steps;
 }
 
@@ -1085,7 +1087,7 @@ function buildQueenSteps(inputN) {
   const steps=[],res=[];
   function push(o){
     const flat=o.board.map(r=>r.slice());
-    steps.push({n,board:flat,row:o.row,col:o.col,action:o.action,cols:o.cols.slice(),d1:o.d1.slice(),d2:o.d2.slice(),solutions:res.map(r=>r.slice()),line:o.line,msg:o.msg})}
+    steps.push({n,board:flat,row:o.row,col:o.col,action:o.action,cols:o.cols.slice(),d1:o.d1.slice(),d2:o.d2.slice(),solutions:res.slice(),line:o.line,msg:o.msg})}
   function toList(b){const r=[];for(let i=0;i<n;i++)r.push(b[i].join(''));return r}
 
   function sim(row,board,cols,d1,d2){
@@ -1117,7 +1119,7 @@ function rPermute(canvas,s){
   let h='<div class="vis-msg '+(s.action==='found'||s.action==='done'?'success':'info')+'">'+s.msg+'</div>';
   h+='<div class="row-label">📊 数组 nums <span style="font-weight:400;color:var(--dk-muted)">（灰色=已使用）</span></div><div class="flex-row">';
   s.nums.forEach((v,i)=>{
-    let c='val-tag'+(s.used&&s.used[i]?' used-tag':'');
+    let c='val-tag'+(i===s.chosenIdx?' active':s.used&&s.used[i]?' used-tag':'');
     h+='<span class="'+c+'">'+v+'</span>';
   });
   h+='</div><div class="row-label">🚩 used 数组</div><div class="used-grid">';
@@ -1139,7 +1141,7 @@ function rSubset(canvas,s){
   h+='<div class="row-label">📊 数组 nums <span style="font-weight:400;color:var(--dk-muted)">（←startIndex='+s.start+'）</span></div><div class="flex-row">';
   s.nums.forEach((v,i)=>{
     let c='val-tag';if(i<s.start)c+=' done';else if(i===s.start)c+=' active';
-    h+='<span class="'+c+'" style="position:relative">'+v+(i===s.start?'<span style="position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-size:10px;color:#ff9800;font-weight:700">▲</span>':'')+'</span>';
+    h+='<span class="'+c+'" style="position:relative">'+v+(i===s.start?'<span style="position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-size:10px;color:#b45309;font-weight:700">▲</span>':'')+'</span>';
   });
   h+='</div><div class="row-label">📦 当前路径</div><div class="path-box">';
   if(s.path&&s.path.length){s.path.forEach((v,i)=>{if(i>0)h+='<span class="path-arrow">→</span>';h+='<span class="path-item">'+v+'</span>'})}
@@ -1163,7 +1165,7 @@ function rPhone(canvas,s){
     h+='<span class="'+c+'">'+s.digits[i]+' → '+map[d]+'</span>';
   }
   h+='</div><div class="row-label">📦 当前路径</div><div class="path-box">';
-  if(s.path){h+='<span style="background:#4a6cf7;color:#fff;padding:3px 12px;border-radius:4px;font-weight:600;font-size:15px">"'+(s.path||'')+'"</span>';}
+  if(s.path){h+='<span style="background:#4f46e5;color:#fff;padding:3px 12px;border-radius:4px;font-weight:600;font-size:15px">"'+(s.path||'')+'"</span>';}
   else h+='<span style="color:var(--dk-muted);font-size:13px">（空）</span>';
   h+='</div><div class="row-label" style="margin-top:4px">📋 已收集结果 ('+s.results.length+')</div><div class="results-scroll">';
   if(s.results.length){s.results.forEach(r=>{h+='<span class="result-item">"'+r+'"</span>'})}
@@ -1177,14 +1179,15 @@ function rCombo(canvas,s){
   h+='<div class="row-label">📊 候选数组（已排序） <span style="font-weight:400;color:var(--dk-muted)"> | 剩余目标：<b style="color:#e74c3c">'+s.remain+'</b> | startIndex='+s.start+'</span></div><div class="flex-row">';
   s.candidates.forEach((v,i)=>{
     let c='val-tag';
-    if(s.action==='prune'&&i>=s.pruneIdx)c+=' done';
+    if(s.action==='prune'&&i===s.pruneIdx)c+=' active';
+    else if(s.action==='prune'&&i>s.pruneIdx)c+=' used-tag';
     else if(i<s.start)c+=' done';
     else if(i===s.chosenIdx&&s.action==='choose')c+=' active';
     h+='<span class="'+c+'">'+v+'</span>';
   });
   h+='</div>';
   if(s.action==='prune'&&s.pruneIdx>=0){
-    h+='<div style="background:#fff5f5;border:1px solid #fce4ec;border-radius:5px;padding:4px 10px;font-size:12px;color:#c62828">✂️ c['+s.pruneIdx+']='+s.candidates[s.pruneIdx]+' > '+s.remain+' → break 砍掉后面</div>';
+    h+='<div style="background:var(--dk-soft);border:1px solid var(--dk-err);border-radius:5px;padding:4px 10px;font-size:12px;color:var(--dk-err)">✂️ c['+s.pruneIdx+']='+s.candidates[s.pruneIdx]+' > '+s.remain+' → break 砍掉后面</div>';
   }
   h+='<div class="row-label">📦 当前路径</div><div class="path-box">';
   if(s.path&&s.path.length){s.path.forEach((v,i)=>{if(i>0)h+='<span class="path-arrow">→</span>';h+='<span class="path-item">'+v+'</span>'})}
@@ -1217,8 +1220,8 @@ function rWord(canvas,s){
   let h='<div class="vis-msg '+(s.action==='found'||s.action==='notfound'?'': s.action==='match'?'success':'info')+'">'+(s.action==='notfound'?'❌ ':s.action==='found'?'🎉 ':s.action==='match'?'✓ ':'')+s.msg+'</div>';
   h+='<div class="row-label">📝 单词</div><div class="flex-row" style="font-family:Consolas,monospace;font-size:15px;font-weight:700;letter-spacing:2px">';
   for(let i=0;i<s.word.length;i++){
-    let bg=i<s.matched?'#e8f5e9':i===s.matched?'#fff3e0':'#f5f5f5';
-    let cl=i<s.matched?'#2e7d32':i===s.matched?'#e65100':'#bbb';
+    let bg=i<s.matched?'var(--accepted)':i===s.matched?'var(--current)':'var(--dk-panel)';
+    let cl=i<s.matched?'var(--teal)':i===s.matched?'var(--dk-warn)':'var(--dk-text)';
     h+='<span style="background:'+bg+';color:'+cl+';padding:2px 6px;border-radius:3px">'+s.word[i]+'</span>';
   }
   h+='</div><div class="row-label">🗺 网格</div><div class="board-grid" style="grid-template-columns:repeat('+C+',36px)">';
@@ -1248,9 +1251,9 @@ function rQueen(canvas,s){
   }
   h+='</div>';
   if(s.cols&&s.cols.length){
-    h+='<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:11px;padding:4px 0"><div>列: ['+s.cols.map(v=>v?'<b style="color:#c62828">T</b>':'F').join(',')+']</div>';
-    h+='<div>主\\: ['+s.d1.map(v=>v?'<b style="color:#c62828">T</b>':'F').join(',')+']</div>';
-    h+='<div>副/: ['+s.d2.map(v=>v?'<b style="color:#c62828">T</b>':'F').join(',')+']</div></div>';
+    h+='<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:11px;padding:4px 0"><div>列: ['+s.cols.map(v=>v?'<b style="color:var(--dk-err)">T</b>':'F').join(',')+']</div>';
+    h+='<div>主\\: ['+s.d1.map(v=>v?'<b style="color:var(--dk-err)">T</b>':'F').join(',')+']</div>';
+    h+='<div>副/: ['+s.d2.map(v=>v?'<b style="color:var(--dk-err)">T</b>':'F').join(',')+']</div></div>';
   }
   h+='<div class="row-label">📋 解法 ('+s.solutions.length+')</div><div class="results-scroll">';
   if(s.solutions.length){s.solutions.forEach((sol,i)=>{
@@ -1315,15 +1318,16 @@ function initPanel(idx){
     </div>
     <div class="content">
       <div class="code-section"><div class="code-scroll">${codeHTML}</div></div>
-      <div class="vis-section"><div class="vis-canvas-wrap" id="canvas-${idx}"></div></div>
-    </div>
-    <div class="controls">
-      <button class="btn-first" data-idx="${idx}">首步</button>
-      <button class="btn-prev" data-idx="${idx}">上一步</button>
-      <button class="btn-next btn-primary" data-idx="${idx}">下一步</button>
-      <button class="btn-last" data-idx="${idx}">末步</button>
-      <button class="btn-auto" data-idx="${idx}">▶ 自动</button>
-      <span class="step-info" id="stepInfo-${idx}">0/0</span>
+      <div class="vis-section"><div class="vis-canvas-wrap" id="canvas-${idx}"></div>
+        <div class="controls">
+          <button class="btn-first" data-idx="${idx}">首步</button>
+          <button class="btn-prev" data-idx="${idx}">上一步</button>
+          <button class="btn-next" data-idx="${idx}">下一步</button>
+          <button class="btn-last" data-idx="${idx}">末步</button>
+          <button class="btn-auto btn-primary" data-idx="${idx}">▶ 自动</button>
+          <span class="step-info" id="stepInfo-${idx}">0/0</span>
+        </div>
+      </div>
     </div>
     <div class="complexity-bar">${data.subNotesHTML}</div>
   `;
@@ -1353,16 +1357,15 @@ function initPanel(idx){
     const step=state.steps[si];
     const renderers=[rPermute,rSubset,rPhone,rCombo,rParen,rWord,rQueen];
     renderers[idx](canvas,step);
-    const info=document.getElementById('stepInfo-'+idx);
-    if(info)info.textContent=state.stepIdx+'/'+(state.steps.length-1);
     panel.querySelectorAll('.code-line').forEach(el=>el.classList.remove('highlight-line'));
     if(step.line>0){const t=panel.querySelector('.code-line[data-line="'+step.line+'"]');if(t)t.classList.add('highlight-line')}
-    updBtns();
-  }
-  function updBtns(){
-    const n=panel.querySelector('.btn-next'),p=panel.querySelector('.btn-prev'),f=panel.querySelector('.btn-first'),l=panel.querySelector('.btn-last');
-    const a1=state.stepIdx<=0,a2=state.stepIdx>=state.steps.length-1;
-    if(f)f.disabled=a1;if(p)p.disabled=a1;if(n)n.disabled=a2;if(l)l.disabled=a2;
+    state.sync({
+      start:'初始化', enter:'进入递归', enterRow:'逐行尝试', choose:'选择', backtrack:'撤销选择',
+      found:'找到解', collect:'收集', done:'完成', empty:'空输入', prune:'剪枝', conflict:'冲突',
+      tryLeft:'添加左括号', tryRight:'添加右括号', backLeft:'撤销左括号', backRight:'撤销右括号',
+      match:'匹配', restore:'还原', explore:'探索', foundStart:'起点', notfound:'未找到',
+      place:'放置', remove:'撤回'
+    }[step.action]);
   }
 
   function applyCustom(){
@@ -1374,14 +1377,14 @@ function initPanel(idx){
           const raw=inputs.nums.value.trim();
           if(!raw){errEl.textContent='⚠️ 请输入数字';errEl.classList.add('show');return}
           const nums=parseNumList(raw);
-          if(nums.some(isNaN))throw 'nums 无效';
+          if(!nums.length || nums.some(n=>!Number.isFinite(n)))throw 'nums 无效';
           steps=buildPermuteSteps(nums);
           break}
         case 1:{
           const raw=inputs.nums.value.trim();
           if(!raw){errEl.textContent='⚠️ 请输入数字';errEl.classList.add('show');return}
           const nums=parseNumList(raw);
-          if(nums.some(isNaN))throw 'nums 无效';
+          if(!nums.length || nums.some(n=>!Number.isFinite(n)))throw 'nums 无效';
           steps=buildSubsetSteps(nums);
           break}
         case 2:{
@@ -1394,8 +1397,8 @@ function initPanel(idx){
           if(!cr){errEl.textContent='⚠️ 请输入 candidates';errEl.classList.add('show');return}
           if(!tr){errEl.textContent='⚠️ 请输入 target';errEl.classList.add('show');return}
           const c=parseNumList(cr),t=Number(tr);
-          if(c.some(isNaN))throw 'candidates 无效';
-          if(isNaN(t))throw 'target 无效';
+          if(!c.length || c.some(v=>!Number.isSafeInteger(v)||v<=0))throw '候选值必须为正整数';
+          if(!Number.isSafeInteger(t))throw 'target 无效';
           steps=buildComboSteps(c,t);
           break}
         case 4:{
@@ -1403,7 +1406,7 @@ function initPanel(idx){
           if(isNaN(n)||n<1){errEl.textContent='⚠️ n 必须是 ≥1 的整数';errEl.classList.add('show');return}
           steps=buildParenSteps(n);
           break}
-        case 5:steps=buildWordSteps(wordPresets.abcced.board,wordPresets.abcced.word);break;
+        case 5:return applyPreset(Math.max(0,[...presetBtns].findIndex(b=>b.classList.contains('active'))));
         case 6:{
           const n=parseInt(inputs.n.value);
           if(isNaN(n)||n<1||n>8){errEl.textContent='⚠️ n 范围 1-8';errEl.classList.add('show');return}
@@ -1415,25 +1418,14 @@ function initPanel(idx){
   }
 
   function resetDefault(){
+    presetBtns.forEach((b,i)=>b.classList.toggle('active',i===0));
     errEl.classList.remove('show');
     const ic=inputCfgs[idx];
     ic.fields.forEach(f=>{if(inputs[f.id])inputs[f.id].value=f.def});
     applyCustom();
   }
 
-  function stopAuto(){
-    if(state.timer){clearTimeout(state.timer);state.timer=null}
-    state.running=false;
-    const ab=panel.querySelector('.btn-auto');if(ab)ab.textContent='▶ 自动';
-  }
-  function scheduleAuto(){
-    if(!state.running||state.timer)return;
-    state.timer=setTimeout(()=>{
-      state.timer=null;
-      if(state.stepIdx<state.steps.length-1){state.stepIdx++;render();scheduleAuto()}
-      else stopAuto();
-    },600);
-  }
+  const stopAuto = LegacyPlayer(panel, state, render, setTimeout);
 
   function applyPreset(pi){
     const p=inputCfgs[idx].presets[pi];
@@ -1443,9 +1435,10 @@ function initPanel(idx){
       const key=p.v.preset;
       const w=wordPresets[key];
       if(w)state.steps=buildWordSteps(w.board,w.word);
-      state.stepIdx=0;stopAuto();render();
+      state.stepIdx=0;stopAuto();
       presetBtns.forEach(b=>b.classList.remove('active'));
       presetBtns[pi].classList.add('active');
+      render();
       return;
     }
     Object.entries(p.v).forEach(([k,v])=>{if(inputs[k])inputs[k].value=v});
@@ -1459,22 +1452,6 @@ function initPanel(idx){
   panel.querySelectorAll('.custom-input').forEach(el=>{el.addEventListener('keydown',e=>{if(e.key==='Enter')applyCustom()})});
   presetBtns.forEach(b=>{b.addEventListener('click',()=>applyPreset(parseInt(b.dataset.pi)))});
 
-  panel.querySelector('.btn-next').addEventListener('click',()=>{if(state.stepIdx<state.steps.length-1){state.stepIdx++;render()}});
-  panel.querySelector('.btn-prev').addEventListener('click',()=>{if(state.stepIdx>0){state.stepIdx--;render()}});
-  panel.querySelector('.btn-first').addEventListener('click',()=>{state.stepIdx=0;render()});
-  panel.querySelector('.btn-last').addEventListener('click',()=>{state.stepIdx=state.steps.length-1;render()});
-  panel.querySelector('.btn-auto').addEventListener('click',()=>{
-    if(state.running){stopAuto()}else{
-      state.running=true;panel.querySelector('.btn-auto').textContent='⏸ 暂停';
-      scheduleAuto();
-    }
-  });
-
-  const ro=new ResizeObserver(()=>render());
-  ro.observe(document.getElementById('canvas-'+idx));
-  state.render=render;
-  state.stop=stopAuto;
-  panelData[idx]=state;
   resetDefault();
 }
 
@@ -1485,12 +1462,11 @@ document.querySelectorAll('.sort-tab').forEach(tab=>{
     panelData.forEach(s=>{if(s&&s.stop)s.stop()});
     document.querySelectorAll('.sort-tab').forEach(t=>t.classList.remove('active'));
     document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
-    document.querySelectorAll('.btn-auto').forEach(b=>b.textContent='▶ 自动');
     tab.classList.add('active');
     const idx=parseInt(tab.dataset.idx);
     document.getElementById('panel-'+idx).classList.add('active');
     const s=panelData[idx];
-    if(s&&s.render)setTimeout(()=>s.render(),50);
+    if(s&&s.render)s.render();
   });
 });
 window.addEventListener('pagehide',()=>panelData.forEach(s=>{if(s&&s.stop)s.stop()}));

@@ -1,0 +1,619 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>事务与 ACID · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/my-snapshot.css?v=33d30a664f"><script defer src="../../assets/transformer-labs/my-snapshot.js?v=34e25e2b2b"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：MySQL 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">架构与存储引擎</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">索引与 B+ 树</span></a><a class="shelf-topic-link current" href="chapter-05.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">事务与 ACID</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">并发问题与隔离级别</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">MVCC 原理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">锁机制</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">日志体系：binlog、redo log、undo log</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">SQL 优化</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">分库分表</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="mysql:05"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">MySQL：从一条 SQL 到 InnoDB 事务与故障恢复</a><span aria-hidden="true">›</span><span aria-current="page">事务与 ACID</span></nav><div class="module-meta">数据存储 · 第 5 / 12 章 · <span class="muted">更新于 2026-12-22</span></div><h1>事务与 ACID</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-my-transfer">订单付款的两笔记账</a><a href="#lab-my-stock">两个买家争最后几件货</a></nav><h3 id="51">5.1 把转账题搬到仓库</h3>
+<p>经典转账题里，甲扣 100，乙加 100。若第一句自动提交，第二句找不到乙，钱就从账上消失。即使把两句都放进事务，第二句影响零行也可以是一次成功执行的 SQL。只有程序判断乙确实收到了钱，数据库才知道这次业务是否应该提交。</p>
+<p>在本店，可售库存相当于甲，订单占用相当于乙。先试一笔完整的预演。两个写语句之间和提交前都可以运行第 2 章对账查询。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="o">=</span><span class="n">available</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">available</span><span class="o">&gt;=</span><span class="mi">2</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">()</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">deducted</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">orders</span>
+<span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="n">user_id</span><span class="p">,</span><span class="n">request_id</span><span class="p">,</span><span class="n">sku</span><span class="p">,</span><span class="n">qty</span><span class="p">,</span><span class="n">price_cent</span><span class="p">,</span><span class="n">status</span><span class="p">,</span><span class="n">created_at</span><span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">106</span><span class="p">,</span><span class="mi">7</span><span class="p">,</span><span class="s1">&#39;e&#39;</span><span class="p">,</span><span class="mi">10</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">19900</span><span class="p">,</span><span class="s1">&#39;NEW&#39;</span><span class="p">,</span><span class="s1">&#39;2026-05-04 10:00&#39;</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="p">,</span><span class="n">ver</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">qty</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">request_id</span><span class="o">=</span><span class="s1">&#39;e&#39;</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="p">,</span><span class="n">ver</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">106</span><span class="p">;</span>
+</code></pre></div>
+<p>扣减命中 1 行。刚扣完时本事务对账差额为 2，插入后恢复为 0。回滚前自己看到 0 件、版本 1 和新订单。回滚后恢复为 2 件、版本 0，新单计数 0。这里最后选择回滚是为了复用样本，真实成功路径执行 COMMIT。<code>ROW_COUNT()</code> 要紧跟目标语句，Java 可直接读取 <code>executeUpdate()</code> 的返回值。</p>
+<p>再把数量换成 3。不要执行后续插入：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="o">=</span><span class="n">available</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">available</span><span class="o">&gt;=</span><span class="mi">3</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">()</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">deducted</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+</code></pre></div>
+<p>返回 0。可能商品不存在，也可能库存不够。业务可以统一返回“不可购买”，需要细分原因时再查并留意两句之间的状态变化。输入要先验证是正整数，否则扣负数等价于加库存，扣零还可能只改版本。查价也要来自可信的定价结果。</p>
+<section class="tl-lab" data-lab="my-transfer" id="lab-my-transfer" aria-labelledby="lab-my-transfer-title"><div class="tl-header"><strong id="lab-my-transfer-title">订单付款的两笔记账</strong><button class="tl-reset" type="button" hidden aria-label="重置订单付款的两笔记账">重置</button></div><div class="tl-hint">在扣款后制造故障，比较整笔事务和逐句提交的余额总和。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="52-acid">5.2 ACID 各自回答什么</h3>
+<table>
+<thead>
+<tr>
+<th>性质</th>
+<th>在订单中的具体检验</th>
+<th>背后需要的机制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原子性 A</td>
+<td>两步执行到一半放弃，能否撤销</td>
+<td>undo、事务回滚与错误处理</td>
+</tr>
+<tr>
+<td>一致性 C</td>
+<td>每次合法提交后数量是否守恒</td>
+<td>约束、正确业务规则和并发控制</td>
+</tr>
+<tr>
+<td>隔离性 I</td>
+<td>另一请求能看到或改到哪一步</td>
+<td>版本选择、锁、隔离级别</td>
+</tr>
+<tr>
+<td>持久性 D</td>
+<td>收到成功后主机重启是否还在</td>
+<td>redo 与提交刷盘策略、可靠存储</td>
+</tr>
+</tbody>
+</table>
+<p>如果把扣 2 写成扣 1，却插入数量 2，两个语句可以完全原子地一起成功。库存仍非负、外键合法，跨表差额却成了 -1。一致性必须先由业务定义，再把能表达的部分交给数据库约束，其余通过更新协议、并发测试和对账保证。</p>
+<h3 id="53">5.3 让数据库在写入那一刻检查余量</h3>
+<p>两个请求都先读到 2，各要 2。若 Java 各自算好 <code>newAvailable=0</code>，随后都执行 <code>SET available=0</code> 并各插一张订单，最终账面仍然非负，却多卖两件。行锁可以使两个写入依次执行，无法修复第二个请求早就算错的常量。</p>
+<p>把条件和减法写进同一 UPDATE。第一个事务改到 0 后持锁，第二个修改同一行需要等待。若第一个提交，第二个拿到当前记录时余量为 0，不再满足条件。若第一个回滚，第二个可以从 2 扣到 0。这种方式适合“只要现在够卖就接受”。</p>
+<p>另一种需求是运营人员打开后台看见版本 0，修改时必须保证从打开页面起没有别人动过该记录：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="o">=</span><span class="n">available</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">ver</span><span class="o">=</span><span class="mi">0</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">available</span><span class="o">&gt;=</span><span class="mi">1</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">();</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="o">=</span><span class="n">available</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">ver</span><span class="o">=</span><span class="mi">0</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">available</span><span class="o">&gt;=</span><span class="mi">1</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">();</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+</code></pre></div>
+<p>第一次 1，第二次 0，即使还剩一件也会拒绝过期编辑。这就是乐观并发控制。所有相关写路径都要推进版本，冲突时重读并重新计算。<code>ver</code> 是业务列，第 7 章的内部事务 ID 是另一套机制。若计算必须读多列、决策很短，也可以先 <code>SELECT ... FOR UPDATE</code> 再修改。不要拿着数据库锁等待运营人员点击确认。</p>
+<section class="tl-lab" data-lab="my-stock" id="lab-my-stock" aria-labelledby="lab-my-stock-title"><div class="tl-header"><strong id="lab-my-stock-title">两个买家争最后几件货</strong><button class="tl-reset" type="button" hidden aria-label="重置两个买家争最后几件货">重置</button></div><div class="tl-hint">调大每单数量，对比先读后覆盖和带库存条件的原子扣减。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="54">5.4 最危险的分支是“只失败了一句”</h3>
+<p>在交互客户端逐句执行下面的故意冲突。确保报错后还在原连接。若工具遇错自动中断，手动执行回滚。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="o">=</span><span class="n">available</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">available</span><span class="o">&gt;=</span><span class="mi">1</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">orders</span>
+<span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="n">user_id</span><span class="p">,</span><span class="n">request_id</span><span class="p">,</span><span class="n">sku</span><span class="p">,</span><span class="n">qty</span><span class="p">,</span><span class="n">price_cent</span><span class="p">,</span><span class="n">status</span><span class="p">,</span><span class="n">created_at</span><span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">106</span><span class="p">,</span><span class="mi">7</span><span class="p">,</span><span class="s1">&#39;d&#39;</span><span class="p">,</span><span class="mi">10</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">19900</span><span class="p">,</span><span class="s1">&#39;NEW&#39;</span><span class="p">,</span><span class="s1">&#39;2026-05-04 11:00&#39;</span><span class="p">);</span>
+<span class="c1">-- 预期 uq_request 冲突，错误 1062</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+</code></pre></div>
+<p>用户 7 的 d 早已有 105。普通重复键错误通常只撤销失败语句，前面的扣减还在，自己先看到 1，回滚后才是 2。如果捕获异常后顺手提交，就会发生“重试没生成新单，但又少一件”。参看 <a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-error-handling.html" target="_blank" rel="noopener noreferrer">InnoDB 错误处理</a>。</p>
+<p>实际接口可以先插订单争取请求键，再条件扣库存，两步同一事务。重复请求会在唯一性检查处等待前一笔裁决。先插也有成本，外键检查会在父记录上取共享锁，多请求随后升级库存锁可能形成死锁。本课统一先改库存再写订单，重复请求可能碰到库存已空而提前失败，所以<strong>零行分支也要回查原请求</strong>。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A[校验请求] --&gt; B[条件扣减]
+    B --&gt;|一行| C[写订单]
+    B --&gt;|零行| R[回滚]
+    C --&gt;|请求冲突| R
+    C --&gt;|成功| D[提交]
+    R --&gt; E[主库新事务查请求]
+    D --&gt;|回执丢失| E
+    D --&gt;|已确认| F[返回订单]
+    E --&gt; G{匹配原请求}
+    G --&gt;|是| F
+    G --&gt;|参数不同| H[拒绝复用]
+    G --&gt;|未找到| I[按失败原因处理]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>查到已有单时核对 SKU、数量和约定的价格凭据等，参数不同要报冲突。订单号主键冲突也可能触发 1062，不能一见错误码就把别人的订单当成功返回。提交期间连接断开时，服务器可能已经提交，也可能仍在处理。一次查空不足以证明失败，用相同请求键做有界重试或返回处理中。若已明确是库存不足且没有历史请求，就返回缺货。此设计只固化已接受的订单，若连失败答复也要求完全相同，要另存请求处理结果。</p>
+<h4 id="_1">一次结算买两种商品，第二种要不到怎么办</h4>
+<p>一张购物车含键盘两把、鼠标四只。店里只剩三只鼠标。仍沿用一张订单只含一个 SKU 的约定，购物车成功时应生成两张单。先约定必须全买到，否则一张都不要。把这句话写成提交前的检查表，每个商品要有一次扣减和一张等量订单。只要有一对不全就不能交付。可以用这个失败用例看清保存点能恢复到什么位置。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="n">SAVEPOINT</span><span class="w"> </span><span class="n">empty_cart</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="o">=</span><span class="n">available</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">available</span><span class="o">&gt;=</span><span class="mi">2</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">()</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">first_ok</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">orders</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="n">user_id</span><span class="p">,</span><span class="n">request_id</span><span class="p">,</span><span class="n">sku</span><span class="p">,</span><span class="n">qty</span><span class="p">,</span><span class="n">price_cent</span><span class="p">,</span><span class="n">status</span><span class="p">,</span><span class="n">created_at</span><span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">301</span><span class="p">,</span><span class="mi">9</span><span class="p">,</span><span class="s1">&#39;cart-k&#39;</span><span class="p">,</span><span class="mi">10</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">19900</span><span class="p">,</span><span class="s1">&#39;NEW&#39;</span><span class="p">,</span><span class="s1">&#39;2026-05-04 09:00&#39;</span><span class="p">);</span>
+<span class="n">SAVEPOINT</span><span class="w"> </span><span class="n">after_keyboard</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="o">=</span><span class="n">available</span><span class="o">-</span><span class="mi">4</span><span class="p">,</span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">20</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">available</span><span class="o">&gt;=</span><span class="mi">4</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">()</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">second_ok</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">SAVEPOINT</span><span class="w"> </span><span class="n">after_keyboard</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">sku</span><span class="p">,</span><span class="n">available</span><span class="p">,</span><span class="n">ver</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="mi">20</span><span class="p">)</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">sku</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">9</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">SAVEPOINT</span><span class="w"> </span><span class="n">empty_cart</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">sku</span><span class="p">,</span><span class="n">available</span><span class="p">,</span><span class="n">ver</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="mi">20</span><span class="p">)</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">sku</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">9</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+</code></pre></div>
+<p>first_ok 为 1，second_ok 为 0。第一次退到保存点，读到 (10,0,1)、(20,3,0) 和 301。这时第 2 章的数量对账完全能通过。键盘占用已经从 4 增至 6，301 正好解释两把的去处。但客户选择的是整车购买，这个状态若提交仍然违约。第二次退到开头，读到 (10,2,0)、(20,3,0)，301 消失。保存点名对应同一事务里的一个撤销位置。它没有独立的提交能力，也不能让另一个会话提前看见 301。</p>
+<p>再做一轮，把鼠标需求改成三只，两处数字都要改。第二步此时命中 1 行。在回到 after_keyboard 之前插入下句，随后复用原有观察和回滚步骤。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">orders</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="n">user_id</span><span class="p">,</span><span class="n">request_id</span><span class="p">,</span><span class="n">sku</span><span class="p">,</span><span class="n">qty</span><span class="p">,</span><span class="n">price_cent</span><span class="p">,</span><span class="n">status</span><span class="p">,</span><span class="n">created_at</span><span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">302</span><span class="p">,</span><span class="mi">9</span><span class="p">,</span><span class="s1">&#39;cart-m&#39;</span><span class="p">,</span><span class="mi">20</span><span class="p">,</span><span class="mi">3</span><span class="p">,</span><span class="mi">4900</span><span class="p">,</span><span class="s1">&#39;NEW&#39;</span><span class="p">,</span><span class="s1">&#39;2026-05-04 09:00&#39;</span><span class="p">);</span>
+</code></pre></div>
+<p>在两张单都存在的时刻，两种可售都是 0，总价 <code>2×19900+3×4900=54500</code> 分。回到 after_keyboard，302 和鼠标扣减一起撤去。若业务允许部分成交，此处可以为用户明确列出接受了哪一项、拒绝了哪一项。若业务不允许，应用直接完整回滚通常更清晰。另一个细节是回到保存点后，InnoDB 对已有记录取得并保存在内存中的一些行锁仍保留。不要在这里等顾客确认替代品。最后的完整 ROLLBACK 才结束实验事务。<a href="https://dev.mysql.com/doc/refman/8.0/en/savepoint.html" target="_blank" rel="noopener noreferrer">保存点与锁的释放范围</a></p>
+<p>把这次实验变成接口测试还要多走一步。假设用户刷新购物车后调整了鼠标数量，前端依然发送同一个 cart-k，后端却为鼠标重新发号。分行唯一只能告诉你键盘项曾经处理过，不能还原客户当时同意的整组商品。若外部契约以整车为单位，应给整车独立的请求键，保存规范化明细和处理结果。明细先按 SKU 合并、按稳定顺序排列，再比较数量、报价和币种。整车记录、子单和扣减在同一事务提交。允许部分成功时还需让重放返回原先选中的子集。到底在哪一层去重，取决于用户能独立重发哪一种操作。</p>
+<h3 id="55">5.5 取消与支付抢同一张单</h3>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">sku</span><span class="p">,</span><span class="n">qty</span><span class="p">,</span><span class="n">status</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">105</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;CANCELLED&#39;</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">105</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;NEW&#39;</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">()</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">won</span><span class="p">;</span>
+<span class="c1">-- 仅当 won 为 1，使用锁定读得到的 sku 和 qty</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="o">=</span><span class="n">available</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;CANCELLED&#39;</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">105</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;NEW&#39;</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">()</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">again</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+</code></pre></div>
+<p>第一次状态迁移成功，库存临时变成 3。第二次命中零行，不得再加。支付路径用 <code>UPDATE orders SET status='PAID',paid_at=UTC_TIMESTAMP(6) WHERE id=105 AND status='NEW'</code>，输掉状态竞争的回调需要按实际支付结果处理退款或人工核对。外部扣款不会跟 MySQL 一起回滚。这里取消先锁单再找库存，和其他业务组合时应审查锁顺序，特别是重试同一请求的路径。</p>
+<p><strong>练习。</strong> Java 方法里第一句通过连接池的便捷方法更新库存，第二句才调用 <code>setAutoCommit(false)</code>，最后抛异常。会发生什么？消息该何时发？</p>
+<p><strong>解。</strong> 若第一句在自动提交下完成，后面的事务边界已经晚了。先取同一连接，关闭自动提交，所有 DAO 共享它，检查每条写入的返回值，正常提交，异常回滚，提交回执不明则查请求键。归还连接前清理事务和会话状态，连接已损坏应丢弃。提交前发消息可能发出一张最终回滚的订单，提交后直接发又有崩溃窗口。可把待发送事件和订单同事务写入事件表，后台重发，消费端用唯一事件号去重。第 11 章把它扩展到跨库库存。</p>
+<h4 id="_2">两条终态更新相遇时，输家能读到什么</h4>
+<p>在 A、B 各确认 105 仍为 NEW、paid_at 为空，键盘库存为 2。下面第一轮让付款线程反悔，第二轮才提交。B 不要一次执行到最后，等待期间需要 A 先作决定。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- A1</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;PAID&#39;</span><span class="p">,</span><span class="n">paid_at</span><span class="o">=</span><span class="s1">&#39;2026-05-03 08:10&#39;</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">105</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;NEW&#39;</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">();</span>
+<span class="c1">-- B1</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="k">ISOLATION</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">REPEATABLE</span><span class="w"> </span><span class="k">READ</span><span class="p">;</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">status</span><span class="p">,</span><span class="n">paid_at</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">105</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;CANCELLED&#39;</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">105</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;NEW&#39;</span><span class="p">;</span>
+</code></pre></div>
+<p>A 命中 1。B 的普通读能从已提交历史得到 NEW，所以会发起取消。它的 UPDATE 要修改当前记录，此处等待。A 执行 <code>ROLLBACK;</code>。B 的语句返回后立即执行以下操作。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">()</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">cancelled</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="o">=</span><span class="n">available</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span><span class="n">ver</span><span class="o">=</span><span class="n">ver</span><span class="o">+</span><span class="mi">1</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">status</span><span class="p">,</span><span class="n">o</span><span class="p">.</span><span class="n">paid_at</span><span class="p">,</span><span class="n">s</span><span class="p">.</span><span class="n">available</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">sku</span><span class="o">=</span><span class="n">o</span><span class="p">.</span><span class="n">sku</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">id</span><span class="o">=</span><span class="mi">105</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+</code></pre></div>
+<p>这段加库存只在 cancelled 确认为 1 且已知 105 是一把键盘时执行。应读到 CANCELLED、NULL、3。B 回滚后，两个动作都消失。现在原样重做 A1、B1，唯一改变是在 B 等待时 A 执行 <code>COMMIT;</code>。这一轮 B 只执行下面四句。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">()</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">cancelled</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">status</span><span class="p">,</span><span class="n">paid_at</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">105</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">status</span><span class="p">,</span><span class="n">paid_at</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">105</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+</code></pre></div>
+<p>预期依次为 0、NEW 与 NULL、PAID 与 08:10 的支付时间。第二轮取消条件对当前记录已经为假，B 没写出自己的新版本，普通读依然沿用第一次读的截面。若看见旧 NEW 就在 Java 里判定“刚才数据库一定没执行”，继续重复取消，只会错过这一条有用的零行证据。先结束事务再读最新事实。</p>
+<p>最后由 A 在独占教学库复原。本句模拟重新装载样本，不是支付退款操作。只在确认刚才提交了指定时间的实验付款且无人再写时执行。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;NEW&#39;</span><span class="p">,</span><span class="n">paid_at</span><span class="o">=</span><span class="k">NULL</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">105</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;PAID&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">paid_at</span><span class="o">=</span><span class="s1">&#39;2026-05-03 08:10&#39;</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">();</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="p">,</span><span class="n">ver</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+</code></pre></div>
+<p>预期 1 和 (2,0)。如果把支付语句拆成先写 PAID、后填 paid_at，第一句本身就违反 CHECK，事务还没走到第二句便失败。事务把多句修改一起提交，不能要求每条语句的行约束一直延迟到提交再检查。<a href="https://dev.mysql.com/doc/refman/8.0/en/create-table-check-constraints.html" target="_blank" rel="noopener noreferrer">CHECK 的检查时机</a>与<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-consistent-read.html" target="_blank" rel="noopener noreferrer">一致性读遇到其他事务的修改</a></p>
+<h3 id="56-jdbc">5.6 用 JDBC 走一遍异常路径</h3>
+<p>下面的独立程序只操作实验库的用户 7、商品 10、订单 106。把关键参数缩减到请求号、数量和是否真正提交，方便对照前面的 SQL。为看清物理连接的生命周期，这里每次新建连接，关闭后由进程退出。约定 JDBC_URL 指向可丢弃的 forge_shop 主库，JDBC_USER、JDBC_PASSWORD 由本地实验环境提供。运行时把已有的 MySQL Connector/J 驱动放入类路径。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.sql.*</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">BuyOnce</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="n">Connection</span><span class="w"> </span><span class="nf">open</span><span class="p">()</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">SQLException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">DriverManager</span><span class="p">.</span><span class="na">getConnection</span><span class="p">(</span><span class="n">System</span><span class="p">.</span><span class="na">getenv</span><span class="p">(</span><span class="s">&quot;JDBC_URL&quot;</span><span class="p">),</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">getenv</span><span class="p">(</span><span class="s">&quot;JDBC_USER&quot;</span><span class="p">),</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">getenv</span><span class="p">(</span><span class="s">&quot;JDBC_PASSWORD&quot;</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">attempt</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">qty</span><span class="p">,</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">commit</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">SQLException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">Connection</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">open</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">c</span><span class="p">.</span><span class="na">setAutoCommit</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+<span class="w">            </span><span class="kt">boolean</span><span class="w"> </span><span class="n">committing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">PreparedStatement</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">prepareStatement</span><span class="p">(</span>
+<span class="w">                        </span><span class="s">&quot;UPDATE stock SET available=available-?,ver=ver+1 &quot;</span><span class="w"> </span><span class="o">+</span>
+<span class="w">                        </span><span class="s">&quot;WHERE sku=10 AND available&gt;=?&quot;</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">s</span><span class="p">.</span><span class="na">setInt</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">);</span>
+<span class="w">                    </span><span class="n">s</span><span class="p">.</span><span class="na">setInt</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">);</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="p">.</span><span class="na">executeUpdate</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="n">c</span><span class="p">.</span><span class="na">rollback</span><span class="p">();</span>
+<span class="w">                        </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;NO_STOCK&quot;</span><span class="p">;</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">PreparedStatement</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">prepareStatement</span><span class="p">(</span>
+<span class="w">                        </span><span class="s">&quot;INSERT INTO orders &quot;</span><span class="w"> </span><span class="o">+</span>
+<span class="w">                        </span><span class="s">&quot;(id,user_id,request_id,sku,qty,price_cent,status,created_at) &quot;</span><span class="w"> </span><span class="o">+</span>
+<span class="w">                        </span><span class="s">&quot;VALUES (106,7,?,10,?,19900,&#39;NEW&#39;,UTC_TIMESTAMP(6))&quot;</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">s</span><span class="p">.</span><span class="na">setString</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">key</span><span class="p">);</span>
+<span class="w">                    </span><span class="n">s</span><span class="p">.</span><span class="na">setInt</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">);</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="p">.</span><span class="na">executeUpdate</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SQLException</span><span class="p">(</span><span class="s">&quot;insert&quot;</span><span class="p">);</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">commit</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">c</span><span class="p">.</span><span class="na">rollback</span><span class="p">();</span>
+<span class="w">                    </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;DRY_RUN&quot;</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">committing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">                </span><span class="n">c</span><span class="p">.</span><span class="na">commit</span><span class="p">();</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;COMMITTED&quot;</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">SQLException</span><span class="w"> </span><span class="n">ex</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">committing</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">System</span><span class="p">.</span><span class="na">err</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;commit: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ex</span><span class="p">.</span><span class="na">getSQLState</span><span class="p">());</span>
+<span class="w">                    </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;UNKNOWN&quot;</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">c</span><span class="p">.</span><span class="na">rollback</span><span class="p">();</span>
+<span class="w">                </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">SQLException</span><span class="w"> </span><span class="n">rollbackFailure</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">ex</span><span class="p">.</span><span class="na">addSuppressed</span><span class="p">(</span><span class="n">rollbackFailure</span><span class="p">);</span>
+<span class="w">                    </span><span class="k">throw</span><span class="w"> </span><span class="n">ex</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ex</span><span class="p">.</span><span class="na">getErrorCode</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1062</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;DUPLICATE&quot;</span><span class="p">;</span>
+<span class="w">                </span><span class="k">throw</span><span class="w"> </span><span class="n">ex</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">SQLException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">args</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">&quot;e&quot;</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">qty</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">Integer</span><span class="p">.</span><span class="na">parseInt</span><span class="p">(</span><span class="n">args</span><span class="o">[</span><span class="mi">1</span><span class="o">]</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">qty</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">key</span><span class="p">.</span><span class="na">matches</span><span class="p">(</span><span class="s">&quot;[a-zA-Z0-9-]{1,40}&quot;</span><span class="p">))</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">();</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">attempt</span><span class="p">(</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">,</span><span class="w"> </span><span class="n">args</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="s">&quot;commit&quot;</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">args</span><span class="o">[</span><span class="mi">2</span><span class="o">]</span><span class="p">));</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">result</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="s">&quot;DRY_RUN&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="s">&quot;COMMITTED&quot;</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">Connection</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">open</span><span class="p">();</span><span class="w"> </span><span class="n">PreparedStatement</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">prepareStatement</span><span class="p">(</span>
+<span class="w">                </span><span class="s">&quot;SELECT id,sku,qty,price_cent,status FROM orders &quot;</span><span class="w"> </span><span class="o">+</span>
+<span class="w">                </span><span class="s">&quot;WHERE user_id=7 AND request_id=?&quot;</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">s</span><span class="p">.</span><span class="na">setString</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">key</span><span class="p">);</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">ResultSet</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">executeQuery</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">r</span><span class="p">.</span><span class="na">next</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;NO_MATCH: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">result</span><span class="p">);</span>
+<span class="w">                </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="na">getInt</span><span class="p">(</span><span class="s">&quot;sku&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="na">getInt</span><span class="p">(</span><span class="s">&quot;qty&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">qty</span>
+<span class="w">                        </span><span class="o">||</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="na">getInt</span><span class="p">(</span><span class="s">&quot;price_cent&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">19900</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;KEY_CONFLICT&quot;</span><span class="p">);</span>
+<span class="w">                </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="na">getLong</span><span class="p">(</span><span class="s">&quot;id&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="na">getString</span><span class="p">(</span><span class="s">&quot;status&quot;</span><span class="p">));</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>保存为 BuyOnce.java，以 Windows 为例，让环境变量 MYSQL_JAR 指向驱动 jar 的完整路径。下面三次运行都不保留写入。</p>
+<div class="codehilite" data-lang="powershell"><pre><code class="language-powershell"><span class="n">javac</span> <span class="n">-encoding</span> <span class="n">UTF</span><span class="p">-</span><span class="n">8</span> <span class="n">BuyOnce</span><span class="p">.</span><span class="n">java</span>
+<span class="n">java</span> <span class="n">-cp</span> <span class="s2">&quot;.;$env:MYSQL_JAR&quot;</span> <span class="n">BuyOnce</span>
+<span class="n">java</span> <span class="n">-cp</span> <span class="s2">&quot;.;$env:MYSQL_JAR&quot;</span> <span class="n">BuyOnce</span> <span class="n">d</span> <span class="n">1</span>
+<span class="n">java</span> <span class="n">-cp</span> <span class="s2">&quot;.;$env:MYSQL_JAR&quot;</span> <span class="n">BuyOnce</span> <span class="n">d</span> <span class="n">2</span>
+</code></pre></div>
+<p>第一次默认 e、两件，看到 DRY_RUN。第二次命中已有 d，输出 DUPLICATE 和 105 NEW。第三次同一请求号却要两件，返回 KEY_CONFLICT。重新查库存仍为 2。注意第三次也能先扣成 0，靠异常路径回滚恢复。若把最后两个参数换成 e 3，扣减本身未命中，会看到 NO_STOCK 和 NO_MATCH。</p>
+<p>只有追加第三个参数 commit 才尝试真实提交。例如 e 2 commit 首次成功后，同样参数再执行一次，会先看到 NO_STOCK，再查到 106 NEW。随后按第 6 章清理脚本复位。程序为复现同一候选单固定了 106，不能用来接收多个独立新请求。UNKNOWN 后的 NO_MATCH 要保留待核查状态，DUPLICATE 后的 NO_MATCH 则要排查其他唯一键冲突。连接关闭、查证本身也可能失败，调用方应把异常关联到原请求号，不能自动换号重发。</p>
+<h4 id="java">给 Java 异常路径装一个可预测的故障</h4>
+<p>先不用拔网线。测试连接在第一条 UPDATE 成功、第二条 INSERT 尚未执行时主动抛异常，能隔离出应用自身的事务边界问题。复制上面的 Java 程序到独立练习目录，在准备 INSERT 之前临时加入下面的分支，重新编译。不要放在设置 committing 之后。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Boolean</span><span class="p">.</span><span class="na">getBoolean</span><span class="p">(</span><span class="s">&quot;lab.failAfterStock&quot;</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SQLException</span><span class="p">(</span><span class="s">&quot;after stock&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;45000&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">1644</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="codehilite" data-lang="powershell"><pre><code class="language-powershell"><span class="n">javac</span> <span class="n">-encoding</span> <span class="n">UTF</span><span class="p">-</span><span class="n">8</span> <span class="n">BuyOnce</span><span class="p">.</span><span class="n">java</span>
+<span class="n">java</span> <span class="n">-D</span><span class="s2">&quot;lab.failAfterStock=true&quot;</span> <span class="n">-cp</span> <span class="s2">&quot;.;$env:MYSQL_JAR&quot;</span> <span class="n">BuyOnce</span> <span class="n">e</span> <span class="n">2</span>
+</code></pre></div>
+<p>预期进程因 SQLException 异常退出，堆栈含 after stock。程序没有把任意异常翻译成缺货。用另一个自动提交连接执行下句，应为 (2,0,0)。若只核对订单不存在，会漏过第一步已被错误地自动提交的实现。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">available</span><span class="p">,</span><span class="n">ver</span><span class="p">,</span>
+<span class="w">       </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">request_id</span><span class="o">=</span><span class="s1">&#39;e&#39;</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">accepted</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="p">;</span>
+</code></pre></div>
+<p>再把故障点移到插入成功后、判断 dry run 前。仍用同一命令。此时先在程序中打断点，若本连接查询能看到 106，另一连接的普通 RC 查询仍得 (2,0,0)，继续后两边都应回到基线。两次都不应有任何发货调用。最后删掉故障分支重编，确认正常演练仍返回 DRY_RUN。这里检验的是提交前明确抛错的路径。提交调用已经发出时，不能从类似的异常堆栈推断服务器没有执行。</p>
+<p>代码评审还有一个陷阱。有人在 finally 一律调用 <code>c.setAutoCommit(true)</code> 以“恢复现场”。若连接上仍有活动事务，改变自动提交模式可能直接提交它。先确认 commit 或 rollback 的结果，失败则按连接池的失效连接机制隔离物理连接，把清理异常附在原异常后。对照 <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/Connection.html" target="_blank" rel="noopener noreferrer">JDBC Connection 的 setAutoCommit、rollback 与 close 契约</a>，特别检查 try 块带返回值时资源关闭仍可能抛异常。一次业务结果和一次连接归还结果应分别记录。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#51">5.1 把转账题搬到仓库</a></li><li class="lv3"><a href="#52-acid">5.2 ACID 各自回答什么</a></li><li class="lv3"><a href="#53">5.3 让数据库在写入那一刻检查余量</a></li><li class="lv3"><a href="#54">5.4 最危险的分支是“只失败了一句”</a></li><li class="lv3"><a href="#55">5.5 取消与支付抢同一张单</a></li><li class="lv3"><a href="#56-jdbc">5.6 用 JDBC 走一遍异常路径</a></li></ul></div></aside></div>'
+<script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="mysql:05",moduleId="mysql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
+// ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
+(function(){
+  // 仅章节页：页面上必须有章节导航容器
+  if(!document.querySelector('.chapter-nav'))return;
+  function isTyping(){
+    var el=document.activeElement;
+    if(!el)return false;
+    var tag=(el.tagName||'').toLowerCase();
+    return tag==='input'||tag==='textarea'||tag==='select'||el.isContentEditable;
+  }
+  document.addEventListener('keydown',function(e){
+    if(!(e.ctrlKey||e.metaKey))return;
+    if(e.altKey||e.shiftKey)return;
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    if(isTyping())return;
+    var dir=e.key==='ArrowRight'?'next':'prev';
+    var link=document.querySelector('[data-chapter-nav="'+dir+'"]');
+    // 没有上一章/下一章时不拦截、不跳转
+    if(!link||!link.getAttribute('href'))return;
+    e.preventDefault();
+    link.click();
+  });
+})();
+document.querySelectorAll('.reader-body pre:not(.mermaid)').forEach(function(pre){
+pre.style.position='relative';
+var btn=document.createElement('button');btn.type='button';btn.className='copy-btn';btn.textContent='复制';
+btn.addEventListener('click',function(){
+var code=pre.querySelector('code');var text=(code||pre).innerText;
+var done=function(ok){btn.textContent=ok?'已复制':'复制失败';setTimeout(function(){btn.textContent='复制'},1200)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(false)})}
+else{var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');ta.remove();done(ok)}
+});
+pre.appendChild(btn);
+});
+var otpLinks=[].slice.call(document.querySelectorAll('.sol-rail-right .toc a[href^="#"]'));
+if(otpLinks.length){var otpMap=new Map(otpLinks.map(function(a){return [a.getAttribute('href').slice(1),a]}));
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){otpLinks.forEach(function(a){a.classList.remove('active')});var a=otpMap.get(e.target.id);if(a)a.classList.add('active')}})},{rootMargin:'-12% 0px -78% 0px'});
+otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(h)});}
+
+// ---- 记住上次浏览位置 ----
+// 只存滚动位置，不存正文；用 localStorage 按「模块:章节」记录。
+// 上限：最近 30 条 + 7 天有效期，两者任一超出即清理，避免无限增长。
+(function(){
+  if(!document.querySelector('.reader-body'))return;
+  var KEY='readingPos:v1';
+  var MAX_ITEMS=30;
+  var MAX_AGE_MS=7*24*60*60*1000;
+  var here=moduleId+':'+contentId;
+  var saveTimer=null, restored=false, hintEl=null, fixTimer=null;
+  var totalCache=0, totalCacheAt=0, ignoreScrollUntil=0;
+
+  function readAll(){
+    try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):{};}catch(e){return {};}
+  }
+  function writeAll(obj){
+    try{
+      var now=Date.now();
+      var entries=Object.keys(obj).map(function(k){return [k,obj[k]];})
+        .filter(function(e){return e[1]&&typeof e[1].ratio==='number'&&(now-(e[1].ts||0))<MAX_AGE_MS;})
+        .sort(function(a,b){return (b[1].ts||0)-(a[1].ts||0);})
+        .slice(0,MAX_ITEMS);
+      if(!entries.length){localStorage.removeItem(KEY);return;}
+      var out={};
+      entries.forEach(function(e){out[e[0]]=e[1];});
+      localStorage.setItem(KEY,JSON.stringify(out));
+    }catch(e){}
+  }
+  function docTotal(){
+    var now=Date.now();
+    if(!totalCache || now-totalCacheAt>1000){
+      totalCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      totalCacheAt=now;
+    }
+    return totalCache;
+  }
+  function currentPos(){
+    var total=docTotal();
+    return {y:Math.round(window.scrollY),ratio:Math.min(1,Math.max(0,window.scrollY/total))};
+  }
+  function save(){
+    if(!restored)return;
+    var p=currentPos();
+    var all=readAll();
+    if(p.y<40){ if(all[here]){delete all[here];writeAll(all);} return; }
+    all[here]={y:p.y,ratio:p.ratio,ts:Date.now()};
+    writeAll(all);
+  }
+  function scheduleSave(){
+    if(!restored)return;
+    if(saveTimer)clearTimeout(saveTimer);
+    saveTimer=setTimeout(save,600);
+  }
+  function scrollToQuiet(y){
+    // 页面全局的 scroll-behavior:smooth 会让 scrollTo 变成动画，
+    // 恢复位置与「回到顶部」都需要瞬时跳转，故显式用 instant 并兜底。
+    ignoreScrollUntil=Date.now()+120;  // 这段滚动是程序触发的，不算用户操作
+    try{
+      window.scrollTo({top:y,left:0,behavior:'instant'});
+    }catch(e){
+      var el=document.documentElement;
+      var prev=el.style.scrollBehavior;
+      el.style.scrollBehavior='auto';
+      window.scrollTo(0,y);
+      el.style.scrollBehavior=prev;
+    }
+  }
+  function showHint(){
+    if(hintEl||!document.body)return;
+    hintEl=document.createElement('div');
+    hintEl.className='reading-pos-hint';
+    hintEl.innerHTML='<span>已回到上次阅读位置</span><button type="button">回到顶部</button>';
+    hintEl.querySelector('button').addEventListener('click',function(){
+      if(fixTimer){clearInterval(fixTimer);fixTimer=null;}
+      window.__readingPosRestoreUntil=0;   // 恢复结束，后续滚动正常计进度
+      scrollToQuiet(0);
+      hintEl.classList.remove('show');
+    });
+    document.body.appendChild(hintEl);
+    requestAnimationFrame(function(){hintEl.classList.add('show');});
+    var hintHideTimer=setTimeout(function(){ if(hintEl) hintEl.classList.remove('show'); },10000);
+    var hintStartY=window.scrollY;
+    function hintHideNow(){ if(hintHideTimer){clearTimeout(hintHideTimer);hintHideTimer=null;} if(hintEl)hintEl.classList.remove('show'); }
+    function hintOnScroll(){ if(Date.now()<=ignoreScrollUntil)return; if(Math.abs(window.scrollY-hintStartY)>80)hintHideNow(); }
+    window.addEventListener('wheel',hintHideNow,{passive:true,once:true});
+    window.addEventListener('touchmove',hintHideNow,{passive:true,once:true});
+    window.addEventListener('pointerdown',hintHideNow,{once:true});
+    window.addEventListener('scroll',hintOnScroll,{passive:true});
+  }
+
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
+    var all=readAll();
+    var rec=all[here];
+    if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
+    if(Date.now()-(rec.ts||0)>MAX_AGE_MS){restored=true;return;}
+    var total=docTotal();
+    var target=Math.round((rec.ratio||0)*total);
+    // 图片懒加载会让 scrollHeight 变化；若按像素与按比例差太多，优先按比例
+    if(target<40){restored=true;return;}
+    // 标记：恢复期间的滚动不计入自动判定的阅读进度
+    window.__readingPosRestoreUntil=Date.now()+1600;
+    scrollToQuiet(target);
+    restored=true;
+    showHint();
+    // 图片陆续加载后高度会变，短时间内多次校正，直到稳定或用户主动滚动
+    var tries=0, userScrolled=false;
+    function onUserScroll(){userScrolled=true;}
+    window.addEventListener('pointerdown',onUserScroll,{passive:true});
+    window.addEventListener('keydown',onUserScroll);
+    window.addEventListener('wheel',onUserScroll,{passive:true,once:true});
+    window.addEventListener('touchmove',onUserScroll,{passive:true,once:true});
+    window.addEventListener('scroll',function(){
+      // scrollToQuiet 自身触发的滚动不算用户拖动，避免刚恢复就被误取消
+      if(Date.now()>ignoreScrollUntil)userScrolled=true;
+    },{passive:true});
+    fixTimer=setInterval(function(){
+      tries++;
+      if(userScrolled||tries>8){clearInterval(fixTimer);fixTimer=null;return;}
+      var t2=Math.round((rec.ratio||0)*docTotal());
+      if(Math.abs(window.scrollY-t2)>60)scrollToQuiet(t2);
+    },250);
+  }
+
+  window.addEventListener('scroll',scheduleSave,{passive:true});
+  window.addEventListener('resize',function(){totalCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(document.hidden)save(); });
+  window.addEventListener('pagehide',save);
+  restore();
+})();
+
+// ---- 自动判定「已看过」：停留满 3 分钟 + 滚动到 80% ----
+(function(){
+  if(!document.querySelector('.chapter-status'))return;
+  // 短章节 3 分钟读不完，改为 20 秒：只要认真读完就自动记一轮
+  var READ_MS=20*1000;        // 需要累计可见阅读时长
+  var SCROLL_GOAL=0.8;        // 需要滚动到的文档深度
+  var visibleMs=0, lastTick=0, maxScroll=0, done=false, autoTried=false;
+
+  var docCache=0, docCacheAt=0, scrollRaf=0;
+  function docDepth(){
+    var now=Date.now();
+    // 缓存文档总高度：滚动事件里不再每帧读取 scrollHeight 触发强制布局。
+    if(!docCache || now-docCacheAt>1000){
+      docCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      docCacheAt=now;
+    }
+    return Math.min(1,Math.max(0,window.scrollY/docCache));
+  }
+  function scheduleProgress(){
+    if(scrollRaf)return;
+    scrollRaf=requestAnimationFrame(function(){scrollRaf=0;progress();});
+  }
+  function progress(){
+    // 若刚由「上次浏览位置」恢复滚动，这一次不算用户阅读进度，
+    // 否则一进页面就满足 80% 会立刻误判已读。
+    if(window.__readingPosRestoreUntil && Date.now() < window.__readingPosRestoreUntil)return;
+    maxScroll=Math.max(maxScroll,docDepth());
+  }
+
+  // 可见性：隐藏时暂停累计
+  function tick(){
+    var now=Date.now();
+    if(!document.hidden&&lastTick)visibleMs+=now-lastTick;
+    lastTick=now;
+  }
+  function maybeAuto(){
+    if(authStatus!=='authenticated'||done||autoTried)return;
+    if(visibleMs<READ_MS||maxScroll<SCROLL_GOAL)return;
+    autoTried=true;
+    var btn=document.getElementById('completeChapter');
+    var toast=document.getElementById('chapterToast');
+    // 已手动点过（按钮禁用中）就不重复
+    if(!btn||btn.disabled)return;
+    guestAuth.request('/api/content/complete',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({module_id:moduleId,content_id:contentId})
+    }).then(function(r){return r.ok?r.json():Promise.reject();})
+      .then(function(res){
+        done=true;
+        if(toast){toast.style.color='var(--success)';
+          toast.textContent='已读满 '+Math.round(READ_MS/1000)+' 秒且读到文末，自动记为第 '+res.round_no+' 轮';}
+        if(typeof loadStatus==='function')loadStatus();
+      })
+      .catch(function(){autoTried=false;});
+  }
+
+  // 每 5 秒累计一次可见时长，并检查是否达标
+  lastTick=Date.now();
+  setInterval(function(){
+    tick();progress();maybeAuto();
+  },5000);
+  window.addEventListener('scroll',scheduleProgress,{passive:true});
+  window.addEventListener('resize',function(){docCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){tick();lastTick=0;}else{lastTick=Date.now();}
+  });
+  window.addEventListener('beforeunload',function(){tick();});
+  progress();
+})();
+
+// ---- 章节收藏：写入 favorites 表，收藏中心按模块筛选 ----
+(function(){
+  var btn=document.getElementById('favoriteChapter');
+  if(!btn)return;
+  var URL_KEY='/library/'+moduleId+'/chapter-'+(contentId.indexOf(':')>=0?contentId.split(':').pop():contentId)+'.html';
+  function paint(on){
+    btn.setAttribute('aria-pressed',on?'true':'false');
+    btn.textContent=on?'⭐ 已收藏':'⭐ 收藏';
+  }
+  function key(){ return 'content:'+moduleId+':'+contentId; }
+  // 初始状态只在账号确认后读取；游客不会发起私有请求。
+  guestAuth.ready().then(function(session){
+    if(session.status!=='authenticated')return;
+    return fetch('/api/favorites',{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(d){
+        var k='content:'+contentId;
+        var list=Array.isArray(d.ids)?d.ids:[];
+        paint(list.indexOf('content:'+moduleId+':'+contentId)>=0 || list.indexOf(k)>=0);
+      });
+  }).catch(function(){});
+  btn.addEventListener('click',async function(){
+    if(!await requireChapterAuth('收藏本章'))return;
+    btn.disabled=true;
+    var h1=document.querySelector('.reader h1')||document.querySelector('h1');
+    guestAuth.request('/api/favorites/toggle',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        target_type:'content',
+        target_id:moduleId+':'+contentId,
+        module_id:moduleId,
+        module_title:(document.querySelector('.breadcrumb a:nth-of-type(3)')||{}).textContent||moduleId,
+        title:h1?h1.textContent.trim():contentId,
+        url:URL_KEY
+      })
+    },'收藏本章').then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(res){
+        paint(res.favorited);
+        var t=document.getElementById('chapterToast');
+        if(t){t.style.color=res.favorited?'var(--success)':'';t.textContent=res.favorited?'已收藏，可在「我的收藏」中找到':'已取消收藏';}
+      })
+      .catch(function(error){var t=document.getElementById('chapterToast');if(t)t.textContent=error&&error.category==='unauthorized'?'登录状态已失效，请重新登录后收藏':'收藏失败，请重试';})
+      .finally(function(){btn.disabled=false;});
+  });
+})();
+
+// 底部「完成本章」按钮：与顶部状态条按钮行为一致，点击后同步状态
+(function(){
+  var bottom=document.getElementById('completeChapterBottom');
+  var topBtn=document.getElementById('completeChapter');
+  if(!bottom||!topBtn)return;
+  bottom.addEventListener('click',function(){ topBtn.click(); });
+  // 顶部按钮状态变化时同步底部（进行中/已完成/禁用）
+  var obs=new MutationObserver(function(){
+    bottom.disabled=topBtn.disabled;
+    bottom.textContent=topBtn.textContent.indexOf('完成')>=0?'✓ 完成本章一轮':'已完成 ✓';
+    bottom.classList.toggle('done',topBtn.textContent.indexOf('完成')<0);
+  });
+  obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
+})();
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+<script>
+/* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
+(function(){
+  function parentOf(){
+    var path=location.pathname;
+    // 顺序很重要：先匹配更具体的章节页，再搜模块页，最后才是搜索页
+    // 章节页：/library/<module>/chapter-NN.html → 同目录模块首页
+    if(/\/library\/[^/]+\/chapter-\d+\.html$/.test(path))return 'index.html';
+    // 搜索页：/library/search.html → 书架
+    if(/\/library\/search\.html$/.test(path))return 'index.html';
+    // 模块首页：/library/<module>/index.html → 书架（注意是两层）
+    if(/\/library\/[^/]+\/index\.html$/.test(path))return '../index.html';
+    return null;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(document.querySelector('[role="dialog"]:not([hidden])'))return;
+    var el=document.activeElement,tag=el?(el.tagName||'').toLowerCase():'';
+    if(tag==='input'||tag==='textarea'||tag==='select'||(el&&el.isContentEditable))return;
+    var target=parentOf();
+    if(target){e.preventDefault();location.href=target;}
+  });
+})();
+</script>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

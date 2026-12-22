@@ -61,7 +61,20 @@
     });
     // 逐图、按顺序渲染：某一张图语法异常时只标记该图，不阻断同页其他图；
     // 同时避免并发生成 Mermaid 临时 ID 时发生冲突。
+    // On long illustrated chapters, let controls and text become interactive
+    // before the whole book section has finished laying out SVGs.
+    const progressive = diagrams.length > 5 && document.querySelector('script[data-lab-diagrams]');
+    let yieldAt = 0;
+    if (progressive) {
+      for (const node of diagrams) {
+        if (!node.querySelector('svg')) node.closest('.mermaid-diagram')?.setAttribute('aria-busy', 'true');
+      }
+    }
     for (const node of diagrams) {
+      if (progressive && performance.now() >= yieldAt) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        yieldAt = performance.now() + 45;
+      }
       const figure = node.closest('.mermaid-diagram');
       figure?.classList.remove('is-error', 'is-rendered');
       try {
@@ -74,11 +87,15 @@
         console.error('[mermaid] render failed:', e);
         window.__mermaidErr = String(e && (e.message || e));
         markFailed(node);
+      } finally {
+        figure?.removeAttribute('aria-busy');
       }
     }
   };
 
+  const initialTheme = document.documentElement.dataset.theme;
   await renderAll();
+  if (document.documentElement.dataset.theme !== initialTheme) await renderAll();
 
   // 主题切换（手动 data-theme 属性或系统深浅切换）后按新配色防抖重渲染
   let rerenderTimer = null;

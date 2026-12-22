@@ -748,8 +748,10 @@ html.hot100-embedded .ds-tabs { margin-top: 0 !important; }
   });
   window.addEventListener("hot100:demo-rebuilt", () => { syncTitles(); syncNote(); });
 })();
-</script></head>
-<body>
+</script><link rel="stylesheet" href="assets/demo-teaching.css" />
+<script src="assets/legacy-player.js"></script>
+</head>
+<body class="legacy-demo legacy-hash">
 <nav aria-label="学习导航" class="hot100-topnav" data-hot100-nav=""><strong>01-哈希表算法可视化</strong><span class="hot100-links"><a href="../../../index.html" target="_blank" rel="noopener noreferrer">学习面板</a><a href="index.html" target="_blank" rel="noopener noreferrer">可视化中心</a></span></nav>
 <div class="container">
 <h1>🔁 哈希表算法可视化</h1>
@@ -898,7 +900,7 @@ const PROBLEM_DATA = [
 
 function buildTwoSumSteps(inputNums, inputTarget) {
   const nums = inputNums || [2, 7, 11, 15];
-  const target = inputTarget || 9;
+  const target = inputTarget ?? 9;
   const steps = [];
   const map = {};
 
@@ -910,7 +912,7 @@ function buildTwoSumSteps(inputNums, inputTarget) {
       currentValue: opts.currentValue,
       complement: opts.complement,
       complementExist: opts.complementExist,
-      mapPairs: Object.entries(map).map(([k, v]) => ({ key: parseInt(k), value: v })),
+      mapPairs: Object.entries(map).map(([k, v]) => ({ key: Number(k), value: v })),
       found: opts.found || false,
       resultIndices: opts.resultIndices || [],
       line: opts.line || 0,
@@ -964,6 +966,9 @@ function buildTwoSumSteps(inputNums, inputTarget) {
     }
   }
 
+  if (!steps.at(-1).found) {
+    push({ currentIdx: -1, line: 0, phase: 'missing', msg: '遍历结束，没有两个不同下标的数之和为 ' + target + '。' });
+  }
   return steps;
 }
 
@@ -1138,8 +1143,12 @@ function buildLongestSteps(inputNums) {
 
 // ==================== Renderers ====================
 
+function escapeText(value) {
+  return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+
 function renderTwoSum(canvas, step) {
-  let html = `<div class="vis-msg ${step.phase === 'found' || step.phase === 'result' ? 'success' : 'info'}">${step.msg}</div>`;
+  let html = `<div class="vis-msg ${step.phase === 'found' || step.phase === 'result' ? 'success' : 'info'}">${escapeText(step.msg)}</div>`;
 
   // Array
   html += `<div class="row-label">📊 数组 nums</div><div class="array-row">`;
@@ -1169,8 +1178,9 @@ function renderTwoSum(canvas, step) {
   } else {
     step.mapPairs.forEach(({ key, value }) => {
       let cls = 'map-pair';
+      if (step.phase === 'insert' && key === step.currentValue) cls += ' written';
       if (step.complementExist && key === step.complement) cls += ' found';
-      html += `<div class="${cls}"><span class="key">${key}</span><span class="arrow"> → </span><span class="val">${value}</span></div>`;
+      html += `<div class="${cls}"><span class="key">${escapeText(key)}</span><span class="arrow"> → </span><span class="val">${value}</span></div>`;
     });
   }
   html += `</div></div>`;
@@ -1187,7 +1197,7 @@ function renderTwoSum(canvas, step) {
 }
 
 function renderAnagram(canvas, step) {
-  let html = `<div class="vis-msg ${step.done ? 'success' : 'info'}">${step.msg}</div>`;
+  let html = `<div class="vis-msg ${step.done ? 'success' : 'info'}">${escapeText(step.msg)}</div>`;
 
   // Input strings
   html += `<div class="row-label">📝 输入字符串</div><div style="padding:4px 0">`;
@@ -1195,7 +1205,7 @@ function renderAnagram(canvas, step) {
     let cls = 'str-token';
     if (i < step.currentIdx || step.done) cls += ' done';
     else if (i === step.currentIdx) cls += ' current';
-    html += `<span class="${cls}">"${s||''}"</span>`;
+    html += `<span class="${cls}">"${escapeText(s||'')}"</span>`;
   });
   html += `</div>`;
 
@@ -1203,13 +1213,13 @@ function renderAnagram(canvas, step) {
   if (step.currentStr !== undefined && !step.done && step.currentStr !== '') {
     const chars = step.currentStr.split('');
     const sorted = chars.slice().sort();
-    html += `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--dk-panel);border-radius:8px;border:1px solid var(--dk-line);flex-wrap:wrap;margin:4px 0">`;
-    html += `<span style="font-weight:600;color:var(--dk-text);">🎯 "${step.currentStr}"</span><span style="color:var(--dk-muted);">→</span>`;
-    html += `<span style="display:flex;gap:2px;">${chars.map(c => `<span style="background:#e3f2fd;padding:1px 6px;border-radius:3px;font-size:13px;font-weight:600">${c||'␣'}</span>`).join('')}</span>`;
+    html += `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 12px;background:var(--dk-panel);border-radius:8px;border:1px solid var(--dk-line);flex-wrap:wrap;margin:4px 0">`;
+    html += `<span style="font-weight:600;color:var(--dk-text);">🎯 "${escapeText(step.currentStr)}"</span><span style="color:var(--dk-muted);">→</span>`;
+    html += `<span style="display:flex;flex-wrap:wrap;gap:2px;">${chars.map(c => `<span style="background:var(--dk-brand-soft);color:var(--dk-brand-strong);padding:1px 6px;border-radius:3px;font-size:13px;font-weight:600">${c||'␣'}</span>`).join('')}</span>`;
     html += `<span style="color:var(--dk-muted);">→ sort →</span>`;
-    html += `<span style="display:flex;gap:2px;">${sorted.map(c => `<span style="background:#fff3e0;padding:1px 6px;border-radius:3px;font-size:13px;font-weight:600;color:#e65100">${c||'␣'}</span>`).join('')}</span>`;
+    html += `<span style="display:flex;flex-wrap:wrap;gap:2px;">${sorted.map(c => `<span style="background:var(--current);padding:1px 6px;border-radius:3px;font-size:13px;font-weight:600;color:var(--dk-warn)">${c||'␣'}</span>`).join('')}</span>`;
     html += `<span style="color:var(--dk-muted);">→</span>`;
-    html += `<span style="background:#6c63ff;color:#fff;padding:2px 10px;border-radius:4px;font-weight:700;font-size:14px;">"${step.sortedKey}"</span>`;
+    html += `<span style="background:#4f46e5;color:#fff;padding:2px 10px;border-radius:4px;font-weight:700;font-size:14px;">"${escapeText(step.sortedKey)}"</span>`;
     html += `</div>`;
   }
 
@@ -1222,11 +1232,11 @@ function renderAnagram(canvas, step) {
     html += `<div style="display:flex;flex-direction:column;gap:6px;">`;
     entries.forEach(([key, items]) => {
       const isActive = key === step.activeKey;
-      html += `<div class="group-box" style="${isActive ? 'border-color:#ff9800;background:#fff8e1;' : ''}">`;
-      html += `<span class="group-key">${key}</span><span style="color:var(--dk-muted);font-size:12px;">→</span>`;
+      html += `<div class="group-box" style="${isActive ? 'border-color:#b45309;background:#fff8e1;' : ''}">`;
+      html += `<span class="group-key">${escapeText(key)}</span><span style="color:var(--dk-muted);font-size:12px;">→</span>`;
       items.forEach((item, idx) => {
         const isNew = isActive && idx === items.length - 1;
-        html += `<span class="group-item${isNew ? ' new' : ''}">"${item}"</span>`;
+        html += `<span class="group-item${isNew ? ' new' : ''}">"${escapeText(item)}"</span>`;
       });
       html += `</div>`;
     });
@@ -1242,7 +1252,7 @@ function renderAnagram(canvas, step) {
 }
 
 function renderLongest(canvas, step) {
-  let html = `<div class="vis-msg ${step.done ? 'success' : (step.skip ? '' : 'info')}">${step.msg}</div>`;
+  let html = `<div class="vis-msg ${step.done ? 'success' : (step.skip ? '' : 'info')}">${escapeText(step.msg)}</div>`;
 
   // Set display
   html += `<div class="row-label">🔢 HashSet 内容</div><div class="set-grid">`;
@@ -1275,7 +1285,7 @@ function renderLongest(canvas, step) {
     html += `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">`;
     step.sequenceNums.forEach((n, i) => {
       if (i > 0) html += `<span style="color:var(--dk-muted);font-weight:700;">→</span>`;
-      html += `<span style="background:#4caf50;color:#fff;padding:2px 10px;border-radius:4px;font-weight:700;font-size:14px;">${n}</span>`;
+      html += `<span style="background:#0f766e;color:#fff;padding:2px 10px;border-radius:4px;font-weight:700;font-size:14px;">${n}</span>`;
     });
     html += `</div></div>`;
   }
@@ -1286,8 +1296,8 @@ function renderLongest(canvas, step) {
     const pct = Math.min(100, maxPossible > 0 ? (step.currentStreak / maxPossible) * 100 : 0);
     html += `<div style="padding:4px 0"><div class="row-label">📊 序列长度</div>`;
     html += `<div style="display:flex;gap:16px;font-size:13px;margin-bottom:4px;">`;
-    html += `<span>当前: <strong style="color:#ff9800;">${step.currentStreak}</strong></span>`;
-    html += `<span>最长: <strong style="color:#4caf50;">${step.longestStreak}</strong></span>`;
+    html += `<span>当前: <strong style="color:var(--dk-warn);">${step.currentStreak}</strong></span>`;
+    html += `<span>最长: <strong style="color:var(--teal);">${step.longestStreak}</strong></span>`;
     html += `</div>`;
     html += `<div class="streak-bar-wrap"><div class="streak-bar-fill" style="width:${pct}%"></div><div class="streak-label">${step.sequenceNums.join(' → ') || '-'}</div></div>`;
     html += `</div>`;
@@ -1320,10 +1330,10 @@ function parseTwoSumInput(inputs) {
 
   const nums = parseNumList(numsStr);
   if (nums.length < 2) { errEl.textContent = '⚠️ nums 至少需要 2 个数字'; errEl.classList.add('show'); return null; }
-  if (nums.some(isNaN)) { errEl.textContent = '⚠️ nums 包含无效数字，请用逗号分隔'; errEl.classList.add('show'); return null; }
+  if (nums.some(n => !Number.isFinite(n))) { errEl.textContent = '⚠️ nums 包含无效数字，请用逗号分隔'; errEl.classList.add('show'); return null; }
 
   const target = Number(targetStr);
-  if (isNaN(target)) { errEl.textContent = '⚠️ target 必须是有效数字'; errEl.classList.add('show'); return null; }
+  if (!Number.isFinite(target)) { errEl.textContent = '⚠️ target 必须是有效数字'; errEl.classList.add('show'); return null; }
 
   errEl.classList.remove('show');
   return { nums, target };
@@ -1335,7 +1345,7 @@ function parseAnagramInput(inputs) {
 
   if (!strsStr) { errEl.textContent = '⚠️ strs 不能为空'; errEl.classList.add('show'); return null; }
 
-  const strs = parseStrList(strsStr).filter(s => true);
+  const strs = parseStrList(strsStr);
   if (strs.length < 1) { errEl.textContent = '⚠️ 至少需要 1 个字符串'; errEl.classList.add('show'); return null; }
 
   errEl.classList.remove('show');
@@ -1350,7 +1360,7 @@ function parseLongestInput(inputs) {
 
   const nums = parseNumList(numsStr);
   if (nums.length < 1) { errEl.textContent = '⚠️ nums 至少需要 1 个数字'; errEl.classList.add('show'); return null; }
-  if (nums.some(isNaN)) { errEl.textContent = '⚠️ nums 包含无效数字，请用逗号分隔'; errEl.classList.add('show'); return null; }
+  if (nums.some(n => !Number.isSafeInteger(n))) { errEl.textContent = '⚠️ nums 请输入用逗号分隔的安全整数'; errEl.classList.add('show'); return null; }
 
   errEl.classList.remove('show');
   return nums;
@@ -1418,15 +1428,15 @@ function initPanel(idx) {
       </div>
       <div class="vis-section">
         <div class="vis-canvas-wrap" id="canvas-${idx}"></div>
+        <div class="controls">
+          <button class="btn-first" data-idx="${idx}">|◀ 首步</button>
+          <button class="btn-prev" data-idx="${idx}">◀ 上一步</button>
+          <button class="btn-next" data-idx="${idx}">下一步 ▶</button>
+          <button class="btn-last" data-idx="${idx}">末步 ▶|</button>
+          <button class="btn-auto btn-primary" data-idx="${idx}">▶ 自动播放</button>
+          <span class="step-info" id="stepInfo-${idx}">步骤 0 / 0</span>
+        </div>
       </div>
-    </div>
-    <div class="controls">
-      <button class="btn-first" data-idx="${idx}">|◀ 首步</button>
-      <button class="btn-prev" data-idx="${idx}">◀ 上一步</button>
-      <button class="btn-next btn-primary" data-idx="${idx}">下一步 ▶</button>
-      <button class="btn-last" data-idx="${idx}">末步 ▶|</button>
-      <button class="btn-auto" data-idx="${idx}">▶ 自动播放</button>
-      <span class="step-info" id="stepInfo-${idx}">步骤 0 / 0</span>
     </div>
     <div class="complexity-bar">${data.subNotesHTML}</div>
   `;
@@ -1437,23 +1447,7 @@ function initPanel(idx) {
   const state = { steps: [], stepIdx: 0, running: false, timer: null };
   panelData[idx] = state;
 
-  function stopAuto() {
-    if (state.timer) { clearTimeout(state.timer); state.timer = null; }
-    state.running = false;
-    const autoBtn = panel.querySelector('.btn-auto');
-    if (autoBtn) autoBtn.textContent = '▶ 自动播放';
-  }
-  function scheduleAuto() {
-    if (!state.running || state.timer) return;
-    state.timer = setTimeout(() => {
-      state.timer = null;
-      if (state.stepIdx < state.steps.length - 1) {
-        state.stepIdx++;
-        render();
-        scheduleAuto();
-      } else stopAuto();
-    }, 800);
-  }
+  const stopAuto = LegacyPlayer(panel, state, render, setTimeout);
 
   // DOM refs
   const inputEls = {};
@@ -1478,30 +1472,16 @@ function initPanel(idx) {
       case 2: renderLongest(canvas, step); break;
     }
 
-    const info = document.getElementById('stepInfo-' + idx);
-    if (info) info.textContent = `步骤 ${state.stepIdx} / ${state.steps.length - 1}`;
 
     panel.querySelectorAll('.code-line').forEach(el => el.classList.remove('highlight-line'));
     if (step.line > 0) {
       const target = panel.querySelector(`.code-line[data-line="${step.line}"]`);
       if (target) target.classList.add('highlight-line');
     }
-    updateButtons();
-  }
-
-  function updateButtons() {
-    const btns = {
-      first: panel.querySelector('.btn-first'),
-      prev: panel.querySelector('.btn-prev'),
-      next: panel.querySelector('.btn-next'),
-      last: panel.querySelector('.btn-last')
-    };
-    const atFirst = state.stepIdx <= 0;
-    const atLast = state.stepIdx >= state.steps.length - 1;
-    if (btns.first) btns.first.disabled = atFirst;
-    if (btns.prev) btns.prev.disabled = atFirst;
-    if (btns.next) btns.next.disabled = atLast;
-    if (btns.last) btns.last.disabled = atLast;
+    const phase = {init:'初始化', calc:'计算补数', found:'命中', result:'返回', notfound:'未命中', insert:'写入', missing:'无解'};
+    state.sync(phase[step.phase] || (step.done ? '完成' : !stepIdx ? '初始化' :
+      idx === 1 ? (step.line === 3 ? '排序分组' : '写入分组') :
+      step.skip ? '跳过' : step.checkingNext ? '查找后继' : '检查序列'));
   }
 
   // Read custom input and rebuild steps
@@ -1532,14 +1512,13 @@ function initPanel(idx) {
       state.steps = result;
       state.stepIdx = 0;
       stopAuto();
-      const autoBtn = panel.querySelector('.btn-auto');
-      if (autoBtn) autoBtn.textContent = '▶ 自动播放';
       render();
     }
   }
 
   // Reset to default
   function resetToDefault() {
+    presetBtns.forEach((b,i)=>b.classList.toggle('active',i===0));
     errEl.classList.remove('show');
     const cfg = PROBLEM_DATA[idx].inputConfig;
     cfg.fields.forEach(f => {
@@ -1575,37 +1554,6 @@ function initPanel(idx) {
     btn.addEventListener('click', () => applyPreset(parseInt(btn.dataset.presetIdx)));
   });
 
-  // Nav buttons
-  panel.querySelector('.btn-next').addEventListener('click', () => {
-    if (state.stepIdx < state.steps.length - 1) { state.stepIdx++; render(); }
-  });
-  panel.querySelector('.btn-prev').addEventListener('click', () => {
-    if (state.stepIdx > 0) { state.stepIdx--; render(); }
-  });
-  panel.querySelector('.btn-first').addEventListener('click', () => {
-    state.stepIdx = 0; render();
-  });
-  panel.querySelector('.btn-last').addEventListener('click', () => {
-    state.stepIdx = state.steps.length - 1; render();
-  });
-  panel.querySelector('.btn-auto').addEventListener('click', () => {
-    if (state.running) {
-      stopAuto();
-    } else {
-      state.running = true;
-      panel.querySelector('.btn-auto').textContent = '⏸ 暂停';
-      scheduleAuto();
-    }
-  });
-
-  // ResizeObserver
-  const ro = new ResizeObserver(() => render());
-  ro.observe(document.getElementById('canvas-' + idx));
-
-  state.render = render;
-  state.stop = stopAuto;
-  panelData[idx] = state;
-
   // Init with default data
   resetToDefault();
 }
@@ -1622,7 +1570,6 @@ document.querySelectorAll('.sort-tab').forEach(tab => {
     });
     document.querySelectorAll('.sort-tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.btn-auto').forEach(b => b.textContent = '▶ 自动播放');
     tab.classList.add('active');
     const idx = parseInt(tab.dataset.idx);
     document.getElementById('panel-' + idx).classList.add('active');

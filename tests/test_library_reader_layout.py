@@ -110,8 +110,10 @@ class LibraryReaderLayoutTests(unittest.TestCase):
         self.assertIn(".mermaid-diagram{margin-block:18px}", build_library.LIBRARY_CSS)
         self.assertIn(".reader pre.mermaid{min-height:0;padding:16px}", build_library.LIBRARY_CSS)
         self.assertIn("min-height:0;padding:10px", build_library.LIBRARY_CSS)
-        self.assertIn("flex:none;width:auto!important;max-width:none!important", build_library.LIBRARY_CSS)
-        self.assertIn('content:"↔ 左右滑动查看图表"', build_library.LIBRARY_CSS)
+        # The book reader fits wide diagrams inline. The Transformer reader
+        # also offers a separate zoom view for diagrams with compressed text.
+        self.assertIn("flex:none;width:auto!important;max-width:100%!important", build_library.LIBRARY_CSS)
+        self.assertNotIn('content:"↔ 左右滑动查看图表"', build_library.LIBRARY_CSS)
 
     def test_topic_navigation_is_escaped_and_marks_the_active_chapter(self):
         chapters = [

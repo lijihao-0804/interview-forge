@@ -121,6 +121,17 @@ def _render_markdown_worker(job: tuple[str, str]) -> str:
 # 可视化只作为题解页底部的交互组件出现。每个绑定项选择一个确实与
 # 题目方法一致的面板/模式；不要仅因为专题相同就绑定泛化演示。
 VISUAL_EMBEDS: dict[str, tuple[str, dict[str, str]]] = {
+    "books/hot100/03-题解/08-二叉树/0110-平衡二叉树.md": ("二叉树编码与宽度实验室.html", {"mode": "0110"}),
+    "books/hot100/03-题解/08-二叉树/0297-二叉树的序列化与反序列化.md": ("二叉树编码与宽度实验室.html", {"mode": "0297"}),
+    "books/hot100/03-题解/08-二叉树/0662-二叉树最大宽度.md": ("二叉树编码与宽度实验室.html", {"mode": "0662"}),
+    "books/hot100/03-题解/11-二分查找/2035-将数组分成两个数组并最小化数组和的差.md": ("折半枚举与矩阵实验室.html", {"mode": "2035"}),
+    "books/hot100/03-题解/16-多维动态规划/0221-最大正方形.md": ("折半枚举与矩阵实验室.html", {"mode": "0221"}),
+    "books/hot100/03-题解/02-双指针/0016-最接近的三数之和.md": ("折半枚举与矩阵实验室.html", {"mode": "0016"}),
+    "books/hot100/03-题解/01-哈希表/0380-O(1) 时间插入、删除和获取随机元素.md": ("映射与抽样实验室.html", {"mode": "0380"}),
+    "books/hot100/03-题解/01-哈希表/0706-设计哈希映射.md": ("映射与抽样实验室.html", {"mode": "0706"}),
+    "books/hot100/03-题解/17-技巧/0470-用 Rand7() 实现 Rand10().md": ("映射与抽样实验室.html", {"mode": "0470"}),
+    "books/hot100/03-题解/14-贪心/0179-最大数.md": ("映射与抽样实验室.html", {"mode": "0179"}),
+    "books/hot100/03-题解/07-链表/0460-LFU 缓存.md": ("缓存淘汰实验室.html", {"mode": "0460"}),
     "books/hot100/03-题解/07-链表/0002-两数相加.md": ("链表演示.html", {"mode": "0002"}),
     "books/hot100/03-题解/07-链表/0019-删除链表的倒数第 N 个结点.md": ("链表演示.html", {"mode": "0019"}),
     "books/hot100/03-题解/07-链表/0021-合并两个有序链表.md": ("链表演示.html", {"mode": "0021"}),
@@ -2122,6 +2133,19 @@ class MathMLParser:
             return f"<msqrt><mrow>{MathMLParser(self.raw_group()).parse()}</mrow></msqrt>"
         if name == "text":
             return f"<mtext>{html.escape(self.raw_group())}</mtext>"
+        if name == "boxed":
+            inner = MathMLParser(self.raw_group()).parse()
+            return f'<menclose notation="box"><mrow>{inner}</mrow></menclose>'
+        if name == "underbrace":
+            inner = MathMLParser(self.raw_group()).parse()
+            brace = f'<munder accentunder="true"><mrow>{inner}</mrow><mo stretchy="true">⏟</mo></munder>'
+            label = re.match(r"\s*_", self.source[self.pos:])
+            if label:
+                self.pos += label.end()
+                return f"<munder>{brace}{self.atom()}</munder>"
+            return brace
+        if name == "ldots":
+            return "<mo>…</mo>"
         if name in {"operatorname", "mathrm", "mathbf", "mathit", "mathcal", "boldsymbol"}:
             inner = self.raw_group()
             if name in {"operatorname", "mathrm"}:
@@ -2130,9 +2154,15 @@ class MathMLParser:
         if name == "mathbb":
             inner = self.raw_group()
             return f'<mi mathvariant="double-struck">{html.escape(inner)}</mi>'
-        if name in {"hat", "bar", "vec", "tilde", "dot"}:
-            inner = MathMLParser(self.raw_group()).parse()
-            accent = {"hat": "^", "bar": "¯", "vec": "→", "tilde": "~", "dot": "˙"}[name]
+        if name in {"hat", "bar", "vec", "tilde", "dot", "widetilde"}:
+            # \hat y、\bar r、\widetilde C_t 的重音只作用于一个字母。
+            letter = re.match(r"\s*([A-Za-z])", self.source[self.pos:])
+            if letter and name in {"hat", "bar", "widetilde"}:
+                self.pos += letter.end()
+                inner = MathMLParser(letter.group(1)).parse()
+            else:
+                inner = MathMLParser(self.raw_group()).parse()
+            accent = {"hat": "^", "bar": "¯", "vec": "→", "tilde": "~", "dot": "˙", "widetilde": "˜"}[name]
             return f"<mover><mrow>{inner}</mrow><mo>{accent}</mo></mover>"
         if name in {"mathbin", "mathrel"}:
             return f"<mrow>{MathMLParser(self.raw_group()).parse()}</mrow>"
@@ -2151,11 +2181,16 @@ class MathMLParser:
             if end >= 0:
                 content = self.source[self.pos:end]
                 self.pos = end + len(end_token)
+                if environment == "array":
+                    content = re.sub(r"^\s*\{[clr|]+\}", "", content)
+                    content = re.sub(r"\\hline\b", "", content)
                 rows = re.split(r"\\\\", content)
                 table_rows = []
                 for row in rows:
                     cells = "".join(f"<mtd><mrow>{MathMLParser(cell).parse()}</mrow></mtd>" for cell in row.split("&"))
                     table_rows.append(f"<mtr>{cells}</mtr>")
+                if environment == "array":
+                    return f"<mtable>{''.join(table_rows)}</mtable>"
                 open_char, close_char = ("[", "]") if "bmatrix" in environment else ("(", ")")
                 return f"<mrow><mo>{open_char}</mo><mtable>{''.join(table_rows)}</mtable><mo>{close_char}</mo></mrow>"
         if name in MATH_COMMANDS:
@@ -2242,6 +2277,9 @@ class MathMLParser:
 # （仅辅助读屏用，不参与视觉渲染）。
 def formula_label(source: str) -> str:
     label = re.sub(r"\\(?:left|right)\b", "", source)
+    label = re.sub(r"\\begin\{array\}\s*\{[clr|]+\}|\\end\{array\}", "", label)
+    label = re.sub(r"\\(?:boxed|operatorname|underbrace|widetilde|hline)\b", "", label)
+    label = re.sub(r"\\ldots\b", "…", label)
     for command, symbol in MATH_COMMANDS.items():
         label = re.sub(rf"\\{re.escape(command)}\b", symbol, label)
     label = re.sub(r"\\(?:text|begin|end|quad|qquad|frac|sqrt)\b", "", label)
@@ -2989,6 +3027,13 @@ LANG_BOOTSTRAP = r"""
 def render_markdown(source: Path, *, output: Path | None = None, raw: str | None = None,
                     collection: SolutionCollectionPage | None = None) -> None:
     output = output or output_for_markdown(source)
+    page = render_markdown_page(source, output=output, raw=raw, collection=collection)
+    output.write_text(page, encoding="utf-8")
+
+
+def render_markdown_page(source: Path, *, output: Path, raw: str | None = None,
+                         collection: SolutionCollectionPage | None = None) -> str:
+    """Render with links relative to the final output, before collection-specific edits."""
     if raw is None:
         raw = source.read_text(encoding="utf-8-sig")
     # 独立演示链接属于旧信息架构；网页中统一在题解末尾内嵌交互组件。
@@ -3168,7 +3213,7 @@ def render_markdown(source: Path, *, output: Path | None = None, raw: str | None
         )
     page = annotate_language_toc(page)
     page = mark_cross_page_links(page)
-    output.write_text(repair_contents(page), encoding="utf-8")
+    return repair_contents(page)
 
 
 # =============================================================================

@@ -589,7 +589,7 @@ html.hot100-embedded .ds-tabs { margin-top: 0 !important; }
     if (e.data && e.data.type === "forge-theme") apply(e.data.theme);
   });
 })();
-</script><link rel="stylesheet" href="assets/demo-teaching.css" /><script src="../../../assets/navigation-policy.js?v=2" defer></script>
+</script><script src="../../../assets/navigation-policy.js?v=2" defer></script>
 <script id="hot100-language-sync">
 (() => {
   const root = document.documentElement;
@@ -666,8 +666,10 @@ html.hot100-embedded .ds-tabs { margin-top: 0 !important; }
   });
   window.addEventListener("hot100:demo-rebuilt", () => { syncTitles(); syncNote(); });
 })();
-</script></head>
-<body>
+</script><link rel="stylesheet" href="assets/demo-teaching.css" />
+<script src="assets/legacy-player.js"></script>
+</head>
+<body class="legacy-demo legacy-bars">
 <nav aria-label="学习导航" class="hot100-topnav" data-hot100-nav=""><strong>双指针算法可视化 - Java</strong><span class="hot100-links"><a href="../../../index.html" target="_blank" rel="noopener noreferrer">学习面板</a><a href="index.html" target="_blank" rel="noopener noreferrer">可视化中心</a></span></nav>
 <div class="container">
 <h1>双指针算法可视化（Java）</h1>
@@ -892,7 +894,7 @@ function buildSteps(probIdx, rawArr) {
         const w = r - l;
         const area = h * w;
         const isHigherLeft = arr[l] < arr[r];
-        push({ pointers: { l, r }, highlight: [l, r], areaRect: { l, r, level: h }, line: 4,
+        push({ pointers: { l, r }, phase: 'compare', highlight: [l, r], areaRect: { l, r, level: h }, line: 4,
           msg: `height[${l}] = ${arr[l]}，height[${r}] = ${arr[r]}，高 = min(${arr[l]},${arr[r]}) = ${h}，宽 = ${r} - ${l} = ${w}，面积 = ${h} × ${w} = ${area}` });
         if (area > maxArea) {
           maxArea = area;
@@ -900,7 +902,7 @@ function buildSteps(probIdx, rawArr) {
           push({ pointers: { l, r }, highlight: [l, r], areaRect: { l, r, level: h }, maxArea, line: 5,
             msg: `🏆 更新最大面积为 ${maxArea}（柱子 ${maxL} 和 ${maxR}）` });
         }
-        push({ pointers: { l, r }, highlight: [l, r], line: 6,
+        push({ pointers: { l, r }, phase: 'pointer_move', highlight: [l, r], line: 6,
           msg: `移动 ${isHigherLeft ? '左' : '右'}指针（height[${isHigherLeft ? l : r}] = ${isHigherLeft ? arr[l] : arr[r]} 较矮）→ ${isHigherLeft ? 'l++' : 'r--'}` });
         if (isHigherLeft) l++; else r--;
       }
@@ -925,7 +927,7 @@ function buildSteps(probIdx, rawArr) {
           msg: `固定 nums[${i}] = ${arr[i]}，在 [${l}..${r}] 中寻找两数之和为 ${-arr[i]}` });
         while (l < r) {
           const sum = arr[i] + arr[l] + arr[r];
-          push({ array: arr.slice(), pointers: { l, r }, fixed: i, highlight: [l, r], sum, line: 7,
+          push({ array: arr.slice(), pointers: { l, r }, fixed: i, phase: 'compare', highlight: [l, r], sum, line: 7,
             msg: `nums[${i}] + nums[${l}] + nums[${r}] = ${arr[i]} + ${arr[l]} + ${arr[r]} = ${sum}${sum === 0 ? ' ✓ 找到一组解！' : sum < 0 ? ' < 0，左指针右移' : ' > 0，右指针左移'}` });
           if (sum === 0) {
             foundTriplets.push([arr[i], arr[l], arr[r]]);
@@ -964,7 +966,7 @@ function buildSteps(probIdx, rawArr) {
             water += w;
             waterLevelsArr[l] = w;
           }
-          push({ pointers: { l, r }, highlight: [l], lMax, rMax, waterLevels: waterLevelsArr.slice(), waterTotal: water, line: 4,
+          push({ pointers: { l, r }, phase: 'compare', highlight: [l], lMax, rMax, waterLevels: waterLevelsArr.slice(), waterTotal: water, line: 4,
             msg: `height[${l}] < height[${r}]（${arr[l]} < ${arr[r]}）→ 处理左侧：height[${l}]${arr[l] >= oldLMax ? ' >= ' : ' < '} leftMax（${arr[l]} ${arr[l] >= oldLMax ? '≥' : '<'} ${oldLMax}）${arr[l] >= oldLMax ? `→ 更新 leftMax = ${lMax}` : `→ 接水 ${lMax} - ${arr[l]} = ${lMax - arr[l]}`}` });
           l++;
         } else {
@@ -976,7 +978,7 @@ function buildSteps(probIdx, rawArr) {
             water += w;
             waterLevelsArr[r] = w;
           }
-          push({ pointers: { l, r }, highlight: [r], lMax, rMax, waterLevels: waterLevelsArr.slice(), waterTotal: water, line: 8,
+          push({ pointers: { l, r }, phase: 'compare', highlight: [r], lMax, rMax, waterLevels: waterLevelsArr.slice(), waterTotal: water, line: 8,
             msg: `height[${l}] ≥ height[${r}]（${arr[l]} ≥ ${arr[r]}）→ 处理右侧：height[${r}]${arr[r] >= oldRMax ? ' >= ' : ' < '} rightMax（${arr[r]} ${arr[r] >= oldRMax ? '≥' : '<'} ${oldRMax}）${arr[r] >= oldRMax ? `→ 更新 rightMax = ${rMax}` : `→ 接水 ${rMax} - ${arr[r]} = ${rMax - arr[r]}`}` });
           r--;
         }
@@ -986,6 +988,7 @@ function buildSteps(probIdx, rawArr) {
       break;
     }
   }
+  steps[steps.length - 1].phase = 'done';
   return steps;
 }
 
@@ -1031,10 +1034,9 @@ function initPanel(idx) {
         <div class="controls">
           <button class="btn-first" data-idx="${idx}">|◀ 首步</button>
           <button class="btn-prev" data-idx="${idx}">◀ 上一步</button>
-          <button class="btn-next btn-primary" data-idx="${idx}">下一步 ▶</button>
+          <button class="btn-next" data-idx="${idx}">下一步 ▶</button>
           <button class="btn-last" data-idx="${idx}">末步 ▶|</button>
-          <button class="btn-auto" data-idx="${idx}">▶ 自动</button>
-          <label>速度 <input type="range" class="speed-slider" min="1" max="10" value="5" data-idx="${idx}"></label>
+          <button class="btn-auto btn-primary" data-idx="${idx}">▶ 自动</button>
           <label>数据 <select class="preset-select" data-idx="${idx}">${presetOpts}</select></label>
           <button class="btn-reset" data-idx="${idx}">🔄 重置</button>
           <span class="step-info" id="stepInfo-${idx}">步骤 0 / 0</span>
@@ -1052,12 +1054,6 @@ function initPanel(idx) {
   panelData[idx] = state;
 
   const presetSelect = panel.querySelector('.preset-select');
-  const nextBtn = panel.querySelector('.btn-next');
-  const prevBtn = panel.querySelector('.btn-prev');
-  const firstBtn = panel.querySelector('.btn-first');
-  const lastBtn = panel.querySelector('.btn-last');
-  const autoBtn = panel.querySelector('.btn-auto');
-  const speedSlider = panel.querySelector('.speed-slider');
   const resetBtn = panel.querySelector('.btn-reset');
 
   function render() {
@@ -1065,6 +1061,8 @@ function initPanel(idx) {
     if (!state.steps.length) return;
     const stepIdx = Math.min(state.stepIdx, state.steps.length - 1);
     const step = state.steps[stepIdx];
+    if (state.previous === step && state.lastWidth === canvas.clientWidth) return;
+    state.lastWidth = canvas.clientWidth;
     const arrVals = step.array;
     if (!arrVals || !arrVals.length) return;
     const maxVal = Math.max(...arrVals.map(Math.abs), 1);
@@ -1078,13 +1076,12 @@ function initPanel(idx) {
     const barW = Math.max(8, Math.min(40, Math.floor((W - 20) / arrVals.length) - 2));
 
     const hasNegative = minVal < 0;
-    const midY = hasNegative ? H / 2 : H - 30;
 
     const pair = step.pair || [];
     arrVals.forEach((v, i) => {
       const wrapper = document.createElement('div');
       wrapper.className = 'bar-wrapper';
-      if (step.phase === 'swap_move' && pair.includes(i)) {
+      if (state.previous === state.steps[stepIdx - 1] && step.phase === 'swap_move' && pair.includes(i)) {
         const other = pair[0] === i ? pair[1] : pair[0];
         wrapper.classList.add('swap-moving');
         wrapper.style.setProperty('--swap-from', ((other - i) * (barW + 3)) + 'px');
@@ -1093,34 +1090,25 @@ function initPanel(idx) {
       const bar = document.createElement('div');
       bar.className = 'bar';
 
-      let barH = 0;
-      if (hasNegative) {
-        barH = Math.abs(v) / maxVal * (H / 2 - 10);
-        if (v >= 0) {
-          bar.style.height = barH + 'px';
-          bar.style.alignSelf = 'flex-end';
-          bar.style.marginTop = (H / 2) + 'px';
-        } else {
-          bar.style.height = barH + 'px';
-          bar.style.alignSelf = 'flex-start';
-          bar.style.marginBottom = (H / 2) + 'px';
-          bar.style.borderRadius = '0 0 3px 3px';
-        }
-      } else {
-        barH = (v / maxVal) * (H - 30);
-        bar.style.height = barH + 'px';
-      }
+      const barH = Math.abs(v) / maxVal * (hasNegative ? H / 2 - 20 : H - 30);
+      wrapper.style.height = H + 'px';
+      wrapper.style.width = barW + 'px';
+      const base = hasNegative ? H / 2 : 0;
+      bar.style.position = 'absolute';
+      bar.style.bottom = (base - (v < 0 ? barH : 0)) + 'px';
+      bar.style.height = Math.max(2, barH) + 'px';
+      if (v < 0) bar.style.borderRadius = '0 0 3px 3px';
       bar.style.width = barW + 'px';
 
       // Coloring
-      let bg = '#4a6cf7';
-      if (step.sorted && step.sorted.includes(i)) bg = '#4caf50';
-      if (step.swaps && step.swaps.includes(i)) bg = '#f44336';
-      if (step.highlight && step.highlight.includes(i)) bg = '#ff9800';
+      let bg = '#4f46e5';
+      if (step.sorted && step.sorted.includes(i)) bg = '#0f766e';
+      if (step.swaps.includes(i)) bg = step.phase === 'swap_done' ? '#0f766e' : '#d97706';
+      if (step.highlight && step.highlight.includes(i)) bg = '#b45309';
       if (step.fixed === i) bg = '#9c27b0';
-      if (step.triplet && step.triplet.includes(i)) bg = '#e91e63';
+      if (step.triplet && step.triplet.includes(i)) bg = '#0f766e';
       if (step.pointers) {
-        if (step.pointers.l === i && step.pointers.l === step.pointers.r) bg = '#00bcd4';
+        if (step.pointers.l === i && step.pointers.l === step.pointers.r && !step.sorted.includes(i)) bg = '#b45309';
       }
       bar.style.background = bg;
       wrapper.appendChild(bar);
@@ -1129,8 +1117,8 @@ function initPanel(idx) {
       const label = document.createElement('span');
       label.className = 'bar-label';
       label.textContent = v;
-      label.style.bottom = hasNegative ? (v >= 0 ? '-18px' : (barH + 4) + 'px') : '-18px';
-      bar.appendChild(label);
+      label.style.bottom = '-22px';
+      wrapper.appendChild(label);
 
       // Pointer label
       if (step.pointers) {
@@ -1145,7 +1133,7 @@ function initPanel(idx) {
         if (step.pointers.r === i && step.pointers.l !== step.pointers.r && step.pointers.r !== undefined) {
           const pr = document.createElement('div');
           pr.className = 'ptr-label';
-          pr.style.color = '#4a6cf7';
+          pr.style.color = '#4f46e5';
           pr.textContent = 'R';
           wrapper.appendChild(pr);
         }
@@ -1170,6 +1158,17 @@ function initPanel(idx) {
         wrapper.appendChild(waterEl);
       }
 
+      if (stepIdx && state.previous === state.steps[stepIdx - 1] &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        for (const pointer of wrapper.querySelectorAll('.ptr-label')) {
+          const key = pointer.textContent === 'R' ? 'r' : 'l';
+          const from = state.previous.pointers[key];
+          if (pointer.textContent !== 'i' && from != null && from !== i) {
+            pointer.animate([{ translate: ((from - i) * (barW + 3)) + 'px' }, { translate: '0px' }],
+              { duration: 200, easing: 'ease-out' });
+          }
+        }
+      }
       canvas.appendChild(wrapper);
     });
 
@@ -1187,7 +1186,7 @@ function initPanel(idx) {
       wRect.className = 'water-rect';
       wRect.style.left = leftPx + 'px';
       wRect.style.width = (rightPx - leftPx) + 'px';
-      wRect.style.bottom = '0px';
+      wRect.style.bottom = _hotCanvasStyle.paddingBottom;
       wRect.style.height = waterLevelH + 'px';
       wRect.style.background = 'rgba(66,133,244,0.2)';
       wRect.style.border = '2px dashed rgba(66,133,244,0.6)';
@@ -1195,8 +1194,6 @@ function initPanel(idx) {
     }
 
     // Step info
-    const info = document.getElementById('stepInfo-' + idx);
-    if (info) info.textContent = `步骤 ${state.stepIdx} / ${state.steps.length - 1}`;
     const msgEl = document.getElementById('msg-' + idx);
       if (msgEl) {
         let msg = step.msg || '';
@@ -1214,6 +1211,8 @@ function initPanel(idx) {
       const target = panel.querySelector(`.code-line[data-line="${step.line}"]`);
       if (target) target.classList.add('highlight-line');
     }
+    state.previous = step;
+    state.sync();
   }
 
   function getPresetData() {
@@ -1233,70 +1232,17 @@ function initPanel(idx) {
 
   function resetSteps() {
     stopAuto();
-    autoBtn.textContent = '▶ 自动';
     state.arr = getPresetData();
     state.steps = buildSteps(idx, state.arr);
     state.stepIdx = 0;
     render();
-    updateButtons();
   }
 
-  function updateButtons() {
-    const atFirst = state.stepIdx <= 0;
-    const atLast = state.stepIdx >= state.steps.length - 1;
-    firstBtn.disabled = atFirst;
-    prevBtn.disabled = atFirst;
-    nextBtn.disabled = atLast;
-    lastBtn.disabled = atLast;
-  }
+  const stopAuto = LegacyPlayer(panel, state, render, setTimeout);
 
   presetSelect.addEventListener('change', resetSteps);
 
-  nextBtn.addEventListener('click', () => {
-    if (state.stepIdx < state.steps.length - 1) { state.stepIdx++; render(); updateButtons(); }
-  });
-  prevBtn.addEventListener('click', () => {
-    if (state.stepIdx > 0) { state.stepIdx--; render(); updateButtons(); }
-  });
-  firstBtn.addEventListener('click', () => {
-    state.stepIdx = 0; render(); updateButtons();
-  });
-  lastBtn.addEventListener('click', () => {
-    state.stepIdx = state.steps.length - 1; render(); updateButtons();
-  });
   resetBtn.addEventListener('click', resetSteps);
-  function stopAuto() {
-    if (state.timer) { clearTimeout(state.timer); state.timer = null; }
-    state.running = false;
-    autoBtn.textContent = '▶ 自动';
-  }
-  function scheduleAuto() {
-    if (!state.running || state.timer) return;
-    const speed = parseInt(speedSlider.value);
-    const step = state.steps[Math.min(state.stepIdx, state.steps.length - 1)] || {};
-    const delay = Math.max(Math.max(20, 120 - speed * 10), Number(step.duration || 0)) + Number(step.pause || 0);
-    state.timer = setTimeout(() => {
-      state.timer = null;
-      if (state.stepIdx < state.steps.length - 1) {
-        state.stepIdx++;
-        render();
-        updateButtons();
-        scheduleAuto();
-      } else stopAuto();
-    }, delay);
-  }
-  autoBtn.addEventListener('click', () => {
-    if (state.running) {
-      stopAuto();
-    } else {
-      state.running = true;
-      autoBtn.textContent = '⏸ 暂停';
-      scheduleAuto();
-    }
-  });
-  speedSlider.addEventListener('input', () => {
-    if (state.running) { if (state.timer) { clearTimeout(state.timer); state.timer = null; } scheduleAuto(); }
-  });
 
   // Copy button
   panel.querySelector('.copy-btn').addEventListener('click', () => {
@@ -1308,9 +1254,6 @@ function initPanel(idx) {
     }).catch(() => alert('复制失败'));
   });
 
-  state.render = render;
-  state.stop = stopAuto;
-  panelData[idx] = state;
 
   resetSteps();
 
@@ -1330,7 +1273,6 @@ document.querySelectorAll('.sort-tab').forEach(tab => {
     panelData.forEach(s => { if (s && s.stop) s.stop(); });
     document.querySelectorAll('.sort-tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.btn-auto').forEach(b => b.textContent = '▶ 自动');
     tab.classList.add('active');
     const idx = parseInt(tab.dataset.idx);
     document.getElementById('panel-' + idx).classList.add('active');

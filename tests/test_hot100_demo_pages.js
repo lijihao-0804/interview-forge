@@ -21,7 +21,7 @@ const checkArrayHeapScenario = require("./test_hot100_array_heap_scenarios");
 const VISUAL_DIR = path.join(__dirname, "..", "books", "hot100", "05-可视化");
 const MIN_STEPS = 3;
 
-function fakeElement(tag) {
+function fakeElement(tag, selects) {
   const node = {
     tagName: String(tag || "div").toUpperCase(),
     children: [],
@@ -32,6 +32,11 @@ function fakeElement(tag) {
     innerHTML: "",
     value: "",
     appendChild(child) { node.children.push(child); return child; },
+    add(option) {
+      if (selects && !selects.includes(node)) selects.push(node);
+      if (!node.children.length) node.value = option.value;
+      node.appendChild(option);
+    },
     append(...kids) { kids.forEach((k) => node.children.push(k)); },
     removeChild(child) {
       const i = node.children.indexOf(child);
@@ -41,7 +46,7 @@ function fakeElement(tag) {
     insertBefore(child) { node.children.unshift(child); return child; },
     setAttribute() {}, getAttribute: () => null, removeAttribute() {},
     addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; },
-    querySelector: () => fakeElement("div"),
+    querySelector: () => fakeElement("div", selects),
     querySelectorAll: () => [],
     getBoundingClientRect: () => ({ top: 0, left: 0, width: 0, height: 0 }),
     focus() {}, click() {}, remove() {}
@@ -63,9 +68,9 @@ function makeSandbox(mounts, selects) {
       return n;
     },
     createTextNode: () => fakeElement("#text"),
-    querySelector: () => fakeElement("div"),
+    querySelector: () => fakeElement("div", selects),
     querySelectorAll: () => [],
-    getElementById: () => fakeElement("div"),
+    getElementById: () => fakeElement("div", selects),
     addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; },
     body: fakeElement("body"),
     head: fakeElement("head"),
@@ -73,6 +78,9 @@ function makeSandbox(mounts, selects) {
   };
   const win = {
     document: doc,
+    Option: function Option(text, value) {
+      return Object.assign(fakeElement("option"), { textContent: text, value });
+    },
     localStorage: {
       getItem: (k) => (k in store ? store[k] : null),
       setItem: (k, v) => { store[k] = String(v); },
@@ -162,6 +170,12 @@ function collectSteps(cfg, size) {
 function treeDepth(node, guard) {
   if (!node || typeof node !== "object") return 0;
   if ((guard || 0) > 64) return 0;
+  // The width/codec lab stores sparse positions using one-based heap indices.
+  if (Object.hasOwn(node, 1) && !Array.isArray(node)) {
+    const depthAt = i => !Object.hasOwn(node, i) || node[i] === "#" ? 0
+      : 1 + Math.max(depthAt(i * 2), depthAt(i * 2 + 1));
+    return depthAt(1);
+  }
   return 1 + Math.max(
     treeDepth(node.left, (guard || 0) + 1),
     treeDepth(node.right, (guard || 0) + 1)

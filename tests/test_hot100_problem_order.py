@@ -5,7 +5,7 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from interview_forge.core.problem_catalog import PROBLEMS, problem_filename
+from interview_forge.core.problem_catalog import LEETCODE_SLUGS, PROBLEMS, problem_filename
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +23,15 @@ class Hot100ProblemOrderTests(unittest.TestCase):
             295, 121, 55, 45, 763, 70, 118, 198, 279, 322, 139, 300,
             152, 416, 32, 62, 64, 5, 1143, 72, 136, 169, 75, 31, 287,
         ]
-        self.assertEqual([int(problem["id"]) for problem in PROBLEMS], expected)
+        ids = [int(problem["id"]) for problem in PROBLEMS]
+        self.assertEqual([pid for pid in ids if pid in expected], expected)
+        self.assertEqual([pid for pid in ids if pid not in expected], [
+            706, 380, 88, 165, 16, 415, 92, 143, 83, 82, 460,
+            103, 110, 297, 662, 695, 2035, 232, 179, 221, 470,
+        ])
+        self.assertEqual(set(ids), set(LEETCODE_SLUGS))
+        self.assertEqual(len(set(LEETCODE_SLUGS.values())), len(ids))
+        self.assertFalse(set(ids).intersection(range(9001, 9011)))
         self.assertEqual(len(expected), 100)
 
     def test_dashboard_and_solution_sidebars_use_the_same_order(self):

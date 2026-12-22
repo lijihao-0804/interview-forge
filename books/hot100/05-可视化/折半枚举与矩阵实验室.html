@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<script id="hot100-embed-bootstrap">
+(() => {
+  const params = new URLSearchParams(location.search);
+  if (params.get('embed') !== '1') return;
+  document.documentElement.classList.add('hot100-embedded');
+  if (params.has('panel')) document.documentElement.classList.add('hot100-single-panel');
+})();
+</script>
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="hot100-visual-theme">
+/* ===== 演示页统一主题层（demo-kit 同源令牌，元素级归一化，不改各页逻辑） ===== */
+:root{--dk-bg:#f4f6fb;--dk-panel:#ffffff;--dk-soft:#f6f7fb;--dk-text:#1b2434;--dk-muted:#68758c;
+--dk-line:#dfe4ee;--dk-brand:#5654d4;--dk-brand-strong:#4543bd;--dk-brand-soft:#eeedff;
+--dk-ok:#157a52;--dk-warn:#a85b00;--dk-err:#b3372f;--dk-radius:14px;
+--font-sans:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+--font-mono:"JetBrains Mono","Cascadia Code",Consolas,"Microsoft YaHei",monospace}
+@media(prefers-color-scheme:dark){:root{--dk-bg:#0f131b;--dk-panel:#181e29;--dk-soft:#141a24;--dk-text:#eaf0fa;
+--dk-muted:#9aa6ba;--dk-line:#313b4c;--dk-brand:#b1afff;--dk-brand-strong:#c4c2ff;--dk-brand-soft:#292955;
+--dk-ok:#79d8a8;--dk-warn:#ffc174;--dk-err:#ff969d}
+html[data-theme="light"]{--dk-bg:#f4f6fb;--dk-panel:#ffffff;--dk-soft:#f6f7fb;--dk-text:#1b2434;--dk-muted:#68758c;
+--dk-line:#dfe4ee;--dk-brand:#5654d4;--dk-brand-strong:#4543bd;--dk-brand-soft:#eeedff;
+--dk-ok:#157a52;--dk-warn:#a85b00;--dk-err:#b3372f}}
+html[data-theme="dark"]{--dk-bg:#0f131b;--dk-panel:#181e29;--dk-soft:#141a24;--dk-text:#eaf0fa;
+--dk-muted:#9aa6ba;--dk-line:#313b4c;--dk-brand:#b1afff;--dk-brand-strong:#c4c2ff;--dk-brand-soft:#292955;
+--dk-ok:#79d8a8;--dk-warn:#ffc174;--dk-err:#ff969d}
+@font-face{font-family:"Inter";src:url("../../../assets/fonts/Inter-Variable.woff2") format("woff2");
+font-weight:100 900;font-style:normal;font-display:swap;
+unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"JetBrains Mono";src:url("../../../assets/fonts/JetBrainsMono-Variable.woff2") format("woff2");
+font-weight:100 800;font-style:normal;font-display:swap;
+unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+body{font-family:var(--font-sans)!important;background:var(--dk-bg)!important;color:var(--dk-text)!important}
+button,input,select,textarea{font-family:var(--font-sans)!important;border-radius:9px!important}
+button{border:1px solid var(--dk-line)!important;background:var(--dk-panel)!important;color:var(--dk-text)!important;
+cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+button:hover{border-color:var(--dk-brand)!important;color:var(--dk-brand)!important}
+select,input[type=text],input[type=number]{border:1px solid var(--dk-line)!important;
+background:var(--dk-panel)!important;color:var(--dk-text)!important;padding:5px 9px}
+table{border-collapse:collapse}
+th{background:var(--dk-soft)}
+th,td{border-color:var(--dk-line)}
+h1,h2,h3{letter-spacing:-.01em}
+a{color:var(--dk-brand)}
+code,pre{font-family:var(--font-mono)!important}
+</style>
+
+<meta charset="utf-8">
+<title>折半枚举与矩阵实验室 · Hot 100</title>
+<script src="assets/demo-kit.js"></script>
+<style>
+#picker,#app{max-width:980px;margin:auto}
+#picker{padding:0 14px}
+#picker select{min-width:0;flex:1;max-width:360px}
+.lab{display:grid;gap:12px;max-width:620px;margin:auto;font-variant-numeric:tabular-nums}
+.lab .strip{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;margin-top:5px}
+.lab .strip .dk-cell{min-width:0;padding:7px 0;line-height:1.25}
+.lab small{display:block;font:600 12px/1.6 system-ui}
+.lab .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.lab .result{color:var(--dk-ok);font-weight:700}
+.lab .bucket{display:grid;grid-template-columns:4em 1fr;align-items:center;gap:6px;font-size:13px}
+.lab .bucket .strip{max-width:300px}
+.lab .bucket .dk-cell{padding:4px}
+.lab .bucket.active{color:var(--dk-brand);font-weight:bold}
+@media(max-width:520px){
+.lab .boards{grid-template-columns:1fr;gap:6px}
+.lab .boards .dk-cell{padding:3px}
+.lab{gap:8px}
+}
+</style>
+<script id="hot100-theme-sync">
+(() => {
+  const root = document.documentElement;
+  const apply = (v) => {
+    if (v === "light" || v === "dark") root.setAttribute("data-theme", v);
+    else root.removeAttribute("data-theme");
+  };
+  try { apply(localStorage.getItem("forge-theme")); } catch (e) { }
+  window.addEventListener("storage", (e) => {
+    if (!e || e.key === null || e.key === "forge-theme") {
+      let v = null;
+      try { v = localStorage.getItem("forge-theme"); } catch (err) { }
+      apply(v);
+    }
+  });
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "forge-theme") apply(e.data.theme);
+  });
+})();
+</script><script id="hot100-language-sync">
+(() => {
+  const root = document.documentElement;
+  const supported = new Set(["java", "python", "cpp", "go", "c"]);
+  const params = new URLSearchParams(location.search);
+  let current = "java";
+  let ready = false;
+
+  function readStored() {
+    try {
+      const value = localStorage.getItem("forge-lang");
+      return supported.has(value) ? value : "java";
+    } catch (e) { return "java"; }
+  }
+  function neutralTitle(text) {
+    return String(text || "")
+      .replace(/（\s*Java\s*）/gi, "")
+      .replace(/\(\s*Java\s*\)/gi, "")
+      .replace(/\s*[-·|—]\s*Java(?:\s*版)?\s*$/i, "")
+      .replace(/Java\s*(?:专属)?(?:代码|实现|版)/gi, "语言无关演示")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+  function syncTitles() {
+    if (!ready) return;
+    const nodes = [document.querySelector("title"), ...document.querySelectorAll(".hot100-topnav strong, body h1")];
+    nodes.forEach((node) => {
+      if (!node) return;
+      if (!node.dataset.hot100OriginalText) node.dataset.hot100OriginalText = node.textContent;
+      node.textContent = current === "java"
+        ? node.dataset.hot100OriginalText
+        : neutralTitle(node.dataset.hot100OriginalText);
+    });
+  }
+  function syncNote() {
+    if (!ready) return;
+    const codeNodes = document.querySelectorAll(
+      ".code-section, .status > .code, [data-language=\"java\"], [data-lang=\"java\"], .language-java, .java-code"
+    );
+    let note = document.getElementById("hot100-language-note");
+    if (!note && codeNodes.length) {
+      note = document.createElement("p");
+      note.id = "hot100-language-note";
+      note.className = "hot100-language-note";
+      note.setAttribute("role", "note");
+      note.textContent = "当前语言模式隐藏 Java 专属代码；下方动画、控制与状态变化为语言无关演示。完整实现请回到题解的对应语言面板。";
+      const main = document.querySelector("main, .container, .shell") || document.body;
+      main.insertBefore(note, main.firstChild);
+    }
+    if (note) note.hidden = current === "java";
+  }
+  function apply(lang) {
+    const value = supported.has(lang) ? lang : "java";
+    current = value;
+    root.dataset.codeLanguage = value;
+    syncTitles();
+    syncNote();
+    document.dispatchEvent(new CustomEvent("forge-lang-change", { detail: { lang: value } }));
+    requestAnimationFrame(() => window.__hot100ScheduleEmbeddedMeasure?.("language-change"));
+  }
+
+  const initial = params.get("lang");
+  current = supported.has(initial) ? initial : readStored();
+  root.dataset.codeLanguage = current;
+  ready = document.readyState !== "loading";
+  const boot = () => { ready = true; apply(params.get("lang") || readStored()); };
+  if (ready) boot();
+  else document.addEventListener("DOMContentLoaded", boot, { once: true });
+  window.addEventListener("storage", (event) => {
+    if (!event || event.key === null || event.key === "forge-lang") apply(readStored());
+  });
+  window.addEventListener("message", (event) => {
+    if (event.data && event.data.type === "forge-lang" && event.data.lang) apply(event.data.lang);
+  });
+  window.addEventListener("hot100:demo-rebuilt", () => { syncTitles(); syncNote(); });
+})();
+</script>
+<style id="hot100-polish">
+:root {
+  color-scheme: light dark;
+  --hot-bg: #f4f6fb;
+  --hot-surface: #ffffff;
+  --hot-surface-soft: #f8f9fd;
+  --hot-text: #182235;
+  --hot-muted: #66748a;
+  --hot-line: #dfe4ee;
+  --hot-brand: #5654d4;
+  --hot-brand-soft: #eeedff;
+  --hot-on-brand: #ffffff;
+  --hot-hero-start: #314fc7;
+  --hot-hero-end: #5546ca;
+  --hot-hero-text: #ffffff;
+  --hot-hero-muted: #e7ebff;
+  --hot-success: #167a52;
+  --hot-success-soft: #def7e9;
+  --hot-warning: #934b00;
+  --hot-warning-soft: #fff0d8;
+  --hot-danger: #b52b3a;
+  --hot-danger-soft: #ffe5e9;
+  --hot-canvas-bg: #f8fafc;
+  --hot-canvas-line: #c9d2df;
+  --hot-shadow: 0 12px 34px rgba(33,45,73,.075);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hot-bg: #0f131b;
+    --hot-surface: #181e29;
+    --hot-surface-soft: #141a24;
+    --hot-text: #eaf0fa;
+    --hot-muted: #a3afc2;
+    --hot-line: #313b4c;
+    --hot-brand: #b1afff;
+    --hot-brand-soft: #292955;
+    --hot-on-brand: #111521;
+    --hot-hero-start: #263677;
+    --hot-hero-end: #39256f;
+    --hot-hero-text: #f8f9ff;
+    --hot-hero-muted: #dfe4ff;
+    --hot-success: #79d8a8;
+    --hot-success-soft: #183c2d;
+    --hot-warning: #ffc174;
+    --hot-warning-soft: #47311b;
+    --hot-danger: #ff9ba6;
+    --hot-danger-soft: #47242b;
+    /* 旧 Canvas 内部仍使用深色文字，因此绘图区保持柔和浅底以确保可读。 */
+    --hot-canvas-bg: #edf2f7;
+    --hot-canvas-line: #bac5d2;
+    --hot-shadow: 0 16px 42px rgba(0,0,0,.22);
+  }
+}
+* { box-sizing: border-box; }
+html { min-width: 0; background: var(--hot-bg) !important; }
+body {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 0 34px !important;
+  color: var(--hot-text) !important;
+  background: radial-gradient(circle at 12% 0%, color-mix(in srgb,var(--hot-brand) 9%,transparent), transparent 34rem), var(--hot-bg) !important;
+}
+:focus-visible { outline: 3px solid color-mix(in srgb,var(--hot-brand) 48%,transparent) !important; outline-offset: 3px; }
+.hot100-topnav {
+  width: min(100% - 24px, 1400px);
+  margin: 12px auto 16px;
+  padding: 10px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--hot-muted);
+  background: color-mix(in srgb,var(--hot-surface) 94%,transparent);
+  border: 1px solid var(--hot-line);
+  border-radius: 13px;
+  box-shadow: var(--hot-shadow);
+  font: 14px/1.45 system-ui, "Microsoft YaHei", sans-serif;
+}
+.hot100-topnav .hot100-links { display: flex; gap: 7px; flex-wrap: wrap; }
+.hot100-topnav a { padding: 6px 9px; color: var(--hot-brand); background: var(--hot-brand-soft); border-radius: 7px; text-decoration: none; }
+.hot100-topnav a:hover { filter: brightness(.97); }
+.hot100-topnav strong { min-width: 0; color: var(--hot-text); overflow-wrap: anywhere; }
+body > .container, body > .shell, body > main, body > .wrap {
+  width: min(100% - 24px, 1400px) !important;
+  max-width: 1400px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-bottom: 44px;
+}
+body > h1, body > h2, body > h3, body > .info, body > .desc, body > .btn-group {
+  width: min(100% - 24px, 1400px);
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+canvas, svg, img { max-width: 100% !important; }
+button, input, select, textarea { max-width: 100%; }
+body h1 {
+  margin-top: 0;
+  color: var(--hot-text) !important;
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+body h2 { color: var(--hot-text); line-height: 1.3; }
+body h3 { color: var(--hot-text); line-height: 1.4; }
+button, input, select, textarea { font: inherit; }
+button {
+  min-height: 36px;
+  padding: 8px 12px;
+  color: var(--hot-text);
+  background: var(--hot-surface);
+  border: 1px solid var(--hot-line) !important;
+  border-radius: 9px !important;
+  box-shadow: 0 2px 8px rgba(33,45,73,.04);
+  transition: transform .16s ease, border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+}
+button:hover:not(:disabled) {
+  border-color: color-mix(in srgb,var(--hot-brand) 42%,var(--hot-line)) !important;
+  background: color-mix(in srgb,var(--hot-brand-soft) 58%,var(--hot-surface));
+  box-shadow: 0 5px 14px rgba(33,45,73,.08);
+  transform: translateY(-1px);
+}
+button:active:not(:disabled) { transform: translateY(0); }
+button:disabled { opacity: .52; cursor: not-allowed; box-shadow: none; }
+button.primary, button.btn-primary, button.btn-apply, .primary, .btn-primary, .btn-apply {
+  color: var(--hot-on-brand) !important;
+  background: var(--hot-brand) !important;
+  border-color: var(--hot-brand) !important;
+}
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea {
+  min-height: 36px;
+  padding: 7px 10px !important;
+  color: var(--hot-text) !important;
+  background: var(--hot-surface) !important;
+  border: 1px solid var(--hot-line) !important;
+  border-radius: 8px !important;
+}
+input[type="range"] { accent-color: var(--hot-brand); }
+.controls, .toolbar, .input-row, .preset-row, .sort-tabs, .ds-tabs, .op-bar, .btn-group, .legend { flex-wrap: wrap !important; }
+.controls, .toolbar, .input-row, .preset-row, .op-bar, .btn-group { gap: 9px !important; }
+/* 原生实验室也统一成“舞台/状态说明 → 控制条”。历史页面的 toolbar
+   有些写在 panel 之前，这里用稳定的视觉顺序兜底；新页面应直接按该顺序写 DOM。 */
+body > main.shell { display: flex; flex-direction: column; }
+body > main.shell > .panel,
+body > main.shell > .layout { order: 20; }
+body > main.shell > .toolbar {
+  order: 30;
+  width: 100%;
+  margin: 14px 0 0 !important;
+  padding: 12px 0 0 !important;
+  border-top: 1px solid var(--hot-line);
+  justify-content: flex-start;
+}
+.sort-tabs, .ds-tabs {
+  display: flex;
+  gap: 7px !important;
+  margin-block: 18px !important;
+  padding: 4px !important;
+  background: color-mix(in srgb,var(--hot-surface) 84%,transparent) !important;
+  border: 1px solid var(--hot-line) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 6px 20px rgba(33,45,73,.045);
+}
+.sort-tab, .ds-tab, .code-tab, .preset-btn {
+  padding: 8px 11px !important;
+  color: var(--hot-muted) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  cursor: pointer;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+.sort-tab:hover, .ds-tab:hover, .code-tab:hover, .preset-btn:hover {
+  color: var(--hot-brand) !important;
+  background: var(--hot-brand-soft) !important;
+}
+.sort-tab.active, .ds-tab.active, .code-tab.active, .preset-btn.active {
+  color: var(--hot-brand) !important;
+  background: var(--hot-brand-soft) !important;
+  border-color: color-mix(in srgb,var(--hot-brand) 28%,var(--hot-line)) !important;
+  box-shadow: 0 3px 10px rgba(33,45,73,.065);
+}
+.container, .shell, main, .wrap, .content, .layout, .code-section, .vis-section, .content > *, .layout > *, .wrap > * { min-width: 0 !important; }
+.vis-canvas-wrap, .panel, .box, .table-responsive, .code-scroll, .notes-section { max-width: 100%; }
+.table-responsive, .code-scroll, .notes-section { overflow: auto; }
+.panel { overflow: hidden !important; }
+.box { overflow: visible; }
+.panel, .box {
+  color: var(--hot-text);
+  background-color: var(--hot-surface) !important;
+  border: 1px solid var(--hot-line) !important;
+  border-radius: 15px !important;
+  box-shadow: var(--hot-shadow) !important;
+}
+.code-section { border-color: var(--hot-line) !important; }
+.vis-section { background-color: var(--hot-surface-soft) !important; }
+.vis-msg, .target-info, .algo-desc, .desc, .status, .log {
+  color: var(--hot-text) !important;
+  border-color: var(--hot-line) !important;
+}
+.vis-msg, .target-info, .algo-desc, .desc {
+  background: color-mix(in srgb,var(--hot-brand-soft) 48%,var(--hot-surface)) !important;
+}
+.legend {
+  color: var(--hot-muted) !important;
+  background: var(--hot-surface) !important;
+  border-color: var(--hot-line) !important;
+}
+.step-info, .size-info, .sub, .muted { color: var(--hot-muted) !important; }
+/* 题头必须使用独立的前景/背景色对；不能继承正文的灰色文字。 */
+.panel-header {
+  color: var(--hot-hero-text) !important;
+  background: linear-gradient(135deg,var(--hot-hero-start),var(--hot-hero-end)) !important;
+}
+.panel-header h1, .panel-header h2, .panel-header h3 {
+  color: inherit !important;
+}
+.panel-header .sub, .panel-header p, .panel-header .info {
+  max-width: 88ch;
+  color: var(--hot-hero-muted) !important;
+  opacity: 1 !important;
+  line-height: 1.65;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+/* 复杂度徽标中的色点不是第二层徽标，避免白块套白块。 */
+.complexity .badge-time, .complexity .badge-space {
+  display: inline !important;
+  margin-right: 6px;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+/* 动画安全区：标签、指针和高亮不再贴边或被相邻区域裁掉。 */
+.lane { min-height: 220px !important; padding: 36px 6px !important; row-gap: 52px !important; overflow: visible !important; }
+.lane .label.top { bottom: 66px !important; }
+.lane .label.bottom { top: 66px !important; }
+.bars { height: 300px !important; padding-top: 38px !important; padding-bottom: 34px !important; overflow: visible !important; }
+.bars .col { min-width: 0; }
+.bars .idx, .bars .answer { z-index: 2; }
+.hot100-bar-stage {
+  min-height: 300px !important;
+  padding: 32px 12px 32px !important;
+  overflow-x: auto !important;
+  overflow-y: clip !important;
+  scroll-padding-inline: 12px;
+}
+.hot100-bar-stage .bar-wrapper { z-index: 2; }
+.hot100-bar-stage .water-rect { z-index: 1; }
+.hot100-native-canvas {
+  min-height: clamp(400px, 48vh, 540px) !important;
+  padding: 0 !important;
+  overflow: clip !important;
+  isolation: isolate;
+  background: var(--hot-canvas-bg) !important;
+  border: 1px solid var(--hot-canvas-line);
+}
+.hot100-native-canvas > canvas { display: block; max-width: 100% !important; }
+/* 高亮使用边框/阴影，不再放大后覆盖相邻格子。 */
+.curr, .board-cell.current, .val-box.current, .val-box.found, .set-num.checking { transform: none !important; }
+.curr, .board-cell.current { box-shadow: inset 0 0 0 2px color-mix(in srgb,var(--hot-brand) 58%,transparent) !important; }
+.bar-label, .idx { color: var(--hot-muted) !important; }
+pre { max-width: 100%; overflow: auto !important; }
+table { max-width: 100%; }
+
+@media (prefers-color-scheme: dark) {
+  body > .container > h1, body > .shell > h1, body > main > h1, body > h1, body > h2 { color: var(--hot-text) !important; }
+  .panel, .box, .code-section, .vis-section, .notes-section, .input-section, .top-tags,
+  .controls, .complexity, .complexity-bar, .code-header, .code-tab, .legend, .algo-desc,
+  .op-bar, .map-container, .formula-box, .desc, .false, .token, .status, .log {
+    color: var(--hot-text) !important;
+    background-color: var(--hot-surface) !important;
+    border-color: var(--hot-line) !important;
+  }
+  .vis-canvas-wrap, .table-responsive { background-color: var(--hot-surface-soft) !important; }
+  .sub, .muted, .info, .row-label, .step-info, .size-info { color: var(--hot-muted) !important; }
+  input, select, textarea { color: var(--hot-text) !important; background: var(--hot-surface) !important; border-color: var(--hot-line) !important; }
+  button:not(.primary):not(.btn-primary):not(.active) { color: var(--hot-text); background-color: var(--hot-surface); border-color: var(--hot-line); }
+}
+/* 状态配色：前景与底色成对定义，避免只改背景造成文字消失。 */
+.code-line.highlight-line {
+  color: var(--hot-text) !important;
+  background: var(--hot-warning-soft) !important;
+  box-shadow: inset 3px 0 var(--hot-warning);
+}
+.code-line.highlight-line .lineno { color: var(--hot-warning) !important; }
+.code .active {
+  display: inline-block;
+  margin-inline: -4px;
+  padding-inline: 4px;
+  color: var(--hot-warning) !important;
+  background: var(--hot-warning-soft) !important;
+  border-radius: 4px;
+}
+.token, .pair, .node, .dp-cell, .cell:not(.wall) {
+  color: var(--hot-text);
+  background-color: var(--hot-surface-soft);
+  border-color: color-mix(in srgb,var(--hot-text) 17%,var(--hot-line)) !important;
+}
+.header { color: var(--hot-muted) !important; background: transparent !important; border-color: transparent !important; }
+.filled, .cell.in, .frontier {
+  color: var(--hot-text) !important;
+  background: var(--hot-brand-soft) !important;
+  border-color: color-mix(in srgb,var(--hot-brand) 58%,var(--hot-line)) !important;
+}
+.true, .map-pair.found, .op-badge.found, .board-cell.matched, .queen-cell.safe, .cell.visited, .source {
+  color: var(--hot-success) !important;
+  background: var(--hot-success-soft) !important;
+  border-color: color-mix(in srgb,var(--hot-success) 66%,var(--hot-line)) !important;
+}
+.false {
+  color: var(--hot-muted) !important;
+  background: var(--hot-surface-soft) !important;
+  border-color: var(--hot-line) !important;
+}
+.curr, .board-cell.current, .val-tag.active, .str-token.current, .set-num.checking, .cell.current, .col.current .bar {
+  color: var(--hot-warning) !important;
+  background: var(--hot-warning-soft) !important;
+  border-color: var(--hot-warning) !important;
+  outline-color: color-mix(in srgb,var(--hot-warning) 56%,transparent) !important;
+}
+.val-box.current {
+  color: var(--hot-on-brand) !important;
+  background: var(--hot-warning) !important;
+  border-color: color-mix(in srgb,var(--hot-warning) 78%,#000) !important;
+}
+.val-box.found {
+  color: var(--hot-on-brand) !important;
+  background: var(--hot-success) !important;
+  border-color: color-mix(in srgb,var(--hot-success) 78%,#000) !important;
+}
+.board-cell.visited, .queen-cell.conflict, .set-num.active-check {
+  color: var(--hot-danger) !important;
+  background: var(--hot-danger-soft) !important;
+  border-color: color-mix(in srgb,var(--hot-danger) 68%,var(--hot-line)) !important;
+}
+.wall { color: #fff !important; background: #465066 !important; border-color: #465066 !important; }
+.saved { outline-color: var(--hot-warning) !important; background: var(--hot-warning-soft) !important; }
+.hot100-native-canvas { background: var(--hot-canvas-bg) !important; }
+/* 题解页内嵌模式：只保留交互状态、必要图例和控制器。 */
+html.hot100-embedded { background: transparent !important; }
+html.hot100-embedded body {
+  padding: 12px !important;
+  overflow-x: hidden !important;
+  background: transparent !important;
+  font-size: 15px;
+}
+html.hot100-embedded .hot100-topnav,
+html.hot100-embedded body > h1,
+html.hot100-embedded body > h2,
+html.hot100-embedded body > .info,
+html.hot100-embedded .container > h1,
+html.hot100-embedded .shell > a:first-child,
+html.hot100-embedded .shell > h1,
+html.hot100-embedded .shell > h1 + .muted,
+html.hot100-embedded .shell > h1 + div:not(.toolbar),
+html.hot100-embedded .panel-header,
+html.hot100-embedded .top-tags,
+html.hot100-embedded .notes-section,
+html.hot100-embedded .input-section,
+html.hot100-embedded .complexity,
+html.hot100-embedded .complexity-bar,
+html.hot100-embedded .code-section,
+html.hot100-embedded .algo-desc,
+html.hot100-embedded .status > .code {
+  display: none !important;
+}
+html.hot100-single-panel .container > .sort-tabs,
+html.hot100-single-panel .container > .ds-tabs {
+  display: none !important;
+}
+/* Java 专属代码只属于 Java 语言视图；非 Java 题解模式保留通用动画并给出说明。 */
+html:not([data-code-language="java"]) .code-section,
+html:not([data-code-language="java"]) .status > .code,
+html:not([data-code-language="java"]) [data-language="java"],
+html:not([data-code-language="java"]) [data-lang="java"].language-panel,
+html:not([data-code-language="java"]) .language-java,
+html:not([data-code-language="java"]) .java-code {
+  display: none !important;
+}
+.hot100-language-note {
+  width: min(100% - 24px, 1400px);
+  margin: 10px auto 12px;
+  padding: 9px 12px;
+  color: var(--hot-muted);
+  background: var(--hot-surface-soft);
+  border: 1px solid var(--hot-line);
+  border-left: 3px solid var(--hot-brand);
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+html.hot100-embedded .hot100-language-note {
+  width: 100%;
+  margin: 0 0 10px;
+}
+.hot100-trace-switch {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 40px;
+  margin-bottom: 8px;
+  padding: 4px 10px;
+  color: var(--hot-brand);
+  background: var(--hot-brand-soft);
+  border-radius: 8px;
+}
+html.hot100-embedded body > .container,
+html.hot100-embedded body > .shell,
+html.hot100-embedded body > main,
+html.hot100-embedded body > .wrap {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.hot100-embedded .content { min-height: 0 !important; }
+html.hot100-embedded .vis-section { width: 100% !important; flex: 1 1 100% !important; }
+html.hot100-embedded .panel {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html.hot100-embedded .sort-tabs,
+html.hot100-embedded .ds-tabs { margin-top: 0 !important; }
+@media (max-width: 760px) {
+  .hot100-topnav { width: min(100% - 16px, 1400px); margin-top: 8px; padding: 9px 10px; align-items: flex-start; }
+  .hot100-topnav .hot100-links { width: 100%; }
+  body > .container, body > .shell, body > main, body > .wrap { width: min(100% - 12px, 1400px) !important; padding-left: 4px !important; padding-right: 4px !important; }
+  body > h1, body > h2, body > h3, body > .info, body > .desc, body > .btn-group { width: min(100% - 20px, 1400px); }
+  .content, .layout, .wrap { flex-direction: column !important; grid-template-columns: minmax(0,1fr) !important; }
+  .box, .panel { width: 100% !important; min-width: 0 !important; }
+  .code-section { width: 100% !important; border-right: 0 !important; }
+  .vis-canvas-wrap:not(.hot100-native-canvas):not(.hot100-bar-stage) { padding-left: 10px !important; padding-right: 10px !important; }
+  .hot100-native-canvas { min-height: 360px !important; }
+  .hot100-bar-stage { min-height: 280px !important; padding: 30px 10px 30px !important; }
+  .bar { min-width: 4px !important; }
+  .code-line, pre, pre code { white-space: pre !important; }
+  .step-info { width: 100%; margin-left: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<script src="../../../assets/navigation-policy.js?v=2" defer></script>
+</head>
+<body>
+<nav class="hot100-topnav" data-hot100-nav aria-label="学习导航"><strong>折半枚举与矩阵实验室 · Hot 100</strong><span class="hot100-links"><a href="../../../index.html" target="_blank" rel="noopener noreferrer">学习面板</a><a href="index.html" target="_blank" rel="noopener noreferrer">可视化中心</a></span></nav>
+<div class="dk-bar" id="picker"><label for="mode" class="dk-var">选择题目</label><select id="mode" class="dk-select"></select></div>
+<div id="app"></div>
+<script>
+"use strict";
+function strip(items,n=items.length){
+  return '<div class="strip" style="--n:'+n+'">'+items.join("")+'</div>';
+}
+function cell(value,state="",label=""){
+  return '<div class="dk-cell '+state+'">'+value+(label?'<small>'+label+'</small>':"")+'</div>';
+}
+function frame(stage,html){
+  stage.innerHTML='<div class="lab">'+html+'</div>';
+}
+
+const halves=[[3,9,-2],[7,1,5]];
+const sum=a=>a.reduce((s,x)=>s+x,0);
+const total=sum(halves.flat()), n=halves[0].length;
+function subsets(a){
+  return Array.from({length:1<<a.length},(_,mask)=>{
+    const values=a.filter((_,i)=>mask & (1<<i));
+    return {mask,count:values.length,sum:sum(values)};
+  });
+}
+function partition(ctx){
+  const buckets=Array.from({length:n+1},()=>[]);
+  let best=null;
+  function snap(desc,state={}){
+    ctx.step(desc,{buckets:buckets.map(b=>b.slice()),best,...state});
+  }
+  snap('两组各选 '+n+' 个。设 A 组和为 S，B 组和为 '+total+' − S。要让差最小，就让 S 接近 '+total/2+'。');
+  for(const right of subsets(halves[1])){
+    buckets[right.count].push(right);
+    snap('枚举右半边。选中 '+right.count+' 个数，子集和 '+right.sum+' 放进对应的桶。空集的和是 0。',{right,k:right.count});
+  }
+  buckets.forEach(b=>b.sort((a,b)=>a.sum-b.sum));
+  snap('各桶按子集和升序排列。左边选了几个，就从右边补足到 '+n+' 个。');
+  for(const left of subsets(halves[0])){
+    const k=n-left.count,b=buckets[k],goal=total/2-left.sum;
+    let lo=0,hi=b.length;
+    while(lo<hi){
+      const mid=(lo+hi)>>1,right=b[mid],low=right.sum<goal;
+      snap('二分区间 ['+lo+', '+hi+')。中点值 '+right.sum+(low?' < '+goal+'，向右找。':' ≥ '+goal+'，保留此位置，继续往左找。'),{left,k,goal,right,probe:true});
+      if(low) lo=mid+1;
+      else hi=mid;
+    }
+    for(const pos of [lo,lo-1]){
+      const right=b[pos];
+      if(!right) continue;
+      const s=left.sum+right.sum,diff=Math.abs(total-2*s);
+      const improved=!best||diff<best.diff;
+      if(improved) best={left,right,s,diff,k};
+      snap((pos===lo?'检查首个不小于目标的和。':'检查插入点左邻。')+'两组相差 '+diff+(improved?'，更新最优分组。':'，保留原最优分组。'),{left,right,k,goal,s,diff});
+    }
+  }
+  snap('所有左子集均已检查。绿色为 A 组，其余为 B 组，最小差为 '+best.diff+'。',{...best,phase:'done'});
+}
+function drawPartition(v,stage,ctx){
+  const done=v.phase==='done';
+  const groups=halves.map((a,h)=>{
+    const part=h?v.right:v.left;
+    return '<div>'+(h?'右':'左')+'半边'+(part?' · 和 '+part.sum:'')+
+      strip(a.map((x,i)=>cell(x,part && (part.mask & (1<<i)) ? done?'target':h?'cmp':'hot':'')))+'</div>';
+  });
+  const rows=v.buckets.map((b,k)=>'<div class="bucket '+(k===v.k?'active':'')+'">选 '+k+' 个'+
+    strip(b.length?b.map(r=>cell(r.sum,r===v.right?done?'target':'cmp':k===v.k?'hot':'done')):[cell('—','done')])+'</div>');
+  const hint=v.goal==null?'总和 '+total+' · A 组目标 '+total/2:
+    '右侧需选 '+v.k+' 个，目标和 '+total/2+' − ('+v.left.sum+') = '+v.goal;
+  frame(stage,'<div class="pair">'+groups.join('')+'</div><div>'+hint+'</div><div>右半边子集和'+rows.join('')+'</div>'+
+    (v.s!=null?'<b>A = '+v.s+'　B = '+(total-v.s)+'　差 = '+v.diff+'</b>':
+    '<div class="dk-note">'+(v.probe?'紫色为左侧选择，橙色为二分中点对应的子集。':'橙色标出右侧选择及其子集和。')+'</div>'));
+  ctx.setVar('最小差',v.best?.diff??'—');
+  ctx.setVar('最优 A 组和',v.best?.s??'—');
+}
+
+const matrix=['10100','10111','11111','10010'];
+function square(ctx){
+  const dp=matrix.map(row=>Array(row.length).fill(null));
+  let side=0,end=null;
+  function snap(desc,state={}){
+    ctx.step(desc,{dp:dp.map(row=>row.slice()),side,end,...state});
+  }
+  snap('从左到右逐行填写。DP 值是以该格为右下角的最大全 1 正方形边长，越界值按 0 计算。');
+  matrix.forEach((row,r)=>[...row].forEach((x,c)=>{
+    const neighbors=[[r-1,c],[r,c-1],[r-1,c-1]];
+    const values=neighbors.map(([i,j])=>dp[i]?.[j]??0);
+    const len=x==='0'?0:1+Math.min(...values);
+    dp[r][c]=len;
+    const improved=len>side;
+    if(improved){side=len;end=[r,c];}
+    const rule=x==='0'?'当前格为 0，不能构成全 1 正方形，写入 0。':
+      '上、左、左上共同限制边长。1 + min('+values.join(', ')+') = '+len+'。';
+    snap(rule+(improved?'刷新最大边长。':''),{r,c,len,refs:x==='1'?neighbors:[]});
+  }));
+  snap('绿色区域边长为 '+side+'，最大面积为 '+side+' × '+side+' = '+side*side+'。',{phase:'done'});
+}
+function drawSquare(v,stage,ctx){
+  const done=v.phase==='done';
+  const [r,c]=done?v.end:[v.r,v.c],len=done?v.side:v.len;
+  const boards=['原矩阵','DP · 边长'].map((name,h)=>'<div>'+name+strip(matrix.flatMap((row,i)=>[...row].map((x,j)=>{
+    const current=i===r&&j===c;
+    const inside=i<=r&&i>r-len&&j<=c&&j>c-len;
+    const ref=v.refs?.some(([a,b])=>a===i&&b===j);
+    const state=h?(current?'hot':ref?'cmp':v.dp[i][j]==null?'done':''):
+      current&&!done?'hot':inside?'target':x==='0'?'done':'';
+    return cell(h?v.dp[i][j]??'·':x,state);
+  })),matrix[0].length)+'</div>');
+  frame(stage,'<div class="pair boards">'+boards.join('')+'</div><div class="dk-note">'+
+    (done?'紫色标出最大正方形的右下角。':'紫色为当前格，橙色为依赖值。绿色与当前的 1 组成正方形，· 表示待填。')+'</div>');
+  ctx.setVar('最大边长',v.side);
+  ctx.setVar('最大面积',v.side*v.side);
+}
+
+const nums=[-1,2,1,-4],target=1;
+function closest(ctx){
+  const a=nums.slice().sort((x,y)=>x-y);
+  let best=null;
+  ctx.step('先按升序排列。固定一个数后，在它右侧用两个指针夹逼目标。',{a:nums});
+  for(let i=0;i<a.length-2;i++){
+    let l=i+1,r=a.length-1;
+    ctx.step('固定 i = '+i+'，从剩余区间的两端开始。',{a,i,l,r,best});
+    while(l<r){
+      const s=a[i]+a[l]+a[r],gap=Math.abs(s-target);
+      const improved=!best||gap<best.gap;
+      if(improved) best={i,l,r,s,gap};
+      const move=s<target?'和偏小，减小 R 只会更小，下一步 L 右移。':
+        s>target?'和偏大，增大 L 只会更大，下一步 R 左移。':'恰好命中。';
+      ctx.step((improved?'更新最优和。':'保留最优和。')+move,{a,i,l,r,s,gap,best});
+      if(!gap) break;
+      if(s<target) l++;
+      else r--;
+      if(l===r) ctx.step('L 与 R 相遇，不能重复使用同一个数。结束本轮搜索。',{a,i,l,r,best});
+    }
+    if(!best.gap) break;
+  }
+  ctx.step('绿色标出最优三元组。返回三数之和 '+best.s+'，与目标相差 '+best.gap+'。',{a,...best,best,phase:'done'});
+}
+function drawClosest(v,stage,ctx){
+  const done=v.phase==='done';
+  const cells=v.a.map((x,j)=>{
+    const label=j===v.i?'i':j===v.l?(j===v.r?'L = R':'L'):j===v.r?'R':'';
+    return cell(x,label?done?'target':label==='i'?'hot':'cmp':j<v.i||j>v.r||j<v.l?'done':'',label||'·');
+  });
+  const eq=v.i==null?'等待排序':v.l===v.r?'指针相遇，本轮结束':[v.i,v.l,v.r].map(j=>v.a[j]<0?'('+v.a[j]+')':v.a[j]).join(' + ')+' = '+(v.s??'?');
+  frame(stage,'<div>目标和 '+target+strip(cells)+'</div><b>'+eq+'</b><div>'+
+    (v.gap==null?'i 固定，L 与 R 在有序区间内移动。':'当前距离 |'+v.s+' − '+target+'| = '+v.gap)+'</div>'+
+    '<div class="result">最优三元组　'+(v.best?[v.best.i,v.best.l,v.best.r].map(j=>v.a[j]).join('，'):'—')+'</div>');
+  ctx.setVar('最优和',v.best?.s??'—');
+  ctx.setVar('最小距离',v.best?.gap??'—');
+}
+
+const DEMOS={
+  "2035": {title:'将数组分成两个数组并最小化数组和的差',tag:'折半枚举 · 二分查找',example:'nums = [3, 9, -2, 7, 1, 5]　输出 1',build:partition,render:drawPartition},
+  "0221": {title:'最大正方形',tag:'二维动态规划',example:'matrix = [10100, 10111, 11111, 10010]　输出 4',build:square,render:drawSquare},
+  "0016": {title:'最接近的三数之和',tag:'排序 · 双指针',example:'nums = [-1, 2, 1, -4]，target = 1　输出 2',build:closest,render:drawClosest}
+};
+const params=new URLSearchParams(location.search);
+const select=document.getElementById('mode');
+for(const [key,d] of Object.entries(DEMOS)) select.add(new Option(key+'. '+d.title,key));
+if(params.get('embed')==='1') document.getElementById('picker').style.display='none';
+if(Object.hasOwn(DEMOS,params.get('mode'))) select.value=params.get('mode');
+select.onchange=()=>{
+  const d=DEMOS[select.value];
+  document.title=select.value+'. '+d.title+' · 动画演示';
+  DemoKit.mount({no:select.value,...d});
+};
+select.onchange();
+</script>
+<script id="hot100-a11y" src="assets/embed-runtime.js"></script>
+</body>
+</html>

@@ -1,41 +1,276 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>分布式事务：2PC 与 3PC · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>分布式事务：2PC 与 3PC · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/dist-commit.css?v=5cb1d18e52"><script defer src="../../assets/transformer-labs/dist-commit.js?v=a75faa3d8f"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">11 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：分布式基础考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">从单机到分布式</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CAP 与 BASE</span></a><a class="shelf-topic-link current" href="chapter-05.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">分布式事务：2PC 与 3PC</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">TCC、SAGA 与 Seata</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">分布式 ID</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">接口幂等</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">一致性哈希</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">分布式锁对比</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="distributed-basics:05"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">分布式基础：CAP、分布式事务、分布式 ID 与幂等</a><span aria-hidden="true">›</span><span aria-current="page">分布式事务：2PC 与 3PC</span></nav><div class="module-meta">分布式与工程 · 第 5 / 11 章 · <span class="muted">更新于 2026-10-10</span></div><h1>分布式事务：2PC 与 3PC</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><h3 id="31">3.1 为什么需要分布式事务</h3>
-<p>一次操作跨多个库/多个服务（如下单：订单库 + 库存库 + 账户库），单库事务管不了，需要一个协调者让所有参与者要么全成功要么全回滚。</p>
-<h3 id="32-2pc">3.2 两阶段提交 2PC</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">阶段一 prepare：协调者问所有参与者“能提交吗”，参与者执行事务但不提交，锁定资源，回复 yes/no
-阶段二 commit/abort：全部 yes → 广播 commit；任一 no/超时 → 广播 abort
-</code></pre></div>
-<p>优点：实现直观，强一致。缺点：</p>
+<main class="reader" data-page-type="library/chapter" data-content-id="distributed-basics:05"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">分布式基础：CAP、分布式事务、分布式 ID 与幂等</a><span aria-hidden="true">›</span><span aria-current="page">分布式事务：2PC 与 3PC</span></nav><div class="module-meta">分布式与工程 · 第 5 / 11 章 · <span class="muted">更新于 2026-12-22</span></div><h1>分布式事务：2PC 与 3PC</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-dist-decision">协调者断电后谁还在等</a><a href="#lab-dist-visibility">两边都提交为何账面少钱</a><a href="#lab-dist-precommit">预提交只送到一边</a><a href="#lab-dist-unanimous">复制决议和同意交易各要几票</a></nav><h3 id="51">5.1 两个库都用了事务，还缺什么</h3>
+<p>回到站内钱包版本。订单和座位暂时放在一个库 S，钱包放在另一个库 W。产品要求这笔内部购买要么两边都生效，要么两边都不生效。把两个数据库连接都设成手动提交，先执行两边的更新，再依次调用 <code>commit()</code>。第二次提交前机器掉电，第一个库已经没有可回滚的事务。</p>
+<p>交换提交顺序只会交换受害者。并行发两次提交也一样，网络可以只送达一个。问题在于，当 S 做出不可撤销决定时，它还没有 W 一定能跟上的承诺。即使 W 刚刚回答“钱够”，下一刻它仍可能因为并发支出、约束冲突或进程崩溃而交不出来。</p>
+<p>两阶段提交把“我现在检查过”和“即使重启也能遵守决定”区分开。参与者必须能进入一种特殊的持久状态，既可以按通知提交，也可以按通知回滚。在此状态中，它放弃随意改变主意的权利。普通发短信接口做不到，因此下面只纳入支持这种承诺的资源管理器。</p>
+<h3 id="52">5.2 三个角色和两本账</h3>
+<p>应用定义全局事务 G7 要干哪些事，事务管理器协调 G7 的结局，资源管理器分别维护自己的分支。可以把分支命名为 G7-S、G7-W。全局事务号让恢复程序知道两个本地事务有关联，分支号让它知道某个资源上的哪份工作需要完成。</p>
+<p>协调者要有完整参与者名单和可恢复的决议。参与者要有受影响数据的恢复信息、所属事务和本地状态。先冻结参与者集合，再投票。否则协调者收齐两票就提交，事后才发现还有第三个负责优惠券的分支，原来的全票就毫无意义。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+  participant C as 协调者
+  participant S as 座位库
+  participant W as 钱包库
+  C-&gt;&gt;S: Prepare G7
+  C-&gt;&gt;W: Prepare G7
+  S-&gt;&gt;S: 持久化并留资源
+  S--&gt;&gt;C: YES
+  W-&gt;&gt;W: 持久化并留资源
+  W--&gt;&gt;C: YES
+  C-&gt;&gt;C: 持久决定 COMMIT
+  C-&gt;&gt;S: Commit G7
+  S--&gt;&gt;C: 完成
+  C--xW: 通知丢失
+  C-&gt;&gt;W: 重发 Commit G7
+  W--&gt;&gt;C: 完成</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>第一阶段的 YES 很贵。余额检查通过后，W 必须保证这部分钱不会被另一笔不兼容的事务占走。即使发 YES 后立即重启，它也必须找回分支。因此准备记录要先于 YES 持久化，必要的锁或等价保护要保留。投 NO 的分支可以中止，不能投完 YES 又因本地顾客着急擅自释放。</p>
+<p>第二阶段，协调者只有在所有需要投票的分支都同意后才有资格决定提交。收到 NO 或到截止时间尚未收齐票，若尚未决定提交，可以决定中止。这里采用显式记录两种决定的教学协议。协调者先把唯一决定写稳，再对外发送。收到各分支完成确认后才进入安全清理流程。实际协议可能优化日志与确认，恢复规则必须与优化配套。</p>
+<p>为什么要先写稳？假设先发提交给 S，S 成功，协调者随即断电。新进程从空白决议恢复，按“没有提交记录就中止”处理 W。分裂发生在一条日志写入和一条消息发送之间。再快的网络也消不掉这条执行路径。</p>
+<h3 id="53">5.3 从参与者的位置看阻塞</h3>
+<figure class="mermaid-diagram" data-diagram-type="stateDiagram-v2"><pre class="mermaid" aria-label="图表">stateDiagram-v2
+  [*] --&gt; Active
+  Active --&gt; Aborted: 本地拒绝
+  Active --&gt; Prepared: 写稳承诺
+  Prepared --&gt; Committed: 全局提交
+  Prepared --&gt; Aborted: 全局中止
+  Committed --&gt; [*]
+  Aborted --&gt; [*]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>现在你值班，只看见 W 的 G7-W 停在 Prepared，协调者不可达。你能断言 S 的状态吗？</p>
 <ul>
-<li><strong>同步阻塞</strong>：prepare 后资源被锁住，等待协调者指令；</li>
-<li><strong>协调者单点</strong>：协调者挂了，参与者可能永远等待；</li>
-<li><strong>部分提交（partial commit）风险</strong>：commit 阶段网络分区，部分参与者已提交、部分未提交，无法真正原子（脑裂一词留给复制/选主场景）。</li>
+<li>S 可能投了 NO，全局决定是中止，通知没到 W。</li>
+<li>S 可能已提交，全局决定是提交，通知也没到 W。</li>
+<li>S 也可能已经准备好，协调者在做决定前停了。</li>
 </ul>
-<p><strong>故障恢复细节</strong>：协调者崩溃后靠事务日志恢复，向参与者查询决策再续做；commit 一旦发出不可撤销；未收齐 prepare 应答时按 abort 决断。Seata 的 XA 模式就是基于数据库 XA 的 2PC 实现，把 3.2 与 4.3 串起来。</p>
-<h3 id="33-3pc">3.3 三阶段提交 3PC</h3>
-<p>3PC 在 2PC 基础上：增加 <strong>CanCommit</strong> 预询问阶段 + 引入超时机制（参与者超时自动 abort/commit），降低阻塞范围。但它依然无法彻底解决分区下的不一致，工程上主流是 TCC/最终一致方案。</p>
-<h3 id="34-seata-2pc">3.4 Seata：把 2PC 做成生产可用</h3>
-<p>2PC 理论落地为 Seata 的三种模式，面试最常问 AT：</p>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// AT 模式：一注解搞定，业务无侵入</span>
-<span class="nd">@GlobalTransactional</span>
-<span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">createOrder</span><span class="p">(</span><span class="n">Order</span><span class="w"> </span><span class="n">order</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">orderService</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">order</span><span class="p">);</span><span class="w">            </span><span class="c1">// 订单库（分支 1）</span>
-<span class="w">    </span><span class="n">stockService</span><span class="p">.</span><span class="na">deduct</span><span class="p">(</span><span class="n">order</span><span class="p">.</span><span class="na">getSku</span><span class="p">());</span><span class="w">   </span><span class="c1">// 库存服务（分支 2，远程调用）</span>
-<span class="w">    </span><span class="n">accountService</span><span class="p">.</span><span class="na">debit</span><span class="p">(</span><span class="n">order</span><span class="p">);</span><span class="w">           </span><span class="c1">// 账户服务（分支 3）</span>
-<span class="w">    </span><span class="c1">// 任一分支异常，TC 通知所有分支按 undo_log 反向补偿</span>
-<span class="p">}</span>
+<p>三种历史给 W 同一份本地日志。超时后自行提交会在第一种里出错，自行回滚会在第二种里出错。因此协议在这里允许等待。若能从可信参与者找到已完成的全局决定，或找到可证明未投 YES 且已合法中止的分支，有时可通过终止协议消除不确定性。人人都只知道自己投过 YES 时，不能靠表决猜一个结果。</p>
+<p>下表假定没有人为强制提交、没有遗失持久日志，并且恢复后的协调者拥有唯一决策权。</p>
+<table>
+<thead>
+<tr>
+<th>故障位置</th>
+<th>重启后看到的证据</th>
+<th>允许的动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分支在准备前失败</td>
+<td>没有发出持久 YES</td>
+<td>清理未完成本地工作，报告失败</td>
+</tr>
+<tr>
+<td>准备已落盘，YES 丢失</td>
+<td>分支 Prepared</td>
+<td>查询决议，接受可能已决定的中止</td>
+</tr>
+<tr>
+<td>协调者收齐 YES，决议未写</td>
+<td>权威日志确认尚无决定</td>
+<td>按恢复规则决定中止或在满足条件时继续决策</td>
+</tr>
+<tr>
+<td>提交决议已写，尚未通知</td>
+<td>COMMIT</td>
+<td>继续通知所有未完成分支</td>
+</tr>
+<tr>
+<td>分支已提交，确认丢失</td>
+<td>全局 COMMIT 和分支完成证据</td>
+<td>重复通知只确认结果</td>
+</tr>
+<tr>
+<td>决议存储不可读</td>
+<td>无法判断记录是否存在</td>
+<td>恢复决议存储，隔离旧协调者，保留现场</td>
+</tr>
+</tbody>
+</table>
+<p>“记录不存在”和“读不到记录”在这张表里相差一整套恢复流程。还要注意，数据库执行完提交后，待处理事务列表里可能已经没有该项。重复调用提交命令返回找不到，不能由此证明从未执行。事务管理器需要结合自己的决议、资源的恢复接口和业务流水判断，不能把任意错误吞成成功。</p>
+<section class="tl-lab" data-lab="dist-decision" id="lab-dist-decision" aria-labelledby="lab-dist-decision-title"><div class="tl-header"><strong id="lab-dist-decision-title">协调者断电后谁还在等</strong><button class="tl-reset" type="button" hidden aria-label="重置协调者断电后谁还在等">重置</button></div><div class="tl-hint">改变断电点，再恢复决议日志，数出仍持锁的分支。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="54">5.4 原子结局不保证同时可见</h3>
+<p>把图停在 S 已提交、W 尚未收到通知的时刻。S 上普通读可能看到座位已售，W 上普通快照读可能看到原余额，锁定读则可能等待。两边最终都将按 COMMIT 完成，跨两个独立连接的报表仍可能拍下一张混合照片。</p>
+<p>要回答“结算是否完成”，可以由协调层提供状态查询，在所有必要确认到齐之前展示处理中。要让任意跨库事务均有可串行化的观察，还要设计并发控制、读时间点或分布式锁协议。原子提交解决的是结局约束。不要把协议名字直接翻译成任意查询的隔离级别。</p>
+<p>尤其要分开三种成功时间。全局决定已持久化时，结果已经不可反转。参与者收到通知并完成时，本地资源才真正释放。调用方收到回包还会更晚，也可能永远收不到。接口承诺“决定已定”和“各库均可见”会选择不同的响应时机。</p>
+<section class="tl-lab" data-lab="dist-visibility" id="lab-dist-visibility" aria-labelledby="lab-dist-visibility-title"><div class="tl-header"><strong id="lab-dist-visibility-title">两边都提交为何账面少钱</strong><button class="tl-reset" type="button" hidden aria-label="重置两边都提交为何账面少钱">重置</button></div><div class="tl-hint">拖动两个账户的查询时刻，拼出少钱和多钱的快照。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_1">用两次只读查询证伪一份“完整订单”</h4>
+<p>把两库的初值编码成一对数字，座位售出标志和钱包余额为 <code>(0,12000)</code>，正常完成后为 <code>(1,2100)</code>。忽略其他订单和充值。若报表和结算都像单次不可分割的事务，报表放在结算之前或之后只有两个合法答案。现在令报表先读座位后读余额，两个连接都做普通非锁定快照读，读取瞬间取得各自最新的已提交值。给四个事件编号，S、W 分别是两库完成提交，s、w 分别是报表两次采样。全局 COMMIT 先于本实验，两个通知的顺序任意。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">permutations</span>
+<span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">defaultdict</span>
+
+<span class="n">cases</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">order</span> <span class="ow">in</span> <span class="n">permutations</span><span class="p">(</span><span class="s2">&quot;SWsw&quot;</span><span class="p">):</span>
+    <span class="n">pos</span> <span class="o">=</span> <span class="n">order</span><span class="o">.</span><span class="n">index</span>
+    <span class="k">if</span> <span class="n">pos</span><span class="p">(</span><span class="s2">&quot;s&quot;</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">pos</span><span class="p">(</span><span class="s2">&quot;w&quot;</span><span class="p">):</span>
+        <span class="k">continue</span>
+    <span class="n">seat</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">pos</span><span class="p">(</span><span class="s2">&quot;S&quot;</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">pos</span><span class="p">(</span><span class="s2">&quot;s&quot;</span><span class="p">))</span>
+    <span class="n">balance</span> <span class="o">=</span> <span class="mi">2100</span> <span class="k">if</span> <span class="n">pos</span><span class="p">(</span><span class="s2">&quot;W&quot;</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">pos</span><span class="p">(</span><span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">else</span> <span class="mi">12000</span>
+    <span class="n">cases</span><span class="p">[</span><span class="n">seat</span><span class="p">,</span> <span class="n">balance</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">order</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">cases</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">pair</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">cases</span><span class="p">[</span><span class="n">pair</span><span class="p">]),</span> <span class="nb">min</span><span class="p">(</span><span class="n">cases</span><span class="p">[</span><span class="n">pair</span><span class="p">]))</span>
+<span class="k">assert</span> <span class="n">cases</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">12000</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">&quot;SswW&quot;</span><span class="p">]</span>
 </code></pre></div>
-<p>AT 一阶段就把本地事务提交（只挂 undo_log 不长持锁），二阶段全局提交删日志、回滚则按镜像生成反向 SQL——把 2PC 的“同步阻塞”换成了“undo_log 补偿”，代价是全局事务中间态对外可见。AT 与 TCC/SAGA 的完整对比见下一章。</p>
-<h3 id="35">3.5 面试追问</h3>
-<ul>
-<li>问：2PC 流程？</li>
-<li>答：prepare 全部确认后 commit，任一失败 abort。</li>
-<li>问：2PC 的缺点？</li>
-<li>答：同步阻塞、协调者单点、commit 阶段部分提交无法保证原子。</li>
-<li>问：3PC 改进了什么？</li>
-<li>答：加 CanCommit 和超时，减少阻塞；但仍非绝对可靠。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#31">3.1 为什么需要分布式事务</a></li><li class="lv3"><a href="#32-2pc">3.2 两阶段提交 2PC</a></li><li class="lv3"><a href="#33-3pc">3.3 三阶段提交 3PC</a></li><li class="lv3"><a href="#34-seata-2pc">3.4 Seata：把 2PC 做成生产可用</a></li><li class="lv3"><a href="#35">3.5 面试追问</a></li></ul></div></aside></div>'
+<p>先手推最窄的一格。读到已售要求 S 在 s 前，读到原余额要求 w 在 W 前，再加 s 在 w 前，只有 <code>SswW</code>。另一种混合值 <code>(0,2100)</code> 只需 s 早于 S、W 早于 w 和 s 早于 w。若首个事件是 W，第二个必须是 s，余下两种。若首个是 s，余下三项中 W 必须早于 w，有三种。合计五种。两种正常取值各三种，总共十二种。它们是允许的排列数量，生产中的延迟分布可能让某一类极其罕见，不能据此给出 50% 的报表错误率。</p>
+<p>现在强制协调者先通知 S，等 S 确认再通知 W。把过滤器再加上 <code>if pos("S") &gt; pos("W"): continue</code>。剩下六种，<code>SswW</code> 仍在。甚至 <code>sSWw</code> 这一种是在两次读之间两边都完成了，单独看每次查询都无法挑错。把读取顺序倒过来，也只是改变能遇到的交错。问题出在报表取得两份数据时没有约定同一条分界线。</p>
+<p>可以为这份特殊报表改变数据来源。设每笔结算都以不可变行记下订单号、座位、原币种、金额和全局号，完成两边核实才发布一条完整的结算凭证。日报只汇总已发布凭证，未发布项另列“待核”，总数与结算任务清单比对。这样一行内部两列来自同一事实。代价是即便 W 已扣款，在凭证迟到时正式汇总仍可能偏小。若财务还要核对当天实际余额，就必须再接入充值、提现等所有影响余额的记录，并约定共同截止规则。不能把一个专用视图的保证转赠给任意跨库查询。对照 <a href="https://www.postgresql.org/docs/17/transaction-iso.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17 隔离级别</a>，单库内每条语句取得新快照与两次采样共享快照也是不同契约。</p>
+<h4 id="_2">把两轮通信拆到毫秒</h4>
+<p>假设协调者同时发准备，两条路径各自串行，S 单程 2 毫秒、准备持久化 4 毫秒，W 单程 7 毫秒、准备持久化 5 毫秒。回程与去程相同。协调者把全局决定写稳用 3 毫秒。第二轮同时通知，本地完成分别用 2、4 毫秒，完成后立即解锁并回执。先把业务 SQL 执行和排队都放到计时起点以前。</p>
+<table>
+<thead>
+<tr>
+<th>计时事件</th>
+<th style="text-align: right;">S 路径</th>
+<th style="text-align: right;">W 路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>形成持久准备</td>
+<td style="text-align: right;">2 + 4 = 6</td>
+<td style="text-align: right;">7 + 5 = 12</td>
+</tr>
+<tr>
+<td>协调者收到 YES</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">19</td>
+</tr>
+<tr>
+<td>统一发第二轮</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">22</td>
+</tr>
+<tr>
+<td>本地释放</td>
+<td style="text-align: right;">22 + 2 + 2 = 26</td>
+<td style="text-align: right;">22 + 7 + 4 = 33</td>
+</tr>
+<tr>
+<td>协调者收到完成</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">40</td>
+</tr>
+</tbody>
+</table>
+<p>第一轮取较慢的 19，决议在 22 稳定，回齐是 40。S 自己只用 8 毫秒就把 YES 交出去，却从准备成功到释放等了 20 毫秒。若 W 的准备写盘多耗 200 毫秒，S 也会多占 200 毫秒。若丢的是 W 的最后一张回执，W 可能在 33 毫秒照常解锁，协调器却长时间显示未收齐。只监控全局耗时无法判断还有多少行被锁。</p>
+<p>把 W 的第二轮通知完全阻断 30 秒，第一轮和决议存储仍正常。按每秒 40 笔匀速进入、每笔锁定不同钱包、容量无限估算，额外约 1200 个钱包分支被困。若可用准备名额只有 300，约 7.5 秒就会耗尽，此后第一轮也会受影响。若这些请求全用同一个钱包，反而可能只看见一条准备记录，其他请求堵在准备之前。先画资源依赖再选告警，至少同时看准备事务数量与年龄、等待同一行的请求数、第二阶段未送达数。数据库对长时间准备的警告见 <a href="https://www.postgresql.org/docs/17/sql-prepare-transaction.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17 PREPARE TRANSACTION</a>。</p>
+<h3 id="55">5.5 用程序把错误顺序跑出来</h3>
+<p>用一个字典表示能跨重启保留的介质。为突出关键窗口，只模拟两个 YES 之后的动作。协调者一旦恢复，若可靠地确认自己从未记录决定，就按本例约定写 ABORT。比较通知前有没有先保存 COMMIT。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">crash_test</span><span class="p">(</span><span class="n">log_first</span><span class="p">):</span>
+    <span class="n">disk</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;S&quot;</span><span class="p">:</span> <span class="s2">&quot;PREPARED&quot;</span><span class="p">,</span> <span class="s2">&quot;W&quot;</span><span class="p">:</span> <span class="s2">&quot;PREPARED&quot;</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">log_first</span><span class="p">:</span>
+        <span class="n">disk</span><span class="p">[</span><span class="s2">&quot;decision&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;COMMIT&quot;</span>
+    <span class="n">disk</span><span class="p">[</span><span class="s2">&quot;S&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;COMMIT&quot;</span>
+    <span class="c1"># 此处进程消失，重启只能使用 disk</span>
+    <span class="n">decision</span> <span class="o">=</span> <span class="n">disk</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">&quot;decision&quot;</span><span class="p">,</span> <span class="s2">&quot;ABORT&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">branch</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;S&quot;</span><span class="p">,</span> <span class="s2">&quot;W&quot;</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">disk</span><span class="p">[</span><span class="n">branch</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;PREPARED&quot;</span><span class="p">:</span>
+            <span class="n">disk</span><span class="p">[</span><span class="n">branch</span><span class="p">]</span> <span class="o">=</span> <span class="n">decision</span>
+    <span class="k">return</span> <span class="n">disk</span><span class="p">[</span><span class="s2">&quot;S&quot;</span><span class="p">],</span> <span class="n">disk</span><span class="p">[</span><span class="s2">&quot;W&quot;</span><span class="p">]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">crash_test</span><span class="p">(</span><span class="kc">False</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">crash_test</span><span class="p">(</span><span class="kc">True</span><span class="p">))</span>
+</code></pre></div>
+<p>第一行得到 <code>('COMMIT', 'ABORT')</code>，第二行两个 COMMIT。试着在错误版本里让恢复程序强行把 S 也改成 ABORT。字典看似修好了，真实数据库的 S 已经提交，座位甚至已被其他事务读取。这种改写需要一笔新的业务补偿，无法还原过去的观察。</p>
+<p>再做一个变体，把崩溃点提前到写稳 COMMIT 之后、通知 S 之前。正确版本仍然两边提交。由此得出一个很实用的审查方法，沿协议找出第一次不可逆的外部动作，检查恢复所需的信息是否在它之前已经可靠保存。</p>
+<h4 id="_3">恢复程序的考试题，第一次恢复也会断电</h4>
+<p>上面的字典只在一个地方断电。把顺序扩大到两次投票、一个决定、两次通知、两张回执。保存每次动作后的磁盘快照，让新协调者只拿快照恢复。这个模型约定分支名单事先固定，未准备的活动事务随故障回滚，原协调者不会复活，没有迟到的准备消息，决定一旦落盘永远保留。恢复时若还没有决定，一律明确写 ABORT。未收到回执就再送，即使对方实际早已结束。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">replay</span><span class="p">(</span><span class="n">disk</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+    <span class="n">op</span><span class="p">,</span> <span class="n">branch</span> <span class="o">=</span> <span class="n">step</span>
+    <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">&quot;P&quot;</span><span class="p">:</span>
+        <span class="k">assert</span> <span class="n">disk</span><span class="p">[</span><span class="n">branch</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;ACTIVE&quot;</span> <span class="ow">and</span> <span class="s2">&quot;D&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">disk</span>
+        <span class="n">disk</span><span class="p">[</span><span class="n">branch</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;YES&quot;</span>
+    <span class="k">elif</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">&quot;D&quot;</span><span class="p">:</span>
+        <span class="k">assert</span> <span class="n">disk</span><span class="p">[</span><span class="s2">&quot;S&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">disk</span><span class="p">[</span><span class="s2">&quot;W&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;YES&quot;</span>
+        <span class="n">disk</span><span class="p">[</span><span class="s2">&quot;D&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;COMMIT&quot;</span>
+    <span class="k">elif</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">&quot;N&quot;</span><span class="p">:</span>
+        <span class="n">final</span> <span class="o">=</span> <span class="n">disk</span><span class="p">[</span><span class="s2">&quot;D&quot;</span><span class="p">]</span>
+        <span class="k">assert</span> <span class="n">disk</span><span class="p">[</span><span class="n">branch</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;YES&quot;</span><span class="p">,</span> <span class="n">final</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+            <span class="n">disk</span><span class="p">[</span><span class="n">branch</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;ACTIVE&quot;</span> <span class="ow">and</span> <span class="n">final</span> <span class="o">==</span> <span class="s2">&quot;ABORT&quot;</span><span class="p">)</span>
+        <span class="n">disk</span><span class="p">[</span><span class="n">branch</span><span class="p">]</span> <span class="o">=</span> <span class="n">final</span>
+    <span class="k">elif</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">&quot;A&quot;</span><span class="p">:</span>
+        <span class="k">assert</span> <span class="n">disk</span><span class="p">[</span><span class="n">branch</span><span class="p">]</span> <span class="o">==</span> <span class="n">disk</span><span class="p">[</span><span class="s2">&quot;D&quot;</span><span class="p">]</span>
+        <span class="n">disk</span><span class="p">[</span><span class="s2">&quot;ack&quot;</span> <span class="o">+</span> <span class="n">branch</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+
+<span class="k">def</span> <span class="nf">recover</span><span class="p">(</span><span class="n">disk</span><span class="p">,</span> <span class="n">limit</span><span class="p">):</span>
+    <span class="n">disk</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">&quot;D&quot;</span><span class="p">,</span> <span class="s2">&quot;ABORT&quot;</span><span class="p">)</span>
+    <span class="n">todo</span> <span class="o">=</span> <span class="p">[</span><span class="n">op</span> <span class="o">+</span> <span class="n">b</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="s2">&quot;WS&quot;</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">disk</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;ack&quot;</span> <span class="o">+</span> <span class="n">b</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">op</span> <span class="ow">in</span> <span class="s2">&quot;NA&quot;</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">todo</span><span class="p">[:</span><span class="n">limit</span><span class="p">]:</span>
+        <span class="n">replay</span><span class="p">(</span><span class="n">disk</span><span class="p">,</span> <span class="n">step</span><span class="p">)</span>
+
+<span class="n">steps</span> <span class="o">=</span> <span class="s2">&quot;PS PW D- NS AS NW AW&quot;</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">cut</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">):</span>
+    <span class="n">base</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">S</span><span class="o">=</span><span class="s2">&quot;ACTIVE&quot;</span><span class="p">,</span> <span class="n">W</span><span class="o">=</span><span class="s2">&quot;ACTIVE&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">steps</span><span class="p">[:</span><span class="n">cut</span><span class="p">]:</span>
+        <span class="n">replay</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">step</span><span class="p">)</span>
+    <span class="n">expected</span> <span class="o">=</span> <span class="s2">&quot;COMMIT&quot;</span> <span class="k">if</span> <span class="n">cut</span> <span class="o">&gt;=</span> <span class="mi">3</span> <span class="k">else</span> <span class="s2">&quot;ABORT&quot;</span>
+    <span class="k">for</span> <span class="n">again</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">5</span><span class="p">):</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">recover</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">again</span><span class="p">)</span>
+        <span class="n">recover</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+        <span class="k">assert</span> <span class="n">d</span><span class="p">[</span><span class="s2">&quot;S&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">d</span><span class="p">[</span><span class="s2">&quot;W&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">d</span><span class="p">[</span><span class="s2">&quot;D&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">expected</span>
+        <span class="k">assert</span> <span class="n">d</span><span class="p">[</span><span class="s2">&quot;ackS&quot;</span><span class="p">]</span> <span class="ow">and</span> <span class="n">d</span><span class="p">[</span><span class="s2">&quot;ackW&quot;</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">cut</span><span class="p">,</span> <span class="n">expected</span><span class="p">)</span>
+</code></pre></div>
+<p>第 0、1、2 行中止，3 至 7 提交。40 组断点组合中有些落在恢复已经结束的位置，恰好测试空跑。拿第 4 个断点亲算一遍。S 已提交尚未回执，W 为 YES，新程序先通知 W 后又断，第三次启动仍看见两张回执都空。两边必须能认出同一全局号并报告已经完成。若把通知处理改成只接受 YES，重试将触发断言。若把 <code>disk.setdefault</code> 改成每次恢复都覆盖写 ABORT，最早在断点 3 就和预期决定矛盾，甚至不需要有参与者已经完成。</p>
+<p>这个实验故意把已结束状态留在字典里。真实资源若只能列出待完成事务，决不能把“没列出来”直接翻译成字典里的 COMMIT。要有其他可验证的效果记录。例如让原钱包交易在同一分支内插入带 G7 的唯一借记流水，读取正确库的新快照，核对方向、金额和所属账户。流水存在能证明该分支曾提交。查不到时可能还在准备、读错库、流水已归档，恢复程序仍需遵循资源接口。若允许准备消息迟到，则收到中止时还需要留下拒绝迟到准备的记录，或由资源协议保证旧请求已不可能执行。下一章会在业务层亲手实现这条规则。</p>
+<p>想把决议表清掉时，先做最后一个故障注入。把已完成的 G7 从决定表删去，再投递一条旧查询。恢复程序若只用“查不到就写 ABORT”，会对曾经提交的事务宣布中止。因而该默认值只适用于已确认处在本轮恢复范围、还没清理且权威日志完整的事务。可把已归档的代次标为禁止重新裁决，旧询问走归档证据。这里的显式记录协议与优化协议要分别阅读，参见 <a href="https://arxiv.org/pdf/cs/0408036" target="_blank" rel="noopener noreferrer">Gray 和 Lamport 对经典提交与恢复条件的描述</a>。</p>
+<h3 id="56-postgresql">5.6 对照 PostgreSQL 看准备态</h3>
+<p>以下是供已有隔离练习库使用的双会话脚本，上一节程序无须数据库。先看 <a href="https://www.postgresql.org/docs/current/sql-prepare-transaction.html" target="_blank" rel="noopener noreferrer">PREPARE TRANSACTION 文档</a>。若 <code>max_prepared_transactions</code> 为 0，就只做纸面推演。准备事务会跨会话保留资源，不要在共享业务库试验。以下假定表名和事务名均未占用，使用同一数据库和同一授权用户。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- 会话甲，建表和初始行先分别自动提交</span>
+<span class="k">SHOW</span><span class="w"> </span><span class="n">max_prepared_transactions</span><span class="p">;</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">demo_g7</span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="nb">integer</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">cents</span><span class="w"> </span><span class="nb">integer</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">);</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">demo_g7</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">12000</span><span class="p">);</span>
+<span class="k">BEGIN</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">demo_g7</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">cents</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cents</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">9900</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="k">PREPARE</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="s1">&#39;course-g7-w&#39;</span><span class="p">;</span>
+</code></pre></div>
+<p>此刻甲的本地事务已经从会话脱离。即使原连接关闭，其他连接仍可查到这个准备事务。乙在默认读已提交、自动提交模式下逐条执行。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">gid</span><span class="p">,</span><span class="w"> </span><span class="n">prepared</span><span class="p">,</span><span class="w"> </span><span class="k">owner</span><span class="p">,</span><span class="w"> </span><span class="k">database</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">pg_prepared_xacts</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">gid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;course-g7-w&#39;</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">cents</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">demo_g7</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">lock_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;500ms&#39;</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">demo_g7</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">cents</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cents</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</code></pre></div>
+<p>查询预期看到一条准备记录和余额 12000，竞争更新预期因等待行锁超时报错。超时的是乙的竞争语句。甲留下的准备事务仍在。模拟协调者已有提交决定，在同库有权限的会话中单独执行以下语句，不能包在另一个事务块内。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">COMMIT</span><span class="w"> </span><span class="n">PREPARED</span><span class="w"> </span><span class="s1">&#39;course-g7-w&#39;</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">cents</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">demo_g7</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="k">RESET</span><span class="w"> </span><span class="n">lock_timeout</span><span class="p">;</span>
+<span class="k">DROP</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">demo_g7</span><span class="p">;</span>
+</code></pre></div>
+<p>余额应为 2100。另做中止分支时，用 <code>ROLLBACK PREPARED 'course-g7-w'</code> 替换提交语句，余额仍为 12000。二者只能择一。若练习中断，先确认这确实是自己创建的演示事务，按预设结局收尾。生产中先找真实决议。长时间保留准备事务还会妨碍清理旧版本，监控应按最早准备时间和涉及资源定位。</p>
+<p>注意两个易混概念。SQL 的 <code>PREPARE</code> 可以用来准备可重复执行的语句，和这里的事务承诺不同。XA 则定义事务管理器同资源管理器协作的接口，一般涉及分支标识、开始、结束、准备、提交、回滚和恢复扫描。接入 XA 仍需管理连接、异常码、恢复进程和日志，业务方法返回不代表恢复责任消失。</p>
+<h3 id="57">5.7 为什么第三阶段有帮助，又为什么仍然危险</h3>
+<p>2PC 最困难的相邻状态是“我投过 YES，别人也许已经提交”。经典 3PC 思路在二者之间插入预提交。用一个简化的正常流程观察各节点掌握的信息。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+  participant C as 协调者
+  participant A as 分支甲
+  participant B as 分支乙
+  C-&gt;&gt;A: CanCommit
+  C-&gt;&gt;B: CanCommit
+  A--&gt;&gt;C: YES
+  B--&gt;&gt;C: YES
+  C-&gt;&gt;A: PreCommit
+  C-&gt;&gt;B: PreCommit
+  A--&gt;&gt;C: ACK
+  B--&gt;&gt;C: ACK
+  C-&gt;&gt;A: DoCommit
+  C-&gt;&gt;B: DoCommit</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>收到 PreCommit 的甲可以推知，原协调者已经收齐 YES。只投过 YES、尚未收到 PreCommit 的乙，也知道原协调者若遵循流程，未收到自己的预提交确认就不能直接发最终提交。新协调者在能联系所有存活参与者、能按模型识别失败并排除旧协调者的条件下，可以收集状态。若已有决定就继承，若有人预提交则推动其余存活分支对齐再提交，若全部仍处在可安全中止的等待态则可中止。真实终止协议还要处理选举期间再次失败和节点恢复。</p>
+<p>现在只把 PreCommit 送给甲，乙没收到，协调者停机，甲乙又互相隔离。甲这边观察到“存活者已经预提交”，乙这边观察到“存活者都在等待”。如果两边把超时等同于对方死亡，各自推进，一边可能提交，一边可能中止。正确的故障模型至关重要。经典非阻塞推导依赖有界通信和故障假设，不能照搬到会任意分区的网络。多一轮消息、一次状态转换也会增加正常路径成本。可对照 <a href="https://people.cs.rutgers.edu/pxk/classes/417/notes/transactions.html" target="_blank" rel="noopener noreferrer">Rutgers 的分布式事务讲义</a>。</p>
+<section class="tl-lab" data-lab="dist-precommit" id="lab-dist-precommit" aria-labelledby="lab-dist-precommit-title"><div class="tl-header"><strong id="lab-dist-precommit-title">预提交只送到一边</strong><button class="tl-reset" type="button" hidden aria-label="重置预提交只送到一边">重置</button></div><div class="tl-hint">遮断预提交消息，比较互通恢复与各自超时的结局。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="58">5.8 给协调者做复制，能否用少数服从多数</h3>
+<p>复制协调者的决议日志，可以降低一台协调机损坏造成的等待。比如三个协调副本中两个保存了 COMMIT，合格的新主能恢复它，继续通知 W。若协调副本也失去多数，依然可能等待。更重要的是，三个协调副本中的两票和三个业务分支中的两票含义完全不同。</p>
+<p>设座位、钱包、实名资格三个分支投 YES、YES、NO。允许两个 YES 压倒资格分支，交易就违反准入规则。共识让几份记录对决定的内容达成一致，原子提交还规定什么条件下允许提出提交。两者可以组合。更深入的构造见 <a href="https://arxiv.org/abs/cs/0408036" target="_blank" rel="noopener noreferrer">Gray 与 Lamport 的事务提交论文</a>。</p>
+<p>Seata XA 可以把支持 XA 的数据库分支纳入全局协调。Seata AT 也分两阶段，但第一阶段的业务数据已经本地提交，回滚依赖镜像和校验。下章会把同一张余额表放进两种模式，比较中间可见性和并发代价。</p>
+<section class="tl-lab" data-lab="dist-unanimous" id="lab-dist-unanimous" aria-labelledby="lab-dist-unanimous-title"><div class="tl-header"><strong id="lab-dist-unanimous-title">复制决议和同意交易各要几票</strong><button class="tl-reset" type="button" hidden aria-label="重置复制决议和同意交易各要几票">重置</button></div><div class="tl-hint">改变业务赞成数与协调日志在线数，分清两道门槛。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="59">5.9 练习：值班手册上该删哪一句</h3>
+<p><strong>题目。</strong> “准备超过五分钟自动回滚。若所有分支均返回 YES 则补提交。若订单已存在则认为全部完成。”逐句指出问题。</p>
+<p>第一句把监控阈值当成了撤销授权。五分钟可以触发告警、查找全局号、隔离新流量和恢复协调器。只有权威中止决定或协议允许的确定证据才能触发回滚。第二句忽略了 YES 可以迟到，原协调者可能已经在等待期间决定 ABORT。先查询唯一决议，尚无决定时也只能由合法协调者按恢复规则行动。第三句把一个参与者的可见性当成所有参与者的完成确认。应展示全局决定、每个分支的完成状态、最后一次投递结果和仍在等待的资源。</p>
+<p><strong>加题。</strong> 两笔订单分别先占钱包再等座位、先占座位再等钱包。各数据库本地都看不到完整等待环，怎么办？</p>
+<p>把图画成 G7 等 G8 的座位、G8 等 G7 的钱包。优先统一资源获取顺序，缩短准备前耗时，避免在持锁区调用慢外部接口。需要跨库等待检测时，把分支映射回全局事务。若要选牺牲者，应在协议允许的阶段由协调器中止并驱动清理，已经决定提交的分支不能拿来随便打破等待环。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#51">5.1 两个库都用了事务，还缺什么</a></li><li class="lv3"><a href="#52">5.2 三个角色和两本账</a></li><li class="lv3"><a href="#53">5.3 从参与者的位置看阻塞</a></li><li class="lv3"><a href="#54">5.4 原子结局不保证同时可见</a></li><li class="lv3"><a href="#55">5.5 用程序把错误顺序跑出来</a></li><li class="lv3"><a href="#56-postgresql">5.6 对照 PostgreSQL 看准备态</a></li><li class="lv3"><a href="#57">5.7 为什么第三阶段有帮助，又为什么仍然危险</a></li><li class="lv3"><a href="#58">5.8 给协调者做复制，能否用少数服从多数</a></li><li class="lv3"><a href="#59">5.9 练习：值班手册上该删哪一句</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="distributed-basics:05",moduleId="distributed-basics";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -166,7 +401,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -335,7 +570,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -360,4 +595,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

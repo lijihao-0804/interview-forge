@@ -1,150 +1,686 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>高并发实战与排查 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>高并发实战与排查 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/jc-practice.css?v=cb9c8a6b77"><script defer src="../../assets/transformer-labs/jc-practice.js?v=62612cc3ef"></script><link rel="stylesheet" href="../../assets/transformer-labs/case-study.css?v=2a77e98a46"><script defer src="../../assets/transformer-labs/case-study.js?v=529b47f96f"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">18 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：并发必考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">线程基础：创建、状态与中断</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">并发三要素与 Java 内存模型</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">volatile 深入</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">synchronized 原理与锁升级</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">CAS 与原子类</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">AQS 源码精读</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">ReentrantLock 与锁家族</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">并发集合</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">线程池 ThreadPoolExecutor 精读</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">ThreadLocal 与内存泄漏</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">并发工具类</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">CompletableFuture 与异步编程</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">死锁、活锁与饥饿</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">虚拟线程与结构化并发</span></a><a class="shelf-topic-link current" href="chapter-17.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">17</span><span class="shelf-topic-label">高并发实战与排查</span></a><a class="shelf-topic-link" href="chapter-18.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">18</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="java-concurrency:17"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Java 并发编程：线程、锁与高并发</a><span aria-hidden="true">›</span><span aria-current="page">高并发实战与排查</span></nav><div class="module-meta">Java 语言 · 第 17 / 18 章 · <span class="muted">更新于 2026-10-20</span></div><h1>高并发实战与排查</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>把前面的知识连起来，落到“设计、编码、排查”三个环节。</p>
-<h3 id="151">15.1 线程数估算</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="java-concurrency:17"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Java 并发编程：线程、锁与高并发</a><span aria-hidden="true">›</span><span aria-current="page">高并发实战与排查</span></nav><div class="module-meta">Java 语言 · 第 17 / 18 章 · <span class="muted">更新于 2026-12-22</span></div><h1>高并发实战与排查</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-jc-capacity">线程增多后瓶颈移到哪里</a><a href="#lab-jc-backlog">用队列斜率定位过载</a><a href="#lab-jc-case">取消赶在写入之前了吗</a></nav><h3 id="171">17.1 从请求的出生到资源的归还</h3>
+<p>现在拼装判题服务。先画出每次交接时谁拥有工作，再决定用哪个执行器。客户端可以断线，后台任务可以在队列里过期，数据库也可能在提交成功之后丢失响应。只记一行“耗时 320 毫秒”无法回答哪一层拖住了请求。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+ A[校验身份和键] --&gt; B{已有同代}
+ B --&gt;|有| V[独立等待视图]
+ B --&gt;|无| C[登记在途凭证]
+ C --&gt; P{有界池接纳}
+ P --&gt;|拒绝| F[失败并清表]
+ P --&gt;|接纳| D{仍有预算}
+ D --&gt;|否| F
+ D --&gt;|是| E[取得下游许可]
+ E --&gt; R[评测并归还]
+ R --&gt; W[按版本提交]
+ W --&gt; S[完成凭证]
+ S --&gt; X[清理本代]
+ C -.-&gt; V</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>图画的是主路径。拿不到许可、评测抛错、提交结果不确定都要单独建分支。尤其是提交结果不确定，网关读超时并不能证明存储没有落账。重试前按键查询或用幂等写确认，不能把它与执行前就被拒绝混成同一种失败。</p>
+<p>给请求分配 requestId，给业务提交分配 jobKey，给同一键的每次执行尝试分配 generation。两个重试会产生两个 requestId，可能共享一个 jobKey 和一次评测。只按请求数看任务完成率，合并做得越好，统计看起来反而越差。</p>
 <table>
 <thead>
 <tr>
-<th>类型</th>
-<th>经验公式</th>
-<th>说明</th>
+<th>时间点</th>
+<th>在哪里写入</th>
+<th>可以解答的问题</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>CPU 密集</td>
-<td>CPU 核数 + 1</td>
-<td>线程基本不阻塞</td>
+<td>t0</td>
+<td>入口收到请求</td>
+<td>端到端的起点</td>
 </tr>
 <tr>
-<td>IO 密集</td>
-<td>CPU 核数 × (1 + 等待时间/计算时间)</td>
-<td>等待 90% 时约核数 × 10</td>
+<td>t1</td>
+<td>所有者尝试提交</td>
+<td>校验、查重用了多久</td>
 </tr>
 <tr>
-<td>虚拟线程</td>
-<td>不用算，每任务一个</td>
-<td>IO 密集型直接换模型</td>
+<td>t2</td>
+<td>工作代码第一行</td>
+<td>从派发到开始等了多久</td>
+</tr>
+<tr>
+<td>t3</td>
+<td>获得下游许可</td>
+<td>是在等资源还是在用资源</td>
+</tr>
+<tr>
+<td>t4</td>
+<td>释放下游资源</td>
+<td>真实占用多长</td>
+</tr>
+<tr>
+<td>t5</td>
+<td>结果提交确认</td>
+<td>写回有没有拖慢</td>
+</tr>
+<tr>
+<td>t6</td>
+<td>调用者结束等待</td>
+<td>用户看见多少延迟</td>
 </tr>
 </tbody>
 </table>
-<p>最终以压测为准：观察 CPU 使用率、队列积压、RT（响应时间）三个指标微调。</p>
-<h3 id="152">15.2 编码反模式清单</h3>
-<table>
-<thead>
-<tr>
-<th>反模式</th>
-<th>问题</th>
-<th>正确做法</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>用 <code>i++</code> 做计数器</td>
-<td>非原子</td>
-<td>AtomicInteger/LongAdder</td>
-</tr>
-<tr>
-<td>锁内做网络/DB 调用</td>
-<td>锁持有时长爆炸</td>
-<td>缩短临界区，锁外取数</td>
-</tr>
-<tr>
-<td>忘释放 Lock</td>
-<td>死锁</td>
-<td>try-finally unlock</td>
-</tr>
-<tr>
-<td>用 Executors 默认线程池</td>
-<td>OOM/线程爆炸</td>
-<td>手动 ThreadPoolExecutor + 有界队列</td>
-</tr>
-<tr>
-<td>线程池任务里用 ThreadLocal 不清理</td>
-<td>泄漏/串数据</td>
-<td>finally 里 remove，或用 TTL</td>
-</tr>
-<tr>
-<td>用 volatile 解决 i++</td>
-<td>不保证原子</td>
-<td>原子类或锁</td>
-</tr>
-<tr>
-<td>wait 条件用 if</td>
-<td>虚假唤醒</td>
-<td>while 循环检查</td>
-</tr>
-<tr>
-<td>直接 new Thread 处理请求</td>
-<td>线程数失控</td>
-<td>线程池或虚拟线程</td>
-</tr>
-<tr>
-<td>忘记处理 CompletableFuture 异常</td>
-<td>静默失败</td>
-<td>exceptionally/handle</td>
-</tr>
-</tbody>
-</table>
-<h3 id="153">15.3 并发代码自查清单</h3>
-<ol>
-<li>共享可变状态有没有被正确同步（锁/原子类/不可变）？</li>
-<li>锁的获取顺序是否全局一致（防死锁）？</li>
-<li>锁的释放是否在 finally（Lock 必须手动释放）？</li>
-<li>线程池参数是否合理、队列是否有界、线程名是否可辨识？</li>
-<li>ThreadLocal 是否用完就 remove？</li>
-<li>异步任务异常是否被处理？</li>
-<li>有没有“看着线程安全”的坑（volatile 加 i++、无界队列）？</li>
-</ol>
-<h3 id="154">15.4 排查工具</h3>
-<table>
-<thead>
-<tr>
-<th>工具</th>
-<th>用途</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>jps</td>
-<td>查看 Java 进程 pid</td>
-</tr>
-<tr>
-<td>jstack</td>
-<td>线程转储：线程状态、锁等待、死锁检测</td>
-</tr>
-<tr>
-<td>jcmd</td>
-<td>综合诊断命令（Thread.print 等）</td>
-</tr>
-<tr>
-<td>jstat</td>
-<td>JVM 统计（GC、类加载）</td>
-</tr>
-<tr>
-<td>jvisualvm / JMC</td>
-<td>图形化监控线程与 CPU</td>
-</tr>
-<tr>
-<td>Arthas</td>
-<td>线上热诊断：thread、watch、trace</td>
-</tr>
-</tbody>
-</table>
-<p>排查死锁/线程卡死的标准动作：</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash">jps<span class="w">                    </span><span class="c1"># 找到 pid</span>
-jstack<span class="w"> </span>&lt;pid&gt;<span class="w"> </span>&gt;<span class="w"> </span>dump.txt<span class="w">   </span><span class="c1"># 导出线程转储</span>
+<p>用同一进程的 nanoTime 差计算时长。派发到启动的 t2−t1 包含线程创建和交接，不是纯队列驻留时间。t6 可以早于 t4，合并请求还可能在 t2 之后才进入系统。不要把每个阶段的 p99 相加充当端到端 p99，排在最慢百分之一的可能根本不是同一批请求。按请求先算总耗时再排序。</p>
+<h3 id="172">17.2 从两种守恒关系估容量</h3>
+<p>先算 CPU。设平均每项真正占用处理器 C 秒，占住一条工作线程但未使用处理器的时间 W 秒。每条繁忙线程平均占用一个核的比例约为 <code>C / (C + W)</code>。可用核数 N，目标利用率 U，希望所有线程消耗约 N × U 个核，解出起始线程数。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">T × C / (C + W) ≈ N × U
+T ≈ N × U × (1 + W / C)
 </code></pre></div>
-<p>转储里看：大量 BLOCKED 的线程集中在同一把锁 → 锁竞争；成对等待对方锁 → 死锁；全部 RUNNABLE 但 CPU 高 → 自旋/热点循环。</p>
-<h3 id="155">15.5 面试追问</h3>
-<ul>
-<li>问：线上线程数怎么定？</li>
-<li>答：完整流程三步：① 估算——CPU 密集任务按核数 + 1；IO 密集按 <code>核数 × (1 + 等待时间/计算时间)</code>（如 8 核、单任务 90% 时间等 DB → 80 线程），虚拟线程场景这一步直接跳过；② 压测校准——用真实流量模型压测，观察三个关键信号：CPU 利用率（接近 100% 说明加线程无益，瓶颈在计算）、队列积压（持续增长说明消费能力不足）、RT（上升说明过载，宁可拒绝也不无限堆积）；③ 动态调整——线程数、队列长度做成可配置（如放在配置中心），热更新应对流量变化。反向信号也要会读：线程数远超核数且大部分 WAITING → IO 等待为主，加线程有用；大量 BLOCKED → 瓶颈在锁竞争，加线程只会更糟，先优化锁。</li>
-<li>问：怎么定位死锁？</li>
-<li>答：见《死锁、活锁与饥饿》章的排查四步（jps → jstack → 找 deadlock 关键字 → 修复加锁顺序）。这里补充两个实战细节：① jstack 输出里除了 "Found one Java-level deadlock"，还要会读每个线程的行——<code>"pool-1-thread-2" ... BLOCKED on object@0x123 (a java.lang.Object) waiting to lock &lt;0x456&gt; ... locked &lt;0x789&gt;</code>，把所有 BLOCKED 线程的 waiting/locked 链画出来就是等待图，有环即死锁；② 死锁未形成但锁竞争激烈时，找 BLOCKED 最多的那把锁，回溯持锁线程在干什么（大概率是锁内做了慢操作）。生产上更常用 Arthas：<code>thread -b</code> 直接找出阻塞其他线程最多的线程，一条命令定位，比手工分析转储快得多。</li>
-<li>问：锁内做 IO 为什么不好？</li>
-<li>答：锁的核心代价是“其他线程排队等待的时间 = 持锁时间”。内存操作微秒级，锁内做它影响不大；但一次数据库查询几十毫秒、一次远程调用几百毫秒——锁内做 IO 会把持锁时间放大三个数量级：原本每秒能支撑 10 万次通过临界区，现在只剩几十次，吞吐直接崩塌，还会放大锁竞争（大量线程 BLOCKED）。正确姿势：<strong>锁内只做“读-改-写共享变量”这一件小事</strong>，IO 取数、计算、远程调用全部放在锁外；确实需要“取数后基于最新状态更新”的场景，用“锁外取数 → 锁内校验版本是否仍有效 → 失效则重试”的模式，或改用无锁的 CAS 方案。排查方法：jstack 多抓几次，总看到同一条业务线程持有锁在 WAITING（等 IO），就是典型的锁内 IO。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-16.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-18.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#151">15.1 线程数估算</a></li><li class="lv3"><a href="#152">15.2 编码反模式清单</a></li><li class="lv3"><a href="#153">15.3 并发代码自查清单</a></li><li class="lv3"><a href="#154">15.4 排查工具</a></li><li class="lv3"><a href="#155">15.5 面试追问</a></li></ul></div></aside></div>'
+<p>取 N=8、U=0.75、C=5 ms、W=15 ms，得到 24 条。每条每秒理想处理 50 项，合计约 1200 项。再从 CPU 看，6 个核每秒供给 6 个 CPU 秒，除以每项 0.005 CPU 秒，同样得到 1200。若每项有多个并行子任务，应统计总 CPU 消耗，不能拿最长子任务的墙钟时间代替。</p>
+<p>再算外部资源。若每项都要独占一条连接 15 毫秒，总共 12 条连接，即使没有其他开销，长期能力也只有约 12 / 0.015 = 800 项每秒。盲目配置 24 条乃至更多工作线程，可能只是把等待挪到连接池。测得的 W 如果已经包含大量过载排队，再把它带回公式，会推出“越堵越加线程”的错误反馈。先在未拥塞区间测服务需求。</p>
+<p>第二种关系来自稳定系统的长期平均。若单位时间通过 λ 项，每项平均逗留 D 秒，平均在途量 L = λD。想象把每个请求的起止区间涂在时间轴上，所有区间长度之和除以观察时间，就是任一时刻平均叠了几层。边界效应可以忽略时，同一个和也等于完成数乘平均时长。</p>
+<p>每秒成功完成 600 项，平均系统时间 40 毫秒，平均在途 24 项。若只观察队列，入队速率每秒 600 项、平均等待 10 毫秒，平均队长才是 6。两个平均值都不是队列容量建议。长尾、突发和允许拒绝率决定需要留多少余地。若平均完成能力约每秒 800 项，前面已有 80 项等待，粗略清空这批旧项就要约 100 毫秒。只剩 30 毫秒预算的新任务应考虑提前拒绝，不要等它占完队列再宣布超时。</p>
+<section class="tl-lab" data-lab="jc-capacity" id="lab-jc-capacity" aria-labelledby="lab-jc-capacity-title"><div class="tl-header"><strong id="lab-jc-capacity-title">线程增多后瓶颈移到哪里</strong><button class="tl-reset" type="button" hidden aria-label="重置线程增多后瓶颈移到哪里">重置</button></div><div class="tl-hint">按等待时间与计算时间之比估算线程数，再限制数据库连接，比较三个吞吐上界。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="173">17.3 一个本机可复核的负载发生器</h3>
+<p>下面用固定计划间隔投递，四名 worker，每件模拟占用 20 毫秒，缓冲八件。任务不访问网络。结果按“被拒、完成、被中断”记账，并记录每个成功任务的派发等待与总时长。时间单位统一到纳秒再换算，避免短耗时在计算前被截断。每项用独占数组下标，主线程等全部已提交 Future 交接完结果再读。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicInteger</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.locks.LockSupport</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">Load</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">percentile</span><span class="p">(</span><span class="kt">long</span><span class="o">[]</span><span class="w"> </span><span class="n">samples</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">long</span><span class="o">[]</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Arrays</span><span class="p">.</span><span class="na">stream</span><span class="p">(</span><span class="n">samples</span><span class="p">).</span><span class="na">filter</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">).</span><span class="na">sorted</span><span class="p">().</span><span class="na">toArray</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">Double</span><span class="p">.</span><span class="na">NaN</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="o">[</span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="na">ceil</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">length</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="o">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1_000_000.0</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">gapMs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Integer</span><span class="p">.</span><span class="na">parseInt</span><span class="p">(</span><span class="n">args</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">gapMs</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">gapMs</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">100</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">();</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">240</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">long</span><span class="o">[]</span><span class="w"> </span><span class="n">wait</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">long</span><span class="o">[</span><span class="n">n</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">long</span><span class="o">[</span><span class="n">n</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="n">drift</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">long</span><span class="o">[</span><span class="n">n</span><span class="o">]</span><span class="p">;</span>
+<span class="w">        </span><span class="n">Arrays</span><span class="p">.</span><span class="na">fill</span><span class="p">(</span><span class="n">wait</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Arrays</span><span class="p">.</span><span class="na">fill</span><span class="p">(</span><span class="n">total</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">pool</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ThreadPoolExecutor</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">SECONDS</span><span class="p">,</span>
+<span class="w">            </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayBlockingQueue</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="mi">8</span><span class="p">),</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ThreadPoolExecutor</span><span class="p">.</span><span class="na">AbortPolicy</span><span class="p">());</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">interrupted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">();</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">accepted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="n">Future</span><span class="o">&lt;?&gt;&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">rejected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="n">pool</span><span class="p">.</span><span class="na">prestartAllCoreThreads</span><span class="p">();</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">origin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">();</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+<span class="w">                </span><span class="kt">long</span><span class="w"> </span><span class="n">planned</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">origin</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">gapMs</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1_000_000L</span><span class="p">;</span>
+<span class="w">                </span><span class="kt">long</span><span class="w"> </span><span class="n">left</span><span class="p">;</span>
+<span class="w">                </span><span class="k">while</span><span class="w"> </span><span class="p">((</span><span class="n">left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">planned</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">())</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">LockSupport</span><span class="p">.</span><span class="na">parkNanos</span><span class="p">(</span><span class="n">left</span><span class="p">);</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Thread</span><span class="p">.</span><span class="na">interrupted</span><span class="p">())</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">InterruptedException</span><span class="p">();</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="kt">long</span><span class="w"> </span><span class="n">sent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">();</span>
+<span class="w">                </span><span class="n">drift</span><span class="o">[</span><span class="n">id</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sent</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">planned</span><span class="p">;</span>
+<span class="w">                </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">accepted</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">pool</span><span class="p">.</span><span class="na">submit</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="kt">long</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">();</span>
+<span class="w">                        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                            </span><span class="n">Thread</span><span class="p">.</span><span class="na">sleep</span><span class="p">(</span><span class="mi">20</span><span class="p">);</span>
+<span class="w">                            </span><span class="n">wait</span><span class="o">[</span><span class="n">id</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">sent</span><span class="p">;</span>
+<span class="w">                            </span><span class="n">total</span><span class="o">[</span><span class="n">id</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">sent</span><span class="p">;</span>
+<span class="w">                        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">InterruptedException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                            </span><span class="n">interrupted</span><span class="p">.</span><span class="na">incrementAndGet</span><span class="p">();</span>
+<span class="w">                            </span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">().</span><span class="na">interrupt</span><span class="p">();</span>
+<span class="w">                        </span><span class="p">}</span>
+<span class="w">                    </span><span class="p">}));</span>
+<span class="w">                </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">RejectedExecutionException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">rejected</span><span class="o">++</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">pool</span><span class="p">.</span><span class="na">shutdown</span><span class="p">();</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">accepted</span><span class="p">)</span><span class="w"> </span><span class="n">f</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">SECONDS</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">pool</span><span class="p">.</span><span class="na">awaitTermination</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">SECONDS</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">TimeoutException</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">pool</span><span class="p">.</span><span class="na">shutdownNow</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Arrays</span><span class="p">.</span><span class="na">stream</span><span class="p">(</span><span class="n">total</span><span class="p">).</span><span class="na">filter</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">).</span><span class="na">count</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ok</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">rejected</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">interrupted</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AssertionError</span><span class="p">();</span>
+<span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">seconds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">origin</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e9</span><span class="p">;</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">printf</span><span class="p">(</span><span class="n">Locale</span><span class="p">.</span><span class="na">ROOT</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;ok=%d reject=%d interrupted=%d rate=%.1f%n&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="n">ok</span><span class="p">,</span><span class="w"> </span><span class="n">rejected</span><span class="p">,</span><span class="w"> </span><span class="n">interrupted</span><span class="p">.</span><span class="na">get</span><span class="p">(),</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">seconds</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">printf</span><span class="p">(</span><span class="n">Locale</span><span class="p">.</span><span class="na">ROOT</span><span class="p">,</span>
+<span class="w">            </span><span class="s">&quot;ms drift99=%.2f wait99=%.2f total50=%.2f total99=%.2f%n&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="n">percentile</span><span class="p">(</span><span class="n">drift</span><span class="p">,</span><span class="w"> </span><span class="mf">.99</span><span class="p">),</span><span class="w"> </span><span class="n">percentile</span><span class="p">(</span><span class="n">wait</span><span class="p">,</span><span class="w"> </span><span class="mf">.99</span><span class="p">),</span>
+<span class="w">            </span><span class="n">percentile</span><span class="p">(</span><span class="n">total</span><span class="p">,</span><span class="w"> </span><span class="mf">.50</span><span class="p">),</span><span class="w"> </span><span class="n">percentile</span><span class="p">(</span><span class="n">total</span><span class="p">,</span><span class="w"> </span><span class="mf">.99</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>编译后依次执行 <code>java Load 10</code>、<code>java Load 5</code>、<code>java Load 2</code>、<code>java Load 0</code>。每次都先核对 240 项守恒。输出 rate 是包含启动投递和排空尾巴的成功数每秒，时间分位数仅覆盖成功项，drift 覆盖所有尝试。用排序后第 <code>ceil(p × n)</code> 个观测值表示分位点，240 个样本的 p99 只取决于很少几个尾部样本，适合教学对照。</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>计划到达</th>
+<th>先做预测，再看实测</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>每秒 100 项</td>
+<td>多数时间应留有处理余量</td>
+</tr>
+<tr>
+<td>5</td>
+<td>每秒 200 项</td>
+<td>接近只按 sleep 算出的理想能力，额外开销会显现</td>
+</tr>
+<tr>
+<td>2</td>
+<td>每秒 500 项</td>
+<td>若发压跟得上，预计明显拒绝</td>
+</tr>
+<tr>
+<td>0</td>
+<td>尽快发出一批</td>
+<td>观察突发接纳与排队，不能换算成稳定到达率</td>
+</tr>
+</tbody>
+</table>
+<p>这里有意没有给一张固定的“正确跑分”。线程唤醒精度、JIT、桌面负载都会改结果。drift99 大说明发生器没有准时发出，迟到后还会追赶形成小突发。若入口按计划应该在 10 毫秒发出，实际在 30 毫秒才发，total 没包括这 20 毫秒。要评价按时服务能力，还应按项计算完成减计划时刻。</p>
+<p>把循环改成每提交一项就 get，会变成并发度一的闭环发生器。系统越慢，发来的请求越少，拥塞期间本应到达的请求从样本里消失。固定数量并发用户的闭环测试有价值，但用于估计固定外部到达率下的排队时，会遗漏一部分受影响者。正式压测应分预热、稳态、阶梯加压、持续过载、恢复五段，单独记录各段；对照组每轮只改变一个因素，并保持输入分布和资源配额一致。</p>
+<h4 id="_1">让一条承诺直接出现在输出中</h4>
+<p>现在替用户加一个判分条件。“每 100 次计划请求中至少 95 次在计划时刻之后 60 ms 内完成。”被拒也占分母。Load 已经保留了必要数据，不用给每项任务多加一把锁。把下面的语句放在 main 尾部、原有两条 printf 之后，仍用 Load 这个类名，重新编译。等待与总时长均为负哨兵时，不能拿它们参与减法。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kt">long</span><span class="o">[]</span><span class="w"> </span><span class="n">scheduled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">long</span><span class="o">[</span><span class="n">n</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="n">service</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">long</span><span class="o">[</span><span class="n">n</span><span class="o">]</span><span class="p">;</span>
+<span class="n">Arrays</span><span class="p">.</span><span class="na">fill</span><span class="p">(</span><span class="n">scheduled</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">);</span>
+<span class="n">Arrays</span><span class="p">.</span><span class="na">fill</span><span class="p">(</span><span class="n">service</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">);</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">onTime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">bySend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="kt">long</span><span class="w"> </span><span class="n">area</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">total</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">    </span><span class="n">scheduled</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">drift</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">total</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">;</span>
+<span class="w">    </span><span class="n">service</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">total</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">wait</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">scheduled</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">60_000_000L</span><span class="p">)</span><span class="w"> </span><span class="n">onTime</span><span class="o">++</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">total</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">60_000_000L</span><span class="p">)</span><span class="w"> </span><span class="n">bySend</span><span class="o">++</span><span class="p">;</span>
+<span class="w">    </span><span class="n">area</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">total</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">printf</span><span class="p">(</span><span class="n">Locale</span><span class="p">.</span><span class="na">ROOT</span><span class="p">,</span>
+<span class="w">    </span><span class="s">&quot;bySend=%d onTime=%d late=%d good=%.2f%% L=%.2f service50=%.2f plan99=%.2f%n&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">bySend</span><span class="p">,</span><span class="w"> </span><span class="n">onTime</span><span class="p">,</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">onTime</span><span class="p">,</span><span class="w"> </span><span class="mf">100.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">onTime</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">n</span><span class="p">,</span>
+<span class="w">    </span><span class="n">area</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e9</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">seconds</span><span class="p">,</span><span class="w"> </span><span class="n">percentile</span><span class="p">(</span><span class="n">service</span><span class="p">,</span><span class="w"> </span><span class="mf">.50</span><span class="p">),</span><span class="w"> </span><span class="n">percentile</span><span class="p">(</span><span class="n">scheduled</span><span class="p">,</span><span class="w"> </span><span class="mf">.99</span><span class="p">));</span>
+</code></pre></div>
+<p>先手算三条。单位均为毫秒，第一项计划在 10，实际在 17 送达，30 启动，73 完成。第二项计划 12，实际 18，25 启动，52 完成。第三项计划 14，实际 19，直接拒绝。</p>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th style="text-align: right;">drift</th>
+<th style="text-align: right;">wait</th>
+<th style="text-align: right;">service</th>
+<th style="text-align: right;">total</th>
+<th style="text-align: right;">scheduled</th>
+<th>按计划合格</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">56</td>
+<td style="text-align: right;">63</td>
+<td>否</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">40</td>
+<td>是</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">缺</td>
+<td style="text-align: right;">缺</td>
+<td style="text-align: right;">缺</td>
+<td style="text-align: right;">缺</td>
+<td>否</td>
+</tr>
+</tbody>
+</table>
+<p>这批 bySend=2，onTime=1，late=1，good 只有 33.33%。按成功项取 total99 是 56，看板上完全可以同时出现绿色的耗时和红色的达标率。三项 drift 的 p99 是 7，wait 的 p99 是 13，恰好都来自第一项。若第二项改为第 42 ms 才启动，仍在 52 完成，wait99 变为 24，service99 仍是 43，两者之和 67 已经超过最大的实际 total。按下标先做减法就能避免把两个不同请求拼成一个慢请求。</p>
+<p>L 的分子是两段成功请求从 sent 到完成的时间面积，本例 90 请求毫秒。若从零观察到第 100 ms，平均有 0.90 个后来成功的请求处于该区间。也可以分段算，17 到 18 一件，18 到 52 两件，52 到 73 一件，合计 1+68+21=90。用成功速率 20/s 乘成功平均时长 0.045 s，仍为 0.90。这里每条区间都完整落在窗口内，所以是直接求和恒等式。在线仪表盘按分钟切窗时，上分钟开始、本分钟才结束的请求只能贡献窗内的部分，不能把整段时间都压到结束分钟。</p>
+<h3 id="174">17.4 用一次反事实实验定位瓶颈</h3>
+<p>先把队列从 8 改成 80，其余不动。只要短暂过载能装下更多，拒绝可能减少，成功项等待却会显著拉长。若用户期限 60 毫秒，把迟于期限的结果单列，比较按时成功数。接着恢复队列，把池从 4 改成 8，并在 sleep 外加只有四份许可的 Semaphore。理论上模拟下游的峰值吞吐几乎不变，等待却从队列搬进了 worker。只盯队长会得出错误的优化结论。</p>
+<table>
+<thead>
+<tr>
+<th>共同现象</th>
+<th>再取哪一份证据</th>
+<th>如何做有区分力的验证</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU 高，完成慢</td>
+<td>热栈、CPU 样本、重试数</td>
+<td>降低并行度，看是否减少 CAS 或重试竞争</td>
+</tr>
+<tr>
+<td>CPU 低，队列长</td>
+<td>线程转储、许可和连接等待</td>
+<td>对照隔离一个慢下游，检查其他类别能否恢复</td>
+</tr>
+<tr>
+<td>队列短，响应仍慢</td>
+<td>入口、CallerRuns、同步回调栈</td>
+<td>分开计量提交耗时和真正执行耗时</td>
+</tr>
+<tr>
+<td>堆持续增大</td>
+<td>旧代保留链、队列最老年龄</td>
+<td>停止投递并排空，观察仍被谁引用</td>
+</tr>
+<tr>
+<td>超时很多，下游不降</td>
+<td>实际活动数、取消到退出的间隔</td>
+<td>对齐超时请求与下游真正释放事件</td>
+</tr>
+<tr>
+<td>总体正常，某租户长尾</td>
+<td>分租户等待与拒绝</td>
+<td>限制热租户，验证是否发生饥饿</td>
+</tr>
+</tbody>
+</table>
+<p>对自己有权限诊断的 JVM，可先用 <code>jcmd 1234 help</code> 确认命令支持，再采集有边界的记录。以下路径相对于目标 JVM，预先确认空间和访问权限。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">jcmd 1234 Thread.print -l
+jcmd 1234 JFR.start name=judge settings=profile duration=60s filename=judge.jfr
+jfr summary judge.jfr
+jfr print --events jdk.JavaMonitorEnter,jdk.ThreadPark,jdk.SocketRead judge.jfr
+</code></pre></div>
+<p>第三行要等录制结束后执行。JavaMonitorEnter 反映监视器进入竞争，ThreadPark 可能来自锁、队列、Future 或空闲 worker，SocketRead 还要区分正常等待和超预算。事件有采样与时长阈值，记录里没有某类事件未必代表从未发生。结合 JDK Mission Control 查看时段和调用栈；若已部署并获准使用 Arthas，可用 thread 查看热点与阻塞，Linux 上也可用 top -H 对照平台线程的十六进制 nid。不同操作系统和虚拟线程场景不要硬套这个编号映射。线程转储和飞行记录可能包含业务信息，应控制留存。</p>
+<section class="tl-lab" data-lab="jc-backlog" id="lab-jc-backlog" aria-labelledby="lab-jc-backlog-title"><div class="tl-header"><strong id="lab-jc-backlog-title">用队列斜率定位过载</strong><button class="tl-reset" type="button" hidden aria-label="重置用队列斜率定位过载">重置</button></div><div class="tl-hint">调整到达速率，在第三秒开始扩容，观察积压消退和拒绝量。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_2">复盘一组真实输出，先解释拒绝率为何会骗人</h4>
+<p>以下为 Windows x64、HotSpot 25+37 的单次教学记录。每组独立启动进程，240 项，不做预热，固定四个预启动工作线程，使用上节增补的统计。复现时可把 <code>new ArrayBlockingQueue&lt;&gt;(8)</code> 改成 <code>new ArrayBlockingQueue&lt;&gt;(Integer.parseInt(args[1]))</code>，第二个命令行参数传 8 或 80。修改后每次都要带两个参数。先看计数表，每行的拒绝、按时、迟交应能还原输入量。</p>
+<table>
+<thead>
+<tr>
+<th>间隔 ms / 队列</th>
+<th style="text-align: right;">成功</th>
+<th style="text-align: right;">拒绝</th>
+<th style="text-align: right;">从送出算合格</th>
+<th style="text-align: right;">从计划算合格</th>
+<th style="text-align: right;">迟交</th>
+<th style="text-align: right;">good</th>
+<th style="text-align: right;">rate 每秒</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10 / 8</td>
+<td style="text-align: right;">240</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">240</td>
+<td style="text-align: right;">240</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">100.00%</td>
+<td style="text-align: right;">99.0</td>
+</tr>
+<tr>
+<td>5 / 8</td>
+<td style="text-align: right;">230</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">176</td>
+<td style="text-align: right;">163</td>
+<td style="text-align: right;">67</td>
+<td style="text-align: right;">67.92%</td>
+<td style="text-align: right;">182.5</td>
+</tr>
+<tr>
+<td>2 / 8</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">140</td>
+<td style="text-align: right;">65</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">20.83%</td>
+<td style="text-align: right;">184.9</td>
+</tr>
+<tr>
+<td>0 / 8</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">228</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">2.92%</td>
+<td style="text-align: right;">123.2</td>
+</tr>
+<tr>
+<td>2 / 80</td>
+<td style="text-align: right;">172</td>
+<td style="text-align: right;">68</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">161</td>
+<td style="text-align: right;">4.58%</td>
+<td style="text-align: right;">189.7</td>
+</tr>
+</tbody>
+</table>
+<p>再看同一批的时间表。除最右列外单位都是毫秒。plan99 和 total99 均只给最终成功的那部分取分位数。</p>
+<table>
+<thead>
+<tr>
+<th>间隔 / 队列</th>
+<th style="text-align: right;">drift99</th>
+<th style="text-align: right;">wait99</th>
+<th style="text-align: right;">service50</th>
+<th style="text-align: right;">total50</th>
+<th style="text-align: right;">total99</th>
+<th style="text-align: right;">plan99</th>
+<th style="text-align: right;">L</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10 / 8</td>
+<td style="text-align: right;">6.34</td>
+<td style="text-align: right;">1.24</td>
+<td style="text-align: right;">20.53</td>
+<td style="text-align: right;">20.73</td>
+<td style="text-align: right;">32.59</td>
+<td style="text-align: right;">33.81</td>
+<td style="text-align: right;">2.12</td>
+</tr>
+<tr>
+<td>5 / 8</td>
+<td style="text-align: right;">6.73</td>
+<td style="text-align: right;">45.17</td>
+<td style="text-align: right;">21.07</td>
+<td style="text-align: right;">54.22</td>
+<td style="text-align: right;">66.71</td>
+<td style="text-align: right;">68.97</td>
+<td style="text-align: right;">9.19</td>
+</tr>
+<tr>
+<td>2 / 8</td>
+<td style="text-align: right;">6.17</td>
+<td style="text-align: right;">42.17</td>
+<td style="text-align: right;">20.44</td>
+<td style="text-align: right;">59.10</td>
+<td style="text-align: right;">62.71</td>
+<td style="text-align: right;">63.44</td>
+<td style="text-align: right;">10.57</td>
+</tr>
+<tr>
+<td>0 / 8</td>
+<td style="text-align: right;">19.33</td>
+<td style="text-align: right;">51.16</td>
+<td style="text-align: right;">21.20</td>
+<td style="text-align: right;">46.41</td>
+<td style="text-align: right;">72.05</td>
+<td style="text-align: right;">88.43</td>
+<td style="text-align: right;">6.03</td>
+</tr>
+<tr>
+<td>2 / 80</td>
+<td style="text-align: right;">5.17</td>
+<td style="text-align: right;">409.95</td>
+<td style="text-align: right;">20.44</td>
+<td style="text-align: right;">295.89</td>
+<td style="text-align: right;">430.57</td>
+<td style="text-align: right;">431.19</td>
+<td style="text-align: right;">52.69</td>
+</tr>
+</tbody>
+</table>
+<p><strong>第一遍，只做算术检查。</strong> 以 2 / 8 为例。100 个成功里 50 个按时，另 50 个迟交，加 140 个拒绝正好 240。若把分母错用成功数，得到 50%，相对计划总量真正达标只有 20.83%。65 与 50 的差表示有 15 项从 sent 起算合格，加入发生器迟到后越界。这里不知道它们分别迟了多少，无法从 drift99 直接还原这 15 项。要进一步追查，按 id 输出满足 <code>total[i] &lt;= 60000000 &amp;&amp; scheduled[i] &gt; 60000000</code> 的行。</p>
+<p><strong>第二遍，反算时间。</strong> 小队列总观察时长约 <code>100/184.9=0.541 s</code>。计划从第一项到最后一项只跨 239×2=478 ms，差约 63 ms，含最后的实际投递偏差、排空和驱动收尾。大队列总观察时长约 <code>172/189.7=0.907 s</code>，尾巴约 429 ms。两次都按同一计划送 240 项，后者花了更多时间完成更多已经迟交的任务。rate 的分母随实验变化，直接比较完成数不能得出服务速度快了 72%。</p>
+<p><strong>第三遍，估量等待在哪里。</strong> 以 20.44 ms 的中位服务时长当作同长任务估值，四个线程消化 80 项需 20 波，约 409 ms。实测 wait99 为 409.95，数量级相符。换回 8 项，约 41 ms，实测 42.17。用中位数只作粗估，不能代替期望值，也不能从一次吻合推出每项服务时间相同。再从 L 除以 rate，得到两组成功样本的平均 total 约 57.2 ms 与 277.8 ms。它们与表中中位数接近却不相等，正好可以检查有没有误把 p50 填进平均值公式。</p>
+<p><strong>第四遍，决定下一次改动。</strong> 目标是 95% 按时，240 项至少要 228 项合格。最后一项计划在 478 ms，它的截止是 538 ms。从首项开始的 538 ms 内，若每个任务严格需要 20 ms，四人即使一直满载，也只能做完 <code>4×floor(538/20)=104</code> 项。这个宽松上界连 228 的一半都不到。按同样简化模型，至少需要 <code>ceil(228/26)=9</code> 路，这是必要条件，还没算各自更早的期限、到达间隔和额外耗时。若下游只给四席，再加线程也过不了这个界。应当先改变到达承诺、降低服务需求或取得更多真实资源。把队列长度做得更精确无法跨越这条算术限制。</p>
+<p>最后回看 0 / 8。这里 p99 在 12 个成功样本中取第 12 个，恰好是最大值。只有一项变慢就能明显改变它。全批计划在同一时刻发送，后面的请求却要等待前面的提交和异常构造，drift 本身也变成负载的一部分。在同一台机器复测时可每组独立跑五轮，交替运行小队列与大队列，保留每轮原始计数。若要报告合并 p99，应合并逐项时长后重排；若报告五轮 p99 的中位数，明确那是五个分位数的中位数。计时边界可回查 <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/System.html#nanoTime()" target="_blank" rel="noopener noreferrer">System.nanoTime</a>，诊断命令见 <a href="https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html" target="_blank" rel="noopener noreferrer">JDK 25 jcmd</a> 和 <a href="https://docs.oracle.com/en/java/javase/25/docs/specs/man/jfr.html" target="_blank" rel="noopener noreferrer">jfr</a>。</p>
+<h3 id="175">17.5 上线前最后一次故障注入</h3>
+<p>给 Flights 的执行器换成只有一名工人、一个排队位置的池。A 拿住 gate，B 在队列中，C 提交时被拒，同键 C 的另一位订阅者可能已取到凭证。此时触发 shutdownNow，再放行 A。请列出至少三种不同的收尾义务。</p>
+<p><strong>解题。</strong> C 的拥有者捕获拒绝后要异常完成共享凭证，并只移除自己的映射。若稍晚的重试已创建新代，旧代不应再触碰新代。B 会以未启动命令的形式返回，原始 Flights 的 finally 永远不会运行，需要额外的登记回收机制。A 收到中断可能退出，也可能继续。只有确认评测资源真正不用时才能归还槽位，若写回已发出还得核对结果。</p>
+<p>验收时停掉新流量，等到系统静止，在途表应为空，许可应归位，每个已发出的凭证都有结局。再按任务代号核对外部写入最多一次。若工人仍未退出，记录具体代号和已持资源，不能用清空 Map 假装关机成功。</p>
+<h4 id="_3">给未启动的工作补一个可以调用的出口</h4>
+<p>把上题真正跑一遍。只替换 Flights 的投递层，保留“登记空白结果，赢家才派发”的做法。设计限制先写明。此处使用一个私有 ThreadPoolExecutor、AbortPolicy、标准 FIFO 队列，直接 execute 自己的命令。没有装饰器替换它，没有外部代码可以调用它的 run。管理者只回收 shutdownNow 实际交还的对象。这样，谁从队列取走某个对象，就决定谁负责它的结局。另设 started 和 hold 只是为了固定第一项的位置。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.*</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">Drain</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">ThreadPoolExecutor</span><span class="w"> </span><span class="n">pool</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ThreadPoolExecutor</span><span class="p">(</span>
+<span class="w">        </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">SECONDS</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayBlockingQueue</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span>
+<span class="w">        </span><span class="k">new</span><span class="w"> </span><span class="n">ThreadPoolExecutor</span><span class="p">.</span><span class="na">AbortPolicy</span><span class="p">());</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">ConcurrentHashMap</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Cmd</span><span class="o">&gt;</span><span class="w"> </span><span class="n">live</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ConcurrentHashMap</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="w"> </span><span class="n">started</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="w"> </span><span class="n">hold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Cmd</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Runnable</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">final</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">key</span><span class="p">;</span>
+<span class="w">        </span><span class="kd">final</span><span class="w"> </span><span class="n">CompletableFuture</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CompletableFuture</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="n">Cmd</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="na">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">key</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kt">void</span><span class="w"> </span><span class="nf">fail</span><span class="p">(</span><span class="n">Throwable</span><span class="w"> </span><span class="n">reason</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">live</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="k">this</span><span class="p">);</span>
+<span class="w">            </span><span class="n">result</span><span class="p">.</span><span class="na">completeExceptionally</span><span class="p">(</span><span class="n">reason</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">run</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">key</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="s">&quot;A&quot;</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">started</span><span class="p">.</span><span class="na">countDown</span><span class="p">();</span>
+<span class="w">                    </span><span class="n">hold</span><span class="p">.</span><span class="na">await</span><span class="p">();</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">result</span><span class="p">.</span><span class="na">complete</span><span class="p">(</span><span class="s">&quot;ok&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">InterruptedException</span><span class="w"> </span><span class="n">ex</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">().</span><span class="na">interrupt</span><span class="p">();</span>
+<span class="w">                </span><span class="n">fail</span><span class="p">(</span><span class="n">ex</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">RuntimeException</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Error</span><span class="w"> </span><span class="n">ex</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">fail</span><span class="p">(</span><span class="n">ex</span><span class="p">);</span>
+<span class="w">                </span><span class="k">throw</span><span class="w"> </span><span class="n">ex</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">live</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="k">this</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">CompletableFuture</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">send</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">cmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Cmd</span><span class="p">(</span><span class="n">key</span><span class="p">);</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">prior</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">live</span><span class="p">.</span><span class="na">putIfAbsent</span><span class="p">(</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">cmd</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">prior</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">prior</span><span class="p">.</span><span class="na">result</span><span class="p">.</span><span class="na">copy</span><span class="p">();</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">pool</span><span class="p">.</span><span class="na">execute</span><span class="p">(</span><span class="n">cmd</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">RejectedExecutionException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">cmd</span><span class="p">.</span><span class="na">fail</span><span class="p">(</span><span class="n">e</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">cmd</span><span class="p">.</span><span class="na">result</span><span class="p">.</span><span class="na">copy</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">stop</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">Runnable</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">pool</span><span class="p">.</span><span class="na">shutdownNow</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">Cmd</span><span class="w"> </span><span class="n">cmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">Cmd</span><span class="p">)</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+<span class="w">            </span><span class="n">cmd</span><span class="p">.</span><span class="na">fail</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">&quot;drained&quot;</span><span class="p">));</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">state</span><span class="p">(</span><span class="n">CompletableFuture</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">f</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">f</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">SECONDS</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">ExecutionException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">getCause</span><span class="p">().</span><span class="na">getClass</span><span class="p">().</span><span class="na">getSimpleName</span><span class="p">();</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Drain</span><span class="p">();</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">send</span><span class="p">(</span><span class="s">&quot;A&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">s</span><span class="p">.</span><span class="na">started</span><span class="p">.</span><span class="na">await</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">SECONDS</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AssertionError</span><span class="p">();</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">send</span><span class="p">(</span><span class="s">&quot;B&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="n">b2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">send</span><span class="p">(</span><span class="s">&quot;B&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">send</span><span class="p">(</span><span class="s">&quot;C&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">s</span><span class="p">.</span><span class="na">live</span><span class="p">.</span><span class="na">size</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;/&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">pool</span><span class="p">.</span><span class="na">getQueue</span><span class="p">().</span><span class="na">size</span><span class="p">());</span>
+<span class="w">            </span><span class="n">s</span><span class="p">.</span><span class="na">stop</span><span class="p">();</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">state</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;/&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">state</span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;/&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">state</span><span class="p">(</span><span class="n">b2</span><span class="p">)</span>
+<span class="w">                </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;/&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">state</span><span class="p">(</span><span class="n">c</span><span class="p">));</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">s</span><span class="p">.</span><span class="na">pool</span><span class="p">.</span><span class="na">awaitTermination</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">SECONDS</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AssertionError</span><span class="p">();</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">s</span><span class="p">.</span><span class="na">live</span><span class="p">.</span><span class="na">size</span><span class="p">());</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">s</span><span class="p">.</span><span class="na">stop</span><span class="p">();</span>
+<span class="w">            </span><span class="n">s</span><span class="p">.</span><span class="na">hold</span><span class="p">.</span><span class="na">countDown</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>预期第一行 2/1。四次调用，A、B、C 三个键，B 的两位订阅者只用一个排队位置，C 已显式被拒并清理。第二行顺次为 InterruptedException、IllegalStateException、IllegalStateException、RejectedExecutionException。前者来自工作栈，中间两项来自同一条被取回的命令，最后一项来自提交栈。最后一行 0。真实故障注入也要区分哪条栈负责结束哪一笔登记。</p>
+<p>现在只改 <code>pool.execute(cmd)</code> 为 <code>pool.submit(cmd)</code>，先不要运行，画出队列项的类。标准 <a href="https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/AbstractExecutorService.java" target="_blank" rel="noopener noreferrer">AbstractExecutorService.submit</a> 会先经 newTaskFor 包成 RunnableFuture，再 execute 包装物。stop 的强转将失效，队列里再也找不到直接可调用的 Cmd。设计上可让投递适配器保存包装物到命令的关系，或者继续用不改变对象的直接投递并在类型边界限制调用者。这也解释了为什么不能把上面几行强转代码复制进接收任意任务的公共池。</p>
+<p>读者还可以试着让管理者在 execute 复查前把任务取走。对照第 11 章的 Recheck，若复查发现队列已空，提交栈可能正常返回，管理者却已经把结果置为失败。这两条日志相容。此时若统计系统规定凡是 execute 返回都算业务成功，就会多报一件。最终统计应以结果阶段为准，并另记交接途径。</p>
+<p>这个最小程序没有并发关闭入口的屏障，调用 send 的线程也可能还在登记途中，故只在单一生产者停止后验表。另一个限制是 complete 会运行同步依赖。若 B 的订阅者在回调里等待另一个尚未回收的队列项，管理者可能卡在第一条 fail。工程中限制同步回调的工作量，把需要等其他结果的计算改成依赖组合，单独验证关闭期间后续执行器仍能接纳。关闭协议必须覆盖回调层。具体的返回列表语义见 <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html#shutdownNow()" target="_blank" rel="noopener noreferrer">ThreadPoolExecutor.shutdownNow</a>。</p>
+<h3 id="case-417">工单 417 · 调用方超时以后，谁还在执行扣库存</h3>
+<p>工单 417 中，顾客提交了请求 <code>R417</code>，网关只愿意等 100 ms。第 104 ms，工作线程才向数据库发送扣库存语句。这两个时间戳来自一次教学演练。现在你需要审查一个改动，开发者在捕获超时后加了 <code>future.cancel(true)</code>，并准备给顾客显示“下单失败，请重新下单”。</p>
+<h4 id="_4">在图上标出能撤销的边界</h4>
+<p>假定调用方通过线程池提交任务，工作线程使用独立的数据库连接。先把“谁在等谁”和“谁能改变什么”写清楚。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant C as 等待线程
+    participant F as Future
+    participant W as 工作线程
+    participant D as 订单库
+    C-&gt;&gt;F: 限时等待
+    W-&gt;&gt;D: 发出更新
+    F--&gt;&gt;C: 等待超时
+    C-&gt;&gt;F: 请求取消
+    F--&gt;&gt;W: 尝试中断
+    D--&gt;&gt;W: 更新已执行
+    W-&gt;&gt;D: 提交或回滚
+    Note over C,D: 调用方必须再查业务结果</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这里特意把发出更新移到超时之前，构造比原始时间线更不利的交错。超时前请求还在队列、刚取得连接、已发出更新、已提交却未返回，调用方都可能收到一样的 <code>TimeoutException</code>。异常只能证明限时等待没有拿到结果。取消会尝试改变计算的状态，能否及时中断已运行的任务还取决于执行环境和任务本身。数据库也不会因为一个 JVM 中的 Future 状态改变而自动回滚。</p>
+<h4 id="sleep">不靠 sleep，稳定复现“已取消，业务仍完成”</h4>
+<p>把下面保存为 <code>LateCommit.java</code>，用 JDK 17 或更高版本执行 <code>java LateCommit.java</code>。两个闩锁把可能只持续几微秒的窗口撑开，便于逐行检查。<code>ledger</code> 模拟由外部系统决定的业务结果，程序没有连接真实数据库。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicInteger</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">LateCommit</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">ExecutorService</span><span class="w"> </span><span class="n">pool</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Executors</span><span class="p">.</span><span class="na">newSingleThreadExecutor</span><span class="p">();</span>
+<span class="w">        </span><span class="n">CountDownLatch</span><span class="w"> </span><span class="n">sent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="n">CountDownLatch</span><span class="w"> </span><span class="n">decide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="n">CountDownLatch</span><span class="w"> </span><span class="n">finished</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="n">AtomicInteger</span><span class="w"> </span><span class="n">ledger</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">();</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">Future</span><span class="o">&lt;</span><span class="n">Integer</span><span class="o">&gt;</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pool</span><span class="p">.</span><span class="na">submit</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">sent</span><span class="p">.</span><span class="na">countDown</span><span class="p">();</span>
+<span class="w">                </span><span class="kt">boolean</span><span class="w"> </span><span class="n">interrupted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">                </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="k">for</span><span class="w"> </span><span class="p">(;;)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                            </span><span class="n">decide</span><span class="p">.</span><span class="na">await</span><span class="p">();</span>
+<span class="w">                            </span><span class="k">break</span><span class="p">;</span>
+<span class="w">                        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">InterruptedException</span><span class="w"> </span><span class="n">ex</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                            </span><span class="c1">// 故意模拟已受理、无法靠本地中断撤销的操作</span>
+<span class="w">                            </span><span class="n">interrupted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">                        </span><span class="p">}</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                    </span><span class="k">return</span><span class="w"> </span><span class="n">ledger</span><span class="p">.</span><span class="na">incrementAndGet</span><span class="p">();</span>
+<span class="w">                </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">interrupted</span><span class="p">)</span><span class="w"> </span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">().</span><span class="na">interrupt</span><span class="p">();</span>
+<span class="w">                    </span><span class="n">finished</span><span class="p">.</span><span class="na">countDown</span><span class="p">();</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">});</span>
+<span class="w">            </span><span class="n">sent</span><span class="p">.</span><span class="na">await</span><span class="p">();</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">result</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">MILLISECONDS</span><span class="p">);</span>
+<span class="w">                </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AssertionError</span><span class="p">(</span><span class="s">&quot;尚未允许完成&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">TimeoutException</span><span class="w"> </span><span class="n">expected</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;超时后 isDone=&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="na">isDone</span><span class="p">());</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;cancel=&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="na">cancel</span><span class="p">(</span><span class="kc">true</span><span class="p">));</span>
+<span class="w">            </span><span class="n">decide</span><span class="p">.</span><span class="na">countDown</span><span class="p">();</span>
+<span class="w">            </span><span class="n">finished</span><span class="p">.</span><span class="na">await</span><span class="p">();</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;已取消=&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="na">isCancelled</span><span class="p">()</span>
+<span class="w">                    </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; 已记账=&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ledger</span><span class="p">.</span><span class="na">get</span><span class="p">());</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">result</span><span class="p">.</span><span class="na">get</span><span class="p">();</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">CancellationException</span><span class="w"> </span><span class="n">expected</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;无法再从 Future 取回结果&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">decide</span><span class="p">.</span><span class="na">countDown</span><span class="p">();</span>
+<span class="w">            </span><span class="n">pool</span><span class="p">.</span><span class="na">shutdownNow</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>为什么能预测第一行一定是 <code>false</code>？主线程要等 <code>get</code> 返回或者抛异常才会打开 <code>decide</code>。任务在此之前不能完成。即使把等待时间从 1 ms 改到 1 秒，仍然超时。这个实验把操作顺序从机器性能里分离出来了。</p>
+<p>标准线程池采用的 Future 在这个交错下接受取消请求。最后能同时观察到 <code>已取消=true</code> 和 <code>已记账=1</code>。主线程等的是 <code>finished</code>，它由任务在业务动作结束后的 <code>finally</code> 中释放。若把这一行替换成轮询 <code>isDone()</code>，主线程可能先读到 0，误以为没有发生业务效果。更麻烦的是，假如允许任务在开始前被取消，任务体根本不会进入，放在任务内部的 <code>finally</code> 也没有机会释放闩锁。本例用 <code>sent.await()</code> 排除了这种情形。</p>
+<p>这个故意忽略取消直到外部操作结束的循环只用于反例。普通可取消的本地计算应在安全边界响应中断，退出并释放占用的资源。遇到已发往远端的写操作，要另行确认其结果。还要注意 <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Future.html" target="_blank" rel="noopener noreferrer">Future 的接口约定</a> 与具体实现之间的差别，不能把这里对标准线程池的观察直接套给任意异步框架。</p>
+<section class="tl-lab" data-lab="jc-case" id="lab-jc-case" aria-labelledby="lab-jc-case-title"><div class="tl-header"><strong id="lab-jc-case-title">取消赶在写入之前了吗</strong><button class="tl-reset" type="button" hidden aria-label="重置取消赶在写入之前了吗">重置</button></div><div class="tl-hint">在同一条时间线上移动取消通知，比较 Future 状态与实际记账。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_5">给队列里的任务也算一份截止时间</h4>
+<p>线上超时常常发生在没人执行任务的时候。把线程池缩成 2 个工作线程，队列里已有 4 个任务，刚开始运行的两个任务也都需要 35 ms。新任务与它们同价，队列先进先出，不扩容，忽略调度开销。</p>
+<table>
+<thead>
+<tr>
+<th>时段</th>
+<th>工作线程 1</th>
+<th>工作线程 2</th>
+<th>R417 的位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0–35 ms</td>
+<td>A</td>
+<td>B</td>
+<td>排在 C、D、E、F 之后</td>
+</tr>
+<tr>
+<td>35–70 ms</td>
+<td>C</td>
+<td>D</td>
+<td>排在 E、F 之后</td>
+</tr>
+<tr>
+<td>70–105 ms</td>
+<td>E</td>
+<td>F</td>
+<td>队首</td>
+</tr>
+<tr>
+<td>105–140 ms</td>
+<td>R417</td>
+<td>空闲</td>
+<td>已开始，调用方已超时</td>
+</tr>
+</tbody>
+</table>
+<p>即使审核耗时严格等于 35 ms，百分之百符合单次调用预算，排队后的总时延仍达 140 ms。把队列长度从 4 改成 40 可以让这次提交更容易被接纳，也可以让更多请求在失效后才开始。要同时记录提交时刻、开始时刻、写入前的剩余预算和最终影响的行数，单看线程池拒绝计数推不出这张表。</p>
+<p>在同一个 JVM 中可把入口的 <code>System.nanoTime()</code> 和允许的总时长传到工作线程，按 <code>budgetNanos - (System.nanoTime() - started)</code> 算剩余时间。第一次取连接前检查一次，进入昂贵操作前再检查一次。传到另一台机器要约定剩余预算和传输耗时的处理，不能直接让对方比较这台机器的 <code>nanoTime</code> 数值。即使最后一次检查通过，线程仍可能在检查后暂停，所以这也无法替代数据库幂等约束。</p>
+<h4 id="_6">交付给下一班的处理表</h4>
+<table>
+<thead>
+<tr>
+<th>可以证明的状态</th>
+<th>对顾客说什么</th>
+<th>服务端要做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>任务在受理前就被拒绝，且没有其他同号请求</td>
+<td>这次提交未受理</td>
+<td>限流，保留原有请求号供重试</td>
+</tr>
+<tr>
+<td>已受理，业务结果未知</td>
+<td>正在确认订单</td>
+<td>用原请求号查权威记录，避免自动换号</td>
+</tr>
+<tr>
+<td>查到同号同参数的已提交订单</td>
+<td>展示原订单</td>
+<td>返回原订单号，禁止重复扣减</td>
+</tr>
+<tr>
+<td>已确认没有业务效果，过期任务也不能再提交</td>
+<td>本次未成功</td>
+<td>按产品约定允许重试或重新报价</td>
+</tr>
+</tbody>
+</table>
+<p>如果使用 <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html" target="_blank" rel="noopener noreferrer">ThreadPoolExecutor</a> 的静默丢弃策略，提交者可能拿到一个永远不会完成的 Future。若改成让提交线程执行，网关事件循环又可能被慢任务占住。请在纸上把这两种策略分别代入表格。前一种缺少可靠的拒绝信号，后一种改变了执行线程和隔离边界。对于需要明确反馈的订单入口，显式拒绝并记录请求号通常更容易核实。</p>
+<p>复盘还差最后一块时间证据。工作线程没有运行的那 60 ms，会不会是 JVM 把所有线程都停下来了？</p>
+<blockquote>
+<p><strong>跨书实训 2 / 8</strong>　<a href="../operating-system/chapter-09.html#case-417" target="_blank" rel="noopener noreferrer">上一篇 · 机器很闲，订单线程为什么等了 60 毫秒</a>　·　<a href="../jvm/chapter-12.html#case-417" target="_blank" rel="noopener noreferrer">下一篇 · 一张延迟曲线能给垃圾回收定责吗</a></p>
+</blockquote></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-16.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-18.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#171">17.1 从请求的出生到资源的归还</a></li><li class="lv3"><a href="#172">17.2 从两种守恒关系估容量</a></li><li class="lv3"><a href="#173">17.3 一个本机可复核的负载发生器</a></li><li class="lv3"><a href="#174">17.4 用一次反事实实验定位瓶颈</a></li><li class="lv3"><a href="#175">17.5 上线前最后一次故障注入</a></li><li class="lv3"><a href="#case-417">工单 417 · 调用方超时以后，谁还在执行扣库存</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="java-concurrency:17",moduleId="java-concurrency";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -275,7 +811,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -444,7 +980,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -469,4 +1005,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

@@ -1,89 +1,433 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>并发三要素与 Java 内存模型 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>并发三要素与 Java 内存模型 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/jc-memory.css?v=1a6315bd76"><script defer src="../../assets/transformer-labs/jc-memory.js?v=673682f03c"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">18 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：并发必考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">线程基础：创建、状态与中断</span></a><a class="shelf-topic-link current" href="chapter-04.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">并发三要素与 Java 内存模型</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">volatile 深入</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">synchronized 原理与锁升级</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">CAS 与原子类</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">AQS 源码精读</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">ReentrantLock 与锁家族</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">并发集合</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">线程池 ThreadPoolExecutor 精读</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">ThreadLocal 与内存泄漏</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">并发工具类</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">CompletableFuture 与异步编程</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">死锁、活锁与饥饿</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">虚拟线程与结构化并发</span></a><a class="shelf-topic-link" href="chapter-17.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">17</span><span class="shelf-topic-label">高并发实战与排查</span></a><a class="shelf-topic-link" href="chapter-18.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">18</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="java-concurrency:04"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Java 并发编程：线程、锁与高并发</a><span aria-hidden="true">›</span><span aria-current="page">并发三要素与 Java 内存模型</span></nav><div class="module-meta">Java 语言 · 第 4 / 18 章 · <span class="muted">更新于 2026-10-20</span></div><h1>并发三要素与 Java 内存模型</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>并发 bug 的根源只有三个：原子性、可见性、有序性。理解 JMM（Java Memory Model）就是理解 Java 如何约束这三者。</p>
-<h3 id="21">2.1 并发问题的三大根源</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="java-concurrency:04"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Java 并发编程：线程、锁与高并发</a><span aria-hidden="true">›</span><span aria-current="page">并发三要素与 Java 内存模型</span></nav><div class="module-meta">Java 语言 · 第 4 / 18 章 · <span class="muted">更新于 2026-12-22</span></div><h1>并发三要素与 Java 内存模型</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-jc-publish">拼接跨线程可见性链</a><a href="#lab-jc-orders">双线程能否同时读零</a></nav><h3 id="41">4.1 先让两个诚实的线程算错账</h3>
+<p>后台每完成一题就给 finished 加一。两名评测员都只做一次，主线程等两人下班再看总数。即便 finished 用 volatile 修饰，也能让结果稳定等于一。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.*</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">Lost</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">volatile</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">finished</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">read</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Runnable</span><span class="w"> </span><span class="n">add</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">mine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">finished</span><span class="p">;</span>
+<span class="w">            </span><span class="n">read</span><span class="p">.</span><span class="na">countDown</span><span class="p">();</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">read</span><span class="p">.</span><span class="na">await</span><span class="p">();</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">InterruptedException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AssertionError</span><span class="p">(</span><span class="n">e</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">finished</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mine</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="p">};</span>
+<span class="w">        </span><span class="n">Thread</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Thread</span><span class="p">(</span><span class="n">add</span><span class="p">),</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Thread</span><span class="p">(</span><span class="n">add</span><span class="p">);</span>
+<span class="w">        </span><span class="n">a</span><span class="p">.</span><span class="na">start</span><span class="p">();</span>
+<span class="w">        </span><span class="n">b</span><span class="p">.</span><span class="na">start</span><span class="p">();</span>
+<span class="w">        </span><span class="n">a</span><span class="p">.</span><span class="na">join</span><span class="p">();</span>
+<span class="w">        </span><span class="n">b</span><span class="p">.</span><span class="na">join</span><span class="p">();</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">finished</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>把 <code>finished++</code> 拆开，让两个线程读完才许写。这多了一道同步，但未改变“旧值加一再写回”的计算方式。没有门闩时同样的交错也可能发生。</p>
 <table>
 <thead>
 <tr>
-<th>问题</th>
-<th>根源</th>
-<th>典型表现</th>
+<th>步骤</th>
+<th>A 的私有 mine</th>
+<th>B 的私有 mine</th>
+<th>共享 finished</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>原子性</td>
-<td>线程切换（时间片）</td>
-<td><code>i++</code> 三步操作被打断，计数丢失</td>
+<td>初始</td>
+<td>未赋值</td>
+<td>未赋值</td>
+<td>0</td>
 </tr>
 <tr>
-<td>可见性</td>
-<td>CPU 缓存</td>
-<td>一个线程改了变量，另一个线程看不到</td>
+<td>A 读完</td>
+<td>0</td>
+<td>未赋值</td>
+<td>0</td>
 </tr>
 <tr>
-<td>有序性</td>
-<td>编译器和 CPU 重排序</td>
-<td>双重检查锁的“半个对象”问题</td>
+<td>B 读完</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>B 写回</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>A 写回</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
 </tr>
 </tbody>
 </table>
-<p>示例：两个线程各执行 10000 次 <code>count++</code>，结果几乎不可能等于 20000，因为 <code>count++</code> 在字节码层面是“读-改-写”三步，不是原子操作。</p>
-<h3 id="22-jmm">2.2 JMM 是什么</h3>
-<p>JMM 是 Java 语言规范里定义的抽象内存模型，用来约束线程与内存的交互，<strong>不绑定具体硬件</strong>：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">线程 A ──工作内存（寄存器/缓存）──┐
-                                 ├── 主内存（共享变量真正所在）
-线程 B ──工作内存（寄存器/缓存）──┘
-</code></pre></div>
-<ul>
-<li>所有共享变量存在<strong>主内存</strong>；</li>
-<li>每个线程有自己的<strong>工作内存</strong>（抽象概念，对应寄存器与 CPU 缓存），读写共享变量前要先在工作内存与主内存之间同步；</li>
-<li>线程不能直接读写其他线程的工作内存，变量传递必须经过主内存。</li>
-</ul>
-<p>JMM 通过三类手段保证并发安全：</p>
-<ol>
-<li><strong>关键字</strong>：<code>volatile</code>、<code>synchronized</code>、<code>final</code>；</li>
-<li><strong>happens-before 规则</strong>：给跨线程的内存操作建立偏序；</li>
-<li><strong>内存屏障</strong>：JVM 在合适位置插入屏障指令，阻止重排序并保证缓存同步。</li>
-</ol>
-<h3 id="23-happens-before">2.3 happens-before 八条规则</h3>
-<p>如果操作 A happens-before 操作 B，那么 A 对内存的写入对 B <strong>可见</strong>，且 A 不会重排到 B 之后。八条规则：</p>
-<ol>
-<li><strong>程序顺序规则</strong>：同一线程内，写在前面的操作 happens-before 后面的操作；</li>
-<li><strong>监视器锁规则</strong>：锁的解锁 happens-before 后续对该锁的加锁（synchronized/Lock）；</li>
-<li><strong>volatile 规则</strong>：volatile 变量的写 happens-before 后续对该变量的读；</li>
-<li><strong>线程启动规则</strong>：<code>Thread.start()</code> 之前的操作 happens-before 新线程中的操作；</li>
-<li><strong>线程终止规则</strong>：线程中的所有操作 happens-before 其他线程从 <code>join()</code> 返回；</li>
-<li><strong>中断规则</strong>：<code>interrupt()</code> 的调用 happens-before 被中断线程检测到中断（抛异常或查到标志）；</li>
-<li><strong>final 规则</strong>：对象构造完成前对 final 字段的写 happens-before 后续通过引用读取该对象；</li>
-<li><strong>传递性</strong>：A happens-before B 且 B happens-before C，则 A happens-before C。</li>
-</ol>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 利用 volatile 规则：写 happens-before 读</span>
-<span class="kd">volatile</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">ready</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
-<span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-
+<p>最后一步 A 没有再读 finished，即使 B 的写立即对全世界可见，A 用的还是 mine。<strong>原子性</strong>要求其他参与者看不到这个更新被插入干扰后的效果。可以给读改写整体上锁，或用 AtomicInteger.incrementAndGet。若门闩留在同一把锁内，第一个拿锁的人会一直等拿不到锁的第二个人。修复算法时也得修复测试装置。</p>
+<p>把问题改成“工作线程已写入 100，入口轮询时能否看见”，这叫<strong>可见性</strong>。再增加一个 ready 字段，问“入口看见 ready 时能否保证分数也写好了”，这又需要<strong>有序性</strong>。三个问题互相关联，不能由“用了线程安全类”一句话一起回答。</p>
+<h3 id="42">4.2 规范为什么要给读操作划边界</h3>
+<p>单线程程序中，编译器可以复用寄存器里的值、消除无效写、调整独立运算顺序，只要当前线程的可观察行为符合单线程语义。这个常说的 as-if-serial 约束，不自动替另一个线程安排观察顺序。处理器也有存储缓冲和不同的内存次序。Java 内存模型 JMM 在这些实现之上定义程序允许出现哪些观察结果。</p>
+<p>把它画成主内存和工作内存可以帮助入门，但不要从图里推导“每次读都必须到内存条”。堆、虚拟机栈、方法区回答运行时数据放在哪里。JMM 回答一条读可以观察哪个写。栈上的局部引用各自独立，它们指向的对象却可以相同。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 两个普通字段，初始为 0 和 false</span>
 <span class="c1">// 线程 A</span>
-<span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">42</span><span class="p">;</span><span class="w">       </span><span class="c1">// 普通写</span>
-<span class="n">ready</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w">     </span><span class="c1">// volatile 写</span>
+<span class="n">score</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span>
+<span class="n">ready</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
 
 <span class="c1">// 线程 B</span>
-<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ready</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">      </span><span class="c1">// volatile 读</span>
-<span class="w">    </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">value</span><span class="p">);</span><span class="w">   </span><span class="c1">// 一定看到 42</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ready</span><span class="p">)</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="n">score</span><span class="p">);</span>
+</code></pre></div>
+<p>沿线程 A 看，两条写有程序顺序；沿 B 看，先判断再读取。跨过两条线的空白，B 读到 true 这件事本身没有为普通字段建立同步。因此不能排除 use(0)。甚至将 if 改成 <code>while (!ready) {}</code> 也没有最终退出保证。加一行 println 会改变调度，还可能通过内部同步改变程序，调试时“恢复正常”并不稀奇。</p>
+<h3 id="43-happens-before">4.3 用 happens-before 连一条可检查的路径</h3>
+<p>记 A → B 表示 A happens-before B。它是偏序，两个动作可能无法比较。若每个冲突访问之间都有恰当顺序，推理会简单得多。冲突指访问同一变量且至少一方写。普通冲突访问缺少 HB 排序是数据竞争的典型情形。即使没有普通数据竞争，检查后再操作仍可能有业务竞态，Lost 就说明了差别。</p>
+<table>
+<thead>
+<tr>
+<th>可以画边的起点</th>
+<th>终点</th>
+<th>容易画错之处</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同一线程中较早动作</td>
+<td>程序序中后续动作</td>
+<td>跨线程不能照抄源码顺序</td>
+</tr>
+<tr>
+<td>释放监视器 m</td>
+<td>随后获得 m</td>
+<td>换成同名的另一个对象无效</td>
+</tr>
+<tr>
+<td>写 volatile v</td>
+<td>同步序中随后读 v</td>
+<td>读另一个标志不自动相连</td>
+</tr>
+<tr>
+<td>调用 start</td>
+<td>被启动线程内的动作</td>
+<td>start 后修改输入不在这条保障内</td>
+</tr>
+<tr>
+<td>线程中的全部动作</td>
+<td>另一线程确认它已终止</td>
+<td>限时 join 期满不充分</td>
+</tr>
+<tr>
+<td>发起中断</td>
+<td>检测到该次中断</td>
+<td>随意一次查询不够</td>
+</tr>
+<tr>
+<td>对象构造器结束</td>
+<td>该对象终结器开始</td>
+<td>历史规则，不用终结器管理资源</td>
+</tr>
+<tr>
+<td>A → B 且 B → C</td>
+<td>A → C</td>
+<td>传递性需要中间边真实存在</td>
+</tr>
+</tbody>
+</table>
+<p>规范还给默认初始化规定了顺序。读到默认零值和读到业务构造完成的值，是两种不同保障。对普通非 volatile 的 long 和 double，规范仍允许把一次访问拆成两半；即使目标机器整字访问，复合更新的问题仍在。详见 <a href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html" target="_blank" rel="noopener noreferrer">JLS 17.4、17.5 和 17.7</a>。</p>
+<p>现在把 ready 单独声明为 volatile，只允许一个发布者从 false 写到 true 一次，发布后不再改分数。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    %% narrow: TD
+ subgraph A[评测线程]
+ W[写分数] --&gt; V[写就绪]
+ end
+ subgraph B[入口线程]
+ R[读到就绪] --&gt; S[读分数]
+ end
+ V --&gt;|同一标志| R</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>由传递性 W → S。为什么不能读到旧零值？默认写先于 W，W 又先于 S，中间已经有一次必须被尊重的覆盖写。若另一个线程又写了 80，必须把它也画进去；一条 HB 路径无法替你裁定所有竞争写。</p>
+<section class="tl-lab" data-lab="jc-publish" id="lab-jc-publish" aria-labelledby="lab-jc-publish-title"><div class="tl-header"><strong id="lab-jc-publish-title">拼接跨线程可见性链</strong><button class="tl-reset" type="button" hidden aria-label="重置拼接跨线程可见性链">重置</button></div><div class="tl-hint">将标志改为易失变量并让乙读到就绪，再交换甲的两次写，检查旧值是否仍可出现。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_1">给一条读列候选写，别急着画执行时间</h4>
+<p>把一个分数改成三次写。初始写 D 为 0，评测员写 W1 为 60，公布及格后又写 W2 为 90。复核员只在公布标志为真时读一次 R。这里 flag 是 volatile，score 是普通 int，只有这一个写者。复核员读到 60 究竟算不算读旧？先把源程序摊开。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">评测员      W1: score=60   →   V: flag=true   →   W2: score=90
+                                   │
+                                   │ 同一 volatile 上的交接
+                                   ↓
+复核员                         F: 读到 true   →   R: 读 score
+</code></pre></div>
+<p>从 V 伸出两条箭头，一条通向 W2，一条经 F 通向 R。两条线有共同起点，并不能让一条线的终点先于另一条线的终点。把每个候选写 w 放到 <a href="https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.4.5" target="_blank" rel="noopener noreferrer">JLS 17.4.5</a> 的两项筛选里。若 R 先行于 w，排除它。若另有写 w′，同时满足 w 先行于 w′ 且 w′ 先行于 R，也排除 w。这里的“先行”全部按 happens-before 判断。</p>
+<table>
+<thead>
+<tr>
+<th>R 想取谁的值</th>
+<th>是否读到了 HB 意义上的未来</th>
+<th>有没有必经的覆盖写</th>
+<th>本例裁决</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D 的 0</td>
+<td>没有</td>
+<td>D → W1 → R</td>
+<td>禁止</td>
+</tr>
+<tr>
+<td>W1 的 60</td>
+<td>没有</td>
+<td>W2 与 R 不可比</td>
+<td>保留</td>
+</tr>
+<tr>
+<td>W2 的 90</td>
+<td>没有</td>
+<td>没有更晚的写</td>
+<td>保留</td>
+</tr>
+</tbody>
+</table>
+<p>对保留下来的值还要给证据。让评测员刚公布就被切走，复核员读完再续写，得到 60。让评测员一口气做完再换人，得到 90。两条普通顺序执行足以证明可能性。只通过头两项筛选，通常还不能宣布任意组合合法。规范还要求同一执行中所有读写彼此相容，满足线程内语义、同步序一致性以及因果性等条件，见 <a href="https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.4.7" target="_blank" rel="noopener noreferrer">17.4.7 至 17.4.8</a>。</p>
+<p>如果负责人坚持公布之后只许看到 60，该把 W2 提前到 V 之前吗？这样反倒只许看到 90。把 W2 移到另一份草稿，交给复核员的是不再改动的 v1，才保得住公布时的值。反过来，若复核员必须等最终分数，给第二次写单独的完成信号或等评测员终止，再读取。两种修改各去掉一个允许结果，方向恰好相反。</p>
+<p>再把 F 的结果改成 false，仍强行读取 score。此时 60 是否违法？评测员写完 60，没来得及公布，复核员就可以先读到 false 再读到 60。把 false 解释成“尚未有人动过这份数据”，会在撤回、重复派发等代码里产生新的错判。条件不成立只够让这个分支停止使用结果。</p>
+<h3 id="44">4.4 不要遗漏库提供的边</h3>
+<p>回看 Ticket。构造 Job 在提交前，执行器保证提交前动作先于任务执行，异步计算的动作又先于对应 Future.get 成功返回之后的动作。主线程可以安全使用结果。若构造参数换成 ArrayList，提交后继续往里塞测试点，后续 add 没搭上这趟车。安全发布解决交接瞬间，后续共享修改仍需协议。</p>
+<p>同理，放入并发队列前的写可经对应元素的取出交接，countDown 之前的动作可经成功 await 交接。注意“对应元素”和“成功”。poll 返回 null 没取到那条消息，超时的 await 返回 false 也没有证明整批已完成。集中查阅 <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/package-summary.html" target="_blank" rel="noopener noreferrer">java.util.concurrent 包的内存一致性说明</a>。</p>
+<p>final 有特别的构造期保证。构造时不让 this 逸出，另一线程即便通过有问题的方式拿到引用，也能享受正确构造的 final 字段初始化语义，包含一定范围的可达初始化状态。它不保证那个引用何时能被读到，也不冻结此后的可变集合。构造器里把 this 注册到已经运行的事件总线，回调可能在字段赋值前执行。用工厂先构造再注册，随后按队列或锁协议交接，证明更短。</p>
+<h4 id="final">final 的保护能沿引用走多远</h4>
+<p>把成绩对象的构造过程缩成两行。<code>final int[] scores</code> 在构造器里接收 <code>new int[]{80}</code>，普通字段 <code>int rank</code> 随后赋 3。构造器不让 this 逸出，结束后写者把对象放在一个普通静态字段中。读者只读一次静态字段到局部变量 r，若非空，再读 r.scores[0] 和 r.rank。先假定此后没有任何人改数组。</p>
+<table>
+<thead>
+<tr>
+<th>观察</th>
+<th>能否排除</th>
+<th>推理起点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>r 为 null</td>
+<td>不能</td>
+<td>普通共享引用没有保证及时可见</td>
+</tr>
+<tr>
+<td>r 非空但 scores 为 null</td>
+<td>能</td>
+<td>正确构造的 final 引用</td>
+</tr>
+<tr>
+<td>r 非空，沿 scores 读到初始 0</td>
+<td>能</td>
+<td>通过 final 字段解引用到构造期已写好的数组元素</td>
+</tr>
+<tr>
+<td>r 非空，rank 为 0</td>
+<td>不能</td>
+<td>它是另一个普通字段，不在这条解引用路径上</td>
+</tr>
+</tbody>
+</table>
+<p>尤其留意最后一行。读取 final 字段不是给整个接收对象做了一次通用 acquire。按 <a href="https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.5.1" target="_blank" rel="noopener noreferrer">JLS 17.5.1</a> 的构造冻结和解引用规则，沿这条路径看见初始化数组，与读同一对象上的其他普通字段是两件事。实际设计仍应用正常同步发布，让读者能可靠获得整份对象。</p>
+<p>把条件改成写者发布后又把 scores[0] 改为 90。读者可能看到 80 或 90，不能说 final 锁住了数组内容。再把数组预先单独放在另一个普通静态字段 raw 中，读者根本不经 r.scores 而用 raw 查分，刚才针对那条解引用链的证明也不能直接搬过去。用笔从取引用的位置一直连到取元素的位置，比只看字段声明更可靠。</p>
+<h3 id="45">4.5 纸上实验，两个零从哪里来</h3>
+<p>普通 int x、y 初值都是 0。甲执行 <code>x=1; a=y;</code>，乙执行 <code>y=1; b=x;</code>，主线程 join 两者后读 a、b。可以同时为零吗？若 x、y 都是 volatile 呢？</p>
+<p>普通版本允许同时为零。若坚持用一条保持各线程程序顺序的串行时间线解释，就得让甲读先于乙写，乙读先于甲写，再连上两条程序序，得到一个环。这正好说明无同步程序不能总按顺序一致性去模拟。join 把两人的结果带回主线程，没有给两人之间补边。</p>
+<p>volatile 版本中，四个相关同步动作要能排成与程序序一致的同步序。两次都读初值要求两次读都在对方写前，刚才的环使它不可能。只把 a、b 改为 volatile 则没有解决 x、y 的竞争。实测看不见双零时，能报告的结论只限于这次环境和样本。</p>
+<section class="tl-lab" data-lab="jc-orders" id="lab-jc-orders" aria-labelledby="lab-jc-orders-title"><div class="tl-header"><strong id="lab-jc-orders-title">双线程能否同时读零</strong><button class="tl-reset" type="button" hidden aria-label="重置双线程能否同时读零">重置</button></div><div class="tl-hint">切换两个变量的修饰方式，枚举先写后读的全部交错。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_2">把四种结果装进同一个计数器</h4>
+<p>手算时最容易偷加的边是“主线程先 start 甲，所以甲先写”。为了反复试验，我们让两个常驻线程每轮各做两步，主线程只在轮次之间清场。用三方屏障的第一次会合宣布本轮变量已清零，第二次会合收齐本轮输出。两次之间不要调用日志、随机数生成器或额外锁。只改变 x、y 的访问模式，输出位置一直用普通字段。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.lang.invoke.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Arrays</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.*</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">CrossRead</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">VarHandle</span><span class="w"> </span><span class="n">X</span><span class="p">,</span><span class="w"> </span><span class="n">Y</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MethodHandles</span><span class="p">.</span><span class="na">lookup</span><span class="p">();</span>
+<span class="w">            </span><span class="n">X</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">l</span><span class="p">.</span><span class="na">findStaticVarHandle</span><span class="p">(</span><span class="n">CrossRead</span><span class="p">.</span><span class="na">class</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;x&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+<span class="w">            </span><span class="n">Y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">l</span><span class="p">.</span><span class="na">findStaticVarHandle</span><span class="p">(</span><span class="n">CrossRead</span><span class="p">.</span><span class="na">class</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;y&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">ReflectiveOperationException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ExceptionInInitializerError</span><span class="p">(</span><span class="n">e</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50000</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">CyclicBarrier</span><span class="w"> </span><span class="n">phase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CyclicBarrier</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{});</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">meet</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">phase</span><span class="p">.</span><span class="na">await</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">SECONDS</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AssertionError</span><span class="p">(</span><span class="n">e</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">act</span><span class="p">(</span><span class="n">VarHandle</span><span class="w"> </span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="n">VarHandle</span><span class="w"> </span><span class="n">in</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">mode</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">mode</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">out</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">get</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">mode</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">out</span><span class="p">.</span><span class="na">setRelease</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">getAcquire</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">out</span><span class="p">.</span><span class="na">setVolatile</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">getVolatile</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">runSide</span><span class="p">(</span><span class="kt">boolean</span><span class="w"> </span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">mode</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">meet</span><span class="p">();</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">left</span><span class="p">)</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">act</span><span class="p">(</span><span class="n">X</span><span class="p">,</span><span class="w"> </span><span class="n">Y</span><span class="p">,</span><span class="w"> </span><span class="n">mode</span><span class="p">);</span>
+<span class="w">            </span><span class="k">else</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">act</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span><span class="w"> </span><span class="n">X</span><span class="p">,</span><span class="w"> </span><span class="n">mode</span><span class="p">);</span>
+<span class="w">            </span><span class="n">meet</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">m</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+<span class="w">            </span><span class="kt">int</span><span class="o">[]</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">int</span><span class="o">[</span><span class="mi">4</span><span class="o">]</span><span class="p">;</span>
+<span class="w">            </span><span class="n">Thread</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Thread</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">runSide</span><span class="p">(</span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="n">mode</span><span class="p">));</span>
+<span class="w">            </span><span class="n">Thread</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Thread</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">runSide</span><span class="p">(</span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="n">mode</span><span class="p">));</span>
+<span class="w">            </span><span class="n">l</span><span class="p">.</span><span class="na">start</span><span class="p">();</span>
+<span class="w">            </span><span class="n">r</span><span class="p">.</span><span class="na">start</span><span class="p">();</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">                </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+<span class="w">                </span><span class="n">meet</span><span class="p">();</span>
+<span class="w">                </span><span class="n">meet</span><span class="p">();</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">a</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="o">~</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="o">~</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AssertionError</span><span class="p">();</span>
+<span class="w">                </span><span class="n">count</span><span class="o">[</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="o">]++</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">l</span><span class="p">.</span><span class="na">join</span><span class="p">();</span>
+<span class="w">            </span><span class="n">r</span><span class="p">.</span><span class="na">join</span><span class="p">();</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">mode</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Arrays</span><span class="p">.</span><span class="na">toString</span><span class="p">(</span><span class="n">count</span><span class="p">));</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">mode</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">count</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AssertionError</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="24-as-if-serial">2.4 as-if-serial 与重排序</h3>
-<p>编译器和 CPU 会做指令重排序，但必须遵守 <strong>as-if-serial</strong>：单线程语义下，重排序不能改变程序结果。重排序对多线程可见，所以需要 volatile/synchronized 来约束。</p>
-<h3 id="25">2.5 面试追问</h3>
-<ul>
-<li>问：并发编程的三要素？</li>
-<li>答：① 原子性——一个操作不可被分割，典型反例是 <code>i++</code>：它实际是“读-加-写”三步，两个线程交错执行会丢更新（根源是线程切换调度）；② 可见性——一个线程改了共享变量，另一个线程可能读到旧值（根源是每个 CPU 核有自己的高速缓存，写先落缓存未必立刻刷回主存）；③ 有序性——代码的实际执行顺序可能与书写顺序不同（根源是编译器和 CPU 为了优化做指令重排序，单线程内结果不变，多线程下会出问题）。三类问题各有对应的解决工具，这是并发知识体系的总纲。</li>
-<li>问：JMM 是什么？</li>
-<li>答：Java Memory Model，Java 语言规范定义的一套抽象规则，用来回答“一个线程的写操作，什么条件下对另一个线程可见”。它屏蔽了不同 CPU 架构（x86 强有序、ARM 弱有序）的差异，给 Java 程序员一个统一的承诺。核心内容三块：主内存与工作内存的抽象（所有共享变量存在主内存，线程操作的是自己的工作内存副本，用完再同步回去）；happens-before 规则（判定“一个写是否对后续读可见”的判据）；内存屏障（JVM 实现 JMM 的底层手段）。注意 JMM 是“规范”不是“内存结构”——不要把它和 JVM 运行时数据区（堆、栈）混为一谈，后者是 HotSpot 的实现细节。</li>
-<li>问：happens-before 有什么用？</li>
-<li>答：没有它，判断“多线程下能不能看到某个写入”只能靠猜硬件行为；有了它，就有了一套可推导的规则。常用规则举例：程序顺序规则（单线程内前面的操作先于后面）、监视器锁规则（解锁先于后续加锁）、volatile 规则（写先于后续读）、线程启动规则（start 前的写对 run 内可见）、传递性（A 先于 B、B 先于 C，则 A 先于 C）。实际使用：比如线程 A 创建 HashMap 并填好数据后调 <code>threadB.start()</code>，线程 B 在 run 里读这个 map——满足线程启动规则，B 能看到全部数据，不需要额外同步。反过来，两个线程只靠共享普通变量“打旗语”，就不满足任何规则，读到的值不可靠。</li>
-<li>问：volatile 变量的写读之间能保证什么？</li>
-<li>答：保证两件事：① 可见性——volatile 写 happens-before 后续对同一变量的读，读线程一定能看到这次写；② 有序性——禁止指令重排序跨过 volatile 读写。一个容易被忽略的加强点：借助 happens-before 的传递性，volatile 写之前的<strong>所有</strong>普通写操作，对 volatile 读之后的代码也可见。经典用法：“非 volatile 的配置对象 + volatile 的 ready 标记”——写线程先填好配置再置 ready=true，读线程看到 ready==true 后读配置，一定能拿到完整数据。但要牢记 volatile 不保证原子性（见下一问），这是它和锁最本质的差距。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#21">2.1 并发问题的三大根源</a></li><li class="lv3"><a href="#22-jmm">2.2 JMM 是什么</a></li><li class="lv3"><a href="#23-happens-before">2.3 happens-before 八条规则</a></li><li class="lv3"><a href="#24-as-if-serial">2.4 as-if-serial 与重排序</a></li><li class="lv3"><a href="#25">2.5 面试追问</a></li></ul></div></aside></div>'
+<p>按二进制读下标。<code>2*a+b</code> 把甲放在高位，所以第 1 号格表示甲没看到乙、乙看到了甲。最右一格只要求两人都先写再让对方读到，无须分辨哪次写先执行。每行总和应为 50000，若不是，先查计数和异常退出。-1 是输出哨兵，能帮你发现有一侧忘写。输入和输出故意分开放，不能先把 a 当临时变量再让乙通过它找本轮编号。</p>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>00</th>
+<th>01 的一条证据</th>
+<th>10 的一条证据</th>
+<th>11 的一条证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 普通访问</td>
+<td>允许</td>
+<td>甲跑完再跑乙</td>
+<td>乙跑完再跑甲</td>
+<td>两写后两读</td>
+</tr>
+<tr>
+<td>1 release 与 acquire</td>
+<td>不应排除</td>
+<td>同左侧顺序执行</td>
+<td>乙先做完</td>
+<td>两写后两读</td>
+</tr>
+<tr>
+<td>2 volatile</td>
+<td>禁止</td>
+<td>甲先做完</td>
+<td>乙先做完</td>
+<td>两写后两读</td>
+</tr>
+</tbody>
+</table>
+<p>为什么模式 1 不能照抄模式 2 的反证？若读都取自清零，两个 acquire 都没接到对方这轮的 release。各自变量上的观察顺序可以画成两行。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">x 线    清零 → 乙读到 0 → 甲写 1
+y 线    清零 → 甲读到 0 → 乙写 1
+</code></pre></div>
+<p>图上箭头表示各位置为解释这组观察所需的先后，别把读初值到对方写的箭头画成 HB。模式 2 要把两行塞入同一同步序，同时保留甲写 x 在读 y 之前、乙写 y 在读 x 之前，沿任意一点走都会回到自己。模式 1 缺的正是这个跨位置的全序要求。普通版本中还可以从因果性想一遍，两次写都是常数 1，无须靠对方读出 1 才能产生，读零也都有独立的初始化来源。对照 <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/invoke/VarHandle.html" target="_blank" rel="noopener noreferrer">VarHandle 类说明中的访问顺序</a> 和 <a href="https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.4.4" target="_blank" rel="noopener noreferrer">JLS 同步序</a>。</p>
+<p><strong>检验夹具本身。</strong> 把一次 meet 记成一条竖线。左边三个人各自做什么都要等右边的人齐了才能开始下一段。这里采用标准 <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CyclicBarrier.html" target="_blank" rel="noopener noreferrer">CyclicBarrier</a>，构造时写成 <code>new CyclicBarrier(3, () -&gt; {})</code>，显式画出每次抵达前的动作到屏障动作、再到成功返回后动作的文档路径。若把一次会合插在 out 写和 in 读之间，并让主线程也增加一次会合，两个写都将先行于两个读，三行应全落到 11。若只让工人多等一次，三个参与者对轮号的理解就分裂了。最后会超时，前面还可能先读到哨兵。</p>
+<p>再试一种貌似无害的修改。把主线程清零移到第二次 meet 之前。现在清零与本轮访问竞争，即使两个工人全用 volatile 访问，夹具还在普通写同一位置。原来的“两次读初值”可能其实是“读到下一次重置”。凡是测试声称观测到规范禁止的结果，先逐条列出所有写者，连回收、初始化和测试驱动本身也算上。</p>
+<p>这个程序擅长审计边界，未必擅长撞见稀有结果。屏障放行后两条线程可能相隔很久才拿到处理器。相邻静态字段的位置、解释执行与编译后执行的比例也会变化。报告时记下 JDK 构建号、体系结构、模式和四格原数，不用零次命中推算不可能性。若要扩大硬件与编译配置覆盖面，可对照 <a href="https://github.com/openjdk/jcstress/tree/master/jcstress-samples" target="_blank" rel="noopener noreferrer">OpenJDK jcstress 样例</a>，把 act 的两侧分别写成 actor，每份状态只做一次实验，结果分类沿用本表。</p>
+<p>Windows x64、HotSpot 25+37 的一次记录如下。第二列与第三列相差一千多次也不违反任一约束。对照组在三处 return 之前各插入一次 meet，主线程计数前增加一次 meet。读者可以用最后一行验收改动。</p>
+<table>
+<thead>
+<tr>
+<th>运行</th>
+<th style="text-align: right;">00</th>
+<th style="text-align: right;">01</th>
+<th style="text-align: right;">10</th>
+<th style="text-align: right;">11</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">25276</td>
+<td style="text-align: right;">24715</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr>
+<td>单向交接</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">25148</td>
+<td style="text-align: right;">24843</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr>
+<td>volatile</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">26315</td>
+<td style="text-align: right;">23679</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td>加屏障后三种模式各自的读数</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">50000</td>
+</tr>
+</tbody>
+</table>
+<p>对照组做了十几万次额外会合，运行慢一些很正常。真正值得看的是原来占绝大多数的两格都消失了。这比两组都从未出现过的 00 更能检验这次改动有没有摆对位置。</p>
+<p>同一台机器再次启动进程，未改程序，得到以下记录。第 1 模式里的 1 正是一次双零。若把首轮“零次命中”当成该模式的保证，第二次运行就能推翻它。</p>
+<table>
+<thead>
+<tr>
+<th>复跑</th>
+<th style="text-align: right;">00</th>
+<th style="text-align: right;">01</th>
+<th style="text-align: right;">10</th>
+<th style="text-align: right;">11</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">25357</td>
+<td style="text-align: right;">24632</td>
+<td style="text-align: right;">11</td>
+</tr>
+<tr>
+<td>单向交接</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">25427</td>
+<td style="text-align: right;">24565</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr>
+<td>volatile</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">24468</td>
+<td style="text-align: right;">25529</td>
+<td style="text-align: right;">3</td>
+</tr>
+</tbody>
+</table>
+<p>再算中间一行，1+25427+24565+7=50000。这份汇总只能证明该轮观察到一次，没记录当时的编译层次，也没有硬件事件轨迹，不能用它决定究竟是哪条机器指令造成了这次观察。若要在不增加工人之间同步的条件下留下轮次，可让主线程在第二次会合之后将下标记到它自己的数组，全部结束再输出。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#41">4.1 先让两个诚实的线程算错账</a></li><li class="lv3"><a href="#42">4.2 规范为什么要给读操作划边界</a></li><li class="lv3"><a href="#43-happens-before">4.3 用 happens-before 连一条可检查的路径</a></li><li class="lv3"><a href="#44">4.4 不要遗漏库提供的边</a></li><li class="lv3"><a href="#45">4.5 纸上实验，两个零从哪里来</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="java-concurrency:04",moduleId="java-concurrency";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -214,7 +558,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -383,7 +727,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -408,4 +752,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

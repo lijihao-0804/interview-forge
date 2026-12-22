@@ -1,0 +1,730 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>日志体系：binlog、redo log、undo log · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/my-journal.css?v=4b9b92250f"><script defer src="../../assets/transformer-labs/my-journal.js?v=dd3265ff63"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：MySQL 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">架构与存储引擎</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">索引与 B+ 树</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">事务与 ACID</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">并发问题与隔离级别</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">MVCC 原理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">锁机制</span></a><a class="shelf-topic-link current" href="chapter-09.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">日志体系：binlog、redo log、undo log</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">SQL 优化</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">分库分表</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="mysql:09"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">MySQL：从一条 SQL 到 InnoDB 事务与故障恢复</a><span aria-hidden="true">›</span><span aria-current="page">日志体系：binlog、redo log、undo log</span></nav><div class="module-meta">数据存储 · 第 9 / 12 章 · <span class="muted">更新于 2026-12-22</span></div><h1>日志体系：binlog、redo log、undo log</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-my-wal">脏页能否先于日志落盘</a><a href="#lab-my-xid">两阶段提交的断电判决</a><a href="#lab-my-replay">崩溃后先重做再撤销</a><a href="#lab-my-lag">异步复制积压在哪一段</a></nav><h3 id="91">9.1 一笔订单留下三种不同证据</h3>
+<p>回到那张 106。把键盘从 2 改到 0，写入一张数量 2 的订单。库存聚簇页变了，订单聚簇页变了，请求唯一索引、SKU 索引和用户时间索引也要增加条目。磁盘上这些页可能离得很远。如果每次提交都要把受影响的所有页同步写完，两笔紧挨着修改同一页的订单就会反复写整页。更棘手的是写完一半断电该怎么办。</p>
+<p>先把故障拆成三个问题。订单主动放弃如何撤回？机器突然断电如何补回已经确认的事实？另一台机器如何获得这次业务变更？引擎和 Server 分别保留不同证据。</p>
+<table>
+<thead>
+<tr>
+<th>证据</th>
+<th>记录的对象</th>
+<th>谁会消费</th>
+<th>何时不再需要</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>undo log</td>
+<td>撤销插入或重建先前值所需信息</td>
+<td>回滚、历史版本读取</td>
+<td>事务和相关历史视图不再依赖</td>
+</tr>
+<tr>
+<td>redo log</td>
+<td>InnoDB 页等内部结构的可重做变更</td>
+<td>引擎崩溃恢复</td>
+<td>检查点推进后相应空间可复用</td>
+</tr>
+<tr>
+<td>binlog</td>
+<td>Server 组织的变更事件及事务边界</td>
+<td>复制、增量恢复、变更订阅</td>
+<td>按保留策略，并兼顾恢复和下游消费</td>
+</tr>
+</tbody>
+</table>
+<p>把库存从 2 扣成 0，概念上 undo 能帮我们找回原值，redo 能把落后的页推进到相应修改位置，ROW 格式 binlog 能让另一张同结构表应用行变化。这里的描述是用途示意，不能把 redo 想成一份可直接运行的 SQL 脚本。undo 所在页本身也会受 redo 保护，否则断电后可能连撤销未提交事务需要的信息都丢失。</p>
+<h3 id="92-wal">9.2 WAL 的“先”到底相对于谁</h3>
+<p>WAL 是 Write-Ahead Logging。一个脏页写回稳定存储前，必须先让恢复该页相关修改所需的日志到达安全位置。这给引擎两个自由：提交时不必等所有数据页写完，缓冲池需要腾空间时也可以写出含未提交变更的页。前者靠重做补齐，后者靠撤销清理。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A[执行扣减] --&gt; U[写撤销信息]
+    A --&gt; P[修改内存页]
+    U --&gt; L[产生重做记录]
+    P --&gt; L
+    L --&gt; F[日志持久]
+    F --&gt; D[脏页可写回]
+    F --&gt; T[参与提交裁决]
+    D --&gt; K[推进检查点]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>图表示依赖关系，实际修改过程会产生多条日志。日志先进入内存缓冲，写到操作系统缓存与真正同步到稳定存储也有区别。操作系统尚能运行时，数据库进程崩溃可能保住内核里的数据。整机断电时就不能依赖它。</p>
+<p>用一个简化的日志序列号 LSN 推演。假设磁盘库存页停在 80，内存中一次修改推进到 120，另一张订单页推进到 150，相关日志已经持久到 160。若此时断电，恢复可以根据页的已有位置判断还需应用哪些修改。若库存页已经写到 120，就不能无条件把“再减 2”执行第二遍。LSN 是日志进度，和订单编号、事务编号没有换算关系。</p>
+<p>检查点记录恢复可以从哪里开始考虑。若某个老脏页仍依赖很早的日志，后面即便刷了很多新页，也不能随意覆盖那段历史。重做空间有限，生成速度长期高于后台推进速度会加大刷脏压力，写请求可能停下来等空间。扩大容量能缓冲突发，无法治好存储长期吞吐不足。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-redo-log.html" target="_blank" rel="noopener noreferrer">Redo 日志与容量</a></p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">innodb_flush_log_at_trx_commit</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">redo_policy</span><span class="p">,</span>
+<span class="w">       </span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">sync_binlog</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">binlog_policy</span><span class="p">,</span>
+<span class="w">       </span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">log_bin</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">binlog_on</span><span class="p">,</span>
+<span class="w">       </span><span class="o">@@</span><span class="k">session</span><span class="p">.</span><span class="n">binlog_format</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">event_format</span><span class="p">;</span>
+<span class="k">SHOW</span><span class="w"> </span><span class="n">ENGINE</span><span class="w"> </span><span class="n">INNODB</span><span class="w"> </span><span class="n">STATUS</span><span class="p">;</span>
+</code></pre></div>
+<p>在 LOG 段找当前序列、已刷位置和最近检查点。用同一时刻的值相减，当前位置减已刷位置反映尚未刷出的距离，当前位置减检查点反映恢复和空间复用方面的压力。不要把差值解读成丢了多少单。一张大订单与一张小订单产生的日志量不一样。</p>
+<section class="tl-lab" data-lab="my-wal" id="lab-my-wal" aria-labelledby="lab-my-wal-title"><div class="tl-header"><strong id="lab-my-wal-title">脏页能否先于日志落盘</strong><button class="tl-reset" type="button" hidden aria-label="重置脏页能否先于日志落盘">重置</button></div><div class="tl-hint">调整持久化日志位置，检查哪几张库存页可以写回。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="93">9.3 页只写了一半怎么办</h3>
+<p>设存储设备不能保证整个 InnoDB 页原子写入，断电后旧页的一半和新页的一半混在一起，这叫撕裂页。重做往往需要在一个有效的页基础上继续。常见的 doublewrite 保护先在双写区域留下完整页副本，再把页写到正式位置。恢复发现目标页损坏时有机会先用有效副本修复，再应用 redo。它与 redo 解决的故障不同，也不能在整块磁盘丢失后替代备份。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-doublewrite-buffer.html" target="_blank" rel="noopener noreferrer">双写缓冲区</a></p>
+<table>
+<thead>
+<tr>
+<th>观察到的风险</th>
+<th>应检查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>日志只在进程内存里</td>
+<td>提交时是否写日志</td>
+</tr>
+<tr>
+<td>日志在操作系统缓存里</td>
+<td>是否同步到稳定介质</td>
+</tr>
+<tr>
+<td>存储报告同步完成但断电会丢缓存</td>
+<td>设备写缓存与掉电保护</td>
+</tr>
+<tr>
+<td>同步完成但整台机器不可恢复</td>
+<td>异地副本、备份与恢复演练</td>
+</tr>
+</tbody>
+</table>
+<h3 id="94-1">9.4 双 1 保护的范围</h3>
+<p><code>innodb_flush_log_at_trx_commit</code> 管 InnoDB 提交相关 redo 的写与刷，<code>sync_binlog</code> 管 Server 二进制日志的同步频率。先假设 binlog 已启用，存储可信。</p>
+<table>
+<thead>
+<tr>
+<th>redo 设置</th>
+<th>提交时的典型动作</th>
+<th>风险</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>每次提交要求日志写出并刷盘</td>
+<td>持久性强，需承担同步成本</td>
+</tr>
+<tr>
+<td>2</td>
+<td>提交时写给操作系统，后台周期刷盘</td>
+<td>OS 崩溃或断电可能丢近期提交</td>
+</tr>
+<tr>
+<td>0</td>
+<td>主要依靠后台周期写和刷</td>
+<td>进程崩溃也可能丢未写出的日志</td>
+</tr>
+</tbody>
+</table>
+<p>后台常见周期约一秒，调度、配置和额外刷盘都会影响它，不能承诺“最多只丢一秒”。<code>sync_binlog=1</code> 要求每个二进制日志提交组同步，0 交给操作系统，较大正数按组计数。多个事务可以一起分担同步成本，所以双 1 不意味着从磁盘统计中能读到每笔事务恰好两个独立同步调用。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-parameters.html" target="_blank" rel="noopener noreferrer">InnoDB 参数</a>与<a href="https://dev.mysql.com/doc/refman/8.0/en/replication-options-binary-log.html" target="_blank" rel="noopener noreferrer">二进制日志参数</a></p>
+<p>订单或支付系统通常先按强持久性要求设计，再从批量、缩短事务、组提交与设备延迟入手。若改成较弱设置，必须能回答允许丢哪些已答复成功的数据，如何从外部凭据重建，怎样核对漏单。双 1 仍然没有承诺任意异步副本已收到这笔订单。</p>
+<h3 id="95">9.5 两个日志凭什么同意同一个结果</h3>
+<p>若先让 InnoDB 不可撤销地提交，再写 binlog，中途崩溃会出现主库有单、从 binlog 重建的库没单。若反过来先留下完整 binlog，但引擎还没有把事务准备到可恢复状态，就可能向下游宣布一笔本机无法完成的修改。</p>
+<p>MySQL 在普通 InnoDB 事务且开启 binlog 的情况下，用内部两阶段提交协调。执行期间就会产生 redo，事务的 binlog 事件也可先积累在事务缓存。下面按恢复所需的逻辑顺序画，忽略批量提交内部的流水安排。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant C as 客户端
+    participant S as Server
+    participant I as InnoDB
+    participant B as binlog
+    C-&gt;&gt;S: COMMIT
+    S-&gt;&gt;I: 准备事务
+    I--&gt;&gt;S: 可恢复的准备状态
+    S-&gt;&gt;B: 写完整事务与XID
+    B--&gt;&gt;S: 按策略同步
+    S-&gt;&gt;I: 完成提交
+    I--&gt;&gt;S: 提交完成
+    S--&gt;&gt;C: 成功回执</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>准备阶段的要点是引擎留下能继续提交、也能回滚的事务状态。裁决阶段由 Server 让事务以完整边界进入 binlog，再通知引擎完成。普通事务的 XID 可以把准备状态与日志中的完成事件关联起来。这里说的内部协调与应用显式发起的跨资源 XA 事务不同，不能拿这张表直接裁决一个外部协调器尚未决定的 XA 分支。</p>
+<table>
+<thead>
+<tr>
+<th>断电时确实可恢复的证据</th>
+<th>重启后的方向</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通未提交修改，没有准备完成</td>
+<td>撤销未完成事务</td>
+<td>只有页变化不足以证明提交</td>
+</tr>
+<tr>
+<td>引擎已准备，binlog 只有不完整尾部或无对应事务</td>
+<td>回滚该准备事务</td>
+<td>没有完整提交依据</td>
+</tr>
+<tr>
+<td>引擎已准备，有匹配的完整持久 binlog 事务</td>
+<td>完成提交</td>
+<td>保持本地和可复制历史一致</td>
+</tr>
+<tr>
+<td>已经完成提交，回执还在网络里</td>
+<td>保留提交</td>
+<td>客户端超时不会撤销已决定的事务</td>
+</tr>
+</tbody>
+</table>
+<p>前提是正常崩溃恢复、相关文件完好且持久性配置满足假设。恢复时会识别有效日志尾部并收集事务标识。只看到某条行事件或在文件里搜到订单号，不能证明看到事务结束。参见 <a href="https://dev.mysql.com/doc/refman/8.0/en/binary-log.html" target="_blank" rel="noopener noreferrer">Binary Log 中的崩溃恢复与 XID</a>。</p>
+<section class="tl-lab" data-lab="my-xid" id="lab-my-xid" aria-labelledby="lab-my-xid-title"><div class="tl-header"><strong id="lab-my-xid-title">两阶段提交的断电判决</strong><button class="tl-reset" type="button" hidden aria-label="重置两阶段提交的断电判决">重置</button></div><div class="tl-hint">把断电点从半条日志移到完整事务末尾，核对主库与复制结果。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="96">9.6 重启时先恢复页，再理解事务</h3>
+<p>把 redo 叫作“只重做已提交事务”会在这里遇到矛盾。一个页上可能同时有甲已提交的修改和乙未提交的修改，两者还可能依赖同一次页分裂。恢复需要把页结构推进到一致的可处理状态，里面可能包含未完成事务的痕迹。随后根据事务状态和提交证据处理准备事务，用 undo 回滚需要撤销的修改。部分回滚可以在后台继续，实例能接受连接时，访问相关行仍可能遇到等待。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-recovery.html" target="_blank" rel="noopener noreferrer">InnoDB 恢复过程</a></p>
+<p><strong>纸面演练。</strong> 键盘起始 2。甲扣 1 并生成 106，已完成提交。乙随后扣 1，连对应订单都还没插入。磁盘页却已经写出 0，此时断电。问恢复完成后有几件，能否仅还原到旧备份的 2？</p>
+<p><strong>解。</strong> 正确答案为 1，且 106 存在。磁盘上的 0 含未完成乙的痕迹，需要用乙的 undo 恢复到 1。若磁盘仍为 2，也需要日志把甲补回来。直接回到 2 会丢掉甲。若问题换成操作员误删且已提交，崩溃恢复会忠实地保留删除。此时应在隔离环境恢复删除前的全量备份，按正确起点回放连续 binlog 到误操作之前的完整事务边界，核对差异并处理期间其他合法写入，再制定回补方案。<a href="https://dev.mysql.com/doc/refman/8.0/en/point-in-time-recovery.html" target="_blank" rel="noopener noreferrer">按时间点恢复</a></p>
+<section class="tl-lab" data-lab="my-replay" id="lab-my-replay" aria-labelledby="lab-my-replay-title"><div class="tl-header"><strong id="lab-my-replay-title">崩溃后先重做再撤销</strong><button class="tl-reset" type="button" hidden aria-label="重置崩溃后先重做再撤销">重置</button></div><div class="tl-hint">改变磁盘页停留的位置，模拟未提交的第二笔扣减。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_1">复原一笔误删，先在纸上划出两个坐标</h4>
+<p>把关机故障换成一次已经提交的误操作。源库有一份全备。备份之后有人付款，接着有人误删付款记录，又有人写入新数据。希望看到误删前一刻。先回答两个独立问题，备份已经包含哪些事务，目标又允许包含哪些事务？两者之差才是需要交给 mysqlbinlog 的区间。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">同一个日志文件中的教学位置，数字不代表实际事件大小
+         480                 860                 1190              1510
+          |---- 合法 T1 ------|---- 误删 T2 -------|---- 合法 T3 -----|
+全备已含 ←|                  ↑
+          从这里开始          在 T2 的第一个事件之前停止
+</code></pre></div>
+<p>取 [480,860)。若从 480 之前的部分事务开始，可能缺表映射或重复应用已有数据。若把终点定在 T2 的 DELETE 行事件前，其事务头可能已进入输出。应找整笔事务的起始事件，包括它的 GTID 或 Anonymous_Gtid 事件。若同一事务先改了正确的行再误删一行，按完整边界停止也会放弃该事务中正确的部分。需要另行核对业务意图，不能在解码文本里删掉一行就当成完整事务。</p>
+<h4 id="_2">实验环境与可验证的终点</h4>
+<p>本轮需要<strong>两台完全隔离的空闲练习实例</strong>，源端专供此次实验，无其他库的并发变更，目标端为空且不会向外复制、发消息或处理请求。两者均用 MySQL 8.0.26 以上的 8.0 客户端和服务器，GTID_MODE=OFF、ROW 日志、源端开启 binlog，演练中不轮转，使用可读的未加密日志归档副本。这样可以专注文件位置，不把带 GTID 的部分库导入误当成复制初始化。只有一台实例时按位置表和下文的状态表完成推演，绝不在原库导入回放。单靠换一个数据库名也无法隔离日志事件中已有的库名。</p>
+<p>下面命令使用已配置好的 mysql 客户端登录路径 drill_src 和 drill_dst，分别指向练习源和空目标。先分别用  3  和  4  登录并核实以下输出，保留两个 UUID。若相同、目标已有业务数据、源端不是单独的练习实例、日志不连续或权限不足，停止本轮。恢复时要有执行转储与二进制日志事件所需权限。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">server_uuid</span><span class="p">,</span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">gtid_mode</span><span class="p">,</span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">log_bin</span><span class="p">,</span>
+<span class="w">       </span><span class="o">@@</span><span class="k">session</span><span class="p">.</span><span class="n">binlog_format</span><span class="p">,</span><span class="o">@@</span><span class="k">session</span><span class="p">.</span><span class="n">sql_log_bin</span><span class="p">,</span><span class="k">VERSION</span><span class="p">();</span>
+<span class="k">SHOW</span><span class="w"> </span><span class="n">DATABASES</span><span class="p">;</span>
+</code></pre></div>
+<p>在源端新建练习库。只复制一笔订单的数值作为恢复探针，不触碰 forge_shop。记录 701 对应一笔 19900 分的应收款。是否到账单独存放。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">DATABASE</span><span class="w"> </span><span class="n">replay_lab</span><span class="p">;</span>
+<span class="n">USE</span><span class="w"> </span><span class="n">replay_lab</span><span class="p">;</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">receipts</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">expected_cent</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">paid_cent</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">receipts</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">701</span><span class="p">,</span><span class="mi">19900</span><span class="p">,</span><span class="mi">0</span><span class="p">);</span>
+<span class="k">SHOW</span><span class="w"> </span><span class="n">MASTER</span><span class="w"> </span><span class="n">STATUS</span><span class="p">;</span>
+</code></pre></div>
+<p>在空的演练工作目录用 PowerShell 执行。这里用 --result-file 避免把 SQL 交给终端文本重编码。每一步都检查退出码。保留原始转储、工具版本与文件校验值，不能仅凭文件非空判断成功。</p>
+<div class="codehilite" data-lang="powershell"><pre><code class="language-powershell"><span class="n">mysqldump</span> <span class="p">-</span><span class="n">-login-path</span><span class="p">=</span><span class="n">drill_src</span> <span class="p">-</span><span class="n">-single-transaction</span> <span class="p">-</span><span class="n">-source-data</span><span class="p">=</span><span class="n">2</span> <span class="p">-</span><span class="n">-no-tablespaces</span> <span class="p">-</span><span class="n">-set-gtid-purged</span><span class="p">=</span><span class="n">OFF</span> <span class="p">-</span><span class="n">-databases</span> <span class="n">replay_lab</span> <span class="p">-</span><span class="n">-result</span><span class="o">-file</span><span class="p">=</span><span class="n">base</span><span class="p">.</span><span class="n">sql</span>
+<span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span> <span class="o">-ne</span> <span class="n">0</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s1">&#39;dump failed&#39;</span> <span class="p">}</span>
+<span class="nb">Select-String</span> <span class="n">-Path</span> <span class="n">base</span><span class="p">.</span><span class="n">sql</span> <span class="n">-Pattern</span> <span class="s1">&#39;LOG_FILE|LOG_POS&#39;</span>
+<span class="nb">Get-FileHash</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span> <span class="n">base</span><span class="p">.</span><span class="n">sql</span>
+</code></pre></div>
+<p>在转储的注释中找到文件名和位置，记为 F、P。--source-data=2 把对应坐标写成注释，8.0.26 之前对应选项名为 --master-data。这里的 --single-transaction 依赖 InnoDB 一致性快照，配合取坐标仍可能在开始短暂取得全局读锁，需要相应权限。期间禁止并发修改表结构。转储结束后才随手查到的位置可能已经越过一批提交，不能替换转储里的 P。<a href="https://dev.mysql.com/doc/refman/8.0/en/mysqldump.html" target="_blank" rel="noopener noreferrer">mysqldump 选项与限制</a></p>
+<h4 id="_3">制造一次成功、一次误删和一次迟到的正确写入</h4>
+<p>源端仍在 replay_lab，逐段运行。每次 SHOW 都要保存文件名和 Position。这个命令名称针对 MySQL 8.0。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">receipts</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">paid_cent</span><span class="o">=</span><span class="mi">19900</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">701</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">paid_cent</span><span class="o">=</span><span class="mi">0</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">();</span>
+<span class="k">COMMIT</span><span class="p">;</span>
+<span class="k">SHOW</span><span class="w"> </span><span class="n">MASTER</span><span class="w"> </span><span class="n">STATUS</span><span class="p">;</span>
+
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">DELETE</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">receipts</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">701</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">ROW_COUNT</span><span class="p">();</span>
+<span class="k">COMMIT</span><span class="p">;</span>
+<span class="k">SHOW</span><span class="w"> </span><span class="n">MASTER</span><span class="w"> </span><span class="n">STATUS</span><span class="p">;</span>
+
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">receipts</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">702</span><span class="p">,</span><span class="mi">9800</span><span class="p">,</span><span class="mi">0</span><span class="p">);</span>
+<span class="k">SHOW</span><span class="w"> </span><span class="n">MASTER</span><span class="w"> </span><span class="n">STATUS</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">receipts</span><span class="p">;</span>
+</code></pre></div>
+<p>两次影响行数都应为 1。记第一个 SHOW 给出的下一写入位置为 Q，后两次为 R、S。本轮确认源端自动提交开启且只有这一条写入流，文件名应始终为 F。若中途换文件，勿把新文件中的小位置拿来和旧文件相减。在真实事故中通常没有提前记录 Q，需要先按时间缩小搜索范围，按表映射、行主键和完整事务起止反查；同一秒可以有多次提交，时区也可能不同。<a href="https://dev.mysql.com/doc/refman/8.0/en/point-in-time-recovery-positions.html" target="_blank" rel="noopener noreferrer">按事件位置恢复</a></p>
+<p>用覆盖至 S 的稳定归档在本地离线处理。下段变量由操作者输入真实文件和位置。先做可读解码版，按 <code># at</code> 与 end_log_pos 校对。若归档尚未覆盖最后一个已知完整事务，先补齐归档。校验值应和归档清单相符。</p>
+<div class="codehilite" data-lang="powershell"><pre><code class="language-powershell"><span class="nv">$logFile</span> <span class="p">=</span> <span class="nb">Read-Host</span> <span class="s1">&#39;F 的归档文件路径&#39;</span>
+<span class="no">[long]</span><span class="nv">$startPos</span> <span class="p">=</span> <span class="nb">Read-Host</span> <span class="s1">&#39;全备起点 P&#39;</span>
+<span class="no">[long]</span><span class="nv">$stopPos</span> <span class="p">=</span> <span class="nb">Read-Host</span> <span class="s1">&#39;误删事务起点 Q&#39;</span>
+<span class="no">[long]</span><span class="nv">$endPos</span> <span class="p">=</span> <span class="nb">Read-Host</span> <span class="s1">&#39;末次提交后位置 S&#39;</span>
+<span class="k">if</span> <span class="p">(</span><span class="nv">$startPos</span> <span class="o">-lt</span> <span class="n">4</span> <span class="o">-or</span> <span class="nv">$startPos</span> <span class="o">-ge</span> <span class="nv">$stopPos</span> <span class="o">-or</span> <span class="nv">$stopPos</span> <span class="o">-ge</span> <span class="nv">$endPos</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s1">&#39;positions&#39;</span> <span class="p">}</span>
+<span class="nb">Get-FileHash</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span> <span class="nv">$logFile</span>
+<span class="n">mysqlbinlog</span> <span class="p">-</span><span class="n">-verify-binlog-checksum</span> <span class="p">-</span><span class="n">-base64-output</span><span class="p">=</span><span class="n">DECODE-ROWS</span> <span class="n">-vv</span> <span class="p">-</span><span class="n">-start-position</span><span class="p">=</span><span class="nv">$startPos</span> <span class="p">-</span><span class="n">-stop-position</span><span class="p">=</span><span class="nv">$endPos</span> <span class="p">-</span><span class="n">-result</span><span class="o">-file</span><span class="p">=</span><span class="n">inspect</span><span class="p">.</span><span class="n">txt</span> <span class="nv">$logFile</span>
+<span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span> <span class="o">-ne</span> <span class="n">0</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s1">&#39;decode failed&#39;</span> <span class="p">}</span>
+<span class="nb">Select-String</span> <span class="n">-Path</span> <span class="n">inspect</span><span class="p">.</span><span class="n">txt</span> <span class="n">-Pattern</span> <span class="s1">&#39;^# at|end_log_pos|receipts|@1=|@3=|Xid|COMMIT&#39;</span>
+</code></pre></div>
+<p>先找到 701 的 UPDATE 和相应提交，再找到 701 的 DELETE。列号 @1 对应第一列 id，@3 对应第三列 paid_cent，实际能看到哪些前后值还受行镜像配置影响。向前找到 DELETE 所属事务的起点，应与 Q 一致。看到的最后 INSERT 属于 702。如果没有对应行事件，要查是否用了错误源、错误文件、会话没记日志或归档有缺口。确认后才生成第二份真正可回放的文件，保留默认的可执行事件编码。</p>
+<div class="codehilite" data-lang="powershell"><pre><code class="language-powershell"><span class="n">mysqlbinlog</span> <span class="p">-</span><span class="n">-verify-binlog-checksum</span> <span class="p">-</span><span class="n">-start-position</span><span class="p">=</span><span class="nv">$startPos</span> <span class="p">-</span><span class="n">-stop-position</span><span class="p">=</span><span class="nv">$stopPos</span> <span class="p">-</span><span class="n">-result</span><span class="o">-file</span><span class="p">=</span><span class="n">until_good</span><span class="p">.</span><span class="n">sql</span> <span class="nv">$logFile</span>
+<span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span> <span class="o">-ne</span> <span class="n">0</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s1">&#39;extract failed&#39;</span> <span class="p">}</span>
+<span class="n">mysql</span> <span class="p">-</span><span class="n">-login-path</span><span class="p">=</span><span class="n">drill_dst</span> <span class="p">-</span><span class="n">-execute</span><span class="p">=</span><span class="s2">&quot;SELECT @@server_uuid; SHOW DATABASES&quot;</span>
+</code></pre></div>
+<p>以上最后一行直接使用服务器系统变量，执行前核对目标 UUID。若在不同平台使用脚本，先确认客户端在当前目录读取的是刚生成的文件。解码版里的行说明用于人读，不能当作回放文件。--stop-position 在遇到起始位置达到或超过指定位置的事件时停止。跨文件恢复要按归档顺序列出完整文件，在一次调用中把开始位置用于首文件、停止位置用于末文件，保留同一回放会话。<a href="https://dev.mysql.com/doc/refman/8.0/en/mysqlbinlog.html" target="_blank" rel="noopener noreferrer">mysqlbinlog 位置与输出选项</a></p>
+<h4 id="_4">还原分两关，每关都查一遍数据</h4>
+<p>重新核对目标是空的隔离实例，再在工作目录执行。这里的 source 是 mysql 客户端命令。遇到任何错误立即停止，不使用强制继续选项，检查客户端输出和退出码。重演从干净目标开始，不在半恢复的库里接着碰运气。</p>
+<div class="codehilite" data-lang="powershell"><pre><code class="language-powershell"><span class="n">mysql</span> <span class="p">-</span><span class="n">-login-path</span><span class="p">=</span><span class="n">drill_dst</span> <span class="p">-</span><span class="n">-execute</span><span class="p">=</span><span class="s2">&quot;source base.sql&quot;</span>
+<span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span> <span class="o">-ne</span> <span class="n">0</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s1">&#39;restore failed&#39;</span> <span class="p">}</span>
+<span class="n">mysql</span> <span class="p">-</span><span class="n">-login-path</span><span class="p">=</span><span class="n">drill_dst</span> <span class="p">-</span><span class="n">-execute</span><span class="p">=</span><span class="s2">&quot;SELECT * FROM replay_lab.receipts ORDER BY id&quot;</span>
+</code></pre></div>
+<p>只应有 (701,19900,0)。确认后再导增量。</p>
+<div class="codehilite" data-lang="powershell"><pre><code class="language-powershell"><span class="n">mysql</span> <span class="p">-</span><span class="n">-login-path</span><span class="p">=</span><span class="n">drill_dst</span> <span class="p">-</span><span class="n">-execute</span><span class="p">=</span><span class="s2">&quot;source until_good.sql&quot;</span>
+<span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span> <span class="o">-ne</span> <span class="n">0</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s1">&#39;replay failed&#39;</span> <span class="p">}</span>
+<span class="n">mysql</span> <span class="p">-</span><span class="n">-login-path</span><span class="p">=</span><span class="n">drill_dst</span> <span class="p">-</span><span class="n">-execute</span><span class="p">=</span><span class="s2">&quot;SELECT * FROM replay_lab.receipts ORDER BY id&quot;</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>恢复截止点</th>
+<th>可见编号</th>
+<th style="text-align: right;">已收分数合计</th>
+<th>判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P</td>
+<td>701</td>
+<td style="text-align: right;">0</td>
+<td>仅全备</td>
+</tr>
+<tr>
+<td>Q</td>
+<td>701</td>
+<td style="text-align: right;">19900</td>
+<td>命中误删前目标</td>
+</tr>
+<tr>
+<td>R</td>
+<td>空</td>
+<td style="text-align: right;">SUM 为 NULL</td>
+<td>多放了误删</td>
+</tr>
+<tr>
+<td>S</td>
+<td>702</td>
+<td style="text-align: right;">0</td>
+<td>与事故后源端相同</td>
+</tr>
+</tbody>
+</table>
+<p>P、Q、S 都只有一行，单独验行数毫无区分力。Q 满足历史查询，却缺少 S 里合法的新单 702。假如业务要的是“今天的正确账本”，本例还需在隔离环境核实 702 没有依赖被删的 701，再把已确认的合法变化合入候选结果，期望两行，应收 29700 分、已收 19900 分。真实系统另有库存、支付和发货依赖，不能简单跳过一个事务就把余下日志全部无条件写回在线库。</p>
+<p>最后计时。假设从故障到发现用 4 分钟，准备隔离实例用 6 分钟，加载全量 22 分钟，回放 8 分钟，核验与恢复入口 5 分钟，串行共 45 分钟。若约定 30 分钟恢复服务，哪怕把回放变成零仍需 37 分钟，优先压缩准备与全量加载。若源盘全损时异地最后可验证提交在 10:02，事故发生在 10:07，潜在缺口为 5 分钟，实际丢失笔数还要查该区间的写入凭据。恢复花多久与能恢复到多近，是两份不同的验收记录。</p>
+<h3 id="97">9.7 从主库到副本有三段路</h3>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    %% narrow: TD
+    A[主库提交] --&gt; B[源端日志]
+    B --&gt;|传输| C[副本接收]
+    C --&gt; D[中继日志]
+    D --&gt;|调度| E[应用线程]
+    E --&gt;|提交| F[副本可见]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>复制消费 binlog。STATEMENT 记录语句，体积有时较小，但带不确定性或依赖环境的语句需要特别处理。ROW 记录行变化，一条大范围更新可能产生很多事件，通常更容易让下游得到确定的行修改。MIXED 会在需要时切换。ROW 所含前后列还受行镜像配置影响，设计变更订阅前要核实能否得到所需旧值。不要假设日志总有原始 SQL 或全列历史。</p>
+<p>异步复制时，源端返回成功不要求接收线程已经收到。半同步可要求至少一定数量的副本确认已接收并持久记录相关事件，存在等待点和超时退化策略，仍不能据此断言应用线程已提交。<a href="https://dev.mysql.com/doc/refman/8.0/en/replication-implementation.html" target="_blank" rel="noopener noreferrer">复制实现</a>与<a href="https://dev.mysql.com/doc/refman/8.0/en/replication-semisync.html" target="_blank" rel="noopener noreferrer">半同步复制</a></p>
+<p>在具备权限的真实副本上才有下面的观察对象，独立实例返回空结果很正常：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SHOW</span><span class="w"> </span><span class="n">REPLICA</span><span class="w"> </span><span class="n">STATUS</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">CHANNEL_NAME</span><span class="p">,</span><span class="n">WORKER_ID</span><span class="p">,</span><span class="n">SERVICE_STATE</span><span class="p">,</span>
+<span class="w">       </span><span class="n">LAST_ERROR_NUMBER</span><span class="p">,</span><span class="n">LAST_ERROR_MESSAGE</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">performance_schema</span><span class="p">.</span><span class="n">replication_applier_status_by_worker</span><span class="p">;</span>
+</code></pre></div>
+<p>先查是否连对实例和通道，再检查接收与应用线程的运行状态、最近错误。启用 GTID 时，比较源端已执行集合、接收集合、执行集合中<strong>目标事务</strong>的位置。不能把两个不同日志文件的字节偏移直接相减，也不能把其他来源的 GTID 当成本通道待应用量。</p>
+<table>
+<thead>
+<tr>
+<th>观察</th>
+<th>优先检查</th>
+<th>应对方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>源端有，副本迟迟没收到</td>
+<td>网络、接收线程、源端日志可用性</td>
+<td>先恢复传输，确认日志未被清理</td>
+</tr>
+<tr>
+<td>已接收，未执行，积压扩大</td>
+<td>大事务、热点依赖、锁等待、磁盘</td>
+<td>定位工作线程和阻塞者</td>
+</tr>
+<tr>
+<td>已执行，应用仍读空</td>
+<td>旧快照、错误路由、缓存、过滤规则</td>
+<td>核对实例、事务边界和实际查询</td>
+</tr>
+</tbody>
+</table>
+<p><code>Seconds_Behind_Source</code> 是估计信号。网络很慢时，应用线程可能追平了一个本身就落后的接收线程，显示 0 仍可能缺订单。<a href="https://dev.mysql.com/doc/refman/8.0/en/show-replica-status.html" target="_blank" rel="noopener noreferrer">SHOW REPLICA STATUS 字段解释</a></p>
+<section class="tl-lab" data-lab="my-lag" id="lab-my-lag" aria-labelledby="lab-my-lag-title"><div class="tl-header"><strong id="lab-my-lag-title">异步复制积压在哪一段</strong><button class="tl-reset" type="button" hidden aria-label="重置异步复制积压在哪一段">重置</button></div><div class="tl-hint">分别压低传输和回放速率，再停写观察追平时间。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="98">9.8 如何让顾客下单后立即看见</h3>
+<p>最直接的是下单返回订单号和已知状态，随后的详情请求路由主库，用新事务读。若只固定“写后两秒读主”，超过两秒的延迟仍会暴露问题。更精确的方案需要获取本次提交的 GTID 凭据，并在选中的副本等待该事务已执行，再建立读取快照。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- 仅作函数语义练习，在启用 GTID 的实例取本机已执行集合</span>
+<span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">seen</span><span class="o">=@@</span><span class="k">GLOBAL</span><span class="p">.</span><span class="n">gtid_executed</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">WAIT_FOR_EXECUTED_GTID_SET</span><span class="p">(</span><span class="o">@</span><span class="n">seen</span><span class="p">,</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">wait_result</span><span class="p">;</span>
+</code></pre></div>
+<p>本机等待自己已经执行的集合通常立即返回 0，超时返回 1。它验证函数语义，不能模拟跨机延迟。生产中用本次成功提交对应的凭据，避免把全局无关事务一起带上。等到后仍需在同一目标实例开启新的读取视图，超时回主或返回处理中。若提交回执丢失，客户端连凭据都可能没有，此时依赖第 5 章请求键。<a href="https://dev.mysql.com/doc/refman/8.0/en/gtid-functions.html" target="_blank" rel="noopener noreferrer">GTID 等待函数</a></p>
+<p><strong>练习。</strong> 源端已经有完整提交证据，客户端超时，异步副本没有 106。立刻把该副本提升并用新请求号重下，能保证只卖一次吗？</p>
+<p><strong>解。</strong> 不能。旧主库可能已经产生可发货事实，落后的新主库却没有原唯一键记录。先隔离旧写入口，确认候选副本的事务集合和缺口，依故障恢复目标选择补齐或进入人工核对。对照支付、库存和发货事件找回缺失事实。唯一键只在能看到同一份权威历史的范围内有效。</p>
+<h3 id="99">9.9 给一次计划切换签字之前</h3>
+<p>假设主库 P 要停机维护，候选副本 R 仍然在线。要求已经答复成功的写入全部保留，切换期间至多一台接受业务写入。这里使用开启 GTID 的单源、无过滤、无额外本地写入的传统异步复制拓扑，与上一节按文件位置恢复的环境分开。先把切换拆成三个可以分别失败的判断。</p>
+<ol>
+<li>P 此后还会不会产生没纳入交接范围的新提交？</li>
+<li>截至交接点的事务，R 是否已经全部执行？它自己有没有来源不明的提交？</li>
+<li>应用通过真实入口看到的数据是否正确，旧连接是否仍能写回 P？</li>
+</ol>
+<h4 id="_5">先用常量把集合差算对</h4>
+<p>一个来源最后发到 108。副本也报告出现过 108，却缺少 105。另有一个不在预期拓扑内的来源写过 1。只看最大号、收到的最后一个事件或已执行事务个数，哪一种能查出两个问题？</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">p</span><span class="o">=</span><span class="s1">&#39;aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa&#39;</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">other</span><span class="o">=</span><span class="s1">&#39;bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb&#39;</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">cutover</span><span class="o">=</span><span class="n">CONCAT</span><span class="p">(</span><span class="o">@</span><span class="n">p</span><span class="p">,</span><span class="s1">&#39;:1-108&#39;</span><span class="p">);</span>
+<span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">candidate</span><span class="o">=</span><span class="n">CONCAT</span><span class="p">(</span><span class="o">@</span><span class="n">p</span><span class="p">,</span><span class="s1">&#39;:1-104:106-108,&#39;</span><span class="p">,</span><span class="o">@</span><span class="n">other</span><span class="p">,</span><span class="s1">&#39;:1&#39;</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">GTID_SUBSET</span><span class="p">(</span><span class="o">@</span><span class="n">cutover</span><span class="p">,</span><span class="o">@</span><span class="n">candidate</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ready</span><span class="p">,</span>
+<span class="w">       </span><span class="n">GTID_SUBTRACT</span><span class="p">(</span><span class="o">@</span><span class="n">cutover</span><span class="p">,</span><span class="o">@</span><span class="n">candidate</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">missing_on_r</span><span class="p">,</span>
+<span class="w">       </span><span class="n">GTID_SUBTRACT</span><span class="p">(</span><span class="o">@</span><span class="n">candidate</span><span class="p">,</span><span class="o">@</span><span class="n">cutover</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">extra_on_r</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">candidate</span><span class="o">=</span><span class="n">CONCAT</span><span class="p">(</span><span class="o">@</span><span class="n">p</span><span class="p">,</span><span class="s1">&#39;:1-108,&#39;</span><span class="p">,</span><span class="o">@</span><span class="n">other</span><span class="p">,</span><span class="s1">&#39;:1&#39;</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">GTID_SUBSET</span><span class="p">(</span><span class="o">@</span><span class="n">cutover</span><span class="p">,</span><span class="o">@</span><span class="n">candidate</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ready</span><span class="p">,</span>
+<span class="w">       </span><span class="n">GTID_SUBTRACT</span><span class="p">(</span><span class="o">@</span><span class="n">candidate</span><span class="p">,</span><span class="o">@</span><span class="n">cutover</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">still_extra</span><span class="p">;</span>
+</code></pre></div>
+<p>第一次 ready=0，缺口是 a 来源的 105，多出 b 来源的 1。两份集合都有 108 个成员。第二次 ready=1，b 的 1 仍然存在。这里 105 是事务序号，与订单 105 没有映射关系。真实拓扑可能经历过历史切换，有多个合法来源，需要按来源核对基线，不能把所有不同 UUID 都当作错误。GTID 可能对应空事务，过滤也可能使业务行没有应用。集合是执行历史证据，还需要行级验证。<a href="https://dev.mysql.com/doc/refman/8.0/en/gtid-functions.html" target="_blank" rel="noopener noreferrer">GTID 集合函数</a></p>
+<h4 id="_6">在最后一次取样之前停写</h4>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">错误时序    取 P 集合到 108 → P 接受 109 → R 追至 108 → 打开 R
+                                                       漏 109
+正确时序    停止新写 → 排空已入场事务 → 固定 P 集合 → 等 R → 比数据
+                       持续隔离旧主写入 ──────────────────→ 开 R
+</code></pre></div>
+<p>仅下掉入口流量还不够。连接池旧连接、定时任务、后台补单和管理员脚本可能继续写。先由运维控制面建立可验证的写屏障，排空在途事务，保留复制所需通路。若用只读设置辅助，核对 read_only 和 super_read_only 的适用账号与例外；复制线程仍可应用，旧主网络恢复后也不能自行重新获得写权。<a href="https://dev.mysql.com/doc/refman/8.0/en/server-system-variables.html#sysvar_super_read_only" target="_blank" rel="noopener noreferrer">只读变量说明</a></p>
+<p>在 P、R 各通过直连执行下列观察。保存 UUID 与完整文本，避免 GUI 截断。P 的最后已执行集合记作 G。R 另跑 7.7 的通道与 worker 检查，不允许忽略应用错误继续切。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">server_uuid</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">host_id</span><span class="p">,</span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">gtid_mode</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">mode_now</span><span class="p">,</span>
+<span class="w">       </span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">read_only</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ro</span><span class="p">,</span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">super_read_only</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">strong_ro</span><span class="p">,</span>
+<span class="w">       </span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">gtid_executed</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">executed_here</span><span class="p">;</span>
+</code></pre></div>
+<p>在 R 的专用连接将 @goal 设置成实际复制过来的 G。下句示例值只供练习替换，不能从 R 自己重新取一个集合填进去。会话变量不跨机器传播。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">goal</span><span class="o">=</span><span class="s1">&#39;aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa:1-108&#39;</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">WAIT_FOR_EXECUTED_GTID_SET</span><span class="p">(</span><span class="o">@</span><span class="n">goal</span><span class="p">,</span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">caught_up</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">GTID_SUBTRACT</span><span class="p">(</span><span class="o">@</span><span class="n">goal</span><span class="p">,</span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">gtid_executed</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">missing</span><span class="p">,</span>
+<span class="w">       </span><span class="n">GTID_SUBTRACT</span><span class="p">(</span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">gtid_executed</span><span class="p">,</span><span class="o">@</span><span class="n">goal</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">unexpected</span><span class="p">;</span>
+</code></pre></div>
+<p>返回 1 表示五秒内未等到，暂停切换。先区分缺的 GTID 尚未接收、已接收但工作线程等待锁、应用线程因错误停止。若日志已从所有可用来源清除，继续等待不能补出缺口。返回 0 也要解释反向差集。若本次允许停写 20 秒，入口排空用 8 秒，核验至少需 6 秒，留给追赶和切路由的时间一共只有 6 秒。超预算且 R 尚未开放业务写入时，可在确认没有第二写源的前提下按预案恢复 P。R 已写入后要重新建立反向交接点。</p>
+<h4 id="_7">用一笔状态变化检测读错实例</h4>
+<p>保留写屏障，在两端各开全新连接读取下列截面。用本课原始五单作为验算尺。实际切换应按同一截止点分批比较关键明细，这里的三行只教读法。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">sku</span><span class="p">,</span><span class="n">s</span><span class="p">.</span><span class="n">available</span><span class="p">,</span><span class="n">s</span><span class="p">.</span><span class="n">ver</span><span class="p">,</span><span class="k">COUNT</span><span class="p">(</span><span class="n">o</span><span class="p">.</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">num_orders</span><span class="p">,</span>
+<span class="w">       </span><span class="k">SUM</span><span class="p">(</span><span class="k">CASE</span><span class="w"> </span><span class="k">WHEN</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;PAID&#39;</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">qty</span><span class="o">*</span><span class="n">o</span><span class="p">.</span><span class="n">price_cent</span><span class="w"> </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">END</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">paid</span><span class="p">,</span>
+<span class="w">       </span><span class="k">SUM</span><span class="p">(</span><span class="k">CASE</span><span class="w"> </span><span class="k">WHEN</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">status</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;PAID&#39;</span><span class="p">,</span><span class="s1">&#39;NEW&#39;</span><span class="p">)</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">qty</span><span class="w"> </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">END</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">held</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">sku</span><span class="o">=</span><span class="n">s</span><span class="p">.</span><span class="n">sku</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">sku</span><span class="p">,</span><span class="n">s</span><span class="p">.</span><span class="n">available</span><span class="p">,</span><span class="n">s</span><span class="p">.</span><span class="n">ver</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">sku</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">user_id</span><span class="p">,</span><span class="n">HEX</span><span class="p">(</span><span class="n">request_id</span><span class="p">),</span><span class="n">sku</span><span class="p">,</span><span class="n">qty</span><span class="p">,</span><span class="n">price_cent</span><span class="p">,</span><span class="n">status</span><span class="p">,</span><span class="n">created_at</span><span class="p">,</span><span class="n">paid_at</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+</code></pre></div>
+<p>第一张表应为 (10,2,0,4,57700,4)、(20,3,0,1,0,2)、(30,4,0,0,0,0)。假设一边把 101 改成 NEW、105 改成 PAID，并对应调整支付时间，四个数字库存、订单数、已收分数、占用全不动。第二张表逐键才能发现付款记到了另一张订单。再对照独立支付流水，不能仅靠两台机器复制了同一个错误来判对。</p>
+<p>在已完成受控提升、旧主持续隔离且只有测试流量的练习拓扑，预先准备一张两端都有的专用探针表，结构为 <code>CREATE TABLE cut_probe (run_id BIGINT PRIMARY KEY,writer_uuid CHAR(36) NOT NULL) ENGINE=InnoDB;</code>。建表应在停写取 G 之前完成。提升后通过真正的业务写入口在同一连接执行，确保此前没有 9001，使用 ROW 日志。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">cut_probe</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">9001</span><span class="p">,</span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">server_uuid</span><span class="p">);</span>
+<span class="k">COMMIT</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">server_uuid</span><span class="p">,</span><span class="n">writer_uuid</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">cut_probe</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">run_id</span><span class="o">=</span><span class="mi">9001</span><span class="p">;</span>
+</code></pre></div>
+<p>两列应都指向新主 R。断开连接，分别经新借出的写连接、要求强读的详情入口及普通读入口查询同一行并记录实际服务器 UUID。强读应立即找到，异步读可测到晚于提交的可见时刻。普通副本查询的第一列可以是副本 UUID，第二列仍要指向 R。若旧连接还能把写入送回 P，即使新连接全对也不能放量。保留这笔新提交作为反向同步验收点，核实下游跟随了正确来源、错误为空、重接入的旧主作为副本也能看到它，之后才处理练习数据。</p>
+<p>非计划故障时若 P 已无法读取，就没有可信的最后 G。候选副本之间能互相证明谁包含谁，却无法证明故障前最后一个成功答复已经离开 P。若两个候选集合互不包含，先留存各自日志并检查分叉。不能用最大 GTID、时间戳或机器票数替业务决定允许损失多少交易。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#91">9.1 一笔订单留下三种不同证据</a></li><li class="lv3"><a href="#92-wal">9.2 WAL 的“先”到底相对于谁</a></li><li class="lv3"><a href="#93">9.3 页只写了一半怎么办</a></li><li class="lv3"><a href="#94-1">9.4 双 1 保护的范围</a></li><li class="lv3"><a href="#95">9.5 两个日志凭什么同意同一个结果</a></li><li class="lv3"><a href="#96">9.6 重启时先恢复页，再理解事务</a></li><li class="lv3"><a href="#97">9.7 从主库到副本有三段路</a></li><li class="lv3"><a href="#98">9.8 如何让顾客下单后立即看见</a></li><li class="lv3"><a href="#99">9.9 给一次计划切换签字之前</a></li></ul></div></aside></div>'
+<script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="mysql:09",moduleId="mysql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
+// ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
+(function(){
+  // 仅章节页：页面上必须有章节导航容器
+  if(!document.querySelector('.chapter-nav'))return;
+  function isTyping(){
+    var el=document.activeElement;
+    if(!el)return false;
+    var tag=(el.tagName||'').toLowerCase();
+    return tag==='input'||tag==='textarea'||tag==='select'||el.isContentEditable;
+  }
+  document.addEventListener('keydown',function(e){
+    if(!(e.ctrlKey||e.metaKey))return;
+    if(e.altKey||e.shiftKey)return;
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    if(isTyping())return;
+    var dir=e.key==='ArrowRight'?'next':'prev';
+    var link=document.querySelector('[data-chapter-nav="'+dir+'"]');
+    // 没有上一章/下一章时不拦截、不跳转
+    if(!link||!link.getAttribute('href'))return;
+    e.preventDefault();
+    link.click();
+  });
+})();
+document.querySelectorAll('.reader-body pre:not(.mermaid)').forEach(function(pre){
+pre.style.position='relative';
+var btn=document.createElement('button');btn.type='button';btn.className='copy-btn';btn.textContent='复制';
+btn.addEventListener('click',function(){
+var code=pre.querySelector('code');var text=(code||pre).innerText;
+var done=function(ok){btn.textContent=ok?'已复制':'复制失败';setTimeout(function(){btn.textContent='复制'},1200)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(false)})}
+else{var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');ta.remove();done(ok)}
+});
+pre.appendChild(btn);
+});
+var otpLinks=[].slice.call(document.querySelectorAll('.sol-rail-right .toc a[href^="#"]'));
+if(otpLinks.length){var otpMap=new Map(otpLinks.map(function(a){return [a.getAttribute('href').slice(1),a]}));
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){otpLinks.forEach(function(a){a.classList.remove('active')});var a=otpMap.get(e.target.id);if(a)a.classList.add('active')}})},{rootMargin:'-12% 0px -78% 0px'});
+otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(h)});}
+
+// ---- 记住上次浏览位置 ----
+// 只存滚动位置，不存正文；用 localStorage 按「模块:章节」记录。
+// 上限：最近 30 条 + 7 天有效期，两者任一超出即清理，避免无限增长。
+(function(){
+  if(!document.querySelector('.reader-body'))return;
+  var KEY='readingPos:v1';
+  var MAX_ITEMS=30;
+  var MAX_AGE_MS=7*24*60*60*1000;
+  var here=moduleId+':'+contentId;
+  var saveTimer=null, restored=false, hintEl=null, fixTimer=null;
+  var totalCache=0, totalCacheAt=0, ignoreScrollUntil=0;
+
+  function readAll(){
+    try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):{};}catch(e){return {};}
+  }
+  function writeAll(obj){
+    try{
+      var now=Date.now();
+      var entries=Object.keys(obj).map(function(k){return [k,obj[k]];})
+        .filter(function(e){return e[1]&&typeof e[1].ratio==='number'&&(now-(e[1].ts||0))<MAX_AGE_MS;})
+        .sort(function(a,b){return (b[1].ts||0)-(a[1].ts||0);})
+        .slice(0,MAX_ITEMS);
+      if(!entries.length){localStorage.removeItem(KEY);return;}
+      var out={};
+      entries.forEach(function(e){out[e[0]]=e[1];});
+      localStorage.setItem(KEY,JSON.stringify(out));
+    }catch(e){}
+  }
+  function docTotal(){
+    var now=Date.now();
+    if(!totalCache || now-totalCacheAt>1000){
+      totalCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      totalCacheAt=now;
+    }
+    return totalCache;
+  }
+  function currentPos(){
+    var total=docTotal();
+    return {y:Math.round(window.scrollY),ratio:Math.min(1,Math.max(0,window.scrollY/total))};
+  }
+  function save(){
+    if(!restored)return;
+    var p=currentPos();
+    var all=readAll();
+    if(p.y<40){ if(all[here]){delete all[here];writeAll(all);} return; }
+    all[here]={y:p.y,ratio:p.ratio,ts:Date.now()};
+    writeAll(all);
+  }
+  function scheduleSave(){
+    if(!restored)return;
+    if(saveTimer)clearTimeout(saveTimer);
+    saveTimer=setTimeout(save,600);
+  }
+  function scrollToQuiet(y){
+    // 页面全局的 scroll-behavior:smooth 会让 scrollTo 变成动画，
+    // 恢复位置与「回到顶部」都需要瞬时跳转，故显式用 instant 并兜底。
+    ignoreScrollUntil=Date.now()+120;  // 这段滚动是程序触发的，不算用户操作
+    try{
+      window.scrollTo({top:y,left:0,behavior:'instant'});
+    }catch(e){
+      var el=document.documentElement;
+      var prev=el.style.scrollBehavior;
+      el.style.scrollBehavior='auto';
+      window.scrollTo(0,y);
+      el.style.scrollBehavior=prev;
+    }
+  }
+  function showHint(){
+    if(hintEl||!document.body)return;
+    hintEl=document.createElement('div');
+    hintEl.className='reading-pos-hint';
+    hintEl.innerHTML='<span>已回到上次阅读位置</span><button type="button">回到顶部</button>';
+    hintEl.querySelector('button').addEventListener('click',function(){
+      if(fixTimer){clearInterval(fixTimer);fixTimer=null;}
+      window.__readingPosRestoreUntil=0;   // 恢复结束，后续滚动正常计进度
+      scrollToQuiet(0);
+      hintEl.classList.remove('show');
+    });
+    document.body.appendChild(hintEl);
+    requestAnimationFrame(function(){hintEl.classList.add('show');});
+    var hintHideTimer=setTimeout(function(){ if(hintEl) hintEl.classList.remove('show'); },10000);
+    var hintStartY=window.scrollY;
+    function hintHideNow(){ if(hintHideTimer){clearTimeout(hintHideTimer);hintHideTimer=null;} if(hintEl)hintEl.classList.remove('show'); }
+    function hintOnScroll(){ if(Date.now()<=ignoreScrollUntil)return; if(Math.abs(window.scrollY-hintStartY)>80)hintHideNow(); }
+    window.addEventListener('wheel',hintHideNow,{passive:true,once:true});
+    window.addEventListener('touchmove',hintHideNow,{passive:true,once:true});
+    window.addEventListener('pointerdown',hintHideNow,{once:true});
+    window.addEventListener('scroll',hintOnScroll,{passive:true});
+  }
+
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
+    var all=readAll();
+    var rec=all[here];
+    if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
+    if(Date.now()-(rec.ts||0)>MAX_AGE_MS){restored=true;return;}
+    var total=docTotal();
+    var target=Math.round((rec.ratio||0)*total);
+    // 图片懒加载会让 scrollHeight 变化；若按像素与按比例差太多，优先按比例
+    if(target<40){restored=true;return;}
+    // 标记：恢复期间的滚动不计入自动判定的阅读进度
+    window.__readingPosRestoreUntil=Date.now()+1600;
+    scrollToQuiet(target);
+    restored=true;
+    showHint();
+    // 图片陆续加载后高度会变，短时间内多次校正，直到稳定或用户主动滚动
+    var tries=0, userScrolled=false;
+    function onUserScroll(){userScrolled=true;}
+    window.addEventListener('pointerdown',onUserScroll,{passive:true});
+    window.addEventListener('keydown',onUserScroll);
+    window.addEventListener('wheel',onUserScroll,{passive:true,once:true});
+    window.addEventListener('touchmove',onUserScroll,{passive:true,once:true});
+    window.addEventListener('scroll',function(){
+      // scrollToQuiet 自身触发的滚动不算用户拖动，避免刚恢复就被误取消
+      if(Date.now()>ignoreScrollUntil)userScrolled=true;
+    },{passive:true});
+    fixTimer=setInterval(function(){
+      tries++;
+      if(userScrolled||tries>8){clearInterval(fixTimer);fixTimer=null;return;}
+      var t2=Math.round((rec.ratio||0)*docTotal());
+      if(Math.abs(window.scrollY-t2)>60)scrollToQuiet(t2);
+    },250);
+  }
+
+  window.addEventListener('scroll',scheduleSave,{passive:true});
+  window.addEventListener('resize',function(){totalCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(document.hidden)save(); });
+  window.addEventListener('pagehide',save);
+  restore();
+})();
+
+// ---- 自动判定「已看过」：停留满 3 分钟 + 滚动到 80% ----
+(function(){
+  if(!document.querySelector('.chapter-status'))return;
+  // 短章节 3 分钟读不完，改为 20 秒：只要认真读完就自动记一轮
+  var READ_MS=20*1000;        // 需要累计可见阅读时长
+  var SCROLL_GOAL=0.8;        // 需要滚动到的文档深度
+  var visibleMs=0, lastTick=0, maxScroll=0, done=false, autoTried=false;
+
+  var docCache=0, docCacheAt=0, scrollRaf=0;
+  function docDepth(){
+    var now=Date.now();
+    // 缓存文档总高度：滚动事件里不再每帧读取 scrollHeight 触发强制布局。
+    if(!docCache || now-docCacheAt>1000){
+      docCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      docCacheAt=now;
+    }
+    return Math.min(1,Math.max(0,window.scrollY/docCache));
+  }
+  function scheduleProgress(){
+    if(scrollRaf)return;
+    scrollRaf=requestAnimationFrame(function(){scrollRaf=0;progress();});
+  }
+  function progress(){
+    // 若刚由「上次浏览位置」恢复滚动，这一次不算用户阅读进度，
+    // 否则一进页面就满足 80% 会立刻误判已读。
+    if(window.__readingPosRestoreUntil && Date.now() < window.__readingPosRestoreUntil)return;
+    maxScroll=Math.max(maxScroll,docDepth());
+  }
+
+  // 可见性：隐藏时暂停累计
+  function tick(){
+    var now=Date.now();
+    if(!document.hidden&&lastTick)visibleMs+=now-lastTick;
+    lastTick=now;
+  }
+  function maybeAuto(){
+    if(authStatus!=='authenticated'||done||autoTried)return;
+    if(visibleMs<READ_MS||maxScroll<SCROLL_GOAL)return;
+    autoTried=true;
+    var btn=document.getElementById('completeChapter');
+    var toast=document.getElementById('chapterToast');
+    // 已手动点过（按钮禁用中）就不重复
+    if(!btn||btn.disabled)return;
+    guestAuth.request('/api/content/complete',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({module_id:moduleId,content_id:contentId})
+    }).then(function(r){return r.ok?r.json():Promise.reject();})
+      .then(function(res){
+        done=true;
+        if(toast){toast.style.color='var(--success)';
+          toast.textContent='已读满 '+Math.round(READ_MS/1000)+' 秒且读到文末，自动记为第 '+res.round_no+' 轮';}
+        if(typeof loadStatus==='function')loadStatus();
+      })
+      .catch(function(){autoTried=false;});
+  }
+
+  // 每 5 秒累计一次可见时长，并检查是否达标
+  lastTick=Date.now();
+  setInterval(function(){
+    tick();progress();maybeAuto();
+  },5000);
+  window.addEventListener('scroll',scheduleProgress,{passive:true});
+  window.addEventListener('resize',function(){docCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){tick();lastTick=0;}else{lastTick=Date.now();}
+  });
+  window.addEventListener('beforeunload',function(){tick();});
+  progress();
+})();
+
+// ---- 章节收藏：写入 favorites 表，收藏中心按模块筛选 ----
+(function(){
+  var btn=document.getElementById('favoriteChapter');
+  if(!btn)return;
+  var URL_KEY='/library/'+moduleId+'/chapter-'+(contentId.indexOf(':')>=0?contentId.split(':').pop():contentId)+'.html';
+  function paint(on){
+    btn.setAttribute('aria-pressed',on?'true':'false');
+    btn.textContent=on?'⭐ 已收藏':'⭐ 收藏';
+  }
+  function key(){ return 'content:'+moduleId+':'+contentId; }
+  // 初始状态只在账号确认后读取；游客不会发起私有请求。
+  guestAuth.ready().then(function(session){
+    if(session.status!=='authenticated')return;
+    return fetch('/api/favorites',{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(d){
+        var k='content:'+contentId;
+        var list=Array.isArray(d.ids)?d.ids:[];
+        paint(list.indexOf('content:'+moduleId+':'+contentId)>=0 || list.indexOf(k)>=0);
+      });
+  }).catch(function(){});
+  btn.addEventListener('click',async function(){
+    if(!await requireChapterAuth('收藏本章'))return;
+    btn.disabled=true;
+    var h1=document.querySelector('.reader h1')||document.querySelector('h1');
+    guestAuth.request('/api/favorites/toggle',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        target_type:'content',
+        target_id:moduleId+':'+contentId,
+        module_id:moduleId,
+        module_title:(document.querySelector('.breadcrumb a:nth-of-type(3)')||{}).textContent||moduleId,
+        title:h1?h1.textContent.trim():contentId,
+        url:URL_KEY
+      })
+    },'收藏本章').then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(res){
+        paint(res.favorited);
+        var t=document.getElementById('chapterToast');
+        if(t){t.style.color=res.favorited?'var(--success)':'';t.textContent=res.favorited?'已收藏，可在「我的收藏」中找到':'已取消收藏';}
+      })
+      .catch(function(error){var t=document.getElementById('chapterToast');if(t)t.textContent=error&&error.category==='unauthorized'?'登录状态已失效，请重新登录后收藏':'收藏失败，请重试';})
+      .finally(function(){btn.disabled=false;});
+  });
+})();
+
+// 底部「完成本章」按钮：与顶部状态条按钮行为一致，点击后同步状态
+(function(){
+  var bottom=document.getElementById('completeChapterBottom');
+  var topBtn=document.getElementById('completeChapter');
+  if(!bottom||!topBtn)return;
+  bottom.addEventListener('click',function(){ topBtn.click(); });
+  // 顶部按钮状态变化时同步底部（进行中/已完成/禁用）
+  var obs=new MutationObserver(function(){
+    bottom.disabled=topBtn.disabled;
+    bottom.textContent=topBtn.textContent.indexOf('完成')>=0?'✓ 完成本章一轮':'已完成 ✓';
+    bottom.classList.toggle('done',topBtn.textContent.indexOf('完成')<0);
+  });
+  obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
+})();
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+<script>
+/* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
+(function(){
+  function parentOf(){
+    var path=location.pathname;
+    // 顺序很重要：先匹配更具体的章节页，再搜模块页，最后才是搜索页
+    // 章节页：/library/<module>/chapter-NN.html → 同目录模块首页
+    if(/\/library\/[^/]+\/chapter-\d+\.html$/.test(path))return 'index.html';
+    // 搜索页：/library/search.html → 书架
+    if(/\/library\/search\.html$/.test(path))return 'index.html';
+    // 模块首页：/library/<module>/index.html → 书架（注意是两层）
+    if(/\/library\/[^/]+\/index\.html$/.test(path))return '../index.html';
+    return null;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(document.querySelector('[role="dialog"]:not([hidden])'))return;
+    var el=document.activeElement,tag=el?(el.tagName||'').toLowerCase():'';
+    if(tag==='input'||tag==='textarea'||tag==='select'||(el&&el.isContentEditable))return;
+    var target=parentOf();
+    if(target){e.preventDefault();location.href=target;}
+  });
+})();
+</script>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

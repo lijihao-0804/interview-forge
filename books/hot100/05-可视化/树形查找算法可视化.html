@@ -666,8 +666,10 @@ html.hot100-embedded .ds-tabs { margin-top: 0 !important; }
   });
   window.addEventListener("hot100:demo-rebuilt", () => { syncTitles(); syncNote(); });
 })();
-</script></head>
-<body>
+</script><link rel="stylesheet" href="assets/demo-teaching.css" />
+<script src="assets/legacy-player.js"></script>
+</head>
+<body class="legacy-demo legacy-tree">
 <nav aria-label="学习导航" class="hot100-topnav" data-hot100-nav=""><strong>树形查找算法可视化 - Java</strong><span class="hot100-links"><a href="../../../index.html" target="_blank" rel="noopener noreferrer">学习面板</a><a href="index.html" target="_blank" rel="noopener noreferrer">可视化中心</a></span></nav>
 <div class="container">
 <h1>树形 &amp; 高级查找算法可视化（Java）</h1>
@@ -1033,18 +1035,18 @@ function calcTreeWidth(node) {
 function layoutTree(root, canvasW) {
   if (!root) return;
   const total = calcTreeWidth(root);
-  const startX = canvasW / 2;
-  const xGap = Math.min(80, Math.max(30, (canvasW - 40) / total));
-  assignPos(root, startX, 40, xGap);
-}
-
-function assignPos(node, x, y, gap) {
-  if (!node) return;
-  node.x = x; node.y = y;
-  const leftW = calcTreeWidth(node.left);
-  const rightW = calcTreeWidth(node.right);
-  if (node.left) assignPos(node.left, x - (leftW + rightW + 1) * gap / 2 + leftW * gap / 2, y + 55, gap);
-  if (node.right) assignPos(node.right, x + (leftW + rightW + 1) * gap / 2 - rightW * gap / 2, y + 55, gap);
+  // 中序序号决定横坐标，避免偏斜树越界。
+  const gap = Math.min(62, (canvasW - 48) / Math.max(1, total - 1));
+  let x = (canvasW - (total - 1) * gap) / 2;
+  function place(node, depth) {
+    if (!node) return;
+    place(node.left, depth + 1);
+    node.x = x;
+    node.y = 36 + depth * 62;
+    x += gap;
+    place(node.right, depth + 1);
+  }
+  place(root, 0);
 }
 
 function treeDepth(node) {
@@ -1089,25 +1091,25 @@ function drawTree(ctx, root, highlights, dataIdx, extra) {
     const isGrand = h.grandparent === n;
     const isRotate = h.rotate && h.rotate.has(n);
 
-    let bg = '#4a6cf7';
+    let bg = '#4f46e5';
     let textColor = '#fff';
     let borderColor = '#333';
     let borderW = 2;
 
-    if (isFound) { bg = '#4caf50'; borderW = 3; }
-    else if (isCurrent) { bg = '#ff9800'; borderW = 3; }
-    else if (isCompare) { bg = '#ff9800'; }
-    else if (isRotate) { bg = '#e91e63'; borderW = 3; }
-    else if (isPath) { bg = '#7c4dff'; }
+    if (isFound) { bg = '#0f766e'; borderW = 3; }
+    else if (isCurrent) { bg = '#b45309'; borderW = 3; }
+    else if (isCompare) { bg = '#b45309'; }
+    else if (isRotate) { bg = '#be185d'; borderW = 3; }
+    else if (isPath) { bg = '#64748b'; }
     else if (isUncle) { bg = '#00bcd4'; }
     else if (isLeft) { bg = '#00bcd4'; }
-    else if (isRight) { bg = '#e91e63'; }
+    else if (isRight) { bg = '#be185d'; }
     else if (isGrand) { bg = '#9c27b0'; }
 
     // RBT 颜色
     if (dataIdx === 2 && n.color) {
-      if (isFound) { bg = '#4caf50'; }
-      else if (isCurrent) { bg = '#ff9800'; }
+      if (isFound) { bg = '#0f766e'; }
+      else if (isCurrent) { bg = '#b45309'; }
       else { bg = n.color === 'red' ? '#e44' : '#555'; textColor = '#fff'; }
       if (n.color === 'black') textColor = '#fff';
     }
@@ -1162,18 +1164,18 @@ function drawTree(ctx, root, highlights, dataIdx, extra) {
 
     // AVL 显示平衡因子
     if (dataIdx === 1 && !isFound && !isCurrent) {
-      ctx.fillStyle = '#888';
+      ctx.fillStyle = getComputedStyle(ctx.canvas).color;
       ctx.font = '10px sans-serif';
       ctx.textBaseline = 'top';
-      ctx.fillText('BF=' + n.bfDisplay, n.x + 22, n.y - 8);
+      ctx.fillText('BF=' + n.bfDisplay, n.x, n.y - 33);
     }
 
     // RBT 显示颜色标签
     if (dataIdx === 2 && n.color && !isFound && !isCurrent) {
-      ctx.fillStyle = '#888';
+      ctx.fillStyle = getComputedStyle(ctx.canvas).color;
       ctx.font = '10px sans-serif';
       ctx.textBaseline = 'top';
-      ctx.fillText(n.color === 'red' ? '🔴' : '⚫', n.x + 22, n.y - 8);
+      ctx.fillText(n.color === 'red' ? '🔴' : '⚫', n.x, n.y - 33);
     }
   }
 }
@@ -1202,19 +1204,19 @@ function bstSearchSteps(root, target) {
   const pathSet = new Set();
   while (cur) {
     pathSet.add(cur);
-    steps.push({ highlights: { current: cur, path: pathSet }, msg: `访问节点 ${cur.val}`, line: 4 });
+    steps.push({ highlights: { current: cur, path: new Set(pathSet) }, msg: `访问节点 ${cur.val}`, line: 4 });
     if (cur.val === target) {
-      steps.push({ highlights: { found: cur, path: pathSet }, msg: `✓ 找到目标 ${target}！`, line: 5 });
+      steps.push({ highlights: { found: cur, path: new Set(pathSet) }, msg: `✓ 找到目标 ${target}！`, line: 5 });
       return steps;
     } else if (target < cur.val) {
-      steps.push({ highlights: { current: cur, path: pathSet, leftPtr: cur.left }, msg: `${target} < ${cur.val}，向左子树查找`, line: 6 });
+      steps.push({ highlights: { current: cur, path: new Set(pathSet), leftPtr: cur.left }, msg: `${target} < ${cur.val}，向左子树查找`, line: 6 });
       cur = cur.left;
     } else {
-      steps.push({ highlights: { current: cur, path: pathSet, rightPtr: cur.right }, msg: `${target} > ${cur.val}，向右子树查找`, line: 7 });
+      steps.push({ highlights: { current: cur, path: new Set(pathSet), rightPtr: cur.right }, msg: `${target} > ${cur.val}，向右子树查找`, line: 7 });
       cur = cur.right;
     }
   }
-  steps.push({ highlights: { path: pathSet }, msg: `✗ 未找到目标 ${target}（到达空节点）`, line: 13 });
+  steps.push({ highlights: { path: new Set(pathSet) }, msg: `✗ 未找到目标 ${target}（到达空节点）`, line: 13 });
   return steps;
 }
 
@@ -1294,19 +1296,19 @@ function buildAVLSteps(root, target) {
   const pathSet = new Set();
   while (cur) {
     pathSet.add(cur);
-    steps.push({ highlights: { current: cur, path: pathSet }, msg: `访问节点 ${cur.val}（高度=${cur.height}，平衡因子=${cur.bfDisplay}）`, line: 2 });
+    steps.push({ highlights: { current: cur, path: new Set(pathSet) }, msg: `访问节点 ${cur.val}（高度=${cur.height}，平衡因子=${cur.bfDisplay}）`, line: 2 });
     if (cur.val === target) {
-      steps.push({ highlights: { found: cur, path: pathSet }, msg: `✓ 找到目标 ${target}！`, line: 2 });
+      steps.push({ highlights: { found: cur, path: new Set(pathSet) }, msg: `✓ 找到目标 ${target}！`, line: 2 });
       return steps;
     } else if (target < cur.val) {
-      steps.push({ highlights: { current: cur, path: pathSet, leftPtr: cur.left }, msg: `${target} < ${cur.val}，向左`, line: 2 });
+      steps.push({ highlights: { current: cur, path: new Set(pathSet), leftPtr: cur.left }, msg: `${target} < ${cur.val}，向左`, line: 2 });
       cur = cur.left;
     } else {
-      steps.push({ highlights: { current: cur, path: pathSet, rightPtr: cur.right }, msg: `${target} > ${cur.val}，向右`, line: 2 });
+      steps.push({ highlights: { current: cur, path: new Set(pathSet), rightPtr: cur.right }, msg: `${target} > ${cur.val}，向右`, line: 2 });
       cur = cur.right;
     }
   }
-  steps.push({ highlights: { path: pathSet }, msg: `✗ 未找到目标 ${target}`, line: 2 });
+  steps.push({ highlights: { path: new Set(pathSet) }, msg: `✗ 未找到目标 ${target}`, line: 2 });
   return steps;
 }
 
@@ -1381,26 +1383,26 @@ function rbtSearchSteps(root, target) {
   while (cur) {
     pathSet.add(cur);
     const extra = cur.color === 'red' ? '（红）' : '（黑）';
-    steps.push({ highlights: { current: cur, path: pathSet }, msg: `访问 ${cur.val}${extra}`, line: 8 });
+    steps.push({ highlights: { current: cur, path: new Set(pathSet) }, msg: `访问 ${cur.val}${extra}`, line: 8 });
     if (cur.val === target) {
-      steps.push({ highlights: { found: cur, path: pathSet }, msg: `✓ 找到目标 ${target} ！`, line: 9 });
+      steps.push({ highlights: { found: cur, path: new Set(pathSet) }, msg: `✓ 找到目标 ${target} ！`, line: 9 });
       return steps;
     } else if (target < cur.val) {
-      steps.push({ highlights: { current: cur, path: pathSet }, msg: `${target} < ${cur.val}，向左`, line: 10 });
+      steps.push({ highlights: { current: cur, path: new Set(pathSet) }, msg: `${target} < ${cur.val}，向左`, line: 10 });
       cur = cur.left;
     } else {
-      steps.push({ highlights: { current: cur, path: pathSet }, msg: `${target} > ${cur.val}，向右`, line: 11 });
+      steps.push({ highlights: { current: cur, path: new Set(pathSet) }, msg: `${target} > ${cur.val}，向右`, line: 11 });
       cur = cur.right;
     }
   }
-  steps.push({ highlights: { path: pathSet }, msg: `✗ 未找到目标 ${target}（红黑树查找与 BST 相同）`, line: 12 });
+  steps.push({ highlights: { path: new Set(pathSet) }, msg: `✗ 未找到目标 ${target}（红黑树查找与 BST 相同）`, line: 12 });
   return steps;
 }
 
 // ===================== B-Tree =====================
 function bTreeGenerate(t, keys) {
-  const root = new BTreeNode(t, true);
-  for (const k of keys) bTreeInsert(root, k);
+  let root = new BTreeNode(t, true);
+  for (const k of keys) root = bTreeInsert(root, k);
   return root;
 }
 
@@ -1429,6 +1431,8 @@ function bTreeSplitChild(parent, idx, child) {
   parent.children[idx + 1] = z;
   for (let j = parent.n - 1; j >= idx; j--) parent.keys[j + 1] = parent.keys[j];
   parent.keys[idx] = child.keys[t - 1];
+  child.keys.length = child.n;
+  if (!child.leaf) child.children.length = child.n + 1;
   parent.n++;
 }
 
@@ -1465,7 +1469,6 @@ function bTreeSearchSteps(root, target, t) {
 
   function doSearch(node, depth) {
     let i = 0;
-    const path = new Set();
     while (i < node.n && target > node.keys[i]) i++;
     steps.push({ highlights: { current: node }, msg: `在节点中查找：第 ${i+1} 个关键字为 ${i < node.n ? node.keys[i] : '无'}`, line: 9 });
     if (i < node.n && node.keys[i] === target) {
@@ -1498,9 +1501,9 @@ function bTreeLayout(root, canvasW) {
   for (const lev of levels) maxCount = Math.max(maxCount, lev.length);
   for (let d = 0; d < levels.length; d++) {
     const lev = levels[d];
-    const xGap = Math.min(120, Math.max(40, (canvasW - 40) / (lev.length + 1)));
+    const xGap = canvasW / lev.length;
     for (let i = 0; i < lev.length; i++) {
-      lev[i].x = xGap * (i + 1);
+      lev[i].x = xGap * (i + 0.5);
       lev[i].y = 40 + d * yGap;
     }
   }
@@ -1538,17 +1541,17 @@ function trieSearchSteps(root, word, allWords) {
     if (cur.children[ch]) {
       cur = cur.children[ch];
       visited.add(cur);
-      steps.push({ highlights: { current: cur, path: visited }, msg: `字符「${ch}」→ 向下查找，当前路径前缀「${word.slice(0, i+1)}」`, line: 14 });
+      steps.push({ highlights: { current: cur, path: new Set(visited) }, msg: `字符「${ch}」→ 向下查找，当前路径前缀「${word.slice(0, i+1)}」`, line: 14 });
     } else {
-      steps.push({ highlights: { current: cur, path: visited }, msg: `✗ 字符「${ch}」不存在于字典树中，查找失败`, line: 15 });
+      steps.push({ highlights: { current: cur, path: new Set(visited) }, msg: `✗ 字符「${ch}」不存在于字典树中，查找失败`, line: 15 });
       return steps;
     }
   }
 
   if (cur.isEnd) {
-    steps.push({ highlights: { found: cur, path: visited }, msg: `✓ 找到完整单词「${word}」！`, line: 16 });
+    steps.push({ highlights: { found: cur, path: new Set(visited) }, msg: `✓ 找到完整单词「${word}」！`, line: 16 });
   } else {
-    steps.push({ highlights: { current: cur, path: visited }, msg: `路径存在但「${word}」不是一个完整单词（仅为前缀）`, line: 16 });
+    steps.push({ highlights: { current: cur, path: new Set(visited) }, msg: `路径存在但「${word}」不是一个完整单词（仅为前缀）`, line: 16 });
   }
   return steps;
 }
@@ -1598,13 +1601,13 @@ function trieDraw(ctx, root, highlights, radius) {
     const isFound = highlights.found === n;
     const isPath = highlights.path && highlights.path.has(n);
 
-    let bg = '#4a6cf7';
+    let bg = '#4f46e5';
     let textColor = '#fff';
     let borderW = 2;
 
-    if (isFound) { bg = '#4caf50'; borderW = 3; }
-    else if (isCurrent) { bg = '#ff9800'; borderW = 3; }
-    else if (isPath && n !== root) { bg = '#7c4dff'; }
+    if (isFound) { bg = '#0f766e'; borderW = 3; }
+    else if (isCurrent) { bg = '#b45309'; borderW = 3; }
+    else if (isPath && n !== root) { bg = '#64748b'; }
 
     ctx.beginPath();
     ctx.arc(n.x, n.y, radius, 0, 2 * Math.PI);
@@ -1707,10 +1710,9 @@ function initPanel(idx) {
         <div class="controls">
           <button class="btn-first" data-idx="${idx}">|◀ 首步</button>
           <button class="btn-prev" data-idx="${idx}">◀ 上一步</button>
-          <button class="btn-next btn-primary" data-idx="${idx}">下一步 ▶</button>
+          <button class="btn-next" data-idx="${idx}">下一步 ▶</button>
           <button class="btn-last" data-idx="${idx}">末步 ▶|</button>
-          <button class="btn-auto" data-idx="${idx}">播放 自动</button>
-          <label>速度 <input type="range" class="speed-slider" min="1" max="10" value="5" data-idx="${idx}"></label>
+          <button class="btn-auto btn-primary" data-idx="${idx}">播放 自动</button>
           <label>操作 <select class="action-select" data-idx="${idx}"></select></label>
           <button class="btn-reset" data-idx="${idx}">🔄 重置</button>
           <span class="step-info" id="stepInfo-${idx}">步骤 0 / 0</span>
@@ -1724,12 +1726,6 @@ function initPanel(idx) {
 
   const canvas = panel.querySelector('canvas');
   const ctx = canvas.getContext('2d');
-  const nextBtn = panel.querySelector('.btn-next');
-  const prevBtn = panel.querySelector('.btn-prev');
-  const firstBtn = panel.querySelector('.btn-first');
-  const lastBtn = panel.querySelector('.btn-last');
-  const autoBtn = panel.querySelector('.btn-auto');
-  const speedSlider = panel.querySelector('.speed-slider');
   const actionSelect = panel.querySelector('.action-select');
   const resetBtn = panel.querySelector('.btn-reset');
 
@@ -1750,40 +1746,40 @@ function initPanel(idx) {
       el.innerHTML = `
         <span class="legend-item"><span class="legend-dot" style="background:#e44"></span> 红色节点</span>
         <span class="legend-item"><span class="legend-dot" style="background:#555"></span> 黑色节点</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#ff9800"></span> 当前访问</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#4caf50"></span> 已找到</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#7c4dff"></span> 查找路径</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#b45309"></span> 当前访问</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#0f766e"></span> 已找到</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#64748b"></span> 查找路径</span>
       `;
     } else if (idx === 1) { // AVL
       el.innerHTML = `
-        <span class="legend-item"><span class="legend-dot" style="background:#4a6cf7"></span> 节点</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#ff9800"></span> 当前访问</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#e91e63"></span> 旋转操作</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#4caf50"></span> 已找到</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#4f46e5"></span> 节点</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#b45309"></span> 当前访问</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#be185d"></span> 旋转操作</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#0f766e"></span> 已找到</span>
         <span class="legend-item">BF=平衡因子</span>
       `;
     } else if (idx === 5) { // Hash
       el.innerHTML = `
-        <span class="legend-item"><span class="legend-dot" style="background:#4a6cf7"></span> 桶</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#ff9800"></span> 当前遍历</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#4caf50"></span> 已找到</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#4f46e5"></span> 桶</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#b45309"></span> 当前遍历</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#0f766e"></span> 已找到</span>
         <span class="legend-item"><span class="legend-dot" style="background:#e0e0e0"></span> 空桶</span>
       `;
     } else if (idx === 4) { // Trie
       el.innerHTML = `
-        <span class="legend-item"><span class="legend-dot" style="background:#4a6cf7"></span> 节点</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#ff9800"></span> 当前字符</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#4caf50"></span> 已找到</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#7c4dff"></span> 已访问路径</span>
-        <span class="legend-item"><span style="color:#4caf50">End</span> 单词结尾</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#4f46e5"></span> 节点</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#b45309"></span> 当前字符</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#0f766e"></span> 已找到</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#64748b"></span> 已访问路径</span>
+        <span class="legend-item"><span style="color:#0f766e">End</span> 单词结尾</span>
       `;
     } else {
       el.innerHTML = `
-        <span class="legend-item"><span class="legend-dot" style="background:#4a6cf7"></span> 节点</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#ff9800"></span> 当前访问</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#4caf50"></span> 已找到</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#4f46e5"></span> 节点</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#b45309"></span> 当前访问</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#0f766e"></span> 已找到</span>
         <span class="legend-item"><span class="legend-dot" style="background:#00bcd4"></span> 左子树</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#e91e63"></span> 右子树</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#be185d"></span> 右子树</span>
       `;
     }
   }
@@ -1796,8 +1792,11 @@ function initPanel(idx) {
     const _padX = (parseFloat(_cs.paddingLeft) || 0) + (parseFloat(_cs.paddingRight) || 0);
     const _padY = (parseFloat(_cs.paddingTop) || 0) + (parseFloat(_cs.paddingBottom) || 0);
     const dpr = window.devicePixelRatio || 1;
-    const w = Math.max(240, wrap.clientWidth - _padX) || 500;
-    const h = Math.max(180, wrap.clientHeight - _padY) || 320;
+    const table = state.hashTable || [];
+    const minWidth = idx === 5 ? 260 + 86 * Math.max(1, ...table.map(b => b.length)) :
+      idx === 4 ? 360 : idx === 3 ? state.size * 48 : state.size * 32;
+    const w = Math.max(minWidth, wrap.clientWidth - _padX);
+    const h = Math.max(320, wrap.clientHeight - _padY, table.length * 36 + 40, treeDepth(state.tree) * 62 + 30);
     if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
@@ -1816,8 +1815,8 @@ function initPanel(idx) {
     const step = state.steps[state.stepIdx];
     if (!step) return;
 
-    const info = document.getElementById('stepInfo-' + idx);
-    if (info) info.textContent = `步骤 ${state.stepIdx} / ${state.steps.length - 1}`;
+    state.sync(!state.stepIdx ? '定位' : state.stepIdx === state.steps.length - 1 ? '结果' :
+      step.highlights?.leftPtr || step.highlights?.rightPtr ? '选择分支' : '访问');
     const msgEl = document.getElementById('msg-' + idx);
     if (msgEl) msgEl.textContent = step.msg || '';
     const targetValEl = document.getElementById('targetVal-' + idx);
@@ -1848,9 +1847,9 @@ function initPanel(idx) {
         for (const n of bNodes) {
           const isCurrent = step.highlights && step.highlights.current === n;
           const isFound = step.highlights && step.highlights.found === n;
-          let bg = '#4a6cf7';
-          if (isFound) bg = '#4caf50';
-          else if (isCurrent) bg = '#ff9800';
+          let bg = '#4f46e5';
+          if (isFound) bg = '#0f766e';
+          else if (isCurrent) bg = '#b45309';
           const kw = 30, kh = 24;
           const kKeys = n.keys || [];
           const totalW = kKeys.length * kw + 4;
@@ -1903,6 +1902,16 @@ function initPanel(idx) {
         ctx.fillText('点击「重置」生成树', w / 2, h / 2);
       }
     }
+    // Scroll only the drawing, never the surrounding lesson.
+    const view = canvas.parentElement;
+    const node = step.highlights?.current || step.highlights?.found;
+    const x = idx === 5 ? 145 + Math.max(0, step.highlights[0]?.entryIdx || 0) * 86 : node?.x;
+    const y = idx === 5 ? 38 + step.hashIdx * 36 : node?.y;
+    const margin = idx === 3 ? 82 : 42;
+    if (!state.stepIdx || x < view.scrollLeft + margin || x > view.scrollLeft + view.clientWidth - margin)
+      view.scrollLeft = (x ?? w / 2) - view.clientWidth / 2;
+    if (!state.stepIdx || y < view.scrollTop + 38 || y > view.scrollTop + view.clientHeight - 38)
+      view.scrollTop = (y ?? 0) - view.clientHeight / 2;
   }
 
   // ===== 哈希表绘制 =====
@@ -1951,14 +1960,14 @@ function initPanel(idx) {
         for (let bi = 0; bi < bucket.length; bi++) {
           const entry = bucket[bi];
           const isHighlight = step.highlights && step.highlights.some(h => h.bucketIdx === i && (h.entryIdx === bi || h.entryIdx === -1));
-          const isFound = step.highlights && step.highlights.some(h => h.bucketIdx === i && h.found);
+          const isFound = step.highlights && step.highlights.some(h => h.bucketIdx === i && h.entryIdx === bi && h.found);
           const isEnd = step.highlights && step.highlights.some(h => h.bucketIdx === i && h.entryIdx === -1 && bi >= bucket.length - 1);
 
           const nw = 70;
           const nh = cellH - 4;
-          let bg = '#4a6cf7';
-          if (isFound) bg = '#4caf50';
-          else if (isHighlight) bg = '#ff9800';
+          let bg = '#4f46e5';
+          if (isFound) bg = '#0f766e';
+          else if (isHighlight) bg = '#b45309';
           else if (isEnd) bg = '#d0d0d0';
 
           ctx.fillStyle = bg;
@@ -1991,7 +2000,7 @@ function initPanel(idx) {
     // 哈希计算标注
     if (step.hashIdx !== undefined) {
       const hy = startY + step.hashIdx * cellH;
-      ctx.fillStyle = '#ff9800';
+      ctx.fillStyle = '#b45309';
       ctx.font = '12px sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText('← hash bucket', startX + w - 140, hy + cellH / 2);
@@ -2003,6 +2012,7 @@ function initPanel(idx) {
 
   // ===== 步骤生成 =====
   function generate() {
+    stopAuto();
     state.stepIdx = 0;
     state.steps = [];
 
@@ -2027,9 +2037,8 @@ function initPanel(idx) {
         target = Math.floor(Math.random() * maxKey * 1.5) + 1;
       }
       state.target = target;
-      state.steps = hashSearchSteps(state.hashTable, target);
-      render();
-      updateButtons();
+      fillTargets([...usedKeys]);
+      searchTarget();
       return;
     }
 
@@ -2063,14 +2072,13 @@ function initPanel(idx) {
       state.target = target;
       state.steps = trieSearchSteps(state.trie, target, selected);
       render();
-      updateButtons();
       return;
     }
 
     if (idx === 3) { // B-Tree
       const t = 3;
       const values = [];
-      const count = Math.min(state.size, 12);
+      const count = state.size;
       const usedV = new Set();
       let bLastV = null;
       for (let i = 0; i < count; i++) {
@@ -2081,9 +2089,7 @@ function initPanel(idx) {
         bLastV = v;
       }
       values.sort((a, b) => a - b);
-      state.btree = null;
-      for (const kv of values) state.btree = bTreeInsert(state.btree || new BTreeNode(t, true), kv);
-      state.btree = state.btree || new BTreeNode(t, true);
+      state.btree = bTreeGenerate(t, values);
 
       let target;
       if (values.length > 0 && Math.random() < 0.6) {
@@ -2092,74 +2098,44 @@ function initPanel(idx) {
         target = Math.floor(Math.random() * (bLastV + 10)) + 1;
       }
       state.target = target;
-      state.steps = bTreeSearchSteps(state.btree, target, t);
-      render();
-      updateButtons();
+      fillTargets(values);
+      searchTarget();
       return;
     }
 
     // BST / AVL / RBT
     const values = [];
-    const count = Math.min(state.size, 15);
+    const count = state.size;
     const usedVals = new Set();
-    let lastV = null;
     for (let i = 0; i < count; i++) {
       let v;
       do { v = Math.floor(Math.random() * 200) + 5; } while (usedVals.has(v));
       usedVals.add(v);
       values.push(v);
-      lastV = v;
     }
 
-    if (idx === 2) { // RBT
+    if (idx === 2) {
       state.tree = rbtBuild(values);
-      let target;
-      if (values.length > 0 && Math.random() < 0.7) {
-        target = values[Math.floor(Math.random() * values.length)];
-      } else {
-        target = lastV + Math.floor(Math.random() * 10) + 1;
-      }
-      state.target = target;
-      state.steps = rbtSearchSteps(state.tree, target);
-    } else if (idx === 1) { // AVL
-      const steps = [];
+    } else if (idx === 1) {
       state.tree = null;
-      for (const val of values) {
-        state.tree = avlInsert(state.tree, val, steps, []);
+      const steps = [];
+      for (const val of values) state.tree = avlInsert(state.tree, val, steps, []);
+      function refreshBalance(n) {
+        if (!n) return;
+        n.bfDisplay = avlGetBF(n);
+        refreshBalance(n.left);
+        refreshBalance(n.right);
       }
-      state.tree = state.tree;
-      let target;
-      if (values.length > 0 && Math.random() < 0.7) {
-        target = values[Math.floor(Math.random() * values.length)];
-      } else {
-        target = lastV + Math.floor(Math.random() * 10) + 1;
-      }
-      state.target = target;
-      state.steps = buildAVLSteps(state.tree, target);
-    } else { // BST
+      refreshBalance(state.tree);
+    } else {
       state.tree = generateBST(values);
-      let target;
-      if (values.length > 0 && Math.random() < 0.7) {
-        target = values[Math.floor(Math.random() * values.length)];
-      } else {
-        target = lastV + Math.floor(Math.random() * 10) + 1;
-      }
-      state.target = target;
-      state.steps = bstSearchSteps(state.tree, target);
     }
-
-    render();
-    updateButtons();
+    state.target = Math.random() < 0.7 ? values[Math.floor(Math.random() * values.length)] : Math.max(...values) + 1;
+    fillTargets(values);
+    searchTarget();
   }
 
-  function updateButtons() {
-    const atFirst = state.stepIdx <= 0;
-    const atLast = state.stepIdx >= state.steps.length - 1;
-    firstBtn.disabled = atFirst;
-    prevBtn.disabled = atFirst;
-    nextBtn.disabled = atLast;
-    lastBtn.disabled = atLast;
-  }
+  const stopAuto = LegacyPlayer(panel, state, render, setTimeout);
 
   // 事件绑定
   const sizeSelect = document.createElement('select');
@@ -2169,7 +2145,7 @@ function initPanel(idx) {
   sizes.forEach(value => sizeSelect.add(new Option(String(value), String(value), false, value === defaultSize)));
   // 插入到 actionSelect 前面
   const controlsEl = panel.querySelector('.controls');
-  const actionLabel = controlsEl.querySelector('label[for]') || controlsEl.querySelector('label');
+  actionSelect.parentElement.hidden = idx !== 4;
   controlsEl.insertBefore(sizeSelect, actionSelect.parentElement || actionSelect);
   const sizeLabel = document.createElement('label');
   sizeLabel.textContent = '数据量 ';
@@ -2194,178 +2170,36 @@ function initPanel(idx) {
       state.steps = trieSearchSteps(state.trie, state.target, [...existSet]);
       state.stepIdx = 0;
       render();
-      updateButtons();
     }
   });
 
-  // 对于非Trie，搜索目标选择器
-  if (idx !== 4 && idx !== 5) {
-    const targetSelect = document.createElement('select');
+  const targetSelect = document.createElement('select');
+  if (idx !== 4) {
     targetSelect.className = 'target-select';
-    controlsEl.insertBefore(targetSelect, resetBtn);
-    const targetLabel = document.createElement('label');
-    targetLabel.textContent = '目标值 ';
-    controlsEl.insertBefore(targetLabel, targetSelect);
-    targetLabel.appendChild(targetSelect);
-
-    targetSelect.addEventListener('change', () => {
-      state.target = parseInt(targetSelect.value);
-      if (idx === 2) state.steps = rbtSearchSteps(state.tree, state.target);
-      else if (idx === 1) state.steps = buildAVLSteps(state.tree, state.target);
-      else state.steps = bstSearchSteps(state.tree, state.target);
-      state.stepIdx = 0;
-      render();
-      updateButtons();
-    });
-
-    // 在生成时填充 targetSelect
-    const origGenerate = generate;
-    generate = function() {
-      origGenerate.call(this);
-      if (state.tree) {
-        const vals = [];
-        function collect(n) { if (!n) return; vals.push(n.val); collect(n.left); collect(n.right); }
-        collect(state.tree);
-        const unique = [...new Set(vals)].sort((a, b) => a - b);
-        targetSelect.innerHTML = '';
-        for (const v of unique) {
-          const opt = document.createElement('option');
-          opt.value = v;
-          opt.textContent = v;
-          if (v === state.target) opt.selected = true;
-          targetSelect.appendChild(opt);
-        }
-        // 添加不存在的选项
-        const nonExist = Math.max(...unique) + Math.floor(Math.random() * 10) + 1;
-        const opt = document.createElement('option');
-        opt.value = nonExist;
-        opt.textContent = nonExist + ' (不存在)';
-        targetSelect.appendChild(opt);
-      }
-    };
+    const label = document.createElement('label');
+    label.append(idx === 5 ? '目标键 ' : '目标值 ', targetSelect);
+    controlsEl.insertBefore(label, resetBtn);
+    targetSelect.addEventListener('change', searchTarget);
   }
 
-  // B树 target select
-  if (idx === 3) {
-    const targetSelect = document.createElement('select');
-    targetSelect.className = 'target-select';
-    controlsEl.insertBefore(targetSelect, resetBtn);
-    const targetLabel = document.createElement('label');
-    targetLabel.textContent = '目标值 ';
-    controlsEl.insertBefore(targetLabel, targetSelect);
-    targetLabel.appendChild(targetSelect);
-    targetSelect.addEventListener('change', () => {
-      state.target = parseInt(targetSelect.value);
-      state.steps = bTreeSearchSteps(state.btree, state.target, 3);
-      state.stepIdx = 0;
-      render();
-      updateButtons();
-    });
-    const origGenerate = generate;
-    generate = function() {
-      origGenerate.call(this);
-      if (state.btree) {
-        const vals = [];
-        function collectB(n) { if (!n) return; n.keys.forEach(k => vals.push(k)); if (!n.leaf) n.children.forEach(c => collectB(c)); }
-        collectB(state.btree);
-        const unique = [...new Set(vals)].sort((a, b) => a - b);
-        targetSelect.innerHTML = '';
-        for (const v of unique) {
-          const opt = document.createElement('option');
-          opt.value = v;
-          opt.textContent = v;
-          if (v === state.target) opt.selected = true;
-          targetSelect.appendChild(opt);
-        }
-        const nonExist = (unique.length > 0 ? Math.max(...unique) : 50) + Math.floor(Math.random() * 10) + 1;
-        const opt = document.createElement('option');
-        opt.value = nonExist;
-        opt.textContent = nonExist + ' (不存在)';
-        targetSelect.appendChild(opt);
-      }
-    };
+  function fillTargets(values) {
+    const sorted = [...values].sort((a, b) => a - b);
+    const absent = sorted.includes(state.target) ? sorted.at(-1) + 1 : state.target;
+    targetSelect.replaceChildren(...sorted.map(v => new Option(v, v)),
+      new Option(absent + ' (不存在)', absent));
+    targetSelect.value = state.target;
   }
 
-  // Hash target select
-  if (idx === 5) {
-    const targetSelect = document.createElement('select');
-    targetSelect.className = 'target-select';
-    controlsEl.insertBefore(targetSelect, resetBtn);
-    const targetLabel = document.createElement('label');
-    targetLabel.textContent = '目标键 ';
-    controlsEl.insertBefore(targetLabel, targetSelect);
-    targetLabel.appendChild(targetSelect);
-    targetSelect.addEventListener('change', () => {
-      state.target = parseInt(targetSelect.value);
-      state.steps = hashSearchSteps(state.hashTable, state.target);
-      state.stepIdx = 0;
-      render();
-      updateButtons();
-    });
-    const origGenerate = generate;
-    generate = function() {
-      origGenerate.call(this);
-      if (state.hashTable) {
-        const keys = new Set();
-        for (const bucket of state.hashTable) for (const e of bucket) keys.add(e.key);
-        const sorted = [...keys].sort((a, b) => a - b);
-        targetSelect.innerHTML = '';
-        for (const k of sorted) {
-          const opt = document.createElement('option');
-          opt.value = k;
-          opt.textContent = k;
-          if (k === state.target) opt.selected = true;
-          targetSelect.appendChild(opt);
-        }
-        const nonExist = (sorted.length > 0 ? Math.max(...sorted) : 50) + Math.floor(Math.random() * 10) + 1;
-        const opt = document.createElement('option');
-        opt.value = nonExist;
-        opt.textContent = nonExist + ' (不存在)';
-        targetSelect.appendChild(opt);
-      }
-    };
+  function searchTarget() {
+    state.target = Number(targetSelect.value);
+    if (idx === 5) state.steps = hashSearchSteps(state.hashTable, state.target);
+    else if (idx === 3) state.steps = bTreeSearchSteps(state.btree, state.target, state.btree.t);
+    else state.steps = [bstSearchSteps, buildAVLSteps, rbtSearchSteps][idx](state.tree, state.target);
+    state.stepIdx = 0;
+    render();
   }
 
-  nextBtn.addEventListener('click', () => {
-    if (state.stepIdx < state.steps.length - 1) { state.stepIdx++; render(); updateButtons(); }
-  });
-  prevBtn.addEventListener('click', () => {
-    if (state.stepIdx > 0) { state.stepIdx--; render(); updateButtons(); }
-  });
-  firstBtn.addEventListener('click', () => { state.stepIdx = 0; render(); updateButtons(); });
-  lastBtn.addEventListener('click', () => { state.stepIdx = state.steps.length - 1; render(); updateButtons(); });
   resetBtn.addEventListener('click', generate);
-  function stopAuto() {
-    if (state.timer) { clearTimeout(state.timer); state.timer = null; }
-    state.running = false;
-    autoBtn.textContent = '播放 自动';
-  }
-  function scheduleAuto() {
-    if (!state.running || state.timer) return;
-    const speed = parseInt(speedSlider.value);
-    const delay = Math.max(30, 200 - speed * 15);
-    state.timer = setTimeout(() => {
-      state.timer = null;
-      if (state.stepIdx < state.steps.length - 1) {
-        state.stepIdx++;
-        render();
-        updateButtons();
-        scheduleAuto();
-      } else stopAuto();
-    }, delay);
-  }
-  autoBtn.addEventListener('click', () => {
-    if (state.running) {
-      stopAuto();
-    } else {
-      state.running = true;
-      autoBtn.textContent = '⏸ 暂停';
-      scheduleAuto();
-    }
-  });
-  speedSlider.addEventListener('input', () => {
-    if (state.running) { if (state.timer) { clearTimeout(state.timer); state.timer = null; } scheduleAuto(); }
-  });
 
   panel.querySelector('.copy-btn').addEventListener('click', () => {
     navigator.clipboard.writeText(data.javaCode).then(() => {
@@ -2376,9 +2210,6 @@ function initPanel(idx) {
     }).catch(() => alert('复制失败'));
   });
 
-  state.render = render;
-  state.stop = stopAuto;
-  panelData[idx] = state;
   updateLegend();
 
   // 初始生成
@@ -2402,7 +2233,6 @@ document.querySelectorAll('.sort-tab').forEach(tab => {
     panelData.forEach(s => { if (s && s.stop) s.stop(); });
     document.querySelectorAll('.sort-tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.btn-auto').forEach(b => b.textContent = '播放 自动');
     tab.classList.add('active');
     const idx = parseInt(tab.dataset.idx);
     document.getElementById('panel-' + idx).classList.add('active');

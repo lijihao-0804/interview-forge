@@ -94,6 +94,8 @@ ORDER BY avg_score DESC;
 
 重点掌握如何使用 SQL 完成数据查询、关联、统计和分析。
 
+<!--lab:pg-mean-->
+
 **MySQL 穿插内容：** 基本 SQL 语法差异、自增主键、UPSERT、数据类型差异。
 
 ### 第二阶段：数据库表设计与数据建模
@@ -302,7 +304,7 @@ RETURNING id;
 核心知识框架：
 
 ```mermaid
-flowchart TD
+flowchart LR
     n1["PostgreSQL 存储体系"]
     n2["Shared Buffers"]
     n1 --> n2
@@ -421,18 +423,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    P["AI Agent 平台"] --> F["FastAPI"] --> S["Service Layer"]
-    S --> PG["PostgreSQL"]
-    S --> RD["Redis"]
-    S --> QD["Qdrant"]
-    PG --> PGD["核心业务数据<br/>用户与权限<br/>任务状态<br/>执行证据<br/>评测结果"]
-    RD --> RDD["高频缓存<br/>接口限流<br/>临时状态<br/>消息队列<br/>分布式协调"]
-    QD --> QDD["向量检索<br/>语义记忆<br/>知识检索"]
-    PG --> SA["SQLAlchemy"]
-    PG --> TX["事务与MVCC"]
-    PG --> IX["索引优化"]
-    PG --> WL["WAL与持久化"]
-    PG --> AM["Alembic迁移"]
+    P["AI Agent 平台 · FastAPI"] --> S["Service Layer"]
+    S --> PG["PostgreSQL · 核心业务数据<br/>用户与权限、任务状态<br/>执行证据、评测结果"]
+    S --> RD["Redis · 高频缓存<br/>接口限流、临时状态<br/>消息队列、分布式协调"]
+    S --> QD["Qdrant · 向量检索<br/>语义记忆、知识检索"]
+    PG --- K["SQLAlchemy、Alembic 迁移<br/>事务与 MVCC、索引优化<br/>WAL 与持久化"]
 ```
 
 结合你已经做过的 AgentHub 评测体系、工具执行控制、证据核验和 Interview-Forge 在线判题系统，这一阶段将重点讨论真实业务中的数据一致性、状态管理与执行可靠性。
@@ -455,58 +450,11 @@ flowchart TD
 
 我建议采用主线学习与横向对比相结合的方式。
 
-```mermaid
-flowchart TD
-    n1["关系型数据库通用知识"]
-    n2["SQL"]
-    n1 --> n2
-    n3["数据建模"]
-    n1 --> n3
-    n4["索引"]
-    n1 --> n4
-    n5["事务与锁"]
-    n1 --> n5
-    n6["MVCC"]
-    n1 --> n6
-    n7["查询优化"]
-    n1 --> n7
-    n8["ORM"]
-    n1 --> n8
-    n9["PostgreSQL（主线）"]
-    n8 --> n9
-    n10["JSONB"]
-    n9 --> n10
-    n11["GIN索引"]
-    n9 --> n11
-    n12["Heap Table"]
-    n9 --> n12
-    n13["WAL"]
-    n9 --> n13
-    n14["VACUUM"]
-    n9 --> n14
-    n15["RETURNING"]
-    n9 --> n15
-    n16["pgvector"]
-    n9 --> n16
-    n17["MySQL（面试补充）"]
-    n8 --> n17
-    n18["InnoDB"]
-    n17 --> n18
-    n19["聚簇索引"]
-    n17 --> n19
-    n20["回表"]
-    n17 --> n20
-    n21["Undo Log"]
-    n17 --> n21
-    n22["Redo Log"]
-    n17 --> n22
-    n23["Binlog"]
-    n17 --> n23
-    n24["Read View"]
-    n17 --> n24
-    n25["Next-Key Lock"]
-    n17 --> n25
-```
+| 学习主线 | 内容 |
+|---|---|
+| 关系型数据库通用知识 | SQL、数据建模、索引、事务与锁、MVCC、查询优化、ORM |
+| PostgreSQL（主线） | JSONB、GIN索引、Heap Table、WAL、VACUUM、RETURNING、pgvector |
+| MySQL（面试补充） | InnoDB、聚簇索引、回表、Undo Log、Redo Log、Binlog、Read View、Next-Key Lock |
 
 这样既能够真正学会自己项目使用的 PostgreSQL，又能覆盖互联网企业常见的 MySQL 面试问题。
 
@@ -529,30 +477,11 @@ flowchart TD
 
 继续沿用 Redis 课程中确定的学习方式：
 
-```mermaid
-flowchart TD
-    n1["第一部分：纯知识讲解"]
-    n2["核心概念"]
-    n1 --> n2
-    n3["工作原理"]
-    n1 --> n3
-    n4["设计原因"]
-    n1 --> n4
-    n5["简短SQL或Python代码"]
-    n1 --> n5
-    n6["PostgreSQL与MySQL对比"]
-    n1 --> n6
-    n7["第二部分：结合项目"]
-    n8["AgentHub"]
-    n7 --> n8
-    n9["Interview-Forge"]
-    n7 --> n9
-    n10["通用AI后端开发"]
-    n7 --> n10
-    n11["第三部分：高频面试题"]
-    n12["结构化面试回答"]
-    n11 --> n12
-```
+| 课程结构 | 内容 |
+|---|---|
+| 第一部分：纯知识讲解 | 核心概念、工作原理、设计原因、简短SQL或Python代码、PostgreSQL与MySQL对比 |
+| 第二部分：结合项目 | AgentHub、Interview-Forge、通用AI后端开发 |
+| 第三部分：高频面试题 | 结构化面试回答 |
 
 每次直接讲完一个完整阶段，重要内容深入一些，次要内容快速带过。正文不穿插面试题，减少防御性表达，统一使用文字、表格、代码和文本框线图。
 
@@ -566,14 +495,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["FROM 与 JOIN 组装数据"] --> B["WHERE 过滤行"]
-    B --> C["GROUP BY 分组"]
-    C --> D["HAVING 过滤分组"]
-    D --> E["窗口函数计算"]
-    E --> F["SELECT 投影列"]
-    F --> G["DISTINCT 去重"]
-    G --> H["ORDER BY 排序"]
-    H --> I["LIMIT 与 OFFSET 截断"]
+    N0["FROM 与 JOIN 组装数据 → WHERE 过滤行"]
+    N0 --> N1["GROUP BY 分组 → HAVING 过滤分组"]
+    N1 --> N2["窗口函数计算 → SELECT 投影列"]
+    N2 --> N3["DISTINCT 去重"]
+    N3 --> N4["ORDER BY 排序 → LIMIT 与 OFFSET 截断"]
 ```
 
 这一阶段的目标是掌握关系型数据库的基本概念，以及实际项目开发和面试中最常用的 SQL。
@@ -618,31 +544,11 @@ PostgreSQL 和 MySQL 的基础 SQL 语法高度相似，因此这一阶段以通
 
 ```mermaid
 flowchart TD
-    n1["PostgreSQL 实例"]
-    n2["Database：agenthub"]
-    n1 --> n2
-    n3["Schema：public"]
-    n2 --> n3
-    n4["Table：users"]
-    n3 --> n4
-    n5["Table：agents"]
-    n3 --> n5
-    n6["Table：agent_runs"]
-    n3 --> n6
-    n7["Schema：evaluation"]
-    n2 --> n7
-    n8["Table：datasets"]
-    n7 --> n8
-    n9["Table：results"]
-    n7 --> n9
-    n10["Database：interview_forge"]
-    n1 --> n10
-    n11["Schema：public"]
-    n10 --> n11
-    n12["Table：questions"]
-    n11 --> n12
-    n13["Table：submissions"]
-    n11 --> n13
+    P["PostgreSQL 实例"] --> A["Database · agenthub"]
+    P --> B["Database · interview_forge"]
+    A --> C["Schema · public<br/>表 users、agents、agent_runs"]
+    A --> D["Schema · evaluation<br/>表 datasets、results"]
+    B --> E["Schema · public<br/>表 questions、submissions"]
 ```
 
 | 概念 | 含义 |
@@ -1037,6 +943,8 @@ offset = (page - 1) * page_size
 
 OFFSET 越大，数据库可能需要扫描和跳过的数据越多。对于大量历史记录，可以采用基于游标的分页方式，这部分放到第三阶段。
 
+<!--lab:pg-rows-->
+
 ##### 5. DISTINCT 去重
 
 查询所有出现过的任务状态：
@@ -1201,6 +1109,8 @@ FROM agent_runs;
 
 这种统计方式可以直接用于 AgentHub 的任务成功率、工具调用成功率和评测结果分析。
 
+<!--lab:pg-groups-->
+
 #### 六、多表查询：JOIN
 
 JOIN 是关系型数据库最重要的能力之一，用于根据关联条件将多个表的数据组合起来。
@@ -1346,6 +1256,8 @@ WHERE r.status = 'succeeded';
 WHERE 会过滤掉右表为 NULL 的结果，使这个查询在效果上接近 INNER JOIN。
 
 **ON 决定数据如何匹配，WHERE 决定连接后的哪些结果应该保留。**
+
+<!--lab:pg-join-->
 
 ##### 5. 多表关联导致的重复统计
 
@@ -1575,6 +1487,8 @@ SELECT
 FROM evaluation_results;
 ```
 
+<!--lab:pg-rank-->
+
 ##### 3. 分组 TopK
 
 这是 SQL 笔试中非常高频的一类问题。
@@ -1771,14 +1685,11 @@ LIMIT 5;
 
 ```mermaid
 flowchart TD
-    S1["1. FROM / JOIN / ON<br/>确定数据来源与关联关系"] --> S2["2. WHERE<br/>过滤原始记录"]
-    S2 --> S3["3. GROUP BY<br/>对记录分组"]
-    S3 --> S4["4. HAVING<br/>过滤分组结果"]
-    S4 --> S5["5. 窗口函数<br/>计算窗口统计"]
-    S5 --> S6["6. SELECT<br/>计算并选择输出字段"]
-    S6 --> S7["7. DISTINCT<br/>结果去重"]
-    S7 --> S8["8. ORDER BY<br/>排序"]
-    S8 --> S9["9. LIMIT / OFFSET<br/>限制输出范围"]
+    N0["1. FROM / JOIN / ON · 确定数据来源与关联关系<br/>2. WHERE · 过滤原始记录"]
+    N0 --> N1["3. GROUP BY · 对记录分组<br/>4. HAVING · 过滤分组结果"]
+    N1 --> N2["5. 窗口函数 · 计算窗口统计<br/>6. SELECT · 计算并选择输出字段"]
+    N2 --> N3["7. DISTINCT · 结果去重"]
+    N3 --> N4["8. ORDER BY · 排序<br/>9. LIMIT / OFFSET · 限制输出范围"]
 ```
 
 这可以解释为什么 PostgreSQL 中以下写法会报错：
@@ -1971,25 +1882,9 @@ ON DUPLICATE KEY UPDATE
 
 ```mermaid
 flowchart TD
-    n1["evaluation_results"]
-    n2["id"]
-    n1 --> n2
-    n3["run_id"]
-    n1 --> n3
-    n4["model_name"]
-    n1 --> n4
-    n5["test_case_id"]
-    n1 --> n5
-    n6["score"]
-    n1 --> n6
-    n7["success"]
-    n1 --> n7
-    n8["latency_ms"]
-    n1 --> n8
-    n9["token_usage"]
-    n1 --> n9
-    n10["created_at"]
-    n1 --> n10
+    T["evaluation_results"] --> C0["id<br/>run_id<br/>model_name"]
+    T["evaluation_results"] --> C3["test_case_id<br/>score<br/>success"]
+    T["evaluation_results"] --> C6["latency_ms<br/>token_usage<br/>created_at"]
 ```
 
 统计不同模型的任务成功率、平均得分、平均延迟和平均 Token 消耗：
@@ -2105,23 +2000,9 @@ RETURNING id;
 
 ```mermaid
 flowchart TD
-    n1["submissions"]
-    n2["id"]
-    n1 --> n2
-    n3["user_id"]
-    n1 --> n3
-    n4["problem_id"]
-    n1 --> n4
-    n5["language"]
-    n1 --> n5
-    n6["status"]
-    n1 --> n6
-    n7["execution_time_ms"]
-    n1 --> n7
-    n8["memory_kb"]
-    n1 --> n8
-    n9["created_at"]
-    n1 --> n9
+    T["submissions"] --> C0["id<br/>user_id<br/>problem_id"]
+    T["submissions"] --> C3["language<br/>status<br/>execution_time_ms"]
+    T["submissions"] --> C6["memory_kb<br/>created_at"]
 ```
 
 | 业务功能 | 对应 SQL 知识 |
@@ -2298,84 +2179,15 @@ PostgreSQL 通过 ON CONFLICT 实现，MySQL 通过 ON DUPLICATE KEY UPDATE 实�
 
 #### 二、本阶段知识体系
 
-```mermaid
-flowchart TD
-    n1["PostgreSQL 基础与SQL"]
-    n2["数据库基础"]
-    n1 --> n2
-    n3["Database / Schema / Table"]
-    n2 --> n3
-    n4["INTEGER / BIGINT / UUID"]
-    n2 --> n4
-    n5["VARCHAR / TEXT"]
-    n2 --> n5
-    n6["TIMESTAMPTZ"]
-    n2 --> n6
-    n7["JSONB"]
-    n2 --> n7
-    n8["基础查询"]
-    n1 --> n8
-    n9["CRUD"]
-    n8 --> n9
-    n10["WHERE"]
-    n8 --> n10
-    n11["ORDER BY"]
-    n8 --> n11
-    n12["LIMIT / OFFSET"]
-    n8 --> n12
-    n13["DISTINCT"]
-    n8 --> n13
-    n14["聚合查询"]
-    n1 --> n14
-    n15["COUNT / SUM / AVG"]
-    n14 --> n15
-    n16["GROUP BY"]
-    n14 --> n16
-    n17["HAVING"]
-    n14 --> n17
-    n18["FILTER"]
-    n14 --> n18
-    n19["多表查询"]
-    n1 --> n19
-    n20["INNER JOIN"]
-    n19 --> n20
-    n21["LEFT JOIN"]
-    n19 --> n21
-    n22["ON 与 WHERE"]
-    n19 --> n22
-    n23["进阶查询"]
-    n1 --> n23
-    n24["子查询"]
-    n23 --> n24
-    n25["IN / EXISTS"]
-    n23 --> n25
-    n26["CTE"]
-    n23 --> n26
-    n27["UNION"]
-    n23 --> n27
-    n28["窗口函数"]
-    n23 --> n28
-    n29["SQL语义"]
-    n1 --> n29
-    n30["NULL"]
-    n29 --> n30
-    n31["COALESCE / NULLIF"]
-    n29 --> n31
-    n32["CASE WHEN"]
-    n29 --> n32
-    n33["逻辑执行顺序"]
-    n29 --> n33
-    n34["PostgreSQL特色"]
-    n1 --> n34
-    n35["RETURNING"]
-    n34 --> n35
-    n36["ON CONFLICT"]
-    n34 --> n36
-    n37["UPSERT"]
-    n34 --> n37
-    n38["原子条件更新"]
-    n34 --> n38
-```
+| PostgreSQL 基础与SQL | 内容 |
+|---|---|
+| 数据库基础 | Database / Schema / Table、INTEGER / BIGINT / UUID、VARCHAR / TEXT、TIMESTAMPTZ、JSONB |
+| 基础查询 | CRUD、WHERE、ORDER BY、LIMIT / OFFSET、DISTINCT |
+| 聚合查询 | COUNT / SUM / AVG、GROUP BY、HAVING、FILTER |
+| 多表查询 | INNER JOIN、LEFT JOIN、ON 与 WHERE |
+| 进阶查询 | 子查询、IN / EXISTS、CTE、UNION、窗口函数 |
+| SQL语义 | NULL、COALESCE / NULLIF、CASE WHEN、逻辑执行顺序 |
+| PostgreSQL特色 | RETURNING、ON CONFLICT、UPSERT、原子条件更新 |
 
 至此，第一阶段完成。
 
@@ -2624,25 +2436,17 @@ score DOUBLE PRECISION NOT NULL
     CHECK (score >= 0 AND score <= 1)
 ```
 
+<!--lab:pg-check-->
+
 ##### 7. 数据库校验与 Pydantic 校验
 
 结合之前学习的 FastAPI：
 
 ```mermaid
 flowchart TD
-    U["用户提交请求"] --> P["Pydantic"]
-    P --> P1["参数格式校验"]
-    P --> P2["数据类型校验"]
-    P --> P3["基础取值校验"]
-    P --> S["Service 业务层"]
-    S --> S1["权限校验"]
-    S --> S2["业务规则校验"]
-    S --> S3["状态转换校验"]
-    S --> DB["PostgreSQL"]
-    DB --> C1["主键约束"]
-    DB --> C2["唯一约束"]
-    DB --> C3["外键约束"]
-    DB --> C4["CHECK约束"]
+    U["用户提交请求"] --> P["Pydantic<br/>参数格式、数据类型、基础取值"]
+    P --> S["Service 业务层<br/>权限、业务规则、状态转换"]
+    S --> D["PostgreSQL<br/>主键、唯一、外键、CHECK 约束"]
 ```
 
 | 层次 | 主要职责 |
@@ -3074,23 +2878,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["evaluation_results"]
-    n2["JOIN"]
-    n3["evaluation_runs"]
-    n4["JOIN"]
-    n5["agent_runs"]
-    n6["JOIN"]
-    n7["agents"]
-    n8["JOIN"]
-    n9["model_providers"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
+    A["evaluation_results"] -->|JOIN| B["evaluation_runs"] -->|JOIN| C["agent_runs"]
+    C -->|JOIN| D["agents"] -->|JOIN| E["model_providers"]
 ```
 
 如果每次生成评测报告都需要多次 JOIN，查询成本可能增加。
@@ -3321,25 +3110,9 @@ WHERE id = :id;
 
 ```mermaid
 flowchart TD
-    n1["agent_runs"]
-    n2["id UUID"]
-    n1 --> n2
-    n3["tenant_id BIGINT"]
-    n1 --> n3
-    n4["agent_id BIGINT"]
-    n1 --> n4
-    n5["status TEXT"]
-    n1 --> n5
-    n6["token_usage BIGINT"]
-    n1 --> n6
-    n7["created_at TIMESTAMPTZ"]
-    n1 --> n7
-    n8["model_config JSONB"]
-    n1 --> n8
-    n9["config_snapshot JSONB"]
-    n1 --> n9
-    n10["runtime_metadata JSONB"]
-    n1 --> n10
+    T["agent_runs"] --> C0["id UUID<br/>tenant_id BIGINT<br/>agent_id BIGINT"]
+    T["agent_runs"] --> C3["status TEXT<br/>token_usage BIGINT<br/>created_at TIMESTAMPTZ"]
+    T["agent_runs"] --> C6["model_config JSONB<br/>config_snapshot JSONB<br/>runtime_metadata JSONB"]
 ```
 
 应该使用独立字段的数据：
@@ -3544,6 +3317,8 @@ flowchart TD
 
 这样可以防止后提交的请求直接覆盖其他请求已经完成的修改。
 
+<!--lab:pg-version-->
+
 这种方式就是基于版本号实现的**乐观锁**，第四阶段会结合 MVCC 和事务深入讲解。
 
 #### 八、多租户数据库设计（Multi-tenancy）
@@ -3554,27 +3329,8 @@ AgentHub 作为一个智能体平台，需要支持多个用户或组织共同�
 
 ```mermaid
 flowchart TD
-    n1["AgentHub 平台"]
-    n2["Tenant A"]
-    n1 --> n2
-    n3["用户"]
-    n2 --> n3
-    n4["Agent"]
-    n2 --> n4
-    n5["知识库"]
-    n2 --> n5
-    n6["评测结果"]
-    n2 --> n6
-    n7["Tenant B"]
-    n1 --> n7
-    n8["用户"]
-    n7 --> n8
-    n9["Agent"]
-    n7 --> n9
-    n10["知识库"]
-    n7 --> n10
-    n11["评测结果"]
-    n7 --> n11
+    P["AgentHub 平台"] --> A["Tenant A<br/>用户、Agent<br/>知识库、评测结果"]
+    P --> B["Tenant B<br/>用户、Agent<br/>知识库、评测结果"]
 ```
 
 ##### 1. 三种多租户架构
@@ -3663,6 +3419,8 @@ flowchart TD
 ```
 
 这种设计不仅保证表之间存在关联，还保证关联对象属于同一个租户。
+
+<!--lab:pg-foreign-->
 
 ##### 4. PostgreSQL RLS：行级安全
 
@@ -4020,27 +3778,10 @@ CREATE TABLE agent_runs (
 
 ```mermaid
 flowchart TD
-    n1["evaluation_results"]
-    n2["id"]
-    n1 --> n2
-    n3["evaluation_run_id"]
-    n1 --> n3
-    n4["test_case_id"]
-    n1 --> n4
-    n5["attempt_no"]
-    n1 --> n5
-    n6["success"]
-    n1 --> n6
-    n7["score"]
-    n1 --> n7
-    n8["latency_ms"]
-    n1 --> n8
-    n9["token_usage"]
-    n1 --> n9
-    n10["scorer_version"]
-    n1 --> n10
-    n11["details JSONB"]
-    n1 --> n11
+    T["evaluation_results"] --> C0["id<br/>evaluation_run_id<br/>test_case_id"]
+    T["evaluation_results"] --> C3["attempt_no<br/>success<br/>score"]
+    T["evaluation_results"] --> C6["latency_ms<br/>token_usage<br/>scorer_version"]
+    T["evaluation_results"] --> C9["details JSONB"]
 ```
 
 其中：
@@ -4339,70 +4080,14 @@ PostgreSQL 可以通过部分唯一索引，只对未删除的记录进行唯一
 
 #### 二、本阶段知识体系
 
-```mermaid
-flowchart TD
-    n1["数据库表设计与数据建模"]
-    n2["数据完整性"]
-    n1 --> n2
-    n3["PRIMARY KEY"]
-    n2 --> n3
-    n4["FOREIGN KEY"]
-    n2 --> n4
-    n5["UNIQUE"]
-    n2 --> n5
-    n6["NOT NULL"]
-    n2 --> n6
-    n7["CHECK"]
-    n2 --> n7
-    n8["主键设计"]
-    n1 --> n8
-    n9["BIGINT"]
-    n8 --> n9
-    n10["UUID"]
-    n8 --> n10
-    n11["联合主键"]
-    n8 --> n11
-    n12["业务主键与代理主键"]
-    n8 --> n12
-    n13["数据关系"]
-    n1 --> n13
-    n14["一对一"]
-    n13 --> n14
-    n15["一对多"]
-    n13 --> n15
-    n16["多对多"]
-    n13 --> n16
-    n17["数据组织"]
-    n1 --> n17
-    n18["三大范式"]
-    n17 --> n18
-    n19["反范式设计"]
-    n17 --> n19
-    n20["历史配置快照"]
-    n17 --> n20
-    n21["PostgreSQL特色"]
-    n1 --> n21
-    n22["JSONB"]
-    n21 --> n22
-    n23["部分唯一索引"]
-    n21 --> n23
-    n24["ENUM"]
-    n21 --> n24
-    n25["RLS"]
-    n21 --> n25
-    n26["业务正确性"]
-    n1 --> n26
-    n27["软删除"]
-    n26 --> n27
-    n28["多租户隔离"]
-    n26 --> n28
-    n29["任务状态机"]
-    n26 --> n29
-    n30["唯一约束与幂等"]
-    n26 --> n30
-    n31["版本号与执行所有权"]
-    n26 --> n31
-```
+| 数据库表设计与数据建模 | 内容 |
+|---|---|
+| 数据完整性 | PRIMARY KEY、FOREIGN KEY、UNIQUE、NOT NULL、CHECK |
+| 主键设计 | BIGINT、UUID、联合主键、业务主键与代理主键 |
+| 数据关系 | 一对一、一对多、多对多 |
+| 数据组织 | 三大范式、反范式设计、历史配置快照 |
+| PostgreSQL特色 | JSONB、部分唯一索引、ENUM、RLS |
+| 业务正确性 | 软删除、多租户隔离、任务状态机、唯一约束与幂等、版本号与执行所有权 |
 
 至此，第二阶段完成。
 
@@ -4479,19 +4164,8 @@ WHERE id = 952700;
 
 ```mermaid
 flowchart TD
-    n1["数据表"]
-    n2["第1条记录 ×"]
-    n1 --> n2
-    n3["第2条记录 ×"]
-    n1 --> n3
-    n4["第3条记录 ×"]
-    n1 --> n4
-    n5["..."]
-    n1 --> n5
-    n6["第952700条记录 ✓"]
-    n1 --> n6
-    n7["..."]
-    n1 --> n7
+    A["顺序扫描数据表"] --> B["第 1、2、3 条均不匹配<br/>继续逐条比较…"] --> C["第 952700 条匹配"]
+    C -.-> D["若仍需查找，继续扫描后续记录"]
 ```
 
 这种方式称为全表扫描（Sequential Scan / Full Table Scan）。
@@ -4630,11 +4304,14 @@ B+ 树是数据库索引中广泛采用的多路平衡树结构。
 
 ```mermaid
 flowchart TD
-    Root["根节点 [30 | 60]"] --> A["子树 [10 | 20]"] --> LA["叶子 [10,20]"]
-    Root --> B["子树 [30 | 40 | 50]"] --> LB["叶子 [30,40,50]"]
-    Root --> C["子树 [60 | 70 | 80]"] --> LC["叶子 [60,70,80]"]
-    LA -. "叶子节点链（兄弟指针）" .-> LB -.-> LC
+    R["根分隔键 30 │ 60"] -->|小于 30| A["叶 10、20"]
+    R -->|30 至小于 60| B["叶 30、40、50"]
+    R -->|至少 60| C["叶 60、70、80"]
+    A -.- B
+    B -.- C
 ```
+
+<!--lab:pg-tree-->
 
 B+ 树具有三个重要特征：
 
@@ -4887,6 +4564,8 @@ CREATE INDEX idx_abc ON demo(a, b, c);
 最左前缀原则的本质是：联合索引首先按照最左侧字段排序，缺少前导字段条件时，后续字段通常无法直接形成连续的搜索范围。
 
 需要理解的是，现代 PostgreSQL 和 MySQL 还存在 Skip Scan（跳跃扫描）等优化机制。PostgreSQL 18 引入了多列 B-tree 的 Skip Scan，可以在前导列不同值较少等情况下有效利用后续列。最终是否使用索引由查询优化器决定。[[PostgreSQL: Documentation: 19: 11.3. Multicolumn Indexes](https://www.postgresql.org/docs/19/indexes-multicolumn.html); [PostgreSQL: Feature Description](https://www.postgresql.org/about/featurematrix/detail/skip-scan-on-multicolumn-b-tree-indexes/); [PostgreSQL: Documentation: 15: 11.3. Multicolumn Indexes](https://www.postgresql.org/docs/15/indexes-multicolumn.html)]
+
+<!--lab:pg-prefix-->
 
 ##### 4. WHERE 条件顺序会影响联合索引吗？
 
@@ -5590,6 +5269,8 @@ WHERE id = :run_id;
 ROLLBACK;
 ```
 
+<!--lab:pg-plan-->
+
 ##### 4. 如何阅读执行计划？
 
 重点观察以下五个方面。
@@ -5656,11 +5337,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    n1["索引包含全部所需字段"]
-    n2["检查Visibility Map"]
-    n3["尽可能直接返回结果"]
-    n1 --> n2
-    n2 --> n3
+    A["索引覆盖全部所需字段"] --> B{"Visibility Map<br/>堆页全部可见？"}
+    B -->|是| C["直接从索引返回"]
+    B -->|否| D["访问堆页检查可见性"]
 ```
 
 适合覆盖查询，尤其是变化频率较低、可见性映射较为完整的数据。
@@ -5780,9 +5459,8 @@ Merge Join 利用两个数据集按照连接字段有序排列的特点，通过
 
 ```mermaid
 flowchart TD
-    n1["表A：1 2 3 5 7"]
-    n2["表B：1 3 4 5 8"]
-    n1 --> n2
+    A["表 A：1 2 3 5 7"] --> C["双指针归并<br/>相等键 1、3、5"]
+    B["表 B：1 3 4 5 8"] --> C
 ```
 
 比较两个当前位置的值：
@@ -5872,6 +5550,8 @@ ON agent_runs(created_at DESC, id DESC);
 这里使用 SQL 行值比较，实现按照 created_at 和 id 的字典序进行筛选。
 
 如果任务 ID 使用 UUID，同样可以作为稳定的第二排序字段。
+
+<!--lab:pg-cursor-->
 
 ##### 3. 两种分页方式对比
 
@@ -6450,70 +6130,13 @@ Merge Join 利用两个有序数据集，通过类似双指针归并的方式进
 
 #### 三、本阶段知识体系
 
-```mermaid
-flowchart TD
-    n1["数据库索引与查询优化"]
-    n2["索引原理"]
-    n1 --> n2
-    n3["磁盘I/O与数据页"]
-    n2 --> n3
-    n4["B树与B+树"]
-    n2 --> n4
-    n5["索引的读写成本"]
-    n2 --> n5
-    n6["数据组织"]
-    n1 --> n6
-    n7["PostgreSQL堆表"]
-    n6 --> n7
-    n8["InnoDB聚簇索引"]
-    n6 --> n8
-    n9["二级索引"]
-    n6 --> n9
-    n10["回表"]
-    n6 --> n10
-    n11["覆盖索引"]
-    n6 --> n11
-    n12["索引设计"]
-    n1 --> n12
-    n13["单列索引"]
-    n12 --> n13
-    n14["联合索引"]
-    n12 --> n14
-    n15["最左前缀原则"]
-    n12 --> n15
-    n16["GIN倒排索引"]
-    n12 --> n16
-    n17["部分索引"]
-    n12 --> n17
-    n18["表达式索引"]
-    n12 --> n18
-    n19["查询执行"]
-    n1 --> n19
-    n20["查询优化器"]
-    n19 --> n20
-    n21["Seq Scan"]
-    n19 --> n21
-    n22["Index Scan"]
-    n19 --> n22
-    n23["Index Only Scan"]
-    n19 --> n23
-    n24["Bitmap Heap Scan"]
-    n19 --> n24
-    n25["三种JOIN算法"]
-    n19 --> n25
-    n26["性能优化"]
-    n1 --> n26
-    n27["索引无法有效使用"]
-    n26 --> n27
-    n28["EXPLAIN ANALYZE"]
-    n26 --> n28
-    n29["深分页"]
-    n26 --> n29
-    n30["慢SQL排查"]
-    n26 --> n30
-    n31["Agent项目索引设计"]
-    n26 --> n31
-```
+| 数据库索引与查询优化 | 内容 |
+|---|---|
+| 索引原理 | 磁盘I/O与数据页、B树与B+树、索引的读写成本 |
+| 数据组织 | PostgreSQL堆表、InnoDB聚簇索引、二级索引、回表、覆盖索引 |
+| 索引设计 | 单列索引、联合索引、最左前缀原则、GIN倒排索引、部分索引、表达式索引 |
+| 查询执行 | 查询优化器、Seq Scan、Index Scan、Index Only Scan、Bitmap Heap Scan、三种JOIN算法 |
+| 性能优化 | 索引无法有效使用、EXPLAIN ANALYZE、深分页、慢SQL排查、Agent项目索引设计 |
 
 至此，第三阶段完成。
 
@@ -6535,23 +6158,21 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["读取一个元组版本"] --> B{"xmin 对应事务是否已提交"}
-    B -->|"未提交"| X["不可见 跳过"]
-    B -->|"已提交"| C{"xmin 是否早于快照可见边界"}
-    C -->|"否 版本太新"| X
-    C -->|"是"| D{"xmax 对应事务是否已提交且早于快照边界"}
-    D -->|"是 已删除"| X
-    D -->|"否"| V["可见 返回该版本"]
+    A["普通读，忽略本事务写入和纯锁标记"] --> B{"xmin 创建事务<br/>在该快照中已提交？"}
+    B -->|否| X["该版本不可见"]
+    B -->|是| C{"xmax 表示的删除或更新<br/>在快照中已提交？"}
+    C -->|是| X
+    C -->|否| V["版本可见"]
 ```
 
 ```mermaid
 flowchart TD
     T["索引值 10 20 30 40"] --> R["记录锁锁定 20 本身"]
-    R --> RU["更新 20 被阻塞"]
-    T --> G["间隙锁锁定开区间 10 到 20"]
-    G --> GI["插入 15 被阻塞 等待"]
-    T --> N["Next-Key Lock 锁定 10 到 20 闭区间"]
-    N --> NB["既防更新 20 又防插入 15"]
+        R --> RU["更新 20 被阻塞"]
+        T --> G["间隙锁锁定开区间 10 到 20"]
+        G --> GI["插入 15 被阻塞 等待"]
+        T --> N["Next-Key Lock 锁定 左开右闭区间 (10, 20]"]
+        N --> NB["既防更新 20 又防插入 15"]
 ```
 
 这是数据库课程中最核心的原理章节，也是 PostgreSQL 和 MySQL 面试的重点。
@@ -6907,14 +6528,12 @@ PostgreSQL 虽然接受该隔离级别的设置，但实际按照 Read Committed
 每条普通查询只能读取查询开始时已经提交的数据，以及当前事务自身的修改。
 
 ```mermaid
-flowchart TD
-    n1["事务A开启"]
-    n2["第一次SELECT 快照S1"]
-    n3["事务B修改数据并提交"]
-    n4["第二次SELECT 快照S2"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+sequenceDiagram
+    participant A as 事务 A
+    participant B as 事务 B
+    A->>A: BEGIN，首次 SELECT 建立 S1
+    B->>B: 修改数据并提交
+    A->>A: 第二次 SELECT 建立 S2
 ```
 
 两次查询使用不同的快照，因此可能读取到不同的结果。
@@ -6926,14 +6545,12 @@ flowchart TD
 事务中的普通查询使用相对固定的事务快照。
 
 ```mermaid
-flowchart TD
-    n1["事务A"]
-    n2["第一次查询 建立快照S1"]
-    n3["事务B修改数据并提交"]
-    n4["第二次查询 仍使用S1"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+sequenceDiagram
+    participant A as 事务 A
+    participant B as 事务 B
+    A->>A: BEGIN，首次 SELECT 建立 S1
+    B->>B: 修改数据并提交
+    A->>A: 第二次 SELECT 复用 S1
 ```
 
 因此事务内可以看到一致的历史数据视图。
@@ -7034,7 +6651,7 @@ flowchart TD
 ##### 2. MVCC 的核心组成
 
 ```mermaid
-flowchart TD
+flowchart LR
     n1["MVCC"]
     n2["数据版本"]
     n1 --> n2
@@ -7121,23 +6738,10 @@ xmax    = 0
 
 事务 200 修改该记录后，可以简化理解为：
 
-```mermaid
-flowchart TD
-    n1["旧版本 V1"]
-    n2["balance = 1000"]
-    n1 --> n2
-    n3["xmin = 100"]
-    n1 --> n3
-    n4["xmax = 200"]
-    n1 --> n4
-    n5["新版本 V2"]
-    n6["balance = 800"]
-    n5 --> n6
-    n7["xmin = 200"]
-    n5 --> n7
-    n8["xmax = 0"]
-    n5 --> n8
-```
+| 元组版本 | 内容 |
+|---|---|
+| 旧版本 V1 | balance = 1000、xmin = 100、xmax = 200 |
+| 新版本 V2 | balance = 800、xmin = 200、xmax = 0 |
 
 数据库根据事务提交状态、快照和这些版本信息，判断当前事务应该读取哪个版本。
 
@@ -7215,6 +6819,8 @@ flowchart TD
 | Read Committed | 每条语句使用新的快照 |
 | Repeatable Read | 复用事务首次非事务控制语句建立的快照 |
 | Serializable | 事务级快照，并检测序列化冲突 |
+
+<!--lab:pg-snapshot-->
 
 [[PostgreSQL: Documentation: 18: 13.2. Transaction Isolation](https://www.postgresql.org/docs/18/transaction-iso.html)]
 
@@ -7803,9 +7409,8 @@ RETURNING quota;
 
 ```mermaid
 flowchart TD
-    n1["额度充足 扣减成功并返回剩余额度"]
-    n2["额度不足 不修改数据，返回空结果"]
-    n1 --> n2
+    Q{"剩余额度足够？"} -->|是| S["扣减并返回剩余额度"]
+    Q -->|否| F["不修改，返回空结果"]
 ```
 
 这与 Redis 使用 Lua 完成判断和额度扣减具有相似的效果。
@@ -7877,11 +7482,9 @@ Worker A 锁定 Task 001 后，Worker B 也尝试获取第一个任务。
 
 ```mermaid
 flowchart TD
-    n1["Worker A Task 001 执行"]
-    n2["Worker B Task 001 等待"]
-    n3["Task 002、Task 003仍然空闲"]
-    n1 --> n2
-    n2 --> n3
+    Q["按任务编号领取"] --> A["Task 001<br/>Worker A 持锁执行"]
+    B["Worker B 也选中 001"] -->|等待释放| A
+    Q --> F["Task 002、003<br/>仍然空闲"]
 ```
 
 这可能降低任务领取效率。
@@ -7909,6 +7512,8 @@ flowchart TD
 ```
 
 这样多个 Worker 就可以并发领取不同任务。
+
+<!--lab:pg-locks-->
 
 ##### 3. 完整的原子任务领取 SQL
 
@@ -7953,14 +7558,13 @@ WHERE status = 'pending';
 
 完整设计：
 
-```mermaid
-flowchart TD
-    A["部分索引"] --> A1["快速定位待执行任务"]
-    B["FOR UPDATE SKIP LOCKED"] --> B1["多Worker并发领取"]
-    C["UPDATE RETURNING"] --> C1["原子更新并返回任务"]
-    D["短事务提交"] --> D1["释放数据库锁"]
-    E["Worker执行"] --> E1["独立运行Agent"]
-```
+| 场景或操作 | 对应机制或作用 |
+|---|---|
+| 部分索引 | 快速定位待执行任务 |
+| FOR UPDATE SKIP LOCKED | 多Worker并发领取 |
+| UPDATE RETURNING | 原子更新并返回任务 |
+| 短事务提交 | 释放数据库锁 |
+| Worker执行 | 独立运行Agent |
 
 对于任务规模不大的系统，PostgreSQL 本身就可以实现可靠的任务领取机制，再根据吞吐量和调度需求决定是否引入 Redis 或其他消息中间件。
 
@@ -8054,23 +7658,10 @@ RETURNING id;
 
 ```mermaid
 flowchart TD
-    n1["Worker A 领取任务"]
-    n2["fence = 101"]
-    n3["× 发生故障，租约到期"]
-    n4["Worker B 重新领取"]
-    n5["fence = 102"]
-    n6["Worker B 执行成功"]
-    n7["Worker A 恢复并尝试提交"]
-    n8["数据库检查 fence = 101"]
-    n9["拒绝旧执行者的写入"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
+    A["Worker A 领取 · fence 101"] --> B["A 故障，租约到期"]
+    B --> C["Worker B 重新领取 · fence 102<br/>执行成功"]
+    C --> D["A 恢复，携带 101 提交"]
+    D --> E["数据库比对 101 与当前 102<br/>拒绝旧执行者写入"]
 ```
 
 这与 AgentHub 评测体系中的可信执行绑定、`lease_fence` 和执行证据控制直接相关。
@@ -8100,17 +7691,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    T1["事务1"] --> A1["创建逻辑工具调用记录"]
-    T1 --> A2["保存幂等键"]
-    T1 --> A3["提交待执行事件"]
-    T1 --> W["Worker"]
-    W --> B1["调用外部API"]
-    W --> B2["核验真实业务结果"]
-    W --> T2["事务2"]
-    T2 --> C1["保存工具执行结果"]
-    T2 --> C2["保存核验证据"]
-    T2 --> C3["更新执行状态"]
-    T2 --> C4["提交事务"]
+    T["事务 1 · 创建逻辑工具调用记录<br/>保存幂等键和待执行事件"] -->|提交| W["Worker 调用外部 API"]
+    W --> B["核验真实业务结果"]
+    B --> S["事务 2 · 保存工具执行结果和核验证据<br/>更新执行状态并提交"]
 ```
 
 需要处理的业务状态：
@@ -8142,16 +7725,15 @@ flowchart TD
 
 实际选型可以按照以下思路：
 
-```mermaid
-flowchart TD
-    Q1["简单计数或条件更新？"] --> A1["原子UPDATE"]
-    Q2["防止重复创建业务记录？"] --> A2["UNIQUE + ON CONFLICT"]
-    Q3["防止并发编辑覆盖？"] --> A3["乐观锁"]
-    Q4["多个数据库操作需要共同完成？"] --> A4["事务 + 必要的行锁"]
-    Q5["多个Worker领取任务？"] --> A5["FOR UPDATE SKIP LOCKED"]
-    Q6["长时间运行Agent任务？"] --> A6["Lease + Fencing Token"]
-    Q7["多个实例竞争缓存重建？"] --> A7["Redis分布式锁"]
-```
+| 场景或操作 | 对应机制或作用 |
+|---|---|
+| 简单计数或条件更新？ | 原子UPDATE |
+| 防止重复创建业务记录？ | UNIQUE + ON CONFLICT |
+| 防止并发编辑覆盖？ | 乐观锁 |
+| 多个数据库操作需要共同完成？ | 事务 + 必要的行锁 |
+| 多个Worker领取任务？ | FOR UPDATE SKIP LOCKED |
+| 长时间运行Agent任务？ | Lease + Fencing Token |
+| 多个实例竞争缓存重建？ | Redis分布式锁 |
 
 掌握这种选型能力，比单纯记住锁的定义更加重要。
 
@@ -8386,92 +7968,14 @@ PostgreSQL 的 Serializable 通过 SSI 检测事务之间可能导致序列化�
 
 #### 三、本阶段知识体系
 
-```mermaid
-flowchart TD
-    n1["数据库事务与并发控制"]
-    n2["事务基础"]
-    n3["BEGIN / COMMIT / ROLLBACK"]
-    n4["SAVEPOINT"]
-    n5["ACID"]
-    n6["并发异常"]
-    n7["脏读"]
-    n8["不可重复读"]
-    n9["幻读"]
-    n10["更新丢失"]
-    n11["写偏斜"]
-    n12["隔离级别"]
-    n13["Read Uncommitted"]
-    n14["Read Committed"]
-    n15["Repeatable Read"]
-    n16["Serializable"]
-    n17["MVCC"]
-    n18["PostgreSQL"]
-    n19["xmin / xmax"]
-    n20["Tuple版本"]
-    n21["Snapshot"]
-    n22["VACUUM"]
-    n23["MySQL InnoDB"]
-    n24["Undo Log"]
-    n25["Read View"]
-    n26["历史版本链"]
-    n27["Purge"]
-    n28["锁机制"]
-    n29["表锁与行锁"]
-    n30["共享锁与排他锁"]
-    n31["Record Lock"]
-    n32["Gap Lock"]
-    n33["Next-Key Lock"]
-    n34["乐观锁与悲观锁"]
-    n35["死锁"]
-    n36["项目应用"]
-    n37["原子UPDATE"]
-    n38["唯一约束与幂等"]
-    n39["FOR UPDATE SKIP LOCKED"]
-    n40["任务状态机"]
-    n41["Lease / Fencing Token"]
-    n42["短事务与外部工具执行"]
-    n1 --> n2
-    n2 --> n3
-    n2 --> n4
-    n2 --> n5
-    n1 --> n6
-    n6 --> n7
-    n6 --> n8
-    n6 --> n9
-    n6 --> n10
-    n6 --> n11
-    n1 --> n12
-    n12 --> n13
-    n12 --> n14
-    n12 --> n15
-    n12 --> n16
-    n1 --> n17
-    n17 --> n18
-    n18 --> n19
-    n18 --> n20
-    n18 --> n21
-    n18 --> n22
-    n17 --> n23
-    n23 --> n24
-    n23 --> n25
-    n23 --> n26
-    n23 --> n27
-    n1 --> n28
-    n28 --> n29
-    n28 --> n30
-    n28 --> n31
-    n28 --> n32
-    n28 --> n33
-    n28 --> n34
-    n28 --> n35
-    n1 --> n36
-    n36 --> n37
-    n36 --> n38
-    n36 --> n39
-    n36 --> n40
-    n36 --> n41
-    n36 --> n42
-```
+| 数据库事务与并发控制 | 内容 |
+|---|---|
+| 事务基础 | BEGIN / COMMIT / ROLLBACK、SAVEPOINT、ACID |
+| 并发异常 | 脏读、不可重复读、幻读、更新丢失、写偏斜 |
+| 隔离级别 | Read Uncommitted、Read Committed、Repeatable Read、Serializable |
+| MVCC | PostgreSQL（xmin / xmax、Tuple版本、Snapshot、VACUUM）、MySQL InnoDB（Undo Log、Read View、历史版本链、Purge） |
+| 锁机制 | 表锁与行锁、共享锁与排他锁、Record Lock、Gap Lock、Next-Key Lock、乐观锁与悲观锁、死锁 |
+| 项目应用 | 原子UPDATE、唯一约束与幂等、FOR UPDATE SKIP LOCKED、任务状态机、Lease / Fencing Token、短事务与外部工具执行 |
 
 至此，第四阶段完成。
 
@@ -8499,9 +8003,12 @@ sequenceDiagram
     P->>P: 修改 Shared Buffers 数据页
     P->>W: 追加 WAL 记录并 fsync
     W-->>P: WAL 持久化完成
-    P-->>C: 返回提交成功
-    P->>S: 流式复制发送 WAL
-    S->>S: 重放 WAL 达到一致状态
+    par 本地同步提交
+        P-->>C: 返回提交成功
+    and 异步复制
+        P->>S: 流式发送 WAL
+        S->>S: 重放 WAL 达到一致状态
+    end
 ```
 
 ```mermaid
@@ -8619,10 +8126,11 @@ PostgreSQL 称为 **Shared Buffers（共享缓冲区）**，MySQL InnoDB 称为 
 
 ```mermaid
 flowchart TD
-    n1["SQL 查询"] --> n2["数据库共享缓冲区"]
-    n2 -->|命中| n3["直接读取内存数据页"]
-    n2 -->|未命中| n4["操作系统 Page Cache"]
-    n4 --> n5["磁盘"]
+    A["SQL 查询"] --> B{"共享缓冲区命中？"}
+    B -->|是| M["直接读内存页"]
+    B -->|否| C{"操作系统 Page Cache 命中？"}
+    C -->|是| P["从系统缓存读取"]
+    C -->|否| D["从磁盘读取"]
 ```
 
 这与你之前学习的 Redis 缓存具有相似的设计思想，但两者缓存的对象不同。
@@ -8678,10 +8186,12 @@ WHERE id = 1;
 
 ```mermaid
 flowchart TD
-    n1["执行 UPDATE"] --> n2["修改 Shared Buffers 中的数据页"]
-    n1 --> n3["生成 WAL 日志"]
-    n3 --> n4["COMMIT"] --> n5["WAL 持久化"] --> n6["返回提交成功"]
-    n2 --> n7["修改后的数据页"] --> n8["后续由数据库刷入磁盘"]
+    A["UPDATE"] --> B["修改共享缓冲页"]
+    A --> W["生成修改 WAL"]
+    W --> F["对应 WAL 已持久化"]
+    B --> D["允许刷写该脏页"]
+    F --> D
+    W --> C["追加 COMMIT 记录"] --> L["刷 WAL 至提交记录"] --> S["本地同步提交可确认"]
 ```
 
 在默认同步提交配置下，数据库只需要保证相关 WAL 已经持久化，就可以确认事务提交，而不需要等待所有修改后的数据页写入磁盘。
@@ -8742,6 +8252,8 @@ flowchart TD
 
 PostgreSQL 还会结合事务提交状态和 MVCC 可见性机制，使未提交事务产生的记录不会被当作正常提交的数据读取。[[PostgreSQL: Documentation: 17: 28.3. Write-Ahead Logging (WAL)](https://www.postgresql.org/docs/17/wal-intro.html); [PostgreSQL: Documentation: 18: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)](https://www.postgresql.org/docs/18/continuous-archiving.html)]
 
+<!--lab:pg-wal-->
+
 ##### 4. WAL 的三大用途
 
 | 用途 | 核心作用 |
@@ -8787,13 +8299,9 @@ LSN 经常用于数据库恢复、复制进度和 CDC 消费进度管理。
 
 ```mermaid
 flowchart TD
-    n1["WAL时间线"]
-    n2["修改A 修改B 修改C 修改D 修改E"]
-    n3["Checkpoint"]
-    n4["后续恢复范围"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
+    A["WAL 时间线 · 修改 A、B"] --> B["本例检查点的 REDO 起点"]
+    B --> C["修改 C、D"] --> D["Checkpoint 完成"] --> E["修改 E"]
+    B -.-> R["后续恢复从 REDO 起点开始<br/>检查 C、D、E 是否需重放"]
 ```
 
 Checkpoint 会将相关脏数据页写入持久化存储，并记录后续崩溃恢复所需要的日志起点。
@@ -9093,9 +8601,9 @@ PostgreSQL 提供 Autovacuum 机制，根据数据修改情况和事务 ID 使�
 
 ```mermaid
 flowchart TD
-    n1["大量 INSERT / UPDATE / DELETE"] --> n2["Autovacuum 检查"]
-    n2 --> n4["VACUUM ANALYZE"]
-    n4 --> n5["清理旧版本 更新统计信息"]
+    A["大量 INSERT / UPDATE / DELETE"] --> B["Autovacuum 检查"]
+    B -->|满足清理条件| C["VACUUM 清理可回收旧版本"]
+    B -->|满足分析条件| D["ANALYZE 更新统计信息"]
 ```
 
 一般项目应该保持 Autovacuum 开启。
@@ -9352,6 +8860,8 @@ flowchart TD
     n4 --> n5
     n5 --> n6
 ```
+
+<!--lab:pg-replica-->
 
 常见解决方案：
 
@@ -9920,72 +9430,13 @@ PITR 是时间点恢复，通过加载基础物理备份并重放连续归档的
 
 #### 三、本阶段知识体系
 
-```mermaid
-flowchart TD
-    n1["数据库存储、日志与高可用"]
-    n2["存储机制"]
-    n1 --> n2
-    n3["Page / Tuple"]
-    n2 --> n3
-    n4["Heap Table"]
-    n2 --> n4
-    n5["TOAST"]
-    n2 --> n5
-    n6["Shared Buffers"]
-    n2 --> n6
-    n7["Dirty Page"]
-    n2 --> n7
-    n8["日志机制"]
-    n1 --> n8
-    n9["PostgreSQL WAL"]
-    n8 --> n9
-    n10["Checkpoint"]
-    n8 --> n10
-    n11["MySQL Redo Log"]
-    n8 --> n11
-    n12["Undo Log"]
-    n8 --> n12
-    n13["Binlog"]
-    n8 --> n13
-    n14["两阶段提交"]
-    n8 --> n14
-    n15["数据维护"]
-    n1 --> n15
-    n16["VACUUM"]
-    n15 --> n16
-    n17["Autovacuum"]
-    n15 --> n17
-    n18["ANALYZE"]
-    n15 --> n18
-    n19["HOT Update"]
-    n15 --> n19
-    n20["表膨胀"]
-    n15 --> n20
-    n21["数据复制"]
-    n1 --> n21
-    n22["物理流复制"]
-    n21 --> n22
-    n23["同步 / 异步复制"]
-    n21 --> n23
-    n24["读写分离"]
-    n21 --> n24
-    n25["逻辑复制"]
-    n21 --> n25
-    n26["CDC"]
-    n21 --> n26
-    n27["可靠性与扩展"]
-    n1 --> n27
-    n28["逻辑备份 / 物理备份"]
-    n27 --> n28
-    n29["PITR"]
-    n27 --> n29
-    n30["高可用"]
-    n27 --> n30
-    n31["RPO / RTO"]
-    n27 --> n31
-    n32["分区与分库分表"]
-    n27 --> n32
-```
+| 数据库存储、日志与高可用 | 内容 |
+|---|---|
+| 存储机制 | Page / Tuple、Heap Table、TOAST、Shared Buffers、Dirty Page |
+| 日志机制 | PostgreSQL WAL、Checkpoint、MySQL Redo Log、Undo Log、Binlog、两阶段提交 |
+| 数据维护 | VACUUM、Autovacuum、ANALYZE、HOT Update、表膨胀 |
+| 数据复制 | 物理流复制、同步 / 异步复制、读写分离、逻辑复制、CDC |
+| 可靠性与扩展 | 逻辑备份 / 物理备份、PITR、高可用、RPO / RTO、分区与分库分表 |
 
 至此，第五阶段完成。数据库的主要理论知识已经基本覆盖。
 
@@ -10005,14 +9456,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    App["FastAPI 应用进程"] --> Engine["Engine 应用级单例"]
-    Engine --> Pool["连接池 pool_size 加 max_overflow"]
-    Pool --> C1["连接 1"]
-    Pool --> C2["连接 2"]
-    Req["每个请求"] --> Session["独立 Session"]
-    Session --> Pool
-    Session --> Tx["begin flush commit rollback"]
-    Tx --> C1
+    A["FastAPI 应用进程"] --> E["应用级 Engine"] --> P["连接池<br/>pool_size + max_overflow"]
+    R["每个请求独立 Session"] --> T["begin · 按需借用连接"]
+    P -->|连接 1 或 2| T
+    T --> F["执行 SQL / flush"]
+    F --> C["成功 commit"]
+    F --> B["异常 rollback"]
 ```
 
 前五个阶段主要学习数据库本身的知识，包括 SQL、数据建模、索引、事务、MVCC 和持久化。
@@ -10777,21 +10226,9 @@ session.refresh(agent)
 
 ```mermaid
 flowchart TD
-    n1["agent = Agent(...)"]
-    n2["session.add(agent)"]
-    n3["对象进入Session管理"]
-    n4["session.flush()"]
-    n5["INSERT已发送到PostgreSQL"]
-    n6["事务尚未提交"]
-    n7["session.commit()"]
-    n8["数据库事务正式提交"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    A["agent = Agent(...)"] --> B["session.add(agent)<br/>对象进入 Session 管理"]
+    B --> C["session.flush()<br/>已发送 INSERT，事务未提交"]
+    C --> D["session.commit()<br/>数据库事务正式提交"]
 ```
 
 执行 `flush()` 后，可以获得数据库生成的主键等信息。
@@ -11448,12 +10885,13 @@ $$
 
 ```mermaid
 flowchart TD
-    n1["前15个任务 获取连接"]
-    n2["剩余85个任务 等待连接释放"]
-    n3["超过pool_timeout 连接池超时异常"]
-    n1 --> n2
-    n2 --> n3
+    A["100 个任务同时申请"] --> B["前 15 个取得连接"]
+    A --> C["其余 85 个等待"]
+    C -->|及时归还| D["取得连接"]
+    C -->|超过 pool_timeout| E["连接池超时异常"]
 ```
+
+<!--lab:pg-pool-->
 
 常见原因及处理方式：
 
@@ -11804,6 +11242,8 @@ agents = session.scalars(stmt).unique().all()
 
 SQLAlchemy 还提供 `raiseload()`，可以在发生不希望出现的关系懒加载时直接抛出异常。[[Relationship Loading Techniques](https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html); [Relationships API](https://docs.sqlalchemy.org/en/20/orm/relationship_api.html)]
 
+<!--lab:pg-loading-->
+
 ##### 6. 异步 ORM 中的 MissingGreenlet
 
 在异步 SQLAlchemy 中，访问尚未加载的关系属性：
@@ -12091,39 +11531,10 @@ async with session.begin():
 
 一种典型的后端目录结构：
 
-```mermaid
-flowchart TD
-    n1["app/"]
-    n2["api/"]
-    n1 --> n2
-    n3["agents.py # HTTP接口"]
-    n2 --> n3
-    n4["schemas/"]
-    n1 --> n4
-    n5["agent.py # Pydantic模型"]
-    n4 --> n5
-    n6["models/"]
-    n1 --> n6
-    n7["agent.py # SQLAlchemy模型"]
-    n6 --> n7
-    n8["repositories/"]
-    n1 --> n8
-    n9["agent.py # 数据访问"]
-    n8 --> n9
-    n10["services/"]
-    n1 --> n10
-    n11["agent.py # 业务逻辑"]
-    n10 --> n11
-    n12["workers/"]
-    n1 --> n12
-    n13["evaluation.py # 后台任务"]
-    n12 --> n13
-    n14["database.py # Engine和Session"]
-    n1 --> n14
-    n15["alembic/"]
-    n16["versions/ # 数据库迁移"]
-    n15 --> n16
-```
+| 目录 | 内容 |
+|---|---|
+| app/ | api/（agents.py # HTTP接口）、schemas/（agent.py # Pydantic模型）、models/（agent.py # SQLAlchemy模型）、repositories/（agent.py # 数据访问）、services/（agent.py # 业务逻辑）、workers/（evaluation.py # 后台任务）、database.py # Engine和Session |
+| alembic/ | versions/ # 数据库迁移 |
 
 各层职责：
 
@@ -12254,15 +11665,9 @@ async with session.begin():
 
 ```mermaid
 flowchart TD
-    n1["Service统一开启事务"]
-    n2["Repository A"]
-    n3["Repository B"]
-    n4["Repository C"]
-    n5["统一COMMIT / ROLLBACK"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
+    A["Service 统一开启事务"] --> B["共享同一事务<br/>Repository A、B、C"]
+    B -->|全部成功| C["统一 COMMIT"]
+    B -->|异常| D["统一 ROLLBACK"]
 ```
 
 这是 Repository 与 Service 分层中最重要的设计原则之一。
@@ -12275,27 +11680,10 @@ AgentHub 涉及模型调用、工具调用、审批、证据核验和评测任�
 
 ```mermaid
 flowchart TD
-    T1["事务1：创建任务"] --> A1["保存请求参数"]
-    T1 --> A2["登记幂等键"]
-    T1 --> A3["创建AgentRun"]
-    T1 --> A4["创建Outbox事件"]
-    T1 --> C1["COMMIT"]
-    C1 --> T2["事务2：Worker领取"]
-    T2 --> B1["原子更新任务状态"]
-    T2 --> B2["设置执行租约"]
-    T2 --> B3["获取Fencing Token"]
-    T2 --> C2["COMMIT"]
-    C2 --> E["外部任务执行"]
-    E --> E1["LLM推理"]
-    E --> E2["工具调用"]
-    E --> E3["结果核验"]
-    E --> E4["Redis更新实时进度"]
-    E --> T3["事务3：保存结果"]
-    T3 --> F1["校验执行资格"]
-    T3 --> F2["保存工具调用证据"]
-    T3 --> F3["保存评分结果"]
-    T3 --> F4["更新任务最终状态"]
-    T3 --> C3["COMMIT"]
+    T["事务 1 · 创建任务<br/>保存请求参数、登记幂等键<br/>创建 AgentRun 与 Outbox 事件"] -->|COMMIT| W["事务 2 · Worker 领取<br/>原子更新任务状态、设置租约<br/>获取 Fencing Token"]
+    W -->|COMMIT| E["事务外执行<br/>LLM 推理、工具调用、结果核验"]
+    E -.-> P["Redis 更新实时进度"]
+    E --> S["事务 3 · 校验执行资格<br/>保存工具调用证据和评分结果<br/>更新任务最终状态并 COMMIT"]
 ```
 
 这套方案将耗时的外部 I/O 放在数据库事务之外。
@@ -12565,80 +11953,14 @@ Service 是业务逻辑层，负责业务规则校验、流程编排以及事务
 
 #### 三、本阶段知识体系
 
-```mermaid
-flowchart TD
-    n1["Python数据库工程开发"]
-    n2["数据库访问"]
-    n1 --> n2
-    n3["psycopg / asyncpg"]
-    n2 --> n3
-    n4["SQLAlchemy Core"]
-    n2 --> n4
-    n5["SQLAlchemy ORM"]
-    n2 --> n5
-    n6["核心对象"]
-    n1 --> n6
-    n7["Engine"]
-    n6 --> n7
-    n8["Connection"]
-    n6 --> n8
-    n9["Session"]
-    n6 --> n9
-    n10["Identity Map"]
-    n6 --> n10
-    n11["Unit of Work"]
-    n6 --> n11
-    n12["数据操作"]
-    n1 --> n12
-    n13["Model定义"]
-    n12 --> n13
-    n14["CRUD"]
-    n12 --> n14
-    n15["relationship"]
-    n12 --> n15
-    n16["flush / commit"]
-    n12 --> n16
-    n17["rollback / refresh"]
-    n12 --> n17
-    n18["后端集成"]
-    n1 --> n18
-    n19["AsyncSession"]
-    n18 --> n19
-    n20["FastAPI Depends"]
-    n18 --> n20
-    n21["Pydantic Schema"]
-    n18 --> n21
-    n22["连接池"]
-    n18 --> n22
-    n23["PgBouncer"]
-    n18 --> n23
-    n24["工程维护"]
-    n1 --> n24
-    n25["Alembic"]
-    n24 --> n25
-    n26["数据库迁移"]
-    n24 --> n26
-    n27["N+1查询"]
-    n24 --> n27
-    n28["预加载"]
-    n24 --> n28
-    n29["SQL注入防护"]
-    n24 --> n29
-    n30["项目架构"]
-    n1 --> n30
-    n31["Router"]
-    n30 --> n31
-    n32["Repository"]
-    n30 --> n32
-    n33["Service"]
-    n30 --> n33
-    n34["事务边界"]
-    n30 --> n34
-    n35["异步Worker"]
-    n30 --> n35
-    n36["幂等与故障恢复"]
-    n30 --> n36
-```
+| Python数据库工程开发 | 内容 |
+|---|---|
+| 数据库访问 | psycopg / asyncpg、SQLAlchemy Core、SQLAlchemy ORM |
+| 核心对象 | Engine、Connection、Session、Identity Map、Unit of Work |
+| 数据操作 | Model定义、CRUD、relationship、flush / commit、rollback / refresh |
+| 后端集成 | AsyncSession、FastAPI Depends、Pydantic Schema、连接池、PgBouncer |
+| 工程维护 | Alembic、数据库迁移、N+1查询、预加载、SQL注入防护 |
+| 项目架构 | Router、Repository、Service、事务边界、异步Worker、幂等与故障恢复 |
 
 至此，第六阶段完成。
 
@@ -12802,6 +12124,8 @@ ORDER BY embedding <=> :query_vector
 LIMIT 10;
 ```
 
+<!--lab:pg-distance-->
+
 ##### 3. 精确检索与近似检索
 
 向量检索主要分为两种方式。
@@ -12922,9 +12246,8 @@ WITH (lists = 100);
 
 ```mermaid
 flowchart TD
-    n1["lists 聚类数量"]
-    n2["probes 每次查询搜索的聚类数量"]
-    n1 --> n2
+    A["IVFFlat"] --> B["建索引 · lists<br/>聚类总数"]
+    A --> C["查询 · probes<br/>本次探测的聚类数"]
 ```
 
 设置搜索范围：
@@ -12977,6 +12300,8 @@ flowchart TD
 即使 ANN Recall 达到 100%，如果 Embedding 模型本身效果不好，RAG 检索质量仍然可能很差。
 
 因此向量数据库性能评测和 Embedding 模型质量评测属于不同层次。
+
+<!--lab:pg-probes-->
 
 #### 四、pgvector、Qdrant 与 Milvus 如何选择？
 
@@ -13053,14 +12378,12 @@ pgvector 更适合作为新的检索后端选项，通过真实实验比较：
 
 ```mermaid
 flowchart TD
-    U["用户上传文档"] --> F["保存原始文件"] --> P["PostgreSQL创建文档记录<br/>status = pending"] --> W["异步Worker"]
-    W --> W1["文档解析"]
-    W --> W2["文本清洗"]
-    W --> W3["Chunk切分"]
-    W --> W4["Embedding计算"]
-    W --> W5["向量写入"]
-    W --> V["核验索引构建结果"]
-    V --> P2["PostgreSQL更新状态<br/>status = ready"] --> R["文档正式参与检索"]
+    U["用户上传文档，保存原始文件"] --> P["PostgreSQL 创建文档记录<br/>status = pending"]
+    P --> W["异步 Worker<br/>解析 → 清洗 → Chunk 切分"]
+    W --> X["计算 Embedding 并写入向量"]
+    X --> V{"索引构建核验通过？"}
+    V -->|是| R["PostgreSQL 标为 ready<br/>文档正式参与检索"]
+    V -->|否| F["保持不可检索，等待处理"]
 ```
 
 PostgreSQL 负责管理整个文档生命周期。
@@ -13082,21 +12405,9 @@ PostgreSQL 负责管理整个文档生命周期。
 
 ```mermaid
 flowchart TD
-    n1["index_version"]
-    n2["Embedding模型及版本"]
-    n1 --> n2
-    n3["向量维度"]
-    n1 --> n3
-    n4["距离度量方式"]
-    n1 --> n4
-    n5["Chunk切分策略"]
-    n1 --> n5
-    n6["Chunk Size"]
-    n1 --> n6
-    n7["Chunk Overlap"]
-    n1 --> n7
-    n8["文档版本集合"]
-    n1 --> n8
+    T["index_version"] --> C0["Embedding模型及版本<br/>向量维度<br/>距离度量方式"]
+    T["index_version"] --> C3["Chunk切分策略<br/>Chunk Size<br/>Chunk Overlap"]
+    T["index_version"] --> C6["文档版本集合"]
 ```
 
 ##### 3. 为什么需要索引版本管理？
@@ -13227,7 +12538,7 @@ Chunk A、B、C、E
 ##### 1. 记忆的存储层次
 
 ```mermaid
-flowchart TD
+flowchart LR
     n1["Agent Memory"]
     n2["工作记忆"]
     n3["当前推理状态、工具执行上下文"]
@@ -13601,21 +12912,9 @@ Outbox 的核心思想是：**将业务数据和待发送的事件放入同一�
 
 ```mermaid
 flowchart TD
-    n1["FastAPI"]
-    n2["PostgreSQL事务"]
-    n3["INSERT evaluation_runs"]
-    n4["INSERT outbox_events"]
-    n5["COMMIT"]
-    n6["后台Publisher"]
-    n7["Redis Stream / Kafka / RabbitMQ"]
-    n8["Worker消费"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
+    A["FastAPI 开启 PostgreSQL 事务"] --> B["同一事务内 INSERT<br/>evaluation_runs 与 outbox_events"]
+    B --> C["COMMIT 后后台 Publisher 才能读到事件"]
+    C --> D["Redis Stream / Kafka / RabbitMQ"] --> E["Worker 消费"]
 ```
 
 数据库只需要保证两个 INSERT 共同成功或共同失败。
@@ -13713,22 +13012,24 @@ CREATE TABLE processed_events (
 
 ```mermaid
 flowchart TD
-    n1["登记event_id"] --> n2{"该 event_id 是否已处理过"}
-    n2 -->|"是"| n3["跳过重复业务操作"]
-    n2 -->|"否"| n4["首次处理：执行业务数据库修改"]
-    n4 --> n5["统一提交事务"]
-    n3 --> n6["ACK 消息"]
-    n5 --> n6
+    A["尝试登记唯一 event_id"] --> B{"本次插入成功？"}
+    B -->|是| C["执行业务数据库修改"]
+    B -->|重复| D["跳过业务修改"]
+    C --> E["提交事务"]
+    D --> E
+    E --> F["ACK 消息"]
 ```
 
 如果涉及外部模型调用或真实工具副作用，则应使用独立的任务状态、执行租约和下游幂等机制，而不是将整个长时间执行过程放在 Inbox 事务中。
 
 另外，消息中间件仍然需要配置可靠的持久化与确认机制。如果消息在确认发布后又因中间件故障丢失，可以通过定期对账将长期未执行的数据库任务重新入队。
 
+<!--lab:pg-inbox-->
+
 ##### 6. Outbox、Inbox 与幂等的关系
 
 ```mermaid
-flowchart TD
+flowchart LR
     n1["Outbox"]
     n2["解决生产者的数据库与消息双写问题"]
     n1 --> n2
@@ -13877,41 +13178,23 @@ RLS 负责 PostgreSQL 内部的行访问控制，其他存储组件仍然需要�
 
 ```mermaid
 flowchart TD
-    U["用户提交Agent任务"] --> F["FastAPI"]
-    F --> F1["Pydantic参数校验"]
-    F --> F2["身份认证"]
-    F --> F3["业务权限校验"]
-    F --> S["Service Layer"]
-    S --> TX1["PostgreSQL事务"]
-    TX1 --> T11["UNIQUE幂等登记"]
-    TX1 --> T12["创建AgentRun"]
-    TX1 --> T13["保存配置快照"]
-    TX1 --> T14["创建Outbox事件"]
-    TX1 --> C1["COMMIT"]
-    C1 --> R["Redis Stream / Celery"]
-    R --> W["Worker领取任务"]
-    W --> W1["原子条件UPDATE"]
-    W --> W2["Lease"]
-    W --> W3["Fencing Token"]
-    W --> AE["Agent Engine"]
-    AE --> AE1["PostgreSQL读取业务配置"]
-    AE --> AE2["Redis读取短期记忆"]
-    AE --> AE3["Qdrant检索相关知识"]
-    AE --> AE4["LLM生成执行计划"]
-    AE --> AE5["工具权限与审批校验"]
-    AE --> AE6["执行真实工具"]
-    AE --> V["Verifier"]
-    V --> V1["核验执行结果"]
-    V --> V2["生成可信执行证据"]
-    V --> TX2["PostgreSQL事务"]
-    TX2 --> T21["校验执行资格"]
-    TX2 --> T22["保存执行证据"]
-    TX2 --> T23["保存最终结果"]
-    TX2 --> T24["更新任务状态"]
-    TX2 --> C2["COMMIT"]
-    C2 --> ACK["ACK消息"]
-    C2 --> PRG["Redis更新进度"]
-    C2 --> SSE["SSE通知前端"]
+    U["用户提交 Agent 任务 · FastAPI<br/>Pydantic 参数校验、身份认证、业务权限校验"] --> S["Service Layer · PostgreSQL 事务<br/>UNIQUE 幂等登记、创建 AgentRun<br/>保存配置快照、创建 Outbox 事件"]
+    S -->|COMMIT 后由 Publisher 发布| Q["Redis Stream / Celery"]
+    Q --> W["Worker 领取任务<br/>原子条件 UPDATE、Lease、Fencing Token"]
+    W --> E["Agent Engine"]
+    E --> A["PostgreSQL<br/>业务配置"]
+    E --> B["Redis<br/>短期记忆"]
+    E --> C["Qdrant<br/>相关知识"]
+    A --> L["LLM 生成执行计划"]
+    B --> L
+    C --> L
+    L -->|工具权限与审批校验通过| T["执行真实工具"]
+    T --> V["Verifier 核验结果并生成可信执行证据"]
+    V --> D["PostgreSQL 事务 · 校验执行资格<br/>保存执行证据与最终结果、更新任务状态"]
+    D --> K["COMMIT"]
+    K --> M["ACK 消息"]
+    K --> R["Redis 更新进度"]
+    K --> N["SSE 通知前端"]
 ```
 
 ##### 各项技术分别解决什么问题？
@@ -13949,7 +13232,7 @@ flowchart TD
 ##### 1. 首先确认瓶颈属于哪个组件
 
 ```mermaid
-flowchart TD
+flowchart LR
     n1["Agent接口响应缓慢"]
     n2["LLM推理慢？"]
     n1 --> n2
@@ -14188,116 +13471,15 @@ RLS 是 PostgreSQL 提供的行级安全机制，可以根据数据库访问策�
 
 至此，整个 PostgreSQL 课程完成。
 
-```mermaid
-flowchart TD
-    n1["PostgreSQL + MySQL"]
-    n2["01 SQL与数据库基础"]
-    n1 --> n2
-    n3["CRUD"]
-    n2 --> n3
-    n4["JOIN / GROUP BY"]
-    n2 --> n4
-    n5["子查询 / CTE"]
-    n2 --> n5
-    n6["窗口函数"]
-    n2 --> n6
-    n7["RETURNING"]
-    n2 --> n7
-    n8["UPSERT"]
-    n2 --> n8
-    n9["02 数据建模"]
-    n1 --> n9
-    n10["主键 / 外键 / 唯一约束"]
-    n9 --> n10
-    n11["三大范式"]
-    n9 --> n11
-    n12["一对多 / 多对多"]
-    n9 --> n12
-    n13["JSONB"]
-    n9 --> n13
-    n14["软删除"]
-    n9 --> n14
-    n15["多租户设计"]
-    n9 --> n15
-    n16["03 索引与查询优化"]
-    n1 --> n16
-    n17["B+树"]
-    n16 --> n17
-    n18["聚簇索引与回表"]
-    n16 --> n18
-    n19["联合索引"]
-    n16 --> n19
-    n20["覆盖索引"]
-    n16 --> n20
-    n21["GIN与部分索引"]
-    n16 --> n21
-    n22["EXPLAIN ANALYZE"]
-    n16 --> n22
-    n23["深分页与慢SQL"]
-    n16 --> n23
-    n24["04 事务与并发控制"]
-    n1 --> n24
-    n25["ACID"]
-    n24 --> n25
-    n26["隔离级别"]
-    n24 --> n26
-    n27["MVCC"]
-    n24 --> n27
-    n28["行锁 / 间隙锁"]
-    n24 --> n28
-    n29["乐观锁 / 悲观锁"]
-    n24 --> n29
-    n30["死锁"]
-    n24 --> n30
-    n31["SKIP LOCKED"]
-    n24 --> n31
-    n32["05 存储与可靠性"]
-    n1 --> n32
-    n33["Shared Buffers"]
-    n32 --> n33
-    n34["WAL / Checkpoint"]
-    n32 --> n34
-    n35["Redo / Undo / Binlog"]
-    n32 --> n35
-    n36["VACUUM"]
-    n32 --> n36
-    n37["主从复制"]
-    n32 --> n37
-    n38["备份与恢复"]
-    n32 --> n38
-    n39["06 Python数据库开发"]
-    n1 --> n39
-    n40["SQLAlchemy ORM / Core"]
-    n39 --> n40
-    n41["Engine / Session"]
-    n39 --> n41
-    n42["flush / commit"]
-    n39 --> n42
-    n43["AsyncSession"]
-    n39 --> n43
-    n44["FastAPI集成"]
-    n39 --> n44
-    n45["Alembic"]
-    n39 --> n45
-    n46["N+1与连接池"]
-    n39 --> n46
-    n47["07 Agent项目实战"]
-    n1 --> n47
-    n48["pgvector"]
-    n47 --> n48
-    n49["RAG数据一致性"]
-    n47 --> n49
-    n50["分层记忆"]
-    n47 --> n50
-    n51["执行证据与评测"]
-    n47 --> n51
-    n52["Outbox / Inbox"]
-    n47 --> n52
-    n53["RLS"]
-    n47 --> n53
-    n54["可靠任务系统"]
-    n47 --> n54
-```
+| PostgreSQL + MySQL | 内容 |
+|---|---|
+| 01 SQL与数据库基础 | CRUD、JOIN / GROUP BY、子查询 / CTE、窗口函数、RETURNING、UPSERT |
+| 02 数据建模 | 主键 / 外键 / 唯一约束、三大范式、一对多 / 多对多、JSONB、软删除、多租户设计 |
+| 03 索引与查询优化 | B+树、聚簇索引与回表、联合索引、覆盖索引、GIN与部分索引、EXPLAIN ANALYZE、深分页与慢SQL |
+| 04 事务与并发控制 | ACID、隔离级别、MVCC、行锁 / 间隙锁、乐观锁 / 悲观锁、死锁、SKIP LOCKED |
+| 05 存储与可靠性 | Shared Buffers、WAL / Checkpoint、Redo / Undo / Binlog、VACUUM、主从复制、备份与恢复 |
+| 06 Python数据库开发 | SQLAlchemy ORM / Core、Engine / Session、flush / commit、AsyncSession、FastAPI集成、Alembic、N+1与连接池 |
+| 07 Agent项目实战 | pgvector、RAG数据一致性、分层记忆、执行证据与评测、Outbox / Inbox、RLS、可靠任务系统 |
 
 #### 针对就业的最终学习优先级
 
@@ -14492,6 +13674,8 @@ AVG(score) OVER (
 | UNBOUNDED PRECEDING | 窗口起始位置 |
 
 这类 SQL 在数据分析笔试、排行榜和模型性能统计中比较实用。
+
+<!--lab:pg-frame-->
 
 #### 四、序列（Sequence）与自增主键
 
@@ -15048,23 +14232,11 @@ JSONB 将数据解析为二进制化结构，写入时需要额外转换，但�
 
 ```mermaid
 flowchart TD
-    n1["FROM / JOIN / ON"]
-    n2["WHERE"]
-    n3["GROUP BY"]
-    n4["HAVING"]
-    n5["窗口函数"]
-    n6["SELECT"]
-    n7["DISTINCT"]
-    n8["ORDER BY"]
-    n9["LIMIT / OFFSET"]
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    n8 --> n9
+    N0["FROM / JOIN / ON → WHERE"]
+    N0 --> N1["GROUP BY → HAVING"]
+    N1 --> N2["窗口函数 → SELECT"]
+    N2 --> N3["DISTINCT"]
+    N3 --> N4["ORDER BY → LIMIT / OFFSET"]
 ```
 
 这一顺序决定了各子句可以使用哪些数据。例如 WHERE 不能直接使用当前查询层的聚合结果，而 HAVING 可以；ORDER BY 通常可以使用 SELECT 定义的别名。
@@ -15790,44 +14962,11 @@ PostgreSQL RLS 可以在数据库层根据访问策略限制应用角色能够�
 
 统一使用以下简化数据表：
 
-```mermaid
-flowchart TD
-    n1["agents"]
-    n2["id"]
-    n1 --> n2
-    n3["name"]
-    n1 --> n3
-    n4["tenant_id"]
-    n1 --> n4
-    n5["agent_runs"]
-    n6["id"]
-    n5 --> n6
-    n7["agent_id"]
-    n5 --> n7
-    n8["tenant_id"]
-    n5 --> n8
-    n9["status"]
-    n5 --> n9
-    n10["token_usage"]
-    n5 --> n10
-    n11["duration_ms"]
-    n5 --> n11
-    n12["created_at"]
-    n5 --> n12
-    n13["evaluation_results"]
-    n14["id"]
-    n13 --> n14
-    n15["agent_id"]
-    n13 --> n15
-    n16["model_name"]
-    n13 --> n16
-    n17["score"]
-    n13 --> n17
-    n18["latency_ms"]
-    n13 --> n18
-    n19["created_at"]
-    n13 --> n19
-```
+| 数据表 | 内容 |
+|---|---|
+| agents | id、name、tenant_id |
+| agent_runs | id、agent_id、tenant_id、status、token_usage、duration_ms、created_at |
+| evaluation_results | id、agent_id、model_name、score、latency_ms、created_at |
 
 以下 SQL 以 PostgreSQL 语法为主。
 
@@ -16208,108 +15347,15 @@ RETURNING id;
 
 #### 五、数据库最终知识体系
 
-```mermaid
-flowchart TD
-    n1["关系型数据库"]
-    n2["01 如何操作数据？"]
-    n1 --> n2
-    n3["CRUD"]
-    n2 --> n3
-    n4["JOIN / GROUP BY"]
-    n2 --> n4
-    n5["子查询 / CTE"]
-    n2 --> n5
-    n6["窗口函数"]
-    n2 --> n6
-    n7["UPSERT / RETURNING"]
-    n2 --> n7
-    n8["02 如何组织数据？"]
-    n1 --> n8
-    n9["主键 / 外键 / 约束"]
-    n8 --> n9
-    n10["三大范式"]
-    n8 --> n10
-    n11["实体关系"]
-    n8 --> n11
-    n12["JSONB"]
-    n8 --> n12
-    n13["状态机 / 多租户"]
-    n8 --> n13
-    n14["03 如何提高查询性能？"]
-    n1 --> n14
-    n15["B+树"]
-    n14 --> n15
-    n16["聚簇索引 / 回表"]
-    n14 --> n16
-    n17["联合索引 / 覆盖索引"]
-    n14 --> n17
-    n18["GIN / 部分索引"]
-    n14 --> n18
-    n19["执行计划"]
-    n14 --> n19
-    n20["慢SQL / 分页"]
-    n14 --> n20
-    n21["04 如何保证并发正确性？"]
-    n1 --> n21
-    n22["ACID"]
-    n21 --> n22
-    n23["隔离级别"]
-    n21 --> n23
-    n24["MVCC"]
-    n21 --> n24
-    n25["行锁 / 间隙锁"]
-    n21 --> n25
-    n26["乐观锁 / 悲观锁"]
-    n21 --> n26
-    n27["死锁 / 原子操作"]
-    n21 --> n27
-    n28["05 如何保证数据可靠性？"]
-    n1 --> n28
-    n29["WAL / Checkpoint"]
-    n28 --> n29
-    n30["Redo / Undo / Binlog"]
-    n28 --> n30
-    n31["VACUUM"]
-    n28 --> n31
-    n32["主从复制"]
-    n28 --> n32
-    n33["备份 / PITR"]
-    n28 --> n33
-    n34["06 Python如何访问数据库？"]
-    n1 --> n34
-    n35["SQLAlchemy"]
-    n34 --> n35
-    n36["Engine / Session"]
-    n34 --> n36
-    n37["事务管理"]
-    n34 --> n37
-    n38["FastAPI / AsyncSession"]
-    n34 --> n38
-    n39["连接池"]
-    n34 --> n39
-    n40["Alembic"]
-    n34 --> n40
-    n41["N+1查询"]
-    n34 --> n41
-    n42["07 如何设计AI Agent系统？"]
-    n1 --> n42
-    n43["PostgreSQL + Redis + 向量库"]
-    n42 --> n43
-    n44["pgvector"]
-    n42 --> n44
-    n45["RAG数据一致性"]
-    n42 --> n45
-    n46["分层记忆与Checkpoint"]
-    n42 --> n46
-    n47["评测与执行证据"]
-    n42 --> n47
-    n48["Outbox / Inbox"]
-    n42 --> n48
-    n49["幂等与执行租约"]
-    n42 --> n49
-    n50["RLS与多租户"]
-    n42 --> n50
-```
+| 关系型数据库 | 内容 |
+|---|---|
+| 01 如何操作数据？ | CRUD、JOIN / GROUP BY、子查询 / CTE、窗口函数、UPSERT / RETURNING |
+| 02 如何组织数据？ | 主键 / 外键 / 约束、三大范式、实体关系、JSONB、状态机 / 多租户 |
+| 03 如何提高查询性能？ | B+树、聚簇索引 / 回表、联合索引 / 覆盖索引、GIN / 部分索引、执行计划、慢SQL / 分页 |
+| 04 如何保证并发正确性？ | ACID、隔离级别、MVCC、行锁 / 间隙锁、乐观锁 / 悲观锁、死锁 / 原子操作 |
+| 05 如何保证数据可靠性？ | WAL / Checkpoint、Redo / Undo / Binlog、VACUUM、主从复制、备份 / PITR |
+| 06 Python如何访问数据库？ | SQLAlchemy、Engine / Session、事务管理、FastAPI / AsyncSession、连接池、Alembic、N+1查询 |
+| 07 如何设计AI Agent系统？ | PostgreSQL + Redis + 向量库、pgvector、RAG数据一致性、分层记忆与Checkpoint、评测与执行证据、Outbox / Inbox、幂等与执行租约、RLS与多租户 |
 
 ### 第六部分：接下来应该学习什么？
 

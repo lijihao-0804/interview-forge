@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script id="hot100-embed-bootstrap">
+(() => {
+  const params = new URLSearchParams(location.search);
+  if (params.get('embed') !== '1') return;
+  document.documentElement.classList.add('hot100-embedded');
+  if (params.has('panel')) document.documentElement.classList.add('hot100-single-panel');
+})();
+</script>
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="hot100-visual-theme">
+/* ===== 演示页统一主题层（demo-kit 同源令牌，元素级归一化，不改各页逻辑） ===== */
+:root{--dk-bg:#f4f6fb;--dk-panel:#ffffff;--dk-soft:#f6f7fb;--dk-text:#1b2434;--dk-muted:#68758c;
+--dk-line:#dfe4ee;--dk-brand:#5654d4;--dk-brand-strong:#4543bd;--dk-brand-soft:#eeedff;
+--dk-ok:#157a52;--dk-warn:#a85b00;--dk-err:#b3372f;--dk-radius:14px;
+--font-sans:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+--font-mono:"JetBrains Mono","Cascadia Code",Consolas,"Microsoft YaHei",monospace}
+@media(prefers-color-scheme:dark){:root{--dk-bg:#0f131b;--dk-panel:#181e29;--dk-soft:#141a24;--dk-text:#eaf0fa;
+--dk-muted:#9aa6ba;--dk-line:#313b4c;--dk-brand:#b1afff;--dk-brand-strong:#c4c2ff;--dk-brand-soft:#292955;
+--dk-ok:#79d8a8;--dk-warn:#ffc174;--dk-err:#ff969d}
+html[data-theme="light"]{--dk-bg:#f4f6fb;--dk-panel:#ffffff;--dk-soft:#f6f7fb;--dk-text:#1b2434;--dk-muted:#68758c;
+--dk-line:#dfe4ee;--dk-brand:#5654d4;--dk-brand-strong:#4543bd;--dk-brand-soft:#eeedff;
+--dk-ok:#157a52;--dk-warn:#a85b00;--dk-err:#b3372f}}
+html[data-theme="dark"]{--dk-bg:#0f131b;--dk-panel:#181e29;--dk-soft:#141a24;--dk-text:#eaf0fa;
+--dk-muted:#9aa6ba;--dk-line:#313b4c;--dk-brand:#b1afff;--dk-brand-strong:#c4c2ff;--dk-brand-soft:#292955;
+--dk-ok:#79d8a8;--dk-warn:#ffc174;--dk-err:#ff969d}
+@font-face{font-family:"Inter";src:url("../../../assets/fonts/Inter-Variable.woff2") format("woff2");
+font-weight:100 900;font-style:normal;font-display:swap;
+unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"JetBrains Mono";src:url("../../../assets/fonts/JetBrainsMono-Variable.woff2") format("woff2");
+font-weight:100 800;font-style:normal;font-display:swap;
+unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+body{font-family:var(--font-sans)!important;background:var(--dk-bg)!important;color:var(--dk-text)!important}
+button,input,select,textarea{font-family:var(--font-sans)!important;border-radius:9px!important}
+button{border:1px solid var(--dk-line)!important;background:var(--dk-panel)!important;color:var(--dk-text)!important;
+cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+button:hover{border-color:var(--dk-brand)!important;color:var(--dk-brand)!important}
+select,input[type=text],input[type=number]{border:1px solid var(--dk-line)!important;
+background:var(--dk-panel)!important;color:var(--dk-text)!important;padding:5px 9px}
+table{border-collapse:collapse}
+th{background:var(--dk-soft)}
+th,td{border-color:var(--dk-line)}
+h1,h2,h3{letter-spacing:-.01em}
+a{color:var(--dk-brand)}
+code,pre{font-family:var(--font-mono)!important}
+</style>
+
+<meta charset="utf-8">
+<title>映射与抽样实验室</title>
+<script src="assets/demo-kit.js"></script>
+<style>
+#picker {margin:12px 18px;max-width:calc(100% - 36px)}
+#picker select {max-width:100%;min-width:0}
+.lab {display:grid;gap:10px;font-variant-numeric:tabular-nums}
+.lab h3 {font-size:15px;color:var(--dk-brand-strong);overflow-wrap:anywhere}
+.lab small {display:block;font-size:12px;font-weight:500;margin-bottom:5px}
+.lab .caption {font-size:13px;color:var(--dk-muted);margin-bottom:4px}
+.lab .bucket {display:flex;align-items:center;gap:8px;padding:5px;border-radius:8px;background:var(--dk-soft)}
+.lab .bucket.active {background:var(--dk-brand-soft);color:var(--dk-brand-strong)}
+.bucket strong {flex:none;font-size:13px}
+.lab .board {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;max-width:350px}
+.board .dk-cell {min-width:0;padding:4px 0;font-size:13px;border-radius:5px}
+.board .picked {outline:2px solid currentColor;outline-offset:0;font-weight:900}
+.lab .result {font-size:14px;font-weight:650;overflow-wrap:anywhere}
+@media(max-width:480px){
+  #app .dk-stage {padding:10px}
+  .lab .dk-cell {min-width:0;font-size:13px}
+  .lab .dk-cells {gap:4px}
+}
+</style>
+<script id="hot100-theme-sync">
+(() => {
+  const root = document.documentElement;
+  const apply = (v) => {
+    if (v === "light" || v === "dark") root.setAttribute("data-theme", v);
+    else root.removeAttribute("data-theme");
+  };
+  try { apply(localStorage.getItem("forge-theme")); } catch (e) { }
+  window.addEventListener("storage", (e) => {
+    if (!e || e.key === null || e.key === "forge-theme") {
+      let v = null;
+      try { v = localStorage.getItem("forge-theme"); } catch (err) { }
+      apply(v);
+    }
+  });
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "forge-theme") apply(e.data.theme);
+  });
+})();
+</script><script id="hot100-language-sync">
+(() => {
+  const root = document.documentElement;
+  const supported = new Set(["java", "python", "cpp", "go", "c"]);
+  const params = new URLSearchParams(location.search);
+  let current = "java";
+  let ready = false;
+
+  function readStored() {
+    try {
+      const value = localStorage.getItem("forge-lang");
+      return supported.has(value) ? value : "java";
+    } catch (e) { return "java"; }
+  }
+  function neutralTitle(text) {
+    return String(text || "")
+      .replace(/（\s*Java\s*）/gi, "")
+      .replace(/\(\s*Java\s*\)/gi, "")
+      .replace(/\s*[-·|—]\s*Java(?:\s*版)?\s*$/i, "")
+      .replace(/Java\s*(?:专属)?(?:代码|实现|版)/gi, "语言无关演示")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+  function syncTitles() {
+    if (!ready) return;
+    const nodes = [document.querySelector("title"), ...document.querySelectorAll(".hot100-topnav strong, body h1")];
+    nodes.forEach((node) => {
+      if (!node) return;
+      if (!node.dataset.hot100OriginalText) node.dataset.hot100OriginalText = node.textContent;
+      node.textContent = current === "java"
+        ? node.dataset.hot100OriginalText
+        : neutralTitle(node.dataset.hot100OriginalText);
+    });
+  }
+  function syncNote() {
+    if (!ready) return;
+    const codeNodes = document.querySelectorAll(
+      ".code-section, .status > .code, [data-language=\"java\"], [data-lang=\"java\"], .language-java, .java-code"
+    );
+    let note = document.getElementById("hot100-language-note");
+    if (!note && codeNodes.length) {
+      note = document.createElement("p");
+      note.id = "hot100-language-note";
+      note.className = "hot100-language-note";
+      note.setAttribute("role", "note");
+      note.textContent = "当前语言模式隐藏 Java 专属代码；下方动画、控制与状态变化为语言无关演示。完整实现请回到题解的对应语言面板。";
+      const main = document.querySelector("main, .container, .shell") || document.body;
+      main.insertBefore(note, main.firstChild);
+    }
+    if (note) note.hidden = current === "java";
+  }
+  function apply(lang) {
+    const value = supported.has(lang) ? lang : "java";
+    current = value;
+    root.dataset.codeLanguage = value;
+    syncTitles();
+    syncNote();
+    document.dispatchEvent(new CustomEvent("forge-lang-change", { detail: { lang: value } }));
+    requestAnimationFrame(() => window.__hot100ScheduleEmbeddedMeasure?.("language-change"));
+  }
+
+  const initial = params.get("lang");
+  current = supported.has(initial) ? initial : readStored();
+  root.dataset.codeLanguage = current;
+  ready = document.readyState !== "loading";
+  const boot = () => { ready = true; apply(params.get("lang") || readStored()); };
+  if (ready) boot();
+  else document.addEventListener("DOMContentLoaded", boot, { once: true });
+  window.addEventListener("storage", (event) => {
+    if (!event || event.key === null || event.key === "forge-lang") apply(readStored());
+  });
+  window.addEventListener("message", (event) => {
+    if (event.data && event.data.type === "forge-lang" && event.data.lang) apply(event.data.lang);
+  });
+  window.addEventListener("hot100:demo-rebuilt", () => { syncTitles(); syncNote(); });
+})();
+</script>
+<style id="hot100-polish">
+:root {
+  color-scheme: light dark;
+  --hot-bg: #f4f6fb;
+  --hot-surface: #ffffff;
+  --hot-surface-soft: #f8f9fd;
+  --hot-text: #182235;
+  --hot-muted: #66748a;
+  --hot-line: #dfe4ee;
+  --hot-brand: #5654d4;
+  --hot-brand-soft: #eeedff;
+  --hot-on-brand: #ffffff;
+  --hot-hero-start: #314fc7;
+  --hot-hero-end: #5546ca;
+  --hot-hero-text: #ffffff;
+  --hot-hero-muted: #e7ebff;
+  --hot-success: #167a52;
+  --hot-success-soft: #def7e9;
+  --hot-warning: #934b00;
+  --hot-warning-soft: #fff0d8;
+  --hot-danger: #b52b3a;
+  --hot-danger-soft: #ffe5e9;
+  --hot-canvas-bg: #f8fafc;
+  --hot-canvas-line: #c9d2df;
+  --hot-shadow: 0 12px 34px rgba(33,45,73,.075);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hot-bg: #0f131b;
+    --hot-surface: #181e29;
+    --hot-surface-soft: #141a24;
+    --hot-text: #eaf0fa;
+    --hot-muted: #a3afc2;
+    --hot-line: #313b4c;
+    --hot-brand: #b1afff;
+    --hot-brand-soft: #292955;
+    --hot-on-brand: #111521;
+    --hot-hero-start: #263677;
+    --hot-hero-end: #39256f;
+    --hot-hero-text: #f8f9ff;
+    --hot-hero-muted: #dfe4ff;
+    --hot-success: #79d8a8;
+    --hot-success-soft: #183c2d;
+    --hot-warning: #ffc174;
+    --hot-warning-soft: #47311b;
+    --hot-danger: #ff9ba6;
+    --hot-danger-soft: #47242b;
+    /* 旧 Canvas 内部仍使用深色文字，因此绘图区保持柔和浅底以确保可读。 */
+    --hot-canvas-bg: #edf2f7;
+    --hot-canvas-line: #bac5d2;
+    --hot-shadow: 0 16px 42px rgba(0,0,0,.22);
+  }
+}
+* { box-sizing: border-box; }
+html { min-width: 0; background: var(--hot-bg) !important; }
+body {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 0 34px !important;
+  color: var(--hot-text) !important;
+  background: radial-gradient(circle at 12% 0%, color-mix(in srgb,var(--hot-brand) 9%,transparent), transparent 34rem), var(--hot-bg) !important;
+}
+:focus-visible { outline: 3px solid color-mix(in srgb,var(--hot-brand) 48%,transparent) !important; outline-offset: 3px; }
+.hot100-topnav {
+  width: min(100% - 24px, 1400px);
+  margin: 12px auto 16px;
+  padding: 10px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--hot-muted);
+  background: color-mix(in srgb,var(--hot-surface) 94%,transparent);
+  border: 1px solid var(--hot-line);
+  border-radius: 13px;
+  box-shadow: var(--hot-shadow);
+  font: 14px/1.45 system-ui, "Microsoft YaHei", sans-serif;
+}
+.hot100-topnav .hot100-links { display: flex; gap: 7px; flex-wrap: wrap; }
+.hot100-topnav a { padding: 6px 9px; color: var(--hot-brand); background: var(--hot-brand-soft); border-radius: 7px; text-decoration: none; }
+.hot100-topnav a:hover { filter: brightness(.97); }
+.hot100-topnav strong { min-width: 0; color: var(--hot-text); overflow-wrap: anywhere; }
+body > .container, body > .shell, body > main, body > .wrap {
+  width: min(100% - 24px, 1400px) !important;
+  max-width: 1400px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-bottom: 44px;
+}
+body > h1, body > h2, body > h3, body > .info, body > .desc, body > .btn-group {
+  width: min(100% - 24px, 1400px);
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+canvas, svg, img { max-width: 100% !important; }
+button, input, select, textarea { max-width: 100%; }
+body h1 {
+  margin-top: 0;
+  color: var(--hot-text) !important;
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+body h2 { color: var(--hot-text); line-height: 1.3; }
+body h3 { color: var(--hot-text); line-height: 1.4; }
+button, input, select, textarea { font: inherit; }
+button {
+  min-height: 36px;
+  padding: 8px 12px;
+  color: var(--hot-text);
+  background: var(--hot-surface);
+  border: 1px solid var(--hot-line) !important;
+  border-radius: 9px !important;
+  box-shadow: 0 2px 8px rgba(33,45,73,.04);
+  transition: transform .16s ease, border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+}
+button:hover:not(:disabled) {
+  border-color: color-mix(in srgb,var(--hot-brand) 42%,var(--hot-line)) !important;
+  background: color-mix(in srgb,var(--hot-brand-soft) 58%,var(--hot-surface));
+  box-shadow: 0 5px 14px rgba(33,45,73,.08);
+  transform: translateY(-1px);
+}
+button:active:not(:disabled) { transform: translateY(0); }
+button:disabled { opacity: .52; cursor: not-allowed; box-shadow: none; }
+button.primary, button.btn-primary, button.btn-apply, .primary, .btn-primary, .btn-apply {
+  color: var(--hot-on-brand) !important;
+  background: var(--hot-brand) !important;
+  border-color: var(--hot-brand) !important;
+}
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea {
+  min-height: 36px;
+  padding: 7px 10px !important;
+  color: var(--hot-text) !important;
+  background: var(--hot-surface) !important;
+  border: 1px solid var(--hot-line) !important;
+  border-radius: 8px !important;
+}
+input[type="range"] { accent-color: var(--hot-brand); }
+.controls, .toolbar, .input-row, .preset-row, .sort-tabs, .ds-tabs, .op-bar, .btn-group, .legend { flex-wrap: wrap !important; }
+.controls, .toolbar, .input-row, .preset-row, .op-bar, .btn-group { gap: 9px !important; }
+/* 原生实验室也统一成“舞台/状态说明 → 控制条”。历史页面的 toolbar
+   有些写在 panel 之前，这里用稳定的视觉顺序兜底；新页面应直接按该顺序写 DOM。 */
+body > main.shell { display: flex; flex-direction: column; }
+body > main.shell > .panel,
+body > main.shell > .layout { order: 20; }
+body > main.shell > .toolbar {
+  order: 30;
+  width: 100%;
+  margin: 14px 0 0 !important;
+  padding: 12px 0 0 !important;
+  border-top: 1px solid var(--hot-line);
+  justify-content: flex-start;
+}
+.sort-tabs, .ds-tabs {
+  display: flex;
+  gap: 7px !important;
+  margin-block: 18px !important;
+  padding: 4px !important;
+  background: color-mix(in srgb,var(--hot-surface) 84%,transparent) !important;
+  border: 1px solid var(--hot-line) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 6px 20px rgba(33,45,73,.045);
+}
+.sort-tab, .ds-tab, .code-tab, .preset-btn {
+  padding: 8px 11px !important;
+  color: var(--hot-muted) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  cursor: pointer;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+.sort-tab:hover, .ds-tab:hover, .code-tab:hover, .preset-btn:hover {
+  color: var(--hot-brand) !important;
+  background: var(--hot-brand-soft) !important;
+}
+.sort-tab.active, .ds-tab.active, .code-tab.active, .preset-btn.active {
+  color: var(--hot-brand) !important;
+  background: var(--hot-brand-soft) !important;
+  border-color: color-mix(in srgb,var(--hot-brand) 28%,var(--hot-line)) !important;
+  box-shadow: 0 3px 10px rgba(33,45,73,.065);
+}
+.container, .shell, main, .wrap, .content, .layout, .code-section, .vis-section, .content > *, .layout > *, .wrap > * { min-width: 0 !important; }
+.vis-canvas-wrap, .panel, .box, .table-responsive, .code-scroll, .notes-section { max-width: 100%; }
+.table-responsive, .code-scroll, .notes-section { overflow: auto; }
+.panel { overflow: hidden !important; }
+.box { overflow: visible; }
+.panel, .box {
+  color: var(--hot-text);
+  background-color: var(--hot-surface) !important;
+  border: 1px solid var(--hot-line) !important;
+  border-radius: 15px !important;
+  box-shadow: var(--hot-shadow) !important;
+}
+.code-section { border-color: var(--hot-line) !important; }
+.vis-section { background-color: var(--hot-surface-soft) !important; }
+.vis-msg, .target-info, .algo-desc, .desc, .status, .log {
+  color: var(--hot-text) !important;
+  border-color: var(--hot-line) !important;
+}
+.vis-msg, .target-info, .algo-desc, .desc {
+  background: color-mix(in srgb,var(--hot-brand-soft) 48%,var(--hot-surface)) !important;
+}
+.legend {
+  color: var(--hot-muted) !important;
+  background: var(--hot-surface) !important;
+  border-color: var(--hot-line) !important;
+}
+.step-info, .size-info, .sub, .muted { color: var(--hot-muted) !important; }
+/* 题头必须使用独立的前景/背景色对；不能继承正文的灰色文字。 */
+.panel-header {
+  color: var(--hot-hero-text) !important;
+  background: linear-gradient(135deg,var(--hot-hero-start),var(--hot-hero-end)) !important;
+}
+.panel-header h1, .panel-header h2, .panel-header h3 {
+  color: inherit !important;
+}
+.panel-header .sub, .panel-header p, .panel-header .info {
+  max-width: 88ch;
+  color: var(--hot-hero-muted) !important;
+  opacity: 1 !important;
+  line-height: 1.65;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+/* 复杂度徽标中的色点不是第二层徽标，避免白块套白块。 */
+.complexity .badge-time, .complexity .badge-space {
+  display: inline !important;
+  margin-right: 6px;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+/* 动画安全区：标签、指针和高亮不再贴边或被相邻区域裁掉。 */
+.lane { min-height: 220px !important; padding: 36px 6px !important; row-gap: 52px !important; overflow: visible !important; }
+.lane .label.top { bottom: 66px !important; }
+.lane .label.bottom { top: 66px !important; }
+.bars { height: 300px !important; padding-top: 38px !important; padding-bottom: 34px !important; overflow: visible !important; }
+.bars .col { min-width: 0; }
+.bars .idx, .bars .answer { z-index: 2; }
+.hot100-bar-stage {
+  min-height: 300px !important;
+  padding: 32px 12px 32px !important;
+  overflow-x: auto !important;
+  overflow-y: clip !important;
+  scroll-padding-inline: 12px;
+}
+.hot100-bar-stage .bar-wrapper { z-index: 2; }
+.hot100-bar-stage .water-rect { z-index: 1; }
+.hot100-native-canvas {
+  min-height: clamp(400px, 48vh, 540px) !important;
+  padding: 0 !important;
+  overflow: clip !important;
+  isolation: isolate;
+  background: var(--hot-canvas-bg) !important;
+  border: 1px solid var(--hot-canvas-line);
+}
+.hot100-native-canvas > canvas { display: block; max-width: 100% !important; }
+/* 高亮使用边框/阴影，不再放大后覆盖相邻格子。 */
+.curr, .board-cell.current, .val-box.current, .val-box.found, .set-num.checking { transform: none !important; }
+.curr, .board-cell.current { box-shadow: inset 0 0 0 2px color-mix(in srgb,var(--hot-brand) 58%,transparent) !important; }
+.bar-label, .idx { color: var(--hot-muted) !important; }
+pre { max-width: 100%; overflow: auto !important; }
+table { max-width: 100%; }
+
+@media (prefers-color-scheme: dark) {
+  body > .container > h1, body > .shell > h1, body > main > h1, body > h1, body > h2 { color: var(--hot-text) !important; }
+  .panel, .box, .code-section, .vis-section, .notes-section, .input-section, .top-tags,
+  .controls, .complexity, .complexity-bar, .code-header, .code-tab, .legend, .algo-desc,
+  .op-bar, .map-container, .formula-box, .desc, .false, .token, .status, .log {
+    color: var(--hot-text) !important;
+    background-color: var(--hot-surface) !important;
+    border-color: var(--hot-line) !important;
+  }
+  .vis-canvas-wrap, .table-responsive { background-color: var(--hot-surface-soft) !important; }
+  .sub, .muted, .info, .row-label, .step-info, .size-info { color: var(--hot-muted) !important; }
+  input, select, textarea { color: var(--hot-text) !important; background: var(--hot-surface) !important; border-color: var(--hot-line) !important; }
+  button:not(.primary):not(.btn-primary):not(.active) { color: var(--hot-text); background-color: var(--hot-surface); border-color: var(--hot-line); }
+}
+/* 状态配色：前景与底色成对定义，避免只改背景造成文字消失。 */
+.code-line.highlight-line {
+  color: var(--hot-text) !important;
+  background: var(--hot-warning-soft) !important;
+  box-shadow: inset 3px 0 var(--hot-warning);
+}
+.code-line.highlight-line .lineno { color: var(--hot-warning) !important; }
+.code .active {
+  display: inline-block;
+  margin-inline: -4px;
+  padding-inline: 4px;
+  color: var(--hot-warning) !important;
+  background: var(--hot-warning-soft) !important;
+  border-radius: 4px;
+}
+.token, .pair, .node, .dp-cell, .cell:not(.wall) {
+  color: var(--hot-text);
+  background-color: var(--hot-surface-soft);
+  border-color: color-mix(in srgb,var(--hot-text) 17%,var(--hot-line)) !important;
+}
+.header { color: var(--hot-muted) !important; background: transparent !important; border-color: transparent !important; }
+.filled, .cell.in, .frontier {
+  color: var(--hot-text) !important;
+  background: var(--hot-brand-soft) !important;
+  border-color: color-mix(in srgb,var(--hot-brand) 58%,var(--hot-line)) !important;
+}
+.true, .map-pair.found, .op-badge.found, .board-cell.matched, .queen-cell.safe, .cell.visited, .source {
+  color: var(--hot-success) !important;
+  background: var(--hot-success-soft) !important;
+  border-color: color-mix(in srgb,var(--hot-success) 66%,var(--hot-line)) !important;
+}
+.false {
+  color: var(--hot-muted) !important;
+  background: var(--hot-surface-soft) !important;
+  border-color: var(--hot-line) !important;
+}
+.curr, .board-cell.current, .val-tag.active, .str-token.current, .set-num.checking, .cell.current, .col.current .bar {
+  color: var(--hot-warning) !important;
+  background: var(--hot-warning-soft) !important;
+  border-color: var(--hot-warning) !important;
+  outline-color: color-mix(in srgb,var(--hot-warning) 56%,transparent) !important;
+}
+.val-box.current {
+  color: var(--hot-on-brand) !important;
+  background: var(--hot-warning) !important;
+  border-color: color-mix(in srgb,var(--hot-warning) 78%,#000) !important;
+}
+.val-box.found {
+  color: var(--hot-on-brand) !important;
+  background: var(--hot-success) !important;
+  border-color: color-mix(in srgb,var(--hot-success) 78%,#000) !important;
+}
+.board-cell.visited, .queen-cell.conflict, .set-num.active-check {
+  color: var(--hot-danger) !important;
+  background: var(--hot-danger-soft) !important;
+  border-color: color-mix(in srgb,var(--hot-danger) 68%,var(--hot-line)) !important;
+}
+.wall { color: #fff !important; background: #465066 !important; border-color: #465066 !important; }
+.saved { outline-color: var(--hot-warning) !important; background: var(--hot-warning-soft) !important; }
+.hot100-native-canvas { background: var(--hot-canvas-bg) !important; }
+/* 题解页内嵌模式：只保留交互状态、必要图例和控制器。 */
+html.hot100-embedded { background: transparent !important; }
+html.hot100-embedded body {
+  padding: 12px !important;
+  overflow-x: hidden !important;
+  background: transparent !important;
+  font-size: 15px;
+}
+html.hot100-embedded .hot100-topnav,
+html.hot100-embedded body > h1,
+html.hot100-embedded body > h2,
+html.hot100-embedded body > .info,
+html.hot100-embedded .container > h1,
+html.hot100-embedded .shell > a:first-child,
+html.hot100-embedded .shell > h1,
+html.hot100-embedded .shell > h1 + .muted,
+html.hot100-embedded .shell > h1 + div:not(.toolbar),
+html.hot100-embedded .panel-header,
+html.hot100-embedded .top-tags,
+html.hot100-embedded .notes-section,
+html.hot100-embedded .input-section,
+html.hot100-embedded .complexity,
+html.hot100-embedded .complexity-bar,
+html.hot100-embedded .code-section,
+html.hot100-embedded .algo-desc,
+html.hot100-embedded .status > .code {
+  display: none !important;
+}
+html.hot100-single-panel .container > .sort-tabs,
+html.hot100-single-panel .container > .ds-tabs {
+  display: none !important;
+}
+/* Java 专属代码只属于 Java 语言视图；非 Java 题解模式保留通用动画并给出说明。 */
+html:not([data-code-language="java"]) .code-section,
+html:not([data-code-language="java"]) .status > .code,
+html:not([data-code-language="java"]) [data-language="java"],
+html:not([data-code-language="java"]) [data-lang="java"].language-panel,
+html:not([data-code-language="java"]) .language-java,
+html:not([data-code-language="java"]) .java-code {
+  display: none !important;
+}
+.hot100-language-note {
+  width: min(100% - 24px, 1400px);
+  margin: 10px auto 12px;
+  padding: 9px 12px;
+  color: var(--hot-muted);
+  background: var(--hot-surface-soft);
+  border: 1px solid var(--hot-line);
+  border-left: 3px solid var(--hot-brand);
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+html.hot100-embedded .hot100-language-note {
+  width: 100%;
+  margin: 0 0 10px;
+}
+.hot100-trace-switch {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 40px;
+  margin-bottom: 8px;
+  padding: 4px 10px;
+  color: var(--hot-brand);
+  background: var(--hot-brand-soft);
+  border-radius: 8px;
+}
+html.hot100-embedded body > .container,
+html.hot100-embedded body > .shell,
+html.hot100-embedded body > main,
+html.hot100-embedded body > .wrap {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.hot100-embedded .content { min-height: 0 !important; }
+html.hot100-embedded .vis-section { width: 100% !important; flex: 1 1 100% !important; }
+html.hot100-embedded .panel {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html.hot100-embedded .sort-tabs,
+html.hot100-embedded .ds-tabs { margin-top: 0 !important; }
+@media (max-width: 760px) {
+  .hot100-topnav { width: min(100% - 16px, 1400px); margin-top: 8px; padding: 9px 10px; align-items: flex-start; }
+  .hot100-topnav .hot100-links { width: 100%; }
+  body > .container, body > .shell, body > main, body > .wrap { width: min(100% - 12px, 1400px) !important; padding-left: 4px !important; padding-right: 4px !important; }
+  body > h1, body > h2, body > h3, body > .info, body > .desc, body > .btn-group { width: min(100% - 20px, 1400px); }
+  .content, .layout, .wrap { flex-direction: column !important; grid-template-columns: minmax(0,1fr) !important; }
+  .box, .panel { width: 100% !important; min-width: 0 !important; }
+  .code-section { width: 100% !important; border-right: 0 !important; }
+  .vis-canvas-wrap:not(.hot100-native-canvas):not(.hot100-bar-stage) { padding-left: 10px !important; padding-right: 10px !important; }
+  .hot100-native-canvas { min-height: 360px !important; }
+  .hot100-bar-stage { min-height: 280px !important; padding: 30px 10px 30px !important; }
+  .bar { min-width: 4px !important; }
+  .code-line, pre, pre code { white-space: pre !important; }
+  .step-info { width: 100%; margin-left: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<script src="../../../assets/navigation-policy.js?v=2" defer></script>
+</head>
+<body>
+<nav class="hot100-topnav" data-hot100-nav aria-label="学习导航"><strong>映射与抽样实验室</strong><span class="hot100-links"><a href="../../../index.html" target="_blank" rel="noopener noreferrer">学习面板</a><a href="index.html" target="_blank" rel="noopener noreferrer">可视化中心</a></span></nav>
+<label class="dk-bar" id="picker">选择题目 <select class="dk-select"></select></label>
+<div id="app"></div>
+<script>
+"use strict";
+const cell = (id, text, state = "") =>
+  `<div data-key="${id}" class="dk-cell ${state}">${text}</div>`;
+const row = (title, content) =>
+  `<div><div class="caption">${title}</div><div class="dk-cells">${content || "空"}</div></div>`;
+
+// 每帧保存已经展开的内容，回退时不再读取可变容器或重新抽样。
+function frame(ctx, title, body, result, desc, phase = "update") {
+  ctx.step(desc, {title, body, result}, {phase});
+}
+function render(v, stage) {
+  stage.innerHTML = `<div class="lab"><h3>${v.title}</h3>${v.body}<div class="result">${v.result}</div></div>`;
+}
+
+function randomSet(ctx) {
+  const a = [], pos = new Map();
+  function show(op, marks, result, desc, phase) {
+    const items = a.map((x,i) => cell("a"+x, `<small>下标 ${i}</small>${x}`, marks[x])).join("");
+    const map = Array.from(pos, ([x,i]) => cell("p"+x, x+" → "+i, marks[x])).join("");
+    frame(ctx, op, row("紧凑数组", items) + row("哈希表 · 值 → 下标", map), result, desc, phase);
+  }
+  for (const x of [8, 5, 2, 5]) {
+    const op = `insert(${x})`;
+    if (pos.has(x)) {
+      show(op, {[x]:"cmp"}, "返回 false", `表中已有 ${x}，对应下标 ${pos.get(x)}。重复插入会让抽样偏向它。`, "compare");
+      continue;
+    }
+    pos.set(x, a.length);
+    a.push(x);
+    show(op, {[x]:"write"}, "返回 true", `把 ${x} 追加到数组末尾，同时记录下标 ${pos.get(x)}。`);
+  }
+  const x = 8, i = pos.get(x), last = a[a.length-1];
+  show("remove(8) · 定位", {[x]:"swap",[last]:"cmp"}, `待删下标 ${i} · 尾值 ${last}`,
+    "红色是待删元素，橙色是尾元素。用尾元素补位可以省去其余元素的平移。", "swap_prepare");
+  [a[i], a[a.length-1]] = [last, x];
+  pos.set(last, i);
+  pos.set(x, a.length-1);
+  show("remove(8) · 交换", {[last]:"write",[x]:"swap"}, "2 已补位，8 移至尾部",
+    "交换首尾并同步两个下标。现在只需弹出末尾的 8。", "swap_move");
+  a.pop();
+  pos.delete(x);
+  show("remove(8) · 弹出", {[last]:"target"}, "返回 true", "删除表中的 8，数组下标仍连续。插入和删除的平均时间都是 O(1)。", "swap_done");
+  const draw = 1;
+  show("getRandom() · 示例抽样", {[a[draw]]:"target"}, `抽到下标 ${draw} → 返回 ${a[draw]}`,
+    `在 0 到 ${a.length-1} 中均匀抽一个下标。每个值只占一格，概率都是 1/${a.length}。`, "done");
+}
+
+function hashMap(ctx) {
+  const buckets = Array.from({length:4}, () => []);
+  function run(op, k, value) {
+    const b = k % buckets.length, chain = buckets[b];
+    function show(key, state, result, desc, phase) {
+      const body = buckets.map((list,j) => {
+        const nodes = list.map(([x,y]) => cell("k"+x, x+" → "+y, x===key ? state : "")).join('<span>›</span>');
+        return `<div class="bucket ${j===b?"active":""}"><strong>桶 ${j}</strong><div class="dk-cells">${nodes || "∅"}</div></div>`;
+      }).join("");
+      frame(ctx, `${op}(${[k,value].filter(x=>x!==undefined).join(", ")}) · ${k} % 4 = ${b}`,
+        '<div class="caption">链表节点 · 键 → 值</div>'+body, result, desc, phase);
+    }
+    let i = 0;
+    while (i < chain.length && chain[i][0] !== k) {
+      const other = chain[i++][0];
+      show(other, "cmp", `${other} ≠ ${k}`, "两个键落在同一个桶。当前节点的键不匹配，沿链继续找。", "compare");
+    }
+    if (i === chain.length) {
+      if (op === "put") {
+        chain.push([k,value]);
+        show(k,"write","新增节点",`桶 ${b} 中没有键 ${k}，将键值对接到链尾。`);
+      } else {
+        show(null,"","返回 -1",`已查完整条链，键 ${k} 不存在。其他桶不可能包含这个键。`, "done");
+      }
+      return;
+    }
+    const old = chain[i][1];
+    if (op === "put") {
+      chain[i][1] = value;
+      show(k,"write",`值 ${old} → ${value}`,"键相同，原地覆盖旧值，链长不变。");
+    } else if (op === "get") {
+      show(k,"target","返回 "+old,`命中键 ${k}，读取对应的值。`);
+    } else {
+      show(k,"swap","找到待删节点","只摘除红色节点，保留同桶内的其他键。");
+      chain.splice(i,1);
+      show(null,"",`已删除键 ${k}`,"后继节点成为新的链头。");
+    }
+  }
+  run("put",1,10);
+  run("put",2,20);
+  run("put",5,50);
+  run("put",5,55);
+  run("get",5);
+  run("remove",1);
+  run("get",5);
+  run("get",1);
+}
+
+function rejection(ctx) {
+  const output = n => (n-1)%10+1;
+  for (const [r,c] of [[7,6],[4,2]]) {
+    const n = (r-1)*7+c;
+    function show(title, mark, result, desc, phase) {
+      const grid = Array.from({length:49}, (_,i) => cell("n"+(i+1),i+1,mark(i+1))).join("");
+      frame(ctx,title,'<div class="caption">行、列分别来自两次独立的 rand7()</div><div class="board">'+grid+'</div>',
+        result,desc,phase);
+    }
+    show("第一次抽取 · 选行", j => Math.ceil(j/7)===r?"hot":"", "行号 r = "+r,
+      `抽到第 ${r} 行。前面有 ${r-1} 行，共 ${(r-1)*7} 个格子。`);
+    show("第二次抽取 · 选列", j=>j===n?"hot picked":"", `(${r} − 1) × 7 + ${c} = ${n}`,
+      `列号 c = ${c}。每个格子被选中的概率都是 1/49。`);
+    if (n>40) {
+      show("拒绝区 · 41 至 49", j=>j>40?(j===n?"swap picked":"swap"):"done", `${n} > 40，重新抽行和列`,
+        "直接映射 49 格会让结果 1 至 9 各多一次机会。舍弃红色的 9 格，重新抽取。","compare");
+      continue;
+    }
+    const y = output(n);
+    show("接受区 · 1 至 40", j=>j>40?"dim":output(j)===y?(j===n?"target picked":"target"):"done",
+      `(${n} − 1) % 10 + 1 = ${y}`,`粗框是本次抽中的格子。绿色的四格都映射到 ${y}，每个结果的条件概率都是 4/40 = 1/10。`,"done");
+    break;
+  }
+}
+
+function largest(ctx, size) {
+  const a = size.value.map((n,id)=>({s:String(n),id}));
+  function show(title, end, pair, comparison, result, desc, phase) {
+    const items = a.map(({s,id},i)=>cell("s"+id,s,pair.includes(i)?"cmp":i<end?"target":"")).join("");
+    frame(ctx,title,row("绿色为已排好部分，橙色为当前比较项",items)+comparison,result,desc,phase);
+  }
+  show("按拼接结果排序",1,[],"","从第二项开始向左插入","交换相邻两项只会改变这段拼接。两种拼法等长，按字典序比较即可。");
+  for (let i=1;i<a.length;i++) {
+    for (let j=i;j>0;j--) {
+      const x=a[j-1].s, y=a[j].s, xy=x+y, yx=y+x;
+      const swap = xy < yx;
+      const comparison = row("两种拼法",cell("xy",`<small>${x} + ${y}</small>${xy}`,swap?"":"target")+
+        (swap?" &lt; ":xy===yx?" = ":" &gt; ")+cell("yx",`<small>${y} + ${x}</small>${yx}`,swap?"target":""));
+      show("比较相邻项",i,[j-1,j],comparison,swap?"交换":"保持顺序",
+        swap?`${yx} 更大，把 ${y} 向左移一位。`:xy===yx?"两种拼接相同，保留原顺序。":`${xy} 更大，${x} 应排在 ${y} 前面。`,"compare");
+      if (!swap) break;
+      [a[j-1],a[j]]=[a[j],a[j-1]];
+      show("交换完成",j===1?i+1:j-1,[j-1,j],"",a.map(t=>t.s).join(""),
+        j===1?`${y} 已移到最左端，前 ${i+1} 项有序。`:`继续比较 ${y} 和左边的数。`,"swap_done");
+    }
+  }
+  const zero = a[0].s==="0";
+  show("拼接结果",a.length,[],"",zero?"0":a.map(t=>t.s).join(""),
+    zero?"最大项仍是 0，所有项都是 0，只保留一个 0。":"按排好的顺序拼接字符串，避免把长结果转成整数。","done");
+}
+
+const DEMOS = {
+  "0380": {title:"O(1) 时间插入、删除和获取随机元素",tag:"数组 + 哈希表",example:"插入 8、5、2、5，删除 8，再随机取一个元素。",build:randomSet},
+  "0706": {title:"设计哈希映射",tag:"链地址法",example:"用 4 个桶演示冲突处理。键 1 和 5 都落在桶 1。",build:hashMap},
+  "0470": {title:"用 Rand7() 实现 Rand10()",tag:"拒绝采样",example:"固定回放两轮抽样 (7, 6)、(4, 2)，观察哪些格子需要重抽。",build:rejection},
+  "0179": {title:"最大数",tag:"贪心 · 拼接排序",sizes:[
+    {label:"3, 30, 34, 5, 9",value:[3,30,34,5,9]},
+    {label:"0, 0",value:[0,0]}
+  ],sizeLabel:"示例",build:largest}
+};
+const params = new URLSearchParams(location.search);
+const picker = document.querySelector("#picker");
+const select = picker.querySelector("select");
+for (const [key,d] of Object.entries(DEMOS)) select.add(new Option(key+" · "+d.title,key));
+if (params.get("embed")==="1") picker.style.display="none";
+if (Object.hasOwn(DEMOS,params.get("mode"))) select.value=params.get("mode");
+function mount() {
+  const no=select.value, demo=DEMOS[no];
+  document.title=no+" · "+demo.title+" · 映射与抽样实验室";
+  DemoKit.mount({...demo,no,stageHeight:420,render});
+}
+select.onchange=mount;
+mount();
+</script>
+<script id="hot100-a11y" src="assets/embed-runtime.js"></script>
+</body>
+</html>

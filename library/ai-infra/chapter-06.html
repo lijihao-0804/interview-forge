@@ -1,45 +1,372 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>单卡训练性能分析 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>单卡训练性能分析 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/infra-machine.css?v=f2725ed153"><script defer src="../../assets/transformer-labs/infra-machine.js?v=c00c856f70"></script><link rel="stylesheet" href="../../assets/transformer-labs/infra-train.css?v=cd16680ef5"><script defer src="../../assets/transformer-labs/infra-train.js?v=7422c46f92"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">26 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">AI Infra 是什么</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">AI Infra 岗位知识地图</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">Linux 与系统基础</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CPU、内存、存储与网络</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">GPU 与 CUDA 基础</span></a><a class="shelf-topic-link current" href="chapter-06.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">单卡训练性能分析</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">分布式系统基本概念</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">分布式训练</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">大模型并行策略</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">通信、NCCL 与集群网络</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">数据流水线与存储</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">实验追踪、模型注册与 MLOps</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">模型推理基础</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">大语言模型推理</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">推理服务架构</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">Docker、Kubernetes 与 GPU 调度</span></a><a class="shelf-topic-link" href="chapter-17.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">17</span><span class="shelf-topic-label">可观测性与故障排查</span></a><a class="shelf-topic-link" href="chapter-18.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">18</span><span class="shelf-topic-label">可靠性、安全与多租户</span></a><a class="shelf-topic-link" href="chapter-19.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">19</span><span class="shelf-topic-label">成本与容量规划</span></a><a class="shelf-topic-link" href="chapter-20.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">20</span><span class="shelf-topic-label">常见技术栈与选型</span></a><a class="shelf-topic-link" href="chapter-21.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">21</span><span class="shelf-topic-label">完整项目：从训练到推理服务</span></a><a class="shelf-topic-link" href="chapter-22.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">22</span><span class="shelf-topic-label">高频面试问题</span></a><a class="shelf-topic-link" href="chapter-23.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">23</span><span class="shelf-topic-label">学习路线</span></a><a class="shelf-topic-link" href="chapter-24.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">24</span><span class="shelf-topic-label">一页速记</span></a><a class="shelf-topic-link" href="chapter-25.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">25</span><span class="shelf-topic-label">关联笔记与官方资料</span></a><a class="shelf-topic-link" href="chapter-26.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">26</span><span class="shelf-topic-label">结语</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="ai-infra:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">AI Infra：训练、推理与 MLOps</a><span aria-hidden="true">›</span><span aria-current="page">单卡训练性能分析</span></nav><div class="module-meta">编程基础与训练 · 第 6 / 26 章 · <span class="muted">更新于 2026-10-10</span></div><h1>单卡训练性能分析</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><h3 id="61">6.1 吞吐与利用率</h3>
-<p>训练吞吐可用 samples/s、tokens/s、steps/s 衡量。GPU 利用率只是采样窗口内是否有工作，不能替代有效吞吐。</p>
-<p>一次训练 Step 通常包含：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    A["取数据"] --&gt; B["Host-to-Device"]
-    B --&gt; C["Forward"]
-    C --&gt; D["Loss"]
-    D --&gt; E["Backward"]
-    E --&gt; F["Optimizer"]
-    F --&gt; G["日志 / Checkpoint"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>Profiler 应回答每部分耗时、是否串行、是否存在空洞和显存峰值在哪里。</p>
-<h3 id="62-dataloader">6.2 DataLoader 瓶颈</h3>
-<p>常见原因：</p>
-<ul>
-<li>小文件随机读取；</li>
-<li>图像解码/Tokenizer 占满 CPU；</li>
-<li>Worker 太少或太多；</li>
-<li>Batch 拼接和 Python 逻辑慢；</li>
-<li>对象存储请求延迟；</li>
-<li>每轮重复昂贵预处理。</li>
-</ul>
-<p>优化可包括 Sharding、预取、Pinned Memory、持久 Worker、缓存、向量化、离线预处理和专用数据流水线。但 Worker 数不是越多越好，过多会争抢 CPU、内存和文件描述符。</p>
-<h3 id="63">6.3 显存由什么组成</h3>
-<p>训练显存大致包括：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">模型参数 + 梯度 + 优化器状态 + 激活值
-+ 临时工作区 + 通信 Buffer + 内存碎片
+<main class="reader" data-page-type="library/chapter" data-content-id="ai-infra:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">AI Infra：训练、推理与 MLOps</a><span aria-hidden="true">›</span><span aria-current="page">单卡训练性能分析</span></nav><div class="module-meta">编程基础与训练 · 第 6 / 26 章 · <span class="muted">更新于 2026-12-22</span></div><h1>单卡训练性能分析</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-infra-stream">复制引擎能藏住多少时间</a><a href="#lab-infra-memory">给训练显存留出峰值余量</a><a href="#lab-infra-fusion">把三次逐元素运算融合</a></nav><h3 id="_1">先复现一次假加速</h3>
+<p>主机把内核放入执行流后可以继续运行。用普通秒表包住一次矩阵乘，往往只量到了提交。下一行若调用 <code>.item()</code> 取回标量，它会替前面未结束的工作付等待时间。于是报告写成“矩阵乘很快，打印损失很慢”。</p>
+<p>流是有序的命令队列。同一流的后续运算按序依赖前面的结果，不同流的依赖需要显式管理。用事件记录设备执行到某一点的时间。下面需要支持 CUDA 的 PyTorch，先预热，再同时测单流区间和主机等待完成的时间。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">time</span><span class="o">,</span> <span class="nn">torch</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">2048</span><span class="p">,</span> <span class="mi">2048</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cuda&quot;</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float16</span><span class="p">)</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">run</span><span class="p">():</span>
+    <span class="n">torch</span><span class="o">.</span><span class="n">mm</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">out</span><span class="o">=</span><span class="n">out</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>
+    <span class="n">run</span><span class="p">()</span>
+<span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">Event</span><span class="p">(</span><span class="n">enable_timing</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">Event</span><span class="p">(</span><span class="n">enable_timing</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+<span class="n">a</span><span class="o">.</span><span class="n">record</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">50</span><span class="p">):</span>
+    <span class="n">run</span><span class="p">()</span>
+<span class="n">b</span><span class="o">.</span><span class="n">record</span><span class="p">()</span>
+<span class="n">submit</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t</span>
+<span class="n">b</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+<span class="n">wall</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;ms/op&quot;</span><span class="p">,</span> <span class="n">submit</span><span class="o">*</span><span class="mi">20</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">elapsed_time</span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="o">/</span><span class="mi">50</span><span class="p">,</span> <span class="n">wall</span><span class="o">*</span><span class="mi">20</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">out</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>
 </code></pre></div>
-<p>Adam 的一阶、二阶状态会显著增加显存。激活通常随 batch、序列长度和层数增长。Gradient Checkpointing 用重复计算换激活显存；FSDP/ZeRO 则分片参数、梯度和优化器状态。</p>
-<h3 id="64">6.4 常见优化顺序</h3>
-<ol>
-<li>先建立正确、可复现的基线；</li>
-<li>Profiler 定位瓶颈；</li>
-<li>使用合适的混合精度和高效算子；</li>
-<li>增大 batch 以提高并行度，但监控泛化和显存；</li>
-<li>减少 Python 小操作和不必要同步；</li>
-<li>优化数据供给；</li>
-<li>再考虑 <code>torch.compile</code>、算子融合或自定义 Kernel。</li>
-</ol>
-<p>没有 Profiling 证据时，不要直接重写 CUDA Kernel。</p>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61">6.1 吞吐与利用率</a></li><li class="lv3"><a href="#62-dataloader">6.2 DataLoader 瓶颈</a></li><li class="lv3"><a href="#63">6.3 显存由什么组成</a></li><li class="lv3"><a href="#64">6.4 常见优化顺序</a></li></ul></div></aside></div>'
+<p>第一列是主机提交总秒数乘 1000 再除以 50，第三列还包括等到结束。第二列为两事件之间的流时间，可能含设备等主机继续提交的空隙。提交会受队列限制，别把第一列更小写成测试断言。跨流时在终止事件前汇合相关流，测整步可在窗口两端同步设备，别在每个小算子后同步。详见 <a href="https://docs.pytorch.org/docs/stable/notes/cuda.html" target="_blank" rel="noopener noreferrer">PyTorch CUDA 语义</a>。</p>
+<h3 id="_2">把训练步画成时间轴</h3>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+  participant D as 读取
+  participant H as 主机
+  participant G as 显卡
+  D-&gt;&gt;H: 批次一
+  H-&gt;&gt;G: 复制一
+  H-&gt;&gt;G: 前向与反向
+  par 准备下一批
+    D-&gt;&gt;H: 批次二
+  and 更新
+    G-&gt;&gt;G: 优化器
+  end
+  H-&gt;&gt;G: 复制二</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>一条平坦的利用率曲线只回答采样窗口内设备是否在忙。持续做低效小内核也能很忙。先取固定输入长度与真实混合长度两组基线，预热后记录多步分位数、有效 token/s、峰值显存、损失和读取等待。再用短窗口的 profiler 看空洞。长时间打开完整调用栈和形状采集会扰动实验。</p>
+<table>
+<thead>
+<tr>
+<th>对照</th>
+<th>固定的条件</th>
+<th>差值能提示什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>重用设备上的同一批</td>
+<td>模型、形状、步数</td>
+<td>去掉整个供数路径的潜在收益</td>
+</tr>
+<tr>
+<td>重用主机已拼好的批</td>
+<td>保留送卡</td>
+<td>对比设备批定位拷贝和同步</td>
+</tr>
+<tr>
+<td>本地真实分片</td>
+<td>保留解压分词</td>
+<td>对比远端看网络与缓存</td>
+</tr>
+<tr>
+<td>全量真实路径</td>
+<td>保留长度变化和保存</td>
+<td>验收最终收益</td>
+</tr>
+</tbody>
+</table>
+<p>假设四组分别 2.0、2.1、2.9、3.5 秒。远端换本地可能把步时带回 3.277 秒以内。不能把 0.6 秒直接叫作网络耗时，因为预取可能遮住了大部分传输，缓存又改变了 CPU 竞争。禁用预取再测用于定位，最终记得恢复真实配置。固定设备批要检查不会因缓存了不该复用的计算结果而少算。</p>
+<h3 id="_3">真正把下一批搬到另一条流</h3>
+<p>把 CPU 和 GPU 各画一根时间轴容易漏掉一个角色，复制引擎。它可以在计算使用第零批时给第一批送数据，前提是设备支持所需并发，主机输入适合异步传输，提交顺序和数据依赖也允许。不要把主机提前返回当作设备已经重叠。先做两次思想实验。</p>
+<table>
+<thead>
+<tr>
+<th>两批各拷贝 3 ms、算 7 ms</th>
+<th>复制引擎</th>
+<th>计算流</th>
+<th style="text-align: right;">完工</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全在一条流</td>
+<td>0–3、10–13</td>
+<td>3–10、13–20</td>
+<td style="text-align: right;">20 ms</td>
+</tr>
+<tr>
+<td>两个独立设备槽</td>
+<td>0–3、3–6</td>
+<td>3–10、10–17</td>
+<td style="text-align: right;">17 ms</td>
+</tr>
+<tr>
+<td>两槽但第二批主机到 12 才交货</td>
+<td>0–3、12–15</td>
+<td>3–10、15–22</td>
+<td style="text-align: right;">22 ms</td>
+</tr>
+</tbody>
+</table>
+<p>第三行慢在交货。即便拷贝带宽无限大，第二批也只能从 12 开始算。若连续处理十批且供数及时，理想完工为 3+10×7=73 ms。测到 95 ms，先找 22 ms 分布在哪些间隙。复制和计算都要访问设备内存，重叠时各自持续时间也可能改变。</p>
+<section class="tl-lab" data-lab="infra-stream" id="lab-infra-stream" aria-labelledby="lab-infra-stream-title"><div class="tl-header"><strong id="lab-infra-stream-title">复制引擎能藏住多少时间</strong><button class="tl-reset" type="button" hidden aria-label="重置复制引擎能藏住多少时间">重置</button></div><div class="tl-hint">切换双缓冲，再让复制比计算更慢。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_4">给槽位加上两道方向相反的依赖</h4>
+<p>第一道很好想，算第 i 批前要等它复制完。第二道容易漏，复制第 i+2 批前要等计算流最后一次读完第 i 批。两个流各自有序，跨流要自己接边。下面只画会争同一个槽的两批。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+  participant C as 复制流
+  participant S as 槽零
+  participant G as 计算流
+  C-&gt;&gt;S: 写入第零批
+  C--&gt;&gt;G: 就绪事件零
+  G-&gt;&gt;S: 最后一次读取
+  G--&gt;&gt;C: 用完事件零
+  C-&gt;&gt;S: 写入第二批
+  C--&gt;&gt;G: 就绪事件二</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>用八批常量做检测。每个输入都是 1024×1024 FP32，编号从 1 到 8。让右矩阵全是 1，输出任一位置应为 1024 倍的批号。整个窗口结束才回主机读结果，避免每轮 <code>item()</code> 把并发消掉。示例按 <a href="https://docs.pytorch.org/docs/2.12/notes/cuda.html" target="_blank" rel="noopener noreferrer">PyTorch 2.12 CUDA 流语义</a>编写，需要 CUDA。只用两个输入槽和一个重复使用的输出槽，所有主机源在结束前都保存且不改写。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
+<span class="n">n</span> <span class="o">=</span> <span class="mi">1024</span>
+<span class="n">host</span> <span class="o">=</span> <span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">n</span><span class="p">,</span><span class="n">n</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="n">pin_memory</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">9</span><span class="p">)]</span>
+<span class="n">compute</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">current_stream</span><span class="p">()</span>
+<span class="n">copy</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">Stream</span><span class="p">()</span>
+<span class="n">slots</span> <span class="o">=</span> <span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">n</span><span class="p">,</span><span class="n">n</span><span class="p">),</span> <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cuda&quot;</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">)]</span>
+<span class="n">rhs</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">slots</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">rhs</span><span class="p">)</span>
+<span class="n">checks</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">host</span><span class="p">),</span> <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cuda&quot;</span><span class="p">)</span>
+<span class="n">copy</span><span class="o">.</span><span class="n">wait_stream</span><span class="p">(</span><span class="n">compute</span><span class="p">)</span>
+<span class="n">used</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">src</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">host</span><span class="p">):</span>
+    <span class="n">j</span> <span class="o">=</span> <span class="n">i</span> <span class="o">%</span> <span class="mi">2</span>
+    <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span><span class="n">copy</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">used</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">copy</span><span class="o">.</span><span class="n">wait_event</span><span class="p">(</span><span class="n">used</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+        <span class="n">slots</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">copy_</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">non_blocking</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">ready</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">record_event</span><span class="p">()</span>
+    <span class="n">compute</span><span class="o">.</span><span class="n">wait_event</span><span class="p">(</span><span class="n">ready</span><span class="p">)</span>
+    <span class="n">torch</span><span class="o">.</span><span class="n">mm</span><span class="p">(</span><span class="n">slots</span><span class="p">[</span><span class="n">j</span><span class="p">],</span> <span class="n">rhs</span><span class="p">,</span> <span class="n">out</span><span class="o">=</span><span class="n">out</span><span class="p">)</span>
+    <span class="n">checks</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">copy_</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">used</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">compute</span><span class="o">.</span><span class="n">record_event</span><span class="p">()</span>
+<span class="n">compute</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+<span class="k">assert</span> <span class="n">checks</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span> <span class="o">==</span> <span class="p">[</span><span class="mi">1024</span><span class="o">*</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">9</span><span class="p">)]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">checks</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+</code></pre></div>
+<p>初次 <code>wait_stream</code> 把默认流上已有的分配历史也纳入顺序，即使接下来将覆盖整个缓冲也要考虑缓存分配器复用。每批的 ready 在当前复制之后记录，计算流只等这一张收据。若先把八个复制都塞进复制流，末尾才统一等待，该槽可能已经被覆盖，甚至可能制造环形等待。这里所有设备张量都活到同步完成。换成循环内临时分配并交到别的流，须保证释放前完成相应等待，或按框架约定用 <code>record_stream</code> 跟踪异流使用。后者管理存储生存期，数据就绪依赖仍要单独建立。</p>
+<p>把脚本当正确性闸门。下一步预热矩阵乘，固定 host，分开测单流、双流、双流但每轮末尾同步三版。把事件起点放在两条流分岔之前，复制流等待起点，最后一个计算已等待最后一批复制，终点放在计算流之后。主机秒表在两端同步，覆盖供数版本另把数据准备纳入。成对记录设备窗口、墙钟窗口和拷贝与前一批计算交集的毫秒数。没有交集就检查源是否锁页、是否用了不同流、源是否来得及提交。存在交集仍无加速就检查重叠时矩阵乘是否变慢。</p>
+<p>生产流水通常还会循环复用主机槽。这里八个源占 32 MiB，若只留两块，CPU 必须在改写源之前确认上次 DMA 读取完成。设备流上的等待不会挡住 Python 继续改写内存。可以轮询上一张 ready 事件，未完成就选另一个空槽，确实无槽才在主机等。这道等待只需到复制完成，没必要等矩阵乘结束。反方向的异步设备到主机传输也要等写入结束才读结果。</p>
+<h3 id="_5">显存要按生存期列账</h3>
+<p>为 70 亿参数做全量训练。约定 BF16 参数和梯度各 2 字节，另有 FP32 主权重 4 字节，Adam 一阶、二阶矩各 4 字节。这是指定实现的预算，具体优化器可能没有独立主权重，梯度也可能是 FP32。</p>
+<table>
+<thead>
+<tr>
+<th>每参数</th>
+<th style="text-align: right;">十进制总量</th>
+<th>为什么还活着</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>参数 2 B</td>
+<td style="text-align: right;">14 GB</td>
+<td>前向和反向要读</td>
+</tr>
+<tr>
+<td>梯度 2 B</td>
+<td style="text-align: right;">14 GB</td>
+<td>累积到更新</td>
+</tr>
+<tr>
+<td>主权重 4 B</td>
+<td style="text-align: right;">28 GB</td>
+<td>小更新在较高精度下累加</td>
+</tr>
+<tr>
+<td>两个矩 8 B</td>
+<td style="text-align: right;">56 GB</td>
+<td>下一步需要历史统计</td>
+</tr>
+</tbody>
+</table>
+<p>总计 112 GB，约 104.31 GiB。仅这四项便超过 80 GiB。减少微批只能缩小与样本有关的部分。若刚好在第一次优化器更新时报错，很可能是状态按需创建。测峰值要跨过第一次更新，并区分冷启动与稳定期。</p>
+<p>激活是一批样本经过各层留下的中间结果。设微批 2、序列 2048、隐藏维 4096，一份两字节隐藏张量占 32 MiB。32 层各留一份就是 1 GiB，还没算门控分支、注意力等。若显式保留每层 32 头的完整注意力分数，一层还要 2×32×2048²×2 字节，即 512 MiB。分块计算可避免在显存永久展开整张矩阵。激活检查点则只存选定边界，反向时重跑部分前向，要确保随机行为与状态副作用可控。它和写盘用于恢复的训练检查点用途不同。</p>
+<p>记录 <code>torch.cuda.max_memory_allocated()</code> 前先在合适边界重置峰值统计。allocated 关注框架当前张量分配，reserved 还含缓存分配器保留空间，设备全局用量可能含通信库和其他进程。释放缓存不可能释放仍被列表引用的计算图。若每步把带计算图的损失存入历史列表，先改成脱离计算图的聚合统计，并控制取回主机的频率。</p>
+<section class="tl-lab" data-lab="infra-memory" id="lab-infra-memory" aria-labelledby="lab-infra-memory-title"><div class="tl-header"><strong id="lab-infra-memory-title">给训练显存留出峰值余量</strong><button class="tl-reset" type="button" hidden aria-label="重置给训练显存留出峰值余量">重置</button></div><div class="tl-hint">把模型调到七十亿参数，再用激活重算尝试装入单卡。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="15-gib">一次看似不可能的 15 GiB 峰值</h3>
+<p>先做一份比全模型小得多的时间线。假设可用上限 14 GiB，所有量都指同时活着的张量，暂不计碎片。参数和已有状态占 6 GiB。三层各保留 2 GiB 激活，各自产生 1 GiB 梯度。每层反向要 2 GiB 临时区，并且先产生本层梯度，最后才放掉该层激活和临时区。优化器还要 4 GiB 临时量。有人把前向末尾的 12 和更新时的 13 比了比，说能放下。请把“正在反向”再拆一刀。</p>
+<table>
+<thead>
+<tr>
+<th>时刻</th>
+<th style="text-align: right;">常驻</th>
+<th style="text-align: right;">未释放激活</th>
+<th style="text-align: right;">已分配梯度</th>
+<th style="text-align: right;">临时量</th>
+<th style="text-align: right;">合计 GiB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>最后一层前向结束</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">12</td>
+</tr>
+<tr>
+<td>第三层梯度刚产生</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr>
+<td>第三层清理后</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">11</td>
+</tr>
+<tr>
+<td>第二层梯度刚产生</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">14</td>
+</tr>
+<tr>
+<td>第一层梯度刚产生</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">13</td>
+</tr>
+<tr>
+<td>优化器工作中</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">13</td>
+</tr>
+</tbody>
+</table>
+<p>这里的 15 是假想无限空间下的需求，在 14 的机器上最后一笔申请会失败。若错误处理只打印当时已成功分配的 13 GiB，记得再把申请大小列出来。失败后的清理还可能让事后采样更低。用半开区间描述生存期，遇到同一时刻释放和申请先按实际顺序拆成两个事件。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">peak</span><span class="p">(</span><span class="n">kept</span><span class="p">,</span> <span class="n">grad_at_start</span><span class="p">,</span> <span class="n">scratch</span><span class="p">):</span>
+    <span class="n">live</span> <span class="o">=</span> <span class="mi">6</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span><span class="n">kept</span><span class="p">)</span> <span class="o">+</span> <span class="n">grad_at_start</span>
+    <span class="n">timeline</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">&quot;forward&quot;</span><span class="p">,</span> <span class="n">live</span><span class="p">)]</span>
+    <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">0</span><span class="p">):</span>
+        <span class="n">live</span> <span class="o">+=</span> <span class="nb">int</span><span class="p">(</span><span class="n">grad_at_start</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">timeline</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">layer</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span> <span class="n">live</span><span class="o">+</span><span class="n">scratch</span><span class="p">[</span><span class="n">layer</span><span class="p">]))</span>
+        <span class="n">live</span> <span class="o">-=</span> <span class="n">kept</span><span class="p">[</span><span class="n">layer</span><span class="p">]</span>
+    <span class="n">timeline</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">&quot;step&quot;</span><span class="p">,</span> <span class="n">live</span><span class="o">+</span><span class="mi">4</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">timeline</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">v</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span><span class="n">v</span> <span class="ow">in</span> <span class="n">timeline</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">args</span> <span class="ow">in</span> <span class="p">[([</span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">],</span><span class="mi">0</span><span class="p">,[</span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">]),</span> <span class="p">([</span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">],</span><span class="mi">3</span><span class="p">,[</span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">]),</span>
+             <span class="p">([</span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">0</span><span class="p">],</span><span class="mi">0</span><span class="p">,[</span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">4</span><span class="p">]),</span> <span class="p">([</span><span class="mi">0</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">],</span><span class="mi">0</span><span class="p">,[</span><span class="mi">6</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">])]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">peak</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">))</span>
+</code></pre></div>
+<p>预期依次为 15、17、15、15。第二次模拟累积的后续微批，梯度缓冲已满且可以原位累加。第三次不保存末层激活，却要在反向时重算，临时区多 2 GiB，峰值恰好没变。第四次把重算移到最早的层，假定该处重新展开要多用 4 GiB，原先第三层的峰值降了，第一层的峰值又升到 15。初看很沮丧，实际上它给出了明确的下一步。把第四组的临时量改成 [5,2,2]，峰值应为 14，更新仍需 13。若目标还要留 1 GiB 安全余量，第一层临时量还得减，或再压常驻。这个函数只允许梯度初值 0 或全量 3，不适合解释部分参数冻结或梯度另拷一份的实现。</p>
+<h4 id="_6">在一张真卡上把峰值定位到一行</h4>
+<p>以下用 FP32 的方阵线性层，故意与上文的 16 B 约定分开。权重 2048² 个元素，占 16 MiB。输入 512×2048，占 4 MiB。Adam 两个同形矩约 32 MiB。关闭 foreach 以减少另一种中间列表的干扰，关闭 fused，避免把同名优化器的不同实现混成一次对照。脚本适用 PyTorch 2.12 CUDA，仅用于分段诊断，会主动打断重叠。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
+<span class="n">dev</span> <span class="o">=</span> <span class="s2">&quot;cuda&quot;</span>
+<span class="n">net</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">2048</span><span class="p">,</span><span class="mi">2048</span><span class="p">,</span><span class="n">bias</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span><span class="n">device</span><span class="o">=</span><span class="n">dev</span><span class="p">)</span>
+<span class="n">opt</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">Adam</span><span class="p">(</span><span class="n">net</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">foreach</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fused</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">512</span><span class="p">,</span><span class="mi">2048</span><span class="p">,</span><span class="n">device</span><span class="o">=</span><span class="n">dev</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">measure</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">fn</span><span class="p">):</span>
+    <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+    <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">reset_peak_memory_stats</span><span class="p">()</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">memory_allocated</span><span class="p">()</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="n">fn</span><span class="p">()</span>
+    <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+    <span class="n">end</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">memory_allocated</span><span class="p">()</span>
+    <span class="n">high</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">max_memory_allocated</span><span class="p">()</span>
+    <span class="n">reserve</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">memory_reserved</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">n</span><span class="o">/</span><span class="mi">2</span><span class="o">**</span><span class="mi">20</span><span class="p">,</span><span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">(</span><span class="n">start</span><span class="p">,</span><span class="n">high</span><span class="p">,</span><span class="n">end</span><span class="p">,</span><span class="n">reserve</span><span class="p">)])</span>
+    <span class="k">assert</span> <span class="n">high</span> <span class="o">&gt;=</span> <span class="nb">max</span><span class="p">(</span><span class="n">start</span><span class="p">,</span><span class="n">end</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">value</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+    <span class="n">measure</span><span class="p">(</span><span class="s2">&quot;clear&quot;</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">opt</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">(</span><span class="n">set_to_none</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="n">measure</span><span class="p">(</span><span class="s2">&quot;forward&quot;</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">net</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">.</span><span class="n">square</span><span class="p">()</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+    <span class="n">measure</span><span class="p">(</span><span class="s2">&quot;backward&quot;</span><span class="p">,</span> <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">)</span>
+    <span class="n">measure</span><span class="p">(</span><span class="s2">&quot;update&quot;</span><span class="p">,</span> <span class="n">opt</span><span class="o">.</span><span class="n">step</span><span class="p">)</span>
+    <span class="n">state</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">state</span><span class="p">[</span><span class="n">net</span><span class="o">.</span><span class="n">weight</span><span class="p">]</span>
+    <span class="k">assert</span> <span class="n">state</span><span class="p">[</span><span class="s2">&quot;exp_avg&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">numel</span><span class="p">()</span> <span class="o">==</span> <span class="mi">2048</span><span class="o">**</span><span class="mi">2</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">state</span><span class="p">[</span><span class="s2">&quot;step&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">item</span><span class="p">())</span>
+    <span class="k">del</span> <span class="n">loss</span>
+</code></pre></div>
+<p>每行四列依次是入场、段内峰值、离场、离场保留量。步数为 1、2、3。首次更新后检查两个矩是否出现，第二次 clear 后检查梯度是否退场。若每次更新都永久多出 32 MiB，查是否每轮新建模型并有旧优化器被历史对象引用。若只有峰值高，离场回落，先比较更新临时量。把 foreach 改成 True 再跑一个<strong>新进程</strong>，比较同一层同一步，别在两个进程间混用缓存基线。实现取舍见 <a href="https://docs.pytorch.org/docs/2.12/generated/torch.optim.Adam.html" target="_blank" rel="noopener noreferrer">Adam 参数说明</a>。</p>
+<h4 id="_7">把激活重算变成可证伪的实验</h4>
+<p>把上面的网络扩为四个等宽线性层，每层后接一个非线性操作。固定同一份初态和输入，第一份直接反向，第二份在两层一组的边界用 <code>torch.utils.checkpoint.checkpoint(fn, x, use_reentrant=False)</code>。先比较每个参数的梯度，再量前向离场、反向段峰值、整步墙钟。若每组只需保留一份 4 MiB 边界而朴素路径在组内另存两份同尺寸张量，两个组前向末尾理论上可少 16 MiB。实际保存哪些量受算子实现影响，不能直接宣布峰值也低 16 MiB。</p>
+<p>再给 fn 加一个累加调用次数的外部计数器，只用于观察。反向重跑可能再次执行副作用，且非重入实现可能在所需中间量重建完时提前停止。若把计数器换成更新运行统计的层，就需要比较缓冲区，只有参数梯度相等还不足以放行。含 Dropout 时固定初态和随机源，按 <a href="https://docs.pytorch.org/docs/2.12/checkpoint.html" target="_blank" rel="noopener noreferrer">2.12 检查点文档</a>核实随机状态保护范围，尤其留意函数内部把数据移往未预见的设备。</p>
+<h3 id="4-gib-3-gib">还有 4 GiB 没用，为何申请 3 GiB 会失败</h3>
+<p>想象分配器只有一段 12 GiB 空间，按次序是占用 3、空闲 2、占用 3、空闲 2、占用 2。没有可扩展的新段，只能复用单段内连续空洞。总空闲 4，最大空洞 2，申请 3 就失败。释放中间的 3 并合并相邻空洞，最大空洞变为 7。若中间的张量在另一条流仍有未完成的读，逻辑删除与可复用之间还隔着一个事件。第 14 章将看到另一套机制，KV 页能由应用自己拼成逻辑长序列，普通大张量没有自动获得那张页表。</p>
+<p>在真实环境分三步取证。先在同一迭代边界采 allocated 和 reserved，固定形状循环，接着交替长短，再回到固定形状。若 allocated 基线也持续升高，先审计缓存引用和未结束任务。若只见 reserved 高且稳定，可能是正常复用。最后再按 <a href="https://docs.pytorch.org/docs/2.12/torch_cuda_memory.html" target="_blank" rel="noopener noreferrer">CUDA 内存快照说明</a>在本地诊断环境查看具体段和块，确认分配器后端，检查空洞尺寸、在途释放与失败申请。部分统计只对原生分配器有意义，外部库申请也可能完全不在快照里。快照可含路径和调用栈，按受限诊断材料处理。</p>
+<p>举一个反证。全设备已用 38 GiB，本作业框架 reserved 30、allocated 28。可见差额只有 2 GiB，另有约 8 GiB 未由这张 reserved 表解释。若没有其他进程清单、通信缓冲和上下文占用的信息，不能把 10 GiB 一律归为碎片。用小一档固定长度和长度分桶对照，分别报告最大申请、失败频率、填充新增的位置和有效速度。减少形状种类若多算了 30% 填充，可能只是把内存事故换成截止时间事故。</p>
+<h3 id="_8">混合精度实验室，沿着一个梯度找丢失的那一位</h3>
+<p>训练第一次出现 NaN，日志只有一句“已启用自动混合精度”。要定位问题，先把数值路径展开。输入转换可能丢信息，点积累加有自己的精度，结果写回目标类型时还要再舍入，反向沿同样的边返回，最后优化器对权重做小改动。损失缩放只改变其中一部分。</p>
+<h4 id="_9">用二进制格距算出三种失败</h4>
+<p>IEEE binary16 的正规数可以写为 ±(1+f/1024)×2ᵉ，其中 f 从 0 到 1023，正规指数从 −14 到 15。最大有限值为 (2−2⁻¹⁰)×2¹⁵=65504。最小正规数为 2⁻¹⁴，若支持渐进下溢，最小正次正规数为 2⁻²⁴。在 [1,2) 内相邻数差 2⁻¹⁰。下面用 <a href="https://docs.python.org/3/library/struct.html" target="_blank" rel="noopener noreferrer">Python struct 的 e 格式</a>模拟一次写回，超出范围的异常显式映成无穷，便于继续观察。它不模拟设备对次正规数的全部处理。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">struct</span> <span class="kn">import</span> <span class="n">pack</span><span class="p">,</span> <span class="n">unpack</span>
+<span class="kn">from</span> <span class="nn">math</span> <span class="kn">import</span> <span class="n">copysign</span>
+<span class="k">def</span> <span class="nf">half</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">unpack</span><span class="p">(</span><span class="s2">&quot;&lt;e&quot;</span><span class="p">,</span> <span class="n">pack</span><span class="p">(</span><span class="s2">&quot;&lt;e&quot;</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)))[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">except</span> <span class="ne">OverflowError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">copysign</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="s2">&quot;inf&quot;</span><span class="p">),</span><span class="n">v</span><span class="p">)</span>
+<span class="n">g</span> <span class="o">=</span> <span class="mf">2.0</span><span class="o">**-</span><span class="mi">27</span>
+<span class="k">for</span> <span class="n">scale</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1024</span><span class="p">,</span> <span class="mi">65536</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">scale</span><span class="p">,</span> <span class="n">half</span><span class="p">(</span><span class="n">g</span><span class="o">*</span><span class="n">scale</span><span class="p">)</span><span class="o">/</span><span class="n">scale</span><span class="p">,</span> <span class="n">half</span><span class="p">(</span><span class="mf">2.0</span><span class="o">*</span><span class="n">scale</span><span class="p">)</span><span class="o">/</span><span class="n">scale</span><span class="p">)</span>
+<span class="n">w</span> <span class="o">=</span> <span class="n">master</span> <span class="o">=</span> <span class="mf">1.5</span>
+<span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">16</span><span class="p">):</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">half</span><span class="p">(</span><span class="n">w</span><span class="o">-</span><span class="mi">2</span><span class="o">**-</span><span class="mi">13</span><span class="p">)</span>
+    <span class="n">master</span> <span class="o">-=</span> <span class="mi">2</span><span class="o">**-</span><span class="mi">13</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">half</span><span class="p">(</span><span class="n">master</span><span class="p">),</span> <span class="n">half</span><span class="p">(</span><span class="mi">300</span><span class="o">*</span><span class="mi">300</span><span class="p">))</span>
+</code></pre></div>
+<p>第一行小梯度变成零。第二行放大到 2⁻¹⁷，此处仍是次正规数，模拟器可恢复，若设备会冲零需另测。第三行小梯度放大到 2⁻¹¹，已经是正规数，大梯度却被放成 131072，写回时变无穷。最后一行应为 1.5、1.498046875、inf。每次更新只有格距的八分之一，在低精度权重上反复减再写回，永远停在原点。高精度主副本让十六次小更新累成两个格距。若 300×300 已在前向写回溢出，后面把损失缩小一百倍也找不回原值。</p>
+<p>能否选一个比例让两头都进入正规区间？要求 2⁻²⁷×s≥2⁻¹⁴，故 s≥8192。还要求 2s≤65504，故 s≤32752。二的幂里可试 8192 或 16384。若最大梯度换成 16，上界降到 4094，区间消失。此时要检查局部运算范围、保留高精度或选择指数范围更大的格式。BF16 在 [1,2) 的格距为 2⁻⁷，指数范围改善并没有消除小更新的舍入问题。</p>
+<h4 id="_10">先还原再裁剪，顺序交换一次就能测出错误</h4>
+<p>取两个参数的真实梯度 (3,4)，范数 5，最大范数 1。正确方向为 (0.6,0.8)。若缩放 128 倍后先裁剪，就把 (384,512) 限到 (0.6,0.8)，再除 128，实际更新又小了 128 倍。曲线看起来非常平稳。若只监视是否存在无穷，这种训练可以浪费整个晚上。</p>
+<p>累积时比例还要在窗口内固定。两份已经按全局目标归一的梯度分别为 1 和 3，若用了 128 与 64，缓冲里是 320。最后除 64 得 5，除 128 得 2.5，都不等于 4。第 8 章的有效目标分母和这里的损失比例是两回事，前者定义学什么，后者保护传递过程。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+  A[固定缩放比例] --&gt; B[累积并同步]
+  B --&gt; C[还原一次并检查]
+  C --&gt; D{全部有限}
+  D --&gt;|是| E[裁剪并更新]
+  D --&gt;|否| F[跳过更新]
+  E --&gt; G[调整下一窗口比例]
+  F --&gt; G</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h4 id="_11">让一次跳步确定地发生</h4>
+<p>以下按 <a href="https://docs.pytorch.org/docs/2.12/amp.html" target="_blank" rel="noopener noreferrer">PyTorch 2.12 AMP</a>和<a href="https://docs.pytorch.org/docs/2.12/notes/amp_examples.html" target="_blank" rel="noopener noreferrer">累积示例</a>使用 <code>torch.amp</code> 接口。参数保留 FP32，CUDA 自动转换线性算子。本实验在第二个窗口反传后人工把一个梯度改成无穷，只为验证跳步控制。没有把模型永久转换成 FP16。每个窗口两次相同的微批，每次只贡献一半损失。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">torch</span>
+<span class="n">m</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="n">bias</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span><span class="n">device</span><span class="o">=</span><span class="s2">&quot;cuda&quot;</span><span class="p">)</span>
+<span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">init</span><span class="o">.</span><span class="n">zeros_</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">weight</span><span class="p">)</span>
+<span class="n">opt</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">SGD</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.125</span><span class="p">)</span>
+<span class="n">scaler</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">amp</span><span class="o">.</span><span class="n">GradScaler</span><span class="p">(</span><span class="s2">&quot;cuda&quot;</span><span class="p">,</span><span class="n">init_scale</span><span class="o">=</span><span class="mf">128.</span><span class="p">,</span><span class="n">growth_interval</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="n">device</span><span class="o">=</span><span class="s2">&quot;cuda&quot;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+    <span class="n">opt</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">(</span><span class="n">set_to_none</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span>
+        <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">autocast</span><span class="p">(</span><span class="s2">&quot;cuda&quot;</span><span class="p">,</span><span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float16</span><span class="p">):</span>
+            <span class="n">loss</span> <span class="o">=</span> <span class="p">(</span><span class="n">m</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">.</span><span class="n">float</span><span class="p">()</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">square</span><span class="p">()</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="o">/</span><span class="mi">2</span>
+        <span class="n">scaler</span><span class="o">.</span><span class="n">scale</span><span class="p">(</span><span class="n">loss</span><span class="p">)</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">attempt</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">m</span><span class="o">.</span><span class="n">weight</span><span class="o">.</span><span class="n">grad</span><span class="o">.</span><span class="n">fill_</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="s2">&quot;inf&quot;</span><span class="p">))</span>
+    <span class="n">scaler</span><span class="o">.</span><span class="n">unscale_</span><span class="p">(</span><span class="n">opt</span><span class="p">)</span>
+    <span class="n">finite</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">weight</span><span class="o">.</span><span class="n">grad</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">finite</span><span class="p">:</span>
+        <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">clip_grad_norm_</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="mf">10.</span><span class="p">,</span> <span class="n">error_if_nonfinite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">scaler</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">opt</span><span class="p">)</span>
+    <span class="n">scaler</span><span class="o">.</span><span class="n">update</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">attempt</span><span class="p">,</span> <span class="n">finite</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">weight</span><span class="o">.</span><span class="n">item</span><span class="p">(),</span> <span class="n">scaler</span><span class="o">.</span><span class="n">get_scale</span><span class="p">())</span>
+</code></pre></div>
+<p>预期权重为 0.25、0.25、0.4375，比例为 128、64、64。第一步导数 −2，第三步从 0.25 出发导数 −1.5。中间一次 unscale 已记录非有限，step 会跳过底层 SGD，update 按此处默认回退因子减半。不能用 step 返回 None 判断跳步，常规 SGD 即使成功也可返回 None。示范中的单参数显式检查会同步，适合调试。大模型还要检查所有相关参数、范数计算自身的稳定性和分布式各片的一致决定。</p>
+<p>最后做两次故障分类。把注入拿掉，改成输入 300、权重 300，只观察第一次线性输出。支持该自动转换路径时 FP16 输出已经非有限，移出 autocast 并用 FP32 重新计算该层应得到 90000。再恢复原输入和权重，设学习率为零。此时梯度有限、优化器可以执行，参数仍不变。值班记录至少要分列首个非有限张量、比例变化、实际执行的更新数、学习率和参数差，才能避免把三种现象一起归咎于显卡。</p>
+<h3 id="_12">让优化建议接受算术检验</h3>
+<p>3.5 秒中一个内核独占 0.7 秒，改写后快一倍。若其余不变，新步时 3.15 秒，整体加速 1.11 倍，刚好有机会达标。但改写若要求填充到更长形状，有效位置从 32,768 降至 30,000，则只有约 9,524 token/s。验收时比较相同有效工作与质量。若显存账已证明单卡装不下，全模型性能基线可用下一章组建的分片配置，单卡对照用可放下的层段，注明外推范围。</p>
+<hr />
+<section class="tl-lab" data-lab="infra-fusion" id="lab-infra-fusion" aria-labelledby="lab-infra-fusion-title"><div class="tl-header"><strong id="lab-infra-fusion-title">把三次逐元素运算融合</strong><button class="tl-reset" type="button" hidden aria-label="重置把三次逐元素运算融合">重置</button></div><div class="tl-hint">从小张量切到大张量，区分启动开销和显存流量。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#_1">先复现一次假加速</a></li><li class="lv3"><a href="#_2">把训练步画成时间轴</a></li><li class="lv3"><a href="#_3">真正把下一批搬到另一条流</a></li><li class="lv3"><a href="#_5">显存要按生存期列账</a></li><li class="lv3"><a href="#15-gib">一次看似不可能的 15 GiB 峰值</a></li><li class="lv3"><a href="#4-gib-3-gib">还有 4 GiB 没用，为何申请 3 GiB 会失败</a></li><li class="lv3"><a href="#_8">混合精度实验室，沿着一个梯度找丢失的那一位</a></li><li class="lv3"><a href="#_12">让优化建议接受算术检验</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="ai-infra:06",moduleId="ai-infra";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -170,7 +497,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -364,4 +691,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script src="../assets/library-mermaid.js?v=20261010-compact-flowcharts"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

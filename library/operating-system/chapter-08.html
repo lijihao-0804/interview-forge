@@ -1,146 +1,672 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>IO 模型与多路复用 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>IO 模型与多路复用 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/os-io.css?v=c8a65844e2"><script defer src="../../assets/transformer-labs/os-io.js?v=03fcb59acf"></script><link rel="stylesheet" href="../../assets/transformer-labs/os-disk.css?v=ccee4d8ab8"><script defer src="../../assets/transformer-labs/os-disk.js?v=881eafa2f5"></script><link rel="stylesheet" href="../../assets/transformer-labs/os-observe.css?v=d9edac0d2f"><script defer src="../../assets/transformer-labs/os-observe.js?v=3cd673c614"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">10 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：操作系统考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">操作系统基础：内核、系统调用与中断</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">进程与线程</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">进程间通信</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">同步互斥与死锁</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">内存管理</span></a><a class="shelf-topic-link current" href="chapter-08.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">IO 模型与多路复用</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">Linux 常用命令与排查</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="operating-system:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">操作系统：进程线程、内存与 IO 模型</a><span aria-hidden="true">›</span><span aria-current="page">IO 模型与多路复用</span></nav><div class="module-meta">计算机基础 · 第 8 / 10 章 · <span class="muted">更新于 2026-10-10</span></div><h1>IO 模型与多路复用</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>IO 模型决定高并发服务的骨架，是校招网络/分布式面试的前置必考。Java 的 BIO/NIO/AIO（并发课程）底层就是这里的模型。</p>
-<h3 id="61-io">6.1 五种 IO 模型</h3>
-<p>一次读操作分两阶段：<strong>等待数据就绪</strong> + <strong>从内核拷贝到用户空间</strong>。按这两个阶段的处理方式划分：</p>
+<main class="reader" data-page-type="library/chapter" data-content-id="operating-system:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">操作系统：进程线程、内存与 IO 模型</a><span aria-hidden="true">›</span><span aria-current="page">IO 模型与多路复用</span></nav><div class="module-meta">计算机基础 · 第 8 / 10 章 · <span class="muted">更新于 2026-12-22</span></div><h1>IO 模型与多路复用</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-os-polling">轮询能多晚发现数据</a><a href="#lab-os-ready">就绪集合能省多少检查</a><a href="#lab-os-edge">半读后还能收到通知吗</a><a href="#lab-os-backlog">给慢连接设置高低水位</a><a href="#lab-os-blocks">一次跨块读要取几块</a><a href="#lab-os-recovery">断电后能找回哪份成绩</a><a href="#lab-os-copy">沿文件发送路径数搬运</a></nav><h3 id="81">8.1 先追踪一个字节的去向</h3>
+<p>选手写出 <code>5\n</code> 后，监督者需要同时做两件事：及时读走每份提交的输出，避免管道堵满；把判定结果保存下来，让稍后打开成绩文件的人看到完整内容。这两件事都能用 fd 和 read/write 描述，但等待条件不同。管道里没有字节可能要等下一次写入，普通文件读到当前末尾通常立刻返回 0，即使明天还有人追加。先理解对象，再选 IO 模型。</p>
+<p>考虑监督者从一条流收取答案。它可以决定什么时候发起读，内核在有数据时把数据交给用户缓冲区，应用根据返回的长度继续解析。拆开来看有三个边界：</p>
+<ul>
+<li><strong>就绪</strong>表示某种操作预计可以取得进展。能读到 EOF、能立刻报告错误也属于需要处理的情形。它没有为某个读者预留字节。</li>
+<li><strong>完成</strong>表示某一次具体提交的操作有了结果，包括实际传输长度、EOF 或错误。它和一个请求及其缓冲区关联。</li>
+<li><strong>业务完成</strong>表示协议定义的答案已经收齐、校验通过，可能还要求保存成功。一次读取成功并不能证明这一点。</li>
+</ul>
+<p>例如目标是读满 100 字节，当前只有 12 字节。在阻塞流上，一次普通 read 也可能成功返回 12，无须等到 100。多路复用先告诉你可以尝试读取，你随后拿到 12。异步读请求则可能直接报告本次完成了 12。三条路径最后都还欠 88 字节。</p>
+<h3 id="82">8.2 五种模型分别把等待放在哪儿</h3>
 <table>
 <thead>
 <tr>
 <th>模型</th>
-<th>等待阶段</th>
-<th>拷贝阶段</th>
-<th>特点</th>
+<th>应用最先做什么</th>
+<th>数据到达时</th>
+<th>成本和适用条件</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>阻塞 IO</td>
-<td>阻塞</td>
-<td>阻塞</td>
-<td>简单，每连接一线程</td>
+<td>直接读，条件不足时调用线程睡眠</td>
+<td>调用返回长度或错误</td>
+<td>少量通道时控制流清楚，要安排好并行排空</td>
 </tr>
 <tr>
 <td>非阻塞 IO</td>
-<td>轮询（不阻塞）</td>
-<td>阻塞</td>
-<td>忙等浪费 CPU</td>
+<td>直接读，暂无数据便返回 EAGAIN</td>
+<td>需再次主动读取</td>
+<td>能穿插计算，空转重试会耗 CPU</td>
 </tr>
 <tr>
 <td>IO 多路复用</td>
-<td>select/poll/epoll 统一等</td>
-<td>阻塞</td>
-<td>一个线程管多连接</td>
+<td>一次等待一组对象</td>
+<td>返回就绪对象，再逐个操作</td>
+<td>适合大量空闲通道，需保存每路状态</td>
 </tr>
 <tr>
 <td>信号驱动 IO</td>
-<td>信号通知</td>
-<td>阻塞</td>
-<td>使用少</td>
+<td>配置异步通知，如 SIGIO</td>
+<td>收到提示后检查并读取</td>
+<td>信号处理受限制，注意合并与竞态</td>
 </tr>
 <tr>
-<td>异步 IO（AIO）</td>
-<td>不阻塞</td>
-<td>内核完成并回调</td>
-<td>真正的异步</td>
+<td>异步完成式 IO</td>
+<td>提交带缓冲区的读请求</td>
+<td>取得这次请求的完成结果</td>
+<td>需管理在途缓冲区、取消和完成顺序</td>
 </tr>
 </tbody>
 </table>
-<p><strong>逐模型解读</strong>：阻塞 = 谁在等？线程在等数据；等什么？内核缓冲区；耗什么？线程。多路复用 = 一个线程等所有 fd，等的是“就绪事件”，把“等”集中起来。<strong>信号驱动 vs 异步的区别</strong>：信号驱动是“就绪后发信号，拷贝还要自己来”；异步是“内核连拷贝一起做完再回调”。Java 里 Selector 封装多路复用、Netty 走 NIO 而非 AIO（Linux AIO 对文件/网络支持有限）；选型口诀：高并发网络服务用 NIO（epoll），不用阻塞每连接一线程。</p>
-<h3 id="62-selectpollepoll">6.2 select、poll、epoll 对比</h3>
+<p>阻塞与非阻塞描述一次调用在条件不足时怎样返回。同步与异步在这里关注由谁推动具体操作到完成。一个使用非阻塞套接字的事件循环完全可以阻塞在 <code>epoll_wait</code>，这个线程是在等一组通道中的任意一个。把等待集中起来，免去了给每条空闲连接分配一个专门的平台线程。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant A as 应用
+    participant K as 内核或运行时
+    A-&gt;&gt;K: 关注可读
+    K--&gt;&gt;A: fd 已就绪
+    A-&gt;&gt;K: read 到缓冲区
+    K--&gt;&gt;A: 实得 12 字节
+    A-&gt;&gt;K: 提交异步读请求 R
+    K--&gt;&gt;A: R 完成 12 字节</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>下半段是另一种选择，和上半段各自独立。完成式接口可以由系统异步机制支撑，也可能由运行库工作线程执行阻塞操作。即使外层拿到 Future，也要分清 Future 代表“已排入线程池”还是“已完成读取”。在真正完成前不要复用在途缓冲区。取消请求发出后，原操作仍可能已经成功，回收逻辑要按接口的最终完成约定执行。</p>
+<section class="tl-lab" data-lab="os-polling" id="lab-os-polling" aria-labelledby="lab-os-polling-title"><div class="tl-header"><strong id="lab-os-polling-title">轮询能多晚发现数据</strong><button class="tl-reset" type="button" hidden aria-label="重置轮询能多晚发现数据">重置</button></div><div class="tl-hint">移动到达时刻，调整轮询间隔，数出空手返回的次数。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="83">8.3 从遍历所有人到只领走有事的人</h3>
+<p>假设监督者管理 10000 个描述符，一个时刻只有 6 条管道有新输出。朴素非阻塞循环每一轮都逐一 read，大多数只得到 EAGAIN。改为一次把所有关注对象交给内核，可以减少反复进出内核，但仍要考虑如何传集合和找到那 6 个对象。</p>
 <table>
 <thead>
 <tr>
-<th>对比项</th>
-<th>select</th>
-<th>poll</th>
-<th>epoll（Linux）</th>
+<th>接口</th>
+<th>每轮提交什么</th>
+<th>返回后怎样找结果</th>
+<th>特别注意</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>连接数上限</td>
-<td>1024（FD_SETSIZE）</td>
-<td>无上限</td>
-<td>无上限</td>
+<td>select</td>
+<td>读、写、异常位集合及最大 fd 加一</td>
+<td>看哪些位仍然置位</td>
+<td>返回会修改集合，下轮须重建</td>
 </tr>
 <tr>
-<td>扫描方式</td>
-<td>每次全量扫描</td>
-<td>每次全量扫描</td>
-<td>事件驱动，只返回就绪事件</td>
+<td>poll</td>
+<td>带 events 字段的数组</td>
+<td>遍历每项 revents</td>
+<td>不受固定 fd 位图限制，仍要检查数组</td>
 </tr>
 <tr>
-<td>用户态拷贝</td>
-<td>每次拷贝 fd 集合</td>
-<td>每次拷贝</td>
-<td>注册时拷贝一次 fd 集合；epoll_wait 仍把就绪事件拷回用户态</td>
-</tr>
-<tr>
-<td>触发模式</td>
-<td>仅水平触发</td>
-<td>仅水平触发</td>
-<td>水平 + 边缘触发</td>
-</tr>
-<tr>
-<td>性能</td>
-<td>连接越多越慢</td>
-<td>同 select</td>
-<td>海量连接少量活跃时最优</td>
+<td>epoll</td>
+<td>事先维护关注集合，等待时给结果数组</td>
+<td>遍历本批返回事件</td>
+<td>注册、变更、通知和处理都要付费</td>
 </tr>
 </tbody>
 </table>
-<p><strong>水平触发（LT）</strong>：只要缓冲区还有数据就持续通知；<strong>边缘触发（ET）</strong>：只在状态变化（从无到有）时通知一次——剩余数据仍在内核，只是不再触发新事件，需循环读到 EAGAIN，否则会漏读。ET 效率更高但容易踩坑。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">epoll 三步：
-epoll_create 创建实例
-epoll_ctl 注册感兴趣的 fd 和事件
-epoll_wait 等待就绪事件，只返回就绪集合
+<p>Linux 常用 glibc 的 <a href="https://man7.org/linux/man-pages/man2/select.2.html" target="_blank" rel="noopener noreferrer">select(2)</a> 接口中 <code>FD_SETSIZE</code> 为 1024，限制的是能表示的描述符编号。哪怕只关心编号 1200 这一个对象也不能安全塞进该位图。poll 的数组能表达这种稀疏高编号，仍受系统资源与进程打开文件限制。两者在很多小规模场合已经够用。</p>
+<p>epoll 通过 <code>epoll_create1</code> 得到实例，<code>epoll_ctl</code> 增删改关注项，<code>epoll_wait</code> 获取本批事件。可以从两个集合来理解：一份保存长期兴趣，另一份保存可能就绪的对象。被关注对象的等待机制推动就绪记录更新，应用不必每轮重新提交整份名单。常见 Linux 实现用树组织兴趣项、用链表组织就绪项，可在 <a href="https://github.com/torvalds/linux/blob/master/fs/eventpoll.c" target="_blank" rel="noopener noreferrer">eventpoll.c</a> 中查找 <code>rbr</code> 和 <code>rdllist</code>。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    %% narrow: TD
+    A["注册或修改"] --&gt; B["兴趣集合"]
+    B --&gt; C["监听目标变化"]
+    C --&gt; D["就绪集合"]
+    D --&gt; E["返回一批事件"]
+    E --&gt; F["应用读写"]
+    F --&gt;|调整关注| A</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>设关注 n 个对象，本次返回 k 项。应用查看本批结果通常只需遍历 k 项，但注册查找、状态变化时的唤醒、复制事件和真正处理字节都可能花时间。若每个连接都一直可写，错误地永久订阅写事件，k 很快接近 n。若连接寿命极短，反复注册和删除的成本也不可忽视。把 epoll 整体标成 O(1) 会掩盖最值得优化的工作量。</p>
+<p>多个等待者还需要明确同一连接归谁。可以由单个循环拥有连接，耗时计算交给工作池，完成后回到原循环更新状态。<code>EPOLLONESHOT</code> 可在一次通知后禁用关注，处理者完成后重新设置。<code>EPOLLEXCLUSIVE</code> 用于特定的多个 epoll 实例关注同一目标时减少惊群，不能当成通用互斥锁，也不能假设所有场景恰好唤醒一个线程。细节见 <a href="https://man7.org/linux/man-pages/man7/epoll.7.html" target="_blank" rel="noopener noreferrer">epoll(7)</a> 和 <a href="https://man7.org/linux/man-pages/man2/epoll_ctl.2.html" target="_blank" rel="noopener noreferrer">epoll_ctl(2)</a>。</p>
+<section class="tl-lab" data-lab="os-ready" id="lab-os-ready" aria-labelledby="lab-os-ready-title"><div class="tl-header"><strong id="lab-os-ready-title">就绪集合能省多少检查</strong><button class="tl-reset" type="button" hidden aria-label="重置就绪集合能省多少检查">重置</button></div><div class="tl-hint">固定连接总数，增大活跃比例，再缩小单批容量。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="84">8.4 水平触发与边缘触发：故意只读一半</h3>
+<p>把 6 个字节一次写进管道，写端保持打开，读者每次只肯读 3 字节。水平触发（LT）关注可读条件是否仍成立，剩 3 字节时下次还能得到提醒。边缘触发（ET）依靠就绪变化的通知，旧数据没处理完不能指望系统再次提醒。也不要反向假定每次写严格对应一次通知，多个事件可能合并。</p>
+<p>下面的 Linux Python 程序没有启动网络服务，使用超时为 0 的查询观察状态。写端最后才关，避免挂断事件干扰结果。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">select</span>
+
+<span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">flag</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">&quot;LT&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;ET&quot;</span><span class="p">,</span> <span class="n">select</span><span class="o">.</span><span class="n">EPOLLET</span><span class="p">)):</span>
+    <span class="n">r</span><span class="p">,</span> <span class="n">w</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">pipe</span><span class="p">()</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">set_blocking</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+        <span class="k">with</span> <span class="n">select</span><span class="o">.</span><span class="n">epoll</span><span class="p">()</span> <span class="k">as</span> <span class="n">ep</span><span class="p">:</span>
+            <span class="n">ep</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">select</span><span class="o">.</span><span class="n">EPOLLIN</span> <span class="o">|</span> <span class="n">flag</span><span class="p">)</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="sa">b</span><span class="s2">&quot;abcdef&quot;</span><span class="p">)</span>
+            <span class="n">first</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">ep</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+            <span class="n">left</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+            <span class="n">again</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">ep</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+            <span class="n">right</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">left</span><span class="p">,</span> <span class="n">again</span><span class="p">,</span> <span class="n">right</span><span class="p">)</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">os</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">BlockingIOError</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;drained&quot;</span><span class="p">)</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">w</span><span class="p">)</span>
 </code></pre></div>
-<p>epoll 内部：内核用<strong>红黑树</strong>管理注册的 fd，用<strong>就绪链表</strong>记录有事件的 fd；事件包括 <code>EPOLLIN</code>（可读）、<code>EPOLLOUT</code>（可写）、<code>EPOLLERR</code>（错误）、<code>EPOLLET</code>（边缘触发）。多线程同时 epoll_wait 同一实例会有惊群，可用 <code>EPOLLEXCLUSIVE</code> 只唤醒一个。</p>
-<p>这就是 Nginx、Netty、Redis 高并发的底层基础。</p>
-<p><strong>复杂度对比</strong>：select/poll 每次全量拷贝 + 扫描（O(全体 fd)）；epoll 注册一次（O(1)）、取就绪事件 O(就绪数 k)。ET 读循环伪码：<code>while (read(fd, buf, len) &gt; 0) 处理; 直到返回 EAGAIN 再退出</code>。Java NIO 的 EPollArrayWrapper 是 epoll 的封装；Netty 曾踩过“空轮询 bug”（fd 无事件却不断 wakeup），用计数器规避。</p>
-<p>Nginx 模型：master 进程管理配置与 worker，每个 worker 一个独立 epoll 实例，多进程多路复用分担连接。</p>
-<h3 id="63">6.3 零拷贝</h3>
-<p>传统 read+write 传输文件：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    A["磁盘"] --&gt; B["内核缓冲区（DMA）"]
-    B --&gt; C["用户缓冲区（CPU）"]
-    C --&gt; D["Socket 缓冲区（CPU）"]
-    D --&gt; E["网卡（DMA）"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>完整账目：传统 read+write 是 <strong>4 次上下文切换 + 4 次拷贝（2 次 CPU + 2 次 DMA）</strong>。零拷贝减少“内核 ↔ 用户”之间的 CPU 拷贝：</p>
+<p>在这次无其他读者、无新增写入的实验中，LT 一行预期为 <code>LT True b'abc' True b'def'</code>，ET 一行通常为 <code>ET True b'abc' False b'def'</code>。关键观察是第二次查询即便没有事件，直接读仍然能拿到 def。最后一次读报告暂时排空，若去掉非阻塞设置就可能卡在这里。</p>
+<p>真实 ET 读取应在非阻塞 fd 上持续推进，直到 EAGAIN、EOF 或不可恢复的错误。即使 LT 也建议非阻塞，另一个读者可能先一步取走数据。<code>EPOLLHUP</code> 和可读能一起到达，先检查尚存数据。对双向套接字，读到 EOF 可能只表示对方关闭了发送方向，本地是否继续写由协议决定。</p>
+<section class="tl-lab" data-lab="os-edge" id="lab-os-edge" aria-labelledby="lab-os-edge-title"><div class="tl-header"><strong id="lab-os-edge-title">半读后还能收到通知吗</strong><button class="tl-reset" type="button" hidden aria-label="重置半读后还能收到通知吗">重置</button></div><div class="tl-hint">领取事件后只读两字节，再等一次，重置后换成边缘触发重试。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="85">8.5 写一个不会因半包或慢读者停转的循环</h3>
+<p>每条流至少保留三类状态：输入解析器的残余、输出队列及已发送偏移、是否已经读到 EOF。下面的伪代码省略资源注册细节，假定每条流只有一个所有者。读写长度都大于零。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">收到可读或挂断提示：
+    反复 read
+        n &gt; 0        将前 n 字节交给解析器，累计输出量
+        n == 0       标记读端结束，检查残帧，停止读关注
+        EINTR        检查取消与截止时间，允许时再试
+        EAGAIN       暂时读尽，返回事件循环
+        其他错误      记录原因，进入清理流程
+
+有待发数据时立即尝试写：
+    仍有剩余就 write 未发送部分
+        n &gt; 0        偏移增加 n，完整片段才出队
+        EINTR        检查是否继续
+        EAGAIN       保留偏移，订阅可写，返回
+        其他错误或无进展  退出本轮并处理异常
+    队列空时撤销可写关注
+</code></pre></div>
+<p>设要发送 <code>ABCDE</code>，第一次 write 返回 2，再次返回 EAGAIN。此时保留的是 <code>CDE</code>。可写通知后若从 A 重发，对方会得到 <code>ABABCDE</code>；若直接丢弃本条，对方只得到 <code>AB</code>。可写仅说明有机会送出部分字节，实际推进量总以返回值为准。参看 <a href="https://man7.org/linux/man-pages/man2/write.2.html" target="_blank" rel="noopener noreferrer">write(2)</a>。</p>
+<p>还有一个不容易从伪代码看出来的问题。假如一条恶意或异常的输出流永远有字节，持续读到 EAGAIN 就可能长期轮不到其他连接。可给每轮设置字节预算，预算用完把这条流放回应用自己的就绪队列，下轮接着读。在 ET 下如果没有读尽又不自己安排续读，便可能丢掉推进机会。应用队列尚未清空时也不能无限期阻塞在下一次内核等待。</p>
+<p>慢读者会让待发队列增长。假设每秒产生 6 MiB，另一端只能消费 2 MiB，忽略协议开销，10 秒积压 40 MiB。多路复用能减少等待线程，不能消除这个差额。设置高水位暂停上游、低水位恢复，并规定最大排队量和超时。判题器特别要防止一个孩子耗尽整个监督者的内存。</p>
+<section class="tl-lab" data-lab="os-backlog" id="lab-os-backlog" aria-labelledby="lab-os-backlog-title"><div class="tl-header"><strong id="lab-os-backlog-title">给慢连接设置高低水位</strong><button class="tl-reset" type="button" hidden aria-label="重置给慢连接设置高低水位">重置</button></div><div class="tl-hint">降低发送能力，比较持续接收与暂停接收的积压曲线。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_1">从一条可写通知到一份完整输入</h4>
+<p>现在让监督者给选手发一份很大的测试集。先只做单向传送，接收者也放在同一个循环里，故意让它每次只肯拿 4096 字节。为什么不用 sendall？阻塞形式可能把唯一负责读取的线程停在写端。非阻塞时若 sendall 在部分进展后抛错，调用者很难知道这整段中究竟已经发了多少。这里需要每一次 send 的正返回值，见 <a href="https://docs.python.org/3/library/socket.html#socket.socket.send" target="_blank" rel="noopener noreferrer">Python socket.send</a> 与 <a href="https://man7.org/linux/man-pages/man2/send.2.html" target="_blank" rel="noopener noreferrer">send(2)</a>。</p>
+<p>把要交付的输入记作不可变数组 data，长度 N。sent 表示本地发送接口已经接受的前缀长度，got 表示对端程序实际取到的前缀长度。暂不考虑断线和丢弃，始终有 <code>0 ≤ got ≤ sent ≤ N</code>。于是可以在任一时刻把输入严格分成三段。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">0                  got                sent                   N
+| 对端已读并核对     | 路上或接收队列中    | 还在本地等待发送       |
+                    ←  sent - got  →   ←     N - sent       →
+</code></pre></div>
+<p>做一组故意很小的模拟。令 N 为 12，通道能装 5 字节，读者每次至多取 3。只在通道排空时才再次给写者机会，便于手算。真实内核何时报告可写由缓冲空间等条件决定，不要求遵守这里的阈值。</p>
 <table>
 <thead>
 <tr>
-<th>技术</th>
-<th>效果</th>
+<th>动作</th>
+<th style="text-align: right;">sent</th>
+<th style="text-align: right;">got</th>
+<th style="text-align: right;">在途</th>
+<th style="text-align: right;">本地待发</th>
+<th>还要监听什么</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>mmap</td>
-<td>4 次上下文切换 + 3 次拷贝（省 1 次 CPU 拷贝）</td>
+<td>第一次请求 12，只接受 5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">7</td>
+<td>继续尝试</td>
+</tr>
+<tr>
+<td>再写遇到 EAGAIN</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">7</td>
+<td>写就绪、读就绪</td>
+</tr>
+<tr>
+<td>读 3，再读 2</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">7</td>
+<td>等写机会</td>
+</tr>
+<tr>
+<td>从下标 5 开始，发出 5</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">2</td>
+<td>保留写兴趣</td>
+</tr>
+<tr>
+<td>读者取完这批</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2</td>
+<td>等写机会</td>
+</tr>
+<tr>
+<td>发完 2，半关闭</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+<td>只需接收方继续读</td>
+</tr>
+<tr>
+<td>读 2，下一次读见 EOF</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td>取消读兴趣</td>
+</tr>
+</tbody>
+</table>
+<p>最危险的是倒数第二行。若把 sent 等于 N 当作整个循环的终点，对面还差两个字节。若读者先因为错误关掉连接，sent 也不能拿来证明对面处理过这个前缀。跨故障的交付进度需要对方的协议确认。</p>
+<h4 id="_2">实验，逼出真正的短写，再把每个字节对回来</h4>
+<p>下面用 Linux 上的本地流套接字对，发送约 2 MiB 的变动字节。先不给接收方执行机会，在第一次写就绪时连续尝试，直到遇到暂不可写或用尽本轮次数。之后每次读就绪只消费一块。发送缓冲设置为很小的请求值，内核实际采用的值可能不同，不把某个返回长度写死。代码使用 <a href="https://docs.python.org/3/library/selectors.html" target="_blank" rel="noopener noreferrer">selectors 的注册与注销</a>，依赖通常的水平触发实现。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">selectors</span>
+<span class="kn">import</span> <span class="nn">socket</span>
+<span class="kn">import</span> <span class="nn">time</span>
+
+<span class="n">payload</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">251</span><span class="p">))</span> <span class="o">*</span> <span class="mi">8192</span>
+<span class="n">view</span> <span class="o">=</span> <span class="nb">memoryview</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span>
+<span class="n">sent</span> <span class="o">=</span> <span class="n">got</span> <span class="o">=</span> <span class="n">short</span> <span class="o">=</span> <span class="n">blocked</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">socket</span><span class="o">.</span><span class="n">socketpair</span><span class="p">()</span>
+<span class="k">with</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">selectors</span><span class="o">.</span><span class="n">DefaultSelector</span><span class="p">()</span> <span class="k">as</span> <span class="n">sel</span><span class="p">:</span>
+    <span class="n">a</span><span class="o">.</span><span class="n">setsockopt</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">SOL_SOCKET</span><span class="p">,</span> <span class="n">socket</span><span class="o">.</span><span class="n">SO_SNDBUF</span><span class="p">,</span> <span class="mi">4096</span><span class="p">)</span>
+    <span class="n">a</span><span class="o">.</span><span class="n">setblocking</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">b</span><span class="o">.</span><span class="n">setblocking</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">sel</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">selectors</span><span class="o">.</span><span class="n">EVENT_WRITE</span><span class="p">)</span>
+    <span class="n">sel</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">selectors</span><span class="o">.</span><span class="n">EVENT_READ</span><span class="p">)</span>
+    <span class="n">end</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">+</span> <span class="mi">10</span>
+    <span class="k">while</span> <span class="n">sel</span><span class="o">.</span><span class="n">get_map</span><span class="p">():</span>
+        <span class="n">left</span> <span class="o">=</span> <span class="n">end</span> <span class="o">-</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">left</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">((</span><span class="n">sent</span><span class="p">,</span> <span class="n">got</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">mask</span> <span class="ow">in</span> <span class="n">sel</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">left</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">key</span><span class="o">.</span><span class="n">fileobj</span> <span class="ow">is</span> <span class="n">a</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">):</span>
+                    <span class="n">want</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">view</span><span class="p">)</span> <span class="o">-</span> <span class="n">sent</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="n">n</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">view</span><span class="p">[</span><span class="n">sent</span><span class="p">:])</span>
+                    <span class="k">except</span> <span class="ne">BlockingIOError</span><span class="p">:</span>
+                        <span class="n">blocked</span> <span class="o">+=</span> <span class="mi">1</span>
+                        <span class="k">break</span>
+                    <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+                        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;no write progress&quot;</span><span class="p">)</span>
+                    <span class="n">short</span> <span class="o">+=</span> <span class="nb">int</span><span class="p">(</span><span class="n">n</span> <span class="o">&lt;</span> <span class="n">want</span><span class="p">)</span>
+                    <span class="n">sent</span> <span class="o">+=</span> <span class="n">n</span>
+                    <span class="k">if</span> <span class="n">sent</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">view</span><span class="p">):</span>
+                        <span class="n">sel</span><span class="o">.</span><span class="n">unregister</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+                        <span class="n">a</span><span class="o">.</span><span class="n">shutdown</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">SHUT_WR</span><span class="p">)</span>
+                        <span class="k">break</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">part</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="mi">4096</span><span class="p">)</span>
+                <span class="k">except</span> <span class="ne">BlockingIOError</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">part</span><span class="p">:</span>
+                    <span class="n">sel</span><span class="o">.</span><span class="n">unregister</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">got</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">view</span><span class="p">):</span>
+                        <span class="k">raise</span> <span class="ne">EOFError</span><span class="p">(</span><span class="n">got</span><span class="p">)</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="n">part</span> <span class="o">!=</span> <span class="n">view</span><span class="p">[</span><span class="n">got</span><span class="p">:</span><span class="n">got</span><span class="o">+</span><span class="nb">len</span><span class="p">(</span><span class="n">part</span><span class="p">)]:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">((</span><span class="s2">&quot;mismatch&quot;</span><span class="p">,</span> <span class="n">got</span><span class="p">))</span>
+                <span class="n">got</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">part</span><span class="p">)</span>
+            <span class="k">assert</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">got</span> <span class="o">&lt;=</span> <span class="n">sent</span> <span class="o">&lt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">view</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">sent</span><span class="p">,</span> <span class="n">got</span><span class="p">,</span> <span class="n">short</span><span class="p">,</span> <span class="n">blocked</span><span class="p">)</span>
+</code></pre></div>
+<p>前两列都应为 <code>251×8192=2056192</code>，后两列是短写和暂不可写次数。常见 Linux 上均大于零。若没有观察到短写，打印实际 SO_SNDBUF，核对是否用了非阻塞模式和足够长的载荷。一次 Linux 实测后两列恰好都是 254。两列相等并非接口约定，短写后仍可能有空间，暂不可写也可能出现在另一轮的第一次尝试。若把每轮发送次数从 4 改成 1，blocked 很可能降到零。那只说明程序让出得早，下一次等到报告可写才出手，不能推导“从未发生回压”。</p>
+<p>做两次故障注入。先把 <code>a.send(view[sent:])</code> 改成 <code>a.send(view[:want])</code>，总长度仍受剩余量约束，第二批却重发了开头。在通常的非整周期分界处，会触发 mismatch。若只检查最终长度，错误可能直接通过。载荷每 251 字节重复，碰巧整周期错位时也可能漏检，更严格的测试可把每块的递增序号编码进数据。第二次恢复发送代码，最后一次只注销，不执行 shutdown，a 仍留在 with 内。读者取得全部字节却一直收不到 EOF，最终在截止时间报告两列相等的进度。这正是“数据已经齐了，页面还在转圈”的一个可复现版本。</p>
+<h4 id="_3">把这个小循环改成真正的双向连接</h4>
+<p>练习中的 a 只写，b 只读，所以可以直接注销 a。真正的监督者在同一个 socket 上还要接收结果。直接 unregister 会连读关注一起撤掉。正确做法是从每条连接的状态重新推导兴趣集合，每次状态改变都经过同一处更新。若一个 fd 已注册而新掩码非零，用 modify；若尚未注册，用 register；若掩码为零，撤销已有注册，但是否可以关闭要另行决定。</p>
+<table>
+<thead>
+<tr>
+<th>应用状态</th>
+<th>读关注</th>
+<th>写关注</th>
+<th>还应保存的事实</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>请求只发了一半，允许提前回复</td>
+<td>开</td>
+<td>开</td>
+<td>待发偏移、解析尾巴</td>
+</tr>
+<tr>
+<td>请求已发完，等待回复</td>
+<td>开</td>
+<td>关</td>
+<td>是否已半关闭</td>
+</tr>
+<tr>
+<td>已读到对方 EOF，最后一段回复还没发完</td>
+<td>关</td>
+<td>开</td>
+<td>发送截止时间</td>
+</tr>
+<tr>
+<td>对方已结束，本地正在计算，暂无可写内容</td>
+<td>关</td>
+<td>关</td>
+<td>谁会把计算完成消息送回循环</td>
+</tr>
+<tr>
+<td>双向都结束</td>
+<td>关</td>
+<td>关</td>
+<td>是否还有业务资源待清理</td>
+</tr>
+</tbody>
+</table>
+<p>第四行最容易被忘掉。所有 fd 都不感兴趣，异步比较任务刚好结束，把结果放进一个普通内存队列。若循环睡在一个无期限等待里，队列增长本身不会让它醒来。可以给循环和工作线程安排一对专用唤醒端点，工作线程先入队再写提示，循环被唤醒后检查实际队列。提示可合并，不能依靠提示字节数决定任务条数。若 fd 已被关闭重用，迟来的完成消息还要核对连接代号和尝试号，不能只按一个整数找目的地。</p>
+<p>再给并发发送设内存边界。设一个连接高水位 256 KiB、低水位 128 KiB、单次入队至多 32 KiB。若每次入队之后才判断是否到高水位，入队前可接近 256，入队后可能接近 288。1000 条连接就是接近 281.25 MiB，尚未算对象头、内核缓冲和在途计算的结果。若必须严格限制为 256，须在接收这一块之前检查剩余额度并预留。恢复到 128 以下再通知上游，可以避免在阈值两侧来回开关。</p>
+<p>最后考虑 ET。假设用户层轮转队列有热连接甲和偶尔写一行的乙，每轮最多处理 64 KiB。甲还有 1 MiB，处理第一轮后没读到 EAGAIN，必须把甲排回本地队尾。若此时内核有乙的新事件，用零超时收一批并合并到队列，给每条连接维护是否已排队的标志。只顾处理本地甲而永不回收内核新事件，乙仍会被饿死。只顾回到阻塞等待而丢掉甲，甲又可能永远停在 64 KiB。两边都要有机会推进，参考 <a href="https://man7.org/linux/man-pages/man7/epoll.7.html" target="_blank" rel="noopener noreferrer">epoll 关于饥饿和就绪列表的讨论</a>。</p>
+<h3 id="86">8.6 连起来跑：同时排空两条输出</h3>
+<p>下面给出一个完整的小监督者。为突出读取，输入固定写在可信子程序里，不另发大输入。Python 的 <code>DefaultSelector</code> 选择平台可用的多路复用实现。这里依赖通常的水平触发语义，一次只取一块，让两条流轮流有机会执行。输出只累计长度，不把整份诊断保留在内存里。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">selectors</span>
+<span class="kn">import</span> <span class="nn">subprocess</span>
+<span class="kn">import</span> <span class="nn">sys</span>
+<span class="kn">import</span> <span class="nn">time</span>
+
+<span class="n">code</span> <span class="o">=</span> <span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">import sys</span>
+<span class="s2">sys.stderr.buffer.write(b&#39;x&#39; * 200000)</span>
+<span class="s2">sys.stderr.flush()</span>
+<span class="s2">print(2 + 3)</span>
+<span class="s2">&quot;&quot;&quot;</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">&quot;-c&quot;</span><span class="p">,</span> <span class="n">code</span><span class="p">],</span>
+                     <span class="n">stdout</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">,</span> <span class="n">stderr</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">)</span>
+<span class="n">counts</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;answer&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;log&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span>
+<span class="n">deadline</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">+</span> <span class="mi">5</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">selectors</span><span class="o">.</span><span class="n">DefaultSelector</span><span class="p">()</span> <span class="k">as</span> <span class="n">sel</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">stream</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">((</span><span class="n">p</span><span class="o">.</span><span class="n">stdout</span><span class="p">,</span> <span class="s2">&quot;answer&quot;</span><span class="p">),</span> <span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span> <span class="s2">&quot;log&quot;</span><span class="p">)):</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">set_blocking</span><span class="p">(</span><span class="n">stream</span><span class="o">.</span><span class="n">fileno</span><span class="p">(),</span> <span class="kc">False</span><span class="p">)</span>
+            <span class="n">sel</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">stream</span><span class="p">,</span> <span class="n">selectors</span><span class="o">.</span><span class="n">EVENT_READ</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+        <span class="k">while</span> <span class="n">sel</span><span class="o">.</span><span class="n">get_map</span><span class="p">():</span>
+            <span class="n">left</span> <span class="o">=</span> <span class="n">deadline</span> <span class="o">-</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">left</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span><span class="s2">&quot;output deadline&quot;</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">mask</span> <span class="ow">in</span> <span class="n">sel</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">left</span><span class="p">):</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">key</span><span class="o">.</span><span class="n">fd</span><span class="p">,</span> <span class="mi">8192</span><span class="p">)</span>
+                <span class="k">except</span> <span class="ne">BlockingIOError</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span><span class="p">:</span>
+                    <span class="n">sel</span><span class="o">.</span><span class="n">unregister</span><span class="p">(</span><span class="n">key</span><span class="o">.</span><span class="n">fileobj</span><span class="p">)</span>
+                    <span class="n">key</span><span class="o">.</span><span class="n">fileobj</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+                    <span class="k">continue</span>
+                <span class="n">counts</span><span class="p">[</span><span class="n">key</span><span class="o">.</span><span class="n">data</span><span class="p">]</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="n">counts</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">&gt;</span> <span class="mi">300000</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;output limit&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">deadline</span> <span class="o">-</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">())))</span>
+<span class="k">finally</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">poll</span><span class="p">()</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">p</span><span class="o">.</span><span class="n">kill</span><span class="p">()</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</code></pre></div>
+<p>在 Linux 上正常结果为 <code>{'answer': 2, 'log': 200000} 0</code>。把上限改为 100000，预期报告输出超限并走清理路径。这个实验用有界、无后代的自写孩子，<code>kill</code> 只针对刚创建的子进程。不要照搬为不可信代码的进程树清理方案。循环统一使用原始截止时间减去当前时间，如果每次收到一个字节都重置 5 秒，慢速输出可以无限延长任务。</p>
+<p>Java 中可以用阻塞读取线程分别消费 <code>Process</code> 的两条流。Java NIO 的 <code>Selector</code> 面向可选择通道，不能假设 <code>Process.getInputStream()</code> 就是可注册的 <code>SocketChannel</code>。Netty 常用事件循环负责通道 IO，把长时间计算移到其他执行器。无论使用平台线程、虚拟线程还是异步通道，都需要同样的长度、截止时间与回收纪律。</p>
+<h3 id="87">8.7 从成绩路径走到磁盘上的数据</h3>
+<p>监督者终于得到正确答案，要写到 <code>results/42.txt</code>。先把文件名、文件本体和本次打开的状态拆开。</p>
+<ol>
+<li>对相对路径从当前工作目录或指定目录 fd 出发，在目录中逐级查找名字。目录记录名字到文件对象的关联，内核可以用目录项缓存加快查找。</li>
+<li>常见 Unix 文件系统中，inode 保存文件类型、属主、权限、大小、时间和定位数据所需的元信息。文件名属于目录项，多个硬链接可以指向同一 inode。标识时还要考虑所在文件系统。</li>
+<li>成功 open 得到进程内的 fd，指向内核中的打开文件描述（open file description）。这里有当前偏移和文件状态标志。两次独立 open 可以有不同偏移，dup 和 fork 继承的描述符却可能共享同一个偏移。</li>
+<li>内核通过虚拟文件系统 VFS 的统一接口分派给具体文件系统。逻辑文件偏移可能映到一段连续块、多个分散区间，甚至是不占数据块的稀疏空洞。</li>
+</ol>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    A["fd 3"] --&gt; X["打开对象 A"]
+    B["dup 后 fd 4"] --&gt; X
+    C["另开 fd 5"] --&gt; Y["打开对象 B"]
+    X --&gt; I["inode"]
+    Y --&gt; I
+    D["目录名 42.txt"] --&gt; I
+    I --&gt; P["缓存页与数据块"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>做个 Linux 实验。先造一份文件，通过两种办法拿到额外描述符，然后删掉临时目录里刚创建的名字。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">tempfile</span>
+<span class="kn">from</span> <span class="nn">pathlib</span> <span class="kn">import</span> <span class="n">Path</span>
+
+<span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">folder</span><span class="p">:</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span> <span class="o">/</span> <span class="s2">&quot;42.txt&quot;</span>
+    <span class="n">path</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;ABCDE&quot;</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">path</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;rb&quot;</span><span class="p">,</span> <span class="n">buffering</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="k">as</span> <span class="n">a</span><span class="p">,</span> <span class="n">path</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;rb&quot;</span><span class="p">,</span> <span class="n">buffering</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="k">as</span> <span class="n">c</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">os</span><span class="o">.</span><span class="n">fdopen</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">dup</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">fileno</span><span class="p">()),</span> <span class="s2">&quot;rb&quot;</span><span class="p">,</span> <span class="n">buffering</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="k">as</span> <span class="n">b</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">b</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">c</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+            <span class="n">path</span><span class="o">.</span><span class="n">unlink</span><span class="p">()</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(),</span> <span class="n">os</span><span class="o">.</span><span class="n">fstat</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">fileno</span><span class="p">())</span><span class="o">.</span><span class="n">st_nlink</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>
+</code></pre></div>
+<p>预期首行 <code>b'AB' b'C' b'A'</code>。a 把共同偏移推进到 2，b 从 C 开始，c 有自己的偏移。第二行 <code>False 0 b'DE'</code>，说明目录已经找不到名字，现有打开对象仍能读。这里特意关闭用户态预读缓冲，避免一次库调用提前取走更多字节。若要并发读取同一文件的不同区间，可用 <code>pread</code> 显式指定偏移，避免共享游标竞态。参见 <a href="https://man7.org/linux/man-pages/man2/open.2.html" target="_blank" rel="noopener noreferrer">open(2)</a> 和 <a href="https://man7.org/linux/man-pages/man2/unlink.2.html" target="_blank" rel="noopener noreferrer">unlink(2)</a>。</p>
+<p>这也是“删了日志，空间怎么还没回来”的原因之一。最后一个硬链接消失后，仍有打开引用或映射时，旧数据可能继续占用空间。日志轮转若只是换名并创建新文件，原有写者仍指向旧 inode，需要让写者按其协议重新打开。</p>
+<section class="tl-lab" data-lab="os-blocks" id="lab-os-blocks" aria-labelledby="lab-os-blocks-title"><div class="tl-header"><strong id="lab-os-blocks-title">一次跨块读要取几块</strong><button class="tl-reset" type="button" hidden aria-label="重置一次跨块读要取几块">重置</button></div><div class="tl-hint">把起点放到块尾，逐渐加长读取范围，跨过空洞。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="88">8.8 页缓存把读取、写入和持久化分成几层</h3>
+<p>对普通本地文件的缓冲 IO，第一次读某个范围时，内核先看相应文件页是否已在页缓存。命中就可从内存交付，未命中可能触发设备 IO 和预读。另一个进程随后打开同一文件，虽然打开偏移独立，仍可能命中相同缓存页。因此一份公共测试集被许多选手读，不一定产生同样多份物理磁盘读。</p>
+<p>普通缓冲写通常先把内容送到页缓存并标为脏，内核之后再写回。在脏页积累、内存紧张或同步要求下，写者自己也可能等待。<code>O_NONBLOCK</code> 对普通文件不能提供和管道相同的无阻塞保证，普通磁盘文件通常也不能像套接字那样直接注册到 epoll。把同步落盘塞进事件循环，会拖住所有正在等待处理的管道。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["应用缓冲"] --&gt;|flush| B["系统写入"]
+    B --&gt; C["脏缓存页"]
+    C --&gt;|后台写回或同步| D["文件系统与设备"]
+    E["新文件名"] --&gt; F["目录元数据"]
+    F --&gt;|目录同步| D</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>语言库的 flush 负责把自身缓冲送给下一层。系统调用 write 成功后，读者通常已能从缓存看到更新，但突然掉电仍可能丢失。<code>fsync(fd)</code> 请求同步该文件的数据及相关元数据并等待，错误可能到这一步才暴露。<code>fdatasync</code> 可省去与后续正确读取无关的部分元数据工作。目录中新名字的持久性另有要求，见 <a href="https://man7.org/linux/man-pages/man2/fsync.2.html" target="_blank" rel="noopener noreferrer">fsync(2)</a>。</p>
+<p>如何把旧成绩整体替换为新成绩？直接打开最终路径并截断，再写三行，中途其他读者可能看到空文件或半份内容。常见本地 Linux 文件系统上，可在同目录先写临时文件，完整同步后原子替换名字，再同步父目录。以下例子只在新建的临时目录工作。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">tempfile</span>
+<span class="kn">from</span> <span class="nn">pathlib</span> <span class="kn">import</span> <span class="n">Path</span>
+
+<span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">folder</span><span class="p">:</span>
+    <span class="n">final</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span> <span class="o">/</span> <span class="s2">&quot;42.txt&quot;</span>
+    <span class="n">final</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;pending</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">final</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;rb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">old</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">NamedTemporaryFile</span><span class="p">(</span><span class="nb">dir</span><span class="o">=</span><span class="n">folder</span><span class="p">,</span> <span class="n">delete</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
+            <span class="n">tmp</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;accepted</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">tmp</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">fsync</span><span class="p">(</span><span class="n">tmp</span><span class="o">.</span><span class="n">fileno</span><span class="p">())</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tmp</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">final</span><span class="p">)</span>
+        <span class="n">directory</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">O_RDONLY</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">O_DIRECTORY</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">fsync</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">old</span><span class="o">.</span><span class="n">read</span><span class="p">(),</span> <span class="n">final</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">())</span>
+</code></pre></div>
+<p>预期 <code>b'pending\n' b'accepted\n'</code>。旧读者手里拿的是旧对象，新读者按名字找到新对象。替换的原子性约束名字切换时的可见性，和断电恢复是两个维度。若在临时文件写完而替换前失败，旧文件仍可用，可清理残留临时文件。若替换后目录同步报错，新名字可能已可见，不能谎报“完全没发生”，应记录状态并按任务版本恢复核对。</p>
+<p>生产代码还要检查权限、并发写入者的覆盖规则、错误和文件系统语义。跨文件系统移动不能依赖同样的原子替换，网络文件系统和设备缓存也需核实保证。文件系统日志帮助恢复一致的文件系统结构，不自动替应用把“成绩文件、排行榜、计费记录”组成一个事务。多个业务对象一起提交时应设计事务或可恢复的记录协议。</p>
+<section class="tl-lab" data-lab="os-recovery" id="lab-os-recovery" aria-labelledby="lab-os-recovery-title"><div class="tl-header"><strong id="lab-os-recovery-title">断电后能找回哪份成绩</strong><button class="tl-reset" type="button" hidden aria-label="重置断电后能找回哪份成绩">重置</button></div><div class="tl-hint">逐步推进临时文件发布，在每个边界模拟断电，检查能否确认成功。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_4">跟一页成绩走过两轮写回</h4>
+<p>把一份成绩文件缩到两个 4 KiB 页，初始内容均已稳定保存。监督者在文件偏移 4094 处覆盖四字节，再在 4095 处覆盖一个字节。第一次覆盖跨页，把第 0 页的最后两个字节和第 1 页的最前两个字节都改了。第二次只覆盖第 0 页中已经改过的一处。应用累计写 5 字节，涉及 4 个不同字节位置，触及两页。由此能推断设备恰好写了 8192 字节吗？</p>
+<p>不能。下面用页为粒度画一条允许的教学路径，每页的 v 表示该页内容的版本，标号只在页内比较。假定写回可以取得一个稳定的旧版本，随后接受新修改，实际文件系统也可能在一些阶段让写者等待。</p>
+<table>
+<thead>
+<tr>
+<th>时刻</th>
+<th>第 0 页</th>
+<th>第 1 页</th>
+<th>此刻能证明的事</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>t0</td>
+<td>干净 v0</td>
+<td>干净 v0</td>
+<td>旧版已同步</td>
+</tr>
+<tr>
+<td>t1 跨页写</td>
+<td>脏 v1</td>
+<td>脏 v1</td>
+<td>普通读可看到新字节</td>
+</tr>
+<tr>
+<td>t2 后台提交第 0 页</td>
+<td>v1 写回中</td>
+<td>脏 v1</td>
+<td>还不能宣布两页完成</td>
+</tr>
+<tr>
+<td>t3 再改第 0 页</td>
+<td>v1 在途，v2 又脏</td>
+<td>脏 v1</td>
+<td>新改动仍有写回责任</td>
+</tr>
+<tr>
+<td>t4 第一笔完成</td>
+<td>v2 仍脏</td>
+<td>脏 v1</td>
+<td>v1 完成不能替 v2 作证</td>
+</tr>
+<tr>
+<td>t5 停写并成功同步文件</td>
+<td>v2 已同步</td>
+<td>v1 已同步</td>
+<td>本轮文件数据满足同步要求</td>
+</tr>
+</tbody>
+</table>
+<p>若把“写回中”当作“干净”的同义词，t3 就无法表达。若把每个 write 都当成一笔独立设备请求，又解释不了多次覆盖在写回前合并，也解释不了日志、元数据和设备层拆分带来的额外工作。可从 <a href="https://docs.kernel.org/admin-guide/mm/concepts.html" target="_blank" rel="noopener noreferrer">Linux 内存管理概念中的页缓存与回写</a> 和 <a href="https://docs.kernel.org/filesystems/vfs.html" target="_blank" rel="noopener noreferrer">VFS 的 address_space 操作</a> 查到两层的职责。实际内核还会以 folio 等单位组织缓存，表格只用于区分哪一版尚待保存。</p>
+<p>假设判题记录每份 200 字节，每秒 500 份，分别同步时平均每次等待 4 ms。只用一条串行提交线程，光同步就需要每秒 2 秒，队列必然增长。若协议允许每 10 份共用一次日志同步，假设一次仍花 4 ms，每秒需要 50 次，共 0.2 秒。代价在哪里？每隔 2 ms 到一份，第一份要等后面九份，单是组批就等 18 ms，再加同步共 22 ms。第十份只等 4 ms。若夜间一分钟才来一份，必须再设最老记录的等待上限。还要明确只有同一次成功同步所覆盖的记录才能确认，不能让后来才入队的记录跟着上批回执走。</p>
+<h4 id="_5">在每条语句后面画一条断电线</h4>
+<p>先约定故障模型。初始目录已经持久存在，旧成绩 A 及其名字也已同步。只有一个发布者，临时文件 B 与最终名在同一目录，使用支持文件和目录同步的本地 Linux 文件系统，存储栈遵守刷新约定。把“进程此刻停止”和“整个机器丢掉易失状态”分开问。下表写的是可以承诺的范围，不能反向断言没调用同步就必然丢失。</p>
+<table>
+<thead>
+<tr>
+<th>最后成功步骤</th>
+<th>机器还活着，重新打开最终名</th>
+<th>若此刻掉电，恢复程序可依靠什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>只把 B 写入语言缓冲</td>
+<td>A</td>
+<td>依靠旧 A，临时内容不可信</td>
+</tr>
+<tr>
+<td>flush 已返回</td>
+<td>A</td>
+<td>不承诺 B 完整，旧名未切换</td>
+</tr>
+<tr>
+<td>文件 fsync 已返回</td>
+<td>A</td>
+<td>B 的文件内容已同步，临时名未必能找回</td>
+</tr>
+<tr>
+<td>replace 已返回</td>
+<td>B</td>
+<td>新名字尚未取得目录同步保证，需核对恢复出的名字和版本</td>
+</tr>
+<tr>
+<td>父目录 fsync 已返回</td>
+<td>B</td>
+<td>在题设保证内可以依靠新名字和文件内容</td>
+</tr>
+<tr>
+<td>已同步，发送回执前进程退出</td>
+<td>B</td>
+<td>成绩可恢复，调用方仍可能重试</td>
+</tr>
+</tbody>
+</table>
+<p>第四行尤其需要克制。<a href="https://man7.org/linux/man-pages/man2/rename.2.html" target="_blank" rel="noopener noreferrer">rename(2)</a> 说明运行时替换的原子可见性，<a href="https://man7.org/linux/man-pages/man2/fsync.2.html" target="_blank" rel="noopener noreferrer">fsync(2)</a> 说明文件同步对包含它的目录有何限制。不能用运行时的原子性给所有文件系统列出同一份断电后可能状态的穷尽清单。另一个陷阱是只测 kill 后重读。进程退出不会让内核页缓存随之断电；读到了 B 也不能证明 B 已到稳定介质。</p>
+<h4 id="_6">有控制地中断发布，检查恢复程序真正看到什么</h4>
+<p>以下实验在临时目录中重复创建已经同步的 A。子进程每次只走到指定位置，使用 os._exit 略过 Python 正常退出时的缓冲清理。父进程等待子进程后只看最终名字与暂存名字。选用显式的缓冲大小与很短的内容，让第一条停止线落在用户缓冲内。使用 Linux 单线程 CPython，在支持目录 fsync 的本地临时文件系统上运行。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">tempfile</span>
+<span class="kn">from</span> <span class="nn">pathlib</span> <span class="kn">import</span> <span class="n">Path</span>
+
+<span class="k">def</span> <span class="nf">syncdir</span><span class="p">(</span><span class="n">d</span><span class="p">):</span>
+    <span class="n">fd</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">O_DIRECTORY</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">O_RDONLY</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">fsync</span><span class="p">(</span><span class="n">fd</span><span class="p">)</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fd</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">publish</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">cut</span><span class="p">):</span>
+    <span class="k">with</span> <span class="p">(</span><span class="n">d</span> <span class="o">/</span> <span class="s2">&quot;stage&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;wb&quot;</span><span class="p">,</span> <span class="n">buffering</span><span class="o">=</span><span class="mi">8192</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;B:5</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">cut</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">_exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">cut</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">_exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">fsync</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">fileno</span><span class="p">())</span>
+        <span class="k">if</span> <span class="n">cut</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">_exit</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">d</span> <span class="o">/</span> <span class="s2">&quot;stage&quot;</span><span class="p">,</span> <span class="n">d</span> <span class="o">/</span> <span class="s2">&quot;result&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">cut</span> <span class="o">==</span> <span class="mi">4</span><span class="p">:</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">_exit</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+    <span class="n">syncdir</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">_exit</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">cut</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">6</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">folder</span><span class="p">:</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span>
+        <span class="k">with</span> <span class="p">(</span><span class="n">d</span> <span class="o">/</span> <span class="s2">&quot;result&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;wb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;A:0</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">fsync</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">fileno</span><span class="p">())</span>
+        <span class="n">syncdir</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
+        <span class="n">pid</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">fork</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">pid</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">publish</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">cut</span><span class="p">)</span>
+            <span class="k">finally</span><span class="p">:</span>
+                <span class="n">os</span><span class="o">.</span><span class="n">_exit</span><span class="p">(</span><span class="mi">99</span><span class="p">)</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">waitpid</span><span class="p">(</span><span class="n">pid</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">waitstatus_to_exitcode</span><span class="p">(</span><span class="n">status</span><span class="p">)</span> <span class="o">!=</span> <span class="n">cut</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">((</span><span class="s2">&quot;publish failed&quot;</span><span class="p">,</span> <span class="n">cut</span><span class="p">))</span>
+        <span class="n">stage</span> <span class="o">=</span> <span class="n">d</span> <span class="o">/</span> <span class="s2">&quot;stage&quot;</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">cut</span><span class="p">,</span> <span class="p">(</span><span class="n">d</span> <span class="o">/</span> <span class="s2">&quot;result&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">(),</span>
+              <span class="n">stage</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span> <span class="k">if</span> <span class="n">stage</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">1 b&#39;A:0\n&#39; b&#39;&#39;
+2 b&#39;A:0\n&#39; b&#39;B:5\n&#39;
+3 b&#39;A:0\n&#39; b&#39;B:5\n&#39;
+4 b&#39;B:5\n&#39; None
+5 b&#39;B:5\n&#39; None
+</code></pre></div>
+<p>先圈出两对相同的结果。第 2、3 行相同，说明在活着的内核里从文件读回不能验证文件同步。第 4、5 行也相同，说明从名字打开不能验证目录同步。若子进程以 99 退出，先在正常调试运行中让异常打印出来，核对临时目录所在文件系统是否支持相关操作。实验中的 stage 是独占空目录下的固定名字，多个发布者不能共用同一暂存名。<a href="https://docs.python.org/3/library/os.html#os._exit" target="_blank" rel="noopener noreferrer">_exit 的行为</a> 也说明为何换成正常解释器退出会改变第一行。</p>
+<p>加一道故障处理题。令子进程在 replace 之后、syncdir 之前执行 <code>raise OSError("injected")</code>。父进程应检测到 99。暂时把 raise RuntimeError 改成打印警告后继续检查，你会看到最终名已经是 B。若错误处理程序宣布“写入失败，删除本次结果”，就把已经发布的名字删了。若无条件重写 A，又可能覆盖更新的 C。可恢复的做法是保存尝试号，把这类结果记为待核对，重新打开并确认当前版本，核实完整性、发布资格与同步结果，再决定是否补同步或进入人工处置。注入异常只验证应用在这个位置的分支，真实设备报错还可能意味着数据损坏，不能简单重试一次就认定原数据完好。</p>
+<p>从头审查一次成功响应的先决条件。先冻结这份内容，写满所有字段，再刷新和同步，检查关闭及替换的错误，然后完成名字的同步。若另外要改数据库当前版本指针，最好先准备按尝试号独立命名的不可变文件，最后再按版本条件更新指针。先更新指针会有一段时间读者找不到文件。先准备文件即使失败，留下的是尚未引用的孤立版本，恢复时能依据任务记录清点。第 10 章会把通知也放入这条链。</p>
+<h3 id="89">8.9 零拷贝要沿着真实路径数</h3>
+<p>工作机还要把已保存的长日志传给查看者。假设文件数据起初不在内存，设备使用 DMA，网络未采用额外的用户态加密或改写。最朴素的 read 加 write 可以画成：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    %% narrow: TD
+    A["存储"] --&gt;|DMA| B["缓存页"]
+    B --&gt;|CPU| C["用户缓冲"]
+    C --&gt;|CPU| D["发送缓冲"]
+    D --&gt;|DMA| E["网卡"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这个理想模型有两次载荷跨用户与内核边界的 CPU 拷贝，另有设备搬运。若刚好各一次系统调用，用户到内核再返回共四次特权边界穿越，不能据此说有四次线程切换。缓存命中时第一段设备读取也省掉了。多次短写、分片和协议处理都会改变实际账目。</p>
+<table>
+<thead>
+<tr>
+<th>路径</th>
+<th>省掉的主要工作</th>
+<th>仍要考虑</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mmap 文件后直接 write</td>
+<td>应用直接访问映射页，省去 read 到独立用户缓冲</td>
+<td>首次访问缺页，普通发送仍可能复制</td>
 </tr>
 <tr>
 <td>sendfile</td>
-<td>2 次上下文切换；网卡支持 SG-DMA 时 0 次 CPU 拷贝</td>
+<td>在内核里从输入文件送到输出 fd，避免用户缓冲往返</td>
+<td>可能部分成功，受文件与目标支持情况限制</td>
+</tr>
+<tr>
+<td>文件页引用配合分散聚集 DMA</td>
+<td>合适条件下网络栈引用页面，由设备从多个片段取数据</td>
+<td>页的寿命、协议头、校验和与硬件条件</td>
 </tr>
 <tr>
 <td>Java FileChannel.transferTo</td>
-<td>底层调用 sendfile</td>
+<td>给实现使用高效传输路径的机会</td>
+<td>返回值可能小于请求量甚至为零，不承诺固定底层调用</td>
 </tr>
 </tbody>
 </table>
-<p><strong>省的是哪一次</strong>：read+write 的 4 次拷贝里，2 次 CPU 拷贝发生在“内核↔用户”之间，零拷贝省的就是这两次（mmap 省 1 次、sendfile+SG-DMA 省 2 次）。<strong>sendfile 的局限</strong>：内核内直传，无法在传输中加工数据（如加 HTTP 头、改内容）；要加工就用 mmap 或 DirectBuffer + 手动写。</p>
-<h3 id="64">6.4 面试追问</h3>
-<ul>
-<li>问：五种 IO 模型？</li>
-<li>答：阻塞、非阻塞、多路复用、信号驱动、异步；Java 对应 BIO/NIO/AIO。</li>
-<li>问：select/poll/epoll 区别？</li>
-<li>答：select 有 1024 上限且全量扫描；poll 无上限仍全量扫描；epoll 事件驱动只返回就绪事件。</li>
-<li>问：水平触发和边缘触发？</li>
-<li>答：LT 有数据就一直通知，ET 只在状态变化时通知一次、要读完，否则丢事件。</li>
-<li>问：什么是零拷贝？</li>
-<li>答：减少内核与用户态之间的 CPU 拷贝；sendfile/mmap，Java 用 transferTo。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61-io">6.1 五种 IO 模型</a></li><li class="lv3"><a href="#62-selectpollepoll">6.2 select、poll、epoll 对比</a></li><li class="lv3"><a href="#63">6.3 零拷贝</a></li><li class="lv3"><a href="#64">6.4 面试追问</a></li></ul></div></aside></div>'
+<p><a href="https://man7.org/linux/man-pages/man2/sendfile.2.html" target="_blank" rel="noopener noreferrer">sendfile(2)</a> 适合原样发送文件范围。HTTP 头可以先独立写好再传正文。若要逐行脱敏、过滤答案或在用户态压缩，应用必须以某种方式参与处理，单纯转发原文件就不合适。直接缓冲区也只说明存储位置与访问方式，不能单独证明全程没有拷贝。</p>
+<section class="tl-lab" data-lab="os-copy" id="lab-os-copy" aria-labelledby="lab-os-copy-title"><div class="tl-header"><strong id="lab-os-copy-title">沿文件发送路径数搬运</strong><button class="tl-reset" type="button" hidden aria-label="重置沿文件发送路径数搬运">重置</button></div><div class="tl-hint">改变文件大小和发送路径，分开统计处理器复制与设备传输。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="810">8.10 练习：收到三个成功通知，能发成绩吗</h3>
+<p>监督者看见 stdout 可读，随后某次读取成功得到 <code>5</code>。同一时刻父进程收到了子进程退出通知。它把 <code>accepted</code> 写进语言库缓冲，立刻回复“结果永久保存”。至少指出四个漏洞。</p>
+<p><strong>解。</strong> 第一，可读事件对应一次尝试机会，读取只拿到一个字节，还要继续到协议边界，严格规则下换行也不可少。第二，退出提示需要通过等待接口取得真实终止原因，异常退出仍可能有正确前缀。第三，诊断流可能还有数据，甚至有别的写端未关，要分别处理终止和输出限额。第四，语言库接受不代表已经发出系统写，更没有完成文件和必要目录同步。若有多提交者，还要检查这一版成绩是否能覆盖后来重试的版本。每个成功条件都要由相应层的证据承担。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#81">8.1 先追踪一个字节的去向</a></li><li class="lv3"><a href="#82">8.2 五种模型分别把等待放在哪儿</a></li><li class="lv3"><a href="#83">8.3 从遍历所有人到只领走有事的人</a></li><li class="lv3"><a href="#84">8.4 水平触发与边缘触发：故意只读一半</a></li><li class="lv3"><a href="#85">8.5 写一个不会因半包或慢读者停转的循环</a></li><li class="lv3"><a href="#86">8.6 连起来跑：同时排空两条输出</a></li><li class="lv3"><a href="#87">8.7 从成绩路径走到磁盘上的数据</a></li><li class="lv3"><a href="#88">8.8 页缓存把读取、写入和持久化分成几层</a></li><li class="lv3"><a href="#89">8.9 零拷贝要沿着真实路径数</a></li><li class="lv3"><a href="#810">8.10 练习：收到三个成功通知，能发成绩吗</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="operating-system:08",moduleId="operating-system";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -271,7 +797,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -465,4 +991,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script src="../assets/library-mermaid.js?v=20261010-compact-flowcharts"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

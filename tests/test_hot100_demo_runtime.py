@@ -11,7 +11,7 @@ VISUAL_DIR = ROOT / "books" / "hot100" / "05-可视化"
 class Hot100DemoRuntimeTests(unittest.TestCase):
     def test_all_visual_pages_reference_one_shared_embed_runtime(self):
         pages = sorted(VISUAL_DIR.glob("*.html"))
-        self.assertEqual(len(pages), 25)
+        self.assertEqual(len(pages), 29)
         for page in pages:
             text = page.read_text(encoding="utf-8-sig")
             self.assertEqual(text.count('id="hot100-a11y"'), 1, page.name)

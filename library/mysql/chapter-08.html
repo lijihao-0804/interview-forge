@@ -1,0 +1,648 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>锁机制 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/my-locks.css?v=03a94ab515"><script defer src="../../assets/transformer-labs/my-locks.js?v=b866961287"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：MySQL 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">架构与存储引擎</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">索引与 B+ 树</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">事务与 ACID</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">并发问题与隔离级别</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">MVCC 原理</span></a><a class="shelf-topic-link current" href="chapter-08.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">锁机制</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">日志体系：binlog、redo log、undo log</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">SQL 优化</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">分库分表</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="mysql:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">MySQL：从一条 SQL 到 InnoDB 事务与故障恢复</a><span aria-hidden="true">›</span><span aria-current="page">锁机制</span></nav><div class="module-meta">数据存储 · 第 8 / 12 章 · <span class="muted">更新于 2026-12-22</span></div><h1>锁机制</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-my-intent">表意向与行冲突分两关</a><a href="#lab-my-interval">在数轴上试探锁边界</a><a href="#lab-my-cycle">画出两笔补货的等待环</a></nav><h3 id="81">8.1 从等待的那一秒认识锁</h3>
+<p>A 想确保订单 105 在检查到修改之间不变。普通快照只能让 A 重读旧状态，挡不住付款线程修改它。A 需要向引擎声明“我将按这个结果行动”。在显式事务里用 <code>FOR SHARE</code> 取共享锁 S，其他人也可持有 S。用 <code>FOR UPDATE</code> 取排他锁 X，其他事务对同一记录要求 S 或 X 都要等。普通一致性读通常仍能读历史。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- A</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">105</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">SHARE</span><span class="p">;</span>
+<span class="c1">-- B</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">105</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">SHARE</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">105</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">NOWAIT</span><span class="p">;</span>
+</code></pre></div>
+<p>B 的共享读成功，升级时因 A 的共享锁而立即报锁不可用。两边分别回滚。<code>NOWAIT</code> 让调用方快速放弃，<code>SKIP LOCKED</code> 会略过被其他事务锁住的候选行，适合多工作者抢任务。若订单详情接口把略过解释成订单不存在，就产生了业务错误。两者针对行锁等待，不能消除所有层次的等待。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-locking-reads.html" target="_blank" rel="noopener noreferrer">锁定读</a></p>
+<p>记录锁之外，表上还有意向锁 IS 和 IX，表示下层已有或准备申请共享、排他锁。两个事务各持有 IX 可以改不同的行，整表排他请求则能通过表级兼容性判断要不要等，无需逐一检查每把行锁。Server 层还有元数据锁 MDL，保护表结构在使用期间稳定。一个忘记结束的只读事务也可能让 ALTER TABLE 排队。此时只查行锁等待会漏掉原因。</p>
+<h3 id="82">8.2 所谓行锁，落在索引的什么地方</h3>
+<p>先只看 stock 的主键，按序有 10、20、30。相邻记录间还可以插入许多新键。若只锁已经存在的 20，别人仍可插 15，范围查询下次就多一行。InnoDB 把“保护记录”和“禁止某段新插入”分开，再按需要组合。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">负无穷    10           20           30     正无穷
+          |----间隙----|            |
+                      [20]             记录锁
+          (10,        20)              间隙锁
+          (10,        20]              临键锁
+                                   (30, +∞)  尾间隙
+</code></pre></div>
+<ul>
+<li>Record lock 保护一条索引记录。RR 通过唯一索引完整等值查找已存在的唯一行时，通常只需相应记录锁。</li>
+<li>Gap lock 抑制往开区间插入，不保护端点记录本身。不同事务的纯间隙锁可以共存，即使监控上分别写 S 和 X。它们的用途都是阻止插入。</li>
+<li>Next-key lock 是记录锁和其前方间隙的组合。最后一段通过比真实键都大的伪记录 supremum 表示。</li>
+<li>Insert intention 是插入前声明要进入某个间隙的特殊意向。两个插入若目标位置不同通常可以并行，但遇到已有禁止插入的范围保护会等。</li>
+</ul>
+<p>在二级索引里，这些区间按二级键连同主键定位信息排列。<code>status='NEW'</code> 如果走某个状态索引，锁的邻居与按订单编号排列的邻居可能完全不同。通过二级索引做排他锁定还可能回到聚簇记录加锁。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-locking.html" target="_blank" rel="noopener noreferrer">InnoDB 锁类型</a></p>
+<section class="tl-lab" data-lab="my-intent" id="lab-my-intent" aria-labelledby="lab-my-intent-title"><div class="tl-header"><strong id="lab-my-intent-title">表意向与行冲突分两关</strong><button class="tl-reset" type="button" hidden aria-label="重置表意向与行冲突分两关">重置</button></div><div class="tl-hint">让乙换一行再请求整表锁，看等待发生在哪一级。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="83">8.3 实验一，已有键和缺失键只差五个单位</h3>
+<p>A 在 RR 锁住 20：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SET</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="k">ISOLATION</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">REPEATABLE</span><span class="w"> </span><span class="k">READ</span><span class="p">;</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">sku</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">20</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+</code></pre></div>
+<p>B 插入 15，应立即成功，再回滚：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">stock</span><span class="p">(</span><span class="n">sku</span><span class="p">,</span><span class="n">title</span><span class="p">,</span><span class="n">initial_qty</span><span class="p">,</span><span class="n">available</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="s1">&#39;线材&#39;</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">);</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+</code></pre></div>
+<p>A 回滚，重新开始，换成不存在的 15：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">ROLLBACK</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="k">ISOLATION</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">REPEATABLE</span><span class="w"> </span><span class="k">READ</span><span class="p">;</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">sku</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">15</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+</code></pre></div>
+<p>返回空。B 这次先只运行下面两句：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">stock</span><span class="p">(</span><span class="n">sku</span><span class="p">,</span><span class="n">title</span><span class="p">,</span><span class="n">initial_qty</span><span class="p">,</span><span class="n">available</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">16</span><span class="p">,</span><span class="s1">&#39;转接头&#39;</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">);</span>
+</code></pre></div>
+<p>16 与 15 不相等，却同在 (10,20) 内，B 应等待。A 此时仍能执行下一节的监控 SQL。然后 A <code>ROLLBACK;</code>，B 插入返回，B 也 <code>ROLLBACK;</code>。若等待超时先发生，先清理双方事务再重做。把 A 改成 RC 再做缺失键实验，一般能插入。RC 对搜索和索引扫描通常不用间隙锁，外键和重复键检查仍有例外。</p>
+<p>这里有个细节：前一轮回滚的插入若留下影响观察的中间状态，要用 <code>SELECT sku FROM stock ORDER BY sku</code> 验证基线，避免其他连接同时插入。这项实验依赖相邻键，不能把真实仓库的稠密编号直接套进图里。</p>
+<section class="tl-lab" data-lab="my-interval" id="lab-my-interval" aria-labelledby="lab-my-interval-title"><div class="tl-header"><strong id="lab-my-interval-title">在数轴上试探锁边界</strong><button class="tl-reset" type="button" hidden aria-label="重置在数轴上试探锁边界">重置</button></div><div class="tl-hint">移动乙的目标到间隙和端点，比较唯一命中、未命中和临键锁。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="84">8.4 用证据找出阻塞者</h3>
+<p>B 正等待时，在 A 或有权限的观察窗口执行：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">THREAD_ID</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">waiting_thread</span><span class="p">,</span><span class="n">b</span><span class="p">.</span><span class="n">THREAD_ID</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">blocking_thread</span><span class="p">,</span>
+<span class="w">       </span><span class="n">r</span><span class="p">.</span><span class="n">OBJECT_NAME</span><span class="p">,</span><span class="n">r</span><span class="p">.</span><span class="n">INDEX_NAME</span><span class="p">,</span><span class="n">r</span><span class="p">.</span><span class="n">LOCK_MODE</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">requested</span><span class="p">,</span>
+<span class="w">       </span><span class="n">b</span><span class="p">.</span><span class="n">LOCK_MODE</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">held</span><span class="p">,</span><span class="n">r</span><span class="p">.</span><span class="n">LOCK_DATA</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">performance_schema</span><span class="p">.</span><span class="n">data_lock_waits</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">w</span>
+<span class="k">JOIN</span><span class="w"> </span><span class="n">performance_schema</span><span class="p">.</span><span class="n">data_locks</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">r</span>
+<span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">ENGINE</span><span class="o">=</span><span class="n">w</span><span class="p">.</span><span class="n">ENGINE</span>
+<span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">ENGINE_LOCK_ID</span><span class="o">=</span><span class="n">w</span><span class="p">.</span><span class="n">REQUESTING_ENGINE_LOCK_ID</span>
+<span class="k">JOIN</span><span class="w"> </span><span class="n">performance_schema</span><span class="p">.</span><span class="n">data_locks</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">b</span>
+<span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">ENGINE</span><span class="o">=</span><span class="n">w</span><span class="p">.</span><span class="n">ENGINE</span>
+<span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">ENGINE_LOCK_ID</span><span class="o">=</span><span class="n">w</span><span class="p">.</span><span class="n">BLOCKING_ENGINE_LOCK_ID</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">OBJECT_SCHEMA</span><span class="o">=</span><span class="s1">&#39;forge_shop&#39;</span><span class="p">;</span>
+</code></pre></div>
+<p>看 <code>stock</code>、<code>PRIMARY</code>、请求模式中的 INSERT_INTENTION 和阻塞方的间隙信息。LOCK_DATA 可能显示右端记录 20，因为间隙附着在其后的索引记录上，也可能因页状态等原因拿不到内容。这里的 THREAD_ID 是 Performance Schema 线程编号，要用 <code>performance_schema.threads</code> 的 PROCESSLIST_ID 对应客户端连接号。<a href="https://dev.mysql.com/doc/refman/8.0/en/performance-schema-data-lock-waits-table.html" target="_blank" rel="noopener noreferrer">锁等待表</a></p>
+<p>另做一轮范围实验。A 开启 RR 事务后执行：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">sku</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="k">PRIMARY</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">&gt;</span><span class="mi">10</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">sku</span><span class="o">&lt;=</span><span class="mi">20</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+</code></pre></div>
+<p>B 分两轮试插 15 和 25，每轮都回滚。15 在受保护范围内，应受阻。25 用来探查扫描在哪里停止。先给出你的预期，再看索引记录和锁模式。精确命中唯一主键上界时，引擎可能知道不用再向后走。换成非唯一二级索引或改成未命中的上界，停止位置可能不同。SQL 的数学区间给出需要保护的行，实际扫描还可能经过边界外记录。没有合适索引时可能扫描并锁住大量记录，表现得像锁表，却不能由此断言发生了行锁升级。</p>
+<h4 id="_1">不改锁定条件，只换索引，谁会被拦住</h4>
+<p>先给一个可证伪的预测。A 只要仓库 1 中状态为 1 的任务。B 想修改仓库 1 的状态 2 任务。业务上集合互不相交。若 A 为了找到任务而沿主键逐行判断，B 仍可能等。用独立表消除外键、请求键和订单样本的干扰。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- A，自动提交</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">pick_lab</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">id</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">depot</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">phase</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">note</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">  </span><span class="k">KEY</span><span class="w"> </span><span class="n">by_phase</span><span class="p">(</span><span class="n">depot</span><span class="p">,</span><span class="n">phase</span><span class="p">,</span><span class="n">id</span><span class="p">)</span>
+<span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">pick_lab</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="n">depot</span><span class="p">,</span><span class="n">phase</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span>
+<span class="w"> </span><span class="p">(</span><span class="mi">11</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">),(</span><span class="mi">12</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">),(</span><span class="mi">13</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">),(</span><span class="mi">14</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">1</span><span class="p">),(</span><span class="mi">15</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">);</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">pick_lab</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="k">PRIMARY</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">depot</span><span class="o">=</span><span class="mi">1</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">phase</span><span class="o">=</span><span class="mi">1</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">pick_lab</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="n">by_phase</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">depot</span><span class="o">=</span><span class="mi">1</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">phase</span><span class="o">=</span><span class="mi">1</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+</code></pre></div>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">主键顺序     11     12     13     14     15
+命中          是     否     是     否     否
+
+二级顺序    (1,1,11) (1,1,13) | (1,2,12) (1,2,15) | (2,1,14)
+                 目标前缀       |    同仓不同状态     | 另一仓
+</code></pre></div>
+<p>第一轮 A 在 RR 做全扫。B 先用 NOWAIT 探针，避免靠秒表判断是否冲突。每一次探针都在独立事务里做，报错也要手动回滚。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- A</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="k">ISOLATION</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">REPEATABLE</span><span class="w"> </span><span class="k">READ</span><span class="p">;</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">pick_lab</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="k">PRIMARY</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">depot</span><span class="o">=</span><span class="mi">1</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">phase</span><span class="o">=</span><span class="mi">1</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+<span class="c1">-- B</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">pick_lab</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">15</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">NOWAIT</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+</code></pre></div>
+<p>A 返回的集合是 11、13。B 在预期的 RR 全扫描路径上会报 3572。回 A 用监控表读取自己的锁，再 ROLLBACK。若监控权限不足，保留计划和 B 的结果。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">index_name</span><span class="p">,</span><span class="n">lock_type</span><span class="p">,</span><span class="n">lock_mode</span><span class="p">,</span><span class="n">lock_data</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">performance_schema</span><span class="p">.</span><span class="n">data_locks</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">object_schema</span><span class="o">=</span><span class="s1">&#39;forge_shop&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">object_name</span><span class="o">=</span><span class="s1">&#39;pick_lab&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">thread_id</span><span class="o">=</span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">thread_id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">performance_schema</span><span class="p">.</span><span class="n">threads</span>
+<span class="w">                 </span><span class="k">WHERE</span><span class="w"> </span><span class="n">processlist_id</span><span class="o">=</span><span class="n">CONNECTION_ID</span><span class="p">())</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">index_name</span><span class="p">,</span><span class="n">lock_data</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+</code></pre></div>
+<p>第二轮 A 重开 RR，仅把 PRIMARY 换成 by_phase。B 对 15 的主键探针应能取到行，再对 13 另开一轮探针，应冲突。A 即使只投影 id，也要为排他锁定的二级命中项取得对应的聚簇记录锁。这里刻意选第二个非目标键 15，避开紧挨目标段的 12。边界上可能只保护前方间隙，看到锁数据写着 12 时要把 LOCK_MODE 一起读，不能直接推断改 12 的非索引列一定等。</p>
+<p>第三轮恢复 PRIMARY，A 改成 READ COMMITTED。等 A 的语句完整返回后再让 B 探 15，通常能成功，非匹配记录锁可以在判断条件后释放。13 仍应冲突。三轮每次都让 A、B 回滚，再开始下一轮。若观察不同，先核对实际计划、级别、连接和遗留事务。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-locks-set.html" target="_blank" rel="noopener noreferrer">不同语句设置的锁</a>与<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-transaction-isolation-levels.html" target="_blank" rel="noopener noreferrer">RC 释放非匹配锁的条件</a></p>
+<h4 id="_2">一次超时后，第一把锁还在吗</h4>
+<p>保留 pick_lab。A 持有 13，B 先改 15 再改 13。这一次故意让等待自然超时。下列超时参数只改 B 会话，先记原值。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- A</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">pick_lab</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">13</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+<span class="c1">-- B</span>
+<span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">old_wait</span><span class="o">=@@</span><span class="k">session</span><span class="p">.</span><span class="n">innodb_lock_wait_timeout</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">innodb_rollback_on_timeout</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">innodb_lock_wait_timeout</span><span class="o">=</span><span class="mi">2</span><span class="p">;</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">pick_lab</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">note</span><span class="o">=</span><span class="n">note</span><span class="o">+</span><span class="mi">1</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">15</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">pick_lab</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">note</span><span class="o">=</span><span class="n">note</span><span class="o">+</span><span class="mi">1</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">13</span><span class="p">;</span>
+</code></pre></div>
+<p>B 第二条通常约两秒后收到 1205。先别急着回滚，保持原连接。B 查 <code>SELECT note FROM pick_lab WHERE id=15;</code>。A 再发 <code>SELECT id FROM pick_lab WHERE id=15 FOR UPDATE NOWAIT;</code>。这时 B 已经结束对 13 的等待，所以没有等待环。</p>
+<table>
+<thead>
+<tr>
+<th>超时回滚配置</th>
+<th style="text-align: right;">B 读自己的 15</th>
+<th>A 探测 15</th>
+<th>可得结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>默认 OFF</td>
+<td style="text-align: right;">1</td>
+<td>立即报锁不可得</td>
+<td>第一句及它的锁仍在</td>
+</tr>
+<tr>
+<td>ON</td>
+<td style="text-align: right;">0</td>
+<td>取得 15</td>
+<td>超时已经触发整笔回滚</td>
+</tr>
+</tbody>
+</table>
+<p>若客户端遇错自动回滚，第一行实验也会表现得像第二行，先检查事务控制。B 执行 <code>ROLLBACK;</code> 和 <code>SET SESSION innodb_lock_wait_timeout=@old_wait;</code>。A 再探 15 应成功，随即回滚。新事务读所有 note 都应为 0。现在若两个计数代表同一次成对调度，正确重试要从读取两项当前状态重新开始。仅补 13 在整笔已撤销时漏掉 15，保留旧事务重新加两次又可能把 15 加到 2。把清理和重试放在同一层才能排除这两种分支。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-error-handling.html" target="_blank" rel="noopener noreferrer">超时与事务回滚</a></p>
+<p>若要进一步试 SKIP LOCKED，让 A 单独锁住 11，B 在显式事务里按 <code>WHERE depot=1 AND phase=1 ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED</code> 领取，预期得到 13。B 必须在提交前更新任务的领取状态，否则释放锁后同一条任务可以立刻被再领。若 11 长期被占，领取顺序也不再严格先进先出。两边都回滚，最后在无事务时执行 <code>DROP TABLE pick_lab;</code>。</p>
+<h3 id="85">8.5 实验二，制造一个等待环</h3>
+<p>确认双方没有遗留事务，检查 <code>SELECT @@innodb_deadlock_detect;</code>。A、B 各自先拿一把锁。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- A1</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">sku</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+<span class="c1">-- B1</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">sku</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">20</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+<span class="c1">-- A2，停在等待</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">sku</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">20</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+<span class="c1">-- B2</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">sku</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="o">=</span><span class="mi">10</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
+</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    A[A持有10] --&gt;|等20| B[B持有20]
+    B --&gt;|等10| A</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>只到 A2 时存在单向等待，B 若结束，A 就能继续。B2 把图闭合，双方都无法自行走到释放步骤。开启死锁检测时通常有一方收到 1213，整个受害事务被回滚，另一方继续。不要假定最后执行的一方必输。检测关闭时可能等到锁超时。让两个窗口都显式回滚并查看最近一次报告：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SHOW</span><span class="w"> </span><span class="n">ENGINE</span><span class="w"> </span><span class="n">INNODB</span><span class="w"> </span><span class="n">STATUS</span><span class="p">;</span>
+</code></pre></div>
+<p>找 LATEST DETECTED DEADLOCK，按事务分组读正在执行的 SQL、已持有的锁、正在请求的锁和回滚选择。报告可能已被后来的死锁覆盖。只看最后两条 SELECT，可能看不见各自更早锁住第一件商品的语句，应用要记录整笔事务的商品顺序。</p>
+<section class="tl-lab" data-lab="my-cycle" id="lab-my-cycle" aria-labelledby="lab-my-cycle-title"><div class="tl-header"><strong id="lab-my-cycle-title">画出两笔补货的等待环</strong><button class="tl-reset" type="button" hidden aria-label="重置画出两笔补货的等待环">重置</button></div><div class="tl-hint">改变乙拿锁的顺序，再让相互等待的一方回滚。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="86">8.6 让重试不会把故障放大</h3>
+<p>将一张购物车里的重复 SKU 先合并，按 SKU 递增逐个按主键加锁。两个请求都先取 10，再取 20，第二个请求就会在还没持有 20 时等待，前一个可以走完。仅把 IN 列表写成升序不能证明物理访问顺序。还要检查唯一键、外键、批处理与取消路径是否带来其他锁。</p>
+<table>
+<thead>
+<tr>
+<th>信号</th>
+<th>事务可能的状态</th>
+<th>应用动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1213 死锁</td>
+<td>受害事务已整体回滚</td>
+<td>整笔从头重读、重算、重试</td>
+</tr>
+<tr>
+<td>1205 锁等待超时</td>
+<td>默认只回滚超时语句</td>
+<td>显式回滚整笔，检查持锁时间</td>
+</tr>
+<tr>
+<td>1062 重复键</td>
+<td>先前语句可能仍有效</td>
+<td>回滚后按冲突键核实业务结果</td>
+</tr>
+<tr>
+<td>提交时断开</td>
+<td>提交结果未知</td>
+<td>用请求号查主库并幂等恢复</td>
+</tr>
+</tbody>
+</table>
+<p>重试要有总截止时间、次数上限和随机退避。原请求超时后，如果网关、服务和 DAO 各自最多尝试三次，一次购买可能引发 27 次访问。把重试集中到理解完整事务语义的那层，保留原请求号。对热点商品先限并发，缩短临界区，网络回调放在锁外。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-deadlocks-handling.html" target="_blank" rel="noopener noreferrer">死锁处理建议</a></p>
+<p><strong>练习。</strong> 两个事务都查同一缺失请求键 <code>FOR UPDATE</code>，都读到空，就都能安全插入吗？</p>
+<p><strong>解。</strong> 两个纯间隙保护可以同时存在。随后双方申请插入意向时可能互相等待，触发死锁。若都只是普通读，双方更容易同时判断不存在。最终用非空唯一键约束至多一行，配合重复键核实和死锁重试。把“查询为空”当作已经获得唯一创建权，是并发协议里的漏洞。</p>
+<h4 id="_3">给重试循环一次可以按时结束的考试</h4>
+<p>把 1205 直接放进无限循环，故障一来就会积累越来越多的等待者。假设调用者只愿等 2500 ms，预留 300 ms 给回滚、归还和答复，计划每次尝试最多使用 1000 ms，第一次退避选在 0 到 100 ms。若第一次在第 1000 ms 收到明确的语句超时，清理用去 50 ms，随机退避 80 ms，到 1130 ms 时还剩 1370 ms，扣除预留后够一次 1000 ms。若这次也耗尽，结束时至少已到 2130 ms，连下一次完整尝试的预算都没有，不能只因设置了“最多三次”就继续发第三次。</p>
+<p>把尝试拆成下面几行伪代码。每次 run_transaction 都必须拿到一笔全新的事务，重新读取条件并计算写入。返回值里的 phase 是驱动调用前记录的阶段，不能在异常发生后根据错误消息猜。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">for attempt in 1..3:
+    if remaining() &lt; attemptBudget + cleanupReserve: break
+    outcome = run_transaction(originalRequest, attemptBudget)
+    if outcome.businessRejectionAfterRollback: return outcome.reason
+    if outcome.commitAcknowledged: return accepted
+    if outcome.commitSent: return resolve_by_original_key
+    if not outcome.rollbackConfirmed: return isolate_and_investigate
+    if outcome.error == 1062: return inspect_conflicting_key
+    if outcome.error not in {1205,1213}: return non_retryable
+    if attempt == 3: break
+    delay = random_between(0, min(400, 100 * 2^(attempt-1)))
+    if remaining() &lt; delay + attemptBudget + cleanupReserve: break
+    sleep_without_connection(delay)
+return retry_budget_exhausted
+</code></pre></div>
+<p>这里 ^ 表示数学乘方。死锁受害者由服务端整笔回滚，应用仍需结束失败调用的连接上下文。若无法确认清理，隔离连接并核实业务状态。数据库缺货、输入非法等正常业务失败应在 run_transaction 内明确结束并直接返回对应业务结果，不走异常重试。回滚确认之前不得归还一条可能还持有 15 的连接。退避放到归还之后，避免睡眠线程占住连接池。</p>
+<p>预算还缺一个容易忽略的实现条件。innodb_lock_wait_timeout 以秒计，管的是行锁等待，不能用它给整个 Java 方法设毫秒级截止点。一次事务可先后等多把锁，还可能卡在取连接、网络读取、元数据锁或提交回执。实际工程要把剩余时间传入各阶段，核对驱动超时和取消的语义，单独处理取消后服务器仍可能完成提交的情况。上面的算术是在给调度逻辑出题，不保证数据库会在整整一秒后结束。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-parameters.html#sysvar_innodb_lock_wait_timeout" target="_blank" rel="noopener noreferrer">InnoDB 等锁参数说明</a></p>
+<p>验收时可给 run_transaction 提供三组假结果并记录调用次数。第一组返回明确回滚的 1213，再成功，只能出现两笔完整尝试。第二组返回已发提交但连接断开，即使还有 2300 ms 也应进入查证。第三组返回 1205 且回滚本身失败，必须隔离连接。最后核对每次调用的请求号一致，退避期间持有连接数为零，只有确认成功的业务写入才进入后续履约。</p>
+<h3 id="87">8.7 一次加列申请为什么让订单列表也停住了</h3>
+<p>业务想给订单增加可空的渠道号，下一个版本还想按渠道查最近一单。变更单上写“只加一个 INT，允许在线执行”。先把它拆成两项。旧行怎样解释这个新列，查询怎样得到一棵已经按渠道排好全部旧行的树？前者在满足限制时可以靠改元数据完成，后者必须处理存量记录。把两项放进同一个 ALTER，就不能用其中最便宜那项的承诺估算整体。</p>
+<h4 id="_4">第一次执行，故意让它等不到锁</h4>
+<p>在空闲的 forge_shop 里做永久练习表。A 负责建表并保留一次普通读，B 负责改表。权限允许时再开一个只做观察的 C，仍先 USE。练习表只用到几列，特意没有外键。生产表的外键依赖会扩大需要检查的对象范围。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- A</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">ddl_lab</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="n">DATETIME</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">ddl_lab</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">created_at</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="p">;</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">ddl_lab</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">CONNECTION_ID</span><span class="p">();</span>
+<span class="c1">-- B，确认本连接没有其他待提交事务</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">CONNECTION_ID</span><span class="p">();</span>
+<span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">mdl_old</span><span class="o">=@@</span><span class="k">session</span><span class="p">.</span><span class="n">lock_wait_timeout</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">lock_wait_timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">;</span>
+<span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">ddl_lab</span><span class="w"> </span><span class="k">ADD</span><span class="w"> </span><span class="k">COLUMN</span><span class="w"> </span><span class="n">channel</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">ALGORITHM</span><span class="o">=</span><span class="n">INSTANT</span><span class="p">;</span>
+</code></pre></div>
+<p>A 的结果是 5，语句早就返回。B 在支持这次 INSTANT 操作的 MySQL 8.0 环境中仍应等。把下面的观测语句提前准备好，B 发出后在 A 或 C 运行。它只查监控表。若 C 先去查 ddl_lab，C 自己也可能排在队尾。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">processlist_id</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">conn</span><span class="p">,</span><span class="n">t</span><span class="p">.</span><span class="n">processlist_state</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">state_now</span><span class="p">,</span>
+<span class="w">       </span><span class="n">m</span><span class="p">.</span><span class="n">object_name</span><span class="p">,</span><span class="n">m</span><span class="p">.</span><span class="n">lock_type</span><span class="p">,</span><span class="n">m</span><span class="p">.</span><span class="n">lock_duration</span><span class="p">,</span><span class="n">m</span><span class="p">.</span><span class="n">lock_status</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">performance_schema</span><span class="p">.</span><span class="n">metadata_locks</span><span class="w"> </span><span class="n">m</span>
+<span class="k">JOIN</span><span class="w"> </span><span class="n">performance_schema</span><span class="p">.</span><span class="n">threads</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">thread_id</span><span class="o">=</span><span class="n">m</span><span class="p">.</span><span class="n">owner_thread_id</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="n">object_type</span><span class="o">=</span><span class="s1">&#39;TABLE&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="n">object_schema</span><span class="o">=</span><span class="s1">&#39;forge_shop&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="n">object_name</span><span class="o">=</span><span class="s1">&#39;ddl_lab&#39;</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">conn</span><span class="p">,</span><span class="n">m</span><span class="p">.</span><span class="n">lock_status</span><span class="p">;</span>
+</code></pre></div>
+<p>找 A 的 GRANTED 和事务期限，找 B 的 PENDING 排他请求。B 还可能持有别的已授予锁，所以不能按连接只留一行。A 处于空闲时 state_now 可以为空。若什么都没有，查权限和 <code>performance_schema.setup_instruments</code> 中 <code>wait/lock/metadata/sql/mdl</code> 是否启用。观测时间太晚也会错过等待。<a href="https://dev.mysql.com/doc/refman/8.0/en/performance-schema-metadata-locks-table.html" target="_blank" rel="noopener noreferrer">元数据锁表</a></p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant A as A 报表
+    participant B as B 改表
+    participant C as C 列表
+    A-&gt;&gt;A: 持有共享 MDL
+    B-&gt;&gt;B: 排他 MDL 等 A
+    C-&gt;&gt;C: 读可能排在 B 后
+    B-&gt;&gt;B: 超时后退出队列
+    C-&gt;&gt;C: 可再读旧结构
+    A-&gt;&gt;A: 结束事务</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>想验证第三步，在完成监控查询之后、B 仍等待时，让自动提交的 C 发 <code>SELECT id FROM ddl_lab WHERE id=101;</code>。它只要一行，也可能等到 B 超时才返回 101。A 的共享锁本可与 C 的共享读共存，排队中的排他请求改变了后续调度。此时监控若只看 data_lock_waits，可能一条行锁等待都没有。参阅<a href="https://dev.mysql.com/doc/refman/8.0/en/metadata-locking.html" target="_blank" rel="noopener noreferrer">元数据锁持续时间与优先级</a>。</p>
+<p>让 B 自然超时，典型错误也是 1205，控制这里的是 lock_wait_timeout，调低 innodb_lock_wait_timeout 没有针对这条等待。A 执行 <code>ROLLBACK;</code>，B 用 <code>SHOW CREATE TABLE ddl_lab;</code> 确认没有 channel。如果第一次实际已经成功，就跳过下段第一句。若报算法不支持，核对版本、引擎与行格式，停止重试并重新评估，不能静默删掉限制。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- B</span>
+<span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">ddl_lab</span><span class="w"> </span><span class="k">ADD</span><span class="w"> </span><span class="k">COLUMN</span><span class="w"> </span><span class="n">channel</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">ALGORITHM</span><span class="o">=</span><span class="n">INSTANT</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">),</span><span class="k">COUNT</span><span class="p">(</span><span class="n">channel</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">ddl_lab</span><span class="p">;</span>
+<span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">ddl_lab</span><span class="w"> </span><span class="k">ADD</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">ix_channel</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span><span class="n">created_at</span><span class="p">,</span><span class="n">id</span><span class="p">),</span>
+<span class="w">  </span><span class="n">ALGORITHM</span><span class="o">=</span><span class="n">INPLACE</span><span class="p">,</span><span class="w"> </span><span class="k">LOCK</span><span class="o">=</span><span class="k">NONE</span><span class="p">;</span>
+<span class="k">SHOW</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">ddl_lab</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">lock_wait_timeout</span><span class="o">=@</span><span class="n">mdl_old</span><span class="p">;</span>
+<span class="k">DROP</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">ddl_lab</span><span class="p">;</span>
+</code></pre></div>
+<p>计数应为 5、0。旧记录现在能投影出 NULL。索引列表应能按 1、2、3 拼出 ix_channel。LOCK=NONE 要求主体阶段允许并发读写，不消除开始或结束时的元数据协调。INSTANT 只用默认 LOCK 选项。MySQL 8.0.12 起在一定条件下支持瞬时加列，8.0.29 之前只能瞬时加在末尾，之后还要留意行版本数等限制。INPLACE 这个名字本身也不保证不重建表。逐项查<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-online-ddl-operations.html" target="_blank" rel="noopener noreferrer">在线 DDL 操作矩阵</a>和<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-online-ddl-performance.html" target="_blank" rel="noopener noreferrer">准备、执行、提交阶段的并发条件</a>。</p>
+<h4 id="_5">第二次评审，把“在线”换成可否决的条件</h4>
+<p>假定有 4000 万行，演练测得新索引叶条目平均 32 字节，按七成有效装载率先估 <code>40000000×32/0.7≈18.29 亿字节</code>，约 1.70 GiB。它还没包括内部页、排序临时文件和并发修改记录。如果可用空间只有 2 GiB，不能因为最终叶页看似放得下就批准。另做压力演练，假设主阶段 600 秒，每秒有 2000 条相关修改，每条平均产生 100 字节在线变更记录，粗估 1.2 亿字节。若流量翻倍而耗时也翻倍，记录量就成了四倍。此处不能用 binlog 每秒字节数直接替代在线变更日志生成率。</p>
+<table>
+<thead>
+<tr>
+<th>决定点</th>
+<th>拿什么证据</th>
+<th>不满足时怎么做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>执行前</td>
+<td>同小版本、相同行格式和约束的副本实跑，检查现有长事务、临时目录和数据目录</td>
+<td>排空长读，分开加列与建索引，重新选窗口</td>
+</tr>
+<tr>
+<td>等待排他锁</td>
+<td>PENDING 持续时间、后续请求积压、连接池余量</td>
+<td>让短等待预算到期，核实 DDL 是否已经完成，再查阻塞事务</td>
+</tr>
+<tr>
+<td>建树期间</td>
+<td>剩余空间、写延迟、复制应用积压、变更日志容量</td>
+<td>限制写入或按预案中止，给清理留出时间</td>
+</tr>
+<tr>
+<td>执行后</td>
+<td>主库与副本真实结构、旧应用写入、新应用读写和计划</td>
+<td>副本未就绪前不下发依赖新列的查询</td>
+</tr>
+</tbody>
+</table>
+<p>例如旧程序若用 <code>INSERT INTO 表 VALUES (...)</code> 且不列字段，加一个允许 NULL 的普通可见列也可能因值个数不符而失败。先发布显式列名、能读旧结构的版本，随后扩表，验证所有读节点，再打开写入新列的开关。要回退应用时先关依赖，保留兼容列，删除列另行评审。一次反向 ALTER 同样可能等待、重建和丢失新数据。普通 ALTER 还会隐式提交，不能在扣库存事务里用 SAVEPOINT 给它兜底。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-online-ddl-space-requirements.html" target="_blank" rel="noopener noreferrer">空间需求</a>、<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-online-ddl-failure-conditions.html" target="_blank" rel="noopener noreferrer">失败条件</a>及<a href="https://dev.mysql.com/doc/refman/8.0/en/implicit-commit.html" target="_blank" rel="noopener noreferrer">隐式提交清单</a></p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#81">8.1 从等待的那一秒认识锁</a></li><li class="lv3"><a href="#82">8.2 所谓行锁，落在索引的什么地方</a></li><li class="lv3"><a href="#83">8.3 实验一，已有键和缺失键只差五个单位</a></li><li class="lv3"><a href="#84">8.4 用证据找出阻塞者</a></li><li class="lv3"><a href="#85">8.5 实验二，制造一个等待环</a></li><li class="lv3"><a href="#86">8.6 让重试不会把故障放大</a></li><li class="lv3"><a href="#87">8.7 一次加列申请为什么让订单列表也停住了</a></li></ul></div></aside></div>'
+<script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="mysql:08",moduleId="mysql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
+// ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
+(function(){
+  // 仅章节页：页面上必须有章节导航容器
+  if(!document.querySelector('.chapter-nav'))return;
+  function isTyping(){
+    var el=document.activeElement;
+    if(!el)return false;
+    var tag=(el.tagName||'').toLowerCase();
+    return tag==='input'||tag==='textarea'||tag==='select'||el.isContentEditable;
+  }
+  document.addEventListener('keydown',function(e){
+    if(!(e.ctrlKey||e.metaKey))return;
+    if(e.altKey||e.shiftKey)return;
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    if(isTyping())return;
+    var dir=e.key==='ArrowRight'?'next':'prev';
+    var link=document.querySelector('[data-chapter-nav="'+dir+'"]');
+    // 没有上一章/下一章时不拦截、不跳转
+    if(!link||!link.getAttribute('href'))return;
+    e.preventDefault();
+    link.click();
+  });
+})();
+document.querySelectorAll('.reader-body pre:not(.mermaid)').forEach(function(pre){
+pre.style.position='relative';
+var btn=document.createElement('button');btn.type='button';btn.className='copy-btn';btn.textContent='复制';
+btn.addEventListener('click',function(){
+var code=pre.querySelector('code');var text=(code||pre).innerText;
+var done=function(ok){btn.textContent=ok?'已复制':'复制失败';setTimeout(function(){btn.textContent='复制'},1200)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(false)})}
+else{var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');ta.remove();done(ok)}
+});
+pre.appendChild(btn);
+});
+var otpLinks=[].slice.call(document.querySelectorAll('.sol-rail-right .toc a[href^="#"]'));
+if(otpLinks.length){var otpMap=new Map(otpLinks.map(function(a){return [a.getAttribute('href').slice(1),a]}));
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){otpLinks.forEach(function(a){a.classList.remove('active')});var a=otpMap.get(e.target.id);if(a)a.classList.add('active')}})},{rootMargin:'-12% 0px -78% 0px'});
+otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(h)});}
+
+// ---- 记住上次浏览位置 ----
+// 只存滚动位置，不存正文；用 localStorage 按「模块:章节」记录。
+// 上限：最近 30 条 + 7 天有效期，两者任一超出即清理，避免无限增长。
+(function(){
+  if(!document.querySelector('.reader-body'))return;
+  var KEY='readingPos:v1';
+  var MAX_ITEMS=30;
+  var MAX_AGE_MS=7*24*60*60*1000;
+  var here=moduleId+':'+contentId;
+  var saveTimer=null, restored=false, hintEl=null, fixTimer=null;
+  var totalCache=0, totalCacheAt=0, ignoreScrollUntil=0;
+
+  function readAll(){
+    try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):{};}catch(e){return {};}
+  }
+  function writeAll(obj){
+    try{
+      var now=Date.now();
+      var entries=Object.keys(obj).map(function(k){return [k,obj[k]];})
+        .filter(function(e){return e[1]&&typeof e[1].ratio==='number'&&(now-(e[1].ts||0))<MAX_AGE_MS;})
+        .sort(function(a,b){return (b[1].ts||0)-(a[1].ts||0);})
+        .slice(0,MAX_ITEMS);
+      if(!entries.length){localStorage.removeItem(KEY);return;}
+      var out={};
+      entries.forEach(function(e){out[e[0]]=e[1];});
+      localStorage.setItem(KEY,JSON.stringify(out));
+    }catch(e){}
+  }
+  function docTotal(){
+    var now=Date.now();
+    if(!totalCache || now-totalCacheAt>1000){
+      totalCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      totalCacheAt=now;
+    }
+    return totalCache;
+  }
+  function currentPos(){
+    var total=docTotal();
+    return {y:Math.round(window.scrollY),ratio:Math.min(1,Math.max(0,window.scrollY/total))};
+  }
+  function save(){
+    if(!restored)return;
+    var p=currentPos();
+    var all=readAll();
+    if(p.y<40){ if(all[here]){delete all[here];writeAll(all);} return; }
+    all[here]={y:p.y,ratio:p.ratio,ts:Date.now()};
+    writeAll(all);
+  }
+  function scheduleSave(){
+    if(!restored)return;
+    if(saveTimer)clearTimeout(saveTimer);
+    saveTimer=setTimeout(save,600);
+  }
+  function scrollToQuiet(y){
+    // 页面全局的 scroll-behavior:smooth 会让 scrollTo 变成动画，
+    // 恢复位置与「回到顶部」都需要瞬时跳转，故显式用 instant 并兜底。
+    ignoreScrollUntil=Date.now()+120;  // 这段滚动是程序触发的，不算用户操作
+    try{
+      window.scrollTo({top:y,left:0,behavior:'instant'});
+    }catch(e){
+      var el=document.documentElement;
+      var prev=el.style.scrollBehavior;
+      el.style.scrollBehavior='auto';
+      window.scrollTo(0,y);
+      el.style.scrollBehavior=prev;
+    }
+  }
+  function showHint(){
+    if(hintEl||!document.body)return;
+    hintEl=document.createElement('div');
+    hintEl.className='reading-pos-hint';
+    hintEl.innerHTML='<span>已回到上次阅读位置</span><button type="button">回到顶部</button>';
+    hintEl.querySelector('button').addEventListener('click',function(){
+      if(fixTimer){clearInterval(fixTimer);fixTimer=null;}
+      window.__readingPosRestoreUntil=0;   // 恢复结束，后续滚动正常计进度
+      scrollToQuiet(0);
+      hintEl.classList.remove('show');
+    });
+    document.body.appendChild(hintEl);
+    requestAnimationFrame(function(){hintEl.classList.add('show');});
+    var hintHideTimer=setTimeout(function(){ if(hintEl) hintEl.classList.remove('show'); },10000);
+    var hintStartY=window.scrollY;
+    function hintHideNow(){ if(hintHideTimer){clearTimeout(hintHideTimer);hintHideTimer=null;} if(hintEl)hintEl.classList.remove('show'); }
+    function hintOnScroll(){ if(Date.now()<=ignoreScrollUntil)return; if(Math.abs(window.scrollY-hintStartY)>80)hintHideNow(); }
+    window.addEventListener('wheel',hintHideNow,{passive:true,once:true});
+    window.addEventListener('touchmove',hintHideNow,{passive:true,once:true});
+    window.addEventListener('pointerdown',hintHideNow,{once:true});
+    window.addEventListener('scroll',hintOnScroll,{passive:true});
+  }
+
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
+    var all=readAll();
+    var rec=all[here];
+    if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
+    if(Date.now()-(rec.ts||0)>MAX_AGE_MS){restored=true;return;}
+    var total=docTotal();
+    var target=Math.round((rec.ratio||0)*total);
+    // 图片懒加载会让 scrollHeight 变化；若按像素与按比例差太多，优先按比例
+    if(target<40){restored=true;return;}
+    // 标记：恢复期间的滚动不计入自动判定的阅读进度
+    window.__readingPosRestoreUntil=Date.now()+1600;
+    scrollToQuiet(target);
+    restored=true;
+    showHint();
+    // 图片陆续加载后高度会变，短时间内多次校正，直到稳定或用户主动滚动
+    var tries=0, userScrolled=false;
+    function onUserScroll(){userScrolled=true;}
+    window.addEventListener('pointerdown',onUserScroll,{passive:true});
+    window.addEventListener('keydown',onUserScroll);
+    window.addEventListener('wheel',onUserScroll,{passive:true,once:true});
+    window.addEventListener('touchmove',onUserScroll,{passive:true,once:true});
+    window.addEventListener('scroll',function(){
+      // scrollToQuiet 自身触发的滚动不算用户拖动，避免刚恢复就被误取消
+      if(Date.now()>ignoreScrollUntil)userScrolled=true;
+    },{passive:true});
+    fixTimer=setInterval(function(){
+      tries++;
+      if(userScrolled||tries>8){clearInterval(fixTimer);fixTimer=null;return;}
+      var t2=Math.round((rec.ratio||0)*docTotal());
+      if(Math.abs(window.scrollY-t2)>60)scrollToQuiet(t2);
+    },250);
+  }
+
+  window.addEventListener('scroll',scheduleSave,{passive:true});
+  window.addEventListener('resize',function(){totalCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(document.hidden)save(); });
+  window.addEventListener('pagehide',save);
+  restore();
+})();
+
+// ---- 自动判定「已看过」：停留满 3 分钟 + 滚动到 80% ----
+(function(){
+  if(!document.querySelector('.chapter-status'))return;
+  // 短章节 3 分钟读不完，改为 20 秒：只要认真读完就自动记一轮
+  var READ_MS=20*1000;        // 需要累计可见阅读时长
+  var SCROLL_GOAL=0.8;        // 需要滚动到的文档深度
+  var visibleMs=0, lastTick=0, maxScroll=0, done=false, autoTried=false;
+
+  var docCache=0, docCacheAt=0, scrollRaf=0;
+  function docDepth(){
+    var now=Date.now();
+    // 缓存文档总高度：滚动事件里不再每帧读取 scrollHeight 触发强制布局。
+    if(!docCache || now-docCacheAt>1000){
+      docCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      docCacheAt=now;
+    }
+    return Math.min(1,Math.max(0,window.scrollY/docCache));
+  }
+  function scheduleProgress(){
+    if(scrollRaf)return;
+    scrollRaf=requestAnimationFrame(function(){scrollRaf=0;progress();});
+  }
+  function progress(){
+    // 若刚由「上次浏览位置」恢复滚动，这一次不算用户阅读进度，
+    // 否则一进页面就满足 80% 会立刻误判已读。
+    if(window.__readingPosRestoreUntil && Date.now() < window.__readingPosRestoreUntil)return;
+    maxScroll=Math.max(maxScroll,docDepth());
+  }
+
+  // 可见性：隐藏时暂停累计
+  function tick(){
+    var now=Date.now();
+    if(!document.hidden&&lastTick)visibleMs+=now-lastTick;
+    lastTick=now;
+  }
+  function maybeAuto(){
+    if(authStatus!=='authenticated'||done||autoTried)return;
+    if(visibleMs<READ_MS||maxScroll<SCROLL_GOAL)return;
+    autoTried=true;
+    var btn=document.getElementById('completeChapter');
+    var toast=document.getElementById('chapterToast');
+    // 已手动点过（按钮禁用中）就不重复
+    if(!btn||btn.disabled)return;
+    guestAuth.request('/api/content/complete',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({module_id:moduleId,content_id:contentId})
+    }).then(function(r){return r.ok?r.json():Promise.reject();})
+      .then(function(res){
+        done=true;
+        if(toast){toast.style.color='var(--success)';
+          toast.textContent='已读满 '+Math.round(READ_MS/1000)+' 秒且读到文末，自动记为第 '+res.round_no+' 轮';}
+        if(typeof loadStatus==='function')loadStatus();
+      })
+      .catch(function(){autoTried=false;});
+  }
+
+  // 每 5 秒累计一次可见时长，并检查是否达标
+  lastTick=Date.now();
+  setInterval(function(){
+    tick();progress();maybeAuto();
+  },5000);
+  window.addEventListener('scroll',scheduleProgress,{passive:true});
+  window.addEventListener('resize',function(){docCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){tick();lastTick=0;}else{lastTick=Date.now();}
+  });
+  window.addEventListener('beforeunload',function(){tick();});
+  progress();
+})();
+
+// ---- 章节收藏：写入 favorites 表，收藏中心按模块筛选 ----
+(function(){
+  var btn=document.getElementById('favoriteChapter');
+  if(!btn)return;
+  var URL_KEY='/library/'+moduleId+'/chapter-'+(contentId.indexOf(':')>=0?contentId.split(':').pop():contentId)+'.html';
+  function paint(on){
+    btn.setAttribute('aria-pressed',on?'true':'false');
+    btn.textContent=on?'⭐ 已收藏':'⭐ 收藏';
+  }
+  function key(){ return 'content:'+moduleId+':'+contentId; }
+  // 初始状态只在账号确认后读取；游客不会发起私有请求。
+  guestAuth.ready().then(function(session){
+    if(session.status!=='authenticated')return;
+    return fetch('/api/favorites',{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(d){
+        var k='content:'+contentId;
+        var list=Array.isArray(d.ids)?d.ids:[];
+        paint(list.indexOf('content:'+moduleId+':'+contentId)>=0 || list.indexOf(k)>=0);
+      });
+  }).catch(function(){});
+  btn.addEventListener('click',async function(){
+    if(!await requireChapterAuth('收藏本章'))return;
+    btn.disabled=true;
+    var h1=document.querySelector('.reader h1')||document.querySelector('h1');
+    guestAuth.request('/api/favorites/toggle',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        target_type:'content',
+        target_id:moduleId+':'+contentId,
+        module_id:moduleId,
+        module_title:(document.querySelector('.breadcrumb a:nth-of-type(3)')||{}).textContent||moduleId,
+        title:h1?h1.textContent.trim():contentId,
+        url:URL_KEY
+      })
+    },'收藏本章').then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(res){
+        paint(res.favorited);
+        var t=document.getElementById('chapterToast');
+        if(t){t.style.color=res.favorited?'var(--success)':'';t.textContent=res.favorited?'已收藏，可在「我的收藏」中找到':'已取消收藏';}
+      })
+      .catch(function(error){var t=document.getElementById('chapterToast');if(t)t.textContent=error&&error.category==='unauthorized'?'登录状态已失效，请重新登录后收藏':'收藏失败，请重试';})
+      .finally(function(){btn.disabled=false;});
+  });
+})();
+
+// 底部「完成本章」按钮：与顶部状态条按钮行为一致，点击后同步状态
+(function(){
+  var bottom=document.getElementById('completeChapterBottom');
+  var topBtn=document.getElementById('completeChapter');
+  if(!bottom||!topBtn)return;
+  bottom.addEventListener('click',function(){ topBtn.click(); });
+  // 顶部按钮状态变化时同步底部（进行中/已完成/禁用）
+  var obs=new MutationObserver(function(){
+    bottom.disabled=topBtn.disabled;
+    bottom.textContent=topBtn.textContent.indexOf('完成')>=0?'✓ 完成本章一轮':'已完成 ✓';
+    bottom.classList.toggle('done',topBtn.textContent.indexOf('完成')<0);
+  });
+  obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
+})();
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+<script>
+/* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
+(function(){
+  function parentOf(){
+    var path=location.pathname;
+    // 顺序很重要：先匹配更具体的章节页，再搜模块页，最后才是搜索页
+    // 章节页：/library/<module>/chapter-NN.html → 同目录模块首页
+    if(/\/library\/[^/]+\/chapter-\d+\.html$/.test(path))return 'index.html';
+    // 搜索页：/library/search.html → 书架
+    if(/\/library\/search\.html$/.test(path))return 'index.html';
+    // 模块首页：/library/<module>/index.html → 书架（注意是两层）
+    if(/\/library\/[^/]+\/index\.html$/.test(path))return '../index.html';
+    return null;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(document.querySelector('[role="dialog"]:not([hidden])'))return;
+    var el=document.activeElement,tag=el?(el.tagName||'').toLowerCase():'';
+    if(tag==='input'||tag==='textarea'||tag==='select'||(el&&el.isContentEditable))return;
+    var target=parentOf();
+    if(target){e.preventDefault();location.href=target;}
+  });
+})();
+</script>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

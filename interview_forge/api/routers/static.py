@@ -309,6 +309,15 @@ def static_path(request: Request, path: str):
     decoded = canonical_url_path(request.url.path or "/")
     if decoded is None or _sensitive(decoded):
         return _not_found_response(request, decoded or "/")
+    # Existing bookmarks for the former custom Hot 100 exercises.
+    legacy = re.fullmatch(
+        r"/books/hot100/03-题解/(?:18-AI算子与Agent手撕|19-并发与工程手撕)/(900[1-9]|9010)-[^/]+\.html",
+        decoded,
+    )
+    if legacy:
+        return RedirectResponse(f"/library/ai-handwriting/chapter-{legacy[1]}.html", status_code=308)
+    if re.fullmatch(r"/books/hot100/02-专题/(?:18-AI算子与Agent手撕|19-并发与工程手撕)\.html", decoded):
+        return RedirectResponse("/library/ai-handwriting/index.html", status_code=308)
     if decoded == "/library/communications-research/maintained_sources/frontend_src/index.html":
         query = f"?{request.url.query}" if request.url.query else ""
         return RedirectResponse("/library/communications-research/index.html" + query, status_code=307,

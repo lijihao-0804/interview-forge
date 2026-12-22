@@ -625,8 +625,10 @@ html.hot100-embedded .ds-tabs { margin-top: 0 !important; }
   });
   window.addEventListener("hot100:demo-rebuilt", () => { syncTitles(); syncNote(); });
 })();
-</script></head>
-<body>
+</script><link rel="stylesheet" href="assets/demo-teaching.css" />
+<script src="assets/legacy-player.js"></script>
+</head>
+<body class="legacy-demo legacy-dp">
 <nav aria-label="学习导航" class="hot100-topnav" data-hot100-nav=""><strong>01背包 倒序/正序 遍历演示 | 分割等和子集</strong><span class="hot100-links"><a href="../../../index.html" target="_blank" rel="noopener noreferrer">学习面板</a><a href="index.html" target="_blank" rel="noopener noreferrer">可视化中心</a></span></nav>
 <h1 class="partition-title">分割等和子集：同一个数能否被重复使用？</h1>
 <label>输入 <select id="exampleSelect">
@@ -635,6 +637,7 @@ html.hot100-embedded .ds-tabs { margin-top: 0 !important; }
 <option value="1,2,4">[1, 2, 4] · 总和为奇数</option>
 </select></label>
 <p id="caseNote" class="info"></p>
+<p class="dp-key">虚线框表示读取来源，琥珀色标出当前格。T 表示可达，F 表示不可达。</p>
 <div class="wrap">
 <!-- 左侧：正确倒序遍历 -->
 <div class="box">
@@ -657,15 +660,19 @@ html.hot100-embedded .ds-tabs { margin-top: 0 !important; }
 <div class="desc" id="desc2">初始状态：dp[0] = true</div>
 </div>
 </div>
-<div class="btn-group">
-<button id="prevBtn">上一步</button>
-<button id="nextBtn">下一步</button>
-<button id="playBtn">自动播放</button>
+<div class="btn-group controls">
+<span class="step-info"></span>
+<button class="btn-first">首步</button>
+<button class="btn-prev" id="prevBtn">上一步</button>
+<button class="btn-next" id="nextBtn">下一步</button>
+<button class="btn-last">末步</button>
+<button class="btn-auto btn-primary" id="playBtn">自动播放</button>
 <button id="resetBtn">重置</button>
 </div>
 <script>
 const byId = id => document.getElementById(id);
-let frames = [], position = 0, timer = null;
+const state = { steps: [], stepIdx: 0 };
+const stopPlayer = LegacyPlayer(document.body, state, show, setTimeout);
 function build(nums) {
   const sum = nums.reduce((a,b) => a+b, 0);
   const target = Math.floor(sum / 2);
@@ -673,8 +680,8 @@ function build(nums) {
     (sum % 2 ? " 为奇数，两份整数和不可能相等。" : "，每份的目标和是 " + target + "。");
   const rev = Array(target+1).fill(false), fwd = rev.slice(), result = [];
   rev[0] = fwd[0] = true;
-  function record(item, j, k, left, right) {
-    result.push({item,j,k,left,right,rev:rev.slice(),fwd:fwd.slice()});
+  function record(item, j, k, left, right, num) {
+    result.push({item,j,k,left,right,num,rev:rev.slice(),fwd:fwd.slice()});
   }
   record("暂无",-1,-1,"dp[0] 为真：空集的和等于 0。","对照组也从空集开始。");
   if (sum % 2) {
@@ -685,12 +692,14 @@ function build(nums) {
     const item = "第 " + (idx+1) + " 个数 " + num;
     record(item,-1,-1,"倒序从容量 " + target + " 开始，容量小于 " + num + " 时跳过。",
                        "正序从容量 " + num + " 开始。观察较小的格子何时写入。");
+    const previous = fwd.slice();
     for (let j=target, k=num; j>=num; j--, k++) {
       const fromRev=rev[j-num], fromFwd=fwd[k-num];
+      const reused = fromFwd && !previous[k-num];
       rev[j] ||= fromRev;
       fwd[k] ||= fromFwd;
       record(item,j,k,"读 dp["+(j-num)+"] = "+fromRev+"（仍是上一轮）；dp["+j+"] 更新为 "+rev[j]+"。",
-                      "读 dp["+(k-num)+"] = "+fromFwd+"（可能本轮刚写过）；dp["+k+"] 更新为 "+fwd[k]+"。");
+                      "读 dp["+(k-num)+"] = "+fromFwd+(reused ? "（本轮刚写入，重复使用了 "+num+"）" : "（上一轮已有）")+"；dp["+k+"] 更新为 "+fwd[k]+"。",num);
     }
   });
   record("完成",target,target,"目标 "+target+" 可达性为 "+rev[target]+"，返回 "+rev[target]+"。",
@@ -698,13 +707,13 @@ function build(nums) {
   return result;
 }
 function show() {
-  const f=frames[position];
+  const f=state.steps[state.stepIdx];
   [1,2].forEach(side => {
     const values = side === 1 ? f.rev : f.fwd, index = side === 1 ? f.j : f.k;
     const container=byId("dpContainer"+side);
     container.replaceChildren(...values.map((v,j) => {
       const cell=document.createElement("div");
-      cell.className="dp-cell "+v+(j===index?" curr":"");
+      cell.className="dp-cell "+v+(j===index?" curr":j===index-f.num?" dependency":"");
       cell.textContent=j+":"+(v?"T":"F");
       cell.setAttribute("aria-label","和 "+j+(v?" 可达":" 不可达"));
       return cell;
@@ -713,26 +722,17 @@ function show() {
     byId("jDesc"+side).textContent=index<0?"—":index;
     byId("desc"+side).textContent=side===1?f.left:f.right;
   });
-  byId("prevBtn").disabled=position===0;
-  byId("nextBtn").disabled=position===frames.length-1;
+  state.sync();
 }
-function stop() {clearTimeout(timer);timer=null;byId("playBtn").textContent="自动播放";}
-function advance() {
-  if(position<frames.length-1) {position++;show();}
-  if(position===frames.length-1) stop();
-  else timer=setTimeout(advance,850);
+function reset() {
+  stopPlayer();
+  state.steps = build(byId("exampleSelect").value.split(",").map(Number));
+  state.stepIdx = 0;
+  show();
 }
-function reset() {stop();frames=build(byId("exampleSelect").value.split(",").map(Number));position=0;show();}
-byId("prevBtn").onclick=()=>{stop();position--;show();};
-byId("nextBtn").onclick=()=>{stop();position++;show();};
-byId("playBtn").onclick=()=>{
-  if(timer){stop();return;}
-  if(position===frames.length-1) position=0;
-  byId("playBtn").textContent="暂停";advance();
-};
 byId("exampleSelect").onchange=reset;
 byId("resetBtn").onclick=reset;
-window.addEventListener("pagehide",stop);
+window.addEventListener("pagehide",stopPlayer);
 reset();
 </script>
 <script id="hot100-a11y" src="assets/embed-runtime.js"></script>

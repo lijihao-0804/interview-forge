@@ -1,97 +1,230 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>垃圾回收基础：哪些对象需要回收 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>垃圾回收基础：哪些对象需要回收 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-trace.css?v=0ab3350374"><script defer src="../../assets/transformer-labs/vm-trace.js?v=6346c4ca97"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">13 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：JVM 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">运行时数据区</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">对象的创建、内存布局与访问</span></a><a class="shelf-topic-link current" href="chapter-05.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">垃圾回收基础：哪些对象需要回收</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">垃圾回收算法与分代收集</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">垃圾收集器：Serial 到 ZGC</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">内存分配与回收策略</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">类加载机制与双亲委派</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">JVM 工具与常用参数</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">OOM 排查实战</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">JVM 调优思路与案例</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="jvm:05"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">垃圾回收基础：哪些对象需要回收</span></nav><div class="module-meta">Java 语言 · 第 5 / 13 章 · <span class="muted">更新于 2026-10-10</span></div><h1>垃圾回收基础：哪些对象需要回收</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><p>GC 的第一件事是回答“谁还活着、谁可以回收”。面试常考“怎么判断对象已死”和“四种引用”。</p>
-<h3 id="31-vs">3.1 引用计数 vs 可达性分析</h3>
-<table>
-<thead>
-<tr>
-<th>算法</th>
-<th>原理</th>
-<th>问题</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>引用计数</td>
-<td>每个对象记录被引用次数，为 0 则回收</td>
-<td>无法解决循环引用（A 引用 B、B 引用 A，外部无引用但计数不为 0）</td>
-</tr>
-<tr>
-<td>可达性分析</td>
-<td>从 GC Roots 出发遍历，不可达的对象判定为可回收</td>
-<td>主流 JVM 采用（HotSpot）</td>
-</tr>
-</tbody>
-</table>
-<p><strong>GC Roots</strong> 包括：</p>
-<ul>
-<li>虚拟机栈（栈帧局部变量表）中引用的对象；</li>
-<li>方法区中静态变量/常量引用的对象（JDK 7 起静态变量实例本身在堆中，这里指持有它们的类对象与常量池引用）；</li>
-<li>本地方法栈中 JNI 引用的对象；</li>
-<li>活跃线程（Thread）对象、被 synchronized 持有的对象等。</li>
-</ul>
-<p>可达性分析必须在一个一致性的快照中进行，因此会产生 <strong>STW（Stop The World）</strong>：用户线程暂停，避免引用关系在执行中变化。</p>
-<p><strong>JVM 怎么知道栈帧里哪个槽是引用（OopMap 与安全点）</strong>：GC 扫描时不能逐个栈槽猜类型，HotSpot 的做法是：</p>
-<ul>
-<li><strong>OopMap</strong>：JIT 编译后在方法的特定位置（安全点）记录“栈帧/寄存器里哪些槽是引用、对象偏移多少”，GC 直接查表，OopMap 相当于一份引用位置的“地图”；</li>
-<li><strong>安全点 Safepoint</strong>：只有执行到安全点（方法调用、循环回跳、异常抛出等）的线程才可能被暂停；如果一个线程长时间不进安全点（如没有安全点的纯计数循环），其他线程会一直等它，表现为 STW 迟迟不结束；</li>
-<li><strong>安全区域 Safe Region</strong>：阻塞/睡眠的线程到不了安全点，进入安全区域时先告知 GC“我在哪段代码”，离开前检查 GC 是否完成——这就是“为什么 STW”的完整链条：一致性快照 → 暂停用户线程 → 安全点协作暂停 → OopMap 精确定位引用。</li>
-</ul>
-<h3 id="32">3.2 四种引用</h3>
-<p><code>java.lang.ref</code> 包定义了四种引用强度：</p>
-<table>
-<thead>
-<tr>
-<th>引用</th>
-<th>回收时机</th>
-<th>用途</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>强引用</td>
-<td>永不回收（除非不可达）</td>
-<td>new 出来的普通对象</td>
-</tr>
-<tr>
-<td>软引用 SoftReference</td>
-<td>内存不足（即将 OOM）时回收</td>
-<td>图片缓存、大对象缓存</td>
-</tr>
-<tr>
-<td>弱引用 WeakReference</td>
-<td>下一次 GC 就被回收</td>
-<td>ThreadLocalMap 的 key、缓存</td>
-</tr>
-<tr>
-<td>虚引用 PhantomReference</td>
-<td>对象回收后收到通知</td>
-<td>跟踪对象回收、DirectBuffer 清理</td>
-</tr>
-</tbody>
-</table>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="n">SoftReference</span><span class="o">&lt;</span><span class="kt">byte</span><span class="o">[]&gt;</span><span class="w"> </span><span class="n">cache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SoftReference</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="kt">byte</span><span class="o">[</span><span class="mi">1024</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="o">]</span><span class="p">);</span>
-<span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cache</span><span class="p">.</span><span class="na">get</span><span class="p">();</span><span class="w">      </span><span class="c1">// 可能为 null（已被回收）</span>
+<main class="reader" data-page-type="library/chapter" data-content-id="jvm:05"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">垃圾回收基础：哪些对象需要回收</span></nav><div class="module-meta">Java 语言 · 第 5 / 13 章 · <span class="muted">更新于 2026-12-22</span></div><h1>垃圾回收基础：哪些对象需要回收</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-roots">剪断根路径后环还能活吗</a><a href="#lab-vm-refs">看清引用对象和目标的寿命</a></nav><h3 id="51">5.1 从根出发走一遍，比数引用更有用</h3>
+<p>让请求结束后留下两个互相指向的临时节点 A、B。每个节点都被另一个引用，简单引用计数永远不为零。再放一张只被一个列表槽指向的票 T。若列表仍能从运行中的程序到达，T 必须留下；A、B 即使彼此需要，程序已没有入口可以再次得到它们。追踪式回收关心的是从有效起点沿可用边能走到哪里。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    %% narrow: TD
+    R["存活类镜像"] --&gt; L["audit"]
+    L --&gt; E["elementData"]
+    E --&gt; T["票据 T"]
+    F["活动帧"] --&gt; T
+    T --&gt; D["明细"]
+    A["临时 A"] --&gt; B["临时 B"]
+    B --&gt; A</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>用一个待访问队列模拟。先把有效根给出的对象入队，出队一个就把它尚未发现的强引用目标标记并入队。第一次看到 T 时就记下已发现，第二次无需再沿它展开。队列清空，A 和 B 都没被发现。这种遍历不需要找到所有环。真实收集器还要处理特殊引用、并发变化和局部收集范围。</p>
+<p>常见入口有活动线程执行状态中的有效引用、JNI 局部或强全局句柄、虚拟机内部持有的引用，以及通过存活类到达的静态字段。分析工具有时直接把系统类或线程标成根。自定义加载器、类镜像和静态对象形成一个没有外部入口的环，仍然可能整体卸载。把所有 static 永久涂成黑色，就无法解释热部署后的内存变化。</p>
+<p>再用橡皮擦做两次操作。方法返回先擦去活动帧到 T 的边，T 仍可从列表到达。然后执行 <code>audit.clear()</code>，ArrayList 会把用过的引用槽置空，这时才切断剩余路径。若另一个异步任务捕获了 T，还要再追一条路径。<code>clear</code> 通常保留 backing array 容量，明细消失后直方图里仍有较大的 <code>Object[]</code> 很合理。</p>
+<section class="tl-lab" data-lab="vm-roots" id="lab-vm-roots" aria-labelledby="lab-vm-roots-title"><div class="tl-header"><strong id="lab-vm-roots-title">剪断根路径后环还能活吗</strong><button class="tl-reset" type="button" hidden aria-label="重置剪断根路径后环还能活吗">重置</button></div><div class="tl-hint">分别撤掉栈和静态字段的强引用，检查环中的对象。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<span class="n">WeakReference</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">weak</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">WeakReference</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">Object</span><span class="p">());</span>
-<span class="n">System</span><span class="p">.</span><span class="na">gc</span><span class="p">();</span>
-<span class="c1">// weak.get() 很可能为 null</span>
+<h4 id="_1">为图加一个根，重新计算谁支配谁</h4>
+<p>给第 4 章最后的问题做一份小到可以穷举的快照。把线程和静态入口都接到一个虚拟根 R。A 是两个元素的审计数组，B 是一个元素的重试数组。T、U 各是 24 字节的票，各有一个 4112 字节的独占明细 D、E。按前章布局两个根数组恰好都是 24 字节。这里没有其他边。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">R → A → T → D
+    A → U → E
+R → B → U
 </code></pre></div>
-<p>注意：<code>System.gc()</code> 只是建议触发 GC，不保证立即执行；生产代码不要依赖它。</p>
-<p><strong>机制层</strong>：软引用回收时机由 <code>-XX:SoftRefLRUPolicyMSPerMB</code>（默认 1000ms/MB）控制；引用被回收/入队由 ReferenceQueue + ReferenceHandler 守护线程处理；WeakHashMap 的 value 强引用链与 ThreadLocal 泄漏同源（key 弱、value 强），用完后要主动 remove。</p>
-<h3 id="33-finalize">3.3 finalize 与清理</h3>
-<p><code>finalize()</code> 已被弃用（JDK 9 起），不要用它做资源清理；对象回收前也不保证执行。资源清理用 try-with-resources。</p>
-<h3 id="34">3.4 面试追问</h3>
-<ul>
-<li>问：怎么判断对象可以回收？</li>
-<li>答：主流方案是<strong>可达性分析</strong>：以 GC Roots 为起点向下搜索，走过的路径叫引用链；到不了根的对象（比如只在方法内创建、方法结束后无人引用的对象）就是“不可达”，判定可回收。GC Roots 通常是“一定活着的东西”：各线程栈帧里的局部变量、静态变量、常量引用、JNI 引用、活跃线程本身。为什么不用<strong>引用计数</strong>（给对象记被引用次数，归零回收）：无法解决循环引用——A 引用 B、B 引用 A，两者都已无用但计数都是 1，永远不回收，直接内存泄漏；Python 用引用计数（靠额外的循环回收器补救），HotSpot 选择可达性分析。注意“可回收”不等于“立即回收”——只是标记为候选，真正回收由 GC 决定；且 finalize 兜底还可能让对象复活一次（已废弃机制）。</li>
-<li>问：GC Roots 有哪些？</li>
-<li>答：可以理解为“JVM 认定必然活着的引用入口”，共五类：① <strong>虚拟机栈</strong>中引用的对象——正在执行的方法里的局部变量参数（最常见，业务代码的引用基本都从这里出发）；② <strong>方法区中类的静态变量</strong>——<code>static User currentUser</code> 这类；③ <strong>方法区中的常量引用</strong>——字符串常量池里的引用；④ <strong>本地方法栈中 JNI 引用的对象</strong>——native 代码持有的；⑤ <strong>活跃线程与同步锁持有的对象</strong>——Thread 对象本身、被锁住的监视器对象。记忆方法：站在“什么东西肯定不能回收”的角度想——线程正在用的（栈）、类级别的（静态/常量）、系统级的（JNI/线程本身）。排查内存泄漏时，MAT 工具的 "Path to GC Roots" 功能就是看“泄漏对象到哪个 GC Root 还有引用链”，剪断那条链就解决了泄漏。</li>
-<li>问：四种引用的区别？</li>
-<li>答：强度从高到低：① <strong>强引用</strong>——<code>Object o = new Object()</code>，只要可达就永不回收（哪怕 OOM 也不回收强引用对象），日常代码默认都是它；② <strong>软引用 SoftReference</strong>——内存不足即将 OOM 时才回收，适合做<strong>内存敏感的缓存</strong>（图片缓存：内存够就留着提速，不够就让 GC 收走保命）；③ <strong>弱引用 WeakReference</strong>——下一次 GC 必定回收（无论内存够不够），ThreadLocalMap 的 key 就用它（ThreadLocal 外部引用消失后 entry 可被清理），WeakHashMap 同理；④ <strong>虚引用 PhantomReference</strong>——get 永远返回 null，唯一作用是在对象被回收时收到<strong>系统通知</strong>（放进 ReferenceQueue），用于管理堆外资源（DirectBuffer 的清理就靠它，Cleaner 的底层）。记忆口诀：强不死、软不够才死、弱必死、虚死了才告诉你。</li>
-<li>问：为什么可达性分析要 STW？</li>
-<li>答：可达性分析要求“分析期间对象引用关系不能变”——否则线程 A 刚把某对象标记为“存活”，线程 B 同时把它唯一引用置 null；或反过来，刚标记为“死亡”，线程 B 又给它赋了个引用（对象复活）——分析结果直接不可信，可能回收活对象（程序崩溃）或漏收死对象（泄漏）。所以整个分析阶段必须 Stop The World：所有用户线程暂停，冻结引用关系快照。现代收集器的优化方向不是取消 STW，而是<strong>缩短</strong>：CMS/G1 用三色标记法把标记拆成“初始标记（短 STW）→ 并发标记（与用户线程并行）→ 重新标记（短 STW）→ 并发清理”，把最耗时的并发标记移出 STW；ZGC 更进一步用读屏障 + 着色指针实现“并发转移”，停顿控制在毫秒内。注意并发标记会引入新问题——用户线程在并发期间修改引用（漏标/多标），需要三色标记的解决方案（增量更新/原始快照），这是深入追问的高频点。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#31-vs">3.1 引用计数 vs 可达性分析</a></li><li class="lv3"><a href="#32">3.2 四种引用</a></li><li class="lv3"><a href="#33-finalize">3.3 finalize 与清理</a></li><li class="lv3"><a href="#34">3.4 面试追问</a></li></ul></div></aside></div>'
+<p>若每一行都从左读到右，很容易把 U 和 E 加两次。做三张集合卡片。第一张写从 A 出发能走到 A、T、D、U、E，共 8296 字节。第二张写 B、U、E，共 4160。第三张写交集 U、E，共 4136。因此全图是 <code>8296 + 4160 − 4136 = 8320</code>。换一种验算，四个 24 加两个 4112 也得 8320。</p>
+<p>现在假想 A 整体消失。幸存集合就是第二张，减少 4160。只删 B 则只少 24。同时删 A、B 却少 8320，比两个单独收益相加多 4136。原因在于联合删除才切断最后一条通向 U 的路径。若运维方案要求只停重试模块就省下 4 KiB，这张图已经足以否决方案。若问清空 A 的元素而保留数组，收益还要从 4160 中扣去 24。</p>
+<p>把原图换画成直接支配树。对每个对象要求所有从 R 过来的路径都得经过某节点，在满足条件的严格支配者里取离它最近的一个作为父亲。U 可以绕开 A，也可以绕开 B，所以挂到 R 下面。原图没有 R 直接引用 U 的字段。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    R["虚拟根"] --&gt; A["审计数组 A"]
+    R --&gt; B["重试数组 B"]
+    R --&gt; U["票 U"]
+    A --&gt; T["票 T"]
+    T --&gt; D["明细 D"]
+    U --&gt; E["明细 E"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>沿树向下加浅大小，A 的子树得 4160，B 得 24，U 得 4136。恰好与删点实验一致。树上的父子关系描述必经关系，真正要修改哪个槽，还得回原图找入引用。若再加一条线程到 D 的路径，D 不再由 T 支配，A 的子树立即缩成 48，即便 A 的出边一条也没改。读快照时应把“谁支配它”和“谁直接握着它”分开查。见 <a href="https://help.eclipse.org/latest/topic/org.eclipse.mat.ui.help/concepts/dominatortree.html" target="_blank" rel="noopener noreferrer">Eclipse MAT 对支配树的定义</a>。</p>
+<h3 id="52">5.2 机器怎么认识引用</h3>
+<p>假设寄存器里一个整数恰好等于某对象地址。把它当引用，可能让垃圾活得更久；若移动对象后还去改那个整数，订单号就被破坏了。精确式回收必须区分普通值与真正的对象引用。解释执行可以依据方法和当前位置的类型状态，编译代码则可能把局部变量放在寄存器、栈槽里或优化掉。</p>
+<p>HotSpot 在需要检查执行状态的位置为编译代码保留 OopMap 等信息。扫描时结合当前机器代码位置找到哪些寄存器或栈槽保存对象引用。可从 <a href="https://github.com/openjdk/jdk/blob/jdk-17%2B35/src/hotspot/share/compiler/oopMap.cpp" target="_blank" rel="noopener noreferrer">oopMap.cpp</a> 搜 <code>oops_do</code>，观察它如何结合帧和寄存器映射访问引用。优化后的引用可能在源码作用域结束之前就已经不再活跃。写一个超长方法并在末尾手动把所有局部变量赋 null，往往既没有解决真实的强引用，也不是可靠的存活实验。</p>
+<p>需要全局一致状态的操作会请求安全点。执行 Java 代码的线程在适当的位置检查请求；已进入受管理阻塞或本地执行状态的线程可以按状态转换协议处理，回到 Java 前要遵守检查。不是每条指令都能立刻停，也不必等每个睡眠线程自然醒来。读取安全点日志要分清两段时间。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant V as VM
+    participant A as 工作线程甲
+    participant B as 工作线程乙
+    V-&gt;&gt;V: 请求安全点
+    A--&gt;&gt;V: 到达可停位置
+    B-&gt;&gt;B: 继续至轮询点
+    B--&gt;&gt;V: 状态安全
+    V-&gt;&gt;V: 执行暂停操作
+    V--&gt;&gt;A: 恢复
+    V--&gt;&gt;B: 恢复</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>甲比乙早停，二者感受的等待时间可能不同。若日志中 <code>Reaching safepoint</code> 很长而 <code>At safepoint</code> 很短，应查调度、CPU 限额、轮询和线程状态。只优化复制字节数可能收效甚微。安全点还可以为非 GC 操作服务，不能把每次暂停都记在收集器头上。</p>
+<h3 id="53">5.3 降低边的强度会怎样</h3>
+<p>规定缓存没有命中时可以重算价格。我们想让缓存不再无限延长票据寿命。Java 的 <code>java.lang.ref</code> 允许把某条边包装成特殊引用。请先区分包装对象和它指向的目标，队列中出现的是包装对象。</p>
+<table>
+<thead>
+<tr>
+<th>程序只剩这种路径时</th>
+<th>应用如何取值</th>
+<th>可以依赖什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通强引用</td>
+<td>正常读取</td>
+<td>只要仍强可达，目标不能被回收</td>
+</tr>
+<tr>
+<td>SoftReference</td>
+<td><code>get()</code> 可返回 null</td>
+<td>对软可达对象的软引用在虚拟机抛 OOME 前有清除保证，具体时机没有命中率承诺</td>
+</tr>
+<tr>
+<td>WeakReference</td>
+<td><code>get()</code> 可返回 null</td>
+<td>GC 判定弱可达时按规则清除，不保证下一次局部回收一定检查它</td>
+</tr>
+<tr>
+<td>PhantomReference</td>
+<td><code>get()</code> 总为 null</td>
+<td>配合队列观察虚可达处理，不能复活目标或据此断定物理内存已归还</td>
+</tr>
+</tbody>
+</table>
+<p>读取软缓存的正确步骤是 <code>byte[] data = cache.get()</code>，判断局部变量 data 是否为 null，再使用这个强引用。连续两次 <code>get()</code> 中间目标可能已经被清除。对于有明确大小和延迟要求的报价缓存，显式容量、权重、过期与重建并发限制更可控。内存紧张时大量软缓存一起失效，恰好可能把数据库推向更高峰值。</p>
+<p>下面用手动清除把“目标已取不到”和“包装对象已入队”分开验证，避免把 <code>System.gc()</code> 当成同步测试接口。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.lang.ref.*</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">RefProbe</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Object</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Object</span><span class="p">();</span>
+<span class="w">        </span><span class="n">ReferenceQueue</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ReferenceQueue</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="n">WeakReference</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">WeakReference</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="n">target</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">w</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">target</span><span class="p">);</span>
+<span class="w">        </span><span class="n">w</span><span class="p">.</span><span class="na">clear</span><span class="p">();</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">w</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">w</span><span class="p">.</span><span class="na">enqueue</span><span class="p">());</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">w</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Reference</span><span class="p">.</span><span class="na">reachabilityFence</span><span class="p">(</span><span class="n">target</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>五行都是 true。<code>clear</code> 本身不入队，手动 <code>enqueue</code> 后取到 w。末尾的 fence 保证 target 至少活到该点，因此实验还反证“入队必然说明目标已被回收”。切换到自动观察时，保留 w 本身，去掉手工清除、入队和末尾 fence，释放 target 的强引用，尝试有超时的 <code>q.remove(500)</code>。超时只能说窗口内没收到通知。详见 <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/ref/Reference.html" target="_blank" rel="noopener noreferrer">Reference API</a> 和<a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/ref/package-summary.html" target="_blank" rel="noopener noreferrer">可达性定义</a>。</p>
+<section class="tl-lab" data-lab="vm-refs" id="lab-vm-refs" aria-labelledby="lab-vm-refs-title"><div class="tl-header"><strong id="lab-vm-refs-title">看清引用对象和目标的寿命</strong><button class="tl-reset" type="button" hidden aria-label="重置看清引用对象和目标的寿命">重置</button></div><div class="tl-hint">撤掉最后一条额外强边，切换引用种类和软引用清理策略。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_2">弱缓存晚到的通知，会不会把新票删掉</h4>
+<p>上一段已经能把清除和入队分开。把这点放进实际缓存会遇到一个更隐蔽的时序。订单 42 的旧结果被清了，清理线程还没处理队列，另一个线程已经重新计算并放回同一键。此时只凭通知里的订单号删除，会误删刚写入的结果。用显式入队做确定性重放，不需要赌两次 GC 的相对时刻。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.lang.ref.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.ConcurrentHashMap</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">LateNotice</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Item</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">WeakReference</span><span class="o">&lt;</span><span class="kt">byte</span><span class="o">[]&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">final</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="w">        </span><span class="n">Item</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">ReferenceQueue</span><span class="o">&lt;</span><span class="kt">byte</span><span class="o">[]&gt;</span><span class="w"> </span><span class="n">q</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">super</span><span class="p">(</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">);</span>
+<span class="w">            </span><span class="k">this</span><span class="p">.</span><span class="na">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">replay</span><span class="p">(</span><span class="kt">boolean</span><span class="w"> </span><span class="n">conditional</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">map</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ConcurrentHashMap</span><span class="o">&lt;</span><span class="n">Integer</span><span class="p">,</span><span class="w"> </span><span class="n">Item</span><span class="o">&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ReferenceQueue</span><span class="o">&lt;</span><span class="kt">byte</span><span class="o">[]&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="n">before</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">},</span><span class="w"> </span><span class="n">after</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">2</span><span class="p">};</span>
+<span class="w">        </span><span class="n">Item</span><span class="w"> </span><span class="n">old</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Item</span><span class="p">(</span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="n">before</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">);</span>
+<span class="w">        </span><span class="n">map</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="n">old</span><span class="p">);</span>
+<span class="w">        </span><span class="n">old</span><span class="p">.</span><span class="na">clear</span><span class="p">();</span>
+<span class="w">        </span><span class="n">old</span><span class="p">.</span><span class="na">enqueue</span><span class="p">();</span>
+<span class="w">        </span><span class="n">Item</span><span class="w"> </span><span class="n">fresh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Item</span><span class="p">(</span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="n">after</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">);</span>
+<span class="w">        </span><span class="n">map</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="n">fresh</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Item</span><span class="w"> </span><span class="n">notice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">Item</span><span class="p">)</span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">conditional</span><span class="p">)</span><span class="w"> </span><span class="n">map</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="n">notice</span><span class="p">.</span><span class="na">id</span><span class="p">,</span><span class="w"> </span><span class="n">notice</span><span class="p">);</span>
+<span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="n">map</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="n">notice</span><span class="p">.</span><span class="na">id</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">map</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">fresh</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Reference</span><span class="p">.</span><span class="na">reachabilityFence</span><span class="p">(</span><span class="n">before</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Reference</span><span class="p">.</span><span class="na">reachabilityFence</span><span class="p">(</span><span class="n">after</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">replay</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+<span class="w">        </span><span class="n">replay</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>输出 false、true。第一轮在收到旧通知后按键删了新条目。第二轮使用 <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html#remove(java.lang.Object,java.lang.Object)" target="_blank" rel="noopener noreferrer">ConcurrentHashMap 的条件移除</a>，原子检查当前映射是否仍匹配通知携带的包装对象。本例 Item 沿用 Object 的相等判断，两个时代的包装对象并不相等。若自己覆盖 equals 只比较订单号，错误会重新出现。改成先 get 对比、再单参数 remove 也有竞态，别的线程可以在两次操作之间替换映射。</p>
+<p>再数一遍哪些空间由弱引用控制。若一百万个不同订单各放一个 Item，明细即使都已经被清除，键、表节点和 Item 仍然可以从 map 到达。只有消费通知并删掉仍对应旧版本的条目，或者靠显式淘汰，索引才会缩小。若清理每秒只处理 500 个新失效键，而每秒有 800 个不同键失效且没有其他出口，一分钟就多约 18000 个待处理项。给诊断面板同时加上缓存键数、有效命中数、通知消费速率和后台任务失败次数，才能区分“内容释放了”和“索引也退下来了”。</p>
+<h3 id="54">5.4 真实的弱键陷阱</h3>
+<p>同事把请求信息放进 <code>ThreadLocal</code>，认为请求结束后键是弱引用，必然清空。画出一个长寿命工作线程。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Thread -&gt; threadLocals -&gt; table -&gt; Entry -&gt; value -&gt; Ticket -&gt; byte[]
+                                    |
+                                    +-- weak --&gt; ThreadLocal
+</code></pre></div>
+<p>如果键是静态常量并且类仍然存活，键根本不会消失。即便每次临时创建键并丢掉它，Entry 的 value 仍是强边。键变为 null 后，后续某些探测、插入或清理操作有机会清走过期项，空闲线程可能很久不走这条路径。看 <a href="https://github.com/openjdk/jdk/blob/jdk-17%2B35/src/java.base/share/classes/java/lang/ThreadLocal.java" target="_blank" rel="noopener noreferrer">ThreadLocal.java</a> 的 <code>Entry extends WeakReference</code>、<code>expungeStaleEntry</code> 与 <code>cleanSomeSlots</code>，找出何时写空 value。相似的陷阱还有 WeakHashMap 的值反向强引用键，导致键经值又变成强可达。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">ContextProbe</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">ThreadLocal</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">current</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ThreadLocal</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">first</span><span class="p">(</span><span class="kt">boolean</span><span class="w"> </span><span class="n">clean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">current</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">&quot;order-A&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">&quot;write failed&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">clean</span><span class="p">)</span><span class="w"> </span><span class="n">current</span><span class="p">.</span><span class="na">remove</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">boolean</span><span class="w"> </span><span class="n">clean</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">boolean</span><span class="o">[]</span><span class="p">{</span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">first</span><span class="p">(</span><span class="n">clean</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">IllegalStateException</span><span class="w"> </span><span class="n">expected</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">current</span><span class="p">.</span><span class="na">get</span><span class="p">());</span>
+<span class="w">            </span><span class="n">current</span><span class="p">.</span><span class="na">remove</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>在同一线程模拟下一次请求，先输出 order-A，再输出 null。一次遗漏同时造成数据串单和对象滞留。这个固定键若总被覆盖，通常每线程只残留最后一个值；若值本身是持续追加的列表，后果完全不同。嵌套调用需要恢复上层上下文，不能在内层无条件删除外层仍要用的值。跨线程任务要明确传递哪些数据，并在实际执行任务的线程上清理。</p>
+<h4 id="_3">从同时存在的两条强路径中逐条撤掉一条</h4>
+<p>ContextProbe 还留下一处疑问。真实线程池里，一张票能同时被工作线程与尚未执行的任务留住吗？下面只用一个线程，先让它放好上下文并阻塞，再把捕获同一份明细的任务排进队列。主线程不保留明细本身，利用两个业务入口直接核对内容，不等待 GC 给答案。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.*</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">TwoOwners</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">ThreadLocal</span><span class="o">&lt;</span><span class="kt">byte</span><span class="o">[]&gt;</span><span class="w"> </span><span class="n">local</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ThreadLocal</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="n">Future</span><span class="o">&lt;</span><span class="n">Integer</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">install</span><span class="p">(</span><span class="n">ExecutorService</span><span class="w"> </span><span class="n">pool</span><span class="p">,</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">clean</span><span class="p">,</span>
+<span class="w">            </span><span class="n">CountDownLatch</span><span class="w"> </span><span class="n">ready</span><span class="p">,</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="w"> </span><span class="n">resume</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">byte</span><span class="o">[</span><span class="mi">4096</span><span class="o">]</span><span class="p">;</span>
+<span class="w">        </span><span class="n">data</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span>
+<span class="w">        </span><span class="n">pool</span><span class="p">.</span><span class="na">execute</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">local</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">data</span><span class="p">);</span>
+<span class="w">            </span><span class="n">ready</span><span class="p">.</span><span class="na">countDown</span><span class="p">();</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">resume</span><span class="p">.</span><span class="na">await</span><span class="p">();</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">InterruptedException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">().</span><span class="na">interrupt</span><span class="p">();</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">clean</span><span class="p">)</span><span class="w"> </span><span class="n">local</span><span class="p">.</span><span class="na">remove</span><span class="p">();</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">});</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">ready</span><span class="p">.</span><span class="na">await</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">SECONDS</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">TimeoutException</span><span class="p">();</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">pool</span><span class="p">.</span><span class="na">submit</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">local</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">data</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">local</span><span class="p">.</span><span class="na">remove</span><span class="p">();</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">});</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">boolean</span><span class="w"> </span><span class="n">clean</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">boolean</span><span class="o">[]</span><span class="p">{</span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">CountDownLatch</span><span class="w"> </span><span class="n">ready</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">            </span><span class="n">CountDownLatch</span><span class="w"> </span><span class="n">resume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">            </span><span class="n">ExecutorService</span><span class="w"> </span><span class="n">pool</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Executors</span><span class="p">.</span><span class="na">newSingleThreadExecutor</span><span class="p">();</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">Future</span><span class="o">&lt;</span><span class="n">Integer</span><span class="o">&gt;</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">install</span><span class="p">(</span><span class="n">pool</span><span class="p">,</span><span class="w"> </span><span class="n">clean</span><span class="p">,</span><span class="w"> </span><span class="n">ready</span><span class="p">,</span><span class="w"> </span><span class="n">resume</span><span class="p">);</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="na">isDone</span><span class="p">());</span>
+<span class="w">                </span><span class="n">resume</span><span class="p">.</span><span class="na">countDown</span><span class="p">();</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">TimeUnit</span><span class="p">.</span><span class="na">SECONDS</span><span class="p">));</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">resume</span><span class="p">.</span><span class="na">countDown</span><span class="p">();</span>
+<span class="w">                </span><span class="n">pool</span><span class="p">.</span><span class="na">shutdownNow</span><span class="p">();</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>为什么每轮都要重新创建两个门闩？它们都是一次性的，第一轮之后已降到零。若改为两轮共享，第二轮的 isDone 可能为真，也可能为假。即使碰巧两次都为假也没有证明第二轮同样阻塞。按上面的写法，在无超时、中断的正常执行中，两轮分别打印 false、107 和 false、7。第一次 false 的理由是唯一执行线程尚未释放，第二个任务无法开始。107 里的一百分说明入口 local 与任务捕获的引用相同。第二轮前一个任务退出时已经移除 local，后一个任务照样能读到 7。若把后一个任务也改成不捕获 data，只返回 <code>local.get() == null ? 0 : 100</code>，结果改为 100 和 0。这里故意让第二个任务在 finally 里再清一次，避免把诊断代码自己变成长寿命所有者。</p>
+<p>画图时还要多画第一任务自身的捕获字段。在它阻塞期间，除了 ThreadLocal 和排队任务，正在执行的 Runnable 也可能保留 data。对某个瞬间只列两条可解释结果的路径，不能声称已经穷尽全部强边。这个实验用“仍能读到”证明至少有一条路径，用单线程执行顺序和门闩保证检查时机。它没有观测何时真正回收。顺序保证见 <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/Executors.html#newSingleThreadExecutor()" target="_blank" rel="noopener noreferrer">单线程执行器</a> 和 <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/CountDownLatch.html" target="_blank" rel="noopener noreferrer">CountDownLatch</a>。</p>
+<h3 id="55">5.5 文件句柄不能靠运气</h3>
+<p>一个本地资源可能只对应堆中几十字节的包装对象。即使文件描述符快耗尽，堆仍很空，GC 没有足够理由及时运行。优先把释放动作绑定到 <code>AutoCloseable</code> 和 try-with-resources。<code>finalize</code> 可能拖延、产生复活甚至不运行，JDK 18 起<a href="https://openjdk.org/jeps/421" target="_blank" rel="noopener noreferrer">弃用并计划移除</a>。Cleaner 可作为兜底，清理动作若捕获外层 <code>this</code>，会自己持有需要清理的对象。应使用独立静态状态，释放动作可安全重复调用或由同一个 Cleanable 协调。</p>
+<p><strong>章末推理。</strong> 线程池有 80 个空闲线程，各自保留最后一张不同的票，每张含 2 MiB 数组。清空审计列表后监控下降很少，是否能判定 <code>clear</code> 失效？</p>
+<p><strong>解答。</strong> 线程路径单独就能保住 160 MiB 负载。如果列表里原来恰好也是这 80 张，删边前后负载不变。先查线程到 Entry.value 的强路径，按实例身份核对是否和列表重合，再修复异常分支清理并让相同线程执行新版本任务。只从主线程调用 <code>remove</code> 不能清工作线程。若消除这批路径后仍高，继续找异步队列和缓存。一次最短根路径并不证明只有一条路径。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#51">5.1 从根出发走一遍，比数引用更有用</a></li><li class="lv3"><a href="#52">5.2 机器怎么认识引用</a></li><li class="lv3"><a href="#53">5.3 降低边的强度会怎样</a></li><li class="lv3"><a href="#54">5.4 真实的弱键陷阱</a></li><li class="lv3"><a href="#55">5.5 文件句柄不能靠运气</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="jvm:05",moduleId="jvm";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -222,7 +355,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -391,7 +524,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -416,4 +549,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

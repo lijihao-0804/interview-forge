@@ -1,60 +1,352 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>一致性哈希 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>一致性哈希 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/dist-ring.css?v=5160f421e6"><script defer src="../../assets/transformer-labs/dist-ring.js?v=dc97d25019"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">11 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：分布式基础考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">从单机到分布式</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CAP 与 BASE</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">分布式事务：2PC 与 3PC</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">TCC、SAGA 与 Seata</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">分布式 ID</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">接口幂等</span></a><a class="shelf-topic-link current" href="chapter-09.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">一致性哈希</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">分布式锁对比</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="distributed-basics:09"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">分布式基础：CAP、分布式事务、分布式 ID 与幂等</a><span aria-hidden="true">›</span><span aria-current="page">一致性哈希</span></nav><div class="module-meta">分布式与工程 · 第 9 / 11 章 · <span class="muted">更新于 2026-10-10</span></div><h1>一致性哈希</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><h3 id="71">7.1 为什么需要</h3>
-<p>普通取模 <code>hash(key) % N</code> 在节点数变化时几乎全部 key 重新映射，缓存全部失效（缓存雪崩）。一致性哈希让<strong>只有少量 key 迁移</strong>。</p>
-<h3 id="72">7.2 原理</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">把 hash 值空间组织成环（0 ~ 2^32-1）
-节点（服务器）按 hash 值放到环上
-key 顺时针找到的第一个节点即归属节点
-节点增减时，只有该节点与上一个节点之间的 key 受影响
+<main class="reader" data-page-type="library/chapter" data-content-id="distributed-basics:09"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">分布式基础：CAP、分布式事务、分布式 ID 与幂等</a><span aria-hidden="true">›</span><span aria-current="page">一致性哈希</span></nav><div class="module-meta">分布式与工程 · 第 9 / 11 章 · <span class="muted">更新于 2026-12-22</span></div><h1>一致性哈希</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-dist-mod">扩一台机器要搬多少键</a><a href="#lab-dist-successor">顺时针找到第一个落点</a><a href="#lab-dist-balance">虚拟节点能分散一个热键吗</a><a href="#lab-dist-copies">一个机架下线后还剩几份副本</a><a href="#lab-dist-move">迁移切换前的最后一条写</a></nav><h3 id="91">9.1 一台缓存加进来，为什么数据库先报警</h3>
+<p>售票系统给订单详情做了三台分片缓存，客户通过订单号找到缓存节点。运营加了第四台，旧缓存明明还在，命中率却开始下跌。排查时先拿同一批键分别跑新旧路由，看看客户端究竟去了哪里。</p>
+<p>假设哈希值是均匀分布的非负整数 h，旧地址是 <code>h % 3</code>，新地址是 <code>h % 4</code>，原来三台的编号不变。从 0 列到 11，之后两种余数的组合会重复。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">h       0  1  2  3  4  5  6  7  8  9 10 11
+旧地址   0  1  2  0  1  2  0  1  2  0  1  2
+新地址   0  1  2  3  0  1  2  3  0  1  2  3
 </code></pre></div>
-<p><strong>虚拟节点</strong>：每个物理节点在环上放多个虚拟节点（如 100~200 个），使数据分布更均匀，也便于带权（性能高的机器虚拟节点多）。典型应用：Redis 客户端分片（Jedis Sharding）、负载均衡、分布式缓存路由。</p>
-<h3 id="73-redis-cluster">7.3 与 Redis Cluster 槽对比</h3>
+<p>只有前三个位置不变，迁移比例为 9/12。新机器实际得到 3/12，其余 6/12 在旧机器之间重新洗牌。把 N 台变成 N+1 台，两者互质，一个周期有 <code>N(N+1)</code> 个位置。想保持不变，余数只能取 0 到 N-1 中的同一个 r，意味着 <code>h-r</code> 同时被两个模数整除。一个周期每个 r 只有一个解，留下比例为 <code>1/(N+1)</code>，移动比例为 <code>N/(N+1)</code>。这个推导依赖编号和分布，实际热度未必均匀。</p>
+<p>再算一次下游压力。假设每秒 10000 个均匀请求，旧命中率 95%，新地址都冷，旧地址留下来的键仍有 95% 命中率。切换瞬间命中率约为 <code>0.25 × 0.95 = 23.75%</code>，回源约每秒 7625 次，原先只有 500 次。这个瞬时估算忽略了快速回填、请求合并和预热，却能解释为什么缓存扩容要先看数据库余量。</p>
+<section class="tl-lab" data-lab="dist-mod" id="lab-dist-mod" aria-labelledby="lab-dist-mod-title"><div class="tl-header"><strong id="lab-dist-mod-title">扩一台机器要搬多少键</strong><button class="tl-reset" type="button" hidden aria-label="重置扩一台机器要搬多少键">重置</button></div><div class="tl-hint">调整旧分片数，对照取模和固定槽的迁移比例。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="92">9.2 把地址放到环上</h3>
+<p>取一个便于手算的空间 0 到 99。节点 A 在 10，B 在 40，C 在 80。把键和节点放进同一坐标系，从键的位置开始沿数值增加方向走，遇到的第一个大于等于它的节点就是负责人。到 99 还没找到则绕回 0。约定相等归当前位置。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+  A["A 10"] --&gt;|11 到 40| B["B 40"]
+  B --&gt;|41 到 80| C["C 80"]
+  C --&gt;|81 经 0 到 10| A</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>键 10 给 A，11 给 B，40 给 B，41 给 C，96 给 A。每个节点负责前开后闭区间 <code>(前驱, 自己]</code>。A 跨越零点，负责 81 至 99 共 19 个整数和 0 至 10 共 11 个整数，合计 30 个。B 负责 30 个，C 负责 40 个。</p>
+<p>现在在 55 加入 D。原先往 C 走的 41 到 55 会提前遇到 D，一共移动 15 个位置。56 到 80 仍到 C。原来走向 A 或 B 的键，路上不会遇到 D，全都留下。反过来移除 B，B 的原区间交给顺时针后继 D，其他区间不改。这个局部变化性质是理解一致性哈希的核心。带着这张环图读 <a href="https://people.csail.mit.edu/karger/Papers/web.pdf" target="_blank" rel="noopener noreferrer">Karger 等人的原论文</a>，留意作者为什么同时关注负载均衡和节点集合变化时的映射稳定性。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    %% narrow: TD
+  A["A 10"] --&gt; B["B 40"]
+  B --&gt;|迁入 15| D["D 55"]
+  D --&gt;|保留 25| C["C 80"]
+  C --&gt; A</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>名字里的“一致性”指节点集合变化时映射尽量稳定。它没有规定副本读写一致、消息顺序或谁持有锁。两个客户端拿着不同版本的环，对同一个键完全可以算出不同答案。</p>
+<section class="tl-lab" data-lab="dist-successor" id="lab-dist-successor" aria-labelledby="lab-dist-successor-title"><div class="tl-header"><strong id="lab-dist-successor-title">顺时针找到第一个落点</strong><button class="tl-reset" type="button" hidden aria-label="重置顺时针找到第一个落点">重置</button></div><div class="tl-hint">把键移到节点上或越过末点，再加入丁观察谁交出区间。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="93">9.3 迁移比例和负载均匀是两道题</h3>
+<p>把一个新点独立均匀地加入由 N 个独立均匀点组成的连续环。对一个固定键，N+1 个节点在分布上对称，新节点成为第一个顺时针节点的概率是 <code>1/(N+1)</code>。因此在该随机模型下期望迁移比例是 <code>1/(N+1)</code>。刚才的 D 只拿到 15%，没有违反期望。若刻意把 D 放在 79，它会从 C 拿走 39 个位置。</p>
+<p>单点随机分布还会产生不均衡。假设 A、B、C 落在 10、11、12，A 要负责其余 98 个位置。即使哈希函数把键分得极匀，也只会更准确地实现这种失衡。虚拟节点把物理机拆成多个点，例如 A#0、A#1、A#2，分别散到环上，物理负载等于这些小区间负载之和。</p>
+<p>增加虚拟节点可以减小偶然大区间的影响，也增加路由表、更新和迁移分片的管理成本。容量比例为 2 比 1 的机器，可以按大致 2 比 1 分配虚拟点，但仍需观测实际字节、每秒请求、慢查询和热点。一个 100 MB 的键和一百个几十字节的键不能只按数量比较。</p>
+<h3 id="94-treemap">9.4 用 TreeMap 把四个边界测完</h3>
+<p>下面先把哈希位置作为输入，避免散列细节遮住区间逻辑。Java 的 <code>ceilingEntry</code> 返回大于等于目标的最小条目。若误用 <code>higherEntry</code>，刚好落在节点上的键会错交下一台。保存为 <code>HashRing.java</code>。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">HashRing</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">NavigableMap</span><span class="o">&lt;</span><span class="n">Integer</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">points</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">TreeMap</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">pos</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">node</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pos</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">100</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">();</span>
+<span class="w">        </span><span class="n">Objects</span><span class="p">.</span><span class="na">requireNonNull</span><span class="p">(</span><span class="n">node</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">points</span><span class="p">.</span><span class="na">putIfAbsent</span><span class="p">(</span><span class="n">pos</span><span class="p">,</span><span class="w"> </span><span class="n">node</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">(</span><span class="s">&quot;collision&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="nf">owner</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">hash</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">points</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">&quot;empty&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="na">floorMod</span><span class="p">(</span><span class="n">hash</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">points</span><span class="p">.</span><span class="na">ceilingEntry</span><span class="p">(</span><span class="n">pos</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">points</span><span class="p">.</span><span class="na">firstEntry</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">e</span><span class="p">).</span><span class="na">getValue</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">HashRing</span><span class="p">();</span>
+<span class="w">        </span><span class="n">r</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;A&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="n">r</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="mi">40</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;B&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="n">r</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="mi">80</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;C&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">int</span><span class="o">[]</span><span class="p">{</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span><span class="w"> </span><span class="mi">41</span><span class="p">,</span><span class="w"> </span><span class="mi">96</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">})</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">print</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="na">owner</span><span class="p">(</span><span class="n">k</span><span class="p">));</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">();</span>
+<span class="w">        </span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">old</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">String</span><span class="o">[</span><span class="mi">100</span><span class="o">]</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">old</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="na">owner</span><span class="p">(</span><span class="n">i</span><span class="p">);</span>
+<span class="w">        </span><span class="n">r</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="mi">55</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;D&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">moved</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">boolean</span><span class="w"> </span><span class="n">changed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">!</span><span class="n">old</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="na">owner</span><span class="p">(</span><span class="n">i</span><span class="p">));</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">changed</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="p">(</span><span class="mi">40</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">55</span><span class="p">))</span>
+<span class="w">                </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">AssertionError</span><span class="p">(</span><span class="n">i</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">changed</span><span class="p">)</span><span class="w"> </span><span class="n">moved</span><span class="o">++</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">moved</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>第一行 <code>ABBCAA</code>，第二行 15。负数 -1 通过 <code>floorMod</code> 归到 99。<code>Math.abs(hash) % n</code> 遇到最小有符号整数可能仍为负，因为正数范围装不下它的绝对值。空环主动失败比返回随便一台默认机器更容易诊断。碰撞显式拒绝，避免同位置的后写节点悄悄覆盖先前节点。</p>
+<p>真实路由还要规定字符串编码、哈希函数和种子、位宽、无符号排序、节点稳定名称、虚拟点生成方法与冲突解法。不要直接使用会随进程随机化的语言内置哈希作为跨机器契约。多语言客户端应共享测试向量，至少覆盖中文键、前导零、空字节、边界值和迁移前后的环版本。</p>
+<p>若共有 V 个点，平衡树查找的时间是 <code>O(log V)</code>，存储为 <code>O(V)</code>。读多写少也可将点保存在排好序的数组里做二分。实际并发应用中，后台构建完整不可变的新环，校验版本后一次替换引用，让单次查找使用同一份快照。上例的可变 TreeMap 只演示单线程计算。</p>
+<h3 id="95">9.5 多跑几组种子，观察热键</h3>
+<p>用一个确定种子的伪随机生成器布置互不碰撞的点，枚举整个小环。这里额外把 60000 次读取集中到同一个键，其余 10000 次均匀分布。比较最大键数占比和最大请求占比。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">bisect</span> <span class="kn">import</span> <span class="n">bisect_left</span>
+<span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+<span class="kn">from</span> <span class="nn">random</span> <span class="kn">import</span> <span class="n">Random</span>
+
+<span class="k">def</span> <span class="nf">measure</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">seed</span><span class="p">):</span>
+    <span class="n">positions</span> <span class="o">=</span> <span class="n">Random</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">10000</span><span class="p">),</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">v</span><span class="p">)</span>
+    <span class="n">owners</span> <span class="o">=</span> <span class="p">{</span><span class="n">p</span><span class="p">:</span> <span class="n">i</span> <span class="o">%</span> <span class="mi">4</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">positions</span><span class="p">)}</span>
+    <span class="n">ring</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">positions</span><span class="p">)</span>
+    <span class="k">def</span> <span class="nf">route</span><span class="p">(</span><span class="n">k</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">owners</span><span class="p">[</span><span class="n">ring</span><span class="p">[</span><span class="n">bisect_left</span><span class="p">(</span><span class="n">ring</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">ring</span><span class="p">)]]</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">route</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10000</span><span class="p">))</span>
+    <span class="n">requests</span> <span class="o">=</span> <span class="n">counts</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">requests</span><span class="p">[</span><span class="n">route</span><span class="p">(</span><span class="mi">41</span><span class="p">)]</span> <span class="o">+=</span> <span class="mi">60000</span>
+    <span class="k">return</span> <span class="nb">round</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">counts</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">/</span> <span class="mi">10000</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span>
+        <span class="nb">max</span><span class="p">(</span><span class="n">requests</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">/</span> <span class="mi">70000</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">128</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="p">[</span><span class="n">measure</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span> <span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)])</span>
+</code></pre></div>
+<p>每组第一项是最忙机器负责的位置占比，第二项是最忙机器的请求占比。即便位置理想地四等分，热键所在机器仍收到 <code>62500/70000</code>，约 89.3%。只要这个键全部打向一台机器，单靠热键就占 <code>60000/70000</code>，约 85.7%。分散虚拟点无法把一个不可再分的键拆开。</p>
+<p>若热点是演出海报，边缘缓存和多副本读很合适。若是余票展示，可短时本地缓存并标明以结算为准。若是同一座位的最终确认，复制出十个互不协调的写入口会破坏唯一性。可在入口限流、合并观察请求，把最终决定留给唯一权威。若资源可分，比如无座票，才有第 4 章的额度预分配空间。</p>
+<section class="tl-lab" data-lab="dist-balance" id="lab-dist-balance" aria-labelledby="lab-dist-balance-title"><div class="tl-header"><strong id="lab-dist-balance-title">虚拟节点能分散一个热键吗</strong><button class="tl-reset" type="button" hidden aria-label="重置虚拟节点能分散一个热键吗">重置</button></div><div class="tl-hint">切换种子和虚拟节点数，再把流量压到同一个键。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="96">9.6 连续三个点不一定是三份副本</h3>
+<p>假设顺时针依次碰到 A#0、A#7、B#1、C#8。要放三份副本，若直接取前三个点，A 下线就少两份。正确的最基本做法是继续向前走，跳过同一物理节点，得到 A、B、C。若 A 和 B 共享机架，还应考虑机架或可用区故障。可选故障域不够时应明确报告降级，避免无限绕环。</p>
+<p>副本集合变化也会扩大搬迁范围。D 加入后某个键的主仍是 B，但它的第二副本可能由 C 换成 D。统计迁移至少分主归属变化、完整副本集合变化、实际拷贝字节和请求流量变化四项。只拿上一节的 15% 估计全量多副本搬迁时间会偏乐观。</p>
+<section class="tl-lab" data-lab="dist-copies" id="lab-dist-copies" aria-labelledby="lab-dist-copies-title"><div class="tl-header"><strong id="lab-dist-copies-title">一个机架下线后还剩几份副本</strong><button class="tl-reset" type="button" hidden aria-label="重置一个机架下线后还剩几份副本">重置</button></div><div class="tl-hint">改变副本选择规则，再让一整架机器下线。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_1">画两张环，只移动一次节点，却要改三段副本目录</h4>
+<p>继续用 A10、B40、C80 和新加入的 D55。每个键按顺时针取三个不同物理节点，第一位是主。为了核算实际带宽，先把副本排列和集合分开写。拿位置 96 试算，从零绕回来首先碰到 A，再到 B，原来第三个是 C，新环提前碰见 D。A 根本没换主人，D 仍要得到完整数据。</p>
 <table>
 <thead>
 <tr>
-<th>方案</th>
-<th>思路</th>
-<th>扩容</th>
+<th>键区间</th>
+<th style="text-align: right;">位置数</th>
+<th>旧有序副本</th>
+<th>新有序副本</th>
+<th>需要复制到谁</th>
+<th>哪台最终少一份</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>一致性哈希</td>
-<td>环 + 虚拟节点</td>
-<td>只迁移相邻数据，但可能倾斜</td>
+<td>81 至 99 和 0 至 10</td>
+<td style="text-align: right;">30</td>
+<td>ABC</td>
+<td>ABD</td>
+<td>D</td>
+<td>C</td>
 </tr>
 <tr>
-<td>Cluster 槽</td>
-<td>16384 槽，CRC16 取模</td>
-<td>槽迁移均匀，官方实现</td>
+<td>11 至 40</td>
+<td style="text-align: right;">30</td>
+<td>BCA</td>
+<td>BDC</td>
+<td>D</td>
+<td>A</td>
+</tr>
+<tr>
+<td>41 至 55</td>
+<td style="text-align: right;">15</td>
+<td>CAB</td>
+<td>DCA</td>
+<td>D</td>
+<td>B</td>
+</tr>
+<tr>
+<td>56 至 80</td>
+<td style="text-align: right;">25</td>
+<td>CAB</td>
+<td>CAB</td>
+<td>无</td>
+<td>无</td>
 </tr>
 </tbody>
 </table>
-<h3 id="74-java">7.4 一致性哈希 Java 示意</h3>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="n">TreeMap</span><span class="o">&lt;</span><span class="n">Long</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ring</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">TreeMap</span><span class="o">&lt;&gt;</span><span class="p">();</span><span class="w">       </span><span class="c1">// TreeMap 就是“有序环”</span>
+<p>主变 15 格，集合变 75 格。若每格有 2 GiB 的逻辑数据，D 最终要接收 150 GiB。原先三台各 200 GiB，切完后分别为 140、170、140、150 GiB，合计仍为 600 GiB。先拷完再清理的峰值至少是 750 GiB，尚未计入增量日志和索引构建。一句“迁移 15%”对应的是 30 GiB 主数据，实际总拷贝量是它的五倍。</p>
+<p>再拔掉 B，保留 D，不把 B 的老盘直接当可用副本。先猜一猜，第二次变化会不会把刚搬过的 75 格全搬一遍？这一回不要靠图感，程序分别计算主改变数、集合改变数和新增单份数据数。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">bisect</span> <span class="kn">import</span> <span class="n">bisect_left</span>
+<span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
 
-<span class="kt">void</span><span class="w"> </span><span class="nf">addNode</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">node</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">150</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w">                   </span><span class="c1">// 每个物理节点 150 个虚拟节点</span>
-<span class="w">        </span><span class="n">ring</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="n">hash</span><span class="p">(</span><span class="n">node</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;#&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="p">),</span><span class="w"> </span><span class="n">node</span><span class="p">);</span>
-<span class="p">}</span>
+<span class="k">def</span> <span class="nf">layout</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">copies</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
+    <span class="n">ring</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">points</span><span class="p">)</span>
+    <span class="n">i</span> <span class="o">=</span> <span class="n">bisect_left</span><span class="p">(</span><span class="n">ring</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">pos</span> <span class="ow">in</span> <span class="n">ring</span><span class="p">[</span><span class="n">i</span><span class="p">:]</span> <span class="o">+</span> <span class="n">ring</span><span class="p">[:</span><span class="n">i</span><span class="p">]:</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">points</span><span class="p">[</span><span class="n">pos</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+            <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="p">)</span> <span class="o">==</span> <span class="n">copies</span><span class="p">:</span>
+                <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;too few physical hosts&quot;</span><span class="p">)</span>
 
-<span class="n">String</span><span class="w"> </span><span class="nf">route</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hash</span><span class="p">(</span><span class="n">key</span><span class="p">);</span>
-<span class="w">    </span><span class="n">Map</span><span class="p">.</span><span class="na">Entry</span><span class="o">&lt;</span><span class="n">Long</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ring</span><span class="p">.</span><span class="na">ceilingEntry</span><span class="p">(</span><span class="n">h</span><span class="p">);</span><span class="w">   </span><span class="c1">// 顺时针找第一个 &gt;= hash 的节点</span>
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">getValue</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ring</span><span class="p">.</span><span class="na">firstEntry</span><span class="p">().</span><span class="na">getValue</span><span class="p">();</span><span class="w">   </span><span class="c1">// 环尾回绕</span>
-<span class="p">}</span>
+<span class="k">def</span> <span class="nf">diff</span><span class="p">(</span><span class="n">before</span><span class="p">,</span> <span class="n">after</span><span class="p">):</span>
+    <span class="n">primary</span> <span class="o">=</span> <span class="n">changed</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">new</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">100</span><span class="p">):</span>
+        <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">layout</span><span class="p">(</span><span class="n">before</span><span class="p">,</span> <span class="n">k</span><span class="p">),</span> <span class="n">layout</span><span class="p">(</span><span class="n">after</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
+        <span class="n">primary</span> <span class="o">+=</span> <span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">changed</span> <span class="o">+=</span> <span class="nb">set</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">set</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">a</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="n">primary</span><span class="p">,</span> <span class="n">changed</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">new</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+
+<span class="n">old</span> <span class="o">=</span> <span class="p">{</span><span class="mi">10</span><span class="p">:</span><span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="mi">40</span><span class="p">:</span><span class="s2">&quot;B&quot;</span><span class="p">,</span> <span class="mi">80</span><span class="p">:</span><span class="s2">&quot;C&quot;</span><span class="p">}</span>
+<span class="n">added</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">old</span><span class="p">)</span>
+<span class="n">added</span><span class="p">[</span><span class="mi">55</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;D&quot;</span>
+<span class="n">removed</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">added</span><span class="p">)</span>
+<span class="k">del</span> <span class="n">removed</span><span class="p">[</span><span class="mi">40</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">old</span><span class="p">,</span> <span class="n">added</span><span class="p">),</span> <span class="p">(</span><span class="n">added</span><span class="p">,</span> <span class="n">removed</span><span class="p">),</span> <span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">removed</span><span class="p">)]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">diff</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">))</span>
 </code></pre></div>
-<p><code>ceilingEntry</code> 一行就是“顺时针找第一个节点”；节点下线时只有它的虚拟节点从环上消失，其负责的 key 迁移到下一个节点，其余 key 全部不动——这就是“只迁移少量数据”的代码级体现。</p>
-<h3 id="75">7.5 面试追问</h3>
-<ul>
-<li>问：一致性哈希解决什么问题？</li>
-<li>答：节点增减时最小化 key 重映射，避免缓存大面积失效。</li>
-<li>问：虚拟节点作用？</li>
-<li>答：让数据分布均匀，避免节点少时倾斜。</li>
-<li>问：为什么 Redis Cluster 不用一致性哈希？</li>
-<li>答：槽方案迁移均匀、有官方工具，一致性哈希可能出现数据倾斜。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#71">7.1 为什么需要</a></li><li class="lv3"><a href="#72">7.2 原理</a></li><li class="lv3"><a href="#73-redis-cluster">7.3 与 Redis Cluster 槽对比</a></li><li class="lv3"><a href="#74-java">7.4 一致性哈希 Java 示意</a></li><li class="lv3"><a href="#75">7.5 面试追问</a></li></ul></div></aside></div>'
+<p>第二行主改变 30，集合改变 85。逐段看，原 ABD 缺 C，原 BDC 缺 A，原 DCA 没变，原 CAB 缺 D。于是 A 加 30，C 加 30，D 加 25。第一步与第二步一共传 160 格。若早知道 B 要退出，从最初到最终直接计算，所有键都要把 B 换成 D，共传 100 格，主改变 45。多出来的 60 格，正是第一步先删除 C 和 A 的两段，第二步又得补回来。若旧副本一直没删且持续追增量，可能复用，实际带宽又会不同。第三行是理想的端点差，不能不经交接直接跳过中间状态。</p>
+<p>图上三个字母也不是三个机房。假设 A、D 在同一机架，B、C 各在独立机架。新环 ABD 与 DCA 都只有两个故障域，一次机架失电就可能同时损失两票。B 退出后更是所有键都只有两个域。在部署前把程序里的节点名再映射到机架集合，按键统计不足三个域的位置。加 D 后应为 45 格，移除 B 后是 100 格。若必须跨三域，不能靠把同一个 D 拆成一百个虚拟节点满足。可比较 <a href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf" target="_blank" rel="noopener noreferrer">Dynamo 的 preference list 与虚拟节点策略</a>。</p>
+<h3 id="97">9.7 从“算得出地址”到“安全搬完数据”</h3>
+<p>选取哈希位置 47 的 K7，旧环归 C，新环归 D。若两个网关更新时间不同，一个把 K7 写到 C，另一个把 K7 写到 D。即使两库都建了购买意图唯一键，各自仍能插入一次。把第 8 章的幂等表按这样的方式迁走，就会亲手拆掉唯一性。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+  participant M as 路由管理
+  participant C as 旧分片
+  participant D as 新分片
+  participant G as 网关
+  C-&gt;&gt;D: 快照与起点
+  C-&gt;&gt;D: 追增量
+  M-&gt;&gt;C: 停止旧写并排空
+  C-&gt;&gt;D: 最终位置 L
+  D--&gt;&gt;M: 已应用到 L
+  M-&gt;&gt;D: 授权新代写
+  M-&gt;&gt;G: 发布新路由
+  G-&gt;&gt;C: 迟到的旧代写
+  C--&gt;&gt;G: 拒绝并要求刷新</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>一种便于推理的方案接受短暂写停顿。迁移前由可靠元数据记录区间、源、目标和路由代次。快照要与增量起点配套，快照期间的写不能漏，删除也要复制。目标重放增量时按版本和主键去重，避免旧快照覆盖较新的变更。此时只有 C 有权接受业务写。</p>
+<p>切换时先在源端真正封住旧写，等已进入临界区的提交完成，取得最终位置 L，目标追到 L 后再授予新代权限。旧端重启也必须记得自己已经被封住。若 C 失联且无法证明已隔离，不应仅凭心跳超时就让 D 接管。第 10 章会讲如何让资源拒绝旧代请求。</p>
+<p>校验时可以分桶核对行数、关键字段摘要、删除记录和最大进度，再用抽样查单确认时间线。行数相同可能一边漏一条又多一条。回滚也分阶段。D 尚未接受新写时有机会撤销切换；D 已经收了 P9 的成功回调，再把路由指针拨回 C 就会丢更新。此时回退本身是一次反向迁移。</p>
+<p>如果搬的是可重建缓存，可以选择预热、限速回源、请求合并和自然淘汰。允许双读时也要明确新值缺失究竟代表未搬到还是已删除。新端的删除标记若被忽略，回退读旧端会把用户取消的订单重新显示出来。</p>
+<section class="tl-lab" data-lab="dist-move" id="lab-dist-move" aria-labelledby="lab-dist-move-title"><div class="tl-header"><strong id="lab-dist-move-title">迁移切换前的最后一条写</strong><button class="tl-reset" type="button" hidden aria-label="重置迁移切换前的最后一条写">重置</button></div><div class="tl-hint">拖动追赶位置，尝试在封写前后开放新主。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_2">同一把多数尺子，在换名单时突然失灵</h4>
+<p>沿用位置 47。这里若是一个三副本共识组，旧名单 CAB、新名单 DCA。两张名单重叠两台，似乎足够安全。试把旧组的两张同意票圈为 B、C，新组圈为 D、A。一个共同投票人都没有。旧配置在分区的一侧提交“交给 O41”，新配置在另一侧提交“交给 O52”。即便各组都从来没有重复投票，仅靠组内多数也阻止不了双卖。第 4 章的分母固定假设就在此处用到。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+  O["旧组 C A B"] --&gt; Q["旧多数 B C"]
+  N["新组 D C A"] --&gt; P["新多数 D A"]
+  Q --&gt; X["成功给 O41"]
+  P --&gt; Y["成功给 O52"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>读 <a href="https://raft.github.io/raft.pdf" target="_blank" rel="noopener noreferrer">Raft 扩展论文第 6 节</a>的联合配置时，先单独算它的投票条件。联合期间同一个决定要分别得到旧多数和新多数。C、A 同时满足两边，B、C 只有一张新票，D、A 只有一张旧票，B、C、D 则两边都满足。四台总共拿两票有没有用，得看是哪两台。即使总共拿到三票足以通过本例，也不能把一般条件改成对并集直接取多数。例如两个不相交的三人组，并集取四票可能是三旧一新，新组显然不够。</p>
+<p>为什么要同时满足两套条件？任意旧多数一定与联合决定里的旧多数相交，任意新多数一定与其中的新多数相交。还要由日志承载配置，按协议使联合配置生效并提交，再进入最终配置。新节点先追赶，避免把完全空白的节点直接变成进展所依赖的票。论文中节点按日志中最新配置行动的细节会影响选举，不能把上面的票数表抄成两次独立的配置中心广播。实际产品可能实现单节点变更等不同协议，应按其实现操作。</p>
+<p>再把问题还给普通分片。C 和 D 是两个独立数据库，都能单独提交，它们没有共同的任期日志。给它们的管理页面加上“联合配置”标签毫无作用。下面只用前文允许短暂停写的协议，明确谁能使 C 停止接单、谁亲眼看见 D 追上。两套方案共享的是要把旧承诺带到新授权这一要求，具体证据完全不同。</p>
+<h4 id="_3">故障一，快照和日志之间漏掉一行</h4>
+<p>设 C 在提交位置 80 导出一致快照，包含两条记录，K7 为待付，H3 为冻结。复制文件过程中发生三个提交。81 把 K7 改成已付，82 删除 H3，83 写入退款待办 R6。这里位置是为该练习分配的连续事务序号，删除也占一个。错法是“先把文件拷完，然后记下源库当前的位置 83，从 84 开始追”。这一做法既有快照也有增量，却恰好漏掉快照期间的全部变化。正确组合是明确快照已经包含到哪里，并在复制前就保证能取到其后的变更。</p>
+<table>
+<thead>
+<tr>
+<th>时点</th>
+<th>源端提交</th>
+<th>目标已收到</th>
+<th>目标对交接能证明什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>快照完成</td>
+<td>83</td>
+<td>快照 80</td>
+<td>只保证 80</td>
+</tr>
+<tr>
+<td>并行通道先交 83</td>
+<td>83</td>
+<td>80、83</td>
+<td>仍只有 80 的连续前缀</td>
+</tr>
+<tr>
+<td>再交 81</td>
+<td>83</td>
+<td>80、81、83</td>
+<td>连续到 81，缺一次删除</td>
+</tr>
+<tr>
+<td>补交 82</td>
+<td>83</td>
+<td>80、81、82、83</td>
+<td>若均已应用并持久化才到 83</td>
+</tr>
+</tbody>
+</table>
+<p>注意“最大收到 83”和“已连续应用到 83”的差异。若 83 里的 R6 立即驱动线上退款，甚至可能在 H3 冻结记录还在时误用半份状态。迁移期间让目标只构建影子数据，关闭外发能力。就算源表中的待办一起复制过来，也不能让两边的扫描器同时认领。</p>
+<h4 id="_4">故障二，最后一个旧事务比停写通知更晚</h4>
+<p>C 收到停写通知时，某个回调已经检查过路由代次 7，正在等行锁。若管理器立即读取最大提交号 83，复制到这里就开放 D，旧事务可能在 C 上提交 84。正确的停写操作需要与业务写形成可证明的先后。举一个局部实现，给区间放一行权威开关，所有写事务先在本库持有它的共享行锁，核对代次和 OPEN，直到业务提交才释放。停写事务取得冲突的排他锁，等待旧持有者结束，更新为 SEALED 并提交。新进入者必须在锁内重新核对状态。参看 <a href="https://www.postgresql.org/docs/17/explicit-locking.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17 行级锁</a>中 <code>FOR SHARE</code> 与 <code>FOR UPDATE</code> 的冲突关系。</p>
+<p>这把锁要覆盖后台补单、批量导入和人工脚本。若先单独查开关，在另一个事务里写订单，就重新出现窗口。每个订单都去同一行登记会形成热点，因此示例按待迁区间拆分开关。隔离级别引发的并发更新错误要中止并重查。停写提交后再取得可识别的日志边界，例如让封闭标记本身进入有序变更流。目标看到标记且先前事务全部应用才算到位。把 C 整台提升到旧备份后还要保证该封闭记录不会被复活前的 OPEN 覆盖。</p>
+<h4 id="_5">一次实验分辨三种假完成</h4>
+<p>把上述历史缩成五条增量。84 代表在停写前进来的最终回调，85 是封闭标记。目标乱序收包，先缓存，遇到连续前缀才应用。每条事件只有一次行变更，真实事务若有多行应当整笔应用并与进度一起持久化。<code>None</code> 代表删除，<code>seal</code> 属于控制流。先想一下先送 85 能不能提前打开 D。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">snapshot</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;K7&quot;</span><span class="p">:</span> <span class="s2">&quot;pending&quot;</span><span class="p">,</span> <span class="s2">&quot;H3&quot;</span><span class="p">:</span> <span class="s2">&quot;held&quot;</span><span class="p">}</span>
+<span class="n">events</span> <span class="o">=</span> <span class="p">{</span><span class="mi">81</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;K7&quot;</span><span class="p">,</span> <span class="s2">&quot;paid&quot;</span><span class="p">),</span> <span class="mi">82</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;H3&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+          <span class="mi">83</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;R6&quot;</span><span class="p">,</span> <span class="s2">&quot;queued&quot;</span><span class="p">),</span> <span class="mi">84</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;R6&quot;</span><span class="p">,</span> <span class="s2">&quot;done&quot;</span><span class="p">),</span>
+          <span class="mi">85</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;seal&quot;</span><span class="p">,</span> <span class="mi">7</span><span class="p">)}</span>
+
+<span class="k">def</span> <span class="nf">copy_to</span><span class="p">(</span><span class="n">order</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">80</span><span class="p">):</span>
+    <span class="n">data</span><span class="p">,</span> <span class="n">waiting</span> <span class="o">=</span> <span class="n">snapshot</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="p">{}</span>
+    <span class="n">applied</span><span class="p">,</span> <span class="n">sealed</span> <span class="o">=</span> <span class="n">start</span><span class="p">,</span> <span class="kc">False</span>
+    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">order</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">n</span> <span class="o">&gt;</span> <span class="n">applied</span><span class="p">:</span>
+            <span class="n">waiting</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="o">=</span> <span class="n">events</span><span class="p">[</span><span class="n">n</span><span class="p">]</span>
+        <span class="k">while</span> <span class="n">applied</span> <span class="o">+</span> <span class="mi">1</span> <span class="ow">in</span> <span class="n">waiting</span><span class="p">:</span>
+            <span class="n">k</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">waiting</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">applied</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">k</span> <span class="o">==</span> <span class="s2">&quot;seal&quot;</span><span class="p">:</span>
+                <span class="n">sealed</span> <span class="o">=</span> <span class="n">value</span> <span class="o">==</span> <span class="mi">7</span>
+            <span class="k">elif</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">data</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">data</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+            <span class="n">applied</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">applied</span><span class="p">,</span> <span class="n">sealed</span><span class="p">,</span> <span class="n">data</span>
+
+<span class="n">normal</span> <span class="o">=</span> <span class="p">[</span><span class="mi">85</span><span class="p">,</span> <span class="mi">83</span><span class="p">,</span> <span class="mi">81</span><span class="p">,</span> <span class="mi">84</span><span class="p">,</span> <span class="mi">81</span><span class="p">,</span> <span class="mi">82</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">copy_to</span><span class="p">(</span><span class="n">normal</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">copy_to</span><span class="p">(</span><span class="n">normal</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">copy_to</span><span class="p">([</span><span class="mi">84</span><span class="p">,</span> <span class="mi">85</span><span class="p">],</span> <span class="mi">83</span><span class="p">))</span>
+<span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">permutations</span>
+<span class="n">expected</span> <span class="o">=</span> <span class="p">(</span><span class="mi">85</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;K7&quot;</span><span class="p">:</span> <span class="s2">&quot;paid&quot;</span><span class="p">,</span> <span class="s2">&quot;R6&quot;</span><span class="p">:</span> <span class="s2">&quot;done&quot;</span><span class="p">})</span>
+<span class="k">for</span> <span class="n">delivery</span> <span class="ow">in</span> <span class="n">permutations</span><span class="p">(</span><span class="n">events</span><span class="p">):</span>
+    <span class="k">assert</span> <span class="n">copy_to</span><span class="p">(</span><span class="n">delivery</span><span class="p">)</span> <span class="o">==</span> <span class="n">expected</span>
+    <span class="k">assert</span> <span class="ow">not</span> <span class="n">copy_to</span><span class="p">(</span><span class="n">delivery</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])[</span><span class="mi">1</span><span class="p">]</span>
+</code></pre></div>
+<p>第一行是 <code>81, False</code>，表里仍有 H3，R6 还在缓冲区。第二行是 <code>85, True</code>，只有已付 K7 和已完成 R6。第三行也显示 <code>85, True</code>，表里却有三行，K7 仍待付。这行手工把起点谎报成 83，后面的顺序控制再完美也发现不了前面漏掉三次提交。因此交接凭证至少要同时绑定区间、源实例身份、快照标识、真实起点、封闭代次和最终应用证据。120 种不同交付顺序都通过，只证明起点正确、事件完整且槽位内容固定时能重排。若同一序号重新出现却载荷不同，应停下查日志来源，不能继续用字典后写覆盖。</p>
+<p>再模拟一次崩溃。把 82 的删除落库，进度仍在 81，重送 82 再删一次无害。换成“退款累计额加 9900”会加两次。反过来先把进度写到 82，删除还没提交就断电，恢复时跳过删除。要么同一事务写进度和目标效果，要么保留可验证的事件身份与重放规则。若并行回填允许旧快照晚到，执行过删除还得记住对应版本，否则“没有这行”会被当作从未初始化。上面程序通过先装完快照再应用日志避开了这种交错。</p>
+<p>映射到 <a href="https://www.postgresql.org/docs/17/logicaldecoding-explanation.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17 逻辑解码</a>时要改掉程序里的加一。LSN 是日志位置，过滤后的业务事务没有逐个整数连续的承诺。利用复制槽创建时配套的导出快照和变更流，在快照仍有效时按规定导入。消费端按流的事务边界维护可恢复进度，考虑崩溃后重复交付；长时间不消费还可能保留大量 WAL。不能对比两个独立数据库各自的最大 LSN 数字来判定谁更新。这里所说的 85 始终是<strong>目标确认已经应用的源端位置</strong>。</p>
+<h4 id="_6">估算搬完的时刻，再决定能不能停写</h4>
+<p>把刚才的 150 GiB 当作一次统一迁移，快照有效带宽 100 MiB/s，开始后暂不追增量。耗时 <code>150 × 1024 / 100 = 1536</code> 秒。若这批区间源端每秒新增 12 MiB 变更，等拷完已经积压 18432 MiB。随后目标每秒能应用 20 MiB，源仍写 12，净追赶每秒 8 MiB，需要 2304 秒，总共 3840 秒，即 64 分钟。若目标只有 10 MiB/s，数学上没有追平时刻，重启迁移不会改变分母的符号。要减写、提速或接受更长停顿。日志保留还得按真实源日志产生量计算，可能包括许多与本区间无关的写。</p>
+<p>假定停写预算 3 秒，旧事务排空最多 0.8 秒，这期间还会产生至多 10 MiB 增量。授权和校验预留 0.7 秒，保守地不把排空与重放重叠计算。可用来重放的只有 1.5 秒，共 30 MiB。发停写指令时积压至多 20 MiB。若此时面板显示 28 MiB，即便平时复制延迟很低，按预算也应继续追。要把最慢事务、索引维护、网络抖动的上界放进题设，否则这只是排程估计。</p>
+<p>最后在控制台模拟两次回退。第一次停在 C 已封、D 尚未获得授权。要先确认不存在在途的旧授权会在 D 生效，通过唯一元数据决定取消这轮迁移，再以更高代次重开 C。第二次 D 已获授权，暂时看不到新订单。一次“查无新增”无法证明没有在途提交，仍须封 D、排空、对齐反向增量，最后才可把 C 作为新一轮目标开放。若 D 完全不可达，也无法从权威复制组确认最后承诺，贸然回切就是把停机换成可能丢单。把这一步与第 10 章放在一起看，路由版本只有在资源实际执行拒绝时才有隔离效果。</p>
+<h3 id="98-redis-cluster">9.8 Redis Cluster 的槽与环</h3>
+<p><a href="https://redis.io/docs/latest/reference/cluster-spec/" target="_blank" rel="noopener noreferrer">Redis Cluster 规范</a> 使用 16384 个哈希槽，通常由 <code>CRC16(key) % 16384</code> 决定槽，再由槽表决定负责节点。扩容时键到槽的映射不随节点数变化，迁移的是指定槽及其数据。环按点的位置隐式决定区间，槽表把分配关系显式列出。两者都要有人完成真正的数据交接。</p>
+<table>
+<thead>
+<tr>
+<th>遇到的问题</th>
+<th>哈希环</th>
+<th>Redis Cluster</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>怎样找主位置</td>
+<td>查顺时针第一个点</td>
+<td>计算槽再查槽表</td>
+</tr>
+<tr>
+<td>怎样调整权重</td>
+<td>调整点数和位置</td>
+<td>调整槽归属</td>
+</tr>
+<tr>
+<td>怎么发现旧路由</td>
+<td>由具体系统约定版本或重定向</td>
+<td>处理 MOVED、ASK 等响应</td>
+</tr>
+<tr>
+<td>是否保证请求均匀</td>
+<td>取决于键和热度</td>
+<td>同样取决于键和热度</td>
+</tr>
+</tbody>
+</table>
+<p>例如 <code>order:{O41}:detail</code> 与 <code>order:{O41}:events</code> 使用相同有效哈希标签，可落到同一个槽，便于要求同槽的多键操作。规则看第一个左花括号和其后的第一个右花括号，两者之间须非空，空标签不会继续寻找下一对来替代。把所有订单都打同一个固定标签，会把它们集中成单槽热点。</p>
+<p>MOVED 表示应更新对槽归属的认识，客户端通常据此修正映射或刷新拓扑。ASK 常见于迁移中的临时转向，客户端应在目标连接先发送 ASKING 再执行这一次命令，不能仅凭 ASK 永久改掉整个槽。路由重试仍要区分明确重定向与写命令发出后丢失回复，后者不能盲目重放非幂等操作。</p>
+<h3 id="99-a-a">9.9 练习：删掉 A，再加回 A</h3>
+<p>用最初三点环，先删除 A，再在相同位置放回空机器 A。哪些键变化？为什么第二次映射恢复原样也可能读到旧值？</p>
+<p>删除后 <code>(80,10]</code> 的 30 个位置交给 B。放回后它们再次归 A。期间如果 B 接受了位置 96 的新订单，A 的旧磁盘快照没有这条记录。相同的节点名和环位置只能复原寻址结果，不能复原数据进度。给新 A 独立的实例代次，先追数据再开放服务。若它只做缓存，就把旧内容视为待校验或失效，不能将旧命中直接认作权威结果。</p>
+<p>再想一步，假如系统只有客户端路由，没有任何服务端代次校验，能否靠“等全部客户端发布新版本”证明旧写已绝迹？一条更新前发出的消息可能在网络中等待，休眠进程也可能恢复。发布完成清单只能证明配置分发，无法证明所有旧请求失去写能力。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#91">9.1 一台缓存加进来，为什么数据库先报警</a></li><li class="lv3"><a href="#92">9.2 把地址放到环上</a></li><li class="lv3"><a href="#93">9.3 迁移比例和负载均匀是两道题</a></li><li class="lv3"><a href="#94-treemap">9.4 用 TreeMap 把四个边界测完</a></li><li class="lv3"><a href="#95">9.5 多跑几组种子，观察热键</a></li><li class="lv3"><a href="#96">9.6 连续三个点不一定是三份副本</a></li><li class="lv3"><a href="#97">9.7 从“算得出地址”到“安全搬完数据”</a></li><li class="lv3"><a href="#98-redis-cluster">9.8 Redis Cluster 的槽与环</a></li><li class="lv3"><a href="#99-a-a">9.9 练习：删掉 A，再加回 A</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="distributed-basics:09",moduleId="distributed-basics";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -185,7 +477,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -354,7 +646,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -379,4 +671,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

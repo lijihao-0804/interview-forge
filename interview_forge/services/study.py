@@ -128,7 +128,7 @@ def _ensure_legacy_review_card(
 ) -> None:
     """Lazily migrate legacy activity created after the schema migration ran."""
     exists = connection.execute(
-        "SELECT 1 FROM review_cards WHERE target_type = ? AND target_id = ?",
+        "SELECT 1 FROM learning_review_cards WHERE target_type = ? AND target_id = ?",
         (target_type, target_id),
     ).fetchone()
     if exists:
@@ -142,8 +142,8 @@ def _ensure_legacy_review_card(
     else:
         rows = connection.execute(
             """SELECT studied_at AS reviewed_at
-               FROM content_events WHERE content_id = ? AND action = 'complete'
-               AND module_id <> 'hot100' ORDER BY id""",
+               FROM library_events WHERE content_id = ? AND action = 'complete'
+               AND module_id <> 'hot100' ORDER BY studied_at""",
             (target_id,),
         ).fetchall()
     business_tz = server_runtime.BUSINESS_TZ
@@ -198,7 +198,7 @@ def _apply_review_rating(
     current = connection.execute(
         """SELECT stability, difficulty, due_date, last_reviewed_at,
                   scheduled_days, reps, lapses
-           FROM review_cards WHERE target_type = ? AND target_id = ?""",
+           FROM learning_review_cards WHERE target_type = ? AND target_id = ?""",
         (target_type, target_id),
     ).fetchone()
     previous_log = connection.execute(
@@ -208,6 +208,19 @@ def _apply_review_rating(
            WHERE target_type = ? AND target_id = ? ORDER BY id DESC LIMIT 1""",
         (target_type, target_id),
     ).fetchone()
+    # A carried-over card may have no log (legacy AC). In either case a
+    # second click today must not advance the card or rewrite the old log.
+    if current and not previous_log and target_type == "content" and target_id.startswith("ai-handwriting:"):
+        previous_log = connection.execute(
+            """SELECT rating, rating_name, reviewed_at, source FROM review_logs
+               WHERE target_type = 'problem' AND target_id = ? AND source = 'manual'
+                 AND date(reviewed_at, '+8 hours') = ?
+               ORDER BY id DESC LIMIT 1""",
+            (target_id.split(":")[1], today.isoformat()),
+        ).fetchone()
+        if not previous_log and rating in FSRS_RATINGS:
+            previous_log = {"rating": rating, "rating_name": FSRS_RATINGS[rating],
+                            "reviewed_at": current["last_reviewed_at"], "source": "manual"}
     replace_auto_log_id: int | None = None
     if previous_log:
         try:
@@ -684,7 +697,7 @@ def dashboard_data(db_path: Path = DB_PATH) -> dict[str, object]:
         connection.execute("BEGIN")
         view_rows = connection.execute(
             """SELECT problem_id, MAX(studied_at) AS last_viewed_at
-               FROM study_events WHERE action = 'view' GROUP BY problem_id"""
+               FROM hot100_study_events WHERE action = 'view' GROUP BY problem_id"""
         ).fetchall()
         # 题目完成轮次 = 出现过 AC 的自然日数量；同日多提交只计一轮。
         ac_rows = connection.execute(
@@ -692,7 +705,7 @@ def dashboard_data(db_path: Path = DB_PATH) -> dict[str, object]:
                       COUNT(DISTINCT date(submitted_at, '+8 hours')) AS rounds,
                       MAX(submitted_at) AS last_completed_at,
                       MAX(date(submitted_at, '+8 hours')) AS last_ac_date
-               FROM hot100_learning_submissions WHERE status = 'ac' GROUP BY problem_id"""
+               FROM hot100_current_submissions WHERE status = 'ac' GROUP BY problem_id"""
         ).fetchall()
         review_due = {
             (str(row["target_type"]), str(row["target_id"])): str(row["due_date"])
@@ -703,14 +716,14 @@ def dashboard_data(db_path: Path = DB_PATH) -> dict[str, object]:
         study_summary = connection.execute(
             """SELECT
                  COUNT(DISTINCT CASE WHEN date(studied_at, '+8 hours') = ? AND action = 'view' THEN problem_id END) AS today_viewed
-               FROM study_events WHERE action = 'view'""",
+               FROM hot100_study_events WHERE action = 'view'""",
             (today,),
         ).fetchone()
         ac_summary = connection.execute(
             """SELECT
                  COUNT(DISTINCT CASE WHEN date(submitted_at, '+8 hours') = ? THEN problem_id END) AS today_rounds,
                  COUNT(DISTINCT problem_id) AS completed_problems
-               FROM hot100_learning_submissions WHERE status = 'ac'""",
+               FROM hot100_current_submissions WHERE status = 'ac'""",
             (today,),
         ).fetchone()
         total_rounds = _curriculum_rounds([row["rounds"] for row in ac_rows])
@@ -719,18 +732,18 @@ def dashboard_data(db_path: Path = DB_PATH) -> dict[str, object]:
         recent_submissions = [
             dict(row) for row in connection.execute(
                 """SELECT problem_id, status, lang, submitted_at, source
-                   FROM hot100_learning_submissions ORDER BY julianday(submitted_at) DESC, ABS(id) DESC, id DESC LIMIT 10000"""
+                   FROM hot100_current_submissions ORDER BY julianday(submitted_at) DESC, ABS(id) DESC, id DESC LIMIT 10000"""
             )
         ]
         view_events = connection.execute(
-            """SELECT problem_id, studied_at FROM study_events
+            """SELECT problem_id, studied_at FROM hot100_study_events
                WHERE action = 'view' ORDER BY studied_at DESC, id DESC LIMIT 200"""
         ).fetchall()
         ac_date_rows = connection.execute(
             """SELECT problem_id,
                       date(submitted_at, '+8 hours') AS study_date,
                       MAX(submitted_at) AS studied_at
-               FROM hot100_learning_submissions WHERE status = 'ac'
+               FROM hot100_current_submissions WHERE status = 'ac'
                GROUP BY problem_id, study_date"""
         ).fetchall()
         # 每日每题只产生一条 complete 事件，round_no 按该题的 AC 日期自然顺序编号。
@@ -750,28 +763,28 @@ def dashboard_data(db_path: Path = DB_PATH) -> dict[str, object]:
         view_days = connection.execute(
             """SELECT date(studied_at, '+8 hours') AS study_date,
                        COUNT(DISTINCT problem_id) AS viewed
-               FROM study_events WHERE action = 'view' GROUP BY study_date"""
+               FROM hot100_study_events WHERE action = 'view' GROUP BY study_date"""
         ).fetchall()
         ac_days = connection.execute(
             """SELECT date(submitted_at, '+8 hours') AS study_date,
                       COUNT(DISTINCT problem_id) AS rounds
-               FROM hot100_learning_submissions WHERE status = 'ac' GROUP BY study_date"""
+               FROM hot100_current_submissions WHERE status = 'ac' GROUP BY study_date"""
         ).fetchall()
         content_days = connection.execute(
             """SELECT date(studied_at, '+8 hours') AS study_date,
                        COUNT(DISTINCT CASE WHEN action = 'view' THEN content_id END) AS viewed,
                        SUM(CASE WHEN action = 'complete' THEN 1 ELSE 0 END) AS rounds
-               FROM content_events WHERE module_id <> 'hot100' GROUP BY study_date"""
+               FROM library_events WHERE module_id <> 'hot100' GROUP BY study_date"""
         ).fetchall()
         submission_days = connection.execute(
             """SELECT date(submitted_at, '+8 hours') AS study_date, COUNT(1) AS submits
-               FROM hot100_learning_submissions GROUP BY study_date"""
+               FROM hot100_current_submissions GROUP BY study_date"""
         ).fetchall()
         first_solved_days = connection.execute(
             """SELECT date(first_ac_at, '+8 hours') AS study_date, COUNT(*) AS newly_solved
                FROM (
                    SELECT problem_id, MIN(submitted_at) AS first_ac_at
-                   FROM hot100_learning_submissions WHERE status = 'ac' GROUP BY problem_id
+                   FROM hot100_current_submissions WHERE status = 'ac' GROUP BY problem_id
                ) GROUP BY study_date"""
         ).fetchall()
         active_dates = {
@@ -940,8 +953,8 @@ def record_content_view(module_id: str, content_id: str, db_path: Path = DB_PATH
         # 同样的 60 秒去重窗口（这里按 content_id 查最近一条 view）。
         _set_library_reading_position(connection, content_id)
         recent = connection.execute(
-            """SELECT studied_at FROM content_events
-               WHERE content_id = ? AND action = 'view' ORDER BY id DESC LIMIT 1""",
+            """SELECT studied_at FROM library_events
+               WHERE content_id = ? AND action = 'view' ORDER BY studied_at DESC, id DESC LIMIT 1""",
             (content_id,),
         ).fetchone()
         if recent:
@@ -996,8 +1009,10 @@ def complete_content(
         # BEGIN IMMEDIATE 立刻拿写锁："取下一轮次 + 插入"同一事务内原子完成，
         # 并发点击也不会开出重复轮次（配合部分唯一索引 uq_content_round 双保险）。
         connection.execute("BEGIN IMMEDIATE")
+        if module_id == "ai-handwriting":
+            _ensure_legacy_review_card(connection, "content", content_id)
         existing = connection.execute(
-            """SELECT round_no FROM content_events
+            """SELECT round_no FROM library_events
                WHERE content_id = ? AND action = 'complete' AND study_date = ?
                ORDER BY round_no ASC LIMIT 1""",
             (content_id, study_date),
@@ -1009,7 +1024,7 @@ def complete_content(
         else:
             row = connection.execute(
                 """SELECT COALESCE(MAX(round_no), 0) + 1 AS next_round
-                   FROM content_events WHERE content_id = ? AND action = 'complete'""",
+                   FROM library_events WHERE content_id = ? AND action = 'complete'""",
                 (content_id,),
             ).fetchone()
             round_no = int(row["next_round"])
@@ -1043,7 +1058,7 @@ def _ac_problem_progress_from_connection(connection) -> dict[int, dict[str, obje
         """SELECT problem_id,
                   COUNT(DISTINCT date(submitted_at, '+8 hours')) AS rounds,
                   MAX(submitted_at) AS last_completed_at
-           FROM hot100_learning_submissions WHERE status = 'ac' GROUP BY problem_id"""
+           FROM hot100_current_submissions WHERE status = 'ac' GROUP BY problem_id"""
     ).fetchall()
     return {
         int(row["problem_id"]): {
@@ -1070,7 +1085,7 @@ def problem_review_state(db_path: Path = DB_PATH) -> dict[int, dict[str, object]
         ac = _ac_problem_progress_from_connection(connection)
         view_rows = connection.execute(
             """SELECT problem_id, MAX(studied_at) AS last_viewed_at
-               FROM study_events WHERE action = 'view' GROUP BY problem_id"""
+               FROM hot100_study_events WHERE action = 'view' GROUP BY problem_id"""
         ).fetchall()
         review_due = {
             str(row["target_id"]): str(row["due_date"])
@@ -1114,9 +1129,9 @@ def library_data(db_path: Path = DB_PATH) -> dict[str, object]:
             # Existing accounts already have dated view events from before the cursor was introduced.
             position = connection.execute(
                 """SELECT content_id FROM (
-                       SELECT content_id, studied_at, id FROM content_events WHERE action = 'view'
+                       SELECT content_id, studied_at, id FROM library_events WHERE action = 'view'
                        UNION ALL
-                       SELECT printf('hot100:%04d', problem_id), studied_at, id FROM study_events WHERE action = 'view'
+                       SELECT printf('hot100:%04d', problem_id), studied_at, id FROM hot100_study_events WHERE action = 'view'
                    ) ORDER BY studied_at DESC, id DESC LIMIT 1"""
             ).fetchone()
         # 非 Hot100 章节仍按手动“完成一轮”；Hot100 题目由 AC 日期自动推进。
@@ -1124,12 +1139,12 @@ def library_data(db_path: Path = DB_PATH) -> dict[str, object]:
             """SELECT content_id,
                       SUM(CASE WHEN action = 'complete' THEN 1 ELSE 0 END) AS rounds,
                       MAX(studied_at) AS last_activity_at
-               FROM content_events WHERE module_id <> 'hot100' GROUP BY content_id"""
+               FROM library_events WHERE module_id <> 'hot100' GROUP BY content_id"""
         ).fetchall()
         review_due = {
             (str(row["target_type"]), str(row["target_id"])): str(row["due_date"])
             for row in connection.execute(
-                "SELECT target_type, target_id, due_date FROM review_cards"
+                "SELECT target_type, target_id, due_date FROM learning_review_cards"
             ).fetchall()
         }
     contents = {str(row["content_id"]): dict(row) for row in rows}
@@ -1146,13 +1161,16 @@ def library_data(db_path: Path = DB_PATH) -> dict[str, object]:
                 str(progress["last_completed_at"]), int(progress["rounds"])
             ),
         }
+    resume_id = position["content_id"] if position else ""
+    if "hot100:9001" <= resume_id <= "hot100:9010" and len(resume_id) == 11:
+        resume_id = resume_id.replace("hot100:", "ai-handwriting:")
     # 逐模块统计 total / completed：completed 按"该模块里 rounds>0 的章节数"计算 → 进度条。
     modules: dict[str, dict[str, int]] = {}
     resume = None
     for module in manifest.get("modules", []):
         if position and resume is None:
             for chapter in module.get("chapters", []):
-                if chapter["id"] == position["content_id"]:
+                if chapter["id"] == resume_id:
                     resume = {"book_title": module["title"], "book_url": module["url"],
                               "chapter_title": chapter["title"], "chapter_url": chapter["url"]}
                     break
@@ -1187,13 +1205,13 @@ def daily_data(db_path: Path = DB_PATH, module_id: str = "") -> dict[str, object
         review_due = {
             (str(row["target_type"]), str(row["target_id"])): str(row["due_date"])
             for row in connection.execute(
-                "SELECT target_type, target_id, due_date FROM review_cards"
+                "SELECT target_type, target_id, due_date FROM learning_review_cards"
             ).fetchall()
         }
         upcoming_counts = {
             str(row["due_date"]): int(row["item_count"])
             for row in connection.execute(
-                """SELECT due_date, COUNT(*) AS item_count FROM review_cards
+                """SELECT due_date, COUNT(*) AS item_count FROM learning_review_cards
                    WHERE due_date > ? AND due_date <= ? GROUP BY due_date""",
                 (today, forecast_end),
             ).fetchall()
@@ -1213,14 +1231,14 @@ def daily_data(db_path: Path = DB_PATH, module_id: str = "") -> dict[str, object
         elif module_id:
             content_rows = connection.execute(
                 """SELECT content_id, COUNT(*) AS rounds, MAX(studied_at) AS last_completed_at
-                   FROM content_events WHERE action = 'complete' AND module_id = ?
+                   FROM library_events WHERE action = 'complete' AND module_id = ?
                    GROUP BY content_id HAVING COUNT(*) > 0""",
                 (module_id,),
             ).fetchall()
         else:
             content_rows = connection.execute(
                 """SELECT content_id, COUNT(*) AS rounds, MAX(studied_at) AS last_completed_at
-                   FROM content_events
+                   FROM library_events
                    WHERE action = 'complete' AND module_id <> 'hot100'
                    GROUP BY content_id HAVING COUNT(*) > 0"""
             ).fetchall()
@@ -1350,7 +1368,8 @@ def problem_marks(db_path: Path = DB_PATH) -> dict[str, str]:
         rows = connection.execute(
             "SELECT target_id, mark FROM marks WHERE target_type = 'problem'"
         ).fetchall()
-    return {str(row["target_id"]): str(row["mark"]) for row in rows}
+    return {str(row["target_id"]): str(row["mark"]) for row in rows
+            if str(row["target_id"]).isdigit() and int(row["target_id"]) in PROBLEM_BY_ID}
 
 
 def problem_progress(problem_id: int, db_path: Path = DB_PATH) -> dict[str, object]:
@@ -1576,7 +1595,7 @@ def _mock_problem_state(db_path: Path) -> dict[int, dict[str, object]]:
         view_rows = connection.execute(
             """SELECT problem_id,
                       substr(MAX(studied_at), 1, 10) AS last_view_date
-               FROM study_events WHERE action = 'view' GROUP BY problem_id"""
+               FROM hot100_study_events WHERE action = 'view' GROUP BY problem_id"""
         ).fetchall()
         due_map = {
             str(row["target_id"]): str(row["due_date"] or "")
@@ -2203,13 +2222,13 @@ def export_data(kind: str, db_path: Path = DB_PATH) -> tuple[str, str, str]:
             problem_rounds = int(connection.execute(
                 """SELECT COUNT(*) AS n FROM (
                     SELECT problem_id, date(submitted_at, '+8 hours') AS d
-                    FROM submissions WHERE status = 'ac' AND date(submitted_at, '+8 hours') >= ?
+                    FROM submissions WHERE problem_id NOT BETWEEN 9001 AND 9010 AND status = 'ac' AND date(submitted_at, '+8 hours') >= ?
                     GROUP BY problem_id, d
                 )""",
                 (monday_iso,),
             ).fetchone()["n"] or 0)
             content_rounds = int(connection.execute(
-                "SELECT COUNT(*) AS n FROM content_events "
+                "SELECT COUNT(*) AS n FROM library_events "
                 "WHERE action='complete' AND module_id <> 'hot100' "
                 "AND date(studied_at, '+8 hours') >= ?",
                 (monday_iso,),
@@ -2425,10 +2444,10 @@ def refresh_daily_summary(date: str | None = None, db_path: Path = DB_PATH) -> d
             "SELECT COUNT(*) FROM study_events WHERE action = 'complete' AND study_date = ?",
             (date,)).fetchone()[0]
         problems = connection.execute(
-            "SELECT COUNT(DISTINCT problem_id) FROM study_events WHERE study_date = ?",
+            "SELECT COUNT(DISTINCT problem_id) FROM hot100_study_events WHERE study_date = ?",
             (date,)).fetchone()[0]
         contents = connection.execute(
-            "SELECT COUNT(DISTINCT content_id) FROM content_events WHERE study_date = ?",
+            "SELECT COUNT(DISTINCT content_id) FROM library_events WHERE study_date = ?",
             (date,)).fetchone()[0]
         submissions = connection.execute(
             """SELECT COUNT(*) FROM submissions
@@ -2511,9 +2530,9 @@ def report_summary(year: str | None = None, db_paths: list[Path] | None = None) 
 
                 total["seconds"] += _sum("SELECT COALESCE(SUM(seconds),0) FROM study_duration"
                                          + (" WHERE study_date LIKE ?" if like else ""))
-                total["problems"] += _sum("SELECT COUNT(DISTINCT problem_id) FROM study_events"
+                total["problems"] += _sum("SELECT COUNT(DISTINCT problem_id) FROM hot100_study_events"
                                           + (" WHERE study_date LIKE ?" if like else ""))
-                total["contents"] += _sum("SELECT COUNT(DISTINCT content_id) FROM content_events"
+                total["contents"] += _sum("SELECT COUNT(DISTINCT content_id) FROM library_events"
                                           + (" WHERE study_date LIKE ?" if like else ""))
                 total["submissions"] += _sum(
                     "SELECT COUNT(*) FROM submissions WHERE date(submitted_at,'+8 hours') LIKE ?"
@@ -2524,7 +2543,7 @@ def report_summary(year: str | None = None, db_paths: list[Path] | None = None) 
 
                 cond_c = " WHERE study_date LIKE ?" if like else ""
                 for row in connection.execute(
-                        f"SELECT module_id, COUNT(*) AS n FROM content_events{cond_c} "
+                        f"SELECT module_id, COUNT(*) AS n FROM library_events{cond_c} "
                         f"GROUP BY module_id", like or ()):
                     if row["module_id"]:
                         key = str(row["module_id"])

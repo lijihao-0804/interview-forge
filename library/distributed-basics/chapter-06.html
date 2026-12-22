@@ -1,69 +1,484 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>TCC、SAGA 与 Seata · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>TCC、SAGA 与 Seata · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/dist-undo.css?v=76de3b44f6"><script defer src="../../assets/transformer-labs/dist-undo.js?v=6bce74d063"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">11 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：分布式基础考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">从单机到分布式</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CAP 与 BASE</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">分布式事务：2PC 与 3PC</span></a><a class="shelf-topic-link current" href="chapter-06.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">TCC、SAGA 与 Seata</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">分布式 ID</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">接口幂等</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">一致性哈希</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">分布式锁对比</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="distributed-basics:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">分布式基础：CAP、分布式事务、分布式 ID 与幂等</a><span aria-hidden="true">›</span><span aria-current="page">TCC、SAGA 与 Seata</span></nav><div class="module-meta">分布式与工程 · 第 6 / 11 章 · <span class="muted">更新于 2026-10-10</span></div><h1>TCC、SAGA 与 Seata</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><h3 id="41-tcc">4.1 TCC</h3>
-<p>TCC 把每个参与者的操作拆成三个阶段，业务自己实现补偿逻辑：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Try：预留资源（冻结库存、冻结金额）
-Confirm：确认执行（真正扣减），幂等
-Cancel：释放预留（回滚），幂等
-</code></pre></div>
-<p>优点：性能高、不长期锁资源；缺点：<strong>侵入性强</strong>，每个业务都要写 Try/Confirm/Cancel 三套逻辑，还要处理空回滚（Try 没执行却收到 Cancel）、悬挂（Cancel 先于 Try）、幂等等边界问题。</p>
-<h3 id="42-saga">4.2 SAGA</h3>
-<p>SAGA 把长事务拆成多个本地事务，正向执行失败后按逆序执行<strong>补偿事务</strong>：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    A["T1"] --&gt; B["T2"]
-    B --&gt;|成功| C["T3"]
-    B --&gt;|失败| D["C2：补偿 T2"]
-    D --&gt; E["C1：补偿 T1"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>适合长流程、跨多服务的业务（订单全链路），不锁资源，但补偿逻辑要自己保证正确性，且中间状态对外可见。</p>
-<h3 id="43-seata">4.3 Seata 四种模式</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="distributed-basics:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">分布式基础：CAP、分布式事务、分布式 ID 与幂等</a><span aria-hidden="true">›</span><span aria-current="page">TCC、SAGA 与 Seata</span></nav><div class="module-meta">分布式与工程 · 第 6 / 11 章 · <span class="muted">更新于 2026-12-22</span></div><h1>TCC、SAGA 与 Seata</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-dist-reserve">冻结凭证能否死而复生</a><a href="#lab-dist-saga">逆序补偿还有哪一步欠账</a><a href="#lab-dist-outbox">订单和待办之间的断电窗口</a><a href="#lab-dist-image">回滚前先比对余额</a></nav><h3 id="61">6.1 等用户输验证码的三分钟</h3>
+<p>设小林正在等短信验证码，座位要替她保留三分钟。若数据库连接和行锁也持有三分钟，一旦等待的用户增多，连接池会先告急。另一个客户甚至可能只想知道座位是否暂时不可售，却要等到前一个人离开。换一个表达，在库存库里提交一条有主人、有数量、有状态的预留记录。之后任何人来买，都能快速看到可用量为零。</p>
+<p>这会把等待成本从数据库事务移到业务库存。连接释放了，座位依然被占用。恶意批量预留、过长有效期、取消任务积压都会让空座看起来售罄。运营要看冻结数量、年龄分布、预约转化率和释放失败数。业务锁的成本可以直接体现在少卖出去的票上。</p>
+<p>下面先做一个纯内部 TCC，再把外部支付接进来。刻意分两步，是因为外部渠道可能只提供扣款、查单和退款，无法参与内部的预留承诺。</p>
+<h3 id="62-tcc-try">6.2 TCC 中真正困难的是 Try</h3>
+<p>Try、Confirm、Cancel 是三种操作，一次正常分支走 Try 后接 Confirm 或 Cancel 两者之一。库存 Try 检查条件并冻结，钱包 Try 把可用额度移到冻结额度。只有全部必要分支成功，协调器才能做确认决定。Confirm 使用已预留资源，不再和新顾客争抢。Cancel 只归还本分支确实拿到的东西。</p>
 <table>
 <thead>
 <tr>
-<th>模式</th>
-<th>思路</th>
-<th>适用</th>
+<th>操作</th>
+<th style="text-align: right;">座位可售</th>
+<th style="text-align: right;">冻结</th>
+<th style="text-align: right;">已售</th>
+<th>分支 H3</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>AT</td>
-<td>自动反向 SQL 回滚（生成 undo_log），对业务无侵入</td>
-<td>简单跨库事务，首选</td>
+<td>起点</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td>无</td>
 </tr>
 <tr>
-<td>TCC</td>
-<td>业务实现 Try/Confirm/Cancel</td>
-<td>性能要求高、需预留资源</td>
+<td>Try 成功</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>HELD</td>
 </tr>
 <tr>
-<td>SAGA</td>
-<td>长事务 + 补偿</td>
-<td>长链路、多服务</td>
+<td>再次 Try 同参数</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>HELD</td>
 </tr>
 <tr>
-<td>XA</td>
-<td>数据库原生 2PC，强一致</td>
-<td>依赖数据库支持</td>
+<td>Confirm</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td>再次 Confirm</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+<td>CONFIRMED</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Seata AT 原理</strong>：</p>
+<p>从 HELD 改走 Cancel，结果应为 <code>(1,0,0)</code> 和 CANCELLED。若 Try 仅仅查询剩余票数，没有实际排除其他购买者，两个 Try 就可能都成功。协调者已决定确认，第二个 Confirm 却买不到票。此时再把失败交给重试毫无帮助，票已经卖给别人了。Try 要把可能导致业务拒绝的条件尽量变成可兑现的承诺。</p>
+<p>分支记录至少包含全局事务、分支、业务资源、拥有者、数量、参数摘要和状态。用唯一约束保证同一分支只有一行。以一般库存数量为例，首次插入分支记录成功的事务才执行下列移动，数量已校验为正，更新必须恰好命中一行。失败则回滚本地事务并按协议报告拒绝。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">:</span><span class="n">n</span><span class="p">,</span>
+<span class="w">                 </span><span class="n">frozen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">frozen</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">:</span><span class="n">n</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">sku</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">sku</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="p">:</span><span class="n">n</span><span class="p">;</span>
+</code></pre></div>
+<p>确认时先锁定或条件更新该笔 HELD 分支，取出它自己存的数量和资源，再执行 <code>frozen -= n, sold += n</code>。两步同一个本地事务，失败一起撤销。只看总冻结量大于零，无法判断被冻结的是谁的票。若是指定座位，再加场次、座位和归属 H3 的条件。</p>
+<h3 id="63">6.3 先收到取消，再收到预留</h3>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+  participant C as 协调器
+  participant N as 延迟队列
+  participant S as 库存
+  C-&gt;&gt;N: Try H3
+  C-&gt;&gt;C: 其他分支失败
+  C-&gt;&gt;S: Cancel H3
+  S-&gt;&gt;S: 写取消记录
+  S--&gt;&gt;C: 已取消
+  N-&gt;&gt;S: 迟到 Try H3
+  S--&gt;&gt;N: 终态拒绝</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Cancel 来时库存没扣，直接加一就凭空多票，这叫空回滚处理错误。若什么都不记便返回成功，迟到 Try 仍能冻结它，协调器已经停止追踪，产生悬挂。解决两者的同一条记录叫取消墓碑，表示这次操作以后也不能进入预留态。</p>
+<table>
+<thead>
+<tr>
+<th>当前状态</th>
+<th>Try</th>
+<th>Confirm</th>
+<th>Cancel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>无记录</td>
+<td>原子竞争创建并冻结</td>
+<td>缺少证据，查分支和协议</td>
+<td>创建取消墓碑，不动数量</td>
+</tr>
+<tr>
+<td>HELD</td>
+<td>同参返回原预留结果</td>
+<td>转已确认，消耗冻结</td>
+<td>转已取消，归还冻结</td>
+</tr>
+<tr>
+<td>CONFIRMED</td>
+<td>告知原操作已完成</td>
+<td>返回已确认</td>
+<td>拒绝冲突并核验决议</td>
+</tr>
+<tr>
+<td>CANCELLED</td>
+<td>拒绝迟到请求</td>
+<td>拒绝冲突并核验决议</td>
+<td>返回已取消</td>
+</tr>
+</tbody>
+</table>
+<p>表里每格都隐含身份和参数校验。并发实现不能先无锁查询“没有记录”，再各自执行动作，最后才写日志。Try 与 Cancel 在无记录时应竞争同一个唯一键，失败者重新读取胜方的已提交状态。已有行时可通过行锁或条件更新串行推进。日志和资源移动同库同事务，否则又回到双写问题。</p>
+<p>下面枚举一份 Try 和两份 Cancel 的全部不同顺序。把一次函数循环理解为一次已经串行化的本地事务。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">permutations</span>
+
+<span class="k">def</span> <span class="nf">run</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">remember</span><span class="p">):</span>
+    <span class="n">free</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;EMPTY&quot;</span>
+    <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">events</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">event</span> <span class="o">==</span> <span class="s2">&quot;T&quot;</span> <span class="ow">and</span> <span class="n">state</span> <span class="o">==</span> <span class="s2">&quot;EMPTY&quot;</span><span class="p">:</span>
+            <span class="n">free</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="n">free</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;HELD&quot;</span>
+        <span class="k">elif</span> <span class="n">event</span> <span class="o">==</span> <span class="s2">&quot;C&quot;</span> <span class="ow">and</span> <span class="n">state</span> <span class="o">==</span> <span class="s2">&quot;HELD&quot;</span><span class="p">:</span>
+            <span class="n">free</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="n">free</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;CANCELLED&quot;</span>
+        <span class="k">elif</span> <span class="n">event</span> <span class="o">==</span> <span class="s2">&quot;C&quot;</span> <span class="ow">and</span> <span class="n">state</span> <span class="o">==</span> <span class="s2">&quot;EMPTY&quot;</span> <span class="ow">and</span> <span class="n">remember</span><span class="p">:</span>
+            <span class="n">state</span> <span class="o">=</span> <span class="s2">&quot;CANCELLED&quot;</span>
+    <span class="k">return</span> <span class="n">free</span><span class="p">,</span> <span class="n">state</span>
+
+<span class="k">for</span> <span class="n">events</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">permutations</span><span class="p">(</span><span class="s2">&quot;TCC&quot;</span><span class="p">))):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">events</span><span class="p">),</span> <span class="n">run</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span> <span class="n">run</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+    <span class="k">assert</span> <span class="n">run</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;CANCELLED&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p><code>CCT</code> 是最有意思的一行。不留墓碑，连续取消两次都没用，最后仍冻结。<code>CTC</code> 恰好有第二个取消救场，单测只跑这个顺序可能误以为设计正确。若取消记录保留一天，而离线任务一周后能重放旧 Try，效果与从未记过一样。必须约束重放窗口，或持久保留终态索引和拒绝旧代次的规则。</p>
+<section class="tl-lab" data-lab="dist-reserve" id="lab-dist-reserve" aria-labelledby="lab-dist-reserve-title"><div class="tl-header"><strong id="lab-dist-reserve-title">冻结凭证能否死而复生</strong><button class="tl-reset" type="button" hidden aria-label="重置冻结凭证能否死而复生">重置</button></div><div class="tl-hint">先取消再预留，清除取消记录后重投，检查资金守恒和悬挂。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_1">把另一个买家放进测试，余额守恒也会骗人</h4>
+<p>上一个实验只有 H3，错误的释放代码很容易躲过去。现在 H3 已取消，H4 预留了同一张 A1，迟到的 H3 又来一次 Cancel。有人把释放写成“如果冻结数大于零，就减冻结加可售”。三栏从 <code>(0,1,0)</code> 变回 <code>(1,0,0)</code>，非负和总和都通过了。再让 H5 进来，H4 和 H5 同时握有有效承诺。第一个出错的时刻其实比第二次卖票更早，H3 的释放已经让账和归属分离。</p>
+<p>把每个分支看成一张可以追索的凭证。约定一次只买一张，每张已售仍有一条确认凭证。对一个场次的一个座位，每次提交都重新从凭证算一次实物账。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">冻结数 = 该座位所有 HELD 凭证的数量
+已售数 = 该座位所有 CONFIRMED 凭证的数量
+可售数 = 1 - 冻结数 - 已售数
+</code></pre></div>
+<p>在真实库存里逐次全表重算太贵，可以在交易中局部检查，同时在一致快照上做离线核对。测试里正好相反，独立重算特别值得，因为它与被测的加减代码走不同路径。下面让小林的 H3 走取消，另一位的 H4 尝试拿票并确认。小写 t、c 表示 H3 的 Try 和 Cancel，大写 T、F 表示 H4 的 Try 和 Confirm。c 有两份，允许早到。只枚举 T 在 F 之前的排列。若 T 抢不到，实验把它记录为拒绝，后面的 F 只是探测非法输入，必须没有业务效果。真正的协调者不会在明确拒绝后再下达确认。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">permutations</span>
+<span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+
+<span class="k">def</span> <span class="nf">play</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">wrong</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="n">free</span><span class="p">,</span> <span class="n">held</span><span class="p">,</span> <span class="n">sold</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="n">states</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">offset</span><span class="p">,</span> <span class="n">msg</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="s2">&quot;H3&quot;</span> <span class="k">if</span> <span class="n">msg</span><span class="o">.</span><span class="n">islower</span><span class="p">()</span> <span class="k">else</span> <span class="s2">&quot;H4&quot;</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="n">states</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">msg</span> <span class="ow">in</span> <span class="s2">&quot;tT&quot;</span> <span class="ow">and</span> <span class="n">state</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">free</span><span class="p">:</span>
+                <span class="n">free</span> <span class="o">-=</span> <span class="mi">1</span>
+                <span class="n">held</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">states</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;HELD&quot;</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">states</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;REJECTED&quot;</span>
+        <span class="k">elif</span> <span class="n">msg</span> <span class="o">==</span> <span class="s2">&quot;c&quot;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">state</span> <span class="o">==</span> <span class="s2">&quot;HELD&quot;</span> <span class="ow">or</span> <span class="p">(</span><span class="n">wrong</span> <span class="ow">and</span> <span class="n">held</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">):</span>
+                <span class="n">free</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">held</span> <span class="o">-=</span> <span class="mi">1</span>
+            <span class="n">states</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;CANCELLED&quot;</span>
+        <span class="k">elif</span> <span class="n">msg</span> <span class="o">==</span> <span class="s2">&quot;F&quot;</span> <span class="ow">and</span> <span class="n">state</span> <span class="o">==</span> <span class="s2">&quot;HELD&quot;</span><span class="p">:</span>
+            <span class="n">held</span> <span class="o">-=</span> <span class="mi">1</span>
+            <span class="n">sold</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">states</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;CONFIRMED&quot;</span>
+        <span class="n">evidence</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">states</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+        <span class="k">assert</span> <span class="nb">min</span><span class="p">(</span><span class="n">free</span><span class="p">,</span> <span class="n">held</span><span class="p">,</span> <span class="n">sold</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">free</span> <span class="o">+</span> <span class="n">held</span> <span class="o">+</span> <span class="n">sold</span> <span class="o">==</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">held</span><span class="p">,</span> <span class="n">sold</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="n">evidence</span><span class="p">[</span><span class="s2">&quot;HELD&quot;</span><span class="p">],</span> <span class="n">evidence</span><span class="p">[</span><span class="s2">&quot;CONFIRMED&quot;</span><span class="p">]):</span>
+            <span class="k">return</span> <span class="s2">&quot;broken:&quot;</span> <span class="o">+</span> <span class="n">path</span><span class="p">[:</span><span class="n">offset</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">states</span><span class="p">[</span><span class="s2">&quot;H4&quot;</span><span class="p">]</span>
+
+<span class="n">paths</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">permutations</span><span class="p">(</span><span class="s2">&quot;tccTF&quot;</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">&quot;T&quot;</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">p</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">&quot;F&quot;</span><span class="p">)})</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">paths</span><span class="p">),</span> <span class="n">Counter</span><span class="p">(</span><span class="n">play</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">play</span><span class="p">(</span><span class="s2">&quot;tcTcF&quot;</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span> <span class="n">play</span><span class="p">(</span><span class="s2">&quot;tcTcF&quot;</span><span class="p">))</span>
+<span class="k">assert</span> <span class="nb">all</span><span class="p">(</span><span class="ow">not</span> <span class="n">play</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;broken&quot;</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">)</span>
+</code></pre></div>
+<p>共有 <code>5! / 2! / 2 = 30</code> 条。要让 H4 失败，H3 必须尚未收到任何取消就冻结，随后 T 赶在第一次 c 前。F 又必须在 T 后，因此前两位只能是 tT，余下 ccF 三种排法。其余 27 种 H4 确认。第二行给出 <code>broken:tcTc CONFIRMED</code>。这个前缀恰好是重现事故所需的最短操作串之一，F 尚未到就足够提交缺陷单。再给 F 加一个副本，要求两份均在 T 后，最终确认数仍应为零或一。此时不能直接用“除以二”计算顺序限制，需要在 T、F、F 中让 T 排第一。</p>
+<h4 id="_2">怎么把一轮循环落到数据库里</h4>
+<p>以 PostgreSQL 17 的 Read Committed 为例，分支表以 <code>(xid,branch)</code> 为主键，保存不可变的资源、买家、数量和状态，座位表以 <code>(show_id,seat_no)</code> 为主键并保存 <code>hold_id</code>。先给同一分支固定加锁次序，先分支再座位。多个座位要再按一致顺序访问。下面把 Try 插入的中间状态叫 INIT，仅存在于这笔未提交事务内。Cancel 若先到就直接尝试插入 CANCELLED。两条路径都使用指定冲突目标的 <code>ON CONFLICT DO NOTHING RETURNING</code>。</p>
+<table>
+<thead>
+<tr>
+<th>谁先拿到分支键</th>
+<th>让先到者停在哪里</th>
+<th>后到者的动作</th>
+<th>放开后预期</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Try</td>
+<td>已插 INIT，座位刚更新，未提交</td>
+<td>Cancel 试插墓碑</td>
+<td>Try 改 HELD 提交后，Cancel 再读、锁行、归还 H3</td>
+</tr>
+<tr>
+<td>Try</td>
+<td>同一位置</td>
+<td>Cancel 试插墓碑</td>
+<td>Try 若回滚，Cancel 插入成功，不归还任何东西</td>
+</tr>
+<tr>
+<td>Cancel</td>
+<td>已插墓碑，未提交</td>
+<td>Try 试插 INIT</td>
+<td>Cancel 提交，Try 另起一条查询读终态，拒绝冻结</td>
+</tr>
+<tr>
+<td>Cancel</td>
+<td>同一位置</td>
+<td>Try 试插 INIT</td>
+<td>Cancel 回滚，Try 有机会正常冻结，协调器仍须重试取消</td>
+</tr>
+</tbody>
+</table>
+<p>注意第三行为什么要另起一条语句。冲突插入可能因为一个在本语句快照里还不可见的事务而什么也不插。若把补查也放在同一条语句的普通快照里，可能一行都拿不到。要遵循<a href="https://www.postgresql.org/docs/17/transaction-iso.html" target="_blank" rel="noopener noreferrer">该版本的读已提交语义</a>，在下一条语句用 <code>SELECT ... FOR UPDATE</code> 重新取得分支；如果分支竟然消失，就按保留契约核验清理记录。等待超时或死锁时结束失败事务，保持原分支身份重入。数据库的<a href="https://www.postgresql.org/docs/17/explicit-locking.html" target="_blank" rel="noopener noreferrer">行锁兼容关系</a>决定谁等待，业务代码决定等到后如何解释结果。</p>
+<p>给第二次 Cancel 写具体谓词。锁住 H3 读取 HELD 后，按记录里的场次、座位、归属执行 <code>UPDATE seat SET state='FREE', hold_id=NULL WHERE show_id=5 AND seat_no='A1' AND state='HELD' AND hold_id='H3'</code>。必须恰好一行才能把分支写成 CANCELLED 并一同提交。更新零行时即使还有别的冻结也要回滚核查。若第一步已经看到 CANCELLED，直接验证并返回原终态，不再触碰座位。这两种“没有归还”一个要报警，一个应正常结束。可与 <a href="https://seata.apache.org/blog/seata-tcc-fence/" target="_blank" rel="noopener noreferrer">Seata 的 TCC Fence 示例</a>对读，框架表字段和启用方式应以使用版本为准，示例中额外的座位归属校验仍由业务实现。</p>
+<h3 id="64">6.4 到期任务有没有权力释放</h3>
+<p>考虑两个线程。清理器看到 H3 已过期，准备取消。协调器根据各分支成功响应，正在确认。如果清理器能直接释放 H3，另一笔订单可能立刻买走。钱包 Confirm 仍会照常扣钱。即使库存用 CAS 保证同一行只能变更一次，也只是选出了库存本地的赢家。</p>
+<p>纯 TCC 下，超时应触发向全局决策方申请中止或查询决议。若全局仍未决定，由唯一决策点原子地从 OPEN 转到 ABORT 或 COMMIT。谁赢就持久化谁，分支只执行该结局。已经投出不可撤销承诺的资源不能在查不到决议时自行反悔。这样保住安全，也承认隔离期间可能多冻结一段时间。</p>
+<p>另一种产品契约允许座位到期释放，即使支付稍后成功也只能退款。此时把“确认座位”和“超时释放”的竞争交给库存权威记录，允许库存明确回答已失效。外部支付成功只能触发一次交付尝试，交付失败要走退款。这是下一节的长流程。两个契约都合理，不能同时承诺“到点无条件释放”和“付款成功必定出票”。</p>
+<h3 id="65-saga">6.5 Saga 把过去留下来</h3>
+<p>小林通过第三方支付，钱已经扣走。库存服务却返回预留过期。要是抹掉订单，支付方账上仍有 9900 分入账，客服反而失去追查入口。Saga 将长流程拆成多个可独立提交的本地动作，无法向前完成时，再提交新的补偿动作。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    A["发起全局事务"] --&gt; B["各分支执行本地 SQL 并记录 undo_log"]
-    B --&gt; C{"所有分支都成功？"}
-    C --&gt;|是| D["全局提交并删除 undo_log"]
-    C --&gt;|否| E["按 undo_log 反向补偿"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>事务协调者（TC）通过全局事务 ID 串联所有分支。</p>
-<p><strong>不止 2PC 一条路：本地消息表与事务消息</strong>——本地消息表：业务事务里同库写消息表，事务提交后异步投递、定时扫描补偿；事务消息：RocketMQ 半消息（half）→ 本地事务 → commit/rollback → 回查。两者都是最终一致方案，别让面试官以为分布式事务只有 2PC 系列。</p>
-<h3 id="44">4.4 面试追问</h3>
-<ul>
-<li>问：TCC 和 2PC 的区别？</li>
-<li>答：2PC 靠数据库锁 + 协调者，强一致但阻塞；TCC 业务预留/确认/取消，不长期锁资源，侵入性强。</li>
-<li>问：SAGA 怎么回滚？</li>
-<li>答：逆序执行补偿事务，适合长流程。</li>
-<li>问：Seata AT 为什么无侵入？</li>
-<li>答：代理数据源自动生成 undo_log，全局回滚时解析反向 SQL 补偿。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#41-tcc">4.1 TCC</a></li><li class="lv3"><a href="#42-saga">4.2 SAGA</a></li><li class="lv3"><a href="#43-seata">4.3 Seata 四种模式</a></li><li class="lv3"><a href="#44">4.4 面试追问</a></li></ul></div></aside></div>'
+  A["创建 O41"] --&gt; H["预留 H3"]
+  H --&gt; P["支付 P9"]
+  P --&gt;|未知| Q["查单"]
+  Q --&gt;|已支付| D["确认座位"]
+  P --&gt;|已支付| D
+  Q --&gt;|确定关闭| C["释放并关单"]
+  D --&gt;|成功| T["出票"]
+  D --&gt;|确定失效| R["申请退款 R6"]
+  D --&gt;|响应丢失| V["查 H3"]
+  V --&gt;|已确认| T
+  V --&gt;|已失效| R
+  R --&gt; F["核对到账"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>图里刻意把“确认失败”和“确认超时”画成不同路径。若 H3 已经确认，只是回包丢失，直接退款可能让用户既拿票又拿钱。若 R6 受理后丢失响应，再创建 R7 会冒重复退款风险。每一次补偿也是一次可能超时的远程业务。</p>
+<p>给每步写一条可核对的账，会比画一支笼统的反向箭头更有用。</p>
+<table>
+<thead>
+<tr>
+<th>正向事实</th>
+<th>失败后的业务动作</th>
+<th>成功凭证</th>
+<th>无法完全复原的部分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>占用优惠券</td>
+<td>按原核销号返还或补券</td>
+<td>返还流水</td>
+<td>原券可能已过有效期</td>
+</tr>
+<tr>
+<td>预留座位</td>
+<td>按 H3 条件释放</td>
+<td>释放终态</td>
+<td>占用时错过的其他顾客</td>
+</tr>
+<tr>
+<td>支付入账</td>
+<td>按 P9 和退款请求 R6 退款</td>
+<td>渠道退款成功记录</td>
+<td>手续费、到账时间</td>
+</tr>
+<tr>
+<td>已出票</td>
+<td>先核验是否已使用，再按规则作废</td>
+<td>验票端可见的失效版本</td>
+<td>已经入场无法撤销</td>
+</tr>
+<tr>
+<td>发出通知</td>
+<td>发送更正信息</td>
+<td>更正消息的处理记录</td>
+<td>收件人已读的旧内容</td>
+</tr>
+</tbody>
+</table>
+<p>逆序补偿常见，因为后一步依赖前一步。若先退钱后撤销入场资格，在撤销失败期间就可能出现免费入场。可以先把票转到禁止核销的退款处理中，再向渠道退款。若票已经核销，自动流程应按业务规则停止，进入争议处理。并行互不依赖的补偿可同时执行，但要分别保存结果。</p>
+<section class="tl-lab" data-lab="dist-saga" id="lab-dist-saga" aria-labelledby="lab-dist-saga-title"><div class="tl-header"><strong id="lab-dist-saga-title">逆序补偿还有哪一步欠账</strong><button class="tl-reset" type="button" hidden aria-label="重置逆序补偿还有哪一步欠账">重置</button></div><div class="tl-hint">选择故障位置和退款结果，核对已提交的动作与未清义务。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_3">退款前的最后一道闸，扫码和作废谁先发生</h4>
+<p>假设现在 A1 已出票，票号 T8。客服允许未入场者退票。你查询核销库，状态 VALID。退款接口承诺同一个 R6 最多退一次。下面这段执行有没有破坏任何一个接口的单独契约？</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+  participant K as 客服
+  participant V as 核销库
+  participant G as 闸机
+  participant P as 退款渠道
+  K-&gt;&gt;V: 查询 T8
+  V--&gt;&gt;K: VALID
+  G-&gt;&gt;V: 核销 T8
+  V--&gt;&gt;G: USED 放行
+  K-&gt;&gt;P: 申请 R6
+  P--&gt;&gt;K: 退款成功
+  K-&gt;&gt;V: 作废 T8
+  V--&gt;&gt;K: 已使用</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>每个回答都是真的。缺的是一个能让刚才的查询在付款指令送达前仍有效的承诺。把决定是否能退款的查询换成核销库上的条件迁移，<code>VALID → BLOCKED(R6)</code> 和 <code>VALID → USED(scan7)</code> 竞争同一条记录。成功封票就留下稳定关联 R6 的证明，之后核销只能拒绝。先核销就不再允许自动封票。封票请求应与本地流程身份绑定，返回丢失时查 T8 是被哪笔退款封住。看见 BLOCKED 却发现写着 R5，不能拿它为 R6 背书。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+  V["T8 有效"] --&gt;|核销抢先| U["已用，停止自动退"]
+  V --&gt;|封票抢先| B["R6 已封票"]
+  B --&gt;|渠道未知| Q["保持封票并查 R6"]
+  Q --&gt;|已成功| X["永久作废"]
+  Q --&gt;|确定不会退款| H["核对后决定是否恢复"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>如果封票与创建退款待办分属两库，不能寄希望于封票的那台机器一定来得及写第二个库。可以先在编排库登记 <code>NEED_BLOCK(T8,R6)</code>，禁止此状态发钱。封票成功凭证核验后才推进到 <code>READY_REFUND</code>。崩溃后从 NEED_BLOCK 再查，若票仍有效再申请封票，已用则记拒绝，本轮已封则推进。还应从核销库反扫长期封住的票，检查是否存在编排记录。只从编排库正向跑，遇到误清理记录会永远找不到这些票。</p>
+<p>真正的硬件还有一步。核销库提交 USED，闸机接到指令开门。若回复落在地上，库里已用，人却站在门外。无条件重新发送开门脉冲，可能放行第二人。设计时给同一闸机稳定的放行号、持久执行记录以及可查询的通过传感器记录。若硬件无法区分“已开门但未记完成”和“未开门”，软件最多承诺一次核销授权。现场人员要核验人员和设备记录，不能把 USED 自动等同于已经入场。相反，人已通过以后即使技术上能恢复 VALID，也改变不了已经入场这个事实。</p>
+<p>再把闸机换成可以离线十分钟的手持机。它刚下载过 VALID，封票以后九分钟仍可能按旧名单放行。中心库 CAS 不足以恢复原来的承诺。可以要求退票截止早于离线名单生效，或者要求所有有资格放行的设备先确认撤销版本并在重启时拒绝回退，失联设备必须真正退出放行路径。另一种选择是接受这笔风险并规定争议处理。即便缓存十分钟后过期，也要考虑过期前是否已经离线放行、流水还未回传。只等十分钟不一定能证明从未使用。对照<a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction" target="_blank" rel="noopener noreferrer">补偿事务模式</a>，此处补偿的先后由业务依赖决定，核销成功后可能只能转争议流程。</p>
+<h4 id="_4">把一张票的不可逆动作拆开重放</h4>
+<p>以下程序假设所有核销都在线，每个字母代表一次独立提交。B 是封票，G 是扫码，R 是渠道实际退款，L 是编排器取得退款成功证明并完成作废。R 和 L 之间允许进程消失。先让错误版以普通读替代封票。为隔离竞态，规定退款线程内部一直按 BRL 的顺序，闸机只插一次。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">gate</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">block</span><span class="p">):</span>
+    <span class="n">ticket</span><span class="p">,</span> <span class="n">allowed</span><span class="p">,</span> <span class="n">money</span><span class="p">,</span> <span class="n">passed</span> <span class="o">=</span> <span class="s2">&quot;VALID&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">False</span>
+    <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">path</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">step</span> <span class="o">==</span> <span class="s2">&quot;B&quot;</span> <span class="ow">and</span> <span class="n">ticket</span> <span class="o">==</span> <span class="s2">&quot;VALID&quot;</span><span class="p">:</span>
+            <span class="n">allowed</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">if</span> <span class="n">block</span><span class="p">:</span>
+                <span class="n">ticket</span> <span class="o">=</span> <span class="s2">&quot;BLOCKED:R6&quot;</span>
+        <span class="k">if</span> <span class="n">step</span> <span class="o">==</span> <span class="s2">&quot;G&quot;</span> <span class="ow">and</span> <span class="n">ticket</span> <span class="o">==</span> <span class="s2">&quot;VALID&quot;</span><span class="p">:</span>
+            <span class="n">ticket</span><span class="p">,</span> <span class="n">passed</span> <span class="o">=</span> <span class="s2">&quot;USED&quot;</span><span class="p">,</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="n">step</span> <span class="o">==</span> <span class="s2">&quot;R&quot;</span> <span class="ow">and</span> <span class="n">allowed</span><span class="p">:</span>
+            <span class="n">money</span> <span class="o">=</span> <span class="mi">9900</span>  <span class="c1"># 渠道按固定 R6 去重</span>
+        <span class="k">if</span> <span class="n">step</span> <span class="o">==</span> <span class="s2">&quot;L&quot;</span> <span class="ow">and</span> <span class="n">money</span> <span class="ow">and</span> <span class="n">ticket</span> <span class="o">!=</span> <span class="s2">&quot;USED&quot;</span><span class="p">:</span>
+            <span class="n">ticket</span> <span class="o">=</span> <span class="s2">&quot;VOID&quot;</span>
+    <span class="k">return</span> <span class="n">ticket</span><span class="p">,</span> <span class="n">passed</span><span class="p">,</span> <span class="n">money</span>
+
+<span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">):</span>
+    <span class="n">paths</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;BRL&quot;</span><span class="p">[:</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="s2">&quot;G&quot;</span> <span class="o">+</span> <span class="s2">&quot;BRL&quot;</span><span class="p">[</span><span class="n">i</span><span class="p">:]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">)]</span>
+    <span class="nb">print</span><span class="p">([</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span> <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">gate</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">block</span><span class="p">)[</span><span class="mi">1</span><span class="p">:])])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">gate</span><span class="p">(</span><span class="s2">&quot;BRG&quot;</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">gate</span><span class="p">(</span><span class="s2">&quot;BRGRL&quot;</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+</code></pre></div>
+<p>错误版出现 <code>BGRL</code> 和 <code>BRGL</code> 两条坏历史，后者特别容易漏掉，因为钱已经退完，票还来得及核销。封票版输出空列表。最后两行是 <code>('BLOCKED:R6', False, 9900)</code> 与 <code>('VOID', False, 9900)</code>。重启恢复首选查 R6，这里重复 R 专门检验同一请求再次抵达。若把 <code>money = 9900</code> 改成累加，最后结果会是 19800，说明封票与渠道去重缺一不可。模型里的 passed 只模拟一次在线核销授权，不测试硬件和离线名单。</p>
+<p>再做一次反向测试。把 R 删掉，只运行 BG，票不能用且钱没退。此时安全断言没有失败，用户却失去两样东西。补偿任务必须能从封票凭证找到待办。确知渠道拒绝且未来不会生效后，是否恢复 VALID 还要检查演出是否已经结束、该座位是否重新售出、票是否因其他原因冻结。退款异常拖过开演时间，简单解冻已经没有业务价值，应该把时间损失一并交给人工解决。</p>
+<h3 id="66">6.6 一笔退款如何跨过进程重启</h3>
+<p>设计一条持久化工作流记录，字段包含 <code>order_id</code>、<code>step</code>、<code>version</code>、<code>request_no</code>、<code>next_attempt_at</code>、<code>attempts</code>、<code>last_error</code>。决定退款时，先在本地把订单转为 REFUND_PENDING，分配稳定的 R6，写入待办。这一笔事务提交后才允许调用渠道。</p>
+<p>后台领取待办，在短事务中保存领取人和到期时间，然后释放连接调用外部服务。若只持有数据库锁一路等网络，长请求又会拖住本地事务。若执行者在渠道受理之后、本地写成功之前崩溃，接管者先查 R6。渠道返回处理中就延后查询，返回成功就核对商户、原支付单、币种和金额，原子推进退款状态并记录证据。</p>
+<p>回调也会来。为防旧轮询结果把成功覆盖成处理中，写回必须带状态条件和版本。更新零行时重新读，若同一 R6 已完成则可以结束，若引用的是不同退款请求则转核对。即便两个线程都拿到“成功”，也只有一个状态迁移产生退款完成事件。</p>
+<p>长流程没有自动的全局隔离。假设钱包原余额 12000，扣 9900 后剩 2100，用户又充值 5000，现有 7100。补偿若照镜像直接恢复 12000，就抹掉了充值。正确退款新增一笔关联原扣款的贷记，结果 17000。对部分退款还要让已成功及尚在占用额度的退款合计不超过原付款，竞争时在同一个账本事务中检查并占用可退额度。</p>
+<p><strong>编排还是事件协作？</strong> 编排器持有流程状态，适合有明确截止时间、分支和人工处置的订单。它要能恢复，不能只把步骤放在 Java 调用栈。事件协作中，支付发布成功事实，库存和通知各自订阅，新增订阅方便；若多个服务彼此触发，需要可追踪的因果号、失败责任人和循环保护。两种方式都能用本地消息表。</p>
+<h4 id="9900">把 9900 分拆成三栏，算清一笔未知退款的代价</h4>
+<p>把上面的全额退改为允许部分退。P9 实收 9900，已有一次成功退 2000。客服甲为服务差错申请退 5000，乙同时申请退 4000。两个人都读到可退 7900。若只在渠道成功回调后才减少可退，两个申请都会出去，合计连同此前已退是 11000。即使渠道最终拒绝超额，本地也承诺了无法同时满足的金额。合理的记账点在批准发起的时候。</p>
+<table>
+<thead>
+<tr>
+<th>动作</th>
+<th style="text-align: right;">仍可申请</th>
+<th style="text-align: right;">处理中占用</th>
+<th style="text-align: right;">已退</th>
+<th>审核理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>已有历史退款</td>
+<td style="text-align: right;">7900</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2000</td>
+<td>三栏和 9900</td>
+</tr>
+<tr>
+<td>R6 占用 5000</td>
+<td style="text-align: right;">2900</td>
+<td style="text-align: right;">5000</td>
+<td style="text-align: right;">2000</td>
+<td>先记义务，再出网</td>
+</tr>
+<tr>
+<td>R6 超时</td>
+<td style="text-align: right;">2900</td>
+<td style="text-align: right;">5000</td>
+<td style="text-align: right;">2000</td>
+<td>结果未知，不能释放</td>
+</tr>
+<tr>
+<td>R7 申请 4000</td>
+<td style="text-align: right;">2900</td>
+<td style="text-align: right;">5000</td>
+<td style="text-align: right;">2000</td>
+<td>额度不足，拒绝</td>
+</tr>
+<tr>
+<td>R6 证实成功</td>
+<td style="text-align: right;">2900</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">7000</td>
+<td>从占用移入已退</td>
+</tr>
+</tbody>
+</table>
+<p>另一条分支，若 R6 获得确定失败且不会再扣减这笔额度的证据，才把 5000 移回可申请。随后 R7 可以按流程重新申请。审批、扣额度和写退款行要同一事务。按 P9 的汇总行执行 <code>WHERE captured - refunded - reserved &gt;= :amount</code> 的条件更新，同时校验金额为正。对完成通知，先用 R6 这一行从占用态条件迁移，胜者才能搬动汇总金额，其他线程核验已有终态。不同 R6、R7 之间靠 P9 汇总行竞争，同一 R6 的两个回包靠退款行竞争。若两处加锁顺序不一致，还要处理死锁后的整笔重试。</p>
+<p>在账单上另外列一栏“持卡人已见到账”。例如 <a href="https://docs.stripe.com/refunds" target="_blank" rel="noopener noreferrer">Stripe 退款文档</a>区分待处理、失败和客户在银行侧见到退款的时间。这里的三栏是教学用的商户账，具体渠道终态、反转、退款失败后的资金去向须按实际支付方式核对。若先前认定的成功还能发生后续退回，保留当时证据，再登记一条关联调整和待处理义务。覆盖掉原成功流水，会让昨天已经对平的账今天无从解释。</p>
+<p>排积压也可以按金额算。设每分钟批准 20 笔、每笔 5000 分，渠道查询中断 45 分钟，期间没有回调，没有任何一笔能结案。新增 900 笔，合计占用 450 万分。恢复后每分钟能查 60 笔，若每次都能结案且新请求仍每分钟 20 笔，净消化 40 笔，需要 22.5 分钟。若只有一半查询能结案，净消化降到 10 笔，时间增至 90 分钟。同样的接口吞吐，用户感受到的是四倍等待。面板要同时列查询完成率、终态产出率、未结金额和最老封票年龄。</p>
+<h3 id="67">6.7 订单提交与发消息之间的缝隙</h3>
+<p>先更新订单再发消息，提交后断电会漏发。先发消息再提交，事务回滚后消费者可能已经出票。把消息发送放进本地事务体中也无济于事，数据库回滚不会召回代理已经接收的消息。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+  participant O as 订单
+  participant D as 订单库
+  participant R as 转发器
+  participant M as 队列
+  participant T as 出票
+  O-&gt;&gt;D: 状态与 E8 同交
+  R-&gt;&gt;D: 领取 E8
+  R-&gt;&gt;M: 发布 E8
+  M--xR: 确认丢失
+  M-&gt;&gt;T: E8
+  R-&gt;&gt;M: 重发 E8
+  M-&gt;&gt;T: E8
+  T-&gt;&gt;T: 仅出票一次</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>Outbox 让订单更新与“必须发布的事实”同生共死。下面利用 PostgreSQL 的 <code>RETURNING</code> 让事件只来自真正发生的迁移。假设订单此前已经核验支付和座位确认，进入 READY，事件表有事件号主键和订单版本约束。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">WITH</span><span class="w"> </span><span class="n">moved</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;ISSUING&#39;</span><span class="p">,</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">  </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;O41&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;READY&#39;</span>
+<span class="w">  </span><span class="n">RETURNING</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="k">version</span>
+<span class="p">)</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">outbox</span><span class="p">(</span><span class="n">event_id</span><span class="p">,</span><span class="w"> </span><span class="n">order_id</span><span class="p">,</span><span class="w"> </span><span class="n">order_version</span><span class="p">,</span><span class="w"> </span><span class="n">kind</span><span class="p">)</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;E8&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="k">version</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;IssueRequested&#39;</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">moved</span><span class="p">;</span>
+</code></pre></div>
+<p>第一次影响一行，再执行时 READY 已经消失，不会产生第二条事件。若插入失败，整条语句回滚。真实事件还应保存消费者需要的稳定载荷或可追溯的版本引用。发布时再读当前行拼装旧事件，可能把第 10 版的退款状态装进第 8 版的出票请求。</p>
+<p>转发器只在取得约定的代理持久化确认后标记已发。标早会丢，标晚可能重复，所以选择允许重复。消费者在自己的本地事务中一起写收件记录和票，提交后才确认消息。若消息消费后还要调另一个独立发券系统，又要为那一跳设计稳定请求号。第 8 章会执行完整的去重实验。</p>
+<p>另一条路线是 <a href="https://rocketmq.apache.org/docs/featureBehavior/04transactionmessage/" target="_blank" rel="noopener noreferrer">RocketMQ 事务消息</a>。先让代理接收暂不可消费的半消息，再执行本地事务，随后提交或回滚消息。若通知不明，代理可回查生产者。回查需要根据持久化业务记录判定，换一台生产者也应查得到。查库暂时失败与确知事务回滚要区分，还需考虑回查策略耗尽后的核对。它协调的是本地事务与消息可投递性，消费者的票库仍有独立的提交边界。</p>
+<section class="tl-lab" data-lab="dist-outbox" id="lab-dist-outbox" aria-labelledby="lab-dist-outbox-title"><div class="tl-header"><strong id="lab-dist-outbox-title">订单和待办之间的断电窗口</strong><button class="tl-reset" type="button" hidden aria-label="重置订单和待办之间的断电窗口">重置</button></div><div class="tl-hint">移动断电点，再让转发器补扫，比较漏发与重复投递。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="68-seata">6.8 Seata 四种模式放在同一行余额上</h3>
+<p>理解框架先认角色。事务管理者 TM 发起和结束全局事务，协调者 TC 管理全局和分支状态，资源管理者 RM 注册分支并执行处理。全局标识 XID 要沿调用链传下去。异步线程丢上下文、数据源绕过代理或业务吞掉异常，都可能让某一段工作脱离预期范围。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 框架接入示意，假设代理、上下文传播和资源管理器已配置</span>
+<span class="nd">@GlobalTransactional</span><span class="p">(</span><span class="n">rollbackFor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Exception</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">settle</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">orderId</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">inventory</span><span class="p">.</span><span class="na">confirm</span><span class="p">(</span><span class="n">orderId</span><span class="p">);</span>
+<span class="w">    </span><span class="n">wallet</span><span class="p">.</span><span class="na">debit</span><span class="p">(</span><span class="n">orderId</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>若 <code>debit</code> 用返回值表示失败，调用者忽略它并正常返回，框架未必知道要回滚。若内部发了邮件，注解也无法生成一封“反邮件”。评审应沿每个调用检查实际纳管的资源。</p>
+<p><strong>AT 的一阶段。</strong> 以余额 12000 更新到 2100 为例，代理解析支持的 SQL，获取更新前镜像，执行业务 SQL，取得更新后镜像，组织回滚日志。在本地提交前按协议注册分支并取得相应全局锁。业务行与 undo_log 同一本地事务提交。本地行锁释放，但受协议管理的冲突写仍要受到全局锁约束。</p>
+<p><strong>AT 的二阶段。</strong> 全局提交时分支可以清理回滚日志。全局回滚时，按分支找到镜像，在本地事务内校验当前数据和更新后镜像，满足恢复条件才按前镜像恢复。若未接入的程序把余额从 2100 又改为 7100，直接覆盖会丢充值。此时应按框架冲突处理和业务核对流程解决，不能无条件覆盖。普通读可能在全局完成前看见 2100，读隔离需要额外安排。参看 <a href="https://seata.apache.org/docs/dev/mode/at-mode/" target="_blank" rel="noopener noreferrer">Seata AT 执行过程</a>。</p>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>一阶段结束后保留什么</th>
+<th>失败恢复依据</th>
+<th>评审先问</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>XA</td>
+<td>数据库准备分支，通常仍持锁</td>
+<td>全局决议和资源恢复接口</td>
+<td>数据源支持吗，等待多长</td>
+</tr>
+<tr>
+<td>AT</td>
+<td>已提交业务行、镜像和全局锁信息</td>
+<td>受校验的镜像补偿</td>
+<td>SQL 能解析吗，有旁路写吗</td>
+</tr>
+<tr>
+<td>TCC</td>
+<td>已提交业务预留</td>
+<td>分支状态和确认或取消决定</td>
+<td>资源能冻结吗，迟到如何处理</td>
+</tr>
+<tr>
+<td>Saga</td>
+<td>已完成的独立业务步骤</td>
+<td>流程历史和补偿动作</td>
+<td>哪一步不可逆，谁跟踪失败</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://seata.apache.org/docs/user/mode/tcc/" target="_blank" rel="noopener noreferrer">Seata TCC</a> 的分支控制可结合<a href="https://seata.apache.org/blog/seata-tcc-fence/" target="_blank" rel="noopener noreferrer">防悬挂机制说明</a>阅读。这里的分支屏障记住一次事务操作是否已经取消。第 10 章的 fencing 处理不同持有者间的过时写，两者校验对象不同。</p>
+<section class="tl-lab" data-lab="dist-image" id="lab-dist-image" aria-labelledby="lab-dist-image-title"><div class="tl-header"><strong id="lab-dist-image-title">回滚前先比对余额</strong><button class="tl-reset" type="button" hidden aria-label="重置回滚前先比对余额">重置</button></div><div class="tl-hint">调整旁路写入的金额，对照镜像校验与直接覆盖。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="69">6.9 练习：支付回调、关单与出票交叉</h3>
+<p><strong>题目。</strong> 19:59:59 渠道扣款。20:00:00 库存释放 H3。20:00:01 新用户占到座位。20:00:02 原支付回调才到。订单库此时标为 CLOSED。能否按回调中的支付时间把座位改回小林？能否直接忽略 CLOSED 的回调？</p>
+<p>都不安全。渠道时间能证明何时扣款，不能推翻库存后来合法授予新用户的权利。CLOSED 也不足以证明资金已结清。先验签并按 P9 核对入账，记录已支付事实；查询 H3 的权威终态，确认无法交付后创建唯一退款待办 R6；展示关闭原因和退款进度，持续查到退款成功。若合同要求截止前支付一定有票，就要改结算协议，在释放前完成与支付方的关单互斥或延长保留到结局明确，并承担多占库存的代价。</p>
+<p><strong>继续追问。</strong> 如果回调到来时 H3 已确认，只有出票事件迟迟未到呢？</p>
+<p>查订单迁移和 Outbox。尚未产生 E8 时，核验交付条件后原子推进；已有 E8 未投递时，恢复转发；代理已收时查消费者收件表和票面唯一键。任何一步都不应新建 P10。这样查的是一串可以独立验证的记录，避免看到页面空白就重新跑整个结算。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61">6.1 等用户输验证码的三分钟</a></li><li class="lv3"><a href="#62-tcc-try">6.2 TCC 中真正困难的是 Try</a></li><li class="lv3"><a href="#63">6.3 先收到取消，再收到预留</a></li><li class="lv3"><a href="#64">6.4 到期任务有没有权力释放</a></li><li class="lv3"><a href="#65-saga">6.5 Saga 把过去留下来</a></li><li class="lv3"><a href="#66">6.6 一笔退款如何跨过进程重启</a></li><li class="lv3"><a href="#67">6.7 订单提交与发消息之间的缝隙</a></li><li class="lv3"><a href="#68-seata">6.8 Seata 四种模式放在同一行余额上</a></li><li class="lv3"><a href="#69">6.9 练习：支付回调、关单与出票交叉</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="distributed-basics:06",moduleId="distributed-basics";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -194,7 +609,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -388,4 +803,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script src="../assets/library-mermaid.js?v=20261010-compact-flowcharts"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

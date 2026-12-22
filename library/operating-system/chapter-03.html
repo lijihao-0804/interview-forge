@@ -1,63 +1,320 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>操作系统基础：内核、系统调用与中断 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>操作系统基础：内核、系统调用与中断 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/os-cpu.css?v=82567cc7b9"><script defer src="../../assets/transformer-labs/os-cpu.js?v=0895ccd640"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">10 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：操作系统考什么</span></a><a class="shelf-topic-link current" href="chapter-03.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">操作系统基础：内核、系统调用与中断</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">进程与线程</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">进程间通信</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">同步互斥与死锁</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">内存管理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">IO 模型与多路复用</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">Linux 常用命令与排查</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="operating-system:03"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">操作系统：进程线程、内存与 IO 模型</a><span aria-hidden="true">›</span><span aria-current="page">操作系统基础：内核、系统调用与中断</span></nav><div class="module-meta">计算机基础 · 第 3 / 10 章 · <span class="muted">更新于 2026-10-10</span></div><h1>操作系统基础：内核、系统调用与中断</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><h3 id="11">1.1 内核与用户态/内核态</h3>
-<ul>
-<li><strong>内核态</strong>：操作系统核心代码运行的特权状态，可执行特权指令、直接访问硬件；</li>
-<li><strong>用户态</strong>：应用程序运行的状态，不能直接操作硬件；</li>
-<li>切换原因：系统调用、异常、外设中断。</li>
-</ul>
-<p>为什么要分两态：隔离与安全。应用不能随便写磁盘、改页表，必须通过操作系统这个“守门员”。</p>
-<h3 id="12">1.2 系统调用</h3>
-<p>应用请求内核服务的唯一入口：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    A["应用（用户态）"] --&gt; B["系统调用（陷入内核）"]
-    B --&gt; C["内核执行"]
-    C --&gt; D["返回用户态"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>常见系统调用：文件（open/read/write/close）、进程（fork/exec/wait）、内存（mmap/brk）、网络（socket/connect/send/recv）。</p>
-<p><strong>“陷入内核”的硬件流程</strong>：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    A["syscall 指令"] --&gt; B["CPU 查 IDT，找到内核入口"]
-    B --&gt; C["切换到内核栈并保存现场（寄存器 / 用户栈指针）"]
-    C --&gt; D["内核执行"]
-    D --&gt; E["sysret 恢复现场，返回用户态"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p><strong>syscall 为什么慢</strong>：权限检查 + 栈切换 + 现场保存恢复 + 缓存/TLB 失效，量级是百纳秒~微秒（普通函数调用是纳秒级）。</p>
-<h3 id="13">1.3 中断与异常</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="operating-system:03"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">操作系统：进程线程、内存与 IO 模型</a><span aria-hidden="true">›</span><span aria-current="page">操作系统基础：内核、系统调用与中断</span></nav><div class="module-meta">计算机基础 · 第 3 / 10 章 · <span class="muted">更新于 2026-12-22</span></div><h1>操作系统基础：内核、系统调用与中断</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-os-syscall">缓冲区挡住了几次系统调用</a><a href="#lab-os-trap">中断返回到哪条指令</a></nav><h3 id="31">3.1 从读四个字节开始</h3>
+<p><code>2 3\n</code> 占四个 ASCII 字节。假如这些字节已经在自己数组里，选手可以用普通加载指令读它们。假如它们还在管道里，事情就不同了。管道可能同时被另一个线程读取，空了要有人负责唤醒读者，最后一个写者消失时还要通知所有读者。让每个程序自己修改这些共享记录，任何一处越界都可能破坏别人的输入。</p>
+<p>于是内核保管这些对象，给程序一张按整数索引的表。这个整数就是<strong>文件描述符</strong>，简称 fd。约定 0、1、2 分别用于标准输入、标准输出、标准错误。它们可以接终端、文件或管道。数字只在相应的描述符表里有意义，隔壁进程的 1 通常和你无关。监督者可以在启动时把 0 接到测试数据上，选手无须知道数据来自何处。</p>
+<p>CPU 在用户态执行选手指令时，限制对特权指令和受保护页面的访问。进入内核态后，处理器可以执行维护地址映射、调度和设备所需的特权操作。<strong>权限模式属于当前执行现场</strong>。普通账号照样能让内核代它执行读操作，内核仍按该任务的身份、已打开对象和访问模式等执行检查。即使以管理员身份启动，应用的普通计算代码也照常在用户态运行。</p>
+<p>一次底层 <code>read(0, buf, 4096)</code> 给出的 4096 是最多想读多少。内核查表得到打开对象，确认可以读，调用相应的读取逻辑，把可交付的字节放到调用者提供的可写区域。用户地址可能无效，也可能在复制过程中才触发缺页。内核不能把用户传来的指针当作可信的内核指针任意解引用。</p>
 <table>
 <thead>
 <tr>
-<th>类型</th>
-<th>来源</th>
-<th>例子</th>
+<th>返回情形</th>
+<th>这次可以确认什么</th>
+<th>下一步</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>外部中断</td>
-<td>硬件异步通知</td>
-<td>键盘输入、网卡数据到达</td>
+<td>返回 4</td>
+<td>缓冲区前四字节有效</td>
+<td>解析已收部分，按协议决定是否再读</td>
 </tr>
 <tr>
-<td>异常</td>
-<td>CPU 同步产生</td>
-<td>缺页、除零</td>
+<td>返回 0</td>
+<td>请求长度为正、普通管道已排空且写端全关</td>
+<td>结束该流，检查有没有残缺记录</td>
 </tr>
 <tr>
-<td>陷阱</td>
-<td>主动触发</td>
-<td>系统调用（int 0x80/syscall）</td>
+<td><code>-1</code>，<code>errno=EINTR</code></td>
+<td>此次在交付数据前被信号打断</td>
+<td>检查取消标记和截止时间，再决定重试</td>
+</tr>
+<tr>
+<td><code>-1</code>，<code>EAGAIN</code></td>
+<td>非阻塞管道此刻无数据，仍可能有写者</td>
+<td>等下一次就绪</td>
+</tr>
+<tr>
+<td><code>-1</code>，<code>EBADF</code></td>
+<td>编号无效或未以可读方式打开</td>
+<td>检查关闭、重用和重定向顺序</td>
 </tr>
 </tbody>
 </table>
-<p>中断处理要快，通常分上半部（关中断快速响应）与下半部（开中断慢慢处理，如 Linux softirq）。</p>
-<h3 id="14">1.4 面试追问</h3>
-<ul>
-<li>问：用户态和内核态的区别？</li>
-<li>答：特权级别不同；内核态可执行特权指令，用户态必须通过系统调用进入内核态。</li>
-<li>问：系统调用为什么会慢？</li>
-<li>答：涉及用户态/内核态切换、参数校验与拷贝，比普通函数调用开销大得多。</li>
-<li>问：中断和系统调用的区别？</li>
-<li>答：系统调用是应用主动陷入内核；中断是硬件异步通知。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#11">1.1 内核与用户态/内核态</a></li><li class="lv3"><a href="#12">1.2 系统调用</a></li><li class="lv3"><a href="#13">1.3 中断与异常</a></li><li class="lv3"><a href="#14">1.4 面试追问</a></li></ul></div></aside></div>'
+<p>表按 C 库接口叙述，Python 往往把错误转成异常，某些中断还会被自动重试。短读是合法成功。把返回 4 当作文件结束，会在输入分两批到达时悄悄截断。反过来，请求长度为零得到 0，也不能用来探测流末尾。查阅 <a href="https://man7.org/linux/man-pages/man2/read.2.html" target="_blank" rel="noopener noreferrer">read(2)</a> 时先读返回值，再读错误条件。</p>
+<h3 id="32">3.2 一行源码可能进几次内核</h3>
+<p><code>sys.stdin.buffer.read()</code> 是运行库的高级接口。它可能先拿走用户缓冲区里已有的数据，再发出多次系统调用，直到看到 EOF。一次 <code>print</code> 也可能只是把内容追加到用户态缓冲区。假设输出每行 20 字节，总计 1000 行。若每行独立写，需要 1000 次调用。若每 100 行拼起来写且每次都完整成功，只需 10 次。两种方案的有效载荷一样，固定的进出内核成本相差很大。代价是第一行可能等到第 100 行才离开进程。</p>
+<p>实际看一眼。Linux 上运行下面的命令，<code>-e</code> 只看指定调用，<code>-s</code> 控制展示的字符串长度。解释器导入模块也会读文件，找最靠近末尾的 <code>read(0,</code> 与 <code>write(1,</code>。</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash"><span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;2 3\n&#39;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>strace<span class="w"> </span>-e<span class="w"> </span><span class="nv">trace</span><span class="o">=</span>read,write<span class="w"> </span>-s<span class="w"> </span><span class="m">40</span><span class="w"> </span>python3<span class="w"> </span>-S<span class="w"> </span>-c<span class="w"> </span><span class="s1">&#39;</span>
+<span class="s1">import os</span>
+<span class="s1">while True:</span>
+<span class="s1">    part = os.read(0, 2)</span>
+<span class="s1">    if not part:</span>
+<span class="s1">        break</span>
+<span class="s1">    os.write(1, part)</span>
+<span class="s1">&#39;</span><span class="w"> </span>&gt;/dev/null
+</code></pre></div>
+<p>这里重定向只丢弃程序标准输出，追踪默认走标准错误。若四字节在第一次读之前已全部到达，关键轨迹可简写为：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">read(0, &quot;2 &quot;, 2)  = 2
+write(1, &quot;2 &quot;, 2) = 2
+read(0, &quot;3\n&quot;, 2) = 2
+write(1, &quot;3\n&quot;, 2) = 2
+read(0, &quot;&quot;, 2)    = 0
+</code></pre></div>
+<p>把读取上限改成 16，常见结果是读 4、写 4、再读 0。若输入生产者分批送达，第一次也可能少于 4。最后那次读没有传数据，却给出了不可省略的信息。例子只向 <code>/dev/null</code> 写极小片段，通用写循环还需处理部分成功，见第 8 章。</p>
+<section class="tl-lab" data-lab="os-syscall" id="lab-os-syscall" aria-labelledby="lab-os-syscall-title"><div class="tl-header"><strong id="lab-os-syscall-title">缓冲区挡住了几次系统调用</strong><button class="tl-reset" type="button" hidden aria-label="重置缓冲区挡住了几次系统调用">重置</button></div><div class="tl-hint">改变每次预读量，再逐字节消费，定位下一次陷入内核的边界。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_1">实验台上先分清三个缓冲区</h4>
+<p>把第一次读的上限改为 1，还是只取走一个字节吗？从调用者收到的返回值看是这样。可是如果它背后有一层预读，第二个读者可能连一个字节也拿不到。判题器早期有个改动，先用带缓冲的输入对象读一字节的题型，再让原始 fd 读取剩下的题面。提交偶尔报告“题面为空”。先在纸上把四字节摆在三栏中。</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>内核管道</th>
+<th>读者的库缓冲</th>
+<th>已交给解析器</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>写入后关写端</td>
+<td>2、空格、3、换行</td>
+<td>空</td>
+<td>空</td>
+</tr>
+<tr>
+<td>库一次预读四字节</td>
+<td>空</td>
+<td>2、空格、3、换行</td>
+<td>空</td>
+</tr>
+<tr>
+<td>库返回一个字节</td>
+<td>空</td>
+<td>空格、3、换行</td>
+<td>2</td>
+</tr>
+<tr>
+<td>另从原始 fd 读</td>
+<td>空，报告 EOF</td>
+<td>三字节仍在</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<p>这里没有线程，调度怎么排都救不回那个读法。用下面的程序验证。为缩小预读范围，给它一个明确的八字节缓冲，并在切换接口之前看一眼剩余量。使用 Linux 上的 CPython，写入量远小于管道容量。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">io</span>
+<span class="kn">import</span> <span class="nn">os</span>
+
+<span class="n">r</span><span class="p">,</span> <span class="n">w</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">pipe</span><span class="p">()</span>
+<span class="n">os</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="sa">b</span><span class="s2">&quot;2 3</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">w</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">io</span><span class="o">.</span><span class="n">BufferedReader</span><span class="p">(</span><span class="n">io</span><span class="o">.</span><span class="n">FileIO</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="s2">&quot;rb&quot;</span><span class="p">),</span> <span class="n">buffer_size</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span> <span class="k">as</span> <span class="n">stream</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;type&quot;</span><span class="p">,</span> <span class="n">stream</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;pending&quot;</span><span class="p">,</span> <span class="n">stream</span><span class="o">.</span><span class="n">peek</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;raw&quot;</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="mi">8</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;body&quot;</span><span class="p">,</span> <span class="n">stream</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>
+</code></pre></div>
+<p>常见输出依次是 <code>b'2'</code>、<code>b' 3\n'</code>、<code>b''</code>、<code>b' 3\n'</code>。peek 自身也允许向底层取数据，返回长度不保证等于参数。要单独证明是谁预读，可去掉 peek，再用前一节的 strace 看第一笔向这个管道发出的 read 请求长度和返回长度。参考 <a href="https://docs.python.org/3/library/io.html#io.BufferedReader" target="_blank" rel="noopener noreferrer">BufferedReader 的方法约定</a>。</p>
+<p>再做个不挂起的变体。把关闭 w 挪到 raw 那次读之后，先用 <code>os.set_blocking(r, False)</code>，并只在 raw 那行捕获 BlockingIOError，然后关 w 再读 body。此时同样的三字节仍在库中，内核却要回答“以后还可能来”。若只改变关端点的时机就能让 EOF 变为暂时不可读，已经找到两个独立变量。修复时给这条输入指定一个读取者，从头到尾让它拆题型、题面和尾部校验。要把读取权交给别的组件，就连同已预读的尾巴一起交接。复制一个描述符不会复制一份尚未消费的数据。</p>
+<p>这个例子也说明为什么按系统调用次数反推业务条数会错。一千条题面可能被一次预读装走，一条很长的题面也可能触发上百次底层读。追踪时在应用层打印题号、解析完成时累计消耗的字节，在调用层只加正返回值。忽略丢弃、回退和其他读者，后者减前者就是已经离开内核、尚未被解析的字节数。两个累计值分别为 8192、7150 时，先到程序中找那 1042 字节。</p>
+<h3 id="33">3.3 穿过特权边界，执行者可以不换</h3>
+<p>普通函数调用只需按调用约定传参并安排返回地址。系统调用要通过受控入口，让用户无法任意挑一条内核指令开始运行。以 Linux x86-64 原生 <code>syscall</code> 路径为例，包装函数按约定设置系统调用号和参数寄存器。处理器从预配置的模型专用寄存器取得入口，保存返回所需的部分状态，入口汇编再安排内核栈并保存现场。内核分派到具体处理函数，返回路径还可能处理待送达信号或重新调度。可直接对照 <a href="https://github.com/torvalds/linux/blob/master/arch/x86/entry/entry_64.S" target="_blank" rel="noopener noreferrer">Linux x86-64 入口汇编</a> 中的 <code>entry_SYSCALL_64</code>。</p>
+<p>不要把历史上的 <code>int 0x80</code> 软件中断路径照搬到这条指令上，也别假定所有架构都用相同指令。对后端开发更有用的是下面两条分支。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["甲在用户态"] --&gt; B["甲进入内核"]
+    B --&gt; C{"管道有数据？"}
+    C --&gt;|有| D["复制并返回"]
+    C --&gt;|空且有写者| E["甲登记等待"]
+    E --&gt; F["切到乙执行"]
+    F --&gt; G["乙写入并唤醒甲"]
+    G --&gt; H["甲再次获调度"]
+    H --&gt; I["重新检查条件"]
+    I --&gt; C
+    D --&gt; J["甲继续计算"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>左路发生了特权级转换，当前任务仍是甲。右路还要保存甲的执行现场，装入另一个任务的现场，之后再恢复甲。这叫<strong>任务上下文切换</strong>。若换到不同地址空间，可能要切换页表根，翻译缓存能否保留取决于体系结构和标识机制。即使共享地址空间，不同线程访问不同数据也可能把彼此的热数据挤出缓存。不能用一次系统调用固定等于几次任务切换来估算成本。</p>
+<p>右路还有个微妙问题。若甲先判断空，乙恰好写入并唤醒，甲随后才睡下，可能再也没人写。阻塞实现必须把登记等待、条件检查和睡眠状态的变化协调起来，让这次通知不会凭空丢失。第 6 章我们会在应用层重新遇到这个问题。</p>
+<h4 id="_2">沿寄存器找到真正的返回点</h4>
+<p>试着给“保存现场”列一张最小清单。用户程序下一步要从哪里取指？要用哪一块栈？进来时要求做什么，出去时把结果放在哪儿？如果任务在里面睡了一觉，还得回答一个不同的问题，<strong>重新获得 CPU 时，从内核的哪一步接着做</strong>？</p>
+<p>只取原生 Linux x86-64 的 64 位 ABI，忽略兼容入口。把下面的几行当作反汇编阅读题。设缓冲区起址已经在 rsi，指令地址由题目给定。数字 0 在两个位置出现，含义不同。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">             mov eax, 0       ; 系统调用号，read
+             mov edi, 0       ; 第一个实参，标准输入
+             mov edx, 4       ; 第三个实参，最多四字节
+0x401020     syscall
+0x401022     test rax, rax    ; 使用结果
+</code></pre></div>
+<p>前面准备参数时不会因为把 0 放到 edi 就打开标准输入。若启动器把它接错了，入口仍会按这个整数查当前表。指令执行时，硬件把下一条指令地址送进 rcx，把标志保存到 r11，转去预设入口。此时还不能把用户传来的栈当内核工作栈用。看 <a href="https://github.com/torvalds/linux/blob/v6.12/arch/x86/entry/entry_64.S" target="_blank" rel="noopener noreferrer">Linux v6.12 的 entry_SYSCALL_64</a>，顺着保存用户栈指针、取得内核栈顶、构造 pt_regs、调用 do_syscall_64 这几处读下去。硬件完成的部分和入口代码完成的部分可以逐项对上。</p>
+<table>
+<thead>
+<tr>
+<th>观察位置</th>
+<th>哪个值值得记录</th>
+<th>拿它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>指令前</td>
+<td>rax 为 0，rdi 为 0，rsi 为缓冲地址，rdx 为 4</td>
+<td>分派服务并找实参</td>
+</tr>
+<tr>
+<td>入口保存后</td>
+<td>原调用号、用户指令地址和用户栈等</td>
+<td>内核调用别的函数后仍能找回现场</td>
+</tr>
+<tr>
+<td>读到两个字节</td>
+<td>返回位置的 rax 为 2</td>
+<td>只允许解析前两字节</td>
+</tr>
+<tr>
+<td>正常回用户态</td>
+<td>指令地址为 0x401022</td>
+<td>执行结果检查，不重新读一次</td>
+</tr>
+</tbody>
+</table>
+<p>为什么没有把第四个参数也放在 rcx？它已经被入口指令占用。这个系统调用 ABI 的第四到第六个参数依次放 r10、r8、r9。普通 C 函数调用约定不同，包装函数负责适配。再查 <a href="https://man7.org/linux/man-pages/man2/syscall.2.html" target="_blank" rel="noopener noreferrer">syscall(2) 的架构表</a>。若跟踪的是 C 的 read 包装函数，失败常看到 -1 并设置 errno。若停在上述原始指令之后，Linux 在这里可以直接给出负错误号。把两层混着看，会把不同错误都解释成同一个 -1，或错误地去读上一次调用留下的 errno。</p>
+<h4 id="_3">在两张栈上分别贴书签</h4>
+<p>假设读之前用户程序已经调用了 main、solve、read 三层。管道为空，内核处理 read 的途中把任务挂起。用下图表示恢复依赖，图中每一行只列与本题有关的动作，不要求记住内核函数名。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">用户甲    solve → read 包装 → syscall ─────────────────────→ 检查 rax → solve
+                                ↓                              ↑
+内核甲                         查管道 → 等待 ─────→ 复查 → 复制 → 返回处理
+                                          ↓         ↑
+处理器                                  切走 → 乙 → 切回
+</code></pre></div>
+<p>先用手挡住最后一行。中间那段等待可以看成一个迟迟没有返回的内核函数调用。再放开最后一行，处理器在这期间实际执行了乙。切回甲时必须先能延续那条未走完的内核调用链，检查导致等待的条件有没有改变。若直接跳到 0x401022，谁把答案写进 rsi 指向的内存？谁填了 rax？把这个问题问到底，就知道“恢复上下文”和“返回用户态”之间为什么还要留出一段工作。</p>
+<p>再把图中乙换成另一个也读同一管道的线程。甲被唤醒后，已有的两个字节恰好被别人拿走，写者还在。甲可以重新进入等待，用户程序仍只调用过一次 read。这样一次调用里可能有两段睡眠、两段就绪排队，以及三段或更多执行。看到 strace 中单独一行耗时很长时，要给这些状态留下位置。</p>
+<p>最后查汇编的出口。能走快速返回时可用 SYSRET，某些现场需要走 IRET 路径。把返回指令背成入口的固定反操作，解释不了为什么内核要先检查待处理工作和返回状态。Linux 将入口、退出及其不同上下文的约束集中说明在<a href="https://docs.kernel.org/core-api/entry.html" target="_blank" rel="noopener noreferrer">内核入口文档</a>。换到 ARM 服务器要重新查寄存器和指令，但仍可问上面那四个问题。</p>
+<h3 id="34">3.4 内核什么时候获得控制权</h3>
+<p>让一个选手写个永不调用库函数的计算循环。若内核只能等应用主动请求服务，它可能永远抢不回 CPU。硬件提供了其他入口。</p>
+<table>
+<thead>
+<tr>
+<th>事件</th>
+<th>与当前指令的关系</th>
+<th>内核可能怎么做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>请求读取</td>
+<td>程序主动执行受控入口指令</td>
+<td>完成服务或登记等待</td>
+</tr>
+<tr>
+<td>首次写入尚未分配的合法页</td>
+<td>同步异常，能定位到这条访问指令</td>
+<td>建立映射后让它重试</td>
+</tr>
+<tr>
+<td>访问禁止写的代码页</td>
+<td>同样可能表现为页故障</td>
+<td>若无法合法修复，向进程送达信号</td>
+</tr>
+<tr>
+<td>定时器到期</td>
+<td>异步到达，与具体计算指令无关</td>
+<td>更新计时，必要时请求重新调度</td>
+</tr>
+<tr>
+<td>设备报告完成</td>
+<td>可在无关程序运行时到达</td>
+<td>处理完成记录，推动等待者继续</td>
+</tr>
+</tbody>
+</table>
+<p>设备中断到来时，正在运行的可能是另一份提交。中断处理路径往往先确认来源、记录必要信息，再把批量工作留给后续处理，例如软中断或工作队列。上下文不同，允许睡眠的条件也不同。中断处理结束不保证立刻切换到发出 IO 的进程，设备完成也不保证应用已经解析结果。</p>
+<p><strong>信号</strong>则是内核通知进程或线程的一种机制。无效访问引发的同步异常可能最终变成 <code>SIGSEGV</code>，另一个进程也可以主动发送 <code>SIGTERM</code>。听到“中断”先追问处在哪一层。Java 的 <code>Thread.interrupt()</code> 又是语言库的协作机制，不能用它推断硬件中断次数。</p>
+<section class="tl-lab" data-lab="os-trap" id="lab-os-trap" aria-labelledby="lab-os-trap-title"><div class="tl-header"><strong id="lab-os-trap-title">中断返回到哪条指令</strong><button class="tl-reset" type="button" hidden aria-label="重置中断返回到哪条指令">重置</button></div><div class="tl-hint">切换入口原因和抢占决定，对照保存的位置与最终恢复的线程。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="_4">同一段求和程序，三种“下一条”</h4>
+<p>给选手的输入数组安排一页合法、可写、尚未实际分配的内存。它执行一条普通标量存储，接着读取管道，再进入计算循环。假设没有信号、没有调试器。把要恢复的用户指令地址写进最后一栏，再想一想填错会损坏什么。</p>
+<table>
+<thead>
+<tr>
+<th>触发事件</th>
+<th>题设中的用户位置</th>
+<th>已完成的业务动作</th>
+<th>正常恢复目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>写匿名页引发可修复页故障</td>
+<td>0x400100 的存储</td>
+<td>存储尚未完成</td>
+<td>回 0x400100 重试</td>
+</tr>
+<tr>
+<td>成功读两字节</td>
+<td>0x401020 的 syscall</td>
+<td>两字节已经交付</td>
+<td>到 0x401022 检查结果</td>
+</tr>
+<tr>
+<td>外部定时器中断</td>
+<td>普通加法已结束，下一条在 0x402008</td>
+<td>加法已记入累加器</td>
+<td>延续到 0x402008</td>
+</tr>
+</tbody>
+</table>
+<p>第一行若跳过存储，数组里少了一项。第二行若重新发起读，管道可能又被消费一段，第一次结果还没有用过。第三行若把已经执行的加法再做一遍，答案就多加一次。这里特意挑普通指令、正常完成和明确的中断边界。复杂可重启指令、陷阱类异常、系统调用被信号打断等需要各自的恢复规则。架构分类可对照 <a href="https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html" target="_blank" rel="noopener noreferrer">Intel 软件开发手册卷三的中断与异常处理</a> 和 <a href="https://docs.kernel.org/mm/page_tables.html" target="_blank" rel="noopener noreferrer">Linux 页故障路径</a>。</p>
+<p>现在把第一行搬进第二行。选手将这块还没写过的合法缓冲交给 read。入口参数检查通过不意味着缓冲的每一页已经驻留。内核在允许处理缺页的复制路径中接触目标地址，也可能遇到页故障。这一回需要继续的是内核里的复制工作，最外层的用户返回点仍在 syscall 后面。地址真的无效时，受保护的用户访问路径还可通过异常修复表转入错误处理，应用可能收到 EFAULT。直接在用户代码里向坏地址写，后果通常完全不同。对照 <a href="https://docs.kernel.org/arch/x86/exception-tables.html" target="_blank" rel="noopener noreferrer">x86 异常表的例子</a>，看内核怎样从出错指令定位修复代码。</p>
+<h4 id="_5">让完成设备、唤醒线程和处理结果分居三条线上</h4>
+<p>监督者正在等一次文件读取，选手在同一核算题。为了把因果画短，以下只画一种会睡眠的缓存未命中路径，假设所需块只有一块，完成处理有一部分推迟执行。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant J as 监督者
+    participant C as 处理器
+    participant D as 设备
+    J-&gt;&gt;D: 经内核提交读取
+    J-&gt;&gt;C: 等待页可用，切走
+    C-&gt;&gt;C: 执行选手
+    D--&gt;&gt;C: 发出完成中断
+    C-&gt;&gt;C: 记录完成，继续后续处理
+    C--&gt;&gt;J: 等待条件成立，加入就绪队列
+    C-&gt;&gt;C: 还可执行其他任务
+    J-&gt;&gt;J: 再次运行，取得数据</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>若请求于 10 ms 发出，设备在 13 ms 完成，14 ms 处理到足以唤醒，19 ms 读者才运行，20 ms 读返回，调用在这个区间跨了 10 ms。假设读者提交后立即睡眠，前 3 ms 是设备路径，接着 1 ms 在等完成处理，5 ms 在就绪队列，最后 1 ms 用于读者收尾。把设备延迟减半，且其他分段长度保持不变，只能节省 1.5 ms。若读者总要等到 19 ms 才有空位，甚至一点都省不下来。图里的中断在选手执行期间到来，不能据此给选手记一笔文件读取。</p>
+<p>这个模型也有反例。文件页本来就在缓存中，读者直接复制返回，可以完全没有本次对应的设备中断。反过来，一批设备完成也可能由一次通知带回。不要尝试用每秒中断数除以每秒 read 数，去求所谓一次读取必需的中断次数。</p>
+<h4 id="_6">给返回路径插入一次信号</h4>
+<p>选手正在读下一组输入，监督者想让它检查截止时间。Linux 向线程交付一个由用户处理的信号时，可以先在用户栈或备用信号栈安排保存现场的信号帧，让用户态先进入处理函数。处理函数正常返回后，经恢复路径取回寄存器、信号掩码等状态，再延续原有控制流。可将 <a href="https://man7.org/linux/man-pages/man7/signal.7.html" target="_blank" rel="noopener noreferrer">signal(7)</a> 中的处理步骤与 <a href="https://man7.org/linux/man-pages/man2/sigreturn.2.html" target="_blank" rel="noopener noreferrer">sigreturn(2)</a> 合起来读。</p>
+<p>若阻塞管道读尚未交付字节，信号处理函数返回后，按接口与 SA_RESTART 等设置，调用可能被重新启动，也可能向调用者报告 EINTR。已经交付一部分时要先承认正返回值。假设目标四字节，第一次已经交付两字节，第二次得到 EINTR。第三次应从缓冲区偏移 2 开始，最多再取 2。若重置到偏移零，合法的自动重试策略也会被应用自己的下标破坏。</p>
+<p>用两轮受控试验把“发生过信号”和“调用者收到异常”拆开。下面是 Linux 上的单线程 Python 脚本。空管道保留写端，第一轮处理函数只记一笔，第二轮抛出自定义异常。为保证第一轮有确定的结束条件，使用第二个定时信号作为退出点。每轮另有外层命令 <code>timeout 5s python3 alarm_read.py</code> 兜底，保存文件时用这个名字。</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">signal</span>
+
+<span class="k">class</span> <span class="nc">StopRead</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+    <span class="k">pass</span>
+
+<span class="k">for</span> <span class="n">limit</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="n">hits</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">r</span><span class="p">,</span> <span class="n">w</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">pipe</span><span class="p">()</span>
+
+    <span class="k">def</span> <span class="nf">on_alarm</span><span class="p">(</span><span class="n">signum</span><span class="p">,</span> <span class="n">frame</span><span class="p">):</span>
+        <span class="n">hits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">signum</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">hits</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">limit</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">StopRead</span>
+
+    <span class="n">signal</span><span class="o">.</span><span class="n">signal</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">SIGALRM</span><span class="p">,</span> <span class="n">on_alarm</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">signal</span><span class="o">.</span><span class="n">setitimer</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">ITIMER_REAL</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">)</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">StopRead</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;alarms&quot;</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">hits</span><span class="p">))</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">signal</span><span class="o">.</span><span class="n">setitimer</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">ITIMER_REAL</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">w</span><span class="p">)</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+</code></pre></div>
+<p>在普通负载下应得到 <code>alarms 2</code> 和 <code>alarms 1</code>。第一轮为何没有在第一个信号后打印？CPython 3.5 起，os.read 遇到被中断且处理函数没有抛异常时会重试。第二轮处理函数主动抛错，解释器把控制权交给 except。可在 timeout 后、python3 前插入 <code>strace -e trace=read,rt_sigreturn,setitimer</code>。追踪中可能出现内部重启记号，判断程序真正看到了什么，仍要对照应用输出。<a href="https://peps.python.org/pep-0475/" target="_blank" rel="noopener noreferrer">PEP 475</a> 还解释了带超时的接口为什么需要重新计算剩余量。</p>
+<p>不要在 C 的异步信号处理函数里原样模仿 Python 的列表追加。Python 层处理函数由解释器安排执行，见 <a href="https://docs.python.org/3/library/signal.html#execution-of-python-signal-handlers" target="_blank" rel="noopener noreferrer">Python signal 说明</a>。C 里常见做法是只设置合适的标志，把分配内存、加业务锁和打印报告留给正常路径。仅设标志又碰上自动重启的长期阻塞调用，还需一条可靠的唤醒途径。否则用户以为取消已经执行，监督者仍在等永远不会来的下一个字节。</p>
+<h3 id="35">3.5 练习：慢调用、快调用与没发生的调用</h3>
+<p>给一条教学轨迹。甲在 0 毫秒进入阻塞读，1 毫秒睡眠。乙在 8 毫秒写入，甲直到第 12 毫秒才再次运行，在第 13 毫秒返回。假定两段执行均完整占用 CPU，唤醒立即发生。</p>
+<p><strong>问一，内核是否为甲忙了 13 毫秒？</strong> 甲在这次调用中实际执行约 <code>1 + 1 = 2</code> 毫秒，睡眠 7 毫秒，就绪等待 4 毫秒。只看追踪工具打印的调用历时会把三者混在一起。若要优化，应先找输入为什么到得晚，再看唤醒后为何排了 4 毫秒。</p>
+<p><strong>问二，选手说已经打印提示，请求交互的监督者却一直读不到，能否先怪调度？</strong> 先看是否出现面向正确 fd 的成功写。若没有，尝试显式刷新语言缓冲区，例如 <code>print("ready", flush=True)</code>。若写已成功，再查管道两端和读者等待的分隔符。刷新只能把数据向下一层推进，无法替对方执行读取。这个顺序能少查很多无关线程。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#31">3.1 从读四个字节开始</a></li><li class="lv3"><a href="#32">3.2 一行源码可能进几次内核</a></li><li class="lv3"><a href="#33">3.3 穿过特权边界，执行者可以不换</a></li><li class="lv3"><a href="#34">3.4 内核什么时候获得控制权</a></li><li class="lv3"><a href="#35">3.5 练习：慢调用、快调用与没发生的调用</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="operating-system:03",moduleId="operating-system";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -188,7 +445,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
     window.addEventListener('scroll',hintOnScroll,{passive:true});
   }
 
-  function restore(){
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
     var all=readAll();
     var rec=all[here];
     if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
@@ -382,4 +639,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script src="../assets/library-mermaid.js?v=20261010-compact-flowcharts"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

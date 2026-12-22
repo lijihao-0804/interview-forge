@@ -1,0 +1,589 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>索引与 B+ 树 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261212-mobile-layout-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/my-tree.css?v=3b565eacd9"><script defer src="../../assets/transformer-labs/my-tree.js?v=ddee1bafd0"></script><link rel="stylesheet" href="../../assets/transformer-labs/my-engine.css?v=c0771340ac"><script defer src="../../assets/transformer-labs/my-engine.js?v=11c480e598"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=4" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=7" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：MySQL 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">架构与存储引擎</span></a><a class="shelf-topic-link current" href="chapter-04.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">索引与 B+ 树</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">事务与 ACID</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">并发问题与隔离级别</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">MVCC 原理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">锁机制</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">日志体系：binlog、redo log、undo log</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">SQL 优化</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">分库分表</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
+<main class="reader" data-page-type="library/chapter" data-content-id="mysql:04"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">MySQL：从一条 SQL 到 InnoDB 事务与故障恢复</a><span aria-hidden="true">›</span><span aria-current="page">索引与 B+ 树</span></nav><div class="module-meta">数据存储 · 第 4 / 12 章 · <span class="muted">更新于 2026-12-22</span></div><h1>索引与 B+ 树</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-my-seek">B+树定位与叶页续扫</a><a href="#lab-my-directory">页目录怎样缩短链表查找</a><a href="#lab-my-height">从订单行宽推算树高</a><a href="#lab-my-split">叶页满了往哪里分</a><a href="#lab-my-cover">从二级叶到整行</a><a href="#lab-my-prefix">在联合索引上画扫描区间</a><a href="#lab-my-icp">索引下推能省多少回表</a></nav><h3 id="41">4.1 从一页开始造一棵树</h3>
+<p>假设订单已经积累到一千万条。查 105 号订单，逐页读到目标的办法在最坏情况下要读完整张表。若把每一页的最小键和页号抄到一张目录页，就能先找“不大于 105 的最后一个入口”，再去那页找记录。目录也放不下时，给目录再做目录。不断重复，最上方只需一页，称为根。所有数据入口都走到同一层叶子，这就是理解平衡多路树的起点。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TB
+    R[根页] --&gt; I[左目录]
+    R --&gt; J[右目录]
+    I --&gt; A[101 至 103]
+    I --&gt; B[104 至 106]
+    J --&gt; C[107 至 109]
+    J --&gt; D[110 至 112]
+    A &lt;--&gt; B
+    B &lt;--&gt; C
+    C &lt;--&gt; D</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>示意图用扩展编号，页容量故意画小。查 105 走根、左目录、第二个叶页。查 105 到 108，找到 105 后顺着叶页链走到下一页，越过 108 停止。B+ 树把完整的数据记录或索引条目集中在叶层，内部节点主要存分隔键和子页指针。相同页预算下，内部节点可以容纳许多入口。若只考虑二叉平衡树，每次分两路，逻辑层数更深。哈希能擅长等值查找，却无法靠相邻桶直接读出时间区间。选择树结构要同时看页大小、范围和排序需求。</p>
+<section class="tl-lab" data-lab="my-seek" id="lab-my-seek" aria-labelledby="lab-my-seek-title"><div class="tl-header"><strong id="lab-my-seek-title">B+树定位与叶页续扫</strong><button class="tl-reset" type="button" hidden aria-label="重置B+树定位与叶页续扫">重置</button></div><div class="tl-hint">让右端越过分隔键，观察新增的叶页访问。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<p>再把一个叶页放大。页头维护记录数等信息，页内有记录区、可用空间和页目录。记录有序的含义是能沿键顺序遍历，字节位置不必一条紧挨一条按键排好。页目录用槽指向记录组的边界，查找时先二分定位组，再沿记录链做短距离比较。页内找记录是内存计算，树上换页才可能要向存储设备要数据。超长变长字段还可能放在页外，因此“叶子有整行”说的是能从聚簇记录还原行，不能据此推断大文本必在同页。</p>
+<section class="tl-lab" data-lab="my-directory" id="lab-my-directory" aria-labelledby="lab-my-directory-title"><div class="tl-header"><strong id="lab-my-directory-title">页目录怎样缩短链表查找</strong><button class="tl-reset" type="button" hidden aria-label="重置页目录怎样缩短链表查找">重置</button></div><div class="tl-hint">将目标从槽边界移到两个键之间，追踪二分和组内比较。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="42">4.2 自己估一次树高</h3>
+<p>假设每页扣掉管理空间和预留后，有 14000 字节用于条目。内部条目含键、指针和开销，假设平均 20 字节，扇出约 700。聚簇叶记录假设平均 200 字节，每页约 70 行。根也算一层：</p>
+<table>
+<thead>
+<tr>
+<th>层数</th>
+<th style="text-align: right;">叶页上限模型</th>
+<th style="text-align: right;">行数估计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">70</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align: right;">700</td>
+<td style="text-align: right;">49000</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align: right;">700 × 700</td>
+<td style="text-align: right;">34300000</td>
+</tr>
+</tbody>
+</table>
+<p>一千万行约需 <code>ceil(10000000/70)=142858</code> 个叶页，上一层需 <code>ceil(142858/700)=205</code> 页，一页根能容纳 205 个入口。若每行翻倍为 400 字节，每页约 35 行，三层估计容量降到 1715 万行。实际页填充、主键宽度、删除空洞、行格式都会改变结果。这只是容量模型，三层也不等于三次磁盘 I/O。根和上层常驻内存时可能只缺一个叶页。</p>
+<section class="tl-lab" data-lab="my-height" id="lab-my-height" aria-labelledby="lab-my-height-title"><div class="tl-header"><strong id="lab-my-height-title">从订单行宽推算树高</strong><button class="tl-reset" type="button" hidden aria-label="重置从订单行宽推算树高">重置</button></div><div class="tl-hint">增大行宽或订单量，找出根页容不下全部叶页的时刻。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<p>插入一条中间键时，先找目标叶页。空间不足时可能整理页或分裂，把部分记录迁到新页，父页补入口，极端时一直分裂到根。大体递增的键让插入集中在右端，通常有较好的局部性，高并发也可能争用最右页。随机宽主键会在许多页间跳转，增加工作集。选主键时一起估算写入并发和每棵二级索引的空间。</p>
+<section class="tl-lab" data-lab="my-split" id="lab-my-split" aria-labelledby="lab-my-split-title"><div class="tl-header"><strong id="lab-my-split-title">叶页满了往哪里分</strong><button class="tl-reset" type="button" hidden aria-label="重置叶页满了往哪里分">重置</button></div><div class="tl-hint">分别插入左页和右页，对照父节点新增的边界。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="43">4.3 为什么查请求号要经过两棵树</h3>
+<p>InnoDB 先用显式主键组织聚簇索引。没有主键时找第一个所有列都非空的唯一索引，再没有才生成隐藏行 ID。每张表只有一种这样的行组织方式。二级索引叶条目携带定位所需的主键列，已经显式包含的主键列无需重复追加。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-index-types.html" target="_blank" rel="noopener noreferrer">聚簇和二级索引</a></p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    %% narrow: TD
+    K[用户7 请求a] --&gt; U[唯一二级索引]
+    U --&gt; P[主键101]
+    P --&gt; C[聚簇索引]
+    C --&gt; V[状态与单价]
+    P --&gt; O[仅返回编号]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">request_id</span><span class="o">=</span><span class="s1">&#39;a&#39;</span><span class="p">;</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">price_cent</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">request_id</span><span class="o">=</span><span class="s1">&#39;a&#39;</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">price_cent</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">101</span><span class="p">;</span>
+</code></pre></div>
+<p>第一条可以从 <code>uq_request</code> 里拿到编号。第二条还需要单价，若用这棵树定位，需拿 101 再查聚簇树，这一步叫回表。第三条直接按主键定位。相同原理也解释了常见的小题：表 <code>t(a,b,c)</code> 以 b 为主键并给 a 建二级索引，<code>SELECT b FROM t WHERE a=1</code> 可被覆盖，<code>SELECT *</code> 还缺 c。</p>
+<p>覆盖是<strong>查询需要的列与某个索引的关系</strong>，包括过滤、排序与输出所需信息。它也有物理边界。InnoDB 二级记录遇到删除标记或页上有过新的修改时，可能仍要查聚簇记录核实版本。锁定读也可能访问并锁定聚簇记录。别把执行计划上的 <code>Using index</code> 当作对所有情况下零聚簇访问的保证。<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-multi-versioning.html" target="_blank" rel="noopener noreferrer">多版本与二级索引</a></p>
+<section class="tl-lab" data-lab="my-cover" id="lab-my-cover" aria-labelledby="lab-my-cover-title"><div class="tl-header"><strong id="lab-my-cover-title">从二级叶到整行</strong><button class="tl-reset" type="button" hidden aria-label="重置从二级叶到整行">重置</button></div><div class="tl-hint">切换投影列，数一数要沿主键查几次、触及几张不同的叶页。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<p>假设有五棵二级索引，主键从 8 字节换成 36 字节，且每棵都需要完整携带它，一千万行仅叶条目新增约 <code>28×5×10000000=1400000000</code> 字节。还没有计算内部节点或额外空闲空间。反过来，若为了覆盖把商品描述也塞进每个索引，读一页能得到的条目变少，更新描述还要维护这些副本。</p>
+<h3 id="44">4.4 用字典序画出联合索引的边界</h3>
+<p>把 <code>ix_feed(user_id,created_at,id,status)</code> 抄成纸条。先比较用户，相同才比时间，再比编号，最后比状态。以下省略年月。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">7   01 09:00   101   PAID
+7   02 10:00   102   NEW
+7   03 08:00   104   CANCELLED
+7   03 08:00   105   NEW
+8   02 11:00   103   PAID
+</code></pre></div>
+<p>现在找用户 7 在 2 日到 3 日的待支付单：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">created_at</span><span class="p">,</span><span class="n">status</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">orders</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">7</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="s1">&#39;2026-05-02&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&lt;</span><span class="w">  </span><span class="s1">&#39;2026-05-04&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;NEW&#39;</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
+</code></pre></div>
+<p>第一步锁定用户 7 的连续段。第二步在这段里定位第一个不早于 2 日的时间，止于 4 日下界之前。第三步逐条看状态。102、104、105 都在区间内，104 需要剔除。若反向扫描这段就得到 105、102。半开时间区间还能容纳 3 日最后一秒的小数部分，并能和下一天无重叠地拼接。</p>
+<p>为什么不能在遇到 CANCELLED 就停？因为下一条更大编号下又可以出现 NEW。这里状态无法把整个搜索压缩为一段只含 NEW 的区间。它仍能参与过滤和覆盖。对 <code>(a,b,c)</code>，<code>a=7 AND b IN (2,3) AND c=5</code> 还可以拆成两个等值区间，每个都用到 c。把“范围之后全失效”换成一个问题：能否画出更窄的、有序且连续的一个或多个范围？<a href="https://dev.mysql.com/doc/refman/8.0/en/range-optimization.html" target="_blank" rel="noopener noreferrer">范围优化</a></p>
+<table>
+<thead>
+<tr>
+<th>条件与排序</th>
+<th>在 ix_feed 上能利用什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>只给 user_id</td>
+<td>用户段，段内按时间与编号有序</td>
+</tr>
+<tr>
+<td>只给 created_at</td>
+<td>各用户各有一段，普通单段定位缺少首列</td>
+</tr>
+<tr>
+<td>user_id 等值，id 等值</td>
+<td>按用户缩小，且另有更直接的主键路径</td>
+</tr>
+<tr>
+<td>user_id 等值，按时间降序、编号升序</td>
+<td>整段反向会同时反转两列，混合方向可能需另排</td>
+</tr>
+<tr>
+<td>多个用户，按时间全局倒序</td>
+<td>各段内有序，段与段之间先按用户排</td>
+</tr>
+</tbody>
+</table>
+<p>缺少首列时仍可能扫描整个较窄索引。特定查询还能用跳跃扫描，枚举少量不同前缀后分别定位。区分“没法从一个连续区间直接定位”和“完全不能选这棵树”。</p>
+<section class="tl-lab" data-lab="my-prefix" id="lab-my-prefix" aria-labelledby="lab-my-prefix-title"><div class="tl-header"><strong id="lab-my-prefix-title">在联合索引上画扫描区间</strong><button class="tl-reset" type="button" hidden aria-label="重置在联合索引上画扫描区间">重置</button></div><div class="tl-hint">去掉买家条件或跳过状态，区分连续定位和剩余过滤。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="sql">两条集合相同的 SQL，起跑线可能不同</h4>
+<p>用户 7 要按时间正序继续导出，上一批结束于 3 日的 104。先把“下一条”的定义画在纸条上。从时间严格大于 3 日 08:00 的地方开始，五行样本会返回空。还缺同一时刻编号大于 104 的那一小段。两段互斥，而且都必须在用户 7 内。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">boundary</span><span class="o">=</span><span class="k">CAST</span><span class="p">(</span><span class="s1">&#39;2026-05-03 08:00:00.000000&#39;</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">DATETIME</span><span class="p">(</span><span class="mi">6</span><span class="p">));</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="p">,</span><span class="n">id</span><span class="p">)</span><span class="o">&gt;</span><span class="p">(</span><span class="o">@</span><span class="n">boundary</span><span class="p">,</span><span class="mi">104</span><span class="p">)</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="n">id</span><span class="p">;</span>
+
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="o">&gt;@</span><span class="n">boundary</span>
+<span class="w">                  </span><span class="k">OR</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="o">=@</span><span class="n">boundary</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">id</span><span class="o">&gt;</span><span class="mi">104</span><span class="p">))</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="n">id</span><span class="p">;</span>
+</code></pre></div>
+<p>两句都应只得 105。元组比较从左到右，到第一个不同的位置就能裁决。这里两列都非空，展开式可直接验证。若允许时间缺失，就要先定义缺失行排在哪、游标怎样表达它，普通大于和等于遇 NULL 都可能得未知。此时照抄展开式仍会漏数据。</p>
+<p>用最容易漏括号的一版来测越权。把边界改成 2 日 11:00，编号改成 100。正确查询给 104、105。下面特意省掉括号。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">user_id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="o">&gt;</span><span class="s1">&#39;2026-05-02 11:00&#39;</span>
+<span class="w">   </span><span class="k">OR</span><span class="w"> </span><span class="n">created_at</span><span class="o">=</span><span class="s1">&#39;2026-05-02 11:00&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">id</span><span class="o">&gt;</span><span class="mi">100</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="n">id</span><span class="p">;</span>
+</code></pre></div>
+<p>AND 比 OR 结合得更紧，用户约束只在左支。右支捞到 (103,8)，排在另两条前面。使用用户 7 自己的时间戳做单元测试，恰好很难发现这个错误。构造一条别人的同刻记录，才真正覆盖了边界。<a href="https://dev.mysql.com/doc/refman/8.0/en/operator-precedence.html" target="_blank" rel="noopener noreferrer">运算符优先级</a></p>
+<p>然后给前两条正确查询各加 <code>EXPLAIN FORMAT=JSON</code>，在 FROM 后用 <code>orders FORCE INDEX(ix_feed)</code> 固定候选树，再去掉提示重测。记录 access_type、used_key_parts、key_length、attached_condition。如果一条只按用户进入索引，再逐条算元组比较，另一条能把时间和编号合进范围起点，读到第一页的成本就不同。MySQL 8.0 手册专门给出<a href="https://dev.mysql.com/doc/refman/8.0/en/row-constructor-optimization.html" target="_blank" rel="noopener noreferrer">行构造器范围优化的例子</a>。小表计划相同也不矛盾，下一步应把边界移到第 10 章八千行用户段的末端，比较实际迭代器。</p>
+<h4 id="_1">看似长了一列的索引</h4>
+<p>假如另一个工程师只建了 (user_id,created_at,status)，认为二级叶子会带主键，所以可以无条件省掉显式 id。把 104、105 放在一起看，恰好 CANCELLED 排在 NEW 前面，编号也递增，样本会误导我们。只用一个临时副本就能拆穿这个巧合。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TEMPORARY</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">tie_lab</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="n">u</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="n">t</span><span class="w"> </span><span class="n">DATETIME</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">st</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">12</span><span class="p">)</span><span class="w"> </span><span class="nb">CHARACTER</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">ascii</span><span class="w"> </span><span class="k">COLLATE</span><span class="w"> </span><span class="n">ascii_bin</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="k">KEY</span><span class="w"> </span><span class="n">tail_key</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="n">t</span><span class="p">,</span><span class="n">st</span><span class="p">),</span><span class="k">KEY</span><span class="w"> </span><span class="n">middle_key</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="n">t</span><span class="p">,</span><span class="n">id</span><span class="p">,</span><span class="n">st</span><span class="p">)</span>
+<span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">tie_lab</span><span class="w"> </span><span class="k">VALUES</span>
+<span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">7</span><span class="p">,</span><span class="o">@</span><span class="n">boundary</span><span class="p">,</span><span class="s1">&#39;NEW&#39;</span><span class="p">),(</span><span class="mi">2</span><span class="p">,</span><span class="mi">7</span><span class="p">,</span><span class="o">@</span><span class="n">boundary</span><span class="p">,</span><span class="s1">&#39;CANCELLED&#39;</span><span class="p">),(</span><span class="mi">3</span><span class="p">,</span><span class="mi">7</span><span class="p">,</span><span class="o">@</span><span class="n">boundary</span><span class="p">,</span><span class="s1">&#39;NEW&#39;</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">st</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">tie_lab</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">u</span><span class="o">=</span><span class="mi">7</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="n">st</span><span class="p">,</span><span class="n">id</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">st</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">tie_lab</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">u</span><span class="o">=</span><span class="mi">7</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="n">id</span><span class="p">;</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">st</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">tie_lab</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="n">tail_key</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">u</span><span class="o">=</span><span class="mi">7</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="n">id</span><span class="p">;</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">st</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">tie_lab</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="n">middle_key</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">u</span><span class="o">=</span><span class="mi">7</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="n">id</span><span class="p">;</span>
+<span class="k">DROP</span><span class="w"> </span><span class="k">TEMPORARY</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">tie_lab</span><span class="p">;</span>
+</code></pre></div>
+<p>第一种顺序为 2、1、3，第二种为 1、2、3。尾部补的主键只在前面各列相同的条目间决定次序。表很小，先用结果证明两个顺序不同，再看计划是否需要 filesort。若再限定 <code>st='NEW'</code>，两个有资格的编号只剩 1、3，固定列不再造成交错。若删除 status 而只建 (u,t)，InnoDB 扩展的主键列又有机会直接接在 t 后。设计时分别写出索引实际顺序、等值固定列和要求的 ORDER BY，划掉常量后再比。<a href="https://dev.mysql.com/doc/refman/8.0/en/index-extensions.html" target="_blank" rel="noopener noreferrer">索引扩展</a>与<a href="https://dev.mysql.com/doc/refman/8.0/en/order-by-optimization.html" target="_blank" rel="noopener noreferrer">索引排序条件</a></p>
+<h3 id="45">4.5 把三种节省分开量</h3>
+<p>把上面查询多取一列 <code>price_cent</code>。索引中没有它。若引擎把三个主键都拿去回表，再由上层丢掉 104，会白取一次整行。索引条件下推（ICP）允许引擎先在二级索引条目检查可下推的状态条件，通过才去取整行。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A[范围内三条] --&gt; B{索引内看状态}
+    B --&gt;|不符| C[跳过104]
+    B --&gt;|符合| D{缺少列}
+    D --&gt;|是| E[回表取单价]
+    D --&gt;|否| F[返回索引列]
+    E --&gt; G[上层剩余过滤]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>按常规路径做纸面计数，先忽略额外可见性检查：</p>
+<table>
+<thead>
+<tr>
+<th>设计</th>
+<th style="text-align: right;">候选条目</th>
+<th style="text-align: right;">为取缺失列回表</th>
+<th style="text-align: right;">输出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原索引，要单价，状态留上层</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>原索引，要单价，状态可下推</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>原索引，不要单价，覆盖</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>换成用户、状态、时间、编号，要单价</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+</tbody>
+</table>
+<p>最后一行把两个等值条件放在时间之前。但“所有状态混排的最近订单”又会被状态切成几段。索引列顺序来自接口组合。只看单列选择性，无法做这个取舍。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">saved_switch</span><span class="o">=@@</span><span class="k">session</span><span class="p">.</span><span class="n">optimizer_switch</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">optimizer_switch</span><span class="o">=</span><span class="s1">&#39;index_condition_pushdown=on&#39;</span><span class="p">;</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">price_cent</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="n">ix_feed</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="o">&gt;=</span><span class="s1">&#39;2026-05-02&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="o">&lt;</span><span class="s1">&#39;2026-05-04&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;NEW&#39;</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">optimizer_switch</span><span class="o">=</span><span class="s1">&#39;index_condition_pushdown=off&#39;</span><span class="p">;</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">price_cent</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="n">ix_feed</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="o">&gt;=</span><span class="s1">&#39;2026-05-02&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="o">&lt;</span><span class="s1">&#39;2026-05-04&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;NEW&#39;</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">optimizer_switch</span><span class="o">=@</span><span class="n">saved_switch</span><span class="p">;</span>
+</code></pre></div>
+<p>只在独立会话改变开关。比较 key、type 和 Extra，寻找 <code>Using index condition</code> 的变化。强制索引用于隔离变量，打开开关只允许优化器使用它。InnoDB 的 <a href="https://dev.mysql.com/doc/refman/8.0/en/index-condition-pushdown-optimization.html" target="_blank" rel="noopener noreferrer">ICP</a> 用于合适的二级索引访问，聚簇索引已经拿到了完整记录。两个 EXPLAIN 无法直接测得物理读次数。</p>
+<section class="tl-lab" data-lab="my-icp" id="lab-my-icp" aria-labelledby="lab-my-icp-title"><div class="tl-header"><strong id="lab-my-icp-title">索引下推能省多少回表</strong><button class="tl-reset" type="button" hidden aria-label="重置索引下推能省多少回表">重置</button></div><div class="tl-hint">改变日期下界，再开关下推，比较取整行前后的过滤位置。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="46">4.6 拆解“索引失效”的报案</h3>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">7</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="k">YEAR</span><span class="p">(</span><span class="n">created_at</span><span class="p">)</span><span class="o">=</span><span class="mi">2026</span><span class="p">;</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">7</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="o">&gt;=</span><span class="s1">&#39;2026-01-01&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="o">&lt;</span><span class="s1">&#39;2027-01-01&#39;</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;01&#39;</span><span class="o">=</span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">numeric_equal</span><span class="p">,</span><span class="s1">&#39;01&#39;</span><span class="o">=</span><span class="s1">&#39;1&#39;</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">text_equal</span><span class="p">;</span>
+</code></pre></div>
+<p>第一条依旧可能利用用户前缀，但普通时间键通常不能直接按年份表达式定位。第二条显式写出时间边界。第三条结果依次为 1 和 0。手机号、请求号一类字符串拿数字比较，多个不同文本可能转为相同数字，原有文本排序无法提供同样的等值定位。Java 应按列类型绑定，不能只给参数加引号后就忽略前导零早已被解析掉的事实。</p>
+<p>前缀 <code>LIKE 'ab%'</code> 在合适排序规则和索引下能界定起点，<code>LIKE '%ab'</code> 往往要逐项检查。<code>OR</code> 两侧都有合适索引时可能合并索引结果，一侧要扫全表时再走另一棵树可能只增加成本。把 OR 改成 UNION ALL 前，要检查同一行能否同时满足两支，重复行会改变金额。</p>
+<p><strong>练习。</strong> 客服每天按 SKU 查最近 20 笔订单。已有 <code>ix_sku</code>，能否稳定只看 20 个索引条目？给新索引之前要调查什么？</p>
+<p><strong>解。</strong> 现有二级键按 SKU 后接主键，主键与创建时间未承诺同序。热门 SKU 可能先取出许多行再排。候选 <code>(sku,created_at,id)</code> 在固定 SKU 下能反扫并提前停止，若还筛状态，仍可能跳过许多条。先看热门与冷门 SKU 的订单量、请求频率、实际排序行数、写入成本。新索引首列仍是 SKU，旧索引可能冗余，但外键依赖、其他查询和窄索引的优势都要验证。第 10 章再用有偏分布做比较。</p>
+<h4 id="_2">让翻页断在一微秒之间</h4>
+<p>原始五张单的时间都恰好落在整秒上。现在把列表放进可回滚的事务，模拟一条在页面加载之后才被看见的记录。这里用本事务自己的写入控制可见集合，下一章以后再换成两个提交时刻。只试排序，不写真实订单。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TEMPORARY</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">page_lab</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="n">t</span><span class="w"> </span><span class="n">DATETIME</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="k">KEY</span><span class="w"> </span><span class="n">ix_t</span><span class="p">(</span><span class="n">t</span><span class="p">,</span><span class="n">id</span><span class="p">)</span>
+<span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">page_lab</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">created_at</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="o">=</span><span class="mi">7</span><span class="p">;</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">page_lab</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">201</span><span class="p">,</span><span class="s1">&#39;2026-05-03 08:00:00.000003&#39;</span><span class="p">),</span>
+<span class="w">                            </span><span class="p">(</span><span class="mi">202</span><span class="p">,</span><span class="s1">&#39;2026-05-03 08:00:00.000004&#39;</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="n">t</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">page_lab</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="n">id</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="o">@</span><span class="n">last_t</span><span class="p">,</span><span class="o">@</span><span class="n">last_id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">page_lab</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">page_lab</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">203</span><span class="p">,</span><span class="s1">&#39;2026-05-03 08:00:00.000005&#39;</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">page_lab</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">page_lab</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">t</span><span class="o">&lt;@</span><span class="n">last_t</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="o">=@</span><span class="n">last_t</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">id</span><span class="o">&lt;@</span><span class="n">last_id</span><span class="p">)</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">page_lab</span><span class="p">;</span>
+<span class="k">DROP</span><span class="w"> </span><span class="k">TEMPORARY</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">page_lab</span><span class="p">;</span>
+</code></pre></div>
+<p>读一遍游标变化。第一屏是 202、201，末尾 201 的小数是 000003。加入 203 后，整段变成 203、202、201、105、104、102、101。按偏移跳两个，得到 201、105，201 重复了。精确边界给出 105、104。回滚撤销三个插入，留下四条。若将时间砍到整秒，这一轮同秒编号碰巧都比 201 小，结果仍可能对。重新建表，把插入语句里的编号 201 改为 99 再试，时间顺序不变，截断后同秒的 105 和 104 却都不小于 99，错误边界会直接落到 102、101。可以在回滚前用下面的语句模拟客户端丢失精度。</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- 在第一段的 ROLLBACK 之前插入本段</span>
+<span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">cut</span><span class="o">=</span><span class="n">DATE_FORMAT</span><span class="p">(</span><span class="o">@</span><span class="n">last_t</span><span class="p">,</span><span class="s1">&#39;%Y-%m-%d %H:%i:%s&#39;</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">page_lab</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">t</span><span class="o">&lt;@</span><span class="n">cut</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="o">=@</span><span class="n">cut</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">id</span><span class="o">&lt;@</span><span class="n">last_id</span><span class="p">)</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</code></pre></div>
+<p>这个反例也说明测试数据应当包含编号比旧订单小的新订单。若所有测试记录都按编号逐秒创建，哪怕把整个时间比较删掉都可能通过。真实接口还要固定时区约定，把完整时间和 BIGINT 无损往返一次，再把反序列化的参数交给 SQL。<a href="https://dev.mysql.com/doc/refman/8.0/en/fractional-seconds.html" target="_blank" rel="noopener noreferrer">小数秒精度</a></p>
+<p>游标解决了插在边界之前的记录挤动页码的问题。若导出期间有人把已输出的 202 的时间改到 2 日，它会在以后再次满足条件。若把尚未输出的 102 改到 4 日，又会永远落在边界之前。索引仍然有序，每一次查也都正确。要保证整份文件只包含某一时点的事实，必须把“哪一版数据”也写进需求。</p></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#41">4.1 从一页开始造一棵树</a></li><li class="lv3"><a href="#42">4.2 自己估一次树高</a></li><li class="lv3"><a href="#43">4.3 为什么查请求号要经过两棵树</a></li><li class="lv3"><a href="#44">4.4 用字典序画出联合索引的边界</a></li><li class="lv3"><a href="#45">4.5 把三种节省分开量</a></li><li class="lv3"><a href="#46">4.6 拆解“索引失效”的报案</a></li></ul></div></aside></div>'
+<script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="mysql:04",moduleId="mysql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
+// ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
+(function(){
+  // 仅章节页：页面上必须有章节导航容器
+  if(!document.querySelector('.chapter-nav'))return;
+  function isTyping(){
+    var el=document.activeElement;
+    if(!el)return false;
+    var tag=(el.tagName||'').toLowerCase();
+    return tag==='input'||tag==='textarea'||tag==='select'||el.isContentEditable;
+  }
+  document.addEventListener('keydown',function(e){
+    if(!(e.ctrlKey||e.metaKey))return;
+    if(e.altKey||e.shiftKey)return;
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    if(isTyping())return;
+    var dir=e.key==='ArrowRight'?'next':'prev';
+    var link=document.querySelector('[data-chapter-nav="'+dir+'"]');
+    // 没有上一章/下一章时不拦截、不跳转
+    if(!link||!link.getAttribute('href'))return;
+    e.preventDefault();
+    link.click();
+  });
+})();
+document.querySelectorAll('.reader-body pre:not(.mermaid)').forEach(function(pre){
+pre.style.position='relative';
+var btn=document.createElement('button');btn.type='button';btn.className='copy-btn';btn.textContent='复制';
+btn.addEventListener('click',function(){
+var code=pre.querySelector('code');var text=(code||pre).innerText;
+var done=function(ok){btn.textContent=ok?'已复制':'复制失败';setTimeout(function(){btn.textContent='复制'},1200)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(false)})}
+else{var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');ta.remove();done(ok)}
+});
+pre.appendChild(btn);
+});
+var otpLinks=[].slice.call(document.querySelectorAll('.sol-rail-right .toc a[href^="#"]'));
+if(otpLinks.length){var otpMap=new Map(otpLinks.map(function(a){return [a.getAttribute('href').slice(1),a]}));
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){otpLinks.forEach(function(a){a.classList.remove('active')});var a=otpMap.get(e.target.id);if(a)a.classList.add('active')}})},{rootMargin:'-12% 0px -78% 0px'});
+otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(h)});}
+
+// ---- 记住上次浏览位置 ----
+// 只存滚动位置，不存正文；用 localStorage 按「模块:章节」记录。
+// 上限：最近 30 条 + 7 天有效期，两者任一超出即清理，避免无限增长。
+(function(){
+  if(!document.querySelector('.reader-body'))return;
+  var KEY='readingPos:v1';
+  var MAX_ITEMS=30;
+  var MAX_AGE_MS=7*24*60*60*1000;
+  var here=moduleId+':'+contentId;
+  var saveTimer=null, restored=false, hintEl=null, fixTimer=null;
+  var totalCache=0, totalCacheAt=0, ignoreScrollUntil=0;
+
+  function readAll(){
+    try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):{};}catch(e){return {};}
+  }
+  function writeAll(obj){
+    try{
+      var now=Date.now();
+      var entries=Object.keys(obj).map(function(k){return [k,obj[k]];})
+        .filter(function(e){return e[1]&&typeof e[1].ratio==='number'&&(now-(e[1].ts||0))<MAX_AGE_MS;})
+        .sort(function(a,b){return (b[1].ts||0)-(a[1].ts||0);})
+        .slice(0,MAX_ITEMS);
+      if(!entries.length){localStorage.removeItem(KEY);return;}
+      var out={};
+      entries.forEach(function(e){out[e[0]]=e[1];});
+      localStorage.setItem(KEY,JSON.stringify(out));
+    }catch(e){}
+  }
+  function docTotal(){
+    var now=Date.now();
+    if(!totalCache || now-totalCacheAt>1000){
+      totalCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      totalCacheAt=now;
+    }
+    return totalCache;
+  }
+  function currentPos(){
+    var total=docTotal();
+    return {y:Math.round(window.scrollY),ratio:Math.min(1,Math.max(0,window.scrollY/total))};
+  }
+  function save(){
+    if(!restored)return;
+    var p=currentPos();
+    var all=readAll();
+    if(p.y<40){ if(all[here]){delete all[here];writeAll(all);} return; }
+    all[here]={y:p.y,ratio:p.ratio,ts:Date.now()};
+    writeAll(all);
+  }
+  function scheduleSave(){
+    if(!restored)return;
+    if(saveTimer)clearTimeout(saveTimer);
+    saveTimer=setTimeout(save,600);
+  }
+  function scrollToQuiet(y){
+    // 页面全局的 scroll-behavior:smooth 会让 scrollTo 变成动画，
+    // 恢复位置与「回到顶部」都需要瞬时跳转，故显式用 instant 并兜底。
+    ignoreScrollUntil=Date.now()+120;  // 这段滚动是程序触发的，不算用户操作
+    try{
+      window.scrollTo({top:y,left:0,behavior:'instant'});
+    }catch(e){
+      var el=document.documentElement;
+      var prev=el.style.scrollBehavior;
+      el.style.scrollBehavior='auto';
+      window.scrollTo(0,y);
+      el.style.scrollBehavior=prev;
+    }
+  }
+  function showHint(){
+    if(hintEl||!document.body)return;
+    hintEl=document.createElement('div');
+    hintEl.className='reading-pos-hint';
+    hintEl.innerHTML='<span>已回到上次阅读位置</span><button type="button">回到顶部</button>';
+    hintEl.querySelector('button').addEventListener('click',function(){
+      if(fixTimer){clearInterval(fixTimer);fixTimer=null;}
+      window.__readingPosRestoreUntil=0;   // 恢复结束，后续滚动正常计进度
+      scrollToQuiet(0);
+      hintEl.classList.remove('show');
+    });
+    document.body.appendChild(hintEl);
+    requestAnimationFrame(function(){hintEl.classList.add('show');});
+    var hintHideTimer=setTimeout(function(){ if(hintEl) hintEl.classList.remove('show'); },10000);
+    var hintStartY=window.scrollY;
+    function hintHideNow(){ if(hintHideTimer){clearTimeout(hintHideTimer);hintHideTimer=null;} if(hintEl)hintEl.classList.remove('show'); }
+    function hintOnScroll(){ if(Date.now()<=ignoreScrollUntil)return; if(Math.abs(window.scrollY-hintStartY)>80)hintHideNow(); }
+    window.addEventListener('wheel',hintHideNow,{passive:true,once:true});
+    window.addEventListener('touchmove',hintHideNow,{passive:true,once:true});
+    window.addEventListener('pointerdown',hintHideNow,{once:true});
+    window.addEventListener('scroll',hintOnScroll,{passive:true});
+  }
+
+  function restore(){if(location.hash.startsWith('#lab-')||location.hash==='#case-417'){restored=true;return;}
+    var all=readAll();
+    var rec=all[here];
+    if(!rec||typeof rec.ratio!=='number'){restored=true;return;}
+    if(Date.now()-(rec.ts||0)>MAX_AGE_MS){restored=true;return;}
+    var total=docTotal();
+    var target=Math.round((rec.ratio||0)*total);
+    // 图片懒加载会让 scrollHeight 变化；若按像素与按比例差太多，优先按比例
+    if(target<40){restored=true;return;}
+    // 标记：恢复期间的滚动不计入自动判定的阅读进度
+    window.__readingPosRestoreUntil=Date.now()+1600;
+    scrollToQuiet(target);
+    restored=true;
+    showHint();
+    // 图片陆续加载后高度会变，短时间内多次校正，直到稳定或用户主动滚动
+    var tries=0, userScrolled=false;
+    function onUserScroll(){userScrolled=true;}
+    window.addEventListener('pointerdown',onUserScroll,{passive:true});
+    window.addEventListener('keydown',onUserScroll);
+    window.addEventListener('wheel',onUserScroll,{passive:true,once:true});
+    window.addEventListener('touchmove',onUserScroll,{passive:true,once:true});
+    window.addEventListener('scroll',function(){
+      // scrollToQuiet 自身触发的滚动不算用户拖动，避免刚恢复就被误取消
+      if(Date.now()>ignoreScrollUntil)userScrolled=true;
+    },{passive:true});
+    fixTimer=setInterval(function(){
+      tries++;
+      if(userScrolled||tries>8){clearInterval(fixTimer);fixTimer=null;return;}
+      var t2=Math.round((rec.ratio||0)*docTotal());
+      if(Math.abs(window.scrollY-t2)>60)scrollToQuiet(t2);
+    },250);
+  }
+
+  window.addEventListener('scroll',scheduleSave,{passive:true});
+  window.addEventListener('resize',function(){totalCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(document.hidden)save(); });
+  window.addEventListener('pagehide',save);
+  restore();
+})();
+
+// ---- 自动判定「已看过」：停留满 3 分钟 + 滚动到 80% ----
+(function(){
+  if(!document.querySelector('.chapter-status'))return;
+  // 短章节 3 分钟读不完，改为 20 秒：只要认真读完就自动记一轮
+  var READ_MS=20*1000;        // 需要累计可见阅读时长
+  var SCROLL_GOAL=0.8;        // 需要滚动到的文档深度
+  var visibleMs=0, lastTick=0, maxScroll=0, done=false, autoTried=false;
+
+  var docCache=0, docCacheAt=0, scrollRaf=0;
+  function docDepth(){
+    var now=Date.now();
+    // 缓存文档总高度：滚动事件里不再每帧读取 scrollHeight 触发强制布局。
+    if(!docCache || now-docCacheAt>1000){
+      docCache=Math.max(document.documentElement.scrollHeight-window.innerHeight,1);
+      docCacheAt=now;
+    }
+    return Math.min(1,Math.max(0,window.scrollY/docCache));
+  }
+  function scheduleProgress(){
+    if(scrollRaf)return;
+    scrollRaf=requestAnimationFrame(function(){scrollRaf=0;progress();});
+  }
+  function progress(){
+    // 若刚由「上次浏览位置」恢复滚动，这一次不算用户阅读进度，
+    // 否则一进页面就满足 80% 会立刻误判已读。
+    if(window.__readingPosRestoreUntil && Date.now() < window.__readingPosRestoreUntil)return;
+    maxScroll=Math.max(maxScroll,docDepth());
+  }
+
+  // 可见性：隐藏时暂停累计
+  function tick(){
+    var now=Date.now();
+    if(!document.hidden&&lastTick)visibleMs+=now-lastTick;
+    lastTick=now;
+  }
+  function maybeAuto(){
+    if(authStatus!=='authenticated'||done||autoTried)return;
+    if(visibleMs<READ_MS||maxScroll<SCROLL_GOAL)return;
+    autoTried=true;
+    var btn=document.getElementById('completeChapter');
+    var toast=document.getElementById('chapterToast');
+    // 已手动点过（按钮禁用中）就不重复
+    if(!btn||btn.disabled)return;
+    guestAuth.request('/api/content/complete',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({module_id:moduleId,content_id:contentId})
+    }).then(function(r){return r.ok?r.json():Promise.reject();})
+      .then(function(res){
+        done=true;
+        if(toast){toast.style.color='var(--success)';
+          toast.textContent='已读满 '+Math.round(READ_MS/1000)+' 秒且读到文末，自动记为第 '+res.round_no+' 轮';}
+        if(typeof loadStatus==='function')loadStatus();
+      })
+      .catch(function(){autoTried=false;});
+  }
+
+  // 每 5 秒累计一次可见时长，并检查是否达标
+  lastTick=Date.now();
+  setInterval(function(){
+    tick();progress();maybeAuto();
+  },5000);
+  window.addEventListener('scroll',scheduleProgress,{passive:true});
+  window.addEventListener('resize',function(){docCache=0;},{passive:true});
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){tick();lastTick=0;}else{lastTick=Date.now();}
+  });
+  window.addEventListener('beforeunload',function(){tick();});
+  progress();
+})();
+
+// ---- 章节收藏：写入 favorites 表，收藏中心按模块筛选 ----
+(function(){
+  var btn=document.getElementById('favoriteChapter');
+  if(!btn)return;
+  var URL_KEY='/library/'+moduleId+'/chapter-'+(contentId.indexOf(':')>=0?contentId.split(':').pop():contentId)+'.html';
+  function paint(on){
+    btn.setAttribute('aria-pressed',on?'true':'false');
+    btn.textContent=on?'⭐ 已收藏':'⭐ 收藏';
+  }
+  function key(){ return 'content:'+moduleId+':'+contentId; }
+  // 初始状态只在账号确认后读取；游客不会发起私有请求。
+  guestAuth.ready().then(function(session){
+    if(session.status!=='authenticated')return;
+    return fetch('/api/favorites',{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(d){
+        var k='content:'+contentId;
+        var list=Array.isArray(d.ids)?d.ids:[];
+        paint(list.indexOf('content:'+moduleId+':'+contentId)>=0 || list.indexOf(k)>=0);
+      });
+  }).catch(function(){});
+  btn.addEventListener('click',async function(){
+    if(!await requireChapterAuth('收藏本章'))return;
+    btn.disabled=true;
+    var h1=document.querySelector('.reader h1')||document.querySelector('h1');
+    guestAuth.request('/api/favorites/toggle',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        target_type:'content',
+        target_id:moduleId+':'+contentId,
+        module_id:moduleId,
+        module_title:(document.querySelector('.breadcrumb a:nth-of-type(3)')||{}).textContent||moduleId,
+        title:h1?h1.textContent.trim():contentId,
+        url:URL_KEY
+      })
+    },'收藏本章').then(function(r){return r.ok?r.json():Promise.reject()})
+      .then(function(res){
+        paint(res.favorited);
+        var t=document.getElementById('chapterToast');
+        if(t){t.style.color=res.favorited?'var(--success)':'';t.textContent=res.favorited?'已收藏，可在「我的收藏」中找到':'已取消收藏';}
+      })
+      .catch(function(error){var t=document.getElementById('chapterToast');if(t)t.textContent=error&&error.category==='unauthorized'?'登录状态已失效，请重新登录后收藏':'收藏失败，请重试';})
+      .finally(function(){btn.disabled=false;});
+  });
+})();
+
+// 底部「完成本章」按钮：与顶部状态条按钮行为一致，点击后同步状态
+(function(){
+  var bottom=document.getElementById('completeChapterBottom');
+  var topBtn=document.getElementById('completeChapter');
+  if(!bottom||!topBtn)return;
+  bottom.addEventListener('click',function(){ topBtn.click(); });
+  // 顶部按钮状态变化时同步底部（进行中/已完成/禁用）
+  var obs=new MutationObserver(function(){
+    bottom.disabled=topBtn.disabled;
+    bottom.textContent=topBtn.textContent.indexOf('完成')>=0?'✓ 完成本章一轮':'已完成 ✓';
+    bottom.classList.toggle('done',topBtn.textContent.indexOf('完成')<0);
+  });
+  obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
+})();
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261212-mobile-layout-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+<script>
+/* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
+(function(){
+  function parentOf(){
+    var path=location.pathname;
+    // 顺序很重要：先匹配更具体的章节页，再搜模块页，最后才是搜索页
+    // 章节页：/library/<module>/chapter-NN.html → 同目录模块首页
+    if(/\/library\/[^/]+\/chapter-\d+\.html$/.test(path))return 'index.html';
+    // 搜索页：/library/search.html → 书架
+    if(/\/library\/search\.html$/.test(path))return 'index.html';
+    // 模块首页：/library/<module>/index.html → 书架（注意是两层）
+    if(/\/library\/[^/]+\/index\.html$/.test(path))return '../index.html';
+    return null;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(document.querySelector('[role="dialog"]:not([hidden])'))return;
+    var el=document.activeElement,tag=el?(el.tagName||'').toLowerCase():'';
+    if(tag==='input'||tag==='textarea'||tag==='select'||(el&&el.isContentEditable))return;
+    var target=parentOf();
+    if(target){e.preventDefault();location.href=target;}
+  });
+})();
+</script>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261010-compact-flowcharts"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261010-compact-flowcharts-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

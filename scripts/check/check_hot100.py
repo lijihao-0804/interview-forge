@@ -171,7 +171,7 @@ if len(ids) != len(set(ids)):
 # 实现细节：第一步只查登记表本身（PROBLEMS 的 id 是否都在 LEETCODE_SLUGS），
 # 第二步逐个题目页做反向断言——有 slug 的页面正文里必须真的出现
 # “leetcode.cn/problems/<slug>/” 链接（防御“登记了但生成时漏注入”的脱节）。
-missing_slugs = sorted(int(p["id"]) for p in PROBLEMS if int(p["id"]) < 9000 and int(p["id"]) not in LEETCODE_SLUGS)
+missing_slugs = sorted(int(p["id"]) for p in PROBLEMS if not LEETCODE_SLUGS.get(int(p["id"])))
 if missing_slugs:
     errors.append(f"题目缺少力扣 slug：{', '.join(map(str, missing_slugs))}")
 for path in problem_files:
