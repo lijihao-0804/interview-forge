@@ -53,8 +53,11 @@ _JVM_OPTIONS = ("-Xmx256m", "-XX:CompressedClassSpaceSize=128m",
 
 
 def _sandbox_environment() -> dict[str, str]:
-    """Keep numeric-library startup inside the same bounded execution budget."""
-    environment = dict(os.environ)
+    """Launch bwrap, compilers and submissions without inheriting host secrets or hooks."""
+    environment = {
+        "PATH": "/usr/bin:/bin", "HOME": "/work", "TMPDIR": "/tmp",
+        "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+    }
     # The sandbox runs one program at a time. BLAS/OpenMP thread pools otherwise
     # compete with that program and can exhaust the three-second import budget.
     for name in (
