@@ -14,7 +14,7 @@ from datetime import date
 from http import HTTPStatus
 from pathlib import Path
 
-from interview_forge.ai.chat import coach_access, coach_client, coach_profile
+from interview_forge.ai.chat import coach_access, coach_client, coach_profile, coach_revocations
 from interview_forge.ai.chat.coach_bindings import CoachRequest
 from interview_forge.ai.chat.page_context import PageContext
 from interview_forge.ai.errors import AIServiceError
@@ -113,10 +113,12 @@ def _number(value, minimum=0) -> int:
 def project(owner_id: int, db_path: Path, read: LearningRead) -> Projection:
     with closing(connect_auth()) as db:
         owner = db.execute(
-            """SELECT u.username,g.grant_id FROM users u JOIN coach_learning_grants g ON u.id=g.user_id
+            """SELECT u.username,g.grant_id,p.revision FROM users u JOIN coach_learning_grants g ON u.id=g.user_id
+               LEFT JOIN coach_profile_access p ON p.grant_id=g.grant_id
                WHERE u.id=? AND u.is_active=1""", (owner_id,),
         ).fetchone()
-    if not owner or checked_path(owner_id, owner["username"]).resolve() != db_path.resolve():
+    if (not owner or checked_path(owner_id, owner["username"]).resolve() != db_path.resolve()
+            or coach_revocations.blocked(db_path, owner["grant_id"], owner["revision"])):
         raise coach_access.denied()
     facts = {}
     try:

@@ -221,6 +221,11 @@ CREATE TABLE IF NOT EXISTS coach_learning_grants (
     grant_id TEXT NOT NULL UNIQUE,
     granted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS coach_pending_markers (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    digest TEXT NOT NULL,
+    PRIMARY KEY(user_id, digest)
+);
 -- Independent of the account FK so deletion cannot lose a pending remote revoke.
 CREATE TABLE IF NOT EXISTS coach_learning_sessions (
     session_id TEXT PRIMARY KEY NOT NULL,
@@ -909,6 +914,9 @@ def set_user_active(username: str, active: bool) -> dict[str, object]:
         if str(row["role"]) == "admin" or username == server_runtime.PERMANENT_ADMIN_USERNAME:
             raise ValueError("不能停用管理员账号")
         connection.execute("BEGIN IMMEDIATE")
+        if not active:
+            from interview_forge.ai.chat import coach_revocations
+            coach_revocations.withdraw(connection, int(row["id"]))
         connection.execute("UPDATE users SET is_active = ? WHERE id = ?", (1 if active else 0, row["id"]))
         if not active:
             connection.execute("DELETE FROM sessions WHERE user_id = ?", (row["id"],))

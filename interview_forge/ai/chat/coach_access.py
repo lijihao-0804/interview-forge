@@ -10,7 +10,7 @@ from http import HTTPStatus
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from interview_forge.ai.chat import coach_client
+from interview_forge.ai.chat import coach_client, coach_revocations
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.services.auth import connect_auth
 from interview_forge.services.learning_owner import checked_path
@@ -62,6 +62,8 @@ def protected_ids(db, sid: str | None = None, gate=None) -> set[str]:
 
 
 def protected(path: Path, sid: str, gate=None) -> bool:
+    if not path.is_file():
+        raise coach_client.not_found()
     if sid.startswith("coach_"):
         return True
     if gate is None:
@@ -75,7 +77,8 @@ def _checked_sessions(owner_id: int, db, sid: str | None = None) -> set[str]:
     args = (owner_id, sid) if sid else (owner_id,)
     where = " AND c.user_id=?" + (" AND c.session_id=?" if sid else "")
     rows = {row[0]:row for row in db.execute(
-        "SELECT c.session_id,u.username,s.subject,c.conversation_id,l.grant_id,p.session_id" + _BINDING + where, args)}
+        "SELECT c.session_id,u.username,s.subject,c.conversation_id,l.grant_id,p.session_id,"
+        "a.revision" + _BINDING + where, args)}
     if not rows:
         return set()
     path = checked_path(owner_id, next(iter(rows.values()))[1], gate=db)
@@ -100,6 +103,8 @@ def _checked_sessions(owner_id: int, db, sid: str | None = None) -> set[str]:
             migrated = dict(learning.execute("SELECT session_id,proof FROM chat_coach_migrations"
                                              + (" WHERE session_id=?" if sid else ""), (sid,) if sid else ()))
         for session, row in rows.items():
+            if coach_revocations.invalid(learning, row[4], row[6]):
+                valid.discard(session)
             if not session.startswith("coach_") and migrated.get(session) != migration_proof(session, row[2], row[3]):
                 valid.discard(session)
         if "chat_learning_disclosures" in tables:
@@ -108,7 +113,7 @@ def _checked_sessions(owner_id: int, db, sid: str | None = None) -> set[str]:
                     q + (" WHERE session_id=?" if sid else ""), (sid,) if sid else ()):
                 if session not in valid:
                     continue
-                _, _, subject, conversation, grant, marked = rows[session]
+                _, _, subject, conversation, grant, marked, _ = rows[session]
                 receipt = requests.get((session,key))
                 if (not grant or not receipt or not receipt[2] or (profile and not marked)
                         or proof(subject, conversation, grant, *receipt[1:]) != expected):
@@ -144,10 +149,12 @@ def check_binding(request, db=None) -> None:
     if db is None:
         with closing(connect_auth()) as conn:
             return check_binding(request, conn)
-    if not db.execute(
-        "SELECT 1" + _BINDING + " AND c.conversation_id=? AND c.thread_id=? AND s.subject=?",
+    row = db.execute(
+        "SELECT u.id,u.username,l.grant_id,a.revision"
+        + _BINDING + " AND c.conversation_id=? AND c.thread_id=? AND s.subject=?",
         (str(request.conversation_id), str(request.thread_id), str(request.subject)),
-    ).fetchone():
+    ).fetchone()
+    if not row or (row[2] and coach_revocations.blocked(checked_path(row[0], row[1], gate=db), row[2], row[3])):
         raise coach_client.not_found()
 
 
@@ -167,7 +174,8 @@ def settings(owner_id: int) -> dict:
             """SELECT g.grant_id IS NOT NULL,
                       (SELECT COUNT(*) FROM coach_learning_sessions l WHERE l.subject=s.subject
                        AND l.revoked_at IS NOT NULL AND l.delivered_at IS NULL),
-                      g.grant_id, p.revision IS NOT NULL
+                      g.grant_id,p.revision,u.username,
+                      (SELECT COUNT(*) FROM coach_pending_markers m WHERE m.user_id=u.id)
                FROM users u LEFT JOIN coach_subjects s ON u.id=s.user_id
                LEFT JOIN coach_learning_grants g ON u.id=g.user_id
                LEFT JOIN coach_profile_access p ON p.grant_id=g.grant_id
@@ -175,24 +183,32 @@ def settings(owner_id: int) -> dict:
         ).fetchone()
     if row is None:
         raise coach_client.not_found()
-    return {"enabled": bool(row[0]), "pending": row[1],
-            "profile": bool(row[3]), "profile_gate": profile_gate(row[2]) if row[2] and not row[3] else None,
+    enabled = bool(row[0]) and not coach_revocations.blocked(checked_path(owner_id, row[4]), row[2], row[3])
+    return {"enabled": enabled, "pending": row[1] + row[5],
+            "profile": enabled and bool(row[3]), "profile_gate": profile_gate(row[2]) if enabled and not row[3] else None,
             "available": os.environ.get("IF_CHAT_BACKEND") == "agenthub"}
 
 
 def change_access(owner_id: int, enable: bool) -> None:
     with closing(connect_auth()) as db, db:
         db.execute("BEGIN IMMEDIATE")
-        if not db.execute("SELECT 1 FROM users WHERE id=? AND is_active=1", (owner_id,)).fetchone():
+        user = db.execute("SELECT username FROM users WHERE id=? AND is_active=1", (owner_id,)).fetchone()
+        if not user:
             raise coach_client.not_found()
         if enable:
             if not coach_client.new_sessions_use_coach():
                 raise coach_client.unavailable()
+            previous = db.execute(
+                "SELECT g.grant_id,p.revision FROM coach_learning_grants g "
+                "LEFT JOIN coach_profile_access p ON p.grant_id=g.grant_id WHERE user_id=?", (owner_id,)
+            ).fetchone()
+            if previous and coach_revocations.blocked(checked_path(owner_id, user[0], gate=db), *previous):
+                coach_revocations.withdraw(db, owner_id)
             db.execute("INSERT INTO coach_learning_grants(user_id,grant_id) VALUES (?,?) "
                        "ON CONFLICT(user_id) DO NOTHING", (owner_id, str(uuid4())))
         else:
             # The same transaction marks every affected conversation revoked.
-            db.execute("DELETE FROM coach_learning_grants WHERE user_id=?", (owner_id,))
+            coach_revocations.withdraw(db, owner_id)
 
 
 def _outbox(owner_id: int | None) -> list:
@@ -222,6 +238,7 @@ async def retry_revocations(owner_id: int | None = None) -> None:
             ok = True
         await asyncio.to_thread(_delivery, row["session_id"], ok)
 
+    await asyncio.to_thread(coach_revocations.retry, owner_id)
     if os.environ.get("IF_COACH_TOKEN"):
         rows = await asyncio.to_thread(_outbox, owner_id)
         await asyncio.gather(*(deliver(row) for row in rows))

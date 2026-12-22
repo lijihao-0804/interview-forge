@@ -2109,6 +2109,7 @@ def export_database_snapshot(db_path: Path = DB_PATH) -> bytes:
                 from interview_forge.ai.chat.coach_access import protected_ids
                 coach_ids = protected_ids(destination)
                 destination.execute("DROP TABLE IF EXISTS chat_coach_migrations")
+                destination.execute("DROP TABLE IF EXISTS chat_coach_revocations")
                 if coach_ids:
                     from interview_forge.ai.chat.coach_access import visible_sessions
                     from interview_forge.services.auth import connect_auth, user_db_path

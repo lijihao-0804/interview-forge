@@ -8,7 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 from uuid import uuid4
 
-from interview_forge.ai.chat import coach_access, coach_client
+from interview_forge.ai.chat import coach_access, coach_client, coach_revocations
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.ai.tools.builtins.problem import public_hot100_problem
 from interview_forge.core.problem_catalog import PROBLEM_BY_ID
@@ -54,6 +54,8 @@ def _owner(db, owner_id: int, path: Path, *, enabling=False):
            WHERE u.id=? AND u.is_active=1""", (owner_id,),
     ).fetchone()
     if row is None or checked_path(owner_id, row["username"], gate=db).resolve() != path.resolve():
+        raise coach_access.denied()
+    if coach_revocations.blocked(path, row["grant_id"], row["revision"]):
         raise coach_access.denied()
     if not enabling and row["revision"] is None:
         raise AIServiceError("profile_consent_required", "请在「记忆与授权」中单独开启学习画像。", status=403)
@@ -124,6 +126,7 @@ def remember(owner_id: int, path: Path, body: dict, *, delete: bool) -> bool:
             db.execute("""UPDATE coach_learning_sessions SET revoked_at=CURRENT_TIMESTAMP
                           WHERE grant_id=? AND revoked_at IS NULL
                           AND session_id IN (SELECT session_id FROM coach_profile_sessions)""", (grant_id,))
+        coach_revocations.invalidate(db, owner_id, body["revision"])
         return bool(prior)
 
 

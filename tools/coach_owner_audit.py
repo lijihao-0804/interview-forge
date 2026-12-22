@@ -14,7 +14,7 @@ def offline(path):
     return closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True))
 
 
-def index(folder):
+def verified_files(folder):
     files = {}
     auth = None
     for record in json.loads((folder / "db-manifest.json").read_text(encoding="utf8")):
@@ -40,6 +40,11 @@ def index(folder):
             files[source.parent.name] = backup
     if not auth or not files:
         raise ValueError("missing databases")
+    return auth, files
+
+
+def index(folder):
+    auth, files = verified_files(folder)
     with offline(auth) as db:
         accounts = {name: (uid, created) for uid, name, created in
                     db.execute("SELECT id, username, created_at FROM users")}

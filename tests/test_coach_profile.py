@@ -199,6 +199,25 @@ class CoachProfileTests(unittest.TestCase):
         with closing(connect_auth()) as db:
             self.assertFalse(db.execute("SELECT * FROM coach_profile_access").fetchall())
 
+    def test_restored_stale_profile_revision_cannot_reopen_corrected_memory(self):
+        self.grant()
+        self.seed()
+        self.assertEqual(self.record(self.panel()["revision"]).status_code,200)
+        before = self.panel()["revision"]
+        self.site.done(self.site.send(message=self.question))
+        with closing(connect_auth()) as auth, closing(sqlite3.connect(":memory:")) as snapshot:
+            auth.backup(snapshot)
+            self.assertEqual(self.record(before,delete=True).status_code,200)
+            snapshot.backup(auth)
+        self.panel(status=403)
+        self.assertFalse(self.client.get(self.base.access).json()["profile"])
+        self.assertEqual(self.client.get(self.site.base+"/messages").status_code,404)
+        self.assertEqual(self.site.send(message=self.question).status_code,404)
+        self.assertNotIn(self.question.encode(),study.export_database_snapshot(self.site.db))
+        self.grant()
+        self.assertEqual(self.panel()["profile"]["assisted"],0)
+        self.assertEqual(self.client.get(self.site.base+"/messages").status_code,404)
+
     def test_account_deletion_removes_grant_notes_and_export_access(self):
         self.grant()
         self.seed()
@@ -218,8 +237,8 @@ class CoachProfileTests(unittest.TestCase):
         self.site.done(self.site.send(message=self.question))
         with patch.dict(os.environ, IF_CHAT_BACKEND="legacy"):
             old = "/api/chat/sessions/" + self.client.post("/api/chat/sessions", json={}).json()["id"]
-            self.assertEqual(self.client.post(old+"/stream",json={
-                "message":"private legacy question", "client_request_id":"legacyA6"}).status_code, 200)
+            from tests.test_coach_takeover import old_receipt
+            old_receipt(self.site,old.split("/")[-1],"private legacy question","legacyA6")
         bob = create_user("ProfileOther", "test-pass-2")
         self.client.cookies.set("forge_session", create_session(int(bob["id"])))
         self.grant()

@@ -12,7 +12,7 @@ from unittest.mock import patch
 import httpx
 
 from tests import test_coach_turns as turns
-from interview_forge.ai.chat import coach_access, coach_learning
+from interview_forge.ai.chat import coach_access, coach_learning, coach_revocations
 from interview_forge.services import study
 from interview_forge.services.auth import connect_auth, create_session, create_user, set_user_active
 
@@ -254,6 +254,50 @@ class CoachLearningTests(unittest.TestCase):
         self.assertEqual(len(self.hub.sent),1)
         self.assertEqual(self.site.counts(), (2, 1, 1))
         self.assertEqual(len(self.hub.runs), 1)
+
+    def test_auth_only_restore_after_withdrawal_keeps_ordinary_id_inaccessible(self):
+        from tests.test_coach_takeover import old_receipt
+        with patch("interview_forge.ai.chat.coach_client.new_sessions_use_coach",return_value=False):
+            sid = self.client.post("/api/chat/sessions",json={}).json()["id"]
+        self.assertFalse(sid.startswith("coach_"))
+        old_receipt(self.site,sid,"private-old-line","old")
+        self.site.base = "/api/chat/sessions/"+sid
+        self.enable()
+        self.site.done(self.site.send(message=self.question))
+        history = self.site.base+"/messages"
+        self.assertEqual(len(self.client.get(history).json()["items"]),4)
+        with closing(connect_auth()) as auth, closing(sqlite3.connect(":memory:")) as prior:
+            auth.backup(prior)
+            self.assertEqual(self.withdraw(),0)
+            prior.backup(auth)
+        self.assertFalse(self.client.get(self.access).json()["enabled"])
+        self.assertEqual(self.client.get(history).status_code,404)
+        self.assertNotIn(sid,self.client.get("/api/chat/sessions").text)
+        self.assertEqual(self.client.get(self.site.base+"/requests/q1").status_code,404)
+        self.assertEqual(self.site.send(message=self.question).status_code,404)
+        exported=study.export_database_snapshot(self.db)
+        self.assertNotIn(self.question.encode(),exported)
+        self.assertNotIn(b"private-old-line",exported)
+        self.assertNotIn(b"chat_coach_revocations",exported)
+        self.site.base = self.base
+        self.assertEqual(self.site.send(message=self.question).status_code,403)
+        self.enable()
+        self.assertEqual(self.client.get(history).status_code,404)
+        self.assertEqual(len(self.hub.sent),1)
+
+    def test_local_marker_failure_is_fail_closed_and_retryable_without_coach(self):
+        self.enable()
+        self.site.done(self.site.send(message=self.question))
+        with closing(connect_auth()) as db:
+            grant=db.execute("SELECT grant_id FROM coach_learning_grants WHERE user_id=?", (self.owner,)).fetchone()[0]
+        with patch.object(coach_revocations,"_write",side_effect=sqlite3.OperationalError("busy")):
+            self.assertEqual(self.withdraw(),1)
+            self.assertEqual(self.client.get(self.base+"/messages").status_code,404)
+            self.assertFalse(self.client.get(self.access).json()["enabled"])
+        with patch.dict("os.environ",IF_COACH_TOKEN=""):
+            asyncio.run(coach_access.retry_revocations())
+        self.assertEqual(self.client.get(self.access).json()["pending"],0)
+        self.assertTrue(coach_revocations.blocked(self.db,grant))
 
     def test_disabled_account_and_deleted_mapping_queue_durable_revoke(self):
         self.enable()
