@@ -34,9 +34,25 @@ for (const [i, a] of [[1, 3, 5, 7, 9], [7], [1, 3, 7, 9], [], [1, 3, 3, 3, 7]].e
 });
 assert.match(sliding.build()[3].question, /窗口外/);
 assert.match(sliding.build()[2].note, /\[0, 2\).*「ab」.*候选 b 在窗口内重复/);
+// Locally typed cases cannot enter the public, persisted preset settings.
+assert.equal(binary.tryInput("[-6, -1, 0, 0, 5]", "0").steps.at(-1).label,"返回 2");
+assert.equal(binary.tryInput("[]", "8").steps.at(-1).label,"返回 -1");
+assert.equal(binary.tryInput("8", "7").steps.at(-1).label, "返回 -1");
+assert.deepEqual(Array.from(reg.array.tryInput("0，-9，0，4", "").steps.at(-1).cells,c=>c.text), ["-9","4","0","0"]);
+assert.equal(sliding.tryInput("文a文b7").steps.at(-1).label,"最长长度 4");
+assert.equal(sliding.tryInput("").steps.at(-1).label,"最长长度 0");
+for (const raw of ["1,2,", "2,,3", "[2", "1.5", "0x10", "7e1", "2 5", "1000", "0,".repeat(12)+"0"]) {
+  assert.throws(()=>reg.array.tryInput(raw));
+}
+for (const target of ["",null, 7,"1.2","-1000"]) assert.throws(()=>binary.tryInput("0",target));
+assert.throws(()=>binary.tryInput("1,0","1"));
+assert.throws(()=>reg.array.tryInput("[]"));
+for (const raw of ["👩","a b","a\n","<br>","x".repeat(13)]) assert.throws(()=>sliding.tryInput(raw));
+assert.deepEqual(binary.build({custom:[-4,3]}),binary.build());
 console.log("Cache hit, eviction and frequency tie, 25 binary searches, 7 sliding windows passed");
 
 const {spec, accepts} = context.window.ForgeTeaching;
+assert.match(reg.dp.build().at(-1).question,/第 4 级.*第 3 级.*5 种和 3 种/);
 const kinds = {lru_cache:146, binary_search:704, sliding_window:3, array:283, linked_list:206,
   tree:94, graph:207, dp:70, stack_queue:20, code_trace:1};
 assert.deepEqual(Object.keys(reg).sort(), Object.keys(kinds).sort());

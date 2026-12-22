@@ -260,6 +260,9 @@ async function verify(browser, width) {
     return page;
   }
   try {
+    if (process.argv.includes("--trials")) {
+      return await require("./coach_trial_fixture.cjs")(ctx,origin,width,shots,errors,writes,privateChat);
+    }
     if (process.argv.includes("--profile")) {
       return await require("./coach_profile_fixture.cjs")(ctx,origin,width,shots,errors,root,process.argv[5]);
     }

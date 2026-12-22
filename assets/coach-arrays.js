@@ -6,7 +6,35 @@
 (function (reg) {
   "use strict";
 
-  // Only the local controls select presets. Never interpret a supplied array or program.
+  function integer(raw) {
+    if (typeof raw !== "string" || raw.length > 12 || !/^-?\d{1,3}$/.test(raw.trim())) {
+      throw new Error("请填写 −999 到 999 的整数。");
+    }
+    return Number(raw.trim());
+  }
+
+  // Typed input has a separate entry point from the four-field view and preset state.
+  function localInput(raw, string, search, goal) {
+    if (typeof raw !== "string" || raw.length > 160) throw new Error("输入过长，请缩短。");
+    if (string) {
+      // All supported symbols occupy one UTF-16 code unit, including basic Han characters.
+      if (raw.length > 12 || /[^a-zA-Z0-9\u4e00-\u9fff]/.test(raw)) {
+        throw new Error("最多 12 个字符，只支持英文字母、数字和基本汉字。");
+      }
+      return {input:raw, label:raw ? "「" + raw + "」" : "空串"};
+    }
+    const value = raw.trim();
+    const bracketed = value.startsWith("[") && value.endsWith("]");
+    const body = bracketed ? value.slice(1,-1).trim() : value;
+    if (!body && !(search && bracketed)) throw new Error("请输入数组，用逗号分隔整数。");
+    const parts = body ? body.split(/[,，]/) : [];
+    if (parts.length > 12) throw new Error("数组最多 12 个整数。");
+    const input = parts.map(integer);
+    if (search && input.some((n,i) => i && input[i-1] > n)) throw new Error("二分查找需要非降序数组，可含重复值。");
+    const target = search ? integer(goal) : undefined;
+    return {input, target, label:"[" + input.join(", ") + "]" + (search ? " · 目标 " + target : "")};
+  }
+
   function example(title, intro, samples, trace, targets) {
     const ids = samples.map((_, i) => i + 1);
     const options = [{ label: "样例", key: "sample", values: ids.slice(), initial: 1 }];
@@ -20,6 +48,10 @@
     }
     return {
       title, intro, options,
+      tryInput(raw, goal) {
+        const {input, target, label} = localInput(raw, typeof samples[0] === "string", !!targets, goal);
+        return {label, steps:trace(input, target)};
+      },
       build(settings = {}) {
         const sample = samples[choice(settings, "sample", ids) - 1];
         return trace(sample.slice(), targets && choice(settings, "target", targets));

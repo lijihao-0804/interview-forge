@@ -1055,6 +1055,7 @@
   }
 
   async function invalidateAccess() {
+    if (teaching) teaching.clearPrivate();
     accessSerial++;
     changingAccess = false;
     if (profile) profile.reset();
@@ -1294,6 +1295,7 @@
   async function recoverTurn(turn, serial, attempt, reason) {
     function current() { return state.pending === turn && isSelected(turn.sessionId, serial); }
     if (!current()) return;
+    if (teaching) teaching.clearPrivate();
     window.clearTimeout(state.recoveryTimer);
     setPhase("checking");
     try {
@@ -1622,6 +1624,8 @@
   window.addEventListener("message", function (event) {
     if (event.origin !== window.location.origin || !event.data) return;
     if (event.data.type === "interviewforge:page-context") {
+      var topic = function (context) { return context && (context.problem_id || context.content_id || context.path); };
+      if (teaching && topic(state.pageContext) !== topic(event.data.context)) teaching.clearPrivate();
       state.pageContext = event.data.context || null;
       if (study && study.observe(state.pageContext) && state.phase === "preparing") {
         state.controller?.abort();

@@ -162,10 +162,60 @@
       state.index < example.build(state.settings).length;
   }
 
-  function panel(root, state, save, close, fixed = false) {
+  // Local input lives only in this panel's DOM and trace. Retain the previous
+  // preset separately, including its step, even when the trial has more steps.
+  function trialForm(kind, build, render, restore) {
+    const form = el("form", "teach-trial");
+    form.autocomplete = "off";
+    const search = kind === "binary_search", string = kind === "sliding_window";
+    const fields = el("div", "teach-fields");
+    function input(label, example) {
+      const box = el("label", "", label), field = el("input");
+      field.type = "text";
+      field.autocomplete = "off";
+      field.spellcheck = false;
+      field.placeholder = example;
+      field.setAttribute("aria-label", label);
+      box.append(field);
+      fields.append(box);
+      return field;
+    }
+    const raw = input(string ? "我的字符串" : "我的数组", string ? "例：abca" :
+      search ? "例：-2, 0, 2, 6" : "例：0, 5, 0, -2");
+    const target = search ? input("查找目标", "例：2") : null;
+    const help = string ? "0–12 个英文字母、数字或基本汉字，区分大小写。" :
+      "用逗号分隔，最多 12 个 −999 到 999 的整数。" + (search ? "按非降序排列，可用 [] 表示空数组。" : "");
+    const message = el("div", "teach-validation");
+    message.setAttribute("role","status");
+    const apply = el("button", "button primary teach-apply", "开始演示");
+    apply.type = "submit";
+    const actions = el("div", "teach-trial-actions");
+    const edit = button("修改输入", () => {
+      form.classList.remove("is-running");
+      raw.focus();
+    }, "teach-edit");
+    actions.append(apply, edit, button("恢复预设",restore,"teach-restore"));
+    form.append(fields,el("div","teach-help",help),actions,message);
+    form.oninput = () => {message.textContent = "输入已修改，点击开始演示后更新。";};
+    form.onsubmit = event => {
+      event.preventDefault();
+      try {
+        const trial = build(raw.value, target?.value);
+        message.textContent = "";
+        form.classList.add("is-running");
+        render(trial);
+      } catch (err) {
+        message.textContent = err.message;
+      }
+    };
+    return form;
+  }
+
+  function panel(root, state, save, close, clearOther, fixed = false) {
     const header = el("div", "teach-header");
     const menu = fixed ? el("strong", "teach-caption") : select("选择演示题目", available.map(kind => [kind, presentation(kind, {})[0]]), state.view.kind, kind => {
       if (!spec(kind)) return;
+      clearOther();
       Object.assign(state, initialState(kind, state.anchor));
       setup();
     });
@@ -192,8 +242,8 @@
     body.append(stage, desc, source);
     const nav = el("div", "teach-nav");
     const reset = button("重置", () => move(0));
-    const prev = button("上一步", () => move(state.index - 1));
-    const next = button("下一步", () => move(state.index + 1), "primary");
+    const prev = button("上一步", () => move(position - 1));
+    const next = button("下一步", () => move(position + 1), "primary");
     const slider = el("input");
     slider.type = "range";
     slider.min = "0";
@@ -201,9 +251,11 @@
     slider.oninput = () => move(slider.valueAsNumber);
     const counter = el("span", "teach-count");
     nav.append(reset, prev, slider, counter, next);
-    root.append(header, intro, config, body, nav);
+    const trial = el("div", "teach-local-input");
+    const currentInput = el("div","teach-current");
+    root.append(header, intro, config, trial, currentInput, body, nav);
 
-    let steps;
+    let steps, position, custom = false;
     function updateDescription() {
       const {kind} = state.view;
       const [caption, instruction] = presentation(kind, state.settings);
@@ -217,8 +269,8 @@
       if (cycle) cycle.hidden = !!state.settings.walk;
     }
     function move(index) {
-      state.index = Math.min(steps.length - 1, Math.max(0, index));
-      const step = steps[state.index];
+      position = Math.min(steps.length - 1, Math.max(0, index));
+      const step = steps[position];
       stage.replaceChildren();
       renderCells(stage, state.view.kind, step);
       source.hidden = !step.code;
@@ -230,19 +282,27 @@
       note.textContent = step.note;
       question.textContent = step.question;
       slider.max = String(steps.length - 1);
-      slider.value = state.index;
-      counter.textContent = (state.index + 1) + " / " + steps.length;
-      slider.setAttribute("aria-valuetext", "第 " + (state.index + 1) + " 步，共 " + steps.length + " 步");
-      const last = state.index === steps.length - 1;
+      slider.value = position;
+      counter.textContent = (position + 1) + " / " + steps.length;
+      slider.setAttribute("aria-valuetext", "第 " + (position + 1) + " 步，共 " + steps.length + " 步");
+      const last = position === steps.length - 1;
       const focus = document.activeElement;
-      reset.disabled = prev.disabled = state.index === 0;
+      reset.disabled = prev.disabled = position === 0;
       next.disabled = last;
       slider.disabled = steps.length === 1;
       if (focus === next && last && !prev.disabled) prev.focus({preventScroll: true});
-      if ((focus === prev || focus === reset) && !state.index && !last) next.focus({preventScroll: true});
-      save();
+      if ((focus === prev || focus === reset) && !position && !last) next.focus({preventScroll: true});
+      if (!custom) {
+        state.index = position;
+        save();
+      }
     }
     function setup() {
+      custom = false;
+      root.removeAttribute("data-trial");
+      config.hidden = false;
+      trial.replaceChildren();
+      currentInput.textContent = "";
       const example = registry[state.view.kind];
       root.dataset.kind = state.view.kind;
       source.open = state.view.kind === "code_trace";
@@ -262,6 +322,26 @@
           }));
         config.append(field);
       }
+      if (example.tryInput) config.append(button("试自己的例子", () => {
+        clearOther();
+        config.hidden = true;
+        intro.textContent = "仅在本页演示，不会发送或保存。切换题目或离开页面会清空。";
+        currentInput.textContent = "下方仍是预设示例。";
+        const editor = trialForm(state.view.kind, example.tryInput, data => {
+          custom = true;
+          root.dataset.trial = "true";
+          currentInput.textContent = "我的示例  " + data.label;
+          steps = data.steps;
+          move(0);
+          root.focus({preventScroll:true});
+          root.scrollIntoView({block:"nearest"});
+        }, () => {
+          setup();
+          config.querySelector(".teach-try").focus();
+        });
+        trial.append(editor);
+        editor.querySelector("input").focus();
+      }, "teach-try"));
       updateDescription();
       steps = example.build(state.settings);
       move(state.index);
@@ -269,13 +349,14 @@
     root.onkeydown = event => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
           event.target.matches("select,input")) return;
-      const at = {ArrowLeft: state.index - 1, ArrowRight: state.index + 1, Home: 0, End: steps.length - 1};
+      const at = {ArrowLeft: position - 1, ArrowRight: position + 1, Home: 0, End: steps.length - 1};
       if (event.key === "Escape") close();
       else if (Object.hasOwn(at, event.key)) move(at[event.key]);
       else return;
       event.preventDefault();
     };
     setup();
+    return () => { if (trial.childElementCount) setup(); };
   }
 
   const prefix = account => "forge-ai:" + encodeURIComponent(account) + ":teaching:";
@@ -297,12 +378,19 @@
   function attach(trigger, transcript) {
     if (!trigger || !available.length) return null;
     let current = null;
+    function clearPrivate() {
+      current?.discard?.();
+      if (current) for (const entry of current.replies.values()) entry.discard?.();
+    }
+    window.addEventListener("pagehide", clearPrivate);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) clearPrivate(); });
     function focused() {
       const node = document.activeElement;
       return transcript.contains(node) && node.closest(".teach,.teach-launch") ? node : null;
     }
     function leave(forget) {
       if (current) {
+        clearPrivate();
         current.root?.remove();
         for (const entry of current.replies.values()) {
           entry.host.remove();
@@ -394,10 +482,13 @@
       let root;
       function save() {
         if (!active()) return;
+        launch.textContent = "演示 " + presentation(view.kind, state.settings)[0];
         try { sessionStorage.setItem(key, JSON.stringify({state, expanded})); } catch (_) { /* optional */ }
       }
       function toggle(show, user) {
         if (!active()) return;
+        if (user && show) clearPrivate();
+        if (!show) entry.discard?.();
         expanded = show;
         launch.hidden = show;
         launch.setAttribute("aria-expanded", String(show));
@@ -406,7 +497,7 @@
           root.tabIndex = 0;
           root.setAttribute("aria-label", "本条回复的算法演示，左右方向键切换步骤");
           host.append(root);
-          panel(root, state, save, () => toggle(false, true), true);
+          entry.discard = panel(root, state, save, () => toggle(false, true), clearPrivate, true);
         }
         if (root) root.hidden = !show;
         if (user) {
@@ -415,7 +506,7 @@
           (show ? root : launch).scrollIntoView({block:"nearest"});
         }
       }
-      const launch = button("演示 " + presentation(view.kind, {})[0], () => toggle(true, true), "teach-launch");
+      const launch = button("演示 " + presentation(view.kind, state.settings)[0], () => toggle(true, true), "teach-launch");
       host.append(launch);
       content.append(host);
       owner.replies.set(id, entry);
@@ -433,21 +524,24 @@
       trigger.setAttribute("aria-expanded", "true");
       if (anchor) anchor.after(root);
       else transcript.prepend(root);
-      panel(root, state, () => {
+      owner.discard = panel(root, state, () => {
         if (current !== owner || owner.root !== root) return;
         try { sessionStorage.setItem(owner.key, JSON.stringify(state)); } catch (_) { /* optional */ }
       }, () => {
         if (current !== owner || owner.root !== root) return;
+        owner.discard?.();
+        owner.discard = null;
         root.remove();
         owner.root = null;
         remove(owner.key);
         trigger.setAttribute("aria-expanded", "false");
         trigger.focus();
-      });
+      }, clearPrivate);
     }
     trigger.addEventListener("click", () => {
       if (!current) return;
       if (!current.root) {
+        clearPrivate();
         const anchor = Array.from(transcript.children).reverse().find(n => validAnchor(n._teachingAnchor));
         open(initialState(available[0], anchor?._teachingAnchor || null), anchor);
       }
@@ -455,11 +549,12 @@
       current.root.scrollIntoView({block: "nearest"});
     });
     function containsSelection() {
+      if (document.activeElement?.closest(".teach-trial")) return true;
       const selection = window.getSelection();
       return !!current && !!selection?.rangeCount && Array.from(transcript.querySelectorAll(".teach,.teach-launch"))
         .some(node => selection.getRangeAt(0).intersectsNode(node));
     }
-    return {enter, leave, prune, containsSelection, reply, focused};
+    return {enter, leave, prune, containsSelection, reply, focused, clearPrivate};
   }
   window.ForgeTeaching = Object.freeze({spec, accepts, attach});
 })();
