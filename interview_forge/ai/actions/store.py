@@ -301,13 +301,17 @@ class ActionRequestStore:
         if status not in {"succeeded", "failed"}:
             raise ValueError("invalid action completion status")
         now = _now()
+        accepted = _bounded_result_meta(result_meta)
         with closing(server_runtime.connect(Path(user_db))) as connection:
+            # The worker can finish before the confirming handler gets here.
+            # Serialize both read/merge/write operations, including across processes.
+            connection.execute("BEGIN IMMEDIATE")
             existing = connection.execute(
                 "SELECT result_meta_json FROM chat_action_requests WHERE id = ?",
                 (str(action_id),),
             ).fetchone()
             merged_meta = _decode_result_meta(existing["result_meta_json"]) if existing else {}
-            merged_meta.update(dict(result_meta))
+            merged_meta.update(accepted)
             connection.execute(
                 """UPDATE chat_action_requests
                    SET status = ?, completed_at = ?, error_code = ?, result_meta_json = ?
@@ -315,7 +319,7 @@ class ActionRequestStore:
                 (
                     status, now, error_code,
                     json.dumps(
-                        _bounded_result_meta(merged_meta),
+                        _bounded_result_meta(merged_meta) if "background" in merged_meta else merged_meta,
                         ensure_ascii=False,
                         separators=(",", ":"),
                     ),
@@ -344,27 +348,26 @@ class ActionRequestStore:
         running, completed, partial, and failed work.
         """
         with closing(server_runtime.connect(Path(user_db))) as connection:
-            row = connection.execute(
-                "SELECT result_meta_json FROM chat_action_requests WHERE id = ?",
-                (str(action_id),),
-            ).fetchone()
-            if row is None:
-                return None
-            merged_meta = _decode_result_meta(row["result_meta_json"])
-            merged_meta["background"] = dict(background)
-            connection.execute(
-                """UPDATE chat_action_requests
-                   SET result_meta_json = ?
-                   WHERE id = ? AND status IN ('executing', 'succeeded', 'failed')""",
-                (
-                    json.dumps(
-                        _bounded_result_meta(merged_meta),
-                        ensure_ascii=False,
-                        separators=(",", ":"),
-                    ),
-                    str(action_id),
-                ),
-            )
+            connection.execute("BEGIN IMMEDIATE")
+            # Multiple confirmations can share one task. Match only trusted
+            # dispatch receipts in this user's database, never command text.
+            task = str(background.get("task_id") or "")
+            rows = connection.execute(
+                """SELECT id, result_meta_json FROM chat_action_requests
+                   WHERE status IN ('executing', 'succeeded', 'failed')
+                     AND (id = ? OR (tool_name='sync_leetcode' AND status='succeeded'
+                         AND ? <> '' AND CASE WHEN json_valid(result_meta_json)
+                         THEN json_extract(result_meta_json, '$.result.data.task_id') END = ?))""",
+                (str(action_id), task, task),
+            ).fetchall()
+            for row in rows:
+                merged_meta = _decode_result_meta(row["result_meta_json"])
+                merged_meta["background"] = dict(background)
+                connection.execute(
+                    "UPDATE chat_action_requests SET result_meta_json = ? WHERE id = ?",
+                    (json.dumps(_bounded_result_meta(merged_meta), ensure_ascii=False, separators=(",", ":")),
+                     row["id"]),
+                )
             connection.commit()
             updated = connection.execute(
                 "SELECT * FROM chat_action_requests WHERE id = ?", (str(action_id),)

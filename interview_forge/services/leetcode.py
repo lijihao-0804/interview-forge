@@ -116,7 +116,8 @@ def _record_sync_action_background_result(
     finished_at: str,
 ) -> None:
     """Attach a safe final worker result to the originating chat action."""
-    if not action_id:
+    # Even a task first started outside chat may later be reused by a chat action.
+    if not action_id and not db_path.is_file():
         return
     try:
         from interview_forge.ai.actions.store import ActionRequestStore
@@ -148,6 +149,21 @@ def _record_sync_action_background_result(
             task_id=task_id,
         )
 
+
+
+def reconcile_sync_receipt(db_path: Path, action_id: str, task_id: str) -> None:
+    """Close the race where a reused job ended before its second receipt committed."""
+    task = sync_task_status(task_id, owner=db_path.parent.name)
+    if not task or task["running"]:
+        return
+    partial = bool(task["partial"])
+    error = task.get("degraded_category") or task.get("error_category")
+    _record_sync_action_background_result(
+        db_path=db_path, action_id=action_id, task_id=task_id,
+        status="partial" if partial else ("failed" if task.get("error") or error else "succeeded"),
+        error_category=str(error) if error else None, partial=partial,
+        result=task.get("result"), finished_at=server_runtime.now_iso(),
+    )
 
 
 def get_credentials(db_path: Path = DB_PATH):

@@ -120,7 +120,7 @@ class ActionService:
             ):
                 code = "UNKNOWN_OUTCOME"
                 meta = _unknown_receipt(action_id)
-            await asyncio.to_thread(
+            saved = await asyncio.to_thread(
                 self.store.complete,
                 user_db=path,
                 action_id=action_id,
@@ -128,6 +128,13 @@ class ActionService:
                 error_code=code,
                 result_meta=meta,
             )
+            if (request["tool_name"] == "sync_leetcode" and final_status == "succeeded"
+                    and saved and "background" not in saved["result_meta"]):
+                from interview_forge.services.leetcode import reconcile_sync_receipt
+
+                task_id = payload.get("data", {}).get("task_id")
+                if task_id:
+                    await asyncio.to_thread(reconcile_sync_receipt, path, action_id, task_id)
         except Exception:
             # The durable dispatch marker survives an interrupted receipt write.
             if request.get("error_code") == "UNKNOWN_OUTCOME":

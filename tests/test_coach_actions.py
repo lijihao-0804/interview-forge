@@ -3,6 +3,8 @@ import asyncio
 import json
 import sqlite3
 import unittest
+from threading import Event
+from types import SimpleNamespace
 from contextlib import closing
 from unittest.mock import patch
 from uuid import UUID, uuid4, uuid5
@@ -345,6 +347,52 @@ class CoachActionTests(unittest.TestCase):
                 self.assertIs(self.sync.call_args.args[1], text == FULL)
                 self.assertEqual(self.sync.call_args.kwargs, dict(
                     owner="ChatAlice", db_path=self.db, action_id=card["action_id"]))
+
+    def test_worker_failure_during_confirmation_and_after_task_reuse(self):
+        from interview_forge.services import leetcode as lc
+        from interview_forge.ai.actions import store
+        self.sync.side_effect = lc.start_leetcode_sync_task
+        for race in (True, False):
+            ready, release, finished = Event(), Event(), Event()
+
+            def fake(*args, **kwargs):
+                ready.set()
+                release.wait(4)
+                raise RuntimeError("synthetic worker failure")
+
+            def finish(**kwargs):
+                lc_record(**kwargs)
+                finished.set()
+
+            def pause(meta):
+                if race and "result" in meta and "background" not in meta:
+                    release.set()
+                    self.assertTrue(finished.wait(3))
+                return bound(meta)
+
+            lc_record, bound = lc._record_sync_action_background_result, store._bounded_result_meta
+            runtime = SimpleNamespace(leetcode_sync=fake, now_iso=lc.server_runtime.now_iso,
+                                      _invalidate_learning_caches=lambda path: None)
+            with patch.object(lc, "server_runtime", runtime), patch.object(
+                lc, "_record_sync_action_background_result", finish
+            ), patch.object(store, "_bounded_result_meta", pause), patch.object(
+                actions, "get_credentials", return_value={"leetcode_session": "synthetic"}
+            ):
+                cards = [self.card(SYNC, k) for k in (["first"] if race else ["second", "third"])]
+                try:
+                    for card in cards:
+                        result = self.decide(card).json()
+                        if race:
+                            self.assertFalse(result["ok"])
+                        self.assertTrue(ready.wait(2))
+                finally:
+                    release.set()
+                self.assertTrue(finished.wait(3))
+                dispatched = self.sync.call_count
+                for card in cards:
+                    self.assertEqual(self.client.get(self.url(card)).json()["status"], "failed")
+                    self.assertFalse(self.decide(card).json()["ok"])
+                self.assertEqual(self.sync.call_count, dispatched)
 
     def test_sync_replay_reports_worker_failure_without_another_confirmation(self):
         with patch.object(actions, "get_credentials", return_value={"leetcode_session": "synthetic"}):
