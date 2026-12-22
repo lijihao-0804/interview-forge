@@ -94,7 +94,13 @@ def test_json_and_selection_remain_well_formed_under_pressure():
     assert block.fit(350, DEFAULT_TOKEN_ESTIMATOR).endswith("不能提前公布答案")
 
 
+def isolated_auth(monkeypatch, tmp_path):
+    monkeypatch.setattr(server_runtime, "_provider", None)
+    monkeypatch.setattr(server_runtime, "_values", {"AUTH_DB_PATH":tmp_path/"auth.db", "_AUTH_READY":False})
+
+
 def test_context_inspector_owner_boundary_and_field_filter(tmp_path, monkeypatch):
+    isolated_auth(monkeypatch, tmp_path)
     db = tmp_path / "alice.db"
     seed(db, [])
     from interview_forge.api import support
@@ -126,6 +132,7 @@ def test_context_inspector_owner_boundary_and_field_filter(tmp_path, monkeypatch
     client.close()
 
 def test_active_session_conflict_precedes_daily_charge(tmp_path, monkeypatch):
+    isolated_auth(monkeypatch, tmp_path)
     from interview_forge.ai.chat.service import claim_chat_session, release_chat_session
     from interview_forge.api import support
     from interview_forge.api.routers import chat
@@ -135,13 +142,14 @@ def test_active_session_conflict_precedes_daily_charge(tmp_path, monkeypatch):
     seed(db, [])
     monkeypatch.setattr(support, "current_user", lambda request: {"username":"alice","role":"user"})
     monkeypatch.setattr(chat, "user_db", lambda user: db)
-    monkeypatch.setattr(chat.chat_service, "preflight", lambda: None)
+    monkeypatch.setenv("IF_CHAT_BACKEND","agenthub")
+    monkeypatch.setenv("IF_COACH_TOKEN","synthetic"*5)
     charge = Mock()
     monkeypatch.setattr(chat.RequestAttempt, "reserve", charge)
     assert claim_chat_session(db, "thread")
     try:
         with closing(TestClient(app)) as client:
-            resp = client.post("/api/chat/sessions/thread/stream",json={"message":"继续"})
+            resp = client.post("/api/chat/sessions/thread/stream",json={"message":"继续","client_request_id":"busy"})
         assert resp.status_code == 409 and resp.json()["error_category"] == "chat_in_progress"
         charge.assert_not_called()
     finally:

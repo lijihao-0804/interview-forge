@@ -7,16 +7,16 @@ from contextlib import closing
 from unittest.mock import patch
 from uuid import uuid4
 
-from tests import test_ai_chat as chat
+from tests import test_ai_chat as chat, test_coach_turns as turns
 
 from interview_forge.ai.chat import agenthub_hint as hints
 
 
 class PublicHintTests(unittest.TestCase):
     def setUp(self):
-        self.site = chat.AIChatContractTests()
+        self.site = turns.CoachTurnTests()
         self.site.setUp()
-        self.addCleanup(self.site.tearDown)
+        self.addCleanup(self.site.doCleanups)
         self.client = self.site.client
         os.environ.update(IF_HINT_MCP_TOKEN="t" * 40, IF_AGENTHUB_HINT_ENABLED="1")
         self.problem = hints.public_hot100_problem(146)
@@ -54,11 +54,12 @@ class PublicHintTests(unittest.TestCase):
                 self.assertEqual(events[-1][0], "message.done", events)
                 self.assertEqual(events[-1][1]["usage"]["hint_backend"], "agenthub")
             self.assertEqual(len(self.client.get(base + "/messages").json()["items"]), 2)
-            with closing(sqlite3.connect(self.site.users_dir / "ChatAlice" / "hot100-study.db")) as conn:
+            with closing(sqlite3.connect(self.site.db)) as conn:
                 self.assertEqual(conn.execute("SELECT SUM(used) FROM ai_chat_daily_quota").fetchone()[0], 1)
             followup = {**self.body, "client_request_id": "hint.2"}
             text = self.client.post(base + "/stream", json=followup).text
-            self.assertIn("InterviewForge", text)
+            self.assertEqual(chat.parse_sse(text)[-1][1]["usage"]["backend"],"agenthub")
+            self.assertEqual(len(self.site.hub.sent),1)
             run.assert_awaited_once_with(146)
 
     def test_unavailable_run_settles_without_retry(self):

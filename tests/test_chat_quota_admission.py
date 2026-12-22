@@ -16,27 +16,30 @@ from interview_forge.core.runtime import server_runtime
 
 
 @pytest.fixture
-def route(tmp_path, monkeypatch):
-    db = tmp_path / "owner.db"
+def route(request, monkeypatch):
+    from tests.test_coach_turns import CoachTurnTests
+
+    site = CoachTurnTests()
+    request.addfinalizer(site.doCleanups)
+    site.setUp()
+    db = site.db
     with closing(server_runtime.connect(db)) as conn:
         conn.execute("INSERT INTO chat_sessions VALUES('session','test','2026-01-01','2026-01-01')")
         conn.commit()
 
     async def user(_request):
-        return {"username": "owner", "role": "user"}, None
+        return site.site.user, None
 
     async def payload(_request, **_limits):
-        return {"message": "这轮继续"}
+        return {"message": "这轮继续", "client_request_id": "one"}
 
     async def connected():
         return False
 
     monkeypatch.setattr(chat, "async_require_user", user)
+    monkeypatch.setattr(chat, "require_user", lambda _req: (site.site.user, None))
     monkeypatch.setattr(chat, "read_json", payload)
-    monkeypatch.setattr(chat, "user_db", lambda _user: db)
-    monkeypatch.setattr(chat.chat_service, "preflight", lambda: None)
-    request = SimpleNamespace(state=SimpleNamespace(request_id="test"), is_disconnected=connected)
-    return db, request
+    return db, SimpleNamespace(state=SimpleNamespace(request_id="test"), is_disconnected=connected, hub=site.hub)
 
 
 def counters(db):
@@ -97,11 +100,11 @@ def test_cancelled_charge_keeps_lease_until_worker_refunds_original_day(route, m
 def test_disconnect_before_source_starts_refunds_and_allows_retry(route, monkeypatch):
     db, request = route
 
-    async def unstarted(**_args):
+    async def unstarted(*_args, **_kwargs):
         pytest.fail("the source must not run before response headers")
         yield  # pragma: no cover
 
-    monkeypatch.setattr(chat.chat_service, "stream_reply", unstarted)
+    monkeypatch.setattr(chat.coach_turns, "stream_reply", unstarted)
 
     async def exercise():
         response = await chat.stream_session(request, "session")
@@ -124,7 +127,6 @@ def test_keyed_active_status_never_settles_live_turn_and_refunds_after_stop(rout
         return dict(body)
 
     monkeypatch.setattr(chat, "read_json", payload)
-    monkeypatch.setattr(chat, "require_user", lambda _req: ({"username": "owner", "role": "user"}, None))
 
     async def exercise():
         response = await chat.stream_session(request, "session")
@@ -147,11 +149,10 @@ def test_keyed_active_status_never_settles_live_turn_and_refunds_after_stop(rout
 def test_prestart_service_error_refunds_but_persisted_turn_counts(route, monkeypatch):
     db, request = route
 
-    async def missing(**_args):
+    async def missing(*_args, **_kwargs):
         yield {"event": "error", "data": {"code": "session_not_found"}}
 
-    async def persisted(**args):
-        attempt = args["attempt"]
+    async def persisted(_service, _db, attempt, *_args, **_kwargs):
         chat.chat_service._save_user_message(user_db=db, session_id="session", content="这轮继续", attempt=attempt)
         yield {"event": "message.start", "data": {"message_id": attempt.turn_id}}
         done = chat.chat_service._save_assistant_message(user_db=db, session_id="session", content="好",
@@ -159,10 +160,10 @@ def test_prestart_service_error_refunds_but_persisted_turn_counts(route, monkeyp
         yield {"event": "message.done", "data": done}
 
     async def exercise():
-        monkeypatch.setattr(chat.chat_service, "stream_reply", missing)
+        monkeypatch.setattr(chat.coach_turns, "stream_reply", missing)
         await drive_response(await chat.stream_session(request, "session"))
         assert sum(counters(db).values()) == 0
-        monkeypatch.setattr(chat.chat_service, "stream_reply", persisted)
+        monkeypatch.setattr(chat.coach_turns, "stream_reply", persisted)
         await drive_response(await chat.stream_session(request, "session"))
         assert sum(counters(db).values()) == 1
 
@@ -177,12 +178,16 @@ def test_disconnect_on_first_frame_closes_real_service_once(route):
         with pytest.raises((OSError, ExceptionGroup)) as failure:
             await drive_response(response, fail_first_frame=True)
         assert "client disconnected on the first frame" in repr(failure.value)
-        assert sum(counters(db).values()) == 1
-        # ChatService rolls the interrupted conversation back before releasing the
-        # lease. Its already-started request still counts towards the daily limit.
+        # Coach has emitted start but has not dispatched the turn to AgentHub.
+        assert request.hub.sent == []
+        assert sum(counters(db).values()) == 0
         with closing(server_runtime.connect(db)) as connection:
             assert connection.execute("SELECT COUNT(*) FROM chat_messages").fetchone()[0] == 0
         assert claim_chat_session(db, "session")
         release_chat_session(db, "session")
+        await drive_response(await chat.stream_session(request, "session"))
+        assert len(request.hub.sent) == 1
+        assert sum(counters(db).values()) == 1
+        assert json.loads(chat.request_status(request, "session", "one").body)["status"] == "completed"
 
     asyncio.run(exercise())

@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import sqlite3
@@ -201,6 +202,8 @@ class AIChatContractTests(unittest.TestCase):
             "AI_BETA_USERS": "*",
         }, clear=False)
         self.env.start()
+        os.environ.pop("IF_CHAT_BACKEND",None)
+        os.environ.pop("IF_COACH_TOKEN",None)
         self.client = TestClient(app)
         self.client.cookies.set("forge_session", self.token)
 
@@ -214,7 +217,43 @@ class AIChatContractTests(unittest.TestCase):
         server_runtime._values = self.old_values
         self.temp.cleanup()
 
+    def fake_coach(self):
+        """Exercise real HTTP dispatch with only AgentHub's transport replaced."""
+        import httpx
+        from tests.test_coach_turns import Hub
+        os.environ.update(IF_CHAT_BACKEND="agenthub",IF_COACH_TOKEN="synthetic"*5)
+        real, hub = httpx.AsyncClient, Hub()
+        transport = patch.object(httpx,"AsyncClient",
+                                 side_effect=lambda **kwargs: real(**kwargs,transport=httpx.MockTransport(hub)))
+        transport.start()
+        self.addCleanup(transport.stop)
+        return hub
+
+    def legacy_events(self, sid, body):
+        """Generate an old-format fixture directly. No public route invokes this engine."""
+        from interview_forge.runtime.streaming import sse_events
+        path = self.users_dir / "ChatAlice" / "hot100-study.db"
+        page = chat_router.PageContext.from_payload(body.get("page_context"))
+        message = chat_router.normalize_message(body["message"])
+        mode = body.get("study_mode","auto")
+        snapshot = body.get("practice_snapshot")
+        key = body.get("client_request_id")
+        attempt = chat_router.RequestAttempt.new(sid,key)
+        fingerprint = chat_router.payload_hash(message,page.to_dict() if page else None,mode,snapshot)
+
+        async def collect():
+            source = self.service.stream_reply(user_db=path,session_id=sid,message=message,page_context=page,
+                                               study_mode=mode,practice_snapshot=snapshot,attempt=attempt)
+            return b"".join([frame async for frame in sse_events(source)]).decode()
+
+        attempt.reserve(path,fingerprint,"user")
+        try:
+            return parse_sse(asyncio.run(collect()))
+        finally:
+            chat_router.reconcile_owned_session(path,sid,closing_attempt=attempt)
+
     def test_unauthenticated_and_session_history_persistence(self):
+        hub = self.fake_coach()
         with TestClient(app) as anonymous:
             response = anonymous.get("/api/chat/sessions")
         self.assertEqual(response.status_code, 401)
@@ -225,7 +264,7 @@ class AIChatContractTests(unittest.TestCase):
         self.assertEqual(session["title"], "新会话")
         streamed = self.client.post(
             f"/api/chat/sessions/{session['id']}/stream",
-            json={"message": "请介绍一下 TCP"},
+            json={"message": "请介绍一下 TCP","client_request_id":"tcp"},
         )
         self.assertEqual(streamed.status_code, 200)
         self.assertTrue(streamed.headers["content-type"].startswith("text/event-stream"))
@@ -233,18 +272,22 @@ class AIChatContractTests(unittest.TestCase):
         self.assertEqual([name for name, _ in events], ["message.start", "message.delta", "message.delta", "message.done"])
         self.assertIn("message_id", events[0][1])
         self.assertIn("created_at", events[0][1])
-        self.assertEqual(events[1][1]["delta"], "你好，")
+        self.assertEqual(events[1][1]["delta"], "考虑")
+        replay = self.client.post(f"/api/chat/sessions/{session['id']}/stream",
+                                  json={"message": "请介绍一下 TCP","client_request_id":"tcp"})
+        self.assertEqual(parse_sse(replay.text)[-1], events[-1])
+        self.assertEqual(len(hub.sent),1)
         self.assertEqual(events[-1][1]["message_id"], events[0][1]["message_id"])
         self.assertIn("created_at", events[-1][1])
-        self.assertEqual(events[-1][1]["usage"]["input_tokens"], 18)
-        self.assertEqual(events[-1][1]["usage"]["output_tokens"], 7)
+        self.assertEqual(events[-1][1]["usage"]["input_tokens"], 12)
+        self.assertEqual(events[-1][1]["usage"]["output_tokens"], 6)
 
         sessions = self.client.get("/api/chat/sessions").json()["items"]
         self.assertEqual(sessions[0]["title"], "请介绍一下 TCP")
         history = self.client.get(f"/api/chat/sessions/{session['id']}/messages")
         self.assertEqual(history.status_code, 200)
         self.assertEqual([item["role"] for item in history.json()["items"]], ["user", "assistant"])
-        self.assertEqual(history.json()["items"][1]["content"], "你好，InterviewForge！")
+        self.assertEqual(history.json()["items"][1]["content"], "考虑访问顺序。")
         self.assertIn("created_at", history.json()["items"][1])
 
         connection = sqlite3.connect(self.users_dir / "ChatAlice" / "hot100-study.db")
@@ -269,7 +312,7 @@ class AIChatContractTests(unittest.TestCase):
                 json={"message": "这次不应扣额度"},
             )
         self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.json()["error_category"], "disabled")
+        self.assertEqual(response.json()["error_category"], "coach_unavailable")
         consume.assert_not_called()
 
     def test_preflight_rejects_missing_configuration(self):
@@ -291,7 +334,7 @@ class AIChatContractTests(unittest.TestCase):
             self.assertEqual(self.client.post(base + "/stream", json={**body, "client_request_id": key}).status_code, 400)
         db = self.users_dir / "ChatAlice" / "hot100-study.db"
         self.service.model_factory = lambda _config: FakeAsyncModel(error=RuntimeError("offline"))
-        failed = parse_sse(self.client.post(base + "/stream", json=body).text)
+        failed = self.legacy_events(session["id"], body)
         self.assertEqual(failed[-1][0], "error")
         self.assertEqual(self.client.get(base + "/requests/retry.1").json()["status"], "retryable")
         self.assertEqual(self.client.get(base + "/messages").json()["items"], [])
@@ -301,7 +344,7 @@ class AIChatContractTests(unittest.TestCase):
         self.service.model_factory = lambda _config: self.model
         body["message"] = "继续"
         body["page_context"]["title"] = "当前 页面"
-        events = parse_sse(self.client.post(base + "/stream", json=body).text)
+        events = self.legacy_events(session["id"], body)
         self.assertEqual(events[-1][0], "message.done")
         self.assertNotEqual(events[0][1]["message_id"], failed[0][1]["message_id"])
         for changed in ({"message": "改动"}, {"study_mode": "hint"}, {"page_context": {"path": "/other", "title": "当前 页面"}}):
@@ -326,7 +369,7 @@ class AIChatContractTests(unittest.TestCase):
         for invalid in ({"study_mode": "system"}, {"study_mode": []}, {"study_mode": None},
                         {"study_mode": "hint"}, {"practice_snapshot": "x" * 8001}):
             self.assertEqual(self.client.post(base + "/stream", json={**body, **invalid}).status_code, 400)
-        events = parse_sse(self.client.post(base + "/stream", json=body).text)
+        events = self.legacy_events(session["id"], body)
         self.assertEqual(events[-1][0], "message.done")
         messages = self.model.messages
         self.assertIn("代码走查", messages[0]["content"])
@@ -338,18 +381,16 @@ class AIChatContractTests(unittest.TestCase):
         self.assertEqual(parse_sse(self.client.post(base + "/stream", json=body).text)[-1], events[-1])
         self.assertEqual(self.client.post(base + "/stream", json={**body, "practice_snapshot": "new"}).status_code, 409)
         second = {"message": "讲讲 TCP 慢启动", "study_mode": "code"}
-        self.assertEqual(parse_sse(self.client.post(base + "/stream", json=second).text)[-1][0], "message.done")
+        self.assertEqual(self.legacy_events(session["id"], second)[-1][0], "message.done")
         self.assertFalse(any("98765" in m["content"] for m in self.model.messages))
 
     def test_utf8_message_snapshot_and_page_fit_the_bounded_http_envelope(self):
-        from dataclasses import replace
         from interview_forge.ai.chat.service import MAX_CHAT_BODY_BYTES
 
-        runtime = self.service.runtime_loader("chat")
-        self.service.runtime_loader = lambda _: replace(runtime, capabilities={"context_window": 131072})
+        self.fake_coach()
         session = self.client.post("/api/chat/sessions", json={}).json()
         base = f"/api/chat/sessions/{session['id']}"
-        body = {"message": "问" * 12000, "study_mode": "code", "practice_snapshot": "码" * 8000,
+        body = {"client_request_id":"bounded","message": "问" * 12000, "study_mode": "code", "practice_snapshot": "码" * 8000,
                 "page_context": {"path": "/a", "title": "页" * 200, "selected_text": "文" * 2000,
                                  "chapter_excerpt": "章" * 1200}}
         raw = json.dumps(body, ensure_ascii=False).encode()
@@ -382,7 +423,7 @@ class AIChatContractTests(unittest.TestCase):
         session = self.client.post("/api/chat/sessions", json={}).json()
         base = f"/api/chat/sessions/{session['id']}"
         body = {"message": "同步 LeetCode", "client_request_id": "ask-action"}
-        events = parse_sse(self.client.post(base + "/stream", json=body).text)
+        events = self.legacy_events(session["id"], body)
         confirmation = next(item for item in events if item[0] == "tool.confirmation_required")
         self.assertEqual(events[-1][0], "message.done")
         replay = parse_sse(self.client.post(base + "/stream", json=body).text)
@@ -397,12 +438,9 @@ class AIChatContractTests(unittest.TestCase):
         self.service.model_factory = lambda _config: failing
         created = self.client.post("/api/chat/sessions", json={}).json()
         with self.assertLogs("interview_forge.ai.chat.service", level="WARNING") as diagnostic:
-            response = self.client.post(
-                f"/api/chat/sessions/{created['id']}/stream", json={"message": "测试失败"}
-            )
+            events = self.legacy_events(created["id"], {"message": "测试失败"})
         self.assertIn("type=RuntimeError", diagnostic.output[0])
         self.assertNotIn("secret detail", diagnostic.output[0])
-        events = parse_sse(response.text)
         self.assertEqual([name for name, _ in events], ["message.start", "error"])
         self.assertEqual(events[-1][1]["code"], "provider_error")
         self.assertNotIn("secret detail", events[-1][1]["message"])
@@ -412,10 +450,7 @@ class AIChatContractTests(unittest.TestCase):
     def test_empty_provider_response_emits_empty_response_and_never_persists_assistant(self):
         self.service.model_factory = lambda _config: FakeAsyncModel([FakeChunk("")])
         created = self.client.post("/api/chat/sessions", json={}).json()
-        response = self.client.post(
-            f"/api/chat/sessions/{created['id']}/stream", json={"message": "你好"}
-        )
-        events = parse_sse(response.text)
+        events = self.legacy_events(created["id"], {"message": "你好"})
         self.assertEqual([name for name, _ in events], ["message.start", "error"])
         self.assertEqual(events[-1][1], {
             "code": "empty_response",
@@ -429,10 +464,7 @@ class AIChatContractTests(unittest.TestCase):
             FakeChunk("", additional_kwargs={"reasoning_content": "hidden reasoning"}),
         ])
         created = self.client.post("/api/chat/sessions", json={}).json()
-        response = self.client.post(
-            f"/api/chat/sessions/{created['id']}/stream", json={"message": "你好"}
-        )
-        events = parse_sse(response.text)
+        events = self.legacy_events(created["id"], {"message": "你好"})
         self.assertEqual(events[-1][0], "error")
         self.assertEqual(events[-1][1]["code"], "empty_response")
         history = self.client.get(f"/api/chat/sessions/{created['id']}/messages").json()["items"]
@@ -441,11 +473,7 @@ class AIChatContractTests(unittest.TestCase):
     def test_tool_calling_sse_events_and_audit_metadata(self):
         self.service.model_factory = lambda _config: ToolCallingFakeModel()
         created = self.client.post("/api/chat/sessions", json={}).json()
-        response = self.client.post(
-            f"/api/chat/sessions/{created['id']}/stream",
-            json={"message": "146题是哪道题"},
-        )
-        events = parse_sse(response.text)
+        events = self.legacy_events(created["id"], {"message": "146题是哪道题"})
         self.assertEqual(
             [name for name, _ in events],
             ["message.start", "message.delta", "tool.start", "tool.done", "message.delta", "message.done"],
@@ -467,10 +495,7 @@ class AIChatContractTests(unittest.TestCase):
     def test_tool_call_without_first_round_text_still_completes_normally(self):
         self.service.model_factory = lambda _config: ToolCallingNoTextFirstRoundModel()
         created = self.client.post("/api/chat/sessions", json={}).json()
-        response = self.client.post(
-            f"/api/chat/sessions/{created['id']}/stream", json={"message": "146题是哪道题"}
-        )
-        events = parse_sse(response.text)
+        events = self.legacy_events(created["id"], {"message": "146题是哪道题"})
         self.assertEqual(
             [name for name, _ in events],
             ["message.start", "tool.start", "tool.done", "message.delta", "message.done"],
@@ -485,14 +510,14 @@ class AIChatContractTests(unittest.TestCase):
 
         session = self.client.post("/api/chat/sessions", json={}).json()
         base = f"/api/chat/sessions/{session['id']}"
-        self.client.post(base + "/stream", json={"message": "园艺笔记：窗台的盆需要换土。"})
+        self.legacy_events(session["id"], {"message": "园艺笔记：窗台的盆需要换土。"})
         call = {"id": "history", "name": "recall_chat_history", "args": {"query": "园艺笔记"}}
         wire = '<｜｜DSML｜｜ calls><｜｜DSML｜｜ invoke name="recall_chat_history">ARG_PRIVATE #1</｜｜DSML｜｜ invoke></｜｜DSML｜｜ calls>'
         model = ScriptedModel([[FakeChunk(tool_calls=[call])], [FakeChunk(ch) for ch in wire]])
         self.service.model_factory = lambda _config: model
         self.service.tool_policy = ToolPolicy(max_rounds=1)
         request_body = {"message": "我之前说过火车几点出发吗？", "client_request_id": "recall-protocol-replay"}
-        first = parse_sse(self.client.post(base + "/stream", json=request_body).text)
+        first = self.legacy_events(session["id"], request_body)
         retry = parse_sse(self.client.post(base + "/stream", json=request_body).text)
         self.assertEqual(model.calls, 2)
         self.assertEqual([e for e, _ in first].count("tool.done"), 1)
@@ -515,7 +540,7 @@ class AIChatContractTests(unittest.TestCase):
         session = self.client.post("/api/chat/sessions", json={}).json()
         base = f"/api/chat/sessions/{session['id']}"
         source_text = "记录🚲\n先检查刹车，再出门。"
-        self.client.post(base + "/stream", json={"message": source_text})
+        self.legacy_events(session["id"], {"message": source_text})
         first_id = self.client.get(base + "/messages").json()["items"][0]["id"]
         call = {"id": "r", "name": "recall_chat_history", "args": {"message_id": first_id}}
         quote = "先检查刹车，再出门。"
@@ -523,7 +548,7 @@ class AIChatContractTests(unittest.TestCase):
         model = ScriptedModel([[FakeChunk(tool_calls=[call])], [FakeChunk(sel)]])
         self.service.model_factory = lambda _: model
         request = {"message":"出发前我说过要检查车的什么？给我消息编号和原话。","client_request_id":"verified-quotation"}
-        first = parse_sse(self.client.post(base + "/stream", json=request).text)
+        first = self.legacy_events(session["id"], request)
         replay = parse_sse(self.client.post(base + "/stream", json=request).text)
         self.assertEqual(model.calls, 2)
         self.assertEqual(first[-1][0], "message.done")
@@ -547,7 +572,7 @@ class AIChatContractTests(unittest.TestCase):
         session = self.client.post("/api/chat/sessions", json={}).json()
         base = f"/api/chat/sessions/{session['id']}"
         request_body = {"message": "哪章讲 TCP 和线程池？", "client_request_id": "library-replay"}
-        events = parse_sse(self.client.post(base + "/stream", json=request_body).text)
+        events = self.legacy_events(session["id"], request_body)
         self.assertIn("search_library", [s["function"]["name"] for s in model.schemas])
         self.assertEqual(events[-1][0], "message.done")
         self.assertEqual([e for e, _ in events].count("tool.done"), 3)
@@ -570,12 +595,12 @@ class AIChatContractTests(unittest.TestCase):
             self.assertEqual(replayed[1], ("message.delta", {"delta": items[1]["content"]}))
             self.assertEqual(self.client.get(base + "/messages").json()["items"], items)
         self.service.model_factory = lambda _config: self.model
-        uncertain = parse_sse(self.client.post(base + "/stream", json={"message": "正文和资料卡顺序不一样，我记不清了"}).text)
+        uncertain = self.legacy_events(session["id"], {"message": "正文和资料卡顺序不一样，我记不清了"})
         self.assertFalse(any(e == "tool.start" for e, _ in uncertain))
         self.assertIn("资料卡有 2 项", "".join(p["delta"] for e, p in uncertain if e == "message.delta"))
         recall = LibrarySearchModel()  # This model cannot initiate its own retrieval.
         self.service.model_factory = lambda _config: recall
-        events = parse_sse(self.client.post(base + "/stream", json={"message": "请回读资料卡第2项，写出标题。"}).text)
+        events = self.legacy_events(session["id"], {"message": "请回读资料卡第2项，写出标题。"})
         self.assertEqual(events[-1][1]["library_sources"], [sources[1]])
         self.assertEqual(recall.grounded["资料卡序号"], 2)
         self.assertTrue(recall.grounded["当前章节索引"]["snippet"])
@@ -585,18 +610,18 @@ class AIChatContractTests(unittest.TestCase):
         self.assertIn("这里介绍了相关的实现方法", answer)
         policy = self.service.tool_policy
         self.service.tool_policy = ToolPolicy(max_total_result_tokens=1)
-        clipped = parse_sse(self.client.post(base + "/stream", json={"message": "打开资料卡第1项"}).text)
+        clipped = self.legacy_events(session["id"], {"message": "打开资料卡第1项"})
         self.assertNotIn("library_sources", clipped[-1][1])
         self.assertIn("预算", "".join(p["delta"] for e, p in clipped if e == "message.delta"))
         self.service.tool_policy = policy
         other = self.client.post("/api/chat/sessions", json={}).json()["id"]
         for path, expected_count in ((base, 1), (f"/api/chat/sessions/{other}", 0)):
-            events = parse_sse(self.client.post(path + "/stream", json={"message": "打开资料卡第57项"}).text)
+            events = self.legacy_events(path.rsplit("/",1)[1], {"message": "打开资料卡第57项"})
             self.assertEqual([p["name"] for e, p in events if e == "tool.start"], ["search_library"])
             self.assertIn(f"{expected_count} 项", "".join(p["delta"] for e, p in events if e == "message.delta"))
             self.assertNotIn("library_sources", events[-1][1])
         self.service.model_factory = lambda _config: self.model  # Next turn has no tool binding.
-        events = parse_sse(self.client.post(base + "/stream", json={"message": "书架有哪章讲事务？"}).text)
+        events = self.legacy_events(session["id"], {"message": "书架有哪章讲事务？"})
         self.assertTrue(events[-1][1]["usage"]["tooling_unavailable"])
         self.assertTrue(any(item["role"] == "system" and "当前工具能力不可用。需要站内书架检索" in item["content"]
                             for item in self.model.messages))
@@ -615,7 +640,7 @@ class AIChatContractTests(unittest.TestCase):
         self.service.tool_policy = ToolPolicy(max_total_result_tokens=1)
         session = self.client.post("/api/chat/sessions", json={}).json()
         base = f"/api/chat/sessions/{session['id']}"
-        events = parse_sse(self.client.post(base + "/stream", json={"message": "找站内 TCP 资料"}).text)
+        events = self.legacy_events(session["id"], {"message": "找站内 TCP 资料"})
         self.assertIn("tool.done", [e for e, _ in events])
         self.assertEqual(model.observations[0]["error"]["code"], "tool_result_budget_exceeded")
         self.assertEqual(events[-1][0], "message.done")
@@ -629,7 +654,7 @@ class AIChatContractTests(unittest.TestCase):
         base = f"/api/chat/sessions/{session['id']}"
         with patch("interview_forge.ai.tools.builtins.library.search_index_server",
                    side_effect=OSError("private-index-path")):
-            events = parse_sse(self.client.post(base + "/stream", json={"message": "找 TCP 章节"}).text)
+            events = self.legacy_events(session["id"], {"message": "找 TCP 章节"})
         self.assertEqual(model.observations[0]["error"]["code"], "tool_error")
         self.assertEqual([e for e, _ in events], ["message.start", "tool.start", "tool.error", "message.delta", "message.done"])
         self.assertNotIn("library_sources", events[-1][1])
@@ -637,7 +662,7 @@ class AIChatContractTests(unittest.TestCase):
 
         model = LibrarySearchModel("TCP", fail_after_search=True)
         self.service.model_factory = lambda _config: model
-        events = parse_sse(self.client.post(base + "/stream", json={"message": "重查 TCP 章节"}).text)
+        events = self.legacy_events(session["id"], {"message": "重查 TCP 章节"})
         self.assertIn("tool.done", [e for e, _ in events])
         self.assertEqual(events[-1][0], "error")
         self.assertNotIn("library_sources", str(events))
@@ -646,10 +671,7 @@ class AIChatContractTests(unittest.TestCase):
     def test_successful_read_with_empty_final_text_is_not_a_successful_turn(self):
         self.service.model_factory = lambda _config: ToolCallingReadEmptyFinalModel()
         created = self.client.post("/api/chat/sessions", json={}).json()
-        response = self.client.post(
-            f"/api/chat/sessions/{created['id']}/stream", json={"message": "146题是哪道题"}
-        )
-        events = parse_sse(response.text)
+        events = self.legacy_events(created["id"], {"message": "146题是哪道题"})
         self.assertEqual(events[-1][0], "error")
         self.assertEqual(events[-1][1]["code"], "empty_response")
         history = self.client.get(f"/api/chat/sessions/{created['id']}/messages").json()["items"]
@@ -661,10 +683,7 @@ class AIChatContractTests(unittest.TestCase):
         created = self.client.post("/api/chat/sessions", json={}).json()
         base = f"/api/chat/sessions/{created['id']}"
         body = {"message": "帮我同步 LeetCode", "client_request_id": "action-once"}
-        response = self.client.post(
-            base + "/stream", json=body,
-        )
-        events = parse_sse(response.text)
+        events = self.legacy_events(created["id"], body)
         self.assertEqual(events[-1][0], "error")
         history = self.client.get(f"/api/chat/sessions/{created['id']}/messages").json()["items"]
         self.assertEqual([item["role"] for item in history], ["user"])
@@ -702,9 +721,7 @@ class AIChatContractTests(unittest.TestCase):
 
     def test_page_context_is_persisted_and_reaches_context_builder(self):
         created = self.client.post("/api/chat/sessions", json={}).json()
-        response = self.client.post(
-            f"/api/chat/sessions/{created['id']}/stream",
-            json={
+        response = self.legacy_events(created["id"], {
                 "message": "这题怎么做",
                 "page_context": {
                     "path": "/books/hot100/03-题解/0146-LRU.html",
@@ -713,10 +730,8 @@ class AIChatContractTests(unittest.TestCase):
                     "problem_id": 146,
                     "heading": "实现思路",
                 },
-            },
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(parse_sse(response.text)[-1][0], "message.done")
+            })
+        self.assertEqual(response[-1][0], "message.done")
         self.assertIsNotNone(self.model.messages)
         system = self.model.messages[0]["content"]
         context_message = next(item for item in self.model.messages if "ContextBlock:current_page" in item["content"])
@@ -736,14 +751,13 @@ class AIChatContractTests(unittest.TestCase):
 
     def test_new_question_omits_old_topic_and_stale_page_at_provider_boundary(self):
         session = self.client.post("/api/chat/sessions", json={}).json()
-        url = f"/api/chat/sessions/{session['id']}/stream"
-        first = self.client.post(url, json={"message": "解释 Redis 的持久化机制"})
-        self.assertEqual(parse_sse(first.text)[-1][0], "message.done")
-        second = self.client.post(url, json={
+        first = self.legacy_events(session["id"], {"message": "解释 Redis 的持久化机制"})
+        self.assertEqual(first[-1][0], "message.done")
+        second = self.legacy_events(session["id"], {
             "message": "TCP 的三次握手是什么",
             "page_context": {"path": "/redis", "title": "Redis 持久化", "selected_text": "RDB 与 AOF"},
         })
-        self.assertEqual(parse_sse(second.text)[-1][0], "message.done")
+        self.assertEqual(second[-1][0], "message.done")
         self.assertEqual(self.model.messages[-1]["content"], "TCP 的三次握手是什么")
         self.assertNotIn("Redis", str(self.model.messages))
         self.assertNotIn("ContextBlock:current_page", str(self.model.messages))
@@ -753,24 +767,22 @@ class AIChatContractTests(unittest.TestCase):
 
     def test_short_followup_keeps_latest_topic_at_provider_boundary(self):
         session = self.client.post("/api/chat/sessions", json={}).json()
-        url = f"/api/chat/sessions/{session['id']}/stream"
         for query in ("解释 Redis 的持久化机制", "介绍二叉树的层序遍历", "它的复杂度呢？"):
-            response = self.client.post(url, json={"message": query})
-            self.assertEqual(parse_sse(response.text)[-1][0], "message.done")
+            response = self.legacy_events(session["id"], {"message": query})
+            self.assertEqual(response[-1][0], "message.done")
         self.assertIn("二叉树", str(self.model.messages))
         self.assertNotIn("Redis", str(self.model.messages))
         self.assertEqual(self.model.messages[-1]["content"], "它的复杂度呢？")
 
     def test_implicit_reference_on_a_new_page_does_not_resume_old_topic(self):
         session = self.client.post("/api/chat/sessions", json={}).json()
-        url = f"/api/chat/sessions/{session['id']}/stream"
-        first = self.client.post(url, json={"message": "解释 Redis 的持久化机制"})
-        self.assertEqual(parse_sse(first.text)[-1][0], "message.done")
-        response = self.client.post(url, json={
+        first = self.legacy_events(session["id"], {"message": "解释 Redis 的持久化机制"})
+        self.assertEqual(first[-1][0], "message.done")
+        response = self.legacy_events(session["id"], {
             "message": "它呢？",
             "page_context": {"path": "/lru", "title": "LRU 缓存", "page_type": "problem", "problem_id": 146},
         })
-        self.assertEqual(parse_sse(response.text)[-1][0], "message.done")
+        self.assertEqual(response[-1][0], "message.done")
         self.assertNotIn("Redis", str(self.model.messages))
         self.assertIn("LRU 缓存", str(self.model.messages))
 
