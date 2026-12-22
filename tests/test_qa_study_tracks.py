@@ -220,3 +220,86 @@ def test_mobile_study_flow(generate):
         assert page.is_disabled("#mkStart")
         assert not errors
         browser.close()
+
+
+def test_qa_preserves_real_lists_and_separates_the_following_paragraph(tmp_path):
+    source = tmp_path / "sample.md"
+    source.write_text("""## 第一章
+
+<a id="chapter-guide"></a>
+
+<a id="q01"></a>
+
+### P0 · 必学主干
+
+<a id="q02"></a>
+
+#### Q01｜怎样安排审核？
+
+有两步
+1. 读取要求
+   - 读规则
+   - 查权限
+2. 核对结果
+**追问：没有凭证怎么办？** 先暂停。
+
+有三个选择
+- 甲
+- 乙
+- 丙
+最后复核。
+
+关联：`Q02`。
+
+## 第二章
+
+<a id="q01"></a>
+
+#### Q02｜如何整理资料？
+
+归档分三步。① 分类；② 编号；③ 入库。
+**注意事项** 保留原件。
+
+**延伸阅读：** [资料](https://example.org/guide)
+""", encoding="utf8")
+    site = tmp_path / "site"
+    qa.build(source, site)
+    first = parse(site / "chapter-01.html")
+    second = parse(site / "chapter-02.html")
+    assert first.select_one("#q01")["data-qid"] == "Q01"
+    assert len(first.select("#q01")) == 1
+    assert first.select_one("#chapter-guide") is not None
+    assert second.select_one("#q02")["data-qid"] == "Q02"
+    assert first.select_one(".qa-related a")["href"] == "chapter-02.html#q02"
+    assert len(first.select(".qa-answer > ol > li")) == 2
+    assert len(first.select(".qa-answer > ol > li > ul > li")) == 2
+    assert [n.text for n in first.select(".qa-answer > ul > li")] == ["甲", "乙", "丙"]
+    assert first.select_one("ol + p > strong.qa-followup").text == "追问：没有凭证怎么办？"
+    assert first.select_one(".qa-answer > ul + p").text == "最后复核。"
+    assert [n.text for n in second.select(".qa-answer > ol > li")] == ["分类", "编号", "入库。"]
+    assert second.select_one(".qa-answer > ol + p").text == "注意事项 保留原件。"
+    assert second.select_one(".qa-references a")["href"] == "https://example.org/guide"
+    index = json.loads((site / "qa-index.json").read_text("utf8"))
+    assert "读取要求\n读规则\n查权限\n核对结果" in index["Q01"]["s"]
+    assert "甲\n乙\n丙\n最后复核。" in index["Q01"]["s"]
+
+
+def test_qa_formatting_does_not_modify_examples():
+    raw = """开头 `① 例一；② 例二`
+
+```python
+# 标题
+1. 示例
+- literal
+print("① 甲；② 乙")
+```
+
+$$
+- x + y
+$$
+
+| 方法 | 解释 |
+| --- | --- |
+| 示例 | ① 甲；② 乙 |
+"""
+    assert qa.prepare_answer_markdown(raw) == raw.rstrip()

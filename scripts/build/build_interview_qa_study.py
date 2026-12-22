@@ -172,6 +172,12 @@ QA_CSS = """<style>
 .qa-title{font-size:20px;font-weight:700;line-height:1.5;margin:10px 0 16px}
 .qa-answer{font-size:16px;line-height:1.85}
 .qa-answer p{margin:12px 0}
+.qa-answer :is(p,li,td,th,.qa-followup){overflow-wrap:anywhere}
+.qa-answer :is(ul,ol){margin-block:10px 16px}
+.qa-answer li::marker{color:var(--brand);font-weight:650}
+.qa-answer li>p{margin:6px 0}
+.qa-answer .qa-followup{display:block;margin-block:18px 5px}
+.qa-answer :is(pre,table,.codehilite){max-width:100%;overflow-x:auto}
 .qa-answer ul,.qa-answer ol{padding-left:1.5em}
 .qa-answer li{margin:8px 0}
 .qa-answer strong{color:var(--brand)}
@@ -200,7 +206,7 @@ QA_CSS = """<style>
 .qa-track .qa-mark.active[data-mark="mastered"]{color:#0f7a4b;background:#e7f6ee;border-color:#9bd9bb}
 .qa-preview{position:absolute;z-index:60;width:min(360px,86vw);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(20,30,55,.18);padding:14px 16px;font-size:13px}
 .qa-preview-title{font-weight:700;font-size:14px;color:var(--text);margin-bottom:6px}
-.qa-preview-snip{color:var(--muted);line-height:1.6;max-height:120px;overflow:auto}
+.qa-preview-snip{white-space:pre-line;overflow-wrap:anywhere;color:var(--muted);line-height:1.6;max-height:120px;overflow:auto}
 .qa-preview-open{display:inline-block;margin-top:8px;color:var(--brand);font-weight:600;text-decoration:none}
 .sol-rail-right .toc li.q-p0>a{font-weight:700}
 @media(prefers-color-scheme:dark){.reader-body.qa-page{background:var(--bg)}.qa-priority.p0{background:#17382b;color:#79d8a8;border-color:#2c6b4c}.qa-priority.p1{background:#242a55;color:#b9c1f2;border-color:#3b45b5}.qa-priority.p2{background:#1c2431;color:#a7b2c4;border-color:#33405a}.qa-related.proj a{background:#3a2a12;color:#ffc474}}
@@ -419,9 +425,38 @@ QA_JS = r"""<script>(function(){
       setTimeout(function(){document.addEventListener('click',function h(ev){ if(!box.contains(ev.target)){ if(box.parentNode)box.parentNode.removeChild(box); document.removeEventListener('click',h);} });},0);
     });
   }
+  function answerText(answer){
+    // Hidden answers lose paragraph breaks in innerText. Read a rendered copy
+    // without revealing the original card or including code copy buttons.
+    var copy=answer.cloneNode(true);
+    copy.setAttribute('aria-hidden','true');
+    copy.style.cssText='position:fixed;left:-10000px;top:0;display:block;pointer-events:none';
+    copy.querySelectorAll('button').forEach(function(b){b.remove();});
+    copy.querySelectorAll('ul,ol').forEach(function(list){
+      var num=list.start||1;
+      Array.from(list.children).forEach(function(item){
+        if(item.tagName!=='LI')return;
+        var first=item.querySelector(':scope > p:first-child')||item;
+        first.prepend(list.tagName==='OL'?(num++)+'. ':'• ');
+      });
+    });
+    document.body.appendChild(copy);
+    try{return copy.innerText.trim();}finally{copy.remove();}
+  }
   page.addEventListener('click',function(e){
     var cp=e.target.closest&&e.target.closest('.qa-copy');
-    if(cp){var card=cp.closest('.qa-card');var id=card.querySelector('.qa-id');var ttl=card.querySelector('.qa-title');var ans=card.querySelector('.qa-answer');var txt=(id?id.textContent+' ':'')+(ttl?ttl.textContent:'')+'\n\n'+(ans?ans.innerText:'');if(navigator.clipboard)navigator.clipboard.writeText(txt);cp.textContent='已复制';setTimeout(function(){cp.textContent='复制'},1200);return;}
+    if(cp){
+      var card=cp.closest('.qa-card');
+      var txt=card.querySelector('.qa-id').textContent+' '+card.querySelector('.qa-title').textContent+
+        '\n\n'+answerText(card.querySelector('.qa-answer'));
+      function copied(ok){
+        cp.textContent=ok?'已复制':'复制失败';
+        setTimeout(function(){cp.textContent='复制';},1200);
+      }
+      if(navigator.clipboard)navigator.clipboard.writeText(txt).then(function(){copied(true);},function(){copied(false);});
+      else copied(false);
+      return;
+    }
     var co=e.target.closest&&e.target.closest('.qa-collapse');
     if(co){var c=co.closest('.qa-card');c.classList.toggle('collapsed');co.textContent=c.classList.contains('collapsed')?'展开':'收起';return;}
     var fav=e.target.closest&&e.target.closest('.qa-fav');
@@ -439,7 +474,90 @@ QA_JS = r"""<script>(function(){
   if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){for(var k in links)links[k].classList.remove('active');var a=links[en.target.id];if(a)a.classList.add('active');}})},{rootMargin:'-8% 0px -82% 0px'});cards.forEach(function(c){if(c.id)io.observe(c)})}
 })();</script>"""
 
-_QID_RE = re.compile(r"^\s*[A-Z]{1,2}\d{2}\s*[｜|]")
+_QID_RE = re.compile(r"^\s*([A-Z]{1,2}\d{2})\s*[｜|]")
+
+
+_QA_LIST = re.compile(r"^( *)([-+*]|\d+[.)])\s+(.*)$")
+_QA_CIRCLE = re.compile(r"[①-⑳]")
+_QA_RELATED = re.compile(r"关联[：:]\s*((?:`[A-Z]{1,3}\d{2,3}`[、，,。\s]*)+)$")
+
+
+def _expand_steps(line: str) -> list[str]:
+    """Only convert complete, consecutive groups. Preserve literal examples."""
+    if line.startswith(("|", ">", "#", "    ")) or "①" not in line:
+        return [line]
+    parts = _QA_CIRCLE.split(line)
+    markers = _QA_CIRCLE.findall(line)
+    if (len(markers) < 2 or any(m != chr(ord("①") + i) for i, m in enumerate(markers))
+            or "`" in line and any(_QA_CIRCLE.search(t) for t in line.split("`")[1::2])
+            or not all(t.strip() for t in parts[1:])):
+        return [line]
+    intro = parts[0].rstrip()
+    parent = _QA_LIST.match(intro)
+    indent = " " * (len(parent[1]) + 4) if parent else ""
+    return ([intro] if intro else []) + [
+        f"{indent}{n}. {item.strip().rstrip('；;')}" for n, item in enumerate(parts[1:], 1)
+    ]
+
+
+def prepare_answer_markdown(body: str) -> str:
+    """Restore Markdown list boundaries without changing code, math or tables."""
+    out = []
+    fence = ""
+    previous_list = False
+    for raw in body.splitlines():
+        stripped = raw.strip()
+        if fence:
+            out.append(raw)
+            if stripped == fence or (fence != "$$" and len(stripped) >= len(fence)
+                                     and not stripped.rstrip(fence[0])):
+                fence = ""
+            continue
+        start = re.match(r"^(`{3,}|~{3,})", stripped)
+        if start or stripped == "$$":
+            fence = start[1] if start else "$$"
+            previous_list = False
+            out.append(raw)
+            continue
+        if not stripped:
+            out.append("")
+            continue
+        related = _QA_RELATED.fullmatch(stripped)
+        if related:
+            qids = re.findall(r"`([A-Z]{1,3}\d{2,3})`", related[1])
+            raw = "**关联知识：** " + "、".join(f"[{q}](#{q.lower()})" for q in qids)
+        for line in _expand_steps(raw):
+            item = _QA_LIST.match(line)
+            if item:
+                indent, marker, text = item.groups()
+                if indent and previous_list:
+                    # Python-Markdown expects four spaces per nested level.
+                    indent = " " * (4 * ((len(indent) + 3) // 4))
+                if not indent and not previous_list and out and out[-1].strip():
+                    out.append("")
+                line = indent + marker.replace(")", ".") + " " + text
+            elif previous_list and line and not line[0].isspace() and out[-1].strip():
+                out.append("")
+            previous_list = bool(item)
+            out.append(line)
+    return "\n".join(out)
+
+
+def _answer_preview(nodes) -> str:
+    """Keep separate reasoning steps distinct in mock hints and hover previews."""
+    parts = []
+    for node in nodes:
+        if node.name in ("pre", "table", "figure") or "codehilite" in node.get("class", []):
+            continue
+        for block in (node.find_all("li") if node.name in ("ul", "ol") else [node]):
+            # Each nested step has its own line. Do not also read it into its parent.
+            words = (s.strip() for s in block.strings
+                     if block.name != "li" or s.find_parent("li") is block)
+            text = re.sub(r"\s+", " ", " ".join(words)).strip()
+            if text:
+                parts.append(text)
+    summary = "\n".join(parts)
+    return summary if len(summary) <= 160 else summary[:159].rstrip() + "…"
 
 
 def _card_priority_label(p):
@@ -489,7 +607,9 @@ def render_question_cards(body_html: str, plan=None, offset=0):
     # An empty <p><a id="a13"></a></p> sits just before its question heading;
     # attach that anchor id to the following h4 and drop the empty paragraph.
     anchor_for = {}
-    for p in list(wrap.find_all("p")):
+    question_ids = {m[1].lower() for h in wrap.find_all("h4", recursive=False)
+                    if (m := _QID_RE.match(h.get_text(" ", strip=True)))}
+    for p in list(wrap.find_all("p", recursive=False)):
         a = p.find("a", id=True)
         if a is not None and not p.get_text(strip=True):
             nxt = p.next_sibling
@@ -498,6 +618,11 @@ def render_question_cards(body_html: str, plan=None, offset=0):
             if nxt is not None and getattr(nxt, "name", "") == "h4":
                 anchor_for[id(nxt)] = a.get("id")
                 p.decompose()
+            elif a["id"] in question_ids:
+                # Reordering can leave a duplicate question anchor above a tier heading.
+                a.decompose()
+                if not p.find(True):
+                    p.decompose()
 
     def squelch(cs):
         return [c for c in cs if not (isinstance(c, NavigableString) and not c.strip())]
@@ -546,34 +671,54 @@ def render_question_cards(body_html: str, plan=None, offset=0):
                     break
                 nodes.append(nx)
                 j += 1
-            answer, refs, related, proj = [], None, None, None
+            answer, refs, related, proj = [], [], [], []
+            evidence = []
+            ref_title = "小林延伸阅读"
             k = 0
             while k < len(nodes):
                 n = nodes[k]
                 strong = n.find("strong") if hasattr(n, "find") else None
                 st = strong.get_text(strip=True) if strong else ""
-                if "小林延伸阅读" in st:
+                if n.name == "p" and re.match(r"^(?:证据|参考|依据|来源)[：:]", n.get_text(strip=True)) and n.find("a"):
+                    evidence.append(n)
+                    k += 1
+                    continue
+                if st.rstrip("：:") in ("小林延伸阅读", "延伸阅读") and n.name == "p" and (
+                    n.find("a") or (k + 1 < len(nodes) and nodes[k + 1].name == "ul" and nodes[k + 1].find("a"))
+                ):
+                    if not st.startswith("小林"):
+                        ref_title = "延伸阅读"
                     if k + 1 < len(nodes) and getattr(nodes[k + 1], "name", "") == "ul":
-                        refs = nodes[k + 1].find_all("a")
+                        refs.extend(nodes[k + 1].find_all("a"))
                         k += 1
                     else:
-                        refs = n.find_all("a")
+                        refs.extend(n.find_all("a"))
                     k += 1
                     continue
-                if "关联知识" in st:
-                    related = n.find_all("a")
+                if st.rstrip("：:") == "关联知识" and n.find("a"):
+                    related.extend(n.find_all("a"))
                     k += 1
                     continue
-                if "项目关联" in st:
-                    proj = n.find_all("a")
+                if st.rstrip("：:") == "项目关联" and n.find("a"):
+                    proj.extend(n.find_all("a"))
                     k += 1
                     continue
                 answer.append(n)
                 k += 1
-            anchor = anchor_for.get(id(el)) or el.get("id") or qid
+            # A reordered question must not inherit its former neighbour's QID.
+            legacy = anchor_for.get(id(el), "")
+            anchor = legacy if legacy and not re.fullmatch(r"[A-Za-z]{1,3}\d{2,3}", legacy) else qid.lower()
             hid = el.get("id") or ""
             if hid == anchor:
                 hid = anchor + "-h"
+            for node in answer:
+                if node.name != "p":
+                    continue
+                lead = node.find("strong", recursive=False)
+                if (lead and not lead.find_previous_sibling()
+                        and re.match(r"^(?:继续)?追问[：:]|^.{1,80}[？?]$", lead.get_text(strip=True))
+                        and not any(str(part).strip() for part in lead.previous_siblings)):
+                    lead["class"] = ["qa-followup"]
             ans_html = "".join(str(n) for n in answer)
             ref_html = ""
             if refs:
@@ -582,8 +727,11 @@ def render_question_cards(body_html: str, plan=None, offset=0):
                     label = html.escape(a.get_text(strip=True))
                     return f'<li><a href="{href}" target="_blank" rel="noopener noreferrer">{label}</a></li>'
                 lis = "".join(_ext_link(a) for a in refs)
-                ref_html = (f'<details class="qa-references"><summary>小林延伸阅读（{len(refs)} 篇）</summary>'
+                ref_html = (f'<details class="qa-references"><summary>{ref_title}（{len(refs)} 篇）</summary>'
                             f'<ul>{lis}</ul></details>')
+            if evidence:
+                ref_html += ('<details class="qa-references"><summary>资料与依据</summary>'
+                             + "".join(map(str, evidence)) + "</details>")
             rel_html = ""
             if related:
                 tags = "".join(f'<a href="{html.escape(a.get("href", "#"))}">{html.escape(a.get_text(strip=True))}</a>' for a in related)
@@ -592,7 +740,7 @@ def render_question_cards(body_html: str, plan=None, offset=0):
             if proj:
                 tags = "".join(f'<a href="{html.escape(a.get("href", "#"))}">{html.escape(a.get_text(strip=True))}</a>' for a in proj)
                 proj_html = f'<div class="qa-related proj"><span class="rlabel">项目关联</span>{tags}</div>'
-            snippet = re.sub(r"\s+", " ", "".join(n.get_text(" ", strip=True) for n in answer)).strip()[:160]
+            snippet = _answer_preview(answer)
             pcls = prio.lower()
             htitle = html.escape(title)
             card = (
@@ -778,7 +926,7 @@ def mock_page(study):
 .mk-q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px 28px;min-height:180px}
 .mk-q .qid{font-family:var(--font-mono,monospace);color:var(--brand);background:var(--brand-soft);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}
 .mk-q h2{font-size:20px;line-height:1.5;margin:12px 0 14px}
-.mk-hint{color:var(--muted);font-size:14px;line-height:1.7;border-left:3px solid var(--line);padding-left:12px;margin:12px 0}
+.mk-hint{white-space:pre-line;overflow-wrap:anywhere;color:var(--muted);font-size:14px;line-height:1.7;border-left:3px solid var(--line);padding-left:12px;margin:12px 0}
 .mk-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .mk-actions button{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 16px;font:inherit;cursor:pointer}
 .mk-actions .primary{background:var(--brand);color:#fff;border-color:var(--brand)}
@@ -953,7 +1101,7 @@ def build(source: Path, outdir: Path, study_plan: Path | None = None):
     qa_index = {}
     rendered_chapters = []
     for c in chapters:
-        body_html = tier_badges(render_markdown(demote_h1(c["body"])))
+        body_html = tier_badges(render_markdown(prepare_answer_markdown(demote_h1(c["body"]))))
         content_html, questions = render_question_cards(body_html, plan, len(qa_index))
         for p in PRIORITIES:
             c[p.lower()] = sum(q["priority"] == p for q in questions)
@@ -988,6 +1136,10 @@ def build(source: Path, outdir: Path, study_plan: Path | None = None):
             anchor = html.unescape(match[1])
             if anchor == "模块目录与题量":
                 return 'href="index.html"'
+            target = qa_index.get(anchor.upper())
+            if target:
+                page = "" if target["f"] == c["href"] else target["f"]
+                return f'href="{page}#{html.escape(target["a"])}"'
             pages = anchor_pages.get(anchor, [])
             if anchor not in anchors and len(pages) == 1:
                 return f'href="{pages[0]}#{match[1]}"'
