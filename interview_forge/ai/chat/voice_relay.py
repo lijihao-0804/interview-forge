@@ -15,7 +15,7 @@ from interview_forge.ai.chat.coach_voice import Turn
 READY = {"type": "ready", "input_rate": 16000, "output_rate": 24000}
 CANCEL = '{"type":"cancel"}'
 # The websockets DEBUG logger can include authorization headers and audio frames.
-_quiet = logging.Logger("if.coach.voice")
+_quiet = logging.getLogger("if.coach.voice")
 _quiet.disabled = True
 
 
@@ -47,7 +47,7 @@ def packet(raw, limit=256):
         raise ValueError
     value = json.loads(raw, object_pairs_hook=_unique)
     if not isinstance(value, dict):
-        raise ValueError
+        raise TypeError
     return value
 
 
@@ -105,7 +105,7 @@ async def _duplex(ws, hub, turn: Turn):
                 if not terminal:
                     await hub.send(json.dumps(msg, separators=(",", ":")))
                 continue
-            if committed or not size or msg != {"type": "commit"}:
+            if committed or size < 3200 or msg != {"type": "commit"}:
                 raise ValueError
             await asyncio.to_thread(turn.check)
             committed = True

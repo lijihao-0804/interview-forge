@@ -10,7 +10,12 @@ from unittest.mock import patch
 from starlette.websockets import WebSocketDisconnect
 
 from interview_forge.ai.chat import coach_client, voice_relay
-from interview_forge.services.auth import connect_auth, create_session, create_user, destroy_session
+from interview_forge.services.auth import (
+    connect_auth,
+    create_session,
+    create_user,
+    destroy_session,
+)
 from tests import test_coach_turns
 
 ORIGIN = "http://127.0.0.1:8765"
@@ -184,6 +189,41 @@ class VoiceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             voice_relay._project('{"type":"done","text":"x","intent":"tech","run_id":"hidden"}')
 
+    def test_rotation_revokes_old_socket_and_rejects_stale_panel(self):
+        self.open()
+        bob = create_user("VoiceSwitch", "password-2")
+        with self.socket() as ws:
+            ws.send_json({"type":"start","ticket":self.ticket()})
+            self.assertEqual(ws.receive_json(),voice_relay.READY)
+            switched = self.client.post(ORIGIN+"/api/login",headers={"origin": ORIGIN},
+                                        json={"username":bob["username"],"password":"password-2"})
+            self.assertEqual(switched.status_code,201)
+            ws.send_bytes(bytes(3200))
+            self.assertEqual(ws.receive_json()["code"],"revoked")
+        self.assertEqual(self.calls[0].got, [voice_relay.CANCEL])
+        self.assertEqual(self.post(op="ticket",panel=self.panel).status_code,403)
+
+    def test_lost_socket_does_not_retry_and_expired_ticket_does_not_start(self):
+        self.open()
+        expired = self.ticket()
+        with closing(connect_auth()) as db:
+            db.execute("UPDATE coach_voice_panels SET ticket_until=0")
+        with self.socket() as ws:
+            ws.send_json({"type":"start","ticket":expired})
+            self.assertEqual(ws.receive_json()["code"],"revoked")
+        self.assertFalse(self.calls)
+        ticket = self.ticket()
+        with self.socket() as ws:
+            ws.send_json({"type":"start","ticket":ticket})
+            self.assertEqual(ws.receive_json(),voice_relay.READY)
+            ws.close()
+        with self.socket() as ws:
+            ws.send_json({"type":"start","ticket":ticket})
+            self.assertEqual(ws.receive_json()["code"],"revoked")
+        self.assertEqual(len(self.calls),1)
+        self.assertEqual(self.calls[0].got,[voice_relay.CANCEL])
+        self.assertTrue(self.ticket())
+
     def test_settings_and_endpoint_fail_closed(self):
         for key, value in (("IF_VOICE_ENABLED","0"), ("IF_COACH_TOKEN",""), ("IF_CHAT_BACKEND","legacy"),
                            ("IF_COACH_LOOPBACK_PORT","18184/other"), ("IF_COACH_LOOPBACK_PORT","443")):
@@ -205,7 +245,7 @@ class VoiceTests(unittest.TestCase):
                 self.assertEqual(ws.receive_json(), voice_relay.READY)
                 hub = self.calls[-1]
                 hub.hold = True
-                ws.send_bytes(bytes(640))
+                ws.send_bytes(bytes(3200))
                 ws.send_json({"type":"commit"})
                 ws.receive_json()
                 ws.receive_json()

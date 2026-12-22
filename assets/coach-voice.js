@@ -165,7 +165,7 @@
       t.mic.port.onmessage = e => {
         if (turn !== t || t.commit) return;
         if (!e.data) {
-          if (!t.samples) return failed(t,"未采集到声音，请检查麦克风。");
+          if (t.samples < 1600) return failed(t,"录音太短，请重新打开后再试。");
           return commit(t);
         }
         if (t.socket.readyState !== WebSocket.OPEN || t.socket.bufferedAmount > 64000) {

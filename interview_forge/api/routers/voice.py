@@ -93,7 +93,7 @@ async def stream(ws: WebSocket):
         return
     except coach_voice.Denied:
         result = {"type": "error", "code": "revoked"}
-    except Exception:
+    except Exception:  # noqa: BLE001 - the WS edge must redact every upstream failure.
         # Do not log identifiers, raw frames or upstream errors.
         result = {"type": "error", "code": "unavailable"}
     with suppress(WebSocketDisconnect, RuntimeError, OSError):

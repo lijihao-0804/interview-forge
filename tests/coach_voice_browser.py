@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import asyncio
 import json
 import math
 import os
@@ -12,13 +11,14 @@ import socket
 import struct
 import threading
 import time
-from contextlib import closing, contextmanager, ExitStack
+from contextlib import ExitStack, closing, contextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 import uvicorn
 from fastapi import FastAPI, Request, Response, WebSocket
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import expect, sync_playwright
 
 from interview_forge.api.app import app
 from interview_forge.services.auth import connect_auth
@@ -115,7 +115,7 @@ class Hub:
 
 def run(browser, origin, site, width, hub):
     ctx = browser.new_context(viewport={"width":width,"height":840}, locale="zh-CN")
-    ctx.add_cookies([dict(url=origin, name="forge_session", value=site.token, httpOnly=True)])
+    ctx.add_cookies([{"url":origin, "name":"forge_session", "value":site.token, "httpOnly":True}])
     ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith(origin+"/") else r.abort())
     ctx.add_init_script("""{
       const get = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
@@ -129,6 +129,25 @@ def run(browser, origin, site, width, hub):
     page = ctx.new_page()
     page.set_default_timeout(8500)
     errors = []
+    observations = []
+    def socket_open(ws):
+        assert ws.url.endswith("/api/chat/voice/stream")
+        counts = {"audio":0, "commit":0, "cancel":0}
+        observations.append(counts)
+
+        def observe(frame):
+            if isinstance(frame, bytes):
+                assert 0 < len(frame) <= 3200 and len(frame) % 2 == 0
+                counts["audio"] += len(frame)
+                return
+            msg = json.loads(frame)
+            if msg["type"] in ("commit", "cancel"):
+                counts[msg["type"]] += 1
+            if msg["type"] == "playback":
+                assert "first" not in counts
+                counts["first"] = msg["first_sound_ms"]
+        ws.on("framesent", observe)
+    page.on("websocket", socket_open)
     page.on("pageerror", lambda exc:errors.append(type(exc).__name__))
     url = origin + "/pages/ai-assistant.html"
     page.goto(url)
@@ -139,35 +158,46 @@ def run(browser, origin, site, width, hub):
     def shot(name):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert voice.evaluate("e=>e.scrollWidth<=e.clientWidth")
-        page.screenshot(path=SHOTS/f"{name}-{width}.png")
+        prefix = "" if hub else "integrated-"
+        page.screenshot(path=SHOTS/f"{prefix}{name}-{width}.png")
+    page.locator("#voiceOpen").wait_for()
+    page.screenshot(path=SHOTS/f"entry-{width}.png")
     page.locator("#voiceOpen").click()
     expect(action).to_have_text("同意并开始说话")
     assert page.evaluate("voiceTracks.length===0")
     shot("consent")
-    for i in range(2 if hub else 1):
+    for i in range(2):
         action.click()
         expect(state).to_have_text("正在听", timeout=15000)
         assert active()==1
-        page.wait_for_timeout(480 if hub else 4200)
+        page.wait_for_timeout(480)
         shot("record")
         action.click()
         expect(state).to_have_text("正在思考")
         assert active()==0
-        if hub and i==0:
+        if i==0:
             expect(state).to_have_text("正在回答")
             page.wait_for_function("document.querySelector('.voice-wave').style.getPropertyValue('--volume') > 0")
-            shot("play")
+            if hub:
+                shot("play")
             action.click()
             expect(state).to_have_text("已打断")
             assert active()==0
             page.wait_for_timeout(300)
-            assert hub.turns[-1]["cancel"]==1 and "first" in hub.turns[-1]
+            if hub:
+                assert hub.turns[-1]["cancel"]==1 and "first" in hub.turns[-1]
         else:
             expect(state).to_have_text("回答结束",timeout=60000)
             assert page.locator("#voiceAnswer").inner_text().strip()
             assert page.locator("#voiceTranscript").inner_text().strip()
+            if not hub:
+                assert page.locator("#voiceTranscript").inner_text().strip()=="什么是死锁？"
+                assert "死锁" in page.locator("#voiceAnswer").inner_text()
             shot("done")
-    if hub:
+    print("Chrome observations",width,observations,flush=True)
+    assert len(observations)==2 and all(c["audio"] >= 3200 and c["commit"] == 1 for c in observations)
+    assert observations[0]["cancel"] == 1 and observations[1]["cancel"] == 0
+    if width == 1280:
         other=ctx.new_page()
         other.goto(url)
         other.locator("#voiceOpen").click()
@@ -190,37 +220,44 @@ def run(browser, origin, site, width, hub):
     else:
         raise AssertionError("outstanding consent or revocation")
     assert not hub or not hub.threads
+    page.locator("#voiceOpen").click()
+    expect(action).to_have_text("同意并开始说话")
+    assert not active() and not page.locator("#voiceAnswer").inner_text()
+    page.locator("#voiceClose").click()
+    expect(voice).not_to_be_visible()
     ctx.close()
     print("Chrome", width, "ok, no live mic or pending consent",flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--port", type=int)
-    parser.add_argument("--token-file", type=Path)
+    parser.add_argument("--connection", type=Path, help="Local AgentHub FakeProvider descriptor outside the repo")
     parser.add_argument("--width", type=int, choices=(390,1280))
     args = parser.parse_args()
-    assert bool(args.port)==bool(args.token_file)
     SHOTS.mkdir(parents=True,exist_ok=True)
     with ExitStack() as stack:
         site = AIChatContractTests()
         site.setUp()
         stack.callback(site.tearDown)
-        key = args.token_file.read_text().strip() if args.token_file else secrets.token_hex(32)
+        if args.connection:
+            connection = json.loads(args.connection.read_text(encoding="utf-8-sig"))
+            address = urlsplit(connection["base_url"])
+            assert (address.scheme == "http" and address.netloc == "127.0.0.1:18184"
+                    and not address.query and not address.fragment)
+            key = connection["token"]
+            del connection
+        else:
+            key = secrets.token_hex(32)
         assert re.fullmatch("[a-zA-Z0-9_./+=~-]{32,512}",key)
-        hub = None if args.port else Hub(key)
-        port = args.port or stack.enter_context(serve(hub.app))
+        hub = None if args.connection else Hub(key)
+        port = address.port if args.connection else stack.enter_context(serve(hub.app))
+        pw = stack.enter_context(sync_playwright())
+        flags = ["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--mute-audio"]
+        browser = pw.chromium.launch(channel="chrome",headless=True,args=flags)
+        stack.callback(browser.close)
         os.environ.update(IF_CHAT_BACKEND="agenthub",IF_VOICE_ENABLED="1",IF_COACH_TOKEN=key,
                           IF_COACH_LOOPBACK_PORT=str(port))
         origin = f"http://127.0.0.1:{stack.enter_context(serve(app))}"
-        pw = stack.enter_context(sync_playwright())
-        flags = ["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--mute-audio"]
-        if not hub:
-            clip = Path("output/voice-lab/inputs/detail.wav").resolve()
-            assert clip.is_file()
-            flags.append("--use-file-for-fake-audio-capture="+str(clip)+"%noloop")
-        browser = pw.chromium.launch(channel="chrome",headless=True,args=flags)
-        stack.callback(browser.close)
         for width in ([args.width] if args.width else [1280,390]):
             run(browser, origin, site, width, hub)
         if hub:
