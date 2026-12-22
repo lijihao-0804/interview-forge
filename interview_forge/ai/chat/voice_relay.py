@@ -6,10 +6,11 @@ import json
 import logging
 from contextlib import suppress
 
+from anyio import CancelScope
 from starlette.websockets import WebSocketDisconnect
 from websockets.asyncio.client import connect
 
-from interview_forge.ai.chat import coach_bindings, coach_client
+from interview_forge.ai.chat import coach_bindings, coach_client, coach_context
 from interview_forge.ai.chat.coach_voice import Turn
 
 READY = {"type": "ready", "input_rate": 16000, "output_rate": 24000}
@@ -61,6 +62,9 @@ def _project(raw):
     text = event.get("text")
     if not isinstance(text, str) or len(text) > 12000 or not text.strip():
         raise ValueError
+    # Check the actual displayed value without normalizing technical terms,
+    # punctuation, corrections or negations a second time.
+    coach_context.check_inputs({"message": text})
     if kind in ("transcript", "answer") and set(event) == {"type", "text"}:
         return event
     if (kind == "done" and set(event) == {"type", "text", "intent"}
@@ -114,11 +118,12 @@ async def _duplex(ws, hub, turn: Turn):
     async def download():
         nonlocal audio_sent, terminal
         size = 0
+        transcribed = False
         while True:
             raw = await hub.recv()
             if isinstance(raw, bytes):
                 size += len(raw)
-                if not committed or not raw or len(raw) % 2 or size > 48000 * 120:
+                if not committed or not transcribed or not raw or len(raw) % 2 or size > 48000 * 120:
                     raise ValueError
                 await asyncio.to_thread(turn.check)
                 await ws.send_bytes(raw)
@@ -126,6 +131,10 @@ async def _duplex(ws, hub, turn: Turn):
             else:
                 event = _project(raw)
                 if not committed and event["type"] not in ("transcript", "error", "cancelled"):
+                    raise ValueError
+                if event["type"] == "transcript":
+                    transcribed = True
+                elif event["type"] in ("answer", "done") and not transcribed:
                     raise ValueError
                 terminal = event["type"] in ("done", "error", "cancelled")
                 await asyncio.to_thread(turn.check)
@@ -147,12 +156,15 @@ async def _duplex(ws, hub, turn: Turn):
         finished = winner is tasks[2]
         return result
     finally:
-        for t in tasks:
-            t.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        if not finished and not terminal:
-            with suppress(Exception):
-                await asyncio.wait_for(hub.send(CANCEL), timeout=0.5)
+        # A browser disconnect can cancel the ASGI scope while we drain
+        # the pump tasks. Still attempt exactly one bounded upstream cancel.
+        with CancelScope(shield=True):
+            for t in tasks:
+                t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            if not finished and not terminal:
+                with suppress(Exception):
+                    await asyncio.wait_for(hub.send(CANCEL), timeout=0.5)
 
 
 async def relay(ws, turn: Turn):

@@ -37,6 +37,16 @@ INTERVIEWS = {
 }
 CONTROLS = {"commit": {"type"}, "cancel": {"type"}, "playback": {"type", "first_sound_ms"},
             "mute": {"type", "local_silence_ms"}}
+TRANSCRIPTS = {
+    1280: (
+        ("口语", "HTTP/2 复用 TCP 连接，丢包会不会影响别的流？", "同一 TCP 连接上的流可能一起等待重传。"),
+        ("前提", "volatile 能保证 i++ 原子性，对吧？", "不能。可见性不能保证复合操作的原子性。"),
+    ),
+    390: (
+        ("跨行业", "请深挖冷链仓储项目，先问我药箱温控告警怎么做。", "传感器断网后补报，你怎么识别重复告警？"),
+        ("纠正", "刚才说错了，不是每秒 50 次，是每分钟 15 次。", "按每分钟 15 次算，需要允许突发吗？"),
+    ),
+}
 
 
 @contextmanager
@@ -69,6 +79,7 @@ class Hub:
         self.turns = []
         self.bindings = []
         self.binds = []
+        self.script = None
         path = "/api/v1/coach/conversations/{cid}"
 
         def check(req, cid):
@@ -95,7 +106,9 @@ class Hub:
             binding = (*pair, self.threads[pair])
             index = self.bindings.count(binding)
             self.bindings.append(binding)
-            prompt, answer = self.interview[max(0, index - 1)]
+            script = self.script
+            if not script:
+                prompt, answer = self.interview[max(0, index - 1)]
             token = ws.headers["x-voice-request"]
             assert re.fullmatch("[0-9a-f]{32}", token) and token not in self.requests
             self.requests.add(token)
@@ -117,6 +130,20 @@ class Hub:
                 if control["type"] == "commit":
                     result["commit"] += 1
                     assert result["commit"] == 1 and result["samples"] > 0
+                    if script:
+                        mode, prompt, answer = script
+                        await ws.send_json({"type":"transcript","text":"初步转写"})
+                        await ws.send_json({"type":"transcript","text":prompt})
+                        await ws.send_json({"type":"answer","text":"尚未完成"})
+                        if mode == "disconnect":
+                            await ws.close(code=1011)
+                        elif mode == "error":
+                            await ws.send_json({"type":"error","code":"do-not-expose"})
+                        else:
+                            if mode == "broken-playback":
+                                await ws.send_bytes(b"\x11\x01" * 1200)
+                            await ws.send_json({"type":"done","intent":"tech","text":answer})
+                        return
                     await ws.send_json({"type":"transcript","text":prompt})
                     await ws.send_json({"type":"answer","text":answer})
                     tone = b"".join(struct.pack("<h", int(3100 * math.sin(i * .12))) for i in range(4800))
@@ -133,11 +160,7 @@ class Hub:
                         return
 
 
-def run(browser, origin, site, width, hub):
-    if hub:
-        hub.interview = INTERVIEWS[width]
-        offset = len(hub.bindings)
-        bind_count = len(hub.binds)
+def open_browser_context(browser, origin, site, width):
     ctx = browser.new_context(viewport={"width":width,"height":840}, locale="zh-CN")
     ctx.add_cookies([{"url":origin, "name":"forge_session", "value":site.token, "httpOnly":True}])
     ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith(origin+"/") else r.abort())
@@ -150,6 +173,15 @@ def run(browser, origin, site, width, hub):
         return s;
       };
     }""")
+    return ctx
+
+
+def run(browser, origin, site, width, hub):
+    if hub:
+        hub.interview = INTERVIEWS[width]
+        offset = len(hub.bindings)
+        bind_count = len(hub.binds)
+    ctx = open_browser_context(browser, origin, site, width)
     page = ctx.new_page()
     page.set_default_timeout(8500)
     errors = []
@@ -278,9 +310,84 @@ def run(browser, origin, site, width, hub):
     print("Chrome", width, "ok, no live mic or pending consent",flush=True)
 
 
+def check_transcripts(browser, origin, site, width, hub):
+    """Real local site. Only the upstream voice responses are scripted."""
+    assert hub is not None
+    ctx = open_browser_context(browser, origin, site, width)
+    page = ctx.new_page()
+    page.set_default_timeout(8000)
+    errors, posts = [], []
+    page.on("pageerror", lambda exc: errors.append(type(exc).__name__))
+    page.goto(origin+"/pages/ai-assistant.html")
+    panel, action = page.locator("#voicePanel"), page.locator("#voiceAction")
+    transcript, answer = page.locator("#voiceTranscript"), page.locator("#voiceAnswer")
+    page.locator("#voiceOpen").wait_for()
+    page.on("request", lambda r: posts.append(urlsplit(r.url).path) if r.method == "POST" else None)
+    count = len(hub.requests)
+
+    def start():
+        page.locator("#voiceOpen").click()
+        expect(action).to_have_text("同意并开始说话")
+        assert not transcript.text_content() and not answer.text_content()
+
+    def submit(script):
+        hub.script = script
+        action.click()
+        expect(page.locator("#voiceState")).to_have_text("正在听")
+        page.wait_for_timeout(330)
+        action.click()
+        assert page.evaluate("voiceTracks.every(t=>t.readyState==='ended')")
+
+    def released():
+        for _ in range(80):
+            with closing(connect_auth()) as db:
+                if not hub.threads and not db.execute("SELECT 1 FROM coach_voice_panels").fetchone() and not db.execute(
+                    "SELECT 1 FROM coach_learning_sessions WHERE revoked_at IS NOT NULL AND delivered_at IS NULL"
+                ).fetchone():
+                    return
+            page.wait_for_timeout(50)
+        raise AssertionError("voice consent not released")
+
+    start()
+    for index, (label, prompt, reply) in enumerate(TRANSCRIPTS[width]):
+        if index:
+            page.evaluate("() => { AudioBufferSourceNode.prototype.start = () => { throw Error('no playback'); }; }")
+        submit(("broken-playback" if index else "text-only", prompt, reply))
+        expect(page.locator("#voiceState")).to_have_text("已收到文字回答")
+        assert transcript.text_content() == prompt and answer.text_content() == reply, label
+        assert not transcript.locator("*").count() and not answer.locator("*").count()
+        assert panel.evaluate("e=>e.scrollWidth<=e.clientWidth && document.documentElement.scrollWidth<=innerWidth")
+        expect(action).to_be_in_viewport(ratio=1)
+        page.screenshot(path=SHOTS/f"transcript-{width}-{index}.png")
+
+    # Emulate a second device revoking without a local storage event.
+    url = origin+"/api/chat/voice"
+    scope = ctx.request.get(url).json()["scope"]
+    assert ctx.request.post(url,headers={"origin":origin},data={"op":"revoke","scope":scope}).ok
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(panel).not_to_be_visible()
+    assert not transcript.text_content() and not answer.text_content()
+    released()
+    start()
+    submit(("disconnect" if width == 390 else "error", "不要读取历史或学习数据。", "未确认"))
+    expect(page.locator("#voiceState")).to_have_text("本轮已停止")
+    assert not transcript.text_content() and not answer.text_content()
+    assert "不会自动重发" in panel.inner_text() and "do-not-expose" not in panel.inner_text()
+    released()
+    assert len(hub.requests) == count+3 and not errors
+    assert posts and set(posts) == {"/api/chat/voice"}
+    page.screenshot(path=SHOTS/f"voice-error-{width}.png")
+    action.click()
+    expect(panel).not_to_be_visible()
+    ctx.close()
+    print("Chrome transcript, text fallback, withdrawal and failure", width, "passed", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--connection", type=Path, help="Local AgentHub FakeProvider descriptor outside the repo")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--connection", type=Path, help="Local AgentHub FakeProvider descriptor outside the repo")
+    mode.add_argument("--transcripts", action="store_true", help="Offline display, withdrawal and error checks")
     parser.add_argument("--width", type=int, choices=(390,1280))
     args = parser.parse_args()
     SHOTS.mkdir(parents=True,exist_ok=True)
@@ -308,7 +415,8 @@ def main():
                           IF_COACH_LOOPBACK_PORT=str(port))
         origin = f"http://127.0.0.1:{stack.enter_context(serve(app))}"
         for width in ([args.width] if args.width else [1280,390]):
-            run(browser, origin, site, width, hub)
+            check = check_transcripts if args.transcripts else run
+            check(browser, origin, site, width, hub)
         if hub:
             print("synthetic observations",hub.turns)
 

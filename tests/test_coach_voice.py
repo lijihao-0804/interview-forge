@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from starlette.websockets import WebSocketDisconnect
 
-from interview_forge.ai.chat import coach_client, voice_relay
+from interview_forge.ai.chat import coach_client, coach_voice, voice_relay
 from interview_forge.services.auth import (
     connect_auth,
     create_session,
@@ -28,6 +28,10 @@ class Echo:
         self.binding = binding
         self.got = []
         self.hold = False
+        self.before_exit = None
+        self.response = [{"type":"transcript","text":"synthetic prompt"},
+                         {"type":"answer","text":"合成"}, b"\x77\x00",
+                         {"type":"done","text":"合成回答","intent":"tech"}]
         self.queue = asyncio.Queue()
         self.queue.put_nowait(json.dumps(voice_relay.READY))
 
@@ -35,7 +39,8 @@ class Echo:
         return self
 
     async def __aexit__(self, *args):
-        pass
+        if self.before_exit:
+            self.before_exit()
 
     async def recv(self):
         return await self.queue.get()
@@ -43,9 +48,7 @@ class Echo:
     async def send(self, packet):
         self.got.append(packet)
         if packet == '{"type":"commit"}':
-            for item in [{"type":"transcript","text":"synthetic prompt"},
-                         {"type":"answer","text":"合成"}, b"\x77\x00",
-                         {"type":"done","text":"合成回答","intent":"tech"}]:
+            for item in self.response:
                 if self.hold and isinstance(item, dict) and item["type"] == "done":
                     return
                 self.queue.put_nowait(item if isinstance(item, bytes) else json.dumps(item))
@@ -226,6 +229,22 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual(self.calls[0].got,[voice_relay.CANCEL])
         self.assertTrue(self.ticket())
 
+    def test_withdrawal_during_upstream_close_blocks_final_delivery(self):
+        self.open()
+        with self.socket() as ws:
+            ws.send_json({"type":"start","ticket":self.ticket()})
+            self.assertEqual(ws.receive_json(), voice_relay.READY)
+            self.calls[-1].before_exit = lambda: coach_voice.manage(
+                int(self.base.site.user["id"]), self.base.site.token, {"op":"close","panel":self.panel})
+            ws.send_bytes(bytes(3200))
+            ws.send_json({"type":"commit"})
+            self.assertEqual(ws.receive_json()["type"], "transcript")
+            self.assertEqual(ws.receive_json()["type"], "answer")
+            self.assertEqual(len(ws.receive_bytes()), 2)
+            self.assertEqual(ws.receive_json(), {"type":"error","code":"revoked"})
+        self.assertFalse(self.client.get(CONTROL).json()["active"])
+        self.assertEqual(len(self.calls), 1)
+
     def test_settings_and_endpoint_fail_closed(self):
         for key, value in (("IF_VOICE_ENABLED","0"), ("IF_COACH_TOKEN",""), ("IF_CHAT_BACKEND","legacy"),
                            ("IF_COACH_LOOPBACK_PORT","18184/other"), ("IF_COACH_LOOPBACK_PORT","443")):
@@ -233,6 +252,92 @@ class VoiceTests(unittest.TestCase):
                 self.assertFalse(self.client.get(CONTROL).json()["available"])
                 with self.assertRaises(WebSocketDisconnect), self.socket():
                     self.fail("bad config")
+
+    def test_transcription_revisions_and_refusal_never_load_chat_or_learning_context(self):
+        self.open()
+        statements = [
+            "请讲一下 HTTP/2 的多路复用，跟 TCP 队头阻塞有什么关系？",
+            "我做冷链仓储，能按入库温控告警这个项目追问吗？",
+            "刚才说错了，不是每秒 50 次，是每分钟 15 次。不要把单位换回去。",
+            "只要加了 volatile，i++ 就一定是原子操作吗？",
+            "不要读我的简历、学习记录或之前聊天，只讲 JVM 内存模型。",
+        ]
+        with patch("interview_forge.ai.chat.coach_learning.project", side_effect=AssertionError), \
+             patch.object(self.base.site.service, "stream_reply", side_effect=AssertionError):
+            for text in statements:
+                with self.subTest(text=text), self.socket() as ws:
+                    ws.send_json({"type":"start","ticket":self.ticket()})
+                    self.assertEqual(ws.receive_json(),voice_relay.READY)
+                    hub = self.calls[-1]
+                    hub.response = [{"type":"transcript","text":text[:4]},
+                                    {"type":"transcript","text":text},
+                                    {"type":"done","text":"仅文字回执","intent":"tech"}]
+                    ws.send_bytes(bytes(3200))
+                    ws.send_json({"type":"commit"})
+                    for event in hub.response:
+                        self.assertEqual(ws.receive_json(),event)
+                    self.assertEqual(hub.got, [bytes(3200), '{"type":"commit"}'])
+        self.assertEqual(len(self.calls),len(statements))
+        self.assertEqual(len({h.binding.client_token for h in self.calls}),len(statements))
+        self.assertTrue(self.post(op="close",panel=self.panel).json()["closed"])
+
+    def test_bad_transcript_secret_or_unconfirmed_answer_never_finishes(self):
+        self.open()
+        transcript = {"type":"transcript","text":"合成口述"}
+        for script in (
+            [{"type":"transcript","text":" "}],
+            [{"type":"transcript","text":"synthetic\x00test"}],
+            [{"type":"transcript","text":"密码是sample123"}],
+            [transcript, {"type":"answer","text":"api_key=synthetic"}],
+            [transcript, {"type":"done","text":"pwd=synthetic","intent":"tech"}],
+            [transcript, {"type":"error","code":"engine_failure","debug":"untrusted"}],
+            [{"type":"done","text":"no recognized input","intent":"tech"}],
+            [{"type":"answer","text":"no recognized input"}],
+            [b"\x01\x00"],
+        ):
+            with self.socket() as ws:
+                ws.send_json({"type":"start","ticket":self.ticket()})
+                self.assertEqual(ws.receive_json(),voice_relay.READY)
+                self.calls[-1].response = script
+                ws.send_bytes(bytes(3200))
+                ws.send_json({"type":"commit"})
+                if script[0] is transcript:
+                    self.assertEqual(ws.receive_json(),transcript)
+                self.assertEqual(ws.receive_json(),{"type":"error","code":"unavailable"})
+        self.assertTrue(self.post(op="close",panel=self.panel).json()["closed"])
+
+    def test_distinct_users_have_disjoint_voice_threads_and_cannot_close_each_other(self):
+        self.open()
+        alice_panel, alice_ticket = self.panel, self.ticket()
+        bob = create_user("SecondVoiceOwner", "password-2")
+        bob_token = create_session(int(bob["id"]))
+        self.client.cookies.clear()
+        self.client.cookies.set("forge_session", bob_token)
+        self.open()
+        # Close is idempotent and deliberately does not disclose whether a
+        # handle exists. The two original tickets must both remain usable.
+        self.assertTrue(self.post(op="close",panel=alice_panel).json()["closed"])
+        self.assertTrue(self.client.get(CONTROL).json()["active"])
+        with self.socket() as ws:
+            ws.send_json({"type":"start","ticket":alice_ticket})
+            self.assertEqual(ws.receive_json()["code"],"revoked")
+        for token,ticket in ((bob_token,self.ticket()),(self.base.site.token,alice_ticket)):
+            self.client.cookies.clear()
+            self.client.cookies.set("forge_session",token)
+            with self.socket() as ws:
+                ws.send_json({"type":"start","ticket":ticket})
+                self.assertEqual(ws.receive_json(),voice_relay.READY)
+                ws.send_json({"type":"cancel"})
+                self.assertEqual(ws.receive_json(),{"type":"cancelled"})
+        first,second = [call.binding for call in self.calls]
+        self.assertNotEqual(first.subject,second.subject)
+        self.assertNotEqual(first.conversation_id,second.conversation_id)
+        self.assertNotEqual(first.thread_id,second.thread_id)
+        self.assertTrue(self.post(op="close",panel=alice_panel).json()["closed"])
+        self.client.cookies.clear()
+        self.client.cookies.set("forge_session",bob_token)
+        self.assertTrue(self.client.get(CONTROL).json()["active"])
+        self.assertTrue(self.post(op="close",panel=self.panel).json()["closed"])
         with patch.dict(os.environ, IF_COACH_LOOPBACK_PORT="18184"):
             self.assertEqual(coach_client.base_url(), "http://127.0.0.1:18184/api/v1/coach/")
 

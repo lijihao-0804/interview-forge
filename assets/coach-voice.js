@@ -76,15 +76,29 @@
       t.socket?.close();
     }
     function leave(id) { return control({op:"close", panel:id}).catch(() => null); }
+    function withdraw(p) {
+      clearTimeout(p.expire);
+      if (p.id) leave(p.id);
+      p.id = null;
+      p.completed = false;
+    }
     function close() {
       const old = panel;
       panel = null;
       stop(turn, true);
       clear();
       if (dialog.open) dialog.close();
-      if (!old) return;
-      clearTimeout(old.expire);
-      if (old.id) leave(old.id);
+      if (old) withdraw(old);
+    }
+    async function stillActive(p) {
+      // A revoked panel may be idle, without a socket to announce the change.
+      const status = await control().catch(() => null);
+      if (panel !== p || !p.id) return false;
+      if (!status?.available || !status.active || status.scope !== p.scope) {
+        close();
+        return false;
+      }
+      return true;
     }
     function sync(owner, canOpen) {
       if (account !== owner || !canOpen) close();
@@ -126,12 +140,17 @@
       if (t !== turn) return;
       stop(t, true);
       clear();
+      withdraw(panel);
       show("dismiss","本轮已停止",detail,"关闭");
     }
     function complete(t) {
       if (t !== turn || !t.done || t.sources.size) return;
       stop(t, false);
       panel.completed = true;
+      if (!t.sounded || t.playbackFailed) {
+        show("idle","已收到文字回答","语音未完整播放，请查看下方文字。","继续回答");
+        return;
+      }
       show("idle","回答结束","麦克风已关闭。点「继续回答」作答或换题。","继续回答");
     }
     // Port of tools/voice_lab/client.js output scheduling. Each source is
@@ -202,7 +221,20 @@
       socket.onmessage = ({data}) => {
         if (turn !== t || t.done) return;
         try {
-          if (data instanceof ArrayBuffer) return play(t, data);
+          if (data instanceof ArrayBuffer) {
+            if (!t.playbackFailed) {
+              try { play(t, data); }
+              catch (_) {
+                // Never retry synthesis. Only a confirmed done can finish in text.
+                t.playbackFailed = true;
+                t.gate.gain.value = 0;
+                for (const node of t.sources) { node.disconnect(); }
+                t.sources.clear();
+                show("waiting","等待文字回答","播放中断，正在等待完整文字。","打断");
+              }
+            }
+            return;
+          }
           const event = JSON.parse(data);
           switch (event.type) {
             case "ready":
@@ -216,15 +248,16 @@
               return complete(t);
             case "cancelled":
               stop(t, false);
+              clear();
               return show("idle","已打断","麦克风已关闭。","再说一句");
             case "error":
               if (event.code === "revoked") return close();
           }
         } catch (_) { /* Unusable upstream data must never become HTML or actions. */ }
-        failed(t,"语音服务暂不可用，本轮不会自动重发。");
+        failed(t,"未能完成识别或回答，本轮不会自动重发。可关闭后重试或手动输入文字。");
       };
       socket.onclose = () => {
-        if (!t.done) failed(t,"连接已中断，本轮不会自动重发。");
+        if (!t.done) failed(t,"连接已中断，本轮不会自动重发。可关闭后重试或手动输入文字。");
       };
     }
 
@@ -244,7 +277,9 @@
         if (turn !== t) return;
         await checkAccount();
         if (turn !== t) return;
-        if (!p.id) {
+        if (p.id) {
+          if (!await stillActive(p) || turn !== t) return;
+        } else {
           const opened = await control({op:"open",scope:p.scope,consent:true});
           if (turn !== t) return leave(opened.panel);
           p.id = opened.panel;
@@ -269,6 +304,7 @@
         t.monitor.port.onmessage = ({data}) => {
           if (turn !== t || !t.commit) return;
           if (phase === "playing") level(data.level);
+          if (data.sound) t.sounded = true;
           if (data.sound && !t.done) {
             const ms = Math.round(performance.now() - t.commit);
             if (ms >= 0 && ms <= 120000) send(t, {type:"playback", first_sound_ms:ms});
@@ -303,6 +339,7 @@
         finishInput(turn);
       } else if (phase === "waiting" || phase === "playing" || phase === "finishing") {
         stop(turn, true);
+        clear();
         show("idle","已打断","麦克风已关闭。","再说一句");
       } else close();
     };
@@ -310,6 +347,11 @@
       if (!e.key || e.key === change || e.key === "forge-ai:access-change" || e.key === "forge.auth.snapshot.v1") close();
     });
     window.addEventListener("pagehide", close);
+    window.addEventListener("focus", () => { if (panel?.id) stillActive(panel); });
+    window.addEventListener("offline", () => {
+      if (turn && !turn.done) failed(turn,"网络已断开，本轮不会自动重发。请恢复连接后核对语音授权。");
+      else close();
+    });
     document.addEventListener("visibilitychange", () => { if (document.hidden) close(); });
     window.addEventListener("message", e => {
       if (e.source === window.parent && e.origin === location.origin && e.data?.type === "interviewforge:voice-close") close();

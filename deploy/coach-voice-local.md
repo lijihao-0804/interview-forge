@@ -26,6 +26,12 @@ python -B -m tests.coach_voice_browser --connection /path/to/local/connection.js
 
 浏览器截图位于 `output/playwright/coach-voice/`。替身检查覆盖传输、状态和打断。若终态已到就不补报首声。静音操作优先，未观察到静音边界时不生成静音时延数值。
 
+### 转写与异常回归
+
+运行 `python -B -m tests.coach_voice_browser --transcripts` 可用隔离的回环替身检查桌面和手机视口。此选项不能与 `--connection` 合用。技术口语、跨行业项目、纠正句和错误前提都使用合成文本。本项核对站点是否原样展示最后一次转写，包括否定、单位和技术符号。识别准确率需要在模型侧另测。
+
+站点参考 [LiveKit 的转写和异常事件](https://docs.livekit.io/agents/build/events/) 与 [Pipecat 的转写确认流程](https://github.com/pipecat-ai/pipecat/blob/main/src/pipecat/services/stt_service.py)，按现有协议区分转写、生成中的回答和正式终稿。相同轮次的转写更新原位替换。只有收到有效 `done` 时才保留文字终稿。未检测到有效播放或播放失败时，面板提示查看文字。断线或报错会停止录音和播放，清除未完成内容并发起撤销，不自动重发，也不将转写转交文字聊天。
+
 ## 合成语音输入与百炼真实模型联调
 
 本次用 Chrome 的 1280 和 390 像素视口完成三轮。桌面前两轮复用同一语音会话，手机视口另开会话。三段合成语音均完成转写和回答，每轮仅提交一次。下表的两组计时均已与 AgentHub 核对。
