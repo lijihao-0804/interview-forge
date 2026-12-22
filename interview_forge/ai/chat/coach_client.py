@@ -188,6 +188,34 @@ class TurnRejected(Exception):
     """Validation failed before admission. Only conclusive on the first POST."""
 
 
+def _stream_id(response: httpx.Response, name: str) -> UUID:
+    values = response.headers.get_list(name)
+    if len(values) != 1:
+        raise unavailable()
+    value = _uuid(values[0])
+    if values[0] != str(value):
+        raise unavailable()
+    return value
+
+
+def stream_version(response: httpx.Response, request: CoachRequest) -> UUID | None:
+    """Optional identity on the *private* authenticated POST, never client input.
+
+    Older Coach servers do not supply this pair. They still need a status
+    read before the first delta. Partial, repeated or conflicting headers
+    are not a reason to relax validation.
+    """
+    thread, version = "X-AgentHub-Thread-Id", "X-AgentHub-Agent-Version-Id"
+    if thread not in response.headers and version not in response.headers:
+        return None
+    if _stream_id(response, thread) != request.thread_id:
+        raise unavailable()
+    value = _stream_id(response, version)
+    if request.version_id not in (None, value):
+        raise unavailable()
+    return value
+
+
 def _run_fields(pairs: list[tuple]) -> dict:
     # Ambiguous view keys invalidate only the optional decoration. Keep
     # validating the required Run identity independently of this extension.
@@ -230,7 +258,7 @@ async def turn_stream(request: CoachRequest, message: str, fields: dict):
         method, path = "POST", f"conversations/{request.conversation_id}/turns/stream"
         kwargs = {"json": {"input_text": message, "client_token": request.client_token, **fields}}
     async with _client(request.subject) as client:
-        async with client.stream(method, path, headers={"Accept": "text/event-stream"},
+        async with client.stream(method, path, headers={"Accept": "text/event-stream", "Accept-Encoding": "identity"},
                                  timeout=httpx.Timeout(55, connect=2), **kwargs) as response:
             if method == "POST" and response.status_code == 422:
                 raise TurnRejected()
@@ -238,8 +266,8 @@ async def turn_stream(request: CoachRequest, message: str, fields: dict):
                 raise unavailable()
             run_id, turn_id = request.run_id, request.turn_id
             if not run_id:
-                run_id = _uuid(response.headers.get("X-AgentHub-Run-Id"))
-                turn_id = _uuid(response.headers.get("X-AgentHub-Turn-Id"))
+                run_id = _stream_id(response, "X-AgentHub-Run-Id")
+                turn_id = _stream_id(response, "X-AgentHub-Turn-Id")
             yield run_id, turn_id, response
 
 
@@ -254,7 +282,7 @@ async def events(response: httpx.Response, run_id: UUID, version: UUID) -> Async
         if line.startswith("event:"):
             name = line[6:].strip()
         elif line.startswith("data:"):
-            event = json.loads(line[5:])
+            event = json.loads(line[5:], object_pairs_hook=_unique_fields)
             if (not name or event["type"] != name or _uuid(event["run_id"]) != run_id
                     or _uuid(event["agent_version_id"]) != version or not isinstance(event["payload"], dict)
                     or type(event["sequence"]) is not int or event["sequence"] <= sequence):

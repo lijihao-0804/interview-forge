@@ -30,6 +30,7 @@ class Hub:
         self.resolve_update = {}
         self.reject = 0
         self.complete_fields = {}
+        self.bound_headers = None
 
     def __call__(self, req):
         self.calls.append((req.method, req.url.path))
@@ -59,6 +60,7 @@ class Hub:
                                              **self.resolve_update})
         if tail == ["turns", "stream"]:
             assert req.method == "POST"
+            assert req.headers["accept-encoding"] == "identity"
             if self.reject:
                 return httpx.Response(self.reject, json={"error": {"code": "COACH_PRIVATE_INPUT"}})
             body = json.loads(req.content)
@@ -110,17 +112,27 @@ class Hub:
         return httpx.Response(200, json=run)
 
     def complete(self, rid):
-        self.runs[rid].update(status="SUCCEEDED", final_output="考虑访问顺序。", **self.complete_fields)
+        prefix = " \n" if self.mode == "space" else ""
+        self.runs[rid].update(status="SUCCEEDED", final_output=prefix + "考虑访问顺序。", **self.complete_fields)
 
     def frames(self, rid, tid):
         headers = {"Content-Type": "text/event-stream; charset=utf-8"}
         if tid:
             headers.update({"X-AgentHub-Run-Id": rid, "X-AgentHub-Turn-Id": tid})
+            if self.bound_headers is not None:
+                headers.update({"X-AgentHub-Thread-Id": self.runs[rid]["thread_id"],
+                                "X-AgentHub-Agent-Version-Id": self.version, **self.bound_headers})
+                if self.mode == "partial":
+                    del headers["X-AgentHub-Thread-Id"]
+                if self.mode == "duplicate":
+                    headers = [*headers.items(), ("X-AgentHub-Agent-Version-Id", self.version)]
 
         async def stream():
             for seq, kind, payload in [
                 (1, "run.started", {"status": "RUNNING"}),
                 (2, "tool.requested", {"arguments_summary": "hidden tool detail"}),
+                (3, "message.delta", {"delta": ""}),
+                (4, "message.delta", {"delta": " \n" if self.mode == "space" else ""}),
                 (5, "message.delta", {"delta": "考虑"}),
                 (8, "run.completed", {"output": "考虑访问顺序。"}),
             ]:
@@ -355,6 +367,64 @@ class CoachTurnTests(unittest.TestCase):
         self.assertEqual(self.send().status_code, 409)
         self.assertEqual(self.counts(), (0, 0, 1))
         self.assertEqual(len(self.hub.sent), 1)
+
+    def test_bound_stream_checks_version_and_settles_once_from_get(self):
+        self.hub.bound_headers = {}
+        reply = self.send()
+        self.done(reply)
+        self.assertEqual([method for method, _ in self.hub.calls], ["PUT", "POST", "GET"])
+        self.assertNotIn(self.hub.version, reply.text)
+        self.assertFalse(any(k.lower().startswith("x-agenthub") for k in reply.headers))
+        self.done(self.send())
+        self.assertEqual(self.counts(), (2, 1, 1))
+        self.assertEqual(len(self.hub.sent), 1)
+
+    def test_untrusted_stream_identity_never_reaches_the_browser(self):
+        for bad in ({"X-AgentHub-Run-Id": uuid4().hex},
+                    {"X-AgentHub-Turn-Id": "00000000-0000-0000-0000-000000000000"},
+                    {"X-AgentHub-Thread-Id": str(uuid4())},
+                    {"X-AgentHub-Agent-Version-Id": str(uuid4())},
+                    {"X-AgentHub-Agent-Version-Id": ""},
+                    {"X-AgentHub-Thread-Id": "invalid"}):
+            with self.subTest(name=next(iter(bad))):
+                self.hub.bound_headers = bad
+                sid = self.client.post("/api/chat/sessions", json={}).json()["id"]
+                response = self.client.post(f"/api/chat/sessions/{sid}/stream",
+                    json={"message":"解释一下", "client_request_id":"unique"})
+                self.assertIn("coach_recover", response.text)
+                self.assertNotIn("message.delta", response.text)
+                self.assertNotIn("message.done", response.text)
+
+    def test_incomplete_or_duplicate_proof_does_not_downgrade(self):
+        self.hub.bound_headers = {}
+        for mode in ("partial", "duplicate"):
+            with self.subTest(mode=mode):
+                self.hub.mode = mode
+                sid = self.client.post("/api/chat/sessions", json={}).json()["id"]
+                response = self.client.post(f"/api/chat/sessions/{sid}/stream", json=self.body)
+                self.assertIn("coach_recover", response.text)
+                self.assertNotIn("message.delta", response.text)
+        self.assertFalse(any(method == "GET" for method, _ in self.hub.calls))
+
+    def test_early_identity_never_replaces_matching_final_status(self):
+        self.hub.bound_headers = {}
+        self.hub.complete_fields["agent_version_id"] = str(uuid4())
+        response = self.send()
+        self.assertIn("message.delta", response.text)
+        self.assertIn("coach_recover", response.text)
+        self.assertNotIn("message.done", response.text)
+        self.assertEqual(self.counts(), (1, 1, 1))
+        self.assertEqual(self.client.get(self.status).status_code, 503)
+        self.assertEqual(len(self.hub.sent), 1)
+
+    def test_notice_and_leading_space_wait_for_first_content(self):
+        self.hub.mode = "space"
+        self.hub.bound_headers = {}
+        response = self.send(study_mode="code", practice_snapshot="print(1)")
+        events = chat.parse_sse(response.text)
+        deltas = [x["delta"] for kind, x in events if kind == "message.delta"]
+        self.assertEqual(deltas, ["静态走查，未运行代码。\n\n \n考虑", "访问顺序。"])
+        self.assertEqual(events[-1][0], "message.done")
 
     def test_wrong_thread_never_reaches_browser_or_history(self):
         self.hub.mode = "foreign"

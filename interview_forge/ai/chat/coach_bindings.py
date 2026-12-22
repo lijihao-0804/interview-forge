@@ -145,30 +145,31 @@ def _bind_thread(owner_id: int, session_id: str, request: CoachRequest, thread: 
             raise coach_client.unavailable()
 
 
-def bind_run(request: CoachRequest, run_id: UUID, turn_id: UUID) -> CoachRequest:
+def bind_run(request: CoachRequest, run_id: UUID, turn_id: UUID, version: UUID | None = None) -> CoachRequest:
     """Persist upstream identity before the first event or status query."""
     with closing(connect_auth()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
         coach_access.check_binding(request, conn)
         try:
             conn.execute(
-                """INSERT INTO coach_runs(client_token, run_id, turn_id)
-                   SELECT r.client_token, ?, ? FROM coach_requests r
+                """INSERT INTO coach_runs(client_token, run_id, turn_id, version_id)
+                   SELECT r.client_token, ?, ?, ? FROM coach_requests r
                    JOIN coach_conversations c ON c.session_id=r.session_id
                    JOIN coach_subjects s ON s.user_id=c.user_id JOIN users u ON u.id=c.user_id
                    WHERE r.client_token=? AND s.subject=? AND c.conversation_id=? AND c.thread_id=? AND u.is_active=1
                    ON CONFLICT(client_token) DO NOTHING""",
-                (str(run_id), str(turn_id), request.client_token, str(request.subject),
+                (str(run_id), str(turn_id), str(version) if version else None, request.client_token, str(request.subject),
                  str(request.conversation_id), str(request.thread_id)),
             )
         except sqlite3.IntegrityError:
             raise coach_client.unavailable() from None
-        if not conn.execute(
-            "SELECT 1 FROM coach_runs WHERE client_token=? AND run_id=? AND turn_id=?",
+        row = conn.execute(
+            "SELECT version_id FROM coach_runs WHERE client_token=? AND run_id=? AND turn_id=?",
             (request.client_token, str(run_id), str(turn_id)),
-        ).fetchone():
+        ).fetchone()
+        if not row or (version is not None and row[0] != str(version)):
             raise coach_client.unavailable()
-    return replace(request, run_id=run_id, turn_id=turn_id)
+    return replace(request, run_id=run_id, turn_id=turn_id, version_id=UUID(row[0]) if row[0] else None)
 
 
 def store_version(request: CoachRequest, version: UUID) -> None:

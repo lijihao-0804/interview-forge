@@ -250,13 +250,17 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
         if request.run_id:
             request, run = await _detail(request)
         chunks = []
+        visible = False
         if not run or run["status"] not in _TERMINAL:
             async with coach_client.turn_stream(request, message, fields) as (run_id, turn_id, response):
                 if request.run_id is None:
-                    request = await asyncio.to_thread(bind_run, request, run_id, turn_id)
-                    # Confirm the thread and version before exposing a single delta.
-                    request, run = await _detail(request)
-                if run["status"] not in _TERMINAL:
+                    version = coach_client.stream_version(response, request)
+                    # Bind the private POST identity in one transaction. Validate
+                    # every event against it and settle only from the final GET.
+                    request = await asyncio.to_thread(bind_run, request, run_id, turn_id, version)
+                    if version is None:
+                        request, run = await _detail(request)
+                if run is None or run["status"] not in _TERMINAL:
                     with closing(connect_auth()) as gate:
                         async with aclosing(coach_client.events(response, run_id, request.version_id)) as events:
                             async for event in events:
@@ -269,20 +273,24 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
                                 delta = event["payload"].get("delta")
                                 if not isinstance(delta, str):
                                     raise coach_client.unavailable()
-                                if not chunks and notice:
-                                    yield _event("message.delta", {"delta": notice})
-                                    coach_access.check_binding(request, gate)
+                                if not delta:
+                                    continue
                                 chunks.append(delta)
+                                if not visible:
+                                    if not delta.strip():
+                                        continue
+                                    # Preserve exact whitespace but never signal a first
+                                    # answer for a notice, empty token or control frame.
+                                    delta = notice + "".join(chunks)
+                                    visible = True
                                 yield _event("message.delta", {"delta": delta})
-            if run["status"] not in _TERMINAL:
+            if run is None or run["status"] not in _TERMINAL:
                 request, run = await _detail(request)
         done = _finish(service, db, attempt, run, notice, request, negotiated)
         if done is None:
             yield _event("error", {"code": "coach_stopped", "message": "本轮已停止，额度已退回。"})
             return
-        emitted, answer = "".join(chunks), run["final_output"]
-        if not chunks and notice:
-            yield _event("message.delta", {"delta": notice})
+        emitted, answer = ("".join(chunks) if visible else ""), run["final_output"]
         if not answer.startswith(emitted):
             # A reconnect can start mid-answer. Ask the existing client to reload
             # the committed transcript instead of concatenating conflicting text.
@@ -290,7 +298,7 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
             return
         if len(answer) > len(emitted):
             coach_access.check_binding(request)
-            yield _event("message.delta", {"delta": answer[len(emitted):]})
+            yield _event("message.delta", {"delta": ("" if visible else notice) + answer[len(emitted):]})
         coach_access.check_binding(request)
         # A line number is meaningful only with this turn's exact source. Never
         # include it in stored messages, replay receipts or recovery responses.
