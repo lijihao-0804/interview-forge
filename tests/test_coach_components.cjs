@@ -29,10 +29,12 @@ for (const bad of [null,{...seq,active:true},{...bar,values:[-1,1.2]},
   assert.ok(!valid([seq,bad,bar]));
 }
 for (const text of [""," trailing","x\n","https://example.org","[x][ref]","onclick=alert(1)",
+  "例子.com","example。org","实测．net","javascript：foo","[x]：文本",
   "alert(1)","document.cookie","<div>","\x60", "a\u034fb","a\u2028b","a\u200bb","［［ui:］］"]) {
   assert.ok(!valid([table,{...seq,title:text}]),JSON.stringify(text));
 }
 assert.ok(valid([{...seq,title:"𠮷".repeat(48)}]));
+assert.ok(valid([{...seq,title:"DP：A 到 B"}]));
 assert.ok(!valid([{...seq,title:"𠮷".repeat(49)}]));
 assert.ok(!valid([sample,{type:"animation",problem_id:146}]));
 const graph = {type:"graph",title:"路径",nodes:["A","B","C","D"],start:2,

@@ -49,10 +49,11 @@ class ComponentContract(unittest.TestCase):
                      "a\ufeff", "\u034f", "a\u3164b", "a\ufe0f", "a\U000e0100", "\ud800",
                      "［［ui:］］", "x]]", "＜b＞", "&lt;img&gt;", "\x60a\x60", "javascript:alert(1)",
                      "file:/local", "https://example.org", "www.example.org", "example.org", "//abc",
-                     "[演示](a)", "[演示][a]", "[x]: /p", "onclick = fn", "eval(1)", "alert(1)"]:
+                     "[演示](a)", "[演示][a]", "[x]: /p", "onclick = fn", "eval(1)", "alert(1)",
+                     "例子.com", "example。org", "实测．net", "javascript：foo", "[x]：文本"]:
             for bad in [dict(BARS,title=text),dict(SEQUENCE,items=["y",text]),dict(TABLE,rows=[[1,text,"a"]])]:
                 self.assertIsNone(coach_teaching.validated_interactive(blocks(TABLE,bad)),repr(text))
-        for text in ("LRU：淘汰", "dp[i][j]", "🧮", "x + 2", "滑动窗口", "温度 -5 °C"):
+        for text in ("DP：A 到 B", "LRU：淘汰", "dp[i][j]", "🧮", "x + 2", "滑动窗口", "温度 -5 °C"):
             self.assertTrue(coach_teaching._label(text), text)
 
     def test_compact_budget_counts_codepoints_and_escaped_characters(self):

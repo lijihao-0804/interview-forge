@@ -205,10 +205,10 @@ def _player(block: dict, expected: int | None) -> bool:
 
 _UNSAFE_TEXT = re.compile(
     r"[<>\x60\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0"
-    r"\U000e0100-\U000e01ef]|\[\[|\]\]|\]\s*\(|(?<!\w)\[[^]]+\]\s*\[|^\[[^]]+\]\s*:"
+    r"\U000e0100-\U000e01ef]|\[\[|\]\]|\]\s*\(|(?<!\w)\[[^]]+\]\s*\[|^\[[^]]+\]\s*[:：]"
     r"|//|\\\\|www\.|(?:^|[^a-z0-9+.-])[a-z][a-z0-9+.-]*:(?=[!-~])"
-    r"|(?:^|[^a-z0-9+.-])(?:https?|ftp|file|data|javascript|vbscript|mailto|tel|blob)\s*:"
-    r"|(?:[a-z0-9-]+\.)+[a-z]{2,}\b|(?:\d{1,3}\.){3}\d{1,3}"
+    r"|(?:^|[^a-z0-9+.-])(?:https?|ftp|file|data|javascript|vbscript|mailto|tel|blob)\s*[:：]"
+    r"|(?u:[^\W_]|-)\.[a-z]{2,}\b|(?:\d{1,3}\.){3}\d{1,3}"
     r"|\b(?:on[a-z]+\s*=|(?:alert|prompt|confirm|eval|function|setTimeout)\s*\()"
     r"|&(?:lt|gt|#(?:0*6[02]|x0*3[ce]));", re.I | re.ASCII,
 )
@@ -219,7 +219,8 @@ def _label(text: object, limit: int = 32) -> bool:
         return False
     if any(unicodedata.category(c).startswith("C") or c in "\u2028\u2029" for c in text):
         return False
-    return not (_UNSAFE_TEXT.search(text) or _UNSAFE_TEXT.search(unicodedata.normalize("NFKC", text)))
+    folded = "：".join(unicodedata.normalize("NFKC", part) for part in text.split("："))
+    return not (_UNSAFE_TEXT.search(text) or _UNSAFE_TEXT.search(folded.replace("。", ".")))
 
 
 def _number(n: object) -> bool:

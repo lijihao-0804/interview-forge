@@ -5,16 +5,16 @@
   const runtime = window.preactSignalsCore;
   const invisible = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/u;
   const forbidden = [
-    /[<>\x60]|\[\[|\]\]|\]\s*\(|(?<!\w)\[[^\]]+\]\s*\[|^\[[^\]]+\]\s*:/,
+    /[<>\x60]|\[\[|\]\]|\]\s*\(|(?<!\w)\[[^\]]+\]\s*\[|^\[[^\]]+\]\s*[:：]/,
     /\/\/|\\\\|www\.|(?:^|[^a-z0-9+.-])[a-z][a-z0-9+.-]*:(?=[!-~])/i,
-    /(?:^|[^a-z0-9+.-])(?:https?|ftp|file|data|javascript|vbscript|mailto|tel|blob)\s*:/i,
-    /(?:[a-z0-9-]+\.)+[a-z]{2,}\b|(?:\d{1,3}\.){3}\d{1,3}/i,
+    /(?:^|[^a-z0-9+.-])(?:https?|ftp|file|data|javascript|vbscript|mailto|tel|blob)\s*[:：]/i,
+    /[\p{L}\p{N}-]\.[a-zA-Z]{2,}\b|(?:\d{1,3}\.){3}\d{1,3}/u,
     /\b(?:on[a-z]+\s*=|(?:alert|prompt|confirm|eval|function|setTimeout)\s*\()|&(?:lt|gt|#(?:0*6[02]|x0*3[ce]));/i
   ];
   function text(value, limit) {
     if (typeof value !== "string" || !value || value.length > 2*limit || value.trim() !== value ||
         [...value].length > limit || invisible.test(value)) return false;
-    const normalized = value.normalize("NFKC");
+    const normalized = value.split("：").map(s => s.normalize("NFKC")).join("：").replaceAll("。",".");
     return !forbidden.some(re => re.test(value) || re.test(normalized));
   }
   const integer = n => Number.isInteger(n) && Math.abs(n) <= 999999;
