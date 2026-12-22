@@ -251,6 +251,18 @@
     slider.oninput = () => move(slider.valueAsNumber);
     const counter = el("span", "teach-count");
     nav.append(reset, prev, slider, counter, next);
+    function revealNavigation() {
+      // Only a deliberate control interaction can move the transcript. Layout
+      // changes on receipt, restoration and manual scrolling leave it alone.
+      const host = nav.closest("#messages");
+      if (!host || !nav.contains(document.activeElement)) return;
+      const viewport = host.getBoundingClientRect(), bar = nav.getBoundingClientRect();
+      const bottom = bar.bottom + 4 - viewport.bottom;
+      const top = bar.top - 4 - viewport.top;
+      if (bottom > 0) host.scrollTop += Math.ceil(bottom);
+      else if (top < 0) host.scrollTop += Math.floor(top);
+    }
+    nav.addEventListener("focusin", revealNavigation);
     const trial = el("div", "teach-local-input");
     const currentInput = el("div","teach-current");
     root.append(header, intro, config, trial, currentInput, body, nav);
@@ -292,6 +304,7 @@
       slider.disabled = steps.length === 1;
       if (focus === next && last && !prev.disabled) prev.focus({preventScroll: true});
       if ((focus === prev || focus === reset) && !position && !last) next.focus({preventScroll: true});
+      if (nav.contains(focus)) revealNavigation();
       if (!custom) {
         state.index = position;
         save();

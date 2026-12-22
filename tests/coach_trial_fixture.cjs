@@ -65,6 +65,17 @@ module.exports = async function trials(ctx, origin, width, shots, errors, writes
   await board.locator(".teach-restore").click();
   assert.ok(await board.locator(".teach-try").isVisible());
   await menu.selectOption("sliding_window");
+  await run(board,"汉字a123汉旗edc9");
+  await board.getByLabel("演示进度").press("End");
+  assert.match(await board.locator(".teach-title").innerText(),/最长长度 11/);
+  assert.ok(await board.locator(".teach-nav").evaluate(bar=>{
+    const rect=bar.closest("#messages").getBoundingClientRect();
+    return [...bar.querySelectorAll("input,button")].every(control=>{
+      const r=control.getBoundingClientRect();
+      return r.top>=rect.top && r.bottom<=rect.bottom;
+    });
+  }));
+  await board.locator(".teach-restore").click();
   await run(board,"茶4琴茶4a");
   await board.press("End");
   assert.match(await board.locator(".teach-title").innerText(),/最长长度 4/);
