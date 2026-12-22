@@ -45,29 +45,38 @@ padding:2px 8px;border-radius:6px;transition:background-color .15s ease}
 .page-nav>span[aria-hidden]{opacity:.45}
 </style>
 <link rel="stylesheet" href="../assets/workspace-layout.css?v=20261118-study">
+<link rel="stylesheet" href="../assets/forge-view.css?v=1">
+<script src="../assets/forge-session.js?v=1"></script>
+<link rel="stylesheet" href="../assets/study-utilities.css?v=1">
 </head>
-<body data-forge-page="connection">
+<body class="forge-view" data-forge-page="connection">
 <div class="shell">
-  <nav class="page-nav" aria-label="面包屑"><a href="../cockpit.html">🎛️ 中控台</a><span aria-hidden="true">›</span><span aria-current="page">力扣连接</span></nav>
-  <div class="card">
-    <h1>⚡ 力扣连接</h1>
-    <p class="muted">把你在力扣的提交结果同步到学习站：面板显示“今日已 AC / 累计 AC”、题卡出现“已 AC”徽标，AC/WA 会联动复习调度<br>
-    （AC 提示可推进复习；WA 自动标记薄弱并提前进入“今日待复习”）。</p>
+  <div class="study-bar">
+    <nav class="page-nav" aria-label="面包屑"><a href="../cockpit.html">中控台</a><span aria-hidden="true">›</span><span aria-current="page">力扣连接</span></nav>
+    <div class="study-actions"><div id="workspaceAccount"></div><div id="workspaceUtilities"></div></div>
+  </div>
+  <div class="connect-body">
+    <h1>力扣连接</h1>
+    <p class="muted">同步力扣提交记录后，学习面板会显示今日和累计通过数，题卡会标记已通过的题目。通过后可推进复习，答错的题目会标为薄弱并提前进入复习队列。</p>
 
     <div class="auth-gate" id="authGate" hidden><p id="authGateCopy">游客可阅读全部说明。保存凭证、清除连接和同步提交需要先登录。</p><div class="auth-gate-actions"><a id="authLogin" href="/pages/login.html">登录</a><a class="primary" id="authRegister" href="/pages/register.html">注册</a></div></div>
 
-    <h2>说明：力扣没有第三方授权（无 OAuth）</h2>
-    <p class="muted">本站无法做“一键授权”，改为<b>导入你的登录会话</b>：会话通过 HTTPS 保存到当前账号的服务器端数据库，仅用于同步你的提交记录；凭证不会在页面回显，可随时一键清除。提交代码仍只在力扣官网进行，本站不会自动提交。</p>
+    <section class="disclosure">
+      <h2>连接前须知</h2>
+      <p>力扣没有第三方授权（OAuth），连接需要<b>导入你的登录会话</b>。登录会话相当于凭证，请勿分享给他人。请先确认当前站点和 HTTPS 地址。</p>
+      <p class="muted">会话通过 HTTPS 传输，保存在服务器端当前账号的数据库中，仅用于同步提交记录。凭证不会在页面回显，可随时清除。本站不会自动提交代码，请在力扣官网提交。</p>
+    </section>
 
-    <h2>四步向导</h2>
-    <div class="step"><b>第一步：打开力扣并登录</b>（用户名密码只交给力扣）<br><button type="button" onclick="window.open('https://leetcode.cn/','_blank')">打开 leetcode.cn</button></div>
+    <h2>连接与同步</h2>
+    <div class="steps">
+    <div class="step"><b>打开力扣并登录</b>（用户名密码只交给力扣）<br><button type="button" onclick="window.open('https://leetcode.cn/','_blank')">打开 leetcode.cn</button></div>
 
-    <div class="step"><b>第二步：复制登录 Cookie</b><br>
+    <div class="step"><b>复制登录 Cookie</b><br>
       方式 A（推荐）：安装浏览器扩展 <a href="https://chromewebstore.google.com/detail/cookiemate-%E2%80%94-cookie-edito/jdmdgfbbjjdnflajkclafekpcgkaegdi" target="_blank" rel="noopener noreferrer">CookieMate</a>（或任一 Cookie 查看工具），在 leetcode.cn 上复制 <code>LEETCODE_SESSION</code> 与 <code>csrftoken</code> 的值。<br>
       方式 B：按 F12 → Application → Cookies → <code>https://leetcode.cn</code>，从列表中找到同名字段复制其值。
     </div>
 
-    <div class="step"><b>第三步：粘贴到下面并保存</b>
+    <div class="step"><b>粘贴到下面并保存</b>
       <label for="session">LEETCODE_SESSION</label>
       <input type="password" id="session" autocomplete="off" placeholder="粘贴 LEETCODE_SESSION 的值（很长的一串）">
       <label for="csrf">csrftoken（可选，一般只读同步可省略）</label>
@@ -77,13 +86,14 @@ padding:2px 8px;border-radius:6px;transition:background-color .15s ease}
       <button type="button" id="clearBtn" class="danger">清除凭证</button>
     </div>
 
-    <div class="step"><b>第四步：同步提交记录</b><br>
+    <div class="step"><b>同步提交记录</b><br>
       <button type="button" class="primary" id="syncFullBtn">全量同步（首次：拉全部历史提交）</button>
       <button type="button" id="syncBtn">增量同步（日常：只拉最近 100 条）</button>
       <span class="muted">提交记录按力扣真实提交时间归档，并按力扣提交 ID 去重。</span>
     </div>
 
-    <div id="status"></div>
+    </div>
+    <div id="status" role="status"></div>
     <div id="syncResult" class="muted"></div>
   </div>
   <footer><a href="../index.html" data-navigation-policy="same-tab">返回 Hot 100 学习站</a> · <a href="../library/index.html" data-navigation-policy="same-tab">学习书架</a><br>凭证只用于当前账号的力扣同步，请确认当前使用的是 HTTPS 线上地址。</footer>
@@ -100,6 +110,12 @@ const csrfInput=document.getElementById('csrf');
 const syncBtn=document.getElementById('syncBtn');
 const syncFullBtn=document.getElementById('syncFullBtn');
 let syncInFlight=false;
+let closedPage=false;
+guardStudyPage(()=>guestAuth.getState().user,()=>{
+  closedPage=true;
+  syncBox.replaceChildren();
+  statusBox.replaceChildren();
+});
 function setSyncBusy(busy){
   syncInFlight=busy;
   syncBtn.disabled=busy;
@@ -166,19 +182,25 @@ function paintAuthState(session){
   const page=location.pathname+location.search+location.hash;
   document.getElementById('authLogin').href=guestAuth.authHref('/pages/login.html',page);
   document.getElementById('authRegister').href=guestAuth.authHref('/pages/register.html',page);
-  if(!authenticated){statusBox.className='';statusBox.hidden=true;syncBox.textContent='';}
+  statusBox.hidden=!authenticated;
+  if(!authenticated){
+    statusBox.className='';statusBox.replaceChildren();syncBox.replaceChildren();
+    sessionInput.value='';csrfInput.value='';
+  }
 }
 async function loadStatus(){
-  if(authStatus!=='authenticated')return;
+  if(closedPage||authStatus!=='authenticated')return;
+  const account=loadedSessionKey;
   try{
     const data=await api('/api/leetcode/status');
+    if(closedPage||account!==loadedSessionKey||authStatus!=='authenticated')return;
     if(data.credentials_saved){
       sessionInput.value='';
       csrfInput.value='';
       if(data.connected){rememberLeetcodeSyncUser(data.user_name);showStatus(true,`已连接：${data.user_name}（已解决 ${data.num_solved} 题）。凭证已保存但不会回显；要更换时重新粘贴即可。`);}
       else{showStatus(false,'凭证已保存，但连接测试未通过：'+(data.message||'未知原因'));}
     }else{clearLeetcodeFullSyncCursor();clearLeetcodeSyncUser();sessionInput.value='';csrfInput.value='';showStatus(false,'尚未保存凭证，按上面四步操作。');}
-  }catch(_){showStatusRetry('暂时无法读取力扣凭证状态，请检查网络后重试','重试',loadStatus);}
+  }catch(_){if(!closedPage&&account===loadedSessionKey)showStatusRetry('暂时无法读取力扣凭证状态，请检查网络后重试','重试',loadStatus);}
 }
 document.getElementById('saveBtn').addEventListener('click',async()=>{
   if(!await requireAuthenticated('保存力扣连接'))return;

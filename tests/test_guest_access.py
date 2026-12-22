@@ -54,8 +54,11 @@ class GuestAccessTests(unittest.TestCase):
         for user in (None, {"username": "student", "role": "user"}):
             with self.subTest(user=user), patch("interview_forge.api.routers.static.current_user", return_value=user):
                 self.assertEqual(self.client.get(editor, follow_redirects=False).status_code, 403)
-        admin = {"username": "admin", "role": "admin"}
-        with patch("interview_forge.api.routers.static.current_user", return_value=admin):
+        admin = {"id": 42, "username": "admin", "role": "admin"}
+        # The synthetic account has no personal learning store. Check the actual
+        # admin gate without touching or enrolling any local user's database.
+        with patch("interview_forge.api.routers.static.current_user", return_value=admin), \
+                patch("interview_forge.api.routers.static.user_db", side_effect=PermissionError):
             page = self.client.get(editor, follow_redirects=False)
             self._assert_clean_focus_page(page.status_code, page.content)
             toolbox = self.client.get("/pages/tools.html")

@@ -30,15 +30,6 @@ body{margin:0;background:var(--bg);color:var(--text);
 .shell{width:min(100% - 28px,1420px);margin:auto;padding:22px 0 calc(64px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .top h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.01em}
-.top-sub{margin:2px 0 0;color:var(--muted);font-size:13px}
-.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.top a.back{color:var(--brand);text-decoration:none;font-weight:600;font-size:14px}
-.top a.back:hover{text-decoration:underline}
-.open-new{padding:6px 11px;border:1px solid color-mix(in srgb,var(--brand) 34%,var(--line));border-radius:8px;
-  background:var(--panel);color:var(--brand);font:inherit;font-size:13px;cursor:pointer}
-.open-new:hover{background:var(--brand-soft)}
-.open-new:focus-visible,.notice-item:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 40%,transparent);outline-offset:2px}
-
 .layout{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:16px;align-items:stretch;
   min-height:calc(100vh - 190px)}
 .card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius-4);
@@ -61,7 +52,6 @@ body{margin:0;background:var(--bg);color:var(--text);
 .notice-item .ni-date{margin-top:2px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 .notice-item[aria-current="true"] .ni-date{color:color-mix(in srgb,var(--brand) 72%,var(--muted))}
 .pin{flex:none;margin-top:1px;padding:0 6px;border-radius:999px;background:var(--danger-soft);color:var(--danger);font-size:11px;font-weight:700;line-height:1.6}
-.side-foot{margin-top:auto;padding:10px 16px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
 .empty{padding:14px 4px;color:var(--muted);font-size:13px;text-align:center}
 
 .preview{overflow:hidden}
@@ -92,19 +82,16 @@ body{margin:0;background:var(--bg);color:var(--text);
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <link rel="stylesheet" href="../assets/workspace-layout.css?v=20261118-study">
+<link rel="stylesheet" href="../assets/forge-view.css?v=1">
+<link rel="stylesheet" href="../assets/study-utilities.css?v=1">
 </head>
-<body data-forge-page="notices">
+<body class="forge-view" data-forge-page="notices">
 <div class="shell">
-  <header class="top">
-    <div>
-      <h1>📢 重要通知</h1>
-      <p class="top-sub">集中记录需要长期留存的公告、变更与约定；每条通知都是一份可独立打开的文档。</p>
-    </div>
-    <div class="top-actions">
-      <button class="open-new" type="button" id="openNew">在新标签页打开</button>
-      <a class="back" href="../cockpit.html">← 中控台</a>
-    </div>
-  </header>
+  <div class="study-bar">
+    <nav class="page-nav" aria-label="面包屑"><a href="../cockpit.html">中控台</a><span aria-hidden="true">›</span><span aria-current="page">重要通知</span></nav>
+    <div class="study-actions"><div id="workspaceAccount"></div><div id="workspaceUtilities"></div></div>
+  </div>
+  <header class="top"><h1>重要通知</h1></header>
 
   <div class="layout">
     <aside class="card" aria-label="通知清单">
@@ -113,13 +100,12 @@ body{margin:0;background:var(--bg);color:var(--text);
         <input id="noticeFilter" type="search" placeholder="搜索标题或关键字…" aria-label="搜索通知">
       </div>
       <ul class="notice-list" id="noticeList"></ul>
-      <div class="side-foot">内容来自 <code>pages/notices/</code> 下的独立页面</div>
     </aside>
 
     <section class="card preview" aria-label="通知内容">
       <div class="frame-bar">
         <div class="frame-title">
-          <strong id="frameTitle">加载中…</strong>
+          <strong id="frameTitle" tabindex="-1">加载中…</strong>
           <span id="frameMeta"></span>
         </div>
         <div class="frame-actions">
@@ -232,7 +218,7 @@ body{margin:0;background:var(--bg);color:var(--text);
     current = notice;
     fallback.classList.remove("show");
     frameTitle.textContent = notice.title;
-    frameMeta.textContent = (notice.date ? notice.date + " · " : "") + notice.file;
+    frameMeta.textContent = notice.date || "";
     frame.src = frameSrc(notice.file, false);
     fallbackLink.href = notice.file;
     markActive();
@@ -241,6 +227,10 @@ body{margin:0;background:var(--bg);color:var(--text);
       url.searchParams.set("n", notice.id);
       url.hash = "";
       history.replaceState(null, "", url.pathname + url.search);
+      if (window.matchMedia("(max-width: 820px)").matches) {
+        frameTitle.focus({preventScroll:true});
+        document.querySelector(".preview").scrollIntoView({block:"start"});
+      }
     }
   }
 
@@ -248,7 +238,7 @@ body{margin:0;background:var(--bg);color:var(--text);
     // 浏览器对“同源但不存在”的地址也会触发 load；用 contentDocument 探测是否真的载入了页面。
     var ok = false;
     try { ok = !!(frame.contentDocument && frame.contentDocument.body); } catch (e) { ok = false; }
-    if (!ok) fallback.classList.add("show");
+    fallback.classList.toggle("show", !ok);
   });
   frame.addEventListener("error", function () { fallback.classList.add("show"); });
 
@@ -262,7 +252,6 @@ body{margin:0;background:var(--bg);color:var(--text);
     window.open(current.file, "_blank", "noopener");
   }
   document.getElementById("btnNew").addEventListener("click", openCurrent);
-  document.getElementById("openNew").addEventListener("click", openCurrent);
 
   window.addEventListener("hashchange", function () { select(currentIdFromUrl(), false); });
 
