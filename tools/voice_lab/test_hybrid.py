@@ -1,8 +1,13 @@
 """Offline authorization and audio boundary tests."""
 
 import unittest
-from hybrid_relay import authorize
-from hybrid_client import audible
+
+if __package__:
+    from .hybrid_client import audible
+    from .hybrid_relay import authorize
+else:
+    from hybrid_client import audible
+    from hybrid_relay import authorize
 
 URL = "http://127.0.0.1:19588"
 PATH = "/api/v1/voice-lab/media"

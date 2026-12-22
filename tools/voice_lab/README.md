@@ -37,3 +37,20 @@ python -B tools/voice_lab/summarize.py trial01
 ```
 
 The operator keeps the synthetic transcripts, timing events and token counts under ignored output/voice-lab. Do not publish those receipts. No raw SDP, provider key, test grant or model audio is written. The summary counts only usage records supplied by the service and shows successful-session medians with minimum and maximum. A provider-side billing export is the source of truth.
+
+## AgentHub-managed voice generation
+
+The independent generation comparison uses the original direct SSH transport and the
+existing PCM player. Run the launcher in the AgentHub repository under
+`benchmarks/voice_lab`. That operator owns credentials, spending reservations,
+models, routing, context admission and retrieval. This repository supplies the
+synthetic media client, subject-bound relay and 70 offline public study cards.
+No user history, credentials, microphone data or private archives are needed.
+
+The relay consumes a subject-bound, one-use grant after checking the exact origin
+and path. Each frame must match a previously authorized synthetic clip. It mutes
+before cancelling the model. The scripts do not register routes in the study site.
+For local interruption replay, run `interrupt_player.py FOLDER` with the operator's
+A/B/C WAV and timing JSON receipts. It feeds actual chunks through client.js in
+an isolated Chrome audio graph and measures post-gate PCM, excluding loudspeaker
+hardware. Timing and recordings stay out of version control.
