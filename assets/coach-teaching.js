@@ -213,7 +213,7 @@
     return form;
   }
 
-  function panel(root, state, save, close, clearOther, fixed = false, sample = null) {
+  function panel(root, state, save, close, clearOther, fixed = false, sample = null, player = null) {
     const header = el("div", "teach-header");
     const menu = fixed ? el("strong", "teach-caption") : select("选择演示题目", available.map(kind => [kind, presentation(kind, {})[0]]), state.view.kind, kind => {
       if (!spec(kind)) return;
@@ -269,7 +269,14 @@
     const currentInput = el("div","teach-current");
     root.append(header, intro, config, trial, currentInput, body, nav);
 
-    let steps, position, custom = false;
+    let steps, position, custom = false, trialSample;
+    if (player) {
+      player.selection = () => {
+        if (trialSample) return {frame:position,sample:trialSample};
+        return {frame:sample ? position : 0};
+      };
+      player.attachQuestion?.(header);
+    }
     function updateDescription() {
       const {kind} = state.view;
       const [caption, instruction] = presentation(kind, state.settings);
@@ -314,6 +321,9 @@
     }
     function setup() {
       custom = false;
+      trialSample = null;
+      player?.clearQuestion?.();
+      if (player?.askButton) player.askButton.disabled = false;
       root.removeAttribute("data-trial");
       config.hidden = false;
       trial.replaceChildren();
@@ -339,11 +349,22 @@
       }
       if (example.tryInput) config.append(button("试自己的例子", () => {
         clearOther();
+        function editing() {
+          player?.clearQuestion?.();
+          if (player?.askButton) player.askButton.disabled = true;
+        }
+        editing();
         config.hidden = true;
-        intro.textContent = "仅在本页演示，不会发送或保存。切换题目或离开页面会清空。";
+        intro.textContent = player?.attachQuestion ?
+          "本地试算。点「问这步」后可预览输入，发送才会附上，回复可能引用。离开页面会清空。" :
+          "仅在本页演示，不会发送或保存。切换题目或离开页面会清空。";
         currentInput.textContent = sample ? "下方仍是回复中的示例。" : "下方仍是预设示例。";
         const editor = trialForm(state.view.kind, example.tryInput, data => {
           custom = true;
+          player?.clearQuestion?.();
+          if (player?.askButton) player.askButton.disabled = false;
+          trialSample = {type:"example",kind:state.view.kind,input:data.input};
+          if (state.view.kind === "binary_search") trialSample.target = data.target;
           root.dataset.trial = "true";
           currentInput.textContent = "我的示例  " + data.label;
           steps = data.steps;
@@ -354,6 +375,8 @@
           setup();
           config.querySelector(".teach-try").focus();
         });
+        editor.addEventListener("input", editing);
+        editor.querySelector(".teach-edit").addEventListener("click", editing);
         trial.append(editor);
         editor.querySelector("input").focus();
       }, "teach-try"));
@@ -397,10 +420,11 @@
     } catch (_) { /* in-memory only */ }
   }
 
-  function attach(transcript, input) {
+  function attach(transcript, input, questions) {
     if (!available.length) return null;
     let current = null;
     function clearPrivate() {
+      questions?.clear();
       current?.discard?.();
       if (current) for (const entry of current.replies.values()) entry.discard?.();
     }
@@ -408,7 +432,7 @@
     document.addEventListener("visibilitychange", () => { if (document.hidden) clearPrivate(); });
     function focused() {
       const node = document.activeElement;
-      return transcript.contains(node) && node.closest(".teach,.teach-launch,.coach-unit-card") ? node : null;
+      return transcript.contains(node) && node.closest(".teach,.teach-launch,.coach-unit-card,.coach-ask") ? node : null;
     }
     function leave(forget) {
       if (current) {
@@ -493,13 +517,16 @@
       }
       const key = owner.key + ":reply:" + encodeURIComponent(id);
       const host = el("div", "teach-reply");
-      const components = [], player = {};
+      const components = [], player = {}, unbind = [];
       const entry = {key, host, identity:identity(payload),
         discard() {
           player.discard?.();
           for (const component of components) component.pause();
         },
         dispose() {
+          questions?.clear(entry);
+          for (const remove of unbind) remove();
+          unbind.length = 0;
           player.discard?.();
           for (const component of components) component.dispose();
           components.length = 0;
@@ -517,18 +544,28 @@
           if (!blocks) return renderExample(player, host, key, id, active, latest, payload, null);
           if (blocks.length > 1 || !["example","animation"].includes(blocks[0].type))
             host.classList.add("coach-composition");
-          for (const block of blocks) {
+          for (const [index,block] of blocks.entries()) {
+            const attach = (slot, control, label) => {
+              if (questions) unbind.push(questions.bind(slot,entry,active,id,index,block,control,label));
+            };
+            player.clearQuestion = () => questions?.clear(entry);
             if (block.type === "animation") {
               player.host = el("div", "coach-player");
               host.append(player.host);
               window.ForgeInteractive.animation(player, active, route);
+              attach(player.host,player,route.label);
             } else if (block.type === "example") {
               const slot = el("div","coach-player");
               host.append(slot);
+              if (questions) player.attachQuestion = header => attach(header,player,presentation(block.kind,{})[0]);
               renderExample(player, slot, key, id, active, latest, spec(block.kind), block);
-            } else if (block.type === "trace" || block.type === "graph") {
-              components.push(window.ForgeCoachMotion.mount(host, block));
-            } else components.push(window.ForgeCoachComponents.mount(host, block));
+            } else {
+              const renderer = block.type === "trace" || block.type === "graph" ?
+                window.ForgeCoachMotion : window.ForgeCoachComponents;
+              const component = renderer.mount(host,block);
+              components.push(component);
+              attach(host.lastElementChild.querySelector(".coach-unit-head"),component,block.title);
+            }
           }
         } catch (_) { reject(); }
       }
@@ -560,7 +597,7 @@
       function toggle(show, user) {
         if (!active()) return;
         if (user && show) clearPrivate();
-        if (!show) entry.discard?.();
+        if (!show) { entry.clearQuestion?.(); entry.discard?.(); }
         expanded = show;
         launch.hidden = show;
         launch.setAttribute("aria-expanded", String(show));
@@ -569,7 +606,7 @@
           root.tabIndex = 0;
           root.setAttribute("aria-label", "本条回复的算法演示，左右方向键切换步骤");
           host.append(root);
-          entry.discard = panel(root, state, save, () => toggle(false, true), clearPrivate, true, sample);
+          entry.discard = panel(root, state, save, () => toggle(false, true), clearPrivate, true, sample, block ? entry : null);
         }
         if (root) root.hidden = !show;
         if (user) {

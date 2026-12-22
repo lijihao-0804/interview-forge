@@ -144,7 +144,7 @@ async def recover_status(service: ChatService, db: Path, owner_id: int, row, can
 
 async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, request: CoachRequest,
                        message: str, page, mode: str, snapshot: str | None, config, pending, projection=None,
-                       *, teaching_step: str | None = None, editor: bool = False, envelope=None):
+                       *, teaching_step: str | None = None, editor: bool = False, envelope=None, view_event=None):
     if not _try_claim_model(config):
         yield _event("error", {"code": "busy", "message": "AI 当前请求较多，请稍后重试。"})
         return
@@ -183,6 +183,9 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
             fields["presentation"] = coach_teaching.CODE_PRESENTATION
         if negotiated and request.run_id is None and projection is None:
             fields["presentation"] = negotiated["presentation"]
+        if view_event is not None and request.run_id is None:
+            # The attachment is single-use. Recovery of a known Run always uses GET.
+            fields = {"presentation": coach_teaching.INTERACTIVE, "view_event": view_event}
         if projection is not None:
             negotiated = None
             progress = projection.facts.get("progress")

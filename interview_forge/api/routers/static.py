@@ -387,6 +387,10 @@ def static_path(request: Request, path: str):
         # 已执行，浏览计数不受 304 影响。
         headers = _security_headers(decoded)
         if coach_player:
+            # The public player reports its own visible step to its embedding window.
+            # No site auth, page context, or bidirectional commands are injected.
+            bridge = b'<script defer src="/assets/coach-player-cue.js?v=1"></script>'
+            body = body.replace(b"</body>", bridge + b"</body>", 1)
             headers["Content-Security-Policy"] = (
                 "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; "
                 "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; "

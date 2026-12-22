@@ -174,7 +174,7 @@
     }
     root.addEventListener("click",click);
     root.addEventListener("keydown",key);
-    return {pause,dispose() {
+    return {pause,selection:() => ({frame:focus.peek()}),dispose() {
       if (disposed) return;
       disposed = true;
       dispose();

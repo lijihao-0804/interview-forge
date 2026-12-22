@@ -56,7 +56,7 @@ def validate_request_id(value: Any) -> str:
 
 def payload_hash(message: str, page_context: dict | None, study_mode: str = "auto",
                  practice_snapshot: str | None = None, *, teaching_step: str | None = None,
-                 editor: bool = False) -> str:
+                 editor: bool = False, view_event: dict | None = None) -> str:
     payload = {"message": message, "page_context": page_context}
     # Existing receipts use the original two-field representation.
     if study_mode != "auto":
@@ -67,6 +67,9 @@ def payload_hash(message: str, page_context: dict | None, study_mode: str = "aut
         payload["teaching_step"] = teaching_step
     if editor:
         payload["practice_source"] = "editor"
+    if view_event is not None:
+        # Only the hash survives. No raw selection, sample or cue in the receipt.
+        payload["view_event"] = view_event
     return hashlib.sha256(canonical_json(payload).encode()).hexdigest()
 
 

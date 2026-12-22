@@ -50,7 +50,9 @@
       title, intro, options,
       tryInput(raw, goal) {
         const {input, target, label} = localInput(raw, typeof samples[0] === "string", !!targets, goal);
-        return {label, steps:trace(input, target)};
+        // The move-zero trace mutates its working array. Keep the actual input
+        // separate for a single optional, explicitly previewed question.
+        return {label, input, target, steps:trace(input.slice(), target)};
       },
       build(settings = {}) {
         const sample = samples[choice(settings, "sample", ids) - 1];

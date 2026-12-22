@@ -86,12 +86,15 @@ def check(page, site, ask, shot, width, frames):
     assert site.client.post("/api/chat/learning-access",json={}).status_code==200
     ask("请查询我的第1题进度", [TRACE])
     assert "learning_context" in site.hub.sent[-1] and trace.count()==1
+    trace.locator(".coach-ask").click()
+    page.locator("#coachQuestion").wait_for()
     trace.get_by_text("播放",exact=True).click()
     old = trace.element_handle()
     assert site.client.delete("/api/chat/learning-access").status_code==200
     page.evaluate("window.dispatchEvent(new StorageEvent('storage',{key:'forge-ai:access-change'}))")
     trace.wait_for(state="detached")
     assert graph.count()==0 and page.locator(".coach-unit-card").count()==0
+    assert page.locator("#coachQuestion").is_hidden() and not page.locator("#coachQuestionDetail").text_content()
     assert old.evaluate("""n=>{
       const seek=n.querySelector('input'), before=seek.value;
       n.querySelector('.coach-motion-nav button:nth-child(3)').click();

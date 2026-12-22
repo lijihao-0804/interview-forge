@@ -64,7 +64,12 @@ class Hub:
             body = json.loads(req.content)
             assert {"input_text", "client_token"} <= set(body)
             assert not set(body) - {"input_text", "client_token", "study_mode", "practice_snapshot", "page_context",
-                                    "learning_context", "presentation", "teaching_step"}
+                                    "learning_context", "presentation", "teaching_step", "view_event"}
+            if "view_event" in body:
+                assert set(body) == {"input_text", "client_token", "presentation", "view_event"}
+                assert body["presentation"] == "interactive-v1"
+                source = self.runs[body["view_event"]["run_id"]]
+                assert source["status"] == "SUCCEEDED" and source["thread_id"] == thread
             if "teaching_step" in body:
                 assert body["study_mode"] == "hint"
                 assert body["teaching_step"] in ("orient","key","demo","attempt","feedback","transfer","solution")

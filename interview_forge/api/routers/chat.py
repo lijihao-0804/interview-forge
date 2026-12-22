@@ -13,7 +13,9 @@ from fastapi.responses import StreamingResponse
 
 from interview_forge.ai.actions.service import ActionService
 from interview_forge.ai.actions.store import ActionRequestStore
-from interview_forge.ai.chat import coach_access, coach_actions, coach_learning, coach_profile, coach_teaching, coach_turns
+from interview_forge.ai.chat import (
+    coach_access, coach_actions, coach_client, coach_learning, coach_profile, coach_selection, coach_teaching, coach_turns,
+)
 from interview_forge.ai.chat.coach_bindings import choose_coach, is_coach_session, pin_legacy, prepare_request
 from interview_forge.ai.chat.coach_context import check_inputs
 from interview_forge.ai.chat.diagnostics import turn_context
@@ -432,19 +434,35 @@ async def stream_session(request: Request, session_id: str):
     try:
         payload = await read_json(request, max_length=MAX_CHAT_BODY_BYTES)
         allowed = {"message", "page_context", "client_request_id", "study_mode", "practice_snapshot",
-                   "teaching_step", "practice_source"}
+                   "teaching_step", "practice_source", "view_event"}
         if "message" not in payload or set(payload) - allowed:
             raise ValueError("请求参数不正确")
         check_inputs(payload)
         message = normalize_message(payload.get("message"))
+        selection = payload.get("view_event")
+        if "view_event" in payload:
+            _authorize_session(user, session_id)
+            if not is_coach_session(session_id):
+                raise coach_client.not_found()
+            coach_selection.validate(selection)
+            if (set(payload) - {"message", "client_request_id", "view_event", "study_mode"}
+                    or payload.get("study_mode", "auto") != "auto" or coach_actions.candidate(message)
+                    or coach_profile.query(message)):
+                raise coach_selection.unsupported()
+            try:
+                learning = coach_learning.intent(message, None)
+            except AIServiceError:
+                raise coach_selection.unsupported() from None
+            if learning:
+                raise coach_selection.unsupported()
         page_context = PageContext.from_payload(payload.get("page_context"))
         key = validate_request_id(payload["client_request_id"]) if "client_request_id" in payload else None
         mode = validate_study_mode(payload.get("study_mode", "auto"))
         step, editor = coach_teaching.validate_extensions(payload, mode)
-        extended = bool(step or editor)
+        extended = bool(step or editor or selection)
         snapshot = payload["practice_snapshot"] if editor else validate_practice_snapshot(payload.get("practice_snapshot"), mode)
         fingerprint = payload_hash(message, page_context.to_dict() if page_context else None, mode, snapshot,
-                                   teaching_step=step, editor=editor)
+                                   teaching_step=step, editor=editor, view_event=selection)
         _authorize_session(user, session_id)
         db_path = user_db(user)
         session = chat_service.get_session(user_db=db_path, session_id=session_id)
@@ -486,6 +504,8 @@ async def stream_session(request: Request, session_id: str):
             pending = pending_coach(db_path, session_id) if coach else None
             if pending and pending["client_request_id"] != key:
                 raise AIServiceError("chat_in_progress", "请先恢复上一条请求。", status=409)
+            view_event = (await coach_selection.resolve(int(user["id"]), db_path, session_id, selection)
+                          if selection else None)
             if coach:
                 read = None if action or extended else coach_learning.intent(message, page_context)
                 coach = await asyncio.to_thread(
@@ -534,7 +554,8 @@ async def stream_session(request: Request, session_id: str):
                     envelope = await asyncio.to_thread(coach_learning.signed, binding, projection)
                 source = coach_turns.stream_reply(chat_service, db_path, attempt, binding, message,
                                                   page_context, mode, snapshot, config, pending, projection,
-                                                  teaching_step=step, editor=editor, envelope=envelope)
+                                                  teaching_step=step, editor=editor, envelope=envelope,
+                                                  view_event=view_event)
                 return _SessionStreamResponse(source, request, admission)
             await admission.acquire_quota(fingerprint, role)
             if is_coach_session(session_id):

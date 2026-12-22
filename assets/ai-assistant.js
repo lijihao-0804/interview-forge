@@ -33,7 +33,17 @@
   var retryConnection = document.getElementById("retryConnection");
   var sessionListSerial = 0, sessionListApplied = 0, selectionIntent = 0;
   var messages = document.getElementById("messages");
-  var teaching = window.ForgeTeaching && window.ForgeTeaching.attach(messages, document.getElementById("messageInput"));
+  var questions = window.ForgeCoachQuestion?.attach(document.getElementById("messageInput"), function () {
+    if (state.phase !== "ready" || !state.current || (state.pending && !(state.pending.question && state.pending.reenter)))
+      return false;
+    if (attachment.checked || study?.attached() || study?.hasLevel()) {
+      setError("请先移除练习附件或分层提示，再选择要追问的步骤。");
+      return false;
+    }
+    setError("");
+    return true;
+  });
+  var teaching = window.ForgeTeaching && window.ForgeTeaching.attach(messages, document.getElementById("messageInput"),questions);
   var title = document.getElementById("chatTitle");
   var status = document.getElementById("status");
   var error = document.getElementById("error");
@@ -903,6 +913,7 @@
         if (turn.editor === true) marker.editor = true;
         if (turn.practice === true) marker.practice = true;
         if (turn.selection === true) marker.selection = true;
+        if (turn.question === true) marker.question = true;
         state.pendingBySession[id] = marker;
         sessionStorage.setItem(storageKey(id), JSON.stringify(marker));
         return marker;
@@ -920,6 +931,7 @@
     if (turn.editor) marker.editor = true;
     if (turn.practice) marker.practice = true;
     if (turn.selection) marker.selection = true;
+    if (turn.question) marker.question = true;
     try { sessionStorage.setItem(storageKey(turn.sessionId), JSON.stringify(marker)); } catch (_) { }
   }
 
@@ -1195,6 +1207,7 @@
   function routeDraft(raw) {
     const text = raw.normalize("NFKC").trim();
     if (state.pending) return {mode:state.studyMode};
+    if (questions?.peek()) return {mode:"auto"};
     if (attachment.checked || study?.attached()) return {mode:"code"};
     if (text === "本题提示") return {mode:"hint"};
     if (study?.hasLevel()) return {mode:"hint"};
@@ -1254,6 +1267,7 @@
     if (!commands || !example) return;
     example.addEventListener("click", function () {
       if (commands.hidden || input.disabled || state.pending) return;
+      if (questions?.peek() || questions?.waiting()) { setError("请先移除本次追问引用，再选择学习操作。"); return; }
       if (input.value.trim()) { setError("请先处理输入框中的草稿，再选择学习操作。"); return; }
       setError("");
       selectMode("auto");
@@ -1393,11 +1407,12 @@
         if (result.resume_only) {
           turn.reenter = true;
           turn.resumeOnly = true;
-          setError(turn.editor || turn.practice || turn.selection ? "未保留重试附件。请重新输入原消息并重新附上原代码或重新选择原文，系统只核对原请求。" :
+          setError(turn.question ? "未保留所选步骤。请在原回复重新选择相同步骤，并输入原问题，系统只核对原请求。" :
+            turn.editor || turn.practice || turn.selection ? "未保留重试附件。请重新输入原消息并重新附上原代码或重新选择原文，系统只核对原请求。" :
             "未保存原文和附件。请重新输入原消息并按原样附加，系统会核对原请求。");
         } else {
           forgetTurn(turn);
-          setError("原请求未完成，浏览器未保存原文和附件，请重新输入。");
+          setError(turn.question && reason ? reason : "原请求未完成，浏览器未保存原文和附件，请重新输入。");
         }
         setPhase("ready");
         return;
@@ -1444,6 +1459,12 @@
     event.preventDefault();
     if (!state.current || state.phase !== "ready" || (state.pending && !state.pending.reenter)) return;
     var text = input.value; if (!text.trim()) return;
+    if (questions?.waiting()) return setError("正在读取动画说明，请查看预览后再发送。");
+    var question = questions?.peek();
+    if (state.pending?.question && !question) return setError("请在原回复重新选择原步骤，再核对原问题。");
+    if (question && (attachment.checked || study?.attached() || study?.hasLevel() || profile?.isQuestion(text) ||
+        /加入明日学习计划|题标记为|清除第.{1,10}题的?标记|每日学习目标设置为|同步\s*(?:LeetCode|力扣)/i.test(text)))
+      return setError("请先移除本次追问引用，再单独发送学习操作、授权请求或附件。");
     var route = routeDraft(text);
     if (route.mode !== state.studyMode) selectMode(route.mode);
     var id = state.current, serial = state.sessionLoadSerial;
@@ -1454,9 +1475,9 @@
     resetStreamDiagnostics();
     try {
       var decodingProfile = state.studyMode === "auto" && profile && profile.isQuestion(text);
-      var pageContext = decodingProfile ? null : await requestFreshPageContext();
+      var pageContext = decodingProfile || question ? null : await requestFreshPageContext();
       if (!isSelected(id, serial) || controller.signal.aborted) return;
-      if (!decodingProfile && study && study.observe(pageContext)) throw new Error("题目已切换，请重新选择提示或代码。");
+      if (!question && !decodingProfile && study && study.observe(pageContext)) throw new Error("题目已切换，请重新选择提示或代码。");
       if (route.local) {
         await checkCurrentAccount(true);
         if (!isSelected(id, serial) || controller.signal.aborted) return;
@@ -1478,7 +1499,8 @@
       var practice = state.studyMode === "code" && attachment.checked && practiceDocument();
       var snapshot = practice && practiceSnapshot(practice);
       if (snapshot) requestBody.practice_snapshot = snapshot;
-      if (study) study.decorate(requestBody);
+      if (question) requestBody.view_event = question;
+      else if (study) study.decorate(requestBody);
       if (text.trim() === "本题提示" && !state.pending) delete requestBody.teaching_step;
       if (recovery && state.pending.editor && requestBody.practice_source !== "editor")
         throw new Error("请重新附上原代码，或先检查原请求状态。");
@@ -1497,7 +1519,8 @@
       if (pageContext && (pageContext.selected_text || pageContext.chapter_excerpt)) turn.selection = true;
       if (recovery && state.pending.practice && !turn.practice) throw new Error("请重新附上原练习代码和用例。");
       if (recovery && state.pending.selection && !turn.selection) throw new Error("请重新选择原文。");
-      if (turn.editor || turn.practice || turn.selection) {
+      if (question) turn.question = true;
+      if (turn.editor || turn.practice || turn.selection || turn.question) {
         turn.mode = requestBody.study_mode || "auto";
       } else turn.body = JSON.stringify(requestBody);
       rememberTurn(turn);
@@ -1543,6 +1566,17 @@
       try { await checkCurrentAccount(); }
       finally { controller.signal.removeEventListener("abort", stopBeforeDispatch); }
       if (state.controller !== controller || !isSelected(turn.sessionId, serial) || controller.signal.aborted) return;
+      if (turn.question) {
+        if (!upload || questions?.peek() !== upload.view_event) {
+          state.controller = null;
+          if (!turn.resumeOnly) forgetTurn(turn);
+          input.value = upload?.message || "";
+          setPhase("ready");
+          setError("所选步骤已清除，消息未发送。请重新选择。");
+          return;
+        }
+        questions.clear();
+      }
       if (turn.editor && !study.canSend(turn.key)) throw new Error("原附件已移除。");
       if (body) userNode = renderMessage({ role: "user", content: body.message,
         session_id: turn.sessionId, metadata: {teaching_step: body.teaching_step} });
@@ -1676,6 +1710,7 @@
   });
   stop.addEventListener("click", function () {
     if (!state.controller) return;
+    questions?.clear();
     if (state.pending) {
       state.pending.cancelRequested = true;
       rememberTurn(state.pending);

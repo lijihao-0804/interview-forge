@@ -101,16 +101,55 @@
     launch.textContent = "播放动画 · " + player.label;
     launch.setAttribute("aria-expanded", "false");
     host.append(launch);
-    let frame = null;
+    let frame = null, channel = "", loads = 0, cancel, wait;
+    function ready(loading) {
+      window.clearTimeout(wait);
+      if (!entry.askButton) return;
+      entry.askButton.disabled = loading;
+      entry.askButton.textContent = loading ? "加载中" : frame && loads === 1 ? "问这步" : "问题目";
+      if (loading) wait = window.setTimeout(() => ready(false),2500);
+    }
+    entry.selection = () => {
+      cancel?.();
+      if (!frame || loads !== 1 || !active() || !window.MessageChannel) return {frame:0};
+      const source = frame;
+      return new Promise(resolve => {
+        const {port1,port2} = new MessageChannel();
+        function finish(point) {
+          window.clearTimeout(timer);
+          port1.close();
+          cancel = null;
+          resolve(point);
+        }
+        cancel = () => finish(null);
+        const timer = window.setTimeout(() => finish({frame:0}),450);
+        port1.onmessage = event => {
+          if (source !== frame || !active() || loads !== 1) return finish(null);
+          const p = event.data?.point;
+          finish(event.data?.channel === channel && exact(p,["frame","cue"]) && Number.isInteger(p.frame) &&
+            p.frame >= 0 && p.frame <= 4095 && window.ForgeCoachComponents?.text(p.cue,120) ?
+            {frame:p.frame,cue:p.cue} : {frame:0});
+        };
+        // An opaque sandbox cannot receive an origin-targeted message. Send only
+        // the fixed probe and a one-use port, never user data or an identifier.
+        try { source.contentWindow.postMessage("forge:read-public-step","*",[port2]); }
+        catch (_) { finish({frame:0}); }
+      });
+    };
+    entry.cancelSelection = () => cancel?.();
     function resize(event) {
-      if (!frame || !active() || event.source !== frame.contentWindow || event.origin !== "null" ||
-          event.data?.type !== "hot100:visual-height" || !Number.isFinite(event.data.height)) return;
+      if (!frame || !active() || event.source !== frame.contentWindow || event.origin !== "null") return;
+      if (event.data?.type !== "hot100:visual-height" || !Number.isFinite(event.data.height)) return;
       frame.style.height = Math.max(320, Math.min(1360, Math.ceil(event.data.height))) + "px";
     }
     function collapse() {
       window.removeEventListener("message", resize);
       frame?.remove();
       frame = null;
+      channel = "";
+      cancel?.();
+      entry.clearQuestion?.();
+      ready(false);
       launch.setAttribute("aria-expanded", "false");
       launch.textContent = "播放动画 · " + player.label;
     }
@@ -124,7 +163,18 @@
       frame.setAttribute("sandbox", "allow-scripts");
       frame.referrerPolicy = "no-referrer";
       frame.loading = "lazy";
-      frame.src = player.src;
+      loads = 0;
+      ready(true);
+      const source = frame;
+      frame.onload = () => {
+        if (source !== frame) return;
+        loads++;
+        ready(false);
+        cancel?.();
+        if (loads > 1) entry.clearQuestion?.();
+      };
+      channel = window.crypto.randomUUID();
+      frame.src = player.src + "#coach-cue=" + channel;
       window.addEventListener("message", resize);
       host.append(frame);
       launch.textContent = "收起动画 · " + player.label;

@@ -10,7 +10,8 @@ from tests.test_coach_turns import CoachTurnTests
 ORIGIN = "https://if-coach.invalid"
 COMBINED = "--blocks" in sys.argv
 MOTION = "--motion" in sys.argv
-SHOTS = Path("output/playwright") / ("coach-dynamic-p3" if MOTION else "coach-dynamic-p2" if COMBINED else "coach-dynamic-p1")
+QUESTIONS = "--questions" in sys.argv
+SHOTS = Path("output/playwright") / ("coach-dynamic-p4" if QUESTIONS else "coach-dynamic-p3" if MOTION else "coach-dynamic-p2" if COMBINED else "coach-dynamic-p1")
 
 
 def verify(browser, width):
@@ -68,6 +69,11 @@ def verify(browser, width):
         page.goto(ORIGIN+"/pages/ai-assistant.html")
         ready.wait_for()
         assert not page.locator("#studyAuto,#studyHint,#studyReview,#studyCode,#teachingOpen").count()
+        if QUESTIONS:
+            from tests.coach_question_fixture import check
+            check(page,site,ask,shot,width,frames,posts)
+            assert not errors, errors
+            return
         if MOTION:
             from tests.coach_motion_fixture import check
             check(page,site,ask,shot,width,frames)

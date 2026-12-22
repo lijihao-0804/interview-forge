@@ -221,7 +221,7 @@
     }
     nav.addEventListener("click",click);
     seek.addEventListener("input",scrub);
-    return {pause,dispose() {
+    return {pause,selection:() => ({frame:current.peek()}),dispose() {
       if (disposed) return;
       disposed = true;
       stop();
