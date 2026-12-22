@@ -7,44 +7,21 @@
 <title>注册 · InterviewForge</title>
 <script src="../assets/register-flow.js?v=5"></script>
 <script src="../assets/email-captcha.js?v=2"></script>
-<style>
-  :root { --page-bg:#f4f6fb; --surface:#fff; --text:#182235; --muted:#66748a; --line:#dfe4ee; --brand:#5654d4; --brand-strong:#4543bd; --brand-soft:#eeedff; --error:#b3372f; --success:#13764b; }
-  * { box-sizing:border-box; margin:0; }
-  body { min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--page-bg); color:var(--text); font:15px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; padding:24px; }
-  .card { width:100%; max-width:430px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:34px 32px; box-shadow:0 16px 44px rgba(33,45,73,.08); }
-  h1 { font-size:22px; margin-bottom:6px; }
-  .sub { color:var(--muted); font-size:13px; margin-bottom:24px; }
-  label { display:block; font-size:13px; font-weight:650; margin:14px 0 6px; }
-  input { width:100%; min-height:42px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; color:var(--text); background:#fbfcff; font:inherit; }
-  input:focus,button:focus-visible,a:focus-visible { outline:2px solid var(--brand-soft); outline-offset:1px; border-color:var(--brand); }
-  .email-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:stretch; }
-  .email-row button { min-width:112px; padding:8px 12px; border:1px solid color-mix(in srgb,var(--brand) 36%,var(--line)); border-radius:8px; color:var(--brand-strong); background:var(--brand-soft); font:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; }
-  .email-row button:disabled { opacity:.62; cursor:wait; }
-  #submit { width:100%; margin-top:22px; padding:11px; border:0; border-radius:8px; background:var(--brand); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
-  #submit:hover { background:var(--brand-strong); }
-  #submit:disabled { opacity:.6; cursor:wait; }
-  .hint { min-height:18px; margin-top:5px; font-size:12px; color:var(--muted); }
-  .hint.error { color:var(--error); }
-  .hint.success { color:var(--success); }
-  .captcha { margin-top:10px; min-height:65px; }
-  .captcha[hidden] { display:none; }
-  .msg { margin-top:14px; font-size:13px; min-height:20px; }
-  .msg.error { color:var(--error); }
-  .links { margin-top:18px; font-size:13px; text-align:center; }
-  a { color:var(--brand); text-decoration:none; }
-  a:hover { text-decoration:underline; }
-  @media (max-width:480px) { body { padding:12px; } .card { padding:26px 20px; } .email-row { grid-template-columns:1fr; } .email-row button { width:100%; } }
-  @media (prefers-color-scheme:dark) {
-    :root { --page-bg:#0f131b; --surface:#181e29; --text:#edf2fb; --muted:#a7b2c4; --line:#313b4c; --brand:#b2b0ff; --brand-strong:#cbc9ff; --brand-soft:#292955; --error:#ff969d; --success:#79d8a8; }
-    input { background:#141a24; }
-  }
-</style>
 <link rel="stylesheet" href="../assets/workspace-layout.css?v=20261118-study">
+<link rel="stylesheet" href="../assets/forge-view.css?v=1">
+<link rel="stylesheet" href="../assets/forge-access.css?v=1">
 </head>
-<body data-forge-page="form">
-<main class="card">
+<body class="forge-view" data-forge-page="form">
+<main class="entry-split">
+  <aside class="entry-scene" aria-label="无权图最短路径示例">
+    <a class="entry-brand" href="/index.html"><img src="../assets/icons/icon.svg" alt="" width="34" height="34">InterviewForge</a>
+    <figure><img src="../assets/entry-graph.svg?v=1" alt="从 A 出发，经 C、E 到达 F" width="464" height="350"></figure>
+    <div><p class="path-label">广度优先搜索 · 一条最短路径</p><strong>A → C → E → F</strong></div>
+  </aside>
+  <div class="entry-pane">
+    <a class="entry-brand" href="/index.html"><img src="../assets/icons/icon.svg" alt="" width="34" height="34">InterviewForge</a>
   <h1>注册新账号</h1>
-  <p class="sub">使用邮箱验证码注册。登录后可保存练习题解进度、收藏、学习记录和个人设置。</p>
+  <p class="sub">使用邮箱验证身份，保存练习进度与收藏。</p>
   <form id="form" novalidate>
     <label for="email">邮箱</label>
     <div class="email-row">
@@ -66,10 +43,11 @@
     <label for="confirm">确认密码</label>
     <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8">
 
-    <button type="submit" id="submit">注 册</button>
+    <button type="submit" id="submit">注册</button>
     <div class="msg" id="msg" role="alert" aria-live="assertive"></div>
   </form>
-  <div class="links"><a id="loginLink" href="login.html">已有账号？去登录</a> · <a id="guestLink" href="/index.html">游客继续阅读</a></div>
+  <div class="links"><a id="loginLink" href="login.html">已有账号？去登录</a> <a id="guestLink" href="/index.html">游客继续阅读</a></div>
+  </div>
 </main>
 <script>
 (function () {
@@ -127,7 +105,7 @@
     var value = new URLSearchParams(location.search).get("next") || "/index.html";
     try {
       var target = new URL(value, location.origin);
-      if (target.origin !== location.origin || !target.pathname.startsWith("/")) throw new Error("external next");
+      if (target.origin !== location.origin || !target.pathname.startsWith("/") || target.pathname.startsWith("//")) throw new Error("external next");
       return target.pathname + target.search + target.hash;
     } catch (_) { return "/index.html"; }
   }

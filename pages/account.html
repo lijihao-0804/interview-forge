@@ -6,49 +6,16 @@
 <meta name="color-scheme" content="light dark">
 <title>账号设置 · InterviewForge</title>
 <script src="../assets/register-flow.js?v=5"></script>
-<style>
-  :root { --page-bg:#f4f6fb; --surface:#fff; --text:#182235; --muted:#66748a; --line:#dfe4ee; --brand:#5654d4; --brand-strong:#4543bd; --brand-soft:#eeedff; --error:#b3372f; --success:#13764b; }
-  * { box-sizing:border-box; margin:0; }
-  body { min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--page-bg); color:var(--text); font:15px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; padding:24px; }
-  .card { width:100%; max-width:520px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:32px; box-shadow:0 16px 44px rgba(33,45,73,.08); }
-  h1 { font-size:22px; margin-bottom:4px; }
-  .sub { color:var(--muted); font-size:13px; margin-bottom:20px; }
-  section { border-top:1px solid var(--line); padding-top:18px; margin-top:18px; }
-  h2 { font-size:15px; margin-bottom:4px; }
-  .summary { display:grid; gap:4px; font-size:14px; }
-  .summary .key { color:var(--muted); }
-  .empty-email { color:var(--error); }
-  label { display:block; font-size:13px; font-weight:650; margin:12px 0 6px; }
-  input { width:100%; min-height:40px; padding:9px 12px; border:1px solid var(--line); border-radius:8px; color:var(--text); background:#fbfcff; font:inherit; }
-  input:focus,button:focus-visible,a:focus-visible { outline:2px solid var(--brand-soft); outline-offset:1px; border-color:var(--brand); }
-  .row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:stretch; }
-  .row button { padding:8px 12px; border:1px solid color-mix(in srgb,var(--brand) 36%,var(--line)); border-radius:8px; color:var(--brand-strong); background:var(--brand-soft); font:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; }
-  .row button:disabled { opacity:.62; cursor:wait; }
-  .primary { margin-top:18px; padding:10px 14px; border:0; border-radius:8px; background:var(--brand); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
-  .primary:hover { background:var(--brand-strong); }
-  .primary:disabled { opacity:.6; cursor:wait; }
-  .ghost { margin-top:18px; padding:9px 14px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--muted); font:inherit; cursor:pointer; }
-  .hint { min-height:17px; margin-top:5px; font-size:12px; color:var(--muted); }
-  .hint.error { color:var(--error); }
-  .hint.success { color:var(--success); }
-  .msg { margin-top:10px; font-size:13px; min-height:18px; }
-  .msg.error { color:var(--error); }
-  .msg.success { color:var(--success); }
-  .links { margin-top:18px; font-size:13px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-  a { color:var(--brand); text-decoration:none; }
-  a:hover { text-decoration:underline; }
-  @media (prefers-color-scheme:dark) {
-    :root { --page-bg:#0f131b; --surface:#181e29; --text:#edf2fb; --muted:#a7b2c4; --line:#313b4c; --brand:#b2b0ff; --brand-strong:#cbc9ff; --brand-soft:#292955; --error:#ff969d; --success:#79d8a8; }
-    input { background:#141a24; }
-  }
-</style>
 <link rel="stylesheet" href="../assets/workspace-layout.css?v=20261118-study">
+<link rel="stylesheet" href="../assets/forge-view.css?v=1">
+<script src="../assets/forge-session.js?v=1"></script>
+<link rel="stylesheet" href="../assets/forge-access.css?v=1">
 </head>
-<body data-forge-page="account">
-<main class="card">
+<body class="forge-view" data-forge-page="account">
+<main class="preferences">
+  <a class="entry-brand" href="/index.html"><img src="../assets/icons/icon.svg" alt="" width="34" height="34">InterviewForge</a>
   <h1>账号设置</h1>
-  <p class="sub">确认或更换绑定邮箱，并管理登录密码。</p>
-
+  <p class="sub">管理绑定邮箱与登录密码。</p>
   <div id="loading" class="hint">正在读取账号信息…</div>
   <div id="guest" hidden>
     <p class="hint error">请先登录后再管理账号。</p>
@@ -57,16 +24,17 @@
 
   <div id="account" hidden>
     <div class="summary">
-      <div><span class="key">用户名：</span><strong id="username"></strong></div>
-      <div><span class="key">绑定邮箱：</span><strong id="currentEmail"></strong></div>
-      <div><span class="key">账号类型：</span><span id="role"></span></div>
+      <div><span class="key">用户名</span><strong id="username"></strong></div>
+      <div><span class="key">绑定邮箱</span><strong id="currentEmail"></strong></div>
+      <div><span class="key">账号类型</span><span id="role"></span></div>
     </div>
 
     <section>
       <h2>更换绑定邮箱</h2>
-      <p class="hint" id="emailTip">验证码会发送到新邮箱；更换后可以用新邮箱或用户名登录。</p>
+      <p class="hint" id="emailTip">更换后，你可以用新邮箱或用户名登录。</p>
+      <label for="newEmail">新邮箱</label>
       <div class="row">
-        <input id="newEmail" type="email" autocomplete="email" maxlength="254" placeholder="新邮箱 name@example.com" aria-describedby="emailTip">
+        <input id="newEmail" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" aria-describedby="emailTip">
         <button id="sendCode" type="button">发送验证码</button>
       </div>
       <div class="hint" id="emailHint" role="status" aria-live="polite"></div>
@@ -80,6 +48,7 @@
 
     <section>
       <h2>修改密码</h2>
+      <p class="hint">新密码至少需要 8 个字符。</p>
       <label for="oldPassword">当前密码</label>
       <input id="oldPassword" type="password" autocomplete="current-password">
       <label for="newPassword">新密码</label>
@@ -121,7 +90,7 @@
     var value = new URLSearchParams(location.search).get("next") || "/pages/account.html";
     try {
       var target = new URL(value, location.origin);
-      if (target.origin !== location.origin || !target.pathname.startsWith("/")) throw new Error("external next");
+      if (target.origin !== location.origin || !target.pathname.startsWith("/") || target.pathname.startsWith("//")) throw new Error("external next");
       return target.pathname + target.search + target.hash;
     } catch (_) { return "/pages/account.html"; }
   }
@@ -157,7 +126,17 @@
     }, 250);
   }
 
+  let activeUser = null, closed = false;
+  guardStudyPage(() => activeUser, () => {
+    closed = true;
+    account.hidden = true;
+    currentEmail.textContent = "";
+    document.getElementById("username").textContent = "";
+  });
+
   function showAccount(user) {
+    if (closed) return;
+    activeUser = user;
     loading.hidden = true;
     guest.hidden = true;
     account.hidden = false;
@@ -296,7 +275,12 @@
 
   document.getElementById("logout").addEventListener("click", function () {
     fetch("/api/logout", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" })
-      .then(function () { location.replace("/pages/login.html"); })
+      .then(function (response) {
+        if (response.ok || response.status === 401) {
+          try { localStorage.removeItem("forge.auth.snapshot.v1"); } catch (_) {}
+        }
+        location.replace("/pages/login.html");
+      })
       .catch(function () { location.replace("/pages/login.html"); });
   });
 })();
