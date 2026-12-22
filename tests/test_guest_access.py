@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from interview_forge.api.app import app
 from interview_forge.core.client_ip import client_ip
+from interview_forge.core.problem_catalog import PROBLEMS
 from interview_forge.core.web_access import is_sensitive_path, target_relative_path
 from interview_forge.server import study_server
 
@@ -91,7 +92,10 @@ class GuestAccessTests(unittest.TestCase):
         response = self.client.get("/api/catalog")
         self.assertEqual(response.status_code, 200)
         payload = response.json()
-        self.assertEqual(len(payload["problems"]), 100)
+        ids = [item["id"] for item in payload["problems"]]
+        self.assertEqual(ids, [int(problem["id"]) for problem in PROBLEMS])
+        self.assertEqual(len(set(ids)), len(ids))
+        self.assertFalse(set(ids).intersection(range(9001, 9011)))
         self.assertTrue(all({"id", "title", "category", "difficulty", "url"} <= item.keys()
                             for item in payload["problems"]))
         serialized = str(payload).lower()
