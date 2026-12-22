@@ -12,7 +12,7 @@
   const matches = (a,b) => Array.isArray(a) && a.length === b.length && b.every((n,i) => n === a[i]);
   function graph(b) {
     if (!exact(b,["type","title","nodes","edges","start","steps"]) ||
-        !list(b.nodes,2,8) || !b.nodes.every(n => text(n,12)) || new Set(b.nodes).size !== b.nodes.length ||
+        !list(b.nodes,2,8) || !b.nodes.every(n => text(n,12)) || new Set(b.nodes.map(n => n.normalize("NFC"))).size !== b.nodes.length ||
         !index(b.start,b.nodes.length) || !list(b.edges,1,16) || !list(b.steps,1,b.nodes.length)) return false;
     const size = b.nodes.length;
     const arcs = b.nodes.map(() => new Map());

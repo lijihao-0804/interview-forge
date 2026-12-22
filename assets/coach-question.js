@@ -46,7 +46,7 @@
       if (selected && (!selected.active() || preview.hidden)) clear();
       return selected?.event;
     }
-    function bind(slot, owner, active, id, index, block, player, label) {
+    function bind(slot, active, id, index, block, player, label) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "coach-ask";
@@ -57,13 +57,13 @@
         if (!active() || !ready()) return;
         clear();
         player.pause?.();
-        const request = pending = {owner, cancel:player.cancelSelection};
+        const request = pending = {owner:player, cancel:player.cancelSelection};
         const point = await player.selection();
         if (pending !== request) return;
         pending = null;
         if (!point || !active() || !ready()) return;
         const [heading,content] = summary(block,point,label);
-        selected = {owner, active, event:{message_id:id, block:index, ...point}};
+        selected = {owner:player, active, event:{message_id:id, block:index, ...point}};
         title.textContent = "本次附上 · "+heading;
         detail.textContent = content;
         preview.hidden = false;
@@ -74,6 +74,7 @@
       };
       slot.append(button);
       return () => {
+        clear(player);
         if (player.askButton === button) player.askButton = null;
         button.onclick = null;
         button.remove();

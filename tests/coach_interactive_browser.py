@@ -11,7 +11,11 @@ ORIGIN = "https://if-coach.invalid"
 COMBINED = "--blocks" in sys.argv
 MOTION = "--motion" in sys.argv
 QUESTIONS = "--questions" in sys.argv
+AUDIT = "--audit" in sys.argv
+TAKEOVER = "--takeover" in sys.argv
 SHOTS = Path("output/playwright") / ("coach-dynamic-p4" if QUESTIONS else "coach-dynamic-p3" if MOTION else "coach-dynamic-p2" if COMBINED else "coach-dynamic-p1")
+if AUDIT or TAKEOVER:
+    SHOTS = Path("output/playwright/coach-dynamic-audit")
 
 
 def verify(browser, width):
@@ -69,6 +73,16 @@ def verify(browser, width):
         page.goto(ORIGIN+"/pages/ai-assistant.html")
         ready.wait_for()
         assert not page.locator("#studyAuto,#studyHint,#studyReview,#studyCode,#teachingOpen").count()
+        if TAKEOVER:
+            from tests.coach_takeover_fixture import check
+            check(page, site, shot, width, posts)
+            assert not errors, errors
+            return
+        if AUDIT:
+            from tests.coach_audit_fixture import check
+            check(page, site, ask, shot, width, posts)
+            assert not errors, errors
+            return
         if QUESTIONS:
             from tests.coach_question_fixture import check
             check(page,site,ask,shot,width,frames,posts)
@@ -90,7 +104,7 @@ def verify(browser, width):
         page.locator("#labUse").wait_for()
         page.locator("#labClose").click()
         assert not posts
-        ask("请演示第460题 LFU 缓存", {"type":"animation","problem_id":460})
+        ask("请演示第460题 LFU 缓存，并解释原理", {"type":"animation","problem_id":460})
         assert site.hub.sent[-1]["presentation"] == "interactive-v1"
         launch = page.locator(".teach-launch").filter(has_text="#460")
         launch.wait_for()
@@ -127,14 +141,14 @@ def verify(browser, width):
         assert "[-6, 0, 3, 7]" in panel.inner_text()
         assert launch.count() == 1 and not iframe.count()
         assert site.counts() == (4,2,2)
-        ask("演示第186题的动画", {"type":"animation","problem_id":186})
+        ask("演示第186题的动画，并解释原理", {"type":"animation","problem_id":186})
         extra = page.locator(".teach-launch").filter(has_text="#186")
         extra.click()
         extra_seek = page.frame_locator(".teach-animation").locator(".dk-seek")
         extra_seek.press("End")
         assert int(extra_seek.input_value()) > 1
         extra.click()
-        ask("播放第283题的原题动画", {"type":"animation","problem_id":283})
+        ask("播放第283题的原题动画，并解释原理", {"type":"animation","problem_id":283})
         legacy = page.locator(".teach-launch").filter(has_text="#283")
         legacy.click()
         timeline = page.frame_locator(".teach-animation").locator(".legacy-progress input:visible").first
@@ -154,7 +168,7 @@ def verify(browser, width):
     except BaseException:
         shot("debug")
         print(width, "errors", errors, "requests",len(posts),"frames",len(frames),
-              "status",page.locator("#error").text_content(timeout=800))
+              "status",page.locator("#error").all_text_contents())
         raise
     finally:
         context.close()

@@ -554,7 +554,9 @@
     var cancel = document.createElement("button"); cancel.className = "button"; cancel.type = "button"; cancel.textContent = "取消";
     confirm.addEventListener("click", function () { decideAction(card, action.action_id, "confirm", confirm); });
     cancel.addEventListener("click", function () { decideAction(card, action.action_id, "cancel", cancel); });
-    actions.appendChild(confirm); actions.appendChild(cancel);
+    if (action.cancel_only) stateText.textContent = "旧操作仅可取消。如需执行，请重新发送指令并核对新提议。";
+    else actions.appendChild(confirm);
+    actions.appendChild(cancel);
     card.appendChild(heading); card.appendChild(text); card.appendChild(stateText); card.appendChild(actions);
     host.appendChild(card);
     return card;
@@ -839,8 +841,10 @@
     if (item.role === "assistant" && item.metadata) {
       node._teachingAnchor = item.metadata.stream_message_id;
       if (item.session_id === state.current && typeof item.content === "string" && item.content.trim() &&
-          item.metadata.usage?.backend === "agenthub")
+          ["agenthub","site_animation"].includes(item.metadata.usage?.backend)) {
+        node._sitePlayer = item.metadata.usage.backend === "site_animation";
         node._teachingView = replyView(item.metadata);
+      }
       renderLibrarySources(content, item.metadata.library_sources);
       renderHistorySources(content, item.metadata.history_sources);
       renderContextDetails(content, item.metadata.stream_message_id);
@@ -948,7 +952,7 @@
     var id = state.current, serial = state.sessionLoadSerial;
     if (!id || state.controller) return;
     var path = sessionPath(id);
-    var query = id.indexOf("coach_") === 0 ? "&receipts=1" : "";
+    var query = "&receipts=1";
     var results = await Promise.all([api(path + "/messages"), api(path + "/actions?status=pending" + query)]);
     if (!isSelected(id, serial) || state.controller) return;
     var payload = results[0];
@@ -957,6 +961,12 @@
     if (selected) { selected.title = payload.session.title; renderSessions(); }
     var fragment = document.createDocumentFragment();
     (payload.items || []).forEach(function (item) { renderMessage(item, fragment); });
+    if (payload.session.local_history) {
+      var note = document.createElement("p");
+      note.className = "status";
+      note.textContent = "旧对话仅在本站保留。新教练从接管后的提问开始记忆，追问旧内容时请补充必要信息。";
+      fragment.appendChild(note);
+    }
     if (state.assistantNode) cancelStreamRender(state.assistantNode.querySelector(".bubble"));
     state.assistantNode = null;
     var teachingFocus = teaching && teaching.focused();
@@ -1057,22 +1067,40 @@
     }
   }
 
+  var withdrawalSerial = 0;
   async function recheckAccess(withdrawal) {
     if (!state.account) return;
+    var original = state.current, owner = state.account;
+    if (withdrawal) {
+      ++withdrawalSerial;
+      ++selectionIntent;
+      sessionListApplied = ++sessionListSerial;
+      clearTranscript();
+      state.sessions = [];
+      renderSessions();
+      newSessionButton.disabled = true;
+    }
+    var epoch = withdrawalSerial;
     if (withdrawal && profile) profile.reset();
     if (!withdrawal && learningAccess && !changingAccess) {
       learningState.textContent = "";
       if (memoryDialog.open) await learningPermission("GET");
       else if (profile) await profile.revalidate();
     }
-    if (withdrawal) sessionListApplied = ++sessionListSerial;
     try {
-      await checkCurrentAccount();
+      await checkCurrentAccount(true);
+      if (epoch !== withdrawalSerial || owner !== state.account) return;
       var id = state.current;
-      if (!withdrawal && (!id || id.indexOf("coach_") !== 0)) return;
+      if (!withdrawal && !id) return;
       await refreshSessionList();
+      if (withdrawal && epoch === withdrawalSerial && owner === state.account && !state.current) {
+        newSessionButton.disabled = false;
+        var restore = state.sessions.find(item => item.id === original) || state.sessions[0];
+        if (restore) await selectSession(restore.id);
+        else { setPhase("ready"); setError("会话已停用。请新建会话。"); }
+      }
     } catch (_) {
-      if (!state.account) return;
+      if (epoch !== withdrawalSerial || owner !== state.account) return;
       if (withdrawal) {
         sessionListApplied = ++sessionListSerial;
         if (teaching) teaching.prune(state.account, new Set());
@@ -1100,6 +1128,18 @@
     if (memoryDialog.open && state.account) await learningPermission("GET");
   }
   window.addEventListener("storage", function (event) {
+    // auth-widget clears its snapshot before a logout finishes. A fresh /me
+    // at that instant can still accept the old cookie. Immediately discard
+    // the old transcript and attachments. Storage can never grant access.
+    if (state.account && (event.key === "forge.auth.snapshot.v1" || event.key === null)) {
+      let same = false;
+      try { same = JSON.parse(event.newValue)?.user?.username === state.account; } catch (_) {}
+      if (!same) {
+        authPromise = Promise.resolve(false);
+        showAuthGate();
+      }
+      return;
+    }
     if (event.key === "forge-ai:access-change") return invalidateAccess();
   });
   window.addEventListener("pageshow", function (event) {
@@ -1219,7 +1259,7 @@
       return {mode:"auto",local:"examples"};
     // A label inside a requested visual (e.g. the last step “复盘”) is
     // neither the selected mode nor permission to read learning data.
-    if (/动画|动图|图解|可视化|表格|柱状图|条形图|步骤序列|流程图|交互图|(?:演示|播放|画出|绘制|画一|用图|用表)|(?:table|bar chart|sequence|animat(?:e|ion))\b/i.test(text))
+    if (/动画|动图|图解|可视化|表格|柱状?图|条形图|步骤序列|流程图|交互图|(?:演示|播放|画出|绘制|画一|用图|用表)|(?:table|bar chart|sequence|animat(?:e|ion))\b/i.test(text))
       return {mode:"auto"};
     if (/代码(?:走查|检查|审查|诊断|调试|报错|哪里|为什么|编辑器)|(?:检查|分析|走查|调试|看看|看下|审查|评审|修改|贴出|附上).{0,10}(?:代码|程序|实现)|(?:debug|review)\s+(?:my\s+)?code/i.test(text))
       return {mode:"code"};
@@ -1367,7 +1407,7 @@
       var result;
       try {
         var statusPath = sessionPath(turn.sessionId) + "/requests/" + encodeURIComponent(turn.key);
-        var cancelCoach = turn.cancelRequested && turn.sessionId.indexOf("coach_") === 0;
+        var cancelCoach = turn.cancelRequested;
         result = cancelCoach ? await api(statusPath + "/cancel", {
           method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
         }) : await api(statusPath);
@@ -1639,14 +1679,15 @@
             renderContextDetails(state.assistantNode.querySelector(".message-content"), payload && payload.message_id);
             if (payload && payload.message_id && isSelected(turn.sessionId, serial) &&
                 (!payload.session_id || payload.session_id === turn.sessionId) &&
-                payload.message_id === state.assistantNode._startId && payload.usage?.backend === "agenthub" &&
+                payload.message_id === state.assistantNode._startId &&
+                ["agenthub","site_animation"].includes(payload.usage?.backend) &&
                 state.assistantNode.querySelector(".bubble").textContent.trim()) {
+              state.assistantNode._sitePlayer = payload.usage.backend === "site_animation";
               if (teaching) teaching.reply(state.assistantNode, replyView(payload));
-              if (study) study.annotation(state.assistantNode, turn, payload.code_annotation);
+              if (study && !state.assistantNode._sitePlayer) study.annotation(state.assistantNode, turn, payload.code_annotation);
             }
             if (payload?.usage?.hint_backend && isSelected(turn.sessionId, serial)) {
-              if (study) study.reset();
-              if (commands) { commands.hidden = true; commands.open = false; }
+              if (study) study.modeChanged();
             }
             scheduleScrollBottom();
           }

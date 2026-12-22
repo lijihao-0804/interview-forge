@@ -92,7 +92,7 @@
     return {label: "#" + pid + " " + title, src: url + "?" + query};
   }
 
-  // Only a visible, explicitly opened card creates an isolated, opaque-origin document.
+  // Only an expanded card creates an isolated, opaque-origin document.
   function animation(entry, active, player) {
     const host = entry.host;
     const launch = document.createElement("button");
@@ -102,6 +102,18 @@
     launch.setAttribute("aria-expanded", "false");
     host.append(launch);
     let frame = null, channel = "", loads = 0, cancel, wait;
+    let revealTimer, layoutFrame;
+    function reveal(source) {
+      if (source !== frame || !active() || !source.inert) return;
+      clearTimeout(revealTimer);
+      cancelAnimationFrame(layoutFrame);
+      layoutFrame = requestAnimationFrame(() => {
+        if (source !== frame || !active()) return;
+        source.inert = false;
+        source.style.visibility = "";
+        ready(false);
+      });
+    }
     function ready(loading) {
       window.clearTimeout(wait);
       if (!entry.askButton) return;
@@ -141,9 +153,12 @@
       if (!frame || !active() || event.source !== frame.contentWindow || event.origin !== "null") return;
       if (event.data?.type !== "hot100:visual-height" || !Number.isFinite(event.data.height)) return;
       frame.style.height = Math.max(320, Math.min(1360, Math.ceil(event.data.height))) + "px";
+      if (loads) reveal(frame);
     }
     function collapse() {
       window.removeEventListener("message", resize);
+      clearTimeout(revealTimer);
+      cancelAnimationFrame(layoutFrame);
       frame?.remove();
       frame = null;
       channel = "";
@@ -163,13 +178,21 @@
       frame.setAttribute("sandbox", "allow-scripts");
       frame.referrerPolicy = "no-referrer";
       frame.loading = "lazy";
+      // Avoid scrolling a provisional 520px viewport just as the first
+      // controls receive a click. Older players may omit a height report.
+      frame.inert = true;
+      frame.style.visibility = "hidden";
       loads = 0;
       ready(true);
       const source = frame;
       frame.onload = () => {
         if (source !== frame) return;
         loads++;
-        ready(false);
+        if (source.style.height) reveal(source);
+        else {
+          source.contentWindow.postMessage({type:"hot100:measure"}, "*");
+          revealTimer = window.setTimeout(() => reveal(source), 350);
+        }
         cancel?.();
         if (loads > 1) entry.clearQuestion?.();
       };

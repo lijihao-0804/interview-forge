@@ -19,7 +19,7 @@
   }
   const integer = n => Number.isInteger(n) && Math.abs(n) <= 999999;
   const list = (a, n) => Array.isArray(a) && a.length > 0 && a.length <= n;
-  const labels = (a, n) => list(a,n) && a.every(s => text(s,32)) && new Set(a).size === a.length;
+  const labels = (a, n) => list(a,n) && a.every(s => text(s,32)) && new Set(a.map(s => s.normalize("NFC"))).size === a.length;
   function valid(b) {
     if (!runtime || !b || typeof b !== "object" || Array.isArray(b) ||
         Object.keys(b).length !== 4 || !Object.hasOwn(b,"title") || !text(b.title,48)) return false;

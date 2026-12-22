@@ -280,6 +280,16 @@
     function updateDescription() {
       const {kind} = state.view;
       const [caption, instruction] = presentation(kind, state.settings);
+      if (player?.askButton && !sample) {
+        // Only the original topic exists on the server. A local variant
+        // (e.g. merging lists instead of reversing one) has no such receipt.
+        const variant = !!(state.settings.list || state.settings.policy || state.settings.walk ||
+          (state.view.kind === "stack_queue" && state.settings.mode !== 1));
+        player.askButton.disabled = variant;
+        player.askButton.textContent = variant ? "仅本地演示" : "问原题";
+        player.askButton.title = variant ? "请切回原题再追问，或直接输入扩展题的题号" :
+          "只附上原题主题，不附带本地设置和帧位置";
+      }
       if (fixed) menu.textContent = caption;
       else for (const option of menu.options) {
         option.textContent = option.value === kind ? caption : presentation(option.value, {})[0];
@@ -339,6 +349,7 @@
         field.append(select(field.textContent, values.map((v, i) => [v, choices[key]?.[i] ?? v]),
           state.settings[key], value => {
             if (!values.includes(Number(value))) return;
+            player?.clearQuestion?.();
             state.settings[key] = Number(value);
             updateDescription();
             steps = example.build(state.settings);
@@ -364,6 +375,10 @@
           player?.clearQuestion?.();
           if (player?.askButton) player.askButton.disabled = false;
           trialSample = {type:"example",kind:state.view.kind,input:data.input};
+          if (player?.askButton) {
+            player.askButton.textContent = "问这步";
+            player.askButton.title = "附上本次输入和当前步骤，确认发送后才提问";
+          }
           if (state.view.kind === "binary_search") trialSample.target = data.target;
           root.dataset.trial = "true";
           currentInput.textContent = "我的示例  " + data.label;
@@ -423,6 +438,9 @@
   function attach(transcript, input, questions) {
     if (!available.length) return null;
     let current = null;
+    input.addEventListener("input", () => {
+      if (current?.draftPrefix && !input.value.startsWith(current.draftPrefix)) current.draftPrefix = "";
+    });
     function clearPrivate() {
       questions?.clear();
       current?.discard?.();
@@ -506,7 +524,9 @@
     function reply(node, payload, latest = true) {
       const owner = current, id = node._teachingAnchor;
       const blocks = window.ForgeInteractive?.blocks(payload, available);
-      if (!owner?.session.startsWith("coach_") || (!blocks && !accepts(payload)) || !validAnchor(id) ||
+      const local = node._sitePlayer === true;
+      if (local && (blocks?.length !== 1 || blocks[0].type !== "animation")) return;
+      if (!owner?.session || (!blocks && !accepts(payload)) || !validAnchor(id) ||
           node.parentNode !== transcript || !node.classList.contains("assistant")) return;
       const content = node.querySelector(".message-content");
       if (!content) return;
@@ -524,7 +544,6 @@
           for (const component of components) component.pause();
         },
         dispose() {
-          questions?.clear(entry);
           for (const remove of unbind) remove();
           unbind.length = 0;
           player.discard?.();
@@ -546,14 +565,30 @@
             host.classList.add("coach-composition");
           for (const [index,block] of blocks.entries()) {
             const attach = (slot, control, label) => {
-              if (questions) unbind.push(questions.bind(slot,entry,active,id,index,block,control,label));
+              if (questions) unbind.push(questions.bind(slot,active,id,index,block,control,label));
             };
-            player.clearQuestion = () => questions?.clear(entry);
+            player.clearQuestion = () => questions?.clear(player);
             if (block.type === "animation") {
               player.host = el("div", "coach-player");
               host.append(player.host);
               window.ForgeInteractive.animation(player, active, route);
-              attach(player.host,player,route.label);
+              if (local) {
+                const topic = "第" + block.problem_id + "题";
+                const ask = button("问原题", () => {
+                  if (!active() || input.disabled || questions?.peek() || questions?.waiting()) return;
+                  const prefix = topic + "（" + route.label.replace(/^#\d+\s+/, "") + "）";
+                  const previous = owner.draftPrefix;
+                  const draft = previous && input.value.startsWith(previous) ?
+                    input.value.slice(previous.length) : input.value;
+                  owner.draftPrefix = draft.startsWith(prefix) ? "" : prefix + "：";
+                  input.value = owner.draftPrefix + draft;
+                  input.dispatchEvent(new Event("input"));
+                  input.focus();
+                }, "coach-ask");
+                ask.title = "只把公开题号和题名填入草稿，确认发送后才提问，不附播放位置";
+                player.host.append(ask);
+                if (latest) player.host.querySelector(".teach-launch").click();
+              } else attach(player.host,player,route.label);
             } else if (block.type === "example") {
               const slot = el("div","coach-player");
               host.append(slot);

@@ -87,9 +87,9 @@ function backend() {
         return json({ items: this.sessions.map((id) => ({ id, title: id })) });
       }
       const [, session, route] = resource.match(/^\/api\/chat\/sessions\/(\w+)\/(.+)$/) || [];
-      if (route === "messages") return json({ session: { title: session }, items: this.rows });
+      if (route === "messages") return json({ session: { id: session, title: session }, items: this.rows });
       if (route === "actions?status=pending") return json({ items: this.actions });
-      if (route === "actions?status=pending&receipts=1") return json({ items: this.actions, proposals: true });
+      if (route === "actions?status=pending&receipts=1") return json({ items: this.actions, proposals: !this.legacy });
       if (route && route.startsWith("requests/")) {
         this.lookups.push({ session, key: route.slice(9), user: this.username, method: options.method });
         return this.lookup();
@@ -285,14 +285,18 @@ async function withdrawalRacesWithCompletion() {
     const sent = ui.submit("继续");
     await until(() => finish, "pending chat");
     intercept = true;
+    const complete = () => finish(stream(event("message.start", {}) + event("message.delta", {delta:"旧终稿"}) + event("message.done", {})));
+    if (first) {
+      complete();
+      await until(() => pending.length === 1, "completion list in flight");
+    }
     const revoke = ui.window.dispatch("storage", {key:"forge-ai:access-change"});
-    await until(() => pending.length === 1, "withdrawal list in flight");
-    finish(stream(event("message.start", {}) + event("message.delta", {delta:"旧终稿"}) + event("message.done", {})));
-    await until(() => pending.length === 2, "completion list in flight");
-    assert.ok(ui.get("messages").querySelector(".action-card"));
+    await until(() => pending.length === first + 1, "withdrawal list in flight");
+    assert.equal(ui.get("messages").querySelector(".action-card"),null);
+    assert.deepEqual(ui.bubbles(), []);
+    if (!first) complete();
     pending[first](json({items:[]}));
-    await new Promise(resolve => setImmediate(resolve));
-    pending[1-first](json({items:[]}));
+    if (first) pending[0](json({items:[{id:"coach_private",title:"已停用"}]}));
     await Promise.all([sent, revoke]);
     assert.deepEqual(ui.bubbles(), []);
     assert.equal(ui.get("messages").querySelector(".action-card"), null);
@@ -567,7 +571,8 @@ async function withdrawalRacesWithNewSession() {
     const next = {id:"coach_new", title:"coach_new"};
     if (createFirst) {
       created(json(next));
-      await until(() => !ui.get("newSession").disabled, "new receipt arrived");
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(ui.get("messages").querySelector(".action-card"),null);
     }
     refreshed(json({items:[next]}));
     await revoke;
@@ -671,6 +676,7 @@ async function readOnlyActionReplayAndStaleOwner() {
 async function lostActionReceiptsCanBeRetried() {
   for (const decision of ["confirm", "cancel"]) {
     const server = backend(), paths = [];
+    server.legacy = true;
     server.actions = [{ action_id: "a1", display_name: "标记" }];
     const fetchNormally = server.fetch.bind(server);
     server.fetch = function (path, options) {

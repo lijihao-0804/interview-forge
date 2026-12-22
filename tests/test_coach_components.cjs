@@ -22,6 +22,10 @@ const sample = {type:"example",kind:"binary_search",input:[],target:0};
 const table = {type:"table",title:"清单",columns:["a","b"],rows:[[1,"🧮"]]};
 assert.ok(valid([sample,seq,bar,table]));
 assert.ok(valid([seq,seq]));
+assert.ok(!valid([{...bar,labels:["é","e\u0301"]}]));
+assert.ok(!valid([{...table,columns:["é","e\u0301"]}]));
+assert.ok(!valid([{type:"graph",title:"路径",nodes:["é","e\u0301"],edges:[[0,1,3]],start:0,
+  steps:[{node:0,distances:[0,3],parents:[null,0]},{node:1,distances:[0,3],parents:[null,0]}]}]));
 for (const bad of [null,{...seq,active:true},{...bar,values:[-1,1.2]},
     {...seq,items:["a","x".repeat(33)]},{...bar,labels:["a","a"]},
     {...table,rows:[[1]]},{...table,action:1},{...table,columns:["x","x"]},

@@ -119,7 +119,14 @@
     window.addEventListener('message', (event) => {
       if (event.data?.type === 'hot100:measure') scheduleEmbeddedMeasure('parent-request');
     });
-    window.addEventListener('load', () => scheduleEmbeddedMeasure('load'), { once: true });
+    window.addEventListener('load', () => {
+      // Chrome can suspend animation frames in a newly expanded, offscreen
+      // sandbox. Size Coach once before its player becomes interactive.
+      if (embedParams.get('coach') === '1') {
+        cancelAnimationFrame(measureFrame);
+        measure('load');
+      } else scheduleEmbeddedMeasure('load');
+    }, { once: true });
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => scheduleEmbeddedMeasure('resize'), 100);

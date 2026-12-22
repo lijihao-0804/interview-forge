@@ -150,7 +150,7 @@
     }
     function enable(id, allowed) {
       if (id !== session || !allowed) reset();
-      if (allowed && id.startsWith("coach_")) session = id;
+      if (allowed && id) session = id;
       refresh();
     }
     function observe(page) {

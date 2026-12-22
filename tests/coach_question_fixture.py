@@ -100,7 +100,7 @@ def check(page, site, ask, shot, width, frames, posts):
     assert len(posts)==5 and len(frames)==2
     if width == 390:
         for pid in (416,186):
-            ask(f"请演示第{pid}题",[{"type":"animation","problem_id":pid}])
+            ask(f"请演示第{pid}题，并解释原理",[{"type":"animation","problem_id":pid}])
             current = page.locator(".message.assistant").last.locator(".coach-player")
             current.locator(".teach-launch").click()
             current.get_by_role("button",name="问这步").wait_for()
