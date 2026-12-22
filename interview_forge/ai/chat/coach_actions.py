@@ -214,8 +214,7 @@ class _DecisionStore(ActionRequestStore):
 
 async def decide(service: ActionService, owner: int, path: Path, action_id: str, *, confirm: bool) -> dict:
     item, approval = await asyncio.to_thread(lookup, owner, path, action_id)
-    if not approval and (coach_access.protected(path, item["session_id"]) or
-                         coach_client.configured_backend() == "agenthub"):
+    if not approval:
         if confirm:
             raise ActionRequestError("旧操作仅可取消。请重新发送操作指令并核对新提议。", 409, "proposal_required")
         service = ActionService(registry=service.registry, store=_DecisionStore(owner, None))
@@ -223,6 +222,7 @@ async def decide(service: ActionService, owner: int, path: Path, action_id: str,
         if item["status"] == "expired":
             raise ActionRequestError("确认已过期", 410, "expired")
         if confirm and item["status"] == "pending":
+            coach_client.require_generation()
             # Recheck remote revocation using the exact original token. Never
             # perform network I/O while holding a local SQLite write lock.
             await coach_client.propose(approval.binding, approval.text, *parse(approval.text))

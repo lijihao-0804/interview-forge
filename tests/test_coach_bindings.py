@@ -108,7 +108,9 @@ class CoachBindingTests(unittest.TestCase):
     def test_full_key_pinned_backend_and_no_charge_before_dispatch(self):
         sid = self.session()
         second = self.session()
-        os.environ["IF_CHAT_BACKEND"] = "legacy"
+        with patch.dict(os.environ, IF_CHAT_BACKEND="legacy"):
+            self.assertEqual(self.send(sid).status_code,503)
+            self.assertFalse(self.sent)
         key = "a" * 128
         for logical in (key, key, key[:-1] + "b"):
             self.assertEqual(self.send(sid, logical).json()["error_category"], "binding_verified")
@@ -134,7 +136,8 @@ class CoachBindingTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM chat_messages").fetchone()[0], 0)
             self.assertFalse(db.execute("SELECT 1 FROM chat_request_ledger WHERE quota_state='charged'").fetchone())
             self.assertFalse(db.execute("SELECT 1 FROM sqlite_master WHERE name LIKE 'coach_%'").fetchone())
-        self.assertIn("InterviewForge", self.send(self.session()).text)
+        with patch.dict(os.environ, IF_CHAT_BACKEND="legacy"):
+            self.assertEqual(self.send(self.session()).status_code,503)
 
     def test_concurrent_same_key_and_late_conflicting_thread(self):
         sid = self.session()

@@ -8,6 +8,7 @@ from contextlib import closing
 from unittest.mock import patch
 
 from interview_forge.ai.chat import coach_access, coach_bindings, coach_player, coach_teaching
+from interview_forge.ai.chat.request_ledger import RequestAttempt, payload_hash
 from interview_forge.services import study
 from interview_forge.services.auth import connect_auth, create_session, create_user
 from tests import test_coach_turns as turns
@@ -15,6 +16,17 @@ from tests import test_coach_turns as turns
 FIRST = "演示一下两数之和怎么做的"
 NEXT = "使用动画演示"
 EXPECTED = {"v":1,"blocks":[{"type":"animation","problem_id":1}]}
+
+
+def old_receipt(site, sid, message, key):
+    """Seed a historical answer with the original local ledger, without any generator."""
+    attempt = RequestAttempt.new(sid,key)
+    attempt.reserve(site.db,payload_hash(message,None),"user")
+    service = site.site.service
+    service._save_user_message(user_db=site.db,session_id=sid,content=message,attempt=attempt)
+    return service._save_assistant_message(
+        user_db=site.db,session_id=sid,content="本站历史回答",stream_message_id=attempt.turn_id,
+        attempt=attempt,usage={"input_tokens":3,"output_tokens":2})
 
 
 def pin_legacy(owner, sid):
@@ -72,8 +84,7 @@ class TakeoverTests(unittest.TestCase):
 
     def test_previous_plain_legacy_reply_and_original_key_are_retained(self):
         path = self.old()
-        with patch.dict(os.environ, IF_CHAT_BACKEND="legacy"):
-            first = self.done(self.post(path,"两数之和怎么做的","old"))
+        first = old_receipt(self.site,path.split("/")[-1],"两数之和怎么做的","old")
         self.assertEqual(first,self.done(self.post(path,"两数之和怎么做的","old")))
         self.assertEqual(self.done(self.post(path,NEXT,"now"))["interactive_view"],EXPECTED)
         self.assertFalse(self.hub.sent)
@@ -90,9 +101,8 @@ class TakeoverTests(unittest.TestCase):
     def test_repeated_playback_in_an_old_drawer_requires_adjacent_matching_turns(self):
         path = self.old()
         page = dict(path="/146",title="LRU",page_type="problem",problem_id=146)
-        with patch.dict(os.environ,IF_CHAT_BACKEND="legacy"), patch.object(coach_player,"target",return_value=None):
-            for i,text in enumerate((FIRST,NEXT)):
-                self.done(self.post(path,text,"old"+str(i)))
+        for i,text in enumerate((FIRST,NEXT)):
+            old_receipt(self.site,path.split("/")[-1],text,"old"+str(i))
         self.assertTrue(self.client.get(path+"/messages").json()["session"]["local_history"])
         for i in range(3):
             result = self.done(self.post(path,NEXT,"now"+str(i),page_context=page))
@@ -218,6 +228,37 @@ class TakeoverTests(unittest.TestCase):
             self.assertEqual(self.post(path,"普通提问","off2").status_code,503)
         self.assertFalse(self.hub.sent)
         self.assertEqual(self.site.counts()[:2],(0,0))
+
+    def test_removed_and_legacy_settings_cannot_generate_or_dispatch_but_receipts_survive(self):
+        old = self.old()
+        text = "旧版文字记录"
+        done = old_receipt(self.site,old.split("/")[-1],text,"existing")
+        current = self.site.base
+        first = self.done(self.post(current,"普通问题","ready"))
+        before = self.site.counts(),len(self.hub.calls)
+        with (patch.object(self.site.site.service,"preflight",side_effect=AssertionError),
+              patch.object(self.site.site.service,"stream_reply",side_effect=AssertionError),
+              patch.object(self.site.site.service,"model_factory",side_effect=AssertionError),
+              patch.object(self.site.site.service,"_process_memory",side_effect=AssertionError),
+              patch.object(self.site.site.service,"_schedule_inferred_memory",side_effect=AssertionError)):
+            for backend,token in [(None,None),("legacy",None),("legacy","t"*40),("agenthub",None),("other","t"*40)]:
+                with patch.dict(os.environ):
+                    os.environ.pop("IF_CHAT_BACKEND",None)
+                    os.environ.pop("IF_COACH_TOKEN",None)
+                    if backend:
+                        os.environ["IF_CHAT_BACKEND"]=backend
+                    if token:
+                        os.environ["IF_COACH_TOKEN"]=token
+                    for path in (old,current):
+                        for msg in ("本题提示","看看我的进度","记住我今天的目标","把每日学习目标设置为3轮","普通问题"):
+                            failure=self.post(path,msg,"offline")
+                            self.assertEqual(failure.status_code,503)
+                            self.assertEqual(failure.json()["error_category"],"coach_unavailable")
+                        self.assertEqual(self.client.post(path+"/stream",json={"message":"普通问题"}).status_code,503)
+                    self.assertEqual(self.done(self.post(old,text,"existing")),done)
+                    self.assertEqual(self.done(self.post(current,"普通问题","ready")),first)
+                    self.assertEqual(self.client.get(old+"/requests/existing").json()["status"],"completed")
+        self.assertEqual((self.site.counts(),len(self.hub.calls)),before)
 
     def test_scoped_negation_and_normalized_labels(self):
         def offer(text):

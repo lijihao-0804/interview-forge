@@ -486,30 +486,28 @@ async def stream_session(request: Request, session_id: str):
         snapshot = payload["practice_snapshot"] if editor else validate_practice_snapshot(payload.get("practice_snapshot"), mode)
         fingerprint = payload_hash(message, page_context.to_dict() if page_context else None, mode, snapshot,
                                    teaching_step=step, editor=editor, view_event=selection)
-        managed = _authorize_session(user, session_id)
+        _authorize_session(user, session_id)
         db_path = user_db(user)
         session = chat_service.get_session(user_db=db_path, session_id=session_id)
         if session is None:
             return error_response("会话不存在", 404)
-        coach = managed or coach_client.configured_backend() == "agenthub"
-        profile = coach_profile.query(message)
-        if profile and (not coach or mode != "auto" or payload["message"] != message
-                        or "page_context" in payload or "practice_snapshot" in payload):
-            raise ValueError("请在新教练会话中单独发送画像解读请求，不附页面或代码。")
-        if extended and not coach:
-            raise ValueError("请在新教练会话中选择分层提示或附加代码。")
-        action = coach and coach_actions.candidate(message)
-        if extended and action:
-            raise coach_actions.unsupported()
+        action = coach_actions.candidate(message)
         if action and payload["message"] != message:
             fingerprint = payload_hash(payload["message"], page_context.to_dict() if page_context else None,
                                        mode, snapshot)
-        if coach and key is None:
-            raise ValueError("教练会话需要 client_request_id，请刷新或升级客户端后重试。")
+        # Historical receipts are local, including when Coach is offline.
         if key is not None:
             prior = _prior_response(request, db_path, read_request(db_path, session_id, key), fingerprint, user)
             if prior is not None:
                 return prior
+        coach_client.require_generation()
+        if key is None:
+            raise ValueError("教练会话需要 client_request_id，请刷新或升级客户端后重试。")
+        if coach_profile.query(message) and (mode != "auto" or payload["message"] != message
+                                             or "page_context" in payload or "practice_snapshot" in payload):
+            raise ValueError("请单独发送画像解读请求，不附页面或代码。")
+        if extended and action:
+            raise coach_actions.unsupported()
         # Acquire synchronously: cancelling an offloaded acquisition can lose
         # ownership after the thread has obtained the OS lock.
         if not claim_chat_session(db_path, session_id):
@@ -518,26 +516,20 @@ async def stream_session(request: Request, session_id: str):
         admission = _ChatAdmission(db_path, attempt)
         try:
             reconcile_owned_session(db_path, session_id)
-            if key is not None:
-                prior = _prior_response(request, db_path, read_request(db_path, session_id, key), fingerprint, user)
-                if prior is not None:
-                    admission.close()
-                    return prior
+            prior = _prior_response(request, db_path, read_request(db_path, session_id, key), fingerprint, user)
+            if prior is not None:
+                admission.close()
+                return prior
             role = str(dict(user).get("role", "user"))
-            pending = pending_coach(db_path, session_id) if coach else None
+            pending = pending_coach(db_path, session_id)
             if pending and pending["client_request_id"] != key:
                 raise AIServiceError("chat_in_progress", "请先恢复上一条请求。", status=409)
             view_event = (await coach_selection.resolve(int(user["id"]), db_path, session_id, selection)
                           if selection else None)
-            if coach:
-                # No instruction, attachment or prior legacy choice can switch a
-                # production turn to a local model. Replay was checked above.
-                if not managed and not coach_client.new_sessions_use_coach():
-                    raise coach_client.unavailable()
-                await asyncio.to_thread(activate, int(user["id"]), db_path, session_id)
-                read = None if action or extended else coach_learning.intent(message, page_context)
+            await asyncio.to_thread(activate, int(user["id"]), db_path, session_id)
+            read = None if action or extended else coach_learning.intent(message, page_context)
             if (not pending and not extended and not action and mode == "auto" and not snapshot
-                    and (not coach or read is None)):
+                    and read is None):
                 target = coach_player.target(db_path, session_id, message, page_context)
                 if target:
                     attempt.reserve(db_path, fingerprint, role, local_only=True)
@@ -545,7 +537,7 @@ async def stream_session(request: Request, session_id: str):
                     coach_player.emit(chat_service, db_path, int(user["id"]), attempt, message, target)
                     return _prior_response(request, db_path, read_request(db_path, session_id, attempt.client_request_id),
                                            fingerprint, user, admission=admission)
-            if coach and action:
+            if action:
                 if (mode != "auto" or "practice_snapshot" in payload
                         or page_context and (page_context.selected_text or page_context.chapter_excerpt)):
                     raise coach_actions.unsupported()
@@ -558,45 +550,35 @@ async def stream_session(request: Request, session_id: str):
                                            fingerprint, payload["message"])
                 return _prior_response(request, db_path, read_request(db_path, session_id, key), fingerprint, user,
                                        admission=admission)
-            if coach:
-                limit = await asyncio.to_thread(coach_turns.admission_limit)
-                projection = None
-                if read and not pending:
-                    projection = await asyncio.to_thread(coach_learning.project, int(user["id"]), db_path, read)
-                if pending:
-                    attempt = RequestAttempt(session_id, key, pending["turn_id"])
-                else:
-                    await admission.acquire_quota(fingerprint, role)
-                    if not extended and not read:
-                        problem = coach_turns.first_hint(db_path, session_id, message, page_context, mode, snapshot)
-                        if problem:
-                            source = coach_turns.hint_reply(chat_service, db_path, int(user["id"]), attempt,
-                                                            message, problem, limit)
-                            return _SessionStreamResponse(source, request, admission)
-                binding = await prepare_request(int(user["id"]), session_id, key, fingerprint,
-                                                existing=pending is not None)
-                if pending:
-                    binding = await coach_turns.resolve_pending(binding)
-                    if binding.run_id is None:
-                        raise AIServiceError("coach_needs_attention", "原请求待核对，额度暂时保留。请勿重发。", status=409)
-                envelope = None
-                if projection is not None:
-                    await asyncio.to_thread(coach_learning.reserve, int(user["id"]), session_id, binding, projection)
-                    # A concurrent correction must be rejected before SSE headers and before dispatch.
-                    envelope = await asyncio.to_thread(coach_learning.signed, binding, projection)
-                source = coach_turns.stream_reply(chat_service, db_path, attempt, binding, message,
-                                                  page_context, mode, snapshot, limit, pending, projection,
-                                                  teaching_step=step, editor=editor, envelope=envelope,
-                                                  view_event=view_event)
-                return _SessionStreamResponse(source, request, admission)
-            await asyncio.to_thread(chat_service.preflight)
-            await admission.acquire_quota(fingerprint, role)
-            source = chat_service.stream_reply(
-                user_db=db_path, session_id=session_id, message=message, page_context=page_context,
-                study_mode=mode, practice_snapshot=snapshot,
-                request_id=str(getattr(request.state, "request_id", "")), session_claimed_by_route=True,
-                attempt=attempt,
-            )
+            limit = await asyncio.to_thread(coach_turns.admission_limit)
+            projection = None
+            if read and not pending:
+                projection = await asyncio.to_thread(coach_learning.project, int(user["id"]), db_path, read)
+            if pending:
+                attempt = RequestAttempt(session_id, key, pending["turn_id"])
+            else:
+                await admission.acquire_quota(fingerprint, role)
+                if not extended and not read:
+                    problem = coach_turns.first_hint(db_path, session_id, message, page_context, mode, snapshot)
+                    if problem:
+                        source = coach_turns.hint_reply(chat_service, db_path, int(user["id"]), attempt,
+                                                        message, problem, limit)
+                        return _SessionStreamResponse(source, request, admission)
+            binding = await prepare_request(int(user["id"]), session_id, key, fingerprint,
+                                            existing=pending is not None)
+            if pending:
+                binding = await coach_turns.resolve_pending(binding)
+                if binding.run_id is None:
+                    raise AIServiceError("coach_needs_attention", "原请求待核对，额度暂时保留。请勿重发。", status=409)
+            envelope = None
+            if projection is not None:
+                await asyncio.to_thread(coach_learning.reserve, int(user["id"]), session_id, binding, projection)
+                # A concurrent correction must be rejected before SSE headers and before dispatch.
+                envelope = await asyncio.to_thread(coach_learning.signed, binding, projection)
+            source = coach_turns.stream_reply(chat_service, db_path, attempt, binding, message,
+                                              page_context, mode, snapshot, limit, pending, projection,
+                                              teaching_step=step, editor=editor, envelope=envelope,
+                                              view_event=view_event)
             return _SessionStreamResponse(source, request, admission)
         except BaseException:
             admission.close()

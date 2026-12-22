@@ -181,7 +181,8 @@ class CoachActionTests(unittest.TestCase):
         with patch.dict(os.environ, IF_CHAT_BACKEND="legacy"):
             sid = self.client.post("/api/chat/sessions", json={}).json()["id"]
             self.site.base = "/api/chat/sessions/" + sid
-            self.site.send(message="学习目标是什么", client_request_id="previous")
+            from tests.test_coach_takeover import old_receipt
+            old_receipt(self.site,sid,"学习目标是什么","previous")
         with closing(sqlite3.connect(self.db)) as db:
             turn, mid = db.execute("SELECT turn_id,user_message_id FROM chat_request_ledger WHERE session_id=?",
                                    (sid,)).fetchone()

@@ -35,23 +35,20 @@ def _token() -> str:
     return value
 
 
-def configured_backend() -> str:
-    # Older installations have neither setting. A partially configured
-    # Coach installation must not silently switch to a different provider.
-    backend = os.environ.get("IF_CHAT_BACKEND")
-    if backend is None and "IF_COACH_TOKEN" not in os.environ:
-        return "legacy"
-    if backend not in {"legacy", "agenthub"}:
-        raise unavailable()
-    return backend
-
-
 def new_sessions_use_coach() -> bool:
-    backend = configured_backend()
-    if backend == "legacy":
+    """A local history container carries no authority to generate a reply."""
+    backend = os.environ.get("IF_CHAT_BACKEND")
+    if backend == "legacy" or (backend is None and "IF_COACH_TOKEN" not in os.environ):
         return False
-    _token()
+    require_generation()
     return True
+
+
+def require_generation() -> None:
+    """This site has one chat backend. Configuration loss must fail closed."""
+    if os.environ.get("IF_CHAT_BACKEND") != "agenthub":
+        raise unavailable()
+    _token()
 
 
 def _client(subject: UUID) -> httpx.AsyncClient:
