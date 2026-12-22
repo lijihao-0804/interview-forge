@@ -3,6 +3,8 @@ import os
 from contextlib import closing
 from unittest.mock import patch
 
+from playwright.sync_api import expect
+
 from interview_forge.services.auth import connect_auth
 from tests.test_coach_takeover import FIRST, NEXT, pin_legacy
 
@@ -41,10 +43,12 @@ def check(page, site, shot, width, posts):
             editor.fill(text)
             with page.expect_request(lambda r:r.url.endswith("/"+sid+"/stream")):
                 editor.press("Enter")
-            card = ui.locator(".coach-player").nth(i)
+            card = ui.locator(".message.assistant").nth(i).locator(".coach-player")
             launch = card.locator(".teach-launch")
             launch.wait_for()
             assert "#1 " in launch.inner_text() and launch.get_attribute("aria-expanded")=="true"
+            expect(card).to_have_attribute("aria-busy", "false")
+            expect(card.locator("iframe")).to_be_visible()
             assert card.locator("iframe").get_attribute("sandbox")=="allow-scripts"
             child = card.frame_locator("iframe")
             seek = child.locator(".legacy-progress input:visible,.dk-seek:visible").first

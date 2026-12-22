@@ -35,6 +35,7 @@ _SUFFIX = r"(?:的?(?:原题)?动画(?:演示)?|怎么做的?|怎么解|的做�
 _COMMAND = re.compile(_POLITE + _PLAY + r"(?P<target>.+?)" + _SUFFIX)
 _TRAILING = re.compile(_POLITE + r"(?P<target>.+?)(?:的?(?:原题)?动画(?:演示)?|[,，]?(?:使用|用)动画演示)")
 _AGAIN = re.compile(_POLITE + r"(?:再)?(?:用|使用|通过|打开|播放|展示|来个)?(?:原题|本站)?动画(?:演示|展示|讲解|说明)?(?:一下|下|一遍)?(?:吧|好吗|可以吗)?")
+_REPLAY = re.compile(_POLITE + r"再(?:演示|播放)(?:一下|下|一遍)(?:吧|好吗|可以吗)?")
 _NUMBER = re.compile(r"(?:第|题号|lc|leetcode|力扣|#)?([1-9]\d{0,7})(?:道?题)?(.*)")
 
 
@@ -54,6 +55,36 @@ def _direct(text):
         if match := pattern.fullmatch(text):
             if target := _identify(match["target"]):
                 return target
+    return None
+
+
+def _last_player(path, sid):
+    # A bare "再演示一下" is ambiguous. Replay only the immediately preceding
+    # local card, with its own completed receipt, never a page or a model guess.
+    with closing(server_runtime.connect(path)) as db:
+        row = db.execute(
+            """SELECT m.metadata_json, r.result_json, r.turn_id
+               FROM chat_messages m JOIN chat_request_ledger r
+                 ON r.session_id=m.session_id AND r.assistant_message_id=m.id
+               WHERE m.session_id=? AND m.role='assistant' AND r.status='completed'
+                 AND m.id=(SELECT max(id) FROM chat_messages WHERE session_id=m.session_id)
+                 AND r.quota_state='exempt'""", (sid,),
+        ).fetchone()
+    if not row:
+        return None
+    try:
+        meta = json.loads(row[0], object_pairs_hook=coach_client._unique_fields)
+        done = json.loads(row[1], object_pairs_hook=coach_client._unique_fields)["done"]
+        for item, key in ((meta, "stream_message_id"), (done, "message_id")):
+            if item[key] != row[2] or item["usage"]["backend"] != "site_animation":
+                return None
+            view = coach_teaching.validated_interactive(item["interactive_view"])
+            if not view or len(view["blocks"]) != 1 or view["blocks"][0]["type"] != "animation":
+                return None
+        if meta["interactive_view"] == done["interactive_view"]:
+            return view["blocks"][0]["problem_id"]
+    except (KeyError, TypeError, ValueError, RecursionError):
+        return None
     return None
 
 
@@ -77,6 +108,8 @@ def _recent(path, sid, empty_page_target):
                 or coach_teaching.declines_visual(raw)):
             return None
         text = _compact(raw)
+        if _REPLAY.fullmatch(text):
+            return _last_player(path, sid)
         if _AGAIN.fullmatch(text):
             continue
         bare = re.fullmatch(_POLITE + r"(?:讲解|解释|说说|讲讲)?(?P<target>.+?)" + _SUFFIX, text)
@@ -92,6 +125,8 @@ def target(path, sid, message, page):
     switched = coach_teaching.switched_target(text)
     if switched != text:
         text = re.sub(r"[,。]?(?:请)?(?:放|播放|打开|演示)(?=原题动画$)", "", switched)
+    if _REPLAY.fullmatch(text):
+        return _last_player(path, sid)
     if _AGAIN.fullmatch(text):
         pid = page.problem_id if page and page.page_type == "problem" else None
         return _recent(path, sid, pid if pid in _titles() else None)

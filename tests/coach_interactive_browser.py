@@ -13,10 +13,13 @@ MOTION = "--motion" in sys.argv
 QUESTIONS = "--questions" in sys.argv
 AUDIT = "--audit" in sys.argv
 TAKEOVER = "--takeover" in sys.argv
+REPLAY = "--replay" in sys.argv
 LAYOUT = "--layout" in sys.argv
 DELIVERY = "--delivery" in sys.argv
 SHOTS = Path("output/playwright") / ("coach-dynamic-p4" if QUESTIONS else "coach-dynamic-p3" if MOTION else "coach-dynamic-p2" if COMBINED else "coach-dynamic-p1")
-if DELIVERY:
+if REPLAY:
+    SHOTS = Path("output/playwright/coach-replay")
+elif DELIVERY:
     SHOTS = Path("output/playwright/coach-voice/v3")
 elif LAYOUT:
     SHOTS = Path("output/playwright/chat-layout")
@@ -29,7 +32,8 @@ def verify(browser, width):
     site.setUp()
     # Playwright's SW blocking shim itself reads navigator.serviceWorker inside
     # opaque frames. Use a fresh context with no SW registrations or SW scripts.
-    context = browser.new_context(viewport={"width":width, "height":850})
+    context = browser.new_context(viewport={"width":width, "height":840 if REPLAY else 850},
+                                  has_touch=REPLAY and width == 390)
     page = context.new_page()
     page.set_default_timeout(5500)
     errors, posts, frames = [], [], []
@@ -79,6 +83,11 @@ def verify(browser, width):
         page.goto(ORIGIN+"/pages/ai-assistant.html")
         ready.wait_for()
         assert not page.locator("#studyAuto,#studyHint,#studyReview,#studyCode,#teachingOpen").count()
+        if REPLAY:
+            from tests.coach_player_fixture import check
+            check(page, site, shot, width, posts)
+            assert not errors, errors
+            return
         if DELIVERY:
             from tests.coach_delivery_fixture import check
             check(page, site, shot, width, posts)

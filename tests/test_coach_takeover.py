@@ -115,6 +115,38 @@ class TakeoverTests(unittest.TestCase):
         for text in ("来个两数之和的动画","我想让你用动画演示两数之和"):
             self.assertEqual(coach_player.target(None,None,text,None),1)
 
+    def test_short_replay_requires_the_latest_own_local_player(self):
+        path = self.site.base
+        page = dict(path="/146",title="LRU",page_type="problem",problem_id=146)
+        for i, text in enumerate((FIRST, "再演示一下", "请再播放一遍。", NEXT)):
+            key = f"free{i}"
+            result = self.done(self.post(path, text, key, page_context=page))
+            self.assertEqual(result["interactive_view"], EXPECTED)
+            self.assertEqual(result["usage"]["backend"], "site_animation")
+            self.assertEqual(result, self.done(self.post(path, text, key, page_context=page)))
+        self.assertEqual(self.site.counts(), (8, 0, 4))
+        self.assertFalse(self.hub.sent)
+        self.site.done(self.post(self.old(), "再演示一下", "empty", page_context=page))
+        self.site.done(self.post(path, "再演示一下，并分析复杂度", "more"))
+        self.site.done(self.post(path, "再演示一下", "other", page_context=page))
+        self.assertEqual(len(self.hub.sent), 3)
+
+    def test_short_replay_ignores_mismatched_or_unfinished_receipts(self):
+        self.done(self.post(self.site.base, FIRST, "direct"))
+        sid = self.site.sid
+        with closing(sqlite3.connect(self.site.db)) as db:
+            db.execute("""UPDATE chat_messages SET metadata_json=json_set(metadata_json,
+                       '$.interactive_view.blocks[0].problem_id',15)
+                       WHERE session_id=? AND role='assistant'""", (sid,))
+            db.commit()
+            self.assertIsNone(coach_player.target(self.site.db, sid, "再演示一下", None))
+            db.execute("""UPDATE chat_messages SET metadata_json=json_set(metadata_json,
+                       '$.interactive_view.blocks[0].problem_id',1)
+                       WHERE session_id=? AND role='assistant'""", (sid,))
+            db.execute("UPDATE chat_request_ledger SET status='interrupted' WHERE session_id=?", (sid,))
+            db.commit()
+        self.assertIsNone(coach_player.target(self.site.db, sid, "再演示一下", None))
+
     def test_ordinary_id_wrong_account_single_sided_restore_and_export(self):
         path = self.old()
         sid = path.split("/")[-1]
