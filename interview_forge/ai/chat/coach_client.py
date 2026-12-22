@@ -35,12 +35,21 @@ def _token() -> str:
     return value
 
 
+def configured_backend() -> str:
+    # Older installations have neither setting. A partially configured
+    # Coach installation must not silently switch to a different provider.
+    backend = os.environ.get("IF_CHAT_BACKEND")
+    if backend is None and "IF_COACH_TOKEN" not in os.environ:
+        return "legacy"
+    if backend not in {"legacy", "agenthub"}:
+        raise unavailable()
+    return backend
+
+
 def new_sessions_use_coach() -> bool:
-    backend = os.environ.get("IF_CHAT_BACKEND", "legacy")
+    backend = configured_backend()
     if backend == "legacy":
         return False
-    if backend != "agenthub":
-        raise unavailable()
     _token()
     return True
 

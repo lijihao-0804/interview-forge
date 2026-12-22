@@ -112,9 +112,10 @@ class TeachingContract(unittest.TestCase):
         self.hub.mode = "headers"
         with patch.object(coach_teaching, "offer", return_value=None):
             self.assertIn("coach_recover", self.site.send().text)
+        self.hub.resolution = 200
         self.assertNotIn("interactive_view", self.done())
-        self.assertEqual(self.hub.sent[0], self.hub.sent[1])
-        self.assertNotIn("presentation", self.hub.sent[1])
+        self.assertEqual(len(self.hub.sent), 1)
+        self.assertNotIn("presentation", self.hub.sent[0])
         self.assertEqual(self.site.counts(), (2, 1, 1))
 
     def test_v1_pending_and_completed_receipts_keep_their_original_contract(self):
@@ -122,8 +123,9 @@ class TeachingContract(unittest.TestCase):
         self.hub.mode = "headers"
         with patch.object(coach_teaching, "offer", return_value={"presentation":"teaching-v1","problem_id":146}):
             self.assertIn("coach_recover", self.site.send().text)
+        self.hub.resolution = 200
         done = self.done()
-        self.assertEqual(self.hub.sent[0], self.hub.sent[1])
+        self.assertEqual(len(self.hub.sent), 1)
         self.assertEqual(done["teaching_view"], view())
         self.assertNotIn("interactive_view", done)
         self.assertEqual(self.done(), done)
@@ -137,7 +139,7 @@ class TeachingContract(unittest.TestCase):
                  (283, example("array", input=[0,1,0,2]))]
         for pid, spec in cases:
             self.hub.complete_fields = {"interactive_view":spec}
-            body = dict(message=f"请演示第{pid}题", client_request_id=f"catalog{pid}")
+            body = dict(message=f"请演示第{pid}题，并解释原理", client_request_id=f"catalog{pid}")
             done = self.done(**body)
             self.assertEqual(done["interactive_view"], spec)
             self.assertEqual(self.done(**body), done)

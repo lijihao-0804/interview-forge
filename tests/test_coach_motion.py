@@ -37,11 +37,12 @@ class MotionContract(unittest.TestCase):
         site.hub.mode = "headers"
         site.hub.complete_fields = {"interactive_view": blocks(TRACE)}
         self.assertIn("coach_recover", site.send(message=message, page_context=page).text)
+        site.hub.resolution = 200
         with patch.object(teaching, "offer", side_effect=AssertionError("must reuse original offer")):
             response = site.send(message=message, page_context=page)
         site.done(response)
         self.assertNotIn("page_context", site.hub.sent[0])
-        self.assertEqual(site.hub.sent[0], site.hub.sent[1])
+        self.assertEqual(len(site.hub.sent), 1)
         self.assertIn("interactive_view", response.text)
         self.assertEqual(site.send(message=message, page_context=dict(page, problem_id=912)).status_code, 409)
         self.assertEqual(site.counts(), (2, 1, 1))

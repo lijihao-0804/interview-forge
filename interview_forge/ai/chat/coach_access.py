@@ -7,6 +7,7 @@ import os
 import sqlite3
 from contextlib import closing
 from http import HTTPStatus
+from pathlib import Path
 from uuid import UUID, uuid4
 
 from interview_forge.ai.chat import coach_client
@@ -34,6 +35,42 @@ def proof(subject: str, conversation: str, grant: str, token: str, digest: str) 
     return hashlib.sha256("/".join((subject, conversation, grant, token, digest)).encode()).hexdigest()
 
 
+def migration_proof(sid: str, subject: str, conversation: str) -> str:
+    return hashlib.sha256(f"if-coach-migration/v1/{sid}/{subject}/{conversation}".encode()).hexdigest()
+
+
+def protected_ids(db, sid: str | None = None, gate=None) -> set[str]:
+    """Take the union of both databases' markers, scoped to this transcript."""
+    if gate is None:
+        with closing(connect_auth()) as conn:
+            return protected_ids(db, sid, conn)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    ids = [sid] if sid else [r[0] for r in db.execute("SELECT id FROM chat_sessions")]
+    protected = {key for key in ids if key.startswith("coach_")}
+    for start in range(0, len(ids), 400):
+        batch = ids[start:start+400]
+        slots = ",".join("?" for _ in batch)
+        for table in ("coach_conversations", "coach_learning_sessions"):
+            protected.update(r[0] for r in gate.execute(
+                f"SELECT session_id FROM {table} WHERE session_id IN ({slots})", batch))
+    for table in ("chat_coach_migrations", "chat_learning_disclosures"):
+        if table in tables:
+            rows = db.execute("SELECT session_id FROM " + table + (" WHERE session_id=?" if sid else ""),
+                              (sid,) if sid else ())
+            protected.update(r[0] for r in rows)
+    return protected
+
+
+def protected(path: Path, sid: str, gate=None) -> bool:
+    if sid.startswith("coach_"):
+        return True
+    if gate is None:
+        with closing(connect_auth()) as conn:
+            return protected(path, sid, conn)
+    with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as learning:
+        return sid in protected_ids(learning, sid, gate)
+
+
 def _checked_sessions(owner_id: int, db, sid: str | None = None) -> set[str]:
     args = (owner_id, sid) if sid else (owner_id,)
     where = " AND c.user_id=?" + (" AND c.session_id=?" if sid else "")
@@ -58,6 +95,13 @@ def _checked_sessions(owner_id: int, db, sid: str | None = None) -> set[str]:
     with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as learning:
         learning.execute("BEGIN")
         tables = {r[0] for r in learning.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        migrated = {}
+        if "chat_coach_migrations" in tables:
+            migrated = dict(learning.execute("SELECT session_id,proof FROM chat_coach_migrations"
+                                             + (" WHERE session_id=?" if sid else ""), (sid,) if sid else ()))
+        for session, row in rows.items():
+            if not session.startswith("coach_") and migrated.get(session) != migration_proof(session, row[2], row[3]):
+                valid.discard(session)
         if "chat_learning_disclosures" in tables:
             q = "SELECT session_id,client_request_id,proof,profile FROM chat_learning_disclosures"
             for session, key, expected, profile in learning.execute(
@@ -74,7 +118,7 @@ def _checked_sessions(owner_id: int, db, sid: str | None = None) -> set[str]:
         if {"chat_messages","chat_request_ledger"} <= tables:
             q = """SELECT r.session_id,r.client_request_id,r.payload_hash FROM chat_request_ledger r
                    JOIN chat_messages m ON m.id=r.assistant_message_id AND m.session_id=r.session_id
-                   WHERE r.session_id GLOB 'coach_*' AND r.status='completed'
+                   WHERE r.status='completed'
                    AND json_extract(m.metadata_json,'$.usage.backend')='agenthub'"""
             for session, key, digest in learning.execute(
                     q + (" AND r.session_id=?" if sid else ""), (sid,) if sid else ()):

@@ -220,8 +220,10 @@ class CoachTurnTests(unittest.TestCase):
         self.assertEqual(self.counts(), (1, 1, 1))
         self.assertEqual(self.send(client_request_id="q2").status_code, 409)
         self.assertEqual(self.send(message="different").status_code, 409)
+        self.assertEqual(self.send().status_code, 409)
+        self.hub.resolution = 200
         self.done(self.send())
-        self.assertEqual(self.hub.sent[0], self.hub.sent[1])
+        self.assertEqual(len(self.hub.sent), 1)
         self.assertEqual(len(self.hub.runs), 1)
         self.assertEqual(self.counts(), (2, 1, 1))
 
@@ -267,7 +269,7 @@ class CoachTurnTests(unittest.TestCase):
         self.hub.mode = "headers"
         self.send()
         for self.hub.reject in (409, 422):
-            self.assertIn("coach_recover", self.send().text)
+            self.assertEqual(self.send().status_code, 409)
             self.assertTrue(self.client.get(self.status).json()["resume_only"])
             self.assertEqual(self.counts(), (1, 1, 1))
         self.hub.resolution = 200
@@ -485,11 +487,11 @@ class CoachTurnTests(unittest.TestCase):
 
     def test_first_hint_rejected_before_admission_never_pins_legacy(self):
         from interview_forge.ai import quota
-        from interview_forge.api.routers.chat import chat_service, AIServiceError
+        from interview_forge.api.routers.chat import coach_turns, AIServiceError
         problem = agenthub_hint.public_hot100_problem(146)
         page = dict(path="/" + problem["local_url"], title="LRU", page_type="problem", problem_id=146)
         body = dict(study_mode="hint", page_context=page, message="本题提示")
-        with patch.object(chat_service, "preflight", side_effect=AIServiceError("busy", "暂不可用")):
+        with patch.object(coach_turns, "admission_limit", side_effect=AIServiceError("busy", "暂不可用")):
             self.assertEqual(self.send(**body).status_code, 503)
         with patch.object(quota, "AI_CHAT_DAILY_LIMIT", 0):
             self.assertEqual(self.send(**body).status_code, 429)
@@ -506,7 +508,7 @@ class CoachTurnTests(unittest.TestCase):
         self.assertFalse(self.hub.calls)
         self.assertEqual(self.counts(), (0, 0, 0))
 
-    def test_unsupported_first_turn_pins_old_hint_and_local_fallback(self):
+    def test_hint_failure_replays_locally_and_next_turn_uses_coach(self):
         problem = agenthub_hint.public_hot100_problem(146)
         page = dict(path="/" + problem["local_url"], title="LRU", page_type="problem", problem_id=146)
         with patch.dict(os.environ, IF_AGENTHUB_HINT_ENABLED="1"), patch.object(
@@ -515,5 +517,5 @@ class CoachTurnTests(unittest.TestCase):
                 reply = self.send(message="本题提示", study_mode="hint", page_context=page)
                 self.assertIn("local_catalog", reply.text)
             run.assert_awaited_once_with(146)
-        self.assertIn("InterviewForge", self.send(message="请继续", client_request_id="q2").text)
-        self.assertFalse(self.hub.calls)
+        self.done(self.send(message="请继续", client_request_id="q2"))
+        self.assertEqual(len(self.hub.sent), 1)

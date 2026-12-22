@@ -136,11 +136,11 @@ class RequestAttempt:
         # collide with, or address, a server-generated legacy reservation.
         return cls(session_id, key if key is not None else "~" + uuid.uuid4().hex, uuid.uuid4().hex)
 
-    def reserve(self, db_path: Path, fingerprint: str, role: str, *, proposal: bool = False) -> None:
+    def reserve(self, db_path: Path, fingerprint: str, role: str, *, local_only: bool = False) -> None:
         """Caller holds this session's lease. Charge and reservation commit together."""
         with closing(server_runtime.connect(db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
-            receipt = None if proposal else charge_chat_quota(conn, role)
+            receipt = None if local_only else charge_chat_quota(conn, role)
             now = server_runtime.now_iso()
             cursor = conn.execute(
                 """INSERT INTO chat_request_ledger(session_id, client_request_id, payload_hash, turn_id,

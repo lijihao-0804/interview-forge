@@ -51,7 +51,7 @@ class CoachStudyTests(unittest.TestCase):
         self.assertNotIn("teaching_step", self.hub.sent[-1])
         self.assertNotIn("presentation", self.hub.sent[-1])
 
-    def test_default_first_hint_stays_legacy_and_blocks_extensions(self):
+    def test_default_hint_is_one_shot_and_extensions_continue_on_coach(self):
         problem = agenthub_hint.public_hot100_problem(146)
         page = dict(path="/" + problem["local_url"], title="LRU", page_type="problem", problem_id=146)
         with patch.dict(os.environ, IF_AGENTHUB_HINT_ENABLED="1"), patch.object(
@@ -59,12 +59,13 @@ class CoachStudyTests(unittest.TestCase):
             receipt = self.done(study_mode="hint", message="本题提示", page_context=page)
             self.assertEqual(receipt["usage"]["hint_backend"], "local_catalog")
             run.assert_awaited_once_with(146)
-        self.assertFalse(self.client.get(self.site.base + "/actions?status=pending&receipts=1").json()["proposals"])
-        for extension in [self.editor, dict(study_mode="hint", teaching_step="solution")]:
-            response = self.site.send(**extension, client_request_id="later")
-            self.assertEqual(response.status_code, 400)
-        self.assertFalse(self.hub.calls)
-        self.assertEqual(self.site.counts(), (2, 1, 1))
+        self.assertTrue(self.client.get(self.site.base + "/actions?status=pending&receipts=1").json()["proposals"])
+        for i, extension in enumerate([self.editor, dict(study_mode="hint", teaching_step="solution")]):
+            response = self.site.send(**extension, client_request_id=f"later{i}")
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("agenthub", response.text)
+        self.assertEqual(len(self.hub.sent), 2)
+        self.assertEqual(self.site.counts(), (6, 3, 3))
 
     def test_explicit_demo_and_editor_do_not_activate_other_contexts(self):
         page = dict(path="/example", title="LRU", page_type="problem", problem_id=146)

@@ -1,6 +1,7 @@
 """Network-free contracts for coach proposals and site-only execution."""
 import asyncio
 import json
+import os
 import sqlite3
 import unittest
 from threading import Event
@@ -175,6 +176,31 @@ class CoachActionTests(unittest.TestCase):
         self.card(GOAL)
         self.assertTrue(all(body == self.sent[-1] for body in self.sent[-5:]))
         self.assertFalse(self.site.hub.runs)
+
+    def test_migrated_site_id_old_action_cancels_but_only_new_proposal_can_execute(self):
+        with patch.dict(os.environ, IF_CHAT_BACKEND="legacy"):
+            sid = self.client.post("/api/chat/sessions", json={}).json()["id"]
+            self.site.base = "/api/chat/sessions/" + sid
+            self.site.send(message="学习目标是什么", client_request_id="previous")
+        with closing(sqlite3.connect(self.db)) as db:
+            turn, mid = db.execute("SELECT turn_id,user_message_id FROM chat_request_ledger WHERE session_id=?",
+                                   (sid,)).fetchone()
+        old = ActionRequestStore().create(user_db=self.db, session_id=sid, turn_id=turn, user_message_id=mid,
+                                          tool_name="set_daily_goal", arguments={"rounds": 5},
+                                          confirmation_text="旧目标")
+        self.assertEqual(self.decide(old).status_code,409)
+        current = self.card(GOAL)
+        self.assertFalse(sid.startswith("coach_"))
+        self.assertEqual(self.decide(old).status_code,409)
+        self.assertEqual(self.decide(old,"cancel").json()["status"],"cancelled")
+        alice = self.site.site.token
+        other = create_user("CoachNewStudent", "password-x")
+        self.client.cookies.set("forge_session",create_session(int(other["id"])))
+        self.assertEqual(self.decide(current).status_code,404)
+        self.assertEqual(self.decide(current,"cancel").status_code,404)
+        self.client.cookies.set("forge_session",alice)
+        self.assertTrue(self.decide(current).json()["ok"])
+        self.assertEqual(self.client.get(self.url(current)).json()["status"],"succeeded")
 
     def test_wrong_owner_tamper_and_remote_revoke(self):
         card = self.card(GOAL)

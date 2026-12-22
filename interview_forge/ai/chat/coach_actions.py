@@ -13,7 +13,7 @@ from uuid import UUID, uuid4
 from interview_forge.ai.actions.service import UNKNOWN_MESSAGE, ActionService
 from interview_forge.ai.actions.store import ActionRequestError, ActionRequestStore
 from interview_forge.ai.chat import coach_access, coach_client
-from interview_forge.ai.chat.coach_bindings import CoachRequest, is_coach_session, prepare_request
+from interview_forge.ai.chat.coach_bindings import CoachRequest, prepare_request
 from interview_forge.ai.chat.request_ledger import RequestAttempt
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.core.runtime import server_runtime
@@ -112,7 +112,7 @@ class Approval:
 
 def _approval(owner: int, path: Path, item: dict, gate) -> Approval | None:
     sid = item["session_id"]
-    if not is_coach_session(sid):
+    if not coach_access.protected(path, sid, gate):
         return None
     coach_access.check_session(owner, sid, gate)
     if gate.execute("SELECT 1 FROM coach_legacy_sessions WHERE session_id=?", (sid,)).fetchone():
@@ -127,7 +127,13 @@ def _approval(owner: int, path: Path, item: dict, gate) -> Approval | None:
              AND NOT EXISTS (SELECT 1 FROM coach_runs WHERE client_token=p.client_token)""",
         (sid, owner, item["action_id"]),
     ).fetchone()
-    if not row or user_db_path(row["username"]) != path:
+    if not row:
+        # A pre-migration confirmation has no platform receipt. It remains
+        # readable and cancellable, but never gains execution authority.
+        if gate.execute("SELECT 1 FROM coach_proposals WHERE action_id=?", (item["action_id"],)).fetchone():
+            raise coach_client.not_found()
+        return None
+    if user_db_path(row["username"]) != path:
         raise coach_client.not_found()
     binding = CoachRequest(UUID(row["subject"]), UUID(row["conversation_id"]),
                            UUID(row["thread_id"]), row["client_token"])
@@ -154,8 +160,6 @@ def lookup(owner: int, path: Path, action_id: str) -> tuple[dict, Approval | Non
     item = ActionRequestStore().get(user_db=path, action_id=action_id, check_expiry=True)
     if not item:
         raise coach_client.not_found()
-    if not is_coach_session(item["session_id"]):
-        return item, None
     with closing(connect_auth()) as gate:
         return item, _approval(owner, path, item, gate)
 
@@ -186,7 +190,7 @@ def receipt(item: dict) -> dict:
 class _DecisionStore(ActionRequestStore):
     """Serialize the local dispatch decision with permission withdrawal."""
 
-    def __init__(self, owner: int, expected: Approval):
+    def __init__(self, owner: int, expected: Approval | None):
         self.owner = owner
         self.expected = expected
 
@@ -210,6 +214,11 @@ class _DecisionStore(ActionRequestStore):
 
 async def decide(service: ActionService, owner: int, path: Path, action_id: str, *, confirm: bool) -> dict:
     item, approval = await asyncio.to_thread(lookup, owner, path, action_id)
+    if not approval and (coach_access.protected(path, item["session_id"]) or
+                         coach_client.configured_backend() == "agenthub"):
+        if confirm:
+            raise ActionRequestError("旧操作仅可取消。请重新发送操作指令并核对新提议。", 409, "proposal_required")
+        service = ActionService(registry=service.registry, store=_DecisionStore(owner, None))
     if approval:
         if item["status"] == "expired":
             raise ActionRequestError("确认已过期", 410, "expired")

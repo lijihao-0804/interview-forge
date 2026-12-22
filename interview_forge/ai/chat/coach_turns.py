@@ -9,37 +9,72 @@ from dataclasses import replace
 from pathlib import Path
 from uuid import UUID
 
-from interview_forge.ai.chat import coach_access, coach_client, coach_learning, coach_teaching
+from interview_forge.ai.chat import agenthub_hint, coach_access, coach_client, coach_learning, coach_teaching
 from interview_forge.ai.chat.agenthub_hint import eligible_problem
 from interview_forge.ai.chat.coach_bindings import CoachRequest, bind_run, prepare_request, store_version
 from interview_forge.ai.chat.coach_context import turn_fields
-from interview_forge.ai.chat.learning_context import select_learning_task
 from interview_forge.ai.chat.page_context import PageContext
-from interview_forge.ai.chat.relevance import (
-    HistorySelection, action_context_is_relevant, requests_first_history_match,
-)
+from interview_forge.core.runtime import server_runtime
 from interview_forge.ai.chat.request_ledger import (
     RequestAttempt, claim_chat_session, pending_coach, public_status, read_request, release_chat_session,
 )
-from interview_forge.ai.chat.service import ChatService, _event, _release_model, _try_claim_model, _usage_payload
-from interview_forge.ai.memory import is_explicit_memory_request
+from interview_forge.ai.chat.service import ChatService, _event, _release_model, _usage_payload
+from interview_forge.ai.config import _env_bool, _env_int
+from interview_forge.ai.config_store import AIConfigStore
+from interview_forge.ai.errors import AIServiceError
+from interview_forge.ai.tasks import _try_claim_model_slot
 from interview_forge.services.auth import connect_auth
 
 _LOG = logging.getLogger(__name__)
 _TERMINAL = {"SUCCEEDED", "FAILED", "CANCELLED", "NEEDS_ATTENTION"}
 
 
-def is_fixed_hint(message: str, page: PageContext | None, mode: str, snapshot: str | None) -> bool:
-    return eligible_problem(message, page, mode=mode, first=True, snapshot=snapshot) is not None
+def admission_limit() -> int:
+    """Respect the site switch and concurrency cap without loading any model credentials."""
+    if not _env_bool("AI_ENABLED"):
+        profile = AIConfigStore().get_profile("chat")
+        if not profile or not profile.enabled:
+            raise AIServiceError("disabled", "AI 聊天暂未启用，请稍后重试。")
+    return _env_int("AI_MAX_CONCURRENT_REQUESTS", 2, 1, 8)
 
 
-def supports_turn(message: str) -> bool:
-    """Action discussions must not fall through to a model with write tools."""
-    if action_context_is_relevant(message, HistorySelection((), "independent", "empty_history")):
-        return True
-    if is_explicit_memory_request(message) or select_learning_task(message):
-        return False
-    return not requests_first_history_match(message)
+def first_hint(db: Path, sid: str, message: str, page: PageContext | None, mode: str, snapshot: str | None):
+    problem = eligible_problem(message, page, mode=mode, first=True, snapshot=snapshot)
+    if problem:
+        with closing(server_runtime.connect(db)) as conn:
+            if not conn.execute("SELECT 1 FROM chat_messages WHERE session_id=? LIMIT 1", (sid,)).fetchone():
+                return problem
+    return None
+
+
+async def hint_reply(service, db: Path, owner: int, attempt: RequestAttempt, message, problem, limit):
+    """One dedicated public MCP request. It never changes the conversation backend."""
+    if not _try_claim_model_slot(limit):
+        yield _event("error", {"code": "busy", "message": "AI 当前请求较多，请稍后重试。"})
+        return
+    sid = attempt.session_id
+    try:
+        with closing(connect_auth()) as gate, gate:
+            gate.execute("BEGIN IMMEDIATE")
+            coach_access.check_session(owner, sid, gate)
+            saved = service._save_user_message(user_db=db, session_id=sid, content=message, attempt=attempt)
+        yield _event("message.start", {"message_id": attempt.turn_id, "created_at": saved["created_at"]})
+        coach_access.check_session(owner, sid)
+        with closing(server_runtime.connect(db)) as conn, conn:
+            # Mark the irreversible dispatch before crossing the HTTP boundary.
+            attempt.record_action(conn)
+        answer, receipt = await agenthub_hint.public_hint(problem)
+        with closing(connect_auth()) as gate, gate:
+            gate.execute("BEGIN IMMEDIATE")
+            coach_access.check_session(owner, sid, gate)
+            done = service._save_assistant_message(
+                user_db=db, session_id=sid, content=answer, stream_message_id=attempt.turn_id,
+                usage={**_usage_payload(receipt), **receipt}, attempt=attempt,
+            )
+        yield _event("message.delta", {"delta": answer})
+        yield _event("message.done", done)
+    finally:
+        _release_model()
 
 
 async def _detail(request: CoachRequest, *, cancel: bool = False):
@@ -122,11 +157,10 @@ async def recover_status(service: ChatService, db: Path, owner_id: int, row, can
         request = await prepare_request(owner_id, sid, key, active["payload_hash"], existing=True)
         request = await resolve_pending(request)
         if not request.run_id:
-            # Header loss is ambiguous. Only an explicit same-key retry may
-            # submit the original input again. Polling cannot launch a Run.
+            # Absence is inconclusive, even on explicit same-key replay.
             if not locked:
                 return {"status": "in_progress", "cancel_pending": cancel}
-            return {"status": "retryable", "resume_only": True}
+            return {"status": "in_progress", "error_category": "coach_needs_attention", "resume_only": True}
         _, run = await _detail(request, cancel=cancel)
         if run["status"] == "NEEDS_ATTENTION":
             # No definitive outcome. Keep the reservation and original binding.
@@ -143,9 +177,9 @@ async def recover_status(service: ChatService, db: Path, owner_id: int, row, can
 
 
 async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, request: CoachRequest,
-                       message: str, page, mode: str, snapshot: str | None, config, pending, projection=None,
+                       message: str, page, mode: str, snapshot: str | None, limit, pending, projection=None,
                        *, teaching_step: str | None = None, editor: bool = False, envelope=None, view_event=None):
-    if not _try_claim_model(config):
+    if not _try_claim_model_slot(limit):
         yield _event("error", {"code": "busy", "message": "AI 当前请求较多，请稍后重试。"})
         return
     try:

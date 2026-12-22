@@ -227,21 +227,31 @@ class CoachLearningTests(unittest.TestCase):
             self.assertNotIn(self.question, result.text)
 
     def test_same_facts_reissued_and_different_facts_conflict(self):
+        from interview_forge.ai.chat.coach_bindings import prepare_request
+        from interview_forge.ai.chat.request_ledger import read_request
+        from interview_forge.ai.errors import AIServiceError
         self.enable()
         self.hub.mode = "headers"
         self.assertIn("coach_recover", self.site.send(message=self.question).text)
+        sid = self.site.sid
+        key = read_request(self.db,sid,"q1")["payload_hash"]
+        binding = asyncio.run(prepare_request(self.owner,sid,"q1",key,existing=True))
+        read = coach_learning.intent(self.question,None)
+        original = coach_learning.project(self.owner,self.db,read)
         self.add_progress()
+        with self.assertRaises(AIServiceError) as conflict:
+            coach_learning.reserve(self.owner,sid,binding,coach_learning.project(self.owner,self.db,read))
+        self.assertEqual(conflict.exception.status,409)
         self.assertEqual(self.site.send(message=self.question).status_code, 409)
         self.assertEqual(len(self.hub.sent), 1)
-        with closing(sqlite3.connect(self.db)) as db:
-            db.execute("DELETE FROM submissions WHERE problem_id=146")
-            db.commit()
         with patch.object(coach_learning, "time") as clock:
             clock.time.return_value = int(time.time()) + 2
-            self.site.done(self.site.send(message=self.question))
-        self.assertEqual(self.verify(), self.verify(1))
-        self.assertNotEqual(self.hub.sent[0]["learning_context"]["signature"],
-                            self.hub.sent[1]["learning_context"]["signature"])
+            renewed = coach_learning.signed(binding,original)
+        self.assertEqual(self.hub.sent[0]["learning_context"]["facts"],renewed["facts"])
+        self.assertNotEqual(self.hub.sent[0]["learning_context"]["signature"],renewed["signature"])
+        self.hub.resolution = 200
+        self.site.done(self.site.send(message=self.question))
+        self.assertEqual(len(self.hub.sent),1)
         self.assertEqual(self.site.counts(), (2, 1, 1))
         self.assertEqual(len(self.hub.runs), 1)
 

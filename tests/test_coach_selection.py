@@ -76,8 +76,9 @@ class SelectionTests(unittest.TestCase):
         self.hub.mode = "headers"
         self.assertIn("coach_recover",self.send(event).text)
         self.assertEqual(self.send(dict(event,sample=WINDOW)).status_code,409)
+        self.hub.resolution = 200
         self.site.done(self.send(event))
-        self.assertEqual(self.hub.sent[1],self.hub.sent[2])
+        self.assertEqual(len(self.hub.sent),2)
         self.assertEqual(self.hub.sent[1]["view_event"]["sample"],trial)
         self.assertEqual((len(self.hub.runs),self.site.counts()),(2,(4,2,2)))
         with closing(sqlite3.connect(self.site.db)) as conn:

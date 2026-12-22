@@ -24,7 +24,7 @@ CATALOG = {
 # Reject invalid problem labels, never ordinary ordinals such as "第二次".
 _BAD_NUMBER = r"(?:[零〇一二三四五六七八九十百千万两]+|[+\-−]\s*\d+|\d+\.\d+|0+(?!\d)|\d{10,})"
 _INVALID_LABEL = re.compile(
-    rf"(?:第\s*|(?<![\d.])){_BAD_NUMBER}\s*(?:道|号)?题"
+    rf"(?:第\s*|(?<![\d.])(?!一\s*道题)){_BAD_NUMBER}\s*(?:道|号)?题"
     rf"|(?:题号|题目|力扣|(?<![a-z0-9_])(?:lc|leetcode|problem|exercise))\s*[:#]?\s*{_BAD_NUMBER}"
     r"|#\s*(?:[+\-−.]\s*\d|\d{10,}|\d+\.\d+|[零〇一二三四五六七八九十百千万两])", re.I,
 )
@@ -80,16 +80,41 @@ _NO_VISUAL = re.compile(
     r"(?:不要|不必|不用|无须|无需|不想|不需要|不希望|别|禁止|请勿|取消|拒绝|不看|不带|不加|不含|不显示|不展示)"
     r"[^,。!?]{0,14}(?:图|动画|演示|可视化|卡片|交互|播放器|组件|动效|表格|UI)"
     r"|(?:仅|只|纯|限)(?:需|要|用|给|以|通过|使用|保留|显示|输出|提供|有|看|想看|想要){0,3}(?:纯)?(?:文字|文本|代码)"
-    r"|(?:文字|文本)(?:即可|版|就好)|无图|(?:不|不要|别|无需)画|一句话"
+    r"|(?:文字|文本)(?:即可|版|就好)|无图|(?:不|不要|别|无需)画"
     r"|(?:plain)?text-?only|(?:no|without)(?:any)?(?:visual|animation|diagram|widget|ui)"
     r"|\[\[(?:ui|view):|interactive_view|<script|(?:https?|javascript):", re.I,
 )
 
 
 _VISUAL = re.compile(
-    r"动画|动图|图解|可视化|表格|柱状图|条形图|步骤序列|流程图|交互图|演示|播放|画出|绘制|画一|用图|用表"
+    r"动画|动图|图解|可视化|表格|柱状?图|条形图|步骤序列|流程图|交互图|演示|播放|画出|绘制|画一|用图|用表"
     r"|\b(?:table|bar chart|sequence|animat(?:e|ion))\b", re.I,
 )
+_NOT_PRESET = re.compile(
+    r"(?:不要|不用|别|无需|不需要|不想看|不使用)(?:用|播放|展示)?(?:原题|原版|固定|默认|预设|内置|现成)(?:的)?(?:动画|图解|演示|播放器)"
+)
+_NOT_JUST_TEXT = re.compile(r"(?:别|不要|不能|不想|不应)(?:仅仅|仅|光|只)(?:用|给|输出|展示|有|写|看)?(?:纯)?(?:文字|文本)")
+_DRAW = re.compile(r"(?:画|绘制|生成|展示|显示|提供|给出|用|做|附|加)(?:一[个幅张份]?|个)?(?:柱状?图|表格|流程图|图表|条形图|步骤图|图解)"
+                   r"|(?:画出|画个|画一|动态演示|播放动画|用动画演示)")
+_SWITCH = re.compile(r"^(?:请)?从第\s*\d{1,9}\s*题\s*(?:切换?到|换到|转到|改为)\s*(?=第\s*\d{1,9}\s*题)")
+
+
+def switched_target(text: str) -> str:
+    return _SWITCH.sub("", text)
+
+
+def declines_visual(message: str) -> bool:
+    text = "".join(unicodedata.normalize("NFKC", message).split())
+    # A request to replace a preset, or to go beyond text, is not a refusal
+    # of all visuals. A separate explicit veto still takes precedence.
+    rest = _NOT_JUST_TEXT.sub("", _NOT_PRESET.sub("", text))
+    if _NO_VISUAL.search(rest):
+        return True
+    if "一句话" in text:
+        return not _DRAW.search(rest)
+    if _VISUAL.search(rest):
+        return False
+    return rest != text
 _REFERS_TO_PAGE = re.compile(
     r"本题|本页|这(?:一|道|个)?(?:题|页)|当前(?:题|页)|页面|上面(?:这道)?题|原题|"
     r"\b(?:this|current)\s+(?:problem|exercise|page)\b", re.I,
@@ -114,8 +139,10 @@ def offer(message: str, page: PageContext | None, mode: str, snapshot: str | Non
             or snapshot is not None or (page and (page.selected_text or page.chapter_excerpt))):
         return None
     text = unicodedata.normalize("NFKC", message)
-    if _NO_VISUAL.search("".join(text.split())):
+    if declines_visual(text):
         return None
+    # "LC3. 用 abba" ends a sentence. "LC3.5" is still an invalid label.
+    text = switched_target(re.sub(r"(?<=\d)\.(?!\d)", "。", text))
     text = re.sub(r"#\s*(\d{1,9})(?![\d.])", r"第\1题", text)
     targets = set(referenced_problem_ids(text))
     ignore_page = False
@@ -229,7 +256,7 @@ def _number(n: object) -> bool:
 
 def _labels(items: object, limit: int) -> bool:
     return (type(items) is list and 1 <= len(items) <= limit and all(map(_label, items))
-            and len(set(items)) == len(items))
+            and len({unicodedata.normalize("NFC", s) for s in items}) == len(items))
 
 
 def _index(index: object, size: int) -> bool:
@@ -258,7 +285,8 @@ def _graph(block: dict) -> bool:
         return False
     nodes, edges, steps = block["nodes"], block["edges"], block["steps"]
     if (type(nodes) is not list or not 2 <= len(nodes) <= 8 or not all(_label(n, 12) for n in nodes)
-            or len(set(nodes)) != len(nodes) or not _index(block["start"], len(nodes))
+            or len({unicodedata.normalize("NFC", s) for s in nodes}) != len(nodes)
+            or not _index(block["start"], len(nodes))
             or type(edges) is not list or not 1 <= len(edges) <= 16
             or type(steps) is not list or not 1 <= len(steps) <= len(nodes)):
         return False
@@ -362,7 +390,13 @@ def sanitize_receipt(data: dict, message_id: str | None) -> None:
     data.pop("code_annotation", None)
     usage = data.get("usage")
     allowed = message_id and isinstance(usage, dict) and usage.get("backend") == "agenthub"
+    local = message_id and isinstance(usage, dict) and usage.get("backend") == "site_animation"
     multiple = "teaching_view" in data and "interactive_view" in data
     for field, validate in (("teaching_view", validated_view), ("interactive_view", validated_interactive)):
-        if field in data and (not allowed or multiple or validate(data[field]) is None):
+        if field not in data:
+            continue
+        value = validate(data[field])
+        single_animation = (local and field == "interactive_view" and value and
+                            len(value["blocks"]) == 1 and value["blocks"][0]["type"] == "animation")
+        if multiple or value is None or not (allowed or single_animation):
             data.pop(field)

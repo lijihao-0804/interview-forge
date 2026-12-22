@@ -2106,9 +2106,9 @@ def export_database_snapshot(db_path: Path = DB_PATH) -> bytes:
             # A downloadable snapshot must respect revoked coach access too.
             # Filter only the private copy, never edit the original transcript.
             if destination.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='chat_sessions'").fetchone():
-                coach_ids = {row[0] for row in destination.execute(
-                    "SELECT id FROM chat_sessions WHERE id GLOB 'coach_*'"
-                )}
+                from interview_forge.ai.chat.coach_access import protected_ids
+                coach_ids = protected_ids(destination)
+                destination.execute("DROP TABLE IF EXISTS chat_coach_migrations")
                 if coach_ids:
                     from interview_forge.ai.chat.coach_access import visible_sessions
                     from interview_forge.services.auth import connect_auth, user_db_path

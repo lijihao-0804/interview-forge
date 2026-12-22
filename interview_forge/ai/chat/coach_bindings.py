@@ -5,13 +5,13 @@ import asyncio
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass, replace
-from http import HTTPStatus
+from pathlib import Path
 from uuid import UUID, uuid4
 
 from interview_forge.ai.chat import coach_access, coach_client
 from interview_forge.ai.chat.request_ledger import check_identity, validate_request_id
-from interview_forge.ai.errors import AIServiceError
 from interview_forge.services.auth import connect_auth
+from interview_forge.services.learning_owner import checked_path
 
 # This marks a server-generated *site* session, never a platform identifier.
 # Losing a mapping must not silently route an existing thread to another model.
@@ -27,10 +27,6 @@ class CoachRequest:
     run_id: UUID | None = None
     turn_id: UUID | None = None
     version_id: UUID | None = None
-
-
-def is_coach_session(session_id: str) -> bool:
-    return session_id.startswith(_PREFIX)
 
 
 def new_session_id(owner_id: int | None) -> str:
@@ -56,40 +52,34 @@ def new_session_id(owner_id: int | None) -> str:
     return session_id
 
 
-def choose_coach(owner_id: int, session_id: str, *, supported: bool, legacy_first: bool = False) -> bool:
-    """Only the first request can opt out. Never split an existing conversation."""
-    with closing(connect_auth()) as conn, conn:
-        conn.execute("BEGIN IMMEDIATE")
-        row = conn.execute(
-            """SELECT l.session_id IS NOT NULL AS legacy,
-                      EXISTS(SELECT 1 FROM coach_requests r WHERE r.session_id=c.session_id) AS pinned
-               FROM coach_conversations c JOIN users u ON u.id=c.user_id
-               LEFT JOIN coach_legacy_sessions l ON l.session_id=c.session_id
-               WHERE c.session_id=? AND c.user_id=? AND u.is_active=1
-                 AND NOT EXISTS (SELECT 1 FROM coach_learning_sessions
-                                 WHERE session_id=c.session_id AND revoked_at IS NOT NULL)""",
-            (session_id, owner_id),
-        ).fetchone()
-        if row is None:
+def activate(owner_id: int, path: Path, sid: str) -> None:
+    """Upgrade an owned local session on its first new turn. Never copy old messages."""
+    with closing(connect_auth()) as gate, gate:
+        gate.execute("BEGIN IMMEDIATE")
+        user = gate.execute("SELECT username FROM users WHERE id=? AND is_active=1", (owner_id,)).fetchone()
+        if not user or checked_path(owner_id, user[0], gate=gate).resolve() != path.resolve():
             raise coach_client.not_found()
-        if row["legacy"]:
-            return False
-        if supported and (row["pinned"] or not legacy_first):
-            return True
-        if row["pinned"]:
-            raise AIServiceError("coach_context_unavailable", "此会话暂不支持这个模式或附件，请新建会话。",
-                                 status=HTTPStatus.CONFLICT)
-        return False
-
-
-def pin_legacy(owner_id: int, session_id: str) -> None:
-    """Only a preflighted, quota-admitted turn can select the legacy backend."""
-    with closing(connect_auth()) as conn, conn:
-        conn.execute("BEGIN IMMEDIATE")
-        coach_access.check_session(owner_id, session_id, conn)
-        if conn.execute("SELECT 1 FROM coach_requests WHERE session_id=?", (session_id,)).fetchone():
-            raise coach_client.not_found()
-        conn.execute("INSERT INTO coach_legacy_sessions VALUES (?) ON CONFLICT DO NOTHING", (session_id,))
+        if coach_access.protected(path, sid, gate):
+            coach_access.check_session(owner_id, sid, gate)
+            gate.execute("DELETE FROM coach_legacy_sessions WHERE session_id=?", (sid,))
+            return
+        gate.execute("INSERT INTO coach_subjects(user_id,subject) VALUES(?,?) ON CONFLICT(user_id) DO NOTHING",
+                     (owner_id, str(uuid4())))
+        subject = gate.execute("SELECT subject FROM coach_subjects WHERE user_id=?", (owner_id,)).fetchone()[0]
+        cid = str(uuid4())
+        gate.execute("INSERT INTO coach_conversations(session_id,user_id,conversation_id) VALUES(?,?,?)",
+                     (sid, owner_id, cid))
+        # Commit the local guard first. An interrupted pair must fail closed
+        # rather than turning a previously bound transcript back into a free ID.
+        with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=rw", uri=True)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if not db.execute("SELECT 1 FROM chat_sessions WHERE id=?", (sid,)).fetchone():
+                raise coach_client.not_found()
+            db.execute("""CREATE TABLE IF NOT EXISTS chat_coach_migrations(
+                       session_id TEXT PRIMARY KEY REFERENCES chat_sessions(id) ON DELETE CASCADE,
+                       proof TEXT NOT NULL)""")
+            db.execute("INSERT INTO chat_coach_migrations VALUES(?,?)",
+                       (sid, coach_access.migration_proof(sid, subject, cid)))
 
 
 def _reserve(owner_id: int, session_id: str, key: str, fingerprint: str, *, existing=False) -> CoachRequest:

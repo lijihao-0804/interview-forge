@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from collections.abc import AsyncGenerator
-from contextlib import suppress
+from contextlib import closing, suppress
 from pathlib import Path
 from typing import Any
 
@@ -14,9 +15,10 @@ from fastapi.responses import StreamingResponse
 from interview_forge.ai.actions.service import ActionService
 from interview_forge.ai.actions.store import ActionRequestStore
 from interview_forge.ai.chat import (
-    coach_access, coach_actions, coach_client, coach_learning, coach_profile, coach_selection, coach_teaching, coach_turns,
+    coach_access, coach_actions, coach_client, coach_learning, coach_player, coach_profile, coach_selection, coach_teaching, coach_turns,
 )
-from interview_forge.ai.chat.coach_bindings import choose_coach, is_coach_session, pin_legacy, prepare_request
+from interview_forge.ai.chat.coach_bindings import activate, prepare_request
+from interview_forge.core.runtime import server_runtime
 from interview_forge.ai.chat.coach_context import check_inputs
 from interview_forge.ai.chat.diagnostics import turn_context
 from interview_forge.ai.chat.history_sources import read_source
@@ -54,9 +56,11 @@ def _handled(exc: BaseException, *, write: bool = False):
     return service_error(exc, write=write) or error_response("服务暂时不可用", 500)
 
 
-def _authorize_session(user, sid: str) -> None:
-    if is_coach_session(sid):
+def _authorize_session(user, sid: str) -> bool:
+    if coach_access.protected(user_db(user), sid):
         coach_access.check_session(int(user["id"]), sid)
+        return True
+    return False
 
 
 @router.get("/api/chat/learning-access")
@@ -136,10 +140,13 @@ def list_sessions(request: Request):
     if denied is not None:
         return denied
     try:
-        items = chat_service.list_sessions(user_db=user_db(user))
-        if any(is_coach_session(item["id"]) for item in items):
+        path = user_db(user)
+        items = chat_service.list_sessions(user_db=path)
+        with closing(server_runtime.connect(path)) as db:
+            protected = coach_access.protected_ids(db)
+        if protected:
             visible = coach_access.visible_sessions(int(user["id"]))
-            items = [item for item in items if not is_coach_session(item["id"]) or item["id"] in visible]
+            items = [item for item in items if item["id"] not in protected or item["id"] in visible]
         return json_response({"items": items}, headers={"Cache-Control": "private, no-store"})
     except BaseException as exc:
         return _handled(exc)
@@ -158,6 +165,13 @@ def list_messages(request: Request, session_id: str):
             return error_response("会话不存在", 404)
         messages = chat_service.list_messages(user_db=db_path, session_id=session_id)
         _authorize_session(user, session_id)
+        if os.environ.get("IF_CHAT_BACKEND") == "agenthub" and messages:
+            # Previous replies stay on this site. The remote thread begins
+            # with the first new turn, even for an already pinned site ID.
+            if any(m["role"] == "assistant" and
+                   ((m.get("metadata") or {}).get("usage") or {}).get("backend") not in {"site_animation","agenthub"}
+                   for m in messages):
+                session = {**session, "local_history": True}
         return json_response({"session": session, "items": messages}, headers={"Cache-Control": "private, no-store"})
     except BaseException as exc:
         return _handled(exc)
@@ -233,9 +247,16 @@ def pending_actions(request: Request, session_id: str):
             return error_response("会话不存在", 404)
         store = ActionRequestStore()
         items = store.list_pending(user_db=db_path, session_id=session_id)
-        if is_coach_session(session_id) and request.query_params.get("receipts") == "1":
+        managed = _authorize_session(user, session_id)
+        enabled = os.environ.get("IF_CHAT_BACKEND") == "agenthub"
+        if (managed or enabled) and request.query_params.get("receipts") == "1":
             recent = store.list_recent(user_db=db_path, session_id=session_id)
-            enabled = coach_actions.available(int(user["id"]), session_id)
+            enabled = enabled or coach_actions.available(int(user["id"]), session_id)
+            for item in items:
+                _, approval = coach_actions.lookup(int(user["id"]), db_path, item["action_id"])
+                if approval is None:
+                    item["cancel_only"] = True
+            _authorize_session(user, session_id)
             return json_response({"items": items, "proposals": enabled,
                                   "receipts": [coach_actions.receipt(x) for x in recent] if enabled else []},
                                  headers={"Cache-Control": "no-store"})
@@ -358,10 +379,13 @@ def _prior_response(request: Request, db_path: Path, row, fingerprint: str, user
         # Replaying a proposal preserves its original ID, never its obsolete
         # right to confirm. The ledger itself remains an immutable receipt.
         for frame in frames:
-            if frame["event"] == "tool.confirmation_required" and frame["data"].get("proposal"):
-                item, _ = coach_actions.lookup(int(user["id"]), db_path, frame["data"]["action_id"])
+            if frame["event"] == "tool.confirmation_required" and (
+                    frame["data"].get("proposal") or os.environ.get("IF_CHAT_BACKEND") == "agenthub"):
+                item, approval = coach_actions.lookup(int(user["id"]), db_path, frame["data"]["action_id"])
                 if item["status"] != "pending":
                     frame.update(event="tool.receipt", data=coach_actions.receipt(item))
+                elif approval is None:
+                    frame["data"]["cancel_only"] = True
 
         async def source() -> AsyncGenerator[dict[str, Any], None]:
             for frame in frames:
@@ -412,7 +436,7 @@ def _request_status(request: Request, session_id: str, client_request_id: str, c
             return error_response("请求记录不存在", 404, error_category="chat_request_not_found",
                                   headers={"Cache-Control": "no-store"})
         if row["status"] in {"reserved", "started"}:
-            if is_coach_session(session_id) and pending_coach(db_path, session_id):
+            if coach_access.protected(db_path, session_id) and pending_coach(db_path, session_id):
                 result = from_thread.run(coach_turns.recover_status, chat_service, db_path, int(user["id"]), row, cancel)
                 _authorize_session(user, session_id)
                 return json_response(result, headers={"Cache-Control": "no-store"})
@@ -441,8 +465,7 @@ async def stream_session(request: Request, session_id: str):
         message = normalize_message(payload.get("message"))
         selection = payload.get("view_event")
         if "view_event" in payload:
-            _authorize_session(user, session_id)
-            if not is_coach_session(session_id):
+            if not _authorize_session(user, session_id):
                 raise coach_client.not_found()
             coach_selection.validate(selection)
             if (set(payload) - {"message", "client_request_id", "view_event", "study_mode"}
@@ -463,12 +486,12 @@ async def stream_session(request: Request, session_id: str):
         snapshot = payload["practice_snapshot"] if editor else validate_practice_snapshot(payload.get("practice_snapshot"), mode)
         fingerprint = payload_hash(message, page_context.to_dict() if page_context else None, mode, snapshot,
                                    teaching_step=step, editor=editor, view_event=selection)
-        _authorize_session(user, session_id)
+        managed = _authorize_session(user, session_id)
         db_path = user_db(user)
         session = chat_service.get_session(user_db=db_path, session_id=session_id)
         if session is None:
             return error_response("会话不存在", 404)
-        coach = is_coach_session(session["id"])
+        coach = managed or coach_client.configured_backend() == "agenthub"
         profile = coach_profile.query(message)
         if profile and (not coach or mode != "auto" or payload["message"] != message
                         or "page_context" in payload or "practice_snapshot" in payload):
@@ -507,18 +530,21 @@ async def stream_session(request: Request, session_id: str):
             view_event = (await coach_selection.resolve(int(user["id"]), db_path, session_id, selection)
                           if selection else None)
             if coach:
+                # No instruction, attachment or prior legacy choice can switch a
+                # production turn to a local model. Replay was checked above.
+                if not managed and not coach_client.new_sessions_use_coach():
+                    raise coach_client.unavailable()
+                await asyncio.to_thread(activate, int(user["id"]), db_path, session_id)
                 read = None if action or extended else coach_learning.intent(message, page_context)
-                coach = await asyncio.to_thread(
-                    choose_coach, int(user["id"]), session_id,
-                    # A review inferred by the composer is not permission for
-                    # legacy tools to load a learner's personal review data.
-                    supported=(extended or action or bool(read) or mode == "review" or coach_learning.public_only(message)
-                               or (mode == "auto" and coach_teaching.visual_request(message))
-                               or coach_turns.supports_turn(message)),
-                    legacy_first=not extended and coach_turns.is_fixed_hint(message, page_context, mode, snapshot),
-                )
-                if (extended or profile) and not coach:
-                    raise ValueError("此会话已使用原版提示，请新建教练会话。")
+            if (not pending and not extended and not action and mode == "auto" and not snapshot
+                    and (not coach or read is None)):
+                target = coach_player.target(db_path, session_id, message, page_context)
+                if target:
+                    attempt.reserve(db_path, fingerprint, role, local_only=True)
+                    admission.reserved = True
+                    coach_player.emit(chat_service, db_path, int(user["id"]), attempt, message, target)
+                    return _prior_response(request, db_path, read_request(db_path, session_id, attempt.client_request_id),
+                                           fingerprint, user, admission=admission)
             if coach and action:
                 if (mode != "auto" or "practice_snapshot" in payload
                         or page_context and (page_context.selected_text or page_context.chapter_excerpt)):
@@ -526,14 +552,14 @@ async def stream_session(request: Request, session_id: str):
                 coach_actions.parse(payload["message"])
                 if pending:
                     raise AIServiceError("idempotency_conflict", "此请求正在生成回复。", status=409)
-                attempt.reserve(db_path, fingerprint, role, proposal=True)
+                attempt.reserve(db_path, fingerprint, role, local_only=True)
                 admission.reserved = True
                 await coach_actions.create(chat_service, db_path, int(user["id"]), attempt,
                                            fingerprint, payload["message"])
                 return _prior_response(request, db_path, read_request(db_path, session_id, key), fingerprint, user,
                                        admission=admission)
-            config = await asyncio.to_thread(chat_service.preflight)
             if coach:
+                limit = await asyncio.to_thread(coach_turns.admission_limit)
                 projection = None
                 if read and not pending:
                     projection = await asyncio.to_thread(coach_learning.project, int(user["id"]), db_path, read)
@@ -541,25 +567,30 @@ async def stream_session(request: Request, session_id: str):
                     attempt = RequestAttempt(session_id, key, pending["turn_id"])
                 else:
                     await admission.acquire_quota(fingerprint, role)
+                    if not extended and not read:
+                        problem = coach_turns.first_hint(db_path, session_id, message, page_context, mode, snapshot)
+                        if problem:
+                            source = coach_turns.hint_reply(chat_service, db_path, int(user["id"]), attempt,
+                                                            message, problem, limit)
+                            return _SessionStreamResponse(source, request, admission)
                 binding = await prepare_request(int(user["id"]), session_id, key, fingerprint,
                                                 existing=pending is not None)
                 if pending:
                     binding = await coach_turns.resolve_pending(binding)
+                    if binding.run_id is None:
+                        raise AIServiceError("coach_needs_attention", "原请求待核对，额度暂时保留。请勿重发。", status=409)
                 envelope = None
-                if read and binding.run_id is None:
-                    if projection is None:
-                        projection = await asyncio.to_thread(coach_learning.project, int(user["id"]), db_path, read)
+                if projection is not None:
                     await asyncio.to_thread(coach_learning.reserve, int(user["id"]), session_id, binding, projection)
                     # A concurrent correction must be rejected before SSE headers and before dispatch.
                     envelope = await asyncio.to_thread(coach_learning.signed, binding, projection)
                 source = coach_turns.stream_reply(chat_service, db_path, attempt, binding, message,
-                                                  page_context, mode, snapshot, config, pending, projection,
+                                                  page_context, mode, snapshot, limit, pending, projection,
                                                   teaching_step=step, editor=editor, envelope=envelope,
                                                   view_event=view_event)
                 return _SessionStreamResponse(source, request, admission)
+            await asyncio.to_thread(chat_service.preflight)
             await admission.acquire_quota(fingerprint, role)
-            if is_coach_session(session_id):
-                pin_legacy(int(user["id"]), session_id)
             source = chat_service.stream_reply(
                 user_db=db_path, session_id=session_id, message=message, page_context=page_context,
                 study_mode=mode, practice_snapshot=snapshot,

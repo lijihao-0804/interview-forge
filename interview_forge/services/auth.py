@@ -269,6 +269,26 @@ BEGIN
     UPDATE coach_learning_sessions SET revoked_at=CURRENT_TIMESTAMP
     WHERE session_id=OLD.session_id AND revoked_at IS NULL;
 END;
+-- Capture ordinary Coach threads before either side of the FK cascade
+-- disappears. Empty grants are tombstones and cannot authorize a disclosure.
+CREATE TRIGGER IF NOT EXISTS coach_subject_unbind_v2 BEFORE DELETE ON coach_subjects
+BEGIN
+    INSERT INTO coach_learning_sessions(session_id,subject,conversation_id,grant_id,revoked_at,delivered_at)
+    SELECT c.session_id,OLD.subject,c.conversation_id,'',CURRENT_TIMESTAMP,
+           CASE WHEN c.thread_id IS NULL AND NOT EXISTS (
+               SELECT 1 FROM coach_requests r WHERE r.session_id=c.session_id) THEN CURRENT_TIMESTAMP END
+    FROM coach_conversations c WHERE c.user_id=OLD.user_id
+    ON CONFLICT(session_id) DO NOTHING;
+END;
+CREATE TRIGGER IF NOT EXISTS coach_conversation_unbind_v2 BEFORE DELETE ON coach_conversations
+BEGIN
+    INSERT INTO coach_learning_sessions(session_id,subject,conversation_id,grant_id,revoked_at,delivered_at)
+    SELECT OLD.session_id,s.subject,OLD.conversation_id,'',CURRENT_TIMESTAMP,
+           CASE WHEN OLD.thread_id IS NULL AND NOT EXISTS (
+               SELECT 1 FROM coach_requests r WHERE r.session_id=OLD.session_id) THEN CURRENT_TIMESTAMP END
+    FROM coach_subjects s WHERE s.user_id=OLD.user_id
+    ON CONFLICT(session_id) DO NOTHING;
+END;
 CREATE TABLE IF NOT EXISTS invite_codes (
     code TEXT PRIMARY KEY,
     status TEXT NOT NULL DEFAULT 'unused' CHECK (status IN ('unused', 'used', 'revoked')),
