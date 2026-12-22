@@ -19,7 +19,8 @@
   function mount(checkAccount) {
     const byId = id => document.getElementById(id);
     const open = byId("voiceOpen"), dialog = byId("voicePanel");
-    if (!open || !dialog || !window.ForgeVoicePractice || !["localhost","127.0.0.1"].includes(location.hostname)) return;
+    const local = ["localhost","127.0.0.1"].includes(location.hostname);
+    if (!open || !dialog || !window.ForgeVoicePractice || (!local && location.origin !== "https://hot100.xyz")) return;
     const title = byId("voiceState"), help = byId("voiceHelp"), action = byId("voiceAction");
     const revoke = byId("voiceRevoke"), transcript = byId("voiceTranscript"), answer = byId("voiceAnswer");
     const wave = dialog.querySelector(".voice-wave"), lines = dialog.querySelector(".voice-lines");
@@ -183,7 +184,7 @@
         } else if (!status.available) {
           show("dismiss","语音暂不可用","请关闭后稍后再试。","关闭");
         } else if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) {
-          show("dismiss","浏览器无法录音","请在支持麦克风的本机浏览器中打开。","关闭");
+          show("dismiss","浏览器无法录音","请用支持麦克风的浏览器通过安全连接打开。","关闭");
         } else {
           show("consent","想练什么？","点下方按钮开始，说完点「说完了」。","同意并开始说话");
         }

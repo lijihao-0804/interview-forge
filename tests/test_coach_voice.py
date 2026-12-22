@@ -5,8 +5,11 @@ import os
 import sqlite3
 import unittest
 from contextlib import closing
+from pathlib import Path
 from unittest.mock import patch
 
+import httpx
+from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from interview_forge.ai.chat import (
@@ -26,6 +29,11 @@ from tests import test_coach_turns
 ORIGIN = "http://127.0.0.1:8765"
 CONTROL = ORIGIN + "/api/chat/voice"
 WS = CONTROL.replace("http:", "ws:") + "/stream"
+PUBLIC = "https://hot100.xyz"
+PUBLIC_CONTROL = PUBLIC + "/api/chat/voice"
+PUBLIC_STREAM = "wss://hot100.xyz/api/chat/voice/stream"
+PROXY = {"origin":PUBLIC, "x-forwarded-proto":"https", "x-real-ip":"192.0.2.2",
+         "sec-fetch-site":"same-origin"}
 BRIEF = {"type":"interview","consent":True,"role":"后端开发","material":"合成的温控告警项目","style":"mixed"}
 PROGRESS = {"round":1,"focus":"principle","evidence":0,"finished":False,"advice":"continue"}
 
@@ -66,7 +74,14 @@ class VoiceTests(unittest.TestCase):
         self.base = test_coach_turns.CoachTurnTests()
         self.addCleanup(self.base.doCleanups)
         self.base.setUp()
-        self.client = self.base.client
+        self.peer = ("127.0.0.1", 54000)
+
+        async def transport(scope, receive, send):
+            await self.base.client.app({**scope, "client":self.peer}, receive, send)
+
+        self.client = TestClient(transport)
+        self.client.cookies.set("forge_session", self.base.site.token)
+        self.addCleanup(self.client.close)
         self.calls = []
         os.environ.update(IF_VOICE_ENABLED="1")
         os.environ.pop("IF_COACH_LOOPBACK_PORT", None)
@@ -92,6 +107,140 @@ class VoiceTests(unittest.TestCase):
 
     def socket(self, **kw):
         return self.client.websocket_connect(WS, headers={"origin": ORIGIN, **kw})
+
+    def test_exact_proxy_transport_and_review_privacy(self):
+        def operation(**body):
+            return self.client.post(PUBLIC_CONTROL, headers=PROXY, json=body)
+
+        probe = self.client.get(PUBLIC_CONTROL, headers={k:v for k,v in PROXY.items() if k!="origin"})
+        self.assertEqual(probe.status_code, 200)
+        self.assertIn("no-store", probe.headers["cache-control"])
+        scope = probe.json()["scope"]
+        with patch.dict(os.environ, IF_VOICE_ENABLED="0"):
+            self.assertFalse(self.client.get(PUBLIC_CONTROL, headers=PROXY).json()["available"])
+            self.assertEqual(operation(op="open", consent=True, scope=scope).status_code, 403)
+            with self.assertRaises(WebSocketDisconnect), self.client.websocket_connect(PUBLIC_STREAM, headers=PROXY):
+                self.fail("disabled")
+        panel = operation(op="open", consent=True, scope=scope).json()["panel"]
+        ticket = operation(op="ticket", panel=panel).json()["ticket"]
+        finished = {**PROGRESS, "focus":"summary", "finished":True}
+        sentence = "合成复盘只可在授权面板看到。"
+        with self.client.websocket_connect(PUBLIC_STREAM, headers=PROXY) as ws:
+            ws.send_json({"type":"start","ticket":ticket})
+            self.assertEqual(ws.receive_json(),voice_relay.READY)
+            hub = self.calls[-1]
+            hub.response[-1].update(text=sentence, practice=finished)
+            ws.send_json(BRIEF)
+            ws.send_bytes(bytes(3200))
+            ws.send_json({"type":"commit"})
+            self.assertEqual(ws.receive_json()["type"],"transcript")
+            self.assertEqual(ws.receive_json()["type"],"answer")
+            ws.receive_bytes()
+            self.assertEqual(ws.receive_json(),{"type":"done","intent":"tech","text":sentence,"practice":finished})
+        self.assertEqual(operation(op="ticket", panel=panel).status_code,403)
+        self.assertTrue(operation(op="close", panel=panel).json()["closed"])
+        self.assertEqual(self.base.hub.calls[-1][0],"DELETE")
+        self.assertEqual(operation(op="check", panel=panel).status_code,403)
+        with closing(connect_auth()) as db, closing(sqlite3.connect(self.base.db)) as study:
+            for store in (db,study):
+                dump = "\n".join(store.iterdump())
+                for value in (sentence, BRIEF["material"], "synthetic prompt", ticket, panel):
+                    self.assertFalse(value in dump)
+            self.assertIsNone(db.execute("SELECT 1 FROM coach_voice_panels").fetchone())
+            self.assertIsNone(study.execute("SELECT 1 FROM chat_messages").fetchone())
+
+    def test_proxy_requires_login_and_stays_revocable_with_voice_switched_off(self):
+        scope = self.client.get(PUBLIC_CONTROL, headers=PROXY).json()["scope"]
+        panel = self.client.post(PUBLIC_CONTROL, headers=PROXY,
+                                 json={"op":"open", "scope":scope, "consent":True}).json()["panel"]
+        ticket = self.client.post(PUBLIC_CONTROL, headers=PROXY,
+                                  json={"op":"ticket", "panel":panel}).json()["ticket"]
+        self.client.cookies.clear()
+        self.assertEqual(self.client.get(PUBLIC_CONTROL, headers=PROXY).status_code,401)
+        with self.assertRaises(WebSocketDisconnect), self.client.websocket_connect(PUBLIC_STREAM, headers=PROXY):
+            self.fail("no login")
+        other = create_user("VoiceProxyTest", "password-2")
+        self.client.cookies.set("forge_session", create_session(int(other["id"])))
+        with self.client.websocket_connect(PUBLIC_STREAM, headers=PROXY) as ws:
+            ws.send_json({"type":"start", "ticket":ticket})
+            self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+        self.assertEqual(self.client.post(PUBLIC_CONTROL, headers=PROXY,
+                                         json={"op":"check","panel":panel}).status_code,403)
+        self.client.cookies.clear()
+        self.client.cookies.set("forge_session", self.base.site.token)
+        with patch.dict(os.environ, IF_VOICE_ENABLED="0"):
+            self.assertTrue(self.client.get(PUBLIC_CONTROL, headers=PROXY).json()["active"])
+            self.assertTrue(self.client.post(PUBLIC_CONTROL, headers=PROXY,
+                                             json={"op":"revoke", "scope":scope}).json()["closed"])
+        with self.client.websocket_connect(PUBLIC_STREAM, headers=PROXY) as ws:
+            ws.send_json({"type":"start", "ticket":ticket})
+            self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+        self.assertFalse(self.calls)
+
+    def test_proxy_rejects_nonlocal_peer_wrong_site_and_ambiguous_forwarding(self):
+        for option in (
+            {"origin":"https://www.hot100.xyz"}, {"origin":"null"}, {"origin":""},
+            {"origin":"https://hot100.xyz:8443"}, {"origin":"https://hot100.xyz.invalid"},
+            {"host":"www.hot100.xyz"}, {"host":"hot100.xyz:444"}, {"host":"127.0.0.1"},
+            {"x-forwarded-proto":"http"}, {"x-forwarded-proto":"https,http"}, {"x-real-ip":"broken"},
+            {"x-forwarded-host":"hot100.xyz"}, {"forwarded":"proto=https"},
+            {"x-forwarded-for":"127.0.0.1"}, {"sec-fetch-site":"cross-site"}, {"sec-fetch-site":"same-site"},
+            {"sec-fetch-site":"none"},
+        ):
+            headers = {**PROXY,**option}
+            self.assertEqual(self.client.post(PUBLIC_CONTROL, headers=headers, json={}).status_code,403)
+            with self.assertRaises(WebSocketDisconnect), self.client.websocket_connect(PUBLIC_STREAM,headers=headers):
+                self.fail("untrusted proxy")
+        for url,headers in (
+            (PUBLIC_STREAM,{}), (PUBLIC_STREAM,{"origin":PUBLIC}),
+            (PUBLIC_STREAM, {k:v for k,v in PROXY.items() if k!="origin"}),
+            (PUBLIC_STREAM+"?extra=1", PROXY), (PUBLIC_STREAM.replace("wss:","ws:"), PROXY),
+            (PUBLIC_STREAM, [*PROXY.items(), ("origin",PUBLIC)]),
+            (PUBLIC_STREAM, [*PROXY.items(), ("x-forwarded-proto","https")]),
+        ):
+            with self.assertRaises(WebSocketDisconnect), self.client.websocket_connect(url, headers=httpx.Headers(headers)):
+                self.fail("invalid handshake")
+        self.assertEqual(self.client.get(PUBLIC_CONTROL,headers={"x-forwarded-proto":"https",
+                                                               "x-real-ip":"192.0.2.2"}).status_code,403)
+        self.assertEqual(self.client.get(PUBLIC_CONTROL.replace("https:","http:"),headers=PROXY).status_code,403)
+        for self.peer in (("192.0.2.2", 53210), ("127.0.0.1", 0), None):
+            self.assertEqual(self.client.get(PUBLIC_CONTROL, headers=PROXY).status_code,403)
+            with self.assertRaises(WebSocketDisconnect), self.client.websocket_connect(PUBLIC_STREAM, headers=PROXY):
+                self.fail("trusted header from untrusted peer")
+        self.assertFalse(self.calls)
+
+    def test_only_the_voice_stream_location_may_upgrade(self):
+        config = (Path(__file__).resolve().parents[1]/"deploy"/"hot100-nginx.conf").read_text(encoding="utf-8")
+        for suffix in ("","/stream"):
+            location = config.split("location = /api/chat/voice"+suffix+" {",1)[1].split("\n    }",1)[0]
+            for rule in ("$http_host != hot100.xyz", "$request_uri != /api/chat/voice"+suffix+")",
+                         "proxy_set_header Host $http_host;", "proxy_set_header X-Real-IP $remote_addr;",
+                         "proxy_set_header X-Forwarded-Proto $scheme;", 'proxy_set_header X-Forwarded-For "";',
+                         "proxy_next_upstream off;", "proxy_cache off;"):
+                self.assertIn(rule,location)
+            if suffix:
+                self.assertIn("$http_origin != https://hot100.xyz",location)
+                self.assertIn("proxy_set_header Upgrade $http_upgrade;",location)
+                self.assertIn('proxy_set_header Connection "upgrade";',location)
+            else:
+                self.assertIn('proxy_set_header Upgrade "";',location)
+        self.assertEqual(config.count("proxy_set_header Upgrade $http_upgrade;"),1)
+
+    def test_relay_rejects_client_fees_scores_and_unobserved_timing(self):
+        self.open()
+        for msg in ({"type":"playback","first_sound_ms":0},{"type":"mute","local_silence_ms":1},
+                    {"type":"commit","estimated_cost":"0.01"},{"type":"commit","usage_complete":True},
+                    {"type":"commit","server_audio_ms":5},{"type":"commit","evidence_count":9}):
+            with self.socket() as ws:
+                ws.send_json({"type":"start","ticket":self.ticket()})
+                self.assertEqual(ws.receive_json(), voice_relay.READY)
+                ws.send_bytes(bytes(3200))
+                ws.send_json(msg)
+                self.assertEqual(ws.receive_json(),{"type":"error","code":"unavailable"})
+                self.assertEqual(self.calls[-1].got, [bytes(3200),voice_relay.CANCEL])
+        for extra in ({"estimated_cost":1},{"thread_id":"example"},{"usage":{}},{"first_sound_ms":4}):
+            with self.assertRaises(ValueError):
+                voice_relay._project(json.dumps({"type":"done","text":"合成","intent":"tech",**extra}))
 
     def test_success_reuse_separate_from_text_no_storage(self):
         self.open()

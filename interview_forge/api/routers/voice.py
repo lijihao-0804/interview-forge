@@ -1,7 +1,8 @@
-"""Local, same-origin voice control and one-turn audio transport."""
+"""Same-origin voice control and one-turn audio transport behind one local proxy."""
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import re
 from contextlib import suppress
 
@@ -15,25 +16,47 @@ router = APIRouter()
 _HEADERS = {"Cache-Control": "private, no-store"}
 
 
-def _local(connection) -> bool:
+def _same_site(connection) -> bool:
     # WS does not pass through the HTTP authorization or CSRF middleware.
-    if connection.scope["query_string"] or len(connection.headers.getlist("host")) != 1:
+    scope, headers = connection.scope, connection.headers
+    peer = scope.get("client")
+    # The two nginx locations deliberately omit X-Forwarded-For, so Uvicorn
+    # preserves the actual peer here. Never infer trust from a forwarded IP.
+    if (not peer or peer[0] not in ("127.0.0.1", "::1") or not peer[1]
+            or scope["query_string"] or len(headers.getlist("host")) != 1
+            or any(name in headers for name in (
+                "forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-port"
+            ))):
         return False
-    host = connection.headers["host"]
-    if not re.fullmatch(r"(?:localhost|127\.0\.0\.1)(?::[1-9][0-9]{0,4})?", host):
+    host = headers["host"]
+    origins = headers.getlist("origin")
+    fetch = headers.getlist("sec-fetch-site")
+    secure = scope["scheme"] == ("wss" if scope["type"] == "websocket" else "https")
+    read = scope.get("method") == "GET" and scope["type"] == "http"
+    if host == "hot100.xyz":
+        # TLS terminates at the dedicated localhost reverse proxy. A GET
+        # fetch can omit Origin; require browser same-origin evidence then.
+        if (not secure or headers.getlist("x-forwarded-proto") != ["https"]
+                or len(headers.getlist("x-real-ip")) != 1 or fetch not in ([], ["same-origin"])):
+            return False
+        try:
+            ipaddress.ip_address(headers["x-real-ip"])
+        except ValueError:
+            return False
+        return origins == ["https://hot100.xyz"] or (read and not origins and fetch == ["same-origin"])
+    if ("x-forwarded-proto" in headers or "x-real-ip" in headers
+            or not re.fullmatch(r"(?:localhost|127\.0\.0\.1)(?::[1-9][0-9]{0,4})?", host)
+            or fetch not in ([], ["same-origin"], ["none"])):
         return False
-    scheme = "https" if connection.scope["scheme"] in ("https", "wss") else "http"
-    origin = connection.headers.getlist("origin")
-    if connection.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
-        return False
-    return origin == [f"{scheme}://{host}"] or (not origin and connection.scope.get("method") == "GET")
+    scheme = "https" if secure else "http"
+    return origins == [f"{scheme}://{host}"] or (read and not origins)
 
 
 @router.get("/api/chat/voice")
 @router.post("/api/chat/voice")
 async def access(request: Request):
-    if not _local(request):
-        return support.error_response("仅允许本站本机访问", 403, headers=_HEADERS)
+    if not _same_site(request):
+        return support.error_response("仅允许本站同源访问", 403, headers=_HEADERS)
     user, denied = await support.async_require_user(request)
     if denied is not None:
         return denied
@@ -70,7 +93,7 @@ async def _consume(owner, cookie, ticket):
 
 @router.websocket("/api/chat/voice/stream")
 async def stream(ws: WebSocket):
-    if not _local(ws) or not coach_voice.enabled() or ws.scope.get("subprotocols"):
+    if not _same_site(ws) or not coach_voice.enabled() or ws.scope.get("subprotocols"):
         await ws.close(code=1008)
         return
     user = await support.async_current_user(ws)
