@@ -173,6 +173,8 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
         else:
             created_at = pending["message_created"]
         yield _event("message.start", {"message_id": attempt.turn_id, "created_at": created_at})
+        if negotiated and negotiated.get("omit_page") and projection is None:
+            page = None
         fields = turn_fields(message, page, mode, snapshot) if request.run_id is None else {}
         coach_access.check_binding(request)
         if teaching_step and request.run_id is None:

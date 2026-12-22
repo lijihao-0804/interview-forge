@@ -90,6 +90,16 @@ _VISUAL = re.compile(
     r"动画|动图|图解|可视化|表格|柱状图|条形图|步骤序列|流程图|交互图|演示|播放|画出|绘制|画一|用图|用表"
     r"|\b(?:table|bar chart|sequence|animat(?:e|ion))\b", re.I,
 )
+_REFERS_TO_PAGE = re.compile(
+    r"本题|本页|这(?:一|道|个)?(?:题|页)|当前(?:题|页)|页面|上面(?:这道)?题|原题|"
+    r"\b(?:this|current)\s+(?:problem|exercise|page)\b", re.I,
+)
+_CUSTOM_EXAMPLE = re.compile(
+    r"自定义|独立(?:的)?(?:数据|样例|例子|示例)|\[[^\]\n]{0,120}\]|"
+    r"\d\s*[,、]\s*-?\d|[“\"'‘][^\n]{0,60}[”\"'’]|"
+    r"(?:权重|有向图|起点|边集|节点|字符串|数组|输入|目标值?|target)\s*(?:[=:]|为|是)|"
+    r"\w\s*(?:→|->)\s*\w|(?:滑窗|滑动窗口|无重复).{0,14}\b[a-z0-9]{2,12}\b", re.I,
+)
 
 
 def visual_request(message: str) -> bool:
@@ -108,11 +118,22 @@ def offer(message: str, page: PageContext | None, mode: str, snapshot: str | Non
         return None
     text = re.sub(r"#\s*(\d{1,9})(?![\d.])", r"第\1题", text)
     targets = set(referenced_problem_ids(text))
+    ignore_page = False
     if page and page.page_type == "problem" and page.problem_id:
-        targets.add(page.problem_id)
-    if len(targets) > 1 or not targets.issubset(animations().union(CATALOG.values())) or _INVALID_LABEL.search(text):
+        ignore_page = ((len(targets) == 1 and page.problem_id not in targets)
+                       or (not targets and not _REFERS_TO_PAGE.search(text) and bool(_CUSTOM_EXAMPLE.search(text))))
+        if not ignore_page:
+            targets.add(page.problem_id)
+    # Unknown exercises can use generic data/frames, never another exercise's player.
+    if (len(targets) > 1 or any(type(pid) is not int or not 1 <= pid <= 100_000_000 for pid in targets)
+            or _INVALID_LABEL.search(text)):
         return None
-    return {"presentation": INTERACTIVE, "problem_id": next(iter(targets), None)}
+    result = {"presentation": INTERACTIVE, "problem_id": next(iter(targets), None)}
+    if ignore_page:
+        # Internal only. Persist the original dispatch choice so recoveries never
+        # reinterpret a pending pre-upgrade turn using today's intent rules.
+        result["omit_page"] = True
+    return result
 
 
 def restored_offer(metadata: dict) -> dict | None:
@@ -121,12 +142,15 @@ def restored_offer(metadata: dict) -> dict | None:
     value = metadata.get("teaching_offer")
     if ((metadata.get("study_mode", "auto"), metadata.get("teaching_step")) not in (("auto", None), ("hint", "demo"))
             or metadata.get("attachment_clipped")
-            or not isinstance(value, dict) or set(value) != {"presentation", "problem_id"}
+            or not isinstance(value, dict)
+            or (set(value) != {"presentation", "problem_id"} and not (
+                set(value) == {"presentation", "problem_id", "omit_page"}
+                and value["omit_page"] is True and value["presentation"] == INTERACTIVE))
             or value["presentation"] not in (PRESENTATION, INTERACTIVE)):
         return None
     pid = value["problem_id"]
     return value if pid is None or (type(pid) is int and (
-        pid in CATALOG.values() or value["presentation"] == INTERACTIVE and pid in animations())) else None
+        pid in CATALOG.values() or value["presentation"] == INTERACTIVE and 1 <= pid <= 100_000_000)) else None
 
 
 def validated_view(value: object, expected: int | None = None) -> dict | None:
@@ -207,9 +231,78 @@ def _labels(items: object, limit: int) -> bool:
             and len(set(items)) == len(items))
 
 
+def _index(index: object, size: int) -> bool:
+    return type(index) is int and 0 <= index < size
+
+
+def _trace(block: dict) -> bool:
+    frames = block.get("frames")
+    if (set(block) != {"type", "title", "frames"} or type(frames) is not list
+            or not 2 <= len(frames) <= 12):
+        return False
+    for frame in frames:
+        if type(frame) is not dict or set(frame) != {"caption", "cells", "active"}:
+            return False
+        cells = frame["cells"]
+        if (not _label(frame["caption"], 80) or type(cells) is not list or not 1 <= len(cells) <= 12
+                or not _index(frame["active"], len(cells))
+                or not all(_number(cell) or _label(cell, 24) for cell in cells)):
+            return False
+    return True
+
+
+def _graph(block: dict) -> bool:
+    """Accept only the bounded, independently verifiable projection from a successful GET."""
+    if set(block) != {"type", "title", "nodes", "edges", "start", "steps"}:
+        return False
+    nodes, edges, steps = block["nodes"], block["edges"], block["steps"]
+    if (type(nodes) is not list or not 2 <= len(nodes) <= 8 or not all(_label(n, 12) for n in nodes)
+            or len(set(nodes)) != len(nodes) or not _index(block["start"], len(nodes))
+            or type(edges) is not list or not 1 <= len(edges) <= 16
+            or type(steps) is not list or not 1 <= len(steps) <= len(nodes)):
+        return False
+    size = len(nodes)
+    outgoing = [{} for _ in nodes]
+    for edge in edges:
+        if type(edge) is not list or len(edge) != 3:
+            return False
+        a, b, weight = edge
+        if (not _index(a, size) or not _index(b, size) or a == b or b in outgoing[a]
+                or type(weight) is not int or not 0 <= weight <= 999):
+            return False
+        outgoing[a][b] = weight
+    # Verify each relaxation, including stable index ordering for ties. Never
+    # fill in missing steps or display a plausible looking but incorrect trace.
+    distances = [None] * size
+    parents = [None] * size
+    distances[block["start"]] = 0
+    pending = set(range(size))
+    for step in steps:
+        if type(step) is not dict or set(step) != {"node", "distances", "parents"}:
+            return False
+        node = min(((distances[i], i) for i in pending if distances[i] is not None),
+                   default=(None, None))[1]
+        if not _index(step["node"], size) or step["node"] != node:
+            return False
+        pending.remove(node)
+        for dest, weight in outgoing[node].items():
+            candidate = distances[node] + weight
+            if dest in pending and (distances[dest] is None or candidate < distances[dest]):
+                distances[dest], parents[dest] = candidate, node
+        for values, expected in ((step["distances"], distances), (step["parents"], parents)):
+            if (type(values) is not list or len(values) != size
+                    or any(x is not None and type(x) is not int for x in values) or values != expected):
+                return False
+    return all(distances[i] is None for i in pending)
+
+
 def _component(block: dict) -> bool:
     if not _label(block.get("title"), 48):
         return False
+    if block["type"] == "trace":
+        return _trace(block)
+    if block["type"] == "graph":
+        return _graph(block)
     if block["type"] == "sequence":
         items, active = block.get("items"), block.get("active")
         return (set(block) == {"type", "title", "items", "active"} and type(items) is list
@@ -232,17 +325,23 @@ def validated_interactive(value: object, expected: int | None = None) -> dict | 
     if (type(value) is not dict or set(value) != {"v", "blocks"} or type(value["v"]) is not int
             or value["v"] != 1 or type(value["blocks"]) is not list or not 1 <= len(value["blocks"]) <= 4):
         return None
+    wire = []
     has_player = False
     for block in value["blocks"]:
         if type(block) is not dict or type(block.get("type")) is not str:
             return None
-        if block["type"] in ("example", "animation"):
-            if has_player or not _player(block, expected):
+        if block["type"] in ("example", "animation", "trace", "graph"):
+            if has_player:
                 return None
             has_player = True
+        if block["type"] in ("example", "animation"):
+            if not _player(block, expected):
+                return None
         elif not _component(block):
             return None
-    if len(json.dumps(value, ensure_ascii=False, separators=(",", ":"))) > MAX_VIEW_CHARS:
+        # The model header never contains GET-only graph steps.
+        wire.append({k: v for k, v in block.items() if k != "steps"} if block["type"] == "graph" else block)
+    if len(json.dumps({"v": 1, "blocks": wire}, ensure_ascii=False, separators=(",", ":"))) > MAX_VIEW_CHARS:
         return None
     return value
 

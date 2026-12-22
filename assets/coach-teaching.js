@@ -71,6 +71,16 @@
     if (text != null) shape.textContent = text;
     return shape;
   }
+  // Use the same arrow geometry for fixed examples and weighted graph frames.
+  function drawEdge([x,y], [u,v], twoWay, cls, radius=20) {
+    const distance = Math.hypot(u - x, v - y) - radius - 2;
+    const angle = Math.atan2(v - y, u - x) * 180 / Math.PI;
+    const edge = svg("g", {class: "teach-edge " + cls,
+      transform: "translate(" + x + " " + y + ") rotate(" + angle + ") translate(0 " + (twoWay ? 6 : 0) + ")"});
+    edge.append(svg("line", {x1: radius + 1, y1: 0, x2: distance - 5, y2: 0}),
+      svg("path", {d: "M" + distance + " 0 l-9 -4 v8 Z"}));
+    return edge;
+  }
   function renderLinks(stage, kind, step) {
     const coords = layouts[kind];
     const picture = svg("svg", {viewBox: "0 0 320 " + (kind === "linked_list" ? 100 : 184), role: "img"});
@@ -78,16 +88,8 @@
     const edges = step.links.map(pair => pair.join(" → ")).join("，");
     picture.setAttribute("aria-label", description + (kind === "graph" ? "。剩余先修关系 " + (edges || "无") : ""));
     for (const [a, b] of step.links) {
-      const [x, y] = coords[a], [u, v] = coords[b];
       const twoWay = step.links.some(([i, j]) => i === b && j === a);
-      const distance = Math.hypot(u - x, v - y) - 22;
-      const angle = Math.atan2(v - y, u - x) * 180 / Math.PI;
-      // Split reciprocal edges along their local normal so both arrowheads remain visible.
-      const edge = svg("g", {class: twoWay ? "teach-edge cycle" : "teach-edge",
-        transform: "translate(" + x + " " + y + ") rotate(" + angle + ") translate(0 " + (twoWay ? 6 : 0) + ")"});
-      edge.append(svg("line", {x1: 21, y1: 0, x2: distance - 5, y2: 0}),
-        svg("path", {d: "M" + distance + " 0 l-9 -4 v8 Z"}));
-      picture.append(edge);
+      picture.append(drawEdge(coords[a], coords[b], twoWay, twoWay ? "cycle" : ""));
     }
     step.cells.forEach((cell, i) => {
       const [x, y] = coords[i];
@@ -524,6 +526,8 @@
               const slot = el("div","coach-player");
               host.append(slot);
               renderExample(player, slot, key, id, active, latest, spec(block.kind), block);
+            } else if (block.type === "trace" || block.type === "graph") {
+              components.push(window.ForgeCoachMotion.mount(host, block));
             } else components.push(window.ForgeCoachComponents.mount(host, block));
           }
         } catch (_) { reject(); }
@@ -620,5 +624,5 @@
     }
     return {enter, leave, prune, containsSelection, reply, focused, clearPrivate, openExamples};
   }
-  window.ForgeTeaching = Object.freeze({spec, accepts, attach});
+  window.ForgeTeaching = Object.freeze({spec, accepts, attach, svg, drawEdge});
 })();

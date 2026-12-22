@@ -11,7 +11,7 @@ const window = {
   clearTimeout() {expire=null;}
 };
 const sandbox = {window,AbortController,URLSearchParams};
-for (const mod of ["coach-components","coach-interactive"]) {
+for (const mod of ["coach-components","coach-motion","coach-interactive"]) {
   vm.runInNewContext(fs.readFileSync(path.join(assets,mod+".js"),"utf8"),sandbox);
 }
 const {blocks, parseReceipt, resolve} = window.ForgeInteractive;
@@ -35,6 +35,26 @@ for (const text of [""," trailing","x\n","https://example.org","[x][ref]","oncli
 assert.ok(valid([{...seq,title:"𠮷".repeat(48)}]));
 assert.ok(!valid([{...seq,title:"𠮷".repeat(49)}]));
 assert.ok(!valid([sample,{type:"animation",problem_id:146}]));
+const graph = {type:"graph",title:"路径",nodes:["A","B","C","D"],start:2,
+  edges:[[2,1,0],[2,0,0],[1,0,0],[0,1,0]],
+  steps:[2,0,1].map(node=>({node,distances:[0,0,0,null],parents:[2,2,null,null]}))};
+const frame = {caption:"取出",cells:[0],active:0};
+const trace = {type:"trace",title:"模拟",frames:[frame,{caption:"加入",cells:["甲",-2,0],active:1}]};
+assert.ok(valid([bar,graph,seq,table]));
+assert.ok(valid([trace,seq]));
+for (const bad of [{...graph,steps:graph.steps.slice(0,2)},
+  {...graph,steps:[graph.steps[0],graph.steps[2],graph.steps[1]]},
+  {...graph,edges:[...graph.edges,[1,0,3]]},{...graph,edges:[[1,1,0]]},
+  {...graph,steps:graph.steps.map(s=>({...s,distances:[0,0,0,0]}))},
+  {...graph,steps:graph.steps.map(s=>({...s,parents:[2,2,false,null]}))},
+  {...graph,nodes:["A","B","C","A"]},{...graph,start:true},{...graph,steps:undefined},
+  {...trace,frames:[frame]}, {...trace,frames:[frame,{...frame,active:1}]},
+  {...trace,frames:[frame,{...frame,cells:[true]}]}, {...trace,frames:[frame,{...frame,cells:["a".repeat(25)]}]},
+  {...trace,frames:[frame,{...frame,caption:"<script>"}]}]) assert.ok(!valid([seq,bad]));
+for (const demo of [sample,graph,trace,{type:"animation",problem_id:146}]) {
+  assert.ok(!valid([trace,seq,demo]));
+  assert.ok(!valid([demo,graph]));
+}
 assert.ok(!valid(Array(5).fill(bar)));
 const large = {...table,columns:[..."abcde"],rows:Array(8).fill(Array(5).fill('"'.repeat(64)))};
 assert.ok(!valid(Array(4).fill(large)));

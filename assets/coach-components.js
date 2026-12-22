@@ -183,5 +183,5 @@
       root.removeEventListener("keydown",key);
     }};
   }
-  window.ForgeCoachComponents = Object.freeze({valid,mount});
+  window.ForgeCoachComponents = Object.freeze({valid,mount,text,el});
 })();

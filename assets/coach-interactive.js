@@ -27,13 +27,22 @@
     if (!exact(view, ["v","blocks"]) || view.v !== 1 ||
         !Array.isArray(view.blocks) || view.blocks.length < 1 || view.blocks.length > 4) return null;
     let seen = false;
+    const wire = [];
     for (const b of view.blocks) {
-      if (b?.type === "animation" || b?.type === "example") {
-        if (seen || !player(b,kinds)) return null;
+      if (["animation","example","graph","trace"].includes(b?.type)) {
+        if (seen) return null;
         seen = true;
+        if (b.type === "graph" || b.type === "trace") {
+          if (!window.ForgeCoachMotion?.valid(b)) return null;
+        } else if (!player(b,kinds)) return null;
       } else if (!window.ForgeCoachComponents?.valid(b)) return null;
+      // The header budget covers the model's fields, before GET adds bounded graph steps.
+      if (b.type === "graph") {
+        const {steps,...source} = b;
+        wire.push(source);
+      } else wire.push(b);
     }
-    return [...JSON.stringify(view)].length <= 12280 ? view.blocks : null;
+    return [...JSON.stringify({v:1,blocks:wire})].length <= 12280 ? view.blocks : null;
   }
 
   // JSON.parse normally collapses 1.0 and 1. Where source tokens are available,

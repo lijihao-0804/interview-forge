@@ -77,13 +77,16 @@ class TeachingContract(unittest.TestCase):
                                    dict(study_mode="code", practice_snapshot="print(1)"),
                                    dict(page_context={**page,"selected_text":"hello"}),
                                    dict(page_context={**page,"chapter_excerpt":"local"}),
-                                   dict(page_context=page, message="请解释 #94"),
                                    dict(message="请比较第146题和第94题")]):
             response = self.site.send(client_request_id="skip" + str(i), **extra)
             self.assertIn("message.done", response.text)
             self.assertNotIn("interactive_view", response.text)
             self.assertNotIn("presentation", self.hub.sent[-1])
         self.assertEqual(self.done(client_request_id="page", page_context=page)["interactive_view"], example())
+        self.assertNotIn("interactive_view", self.done(client_request_id="other", page_context=page,
+                                                        message="请解释 #94"))
+        self.assertNotIn("page_context", self.hub.sent[-1])
+        self.assertEqual(self.hub.sent[-1]["presentation"], "interactive-v1")
 
     def test_review_wording_does_not_promote_to_legacy_personal_tools(self):
         self.site.client.post("/api/chat/learning-access", json={})
@@ -208,5 +211,7 @@ class TeachingContract(unittest.TestCase):
             self.hub.complete_fields["interactive_view"] = example(kind)
             self.assertEqual(self.done(message=question, client_request_id=f"ordinal{i}")["interactive_view"], example(kind))
             self.assertEqual(self.hub.sent[-1]["presentation"], "interactive-v1")
-        for label in ("第零题", "第零道题", "第-1题", "题号0", "LC0", "#0", "第0题", "第1.5题", "#1.2", "第999题"):
+        for label in ("第零题", "第零道题", "第-1题", "题号0", "LC0", "#0", "第0题", "第1.5题", "#1.2", "第100000001题"):
             self.assertIsNone(coach_teaching.offer("演示" + label, None, "auto", None, personal=False), label)
+        self.assertEqual(coach_teaching.offer("演示第999题", None, "auto", None, personal=False),
+                         {"presentation": "interactive-v1", "problem_id": 999})
