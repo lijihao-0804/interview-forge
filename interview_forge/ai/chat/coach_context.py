@@ -20,8 +20,8 @@ _CREDENTIAL = re.compile(
     |\bbearer\s+[a-z0-9._~+/=-]{6,}
     |(?<![a-z0-9])(?:authorization|cookie|set-cookie|forge_session|leetcode_session|csrftoken
        |(?:[a-z0-9]{1,32}[_-]){0,4}(?:api[_-]?key|access[_-]?key(?:[_-]?id)?|secret(?:[_-]?key)?
-       |password|passwd|token|private[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token)
-       |密码|密钥|令牌)["']?\s*[:=：]\s*["']?[^\s"';,]{3,}
+       |password|passwd|pwd|passphrase|passcode|sessionid|token|private[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token)
+       |密码|密钥|令牌|口令|秘钥|私钥)["']?\s*(?::=|=(?!=)|[:：]|是|\bis\b)\s*["']?[^\s"';,]{3,}
     """
 )
 

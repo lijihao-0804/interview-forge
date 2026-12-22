@@ -1,5 +1,11 @@
 # 站点教练会话接入
 
+## V1 第一阶段基线
+
+冻结的站点基线为 `e96ab097f6f107b65d77ce10a34a8b16db617427`，AgentHub 的原发布基线为 `6770b6bf`。新增恢复接口需要 AgentHub 同步发布。原版提示在站点预检和额度准入都通过后才固定到旧后端。拒绝、无额度或配置不可用不会改变下一次请求的路由。
+
+本地复现使用合成用户和一次性数据库，分别核对站点台账、实际学习记录及浏览器反馈。验收分层借鉴 [τ²-bench](https://github.com/sierra-research/tau2-bench/blob/main/src/tau2/evaluator/evaluator.py)，账号变化时清理局部状态的做法参考 [OpenUI store](https://github.com/thesysdev/openui/blob/705ad35fe2b7f04b0f8dae1cae624bd064e433d8/packages/lang-core/src/runtime/store.ts)。沿用原生页面与站内授权体系，不新增线上依赖。
+
 ## 启用范围
 
 生产基线是 InterviewForge e2e32a4c9。默认 IF_CHAT_BACKEND=legacy，保留普通聊天、原来的 IF_AGENTHUB_HINT_ENABLED 和 146 题专用提示校验。IF_CHAT_BACKEND=agenthub 只影响新会话，须在服务端配置独立随机密钥 IF_COACH_TOKEN，与平台的 AGENTHUB_COACH_TOKEN 一致。密钥只用于回环接口，不复用 MCP 或普通用户凭据。
@@ -15,7 +21,7 @@
 原请求台账事务内保留额度。在首次模型提交前标记本轮待核对，向同一平台会话发送 input_text 和 client_token，按需附加当轮模式和参考资料。读取响应头后先保存 Run、Turn，核对 Thread、实际模型版本和事件序号，只向浏览器转发文本。站点用 Run 终稿和用量在同一事务内保存正式消息与重放凭据。已完成请求从本地重放。
 
 - 收到运行编号后，断线、终稿落库失败或重新打开同一标签页均按原 Run 恢复。GET 状态不会触发新模型调用。相同请求再次提交时，只读原 Run 或按 after_sequence=0 续接。平台会省略未持久化的增量，最终以终稿为准。
-- 丢失响应头时，站点保留原请求与额度，阻止同会话新请求。浏览器只允许用原请求恢复。平台需要按同一 Thread 和 client_token 去重。没有运行编号时无法确认取消，不能承诺已停止或自动退款。
+- 丢失响应头时，站点保留原请求与额度，先向同绑定 POST conversations/{conversation_id}/turns/resolve，只发送原 client_token。核对 thread_id 和返回的 Run、Turn 编号后，按原 Run 读取终稿、续流或停止，不再发送正文、附件及学情。查不到、超时或冲突均不证明未计费，不能自动重发或退款。仅首次模型请求明确被 422 拒绝时，按原额度日退还一次并允许新消息。
 - 主动停止使用 POST /api/chat/sessions/{session_id}/requests/{client_request_id}/cancel，正文为空对象。站点按登录账号反查原 Run。只有确认 FAILED 或 CANCELLED 后才退回原计费日的额度并封存请求。未知结果或需要人工处理时保留待核对状态。不要通过改键、清空映射或改后端来重试。
 
 ## 单轮页面和代码
@@ -60,6 +66,10 @@
 恢复时应保留匹配的认证库、学习库和专属平台库。不得根据浏览器传入的主体或平台标识重建丢失映射。此阶段不调用付费模型，不部署或写入线上数据。
 
 ## 本地验收
+
+跨标签撤销只广播无账号和会话内容的失效信号。浏览器重新读取当前账号与会话权限，在换账号或会话失效时清理旧草稿、消息和确认卡。动作已处理时重放发送 tool.receipt，只有仍待确认的操作发送 tool.confirmation_required。同步受理和后台任务结果分别核对，未知状态仅允许查询。撤销后导出只处理副本，删除关联消息、动作、工具审计和跟踪记录，再重建副本以清除空闲页的旧内容。
+
+tests/test_coach_browser.cjs 用本机 Chrome 和 Playwright 拦截全部请求，验证桌面与窄屏下的两个标签页。用 Node 运行该脚本，首个参数可传已有的 Playwright 模块目录。
 
 tests/test_coach_actions.py 使用站点 TestClient、合成账号、临时学习库和模拟上游。覆盖四类提议、参数篡改、跨账号、并发确认、撤销、超时和崩溃恢复。外部同步启动函数使用测试替身。tests/test_ai_assistant_recovery.js 检查示例仅填入草稿，决定响应丢失后只查询原动作。
 

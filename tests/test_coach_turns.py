@@ -26,6 +26,9 @@ class Hub:
         self.mode = "normal"
         self.version = str(uuid4())
         self.calls = []
+        self.resolution = 404
+        self.resolve_update = {}
+        self.reject = 0
 
     def __call__(self, req):
         self.calls.append((req.method, req.url.path))
@@ -39,8 +42,20 @@ class Hub:
             thread = self.threads.setdefault((subject, cid), str(uuid4()))
             return httpx.Response(200, json={"thread_id": thread, "conversation_id": cid})
         thread = self.threads[subject, cid]
+        if tail == ["turns", "resolve"]:
+            body = json.loads(req.content)
+            assert req.method == "POST" and set(body) == {"client_token"}
+            if self.resolution == "timeout":
+                raise httpx.ReadTimeout("offline resolution")
+            if self.resolution != 200:
+                return httpx.Response(self.resolution)
+            rid, tid = self.keys[(thread, body["client_token"])]
+            return httpx.Response(200, json={"thread_id": thread, "run_id": rid, "turn_id": tid,
+                                             **self.resolve_update})
         if tail == ["turns", "stream"]:
             assert req.method == "POST"
+            if self.reject:
+                return httpx.Response(self.reject, json={"error": {"code": "COACH_PRIVATE_INPUT"}})
             body = json.loads(req.content)
             assert {"input_text", "client_token"} <= set(body)
             assert not set(body) - {"input_text", "client_token", "study_mode", "practice_snapshot", "page_context",
@@ -174,6 +189,57 @@ class CoachTurnTests(unittest.TestCase):
         self.assertEqual(self.hub.sent[0], self.hub.sent[1])
         self.assertEqual(len(self.hub.runs), 1)
         self.assertEqual(self.counts(), (2, 1, 1))
+
+    def test_missing_headers_resolve_original_after_reload_without_attachment(self):
+        self.hub.mode = "headers"
+        payload = dict(study_mode="code", practice_snapshot="print('only-on-first-post')")
+        self.assertIn("coach_recover", self.send(**payload).text)
+        self.hub.resolution = 200
+        self.hub.complete(next(iter(self.hub.runs)))
+        self.assertEqual(self.client.get(self.status).json()["status"], "completed")
+        self.assertEqual(self.client.get(self.status).json()["status"], "completed")
+        self.assertIn("未运行代码", self.send(**payload).text)
+        self.assertEqual(self.counts(), (2, 1, 1))
+        self.assertEqual(len(self.hub.sent), 1)
+        self.assertEqual(sum(p.endswith("/turns/resolve") for _, p in self.hub.calls), 1)
+
+    def test_missing_headers_validate_resolution_and_cancel_without_resubmitting(self):
+        self.hub.mode = "headers"
+        self.send()
+        for status, update in [("timeout", {}), (409, {}), (200, {"thread_id": str(uuid4())}),
+                               (200, {"run_id": str(UUID(int=0))}), (200, {"turn_id": None}),
+                               (200, {"extra": False})]:
+            self.hub.resolution, self.hub.resolve_update = status, update
+            self.assertEqual(self.client.get(self.status).status_code, 503)
+            self.assertEqual(self.counts(), (1, 1, 1))
+        self.hub.resolve_update = {}
+        self.assertEqual(self.client.post(self.status + "/cancel", json={}).json()["error_category"], "coach_cancelled")
+        self.assertEqual(self.client.post(self.status + "/cancel", json={}).json()["status"], "interrupted")
+        self.assertEqual(self.counts(), (0, 0, 1))
+        self.assertEqual(len(self.hub.sent), 1)
+
+    def test_definite_first_rejection_refunds_once_and_frees_conversation(self):
+        self.hub.reject = 422
+        self.assertIn("coach_rejected", self.send().text)
+        self.assertEqual(self.client.get(self.status).json()["error_category"], "coach_rejected")
+        self.assertEqual(self.send().status_code, 409)
+        self.assertEqual(self.counts(), (0, 0, 1))
+        self.hub.reject = 0
+        self.done(self.send(client_request_id="next"))
+        self.assertEqual(self.counts(), (2, 1, 2))
+
+    def test_later_rejection_cannot_refund_ambiguous_first_attempt(self):
+        self.hub.mode = "headers"
+        self.send()
+        for self.hub.reject in (409, 422):
+            self.assertIn("coach_recover", self.send().text)
+            self.assertTrue(self.client.get(self.status).json()["resume_only"])
+            self.assertEqual(self.counts(), (1, 1, 1))
+        self.hub.resolution = 200
+        self.hub.complete(next(iter(self.hub.runs)))
+        self.done(self.send())
+        self.assertEqual(self.counts(), (2, 1, 1))
+        self.assertEqual(len(self.hub.sent), 1)
 
     def test_interrupted_stream_reconnects_without_second_post(self):
         self.hub.mode = "lost"
@@ -356,6 +422,29 @@ class CoachTurnTests(unittest.TestCase):
             run.assert_not_called()
         self.assertEqual(len(self.hub.threads), 1)
         self.assertEqual(self.hub.sent[1]["page_context"]["problem_id"], 146)
+
+    def test_first_hint_rejected_before_admission_never_pins_legacy(self):
+        from interview_forge.ai import quota
+        from interview_forge.api.routers.chat import chat_service, AIServiceError
+        problem = agenthub_hint.public_hot100_problem(146)
+        page = dict(path="/" + problem["local_url"], title="LRU", page_type="problem", problem_id=146)
+        body = dict(study_mode="hint", page_context=page, message="本题提示")
+        with patch.object(chat_service, "preflight", side_effect=AIServiceError("busy", "暂不可用")):
+            self.assertEqual(self.send(**body).status_code, 503)
+        with patch.object(quota, "AI_CHAT_DAILY_LIMIT", 0):
+            self.assertEqual(self.send(**body).status_code, 429)
+        self.assertEqual(self.counts(), (0, 0, 0))
+        with closing(connect_auth()) as conn:
+            self.assertFalse(conn.execute("SELECT 1 FROM coach_legacy_sessions WHERE session_id=?", (self.sid,)).fetchone())
+        self.done(self.send(client_request_id="next"))
+        self.assertEqual(len(self.hub.sent), 1)
+
+    def test_credentials_rejected_before_quota_and_storage(self):
+        for text in ('pwd = "sample"', 'passphrase: "sample"', '口令是"sample"', 'sessionid="sample"'):
+            self.assertEqual(self.send(message=text).status_code, 400)
+            self.assertEqual(self.send(study_mode="code", practice_snapshot=text).status_code, 400)
+        self.assertFalse(self.hub.calls)
+        self.assertEqual(self.counts(), (0, 0, 0))
 
     def test_unsupported_first_turn_pins_old_hint_and_local_fallback(self):
         problem = agenthub_hint.public_hot100_problem(146)

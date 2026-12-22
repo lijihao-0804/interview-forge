@@ -145,6 +145,49 @@ class CoachLearningTests(unittest.TestCase):
         self.assertEqual(self.removals[1:], self.removals[:1])
         self.assertEqual(self.client.get(self.access).json()["pending"], 0)
 
+    def test_lost_headers_find_bound_run_before_projecting_changed_facts(self):
+        self.enable()
+        self.hub.mode = "headers"
+        self.site.send(message=self.question)
+        self.add_progress()
+        self.hub.resolution = 200
+        self.hub.complete(next(iter(self.hub.runs)))
+        with patch.object(coach_learning, "project", side_effect=AssertionError("unexpected re-read")):
+            self.site.done(self.site.send(message=self.question))
+        self.assertEqual(self.site.counts(), (2, 1, 1))
+        self.assertEqual(len(self.hub.sent), 1)
+
+    def test_concepts_code_negation_and_quoted_requests_do_not_read_even_after_grant(self):
+        self.enable()
+        page = {"page_type": "problem", "problem_id": 146, "path": "/146", "title": "LRU"}
+        with patch.object(coach_learning, "project", side_effect=AssertionError("unrequested learning read")):
+            for i, text in enumerate((
+                "请你复盘一下这段代码的时间复杂度", "什么是复习队列？",
+                "请不要参考我的学习进度，只解释这道题", "请复盘 #1 的解法，不涉及个人数据",
+                "不要查询我的到期复习队列", "“我的第146题进度如何？”这句话怎么翻译？",
+            )):
+                self.site.done(self.site.send(message=text, client_request_id=f"public{i}", page_context=page))
+                self.assertNotIn("learning_context", self.hub.sent[-1])
+        self.assertEqual(self.withdraw(), 0)
+        self.assertFalse(self.removals)
+        self.assertEqual(self.client.get(self.base + "/messages").status_code, 200)
+
+    def test_revoke_during_history_read_cannot_deliver_old_reply(self):
+        from interview_forge.api.routers.chat import chat_service
+        self.enable()
+        self.site.done(self.site.send(message=self.question))
+        original = chat_service.list_messages
+
+        def stale(**kwargs):
+            result = original(**kwargs)
+            coach_access.change_access(self.owner, False)
+            return result
+
+        with patch.object(chat_service, "list_messages", side_effect=stale):
+            result = self.client.get(self.base + "/messages")
+            self.assertEqual(result.status_code, 404)
+            self.assertNotIn(self.question, result.text)
+
     def test_same_facts_reissued_and_different_facts_conflict(self):
         self.enable()
         self.hub.mode = "headers"

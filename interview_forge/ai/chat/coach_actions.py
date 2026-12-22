@@ -166,8 +166,20 @@ def receipt(item: dict) -> dict:
     )}
     if item["error_code"] == "UNKNOWN_OUTCOME":
         result.update(status="unknown", error_code="UNKNOWN_OUTCOME", display=UNKNOWN_MESSAGE)
+    elif item["status"] == "succeeded" and item["tool_name"] == "sync_leetcode":
+        # Dispatch acceptance does not imply that the background job succeeded.
+        background = item["result_meta"].get("background")
+        stage = background.get("status") if isinstance(background, dict) else None
+        labels = {"running": "正在同步，请稍后核对。", "failed": "同步失败，请查看同步记录。",
+                  "partial": "同步仅部分完成，请查看同步记录。", "succeeded": "同步已完成。"}
+        if stage not in labels:
+            result.update(status="accepted", display="同步任务已提交，请查看同步记录。")
+        else:
+            if stage == "succeeded" and background.get("partial"):
+                stage = "partial"
+            result.update(status=stage, background_status=stage, display=labels[stage])
     elif item["status"] == "succeeded":
-        result["display"] = "同步任务已提交，请查看同步记录。" if item["tool_name"] == "sync_leetcode" else "操作已完成"
+        result["display"] = "操作已完成"
     return result
 
 
@@ -207,4 +219,10 @@ async def decide(service: ActionService, owner: int, path: Path, action_id: str,
             await coach_client.propose(approval.binding, approval.text, *parse(approval.text))
         service = ActionService(registry=service.registry, store=_DecisionStore(owner, approval))
     call = service.confirm if confirm else service.cancel
-    return await call(user_db=path, action_id=action_id)
+    decision = await call(user_db=path, action_id=action_id)
+    if approval and confirm and item["tool_name"] == "sync_leetcode" and decision.get("ok"):
+        current, _ = await asyncio.to_thread(lookup, owner, path, action_id)
+        saved = receipt(current)
+        if "background_status" in saved:
+            return {**saved, "ok": saved["status"] == "succeeded"}
+    return decision

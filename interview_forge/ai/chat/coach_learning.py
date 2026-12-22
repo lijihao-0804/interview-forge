@@ -27,7 +27,18 @@ from interview_forge.services.auth import connect_auth, user_db_path
 _QUEUE = re.compile(r"复习队列|(?:逾期|到期)队列|到期.{0,8}(?:复习|题)|(?:逾期|待复习).{0,8}(?:题|哪些|多少)|"
                     r"(?:今天|今日|我).{0,8}复习(?:什么|哪些|哪几|几道|多少)|(?:哪些|多少).{0,8}(?:到期|逾期)")
 _PROGRESS = re.compile(r"我的?.{0,18}(?:进度|提交(?:次数|了?几|了?多少|记录)|通过了?几|掌握情况|刷了几|做了几)|"
-                       r"(?:本题|这道题|这题|第?\s*\d+\s*题).{0,8}(?:提交次数|进度|掌握情况)|复盘")
+                       r"(?:本题|这道题|这题|第?\s*\d+\s*题).{0,8}(?:提交次数|进度|掌握情况)|"
+                       r"复盘.{0,12}(?:我的|本人).{0,12}(?:练习|学习|刷题|提交|错题)(?:进度|记录|情况|次数)?")
+_PUBLIC_ONLY = re.compile(
+    r"(?:不(?:要|用|必|能|需(?:要)?|涉及|想|希望|参考|读取|查询|看|使用)|无须|无需|请勿|禁止|别)"
+    r"[^。！？\n]{0,32}(?:个人|本人|我的|学习|复习|提交|数据|进度|学情|记录|队列|复盘)|"
+    r"(?:什么是|何为|解释(?:一下)?|介绍(?:一下)?|如何(?:实现|设计)).{0,12}(?:复习队列|到期队列|学习进度|提交次数)|"
+    r"(?:复习队列|到期队列|学习进度|提交次数).{0,8}(?:什么意思|怎么实现|如何实现|的定义)|"
+    r"(?:复盘|分析).{0,12}(?:这段代码|时间复杂度|空间复杂度|的解法|的思路)|"
+    r"(?:[“「『\x22\u0060]).{0,50}(?:进度|复习队列|提交次数|到期队列)"
+)
+_QUEUE_REQUEST = re.compile(r"我的|本人|我(?:今天|今日|该|需要|有)|(?:查看|查询|列出|显示|查一下|看看).{0,12}(?:复习|到期|逾期)|"
+                            r"(?:今天|今日).{0,6}复习(?:什么|哪些|几道)|(?:到期|逾期|待复习).{0,10}(?:哪些题|几道题|多少题)")
 _EXCLUDE = re.compile(r"不要.{0,8}(?:查|用|读|复盘)|无需.{0,8}(?:查|用|读)|别人|其他(?:人|用户)|"
                       r"他人|同学的|用户(?:名|编号|ID)|(?:user|subject)[_-]?id\s*[:=]|"
                       r"(?:修改|删除|取消|确认|标记|同步|写入|设置|重置)", re.I)
@@ -45,11 +56,17 @@ class Projection:
     facts: dict = field(repr=False)
 
 
+def public_only(message: str) -> bool:
+    """An explicit refusal or a conceptual example may never select legacy personal tools."""
+    definition = re.search(r"(?:复习队列|到期队列|学习进度|提交次数).{0,8}是什么", message)
+    return bool(_PUBLIC_ONLY.search(message) or (definition and not re.search(r"我的|本人", message)))
+
+
 def intent(message: str, page: PageContext | None) -> LearningRead | None:
     # Page content, model output, snapshots and mode selection cannot request a read.
-    if _EXCLUDE.search(message):
+    if public_only(message) or _EXCLUDE.search(message):
         return None
-    queue = bool(_QUEUE.search(message))
+    queue = bool(_QUEUE.search(message) and _QUEUE_REQUEST.search(message))
     progress = bool(_PROGRESS.search(message))
     if not (progress or queue):
         return None

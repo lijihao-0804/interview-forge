@@ -79,8 +79,17 @@ def choose_coach(owner_id: int, session_id: str, *, supported: bool, legacy_firs
         if row["pinned"]:
             raise AIServiceError("coach_context_unavailable", "此会话暂不支持这个模式或附件，请新建会话。",
                                  status=HTTPStatus.CONFLICT)
-        conn.execute("INSERT INTO coach_legacy_sessions VALUES (?)", (session_id,))
         return False
+
+
+def pin_legacy(owner_id: int, session_id: str) -> None:
+    """Only a preflighted, quota-admitted turn can select the legacy backend."""
+    with closing(connect_auth()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        coach_access.check_session(owner_id, session_id, conn)
+        if conn.execute("SELECT 1 FROM coach_requests WHERE session_id=?", (session_id,)).fetchone():
+            raise coach_client.not_found()
+        conn.execute("INSERT INTO coach_legacy_sessions VALUES (?) ON CONFLICT DO NOTHING", (session_id,))
 
 
 def _reserve(owner_id: int, session_id: str, key: str, fingerprint: str, *, existing=False) -> CoachRequest:

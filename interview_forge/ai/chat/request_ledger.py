@@ -83,7 +83,7 @@ def public_status(row: sqlite3.Row) -> dict:
                       action_recorded=bool(row["has_action_effect"]))
         if row["result_json"]:
             reason = json.loads(row["result_json"]).get("coach")
-            if reason in ("failed", "cancelled"):
+            if reason in ("failed", "cancelled", "rejected"):
                 result.update(error_category="coach_" + reason)
     return result
 
@@ -168,8 +168,9 @@ class RequestAttempt:
             self._advance(conn, "result_json=?", (_COACH_PENDING,), expected="started")
             conn.commit()
 
-    def finish_coach_error(self, db_path: Path, *, cancelled: bool) -> None:
-        """Only a confirmed terminal Run may refund the original day's reservation."""
+    def finish_coach_error(self, db_path: Path, *, cancelled: bool, rejected: bool = False) -> None:
+        """Refund once on a terminal failure or definite rejection before dispatch."""
+        reason = "rejected" if rejected else "cancelled" if cancelled else "failed"
         with closing(server_runtime.connect(db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
@@ -189,7 +190,7 @@ class RequestAttempt:
             delete_failed_user(conn, self.session_id, row["user_message_id"])
             self._advance(conn, """status='interrupted', user_message_id=NULL, result_json=?,
                           quota_state=CASE WHEN quota_state='charged' THEN 'refunded' ELSE quota_state END""",
-                          (json.dumps({"coach": "cancelled" if cancelled else "failed"}),), expected="started")
+                          (json.dumps({"coach": reason}),), expected="started")
             conn.commit()
 
     def record_memory(self, conn: sqlite3.Connection) -> None:

@@ -71,11 +71,12 @@ class CoachActionTests(unittest.TestCase):
         self.sync = no_sync.start()
         self.addCleanup(no_sync.stop)
 
-    def card(self, command, key="q1", **kwargs):
+    def card(self, command, key="q1", *, receipt=False, **kwargs):
         result = self.site.send(message=command, client_request_id=key, **kwargs)
         self.assertEqual(result.status_code, 200, result.text[:180])
         events = turns.chat.parse_sse(result.text)
-        self.assertEqual([e[0] for e in events], ["message.start", "tool.confirmation_required", "message.done"])
+        event = "tool.receipt" if receipt else "tool.confirmation_required"
+        self.assertEqual([e[0] for e in events], ["message.start", event, "message.done"])
         self.assertNotIn(self.sent[-1]["client_token"], result.text)
         self.assertNotIn("proposal_id", result.text)
         return events[1][1]
@@ -109,7 +110,8 @@ class CoachActionTests(unittest.TestCase):
                 response = self.decide(card)
                 self.assertEqual(response.json()["status"], "succeeded", response.text)
             execute.assert_called_once_with("problem", "146", "weak", self.db)
-        self.assertEqual(self.card(MARK, page_context=page), card)
+        replay = self.card(MARK, page_context=page, receipt=True)
+        self.assertEqual((replay["action_id"], replay["status"]), (card["action_id"], "succeeded"))
         self.assertEqual(self.sent, [self.sent[0]] * 2)
         self.assertEqual(self.site.counts(), (1, 0, 1))
         self.assertFalse(self.site.hub.sent)
@@ -223,7 +225,10 @@ class CoachActionTests(unittest.TestCase):
                     for _ in range(2):
                         result = self.decide(card)
                         self.assertEqual(result.json().get("status"), "unknown", result.text)
-                    self.assertEqual(self.card(GOAL, key), card)
+                    receipt = self.card(GOAL, key, receipt=True)
+                    self.assertEqual(receipt["action_id"], card["action_id"])
+                    self.assertEqual(receipt["status"], "unknown")
+                    self.assertEqual(receipt["error_code"], "UNKNOWN_OUTCOME")
                     execute.assert_called_once()
             finally:
                 if broken:
@@ -233,6 +238,30 @@ class CoachActionTests(unittest.TestCase):
             self.assertTrue(status["decided_at"])
             self.assertEqual(self.decide(card, "cancel").status_code, 409)
             self.assertIn("UNKNOWN_OUTCOME", self.client.get(self.base + "/actions?receipts=1").text)
+
+    def test_revoked_session_export_drops_detached_action_audit_only_in_copy(self):
+        self.client.post("/api/chat/learning-access", json={})
+        self.site.done(self.site.send(message="我的第146题进度如何？", client_request_id="learn"))
+        card = self.card(GOAL)
+        decided = self.card(MARK, "other-action")
+        self.assertTrue(self.decide(decided).json()["ok"])
+        with closing(sqlite3.connect(self.db)) as db:
+            audit = db.execute("SELECT id FROM chat_tool_runs WHERE session_id=? AND tool_name='mark_problem'",
+                               (self.site.sid,)).fetchone()[0]
+            db.execute("""INSERT INTO ai_trace_events(trace_id,session_id,event_type,name,status)
+                          VALUES ('private-trace-canary',?,'action','mark_problem','succeeded')""", (self.site.sid,))
+            db.commit()
+        self.assertTrue(card["action_id"].encode() in study.export_database_snapshot(self.db))
+        self.client.request("DELETE", "/api/chat/learning-access", json={})
+        exported = study.export_database_snapshot(self.db)
+        self.assertFalse(card["action_id"].encode() in exported)
+        self.assertFalse(audit.encode() in exported)
+        self.assertFalse(b"private-trace-canary" in exported)
+        self.assertFalse(self.site.sid.encode() in exported)
+        self.assertEqual(ActionRequestStore().get(user_db=self.db, action_id=card["action_id"])["status"], "pending")
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertIsNotNone(db.execute("SELECT 1 FROM chat_tool_runs WHERE id=?", (audit,)).fetchone())
+            self.assertIsNotNone(db.execute("SELECT 1 FROM ai_trace_events WHERE trace_id='private-trace-canary'").fetchone())
 
     def test_crash_before_action_commit_reuses_private_link(self):
         with patch.object(ActionRequestStore, "create", side_effect=sqlite3.OperationalError()):
@@ -316,6 +345,26 @@ class CoachActionTests(unittest.TestCase):
                 self.assertIs(self.sync.call_args.args[1], text == FULL)
                 self.assertEqual(self.sync.call_args.kwargs, dict(
                     owner="ChatAlice", db_path=self.db, action_id=card["action_id"]))
+
+    def test_sync_replay_reports_worker_failure_without_another_confirmation(self):
+        with patch.object(actions, "get_credentials", return_value={"leetcode_session": "synthetic"}):
+            self.sync.side_effect = None
+            self.sync.return_value = "test-only"
+            card = self.card(SYNC)
+            self.assertTrue(self.decide(card).json()["ok"])
+            self.assertEqual(self.card(SYNC, receipt=True)["status"], "accepted")
+            for stage in ("running", "partial", "failed"):
+                ActionRequestStore().update_background_result(
+                    user_db=self.db, action_id=card["action_id"],
+                    background={"task_id": "private-id", "status": stage, "error_category": "synthetic"})
+                replay = self.card(SYNC, receipt=True)
+                self.assertEqual(replay["background_status"], stage)
+                self.assertNotIn("private-id", str(replay))
+                self.assertNotIn("synthetic", str(replay))
+                self.assertEqual(self.client.get(self.url(card)).json(), replay)
+            self.assertIn("失败", replay["display"])
+            self.assertFalse(self.decide(card).json()["ok"])
+            self.sync.assert_called_once()
 
     def test_ordinary_discussion_model_output_and_history_never_propose(self):
         hub = self.site.hub

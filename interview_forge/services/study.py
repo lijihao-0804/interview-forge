@@ -2069,6 +2069,7 @@ def export_database_snapshot(db_path: Path = DB_PATH) -> bytes:
         destination = sqlite3.connect(temp_path)
         try:
             source.backup(destination)
+            blocked = []
             # A downloadable snapshot must respect revoked coach access too.
             # Filter only the private copy, never edit the original transcript.
             if destination.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='chat_sessions'").fetchone():
@@ -2076,14 +2077,25 @@ def export_database_snapshot(db_path: Path = DB_PATH) -> bytes:
                     "SELECT id FROM chat_sessions WHERE id GLOB 'coach_*'"
                 )}
                 if coach_ids:
-                    from interview_forge.services.auth import connect_auth
+                    from interview_forge.ai.chat.coach_access import visible_sessions
+                    from interview_forge.services.auth import connect_auth, user_db_path
+                    path = Path(db_path).resolve()
                     with closing(connect_auth()) as auth:
-                        blocked = [(row[0],) for row in auth.execute(
-                            "SELECT session_id FROM coach_learning_sessions WHERE revoked_at IS NOT NULL"
-                        ) if row[0] in coach_ids]
+                        owner = auth.execute("SELECT id FROM users WHERE username=? AND is_active=1",
+                                             (path.parent.name,)).fetchone()
+                    allowed = (visible_sessions(owner[0]) if owner and user_db_path(path.parent.name).resolve() == path
+                               else set())
+                    blocked = [(sid,) for sid in coach_ids - allowed]
                     if blocked:
                         destination.execute("PRAGMA foreign_keys=ON")
                         destination.execute("PRAGMA secure_delete=ON")
+                        # Audit tables intentionally lack cascade FKs in the live DB.
+                        # Remove their private copies too, including older schemas.
+                        for table, column in (("chat_action_requests", "session_id"), ("chat_tool_runs", "session_id"),
+                                              ("ai_trace_events", "session_id"), ("user_memories", "source_session_id"),
+                                              ("chat_request_ledger", "session_id"), ("chat_messages", "session_id")):
+                            if any(col[1] == column for col in destination.execute(f"PRAGMA table_info({table})")):
+                                destination.executemany(f"DELETE FROM {table} WHERE {column}=?", blocked)
                         destination.executemany("DELETE FROM chat_sessions WHERE id=?", blocked)
             # A full learning-db export must never contain live LeetCode
             # cookies.  Remove the table from the copy, not the source DB.
@@ -2091,8 +2103,13 @@ def export_database_snapshot(db_path: Path = DB_PATH) -> bytes:
                 "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'credentials'"
             ).fetchone()
             if has_credentials:
+                destination.execute("PRAGMA secure_delete=ON")
                 destination.execute("DELETE FROM credentials")
             destination.commit()
+            if blocked:
+                # Old index entries can survive in unused page space even with
+                # secure_delete enabled for this transaction. Rebuild only the copy.
+                destination.execute("VACUUM")
         finally:
             destination.close()
             source.close()

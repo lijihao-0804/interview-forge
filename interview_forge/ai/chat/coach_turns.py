@@ -96,6 +96,17 @@ def _attempt(row) -> RequestAttempt:
     return RequestAttempt(row["session_id"], row["client_request_id"], row["turn_id"])
 
 
+async def resolve_pending(request: CoachRequest) -> CoachRequest:
+    if request.run_id is not None:
+        return request
+    coach_access.check_binding(request)
+    ids = await coach_client.resolve_turn(request)
+    coach_access.check_binding(request)
+    if ids is None:
+        return request
+    return await asyncio.to_thread(bind_run, request, *ids)
+
+
 async def recover_status(service: ChatService, db: Path, owner_id: int, row, cancel: bool = False) -> dict:
     """A status read may finish a known Run, but never starts paid work."""
     attempt = _attempt(row)
@@ -108,6 +119,7 @@ async def recover_status(service: ChatService, db: Path, owner_id: int, row, can
         if not active or active["turn_id"] != attempt.turn_id:
             return public_status(read_request(db, sid, key))
         request = await prepare_request(owner_id, sid, key, active["payload_hash"], existing=True)
+        request = await resolve_pending(request)
         if not request.run_id:
             # Header loss is ambiguous. Only an explicit same-key retry may
             # submit the original input again. Polling cannot launch a Run.
@@ -206,6 +218,16 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
             yield _event("message.delta", {"delta": answer[len(emitted):]})
         coach_access.check_binding(request)
         yield _event("message.done", done)
+    except coach_client.TurnRejected:
+        if pending is not None:
+            # A later validation error says nothing about the original attempt.
+            yield _event("error", {"code": "coach_recover", "message": "正在核对原请求的结果。"})
+            return
+        with closing(connect_auth()) as gate, gate:
+            gate.execute("BEGIN IMMEDIATE")
+            coach_access.check_binding(request, gate)
+            attempt.finish_coach_error(db, cancelled=False, rejected=True)
+        yield _event("error", {"code": "coach_rejected", "message": "输入未通过校验，额度已退回。"})
     except Exception as exc:
         _LOG.warning("coach_turn_interrupted reason=%s", type(exc).__name__)
         yield _event("error", {"code": "coach_recover", "message": "正在核对原请求的结果。"})

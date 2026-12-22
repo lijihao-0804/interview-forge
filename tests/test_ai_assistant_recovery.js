@@ -493,6 +493,25 @@ async function coachProposalRequiresUserDecision() {
   assert.deepEqual(requests, [["/api/chat/actions/local/confirm", "POST"], ["/api/chat/actions/local", "GET"]]);
 }
 
+async function readOnlyActionReplayAndStaleOwner() {
+  const server = backend();
+  server.sessions = ["coach_abc"];
+  server.post = () => stream(event("message.start", {}) + event("tool.receipt", {
+    action_id: "local", status: "failed", display: "同步失败", confirmation_text: "同步近期记录"
+  }) + event("message.done", {}));
+  const ui = await boot(server);
+  await ui.submit("同步LeetCode");
+  const card = ui.get("messages").querySelector(".action-card");
+  assert.equal(card.querySelectorAll("button").length, 0);
+  assert.equal(card.querySelector(".action-state").textContent, "同步失败");
+  server.username = "bob";
+  await ui.submit("上一个账号的草稿");
+  assert.equal(server.posts.length, 1);
+  assert.equal(ui.get("messageInput").value, "");
+  assert.equal(ui.get("messages").childElementCount, 0);
+  assert.equal(ui.get("sessionList").childElementCount, 0);
+}
+
 async function lostActionReceiptsCanBeRetried() {
   for (const decision of ["confirm", "cancel"]) {
     const server = backend(), paths = [];
@@ -524,6 +543,7 @@ async function lostActionReceiptsCanBeRetried() {
 }
 
 (async () => {
+  await readOnlyActionReplayAndStaleOwner();
   await coachProposalRequiresUserDecision();
   await lostActionReceiptsCanBeRetried();
   await codeAndLinksSurviveRendering();

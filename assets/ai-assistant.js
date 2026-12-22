@@ -133,9 +133,40 @@
     return problem;
   }
 
+  function clearTranscript() {
+    state.sessionLoadSerial++;
+    window.clearTimeout(state.recoveryTimer);
+    if (state.controller) state.controller.abort();
+    state.controller = null;
+    state.current = null;
+    state.pending = null;
+    state.assistantNode = null;
+    state.pageContext = null;
+    attachment.checked = false;
+    input.value = "";
+    title.textContent = "学习助手";
+    if (commands) { commands.hidden = true; commands.open = false; }
+    messages.replaceChildren();
+    setError("");
+    setPhase("loading");
+  }
+
   function setAccount(account) {
     if (state.account === account) return;
+    if (state.account) {
+      sessionListSerial++;
+      selectionIntent++;
+      clearTranscript();
+      state.sessions = [];
+      list.replaceChildren();
+      memoryList.replaceChildren();
+      if (memoryDialog.open) memoryDialog.close();
+      if (learningState) learningState.textContent = "";
+      if (learningAccess) learningAccess.hidden = true;
+      newSessionButton.disabled = true;
+    }
     state.drafts = Object.create(null);
+    state.pendingBySession = Object.create(null);
     state.current = null;
     input.value = "";
     state.account = account;
@@ -193,8 +224,31 @@
     });
   }
 
+  var checkingAccount = null;
+  async function checkCurrentAccount() {
+    if (!state.account) throw authError();
+    if (!checkingAccount) {
+      var owner = state.account;
+      checkingAccount = fetch("/api/me", { credentials: "same-origin", cache: "no-store" })
+        .then(async function (res) {
+          if (!res.ok && res.status !== 401) throw new Error("暂时无法确认登录状态");
+          var user = res.ok ? await res.json() : null;
+          if (state.account !== owner) throw authError();
+          if (!user || user.username !== owner) {
+            authPromise = Promise.resolve(false);
+            showAuthGate();
+            if (user && user.username && window.location.reload) window.location.reload();
+            throw authError();
+          }
+        }).finally(function () { checkingAccount = null; });
+    }
+    return checkingAccount;
+  }
+
   async function api(path, options) {
     if (!(await ensureAuthenticated())) throw authError();
+    var owner = state.account;
+    if (options && options.method && options.method !== "GET") await checkCurrentAccount();
     var response = await fetch(path, Object.assign({ credentials: "same-origin", cache: "no-store" }, options || {}));
     if (response.status === 401) {
       authPromise = Promise.resolve(false);
@@ -202,6 +256,7 @@
       throw authError();
     }
     var payload = await response.json().catch(function () { return {}; });
+    if (!owner || owner !== state.account) throw authError();
     if (!response.ok) {
       var failure = new Error(payload.error || "请求失败");
       failure.status = response.status;
@@ -367,8 +422,25 @@
   function showActionReceipt(card, receipt) {
     var labels = { cancelled: "操作已取消", failed: "操作未完成", executing: "正在执行，请稍后查看记录。",
       expired: "确认已过期", succeeded: "操作已完成", unknown: "操作结果尚未核实。请先核对实际记录，不要重复提交。" };
-    finishActionCard(card, receipt.status === "succeeded" ? "success" : receipt.status === "cancelled" ? "cancelled" : "error",
+    var style = { succeeded: "success", cancelled: "cancelled", failed: "error", expired: "error" };
+    finishActionCard(card, style[receipt.status] || "unconfirmed",
       String(receipt.display || labels[receipt.status] || "请重新打开会话核对操作状态。"));
+    if (receipt.status === "unknown" && card._actionId) {
+      if (!card._check) {
+        var check = document.createElement("button");
+        check.type = "button"; check.className = "button"; check.textContent = "核对结果";
+        check.addEventListener("click", async function () {
+          check.disabled = true;
+          try {
+            var latest = await api("/api/chat/actions/" + encodeURIComponent(card._actionId));
+            showActionReceipt(card, latest);
+          } catch (_) { setActionState(card, "暂时无法核对结果，请勿重复提交。"); check.disabled = false; }
+        });
+        card._check = check;
+        card.appendChild(check);
+      }
+      card._check.disabled = false;
+    } else if (card._check) card._check.hidden = true;
   }
 
   function decideAction(card, actionId, decision, button) {
@@ -379,6 +451,7 @@
       method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
     }).then(function (payload) {
       if (!payload.status) throw new Error("未收到操作回执");
+      if (payload.status === "unknown" || payload.background_status) return showActionReceipt(card, payload);
       if (decision === "confirm" && payload.ok && payload.status === "succeeded") {
         var taskId = actionTaskId(payload);
         if (taskId && payload.result && payload.result.tool === "sync_leetcode") {
@@ -420,12 +493,19 @@
   function renderActionCard(action, host) {
     var card = document.createElement("div"); card.className = "action-card";
     card._proposal = Boolean(action.proposal);
+    card._actionId = action.action_id;
     var receipt = action.status && action.status !== "pending";
     var heading = document.createElement("strong");
     heading.textContent = receipt ? "近期学习操作" : String(action.display_name || "需要确认的操作");
     var text = document.createElement("div"); text.className = "action-description";
     text.textContent = String(action.message || action.confirmation_text || "请核对操作");
     var stateText = document.createElement("div"); stateText.className = "action-state";
+    if (receipt) {
+      card.appendChild(heading); card.appendChild(text); card.appendChild(stateText);
+      showActionReceipt(card, action);
+      host.appendChild(card);
+      return card;
+    }
     var actions = document.createElement("div"); actions.className = "action-actions";
     var confirm = document.createElement("button"); confirm.className = "button primary"; confirm.type = "button"; confirm.textContent = "确认";
     var cancel = document.createElement("button"); cancel.className = "button"; cancel.type = "button"; cancel.textContent = "取消";
@@ -433,7 +513,6 @@
     cancel.addEventListener("click", function () { decideAction(card, action.action_id, "cancel", cancel); });
     actions.appendChild(confirm); actions.appendChild(cancel);
     card.appendChild(heading); card.appendChild(text); card.appendChild(stateText); card.appendChild(actions);
-    if (receipt) showActionReceipt(card, action);
     host.appendChild(card);
     return card;
   }
@@ -495,16 +574,9 @@
       learningState.textContent = (result.enabled ? "已授权。试着问「我的第 146 题进度如何？」" : "未授权。") +
         (result.pending ? " 旧会话已在本站停用，平台撤销正在重试。" : "");
       if (method === "DELETE") {
-        var current = state.current;
-        await refreshSessionList();
-        if (current && !state.sessions.some(function (entry) { return entry.id === current; })) {
-          if (state.controller) state.controller.abort();
-          if (state.pending) forgetTurn(state.pending);
-          delete state.drafts[current];
-          state.current = null;
-          messages.replaceChildren();
-          await loadSessions();
-        }
+        // Notify other tabs without putting a subject, session ID or facts in storage.
+        try { localStorage.setItem("forge-ai:access-change", String(Date.now())); } catch (_) { }
+        await recheckAccess(true);
       }
     } catch (_) {
       learningAccess.hidden = false;
@@ -876,10 +948,55 @@
     var payload = await api("/api/chat/sessions");
     if (serial !== sessionListSerial) return;
     state.sessions = payload.items || [];
+    var visible = new Set(state.sessions.map(function (item) { return item.id; }));
+    Object.keys(state.drafts).concat(Object.keys(state.pendingBySession)).forEach(function (id) {
+      if (!visible.has(id)) {
+        delete state.drafts[id];
+        delete state.pendingBySession[id];
+        try { sessionStorage.removeItem(storageKey(id)); } catch (_) { }
+      }
+    });
     renderSessions();
     var current = state.sessions.find(function (item) { return item.id === state.current; });
     if (current) title.textContent = current.title;
   }
+
+  async function recheckAccess(withdrawal) {
+    if (!state.account) return;
+    try {
+      await checkCurrentAccount();
+      var id = state.current;
+      if (!id || id.indexOf("coach_") !== 0 && !withdrawal) return;
+      await refreshSessionList();
+      if (state.current === id && !state.sessions.some(function (item) { return item.id === id; })) {
+        clearTranscript();
+        if (state.sessions.length) await selectSession(state.sessions[0].id);
+        else { setPhase("ready"); setError("会话已停用。请新建会话。"); }
+      }
+    } catch (_) {
+      if (!state.account) return;
+      if (withdrawal) {
+        clearTranscript();
+        state.sessions = [];
+        state.drafts = Object.create(null);
+        state.pendingBySession = Object.create(null);
+        renderSessions();
+        setPhase("connectionFailed");
+      }
+      setError("暂时无法核对访问权限，请重新连接。");
+    }
+  }
+
+  window.addEventListener("storage", function (event) {
+    if (event.key === "forge-ai:access-change") return recheckAccess(true);
+  });
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) return recheckAccess(true);
+  });
+  window.addEventListener("focus", function () { return recheckAccess(false); });
+  if (document.addEventListener) document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) return recheckAccess(false);
+  });
 
   async function loadSessions() {
     await refreshSessionList();
@@ -1157,6 +1274,7 @@
       forgetTurn(turn);
       setPhase("ready");
       if (result.error_category === "coach_cancelled") setError("已停止生成，额度已退回。");
+      else if (result.error_category === "coach_rejected") setError("输入未通过校验，额度已退回。请检查后重新发送。");
       else if (result.error_category === "coach_failed") setError("本轮生成失败，额度已退回。");
       else if (result.status === "interrupted") {
         var details = [];
@@ -1222,6 +1340,8 @@
     setError("");
     scheduleScrollBottom();
     try {
+      await checkCurrentAccount();
+      if (!isSelected(turn.sessionId, serial) || controller.signal.aborted) return;
       var response = await fetch(sessionPath(turn.sessionId) + "/stream", {
         method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
         body: turn.body, signal: controller.signal
@@ -1254,6 +1374,12 @@
           scheduleStreamRender(bubble);
         }
         else if (name === "tool.start" || name === "tool.done" || name === "tool.error") { updateToolStatus(name, payload || {}); scheduleScrollBottom(); }
+        else if (name === "tool.receipt") {
+          if (payload && payload.status && payload.status !== "pending") {
+            renderActionCard(payload, actionHost(ensureAssistantNode()));
+            scheduleScrollBottom();
+          }
+        }
         else if (name === "tool.confirmation_required") {
           // A confirmation is durable server state.  If a browser misses the
           // preceding message.start frame, still materialize the card instead

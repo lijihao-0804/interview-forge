@@ -144,6 +144,34 @@ def _run_path(request: CoachRequest) -> str:
     return f"conversations/{request.conversation_id}/runs/{request.run_id}"
 
 
+async def resolve_turn(request: CoachRequest) -> tuple[UUID, UUID] | None:
+    """A missing binding is inconclusive. This endpoint never starts a Run."""
+    if not request.thread_id or request.run_id or not re.fullmatch("[a-f0-9]{32}", request.client_token):
+        raise unavailable()
+    try:
+        async with _client(request.subject) as client:
+            response = await client.post(
+                f"conversations/{request.conversation_id}/turns/resolve",
+                json={"client_token": request.client_token},
+            )
+        if response.status_code == 404:
+            return None
+        if response.status_code != 200 or len(response.content) > 1024:
+            raise unavailable()
+        data = json.loads(response.content, object_pairs_hook=_unique_fields)
+        if not isinstance(data, dict) or set(data) != {"run_id", "turn_id", "thread_id"}:
+            raise unavailable()
+        if _uuid(data["thread_id"]) != request.thread_id:
+            raise unavailable()
+        return _uuid(data["run_id"]), _uuid(data["turn_id"])
+    except (httpx.HTTPError, ValueError, TypeError, RecursionError):
+        raise unavailable() from None
+
+
+class TurnRejected(Exception):
+    """Validation failed before admission. Only conclusive on the first POST."""
+
+
 async def run_detail(request: CoachRequest, *, cancel: bool = False) -> dict:
     path = _run_path(request)
     try:
@@ -177,6 +205,8 @@ async def turn_stream(request: CoachRequest, message: str, fields: dict):
     async with _client(request.subject) as client:
         async with client.stream(method, path, headers={"Accept": "text/event-stream"},
                                  timeout=httpx.Timeout(55, connect=2), **kwargs) as response:
+            if method == "POST" and response.status_code == 422:
+                raise TurnRejected()
             if response.status_code != 200:
                 raise unavailable()
             run_id, turn_id = request.run_id, request.turn_id
