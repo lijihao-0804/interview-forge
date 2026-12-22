@@ -49,7 +49,7 @@ def check(page, site, shot, width, posts):
     assert not posts
     # Use the real dispatcher and persistence with a deterministic, offline model answer.
     complete = site.hub.complete
-    answer = "先看中点 **12**。数组有序，左边的数都小于 29，所以接下来只查右半段。"
+    answer = "## 二分查找的区间缩减\n\n先看中点 **12**。数组有序，左边的数都小于 29，所以接下来只查右半段。"
 
     def finish(rid):
         complete(rid)
@@ -67,13 +67,18 @@ def check(page, site, shot, width, posts):
     assert node(".message.assistant .copy-reply").count() == 1
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.mouse.move(2, 2)
+    def check_title():
+        page.wait_for_function("""() => document.querySelector('#chatTitle').textContent === '二分查找的区间缩减'
+            && document.querySelector('.session-item.active .session-title')?.textContent === '二分查找的区间缩减'""")
+
+    check_title()
     shot("conversation")
     # Observe clipboard text within this browser context only.
     page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
         value: {writeText: async text => {window.lastCopy = text;}}
     })""")
     node(".copy-reply").click()
-    assert page.evaluate("window.lastCopy") == answer.replace("**", "")
+    assert page.evaluate("window.lastCopy") == answer.removeprefix("## ").replace("**", "").replace("\n\n", "\n")
     node(".coach-ask").click()
     node("#coachQuestion").wait_for()
     assert not editor.input_value() and len(posts) == 1
@@ -104,6 +109,7 @@ def check(page, site, shot, width, posts):
     assert node("#messages").evaluate("el => el.scrollHeight - el.scrollTop - el.clientHeight <= 1")
     page.reload()
     ready.wait_for()
+    check_title()
     assert node(".copy-reply").count() == 2 and len(posts) == 2
     if width > 760:
         node("#railToggle").click()
@@ -117,6 +123,7 @@ def check(page, site, shot, width, posts):
     node(".coach-player iframe").wait_for()
     ready.wait_for()
     assert len(posts) == 3 and posts[-1]["message"] == FIRST and len(site.hub.sent) == count
+    page.wait_for_function("() => document.querySelector('#chatTitle').textContent === '两数之和 · 动画'")
     if width <= 760:
         node("#historyToggle").click()
     else:

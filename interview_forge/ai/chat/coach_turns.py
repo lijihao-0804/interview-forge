@@ -11,6 +11,7 @@ from uuid import UUID
 
 from interview_forge.ai.chat import agenthub_hint, coach_access, coach_client, coach_learning, coach_teaching
 from interview_forge.ai.chat.agenthub_hint import eligible_problem
+from interview_forge.ai.chat.session_titles import draft
 from interview_forge.ai.chat.coach_bindings import CoachRequest, bind_run, prepare_request, store_version
 from interview_forge.ai.chat.coach_context import turn_fields
 from interview_forge.ai.chat.page_context import PageContext
@@ -57,7 +58,10 @@ async def hint_reply(service, db: Path, owner: int, attempt: RequestAttempt, mes
         with closing(connect_auth()) as gate, gate:
             gate.execute("BEGIN IMMEDIATE")
             coach_access.check_session(owner, sid, gate)
-            saved = service._save_user_message(user_db=db, session_id=sid, content=message, attempt=attempt)
+            saved = service._save_user_message(
+                user_db=db, session_id=sid, content=message, attempt=attempt,
+                naming=(f"{problem['title']} · 提示", False),
+            )
         yield _event("message.start", {"message_id": attempt.turn_id, "created_at": saved["created_at"]})
         coach_access.check_session(owner, sid)
         with closing(server_runtime.connect(db)) as conn, conn:
@@ -200,6 +204,9 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
                 saved = service._save_user_message(
                     user_db=db, session_id=attempt.session_id, content=message,
                     study_mode=mode, attachment_clipped=clipped, attempt=attempt,
+                    naming=draft(message, mode, personal=projection is not None,
+                                 attachment=bool(snapshot or view_event or page and (
+                                     page.selected_text or page.chapter_excerpt))),
                     teaching_offer=negotiated, teaching_step=teaching_step,
                     disclosure=coach_learning.proof(request, projection) if projection else None,
                 )

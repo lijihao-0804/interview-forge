@@ -112,7 +112,10 @@ def emit(service, path, owner, attempt, message, pid):
             raise coach_client.unavailable()
         name = _titles()[pid]
         text = f"第 {pid} 题《{name}》的本站动画。点「下一步」逐步看，点「问原题」把题号和题名填入草稿。本次播放不扣问答额度。"
-        service._save_user_message(user_db=path, session_id=sid, content=message, attempt=attempt)
+        service._save_user_message(
+            user_db=path, session_id=sid, content=message, attempt=attempt,
+            naming=(f"{name} · 动画", False),
+        )
         service._save_assistant_message(
             user_db=path, session_id=sid, content=text, stream_message_id=attempt.turn_id, attempt=attempt,
             usage={"backend": "site_animation", "input_tokens": 0, "output_tokens": 0},

@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from interview_forge.ai.config import AIConfig
+from interview_forge.ai.chat import session_titles
 from interview_forge.ai.chat.agenthub_hint import eligible_problem, public_hint
 from interview_forge.ai.chat.coach_bindings import new_session_id
 from interview_forge.ai.chat.coach_teaching import sanitize_receipt
@@ -589,6 +590,7 @@ class ChatService:
         teaching_offer: dict | None = None,
         teaching_step: str | None = None,
         disclosure: tuple[str, bool] | None = None,
+        naming: tuple[str, bool] | None = None,
     ) -> dict[str, Any]:
         timestamp = _now()
         fields: dict[str, Any] = {}
@@ -604,12 +606,8 @@ class ChatService:
             fields["teaching_offer"] = teaching_offer
         if teaching_step is not None:
             fields["teaching_step"] = teaching_step
-        metadata = json.dumps(
-            fields,
-            ensure_ascii=False,
-            separators=(",", ":"),
-        )
         with closing(server_runtime.connect(user_db)) as connection:
+            connection.execute("BEGIN IMMEDIATE")
             session = connection.execute(
                 "SELECT title FROM chat_sessions WHERE id = ?", (session_id,)
             ).fetchone()
@@ -618,12 +616,17 @@ class ChatService:
             count = int(connection.execute(
                 "SELECT COUNT(*) FROM chat_messages WHERE session_id = ?", (session_id,)
             ).fetchone()[0])
+            title = str(session["title"])
+            if count == 0 and title == DEFAULT_SESSION_TITLE:
+                title = naming[0] if naming else _title_from_message(content)
+                if naming and naming[1] and attempt is not None:
+                    fields["allow_topic"] = True
+            metadata = json.dumps(fields, ensure_ascii=False, separators=(",", ":"))
             cursor = connection.execute(
                 "INSERT INTO chat_messages(session_id, role, content, metadata_json, created_at) "
                 "VALUES (?, 'user', ?, ?, ?)",
                 (session_id, content, metadata, timestamp),
             )
-            title = _title_from_message(content) if count == 0 else str(session["title"])
             connection.execute(
                 "UPDATE chat_sessions SET title = ?, updated_at = ? WHERE id = ?",
                 (title, timestamp, session_id),
@@ -667,6 +670,8 @@ class ChatService:
                     (session_id, content.strip(), json.dumps(metadata, ensure_ascii=False, separators=(",", ":")), timestamp),
                 )
                 assistant_id = int(cursor.lastrowid)
+                if attempt is not None and usage.get("backend") == "agenthub":
+                    session_titles.refine(connection, attempt, content)
                 connection.execute("UPDATE chat_sessions SET updated_at=? WHERE id=?", (timestamp, session_id))
             if attempt is not None:
                 attempt.complete(connection, assistant_id, done, confirmations or [], content)
