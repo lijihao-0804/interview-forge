@@ -81,6 +81,8 @@ class Hub:
         self.binds = []
         self.script = None
         self.continuous_audio = None
+        self.practice_brief = None
+        self.progress = None
         path = "/api/v1/coach/conversations/{cid}"
 
         def check(req, cid):
@@ -117,6 +119,12 @@ class Hub:
             self.turns.append(result)
             await ws.accept()
             await ws.send_json({"type":"ready","input_rate":16000,"output_rate":24000})
+            if self.practice_brief is not None:
+                submitted = await ws.receive_json()
+                if submitted != self.practice_brief:
+                    raise AssertionError("incorrect opt-in frame")
+                del submitted
+                result["opt_in"] = 1
             while True:
                 frame = await ws.receive()
                 if frame["type"] == "websocket.disconnect":
@@ -151,7 +159,10 @@ class Hub:
                         else:
                             if mode == "broken-playback":
                                 await ws.send_bytes(b"\x11\x01" * 1200)
-                            await ws.send_json({"type":"done","intent":"tech","text":answer})
+                            done = {"type":"done","intent":"tech","text":answer}
+                            if self.progress is not None:
+                                done["practice"] = self.progress
+                            await ws.send_json(done)
                         return
                     await ws.send_json({"type":"transcript","text":prompt})
                     await ws.send_json({"type":"answer","text":answer})

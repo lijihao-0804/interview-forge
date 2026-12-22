@@ -1,0 +1,114 @@
+// Optional panel-only setup. Do not use chat drafts, page context or storage.
+(function () {
+  "use strict";
+  const plans = Object.freeze({
+    fundamentals:"概念与原理 → 易错边界 → 复盘",
+    project:"职责 → 技术决策 → 验证与风险 → 复盘",
+    mixed:"基础原理 → 项目取舍 → 验证与复盘"
+  });
+  const focus = Object.freeze({scope:"职责范围", principle:"基础原理", decision:"技术取舍",
+    evidence:"实践验证", risk:"风险与边界", summary:"面试复盘"});
+  const advice = Object.freeze({example:"举一个具体场景，说明自己的贡献。",
+    tradeoff:"对比备选方案，说明选择依据和代价。", verify:"补充验证方法和可公开的结果。",
+    boundary:"说明适用边界和失败时的处理。", continue:"沿着当前问题继续，讲清思路。"});
+  const unsafe = /[\p{Cc}\p{Cf}\p{Cs}\u2028\u2029]|(?:sk-|ghp_|github_pat_)[\w-]{10,}|(?:api[ _-]?key|pass(?:word|wd)?|pwd|secret|cookie|token|密钥|密码|令牌|口令|私钥|手机号|身份证|住址|联系电话)["\x27\x60]?\s*(?:[:=是]|\bis\b)|\bbearer\s+\S+|[\w.+-]+@[\w.-]+\.[a-z]+|(?:https?|file|javascript|data):|(?:^|\D)(?:1[3-9]\d(?:[- ]?\d){8}|\d{17}[0-9x])(?:\D|$)|<\/?[a-z][^<>]*>/iu;
+
+  function mount() {
+    const el = id => document.getElementById("voice"+id);
+    const dialog=el("Panel"), enabled=el("Interview"), setup=el("Setup"), role=el("Role");
+    const style=el("Style"), material=el("Material"), agree=el("PracticeConsent");
+    const formError=el("Warning"), action=el("Action"), progress=el("Progress");
+    const ordinary = el("Context").textContent;
+    const single = value => value.replace(/\r?\n/g," ");
+    function check() {
+      const count = Array.from(single(material.value)).length;
+      const n = Array.from(role.value.trim()).length;
+      el("Count").textContent = count + " / 800";
+      const reason = n > 60 ? "岗位请控制在 60 个字符以内。" :
+        count > 800 ? "摘要超过 800 个字符，请自行精简。" :
+        [role.value,single(material.value)].some(v=>unsafe.test(v.normalize("NFKC"))) ?
+          "请移除联系方式、凭据、链接或特殊控制字符。" : "";
+      formError.textContent = reason;
+      formError.hidden = !reason;
+      action.disabled = enabled.checked && (!n || !!reason || !agree.checked);
+      el("Plan").textContent = plans[style.value] + (el("Continuous").checked ?
+        " · 最多 6 轮，含复盘" : " · 最多 12 题，另留 1 轮复盘");
+    }
+    function erase() {
+      role.value = material.value = "";
+      style.value = "mixed";
+      agree.checked = false;
+      formError.textContent = "";
+      formError.hidden = true;
+      el("Count").textContent = "0 / 800";
+      action.disabled = false;
+    }
+    function configure() {
+      const active = enabled.checked;
+      setup.hidden = !active;
+      dialog.toggleAttribute("data-practice", active);
+      el("Context").textContent = active ?
+        "岗位和摘要仅在本面板临时使用。不自动读取其他资料。关闭面板即撤销本次授权。" : ordinary;
+      el("State").textContent = active ? "准备模拟面试" : "想练什么？";
+      if (!active) erase();
+      check();
+    }
+    function reset() {
+      erase();
+      setup.hidden = progress.hidden = true;
+      enabled.checked = false;
+      dialog.removeAttribute("data-practice");
+      el("Context").textContent = ordinary;
+      el("Focus").textContent = el("Evidence").textContent = el("Advice").textContent = "";
+      el("ReviewCue").hidden = false;
+    }
+    enabled.onchange = configure;
+    for (const field of [role, style, material]) field.oninput = () => {
+      agree.checked = false;
+      check();
+    };
+    agree.onchange = check;
+    el("Continuous").addEventListener("change",check);
+    function begin(p) {
+      if (!enabled.checked) return true;
+      check();
+      if (action.disabled || !Object.hasOwn(plans,style.value)) return false;
+      p.interview = Object.freeze({type:"interview", consent:true, role:role.value.trim(),
+        material:single(material.value), style:style.value});
+      p.sent = 0;
+      p.limit = el("Continuous").checked ? 6 : 13;
+      el("Focus").textContent = plans[style.value];
+      el("Evidence").textContent = "";
+      el("Advice").textContent = "先说「开始面试」，再回答面试官的问题。";
+      progress.hidden = false;
+      setup.hidden = true;
+      erase();
+      return true;
+    }
+    function receive(p, value) {
+      if (!p.interview || !value || typeof value !== "object" ||
+          Object.keys(value).sort().join() !== "advice,evidence,finished,focus,round" ||
+          !Number.isInteger(value.round) || value.round < 1 || value.round > 12 ||
+          !Number.isInteger(value.evidence) || value.evidence < 0 || value.evidence > 12 ||
+          typeof value.finished !== "boolean" || typeof value.focus !== "string" ||
+          typeof value.advice !== "string" || !Object.hasOwn(focus,value.focus) ||
+          !Object.hasOwn(advice,value.advice)) throw new Error("invalid interview result");
+      el("Focus").textContent = value.finished ? "复盘 · 共 " + value.round + " 题" :
+        "第 " + value.round + " 题 · " + focus[value.focus];
+      el("Evidence").textContent = "有实践线索的作答 " + value.evidence + " 轮（仅供参考）";
+      el("Advice").textContent = advice[value.advice];
+      el("ReviewCue").hidden = value.finished;
+      if (value.finished) {
+        p.interview = null;
+        p.finished = true;
+      }
+    }
+    function cue(p) {
+      if (!p.interview) return;
+      el("ReviewCue").textContent = p.sent >= p.limit-1 ?
+        "最后一轮，请说「结束面试并复盘」" : "随时可说「结束面试并复盘」";
+    }
+    return {begin, receive, cue, reset};
+  }
+  window.ForgeVoicePractice = Object.freeze({mount});
+})();

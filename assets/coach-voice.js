@@ -19,13 +19,14 @@
   function mount(checkAccount) {
     const byId = id => document.getElementById(id);
     const open = byId("voiceOpen"), dialog = byId("voicePanel");
-    if (!open || !dialog || !["localhost","127.0.0.1"].includes(location.hostname)) return;
+    if (!open || !dialog || !window.ForgeVoicePractice || !["localhost","127.0.0.1"].includes(location.hostname)) return;
     const title = byId("voiceState"), help = byId("voiceHelp"), action = byId("voiceAction");
     const revoke = byId("voiceRevoke"), transcript = byId("voiceTranscript"), answer = byId("voiceAnswer");
     const wave = dialog.querySelector(".voice-wave"), lines = dialog.querySelector(".voice-lines");
     const continuous = byId("voiceContinuous"), modeHelp = byId("voiceModeHelp");
     const pace = byId("voicePace"), timing = byId("voiceTiming");
     const maxRounds = 6;
+    const practice = window.ForgeVoicePractice.mount();
     let account = "", ready = false, panel = null, turn = null, phase = "", serial = 0;
     function show(state, label, detail, button) {
       phase = dialog.dataset.phase = state;
@@ -98,8 +99,7 @@
       t.socket?.close();
     }
     function leave(id) { return control({op:"close", panel:id}).catch(() => null); }
-    function withdraw(p) {
-      clearTimeout(p.expire);
+    function releaseLoop(p) {
       if (p.loop) {
         const loop = p.loop;
         p.loop = null;
@@ -112,6 +112,12 @@
         loop.ctx.close().catch(() => {});
       }
       dialog.removeAttribute("data-continuous");
+    }
+    function withdraw(p) {
+      clearTimeout(p.expire);
+      releaseLoop(p);
+      p.interview = null;
+      practice.reset();
       if (p.id) leave(p.id);
       p.id = null;
       p.completed = false;
@@ -147,6 +153,7 @@
     }
     async function inspect() {
       const p = panel = {};
+      practice.reset();
       continuous.checked = false;
       pace.value = "45";
       modeHelp.hidden = pace.hidden = true;
@@ -180,10 +187,22 @@
       withdraw(panel);
       show("dismiss","本轮已停止",detail,"关闭");
     }
+    function review(p, textOnly = false) {
+      if (!p.finished && (!p.interview || p.sent < p.limit)) return false;
+      releaseLoop(p);
+      p.interview = null;
+      byId("voiceReviewCue").hidden = true;
+      show("summary",p.finished ? "面试结束" : "已达到轮次上限",
+        p.finished ? (textOnly ? "语音未完整播放，请查看复盘文字。" : "") +
+          "麦克风已关闭。关闭面板后清除本次复盘。" : "麦克风已关闭，本次未收到复盘。");
+      return true;
+    }
     function complete(t) {
       if (t !== turn || !t.done || t.sources.size) return;
       stop(t, false);
       panel.completed = true;
+      if (review(panel, !t.sounded || t.playbackFailed)) return;
+      practice.cue(panel);
       if (t.loop) return listen(panel, !t.sounded || t.playbackFailed);
       if (!t.sounded || t.playbackFailed) {
         show("idle","已收到文字回答","语音未完整播放，请查看下方文字。","继续回答");
@@ -289,21 +308,29 @@
           const event = JSON.parse(data);
           switch (event.type) {
             case "ready":
-              if (event.input_rate !== 16000 || event.output_rate !== 24000 || t.mic) throw new Error();
+              if (event.input_rate !== 16000 || event.output_rate !== 24000 || t.mic || t.ready) throw new Error();
+              t.ready = true;
+              if (panel.interview) {
+                if (panel.sent >= panel.limit) throw new Error();
+                send(t, panel.interview);
+                panel.sent++;
+              }
               if (t.loop) {
-                if (t.ready) throw new Error();
-                t.ready = true;
                 return flush(t);
               }
               return record(t);
             case "transcript": return render(transcript, event.text);
             case "answer": return render(answer, event.text);
             case "done":
+              if (Object.hasOwn(event,"practice")) practice.receive(panel,event.practice);
+              if (panel.finished && t.loop) releaseMic(t.loop);
               render(answer, event.text);
               t.done = true;
               return complete(t);
             case "cancelled":
               stop(t, false);
+              if (review(panel)) return;
+              practice.cue(panel);
               clear();
               if (t.loop) return listen(panel);
               return show("idle","已打断","麦克风已关闭。","再说一句");
@@ -329,6 +356,7 @@
         return;
       }
       loop.idleSince = performance.now();
+      practice.cue(p);
       show("listening","等你开口", (textOnly ? "请查看文字回答。" : "") +
         "麦克风开启 · 下一轮 " + (loop.rounds + 1) + " / " + maxRounds + "，可随时结束。");
     }
@@ -555,11 +583,14 @@
           if (p === panel) show("dismiss","撤销未确认","请检查网络并重新打开语音对话核对。","关闭");
         }
       } else if (phase === "consent" || phase === "idle") {
+        if (phase === "consent" && !practice.begin(p)) return;
         start(p);
       } else if (phase === "recording") {
         finishInput(turn);
       } else if (phase === "waiting" || phase === "playing" || phase === "finishing") {
         stop(turn, true);
+        if (review(p, true)) return;
+        practice.cue(p);
         clear();
         if (p.loop) return listen(p);
         show("idle","已打断","麦克风已关闭。","再说一句");

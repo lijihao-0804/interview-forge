@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import os
 import re
 import secrets
@@ -103,13 +104,13 @@ def manage(owner: int, cookie: str, body: dict | None) -> dict:
         if set(body) != {"op", "panel"} or body["op"] not in ("ticket", "check") or not handle(body["panel"]):
             raise Denied()
         args = (owner, login, _hash(body["panel"]), now)
-        row = db.execute("""SELECT active,ticket_until,continuous_left FROM coach_voice_panels
+        row = db.execute("""SELECT active,ticket_until,continuous_left,practice_left FROM coach_voice_panels
                             WHERE user_id=? AND login=? AND panel=? AND expires>?""", args).fetchone()
         if not row:
             raise Denied()
         if probe:
             return {"active": True}
-        if row["continuous_left"] == 0:
+        if row["continuous_left"] == 0 or row["practice_left"] == 0:
             raise Denied()
         if row["active"] or (row["ticket_until"] or 0) > now:
             raise Busy()
@@ -144,6 +145,43 @@ class Turn:
                      str(b.conversation_id), str(b.subject))).fetchone():
                 raise Denied()
 
+    def lock_practice(self, encoded: str | None) -> None:
+        """Pin plain voice or the exact authorized field set before the first PCM.
+
+        The panel row holds only a per-session keyed digest and remaining turns.
+        An unstarted ordinary panel cannot be upgraded after its first audio.
+        """
+        stamp = ""
+        if encoded is not None:
+            stamp = hmac.new(coach_client._token().encode(),
+                             f"voice-practice-v1\n{self.sid}\n{encoded}".encode(), hashlib.sha256).hexdigest()
+        with closing(connect_auth()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("""SELECT practice_digest, practice_left, continuous_left
+                FROM coach_voice_panels WHERE user_id=? AND login=? AND session_id=? AND active=?""",
+                (self.owner, self.login, self.sid, self.binding.client_token)).fetchone()
+            if row is None:
+                raise Denied()
+            if row[0] is not None and not hmac.compare_digest(stamp, row[0]):
+                raise Denied()
+            if row[0] is None:
+                # At most twelve questions and one spoken wrap-up. The
+                # shorter continuous limit still applies, including wrap-up.
+                left = (row[2] if self.continuous else 12) if stamp else None
+                db.execute("UPDATE coach_voice_panels SET practice_digest=?,practice_left=? WHERE session_id=?",
+                           (stamp, left, self.sid))
+            elif stamp:
+                if not row[1]:
+                    raise Denied()
+                db.execute("UPDATE coach_voice_panels SET practice_left=practice_left-1 WHERE session_id=?",
+                           (self.sid,))
+
+    def finish_practice(self) -> None:
+        with closing(connect_auth()) as db:
+            db.execute("""UPDATE coach_voice_panels SET practice_left=0
+                WHERE user_id=? AND login=? AND session_id=? AND active=?""",
+                (self.owner, self.login, self.sid, self.binding.client_token))
+
     def reconcile_put(self) -> None:
         # A DELETE may have been acknowledged before the in-flight PUT completed.
         with closing(connect_auth()) as db:
@@ -169,6 +207,7 @@ def consume(owner: int, cookie: str, ticket: str) -> Turn:
             JOIN coach_conversations c ON c.session_id=v.session_id AND c.user_id=v.user_id
             WHERE v.user_id=? AND v.login=? AND v.ticket=? AND v.ticket_until>? AND v.expires>?
               AND (v.continuous_left IS NULL OR v.continuous_left>0)
+              AND (v.practice_left IS NULL OR v.practice_left>0)
               AND v.active IS NULL AND NOT EXISTS (
                   SELECT 1 FROM coach_learning_sessions l WHERE l.session_id=v.session_id)""",
             (owner, login, _hash(ticket), now, now)).fetchone()

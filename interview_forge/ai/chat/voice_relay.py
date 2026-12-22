@@ -10,7 +10,12 @@ from anyio import CancelScope, move_on_after
 from starlette.websockets import WebSocketDisconnect
 from websockets.asyncio.client import connect
 
-from interview_forge.ai.chat import coach_bindings, coach_client, coach_context
+from interview_forge.ai.chat import (
+    coach_bindings,
+    coach_client,
+    coach_context,
+    voice_practice,
+)
 from interview_forge.ai.chat.coach_voice import Turn
 
 READY = {"type": "ready", "input_rate": 16000, "output_rate": 24000}
@@ -52,7 +57,7 @@ def packet(raw, limit=256):
     return value
 
 
-def _project(raw):
+def _project(raw, *, interview=False):
     event = packet(raw, 64000)
     kind = event.get("type")
     if kind == "error":
@@ -67,8 +72,12 @@ def _project(raw):
     coach_context.check_inputs({"message": text})
     if kind in ("transcript", "answer") and set(event) == {"type", "text"}:
         return event
-    if (kind == "done" and set(event) == {"type", "text", "intent"}
-            and event["intent"] in ("tech", "control", "social")):
+    if (kind == "done" and event.get("intent") in ("tech", "control", "social")
+            and set(event) == {"type", "text", "intent"}):
+        return event
+    if (kind == "done" and interview and event.get("intent") in ("tech", "control", "social")
+            and set(event) == {"type", "text", "intent", "practice"}):
+        voice_practice.progress(event["practice"])
         return event
     raise ValueError
 
@@ -78,9 +87,10 @@ async def _duplex(ws, hub, turn: Turn):
     audio_sent = False
     terminal = False
     reported = set()
+    interview = False
 
     async def upload():
-        nonlocal committed
+        nonlocal committed, interview
         size = 0
         while True:
             data = await ws.receive()
@@ -88,16 +98,28 @@ async def _duplex(ws, hub, turn: Turn):
                 raise WebSocketDisconnect()
             chunk = data.get("bytes")
             if chunk is not None:
-                size += len(chunk)
-                if committed or not 0 < len(chunk) <= 3200 or len(chunk) % 2 or size > 960000:
+                if committed or not 0 < len(chunk) <= 3200 or len(chunk) % 2 or size + len(chunk) > 960000:
                     raise ValueError
+                if not size and not interview:
+                    await asyncio.to_thread(turn.lock_practice, None)
+                size += len(chunk)
                 await asyncio.to_thread(turn.check)
                 await hub.send(chunk)
                 continue
-            msg = packet(data.get("text"))
+            msg = packet(data.get("text"), 12288 if not size and not interview else 256)
             if msg == {"type": "cancel"}:
                 return {"type": "cancelled"}
             kind = msg.get("type")
+            if kind == "interview":
+                if interview or size or committed:
+                    raise ValueError
+                payload = json.dumps(voice_practice.interview(msg), ensure_ascii=False, separators=(",", ":"))
+                await asyncio.to_thread(turn.lock_practice, payload)
+                await asyncio.to_thread(turn.check)
+                interview = True
+                await hub.send(payload)
+                del payload, msg, data
+                continue
             if kind in ("playback", "mute"):
                 field, limit = (("first_sound_ms", 120000) if kind == "playback" else ("local_silence_ms", 5000))
                 value = msg.get(field)
@@ -133,7 +155,7 @@ async def _duplex(ws, hub, turn: Turn):
                 await ws.send_bytes(raw)
                 audio_sent = True
             else:
-                event = _project(raw)
+                event = _project(raw, interview=interview)
                 if not committed and event["type"] not in ("transcript", "error", "cancelled"):
                     raise ValueError
                 if event["type"] == "transcript":
@@ -143,6 +165,8 @@ async def _duplex(ws, hub, turn: Turn):
                 terminal = event["type"] in ("done", "error", "cancelled")
                 await asyncio.to_thread(turn.check)
                 if terminal:
+                    if event.get("practice", {}).get("finished"):
+                        await asyncio.to_thread(turn.finish_practice)
                     return event
                 await ws.send_json(event)
 
