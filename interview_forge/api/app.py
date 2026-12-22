@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from fastapi.responses import JSONResponse, Response
+from interview_forge.services.learning_owner import OwnershipConflict
 
 from interview_forge.api.routers.health import router as health_router
 from interview_forge.api.routers.auth import router as auth_router
@@ -82,6 +83,11 @@ app = FastAPI(
     openapi_url=None,
     lifespan=lifespan,
 )
+
+
+@app.exception_handler(OwnershipConflict)
+async def ownership_conflict(request, exc):
+    return JSONResponse({"error": str(exc)}, status_code=403, headers={"Cache-Control": "no-store"})
 
 
 _DEFAULT_ALLOWED_ORIGINS = frozenset({

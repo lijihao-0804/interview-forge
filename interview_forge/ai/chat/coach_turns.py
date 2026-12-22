@@ -190,7 +190,15 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
             if not envelope:
                 raise coach_access.denied()
             fields["learning_context"] = envelope
-        if pending is None:
+        # A profile note can change after signing, while the browser is
+        # receiving message.start. Check under the same gate as dispatch.
+        if projection is not None:
+            with closing(connect_auth()) as gate, gate:
+                gate.execute("BEGIN IMMEDIATE")
+                coach_learning.verify_projection(gate, request, projection)
+                if pending is None:
+                    attempt.record_coach_dispatch(db)
+        elif pending is None:
             attempt.record_coach_dispatch(db)
         run = None
         if request.run_id:

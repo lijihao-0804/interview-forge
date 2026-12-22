@@ -15,7 +15,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 
 from interview_forge.analytics.cache import invalidate_learning_caches
-from interview_forge.api.support import current_user, error_response
+from interview_forge.api.support import current_user, error_response, user_db
 from interview_forge.core.paths import ROOT
 from interview_forge.core.research_readers import DOCUMENTS, READER_ROOT, link_readers
 from interview_forge.core.web_access import (
@@ -354,9 +354,11 @@ def static_path(request: Request, path: str):
     target = (ROOT / decoded.lstrip("/")).resolve()
     if not target.is_file() or not target.is_relative_to(ROOT.resolve()):
         return _not_found_response(request, decoded)
-    db_path = Path(ROOT / "data" / "users" / str(user["username"]) / "hot100-study.db") if user is not None else None
-    if db_path is not None:
-        _record_view(decoded, db_path)
+    if user is not None and decoded.lower().endswith(".html"):
+        try:
+            _record_view(decoded, user_db(user))
+        except PermissionError:
+            pass  # Serve public content without touching an unverified learning DB.
     if decoded.lower().endswith(".html"):
         demo_embed = hot200_demo_embed_url(decoded, request.query_params.get("embed"))
         embedded = request.query_params.get("embedded") == "1" or (

@@ -14,7 +14,8 @@ from interview_forge.ai.tools.builtins.problem import public_hot100_problem
 from interview_forge.core.problem_catalog import PROBLEM_BY_ID
 from interview_forge.core.runtime import server_runtime
 from interview_forge.services import study
-from interview_forge.services.auth import connect_auth, user_db_path
+from interview_forge.services.auth import connect_auth
+from interview_forge.services.learning_owner import checked_path
 
 QUERY = re.compile(r"请解读我的近(1|7|30)天学习画像，可用(0|[1-9][0-9]{0,3})分钟")
 ERRORS = ("boundary", "logic", "implementation", "complexity", "syntax")
@@ -53,7 +54,7 @@ def _owner(db, owner_id: int, path: Path, *, enabling=False):
            LEFT JOIN coach_profile_access p ON p.grant_id=g.grant_id
            WHERE u.id=? AND u.is_active=1""", (owner_id,),
     ).fetchone()
-    if row is None or user_db_path(row["username"]).resolve() != path.resolve():
+    if row is None or checked_path(owner_id, row["username"], gate=db).resolve() != path.resolve():
         raise coach_access.denied()
     if not enabling and row["revision"] is None:
         raise AIServiceError("profile_consent_required", "请在「记忆与授权」中单独开启学习画像。", status=403)

@@ -690,7 +690,12 @@ class StudyHandler(SimpleHTTPRequestHandler):
         user = getattr(self, "_gate_user", None)
         decoded_path = self._gate_path
         # 已登录用户的独立学习库：本请求内所有 /api/* 读写与浏览埋点都落到该库。
-        db = user_db_path(str(user["username"])) if user is not None else DB_PATH
+        from interview_forge.services.learning_owner import personal_db
+        try:
+            db = personal_db(user) if user is not None else DB_PATH
+        except PermissionError:
+            self.send_error(HTTPStatus.FORBIDDEN)
+            return
         # 根路径 302 重定向到书架首页 library/index.html："打开学习站"直达内容而非目录列表。
         if parsed.path == "/":
             self.send_response(HTTPStatus.TEMPORARY_REDIRECT)
@@ -1216,7 +1221,12 @@ class StudyHandler(SimpleHTTPRequestHandler):
                 self.close_connection = True
                 self.send_json({"error": "需要管理员权限"}, HTTPStatus.FORBIDDEN)
                 return
-        db = user_db_path(str(user["username"])) if user is not None else DB_PATH
+        from interview_forge.services.learning_owner import personal_db
+        try:
+            db = personal_db(user) if user is not None else DB_PATH
+        except PermissionError:
+            self.send_error(HTTPStatus.FORBIDDEN)
+            return
         learning_write_path = path in _ANALYTICS_WRITE_PATHS
         cookie_headers: list[tuple[str, str]] = []
         response_status = HTTPStatus.CREATED

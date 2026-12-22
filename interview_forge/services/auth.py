@@ -140,6 +140,17 @@ def reset_invalid_nicknames(connection: sqlite3.Connection) -> int:
     return changed
 
 
+LEARNING_OWNER_SCHEMA = """
+CREATE TABLE IF NOT EXISTS learning_db_owners (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    binding TEXT NOT NULL UNIQUE CHECK(length(binding)=64)
+);
+CREATE TABLE IF NOT EXISTS learning_db_admissions (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    snapshot TEXT NOT NULL CHECK(length(snapshot)=64)
+);
+"""
+
 AUTH_SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY,
@@ -392,7 +403,7 @@ def connect_auth() -> sqlite3.Connection:
         with runtime._AUTH_LOCK, mutex("schema", str(Path(runtime.AUTH_DB_PATH).resolve())):
             if not runtime._AUTH_READY:
                 connection.execute("PRAGMA journal_mode = WAL")
-                connection.executescript(AUTH_SCHEMA)
+                connection.executescript(AUTH_SCHEMA + LEARNING_OWNER_SCHEMA)
                 for statement in (
                     "ALTER TABLE users ADD COLUMN nickname TEXT NOT NULL DEFAULT ''",
                     "ALTER TABLE users ADD COLUMN email TEXT",

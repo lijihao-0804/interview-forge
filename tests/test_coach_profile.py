@@ -1,4 +1,7 @@
 """Personal profiles use real per-user SQLite evidence and a synthetic upstream."""
+import hashlib
+import json
+import os
 import sqlite3
 import stat
 import unittest
@@ -183,7 +186,108 @@ class CoachProfileTests(unittest.TestCase):
             self.assertFalse(db.execute("SELECT * FROM coach_profile_memory").fetchall())
             self.assertFalse(db.execute("SELECT * FROM coach_profile_access").fetchall())
             self.assertIsNotNone(db.execute("SELECT revoked_at FROM coach_learning_sessions").fetchone()[0])
-        self.assertNotIn(self.question.encode(),study.export_database_snapshot(self.site.db))
+        with self.assertRaises(PermissionError):
+            study.export_database_snapshot(self.site.db)
+
+    def test_restore_wrong_learning_db_blocks_source_history_profile_and_signature(self):
+        self.grant()
+        self.seed()
+        self.site.done(self.site.send(message=self.question))
+        with patch.dict(os.environ, IF_CHAT_BACKEND="legacy"):
+            old = "/api/chat/sessions/" + self.client.post("/api/chat/sessions", json={}).json()["id"]
+            self.assertEqual(self.client.post(old+"/stream",json={
+                "message":"private legacy question", "client_request_id":"legacyA6"}).status_code, 200)
+        bob = create_user("ProfileOther", "test-pass-2")
+        self.client.cookies.set("forge_session", create_session(int(bob["id"])))
+        self.grant()
+        self.assertEqual(self.panel()["profile"]["submits"], 0)
+        own = "/api/chat/sessions/" + self.client.post("/api/chat/sessions", json={}).json()["id"]
+        path = user_db_path("ProfileOther")
+        with closing(sqlite3.connect(self.site.db)) as source, closing(sqlite3.connect(path)) as wrong:
+            source.backup(wrong)
+            marker = wrong.execute("SELECT binding FROM if_learning_owner").fetchone()[0]
+        calls = len(self.site.hub.calls)
+        for url in ["/api/export?kind=db","/api/export?kind=records","/api/chat/sessions",
+                    old+"/messages","/api/chat/memories","/api/chat/sessions/"+self.site.sid+"/messages"]:
+            response = self.client.get(url)
+            self.assertIn(response.status_code, [403,404], url)
+            for value in ("never_read_this_source", "private legacy question", self.question, marker):
+                self.assertNotIn(value.encode(), response.content)
+        self.panel(status=403)
+        self.assertEqual(self.client.post(own+"/stream",json={"message":self.question,
+                         "client_request_id":"wrongDb"}).status_code, 403)
+        with self.assertRaises(PermissionError):
+            study.export_database_snapshot(path)
+        with self.assertRaises(PermissionError):
+            server_runtime.connect(path)
+        self.assertEqual(len(self.site.hub.calls),calls)
+        with closing(sqlite3.connect(path)) as wrong:
+            self.assertEqual(wrong.execute("SELECT binding FROM if_learning_owner").fetchone()[0],marker)
+
+    def test_tag_removed_from_export_and_never_recreated_when_missing(self):
+        with closing(sqlite3.connect(self.site.db)) as db:
+            binding = db.execute("SELECT binding FROM if_learning_owner").fetchone()[0]
+            self.assertNotIn(binding.encode(), study.export_database_snapshot(self.site.db))
+            db.execute("DROP TABLE if_learning_owner")
+            db.commit()
+        self.assertEqual(self.client.get("/api/chat/sessions").status_code,403)
+        self.assertEqual(self.client.get("/api/export?kind=db").status_code,403)
+
+    def test_legacy_migration_requires_two_verified_snapshots_and_is_lazy(self):
+        from tools.coach_owner_audit import stage_verified
+        from interview_forge.services.learning_owner import checked_path, OwnershipConflict
+        bob = create_user("LegacyAccount", "test-pass-2")
+        path = user_db_path("LegacyAccount")
+        path.parent.mkdir()
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("CREATE TABLE local_records (id INTEGER PRIMARY KEY)")
+        with closing(sqlite3.connect(self.site.db)) as db:
+            db.execute("DROP TABLE if_learning_owner")
+        with closing(connect_auth()) as gate:
+            gate.execute("DELETE FROM learning_db_owners")
+        with self.assertRaises(OwnershipConflict):
+            checked_path(bob["id"], "LegacyAccount")
+
+        def snapshot(label):
+            root = Path(server_runtime.AUTH_DB_PATH).parent
+            folder = root/label
+            entries = [{"category":"migration copy","source":str(path),"backup":"omitted"}]
+            for source in (Path(server_runtime.AUTH_DB_PATH), self.site.db, path):
+                dest = folder/source.relative_to(root)
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                with closing(sqlite3.connect(source)) as live, closing(sqlite3.connect(dest)) as backup:
+                    live.backup(backup)
+                entries.append(dict(category="auth" if source.name=="auth.db" else "user DB",
+                    source=str(source), backup=str(dest.relative_to(folder)),
+                    sha256=hashlib.sha256(dest.read_bytes()).hexdigest()))
+            (folder/"db-manifest.json").write_text(json.dumps(entries),encoding="utf8")
+            return folder
+
+        old, fresh = snapshot("old"), snapshot("fresh")
+        unchanged = path.read_bytes()
+        with closing(connect_auth()) as gate:
+            gate.execute("DROP TABLE learning_db_owners")
+            gate.execute("DROP TABLE learning_db_admissions")
+        self.assertEqual(stage_verified(fresh,old)["same_prior_snapshot"],1)
+        with closing(sqlite3.connect(server_runtime.AUTH_DB_PATH)) as gate:
+            self.assertFalse(gate.execute("SELECT 1 FROM sqlite_master WHERE name='learning_db_admissions'").fetchone())
+        for _ in range(2):
+            counts = stage_verified(fresh,old,record=True)
+            self.assertEqual((counts["coach_bound"],counts["same_prior_snapshot"]),(1,1))
+        self.assertEqual(unchanged,path.read_bytes())
+        self.assertEqual(self.client.get("/api/chat/sessions").status_code,200)
+        self.assertEqual(unchanged,path.read_bytes())
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("INSERT INTO local_records DEFAULT VALUES")
+        with self.assertRaises(OwnershipConflict):
+            checked_path(bob["id"],"LegacyAccount")
+        with closing(sqlite3.connect(fresh/path.relative_to(Path(server_runtime.AUTH_DB_PATH).parent))) as saved, \
+             closing(sqlite3.connect(path)) as db:
+            saved.backup(db)
+        self.assertEqual(checked_path(bob["id"],"LegacyAccount"),path)
+        with closing(connect_auth()) as gate:
+            self.assertEqual(gate.execute("SELECT count(*) FROM learning_db_admissions").fetchone()[0],0)
+            self.assertEqual(gate.execute("SELECT count(*) FROM learning_db_owners").fetchone()[0],2)
 
     def test_deleted_names_or_existing_directories_cannot_be_adopted(self):
         retired = create_user("NoDirectory", "synthetic-only")
@@ -289,6 +393,25 @@ class CoachProfileTests(unittest.TestCase):
         self.assertEqual(result.status_code,409,result.text)
         self.assertFalse(self.site.hub.sent)
         self.assertEqual(self.site.counts()[:2],(0,0))
+
+    def test_revision_changed_after_signing_prevents_dispatch_and_refunds_once(self):
+        self.grant()
+        self.seed()
+        revision = self.panel()["revision"]
+        signed = coach_learning.signed
+
+        def changed(*args):
+            envelope = signed(*args)
+            coach_profile.remember(self.base.owner,self.site.db,dict(revision=revision,
+                problem_id=146,date=self.today,completion="assisted",error="none"),delete=False)
+            return envelope
+
+        with patch.object(coach_learning,"signed",side_effect=changed):
+            self.assertIn("coach_recover",self.site.send(message=self.question).text)
+        self.assertFalse(self.site.hub.sent)
+        for _ in range(2):
+            self.assertEqual(self.client.get(self.site.status).json()["status"],"retryable")
+            self.assertEqual(self.site.counts(),(0,0,1))
 
     def test_headers_lost_resolve_without_fresh_facts(self):
         self.grant()

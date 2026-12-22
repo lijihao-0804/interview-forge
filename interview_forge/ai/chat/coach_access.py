@@ -11,7 +11,8 @@ from uuid import UUID, uuid4
 
 from interview_forge.ai.chat import coach_client
 from interview_forge.ai.errors import AIServiceError
-from interview_forge.services.auth import connect_auth, user_db_path
+from interview_forge.services.auth import connect_auth
+from interview_forge.services.learning_owner import checked_path
 
 _BINDING = """ FROM coach_conversations c
     JOIN coach_subjects s ON c.user_id=s.user_id
@@ -40,7 +41,7 @@ def _checked_sessions(owner_id: int, db, sid: str | None = None) -> set[str]:
         "SELECT c.session_id,u.username,s.subject,c.conversation_id,l.grant_id,p.session_id" + _BINDING + where, args)}
     if not rows:
         return set()
-    path = user_db_path(next(iter(rows.values()))[1])
+    path = checked_path(owner_id, next(iter(rows.values()))[1], gate=db)
     if not path.is_file():
         return set()
     valid = set(rows)

@@ -21,6 +21,9 @@ def _pending_sessions(database: Path) -> list[str]:
     # reads existing files, including installations that predate request keys.
     uri = database.resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True, timeout=2)) as conn:
+        from interview_forge.services.learning_owner import validate_connection
+        if not validate_connection(database, conn, discovery=True):
+            return []
         if not conn.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='chat_request_ledger'"
         ).fetchone():

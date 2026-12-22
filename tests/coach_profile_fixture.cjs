@@ -124,10 +124,14 @@ module.exports = async function verify(ctx,origin,width,shots,errors,root,python
     assert.equal(await second.locator("#profileOverview").textContent(),"");
     assert.doesNotMatch(await second.locator("#learningState").textContent(), /已授权/);
     assert.equal(await second.locator("#profileContent").textContent().then(t=>t.includes("独立完成 3 道")),false);
+    // The last session/account read outlives the dialog on a remote opt-out.
+    // Keep both routes alive until it settles, then prevent new focus reads.
+    await Promise.all([page,second].map(tab=>tab.unrouteAll({behavior:"wait"})));
     assert.equal(streams.length,1);
     assert.deepEqual(errors,[]);
     console.log(width,"real IF TestClient: opt-in, periods, plan, graph, memory, signed query, cross-tab correction and revocation passed");
   } finally {
+    await ctx.close();
     server.stdin.end();
     assert.equal(await done,0);
   }

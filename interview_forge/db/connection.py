@@ -209,6 +209,14 @@ def connect(
     """Open a learning database and initialize its schema exactly once per path."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(db_path, timeout=10)
+    try:
+        from interview_forge.services.learning_owner import validate_connection
+        if not validate_connection(db_path, connection, initialize=True):
+            connection.row_factory = sqlite3.Row
+            return connection
+    except BaseException:
+        connection.close()
+        raise
     connection.row_factory = sqlite3.Row
     configure_connection(connection)
     connection.execute("PRAGMA foreign_keys = ON")

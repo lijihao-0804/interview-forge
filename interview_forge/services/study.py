@@ -2073,7 +2073,16 @@ def export_database_snapshot(db_path: Path = DB_PATH) -> bytes:
         source = sqlite3.connect(db_path)
         destination = sqlite3.connect(temp_path)
         try:
+            from interview_forge.services.learning_owner import validate_connection
+            source.execute("BEGIN")
+            validate_connection(Path(db_path), source)
             source.backup(destination)
+            tagged = destination.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='if_learning_owner'"
+            ).fetchone()
+            if tagged:
+                destination.execute("PRAGMA secure_delete=ON")
+                destination.execute("DROP TABLE if_learning_owner")
             blocked = []
             # A downloadable snapshot must respect revoked coach access too.
             # Filter only the private copy, never edit the original transcript.
@@ -2111,7 +2120,7 @@ def export_database_snapshot(db_path: Path = DB_PATH) -> bytes:
                 destination.execute("PRAGMA secure_delete=ON")
                 destination.execute("DELETE FROM credentials")
             destination.commit()
-            if blocked:
+            if blocked or tagged:
                 # Old index entries can survive in unused page space even with
                 # secure_delete enabled for this transaction. Rebuild only the copy.
                 destination.execute("VACUUM")

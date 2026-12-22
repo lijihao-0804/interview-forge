@@ -23,7 +23,8 @@ from interview_forge.ai.actions.store import ActionRequestError
 from interview_forge.analytics.learning_analytics import AnalyticsUnavailableError
 from interview_forge.core.client_ip import client_ip as resolve_client_ip
 from interview_forge.core.paths import DB_PATH
-from interview_forge.services.auth import session_user, user_db_path
+from interview_forge.services.auth import session_user
+from interview_forge.services.learning_owner import personal_db
 from interview_forge.services.leetcode import LeetCodeSyncError
 from interview_forge.services.registration import RegistrationError
 
@@ -111,7 +112,7 @@ async def async_require_admin(request: Request):
 
 
 def user_db(user: Any) -> Path:
-    return user_db_path(str(user["username"]))
+    return personal_db(user)
 
 
 def invalidate_learning(db_path: Path) -> None:

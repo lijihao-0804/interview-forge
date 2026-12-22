@@ -22,7 +22,8 @@ from interview_forge.ai.tools.builtins.review import GetReviewQueueArgs, get_rev
 from interview_forge.ai.tools.contracts import ToolExecutionContext
 from interview_forge.core.problem_catalog import PROBLEM_BY_ID
 from interview_forge.services import study
-from interview_forge.services.auth import connect_auth, user_db_path
+from interview_forge.services.auth import connect_auth
+from interview_forge.services.learning_owner import checked_path
 
 # Authorization and intent are separate. Only consume an entire, single-line
 # question. The topic detector below only prevents fallback to legacy tools.
@@ -115,7 +116,7 @@ def project(owner_id: int, db_path: Path, read: LearningRead) -> Projection:
             """SELECT u.username,g.grant_id FROM users u JOIN coach_learning_grants g ON u.id=g.user_id
                WHERE u.id=? AND u.is_active=1""", (owner_id,),
         ).fetchone()
-    if not owner or user_db_path(owner["username"]).resolve() != db_path.resolve():
+    if not owner or checked_path(owner_id, owner["username"]).resolve() != db_path.resolve():
         raise coach_access.denied()
     facts = {}
     try:
@@ -187,20 +188,27 @@ def proof(request: CoachRequest, projection: Projection) -> tuple[str, bool]:
 def signed(request: CoachRequest, projection: Projection) -> dict:
     with closing(connect_auth()) as gate, gate:
         gate.execute("BEGIN IMMEDIATE")
-        coach_access.check_binding(request, gate)
-        receipt = gate.execute(
-            """SELECT r.client_token,h.facts_hash FROM coach_requests r
-               JOIN coach_learning_receipts h ON h.client_token=r.client_token
-               JOIN coach_learning_sessions l ON l.session_id=r.session_id
-               WHERE r.client_token=? AND l.grant_id=? AND l.conversation_id=? AND l.subject=?
-               AND l.revoked_at IS NULL""",
-            (request.client_token,projection.grant_id,str(request.conversation_id),str(request.subject)),
-        ).fetchone()
-        if not receipt or receipt["facts_hash"] != hashlib.sha256(_json(projection.facts)).hexdigest():
-            raise coach_access.denied()
-        if "profile" in projection.facts:
-            coach_profile.check_revision(gate, projection.grant_id, projection.revision)
+        verify_projection(gate, request, projection)
         return _issue(request, projection)
+
+
+def verify_projection(gate, request: CoachRequest, projection: Projection) -> None:
+    coach_access.check_binding(request, gate)
+    receipt = gate.execute(
+        """SELECT r.client_token,h.facts_hash,u.id,u.username FROM coach_requests r
+           JOIN coach_learning_receipts h ON h.client_token=r.client_token
+           JOIN coach_learning_sessions l ON l.session_id=r.session_id
+           JOIN coach_conversations c ON c.session_id=r.session_id
+           JOIN users u ON c.user_id=u.id AND u.is_active=1
+           WHERE r.client_token=? AND l.grant_id=? AND l.conversation_id=? AND l.subject=?
+           AND l.revoked_at IS NULL""",
+        (request.client_token,projection.grant_id,str(request.conversation_id),str(request.subject)),
+    ).fetchone()
+    if not receipt or receipt["facts_hash"] != hashlib.sha256(_json(projection.facts)).hexdigest():
+        raise coach_access.denied()
+    checked_path(receipt["id"], receipt["username"], gate=gate)
+    if "profile" in projection.facts:
+        coach_profile.check_revision(gate, projection.grant_id, projection.revision)
 
 
 def _issue(request: CoachRequest, projection: Projection) -> dict:
