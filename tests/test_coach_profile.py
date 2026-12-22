@@ -78,13 +78,36 @@ class CoachProfileTests(unittest.TestCase):
         self.assertEqual(empty["profile"]["error"], "none")
         self.assertEqual(empty["profile"]["reason"], "practice")
         self.assertEqual(empty["profile"]["submits"], 0)
-        self.assertEqual(len(empty["topics"]), 19)
+        current = {p["category"] for p in coach_profile.PROBLEM_BY_ID.values()}
+        self.assertEqual(len(current), 17)
+        self.assertEqual({t["topic"] for t in empty["topics"]}, current)
+        for t in empty["topics"]:
+            self.assertTrue(set(t["parents"]) <= current)
+            self.assertEqual(coach_profile.PROBLEM_BY_ID[t["example"]["problem_id"]]["category"], t["topic"])
         self.assertFalse(self.site.hub.calls)
         self.base.withdraw()
         self.base.enable()
         self.assertEqual(self.client.post(self.url+"/enable", json={"profile_gate":gate}).status_code,409)
         self.panel(status=403)
         self.assertEqual(self.site.counts(), (0,0,0))
+
+    def test_retired_handwriting_is_not_profile_evidence_but_old_label_can_be_removed(self):
+        self.grant()
+        with closing(sqlite3.connect(self.site.db)) as db, db:
+            db.executemany("INSERT INTO submissions(problem_id,status,submitted_at) VALUES(?,?,?)",
+                           [(pid, "ac", self.today+"T08:00:00+08:00") for pid in (9001, 9010, 706)])
+        with closing(connect_auth()) as gate, gate:
+            gate.execute("""INSERT INTO coach_profile_memory
+                SELECT grant_id,9001,?,'independent','none' FROM coach_learning_grants WHERE user_id=?""",
+                (self.today, self.base.owner))
+        panel = self.panel()
+        self.assertEqual((panel["profile"]["submits"], panel["profile"]["independent"]), (1, 0))
+        self.assertEqual([e["problem_id"] for e in panel["evidence"]], [706])
+        self.assertEqual([n["problem_id"] for n in panel["notes"]], [9001])
+        self.assertEqual(self.record(panel["revision"], problem_id=9001).status_code, 400)
+        self.assertEqual(self.record(panel["revision"], problem_id=9001, delete=True).status_code, 200)
+        self.assertEqual(self.panel()["notes"], [])
+        self.assertFalse(self.site.hub.calls)
 
     def test_periods_counts_native_source_fsrs_and_plan_are_read_only(self):
         self.grant()

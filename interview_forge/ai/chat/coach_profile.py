@@ -28,7 +28,6 @@ PARENTS = {
     "二分查找": ("普通数组",), "栈": ("普通数组",), "堆": ("二叉树",),
     "贪心": ("普通数组",), "动态规划": ("普通数组",),
     "多维动态规划": ("动态规划", "矩阵"), "技巧": ("哈希表", "双指针"),
-    "AI算子与Agent手撕": ("矩阵", "堆"), "并发与工程手撕": ("哈希表", "栈"),
 }
 
 
@@ -86,7 +85,9 @@ def remember(owner_id: int, path: Path, body: dict, *, delete: bool) -> bool:
     if set(body) != keys:
         raise ValueError("请只提供指定的学习标签。")
     pid, day = body["problem_id"], body["date"]
-    if type(pid) is not int or pid not in PROBLEM_BY_ID or not isinstance(day, str):
+    # Retired exercises can still have personal labels. Allow the owner to
+    # delete an existing label, never to add new evidence for an old id.
+    if type(pid) is not int or (pid not in PROBLEM_BY_ID and not (delete and 9001 <= pid <= 9010)) or not isinstance(day, str):
         raise ValueError("请选择本人有提交记录的题目和日期。")
     completion, error = body.get("completion"), body.get("error")
     with closing(connect_auth()) as db, db:
@@ -108,7 +109,7 @@ def remember(owner_id: int, path: Path, body: dict, *, delete: bool) -> bool:
                 raise ValueError("请选择有效的提交日。")
             with closing(server_runtime.connect(path)) as learning:
                 evidence = {r[0] for r in learning.execute(
-                    """SELECT DISTINCT status FROM hot100_learning_submissions
+                    """SELECT DISTINCT status FROM hot100_current_submissions
                        WHERE problem_id=? AND date(submitted_at,'+8 hours')=?""", (pid, day))}
             if (completion != "none" and "ac" not in evidence) or (error != "none" and "wa" not in evidence):
                 raise ValueError("完成方式需要当天通过的提交，错因需要当天未通过的提交。")
@@ -144,7 +145,7 @@ def _evidence(path, today, first):
         db.execute("BEGIN")
         rows = db.execute(
             """SELECT problem_id,date(submitted_at,'+8 hours') AS day,COUNT(*) AS total,
-                      SUM(status='ac') AS passed FROM hot100_learning_submissions
+                      SUM(status='ac') AS passed FROM hot100_current_submissions
                WHERE date(submitted_at,'+8 hours') BETWEEN ? AND ?
                GROUP BY problem_id,day ORDER BY day DESC,problem_id""", (first, today)).fetchall()
         goal = db.execute("SELECT value FROM settings WHERE key='daily_goal_rounds'").fetchone()
@@ -152,7 +153,7 @@ def _evidence(path, today, first):
             "SELECT target_id FROM marks WHERE target_type='problem' AND mark='weak'") if r[0].isdigit()}
         progress = study._ac_problem_progress_from_connection(db)
         cards = {("problem", r[0]): r[1] for r in db.execute(
-            "SELECT target_id,due_date FROM review_cards WHERE target_type='problem'")}
+            "SELECT target_id,due_date FROM learning_review_cards WHERE target_type='problem'")}
         dates = {pid: study.problem_due_date(pid, item, cards) for pid, item in progress.items()
                  if pid in PROBLEM_BY_ID and item["rounds"] > 0}
     due = {pid: day for pid, day in dates.items() if day <= today}
@@ -236,11 +237,16 @@ def snapshot(owner_id: int, path: Path, days: int, minutes: int) -> dict:
             bucket[PROBLEM_BY_ID[pid]["category"]] += 1
         if note["error"] in ERRORS and proof["ac_submits"] < proof["submits"]:
             errors[note["error"]] += 1
+    examples = {}
+    for pid, problem in PROBLEM_BY_ID.items():
+        examples.setdefault(problem["category"], pid)
     topics = []
     for name, parents in PARENTS.items():
-        topics.append({"topic": name, "parents": parents, "submits": counts[name],
+        if name not in examples:
+            continue
+        topics.append({"topic": name, "parents": tuple(p for p in parents if p in examples), "submits": counts[name],
                        "ac_submits": passed[name], "independent": independent[name], "assisted": assisted[name],
-                       "example": _problem(next(i for i,p in PROBLEM_BY_ID.items() if p["category"] == name))})
+                       "example": _problem(examples[name])})
     topic = max(counts, key=lambda k: (counts[k] - passed[k], counts[k]), default="none")
     recommendation, plan = _plan(goal, minutes, today_ac, due, missed, marks, progress)
     profile = {
