@@ -6,6 +6,18 @@
 
 本地复现使用合成用户和一次性数据库，分别核对站点台账、实际学习记录及浏览器反馈。验收分层借鉴 [τ²-bench](https://github.com/sierra-research/tau2-bench/blob/main/src/tau2/evaluator/evaluator.py)，账号变化时清理局部状态的做法参考 [OpenUI store](https://github.com/thesysdev/openui/blob/705ad35fe2b7f04b0f8dae1cae624bd064e433d8/packages/lang-core/src/runtime/store.ts)。沿用原生页面与站内授权体系，不新增线上依赖。
 
+## V1 第二阶段本地算法演示
+
+登录并打开有权访问的会话，点击输入框上方的“算法演示”。空会话也可用。选题、换参数、左右键步进、Home、End 和重置均在浏览器内计算。焦点位于面板或步进按钮时，Esc 关闭并清除该次演示。选中演示文字不会把它作为聊天页面选区提交。
+
+十个主例共用严格的四字段引用，例如 `{"v":1,"kind":"linked_list","example_id":"linked_list-v1","problem_id":206}`。映射见 `assets/coach-teaching.js`。本阶段仅手动打开，忽略消息正文和流事件里的视图指令。渲染只用站内固定数据、纯文本和 SVG。代码行表示静态走查，没有执行提交的代码。
+
+链表可切换到扩展题 #21 有序合并或 #141 判环，树可对照递归与显式栈，课程表可对照 BFS、DFS 和拓扑序，栈与队列可切换到扩展题 #739 每日温度。扩展题只影响本地展示，原主例引用不变。爬楼梯演示保留最后一级供学习者预测。
+
+每个标签页在 sessionStorage 里按账号和会话保存一份视图引用、固定选项、步数和可空的正式消息标识。先成功读取会话历史及操作，再核对消息、版本和选项。失效会话和切出的账号清除相应状态。禁用存储时仍可交互，刷新后需重新选择。这里没有新增服务端历史字段或跨设备同步。
+
+执行 `node tests/test_coach_teaching.cjs` 校验固定映射和确定性轨迹，执行 `node tests/test_ai_assistant_recovery.js` 对调撤销和流终稿的返回顺序。执行 `node tests/test_coach_browser.cjs <Playwright模块路径> [截图目录]` 在本机 Chrome 的 1280 和 390 宽度下检查交互、历史、切号和撤销。测试路由仅使用合成数据并拦截出站请求。
+
 ## 启用范围
 
 生产基线是 InterviewForge e2e32a4c9。默认 IF_CHAT_BACKEND=legacy，保留普通聊天、原来的 IF_AGENTHUB_HINT_ENABLED 和 146 题专用提示校验。IF_CHAT_BACKEND=agenthub 只影响新会话，须在服务端配置独立随机密钥 IF_COACH_TOKEN，与平台的 AGENTHUB_COACH_TOKEN 一致。密钥只用于回环接口，不复用 MCP 或普通用户凭据。

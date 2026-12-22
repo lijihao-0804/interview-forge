@@ -7,8 +7,192 @@ const {chromium} = require(process.argv[2] || "playwright");
 const root = path.resolve(__dirname, "..");
 const origin = "https://if-coach.invalid";
 const assets = new Set(["pages/ai-assistant.html", "assets/time-utils.js", "assets/ai-page-context.js",
-  "assets/ai-assistant.js", "assets/ai-assistant.css", "assets/icons/icon-192.png"]);
+  "assets/ai-assistant.js", "assets/ai-assistant.css", "assets/icons/icon-192.png",
+  "assets/coach-teaching.css", "assets/coach-teaching.js", "assets/coach-cache.js", "assets/coach-arrays.js",
+  "assets/coach-structures.js", "assets/coach-traces.js"]);
 const cache = new Map();
+const shots = process.argv[3];
+if (shots) fs.mkdirSync(shots, {recursive: true});
+async function teaching(page, width) {
+  const panel = page.locator("#teachingBoard");
+  const pick = panel.getByLabel("选择演示题目");
+  const shot = async kind => {
+    await panel.scrollIntoViewIfNeeded();
+    assert.ok(await panel.evaluate(n => n.scrollWidth <= n.clientWidth && n.closest(".messages").scrollWidth <= n.closest(".messages").clientWidth));
+    assert.ok(await panel.evaluate(n => {
+      const box = n.closest(".messages").getBoundingClientRect();
+      const nav = n.querySelector(".teach-nav").getBoundingClientRect();
+      return nav.top >= box.top - 1 && nav.bottom <= box.bottom + 1;
+    }), kind + " navigation clipped");
+    if (shots) await page.screenshot({path: path.join(shots, kind + "-" + width + ".png")});
+  };
+  assert.ok((await page.locator("#coachCommands summary").boundingBox()).height >= 40);
+  await page.locator("#teachingOpen").click();
+  assert.equal(await pick.inputValue(), "lru_cache");
+  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+  assert.match(await panel.innerText(), /淘汰键 1/);
+  await panel.getByLabel("策略").selectOption("1");
+  assert.match(await panel.innerText(), /淘汰键 3/);
+  await panel.getByLabel("容量").selectOption("3");
+  assert.equal(await panel.locator(".teach-cell").count(), 3);
+  await shot("cache");
+  await page.reload();
+  await panel.waitFor();
+  assert.equal(await panel.getByLabel("策略").inputValue(), "1");
+  assert.equal(await panel.getByLabel("容量").inputValue(), "3");
+  assert.match(await panel.innerText(), /淘汰键 3/);
+  const next = panel.getByRole("button", {name:"下一步"});
+  await pick.selectOption("binary_search");
+  await next.click();
+  assert.equal(await panel.locator(".teach-cell.active").innerText(), "7");
+  await shot("binary");
+  await panel.getByLabel("目标").selectOption("4");
+  await panel.focus();
+  await page.keyboard.press("End");
+  assert.match(await panel.innerText(), /返回 -1/);
+  await panel.getByRole("button", {name:"重置"}).click();
+  assert.equal(await panel.getByLabel("演示进度").inputValue(), "0");
+  await pick.selectOption("sliding_window");
+  await next.click();
+  await next.click();
+  assert.equal(await panel.locator(".teach-cell.warn").innerText(), "b");
+  assert.match(await panel.innerText(), /候选 b 在窗口内重复/);
+  await shot("window");
+  await next.click();
+  assert.match(await panel.innerText(), /窗口外/);
+  await page.getByRole("button", {name:"上一步"}).click();
+  assert.match(await panel.innerText(), /上一个 b/);
+  assert.equal(await pick.locator("option").count(), 10);
+  const lastStep = async () => {await panel.focus(); await page.keyboard.press("End");};
+  await pick.selectOption("array");
+  await lastStep();
+  assert.deepEqual(await panel.locator(".teach-cell").allInnerTexts(), ["1","3","2","0","0"]);
+  await shot("array");
+  await pick.selectOption("linked_list");
+  await lastStep();
+  assert.equal(await panel.locator(".teach-edge").count(), 2);
+  assert.match(await panel.locator("svg").getAttribute("aria-label"), /1 → ∅，2 → 1，3 → 2/);
+  await shot("list");
+  const localView = () => page.evaluate(() => {
+    const key = Object.keys(sessionStorage).find(k => k.includes(":teaching:"));
+    return JSON.parse(sessionStorage.getItem(key)).view;
+  });
+  await panel.getByLabel("链表例题").selectOption("1");
+  assert.match(await pick.getAttribute("title"), /扩展 #21 合并两个有序链表/);
+  await lastStep();
+  assert.match(await panel.innerText(), /合并结果是 1 → 2 → 3 → ∅/);
+  await panel.getByLabel("链表例题").selectOption("2");
+  await next.click();
+  assert.equal(await panel.locator(".teach-edge.cycle").count(), 2);
+  assert.match(await pick.getAttribute("title"), /扩展 #141 环形链表/);
+  assert.deepEqual(await localView(), {v:1, kind:"linked_list", example_id:"linked_list-v1", problem_id:206});
+  await shot("cycle");
+  await page.reload();
+  await panel.waitFor();
+  assert.equal(await panel.getByLabel("链表例题").inputValue(), "2");
+  assert.match(await panel.innerText(), /慢指针在 2，快指针在 3/);
+  await pick.selectOption("tree");
+  await panel.focus();
+  for (let i=0; i<4; i++) await page.keyboard.press("ArrowRight");
+  assert.equal(await panel.locator("circle").count(), 5);
+  assert.equal(await panel.locator(".teach-edge").count(), 4);
+  await shot("tree");
+  await panel.getByLabel("遍历方式").selectOption("1");
+  await lastStep();
+  assert.match(await panel.innerText(), /调用栈 \[\]，输出 \[2, 4, 1, 5, 3\]/);
+  await pick.selectOption("graph");
+  await panel.getByLabel("加边 3 → 1").selectOption("1");
+  assert.equal(await panel.locator(".teach-edge.cycle").count(), 2);
+  await shot("graph");
+  await lastStep();
+  assert.match(await panel.innerText(), /存在环/);
+  await panel.getByLabel("图算法").selectOption("1");
+  assert.ok(await panel.getByLabel("加边 3 → 1").isHidden());
+  await lastStep();
+  assert.match(await panel.innerText(), /访问序 \[0, 1, 2, 3, 4\]/);
+  await panel.getByLabel("图算法").selectOption("2");
+  await lastStep();
+  assert.match(await panel.innerText(), /访问序 \[0, 1, 3, 4, 2\]/);
+  await shot("dfs");
+  await pick.selectOption("dp");
+  await next.click();
+  await next.click();
+  await shot("dp");
+  await pick.selectOption("stack_queue");
+  await panel.getByLabel("示例", {exact:true}).selectOption("2");
+  await next.click();
+  await next.click();
+  assert.match(await panel.innerText(), /队首 \(/);
+  await shot("queue");
+  await panel.getByLabel("示例", {exact:true}).selectOption("4");
+  await next.click();
+  await next.click();
+  await next.click();
+  assert.equal((await localView()).problem_id, 20);
+  assert.match(await pick.getAttribute("title"), /扩展 #739 每日温度/);
+  await shot("monotonic");
+  await lastStep();
+  assert.match(await panel.innerText(), /等待天数 \[3, 2, 1, 0\]/);
+  await pick.selectOption("code_trace");
+  await lastStep();
+  assert.match(await panel.locator("[aria-current=step]").innerText(), /break/);
+  assert.match(await panel.innerText(), /pair = \(1, 2\)/);
+  await shot("trace");
+  await panel.locator("input[type=range]").press("ArrowLeft");
+  assert.match(await panel.locator("[aria-current=step]").innerText(), /pair =/);
+  await panel.focus();
+  await page.keyboard.press("Escape");
+  assert.equal(await panel.count(), 0);
+  await page.locator("#teachingOpen").click();
+  await pick.selectOption("tree");
+  assert.ok(await page.evaluate(() => Object.keys(sessionStorage).some(k => k.includes(":teaching:"))));
+  const history = async title => {
+    if (await page.locator("#historyToggle").isVisible()) await page.locator("#historyToggle").click();
+    await page.locator(".session-item").filter({hasText:title}).click();
+    await page.locator("#teachingOpen").waitFor();
+  };
+  await history("普通对话");
+  assert.equal(await panel.count(), 0);
+  await history("缓存淘汰策略");
+  assert.equal(await pick.inputValue(), "tree");
+  await page.evaluate(() => {
+    const key = Object.keys(sessionStorage).find(k => k.includes(":teaching:"));
+    const data = JSON.parse(sessionStorage.getItem(key));
+    data.view.code = "<img src='invalid' />";
+    sessionStorage.setItem(key, JSON.stringify(data));
+  });
+  await page.reload();
+  await page.locator("#teachingOpen").waitFor();
+  assert.equal(await panel.count(), 0);
+  await page.locator("#teachingOpen").click();
+  console.log(width, "10 teaching templates, keyboard, reload, history, invalid view passed");
+}
+async function syntheticTurn(page, writes) {
+  assert.deepEqual(writes, []);
+  const board = page.locator("#teachingBoard");
+  await board.getByLabel("选择演示题目").selectOption("binary_search");
+  await board.getByRole("button", {name:"下一步"}).click();
+  await page.locator("#messageInput").fill("解释比较次数");
+  await page.evaluate(() => {
+    const selection = window.getSelection();
+    selection.selectAllChildren(document.querySelector("#teachingBoard .teach-question"));
+    if (!window.InterviewForgeAI.getPageContext().selected_text) throw new Error("no teaching selection");
+    document.getElementById("composer").requestSubmit();
+  });
+  await page.getByText("合成流式终稿", {exact:true}).waitFor();
+  await page.locator("#send:enabled").waitFor();
+  assert.equal(await board.getByLabel("选择演示题目").inputValue(), "binary_search");
+  assert.equal(await board.getByLabel("演示进度").inputValue(), "1");
+  assert.equal(await page.locator(".bubble #teachingBoard").count(), 0);
+  assert.equal(await page.locator("#teachingBoard").count(), 1);
+  assert.ok(await page.evaluate(() => {
+    const key = Object.keys(sessionStorage).find(k => k.includes(":teaching:"));
+    const state = JSON.parse(sessionStorage.getItem(key));
+    return state.anchor === "turn1" && Object.keys(state).sort().join() === "anchor,index,settings,view" &&
+      Object.keys(state.settings).sort().join() === "sample,target" && window.ForgeTeaching.accepts(state.view);
+  }));
+  assert.deepEqual(writes, [["POST", "api/chat/sessions/coach_private/stream"]]);
+}
 function asset(name) {
   const file = path.join(root, name);
   if (!cache.has(name)) cache.set(name, fs.existsSync(file) ? fs.readFileSync(file)
@@ -18,8 +202,9 @@ function asset(name) {
 async function verify(browser, width) {
   const ctx = await browser.newContext({viewport: {width, height: 780}, serviceWorkers: "block"});
   const errors = [], writes = [];
-  let user = "sample_one", enabled = true;
-  const privateChat = {id: "coach_private", title: "私有复盘甲"};
+  let user = "sample_one", enabled = true, originalPage;
+  const privateChat = {id: "coach_private", title: "缓存淘汰策略"};
+  const response = "试着把缓存写满，再读一次键 1。下一次写入时，哪个键会被淘汰？";
   const regular = {id: "coach_public", title: "普通对话"};
   await ctx.route("**/*", route => {
     const req = route.request(), url = new URL(req.url()), name = url.pathname.slice(1);
@@ -42,10 +227,21 @@ async function verify(browser, width) {
     if (name === "api/chat/sessions") return json({items: enabled ? [privateChat, regular] : [regular]});
     for (const session of [privateChat, regular]) {
       const base = "api/chat/sessions/" + session.id;
+      if (name === base + "/stream") {
+        const body = req.postDataJSON();
+        if (Object.keys(body).sort().join() !== "client_request_id,message,page_context" ||
+            JSON.stringify(body.page_context) !== JSON.stringify(originalPage)) errors.push("teaching changed the chat request");
+        const view = {v:1, kind:"tree", example_id:"tree-v1", problem_id:94};
+        const event = (type, data) => "event: " + type + "\ndata: " + JSON.stringify(data) + "\n\n";
+        return route.fulfill({contentType:"text/event-stream", body:
+          event("message.start", {message_id:"turn2"}) +
+          event("message.delta", {delta:"**合成流式终稿**", view}) +
+          event("message.done", {message_id:"turn2", view})});
+      }
       if (name === base + "/messages") return json({session, items: [
-        {role: "assistant", content: session === privateChat ? "合成私有回复" : "合成普通回复"}
+        {role: "assistant", content: session === privateChat ? response : "合成普通回复", metadata: {stream_message_id:"turn1"}}
       ]});
-      if (name === base + "/actions") return json({proposals: true, items: [], receipts: [
+      if (name === base + "/actions") return json({proposals: true, items: [], receipts: session === privateChat ? [] : [
         {status: "unknown", action_id: "offline", confirmation_text: "仅测试", display: "尚未核实"}
       ]});
     }
@@ -58,33 +254,42 @@ async function verify(browser, width) {
     page.on("pageerror", err => errors.push(err.message));
     page.setDefaultTimeout(3200);
     await page.goto(origin + "/pages/ai-assistant.html");
-    await page.getByText("合成私有回复", {exact: true}).waitFor();
+    await page.getByText(response, {exact: true}).waitFor();
     return page;
   }
   try {
     const first = await open(), second = await open();
+    originalPage = await first.evaluate(() => window.InterviewForgeAI.getPageContext());
+    await teaching(first, width);
+    await syntheticTurn(first, writes);
     await first.locator("#messageInput").fill("旧草稿");
     await second.locator("#memoryButton").click();
     await second.locator("#learningRevoke").click();
     await second.getByText("合成普通回复", {exact: true}).waitFor();
-    await first.getByText("合成私有回复", {exact: true}).waitFor({state: "detached"});
+    await first.getByText(response, {exact: true}).waitFor({state: "detached"});
+    assert.equal(await first.locator("#teachingBoard").count(), 0);
+    assert.ok(await first.evaluate(() => !Object.keys(sessionStorage).some(k => k.includes(":teaching:"))));
     assert.equal(await first.locator("#messageInput").inputValue(), "");
-    assert.ok(!(await first.locator("body").textContent()).includes("私有复盘甲"));
+    assert.ok(!(await first.locator("body").textContent()).includes(privateChat.title));
     await first.getByText("合成普通回复", {exact: true}).waitFor();
     await first.getByRole("button", {name: "核对结果"}).click();
     await first.getByText("回执已核实", {exact: false}).waitFor();
+    await first.locator("#teachingOpen").click();
+    await first.locator("#teachingBoard").waitFor();
     await first.locator("#messageInput").fill("上个账号的草稿");
     user = "sample_two";
     await first.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true})));
     await first.getByText("合成普通回复", {exact: true}).waitFor({state: "detached"});
+    assert.equal(await first.locator("#teachingBoard").count(), 0);
+    assert.ok(await first.evaluate(() => !Object.keys(sessionStorage).some(k => k.includes(":teaching:"))));
     assert.equal(await first.locator("#messageInput").inputValue(), "");
-    assert.deepEqual(writes, [["DELETE", "api/chat/learning-access"]]);
+    assert.deepEqual(writes, [["POST", "api/chat/sessions/coach_private/stream"], ["DELETE", "api/chat/learning-access"]]);
     assert.deepEqual(errors, []);
     console.log(width, "cross-tab revoke, account transition and read-only receipt passed");
   } finally {await ctx.close();}
 }
 (async () => {
   const browser = await chromium.launch({channel: "chrome", headless: true});
-  try {for (const width of [1280, 390]) await verify(browser, width);}
+  try {await Promise.all([1280, 390].map(width => verify(browser, width)));}
   finally {await browser.close();}
 })().catch(err => {console.error(err); process.exitCode = 1;});

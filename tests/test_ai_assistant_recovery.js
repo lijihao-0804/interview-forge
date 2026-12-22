@@ -262,6 +262,37 @@ async function optInAndRevokeCoachAccess() {
   assert.equal(server.posts.length, 0);
 }
 
+async function withdrawalRacesWithCompletion() {
+  for (const first of [0, 1]) {
+    const server = backend(), normal = server.fetch.bind(server);
+    server.sessions = ["coach_private"];
+    server.rows = [{role:"assistant", content:"已撤销的回复"}];
+    server.actions = [{action_id:"a1", display_name:"待确认"}];
+    const pending = [];
+    let finish, intercept = false;
+    server.fetch = (path, options) => intercept && path === "/api/chat/sessions"
+      ? new Promise(resolve => pending.push(resolve)) : normal(path, options);
+    server.post = () => new Promise(resolve => {finish = resolve;});
+    const ui = await boot(server);
+    const sent = ui.submit("继续");
+    await until(() => finish, "pending chat");
+    intercept = true;
+    const revoke = ui.window.dispatch("storage", {key:"forge-ai:access-change"});
+    await until(() => pending.length === 1, "withdrawal list in flight");
+    finish(stream(event("message.start", {}) + event("message.delta", {delta:"旧终稿"}) + event("message.done", {})));
+    await until(() => pending.length === 2, "completion list in flight");
+    assert.ok(ui.get("messages").querySelector(".action-card"));
+    pending[first](json({items:[]}));
+    await new Promise(resolve => setImmediate(resolve));
+    pending[1-first](json({items:[]}));
+    await Promise.all([sent, revoke]);
+    assert.deepEqual(ui.bubbles(), []);
+    assert.equal(ui.get("messages").querySelector(".action-card"), null);
+    assert.equal(ui.get("send").disabled, true);
+    assert.equal(ui.get("coachCommands").hidden, true);
+  }
+}
+
 async function coachRecoveryAndCancel() {
   const server = backend();
   server.sessions = ["coach_abc"];
@@ -556,6 +587,7 @@ async function lostActionReceiptsCanBeRetried() {
   await stopAndTerminalEffect();
   await coachRecoveryAndCancel();
   await optInAndRevokeCoachAccess();
+  await withdrawalRacesWithCompletion();
   await staleCallbacksAndEdit();
   console.log("chat recovery: receipts, retries, reload, accounts, cancellation and stale callbacks passed");
 })().catch((err) => { console.error(err); process.exitCode = 1; });

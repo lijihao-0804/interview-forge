@@ -31,8 +31,9 @@
   var list = document.getElementById("sessionList");
   var newSessionButton = document.getElementById("newSession");
   var retryConnection = document.getElementById("retryConnection");
-  var sessionListSerial = 0, selectionIntent = 0;
+  var sessionListSerial = 0, sessionListApplied = 0, selectionIntent = 0;
   var messages = document.getElementById("messages");
+  var teaching = window.ForgeTeaching && window.ForgeTeaching.attach(document.getElementById("teachingOpen"), messages);
   var title = document.getElementById("chatTitle");
   var status = document.getElementById("status");
   var error = document.getElementById("error");
@@ -134,6 +135,7 @@
   }
 
   function clearTranscript() {
+    if (teaching) teaching.leave(true);
     state.sessionLoadSerial++;
     window.clearTimeout(state.recoveryTimer);
     if (state.controller) state.controller.abort();
@@ -154,7 +156,8 @@
   function setAccount(account) {
     if (state.account === account) return;
     if (state.account) {
-      sessionListSerial++;
+      if (teaching) teaching.prune(state.account, new Set());
+      sessionListApplied = ++sessionListSerial;
       selectionIntent++;
       clearTranscript();
       state.sessions = [];
@@ -783,6 +786,7 @@
     content.appendChild(bubble);
     content.appendChild(time);
     if (item.role === "assistant" && item.metadata) {
+      node._teachingAnchor = item.metadata.stream_message_id;
       renderLibrarySources(content, item.metadata.library_sources);
       renderHistorySources(content, item.metadata.history_sources);
       renderContextDetails(content, item.metadata.stream_message_id);
@@ -897,11 +901,13 @@
     renderPendingActions((results[1].items || []).map(function (item) {
       return Object.assign({}, item, { proposal: results[1].proposals });
     }));
+    if (teaching) teaching.enter(state.account, id);
     scheduleScrollBottom();
   }
 
   async function selectSession(id) {
     if (id === state.current && state.phase !== "loadFailed") return;
+    if (teaching) teaching.leave(false);
     if (state.current) {
       state.drafts[state.current] = {
         text: state.pending ? "" : input.value,
@@ -946,9 +952,13 @@
   async function refreshSessionList() {
     var serial = ++sessionListSerial;
     var payload = await api("/api/chat/sessions");
-    if (serial !== sessionListSerial) return;
+    // A newer in-flight request may fail. Only a newer applied list or an
+    // explicit invalidation can supersede evidence of a removed session.
+    if (serial < sessionListApplied) return;
+    sessionListApplied = serial;
     state.sessions = payload.items || [];
     var visible = new Set(state.sessions.map(function (item) { return item.id; }));
+    if (teaching) teaching.prune(state.account, visible);
     Object.keys(state.drafts).concat(Object.keys(state.pendingBySession)).forEach(function (id) {
       if (!visible.has(id)) {
         delete state.drafts[id];
@@ -959,23 +969,28 @@
     renderSessions();
     var current = state.sessions.find(function (item) { return item.id === state.current; });
     if (current) title.textContent = current.title;
+    else if (state.current) {
+      // The refresh after message.done is also an access check. A concurrent
+      // withdrawal may have already been superseded by this response.
+      clearTranscript();
+      if (state.sessions.length) await selectSession(state.sessions[0].id);
+      else { setPhase("ready"); setError("会话已停用。请新建会话。"); }
+    }
   }
 
   async function recheckAccess(withdrawal) {
     if (!state.account) return;
+    if (withdrawal) sessionListApplied = ++sessionListSerial;
     try {
       await checkCurrentAccount();
       var id = state.current;
-      if (!id || id.indexOf("coach_") !== 0 && !withdrawal) return;
+      if (!withdrawal && (!id || id.indexOf("coach_") !== 0)) return;
       await refreshSessionList();
-      if (state.current === id && !state.sessions.some(function (item) { return item.id === id; })) {
-        clearTranscript();
-        if (state.sessions.length) await selectSession(state.sessions[0].id);
-        else { setPhase("ready"); setError("会话已停用。请新建会话。"); }
-      }
     } catch (_) {
       if (!state.account) return;
       if (withdrawal) {
+        sessionListApplied = ++sessionListSerial;
+        if (teaching) teaching.prune(state.account, new Set());
         clearTranscript();
         state.sessions = [];
         state.drafts = Object.create(null);
@@ -1011,8 +1026,13 @@
   function currentPageContext() {
     if (state.pageContext) return state.pageContext;
     try {
-      return window.InterviewForgeAI && window.InterviewForgeAI.getPageContext
+      var context = window.InterviewForgeAI && window.InterviewForgeAI.getPageContext
         ? window.InterviewForgeAI.getPageContext() : null;
+      if (teaching && context && context.selected_text && teaching.containsSelection()) {
+        context = Object.assign({}, context);
+        delete context.selected_text;
+      }
+      return context;
     } catch (_) { return null; }
   }
 
@@ -1149,7 +1169,7 @@
     try {
       var item = await api("/api/chat/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       // A list requested before this acknowledgement can omit the new conversation.
-      sessionListSerial++;
+      sessionListApplied = ++sessionListSerial;
       if (!state.sessions.some(function (session) { return session.id === item.id; })) state.sessions.unshift(item);
       if (intent !== selectionIntent) {
         renderSessions();
@@ -1390,6 +1410,7 @@
         else if (name === "message.done") {
           completed = true;
           if (state.assistantNode) {
+            state.assistantNode._teachingAnchor = payload && payload.message_id;
             finalizeAssistant(state.assistantNode.querySelector(".bubble"));
             setMessageTime(state.assistantNode, payload && payload.created_at);
             renderLibrarySources(state.assistantNode.querySelector(".message-content"), payload && payload.library_sources);

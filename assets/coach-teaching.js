@@ -1,0 +1,364 @@
+// A teaching view is a reference to a public, local example. Never parse the transcript.
+(function () {
+  "use strict";
+  const ids = Object.freeze({
+    lru_cache: 146, binary_search: 704, sliding_window: 3, array: 283, linked_list: 206,
+    tree: 94, graph: 207, dp: 70, stack_queue: 20, code_trace: 1
+  });
+  const registry = window.ForgeTeachingExamples || {};
+  const available = Object.keys(ids).filter(kind => typeof registry[kind]?.build === "function");
+  const choices = {
+    policy: ["LRU", "LFU"], cycle: ["否", "是"],
+    list: ["反转", "合并有序链表", "快慢指针判环"],
+    recursive: ["显式栈", "递归"],
+    walk: ["拓扑排序", "广度优先 BFS", "深度优先 DFS"],
+    mode: ["栈", "队列", "错配", "单调栈"]
+  };
+  // Subexamples are local choices only. They do not create new public views.
+  function presentation(kind, settings) {
+    if (settings.list === 1) return ["扩展 #21 合并两个有序链表", "甲表只有 1，乙表是 2 → 3。怎样把它们连成一条有序链表？"];
+    if (settings.list === 2) return ["扩展 #141 环形链表", "节点 3 指回节点 2。快慢指针会在哪个节点相遇？"];
+    if (settings.mode === 4) return ["扩展 #739 每日温度", "要等几天才能升温？用单调栈记录仍在等待的日期。"];
+    if (settings.walk) return ["#207 课程表 · 遍历对照", "在同一张无环图上，遍历顺序一定满足先修关系吗？"];
+    if (settings.recursive) return ["#94 中序遍历 · 递归", "左子树处理完后，调用栈怎样带我们回到父节点？"];
+    return ["#" + ids[kind] + "  " + registry[kind].title, registry[kind].intro];
+  }
+
+  function spec(kind) {
+    if (typeof kind !== "string" || !available.includes(kind)) return null;
+    return {v: 1, kind, example_id: kind + "-v1", problem_id: ids[kind]};
+  }
+  function exactly(obj, keys) {
+    return obj && typeof obj === "object" && !Array.isArray(obj) &&
+      Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj, k));
+  }
+  function accepts(view) {
+    const expected = spec(view?.kind);
+    return !!expected && exactly(view, Object.keys(expected)) &&
+      Object.keys(expected).every(k => view[k] === expected[k]);
+  }
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function button(label, onClick, cls = "") {
+    const b = el("button", "button " + cls, label);
+    b.type = "button";
+    b.addEventListener("click", onClick);
+    return b;
+  }
+  function select(label, entries, initial, onChange) {
+    const menu = el("select");
+    menu.setAttribute("aria-label", label);
+    for (const [value, name] of entries) menu.add(new Option(name, value));
+    menu.value = initial;
+    menu.onchange = () => onChange(menu.value);
+    return menu;
+  }
+
+  // Fixed coordinates keep node identities stable when edges disappear or reverse.
+  const layouts = {
+    linked_list: [[40, 46], [160, 46], [280, 46]],
+    tree: [[160, 24], [66, 84], [254, 84], [119, 144], [201, 144]],
+    graph: [[29, 79], [115, 23], [115, 138], [207, 79], [292, 79]]
+  };
+  function svg(tag, attrs, text) {
+    const shape = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attrs)) shape.setAttribute(key, value);
+    if (text != null) shape.textContent = text;
+    return shape;
+  }
+  function renderLinks(stage, kind, step) {
+    const coords = layouts[kind];
+    const picture = svg("svg", {viewBox: "0 0 320 " + (kind === "linked_list" ? 100 : 184), role: "img"});
+    const description = step.cells.map(c => c.text).join("，");
+    const edges = step.links.map(pair => pair.join(" → ")).join("，");
+    picture.setAttribute("aria-label", description + (kind === "graph" ? "。剩余先修关系 " + (edges || "无") : ""));
+    for (const [a, b] of step.links) {
+      const [x, y] = coords[a], [u, v] = coords[b];
+      const twoWay = step.links.some(([i, j]) => i === b && j === a);
+      const distance = Math.hypot(u - x, v - y) - 22;
+      const angle = Math.atan2(v - y, u - x) * 180 / Math.PI;
+      // Split reciprocal edges along their local normal so both arrowheads remain visible.
+      const edge = svg("g", {class: twoWay ? "teach-edge cycle" : "teach-edge",
+        transform: "translate(" + x + " " + y + ") rotate(" + angle + ") translate(0 " + (twoWay ? 6 : 0) + ")"});
+      edge.append(svg("line", {x1: 21, y1: 0, x2: distance - 5, y2: 0}),
+        svg("path", {d: "M" + distance + " 0 l-9 -4 v8 Z"}));
+      picture.append(edge);
+    }
+    step.cells.forEach((cell, i) => {
+      const [x, y] = coords[i];
+      const [name, detail] = cell.text.split(kind === "linked_list" ? " → " : " · ");
+      const node = svg("g", {class: "teach-vertex " + cell.role});
+      node.append(svg("circle", {cx: x, cy: y, r: 20}), svg("text", {x, y: y + 6}, name));
+      if (kind === "graph" || detail === "∅") {
+        node.append(svg("text", {x, y: y + 38, class: "teach-caption"}, detail === "∅" ? "next ∅" : detail));
+      }
+      picture.append(node);
+    });
+    stage.append(picture);
+  }
+  function renderCells(stage, kind, step) {
+    if (Object.hasOwn(layouts, kind)) return renderLinks(stage, kind, step);
+    if (kind === "code_trace" || kind === "stack_queue") {
+      const group = el("div", kind === "code_trace" ? "teach-vars" : "teach-row");
+      step.cells.forEach(c => group.append(el("span", "teach-cell " + c.role, c.text)));
+      stage.append(group);
+      return;
+    }
+    const cache = kind === "lru_cache";
+    const row = el("div", "teach-row" + (cache ? " teach-cache" : ""));
+    if (cache) {
+      const order = el("div", "teach-order");
+      order.append(el("span", "", "最近使用"), el("span", "", "最久未用"));
+      stage.append(order);
+    }
+    step.cells.forEach((cell, i) => {
+      const slot = el("div", "teach-slot");
+      const [value, marks] = cell.text.split("·");
+      if (kind === "dp") {
+        slot.append(el("span", "teach-index", value.trim()),
+          el("strong", "teach-cell " + cell.role, marks.trim().split(" ")[0]));
+        row.append(slot);
+        return;
+      }
+      if (!cache) slot.append(el("span", "teach-index", i));
+      const face = el("strong", "teach-cell " + cell.role, value.trim());
+      if (cache && marks) face.append(el("small", "", marks.trim()));
+      slot.append(face);
+      if (!cache) slot.append(el("span", "teach-marker", marks));
+      row.append(slot);
+    });
+    stage.append(row);
+    if (kind === "dp") stage.append(el("span", "teach-index", "每级的走法数"));
+  }
+
+  function showSource(container, step) {
+    const code = el("code", "teach-lines");
+    step.code.forEach((source, i) => {
+      const line = el("span");
+      line.append(el("span", "teach-lineno", i + 1), document.createTextNode(source));
+      if (step.line === i + 1) line.setAttribute("aria-current", "step");
+      code.append(line);
+    });
+    container.replaceChildren(code);
+  }
+
+  function initialState(kind, anchor) {
+    const settings = Object.fromEntries(registry[kind].options.map(o => [o.key, o.initial]));
+    return {view: spec(kind), anchor, settings, index: 0};
+  }
+
+  function validState(state) {
+    if (!exactly(state, ["view", "anchor", "settings", "index"]) || !accepts(state.view) ||
+        !(state.anchor === null || validAnchor(state.anchor)) || !Number.isSafeInteger(state.index) ||
+        state.index < 0) return false;
+    const example = registry[state.view.kind];
+    return exactly(state.settings, example.options.map(o => o.key)) &&
+      example.options.every(o => o.values.includes(state.settings[o.key])) &&
+      state.index < example.build(state.settings).length;
+  }
+
+  function panel(root, state, save, close) {
+    const header = el("div", "teach-header");
+    const menu = select("选择演示题目", available.map(kind => [kind, presentation(kind, {})[0]]), state.view.kind, kind => {
+      if (!spec(kind)) return;
+      Object.assign(state, initialState(kind, state.anchor));
+      setup();
+    });
+    const dismiss = button("×", close, "teach-close");
+    dismiss.setAttribute("aria-label", "关闭并清除演示");
+    const cost = el("span", "teach-local");
+    cost.append(el("span", "", "本地演示，"), "不扣额度");
+    header.append(menu, cost, dismiss);
+    const intro = el("div", "teach-intro");
+    const config = el("div", "teach-config");
+    const body = el("div", "teach-body");
+    const stage = el("div", "teach-stage");
+    const desc = el("div", "teach-description");
+    desc.setAttribute("aria-live", "polite");
+    desc.setAttribute("aria-atomic", "true");
+    // Keep local annotations out of the page-context heading extractor.
+    const title = el("div", "teach-title"), note = el("p"), question = el("p", "teach-question");
+    title.setAttribute("role", "heading");
+    title.setAttribute("aria-level", "2");
+    desc.append(title, note, question);
+    const source = el("details", "teach-source");
+    const summary = el("summary"), lines = el("div");
+    source.append(summary, lines);
+    body.append(stage, desc, source);
+    const nav = el("div", "teach-nav");
+    const reset = button("重置", () => move(0));
+    const prev = button("上一步", () => move(state.index - 1));
+    const next = button("下一步", () => move(state.index + 1), "primary");
+    const slider = el("input");
+    slider.type = "range";
+    slider.min = "0";
+    slider.setAttribute("aria-label", "演示进度");
+    slider.oninput = () => move(slider.valueAsNumber);
+    const counter = el("span", "teach-count");
+    nav.append(reset, prev, slider, counter, next);
+    root.append(header, intro, config, body, nav);
+
+    let steps;
+    function updateDescription() {
+      const {kind} = state.view;
+      const [caption, instruction] = presentation(kind, state.settings);
+      for (const option of menu.options) {
+        option.textContent = option.value === kind ? caption : presentation(option.value, {})[0];
+      }
+      menu.title = caption;
+      intro.textContent = instruction;
+      const cycle = config.querySelector("[data-key=cycle]");
+      if (cycle) cycle.hidden = !!state.settings.walk;
+    }
+    function move(index) {
+      state.index = Math.min(steps.length - 1, Math.max(0, index));
+      const step = steps[state.index];
+      stage.replaceChildren();
+      renderCells(stage, state.view.kind, step);
+      source.hidden = !step.code;
+      if (step.code) {
+        summary.textContent = "静态走查 · 第 " + step.line + " 行";
+        showSource(lines, step);
+      } else lines.replaceChildren();
+      title.textContent = step.label;
+      note.textContent = step.note;
+      question.textContent = step.question;
+      slider.max = String(steps.length - 1);
+      slider.value = state.index;
+      counter.textContent = (state.index + 1) + " / " + steps.length;
+      slider.setAttribute("aria-valuetext", "第 " + (state.index + 1) + " 步，共 " + steps.length + " 步");
+      const last = state.index === steps.length - 1;
+      const focus = document.activeElement;
+      reset.disabled = prev.disabled = state.index === 0;
+      next.disabled = last;
+      slider.disabled = steps.length === 1;
+      if (focus === next && last && !prev.disabled) prev.focus({preventScroll: true});
+      if ((focus === prev || focus === reset) && !state.index && !last) next.focus({preventScroll: true});
+      save();
+    }
+    function setup() {
+      const example = registry[state.view.kind];
+      root.dataset.kind = state.view.kind;
+      source.open = state.view.kind === "code_trace";
+      config.replaceChildren();
+      for (const option of example.options) {
+        const {key, values} = option;
+        const field = el("label", "", key === "policy" ? "策略" : option.label);
+        field.dataset.key = key;
+        field.append(select(field.textContent, values.map((v, i) => [v, choices[key]?.[i] ?? v]),
+          state.settings[key], value => {
+            if (!values.includes(Number(value))) return;
+            state.settings[key] = Number(value);
+            updateDescription();
+            steps = example.build(state.settings);
+            // Compare the same cache operation under both eviction policies.
+            move(state.view.kind === "lru_cache" ? state.index : 0);
+          }));
+        config.append(field);
+      }
+      updateDescription();
+      steps = example.build(state.settings);
+      move(state.index);
+    }
+    root.onkeydown = event => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+          event.target.matches("select,input")) return;
+      const at = {ArrowLeft: state.index - 1, ArrowRight: state.index + 1, Home: 0, End: steps.length - 1};
+      if (event.key === "Escape") close();
+      else if (Object.hasOwn(at, event.key)) move(at[event.key]);
+      else return;
+      event.preventDefault();
+    };
+    setup();
+  }
+
+  const prefix = account => "forge-ai:" + encodeURIComponent(account) + ":teaching:";
+  const validAnchor = id => typeof id === "string" && /^[a-zA-Z0-9_.:-]{1,128}$/.test(id);
+  function remove(key) {
+    try { sessionStorage.removeItem(key); } catch (_) { /* storage may be blocked */ }
+  }
+  function prune(account, visible) {
+    const start = prefix(account);
+    const keep = new Set(Array.from(visible, id => start + encodeURIComponent(id)));
+    try {
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const key = sessionStorage.key(i);
+        if (key?.startsWith(start) && !keep.has(key)) remove(key);
+      }
+    } catch (_) { /* in-memory only */ }
+  }
+
+  function attach(trigger, transcript) {
+    if (!trigger || !available.length) return null;
+    let current = null;
+    function leave(forget) {
+      if (current) {
+        current.root?.remove();
+        if (forget) remove(current.key);
+      }
+      current = null;
+      trigger.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
+    }
+    function enter(account, session) {
+      leave(false);
+      if (!account || !session) return;
+      const key = prefix(account) + encodeURIComponent(session);
+      current = {key};
+      trigger.hidden = false;
+      let stored;
+      try { stored = sessionStorage.getItem(key); } catch (_) { return; }
+      if (!stored) return;
+      try {
+        const state = JSON.parse(stored);
+        if (validState(state)) {
+          const anchor = state.anchor && Array.from(transcript.children).find(n => n._teachingAnchor === state.anchor);
+          if (!state.anchor || anchor) return open(state, anchor);
+        }
+      } catch (_) { /* ignore corrupt or outdated references */ }
+      remove(key);
+    }
+    function open(state, anchor) {
+      const owner = current;
+      const root = el("section", "teach");
+      root.id = "teachingBoard";
+      root.tabIndex = 0;
+      root.setAttribute("aria-label", "算法演示，左右方向键切换步骤，Esc 关闭");
+      owner.root = root;
+      trigger.setAttribute("aria-expanded", "true");
+      if (anchor) anchor.after(root);
+      else transcript.prepend(root);
+      panel(root, state, () => {
+        if (current !== owner || owner.root !== root) return;
+        try { sessionStorage.setItem(owner.key, JSON.stringify(state)); } catch (_) { /* optional */ }
+      }, () => {
+        if (current !== owner || owner.root !== root) return;
+        root.remove();
+        owner.root = null;
+        remove(owner.key);
+        trigger.setAttribute("aria-expanded", "false");
+        trigger.focus();
+      });
+    }
+    trigger.addEventListener("click", () => {
+      if (!current) return;
+      if (!current.root) {
+        const anchor = Array.from(transcript.children).reverse().find(n => validAnchor(n._teachingAnchor));
+        open(initialState(available[0], anchor?._teachingAnchor || null), anchor);
+      }
+      current.root.focus({preventScroll: true});
+      current.root.scrollIntoView({block: "nearest"});
+    });
+    function containsSelection() {
+      const selection = window.getSelection();
+      return !!current?.root && !!selection?.rangeCount && selection.getRangeAt(0).intersectsNode(current.root);
+    }
+    return {enter, leave, prune, containsSelection};
+  }
+  window.ForgeTeaching = Object.freeze({spec, accepts, attach});
+})();
