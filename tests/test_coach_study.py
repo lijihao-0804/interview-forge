@@ -1,0 +1,162 @@
+"""Local-only site contracts for progressive hints, editor annotations and explicit runs."""
+import os
+import sqlite3
+import unittest
+from contextlib import closing
+from unittest.mock import patch
+
+from interview_forge.ai.chat import agenthub_hint, coach_learning, coach_teaching
+from interview_forge.api.routers import practice
+from interview_forge.services.auth import connect_auth
+from tests import test_coach_turns as turns
+
+
+class CoachStudyTests(unittest.TestCase):
+    source = "print('synthetic_editor_only')  \r\n\r\nprint(2) \r\n"
+    marker = {"v": 1, "line": 3, "category": "boundary"}
+    visual = {"v": 1, "kind": "lru_cache", "problem_id": 146, "example_id": "lru_cache-v1"}
+
+    def setUp(self):
+        self.site = turns.CoachTurnTests()
+        self.site.setUp()
+        self.addCleanup(self.site.doCleanups)
+        self.hub = self.site.hub
+        self.hub.complete_fields = {"code_annotation": self.marker, "teaching_view": self.visual}
+        self.client = self.site.client
+        self.editor = dict(study_mode="code", practice_source="editor", practice_snapshot=self.source)
+
+    def done(self, **payload):
+        result = self.site.send(**payload)
+        self.assertEqual(result.status_code, 200, result.text)
+        frames = turns.chat.parse_sse(result.text)
+        self.assertEqual(frames[-1][0], "message.done", result.text)
+        self.assertTrue(all("code_annotation" not in data for _, data in frames[:-1]))
+        return frames[-1][1]
+
+    def test_seven_explicit_levels_replay_identity_and_auto_compatibility(self):
+        for level in ("orient", "key", "demo", "attempt", "feedback", "transfer", "solution"):
+            body = dict(client_request_id=level, study_mode="hint", teaching_step=level)
+            done = self.done(**body)
+            self.assertEqual(done, self.done(**body))
+            self.assertEqual(self.hub.sent[-1]["teaching_step"], level)
+            self.assertEqual(self.hub.sent[-1].get("presentation"), "teaching-v1" if level == "demo" else None)
+            self.assertEqual(done.get("teaching_view"), self.visual if level == "demo" else None)
+            self.assertNotIn("code_annotation", done)
+            self.assertEqual(self.site.send(**{**body, "teaching_step":"demo" if level != "demo" else "solution"}).status_code, 409)
+        history = self.client.get(self.site.base + "/messages").json()["items"]
+        self.assertEqual([row["metadata"]["teaching_step"] for row in history if row["role"] == "user"],
+                         list(coach_teaching.STEPS))
+        self.assertEqual(self.site.counts(), (14, 7, 7))
+        self.done(study_mode="hint", client_request_id="plain")
+        self.assertNotIn("teaching_step", self.hub.sent[-1])
+        self.assertNotIn("presentation", self.hub.sent[-1])
+
+    def test_default_first_hint_stays_legacy_and_blocks_extensions(self):
+        problem = agenthub_hint.public_hot100_problem(146)
+        page = dict(path="/" + problem["local_url"], title="LRU", page_type="problem", problem_id=146)
+        with patch.dict(os.environ, IF_AGENTHUB_HINT_ENABLED="1"), patch.object(
+                agenthub_hint, "_run", side_effect=TimeoutError()) as run:
+            receipt = self.done(study_mode="hint", message="本题提示", page_context=page)
+            self.assertEqual(receipt["usage"]["hint_backend"], "local_catalog")
+            run.assert_awaited_once_with(146)
+        self.assertFalse(self.client.get(self.site.base + "/actions?status=pending&receipts=1").json()["proposals"])
+        for extension in [self.editor, dict(study_mode="hint", teaching_step="solution")]:
+            response = self.site.send(**extension, client_request_id="later")
+            self.assertEqual(response.status_code, 400)
+        self.assertFalse(self.hub.calls)
+        self.assertEqual(self.site.counts(), (2, 1, 1))
+
+    def test_explicit_demo_and_editor_do_not_activate_other_contexts(self):
+        page = dict(path="/example", title="LRU", page_type="problem", problem_id=146)
+        with patch.object(coach_learning, "project") as project:
+            demo = self.done(study_mode="hint", teaching_step="demo", message="本题提示", page_context=page)
+            self.assertEqual(demo.get("teaching_view"), self.visual)
+            page.update(selected_text="private_selection", chapter_excerpt="private_excerpt")
+            self.done(**self.editor, message="请查询我的第146题进度", page_context=page, client_request_id="editor")
+            project.assert_not_called()
+        self.assertNotIn("learning_context", self.hub.sent[-1])
+        self.assertNotIn("private_", str(self.hub.sent[-1]))
+        self.assertEqual(self.site.send(**self.editor, message="同步LeetCode", client_request_id="action").status_code, 422)
+        self.assertEqual(self.site.counts(), (4, 2, 2))
+
+    def test_editor_is_transient_and_byte_exact(self):
+        with patch.object(practice, "_call_runner") as runner:
+            done = self.done(**self.editor)
+            runner.assert_not_called()
+        self.assertEqual(done["code_annotation"], self.marker)
+        self.assertNotIn("teaching_view", done)
+        wire = self.hub.sent[-1]
+        self.assertEqual(wire["practice_snapshot"], self.source)
+        self.assertEqual(wire["presentation"], "code-v1")
+        self.assertNotIn("practice_source", wire)
+        self.assertNotIn("learning_context", wire)
+        self.assertNotIn("code_annotation", self.done(**self.editor))
+        for payload in [dict(study_mode="code", practice_snapshot=self.source),
+                        {**self.editor, "practice_snapshot":self.source.rstrip()}]:
+            self.assertEqual(self.site.send(**payload).status_code, 409)
+        self.assertEqual(self.site.counts(), (2, 1, 1))
+        self.assertEqual(len(self.hub.runs), 1)
+        with closing(sqlite3.connect(self.site.db)) as db, closing(connect_auth()) as auth:
+            for conn in (db,auth):
+                stored = "\n".join(conn.iterdump())
+                self.assertNotIn("synthetic_editor_only", stored)
+                self.assertNotIn("code_annotation", stored)
+        self.assertNotIn("code_annotation", self.client.get(self.site.base + "/messages").text)
+        legacy = self.done(study_mode="code", practice_snapshot=self.source, client_request_id="acm")
+        self.assertNotIn("code_annotation", legacy)
+        self.assertNotIn("presentation", self.hub.sent[-1])
+
+    def test_lost_final_recovers_text_but_never_stale_line(self):
+        self.hub.mode = "headers"
+        self.assertIn("coach_recover", self.site.send(**self.editor).text)
+        self.hub.resolution = 200
+        self.hub.complete(next(iter(self.hub.runs)))
+        self.assertEqual(self.client.get(self.site.status).json()["status"], "completed")
+        self.assertNotIn("code_annotation", self.done(**self.editor))
+        self.assertEqual(self.site.counts(), (2,1,1))
+        self.assertEqual(len(self.hub.sent), 1)
+
+    def test_bad_marker_never_hides_text(self):
+        receipt = {"code_annotation": self.marker, "message_id": "sample"}
+        coach_teaching.sanitize_receipt(receipt, "sample")
+        self.assertEqual(receipt, {"message_id": "sample"})
+        for i, extra in enumerate([{"line":2}, {"line":4}, {"line":True}, {"category":"eval"},
+                                   {"v":1.0}, {"args":{"action":"execute"}}]):
+            mark = {**self.marker, **extra}
+            self.hub.complete_fields["code_annotation"] = mark
+            self.assertNotIn("code_annotation", self.done(client_request_id=f"bad{i}", **self.editor))
+        self.assertEqual(self.site.counts(), (12,6,6))
+        for category in ("boundary","logic","implementation","complexity","syntax"):
+            mark = {**self.marker, "category":category}
+            self.assertEqual(coach_teaching.annotation(mark, self.source), mark)
+
+    def test_invalid_requests_do_not_reserve_or_dispatch(self):
+        invalid = [{"teaching_step":"demo"}, {"study_mode":"hint","teaching_step":"answer"},
+                   {"study_mode":"hint","teaching_step":None}, {"study_mode":"hint","teaching_step":["key"]},
+                   {"study_mode":"hint","practice_source":"editor"}, {"practice_source":"editor"},
+                   {**self.editor,"teaching_step":"feedback"}, {**self.editor,"presentation":"code-v1"},
+                   {**self.editor,"practice_source":"browser"}, {**self.editor,"code_annotation":self.marker}]
+        for code in ["x"*8001, "x\n"*201, " ", 'pwd="synthetic"'] + [
+                "x" + ch + "y" for ch in "\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"]:
+            invalid.append({**self.editor, "practice_snapshot":code})
+        for payload in invalid:
+            self.assertEqual(self.site.send(**payload).status_code, 400, list(payload))
+        self.assertEqual(self.hub.sent, [])
+        self.assertEqual(self.site.counts(), (0,0,0))
+        self.done(**{**self.editor, "practice_snapshot":"a"*7603+"\r\nx"*132+"\n"})
+        self.done(**{**self.editor, "practice_snapshot":"x\r\n"*200,"client_request_id":"max"})
+
+    def test_practice_result_is_separate_from_chat_and_quota(self):
+        with patch.object(practice, "_call_runner", return_value=(200, {"status":"ok","stdout":"2\n"})) as run:
+            for lang, code in (("python","print(2)"), ("java","class Main { public static void main(String[] a) {} }")):
+                payload = {"language":lang,"code":code,"stdin":"1\n"}
+                response = self.client.post("/api/practice/run", json=payload)
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json()["stdout"], "2\n")
+                run.assert_called_with(payload)
+            self.assertEqual(self.client.post("/api/practice/run", json={"language":"js","code":"example"}).status_code,400)
+            self.client.cookies.clear()
+            self.assertEqual(self.client.post("/api/practice/run", json=payload).status_code,401)
+            self.assertEqual(run.call_count, 2)
+        self.assertEqual(self.hub.sent, [])
+        self.assertEqual(self.site.counts(), (0,0,0))

@@ -64,10 +64,18 @@ class Hub:
             body = json.loads(req.content)
             assert {"input_text", "client_token"} <= set(body)
             assert not set(body) - {"input_text", "client_token", "study_mode", "practice_snapshot", "page_context",
-                                    "learning_context", "presentation"}
-            if "presentation" in body:
+                                    "learning_context", "presentation", "teaching_step"}
+            if "teaching_step" in body:
+                assert body["study_mode"] == "hint"
+                assert body["teaching_step"] in ("orient","key","demo","attempt","feedback","transfer","solution")
+                assert "learning_context" not in body
+            if body.get("presentation") == "code-v1":
+                assert body["study_mode"] == "code" and body["practice_snapshot"]
+                assert not {"learning_context","teaching_step"}.intersection(body)
+            elif "presentation" in body:
                 assert body["presentation"] == "teaching-v1"
-                assert not {"study_mode", "learning_context", "practice_snapshot"}.intersection(body)
+                assert "study_mode" not in body or body["teaching_step"] == "demo"
+                assert not {"learning_context", "practice_snapshot"}.intersection(body)
                 assert not {"chapter_excerpt", "selected_text"}.intersection(body.get("page_context", {}))
             self.sent.append(body)
             key = (thread, body["client_token"])

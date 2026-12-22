@@ -7,6 +7,7 @@
   <script src="../assets/time-utils.js?v=2"></script>
   <link rel="stylesheet" href="../assets/ai-assistant.css?v=11">
   <link rel="stylesheet" href="../assets/coach-teaching.css?v=2">
+  <link rel="stylesheet" href="../assets/coach-study.css?v=1">
 
 </head>
 <body data-forge-page="chat">
@@ -35,7 +36,24 @@
             <button class="button" type="button" id="coachFull">完整同步LeetCode</button>
             <p>完整同步会检查关联账号的全部历史提交，可能耗时较长并更新已有学习记录。</p>
           </details>
-          <label id="practiceOption" class="practice-option" hidden><input type="checkbox" id="attachPractice"> 附上代码、用例和运行结果</label>
+          <div id="coachLevelBar" class="coach-study-row" hidden>
+            <label>本轮提示
+              <select id="coachLevel" autocomplete="off" aria-describedby="coachLevelHelp">
+                <option value="">默认提示</option>
+                <option value="orient">方向</option><option value="key">关键思路</option>
+                <option value="demo">演示</option><option value="attempt">独立尝试</option>
+                <option value="feedback">纠错</option><option value="transfer">迁移</option>
+                <option value="solution">完整解</option>
+              </select>
+            </label>
+            <span id="coachLevelHelp" role="status"></span>
+          </div>
+          <div id="coachEditorBar" class="coach-study-row" hidden>
+            <button id="openCodeLab" type="button" class="button" aria-haspopup="dialog">编写与验证代码</button>
+            <span id="editorState" role="status"></span>
+            <button class="button" id="detachCode" type="button" hidden>移除附件</button>
+          </div>
+          <label id="practiceOption" class="practice-option" hidden><input type="checkbox" id="attachPractice"> 附上练习页代码、用例和运行结果</label>
           <textarea id="messageInput" aria-label="你的问题" maxlength="12000" placeholder="写下你的问题…" disabled></textarea>
           <div class="compose-row">
             <div class="study-modes" role="group" aria-label="学习模式">
@@ -57,6 +75,54 @@
       </section>
     </div>
   </main>
+  <dialog id="codeLab" aria-labelledby="labTitle">
+    <header>
+      <h2 id="labTitle">代码走查与验证</h2>
+      <button class="button" type="button" id="labClose">关闭</button>
+    </header>
+    <div class="lab-scroll">
+      <p class="lab-intro">附到提问时，AI 只读本轮源码。单独运行时，结果不发给 AI，也不会提交判题。</p>
+      <div class="lab-columns">
+        <section aria-label="源代码">
+          <div class="lab-toolbar">
+            <select id="labLanguage" aria-label="运行语言"><option value="python">Python</option><option value="java">Java</option></select>
+            <span id="labSize"></span><button type="button" id="labClear" class="button">清空</button>
+          </div>
+          <div class="lab-editor">
+            <pre id="labNumbers" aria-hidden="true"></pre>
+            <textarea id="labSource" aria-label="本轮源代码" wrap="off" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="在这里粘贴自己的代码"></textarea>
+          </div>
+          <button type="button" id="labLocate" class="button" hidden></button>
+          <details id="labChanges" hidden>
+            <summary>与上次附上的代码对照</summary>
+            <div id="labDiff"></div>
+          </details>
+        </section>
+        <section class="lab-check" aria-label="验证一个用例">
+          <label>标准输入<textarea id="labStdin" autocomplete="off" spellcheck="false" placeholder="可留空"></textarea></label>
+          <label>期望输出<textarea id="labExpected" autocomplete="off" spellcheck="false" placeholder="可留空，仅用于本地比较"></textarea></label>
+          <div id="labTraceOptions" hidden>
+            <label><input id="labTrace" type="checkbox" autocomplete="off" aria-describedby="labTraceNote"> 追踪执行步骤</label>
+            <span id="labTraceNote">仅辅助观察，可能影响运行行为。最多显示 60 步。</span>
+          </div>
+          <button class="button" type="button" id="labRun">在沙箱运行一次</button>
+          <div id="labTimeline" hidden>
+            <div class="lab-trace-nav">
+              <button type="button" class="button" id="labPrev">上一步</button>
+              <span id="labCounter" role="status"></span>
+              <button type="button" class="button" id="labNext">下一步</button>
+            </div>
+            <button class="button" type="button" id="labLine"></button>
+            <pre id="labStatement"></pre>
+            <span>执行前的变量</span>
+            <pre id="labValues"></pre>
+          </div>
+          <div id="labResult" role="status"></div>
+        </section>
+      </div>
+    </div>
+    <footer><span id="labFeedback" role="status"></span><button id="labUse" class="button primary" type="button">附到本轮提问</button></footer>
+  </dialog>
   <dialog class="memory-dialog" id="memoryDialog" aria-label="记忆与授权">
     <section id="learningAccess" hidden>
       <h2>教练读取学习数据</h2>
@@ -76,8 +142,11 @@
   <script src="../assets/coach-arrays.js?v=1" defer></script>
   <script src="../assets/coach-structures.js?v=1" defer></script>
   <script src="../assets/coach-traces.js?v=1" defer></script>
-  <script src="../assets/coach-teaching.js?v=2" defer></script>
-  <script src="../assets/ai-assistant.js?v=25" defer></script>
+  <script src="../assets/coach-teaching.js?v=3" defer></script>
+  <script src="../assets/practice-checker.js?v=1" defer></script>
+  <script src="../assets/coach-python-trace.js?v=1" defer></script>
+  <script src="../assets/coach-study.js?v=1" defer></script>
+  <script src="../assets/ai-assistant.js?v=26" defer></script>
 
 </body>
 </html>

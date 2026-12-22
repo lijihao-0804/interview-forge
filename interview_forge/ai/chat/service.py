@@ -587,6 +587,7 @@ class ChatService:
         attachment_clipped: bool = False,
         attempt: RequestAttempt | None = None,
         teaching_offer: dict | None = None,
+        teaching_step: str | None = None,
     ) -> dict[str, Any]:
         timestamp = _now()
         fields: dict[str, Any] = {}
@@ -600,6 +601,8 @@ class ChatService:
             fields["attachment_clipped"] = True
         if teaching_offer is not None:
             fields["teaching_offer"] = teaching_offer
+        if teaching_step is not None:
+            fields["teaching_step"] = teaching_step
         metadata = json.dumps(
             fields,
             ensure_ascii=False,

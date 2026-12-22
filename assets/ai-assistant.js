@@ -51,6 +51,7 @@
   var memoryList = document.getElementById("memoryList");
   var memoryClose = document.getElementById("memoryClose");
   var authPromise = null;
+  var study = window.ForgeCoachStudy && window.ForgeCoachStudy.create({api, state, attachment, input, error: setError});
   var toolLabels = { get_weather: "天气信息", get_learning_context: "学习情况", get_problem: "题目信息" };
   var memoryKinds = { preference: "偏好", goal: "目标", constraint: "约束", learning_context: "学习背景" };
 
@@ -135,6 +136,7 @@
   }
 
   function clearTranscript() {
+    if (study) study.reset();
     if (teaching) teaching.leave(true);
     state.sessionLoadSerial++;
     window.clearTimeout(state.recoveryTimer);
@@ -272,6 +274,7 @@
   function setError(value) { error.textContent = value || ""; }
   function setPhase(phase) {
     state.phase = phase;
+    if (study) study.refresh();
     var ready = phase === "ready" && !!state.current;
     input.disabled = !ready;
     attachment.disabled = !ready;
@@ -795,6 +798,8 @@
       renderContextDetails(content, item.metadata.stream_message_id);
     }
     node.appendChild(content);
+    if (study && item.role === "user" && item.session_id === state.current)
+      study.showLevel(node, item.metadata?.teaching_step);
     (target || messages).appendChild(node);
     return node;
   }
@@ -900,6 +905,10 @@
     state.assistantNode = null;
     var teachingFocus = teaching && teaching.focused();
     messages.replaceChildren(fragment);
+    if (study) {
+      study.enable(id, results[1].proposals === true && payload.session.id === id);
+      study.observe(currentPageContext());
+    }
     if (commands) commands.hidden = !results[1].proposals;
     renderPendingActions((results[1].receipts || []).slice().reverse());
     renderPendingActions((results[1].items || []).map(function (item) {
@@ -911,7 +920,13 @@
 
   async function selectSession(id) {
     if (id === state.current && state.phase !== "loadFailed") return;
+    if (study) study.reset();
     if (teaching) teaching.leave(false);
+    if (state.pending?.body && JSON.parse(state.pending.body).practice_source === "editor") {
+      // Changing sessions discards the source. Recovery needs only the existing key.
+      state.pendingBySession[state.current] = {sessionId:state.current, key:state.pending.key,
+        cancelRequested:!!state.pending.cancelRequested, mode:"code"};
+    }
     if (state.current) {
       state.drafts[state.current] = {
         text: state.pending ? "" : input.value,
@@ -1040,7 +1055,8 @@
     try {
       var context = window.InterviewForgeAI && window.InterviewForgeAI.getPageContext
         ? window.InterviewForgeAI.getPageContext() : null;
-      if (teaching && context && context.selected_text && teaching.containsSelection()) {
+      if (context && context.selected_text &&
+          ((teaching && teaching.containsSelection()) || (study && study.containsSelection()))) {
         context = Object.assign({}, context);
         delete context.selected_text;
       }
@@ -1112,7 +1128,7 @@
   var modes = ["auto", "hint", "review", "code"];
   function restoreTurnOptions(body) {
     selectMode(body.study_mode || "auto");
-    if (state.studyMode === "code") attachment.checked = Boolean(body.practice_snapshot);
+    if (state.studyMode === "code") attachment.checked = Boolean(body.practice_snapshot && !body.practice_source);
   }
   var welcomeTitle = document.getElementById("welcomeTitle");
   var welcomeDetail = document.getElementById("welcomeDetail");
@@ -1120,7 +1136,7 @@
     auto: {title: welcomeTitle.textContent, detail: welcomeDetail.textContent, placeholder: input.placeholder},
     hint: {title: "卡在哪一步？", detail: "一次看一个线索，想好后再继续。", placeholder: "Hot 100 新会话可输入「本题提示」，或说说已想到哪一步…"},
     review: {title: "哪道题值得再做一次？", detail: "结合你的练习记录，回顾错因、安排下一次复习。", placeholder: "写下题号，或问问最近的练习…"},
-    code: {title: "一起看看这段代码", detail: "仅作静态走查，不运行代码。勾选后只附上本轮的代码和运行结果。", placeholder: "描述运行时遇到的现象…"}
+    code: {title: "一起看看这段代码", detail: "AI 只作静态走查。请附上本轮代码，说明期望和实际现象。", placeholder: "描述运行时遇到的现象…"}
   };
   function selectMode(mode) {
     if (modes.indexOf(mode) < 0) mode = "auto";
@@ -1131,6 +1147,7 @@
     welcomeDetail.textContent = copy.detail;
     input.placeholder = copy.placeholder;
     document.getElementById("practiceOption").hidden = !(mode === "code" && practiceDocument());
+    if (study) study.modeChanged();
     studyButtons.forEach(function (button, index) {
       if (button) button.setAttribute("aria-pressed", String(mode === modes[index]));
     });
@@ -1336,6 +1353,7 @@
     try {
       var pageContext = await requestFreshPageContext();
       if (!isSelected(id, serial) || controller.signal.aborted) return;
+      if (study && study.observe(pageContext)) throw new Error("题目已切换，请重新选择提示或代码。");
       var recovery = state.pending && state.pending.reenter;
       var key = recovery ? state.pending.key : Array.from(window.crypto.getRandomValues(new Uint8Array(16)), function (byte) {
         return byte.toString(16).padStart(2, "0");
@@ -1345,7 +1363,13 @@
       var practice = state.studyMode === "code" && attachment.checked && practiceDocument();
       var snapshot = practice && practiceSnapshot(practice);
       if (snapshot) requestBody.practice_snapshot = snapshot;
+      if (study) study.decorate(requestBody);
       attachment.checked = false;
+      if (requestBody.practice_source === "editor" && pageContext) {
+        pageContext = Object.assign({}, pageContext);
+        delete pageContext.selected_text;
+        delete pageContext.chapter_excerpt;
+      }
       if (pageContext) requestBody.page_context = pageContext;
       var turn = { sessionId: id, key: key, body: JSON.stringify(requestBody), cancelRequested: false,
         resumeOnly: !!recovery };
@@ -1366,7 +1390,9 @@
     state.controller = controller;
     state.autoFollow = messages.scrollHeight - messages.scrollTop - messages.clientHeight <= AUTO_FOLLOW_THRESHOLD;
     input.value = "";
-    var userNode = turn.resumeOnly ? null : renderMessage({ role: "user", content: JSON.parse(turn.body).message });
+    var body = turn.resumeOnly ? null : JSON.parse(turn.body);
+    var userNode = turn.resumeOnly ? null : renderMessage({ role: "user", content: body.message,
+      session_id: turn.sessionId, metadata: {teaching_step: body.teaching_step} });
     var completed = false, streamError = "";
     setPhase("stream");
     setError("");
@@ -1430,11 +1456,16 @@
             renderLibrarySources(state.assistantNode.querySelector(".message-content"), payload && payload.library_sources);
             renderHistorySources(state.assistantNode.querySelector(".message-content"), payload && payload.history_sources);
             renderContextDetails(state.assistantNode.querySelector(".message-content"), payload && payload.message_id);
-            if (teaching && payload && isSelected(turn.sessionId, serial) &&
+            if (payload && payload.message_id && isSelected(turn.sessionId, serial) &&
                 (!payload.session_id || payload.session_id === turn.sessionId) &&
                 payload.message_id === state.assistantNode._startId && payload.usage?.backend === "agenthub" &&
                 state.assistantNode.querySelector(".bubble").textContent.trim()) {
-              teaching.reply(state.assistantNode, payload.teaching_view);
+              if (teaching) teaching.reply(state.assistantNode, payload.teaching_view);
+              if (study) study.annotation(state.assistantNode, turn, payload.code_annotation);
+            }
+            if (payload?.usage?.hint_backend && isSelected(turn.sessionId, serial)) {
+              if (study) study.reset();
+              if (commands) { commands.hidden = true; commands.open = false; }
             }
             scheduleScrollBottom();
           }
@@ -1535,6 +1566,10 @@
     if (event.origin !== window.location.origin || !event.data) return;
     if (event.data.type === "interviewforge:page-context") {
       state.pageContext = event.data.context || null;
+      if (study && study.observe(state.pageContext) && state.phase === "preparing") {
+        state.controller?.abort();
+        setError("题目已切换，请重新选择提示或代码。");
+      }
       if (event.data.request_id && state.pageContextWaiters[event.data.request_id]) {
         state.pageContextWaiters[event.data.request_id](state.pageContext);
       }

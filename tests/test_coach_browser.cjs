@@ -9,7 +9,8 @@ const origin = "https://if-coach.invalid";
 const assets = new Set(["pages/ai-assistant.html", "assets/time-utils.js", "assets/ai-page-context.js",
   "assets/ai-assistant.js", "assets/ai-assistant.css", "assets/icons/icon-192.png",
   "assets/coach-teaching.css", "assets/coach-teaching.js", "assets/coach-cache.js", "assets/coach-arrays.js",
-  "assets/coach-structures.js", "assets/coach-traces.js"]);
+  "assets/coach-structures.js", "assets/coach-traces.js", "assets/practice-checker.js",
+  "assets/coach-study.css", "assets/coach-study.js", "assets/coach-python-trace.js"]);
 const cache = new Map();
 const shots = process.argv[3];
 if (shots) fs.mkdirSync(shots, {recursive: true});
@@ -258,6 +259,9 @@ async function verify(browser, width) {
     return page;
   }
   try {
+    if (process.argv.includes("--study")) {
+      return await require("./coach_study_fixture.cjs")(ctx, origin, width, shots, errors, writes, privateChat, regular);
+    }
     if (process.argv.includes("--replies")) {
       return await require("./coach_reply_fixture.cjs")(ctx, origin, width, shots, errors, writes, privateChat, regular);
     }

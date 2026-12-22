@@ -13,7 +13,7 @@ from fastapi.responses import StreamingResponse
 
 from interview_forge.ai.actions.service import ActionService
 from interview_forge.ai.actions.store import ActionRequestStore
-from interview_forge.ai.chat import coach_access, coach_actions, coach_learning, coach_turns
+from interview_forge.ai.chat import coach_access, coach_actions, coach_learning, coach_teaching, coach_turns
 from interview_forge.ai.chat.coach_bindings import choose_coach, is_coach_session, pin_legacy, prepare_request
 from interview_forge.ai.chat.coach_context import check_inputs
 from interview_forge.ai.chat.diagnostics import turn_context
@@ -398,7 +398,8 @@ async def stream_session(request: Request, session_id: str):
         return denied
     try:
         payload = await read_json(request, max_length=MAX_CHAT_BODY_BYTES)
-        allowed = {"message", "page_context", "client_request_id", "study_mode", "practice_snapshot"}
+        allowed = {"message", "page_context", "client_request_id", "study_mode", "practice_snapshot",
+                   "teaching_step", "practice_source"}
         if "message" not in payload or set(payload) - allowed:
             raise ValueError("请求参数不正确")
         check_inputs(payload)
@@ -406,15 +407,22 @@ async def stream_session(request: Request, session_id: str):
         page_context = PageContext.from_payload(payload.get("page_context"))
         key = validate_request_id(payload["client_request_id"]) if "client_request_id" in payload else None
         mode = validate_study_mode(payload.get("study_mode", "auto"))
-        snapshot = validate_practice_snapshot(payload.get("practice_snapshot"), mode)
-        fingerprint = payload_hash(message, page_context.to_dict() if page_context else None, mode, snapshot)
+        step, editor = coach_teaching.validate_extensions(payload, mode)
+        extended = bool(step or editor)
+        snapshot = payload["practice_snapshot"] if editor else validate_practice_snapshot(payload.get("practice_snapshot"), mode)
+        fingerprint = payload_hash(message, page_context.to_dict() if page_context else None, mode, snapshot,
+                                   teaching_step=step, editor=editor)
         _authorize_session(user, session_id)
         db_path = user_db(user)
         session = chat_service.get_session(user_db=db_path, session_id=session_id)
         if session is None:
             return error_response("会话不存在", 404)
         coach = is_coach_session(session["id"])
+        if extended and not coach:
+            raise ValueError("请在新教练会话中选择分层提示或附加代码。")
         action = coach and coach_actions.candidate(message)
+        if extended and action:
+            raise coach_actions.unsupported()
         if action and payload["message"] != message:
             fingerprint = payload_hash(payload["message"], page_context.to_dict() if page_context else None,
                                        mode, snapshot)
@@ -442,12 +450,15 @@ async def stream_session(request: Request, session_id: str):
             if pending and pending["client_request_id"] != key:
                 raise AIServiceError("chat_in_progress", "请先恢复上一条请求。", status=409)
             if coach:
-                read = None if action else coach_learning.intent(message, page_context)
+                read = None if action or extended else coach_learning.intent(message, page_context)
                 coach = await asyncio.to_thread(
                     choose_coach, int(user["id"]), session_id,
-                    supported=action or bool(read) or coach_learning.public_only(message) or coach_turns.supports_turn(message),
-                    legacy_first=coach_turns.is_fixed_hint(message, page_context, mode, snapshot),
+                    supported=(extended or action or bool(read) or coach_learning.public_only(message)
+                               or coach_turns.supports_turn(message)),
+                    legacy_first=not extended and coach_turns.is_fixed_hint(message, page_context, mode, snapshot),
                 )
+                if extended and not coach:
+                    raise ValueError("此会话已使用原版提示，请新建教练会话。")
             if coach and action:
                 if (mode != "auto" or "practice_snapshot" in payload
                         or page_context and (page_context.selected_text or page_context.chapter_excerpt)):
@@ -479,7 +490,8 @@ async def stream_session(request: Request, session_id: str):
                         projection = await asyncio.to_thread(coach_learning.project, int(user["id"]), db_path, read)
                     await asyncio.to_thread(coach_learning.reserve, int(user["id"]), session_id, binding, projection)
                 source = coach_turns.stream_reply(chat_service, db_path, attempt, binding, message,
-                                                  page_context, mode, snapshot, config, pending, projection)
+                                                  page_context, mode, snapshot, config, pending, projection,
+                                                  teaching_step=step, editor=editor)
                 return _SessionStreamResponse(source, request, admission)
             await admission.acquire_quota(fingerprint, role)
             if is_coach_session(session_id):

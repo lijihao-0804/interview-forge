@@ -212,7 +212,7 @@
         option.textContent = option.value === kind ? caption : presentation(option.value, {})[0];
       }
       menu.title = caption;
-      intro.textContent = instruction;
+      intro.textContent = (fixed ? "公共示例，参数可能不同。 " : "") + instruction;
       const cycle = config.querySelector("[data-key=cycle]");
       if (cycle) cycle.hidden = !!state.settings.walk;
     }

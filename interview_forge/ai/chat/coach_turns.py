@@ -140,17 +140,21 @@ async def recover_status(service: ChatService, db: Path, owner_id: int, row, can
 
 
 async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, request: CoachRequest,
-                       message: str, page, mode: str, snapshot: str | None, config, pending, projection=None):
+                       message: str, page, mode: str, snapshot: str | None, config, pending, projection=None,
+                       *, teaching_step: str | None = None, editor: bool = False):
     if not _try_claim_model(config):
         yield _event("error", {"code": "busy", "message": "AI 当前请求较多，请稍后重试。"})
         return
     try:
         coach_access.check_binding(request)
-        clipped = "…已截断…" in (snapshot or "") or bool(page and any(
+        if editor and page:
+            page = replace(page, selected_text=None, chapter_excerpt=None)
+        clipped = (not editor and "…已截断…" in (snapshot or "")) or bool(page and any(
             "[…]" in (text or "") for text in (page.selected_text, page.chapter_excerpt)
         ))
         notice = _notice(mode, clipped)
-        negotiated = (coach_teaching.offer(message, page, mode, snapshot, personal=projection is not None)
+        negotiated = (coach_teaching.offer(message, page, mode, snapshot, personal=projection is not None,
+                                           step=teaching_step)
                       if pending is None else coach_teaching.restored_offer(json.loads(pending["message_metadata"])))
         if pending is None:
             with closing(connect_auth()) as gate, gate:
@@ -159,7 +163,7 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
                 saved = service._save_user_message(
                     user_db=db, session_id=attempt.session_id, content=message,
                     study_mode=mode, attachment_clipped=clipped, attempt=attempt,
-                    teaching_offer=negotiated,
+                    teaching_offer=negotiated, teaching_step=teaching_step,
                 )
             created_at = saved["created_at"]
         else:
@@ -167,6 +171,10 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
         yield _event("message.start", {"message_id": attempt.turn_id, "created_at": created_at})
         fields = turn_fields(message, page, mode, snapshot) if request.run_id is None else {}
         coach_access.check_binding(request)
+        if teaching_step and request.run_id is None:
+            fields["teaching_step"] = teaching_step
+        if editor and request.run_id is None:
+            fields["presentation"] = coach_teaching.CODE_PRESENTATION
         if negotiated and request.run_id is None and projection is None:
             fields["presentation"] = negotiated["presentation"]
         if projection is not None:
@@ -224,6 +232,10 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
             coach_access.check_binding(request)
             yield _event("message.delta", {"delta": answer[len(emitted):]})
         coach_access.check_binding(request)
+        # A line number is meaningful only with this turn's exact source. Never
+        # include it in stored messages, replay receipts or recovery responses.
+        if editor and snapshot and (mark := coach_teaching.annotation(run.get("code_annotation"), snapshot)):
+            done = {**done, "code_annotation": mark}
         yield _event("message.done", done)
     except coach_client.TurnRejected:
         if pending is not None:
