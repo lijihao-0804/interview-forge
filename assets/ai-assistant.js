@@ -305,7 +305,7 @@
     if (!state.autoFollow || state.scrollFrame != null) return;
     var run = function () {
       state.scrollFrame = null;
-      if (state.autoFollow) messages.scrollTop = messages.scrollHeight;
+      if (state.autoFollow && !messages.querySelector?.(".teach:focus-within")) messages.scrollTop = messages.scrollHeight;
     };
     state.scrollFrame = window.requestAnimationFrame
       ? window.requestAnimationFrame(run)
@@ -574,7 +574,7 @@
       learningGrant.hidden = result.enabled || !result.available;
       learningRevoke.hidden = !result.enabled && !result.pending;
       learningRevoke.textContent = result.enabled ? "撤销授权" : "重试同步撤销";
-      learningState.textContent = (result.enabled ? "已授权。试着问「我的第 146 题进度如何？」" : "未授权。") +
+      learningState.textContent = (result.enabled ? "已授权。请单独用一行提问，例如「我的第 146 题进度如何？」或「我的到期队列有哪些题？」。引用或多行示例不会读取记录。" : "未授权。") +
         (result.pending ? " 旧会话已在本站停用，平台撤销正在重试。" : "");
       if (method === "DELETE") {
         // Notify other tabs without putting a subject, session ID or facts in storage.
@@ -787,6 +787,9 @@
     content.appendChild(time);
     if (item.role === "assistant" && item.metadata) {
       node._teachingAnchor = item.metadata.stream_message_id;
+      if (item.session_id === state.current && typeof item.content === "string" && item.content.trim() &&
+          item.metadata.usage?.backend === "agenthub")
+        node._teachingView = item.metadata.teaching_view;
       renderLibrarySources(content, item.metadata.library_sources);
       renderHistorySources(content, item.metadata.history_sources);
       renderContextDetails(content, item.metadata.stream_message_id);
@@ -895,13 +898,14 @@
     (payload.items || []).forEach(function (item) { renderMessage(item, fragment); });
     if (state.assistantNode) cancelStreamRender(state.assistantNode.querySelector(".bubble"));
     state.assistantNode = null;
+    var teachingFocus = teaching && teaching.focused();
     messages.replaceChildren(fragment);
     if (commands) commands.hidden = !results[1].proposals;
     renderPendingActions((results[1].receipts || []).slice().reverse());
     renderPendingActions((results[1].items || []).map(function (item) {
       return Object.assign({}, item, { proposal: results[1].proposals });
     }));
-    if (teaching) teaching.enter(state.account, id);
+    if (teaching) teaching.enter(state.account, id, teachingFocus);
     scheduleScrollBottom();
   }
 
@@ -956,7 +960,15 @@
     // explicit invalidation can supersede evidence of a removed session.
     if (serial < sessionListApplied) return;
     sessionListApplied = serial;
+    // A create acknowledgement only proves the new session exists. It must
+    // never invalidate a concurrent denial for a previously visible session.
+    var justCreated = state.sessions.filter(function (item) { return item._createdAfter >= serial; });
     state.sessions = payload.items || [];
+    justCreated.reverse().forEach(function (item) {
+      var listed = state.sessions.find(function (entry) { return entry.id === item.id; });
+      if (listed) listed._createdAfter = item._createdAfter;
+      else state.sessions.unshift(item);
+    });
     var visible = new Set(state.sessions.map(function (item) { return item.id; }));
     if (teaching) teaching.prune(state.account, visible);
     Object.keys(state.drafts).concat(Object.keys(state.pendingBySession)).forEach(function (id) {
@@ -1169,7 +1181,7 @@
     try {
       var item = await api("/api/chat/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       // A list requested before this acknowledgement can omit the new conversation.
-      sessionListApplied = ++sessionListSerial;
+      item._createdAfter = sessionListSerial;
       if (!state.sessions.some(function (session) { return session.id === item.id; })) state.sessions.unshift(item);
       if (intent !== selectionIntent) {
         renderSessions();
@@ -1382,6 +1394,8 @@
         if (name === "message.start") {
           if (userNode) setMessageTime(userNode, payload && payload.created_at);
           state.assistantNode = renderAssistantTurn();
+          if (payload && (!payload.session_id || payload.session_id === turn.sessionId))
+            state.assistantNode._startId = payload.message_id;
           var startedBubble = state.assistantNode.querySelector(".bubble");
           startedBubble._rawText = "";
           startedBubble.classList.add("streaming");
@@ -1416,6 +1430,12 @@
             renderLibrarySources(state.assistantNode.querySelector(".message-content"), payload && payload.library_sources);
             renderHistorySources(state.assistantNode.querySelector(".message-content"), payload && payload.history_sources);
             renderContextDetails(state.assistantNode.querySelector(".message-content"), payload && payload.message_id);
+            if (teaching && payload && isSelected(turn.sessionId, serial) &&
+                (!payload.session_id || payload.session_id === turn.sessionId) &&
+                payload.message_id === state.assistantNode._startId && payload.usage?.backend === "agenthub" &&
+                state.assistantNode.querySelector(".bubble").textContent.trim()) {
+              teaching.reply(state.assistantNode, payload.teaching_view);
+            }
             scheduleScrollBottom();
           }
         }

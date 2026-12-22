@@ -18,6 +18,7 @@ from typing import Any
 from interview_forge.ai.config import AIConfig
 from interview_forge.ai.chat.agenthub_hint import eligible_problem, public_hint
 from interview_forge.ai.chat.coach_bindings import new_session_id
+from interview_forge.ai.chat.coach_teaching import sanitize_receipt
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.ai.generation import (
     classify_provider_exception,
@@ -129,12 +130,15 @@ def _session_payload(row: sqlite3.Row | Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _message_payload(row: sqlite3.Row | Mapping[str, Any]) -> dict[str, Any]:
+    metadata = _metadata(row["metadata_json"])
+    metadata.pop("teaching_offer", None)
+    sanitize_receipt(metadata, metadata.get("stream_message_id") if row["role"] == "assistant" else None)
     return {
         "id": int(row["id"]),
         "session_id": str(row["session_id"]),
         "role": str(row["role"]),
         "content": str(row["content"]),
-        "metadata": _metadata(row["metadata_json"]),
+        "metadata": metadata,
         "created_at": str(row["created_at"]),
     }
 
@@ -582,6 +586,7 @@ class ChatService:
         study_mode: str = "auto",
         attachment_clipped: bool = False,
         attempt: RequestAttempt | None = None,
+        teaching_offer: dict | None = None,
     ) -> dict[str, Any]:
         timestamp = _now()
         fields: dict[str, Any] = {}
@@ -593,6 +598,8 @@ class ChatService:
             fields["study_mode"] = study_mode
         if attachment_clipped:
             fields["attachment_clipped"] = True
+        if teaching_offer is not None:
+            fields["teaching_offer"] = teaching_offer
         metadata = json.dumps(
             fields,
             ensure_ascii=False,
@@ -627,6 +634,7 @@ class ChatService:
         *, user_db: Path, session_id: str, content: str, stream_message_id: str, usage: Mapping[str, Any],
         library_sources: tuple[LibrarySource, ...] = (), attempt: RequestAttempt | None = None,
         confirmations: list[dict] | None = None, history_sources: tuple[HistorySource, ...] = (),
+        teaching_view: dict | None = None,
     ) -> dict[str, Any]:
         """Commit the reply and its replay receipt before emitting message.done."""
         done = {"message_id": stream_message_id, "usage": dict(usage)}
@@ -640,6 +648,8 @@ class ChatService:
                     done["library_sources"] = metadata["library_sources"] = list(library_sources)
                 if history_sources:
                     done["history_sources"] = metadata["history_sources"] = list(history_sources)
+                if teaching_view is not None:
+                    done["teaching_view"] = metadata["teaching_view"] = teaching_view
                 cursor = connection.execute(
                     "INSERT INTO chat_messages(session_id, role, content, metadata_json, created_at) "
                     "VALUES (?, 'assistant', ?, ?, ?)",

@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from uuid import UUID
 
-from interview_forge.ai.chat import coach_access, coach_client, coach_learning
+from interview_forge.ai.chat import coach_access, coach_client, coach_learning, coach_teaching
 from interview_forge.ai.chat.agenthub_hint import eligible_problem
 from interview_forge.ai.chat.coach_bindings import CoachRequest, bind_run, prepare_request, store_version
 from interview_forge.ai.chat.coach_context import turn_fields
@@ -61,15 +61,16 @@ def _notice(mode: str, clipped: bool) -> str:
 
 
 def _finish(service: ChatService, db: Path, attempt: RequestAttempt, run: dict, notice: str,
-            request: CoachRequest):
+            request: CoachRequest, negotiated: dict | None):
     # Serialize the final local write with opt-out. No network I/O under this lock.
     with closing(connect_auth()) as gate, gate:
         gate.execute("BEGIN IMMEDIATE")
         coach_access.check_binding(request, gate)
-        return _commit(service, db, attempt, run, notice)
+        return _commit(service, db, attempt, run, notice, negotiated)
 
 
-def _commit(service: ChatService, db: Path, attempt: RequestAttempt, run: dict, notice: str):
+def _commit(service: ChatService, db: Path, attempt: RequestAttempt, run: dict, notice: str,
+            negotiated: dict | None):
     """Use the committed projection. Replay streams may omit every text delta."""
     status = run["status"]
     if status in {"FAILED", "CANCELLED"}:
@@ -88,7 +89,7 @@ def _commit(service: ChatService, db: Path, attempt: RequestAttempt, run: dict, 
             usage[key] = run[key]
     return service._save_assistant_message(
         user_db=db, session_id=attempt.session_id, content=notice + answer, stream_message_id=attempt.turn_id,
-        usage=usage, attempt=attempt,
+        usage=usage, attempt=attempt, teaching_view=coach_teaching.project(run, negotiated),
     )
 
 
@@ -130,7 +131,7 @@ async def recover_status(service: ChatService, db: Path, owner_id: int, row, can
         if locked and run["status"] in _TERMINAL:
             metadata = json.loads(active["message_metadata"])
             notice = _notice(metadata.get("study_mode", "auto"), metadata.get("attachment_clipped", False))
-            _finish(service, db, attempt, run, notice, request)
+            _finish(service, db, attempt, run, notice, request, coach_teaching.restored_offer(metadata))
             return public_status(read_request(db, sid, key))
         return {"status": "in_progress"}
     finally:
@@ -149,6 +150,8 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
             "[…]" in (text or "") for text in (page.selected_text, page.chapter_excerpt)
         ))
         notice = _notice(mode, clipped)
+        negotiated = (coach_teaching.offer(message, page, mode, snapshot, personal=projection is not None)
+                      if pending is None else coach_teaching.restored_offer(json.loads(pending["message_metadata"])))
         if pending is None:
             with closing(connect_auth()) as gate, gate:
                 gate.execute("BEGIN IMMEDIATE")
@@ -156,6 +159,7 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
                 saved = service._save_user_message(
                     user_db=db, session_id=attempt.session_id, content=message,
                     study_mode=mode, attachment_clipped=clipped, attempt=attempt,
+                    teaching_offer=negotiated,
                 )
             created_at = saved["created_at"]
         else:
@@ -163,7 +167,10 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
         yield _event("message.start", {"message_id": attempt.turn_id, "created_at": created_at})
         fields = turn_fields(message, page, mode, snapshot) if request.run_id is None else {}
         coach_access.check_binding(request)
+        if negotiated and request.run_id is None and projection is None:
+            fields["presentation"] = negotiated["presentation"]
         if projection is not None:
+            negotiated = None
             progress = projection.facts.get("progress")
             page_id = fields.get("page_context", {}).get("problem_id")
             if progress and page_id and progress["problem_id"] != page_id:
@@ -201,7 +208,7 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
                                 yield _event("message.delta", {"delta": delta})
             if run["status"] not in _TERMINAL:
                 request, run = await _detail(request)
-        done = _finish(service, db, attempt, run, notice, request)
+        done = _finish(service, db, attempt, run, notice, request, negotiated)
         if done is None:
             yield _event("error", {"code": "coach_stopped", "message": "本轮已停止，额度已退回。"})
             return

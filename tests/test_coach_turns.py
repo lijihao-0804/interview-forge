@@ -29,6 +29,7 @@ class Hub:
         self.resolution = 404
         self.resolve_update = {}
         self.reject = 0
+        self.complete_fields = {}
 
     def __call__(self, req):
         self.calls.append((req.method, req.url.path))
@@ -42,6 +43,10 @@ class Hub:
             thread = self.threads.setdefault((subject, cid), str(uuid4()))
             return httpx.Response(200, json={"thread_id": thread, "conversation_id": cid})
         thread = self.threads[subject, cid]
+        if req.method == "DELETE" and not tail:
+            assert not req.content
+            del self.threads[subject, cid]
+            return httpx.Response(204)
         if tail == ["turns", "resolve"]:
             body = json.loads(req.content)
             assert req.method == "POST" and set(body) == {"client_token"}
@@ -59,7 +64,11 @@ class Hub:
             body = json.loads(req.content)
             assert {"input_text", "client_token"} <= set(body)
             assert not set(body) - {"input_text", "client_token", "study_mode", "practice_snapshot", "page_context",
-                                    "learning_context"}
+                                    "learning_context", "presentation"}
+            if "presentation" in body:
+                assert body["presentation"] == "teaching-v1"
+                assert not {"study_mode", "learning_context", "practice_snapshot"}.intersection(body)
+                assert not {"chapter_excerpt", "selected_text"}.intersection(body.get("page_context", {}))
             self.sent.append(body)
             key = (thread, body["client_token"])
             rid, tid = self.keys.setdefault(key, (str(uuid4()), str(uuid4())))
@@ -88,7 +97,7 @@ class Hub:
         return httpx.Response(200, json=run)
 
     def complete(self, rid):
-        self.runs[rid].update(status="SUCCEEDED", final_output="考虑访问顺序。")
+        self.runs[rid].update(status="SUCCEEDED", final_output="考虑访问顺序。", **self.complete_fields)
 
     def frames(self, rid, tid):
         headers = {"Content-Type": "text/event-stream; charset=utf-8"}
@@ -346,7 +355,7 @@ class CoachTurnTests(unittest.TestCase):
         self.done(self.send(client_request_id="q3", message="为什么？"))
         self.assertEqual(len(self.hub.threads), 1)
         self.assertEqual(len(self.hub.sent), 3)
-        self.assertEqual(set(self.hub.sent[2]), {"input_text", "client_token"})
+        self.assertEqual(set(self.hub.sent[2]), {"input_text", "client_token", "presentation"})
         history = self.client.get(self.base + "/messages").text
         self.assertNotIn("private-", history)
         self.assertEqual(history.count("未运行代码"), 1)
@@ -375,7 +384,7 @@ class CoachTurnTests(unittest.TestCase):
         self.assertNotIn("批准操作", body["input_text"])
         self.done(self.send(client_request_id="q2", message="TCP 握手", page_context={
             "title": "Redis 持久化", "path": "/library/redis", "page_type": "library/chapter"}))
-        self.assertEqual(set(self.hub.sent[1]), {"input_text", "client_token"})
+        self.assertEqual(set(self.hub.sent[1]), {"input_text", "client_token", "presentation"})
         self.done(self.send(client_request_id="q3", message="解释这里的思路", study_mode="review",
                             page_context={"title": "示例", "path": "/book", "page_type": "library/chapter",
                                           "selected_text": "user_id: x", "heading": "/home/foo/private"}))

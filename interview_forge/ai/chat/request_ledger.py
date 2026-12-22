@@ -13,6 +13,7 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
+from interview_forge.ai.chat.coach_teaching import sanitize_receipt
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.ai.quota import charge_chat_quota
 from interview_forge.ai.token_counting import canonical_json
@@ -108,7 +109,10 @@ def replay(db_path: Path, row: sqlite3.Row) -> list[dict]:
             frames.append({"event": "message.delta", "data": {"delta": content}})
         elif "whitespace" in result:
             frames.append({"event": "message.delta", "data": {"delta": result["whitespace"]}})
-        frames.append({"event": "message.done", "data": result["done"]})
+        done = result["done"]
+        bound = row["assistant_message_id"] is not None and done.get("message_id") == row["turn_id"]
+        sanitize_receipt(done, row["turn_id"] if bound else None)
+        frames.append({"event": "message.done", "data": done})
         return frames
 
 

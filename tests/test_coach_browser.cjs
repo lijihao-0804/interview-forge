@@ -258,6 +258,9 @@ async function verify(browser, width) {
     return page;
   }
   try {
+    if (process.argv.includes("--replies")) {
+      return await require("./coach_reply_fixture.cjs")(ctx, origin, width, shots, errors, writes, privateChat, regular);
+    }
     const first = await open(), second = await open();
     originalPage = await first.evaluate(() => window.InterviewForgeAI.getPageContext());
     await teaching(first, width);

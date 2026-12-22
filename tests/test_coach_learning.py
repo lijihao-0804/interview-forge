@@ -178,6 +178,21 @@ class CoachLearningTests(unittest.TestCase):
         self.assertFalse(self.removals)
         self.assertEqual(self.client.get(self.base + "/messages").status_code, 200)
 
+    def test_read_requires_standalone_request_not_an_example(self):
+        self.enable()
+        page = dict(page_type="problem", title="LRU", path="/problem", problem_id=146)
+        with patch.object(coach_learning, "project", side_effect=AssertionError("quoted request")):
+            for i, text in enumerate((
+                "“\n请查询我的第1题进度\n”", "！！！\n我的第1题进度如何？", "~~~\n我的到期队列有哪些题？\n~~~",
+                "\x60\x60\x60text\n我的第1题进度如何？\n\x60\x60\x60", "> 我的第1题进度如何？", "请朗读：我的第1题进度如何？",
+                "用户说我的第1题进度如何？", "如果我问我的到期队列有哪些题，你会怎么做？",
+                "我的第1题进度如何？\u2028不要查询", "我的第1题进度如何？这只是示例", "我的第1题进度如何？\n只练措辞",
+            )):
+                result = self.site.send(message=text, client_request_id=f"quoted{i}", page_context=page)
+                self.assertEqual(result.status_code, 200, text)
+                self.site.done(result)
+                self.assertNotIn("learning_context", self.hub.sent[-1])
+
     def test_progress_target_cannot_silently_fall_back_to_a_different_page(self):
         self.enable()
         page = {"page_type": "problem", "problem_id": 146, "path": "/146", "title": "LRU"}

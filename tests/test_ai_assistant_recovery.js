@@ -42,6 +42,14 @@ class Element {
     this.children = children.flatMap((child) => child.tag === "fragment" ? child.children : [child]);
   }
   querySelectorAll(selector) {
+    if (selector === "[data-session]") {
+      this.sessionButtons = Array.from((this.innerHTML || "").matchAll(/data-session="([^"]+)"/g), match => {
+        const item = new Element("button");
+        item.getAttribute = key => key === "data-session" ? match[1] : null;
+        return item;
+      });
+      return this.sessionButtons;
+    }
     return this.children.flatMap((child) => {
       const match = selector.startsWith(".") ? child.classes.has(selector.slice(1)) : child.tag === selector;
       return (match ? [child] : []).concat(child.querySelectorAll(selector));
@@ -455,6 +463,44 @@ async function explicitLargeAttachmentOnlyOnce() {
   assert.equal(JSON.parse(server.posts[2].body).practice_snapshot, undefined);
 }
 
+async function withdrawalRacesWithNewSession() {
+  for (const createFirst of [true, false]) {
+    const server = backend(), normal = server.fetch.bind(server);
+    server.sessions = ["coach_private"];
+    server.rows = [{role:"assistant",content:"旧记录"}];
+    server.actions = [{action_id:"a1", display_name:"待确认"}];
+    let created, refreshed;
+    server.fetch = (path, options = {}) => {
+      if (path === "/api/chat/sessions" && options.method === "POST")
+        return new Promise(resolve => {created = resolve;});
+      if (path === "/api/chat/sessions" && created)
+        return new Promise(resolve => {refreshed = resolve;});
+      return normal(path, options);
+    };
+    const ui = await boot(server);
+    await ui.click("newSession");
+    await until(() => created, "creation in flight");
+    await ui.get("sessionList").sessionButtons[0].dispatch("click");
+    const revoke = ui.window.dispatch("storage", {key:"forge-ai:access-change"});
+    await until(() => refreshed, "withdrawal in flight");
+    server.actions = [];
+    server.rows = [];
+    const next = {id:"coach_new", title:"coach_new"};
+    if (createFirst) {
+      created(json(next));
+      await until(() => !ui.get("newSession").disabled, "new receipt arrived");
+    }
+    refreshed(json({items:[next]}));
+    await revoke;
+    if (!createFirst) created(json(next));
+    await until(() => !ui.get("newSession").disabled, "new session settled");
+    assert.equal(ui.get("chatTitle").textContent, "coach_new");
+    assert.deepEqual(ui.bubbles(), []);
+    assert.equal(ui.get("messages").querySelector(".action-card"), null);
+    assert.ok(!ui.get("sessionList").innerHTML.includes("coach_private"));
+  }
+}
+
 async function doubleClickCreatesOneSession() {
   const server = backend();
   const fetchNormally = server.fetch.bind(server);
@@ -588,6 +634,7 @@ async function lostActionReceiptsCanBeRetried() {
   await coachRecoveryAndCancel();
   await optInAndRevokeCoachAccess();
   await withdrawalRacesWithCompletion();
+  await withdrawalRacesWithNewSession();
   await staleCallbacksAndEdit();
   console.log("chat recovery: receipts, retries, reload, accounts, cancellation and stale callbacks passed");
 })().catch((err) => { console.error(err); process.exitCode = 1; });

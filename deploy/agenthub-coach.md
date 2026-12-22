@@ -18,6 +18,16 @@
 
 执行 `node tests/test_coach_teaching.cjs` 校验固定映射和确定性轨迹，执行 `node tests/test_ai_assistant_recovery.js` 对调撤销和流终稿的返回顺序。执行 `node tests/test_coach_browser.cjs <Playwright模块路径> [截图目录]` 在本机 Chrome 的 1280 和 390 宽度下检查交互、历史、切号和撤销。测试路由仅使用合成数据并拦截出站请求。
 
+## V1 第三阶段随回答展示演示
+
+新教练请求仅在自由提问、无个人事实、无代码附件、无选区或章节摘录、题号无冲突时，由服务端向同一轮请求添加 `presentation="teaching-v1"`。浏览器不能指定能力或示例。站点保存协商结果供原请求恢复时使用，不改变请求指纹，不对旧台账追加字段。平台升级应先于站点，平台缺少视图时仍使用原有文本。
+
+沿用 [json-render 的组件目录与流式组织](https://github.com/vercel-labs/json-render/blob/0e1893d47fe889fdf0e31c567e81675104aaab00/packages/core/README.md)、[AG-UI 的消息事件分工](https://docs.ag-ui.com/concepts/events) 和 [OpenUI 的局部状态管理](https://github.com/thesysdev/openui/blob/705ad35fe2b7f04b0f8dae1cae624bd064e433d8/packages/lang-core/src/runtime/store.ts) 的设计思路。站点保留原生流。只有绑定的成功 Run 终稿可提供 `teaching_view`，严格校验四字段目录和原题号。文字增量、工具事件和模型正文不能指定视图或触发动作。无效视图只丢弃该字段，正文和额度按原流程结算。
+
+有效引用随正式助手消息和重放回执一次提交。浏览器以本账号、会话和消息号分别保存操作进度。点击“收起本条演示”后可从回答下方再次打开。已有演示展开时，新回答保留独立入口。切换账号或授权失效后清除对应状态。学习事实只接受独立、明确、单行的本人请求，授权入口列出了进度与到期队列示例。
+
+本地运行 `python -m pytest tests/test_coach_teaching.py` 检查协商、旧请求恢复、落库、重放和权限。运行 `node tests/test_coach_browser.cjs <Playwright模块路径> <截图目录> --replies` 检查回答下的演示、并发焦点、重载、错绑和撤销。浏览器使用合成流，不包含真实模型效果评估。
+
 ## 启用范围
 
 生产基线是 InterviewForge e2e32a4c9。默认 IF_CHAT_BACKEND=legacy，保留普通聊天、原来的 IF_AGENTHUB_HINT_ENABLED 和 146 题专用提示校验。IF_CHAT_BACKEND=agenthub 只影响新会话，须在服务端配置独立随机密钥 IF_COACH_TOKEN，与平台的 AGENTHUB_COACH_TOKEN 一致。密钥只用于回环接口，不复用 MCP 或普通用户凭据。

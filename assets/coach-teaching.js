@@ -162,15 +162,15 @@
       state.index < example.build(state.settings).length;
   }
 
-  function panel(root, state, save, close) {
+  function panel(root, state, save, close, fixed = false) {
     const header = el("div", "teach-header");
-    const menu = select("选择演示题目", available.map(kind => [kind, presentation(kind, {})[0]]), state.view.kind, kind => {
+    const menu = fixed ? el("strong", "teach-caption") : select("选择演示题目", available.map(kind => [kind, presentation(kind, {})[0]]), state.view.kind, kind => {
       if (!spec(kind)) return;
       Object.assign(state, initialState(kind, state.anchor));
       setup();
     });
     const dismiss = button("×", close, "teach-close");
-    dismiss.setAttribute("aria-label", "关闭并清除演示");
+    dismiss.setAttribute("aria-label", fixed ? "收起本条演示" : "关闭并清除演示");
     const cost = el("span", "teach-local");
     cost.append(el("span", "", "本地演示，"), "不扣额度");
     header.append(menu, cost, dismiss);
@@ -207,7 +207,8 @@
     function updateDescription() {
       const {kind} = state.view;
       const [caption, instruction] = presentation(kind, state.settings);
-      for (const option of menu.options) {
+      if (fixed) menu.textContent = caption;
+      else for (const option of menu.options) {
         option.textContent = option.value === kind ? caption : presentation(option.value, {})[0];
       }
       menu.title = caption;
@@ -284,11 +285,11 @@
   }
   function prune(account, visible) {
     const start = prefix(account);
-    const keep = new Set(Array.from(visible, id => start + encodeURIComponent(id)));
+    const keep = new Set(Array.from(visible, id => encodeURIComponent(id)));
     try {
       for (let i = sessionStorage.length - 1; i >= 0; i--) {
         const key = sessionStorage.key(i);
-        if (key?.startsWith(start) && !keep.has(key)) remove(key);
+        if (key?.startsWith(start) && !keep.has(key.slice(start.length).split(":")[0])) remove(key);
       }
     } catch (_) { /* in-memory only */ }
   }
@@ -296,33 +297,131 @@
   function attach(trigger, transcript) {
     if (!trigger || !available.length) return null;
     let current = null;
+    function focused() {
+      const node = document.activeElement;
+      return transcript.contains(node) && node.closest(".teach,.teach-launch") ? node : null;
+    }
     function leave(forget) {
       if (current) {
         current.root?.remove();
+        for (const entry of current.replies.values()) {
+          entry.host.remove();
+          if (forget) remove(entry.key);
+        }
         if (forget) remove(current.key);
       }
       current = null;
       trigger.hidden = true;
       trigger.setAttribute("aria-expanded", "false");
     }
-    function enter(account, session) {
-      leave(false);
-      if (!account || !session) return;
+    function enter(account, session, focus) {
+      if (!account || !session) return leave(false);
       const key = prefix(account) + encodeURIComponent(session);
-      current = {key};
+      if (current?.key !== key) {
+        leave(false);
+        current = {key, session, replies: new Map()};
+      }
       trigger.hidden = false;
+      const nodes = Array.from(transcript.children);
+      const byId = new Map();
+      for (const node of nodes) {
+        const id = node._teachingAnchor;
+        if (validAnchor(id)) byId.set(id, byId.has(id) ? null : node);
+      }
+      // Reuse the exact DOM (including native controls and code disclosure)
+      // only when an authorized reload returns the same message and view.
+      for (const [id, entry] of current.replies) {
+        const node = byId.get(id);
+        if (!accepts(node?._teachingView) || node._teachingView.kind !== entry.kind) {
+          current.replies.delete(id);
+          remove(entry.key);
+        }
+      }
+      if (current.root) {
+        const anchor = byId.get(current.anchor);
+        if (anchor) anchor.after(current.root);
+        else if (!current.anchor) transcript.prepend(current.root);
+        else {
+          current.root = null;
+          remove(key);
+          trigger.setAttribute("aria-expanded", "false");
+        }
+      } else restoreManual(key, byId);
+      const answers = nodes.filter(n => n.classList.contains("assistant") && n._teachingAnchor);
+      for (const node of answers) {
+        if (byId.get(node._teachingAnchor) === node) reply(node, node._teachingView, node === answers.at(-1));
+      }
+      if (focus && transcript.contains(focus)) focus.focus({preventScroll:true});
+    }
+    function restoreManual(key, byId) {
       let stored;
       try { stored = sessionStorage.getItem(key); } catch (_) { return; }
       if (!stored) return;
       try {
         const state = JSON.parse(stored);
         if (validState(state)) {
-          const anchor = state.anchor && Array.from(transcript.children).find(n => n._teachingAnchor === state.anchor);
+          const anchor = state.anchor && byId.get(state.anchor);
           if (!state.anchor || anchor) return open(state, anchor);
         }
       } catch (_) { /* ignore corrupt or outdated references */ }
       remove(key);
     }
+
+    function reply(node, view, latest = true) {
+      const owner = current, id = node._teachingAnchor;
+      if (!owner?.session.startsWith("coach_") || !accepts(view) || !validAnchor(id) ||
+          node.parentNode !== transcript || !node.classList.contains("assistant")) return;
+      const content = node.querySelector(".message-content");
+      if (!content) return;
+      const existing = owner.replies.get(id);
+      if (existing) {
+        if (!existing.host.isConnected && existing.kind === view.kind) content.append(existing.host);
+        return;
+      }
+      const key = owner.key + ":reply:" + encodeURIComponent(id);
+      const host = el("div", "teach-reply");
+      const entry = {key, host, kind:view.kind};
+      const active = () => current === owner && owner.replies.get(id) === entry && transcript.contains(host);
+      let state = initialState(view.kind, id), expanded = latest && !transcript.querySelector(".teach:not([hidden])");
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(key));
+        if (saved && validState(saved.state) && saved.state.anchor === id &&
+            saved.state.view.kind === view.kind && typeof saved.expanded === "boolean") {
+          state = saved.state;
+          expanded = saved.expanded;
+        } else if (saved) remove(key);
+      } catch (_) { remove(key); }
+      let root;
+      function save() {
+        if (!active()) return;
+        try { sessionStorage.setItem(key, JSON.stringify({state, expanded})); } catch (_) { /* optional */ }
+      }
+      function toggle(show, user) {
+        if (!active()) return;
+        expanded = show;
+        launch.hidden = show;
+        launch.setAttribute("aria-expanded", String(show));
+        if (show && !root) {
+          root = el("section", "teach");
+          root.tabIndex = 0;
+          root.setAttribute("aria-label", "本条回复的算法演示，左右方向键切换步骤");
+          host.append(root);
+          panel(root, state, save, () => toggle(false, true), true);
+        }
+        if (root) root.hidden = !show;
+        if (user) {
+          save();
+          (show ? root : launch).focus({preventScroll:true});
+          (show ? root : launch).scrollIntoView({block:"nearest"});
+        }
+      }
+      const launch = button("演示 " + presentation(view.kind, {})[0], () => toggle(true, true), "teach-launch");
+      host.append(launch);
+      content.append(host);
+      owner.replies.set(id, entry);
+      toggle(expanded, false);
+    }
+
     function open(state, anchor) {
       const owner = current;
       const root = el("section", "teach");
@@ -330,6 +429,7 @@
       root.tabIndex = 0;
       root.setAttribute("aria-label", "算法演示，左右方向键切换步骤，Esc 关闭");
       owner.root = root;
+      owner.anchor = state.anchor;
       trigger.setAttribute("aria-expanded", "true");
       if (anchor) anchor.after(root);
       else transcript.prepend(root);
@@ -356,9 +456,10 @@
     });
     function containsSelection() {
       const selection = window.getSelection();
-      return !!current?.root && !!selection?.rangeCount && selection.getRangeAt(0).intersectsNode(current.root);
+      return !!current && !!selection?.rangeCount && Array.from(transcript.querySelectorAll(".teach,.teach-launch"))
+        .some(node => selection.getRangeAt(0).intersectsNode(node));
     }
-    return {enter, leave, prune, containsSelection};
+    return {enter, leave, prune, containsSelection, reply, focused};
   }
   window.ForgeTeaching = Object.freeze({spec, accepts, attach});
 })();

@@ -17,7 +17,6 @@ from pathlib import Path
 from interview_forge.ai.chat import coach_access, coach_client
 from interview_forge.ai.chat.coach_bindings import CoachRequest
 from interview_forge.ai.chat.page_context import PageContext
-from interview_forge.ai.chat.relevance import referenced_problem_ids
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.ai.tools.builtins.review import GetReviewQueueArgs, get_review_queue
 from interview_forge.ai.tools.contracts import ToolExecutionContext
@@ -25,31 +24,30 @@ from interview_forge.core.problem_catalog import PROBLEM_BY_ID
 from interview_forge.services import study
 from interview_forge.services.auth import connect_auth, user_db_path
 
-_QUEUE = re.compile(r"复习队列|(?:逾期|到期)队列|到期.{0,8}(?:复习|题)|(?:逾期|待复习).{0,8}(?:题|哪些|多少)|"
-                    r"(?:今天|今日|我).{0,8}复习(?:什么|哪些|哪几|几道|多少)|(?:哪些|多少).{0,8}(?:到期|逾期)")
-_PROGRESS = re.compile(r"我的?.{0,18}(?:进度|提交(?:次数|了?几|了?多少|记录)|通过了?几|掌握情况|刷了几|做了几)|"
-                       r"(?:本题|这道题|这题|第?\s*\d+\s*题).{0,8}(?:提交次数|进度|掌握情况)|"
-                       r"复盘.{0,12}(?:我的|本人).{0,12}(?:练习|学习|刷题|提交|错题)(?:进度|记录|情况|次数)?")
-_PUBLIC_ONLY = re.compile(
-    r"(?:拒绝|不授权|未授权|不允许|不同意|不提供|不分享|不展示|不透露|不公开|不显示|不访问|"
-    r"不采集|不想透露|不想提供|隐私|只讲算法|只解释算法|进度\s*条)|"
-    r"(?:不(?:要|用|必|能|需(?:要)?|涉及|想|希望|参考|读取|查询|看|使用)|无须|无需|请勿|禁止|别)"
-    r"[^。！？\n]{0,32}(?:个人|本人|我的|学习|复习|提交|数据|进度|学情|记录|队列|复盘)|"
-    r"(?:什么是|何为|解释(?:一下)?|介绍(?:一下)?|如何(?:实现|设计)).{0,12}(?:复习队列|到期队列|学习进度|提交次数)|"
-    r"(?:复习队列|到期队列|学习进度|提交次数).{0,8}(?:什么意思|怎么实现|如何实现|的定义)|"
-    r"(?:复盘|分析).{0,12}(?:这段代码|时间复杂度|空间复杂度|的解法|的思路)|"
-    r"(?:[“‘「『\x22\x27\u0060]).{0,50}(?:进度|复习队列|提交次数|到期队列)"
+# Authorization and intent are separate. Only consume an entire, single-line
+# question. The topic detector below only prevents fallback to legacy tools.
+_PERSONAL_TOPIC = re.compile(r"进度|提交次数|提交记录|通过了?几|掌握情况|复习队列|到期|逾期|"
+                             r"待复习|个人数据|学习记录|练习记录|刷题记录|学情|练习轮数")
+_PREFIX = (r"(?:请问|请|麻烦)?(?:你)?(?P<verb>(?:帮我|给我|为我|帮忙|我想)?"
+           r"(?:查询|查一下|查下|查|查看|看看|列出|显示|复盘|回顾|告诉我|说说)(?:一下)?)?"
+           r"(?P<owner>我的?|本人的?)?")
+_END = r"(?:如何|怎么样|怎样|是什么|是多少|有多少|多少|有哪些|有哪些题|有几道题|有哪些题目)?(?:呢|吗)?[。?!.]*"
+_QUEUE_NAME = r"(?:今天|今日|当前)?(?:到期复习|逾期复习|复习|到期|逾期|待复习)队列"
+_QUEUE_QUERY = re.compile(_PREFIX + _QUEUE_NAME + _END)
+_QUEUE_TODAY = re.compile(
+    r"(?:请问|请|告诉我)?(?:我(?:今天|今日)?|(?:今天|今日)我?)(?:该|应该|需要|要)?复习"
+    r"(?:什么|哪些题?|哪几道题|几道题|多少道?题)(?:呢|吗)?[。?!.]*|"
+    r"(?:请问|请)?(?:我|今天|今日)(?:有)?(?:多少|哪些|几道)题(?:到期|逾期|待复习)[。?!.]*"
 )
-_LEARNING_TERMS = re.compile(r"进度|复习|队列|提交|掌握情况|到期|逾期|学习记录|练习记录")
-_CONCEPT = re.compile(r"实现|设计|开发|原理|定义|概念|举例|示例|模拟|数据结构|翻译|这句话|"
-                      r"(?:怎么|如何|怎样)(?:计算|展示|显示|表示|统计|获取|查询|查看|使用)")
-_REQUEST = re.compile(r"我的|本人|我(?:在|这|本题|第|提交|通过|做了|刷了|学了)|"
-                      r"查询|查看|查一下|帮忙查|看看|列出|显示|复盘")
-_QUEUE_REQUEST = re.compile(r"我的|本人|我(?:今天|今日|该|需要|有)|(?:查看|查询|列出|显示|查一下|看看).{0,12}(?:复习|到期|逾期)|"
-                            r"(?:今天|今日).{0,6}复习(?:什么|哪些|几道)|(?:到期|逾期|待复习).{0,10}(?:哪些题|几道题|多少题)")
-_EXCLUDE = re.compile(r"不要.{0,8}(?:查|用|读|复盘)|无需.{0,8}(?:查|用|读)|别人|其他(?:人|用户)|"
-                      r"他人|同学的|用户(?:名|编号|ID)|(?:user|subject)[_-]?id\s*[:=]|"
-                      r"(?:修改|删除|取消|确认|标记|同步|写入|设置|重置)", re.I)
+_PROGRESS_QUERY = re.compile(
+    _PREFIX + r"(?:在)?(?P<target>本题|这道题|这题|当前题目?|"
+    r"(?:第|#|题号|题目?|力扣|leetcode|lc|problem|exercise|\d)[a-z0-9#.+−\-:第题号道零〇一二三四五六七八九十百千万两和与、]{0,36})?"
+    r"(?:的)?(?:学习|刷题|练习)?(?:进度|提交次数|提交记录|掌握情况|练习轮数|"
+    r"(?:提交|通过|刷|做|练习)了?(?:几|多少)(?:次|轮)|(?:学习|练习|刷题|错题)(?:记录|情况))"
+    r"(?P<queue>(?:和|与|以及)(?:我的)?" + _QUEUE_NAME + r")?" + _END, re.I,
+)
+_PROBLEM = re.compile(r"第\d{1,9}道?题|(?:题号|题目?|力扣|leetcode|lc|problem|exercise)[:#]?\d{1,9}|"
+                      r"#\d{1,9}题?|\d{1,9}号?题", re.I)
 
 
 @dataclass(frozen=True)
@@ -65,48 +63,40 @@ class Projection:
 
 
 def public_only(message: str) -> bool:
-    """An explicit refusal or a conceptual example may never select legacy personal tools."""
-    definition = re.search(r"(?:复习队列|到期队列|学习进度|提交次数).{0,8}是什么", message)
-    return bool(_PUBLIC_ONLY.search(message) or (_LEARNING_TERMS.search(message) and _CONCEPT.search(message))
-                or (definition and not re.search(r"我的|本人", message)))
-
-
-def _progress_target(text: str, page: PageContext | None) -> int | None:
-    # General topic matching tolerates an unreadable label. Private reads must
-    # distinguish an omitted target from a malformed or ambiguous explicit one.
-    ids = set(referenced_problem_ids(text))
-    if len(ids) > 1:
-        raise AIServiceError("learning_target", "请一次只查询一道题的进度。", status=HTTPStatus.BAD_REQUEST)
-    if (any(len(n) > 9 or int(n) not in ids for n in re.findall(r"\d+", text))
-            or re.search(r"#|[+\-−]\s*\d|第\s*[零一二三四五六七八九十百千万两]+", text)
-            or (not ids and re.search(r"第|题号|(?:leetcode|lc|problem|exercise)\b", text, re.I))):
-        raise AIServiceError("learning_target", "请用有效的数字题号查询进度，例如第 1 题。",
-                             status=HTTPStatus.BAD_REQUEST)
-    if ids:
-        return next(iter(ids))
-    return page.problem_id if page and page.page_type == "problem" else None
+    """Keep discussions and examples of private queries away from legacy personal tools."""
+    return bool(_PERSONAL_TOPIC.search(message) or re.search(
+        r"(?:[“‘「『\x22\x27\u0060>\n\r]|不要|拒绝|不涉及|请勿|只解释|什么是|这段代码).*(?:复盘|复习|提交)"
+        r"|(?:复盘|复习).*(?:解法|代码|复杂度|个人数据)", message, re.S,
+    ))
 
 
 def intent(message: str, page: PageContext | None) -> LearningRead | None:
-    # Page content, model output, snapshots and mode selection cannot request a read.
-    message = unicodedata.normalize("NFKC", message)
-    if public_only(message) or _EXCLUDE.search(message):
+    # Never concatenate lines or strip Markdown/quotation syntax to obtain a command.
+    if len(message.splitlines()) != 1 or len(message) > 160:
         return None
-    message = re.sub(r"#\s*(\d{1,9})(?![\d.])", r"第\1题", message)
-    queue = bool(_QUEUE.search(message) and _QUEUE_REQUEST.search(message))
-    progress = bool(_PROGRESS.search(message) and _REQUEST.search(message))
-    if not (progress or queue):
+    text = re.sub(r"[ \t]+", "", unicodedata.normalize("NFKC", message))
+    if _QUEUE_TODAY.fullmatch(text):
+        return LearningRead(None, True)
+    queue = _QUEUE_QUERY.fullmatch(text)
+    if queue and (queue["verb"] or queue["owner"]):
+        return LearningRead(None, True)
+    progress = _PROGRESS_QUERY.fullmatch(text)
+    if not progress or not (progress["verb"] or progress["owner"]):
         return None
-    pid = _progress_target(message, page) if progress else None
-    if not pid and not queue:
-        if "复盘" in message and not re.search(r"我的|学习记录|刷题记录", message):
-            return None
-        raise AIServiceError("learning_target", "请提供要查询的题号，或明确询问到期复习队列。",
-                             status=HTTPStatus.BAD_REQUEST)
-    if pid and pid not in PROBLEM_BY_ID:
+    target = progress["target"]
+    if not target or target in {"本题", "这道题", "这题", "当前题", "当前题目"}:
+        pid = page.problem_id if page and page.page_type == "problem" else None
+        if not pid:
+            raise AIServiceError("learning_target", "请提供要查询的题号，或明确询问到期复习队列。",
+                                 status=HTTPStatus.BAD_REQUEST)
+    else:
+        if not _PROBLEM.fullmatch(target) or not (pid := int(re.search(r"\d+", target)[0])):
+            raise AIServiceError("learning_target", "请用一个有效数字题号查询进度，例如第 1 题。",
+                                 status=HTTPStatus.BAD_REQUEST)
+    if pid not in PROBLEM_BY_ID:
         raise AIServiceError("learning_unknown_problem", "暂时查不到该题的进度，请核对公开题号。",
                              status=HTTPStatus.NOT_FOUND)
-    return LearningRead(pid, queue)
+    return LearningRead(pid, bool(progress["queue"]))
 
 
 def _number(value, minimum=0) -> int:

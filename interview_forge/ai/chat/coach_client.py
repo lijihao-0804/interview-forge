@@ -172,6 +172,17 @@ class TurnRejected(Exception):
     """Validation failed before admission. Only conclusive on the first POST."""
 
 
+def _run_fields(pairs: list[tuple]) -> dict:
+    # Ambiguous view keys invalidate only the optional decoration. Keep
+    # validating the required Run identity independently of this extension.
+    result = {}
+    for name, value in pairs:
+        if name in result:
+            value = None
+        result[name] = value
+    return result
+
+
 async def run_detail(request: CoachRequest, *, cancel: bool = False) -> dict:
     path = _run_path(request)
     try:
@@ -181,7 +192,7 @@ async def run_detail(request: CoachRequest, *, cancel: bool = False) -> dict:
             raise not_found()
         if response.status_code not in (200, 202):
             raise unavailable()
-        run = response.json()
+        run = response.json(object_pairs_hook=_run_fields)
         if (_uuid(run["id"]) != request.run_id or _uuid(run["thread_id"]) != request.thread_id
                 or not isinstance(run["status"], str)):
             raise unavailable()
