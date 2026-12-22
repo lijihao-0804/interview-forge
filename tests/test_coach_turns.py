@@ -434,6 +434,31 @@ class CoachTurnTests(unittest.TestCase):
         self.assertFalse(self.hub.calls)
         self.assertEqual(self.counts(), (0, 0, 0))
 
+    def test_typed_and_quoted_credentials_are_blocked_before_reservation(self):
+        page = {"path": "/book", "title": "示例", "page_type": "library/chapter"}
+        for text in ('api_key: str = "synthetic-example"', 'token: str = "synthetic-example"',
+                     "`api_key`: `synthetic-example`", "密码：`synthetic-example`",
+                     "const apiKey = `synthetic-example`", "ａｐｉ_ｋｅｙ＝synthetic-example",
+                     "api_\u200bkey=synthetic-example"):
+            for fields in (dict(message=text), dict(study_mode="code", practice_snapshot=text),
+                           dict(page_context={**page, "selected_text": text})):
+                response = self.send(**fields)
+                self.assertEqual(response.status_code, 400)
+                self.assertNotIn("synthetic-example", response.text)
+        self.assertFalse(self.hub.calls)
+        self.assertEqual(self.counts(), (0, 0, 0))
+        source = 'api_key: str = os.getenv("API_KEY")\ntoken: str = next_word'
+        self.assertIn("message.done", self.send(study_mode="code", practice_snapshot=source, page_context={
+            **page, "selected_text": "我的user_id=42", "heading": "源文件，/home/demo/main.py",
+            "chapter_excerpt": r"例子：『C:\Users\demo\solve.py』",
+        }).text)
+        self.assertEqual(self.hub.sent[0]["practice_snapshot"], source)
+        self.assertEqual(self.hub.sent[0]["page_context"], {"title": "示例"})
+        with closing(sqlite3.connect(self.db)) as db:
+            saved = str(db.execute("SELECT content, metadata_json FROM chat_messages").fetchall())
+            for value in ("user_id", "main.py", "solve.py", "os.getenv"):
+                self.assertNotIn(value, saved)
+
     def test_code_recovered_final_and_no_implicit_snapshot(self):
         self.hub.mode = "lost"
         self.assertIn("coach_recover", self.send(study_mode="code").text)
