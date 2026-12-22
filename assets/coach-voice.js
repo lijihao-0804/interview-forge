@@ -26,6 +26,9 @@
     let account = "", ready = false, panel = null, turn = null, phase = "", serial = 0;
     function show(state, label, detail, button) {
       phase = dialog.dataset.phase = state;
+      byId("voiceIntro").hidden = state !== "consent";
+      if (state === "consent") action.setAttribute("aria-describedby","voicePrivacy voiceContext");
+      else action.removeAttribute("aria-describedby");
       title.textContent = label;
       help.textContent = detail;
       action.textContent = button || "";
@@ -111,7 +114,7 @@
         } else if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) {
           show("dismiss","浏览器无法录音","请在支持麦克风的本机浏览器中打开。","关闭");
         } else {
-          show("consent","用语音提问","每次最多说 30 秒。录音会实时发送给语音服务识别和作答，不附带聊天记录或学情。本站不保存音频，关闭后撤销本次授权。","同意并开始说话");
+          show("consent","想练什么？","点下方按钮开始，说完点「说完了」。","同意并开始说话");
         }
         action.focus();
       } catch (_) {
@@ -128,7 +131,8 @@
     function complete(t) {
       if (t !== turn || !t.done || t.sources.size) return;
       stop(t, false);
-      show("idle","回答结束","再次说话时才会打开麦克风。","再说一句");
+      panel.completed = true;
+      show("idle","回答结束","麦克风已关闭。点「继续回答」作答或换题。","继续回答");
     }
     // Port of tools/voice_lab/client.js output scheduling. Each source is
     // detached when it finishes. Only the current turn may fill the queue.
@@ -149,6 +153,9 @@
     function commit(t) {
       if (t !== turn || t.commit || !t.samples) return;
       t.mic.disconnect();
+      answer.hidden = true;
+      answer.textContent = "";
+      lines.hidden = transcript.hidden;
       t.commit = performance.now();
       send(t, {type:"commit"});
       show("waiting","正在思考","已关闭麦克风。","打断");
@@ -222,7 +229,12 @@
     }
 
     async function start(p) {
-      clear();
+      // Leave the completed prompt visible while speaking. It never enters the next request.
+      if (p.completed) {
+        transcript.textContent = "";
+        transcript.hidden = true;
+      } else clear();
+      p.completed = false;
       const t = turn = {sources:new Set(), samples:0, next:0, done:false};
       show("opening","连接语音","请允许浏览器使用麦克风。","取消");
       t.timeout = setTimeout(() => failed(t,"语音连接超时，请重新打开。"), 150000);

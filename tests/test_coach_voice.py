@@ -101,6 +101,8 @@ class VoiceTests(unittest.TestCase):
                 ws.send_json({"type":"start","ticket":ticket})
                 self.assertEqual(ws.receive_json()["code"], "revoked")
         a, b = [hub.binding for hub in self.calls]
+        self.assertEqual(a.subject, b.subject)
+        self.assertEqual(a.conversation_id, b.conversation_id)
         self.assertEqual(a.thread_id, b.thread_id)
         self.assertNotEqual(a.client_token, b.client_token)
         self.assertRegex(a.client_token, "^[a-f0-9]{32}$")

@@ -25,6 +25,18 @@ from interview_forge.services.auth import connect_auth
 from tests.test_ai_chat import AIChatContractTests
 
 SHOTS = Path("output/playwright/coach-voice")
+INTERVIEWS = {
+    1280: (
+        ("请考我数据库的事务隔离级别。", "在读已提交级别，同一事务两次读同一行，结果可能不同吗？"),
+        ("可能，另一个事务在两次读取之间提交了修改。", "对，这就是不可重复读。怎样让两次快照读看到相同的值？"),
+    ),
+    390: (
+        ("请追问我如何防止订单重复提交。", "模拟订单项目里，两个请求同时到达，你怎么防止重复下单？"),
+        ("我给请求分配幂等键，再用唯一索引防重。", "如果订单已创建但响应丢失，重试时怎样返回原订单？"),
+    ),
+}
+CONTROLS = {"commit": {"type"}, "cancel": {"type"}, "playback": {"type", "first_sound_ms"},
+            "mute": {"type", "local_silence_ms"}}
 
 
 @contextmanager
@@ -55,6 +67,8 @@ class Hub:
         self.threads = {}
         self.requests = set()
         self.turns = []
+        self.bindings = []
+        self.binds = []
         path = "/api/v1/coach/conversations/{cid}"
 
         def check(req, cid):
@@ -65,7 +79,9 @@ class Hub:
         @self.app.put(path)
         async def bind(request: Request, cid: str):
             assert not await request.body()
-            tid = self.threads.setdefault(check(request, cid), str(uuid4()))
+            pair = check(request, cid)
+            self.binds.append(pair)
+            tid = self.threads.setdefault(pair, str(uuid4()))
             return {"conversation_id":cid, "thread_id":tid}
 
         @self.app.delete(path)
@@ -75,7 +91,11 @@ class Hub:
 
         @self.app.websocket(path + "/voice")
         async def turn(ws: WebSocket, cid: str):
-            assert check(ws, cid) in self.threads
+            pair = check(ws, cid)
+            binding = (*pair, self.threads[pair])
+            index = self.bindings.count(binding)
+            self.bindings.append(binding)
+            prompt, answer = self.interview[max(0, index - 1)]
             token = ws.headers["x-voice-request"]
             assert re.fullmatch("[0-9a-f]{32}", token) and token not in self.requests
             self.requests.add(token)
@@ -93,11 +113,12 @@ class Hub:
                     result["samples"] += len(pcm) // 2
                     continue
                 control = json.loads(frame["text"])
+                assert set(control) == CONTROLS[control["type"]]
                 if control["type"] == "commit":
                     result["commit"] += 1
                     assert result["commit"] == 1 and result["samples"] > 0
-                    await ws.send_json({"type":"transcript","text":"怎样按层遍历一棵树？"})
-                    await ws.send_json({"type":"answer","text":"可以用队列。"})
+                    await ws.send_json({"type":"transcript","text":prompt})
+                    await ws.send_json({"type":"answer","text":answer})
                     tone = b"".join(struct.pack("<h", int(3100 * math.sin(i * .12))) for i in range(4800))
                     for _ in range(6):
                         await ws.send_bytes(tone)
@@ -107,13 +128,16 @@ class Hub:
                 elif control["type"] == "playback":
                     assert "first" not in result
                     result["first"] = control["first_sound_ms"]
-                    if len(self.turns) % 2 == 0:
-                        await ws.send_json({"type":"done","intent":"tech",
-                                            "text":"可以用队列。每一轮先记下队列长度，再依次取出这一层的节点。"})
+                    if index > 0:
+                        await ws.send_json({"type":"done","intent":"tech","text":answer})
                         return
 
 
 def run(browser, origin, site, width, hub):
+    if hub:
+        hub.interview = INTERVIEWS[width]
+        offset = len(hub.bindings)
+        bind_count = len(hub.binds)
     ctx = browser.new_context(viewport={"width":width,"height":840}, locale="zh-CN")
     ctx.add_cookies([{"url":origin, "name":"forge_session", "value":site.token, "httpOnly":True}])
     ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith(origin+"/") else r.abort())
@@ -141,6 +165,7 @@ def run(browser, origin, site, width, hub):
                 counts["audio"] += len(frame)
                 return
             msg = json.loads(frame)
+            assert set(msg) == ({"type", "ticket"} if msg["type"] == "start" else CONTROLS[msg["type"]])
             if msg["type"] in ("commit", "cancel"):
                 counts[msg["type"]] += 1
             if msg["type"] == "playback":
@@ -164,14 +189,24 @@ def run(browser, origin, site, width, hub):
     page.screenshot(path=SHOTS/f"entry-{width}.png")
     page.locator("#voiceOpen").click()
     expect(action).to_have_text("同意并开始说话")
+    for term in ("八股问答", "项目深挖", "生产数据", "最近一道", "关闭面板即撤销"):
+        expect(page.locator("#voiceIntro")).to_contain_text(term)
+    expect(action).to_be_in_viewport(ratio=1)
     assert page.evaluate("voiceTracks.length===0")
     shot("consent")
-    for i in range(2):
+    rounds = 3 if hub else 2
+    for i in range(rounds):
         action.click()
         expect(state).to_have_text("正在听", timeout=15000)
+        expect(page.locator("#voiceIntro")).to_be_hidden()
+        if i == 2:
+            expect(page.locator("#voiceAnswer")).to_have_text(hub.interview[0][1])
+            expect(page.locator("#voiceTranscript")).to_be_hidden()
+        else:
+            expect(page.locator("#voiceAnswer")).to_be_hidden()
         assert active()==1
         page.wait_for_timeout(480)
-        shot("record")
+        shot("respond" if i == 2 else "record")
         action.click()
         expect(state).to_have_text("正在思考")
         assert active()==0
@@ -190,13 +225,26 @@ def run(browser, origin, site, width, hub):
             expect(state).to_have_text("回答结束",timeout=60000)
             assert page.locator("#voiceAnswer").inner_text().strip()
             assert page.locator("#voiceTranscript").inner_text().strip()
-            if not hub:
+            expect(action).to_have_text("继续回答")
+            if hub:
+                prompt, answer = hub.interview[i-1]
+                expect(page.locator("#voiceTranscript")).to_have_text(prompt)
+                expect(page.locator("#voiceAnswer")).to_have_text(answer)
+            else:
                 assert page.locator("#voiceTranscript").inner_text().strip()=="什么是死锁？"
                 assert "死锁" in page.locator("#voiceAnswer").inner_text()
-            shot("done")
+            shot("followup" if i == 2 else "done")
     print("Chrome observations",width,observations,flush=True)
-    assert len(observations)==2 and all(c["audio"] >= 3200 and c["commit"] == 1 for c in observations)
-    assert observations[0]["cancel"] == 1 and observations[1]["cancel"] == 0
+    assert len(observations)==rounds and all(c["audio"] >= 3200 and c["commit"] == 1 for c in observations)
+    assert [c["cancel"] for c in observations] == [1] + [0] * (rounds - 1)
+    if hub:
+        current = hub.bindings[offset:]
+        assert len(current) == rounds and len(set(current)) == 1
+        assert hub.binds[bind_count:] == [current[0][:2]]
+        assert len(hub.requests) == len(hub.bindings)
+        for previous in hub.bindings[:offset]:
+            assert current[0][0] == previous[0] and current[0][1] != previous[1] and current[0][2] != previous[2]
+        print("Single subject, conversation and thread per panel, distinct requests", rounds, flush=True)
     if width == 1280:
         other=ctx.new_page()
         other.goto(url)
@@ -223,6 +271,7 @@ def run(browser, origin, site, width, hub):
     page.locator("#voiceOpen").click()
     expect(action).to_have_text("同意并开始说话")
     assert not active() and not page.locator("#voiceAnswer").inner_text()
+    assert not page.locator("#voiceTranscript").inner_text()
     page.locator("#voiceClose").click()
     expect(voice).not_to_be_visible()
     ctx.close()
