@@ -162,6 +162,7 @@
   }
 
   function clearTranscript() {
+    clearSearch();
     if (profile) profile.reset();
     if (study) study.reset();
     if (teaching) teaching.leave(true);
@@ -203,6 +204,7 @@
     state.pendingBySession = Object.create(null);
     state.current = null;
     input.value = "";
+    clearSearch();
     state.account = account;
   }
 
@@ -328,6 +330,11 @@
       stream: "生成中…", checking: "正在核对原请求…", active: "原请求仍在处理…",
       retry: "等待重试", check: "等待核对" };
     status.textContent = labels[phase];
+    if (hasChatControls) {
+      status.dataset.phase = phase;
+      examplePair.disabled = !ready;
+      updateJump();
+    }
   }
   function resetStreamDiagnostics() {
     if (!STREAM_DIAGNOSTICS_ENABLED) return;
@@ -647,12 +654,90 @@
     memoryButton.addEventListener("click", function () { return learningPermission("GET"); });
   }
 
+  // This search indexes only the titles already authorized for the current page.
+  var sessionSearch = document.getElementById("sessionSearch");
+  var noMatches = document.getElementById("noMatches");
+  var railToggle = document.getElementById("railToggle");
+  var jumpLatest = document.getElementById("jumpLatest");
+  var examplePair = document.getElementById("pairExample");
+  var hasChatControls = !!(sessionSearch && sessionSearch.type === "search" && jumpLatest);
+
+  function filterSessions() {
+    if (!hasChatControls) return;
+    var term = sessionSearch.value.trim().toLowerCase();
+    var found = false;
+    list.querySelectorAll("[data-session]").forEach(function (node) {
+      node.hidden = !node.querySelector(".session-title").textContent.toLowerCase().includes(term);
+      found = found || !node.hidden;
+    });
+    noMatches.hidden = !term || found || !state.sessions.length;
+  }
+
+  function clearSearch() {
+    if (!hasChatControls) return;
+    sessionSearch.value = "";
+    noMatches.hidden = true;
+    list.querySelectorAll("[data-session]").forEach(function (node) { node.hidden = false; });
+  }
+
+  function updateJump() {
+    if (!hasChatControls) return;
+    jumpLatest.hidden = !messages.childElementCount ||
+      messages.scrollHeight - messages.scrollTop - messages.clientHeight <= AUTO_FOLLOW_THRESHOLD;
+  }
+
+  // Load the site's bundled highlighter only for fenced code in a finished answer.
+  var highlighter;
+  function colorCode(bubble) {
+    var snippets = bubble.querySelectorAll("pre code[data-language]");
+    if (!snippets.length) return;
+    if (!highlighter) {
+      highlighter = new Promise(function (resolve) {
+        var script = document.createElement("script");
+        script.src = "../assets/vendor/highlight-11.11.1.min.js";
+        script.onload = function () { resolve(window.hljs); };
+        script.onerror = function () { resolve(null); };
+        document.head.appendChild(script);
+      });
+    }
+    highlighter.then(function (hljs) {
+      if (!hljs || !messages.contains(bubble)) return;
+      snippets.forEach(function (code) {
+        var lang = code.dataset.language.toLowerCase();
+        if (!/^[a-z0-9+#.-]{1,24}$/.test(lang) || !hljs.getLanguage(lang)) return;
+        var raw = code.textContent;
+        if (raw.length > 24000) return;
+        try {
+          var tokens = document.createElement("template");
+          tokens.innerHTML = hljs.highlight(raw, { language: lang, ignoreIllegals: true }).value;
+          if (tokens.content.textContent === raw) code.replaceChildren(tokens.content);
+        } catch (_) { /* Preserve the original, escaped source on unsupported input. */ }
+      });
+    });
+  }
+
+  function enhanceReply(bubble) {
+    if (!bubble.textContent.trim()) return;
+    var host = bubble.parentElement;
+    if (!host || host.querySelector(".copy-reply")) return;
+    colorCode(bubble);
+    var control = document.createElement("button");
+    control.type = "button";
+    control.className = "button copy-reply";
+    control.title = "复制回答";
+    control.setAttribute("aria-label", control.title);
+    control.innerHTML = '<svg class="glyph" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span role="status"></span>';
+    host.appendChild(control);
+  }
+
   function renderSessions() {
-    if (!state.sessions.length) { list.innerHTML = '<div class="empty">还没有会话，点击“新建”。</div>'; return; }
+    if (!state.sessions.length) { clearSearch(); list.innerHTML = '<div class="empty">还没有历史对话</div>'; return; }
     list.innerHTML = state.sessions.map(function (item) {
       var updated = window.InterviewForgeTime ? InterviewForgeTime.formatDateTime(item.updated_at) : String(item.updated_at || "");
-      return '<button class="session-item ' + (item.id === state.current ? "active" : "") + '" type="button" data-session="' + esc(item.id) + '"><span class="session-title">' + esc(item.title) + '</span><span class="session-time">' + esc(updated) + '</span></button>';
+      return '<button class="session-item ' + (item.id === state.current ? "active" : "") + '" type="button" data-session="' + esc(item.id) + '" aria-current="' + (item.id === state.current ? "true" : "false") + '" title="' + esc(item.title) + '">' +
+        '<svg class="glyph" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M13 8H7" /><path d="M17 12H7" /></svg><span class="session-title">' + esc(item.title) + '</span><span class="session-time">' + esc(updated) + '</span></button>';
     }).join("");
+    filterSessions();
     list.querySelectorAll("[data-session]").forEach(function (node) {
       node.addEventListener("click", function () {
         var id = node.getAttribute("data-session");
@@ -676,12 +761,19 @@
     }
   }
 
+  function stamp(time, value) {
+    var clock = window.InterviewForgeTime;
+    time.title = formatMessageTime(value);
+    time.textContent = value && clock?.formatDate && clock.formatTime &&
+      clock.formatDate(value) === clock.formatDate(new Date()) ? clock.formatTime(value) : time.title;
+    time.hidden = !time.textContent;
+  }
+
   function setMessageTime(node, value) {
     if (!node || !value) return;
     var time = node.querySelector(".message-time");
     if (!time) return;
-    time.textContent = formatMessageTime(value);
-    time.hidden = !time.textContent;
+    stamp(time, value);
     time.setAttribute("title", time.textContent);
   }
 
@@ -834,8 +926,7 @@
     if (item.role === "assistant") sizeReplyTables(bubble);
     var time = document.createElement("div");
     time.className = "message-time";
-    time.hidden = !item.created_at;
-    time.textContent = formatMessageTime(item.created_at);
+    stamp(time, item.created_at);
     content.appendChild(bubble);
     content.appendChild(time);
     if (item.role === "assistant" && item.metadata) {
@@ -850,6 +941,7 @@
       renderContextDetails(content, item.metadata.stream_message_id);
     }
     node.appendChild(content);
+    if (item.role === "assistant") enhanceReply(bubble);
     if (study && item.role === "user" && item.session_id === state.current)
       study.showLevel(node, item.metadata?.teaching_step);
     (target || messages).appendChild(node);
@@ -1672,7 +1764,9 @@
           completed = true;
           if (state.assistantNode) {
             state.assistantNode._teachingAnchor = payload && payload.message_id;
-            finalizeAssistant(state.assistantNode.querySelector(".bubble"));
+            var completedBubble = state.assistantNode.querySelector(".bubble");
+            finalizeAssistant(completedBubble);
+            enhanceReply(completedBubble);
             setMessageTime(state.assistantNode, payload && payload.created_at);
             renderLibrarySources(state.assistantNode.querySelector(".message-content"), payload && payload.library_sources);
             renderHistorySources(state.assistantNode.querySelector(".message-content"), payload && payload.history_sources);
@@ -1733,7 +1827,76 @@
     }
   }
 
-  newSessionButton.addEventListener("click", function () { newSession().catch(function (err) { setError(err.message); }); });
+  if (hasChatControls) {
+    sessionSearch.addEventListener("input", filterSessions);
+    document.getElementById("quickNew").addEventListener("click", function () {
+      if (!newSessionButton.disabled) newSessionButton.click();
+    });
+    railToggle.addEventListener("click", function () {
+      var collapsed = document.body.classList.toggle("rail-hidden");
+      railToggle.setAttribute("aria-expanded", String(!collapsed));
+      railToggle.title = collapsed ? "展开侧栏" : "收起侧栏";
+      railToggle.setAttribute("aria-label", railToggle.title);
+    });
+    examplePair.addEventListener("click", function () {
+      if (input.disabled || input.value || state.pending || questions?.peek() || questions?.waiting()) {
+        input.focus();
+        return;
+      }
+      input.value = "演示一下两数之和怎么做的";
+      input.dispatchEvent(new Event("input", {bubbles: true}));
+      input.focus();
+    });
+    jumpLatest.addEventListener("click", function () {
+      state.autoFollow = true;
+      messages.focus({preventScroll: true});
+      messages.scrollTop = messages.scrollHeight;
+      updateJump();
+    });
+    messages.addEventListener("scroll", updateJump, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(updateJump).observe(messages);
+
+    function fitCommandMenu() {
+      if (!commands.open) return;
+      var top = commands.closest("form").getBoundingClientRect().top;
+      commands.querySelector(".command-menu").style.maxHeight = Math.min(410, Math.max(80, top - 16)) + "px";
+    }
+    commands.addEventListener("toggle", fitCommandMenu);
+    window.addEventListener("resize", fitCommandMenu);
+    document.addEventListener("pointerdown", function (event) {
+      if (commands.open && !commands.contains(event.target)) commands.open = false;
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && commands.open) {
+        event.preventDefault();
+        commands.open = false;
+        commands.querySelector("summary").focus();
+      }
+    });
+    commands.addEventListener("focusout", function (event) {
+      if (event.relatedTarget && !commands.contains(event.relatedTarget)) commands.open = false;
+    });
+    messages.addEventListener("click", async function (event) {
+      var button = event.target.closest(".copy-reply");
+      if (!button || !messages.contains(button)) return;
+      var bubble = button.parentElement.querySelector(".bubble");
+      var feedback = button.querySelector("span");
+      var copy = bubble.cloneNode(true);
+      copy.querySelectorAll(".code-toolbar").forEach(function (node) { node.remove(); });
+      copy.querySelectorAll("p,li,h1,h2,h3,h4,pre,tr,br").forEach(function (node) { node.after("\n"); });
+      copy.querySelectorAll("th,td").forEach(function (node) { node.after("\t"); });
+      try {
+        await navigator.clipboard.writeText(copy.textContent.trim());
+        feedback.textContent = "已复制";
+      } catch (_) {
+        feedback.textContent = "请选中文本复制";
+      }
+      window.clearTimeout(button._copyTimer);
+      button._copyTimer = window.setTimeout(function () { feedback.textContent = ""; }, 2000);
+    });
+  }
+
+  newSessionButton.addEventListener("click", function () { clearSearch(); newSession().catch(function (err) { setError(err.message); }); });
   memoryButton.addEventListener("click", function () { memoryDialog.showModal(); loadMemories().catch(function (err) { memoryList.textContent = err.message || "读取失败"; }); });
   memoryClose.addEventListener("click", function () { memoryDialog.close(); });
   memoryDialog.addEventListener("close", function () {
