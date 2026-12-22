@@ -10,7 +10,8 @@ const assets = new Set(["pages/ai-assistant.html", "assets/time-utils.js", "asse
   "assets/ai-assistant.js", "assets/ai-assistant.css", "assets/icons/icon-192.png",
   "assets/coach-teaching.css", "assets/coach-teaching.js", "assets/coach-cache.js", "assets/coach-arrays.js",
   "assets/coach-structures.js", "assets/coach-traces.js", "assets/practice-checker.js",
-  "assets/coach-study.css", "assets/coach-study.js", "assets/coach-python-trace.js"]);
+  "assets/coach-study.css", "assets/coach-study.js", "assets/coach-python-trace.js",
+  "assets/coach-profile.css", "assets/coach-profile.js"]);
 const cache = new Map();
 const shots = process.argv[3];
 if (shots) fs.mkdirSync(shots, {recursive: true});
@@ -259,6 +260,9 @@ async function verify(browser, width) {
     return page;
   }
   try {
+    if (process.argv.includes("--profile")) {
+      return await require("./coach_profile_fixture.cjs")(ctx,origin,width,shots,errors,root,process.argv[5]);
+    }
     if (process.argv.includes("--study")) {
       return await require("./coach_study_fixture.cjs")(ctx, origin, width, shots, errors, writes, privateChat, regular);
     }

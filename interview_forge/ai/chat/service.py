@@ -588,6 +588,7 @@ class ChatService:
         attempt: RequestAttempt | None = None,
         teaching_offer: dict | None = None,
         teaching_step: str | None = None,
+        disclosure: tuple[str, bool] | None = None,
     ) -> dict[str, Any]:
         timestamp = _now()
         fields: dict[str, Any] = {}
@@ -629,6 +630,11 @@ class ChatService:
             )
             if attempt is not None:
                 attempt.record_start(connection, int(cursor.lastrowid))
+                if disclosure:
+                    connection.execute(
+                        "INSERT INTO chat_learning_disclosures VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
+                        (session_id, attempt.client_request_id, *disclosure),
+                    )
             connection.commit()
             return {"id": int(cursor.lastrowid), "created_at": timestamp, "first": count == 0}
 

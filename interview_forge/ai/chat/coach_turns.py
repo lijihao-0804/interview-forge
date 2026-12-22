@@ -141,7 +141,7 @@ async def recover_status(service: ChatService, db: Path, owner_id: int, row, can
 
 async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, request: CoachRequest,
                        message: str, page, mode: str, snapshot: str | None, config, pending, projection=None,
-                       *, teaching_step: str | None = None, editor: bool = False):
+                       *, teaching_step: str | None = None, editor: bool = False, envelope=None):
     if not _try_claim_model(config):
         yield _event("error", {"code": "busy", "message": "AI 当前请求较多，请稍后重试。"})
         return
@@ -164,6 +164,7 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
                     user_db=db, session_id=attempt.session_id, content=message,
                     study_mode=mode, attachment_clipped=clipped, attempt=attempt,
                     teaching_offer=negotiated, teaching_step=teaching_step,
+                    disclosure=coach_learning.proof(request, projection) if projection else None,
                 )
             created_at = saved["created_at"]
         else:
@@ -183,7 +184,9 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
             page_id = fields.get("page_context", {}).get("problem_id")
             if progress and page_id and progress["problem_id"] != page_id:
                 fields.pop("page_context")
-            fields["learning_context"] = coach_learning.signed(request, projection)
+            if not envelope:
+                raise coach_access.denied()
+            fields["learning_context"] = envelope
         if pending is None:
             attempt.record_coach_dispatch(db)
         run = None

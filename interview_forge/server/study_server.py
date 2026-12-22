@@ -54,7 +54,6 @@ import re
 import secrets
 import sqlite3
 import sys
-import tempfile
 import threading
 import time
 import unicodedata
@@ -510,6 +509,7 @@ from interview_forge.services.study import (
     today_plan,
     weaklist,
     export_data,
+    export_database_snapshot,
 )
 def load_library_manifest() -> dict[str, object]:
     """加载书架目录 manifest.json（兼容测试中的 ROOT/缓存 patch 点）。"""
@@ -1040,26 +1040,11 @@ class StudyHandler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/export":
             params = {key: values[0] for key, values in parse_qs(parsed.query).items()}
             if params.get("kind") == "db":
-                # db 备份：sqlite3 backup API 在线快照到 data/ 下临时文件（对正在写的库也安全），发送后即删。
-                tmp_path: Path | None = None
                 try:
-                    with tempfile.NamedTemporaryFile(suffix=".db", delete=False, dir=str(DATA_DIR)) as tmp:
-                        tmp_path = Path(tmp.name)
-                    source = sqlite3.connect(db)
-                    dest = sqlite3.connect(tmp_path)
-                    try:
-                        source.backup(dest)
-                    finally:
-                        dest.close()
-                        source.close()
-                    body = tmp_path.read_bytes()
-                except Exception as exc:
-                    self.send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                    body = export_database_snapshot(db)
+                except Exception:
+                    self.send_json({"error": "暂时无法生成安全的学习数据副本"}, HTTPStatus.SERVICE_UNAVAILABLE)
                     return
-                finally:
-                    if tmp_path is not None:
-                        with suppress(OSError):
-                            tmp_path.unlink(missing_ok=True)
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "application/octet-stream")
                 self.send_header("Content-Disposition", 'attachment; filename="hot100-study.db"')

@@ -12,6 +12,7 @@ import hmac
 import re
 import secrets
 import sqlite3
+import stat
 import threading
 import unicodedata
 from contextlib import closing, suppress
@@ -151,6 +152,16 @@ CREATE TABLE IF NOT EXISTS users (
     last_login TEXT,
     ai_daily_limit INTEGER CHECK (ai_daily_limit IS NULL OR (ai_daily_limit >= 0 AND ai_daily_limit <= 100))
 );
+-- The on-disk learning namespace is the username. Never hand an old path
+-- or a recycled numeric identity to a later registration, even after restore.
+CREATE TABLE IF NOT EXISTS retired_learning_accounts (
+    id INTEGER PRIMARY KEY,
+    username TEXT NOT NULL COLLATE NOCASE UNIQUE
+);
+CREATE TRIGGER IF NOT EXISTS reserve_deleted_learning_account AFTER DELETE ON users
+BEGIN
+    INSERT OR IGNORE INTO retired_learning_accounts(id,username) VALUES(OLD.id,OLD.username);
+END;
 CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -215,6 +226,22 @@ CREATE INDEX IF NOT EXISTS ix_coach_revoke_queue ON coach_learning_sessions(atte
 CREATE TABLE IF NOT EXISTS coach_learning_receipts (
     client_token TEXT PRIMARY KEY NOT NULL REFERENCES coach_requests(client_token) ON DELETE CASCADE,
     facts_hash TEXT NOT NULL
+);
+-- Separate opt-in: an earlier grant to read progress never enables profiling.
+CREATE TABLE IF NOT EXISTS coach_profile_access (
+    grant_id TEXT PRIMARY KEY NOT NULL REFERENCES coach_learning_grants(grant_id) ON DELETE CASCADE,
+    revision TEXT NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS coach_profile_memory (
+    grant_id TEXT NOT NULL REFERENCES coach_profile_access(grant_id) ON DELETE CASCADE,
+    problem_id INTEGER NOT NULL,
+    study_date TEXT NOT NULL,
+    completion TEXT NOT NULL CHECK(completion IN ('none','independent','assisted')),
+    error TEXT NOT NULL CHECK(error IN ('none','boundary','logic','implementation','complexity','syntax')),
+    PRIMARY KEY(grant_id,problem_id,study_date)
+);
+CREATE TABLE IF NOT EXISTS coach_profile_sessions (
+    session_id TEXT PRIMARY KEY NOT NULL REFERENCES coach_learning_sessions(session_id) ON DELETE CASCADE
 );
 CREATE TRIGGER IF NOT EXISTS coach_learning_withdraw AFTER DELETE ON coach_learning_grants
 BEGIN
@@ -486,9 +513,29 @@ def verify_password(password: str, stored: str) -> bool:
 
 def user_db_path(username: str) -> Path:
     runtime = server_runtime
-    if not runtime.USERNAME_RE.match(username):
+    if not runtime.USERNAME_RE.fullmatch(username):
         raise ValueError("非法用户名")
-    return runtime.USERS_DIR / username / "hot100-study.db"
+    path = runtime.USERS_DIR / username / "hot100-study.db"
+    for item in (path.parent, path, *(path.with_name(path.name + suffix) for suffix in ("-wal", "-shm", "-journal"))):
+        try:
+            info = item.lstat()
+        except FileNotFoundError:
+            continue
+        if (stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+                or (item == path.parent and not stat.S_ISDIR(info.st_mode))
+                or (item != path.parent and (not stat.S_ISREG(info.st_mode) or info.st_nlink > 1))):
+            raise PermissionError("学习数据目录不可用")
+    return path
+
+
+def _reserved_learning_path(connection: sqlite3.Connection, username: str) -> bool:
+    if connection.execute("SELECT 1 FROM retired_learning_accounts WHERE username=?", (username,)).fetchone():
+        return True
+    # Do not follow links, including dangling links, or touch orphaned files.
+    try:
+        return any(entry.name.casefold() == username.casefold() for entry in server_runtime.USERS_DIR.iterdir())
+    except FileNotFoundError:
+        return False
 
 
 def _username_case_collision(connection: sqlite3.Connection, username: str, *, exclude_user_id: int | None = None) -> bool:
@@ -519,7 +566,7 @@ def _unique_violation_message(exc: sqlite3.IntegrityError, email: str | None) ->
 def create_user(username: str, password: str, role: str = "user", conn: sqlite3.Connection | None = None,
                 email: str | None = None) -> dict[str, object]:
     runtime = server_runtime
-    if not runtime.USERNAME_RE.match(username):
+    if not runtime.USERNAME_RE.fullmatch(username):
         raise ValueError("用户名限 2~32 位字母数字下划线连字符")
     if len(password) < 8:
         raise ValueError("密码至少 8 位")
@@ -533,15 +580,16 @@ def create_user(username: str, password: str, role: str = "user", conn: sqlite3.
         if not connection.in_transaction:
             connection.execute("BEGIN IMMEDIATE")
             started_transaction = True
-        if _username_case_collision(connection, username):
+        if _username_case_collision(connection, username) or _reserved_learning_path(connection, username):
             raise ValueError("用户名已被占用")
         if email is not None and connection.execute(
             "SELECT 1 FROM users WHERE email = ? COLLATE NOCASE LIMIT 1", (email,)
         ).fetchone() is not None:
             raise ValueError("该邮箱已注册")
         connection.execute(
-            "INSERT INTO users(username, email, password_hash, role, is_active, created_at) "
-            "VALUES (?, ?, ?, ?, 1, ?)",
+            "INSERT INTO users(id, username, email, password_hash, role, is_active, created_at) "
+            "VALUES ((SELECT max(coalesce((SELECT max(id) FROM users),0),"
+            "coalesce((SELECT max(id) FROM retired_learning_accounts),0))+1), ?, ?, ?, ?, 1, ?)",
             (username, email, hash_password(password), role, runtime.now_iso()),
         )
         row = connection.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()

@@ -334,7 +334,10 @@
     attachment.addEventListener("change", () => {if (attachment.checked) detach.onclick();});
     level.addEventListener("change", () => {refresh();input.focus();});
     window.addEventListener("pagehide", () => {clear(); if (lab.open) lab.close();});
-    return {enable, reset, observe, modeChanged, decorate, annotation, refresh, showLevel, containsSelection};
+    function canSend(key) {
+      return active() && submitted?.key === key && submitted.revision === revision && baseline?.source === code.value;
+    }
+    return {enable, reset, observe, modeChanged, decorate, annotation, refresh, showLevel, containsSelection, canSend};
   }
   window.ForgeCoachStudy = Object.freeze({create});
 })();

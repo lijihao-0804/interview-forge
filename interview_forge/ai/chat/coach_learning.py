@@ -14,7 +14,7 @@ from datetime import date
 from http import HTTPStatus
 from pathlib import Path
 
-from interview_forge.ai.chat import coach_access, coach_client
+from interview_forge.ai.chat import coach_access, coach_client, coach_profile
 from interview_forge.ai.chat.coach_bindings import CoachRequest
 from interview_forge.ai.chat.page_context import PageContext
 from interview_forge.ai.errors import AIServiceError
@@ -26,7 +26,7 @@ from interview_forge.services.auth import connect_auth, user_db_path
 
 # Authorization and intent are separate. Only consume an entire, single-line
 # question. The topic detector below only prevents fallback to legacy tools.
-_PERSONAL_TOPIC = re.compile(r"进度|提交次数|提交记录|通过了?几|掌握情况|复习队列|到期|逾期|"
+_PERSONAL_TOPIC = re.compile(r"学习画像|进度|提交次数|提交记录|通过了?几|掌握情况|复习队列|到期|逾期|"
                              r"待复习|个人数据|学习记录|练习记录|刷题记录|学情|练习轮数")
 _PREFIX = (r"(?:请问|请|麻烦)?(?:你)?(?P<verb>(?:帮我|给我|为我|帮忙|我想)?"
            r"(?:查询|查一下|查下|查|查看|看看|列出|显示|复盘|回顾|告诉我|说说)(?:一下)?)?"
@@ -54,12 +54,14 @@ _PROBLEM = re.compile(r"第\d{1,9}道?题|(?:题号|题目?|力扣|leetcode|lc|p
 class LearningRead:
     problem_id: int | None
     queue: bool
+    profile: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)
 class Projection:
     grant_id: str
     facts: dict = field(repr=False)
+    revision: str | None = field(default=None, repr=False)
 
 
 def public_only(message: str) -> bool:
@@ -74,6 +76,8 @@ def intent(message: str, page: PageContext | None) -> LearningRead | None:
     # Never concatenate lines or strip Markdown/quotation syntax to obtain a command.
     if len(message.splitlines()) != 1 or len(message) > 160:
         return None
+    if requested := coach_profile.query(message):
+        return LearningRead(None, False, requested)
     text = re.sub(r"[ \t]+", "", unicodedata.normalize("NFKC", message))
     if _QUEUE_TODAY.fullmatch(text):
         return LearningRead(None, True)
@@ -115,6 +119,11 @@ def project(owner_id: int, db_path: Path, read: LearningRead) -> Projection:
         raise coach_access.denied()
     facts = {}
     try:
+        if read.profile:
+            if read.problem_id or read.queue:
+                raise ValueError("profile must be requested separately")
+            data = coach_profile.snapshot(owner_id, db_path, *read.profile)
+            return Projection(owner["grant_id"], {"profile": data["profile"]}, data["revision"])
         if read.problem_id:
             raw = study.problem_progress(read.problem_id, db_path)
             if raw["problem_id"] != read.problem_id:
@@ -159,6 +168,8 @@ def reserve(owner_id: int, sid: str, request: CoachRequest, projection: Projecti
         db.execute("""INSERT INTO coach_learning_sessions(session_id,subject,conversation_id,grant_id)
                       VALUES(?,?,?,?) ON CONFLICT(session_id) DO NOTHING""",
                    (sid, str(request.subject), str(request.conversation_id), projection.grant_id))
+        if "profile" in projection.facts:
+            coach_profile.bind(db, projection.grant_id, projection.revision, sid)
         db.execute("""INSERT INTO coach_learning_receipts(client_token,facts_hash)
                       VALUES(?,?) ON CONFLICT(client_token) DO NOTHING""", (request.client_token, digest))
         if not db.execute("SELECT 1 FROM coach_learning_receipts WHERE client_token=? AND facts_hash=?",
@@ -167,8 +178,32 @@ def reserve(owner_id: int, sid: str, request: CoachRequest, projection: Projecti
                                  status=HTTPStatus.CONFLICT)
 
 
+def proof(request: CoachRequest, projection: Projection) -> tuple[str, bool]:
+    digest = hashlib.sha256(_json(projection.facts)).hexdigest()
+    return (coach_access.proof(str(request.subject), str(request.conversation_id), projection.grant_id,
+                               request.client_token, digest), "profile" in projection.facts)
+
+
 def signed(request: CoachRequest, projection: Projection) -> dict:
-    coach_access.check_binding(request)
+    with closing(connect_auth()) as gate, gate:
+        gate.execute("BEGIN IMMEDIATE")
+        coach_access.check_binding(request, gate)
+        receipt = gate.execute(
+            """SELECT r.client_token,h.facts_hash FROM coach_requests r
+               JOIN coach_learning_receipts h ON h.client_token=r.client_token
+               JOIN coach_learning_sessions l ON l.session_id=r.session_id
+               WHERE r.client_token=? AND l.grant_id=? AND l.conversation_id=? AND l.subject=?
+               AND l.revoked_at IS NULL""",
+            (request.client_token,projection.grant_id,str(request.conversation_id),str(request.subject)),
+        ).fetchone()
+        if not receipt or receipt["facts_hash"] != hashlib.sha256(_json(projection.facts)).hexdigest():
+            raise coach_access.denied()
+        if "profile" in projection.facts:
+            coach_profile.check_revision(gate, projection.grant_id, projection.revision)
+        return _issue(request, projection)
+
+
+def _issue(request: CoachRequest, projection: Projection) -> dict:
     now = int(time.time())
     envelope = {"subject_id": str(request.subject), "conversation_id": str(request.conversation_id),
                 "client_token": request.client_token, "issued_at": now, "expires_at": now + 60,

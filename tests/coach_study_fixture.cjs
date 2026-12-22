@@ -20,12 +20,15 @@ module.exports = async function study(ctx, origin, width, shots, errors, writes,
   const frame = (name,data) => "event: " + name + "\ndata: " + JSON.stringify(data) + "\n\n";
   const view = {v:1,kind:"lru_cache",example_id:"lru_cache-v1",problem_id:146};
   const usage = {backend:"agenthub"};
-  let bad = "", busy = false, hold = false;
+  let bad = "", busy = false, hold = false, interrupted = false;
+  await page.route(base+"/requests/*", route => route.fulfill({json:{status:"retryable",resume_only:true}}));
   const held = [], traceRecords = [];
   await page.route(base+"/messages", route => route.fulfill({json:{session,items:rows}}));
   await page.route(base+"/stream", route => {
     const data = route.request().postDataJSON();
     streams.push(data);
+    if (interrupted) return route.fulfill({contentType:"text/event-stream",
+      body:frame("error",{code:"coach_recover",message:"合成断线"})});
     const id = String(streams.length);
     const done = {usage,message_id:id};
     const step = data.teaching_step;
@@ -208,6 +211,38 @@ module.exports = async function study(ctx, origin, width, shots, errors, writes,
   }
   assert.ok(!("practice_snapshot" in await send("讲解边界")));
   assert.ok(await noStorage());
+  for (const reason of ["clear","page","cache"]) {
+    await by("openCodeLab").click();
+    await source.fill(original);
+    await by("labUse").click();
+    interrupted = true;
+    const first = await send("断线前的问题");
+    interrupted = false;
+    assert.match(await by("error").innerText(), /重新输入原消息/);
+    if (reason === "clear") {
+      await by("openCodeLab").click();
+      await by("labClear").click();
+      await by("labClose").click();
+    } else if (reason === "page") await topic(206);
+    else await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));
+      window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true}));
+    });
+    assert.equal(await source.inputValue(),"");
+    const count = streams.length;
+    assert.ok(await by("retryTurn").isHidden());
+    await by("messageInput").fill("断线前的问题");
+    await by("send").click();
+    await page.locator("#send:enabled").waitFor();
+    assert.equal(streams.length,count);
+    assert.match(await by("error").innerText(),/重新附上/);
+    await by("openCodeLab").click();
+    await source.fill(original);
+    await by("labUse").click();
+    const resumed = await send("断线前的问题");
+    assert.equal(first.client_request_id,resumed.client_request_id);
+    assert.equal(resumed.practice_snapshot,original);
+  }
   await page.reload();
   await by("studyCode").click();
   await by("openCodeLab").click();

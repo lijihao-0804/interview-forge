@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../assets/ai-assistant.css?v=11">
   <link rel="stylesheet" href="../assets/coach-teaching.css?v=2">
   <link rel="stylesheet" href="../assets/coach-study.css?v=1">
+  <link rel="stylesheet" href="../assets/coach-profile.css?v=1">
 
 </head>
 <body data-forge-page="chat">
@@ -126,16 +127,59 @@
   <dialog class="memory-dialog" id="memoryDialog" aria-label="记忆与授权">
     <section id="learningAccess" hidden>
       <h2>教练读取学习数据</h2>
-      <p>仅在你明确询问个人进度或到期复习队列时，向教练提供本人的题目提交与通过次数、练习轮数，或当日到期和逾期数量、最多 5 个待复习题号。只读授权对新教练会话生效。</p>
-      <p>撤销会停用使用过这些数据的教练会话。重新授权不会恢复旧会话，已有回复及审计记录可能保留。</p>
+      <p>允许后，明确询问进度或队列时，教练可读取本人的题目提交与通过次数、练习轮数，或到期和逾期数量及最多 5 个题号。</p>
+      <p>撤销会清除画像自报记录，停用已使用学习数据的教练会话。重新授权不会恢复旧会话。原始练习、已有回复和审计记录可能保留。</p>
       <p id="learningState" role="status"></p>
       <button class="button" type="button" id="learningGrant" hidden>允许只读访问</button>
       <button class="button" type="button" id="learningRevoke" hidden>撤销授权</button>
+      <div id="profileEntry" hidden>
+        <h2>我的学习面板</h2>
+        <p>单独开启后，可在本站汇总提交、复习、每日目标和薄弱标记，主动记录完成方式与错因。只有发送画像解读请求时，才把本期摘要交给教练。</p>
+        <button type="button" class="button primary" id="profileOpen" aria-haspopup="dialog">开启学习画像</button>
+      </div>
     </section>
     <h2>长期记忆</h2>
     <p>这里显示 AI 为你保存的少量长期信息，你可以随时删除。</p>
     <div class="memory-list" id="memoryList"><div class="memory-empty">正在读取…</div></div>
     <footer><button class="button" id="memoryClose" type="button">关闭</button></footer>
+  </dialog>
+  <dialog id="profileDialog" aria-labelledby="profileTitle">
+    <header>
+      <div><h2 id="profileTitle">我的学习面板</h2><span id="profileDate"></span></div>
+      <button class="button" type="button" id="profileClose">关闭</button>
+    </header>
+    <div class="profile-scroll">
+      <form id="profileFilter">
+        <label>统计周期
+          <select id="profileDays"><option value="1">今天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option></select>
+        </label>
+        <label>可用分钟<input type="number" id="profileMinutes" min="0" max="1440" step="1" placeholder="不限" inputmode="numeric" autocomplete="off"></label>
+        <button type="submit" class="button" id="profileRefresh">更新预览</button>
+      </form>
+      <div id="profileStatus" role="status"></div>
+      <div id="profileContent" hidden>
+        <section id="profileOverview"></section>
+        <section id="profilePlan"></section>
+        <section id="profileGraph"></section>
+        <section id="profileErrors"></section>
+        <section id="profileNotes">
+          <h3>我的自报记录</h3>
+          <p>选择有提交记录的日期。当天通过才能标记完成方式，未通过才能标错因。看过提示或答案后完成，请选“有辅助”。</p>
+          <form id="noteForm">
+            <label>提交日与题目<select id="noteEvidence" required></select></label>
+            <label>完成方式<select id="noteCompletion"><option value="none">未标记</option><option value="independent">独立完成</option><option value="assisted">有辅助</option></select></label>
+            <label>主要错因<select id="noteError"></select></label>
+            <button class="button" id="noteSave" type="submit">保存记录</button>
+          </form>
+          <p>纠正或删除后，引用过画像的旧会话会停用。练习记录和复习卡保持原样。</p>
+          <div id="profileRecords"></div>
+        </section>
+      </div>
+    </div>
+    <footer>
+      <span>预览不扣额度。发送解读问题时会提供周期统计、自报汇总、目标、分钟、到期数、重点主题及推荐题。</span>
+      <button class="button primary" id="profileAsk" type="button" disabled>填入解读问题</button>
+    </footer>
   </dialog>
   <script src="../assets/ai-page-context.js?v=4" defer></script>
   <script src="../assets/coach-cache.js?v=1" defer></script>
@@ -145,8 +189,9 @@
   <script src="../assets/coach-teaching.js?v=3" defer></script>
   <script src="../assets/practice-checker.js?v=1" defer></script>
   <script src="../assets/coach-python-trace.js?v=1" defer></script>
-  <script src="../assets/coach-study.js?v=1" defer></script>
-  <script src="../assets/ai-assistant.js?v=26" defer></script>
+  <script src="../assets/coach-study.js?v=2" defer></script>
+  <script src="../assets/coach-profile.js?v=1" defer></script>
+  <script src="../assets/ai-assistant.js?v=27" defer></script>
 
 </body>
 </html>

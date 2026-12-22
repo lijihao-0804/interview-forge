@@ -1164,6 +1164,13 @@ def library_data(db_path: Path = DB_PATH) -> dict[str, object]:
     return {"modules": modules, "contents": contents, "resume": resume}
 
 
+def problem_due_date(pid: int, progress: dict, review_due: dict) -> str:
+    """Prefer the site's scheduled FSRS date, falling back only for legacy cards."""
+    return review_due.get(("problem", str(pid))) or server_runtime.due_after(
+        str(progress["last_completed_at"]), int(progress["rounds"])
+    )
+
+
 def daily_data(db_path: Path = DB_PATH, module_id: str = "") -> dict[str, object]:
     """间隔重复的“今日待复习”：到期日 <= 今天 的 Hot100 题目与书架章节。
 
@@ -1231,9 +1238,7 @@ def daily_data(db_path: Path = DB_PATH, module_id: str = "") -> dict[str, object
             rounds = int(progress["rounds"])
             if rounds <= 0:
                 continue
-            due = review_due.get(("problem", str(pid))) or server_runtime.due_after(
-                str(progress["last_completed_at"]), rounds
-            )
+            due = problem_due_date(pid, progress, review_due)
             if due > today:
                 continue
             overdue_days = (datetime.fromisoformat(today).date()

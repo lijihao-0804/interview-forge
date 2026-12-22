@@ -100,6 +100,13 @@ CREATE TABLE IF NOT EXISTS chat_request_ledger (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_chat_request_open_session
     ON chat_request_ledger(session_id) WHERE status IN ('reserved','started');
+CREATE TABLE IF NOT EXISTS chat_learning_disclosures (
+    session_id TEXT NOT NULL REFERENCES chat_sessions(id) ON DELETE CASCADE,
+    client_request_id TEXT NOT NULL,
+    proof TEXT NOT NULL,
+    profile INTEGER NOT NULL CHECK(profile IN (0,1)),
+    PRIMARY KEY(session_id,client_request_id)
+);
 CREATE TABLE IF NOT EXISTS chat_session_summaries (
     session_id TEXT PRIMARY KEY REFERENCES chat_sessions(id) ON DELETE CASCADE,
     summary TEXT NOT NULL,

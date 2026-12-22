@@ -2,31 +2,96 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import os
+import sqlite3
 from contextlib import closing
 from http import HTTPStatus
 from uuid import UUID, uuid4
 
 from interview_forge.ai.chat import coach_client
 from interview_forge.ai.errors import AIServiceError
-from interview_forge.services.auth import connect_auth
+from interview_forge.services.auth import connect_auth, user_db_path
 
-_VISIBLE = """SELECT c.session_id FROM coach_conversations c
+_BINDING = """ FROM coach_conversations c
+    JOIN coach_subjects s ON c.user_id=s.user_id
     JOIN users u ON c.user_id=u.id AND u.is_active=1
     LEFT JOIN coach_learning_sessions l ON l.session_id=c.session_id
-    WHERE c.user_id=? AND l.revoked_at IS NULL"""
+    LEFT JOIN coach_learning_grants g ON g.user_id=u.id
+    LEFT JOIN coach_profile_sessions p ON p.session_id=c.session_id
+    LEFT JOIN coach_profile_access a ON a.grant_id=g.grant_id
+    WHERE l.revoked_at IS NULL AND (
+        (l.session_id IS NULL AND p.session_id IS NULL AND NOT EXISTS (
+            SELECT 1 FROM coach_requests r JOIN coach_learning_receipts h ON h.client_token=r.client_token
+            WHERE r.session_id=c.session_id))
+        OR (l.grant_id=g.grant_id AND l.subject=s.subject AND l.conversation_id=c.conversation_id
+            AND (p.session_id IS NULL OR a.revision IS NOT NULL)))"""
+
+
+def proof(subject: str, conversation: str, grant: str, token: str, digest: str) -> str:
+    """Opaque cross-DB evidence, not a credential. The learning DB never gets private IDs."""
+    return hashlib.sha256("/".join((subject, conversation, grant, token, digest)).encode()).hexdigest()
+
+
+def _checked_sessions(owner_id: int, db, sid: str | None = None) -> set[str]:
+    args = (owner_id, sid) if sid else (owner_id,)
+    where = " AND c.user_id=?" + (" AND c.session_id=?" if sid else "")
+    rows = {row[0]:row for row in db.execute(
+        "SELECT c.session_id,u.username,s.subject,c.conversation_id,l.grant_id,p.session_id" + _BINDING + where, args)}
+    if not rows:
+        return set()
+    path = user_db_path(next(iter(rows.values()))[1])
+    if not path.is_file():
+        return set()
+    valid = set(rows)
+    requests = {
+        (session, key): (payload, token, digest)
+        for session, key, payload, token, digest in db.execute(
+            """SELECT r.session_id,r.client_request_id,r.payload_hash,r.client_token,h.facts_hash
+               FROM coach_conversations c JOIN coach_requests r ON r.session_id=c.session_id
+               LEFT JOIN coach_learning_receipts h ON h.client_token=r.client_token
+               WHERE c.user_id=?""" + (" AND c.session_id=?" if sid else ""), args)
+    }
+    # A restored authentication DB can predate the first disclosure. Check
+    # evidence on the learning side as well, without creating a missing DB.
+    with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as learning:
+        learning.execute("BEGIN")
+        tables = {r[0] for r in learning.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "chat_learning_disclosures" in tables:
+            q = "SELECT session_id,client_request_id,proof,profile FROM chat_learning_disclosures"
+            for session, key, expected, profile in learning.execute(
+                    q + (" WHERE session_id=?" if sid else ""), (sid,) if sid else ()):
+                if session not in valid:
+                    continue
+                _, _, subject, conversation, grant, marked = rows[session]
+                receipt = requests.get((session,key))
+                if (not grant or not receipt or not receipt[2] or (profile and not marked)
+                        or proof(subject, conversation, grant, *receipt[1:]) != expected):
+                    valid.discard(session)
+        # Covers already committed, pre-marker Coach turns after a mismatched
+        # restore. Legacy local hints have no AgentHub chat backend field.
+        if {"chat_messages","chat_request_ledger"} <= tables:
+            q = """SELECT r.session_id,r.client_request_id,r.payload_hash FROM chat_request_ledger r
+                   JOIN chat_messages m ON m.id=r.assistant_message_id AND m.session_id=r.session_id
+                   WHERE r.session_id GLOB 'coach_*' AND r.status='completed'
+                   AND json_extract(m.metadata_json,'$.usage.backend')='agenthub'"""
+            for session, key, digest in learning.execute(
+                    q + (" AND r.session_id=?" if sid else ""), (sid,) if sid else ()):
+                if session in valid and requests.get((session,key), (None,))[0] != digest:
+                    valid.discard(session)
+    return valid.intersection(row[0] for row in db.execute("SELECT c.session_id" + _BINDING + where, args))
 
 
 def visible_sessions(owner_id: int) -> set[str]:
     with closing(connect_auth()) as db:
-        return {row[0] for row in db.execute(_VISIBLE, (owner_id,))}
+        return _checked_sessions(owner_id, db)
 
 
 def check_session(owner_id: int, sid: str, db=None) -> None:
     if db is None:
         with closing(connect_auth()) as conn:
             return check_session(owner_id, sid, conn)
-    if not db.execute(_VISIBLE + " AND c.session_id=?", (owner_id, sid)).fetchone():
+    if sid not in _checked_sessions(owner_id, db, sid):
         raise coach_client.not_found()
 
 
@@ -35,10 +100,7 @@ def check_binding(request, db=None) -> None:
         with closing(connect_auth()) as conn:
             return check_binding(request, conn)
     if not db.execute(
-        """SELECT 1 FROM coach_conversations c JOIN coach_subjects s ON s.user_id=c.user_id
-           JOIN users u ON u.id=c.user_id AND u.is_active=1
-           LEFT JOIN coach_learning_sessions l ON l.session_id=c.session_id
-           WHERE c.conversation_id=? AND c.thread_id=? AND s.subject=? AND l.revoked_at IS NULL""",
+        "SELECT 1" + _BINDING + " AND c.conversation_id=? AND c.thread_id=? AND s.subject=?",
         (str(request.conversation_id), str(request.thread_id), str(request.subject)),
     ).fetchone():
         raise coach_client.not_found()
@@ -49,19 +111,27 @@ def denied() -> AIServiceError:
                           status=HTTPStatus.FORBIDDEN)
 
 
+def profile_gate(grant_id: str) -> str:
+    # A stale tab cannot enable a different grant. Never send the actual grant ID.
+    return hashlib.sha256(("profile-opt-in/" + grant_id).encode()).hexdigest()
+
+
 def settings(owner_id: int) -> dict:
     with closing(connect_auth()) as db:
         row = db.execute(
             """SELECT g.grant_id IS NOT NULL,
                       (SELECT COUNT(*) FROM coach_learning_sessions l WHERE l.subject=s.subject
-                       AND l.revoked_at IS NOT NULL AND l.delivered_at IS NULL)
+                       AND l.revoked_at IS NOT NULL AND l.delivered_at IS NULL),
+                      g.grant_id, p.revision IS NOT NULL
                FROM users u LEFT JOIN coach_subjects s ON u.id=s.user_id
                LEFT JOIN coach_learning_grants g ON u.id=g.user_id
+               LEFT JOIN coach_profile_access p ON p.grant_id=g.grant_id
                WHERE u.id=? AND u.is_active=1""", (owner_id,),
         ).fetchone()
     if row is None:
         raise coach_client.not_found()
     return {"enabled": bool(row[0]), "pending": row[1],
+            "profile": bool(row[3]), "profile_gate": profile_gate(row[2]) if row[2] and not row[3] else None,
             "available": os.environ.get("IF_CHAT_BACKEND") == "agenthub"}
 
 

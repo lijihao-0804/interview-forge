@@ -52,6 +52,9 @@
   var memoryClose = document.getElementById("memoryClose");
   var authPromise = null;
   var study = window.ForgeCoachStudy && window.ForgeCoachStudy.create({api, state, attachment, input, error: setError});
+  var profile = window.ForgeCoachProfile && window.ForgeCoachProfile.create({
+    api, state, input, memoryDialog, selectMode, recheckAccess, setError
+  });
   var toolLabels = { get_weather: "天气信息", get_learning_context: "学习情况", get_problem: "题目信息" };
   var memoryKinds = { preference: "偏好", goal: "目标", constraint: "约束", learning_context: "学习背景" };
 
@@ -136,6 +139,7 @@
   }
 
   function clearTranscript() {
+    if (profile) profile.reset();
     if (study) study.reset();
     if (teaching) teaching.leave(true);
     state.sessionLoadSerial++;
@@ -563,16 +567,20 @@
   var learningGrant = document.getElementById("learningGrant");
   var learningRevoke = document.getElementById("learningRevoke");
   var learningState = document.getElementById("learningState");
-  var changingAccess = false;
+  var changingAccess = false, accessSerial = 0;
 
   async function learningPermission(method) {
     if (!learningAccess || changingAccess) return;
+    var serial = ++accessSerial;
+    var profileLoad = profile && profile.reset();
     changingAccess = true;
     learningGrant.disabled = learningRevoke.disabled = true;
     try {
       var result = await api("/api/chat/learning-access", method === "GET" ? {} : {
         method: method, headers: { "Content-Type": "application/json" }, body: "{}"
       });
+      if (serial !== accessSerial) return;
+      if (profile) profile.offer(result, profileLoad);
       learningAccess.hidden = !result.available && !result.enabled && !result.pending;
       learningGrant.hidden = result.enabled || !result.available;
       learningRevoke.hidden = !result.enabled && !result.pending;
@@ -585,11 +593,14 @@
         await recheckAccess(true);
       }
     } catch (_) {
+      if (serial !== accessSerial) return;
       learningAccess.hidden = false;
       learningState.textContent = "暂时无法核对授权状态，请重新打开此窗口。";
     } finally {
-      changingAccess = false;
-      learningGrant.disabled = learningRevoke.disabled = false;
+      if (serial === accessSerial) {
+        changingAccess = false;
+        learningGrant.disabled = learningRevoke.disabled = false;
+      }
     }
   }
   if (learningAccess) {
@@ -862,6 +873,7 @@
         // Old clients stored a complete request. Discard it on first read.
         var marker = { sessionId: id, key: turn.key, cancelRequested: !!turn.cancelRequested,
           mode: modes.indexOf(turn.mode) < 0 ? "auto" : turn.mode };
+        if (turn.editor === true) marker.editor = true;
         state.pendingBySession[id] = marker;
         sessionStorage.setItem(storageKey(id), JSON.stringify(marker));
         return marker;
@@ -876,6 +888,7 @@
     // Frozen retry bytes stay in this page's memory. Reloads need only a receipt key.
     var marker = { sessionId: turn.sessionId, key: turn.key, cancelRequested: !!turn.cancelRequested,
       mode: turn.body ? JSON.parse(turn.body).study_mode || "auto" : turn.mode };
+    if (turn.editor) marker.editor = true;
     try { sessionStorage.setItem(storageKey(turn.sessionId), JSON.stringify(marker)); } catch (_) { }
   }
 
@@ -920,13 +933,9 @@
 
   async function selectSession(id) {
     if (id === state.current && state.phase !== "loadFailed") return;
+    if (profile) profile.reset();
     if (study) study.reset();
     if (teaching) teaching.leave(false);
-    if (state.pending?.body && JSON.parse(state.pending.body).practice_source === "editor") {
-      // Changing sessions discards the source. Recovery needs only the existing key.
-      state.pendingBySession[state.current] = {sessionId:state.current, key:state.pending.key,
-        cancelRequested:!!state.pending.cancelRequested, mode:"code"};
-    }
     if (state.current) {
       state.drafts[state.current] = {
         text: state.pending ? "" : input.value,
@@ -1007,6 +1016,7 @@
 
   async function recheckAccess(withdrawal) {
     if (!state.account) return;
+    if (withdrawal && profile) profile.reset();
     if (withdrawal) sessionListApplied = ++sessionListSerial;
     try {
       await checkCurrentAccount();
@@ -1029,11 +1039,22 @@
     }
   }
 
+  async function invalidateAccess() {
+    accessSerial++;
+    changingAccess = false;
+    if (profile) profile.reset();
+    if (learningAccess) {
+      learningState.textContent = "";
+      learningAccess.hidden = learningRevoke.hidden = learningGrant.hidden = true;
+    }
+    await recheckAccess(true);
+    if (memoryDialog.open && state.account) await learningPermission("GET");
+  }
   window.addEventListener("storage", function (event) {
-    if (event.key === "forge-ai:access-change") return recheckAccess(true);
+    if (event.key === "forge-ai:access-change") return invalidateAccess();
   });
   window.addEventListener("pageshow", function (event) {
-    if (event.persisted) return recheckAccess(true);
+    if (event.persisted) return invalidateAccess();
   });
   window.addEventListener("focus", function () { return recheckAccess(false); });
   if (document.addEventListener) document.addEventListener("visibilitychange", function () {
@@ -1056,7 +1077,8 @@
       var context = window.InterviewForgeAI && window.InterviewForgeAI.getPageContext
         ? window.InterviewForgeAI.getPageContext() : null;
       if (context && context.selected_text &&
-          ((teaching && teaching.containsSelection()) || (study && study.containsSelection()))) {
+          ((teaching && teaching.containsSelection()) || (study && study.containsSelection()) ||
+           (profile && profile.containsSelection()))) {
         context = Object.assign({}, context);
         delete context.selected_text;
       }
@@ -1287,14 +1309,15 @@
       // A terminal status is only useful once both committed messages and pending actions are visible.
       await reloadCurrentSession();
       if (!current()) return;
-      if (!turn.body && result.status === "retryable" && !turn.cancelRequested) {
+      if (!turn.body && (result.status === "retryable" || result.resume_only) && !turn.cancelRequested) {
         // No stored draft. Re-entering an ambiguous turn must use its old
         // key, so changed text or attachments cannot create another Run.
         attachment.checked = false;
         if (result.resume_only) {
           turn.reenter = true;
           turn.resumeOnly = true;
-          setError("未保存原文和附件。请重新输入原消息并按原样附加，系统会核对原请求。");
+          setError(turn.editor ? "未保留重试附件。请重新输入原消息并明确附上原代码，系统只核对原请求。" :
+            "未保存原文和附件。请重新输入原消息并按原样附加，系统会核对原请求。");
         } else {
           forgetTurn(turn);
           setError("原请求未完成，浏览器未保存原文和附件，请重新输入。");
@@ -1351,9 +1374,10 @@
     setError("");
     resetStreamDiagnostics();
     try {
-      var pageContext = await requestFreshPageContext();
+      var decodingProfile = state.studyMode === "auto" && profile && profile.isQuestion(text);
+      var pageContext = decodingProfile ? null : await requestFreshPageContext();
       if (!isSelected(id, serial) || controller.signal.aborted) return;
-      if (study && study.observe(pageContext)) throw new Error("题目已切换，请重新选择提示或代码。");
+      if (!decodingProfile && study && study.observe(pageContext)) throw new Error("题目已切换，请重新选择提示或代码。");
       var recovery = state.pending && state.pending.reenter;
       var key = recovery ? state.pending.key : Array.from(window.crypto.getRandomValues(new Uint8Array(16)), function (byte) {
         return byte.toString(16).padStart(2, "0");
@@ -1364,6 +1388,8 @@
       var snapshot = practice && practiceSnapshot(practice);
       if (snapshot) requestBody.practice_snapshot = snapshot;
       if (study) study.decorate(requestBody);
+      if (recovery && state.pending.editor && requestBody.practice_source !== "editor")
+        throw new Error("请重新附上原代码，或先检查原请求状态。");
       attachment.checked = false;
       if (requestBody.practice_source === "editor" && pageContext) {
         pageContext = Object.assign({}, pageContext);
@@ -1371,10 +1397,15 @@
         delete pageContext.chapter_excerpt;
       }
       if (pageContext) requestBody.page_context = pageContext;
-      var turn = { sessionId: id, key: key, body: JSON.stringify(requestBody), cancelRequested: false,
-        resumeOnly: !!recovery };
+      var turn = { sessionId: id, key: key, cancelRequested: false, resumeOnly: !!recovery };
+      if (requestBody.practice_source === "editor") {
+        // An editor upload is single-use. A receipt may outlive the editor,
+        // but neither its retry button nor a restored page may resend the source.
+        turn.editor = true;
+        turn.mode = "code";
+      } else turn.body = JSON.stringify(requestBody);
       rememberTurn(turn);
-      await streamTurn(turn);
+      await streamTurn(turn, turn.editor ? requestBody : null);
     } catch (err) {
       if (isSelected(id, serial)) setError(err.message || "发送失败");
     } finally {
@@ -1385,12 +1416,13 @@
     }
   }
 
-  async function streamTurn(turn) {
+  async function streamTurn(turn, upload) {
+    if (!turn.body && !upload) return recoverTurn(turn, state.sessionLoadSerial);
     var serial = state.sessionLoadSerial, controller = new AbortController();
     state.controller = controller;
     state.autoFollow = messages.scrollHeight - messages.scrollTop - messages.clientHeight <= AUTO_FOLLOW_THRESHOLD;
     input.value = "";
-    var body = turn.resumeOnly ? null : JSON.parse(turn.body);
+    var body = turn.resumeOnly ? null : upload || JSON.parse(turn.body);
     var userNode = turn.resumeOnly ? null : renderMessage({ role: "user", content: body.message,
       session_id: turn.sessionId, metadata: {teaching_step: body.teaching_step} });
     var completed = false, streamError = "";
@@ -1400,9 +1432,10 @@
     try {
       await checkCurrentAccount();
       if (!isSelected(turn.sessionId, serial) || controller.signal.aborted) return;
+      if (upload && !study.canSend(turn.key)) throw new Error("原附件已移除。");
       var response = await fetch(sessionPath(turn.sessionId) + "/stream", {
         method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-        body: turn.body, signal: controller.signal
+        body: upload ? JSON.stringify(upload) : turn.body, signal: controller.signal
       });
       if (state.controller !== controller) return;
       if (response.status === 401) { authPromise = Promise.resolve(false); showAuthGate(); throw authError(); }
@@ -1479,7 +1512,7 @@
       if (err.category === "idempotency_conflict") {
         state.controller = null;
         if (turn.resumeOnly) {
-          turn.mode = JSON.parse(turn.body).study_mode || "auto";
+          if (turn.body) turn.mode = JSON.parse(turn.body).study_mode || "auto";
           turn.reenter = true;
           delete turn.body;
           rememberTurn(turn);

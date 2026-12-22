@@ -13,7 +13,7 @@ from fastapi.responses import StreamingResponse
 
 from interview_forge.ai.actions.service import ActionService
 from interview_forge.ai.actions.store import ActionRequestStore
-from interview_forge.ai.chat import coach_access, coach_actions, coach_learning, coach_teaching, coach_turns
+from interview_forge.ai.chat import coach_access, coach_actions, coach_learning, coach_profile, coach_teaching, coach_turns
 from interview_forge.ai.chat.coach_bindings import choose_coach, is_coach_session, pin_legacy, prepare_request
 from interview_forge.ai.chat.coach_context import check_inputs
 from interview_forge.ai.chat.diagnostics import turn_context
@@ -78,6 +78,39 @@ async def learning_access(request: Request):
                              headers={"Cache-Control": "private, no-store"})
     except Exception as exc:
         return _handled(exc, write=request.method != "GET")
+
+
+@router.post("/api/chat/learning-profile/enable")
+@router.post("/api/chat/learning-profile")
+@router.put("/api/chat/learning-profile/memory")
+@router.delete("/api/chat/learning-profile/memory")
+async def learning_profile(request: Request):
+    user, denied = await async_require_user(request)
+    if denied is not None:
+        return denied
+    try:
+        owner, path = int(user["id"]), user_db(user)
+        body = await read_json(request, max_length=2048)
+        if request.query_params or not isinstance(body, dict):
+            raise ValueError("请求参数不正确")
+        if request.method in ("PUT", "DELETE"):
+            invalidate = await asyncio.to_thread(coach_profile.remember, owner, path, body,
+                                                 delete=request.method == "DELETE")
+            if invalidate:
+                await coach_access.retry_revocations(owner)
+            data = {"updated": True, "invalidated": invalidate}
+        elif request.url.path.endswith("/enable"):
+            if set(body) != {"profile_gate"}:
+                raise ValueError("请确认当前授权。")
+            await asyncio.to_thread(coach_profile.enable, owner, path, body["profile_gate"])
+            data = {"profile": True}
+        else:
+            if set(body) != {"days", "minutes"}:
+                raise ValueError("请提供统计周期和可用分钟。")
+            data = await asyncio.to_thread(coach_profile.snapshot, owner, path, body["days"], body["minutes"])
+        return json_response(data, headers={"Cache-Control": "private, no-store"})
+    except Exception as exc:
+        return _handled(exc, write=request.method != "POST")
 
 
 @router.post("/api/chat/sessions")
@@ -418,6 +451,10 @@ async def stream_session(request: Request, session_id: str):
         if session is None:
             return error_response("会话不存在", 404)
         coach = is_coach_session(session["id"])
+        profile = coach_profile.query(message)
+        if profile and (not coach or mode != "auto" or payload["message"] != message
+                        or "page_context" in payload or "practice_snapshot" in payload):
+            raise ValueError("请在新教练会话中单独发送画像解读请求，不附页面或代码。")
         if extended and not coach:
             raise ValueError("请在新教练会话中选择分层提示或附加代码。")
         action = coach and coach_actions.candidate(message)
@@ -457,7 +494,7 @@ async def stream_session(request: Request, session_id: str):
                                or coach_turns.supports_turn(message)),
                     legacy_first=not extended and coach_turns.is_fixed_hint(message, page_context, mode, snapshot),
                 )
-                if extended and not coach:
+                if (extended or profile) and not coach:
                     raise ValueError("此会话已使用原版提示，请新建教练会话。")
             if coach and action:
                 if (mode != "auto" or "practice_snapshot" in payload
@@ -485,13 +522,16 @@ async def stream_session(request: Request, session_id: str):
                                                 existing=pending is not None)
                 if pending:
                     binding = await coach_turns.resolve_pending(binding)
+                envelope = None
                 if read and binding.run_id is None:
                     if projection is None:
                         projection = await asyncio.to_thread(coach_learning.project, int(user["id"]), db_path, read)
                     await asyncio.to_thread(coach_learning.reserve, int(user["id"]), session_id, binding, projection)
+                    # A concurrent correction must be rejected before SSE headers and before dispatch.
+                    envelope = await asyncio.to_thread(coach_learning.signed, binding, projection)
                 source = coach_turns.stream_reply(chat_service, db_path, attempt, binding, message,
                                                   page_context, mode, snapshot, config, pending, projection,
-                                                  teaching_step=step, editor=editor)
+                                                  teaching_step=step, editor=editor, envelope=envelope)
                 return _SessionStreamResponse(source, request, admission)
             await admission.acquire_quota(fingerprint, role)
             if is_coach_session(session_id):
