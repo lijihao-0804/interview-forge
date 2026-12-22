@@ -24,18 +24,18 @@
   <div id="notice" class="notice" hidden>暂时无法连接学习服务，学习记录未能读取；请检查网络后重试。</div>
   <section class="stats" aria-label="学习统计">
     <div class="stat"><span>今天看题</span><strong id="todayViewed" data-unit="题">—</strong></div>
-    <div class="stat"><span>今天完成</span><strong id="todayRounds" data-unit="轮">—</strong></div>
-    <div class="stat"><span>已刷题目</span><strong id="completedCount" data-unit="题">—</strong></div>
+    <div class="stat"><span>今天通过</span><strong id="todayRounds" data-unit="题">—</strong></div>
+    <div class="stat"><span>累计通过</span><strong id="completedCount" data-unit="题">—</strong></div>
     <div class="stat"><span>连续学习</span><strong id="streakCount" data-unit="天">—</strong></div>
   </section>
   <div class="columns">
-    <section class="card" aria-label="全部学习日">
-      <div class="list-head"><h2>学习日历</h2><span class="muted">横条表示当天看题数</span></div>
+    <section class="card" aria-label="近一年学习日">
+      <div class="list-head"><h2>学习日历</h2><span class="muted">浏览量包含题目和章节</span></div>
       <ul id="dayList"></ul>
       <button class="more-days" type="button" id="moreDays" aria-controls="dayList" hidden></button>
     </section>
     <section class="card" aria-label="最近活动">
-      <h2>最近活动</h2>
+      <h2>最近刷题</h2>
       <ul id="eventList"></ul>
     </section>
   </div>
@@ -73,14 +73,14 @@ function renderDays(days){
     const width = Math.max(0, Number(day.viewed) || 0) / maxViewed * 100;
     return `<li id="d-${esc(date)}" tabindex="-1"><div class="day">
       <strong>${esc(date)}</strong><span class="day-spark" aria-hidden="true" style="--extent:${width}%"></span>
-      <span class="muted">${esc(day.viewed || 0)} 题 · ${esc(day.rounds || 0)} 轮 · ${esc(day.submits || 0)} 提交</span></div></li>`;
+      <span class="muted">浏览 ${esc(day.viewed || 0)} · 完成 ${esc(day.rounds || 0)} · 提交 ${esc(day.submits || 0)}</span></div></li>`;
   }).join('') || '<li class="empty">还没有学习记录</li>';
   const limit = 7;
   function expand(on){
     Array.from(list.children).forEach((el, i) => { el.hidden = !on && i >= limit; });
     moreDays.hidden = days.length <= limit;
     moreDays.setAttribute('aria-expanded', String(on));
-    moreDays.textContent = on ? '收起' : '查看全部 ' + days.length + ' 个学习日';
+    moreDays.textContent = on ? '收起' : '查看近一年全部 ' + days.length + ' 个学习日';
   }
   expand(false);
   moreDays.onclick = () => {
@@ -112,8 +112,8 @@ function showGuestState(session){
   const register=document.createElement('a');register.href='/pages/register.html?next='+encodeURIComponent(location.pathname+location.search+location.hash);register.textContent='注册';
   notice.append(copy,document.createTextNode(' '),login,document.createTextNode(' · '),register);
   ['todayViewed','todayRounds','completedCount','streakCount'].forEach(id=>document.getElementById(id).textContent='—');
-  document.getElementById('dayList').innerHTML='<li class="empty">登录后查看学习日、复习轮次和提交记录。</li>';
-  document.getElementById('eventList').innerHTML='<li class="empty">登录后查看最近学习活动。</li>';
+  document.getElementById('dayList').innerHTML='<li class="empty">登录后查看学习日、完成量和提交记录。</li>';
+  document.getElementById('eventList').innerHTML='<li class="empty">登录后查看最近刷题记录。</li>';
   document.getElementById('submitList').innerHTML='<li class="empty">登录后查看力扣同步记录。</li>';
 }
 async function loadHistory(current){

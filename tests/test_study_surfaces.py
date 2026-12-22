@@ -142,6 +142,11 @@ def test_history_retry_expand_and_deep_link(site):
     days = page.locator("#dayList li:visible")
     pw.expect(days).to_have_count(7)
     assert calls.count(("GET", "/api/dashboard")) == 2
+    # Activity includes book chapters, while today's headline counts problems only.
+    pw.expect(page.locator("#todayViewed")).to_have_text("42")
+    pw.expect(page.locator("#todayRounds")).to_have_attribute("data-unit", "题")
+    pw.expect(days.first).to_contain_text("浏览 9")
+    pw.expect(page.locator(".list-head")).to_contain_text("题目和章节")
     page.locator("#moreDays").click()
     pw.expect(days).to_have_count(9)
     page.locator("#moreDays").click()
