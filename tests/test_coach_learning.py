@@ -165,12 +165,35 @@ class CoachLearningTests(unittest.TestCase):
                 "请你复盘一下这段代码的时间复杂度", "什么是复习队列？",
                 "请不要参考我的学习进度，只解释这道题", "请复盘 #1 的解法，不涉及个人数据",
                 "不要查询我的到期复习队列", "“我的第146题进度如何？”这句话怎么翻译？",
+                "我拒绝提供我的学习进度，只讲算法", "请只解释第1题的进度条怎么实现",
+                "我不同意查看我的到期队列", "我不授权你读取我的学习进度",
+                "我拒绝。请查询我的第1题进度", "我的复习队列数据结构应该如何设计？",
+                "我想实现第1题的进度条", "只讲算法，不读取我的第146题进度",
+                "用户输入‘我的第1题进度’时怎么处理？",
+                "我想做一个学习进度组件", "我想做第1题的进度 条",
             )):
                 self.site.done(self.site.send(message=text, client_request_id=f"public{i}", page_context=page))
                 self.assertNotIn("learning_context", self.hub.sent[-1])
         self.assertEqual(self.withdraw(), 0)
         self.assertFalse(self.removals)
         self.assertEqual(self.client.get(self.base + "/messages").status_code, 200)
+
+    def test_progress_target_cannot_silently_fall_back_to_a_different_page(self):
+        self.enable()
+        page = {"page_type": "problem", "problem_id": 146, "path": "/146", "title": "LRU"}
+        with patch.object(coach_learning, "project", side_effect=AssertionError("invalid target")):
+            for i, target in enumerate(("第0题", "#0", "＃-1", "第1.5题", "第1000000000题", "第零题",
+                                        "#1 和 #2", "第1题和第0题", "#1.2", "#abc")):
+                result = self.site.send(message=f"请查询我的 {target} 进度", client_request_id=f"bad{i}", page_context=page)
+                self.assertEqual(result.status_code, 400, target)
+        self.assertEqual(self.hub.sent, [])
+        for i, target in enumerate(("#1", "＃ 1", "第1题", "题号 1", "LC1")):
+            self.site.done(self.site.send(message=f"请查询我的 {target} 进度", client_request_id=f"personal{i}",
+                                          page_context=page))
+            self.assertEqual(self.verify(i)["progress"]["problem_id"], 1, target)
+            self.assertNotIn("page_context", self.hub.sent[i])
+        self.site.done(self.site.send(message="请查询 #1 的进度", client_request_id="hash", page_context=page))
+        self.assertEqual(self.verify(-1)["progress"]["problem_id"], 1)
 
     def test_revoke_during_history_read_cannot_deliver_old_reply(self):
         from interview_forge.api.routers.chat import chat_service

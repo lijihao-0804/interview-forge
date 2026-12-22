@@ -7,6 +7,7 @@ import json
 import re
 import sqlite3
 import time
+import unicodedata
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import date
@@ -30,13 +31,20 @@ _PROGRESS = re.compile(r"我的?.{0,18}(?:进度|提交(?:次数|了?几|了?多
                        r"(?:本题|这道题|这题|第?\s*\d+\s*题).{0,8}(?:提交次数|进度|掌握情况)|"
                        r"复盘.{0,12}(?:我的|本人).{0,12}(?:练习|学习|刷题|提交|错题)(?:进度|记录|情况|次数)?")
 _PUBLIC_ONLY = re.compile(
+    r"(?:拒绝|不授权|未授权|不允许|不同意|不提供|不分享|不展示|不透露|不公开|不显示|不访问|"
+    r"不采集|不想透露|不想提供|隐私|只讲算法|只解释算法|进度\s*条)|"
     r"(?:不(?:要|用|必|能|需(?:要)?|涉及|想|希望|参考|读取|查询|看|使用)|无须|无需|请勿|禁止|别)"
     r"[^。！？\n]{0,32}(?:个人|本人|我的|学习|复习|提交|数据|进度|学情|记录|队列|复盘)|"
     r"(?:什么是|何为|解释(?:一下)?|介绍(?:一下)?|如何(?:实现|设计)).{0,12}(?:复习队列|到期队列|学习进度|提交次数)|"
     r"(?:复习队列|到期队列|学习进度|提交次数).{0,8}(?:什么意思|怎么实现|如何实现|的定义)|"
     r"(?:复盘|分析).{0,12}(?:这段代码|时间复杂度|空间复杂度|的解法|的思路)|"
-    r"(?:[“「『\x22\u0060]).{0,50}(?:进度|复习队列|提交次数|到期队列)"
+    r"(?:[“‘「『\x22\x27\u0060]).{0,50}(?:进度|复习队列|提交次数|到期队列)"
 )
+_LEARNING_TERMS = re.compile(r"进度|复习|队列|提交|掌握情况|到期|逾期|学习记录|练习记录")
+_CONCEPT = re.compile(r"实现|设计|开发|原理|定义|概念|举例|示例|模拟|数据结构|翻译|这句话|"
+                      r"(?:怎么|如何|怎样)(?:计算|展示|显示|表示|统计|获取|查询|查看|使用)")
+_REQUEST = re.compile(r"我的|本人|我(?:在|这|本题|第|提交|通过|做了|刷了|学了)|"
+                      r"查询|查看|查一下|帮忙查|看看|列出|显示|复盘")
 _QUEUE_REQUEST = re.compile(r"我的|本人|我(?:今天|今日|该|需要|有)|(?:查看|查询|列出|显示|查一下|看看).{0,12}(?:复习|到期|逾期)|"
                             r"(?:今天|今日).{0,6}复习(?:什么|哪些|几道)|(?:到期|逾期|待复习).{0,10}(?:哪些题|几道题|多少题)")
 _EXCLUDE = re.compile(r"不要.{0,8}(?:查|用|读|复盘)|无需.{0,8}(?:查|用|读)|别人|其他(?:人|用户)|"
@@ -59,23 +67,37 @@ class Projection:
 def public_only(message: str) -> bool:
     """An explicit refusal or a conceptual example may never select legacy personal tools."""
     definition = re.search(r"(?:复习队列|到期队列|学习进度|提交次数).{0,8}是什么", message)
-    return bool(_PUBLIC_ONLY.search(message) or (definition and not re.search(r"我的|本人", message)))
+    return bool(_PUBLIC_ONLY.search(message) or (_LEARNING_TERMS.search(message) and _CONCEPT.search(message))
+                or (definition and not re.search(r"我的|本人", message)))
+
+
+def _progress_target(text: str, page: PageContext | None) -> int | None:
+    # General topic matching tolerates an unreadable label. Private reads must
+    # distinguish an omitted target from a malformed or ambiguous explicit one.
+    ids = set(referenced_problem_ids(text))
+    if len(ids) > 1:
+        raise AIServiceError("learning_target", "请一次只查询一道题的进度。", status=HTTPStatus.BAD_REQUEST)
+    if (any(len(n) > 9 or int(n) not in ids for n in re.findall(r"\d+", text))
+            or re.search(r"#|[+\-−]\s*\d|第\s*[零一二三四五六七八九十百千万两]+", text)
+            or (not ids and re.search(r"第|题号|(?:leetcode|lc|problem|exercise)\b", text, re.I))):
+        raise AIServiceError("learning_target", "请用有效的数字题号查询进度，例如第 1 题。",
+                             status=HTTPStatus.BAD_REQUEST)
+    if ids:
+        return next(iter(ids))
+    return page.problem_id if page and page.page_type == "problem" else None
 
 
 def intent(message: str, page: PageContext | None) -> LearningRead | None:
     # Page content, model output, snapshots and mode selection cannot request a read.
+    message = unicodedata.normalize("NFKC", message)
     if public_only(message) or _EXCLUDE.search(message):
         return None
+    message = re.sub(r"#\s*(\d{1,9})(?![\d.])", r"第\1题", message)
     queue = bool(_QUEUE.search(message) and _QUEUE_REQUEST.search(message))
-    progress = bool(_PROGRESS.search(message))
+    progress = bool(_PROGRESS.search(message) and _REQUEST.search(message))
     if not (progress or queue):
         return None
-    ids = set(referenced_problem_ids(message))
-    if len(ids) > 1 and progress:
-        raise AIServiceError("learning_target", "请一次只查询一道题的进度。", status=HTTPStatus.BAD_REQUEST)
-    pid = next(iter(ids), None) if progress else None
-    if progress and pid is None and page and page.page_type == "problem":
-        pid = page.problem_id
+    pid = _progress_target(message, page) if progress else None
     if not pid and not queue:
         if "复盘" in message and not re.search(r"我的|学习记录|刷题记录", message):
             return None
