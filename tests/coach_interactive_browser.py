@@ -1,5 +1,5 @@
 """python -m tests.coach_interactive_browser. Local Chrome + IF TestClient, isolated DB and fake Coach."""
-import json
+import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -8,7 +8,8 @@ from playwright.sync_api import sync_playwright
 from tests.test_coach_turns import CoachTurnTests
 
 ORIGIN = "https://if-coach.invalid"
-SHOTS = Path("output/playwright/coach-dynamic-p1")
+COMBINED = "--blocks" in sys.argv
+SHOTS = Path("output/playwright") / ("coach-dynamic-p2" if COMBINED else "coach-dynamic-p1")
 
 
 def verify(browser, width):
@@ -50,7 +51,8 @@ def verify(browser, width):
     ready = page.locator("#send:enabled")
     def ask(text, block=None):
         count = len(posts)
-        site.hub.complete_fields = {"interactive_view":{"v":1,"blocks":[block]}} if block else {}
+        parts = block if isinstance(block,list) else [block]
+        site.hub.complete_fields = {"interactive_view":{"v":1,"blocks":parts}} if block else {}
         editor.fill(text)
         editor.press("Enter")
         page.locator(".message.assistant").nth(count).locator(".bubble").get_by_text("考虑访问顺序。").wait_for()
@@ -65,6 +67,11 @@ def verify(browser, width):
         page.goto(ORIGIN+"/pages/ai-assistant.html")
         ready.wait_for()
         assert not page.locator("#studyAuto,#studyHint,#studyReview,#studyCode,#teachingOpen").count()
+        if COMBINED:
+            from tests.coach_components_fixture import check
+            check(page,site,ask,shot,width,frames)
+            assert not errors, errors
+            return
         shot("home")
         editor.fill("打开代码编辑器")
         editor.press("Enter")

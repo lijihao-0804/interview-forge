@@ -5,10 +5,7 @@
     Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj, k));
   const integer = n => Number.isInteger(n) && Math.abs(n) <= 999;
 
-  function block(view, kinds) {
-    if (!exact(view, ["v","blocks"]) || view.v !== 1 ||
-        !Array.isArray(view.blocks) || view.blocks.length !== 1) return null;
-    const b = view.blocks[0];
+  function player(b, kinds) {
     if (b?.type === "animation") {
       return exact(b, ["type","problem_id"]) && Number.isSafeInteger(b.problem_id) &&
         b.problem_id >= 1 && b.problem_id <= 1e8 ? b : null;
@@ -26,13 +23,51 @@
     return null;
   }
 
+  function blocks(view, kinds) {
+    if (!exact(view, ["v","blocks"]) || view.v !== 1 ||
+        !Array.isArray(view.blocks) || view.blocks.length < 1 || view.blocks.length > 4) return null;
+    let seen = false;
+    for (const b of view.blocks) {
+      if (b?.type === "animation" || b?.type === "example") {
+        if (seen || !player(b,kinds)) return null;
+        seen = true;
+      } else if (!window.ForgeCoachComponents?.valid(b)) return null;
+    }
+    return [...JSON.stringify(view)].length <= 12280 ? view.blocks : null;
+  }
+
+  // JSON.parse normally collapses 1.0 and 1. Where source tokens are available,
+  // reject a non-integer literal only within the optional view. The authenticated
+  // server always enforces integer types before committing the turn.
+  function parseReceipt(raw) {
+    const bad = new WeakSet();
+    return JSON.parse(raw, function (key, value, context) {
+      if ((typeof value === "number" && context?.source && !/^-?\d+$/.test(context.source)) ||
+          bad.has(value)) {
+        if (key === "interactive_view") return undefined;
+        bad.add(this);
+      }
+      return value;
+    });
+  }
+
+  async function fetchCatalog() {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 4000);
+    try {
+      const response = await fetch("/assets/coach-animations.json?v=1", {
+        credentials:"omit", redirect:"error", mode:"same-origin", signal:controller.signal
+      });
+      if (response.ok) return await response.json();
+    } catch (_) { /* A missing public resource must not affect the receipt. */ }
+    finally { window.clearTimeout(timeout); }
+    return null;
+  }
   let catalog;
   async function resolve(pid) {
-    if (!catalog) catalog = fetch("/assets/coach-animations.json?v=1", {
-      credentials:"omit", redirect:"error", mode:"same-origin"
-    }).then(r => r.ok ? r.json() : null).catch(() => null);
-    const rows = await catalog;
-    if (!rows) { catalog = null; return null; }
+    const attempt = catalog || (catalog = fetchCatalog());
+    const rows = await attempt;
+    if (!rows) { if (catalog === attempt) catalog = null; return null; }
     if (!Object.hasOwn(rows, pid)) return null;
     const row = rows[pid];
     if (!Array.isArray(row) || row.length !== 4 || row.some(v => typeof v !== "string")) return null;
@@ -49,9 +84,7 @@
   }
 
   // Only a visible, explicitly opened card creates an isolated, opaque-origin document.
-  async function animation(entry, active, pid) {
-    const player = await resolve(pid);
-    if (!active() || !player) return;
+  function animation(entry, active, player) {
     const host = entry.host;
     const launch = document.createElement("button");
     launch.type = "button";
@@ -89,5 +122,5 @@
       launch.setAttribute("aria-expanded", "true");
     };
   }
-  window.ForgeInteractive = Object.freeze({block, animation});
+  window.ForgeInteractive = Object.freeze({blocks, resolve, animation, parseReceipt});
 })();

@@ -12,6 +12,7 @@ from interview_forge.core.paths import ROOT
 
 PRESENTATION = "teaching-v1"
 INTERACTIVE = "interactive-v1"
+MAX_VIEW_CHARS = 12280
 CODE_PRESENTATION = "code-v1"
 STEPS = ("orient", "key", "demo", "attempt", "feedback", "transfer", "solution")
 _CATEGORIES = ("boundary", "logic", "implementation", "complexity", "syntax")
@@ -85,6 +86,17 @@ _NO_VISUAL = re.compile(
 )
 
 
+_VISUAL = re.compile(
+    r"动画|动图|图解|可视化|表格|柱状图|条形图|步骤序列|流程图|交互图|演示|播放|画出|绘制|画一|用图|用表"
+    r"|\b(?:table|bar chart|sequence|animat(?:e|ion))\b", re.I,
+)
+
+
+def visual_request(message: str) -> bool:
+    """Explicit visuals take precedence over incidental review words in supplied labels."""
+    return bool(_VISUAL.search(message))
+
+
 def offer(message: str, page: PageContext | None, mode: str, snapshot: str | None, *,
           personal: bool, step: str | None = None) -> dict | None:
     """Freeze eligibility with the original turn. Store no page text or private facts."""
@@ -132,21 +144,15 @@ def _integer(n: object) -> bool:
     return type(n) is int and -999 <= n <= 999
 
 
-def validated_interactive(value: object, expected: int | None = None) -> dict | None:
-    if (type(value) is not dict or set(value) != {"v", "blocks"} or type(value["v"]) is not int
-            or value["v"] != 1 or type(value["blocks"]) is not list or len(value["blocks"]) != 1):
-        return None
-    block = value["blocks"][0]
-    if type(block) is not dict:
-        return None
+def _player(block: dict, expected: int | None) -> bool:
     if block.get("type") == "animation":
         pid = block.get("problem_id")
         if set(block) != {"type", "problem_id"} or type(pid) is not int or pid not in animations():
-            return None
+            return False
     elif block.get("type") == "example":
         kind = block.get("kind")
         if type(kind) is not str or kind not in CATALOG:
-            return None
+            return False
         pid = CATALOG[kind]
         fields = {"type", "kind"}
         if "input" in block:
@@ -154,23 +160,91 @@ def validated_interactive(value: object, expected: int | None = None) -> dict | 
             sample = block["input"]
             if kind == "sliding_window":
                 if type(sample) is not str or not re.fullmatch(r"[a-zA-Z0-9\u4e00-\u9fff]{0,12}", sample):
-                    return None
+                    return False
             elif kind in ("array", "binary_search"):
                 if type(sample) is not list or len(sample) > 12 or not all(map(_integer, sample)):
-                    return None
+                    return False
                 if kind == "binary_search":
                     fields.add("target")
                     if not _integer(block.get("target")) or sample != sorted(sample):
-                        return None
+                        return False
                 elif not sample:
-                    return None
+                    return False
             else:
-                return None
+                return False
         if set(block) != fields:
-            return None
+            return False
     else:
+        return False
+    return expected is None or expected == pid
+
+
+_UNSAFE_TEXT = re.compile(
+    r"[<>\x60\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0"
+    r"\U000e0100-\U000e01ef]|\[\[|\]\]|\]\s*\(|(?<!\w)\[[^]]+\]\s*\[|^\[[^]]+\]\s*:"
+    r"|//|\\\\|www\.|(?:^|[^a-z0-9+.-])[a-z][a-z0-9+.-]*:(?=[!-~])"
+    r"|(?:^|[^a-z0-9+.-])(?:https?|ftp|file|data|javascript|vbscript|mailto|tel|blob)\s*:"
+    r"|(?:[a-z0-9-]+\.)+[a-z]{2,}\b|(?:\d{1,3}\.){3}\d{1,3}"
+    r"|\b(?:on[a-z]+\s*=|(?:alert|prompt|confirm|eval|function|setTimeout)\s*\()"
+    r"|&(?:lt|gt|#(?:0*6[02]|x0*3[ce]));", re.I | re.ASCII,
+)
+
+
+def _label(text: object, limit: int = 32) -> bool:
+    if type(text) is not str or not 0 < len(text) <= limit or text.strip() != text:
+        return False
+    if any(unicodedata.category(c).startswith("C") or c in "\u2028\u2029" for c in text):
+        return False
+    return not (_UNSAFE_TEXT.search(text) or _UNSAFE_TEXT.search(unicodedata.normalize("NFKC", text)))
+
+
+def _number(n: object) -> bool:
+    return type(n) is int and abs(n) <= 999999
+
+
+def _labels(items: object, limit: int) -> bool:
+    return (type(items) is list and 1 <= len(items) <= limit and all(map(_label, items))
+            and len(set(items)) == len(items))
+
+
+def _component(block: dict) -> bool:
+    if not _label(block.get("title"), 48):
+        return False
+    if block["type"] == "sequence":
+        items, active = block.get("items"), block.get("active")
+        return (set(block) == {"type", "title", "items", "active"} and type(items) is list
+                and 1 <= len(items) <= 12 and all(map(_label, items))
+                and type(active) is int and 0 <= active < len(items))
+    if block["type"] == "bars":
+        labels, values = block.get("labels"), block.get("values")
+        return (set(block) == {"type", "title", "labels", "values"} and _labels(labels, 10)
+                and type(values) is list and len(values) == len(labels) and all(map(_number, values)))
+    if block["type"] == "table":
+        columns, rows = block.get("columns"), block.get("rows")
+        return (set(block) == {"type", "title", "columns", "rows"} and _labels(columns, 5)
+                and type(rows) is list and 1 <= len(rows) <= 8
+                and all(type(row) is list and len(row) == len(columns)
+                        and all(_number(item) or _label(item, 64) for item in row) for row in rows))
+    return False
+
+
+def validated_interactive(value: object, expected: int | None = None) -> dict | None:
+    if (type(value) is not dict or set(value) != {"v", "blocks"} or type(value["v"]) is not int
+            or value["v"] != 1 or type(value["blocks"]) is not list or not 1 <= len(value["blocks"]) <= 4):
         return None
-    return value if expected is None or expected == pid else None
+    has_player = False
+    for block in value["blocks"]:
+        if type(block) is not dict or type(block.get("type")) is not str:
+            return None
+        if block["type"] in ("example", "animation"):
+            if has_player or not _player(block, expected):
+                return None
+            has_player = True
+        elif not _component(block):
+            return None
+    if len(json.dumps(value, ensure_ascii=False, separators=(",", ":"))) > MAX_VIEW_CHARS:
+        return None
+    return value
 
 
 def project(run: dict, negotiated: dict | None) -> dict:

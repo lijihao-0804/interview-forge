@@ -283,7 +283,9 @@
       showAuthGate();
       throw authError();
     }
-    var payload = await response.json().catch(function () { return {}; });
+    var payload = await (path.endsWith("/messages") && window.ForgeInteractive
+      ? response.text().then(window.ForgeInteractive.parseReceipt)
+      : response.json()).catch(function () { return {}; });
     // A cookie can change while an unscoped read is in flight, without a focus event.
     if (accountScoped) await checkCurrentAccount(true);
     if (!owner || owner !== state.account) throw authError();
@@ -1202,6 +1204,10 @@
       return {mode:"code",local:"editor"};
     if (/^(?:请|帮我|请帮我|我想)?(?:打开|进入|使用|看看)?(?:算法演示|本地演示|试自己的例子)[。!！]?$/.test(text))
       return {mode:"auto",local:"examples"};
+    // A label inside a requested visual (e.g. the last step “复盘”) is
+    // neither the selected mode nor permission to read learning data.
+    if (/动画|动图|图解|可视化|表格|柱状图|条形图|步骤序列|流程图|交互图|(?:演示|播放|画出|绘制|画一|用图|用表)|(?:table|bar chart|sequence|animat(?:e|ion))\b/i.test(text))
+      return {mode:"auto"};
     if (/代码(?:走查|检查|审查|诊断|调试|报错|哪里|为什么|编辑器)|(?:检查|分析|走查|调试|看看|看下|审查|评审|修改|贴出|附上).{0,10}(?:代码|程序|实现)|(?:debug|review)\s+(?:my\s+)?code/i.test(text))
       return {mode:"code"};
     if (/(?:提示|给.{0,5}线索|引导我|只(?:给|讲).{0,4}思路|不要直接给.{0,3}答案|别直接告诉我|给我.{0,4}方向)/.test(text))
@@ -1307,7 +1313,9 @@
         start = breaks.lastIndex;
         if (!line) {
           if (data.length) {
-            onEvent(name, JSON.parse(data.join("\n")));
+            const parse = name === "message.done" && window.ForgeInteractive
+              ? window.ForgeInteractive.parseReceipt : JSON.parse;
+            onEvent(name, parse(data.join("\n")));
             if (name === "message.done" || name === "error") { terminal = true; break; }
           }
           name = "message";

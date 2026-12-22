@@ -7,6 +7,7 @@ const {chromium} = require(process.argv[2] || "playwright");
 const root = path.resolve(__dirname, "..");
 const origin = "https://if-coach.invalid";
 const assets = new Set(["pages/ai-assistant.html", "assets/time-utils.js", "assets/ai-page-context.js",
+  "assets/vendor/preact-signals-core-1.15.0.min.js", "assets/coach-components.js", "assets/coach-components.css",
   "assets/ai-assistant.js", "assets/ai-assistant.css", "assets/icons/icon-192.png",
   "assets/coach-interactive.js", "assets/coach-teaching.css", "assets/coach-teaching.js", "assets/coach-cache.js", "assets/coach-arrays.js",
   "assets/coach-structures.js", "assets/coach-traces.js", "assets/practice-checker.js",

@@ -406,13 +406,14 @@
     document.addEventListener("visibilitychange", () => { if (document.hidden) clearPrivate(); });
     function focused() {
       const node = document.activeElement;
-      return transcript.contains(node) && node.closest(".teach,.teach-launch") ? node : null;
+      return transcript.contains(node) && node.closest(".teach,.teach-launch,.coach-unit-card") ? node : null;
     }
     function leave(forget) {
       if (current) {
         clearPrivate();
         current.root?.remove();
         for (const entry of current.replies.values()) {
+          entry.dispose();
           entry.host.remove();
           if (forget) remove(entry.key);
         }
@@ -438,7 +439,7 @@
       for (const [id, entry] of current.replies) {
         const node = byId.get(id);
         if (!node || identity(node._teachingView) !== entry.identity) {
-          entry.discard?.();
+          entry.dispose();
           entry.host.remove();
           current.replies.delete(id);
           remove(entry.key);
@@ -474,13 +475,12 @@
     }
 
     function identity(view) {
-      return accepts(view) || window.ForgeInteractive?.block(view, available) ? JSON.stringify(view) : null;
+      return accepts(view) || window.ForgeInteractive?.blocks(view, available) ? JSON.stringify(view) : null;
     }
     function reply(node, payload, latest = true) {
       const owner = current, id = node._teachingAnchor;
-      const block = window.ForgeInteractive?.block(payload, available);
-      const view = block ? spec(block.kind) : payload;
-      if (!owner?.session.startsWith("coach_") || (!block && !accepts(view)) || !validAnchor(id) ||
+      const blocks = window.ForgeInteractive?.blocks(payload, available);
+      if (!owner?.session.startsWith("coach_") || (!blocks && !accepts(payload)) || !validAnchor(id) ||
           node.parentNode !== transcript || !node.classList.contains("assistant")) return;
       const content = node.querySelector(".message-content");
       if (!content) return;
@@ -491,14 +491,52 @@
       }
       const key = owner.key + ":reply:" + encodeURIComponent(id);
       const host = el("div", "teach-reply");
-      const entry = {key, host, identity:identity(payload)};
+      const components = [], player = {};
+      const entry = {key, host, identity:identity(payload),
+        discard() {
+          player.discard?.();
+          for (const component of components) component.pause();
+        },
+        dispose() {
+          player.discard?.();
+          for (const component of components) component.dispose();
+          components.length = 0;
+        }
+      };
       const active = () => current === owner && owner.replies.get(id) === entry && transcript.contains(host);
-      if (block?.type === "animation") {
-        content.append(host);
-        owner.replies.set(id, entry);
-        window.ForgeInteractive.animation(entry, active, block.problem_id).catch(() => host.remove());
-        return;
+      function reject() {
+        entry.dispose();
+        host.remove();
+        if (owner.replies.get(id) === entry) owner.replies.delete(id);
       }
+      function render(route) {
+        if (!active()) return;
+        try {
+          if (!blocks) return renderExample(player, host, key, id, active, latest, payload, null);
+          if (blocks.length > 1 || !["example","animation"].includes(blocks[0].type))
+            host.classList.add("coach-composition");
+          for (const block of blocks) {
+            if (block.type === "animation") {
+              player.host = el("div", "coach-player");
+              host.append(player.host);
+              window.ForgeInteractive.animation(player, active, route);
+            } else if (block.type === "example") {
+              const slot = el("div","coach-player");
+              host.append(slot);
+              renderExample(player, slot, key, id, active, latest, spec(block.kind), block);
+            } else components.push(window.ForgeCoachComponents.mount(host, block));
+          }
+        } catch (_) { reject(); }
+      }
+      content.append(host);
+      owner.replies.set(id, entry);
+      const animation = blocks?.find(b => b.type === "animation");
+      // Resolve the entire composition before showing even its first component.
+      if (animation) window.ForgeInteractive.resolve(animation.problem_id)
+        .then(route => route ? render(route) : reject()).catch(reject);
+      else render(null);
+    }
+    function renderExample(entry, host, key, id, active, latest, view, block) {
       const sample = block && Object.hasOwn(block, "input") ? block : null;
       let state = initialState(view.kind, id), expanded = latest && !transcript.querySelector(".teach:not([hidden])");
       try {
@@ -538,8 +576,6 @@
       }
       const launch = button("演示 " + presentation(view.kind, state.settings)[0], () => toggle(true, true), "teach-launch");
       host.append(launch);
-      content.append(host);
-      owner.replies.set(id, entry);
       toggle(expanded, false);
     }
 
@@ -579,7 +615,7 @@
     function containsSelection() {
       if (document.activeElement?.closest(".teach-trial")) return true;
       const selection = window.getSelection();
-      return !!current && !!selection?.rangeCount && Array.from(transcript.querySelectorAll(".teach,.teach-launch"))
+      return !!current && !!selection?.rangeCount && Array.from(transcript.querySelectorAll(".teach,.teach-reply"))
         .some(node => selection.getRangeAt(0).intersectsNode(node));
     }
     return {enter, leave, prune, containsSelection, reply, focused, clearPrivate, openExamples};

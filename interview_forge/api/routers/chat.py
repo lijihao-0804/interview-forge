@@ -493,6 +493,7 @@ async def stream_session(request: Request, session_id: str):
                     # A review inferred by the composer is not permission for
                     # legacy tools to load a learner's personal review data.
                     supported=(extended or action or bool(read) or mode == "review" or coach_learning.public_only(message)
+                               or (mode == "auto" and coach_teaching.visual_request(message))
                                or coach_turns.supports_turn(message)),
                     legacy_first=not extended and coach_turns.is_fixed_hint(message, page_context, mode, snapshot),
                 )

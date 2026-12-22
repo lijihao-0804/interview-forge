@@ -22,7 +22,7 @@ DELIVERED_ASSET_VERSIONS = {
     "feedback-widget.js": "8",
     "theme-toggle.js": "4",
     "guest-auth.js": "3",
-    "ai-assistant.js": "29",
+    "ai-assistant.js": "30",
     "ai-assistant.css": "13",
     "ai-launcher.js": "7",
     "ai-launcher.css": "7",
