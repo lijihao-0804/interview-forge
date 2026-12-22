@@ -94,6 +94,7 @@
     function close() {
       if (!drawer || drawer.classList.contains("is-closing")) return;
       var closingDrawer = drawer;
+      frame?.contentWindow?.postMessage({type:"interviewforge:voice-close"}, location.origin);
       closingDrawer.classList.add("is-closing");
       closingDrawer.classList.remove("is-visible");
 

@@ -25,6 +25,7 @@
     streamDiagnostics: { delta_count: 0, render_count: 0, max_render_ms: 0 }
   };
   var STREAM_RENDER_INTERVAL = 100;
+  var voice = window.ForgeVoice?.mount(function () { return checkCurrentAccount(true); });
   var AUTO_FOLLOW_THRESHOLD = 120;
   var STREAM_DIAGNOSTICS_ENABLED = window.__INTERVIEW_FORGE_STREAM_DIAGNOSTICS__ === true;
   if (STREAM_DIAGNOSTICS_ENABLED) window.__interviewForgeStreamDiagnostics = state.streamDiagnostics;
@@ -162,6 +163,7 @@
   }
 
   function clearTranscript() {
+    voice?.close();
     clearSearch();
     if (profile) profile.reset();
     if (study) study.reset();
@@ -315,6 +317,7 @@
     state.phase = phase;
     if (study) study.refresh();
     var ready = phase === "ready" && !!state.current;
+    voice?.sync(state.account, ready);
     input.disabled = !ready;
     attachment.disabled = !ready;
     send.disabled = !ready;
@@ -1208,6 +1211,7 @@
   }
 
   async function invalidateAccess() {
+    voice?.close();
     if (teaching) teaching.clearPrivate();
     accessSerial++;
     changingAccess = false;
