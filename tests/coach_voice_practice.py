@@ -75,6 +75,7 @@ def run(browser, origin, site, hub, width, voice):
         expect(panel).not_to_be_visible()
         assert not material.input_value() and not get("Role").input_value()
         assert not get("Answer").text_content() and not get("Focus").text_content()
+        assert not get("Transcript").text_content() and not get("Advice").text_content()
         assert page.evaluate("released()")
         for _ in range(100):
             with closing(connect_auth()) as db:
@@ -89,16 +90,34 @@ def run(browser, origin, site, hub, width, voice):
             page.wait_for_timeout(40)
         raise AssertionError("pending practice")
 
+    def remote_revoke():
+        # No window focus, visibility or localStorage notice to the open tab.
+        url = origin + "/api/chat/voice"
+        headers = {"origin": origin}
+        status = ctx.request.get(url, headers=headers).json()
+        assert status["active"]
+        response = ctx.request.post(
+            url, headers=headers, data={"op": "revoke", "scope": status["scope"]}
+        )
+        assert response.ok and response.json()["closed"]
+
     get("Open").click()
     expect(get("Interview")).not_to_be_checked()
     get("Interview").check()
     expect(action).to_be_disabled()
     get("Role").fill(" 后端开发 ")
     get("Style").select_option("project")
-    material.fill("密钥是sample123")
-    expect(get("Warning")).to_be_visible()
-    get("PracticeConsent").check()
-    expect(action).to_be_disabled()
+    for bad in (
+        "密钥是sample123",
+        "家庭住址\n合成地址",
+        "姓名\n合成姓名",
+        "密码为sample",
+        "Home address\nTest Street",
+    ):
+        material.fill(bad)
+        expect(get("Warning")).to_be_visible()
+        get("PracticeConsent").check()
+        expect(action).to_be_disabled()
     material.fill("🧑" * 801)
     expect(get("Count")).to_have_text("801 / 800")
     expect(get("Warning")).to_be_visible()
@@ -161,9 +180,7 @@ def run(browser, origin, site, hub, width, voice):
         expect(get("Answer")).to_have_text(reply)
         assert not get("Role").input_value() and not material.input_value()
         expect(get("Progress")).to_be_visible()
-        expect(get("Focus")).to_contain_text(
-            ["第 1 题", "第 2 题", "复盘 · 共 2 题"][i]
-        )
+        expect(get("Focus")).to_contain_text(["第 1 题", "第 2 题", "面试复盘"][i])
         expect(get("Evidence")).to_contain_text("仅供参考")
         expect(get("State")).to_have_text(
             "面试结束" if i == 2 else "等你开口" if auto else "已收到文字回答"
@@ -181,7 +198,10 @@ def run(browser, origin, site, hub, width, voice):
     expect(action).to_be_hidden()
     expect(get("ReviewCue")).to_be_hidden()
     shot("review")
-    get("Revoke").click()
+    if auto:
+        remote_revoke()
+    else:
+        get("Revoke").click()
     cleared()
     get("Open").click()
     expect(get("Interview")).not_to_be_checked()
@@ -195,10 +215,94 @@ def run(browser, origin, site, hub, width, voice):
         t["opt_in"] == t["commit"] == 1 for t in hub.turns[start:]
     )
     assert all(("endpoint_ms" in t) == auto for t in hub.turns[start:])
+    if not auto:
+        # A completed manual question has neither a live socket nor a microphone.
+        hub.progress = {**hub.progress, "finished": False, "focus": "risk"}
+        get("Open").click()
+        get("Interview").check()
+        get("Role").fill("后端开发")
+        get("Style").select_option("project")
+        material.fill(brief)
+        get("PracticeConsent").check()
+        action.click()
+        expect(get("State")).to_have_text("正在听")
+        page.wait_for_timeout(320)
+        action.click()
+        expect(get("State")).to_have_text("已收到文字回答")
+        assert get("Answer").text_content() and get("Transcript").text_content()
+        remote_revoke()
+        cleared()
+        # The wire round has a floor of one even if the user ends before
+        # the first question. Do not assert that a question was asked.
+        hub.progress = {
+            **hub.progress,
+            "round": 1,
+            "evidence": 0,
+            "finished": True,
+            "focus": "summary",
+        }
+        hub.script = ("text-only", "结束面试并复盘。", "本次没有开始作答。")
+        get("Open").click()
+        get("Interview").check()
+        get("Role").fill("后端开发")
+        get("Style").select_option("project")
+        material.fill(brief)
+        get("PracticeConsent").check()
+        action.click()
+        expect(get("State")).to_have_text("正在听")
+        page.wait_for_timeout(320)
+        action.click()
+        expect(get("State")).to_have_text("面试结束")
+        expect(get("Focus")).to_have_text("面试复盘")
+        get("Revoke").click()
+        cleared()
+    else:
+        # Exercise the actual final automatic withdrawal, not just hidden DOM.
+        hub.practice_brief = hub.progress = None
+        get("Open").click()
+        get("Continuous").check()
+        action.click()
+        for n in range(6):
+            expect(get("State")).to_have_text("等你开口")
+            page.evaluate("d=>feed(d)", {"audio": voice})
+            expect(get("State")).to_have_text("正在听")
+            action.click()
+        expect(get("State")).to_have_text("本次对话已结束")
+        assert not get("Transcript").text_content() and not get("Answer").text_content()
+        assert page.evaluate("released()")
+        get("Close").click()
+        cleared()
+
+    # Revoke while the OS permission prompt is outstanding. The late
+    # permission must never create a capture graph or trigger a ticket.
+    before = len(hub.turns)
+    page.evaluate("""() => {
+      const get = navigator.mediaDevices.getUserMedia;
+      window.captureCount=0;
+      const make = AudioContext.prototype.createMediaStreamSource;
+      AudioContext.prototype.createMediaStreamSource=function(...args) {
+        captureCount++;
+        return make.apply(this,args);
+      };
+      navigator.mediaDevices.getUserMedia=async (...args)=>{
+        const stream=await get(...args);
+        await new Promise(resolve=>window.permissionGranted=resolve);
+        return stream;
+      };
+    }""")
+    get("Open").click()
+    if auto:
+        get("Continuous").check()
+    action.click()
+    page.wait_for_function("!!window.permissionGranted")
+    remote_revoke()
+    page.evaluate("permissionGranted()")
+    cleared()
+    assert not page.evaluate("captureCount") and len(hub.turns) == before and not errors
     print(
         "Chrome",
         width,
-        "opt-in, 3 ordered turns, review, withdrawal and cleanup passed",
+        "opt-in, 3 ordered turns, review, remote withdrawal, late microphone and cleanup passed",
         flush=True,
     )
     ctx.close()

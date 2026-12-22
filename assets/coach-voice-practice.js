@@ -13,6 +13,16 @@
     boundary:"说明适用边界和失败时的处理。", continue:"沿着当前问题继续，讲清思路。"});
   const unsafe = /[\p{Cc}\p{Cf}\p{Cs}\u2028\u2029]|(?:sk-|ghp_|github_pat_)[\w-]{10,}|(?:api[ _-]?key|pass(?:word|wd)?|pwd|secret|cookie|token|密钥|密码|令牌|口令|私钥|手机号|身份证|住址|联系电话)["\x27\x60]?\s*(?:[:=是]|\bis\b)|\bbearer\s+\S+|[\w.+-]+@[\w.-]+\.[a-z]+|(?:https?|file|javascript|data):|(?:^|\D)(?:1[3-9]\d(?:[- ]?\d){8}|\d{17}[0-9x])(?:\D|$)|<\/?[a-z][^<>]*>/iu;
 
+  // NFKC + line folding must not turn a pasted label and value into a
+  // harmless-looking sentence. The server independently validates the frame.
+  const labeled = /(?:姓名|家庭住址|住址|联系地址|现居地址|身份证件?|证件|护照|社保|银行卡|手机|电话|联系方式|微信|邮箱|工号|学号|出生日期|\b(?:full name|home address|date of birth|phone|mobile|e-?mail|ssn|passport|id card)\b)(?:号码?| number| no\.?)?["']?(?:\s+|[|,，、;:=是为-]\s*)\S/iu;
+  const credential = /(?:api[ _-]?key|access[ _-]?key|pass(?:word|wd|phrase|code)|pwd|secret|cookie|token|authorization|密钥|验证码|口令|秘钥|密码|令牌|私钥|访问凭证)["'\x60]?\s*(?:[:=为是]|\bis\b)\s*\S|(?:sk-|gh[pousr]_|github_pat_|glpat-|hf_|xox[baprs]-|sk_live_|rk_live_)[\w-]{8,}|wxid_[\w-]{5,}|[\w.+%-]+\s*@\s*[\w-]+(?:\s*[.。]\s*[\w-]+)+/iu;
+  function isPrivate(text) {
+    const scan = text.normalize("NFKC").replace(/[‐‑‒–—−]/g, "-");
+    return unsafe.test(scan) || labeled.test(scan) || credential.test(scan) ||
+      /(?:^|\s)\p{M}|[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0]/u.test(text);
+  }
+
   function mount() {
     const el = id => document.getElementById("voice"+id);
     const dialog=el("Panel"), enabled=el("Interview"), setup=el("Setup"), role=el("Role");
@@ -26,8 +36,8 @@
       el("Count").textContent = count + " / 800";
       const reason = n > 60 ? "岗位请控制在 60 个字符以内。" :
         count > 800 ? "摘要超过 800 个字符，请自行精简。" :
-        [role.value,single(material.value)].some(v=>unsafe.test(v.normalize("NFKC"))) ?
-          "请移除联系方式、凭据、链接或特殊控制字符。" : "";
+        [role.value,single(material.value)].some(isPrivate) ?
+          "请移除姓名、地址、联系方式、凭据、链接或特殊控制字符。" : "";
       formError.textContent = reason;
       formError.hidden = !reason;
       action.disabled = enabled.checked && (!n || !!reason || !agree.checked);
@@ -60,6 +70,8 @@
       dialog.removeAttribute("data-practice");
       el("Context").textContent = ordinary;
       el("Focus").textContent = el("Evidence").textContent = el("Advice").textContent = "";
+      el("Plan").textContent = "";
+      el("ReviewCue").textContent = "说「结束面试并复盘」听取建议";
       el("ReviewCue").hidden = false;
     }
     enabled.onchange = configure;
@@ -93,7 +105,8 @@
           typeof value.finished !== "boolean" || typeof value.focus !== "string" ||
           typeof value.advice !== "string" || !Object.hasOwn(focus,value.focus) ||
           !Object.hasOwn(advice,value.advice)) throw new Error("invalid interview result");
-      el("Focus").textContent = value.finished ? "复盘 · 共 " + value.round + " 题" :
+      // A first-turn wrap-up may have round=1 even with zero questions.
+      el("Focus").textContent = value.finished ? "面试复盘" :
         "第 " + value.round + " 题 · " + focus[value.focus];
       el("Evidence").textContent = "有实践线索的作答 " + value.evidence + " 轮（仅供参考）";
       el("Advice").textContent = advice[value.advice];

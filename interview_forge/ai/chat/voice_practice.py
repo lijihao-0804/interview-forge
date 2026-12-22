@@ -10,6 +10,14 @@ from interview_forge.ai.chat import coach_context
 STYLES = ("fundamentals", "project", "mixed")
 FOCUS = ("scope", "principle", "decision", "evidence", "risk", "summary")
 ADVICE = ("example", "tradeoff", "verify", "boundary", "continue")
+# A pasted CV often uses a separate line or column for values. LF has
+# already become a space, so a colon must not be required after a field.
+_LABELED = re.compile(
+    r"(?:姓名|真实姓名|家庭住址|住址|联系地址|现居地址|身份证件?|证件|护照|社保|银行卡|手机|电话|联系方式|微信"
+    r"|邮箱|工号|学号|出生日期|(?a:\b(?:full name|home address|date of birth|phone|mobile|e-?mail|ssn|passport|id card)\b))"
+    r"(?:号码?| number| no\.?)?['\x22]?(?:\s+|[|,，、;-]\s*)\S",
+    re.IGNORECASE,
+)
 _PRIVATE = re.compile(
     r"(?<!\d)\+?\d(?:[ -]*\d){9,}(?!\d)|(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)"
     r"|(?<!\d)(?:\+?\d{1,3}[ .-]?)?\(?\d{2,4}\)?[ .-]\d{3,4}[ .-]\d{3,4}(?!\d)"
@@ -58,8 +66,13 @@ def _plain(value, *, role=False):
         raise ValueError
     scan = re.sub(r"[‐‑‒–—−]", "-", unicodedata.normalize("NFKC", value))
     if (
-        re.search(r"(?:^|\s)[\u0300-\u036f]", scan)
+        any(
+            unicodedata.category(c).startswith("M")
+            and (i == 0 or scan[i - 1].isspace())
+            for i, c in enumerate(scan)
+        )
         or coach_context._private(value, page=True)
+        or _LABELED.search(scan)
         or _PRIVATE.search(scan)
         or _INSTRUCTIONS.search(scan)
     ):

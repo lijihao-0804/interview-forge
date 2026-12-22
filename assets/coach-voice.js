@@ -103,7 +103,6 @@
       if (p.loop) {
         const loop = p.loop;
         p.loop = null;
-        clearInterval(loop.watch);
         releaseMic(loop);
         loop.mic.port.onmessage = null;
         loop.mic.port.close();
@@ -115,6 +114,8 @@
     }
     function withdraw(p) {
       clearTimeout(p.expire);
+      clearInterval(p.watch);
+      clear();
       releaseLoop(p);
       p.interview = null;
       practice.reset();
@@ -139,6 +140,18 @@
         return false;
       }
       return true;
+    }
+    function watchPanel(p) {
+      // Keep checking beyond the socket and the microphone lifetime. A
+      // completed answer or review can still be open on a different device.
+      p.watch = setInterval(async () => {
+        if (p !== panel || !p.id) return;
+        if (p.loop && !turn && performance.now() - p.loop.idleSince >= 45000) return close();
+        if (p.checking) return;
+        p.checking = true;
+        await stillActive(p);
+        p.checking = false;
+      }, 2000);
     }
     function sync(owner, canOpen) {
       if (account !== owner || !canOpen) close();
@@ -494,14 +507,6 @@
       source.connect(mic);
       mic.connect(ctx.destination);
       listen(p);
-      loop.watch = setInterval(async () => {
-        if (loop !== p.loop || p !== panel) return;
-        if (!turn && performance.now() - loop.idleSince >= 45000) return close();
-        if (loop.checking) return;
-        loop.checking = true;
-        await stillActive(p);
-        loop.checking = false;
-      }, 2000);
     }
 
     async function start(p) {
@@ -528,6 +533,7 @@
           if (turn !== t) return leave(opened.panel);
           p.id = opened.panel;
           p.expire = setTimeout(close, opened.expires_in * 1000);
+          watchPanel(p);
           revoke.hidden = false;
         }
         await t.ctx.audioWorklet.addModule("/assets/coach-voice-worklet.js?v=2");
@@ -546,7 +552,13 @@
           video:false, audio:{channelCount:1, echoCancellation:true, noiseSuppression:true}
         });
         if (turn !== t) return stopTracks(stream);
+        // User approval can arrive long after the grant was withdrawn.
+        // Keep tracks muted until a fresh server check, before creating
+        // any capture graph, starting VAD or requesting a turn ticket.
+        for (const track of stream.getAudioTracks()) track.enabled = false;
         t.stream = stream;
+        if (!await stillActive(p) || turn !== t || panel !== p) return stopTracks(stream);
+        for (const track of stream.getAudioTracks()) track.enabled = true;
         if (p.auto) return continuousMic(p, t, t.vad);
         for (const track of stream.getAudioTracks()) track.onended = () => {
           if (turn === t && t.stream) failed(t,"麦克风已断开。");
