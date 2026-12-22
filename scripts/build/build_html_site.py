@@ -1838,7 +1838,9 @@ VISUAL_RUNTIME_JS = r"""
       document.body.prepend(link);
       scheduleEmbeddedMeasure('replay-link');
     };
-    document.head.appendChild(routeScript);
+    // The Python replay is a separate reader document. Coach cards stay in
+    // their original restricted player and must not navigate to that reader.
+    if (embedParams.get('coach') !== '1') document.head.appendChild(routeScript);
     const panelIndex = embedParams.get('panel');
     if (panelIndex !== null) {
       const panelTab = [...document.querySelectorAll('.sort-tab, .ds-tab')]

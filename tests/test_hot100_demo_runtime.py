@@ -1,3 +1,4 @@
+import ast
 import shutil
 import subprocess
 import unittest
@@ -9,6 +10,19 @@ VISUAL_DIR = ROOT / "books" / "hot100" / "05-可视化"
 
 
 class Hot100DemoRuntimeTests(unittest.TestCase):
+    def test_rebuilding_the_reader_preserves_coach_isolation(self):
+        build = ROOT / "scripts" / "build" / "build_html_site.py"
+        template = next(
+            ast.literal_eval(node.value)
+            for node in ast.parse(build.read_text(encoding="utf-8-sig")).body
+            if isinstance(node, ast.Assign) and any(
+                isinstance(target, ast.Name) and target.id == "VISUAL_RUNTIME_JS" for target in node.targets
+            )
+        )
+        runtime = (VISUAL_DIR / "assets" / "embed-runtime.js").read_text(encoding="utf-8-sig")
+        self.assertEqual(template.strip() + "\n", runtime)
+        self.assertIn("if (embedParams.get('coach') !== '1') document.head.appendChild(routeScript)", runtime)
+
     def test_all_visual_pages_reference_one_shared_embed_runtime(self):
         pages = sorted(VISUAL_DIR.glob("*.html"))
         self.assertEqual(len(pages), 29)

@@ -390,6 +390,8 @@ def static_path(request: Request, path: str):
             # The public player reports its own visible step to its embedding window.
             # No site auth, page context, or bidirectional commands are injected.
             bridge = b'<script defer src="/assets/coach-player-cue.js?v=1"></script>'
+            # Coach frames must not reuse a cached pre-isolation reader runtime.
+            body = body.replace(b'src="assets/embed-runtime.js"', b'src="assets/embed-runtime.js?coach=2"')
             body = body.replace(b"</body>", bridge + b"</body>", 1)
             headers["Content-Security-Policy"] = (
                 "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; "

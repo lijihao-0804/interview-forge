@@ -70,6 +70,11 @@ def check(page, site, ask, shot, width, frames, posts):
     embedded = page.frame_locator(".teach-animation")
     player.get_by_role("button",name="问这步").wait_for()
     seek = embedded.locator(".dk-seek")
+    assert embedded.locator('a.hot100-trace-switch, a[href*="checked-example"],script[src*="executions/routes.js"]').count()==0
+    forward = embedded.get_by_role("button", name="下一步", exact=False).first
+    before = int(seek.input_value())
+    forward.click()
+    assert int(seek.input_value()) == before+1
     seek.press("End")
     index = int(seek.input_value())-1
     assert index>0
@@ -85,6 +90,7 @@ def check(page, site, ask, shot, width, frames, posts):
     old = page.locator(".message.assistant").last.locator(".coach-player")
     old.locator(".teach-launch").click()
     old.get_by_role("button",name="问这步").wait_for()
+    assert embedded.locator('a.hot100-trace-switch,script[src*="executions/routes.js"]').count()==0
     legacy = embedded.locator(".legacy-progress input:visible").first
     legacy.press("End")
     cue = select(old)
@@ -140,4 +146,15 @@ def check(page, site, ask, shot, width, frames, posts):
     mark.wait_for(state="hidden")
     first.wait_for(state="detached")
     assert not text.text_content() and len(posts)==count
+    # The standalone reader still links to its own checked Python replay.
+    reader = page.context.new_page()
+    try:
+        reader.set_default_timeout(4500)
+        reader.goto("https://if-coach.invalid/books/hot100/05-可视化/链表演示.html?embed=1&mode=0146")
+        link = reader.locator(".hot100-trace-switch")
+        link.wait_for()
+        assert link.get_attribute("href")=="assets/checked-example.html?problem=146"
+        assert not reader.locator('script[src*="coach-player-cue"]').count()
+    finally:
+        reader.close()
     print(width,"confirmed selections, new cards, custom input, animation bridge and cleanup passed")
