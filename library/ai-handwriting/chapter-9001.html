@@ -89,8 +89,26 @@ assert math.isclose(s.rmsNorm([2, 2], [1, 3])[1], 3, rel_tol=1e-6)</pre>
 <small>Ctrl / ⌘ + Enter 运行。站内沙箱需登录，第三方库需环境支持。完成练习按自评记录。</small></details>
 <details id="notes"><summary>复盘笔记</summary><textarea aria-label="复盘笔记" placeholder="记录边界条件、复杂度和下次要验证的输入。"></textarea></details>
 <small id="saved" role="status">草稿和笔记保存在当前设备</small></section><section id="answer"><section class="legacy-solution-panel"><h2 id="_1">思路推导</h2>
-<p>Softmax 的分子和分母同乘 <code>exp(-m)</code> 不改变比值。取 <code>m = max(x)</code>，直接计算 <code>e[i] = exp(x[i] - m)</code>，再返回 <code>e[i] / sum(e)</code>。所有指数的自变量都不大于零，至少一项指数值为 1，所以即使小项下溢，分母也不会为零。</p>
-<p>RMSNorm 计算 <code>x[i] * weight[i] / sqrt(mean(x²) + eps)</code>。把 <code>eps</code> 放在根号内，全零输入也有正分母。它保留了输入的均值信息。以非零常量向量为例，LayerNorm 减均值后得到全零（不计仿射偏置），RMSNorm 仍有非零分量（权重全为 1 时）。</p>
+<p><strong>Softmax 怎样把分数转成概率？</strong></p>
+<p>先对每个分数取指数，再看它占总和的比例。分数很大时，直接计算指数可能溢出。我们可以先把所有分数都减去最大值 <span aria-label="m" class="plain-math">m</span>，再算第 <span aria-label="i" class="plain-math">i</span> 个位置的概率。</p>
+<p><span class="math-display-wrap"><math aria-label="p_i = e^x_i-msum_j e^x_j-m" class="math-display" display="block"><mrow><msub><mi>p</mi><mi>i</mi></msub><mspace width=".18em"></mspace><mo>=</mo><mspace width=".18em"></mspace><mfrac><mrow><msup><mi>e</mi><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>-</mo><mi>m</mi></mrow></msup></mrow><mrow><msub><mo>∑</mo><mi>j</mi></msub><mspace width=".18em"></mspace><msup><mi>e</mi><mrow><msub><mi>x</mi><mi>j</mi></msub><mo>-</mo><mi>m</mi></mrow></msup></mrow></mfrac></mrow></math></span></p>
+<p>假设两个分数是 1000 和 1001。直接算 <span aria-label="e^{1000}" class="plain-math">e<sup>1000</sup></span> 就会超出双精度浮点数的范围。换个顺序来算。</p>
+<ol>
+<li><strong>减去最大值。</strong> 两个数都减去 1001，得到 −1 和 0。</li>
+<li><strong>取指数。</strong> <span aria-label="e^{-1}" class="plain-math">e<sup>-1</sup></span> 约为 0.367879，<span aria-label="e^0" class="plain-math">e<sup>0</sup></span> 等于 1，两者相加约为 1.367879。</li>
+<li><strong>算占比。</strong> 两项分别除以这个总和，得到约 26.89% 和 73.11%。</li>
+</ol>
+<p><strong>为什么概率没变？</strong> 每一项取指数后都比原来多了同一个因子 <span aria-label="e^{-m}" class="plain-math">e<sup>-m</sup></span>。分子和分母里的这个因子正好约掉。选最大值还有一个好处，最大的指数值恰好是 1，其他项都不超过 1。即使很小的项下溢为 0，分母也至少是 1。</p>
+<p><strong>RMSNorm 怎样缩放一组数？</strong></p>
+<p>两个数 1 和 −7 的平均值是 −3，但我们想知道的是它们的大小。先平方再求平均，正负数就不会互相抵消。最后开平方，结果与输入的单位相同。这个量叫均方根，简称 RMS。</p>
+<p>RMSNorm 先用同一个尺度缩放所有分量，再用训练得到的权重分别调整每一项。假设这两个权重是 2 和 3。</p>
+<ol>
+<li><strong>求均方。</strong> 1 和 −7 的平方是 1 和 49，两者的平均值是 25。</li>
+<li><strong>开平方。</strong> 25 的平方根是 5。实际计算时，先给 25 加上 0.000001 再开平方，结果仍约为 5。这样即使输入全是 0，也不会除以零。</li>
+<li><strong>归一化。</strong> 1 和 −7 都除以刚才的结果，得到约 0.2 和 −1.4。</li>
+<li><strong>逐项加权。</strong> 第一项乘 2，第二项乘 3，最终得到约 0.4 和 −4.2。</li>
+</ol>
+<p>再看题目中的 <code>[2, 2]</code>。RMSNorm 直接除以约 2，得到约 <code>[1, 1]</code>，乘上权重 <code>[1, 3]</code> 后得到约 <code>[1, 3]</code>。如果换成 LayerNorm，先减去均值 2，两项就都变成了 0（不计偏置）。</p>
 </section><section class="legacy-solution-panel"><h2 id="_2">复杂度与边界</h2>
 <p>两个算子各用 <code>O(n)</code> 时间，含输出占 <code>O(n)</code> 空间。Java 复用输出数组保存指数值，Python 另存一份指数列表。</p>
 </section><section class="language-panel" data-lang="java"><h2 id="java">Java 实现</h2>
