@@ -386,6 +386,59 @@ async function staleCallbacksAndEdit() {
   assert.equal(server.posts[1].session, "s2");
 }
 
+async function accountChangesWithoutFocus() {
+  for (const during of [false, true]) {
+    const server = backend(), regular = server.fetch;
+    let read = false;
+    server.fetch = function (path, options) {
+      if (path === "/api/chat/memories") {
+        if (during) this.username = "bob";
+        read = true;
+        return json({items:[{id: 7, kind:"goal", display_text:"private memory"}]});
+      }
+      if (path === "/api/chat/learning-access") return json({enabled:true,available:true});
+      return regular.call(this,path,options);
+    };
+    const ui = await boot(server);
+    if (!during) server.username = "bob";
+    await ui.click("memoryButton");
+    await until(() => read || !ui.get("memoryDialog").open, "memory check");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(ui.get("memoryList").querySelector(".memory-item-text"), null);
+    assert.doesNotMatch(ui.get("learningState").textContent || "", /已授权/);
+    assert.equal(ui.get("memoryDialog").open, false);
+  }
+}
+
+async function privateAttachmentRecovery() {
+  for (const field of ["practice_snapshot", "selected_text", "chapter_excerpt"]) {
+    const server = backend();
+    server.sessions = ["coach_private"];
+    server.lookup = () => json({status:"retryable", resume_only:true});
+    const page = { getElementById: id => ({value: id === "code-editor" ? "private example" : ""}), querySelector: () => null };
+    const ui = await boot(server,storage(),storage(),true,page);
+    if (field === "practice_snapshot") {
+      await ui.click("studyCode");
+      ui.get("attachPractice").checked = true;
+    } else ui.window.InterviewForgeAI.getPageContext = () => ({...originalContext,[field]:"private example"});
+    await ui.submit("看看");
+    assert.match(server.posts[0].body,/private example/);
+    const key = JSON.parse(server.posts[0].body).client_request_id;
+    ui.window.InterviewForgeAI.getPageContext = () => ({path:"/new"});
+    assert.equal(ui.get("attachPractice").checked,false);
+    assert.equal(ui.get("retryTurn").hidden,true);
+    await ui.click("retryTurn");
+    await ui.submit("看看");
+    assert.equal(server.posts.length,1);
+    assert.match(ui.get("error").textContent,/重新附上|重新选择/);
+    if (field === "practice_snapshot") ui.get("attachPractice").checked = true;
+    else ui.window.InterviewForgeAI.getPageContext = () => ({...originalContext,[field]:"private example"});
+    await ui.submit("看看");
+    assert.equal(server.posts.length,2);
+    assert.equal(JSON.parse(server.posts[1].body).client_request_id,key);
+  }
+}
+
 async function editablePracticeReview() {
   const server = backend();
   const fields = { "code-editor": { value: "stale fallback" }, "language-select": { value: "python" },
@@ -403,6 +456,7 @@ async function editablePracticeReview() {
   assert.equal(ui.get("attachPractice").checked, false);
   assert.equal(server.posts.length, 0);
   ui.get("attachPractice").checked = true;
+  server.lookup = () => json({status:"retryable", resume_only:true});
   await ui.submit(draft);
   const body = JSON.parse(server.posts[0].body);
   assert.equal(body.message, draft);
@@ -416,6 +470,7 @@ async function editablePracticeReview() {
   assert.equal(marker.key, body.client_request_id);
   assert.equal(marker.body, undefined);
   assert.doesNotMatch(JSON.stringify(marker), /print|LRU|哪里错了/);
+  server.lookup = () => noRecord();
   const recovered = await boot(server, ui.tab, ui.local, true, page);
   assert.equal(recovered.get("attachPractice").checked, false);
   assert.match(recovered.get("error").textContent, /未保存/);
@@ -620,6 +675,8 @@ async function lostActionReceiptsCanBeRetried() {
 }
 
 (async () => {
+  await accountChangesWithoutFocus();
+  await privateAttachmentRecovery();
   await readOnlyActionReplayAndStaleOwner();
   await coachProposalRequiresUserDecision();
   await lostActionReceiptsCanBeRetried();

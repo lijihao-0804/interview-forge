@@ -168,6 +168,8 @@
       clearTranscript();
       state.sessions = [];
       list.replaceChildren();
+      accessSerial++;
+      memorySerial++;
       memoryList.replaceChildren();
       if (memoryDialog.open) memoryDialog.close();
       if (learningState) learningState.textContent = "";
@@ -234,8 +236,9 @@
   }
 
   var checkingAccount = null;
-  async function checkCurrentAccount() {
+  async function checkCurrentAccount(fresh) {
     if (!state.account) throw authError();
+    if (fresh && checkingAccount) await checkingAccount;
     if (!checkingAccount) {
       var owner = state.account;
       checkingAccount = fetch("/api/me", { credentials: "same-origin", cache: "no-store" })
@@ -257,7 +260,10 @@
   async function api(path, options) {
     if (!(await ensureAuthenticated())) throw authError();
     var owner = state.account;
-    if (options && options.method && options.method !== "GET") await checkCurrentAccount();
+    var accountScoped = path === "/api/chat/memories" || path === "/api/chat/learning-access" ||
+      path === "/api/chat/learning-profile" || path === "/api/chat/sessions";
+    if (accountScoped || options && options.method && options.method !== "GET") await checkCurrentAccount();
+    if (!owner || owner !== state.account) throw authError();
     var response = await fetch(path, Object.assign({ credentials: "same-origin", cache: "no-store" }, options || {}));
     if (response.status === 401) {
       authPromise = Promise.resolve(false);
@@ -265,6 +271,8 @@
       throw authError();
     }
     var payload = await response.json().catch(function () { return {}; });
+    // A cookie can change while an unscoped read is in flight, without a focus event.
+    if (accountScoped) await checkCurrentAccount(true);
     if (!owner || owner !== state.account) throw authError();
     if (!response.ok) {
       var failure = new Error(payload.error || "请求失败");
@@ -558,9 +566,12 @@
     });
   }
 
+  var memorySerial = 0;
   async function loadMemories() {
+    var serial = ++memorySerial;
+    memoryList.replaceChildren();
     var payload = await api("/api/chat/memories");
-    renderMemories(payload.items || []);
+    if (serial === memorySerial && memoryDialog.open) renderMemories(payload.items || []);
   }
 
   var learningAccess = document.getElementById("learningAccess");
@@ -874,6 +885,8 @@
         var marker = { sessionId: id, key: turn.key, cancelRequested: !!turn.cancelRequested,
           mode: modes.indexOf(turn.mode) < 0 ? "auto" : turn.mode };
         if (turn.editor === true) marker.editor = true;
+        if (turn.practice === true) marker.practice = true;
+        if (turn.selection === true) marker.selection = true;
         state.pendingBySession[id] = marker;
         sessionStorage.setItem(storageKey(id), JSON.stringify(marker));
         return marker;
@@ -889,6 +902,8 @@
     var marker = { sessionId: turn.sessionId, key: turn.key, cancelRequested: !!turn.cancelRequested,
       mode: turn.body ? JSON.parse(turn.body).study_mode || "auto" : turn.mode };
     if (turn.editor) marker.editor = true;
+    if (turn.practice) marker.practice = true;
+    if (turn.selection) marker.selection = true;
     try { sessionStorage.setItem(storageKey(turn.sessionId), JSON.stringify(marker)); } catch (_) { }
   }
 
@@ -1316,7 +1331,7 @@
         if (result.resume_only) {
           turn.reenter = true;
           turn.resumeOnly = true;
-          setError(turn.editor ? "未保留重试附件。请重新输入原消息并明确附上原代码，系统只核对原请求。" :
+          setError(turn.editor || turn.practice || turn.selection ? "未保留重试附件。请重新输入原消息并重新附上原代码或重新选择原文，系统只核对原请求。" :
             "未保存原文和附件。请重新输入原消息并按原样附加，系统会核对原请求。");
         } else {
           forgetTurn(turn);
@@ -1398,14 +1413,18 @@
       }
       if (pageContext) requestBody.page_context = pageContext;
       var turn = { sessionId: id, key: key, cancelRequested: false, resumeOnly: !!recovery };
-      if (requestBody.practice_source === "editor") {
-        // An editor upload is single-use. A receipt may outlive the editor,
-        // but neither its retry button nor a restored page may resend the source.
-        turn.editor = true;
-        turn.mode = "code";
+      // Both practice entry points and selected page excerpts are single-use.
+      // The recovery marker carries only the kinds needed to re-enter the same request.
+      if (requestBody.practice_source === "editor") turn.editor = true;
+      else if (requestBody.practice_snapshot) turn.practice = true;
+      if (pageContext && (pageContext.selected_text || pageContext.chapter_excerpt)) turn.selection = true;
+      if (recovery && state.pending.practice && !turn.practice) throw new Error("请重新附上原练习代码和用例。");
+      if (recovery && state.pending.selection && !turn.selection) throw new Error("请重新选择原文。");
+      if (turn.editor || turn.practice || turn.selection) {
+        turn.mode = requestBody.study_mode || "auto";
       } else turn.body = JSON.stringify(requestBody);
       rememberTurn(turn);
-      await streamTurn(turn, turn.editor ? requestBody : null);
+      await streamTurn(turn, turn.body ? null : requestBody);
     } catch (err) {
       if (isSelected(id, serial)) setError(err.message || "发送失败");
     } finally {
@@ -1432,7 +1451,7 @@
     try {
       await checkCurrentAccount();
       if (!isSelected(turn.sessionId, serial) || controller.signal.aborted) return;
-      if (upload && !study.canSend(turn.key)) throw new Error("原附件已移除。");
+      if (turn.editor && !study.canSend(turn.key)) throw new Error("原附件已移除。");
       var response = await fetch(sessionPath(turn.sessionId) + "/stream", {
         method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
         body: upload ? JSON.stringify(upload) : turn.body, signal: controller.signal
@@ -1547,6 +1566,11 @@
   newSessionButton.addEventListener("click", function () { newSession().catch(function (err) { setError(err.message); }); });
   memoryButton.addEventListener("click", function () { memoryDialog.showModal(); loadMemories().catch(function (err) { memoryList.textContent = err.message || "读取失败"; }); });
   memoryClose.addEventListener("click", function () { memoryDialog.close(); });
+  memoryDialog.addEventListener("close", function () {
+    if (memoryDialog.open) return;
+    memorySerial++;
+    memoryList.replaceChildren();
+  });
   document.getElementById("composer").addEventListener("submit", sendMessage);
   input.addEventListener("keydown", function (event) {
     if (event.isComposing || event.keyCode === 229) return;
