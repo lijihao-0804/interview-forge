@@ -64,6 +64,21 @@
     });
   }
 
+  function fitTables(parent) {
+    parent.querySelectorAll(".markdown-table-wrap").forEach(function (wrap) {
+      if (wrap.scrollWidth > wrap.clientWidth + 1) {
+        wrap.setAttribute("tabindex", "0");
+        wrap.setAttribute("role", "region");
+        wrap.setAttribute("aria-label", "表格，可用左右方向键滚动");
+      } else {
+        ["tabindex", "role", "aria-label"].forEach(function (key) { wrap.removeAttribute(key); });
+      }
+    });
+  }
+  if (window.ResizeObserver) new window.ResizeObserver(function () { fitTables(messages); }).observe(messages);
+  function sizeReplyTables(bubble) {
+    if (bubble.querySelector?.("table")) window.requestAnimationFrame(function () { fitTables(bubble); });
+  }
   function markdown(value) {
     var lines = String(value == null ? "" : value).replace(/\r\n?/g, "\n").split("\n");
     var html = [];
@@ -359,6 +374,7 @@
     if (!bubble) return;
     cancelStreamRender(bubble);
     bubble.innerHTML = markdown(bubble._rawText || "");
+    sizeReplyTables(bubble);
     bubble.classList.remove("streaming");
     if (state.autoFollow) scheduleScrollBottom();
   }
@@ -804,6 +820,7 @@
     var bubble = document.createElement("div");
     bubble.className = "bubble";
     bubble.innerHTML = item.role === "assistant" ? markdown(item.content) : esc(item.content);
+    if (item.role === "assistant") sizeReplyTables(bubble);
     var time = document.createElement("div");
     time.className = "message-time";
     time.hidden = !item.created_at;

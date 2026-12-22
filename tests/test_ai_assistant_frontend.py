@@ -133,7 +133,7 @@ class AiAssistantFrontendTests(unittest.TestCase):
 
     def test_streaming_cache_title_and_diagnostics_contract(self):
         page = (ROOT / "pages" / "ai-assistant.html").read_text(encoding="utf-8")
-        self.assertIn("ai-assistant.css?v=11", page)
+        self.assertIn("ai-assistant.css?v=12", page)
         from scripts.build.asset_version import DELIVERED_ASSET_VERSIONS
         self.assertIn("ai-assistant.js?v=" + DELIVERED_ASSET_VERSIONS["ai-assistant.js"], page)
         self.assertIn("function resetStreamDiagnostics", self.source)

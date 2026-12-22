@@ -23,7 +23,7 @@ DELIVERED_ASSET_VERSIONS = {
     "theme-toggle.js": "4",
     "guest-auth.js": "3",
     "ai-assistant.js": "28",
-    "ai-assistant.css": "11",
+    "ai-assistant.css": "12",
     "ai-launcher.js": "7",
     "ai-launcher.css": "7",
     "ai-page-context.js": "4",

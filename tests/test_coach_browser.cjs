@@ -206,7 +206,10 @@ async function verify(browser, width) {
   const errors = [], writes = [];
   let user = "sample_one", enabled = true, originalPage;
   const privateChat = {id: "coach_private", title: "缓存淘汰策略"};
-  const response = "试着把缓存写满，再读一次键 1。下一次写入时，哪个键会被淘汰？";
+  const response = process.argv.includes("--table") ?
+    "|步骤|操作|左边界|右边界|当前窗口|执行前的缓存顺序|执行后的缓存顺序|\n"+
+    "|---|---|---|---|---|---|---|\n|3|访问新字符|1|4|abcd|先移除左端的旧值|再把本轮字符追加到末尾|" :
+    "试着把缓存写满，再读一次键 1。下一次写入时，哪个键会被淘汰？";
   const regular = {id: "coach_public", title: "普通对话"};
   await ctx.route("**/*", route => {
     const req = route.request(), url = new URL(req.url()), name = url.pathname.slice(1);
@@ -260,6 +263,24 @@ async function verify(browser, width) {
     return page;
   }
   try {
+    if (process.argv.includes("--table")) {
+      const page=await ctx.newPage();
+      await page.goto(origin+"/pages/ai-assistant.html");
+      const wrap=page.locator(".markdown-table-wrap");
+      await wrap.waitFor();
+      if (width<500) {
+        await page.locator(".markdown-table-wrap[tabindex='0']").waitFor();
+        assert.ok(await wrap.evaluate(el=>el.scrollWidth>el.clientWidth && el.closest("#messages").scrollWidth<=el.closest("#messages").clientWidth+1));
+        assert.ok(await wrap.locator("th").evaluateAll(cells=>cells.every(c=>c.clientWidth>=60 && c.offsetHeight<60)));
+        await wrap.focus();
+        if (shots) await page.screenshot({path:path.join(shots,"table-"+width+".png")});
+        await page.keyboard.press("ArrowRight");
+        await page.waitForFunction(()=>document.querySelector(".markdown-table-wrap").scrollLeft>0);
+      } else if (shots) await page.screenshot({path:path.join(shots,"table-"+width+".png")});
+      assert.deepEqual(errors,[]);
+      console.log(width,"seven-column table passed");
+      return;
+    }
     if (process.argv.includes("--trials")) {
       return await require("./coach_trial_fixture.cjs")(ctx,origin,width,shots,errors,writes,privateChat);
     }
