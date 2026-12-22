@@ -1,0 +1,172 @@
+"""One browser turn per connection. No retry, audio storage or business routing."""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from contextlib import suppress
+
+from starlette.websockets import WebSocketDisconnect
+from websockets.asyncio.client import connect
+
+from interview_forge.ai.chat import coach_bindings, coach_client
+from interview_forge.ai.chat.coach_voice import Turn
+
+READY = {"type": "ready", "input_rate": 16000, "output_rate": 24000}
+CANCEL = '{"type":"cancel"}'
+# The websockets DEBUG logger can include authorization headers and audio frames.
+_quiet = logging.Logger("if.coach.voice")
+_quiet.disabled = True
+
+
+class _Direct(connect):
+    def process_redirect(self, exc):
+        return exc
+
+
+def upstream(binding):
+    url = coach_client.base_url().replace("http://", "ws://", 1)
+    return _Direct(
+        url + f"conversations/{binding.conversation_id}/voice",
+        additional_headers={"Authorization": "Bearer " + coach_client._token(),
+                            "X-Coach-Subject": str(binding.subject),
+                            "X-Voice-Request": binding.client_token},
+        origin=None, proxy=None, compression=None, logger=_quiet,
+        open_timeout=6, close_timeout=1, max_size=262144, max_queue=8,
+    )
+
+
+def _unique(pairs):
+    if len(pairs) != len(dict(pairs)):
+        raise ValueError
+    return dict(pairs)
+
+
+def packet(raw, limit=256):
+    if not isinstance(raw, str) or not 0 < len(raw) <= limit:
+        raise ValueError
+    value = json.loads(raw, object_pairs_hook=_unique)
+    if not isinstance(value, dict):
+        raise ValueError
+    return value
+
+
+def _project(raw):
+    event = packet(raw, 64000)
+    kind = event.get("type")
+    if kind == "error":
+        return {"type": "error", "code": "unavailable"}
+    if event == {"type": "cancelled"}:
+        return event
+    text = event.get("text")
+    if not isinstance(text, str) or len(text) > 12000 or not text.strip():
+        raise ValueError
+    if kind in ("transcript", "answer") and set(event) == {"type", "text"}:
+        return event
+    if (kind == "done" and set(event) == {"type", "text", "intent"}
+            and event["intent"] in ("tech", "control", "social")):
+        return event
+    raise ValueError
+
+
+async def _duplex(ws, hub, turn: Turn):
+    committed = False
+    audio_sent = False
+    terminal = False
+    reported = set()
+
+    async def upload():
+        nonlocal committed
+        size = 0
+        while True:
+            data = await ws.receive()
+            if data["type"] == "websocket.disconnect":
+                raise WebSocketDisconnect()
+            chunk = data.get("bytes")
+            if chunk is not None:
+                size += len(chunk)
+                if committed or not 0 < len(chunk) <= 3200 or len(chunk) % 2 or size > 960000:
+                    raise ValueError
+                await asyncio.to_thread(turn.check)
+                await hub.send(chunk)
+                continue
+            msg = packet(data.get("text"))
+            if msg == {"type": "cancel"}:
+                return {"type": "cancelled"}
+            kind = msg.get("type")
+            if kind in ("playback", "mute"):
+                field, limit = (("first_sound_ms", 120000) if kind == "playback" else ("local_silence_ms", 5000))
+                value = msg.get(field)
+                if (not audio_sent or kind in reported or set(msg) != {"type", field}
+                        or type(value) is not int or not 0 <= value <= limit):
+                    raise ValueError
+                reported.add(kind)
+                await asyncio.to_thread(turn.check)
+                if not terminal:
+                    await hub.send(json.dumps(msg, separators=(",", ":")))
+                continue
+            if committed or not size or msg != {"type": "commit"}:
+                raise ValueError
+            await asyncio.to_thread(turn.check)
+            committed = True
+            await hub.send('{"type":"commit"}')
+
+    async def download():
+        nonlocal audio_sent, terminal
+        size = 0
+        while True:
+            raw = await hub.recv()
+            if isinstance(raw, bytes):
+                size += len(raw)
+                if not committed or not raw or len(raw) % 2 or size > 48000 * 120:
+                    raise ValueError
+                await asyncio.to_thread(turn.check)
+                await ws.send_bytes(raw)
+                audio_sent = True
+            else:
+                event = _project(raw)
+                if not committed and event["type"] not in ("transcript", "error", "cancelled"):
+                    raise ValueError
+                terminal = event["type"] in ("done", "error", "cancelled")
+                await asyncio.to_thread(turn.check)
+                if terminal:
+                    return event
+                await ws.send_json(event)
+
+    async def monitor():
+        while True:
+            await asyncio.sleep(0.35)
+            await asyncio.to_thread(turn.check)
+
+    tasks = [asyncio.create_task(f()) for f in (monitor, upload, download)]
+    finished = False
+    try:
+        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        winner = next(t for t in tasks if t in done)
+        result = winner.result()
+        finished = winner is tasks[2]
+        return result
+    finally:
+        for t in tasks:
+            t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        if not finished and not terminal:
+            with suppress(Exception):
+                await asyncio.wait_for(hub.send(CANCEL), timeout=0.5)
+
+
+async def relay(ws, turn: Turn):
+    await asyncio.to_thread(turn.check)
+    try:
+        binding = await coach_bindings.ensure_thread(turn.owner, turn.sid, turn.binding)
+    except BaseException:
+        await asyncio.shield(asyncio.to_thread(turn.reconcile_put))
+        raise
+    await asyncio.to_thread(turn.check)
+    async with upstream(binding) as hub:
+        ready = packet(await asyncio.wait_for(hub.recv(), timeout=8))
+        if ready != READY:
+            raise ValueError
+        await asyncio.to_thread(turn.check)
+        await ws.send_json(READY)
+        return await _duplex(ws, hub, turn)

@@ -41,15 +41,20 @@ def new_session_id(owner_id: int | None) -> str:
         conn.execute("BEGIN IMMEDIATE")
         if not conn.execute("SELECT 1 FROM users WHERE id=? AND is_active=1", (owner_id,)).fetchone():
             raise coach_client.not_found()
-        conn.execute(
-            "INSERT INTO coach_subjects(user_id, subject) VALUES (?,?) ON CONFLICT(user_id) DO NOTHING",
-            (owner_id, str(uuid4())),
-        )
-        conn.execute(
-            "INSERT INTO coach_conversations(session_id, user_id, conversation_id) VALUES (?,?,?)",
-            (session_id, owner_id, str(uuid4())),
-        )
+        create_mapping(conn, owner_id, session_id)
     return session_id
+
+
+def create_mapping(conn, owner_id: int, session_id: str) -> None:
+    """Allocate only inside the authenticated caller's write transaction."""
+    conn.execute(
+        "INSERT INTO coach_subjects(user_id, subject) VALUES (?,?) ON CONFLICT(user_id) DO NOTHING",
+        (owner_id, str(uuid4())),
+    )
+    conn.execute(
+        "INSERT INTO coach_conversations(session_id, user_id, conversation_id) VALUES (?,?,?)",
+        (session_id, owner_id, str(uuid4())),
+    )
 
 
 def activate(owner_id: int, path: Path, sid: str) -> None:
@@ -182,6 +187,10 @@ async def prepare_request(owner_id: int, session_id: str, key: str, fingerprint:
                           *, existing=False) -> CoachRequest:
     """Caller has already authenticated and verified the site session in the user's DB."""
     request = await asyncio.to_thread(_reserve, owner_id, session_id, key, fingerprint, existing=existing)
+    return await ensure_thread(owner_id, session_id, request)
+
+
+async def ensure_thread(owner_id: int, session_id: str, request: CoachRequest) -> CoachRequest:
     if request.thread_id is not None:
         return request
     thread = await coach_client.ensure_conversation(request.subject, request.conversation_id)

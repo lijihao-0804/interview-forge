@@ -238,6 +238,9 @@ async def retry_revocations(owner_id: int | None = None) -> None:
             ok = True
         await asyncio.to_thread(_delivery, row["session_id"], ok)
 
+    if owner_id is None:
+        from interview_forge.ai.chat.coach_voice import expire_panels
+        await asyncio.to_thread(expire_panels)
     await asyncio.to_thread(coach_revocations.retry, owner_id)
     if os.environ.get("IF_COACH_TOKEN"):
         rows = await asyncio.to_thread(_outbox, owner_id)

@@ -32,6 +32,7 @@ from interview_forge.api.routers.weather import router as weather_router
 from interview_forge.api.routers.static import router as static_router
 from interview_forge.api.routers.private_archive import router as private_archive_router
 from interview_forge.api.routers.chat import router as chat_router
+from interview_forge.api.routers.voice import router as voice_router
 from interview_forge.api.routers.hint_mcp import router as hint_mcp_router
 from interview_forge.api.routers.admin_observability import router as admin_observability_router
 from interview_forge.api.routers.admin_operations import router as admin_operations_router
@@ -325,6 +326,7 @@ app.include_router(community_router)
 app.include_router(weather_router)
 app.include_router(admin_router)
 app.include_router(chat_router)
+app.include_router(voice_router)
 app.include_router(hint_mcp_router)
 app.include_router(admin_observability_router)
 app.include_router(admin_operations_router)

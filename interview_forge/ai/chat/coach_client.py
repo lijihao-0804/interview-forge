@@ -20,6 +20,16 @@ if TYPE_CHECKING:
 _BASE = "http://127.0.0.1:18084/api/v1/coach/"
 
 
+def base_url() -> str:
+    # Only the server operator may choose a different loopback port for a local stack.
+    port = os.environ.get("IF_COACH_LOOPBACK_PORT")
+    if port is None:
+        return _BASE
+    if not re.fullmatch("[1-9][0-9]{3,4}", port) or not 1024 <= int(port) <= 65535:
+        raise unavailable()
+    return f"http://127.0.0.1:{port}/api/v1/coach/"
+
+
 def unavailable() -> AIServiceError:
     return AIServiceError("coach_unavailable", "教练服务暂时不可用，请稍后重试。")
 
@@ -53,7 +63,7 @@ def require_generation() -> None:
 
 def _client(subject: UUID) -> httpx.AsyncClient:
     return httpx.AsyncClient(
-        base_url=_BASE, trust_env=False, follow_redirects=False,
+        base_url=base_url(), trust_env=False, follow_redirects=False,
         timeout=httpx.Timeout(6, connect=2),
         headers={"Authorization": "Bearer " + _token(), "X-Coach-Subject": str(subject)},
     )

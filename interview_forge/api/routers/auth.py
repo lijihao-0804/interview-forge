@@ -92,6 +92,7 @@ async def login(request: Request):
             raise
         login_rate_limit_clear(ip)
         token = await asyncio.to_thread(create_session, int(user["id"]))
+        await _forget_voice(request)
         response = json_response({
             "ok": True,
             "username": str(user["username"]),
@@ -144,11 +145,19 @@ async def register(request: Request):
             client_ip(request),
         )
         token = await asyncio.to_thread(create_session, int(user["id"]))
+        await _forget_voice(request)
         response = json_response({"ok": True, "username": str(user["username"]), **role_fields(user)}, 201)
         response.headers["set-cookie"] = session_cookie(request, token)
         return response
     except BaseException as exc:
         return _handled(exc, write=True)
+
+
+async def _forget_voice(request: Request):
+    # Replacing the cookie must also invalidate an already open socket in another tab.
+    if old := _cookie(request):
+        from interview_forge.ai.chat.coach_voice import close_login
+        await asyncio.to_thread(close_login, old)
 
 
 @router.post("/api/password/forgot/send-code")

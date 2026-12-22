@@ -294,6 +294,29 @@ BEGIN
     FROM coach_subjects s WHERE s.user_id=OLD.user_id
     ON CONFLICT(session_id) DO NOTHING;
 END;
+-- A voice panel owns an independent private binding. Only digests of its
+-- browser handles are kept. No utterances, audio, transcripts or text history.
+CREATE TABLE IF NOT EXISTS coach_voice_panels (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    login TEXT NOT NULL REFERENCES sessions(token) ON DELETE CASCADE,
+    session_id TEXT UNIQUE NOT NULL REFERENCES coach_conversations(session_id) ON DELETE CASCADE,
+    panel TEXT NOT NULL UNIQUE,
+    expires INTEGER NOT NULL,
+    ticket TEXT UNIQUE,
+    ticket_until INTEGER,
+    active TEXT,
+    started INTEGER NOT NULL DEFAULT 0
+);
+CREATE TRIGGER IF NOT EXISTS coach_voice_cleanup AFTER DELETE ON coach_voice_panels
+BEGIN
+    -- A PUT can have succeeded even if its response never reached this site.
+    INSERT INTO coach_learning_sessions(session_id,subject,conversation_id,grant_id,revoked_at)
+    SELECT c.session_id,s.subject,c.conversation_id,'',CURRENT_TIMESTAMP
+    FROM coach_conversations c JOIN coach_subjects s ON c.user_id=s.user_id
+    WHERE c.session_id=OLD.session_id AND c.user_id=OLD.user_id AND OLD.started=1
+    ON CONFLICT(session_id) DO NOTHING;
+    DELETE FROM coach_conversations WHERE session_id=OLD.session_id AND user_id=OLD.user_id;
+END;
 CREATE TABLE IF NOT EXISTS invite_codes (
     code TEXT PRIMARY KEY,
     status TEXT NOT NULL DEFAULT 'unused' CHECK (status IN ('unused', 'used', 'revoked')),
