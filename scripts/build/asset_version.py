@@ -23,11 +23,11 @@ DELIVERED_ASSET_VERSIONS = {
     "theme-toggle.js": "4",
     "guest-auth.js": "3",
     "coach-math.js": "3",
-    "ai-assistant.js": "40",
+    "ai-assistant.js": "41",
     "ai-assistant.css": "19",
     "ai-launcher.js": "9",
     "ai-launcher.css": "7",
-    "ai-page-context.js": "5",
+    "ai-page-context.js": "6",
     "shelf-filters.js": "3",
 }
 SERVICE_WORKER_VERSION = "hot100-v59-private-shelf"

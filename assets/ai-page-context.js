@@ -12,6 +12,10 @@
     return "other";
   }
 
+  function prefix(value, limit) {
+    return Array.from(value.slice(0, limit * 2)).slice(0, limit).join("");
+  }
+
   function visibleHeading() {
     var best = null;
     var bestDistance = Infinity;
@@ -24,15 +28,17 @@
         bestDistance = distance;
       }
     });
-    return best ? best.replace(/\s+/g, " ").trim().slice(0, 300) : null;
+    return best ? prefix(best.replace(/\s+/g, " ").trim(), 300) : null;
   }
 
   function selectedText() {
     var selection = global.getSelection ? global.getSelection() : null;
     var value = selection ? String(selection.toString() || "") : "";
-    value = value.replace(/\s+/g, " ").trim();
+    // Match the server's code point limit without flattening code or table rows.
+    value = value.trimEnd();
     if (!value) return null;
-    return value.length <= 2000 ? value : value.slice(0, 990) + " […] " + value.slice(-990);
+    if (value.length <= 2000 || (value.length <= 4000 && Array.from(value).length <= 2000)) return value;
+    return prefix(value, 997) + " […] " + Array.from(value.slice(-1996)).slice(-998).join("");
   }
 
   function problemId(path) {
@@ -69,11 +75,11 @@
     );
     var context = {
       path: path,
-      title: String(document.title || path).slice(0, 200),
+      title: prefix(String(document.title || path), 200),
       page_type: nativeId ? "problem" : pageType(path),
       problem_id: nativeId ? Number(nativeId[1]) : problemId(path),
       content_id: root ? root.getAttribute("data-content-id") : null,
-      heading: nativeId ? exercise.textContent.trim().slice(0, 300) : visibleHeading(),
+      heading: nativeId ? prefix(exercise.textContent.trim(), 300) : visibleHeading(),
       // Source code and runner output are shared only through the explicit editor attachment.
       selected_text: practice ? null : selectedText()
     };

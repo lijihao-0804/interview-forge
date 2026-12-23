@@ -106,11 +106,13 @@ class DelayedCoach(Hub):
                 await asyncio.sleep(.66)
                 clock["upstream_final"] = time.perf_counter()
                 full = ("**" + LEAD + "**" if case == "split" else LEAD) + TAIL
+                if case == "corrected":
+                    full = "不" + full
                 run.update(status="SUCCEEDED", final_output=full)
                 yield frame(4, "run.completed", output=full)
 
             headers = {"X-AgentHub-Run-Id": rid, "X-AgentHub-Turn-Id": tid}
-            if case in {"bound", "split", "pause", "pause-visible", "control-only", "broken-view", "lost-final"}:
+            if case in {"bound", "split", "pause", "pause-visible", "control-only", "broken-view", "lost-final", "corrected"}:
                 headers.update({"X-AgentHub-Thread-Id": thread, "X-AgentHub-Agent-Version-Id": version})
             return StreamingResponse(events(), media_type="text/event-stream", headers=headers)
 

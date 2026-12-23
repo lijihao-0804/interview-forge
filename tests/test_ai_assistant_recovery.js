@@ -722,6 +722,22 @@ async function codeAndLinksSurviveRendering() {
   }
 }
 
+async function markdownKeepsOperatorsAndAlwaysAdvances() {
+  const server = backend();
+  const answer = [
+    "- ", "1. ", ">= 12 ms", "> -2.5", "- 0.5 °C", "+ 3 μs",
+    "2*3*4 = 24", "2 * 3 * 4 = 24", "a**2 + b**2", "x*y*z",
+    "## C#", "> 普通引用", "- **保留** *结论*", "42. 否", "43. 0",
+  ].join("\n");
+  server.rows = [{role:"assistant", content:answer}];
+  const [result] = (await boot(server)).bubbles();
+  assert.equal(result,
+    "<p>- <br>1. <br>&gt;= 12 ms<br>&gt; -2.5<br>- 0.5 °C<br>+ 3 μs<br>" +
+    "2*3*4 = 24<br>2 * 3 * 4 = 24<br>a**2 + b**2<br>x*y*z</p>" +
+    "<h2>C#</h2><blockquote>普通引用</blockquote><ul><li><strong>保留</strong> <em>结论</em></li></ul>" +
+    '<ol><li value="42">否</li><li value="43">0</li></ol>');
+}
+
 async function coachProposalRequiresUserDecision() {
   const server = backend(), requests = [];
   server.sessions = ["coach_abc"];
@@ -812,6 +828,7 @@ async function lostActionReceiptsCanBeRetried() {
   await coachProposalRequiresUserDecision();
   await lostActionReceiptsCanBeRetried();
   await codeAndLinksSurviveRendering();
+  await markdownKeepsOperatorsAndAlwaysAdvances();
   await explicitHintIntentOnly();
   await doubleClickCreatesOneSession();
   await editablePracticeReview();

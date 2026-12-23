@@ -147,6 +147,79 @@ def empty_boundary(page, hub, db, width, folder):
     return {"cases": cases, "stop_visible": stop_waiting(page, hub, db, visible=True)}
 
 
+def fact_boundary(page, hub, width, folder):
+    equations = ("2 * 3 * 4 = 24", "2*3*4 = 24", "2**3 + 4**2 = 24", ">= 12 ms",
+                 "> 5 毫秒", "- 0.5 °C", "+ 2.5 μs", "不能推出 p99 <= 20 ms。")
+    body = "\n".join(equations) + "\n\n## C#\n42. 条件\n\n> 引用\n\n**结论**：*否*。"
+    long = "前提是 x != 0 且 n <= 4。\n" * 500 + "末项仍是 -3.25 °C，不是 3.25 °C。"
+    start = len(hub.sent)
+    # GET reversed the tentative condition. The stale prefix must not be
+    # concatenated with the official reply or trigger another model call.
+    hub.scenario, hub.clock = "corrected", {}
+    page.locator("#messageInput").fill("仅知道均值，能推出最坏耗时吗？")
+    with patch.multiple("tests.coach_latency_browser", LEAD="能推出", TAIL="最坏耗时。"):
+        page.locator("#send").click()
+        page.wait_for_function("() => Array.from(document.querySelectorAll('.assistant .bubble.streaming')).at(-1)?.textContent === '能推出'")
+        page.locator("#send:enabled").wait_for()
+    assert page.locator(".message.assistant .bubble").last.inner_text() == "不能推出最坏耗时。"
+    assert len(hub.sent) == start + 1
+    for count, answer in enumerate(("0", "否", long, body), 1):
+        hub.scenario, hub.clock = "bound", {}
+        page.locator("#messageInput").fill("请按原单位核对条件。")
+        with patch.multiple("tests.coach_latency_browser", LEAD=answer[:4], TAIL=answer[4:]):
+            with page.expect_response(lambda r: r.url.endswith("/stream")) as stream:
+                page.locator("#send").click()
+            assert stream.value.status == 200
+            page.locator("#send:enabled").wait_for()
+        bubble = page.locator(".message.assistant .bubble").last
+        assert bubble.evaluate("el => el._rawText") == answer
+        assert len(hub.sent) == start + 1 + count
+
+    for phase in ("final", "history"):
+        if phase == "history":
+            page.reload()
+            page.locator("#send:enabled").wait_for()
+        bubbles = page.locator(".message.assistant .bubble")
+        assert bubbles.nth(-5).inner_text() == "不能推出最坏耗时。"
+        assert [bubbles.nth(i).inner_text() for i in (-4, -3, -2)] == ["0", "否", long]
+        last = bubbles.last
+        assert last.inner_text().splitlines()[:len(equations)] == list(equations)
+        assert last.locator("h2").inner_text() == "C#"
+        assert last.locator("li").get_attribute("value") == "42"
+        assert last.locator("blockquote").inner_text() == "引用"
+        assert last.locator("strong").inner_text() == "结论" and last.locator("em").inner_text() == "否"
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        last.scroll_into_view_if_needed()
+        page.screenshot(path=folder/f"{width}-conditions-{phase}.png")
+    # Exercise the actual selection collector on a public route without
+    # reading a learner's own pages or sending the selection over the network.
+    assert page.evaluate(r"""() => {
+        const path = location.href, pre = document.createElement("pre");
+        const read = window.InterviewForgeAI.getPageContext, range = getSelection();
+        function select(text) {
+          pre.textContent = text;
+          range.selectAllChildren(pre);
+          return read()?.selected_text;
+        }
+        document.body.append(pre);
+        try {
+          const snippet = "    if n != 0:\n        return 1\n    return -1";
+          if (select(snippet) !== undefined) return false;
+          history.replaceState(null, "", "/guide.html");
+          const edge = "🌐".repeat(2000);
+          const head = "a".repeat(989) + "🌐".repeat(8), tail = "🌐".repeat(995) + "不成立";
+          return select(snippet) === snippet && select(edge) === edge &&
+                 select(head + "b".repeat(10) + tail) === head + " […] " + tail;
+        } finally {
+          range.removeAllRanges();
+          pre.remove();
+          history.replaceState(null, "", path);
+        }
+    }""")
+    assert len(hub.sent) == start + 5
+    return {"answers": 5, "long_chars": len(long), "history": True, "selection": True, "corrected": True}
+
+
 def exercise(browser, width, historical, folder):
     with ExitStack() as stack:
         test = AIChatContractTests()
@@ -199,6 +272,7 @@ def exercise(browser, width, historical, folder):
         if not historical:
             db = test.users_dir / "ChatAlice" / "hot100-study.db"
             rows[-1]["empty_boundary"] = empty_boundary(page, hub, db, width, folder)
+            rows[-1]["fact_boundary"] = fact_boundary(page, hub, width, folder)
         assert not errors
         page.screenshot(path=folder/f"{width}-{'history' if historical else 'new'}.png")
     assert not test.auth_db.exists()

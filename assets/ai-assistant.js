@@ -130,14 +130,14 @@
       out += rows.map(function (items) { return "<tr>" + headers.map(function (_, index) { return "<td>" + inline(items[index] || "") + "</td>"; }).join("") + "</tr>"; }).join("");
       return { html: out + "</tbody></table></div>", next: row };
     }
-    function list(start, ordered) {
-      var tag = ordered ? "ol" : "ul"; var out = ["<" + tag + ">"]; var index = start;
-      while (index < lines.length) {
-        var match = lines[index].match(ordered ? /^\s*\d+[.)]\s+(.+)$/ : /^\s*[-*+]\s+(.+)$/);
-        if (!match) break;
-        out.push("<li>" + inline(match[1]) + "</li>"); index += 1;
-      }
-      return { html: out.join("") + "</" + tag + ">", next: index };
+    // An isolated sign or comparison can carry the entire answer. Use the same
+    // match to start and consume a block so an empty marker cannot stall the loop.
+    function item(line) {
+      if (/^\s*[+-]\s+\.?\d/.test(line)) return null;
+      return line.match(/^\s*(?:(\d{1,9})[.)]|[-*+])\s+(\S.*)$/);
+    }
+    function quoteLine(line) {
+      return /^\s*>/.test(line) && !/^\s*>\s*(?:[=>]|[+-]?\.?\d)/.test(line);
     }
     var i = 0;
     while (i < lines.length) {
@@ -148,15 +148,30 @@
         if (i < lines.length) i += 1;
         html.push('<div class="code-block"><div class="code-toolbar"><span>' + esc(lang || "代码") + '</span><button type="button" class="button copy-code" aria-live="polite">复制代码</button></div><pre><code' + (lang ? " data-language=\"" + esc(lang) + "\"" : "") + ">" + esc(code.join("\n")) + "</code></pre></div>"); continue;
       }
-      var heading = lines[i].match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*$/);
+      var heading = lines[i].match(/^\s*(#{1,6})\s+(.+?)(?:\s+#+)?\s*$/);
       if (heading) { html.push("<h" + heading[1].length + ">" + inline(heading[2]) + "</h" + heading[1].length + ">"); i += 1; continue; }
       if (/^\s*(\*{3,}|-{3,}|_{3,})\s*$/.test(lines[i])) { html.push("<hr>"); i += 1; continue; }
       if (i + 1 < lines.length && lines[i].indexOf("|") >= 0 && isTableSeparator(lines[i + 1])) { var renderedTable = table(i); html.push(renderedTable.html); i = renderedTable.next; continue; }
-      if (/^\s*[-*+]\s+/.test(lines[i])) { var unordered = list(i, false); html.push(unordered.html); i = unordered.next; continue; }
-      if (/^\s*\d+[.)]\s+/.test(lines[i])) { var ordered = list(i, true); html.push(ordered.html); i = ordered.next; continue; }
-      if (/^\s*>\s?/.test(lines[i])) { var quote = []; while (i < lines.length && /^\s*>/.test(lines[i])) { quote.push(lines[i].replace(/^\s*>\s?/, "")); i += 1; } html.push("<blockquote>" + inline(quote.join("\n")).replace(/\n/g, "<br>") + "</blockquote>"); continue; }
+      var entry = item(lines[i]);
+      if (entry) {
+        var ordered = !!entry[1], tag = ordered ? "ol" : "ul";
+        html.push("<" + tag + ">");
+        do {
+          html.push((ordered ? '<li value="' + entry[1] + '">' : "<li>") + inline(entry[2]) + "</li>");
+          i += 1;
+          entry = i < lines.length && item(lines[i]);
+        } while (entry && !!entry[1] === ordered);
+        html.push("</" + tag + ">");
+        continue;
+      }
+      if (quoteLine(lines[i])) {
+        var quote = [];
+        while (i < lines.length && quoteLine(lines[i])) { quote.push(lines[i].replace(/^\s*>\s?/, "")); i += 1; }
+        html.push("<blockquote>" + inline(quote.join("\n")).replace(/\n/g, "<br>") + "</blockquote>"); continue;
+      }
       var paragraph = [lines[i]]; i += 1;
-      while (i < lines.length && lines[i].trim() && !/^\s*(#{1,6})\s+/.test(lines[i]) && !/^\s*```/.test(lines[i]) && !/^\s*[-*+]\s+/.test(lines[i]) && !/^\s*\d+[.)]\s+/.test(lines[i]) && !/^\s*>/.test(lines[i])) { paragraph.push(lines[i]); i += 1; }
+      while (i < lines.length && lines[i].trim() && !/^\s*(#{1,6})\s+/.test(lines[i]) &&
+             !/^\s*```/.test(lines[i]) && !item(lines[i]) && !quoteLine(lines[i])) { paragraph.push(lines[i]); i += 1; }
       html.push("<p>" + inline(paragraph.join("\n")).replace(/\n/g, "<br>") + "</p>");
     }
     return html.join("");
@@ -179,9 +194,10 @@
       }
     }
     parts.push(esc(text.slice(start)));
-    return parts.join("").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    // Keep multiplication and exponentiation literal, even across adjacent equations.
+    return parts.join("").replace(/(^|[^\w*)\]])\*\*(?![\s*])([^\n]*?)(?<![\s*])\*\*(?!\*)/g, "$1<strong>$2</strong>")
       .replace(/(^|[^\w])__([^_]+)__(?!\w)/g, "$1<strong>$2</strong>")
-      .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+      .replace(/(^|[^\w*)\]])\*(?![\s*])([^*\n]+?)(?<!\s)\*(?![\w*])/g, "$1<em>$2</em>")
       .replace(/(^|[^\w])_([^_]+)_(?!\w)/g, "$1<em>$2</em>")
       .replace(/<(\d+)>/g, function (_, index) { return literals[index]; });
   }
