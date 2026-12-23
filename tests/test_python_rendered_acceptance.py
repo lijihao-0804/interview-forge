@@ -8,6 +8,7 @@ import itertools
 import math
 import random
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,11 @@ from interview_forge.core.problem_catalog import PROBLEMS
 from tests.python_judge import judge_namespace
 
 ROOT = Path(__file__).resolve().parents[1]
+DESIGN_ENTRY_POINTS = {
+    146: "LRUCache", 155: "MinStack", 208: "Trie", 232: "MyQueue",
+    295: "MedianFinder", 297: "Codec", 380: "RandomizedSet", 460: "LFUCache",
+    706: "MyHashMap",
+}
 
 
 class ListNode:
@@ -40,17 +46,60 @@ def implementation(problem_id, variant=0):
     # source has an unlabelled fence. The enclosing teaching panel is the
     # authoritative language scope used by the browser.
     blocks = [node.get_text() for node in panel.select('.codehilite pre')]
-    candidates = [code for code in blocks if any(
-        name in code for name in ("class Solution", "class LRUCache", "class Trie", "class MedianFinder", "class MinStack")
-    )]
+    entry = DESIGN_ENTRY_POINTS.get(problem_id, "Solution")
+    candidates = [code for code in blocks if re.search(rf"^class\s+{entry}\b", code, re.M)]
     assert candidates, f"No executable Python implementation published for {problem_id}"
     code = candidates[variant]
-    ast.parse(code)
+    assert any(isinstance(node, ast.ClassDef) and node.name == entry for node in ast.parse(code).body)
     # The judge provides node types; every other dependency must be imported by
     # the published implementation itself. Broad pre-imports hid missing imports.
     namespace = judge_namespace()
-    exec(compile(code, str(paths[0]), "exec"), namespace)  # noqa: S102 - trusted repository artifact under test
+    # Some published solutions raise their own recursion limit. Do not let
+    # that change what later examples can execute at the judge's default.
+    recursion_limit = sys.getrecursionlimit()
+    try:
+        exec(compile(code, str(paths[0]), "exec"), namespace)  # noqa: S102 - trusted repository artifact under test
+    finally:
+        sys.setrecursionlimit(recursion_limit)
+    assert isinstance(namespace[entry], type)
     return namespace
+
+
+def test_published_design_classes_replay_stateful_operations():
+    table = implementation(706)["MyHashMap"]()
+    table.put(0, 2)
+    table.put(10007, 5)
+    table.put(0, 3)
+    assert table.get(0) == 3
+    table.remove(0)
+    assert table.get(0) == -1 and table.get(10007) == 5
+
+    values = implementation(380)["RandomizedSet"]()
+    assert values.insert(4) and not values.insert(4)
+    assert values.insert(9) and values.remove(4)
+    assert values.getRandom() == 9 and not values.remove(4)
+
+    cache = implementation(460)["LFUCache"](2)
+    cache.put(1, 11)
+    cache.put(2, 22)
+    assert cache.get(1) == 11
+    cache.put(3, 33)
+    assert cache.get(2) == -1 and cache.get(3) == 33
+    cache.put(4, 44)  # Equal frequencies, evict the least recently used.
+    assert cache.get(1) == -1 and cache.get(3) == 33 and cache.get(4) == 44
+
+    codec = implementation(297)["Codec"]()
+    tree = TreeNode(-1, None, TreeNode(3))
+    restored = codec.deserialize(codec.serialize(tree))
+    assert restored.val == -1 and restored.left is None and restored.right.val == 3
+    assert codec.deserialize(codec.serialize(None)) is None
+
+    queue = implementation(232)["MyQueue"]()
+    queue.push(2)
+    queue.push(4)
+    assert queue.peek() == 2 and queue.pop() == 2
+    queue.push(6)
+    assert not queue.empty() and queue.pop() == 4 and queue.pop() == 6 and queue.empty()
 
 
 def test_additional_python_solutions_on_published_pages():
@@ -89,11 +138,37 @@ def test_every_published_python_implementation_is_complete_and_loadable(problem_
     for node in article.select("[data-lang]"):
         if node.attrs is not None and node.get("data-lang") in {"java", "cpp", "go", "c"}:
             node.decompose()
+    assert_python_teaching(article, problem_id)
+
+
+def assert_python_teaching(article, problem_id):
+    # The original #706 statement names the data structure in English. Only
+    # those two prose fragments are terminology, not Java implementation APIs.
+    if problem_id == 706:
+        for text in article.find_all(string=re.compile(r"\bHashMap\b")):
+            if text.parent.name != "p" or text.strip() not in {
+                "不使用任何内建的哈希表库设计一个哈希映射（HashMap）。",
+                "向 HashMap 插入一个键值对",
+            }:
+                continue
+            heading = text.find_previous("h2")
+            if heading and heading.get_text(strip=True) == "题目与约束":
+                text.replace_with(text.replace("HashMap", "哈希映射"))
     visible = article.get_text(" ", strip=True)
     assert not re.search(
         r"\b(?:HashMap|ArrayList|PriorityQueue|Collections)\b|charAt\(|java\.util|public\s+(?:static\s+)?class",
         visible,
     ), f"Legacy API leaked into Python teaching for {problem_id}"
+
+
+@pytest.mark.parametrize("fragment", [
+    "<p>new HashMap()</p>", "<p>Collections.sort</p>",
+    "<p><code>HashMap</code></p>", "<h2>实现思路</h2><p>向 HashMap 插入一个键值对</p>",
+])
+def test_problem_706_java_apis_are_still_rejected(fragment):
+    article = BeautifulSoup("<h2>题目与约束</h2>" + fragment, "html.parser")
+    with pytest.raises(AssertionError, match="Legacy API"):
+        assert_python_teaching(article, 706)
 
 
 def chain(values):

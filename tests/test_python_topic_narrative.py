@@ -31,7 +31,9 @@ def test_topic_and_basic_narratives_pass_structural_validation() -> None:
 
     assert len(TOPICS) == 17
     assert len(BASICS) == 5
-    assert sum(len(item["problem_focus"]) for item in TOPICS.values()) == 100
+    focus_ids = [int(row["id"]) for item in TOPICS.values() for row in item["problem_focus"]]
+    assert len(focus_ids) == len(PROBLEMS) == 121
+    assert sorted(focus_ids) == sorted(problem["id"] for problem in PROBLEMS)
     assert validate_topic_curriculum(TOPICS, categories, PROBLEMS_BY_ID) == []
     assert validate_basics_curriculum(BASICS) == []
 
@@ -287,7 +289,7 @@ def test_all_topic_and_basic_panels_render_authored_content_and_catalog_values()
         assert "下笔顺序" not in rendered
         rendered_problem_rows += len(item["problem_focus"])
 
-    assert rendered_problem_rows == 100
+    assert rendered_problem_rows == len(PROBLEMS) == 121
 
     for name, item in BASICS.items():
         rendered = render_python_basic_panel(item)

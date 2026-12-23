@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from interview_forge.api.app import app
 from interview_forge.core.paths import ROOT
+from interview_forge.core.problem_catalog import PROBLEM_BY_ID
 from interview_forge.core.public_api import PUBLIC_API_OPERATIONS
 
 # The middleware and this test must agree on one reviewed list; importing the
@@ -57,7 +58,8 @@ def test_guest_entry_pages_are_readable_without_redirect(client, path):
 
 def test_hot100_pages_are_readable_without_recording_progress(client):
     pages = sorted((ROOT / "books/hot100/03-题解").rglob("*.html"))
-    assert len(pages) == 100
+    assert len(pages) == len(PROBLEM_BY_ID) == 121
+    assert {int(path.name.split("-", 1)[0]) for path in pages} == set(PROBLEM_BY_ID)
     with patch("interview_forge.api.routers.static._record_view") as record:
         for path in (pages[0], pages[49], pages[-1]):
             response = client.get("/" + path.relative_to(ROOT).as_posix())
@@ -105,7 +107,8 @@ def test_catalog_contains_problem_metadata_and_no_personal_state(client):
     private_keys = {"password_hash", "leetcode_session", "csrftoken", "email", "last_login",
                     "user_id", "username", "rounds", "last_activity_at", "due_date"}
     assert not private_keys.intersection(all_keys(payload))
-    assert payload.get("problems") and len(payload["problems"]) == 100
+    assert len(payload["problems"]) == len(PROBLEM_BY_ID) == 121
+    assert {item["id"] for item in payload["problems"]} == set(PROBLEM_BY_ID)
 
 
 @pytest.mark.parametrize("path", ["books/.env", "assets/state.db", "books/nested/key.pem"])
