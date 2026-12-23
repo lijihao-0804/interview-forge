@@ -3095,6 +3095,8 @@ def render_markdown_page(source: Path, *, output: Path, raw: str | None = None,
     lc_href = web_rel(output, ROOT / "pages" / "leetcode-connect.html")
     title_match = re.search(r"(?m)^#\s+(.+)$", raw)
     title = title_match.group(1).strip() if title_match else source.stem
+    if source == ROOT / "README.md" and title == "InterviewForge":
+        title = "技术面试训练指南"
     is_solution = "03-题解" in source.parts or "ai-exam" in source.parts
     current_navigation = active_navigation_label(source)
     site_navigation = [

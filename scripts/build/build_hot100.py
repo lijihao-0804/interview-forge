@@ -1192,32 +1192,37 @@ def render_readme() -> None:
     )
     library_modules, library_chapters = _library_counts()
     library_label = f"{library_modules} 模块 / {library_chapters} 章" if library_chapters else f"{library_modules} 模块"
-    content = f"""# InterviewForge · 技术面试训练平台
+    content = f"""# InterviewForge
 
-[学习中控台](https://hot100.xyz/cockpit.html) · [学习助手](https://hot100.xyz/pages/ai-assistant.html) · [练算法](https://hot100.xyz/index.html) · [书架](https://hot100.xyz/library/index.html)
+**技术面试训练平台** · 语音模拟面试、交互式推演、代码验证与间隔复习
 
-InterviewForge 把**语音模拟面试、交互式学习、代码验证和间隔复习**放在同一个练习环境里。你可以带着一个项目、一段代码或一道没想通的题开始。由 [AgentHub](https://github.com/lijihao-0804/AgentHub) 驱动的学习助手会围绕你的回答追问，也能把抽象的步骤画出来，让你改数据、重走一遍。
+[开始模拟面试](https://hot100.xyz/pages/ai-assistant.html) · [学习中控台](https://hot100.xyz/cockpit.html) · [算法题库](https://hot100.xyz/index.html) · [工程书架](https://hot100.xyz/library/index.html) · [项目 CI](https://github.com/lijihao-0804/interview-forge/actions/workflows/quality.yml)
 
-比如，面试官问「消息重复投递时，你怎么保证订单只处理一次？」你可以先用语音讲自己的方案，让面试官追问失败场景，再到代码面板构造一个重复请求，检查自己的实现。
+> 面试官问「如果消费端写完订单，还没来得及确认消息就崩溃了，重启后会发生什么？」
 
-## 在这里能练什么
+在 InterviewForge，你可以先说出自己的处理方案，让语音面试官追问失败场景，再用一个重复请求验证判断。练完后把薄弱点放进复习计划，下一次试着脱离提示重新回答。
 
-- **练面试表达**。在[学习助手](https://hot100.xyz/pages/ai-assistant.html)里打开「语音面试」，选八股问答、项目深挖或综合面试。用自己的话解释一个概念，再回答追问。讲到一半想纠正，可以直接打断。
-- **练项目深挖**。选一个自己负责的功能，讲清当时有哪些约束、为什么选这个方案、失败时怎么办，以及怎样证明改动有效。
-- **练 AI 工程**。在 [Attention 实验](https://hot100.xyz/library/transformer-rag-engineering/chapter-03.html)里切换语境、手算注意力权重，或在[工具调用实验](https://hot100.xyz/library/transformer-rag-engineering/chapter-14.html)中模拟参数出错和权限不足，看请求停在哪一步。
-- **练算法与机试**。在[题库](https://hot100.xyz/index.html)先看方向提示，用动画单步跟踪状态，再关掉提示独立实现。支持 Java、Python 和限时模拟。
-- **练代码排错**。在「编写与验证代码」里附上本轮代码，查看行级批注、最小反例和修改前后差异。手动运行 Python 或 Java，对照实际输出与预期。Python 还可选逐行追踪。
-- **安排复习**。打开[学习中控台](https://hot100.xyz/cockpit.html)，按到期复习、薄弱题和新题安排今天的练习。结合[学习记录](https://hot100.xyz/pages/history.html)和周报，区分看过、做过和独立完成。
+[![InterviewForge 架构图，站点校验身份与授权，AgentHub 负责推理和语音，结果经过站点核验后进入交互界面](assets/guide/interview-flow.svg)](assets/guide/interview-flow.svg)
+
+## 挑一个起点
+
+| 今天想练什么 | 从这里开始 | 练习目标 |
+|---|---|---|
+| 项目深挖 | [学习助手](https://hot100.xyz/pages/ai-assistant.html) → 语音面试 | 用亲自做过的决策解释约束、失败路径和验证证据 |
+| 技术原理 | [Attention 实验](https://hot100.xyz/library/transformer-rag-engineering/chapter-03.html) · [工具调用实验](https://hot100.xyz/library/transformer-rag-engineering/chapter-14.html) | 手算一次注意力权重，或模拟工具参数错误与权限不足 |
+| 算法思路 | [Hot 100](https://hot100.xyz/index.html) · [Hot 200 补充卷](https://hot100.xyz/library/hot200-extra/index.html) | 改变输入，预测下一步，再看动画和双语言实现 |
+| 代码走查 | [编写与验证代码](https://hot100.xyz/pages/ai-assistant.html) | 找到最小反例，定位错误行，手动运行并核对修复结果 |
+| 到期复习 | [学习记录](https://hot100.xyz/pages/history.html) · [学习中控台](https://hot100.xyz/cockpit.html) | 区分看过、做过和独立完成，安排下一次练习 |
 
 公开题解和书架可以直接阅读。登录后，站点会按账号保存进度、收藏和复习记录。即使不连接力扣，也可以手动标记薄弱题、为复习评分、记录章节完成情况。需要离线复习时，可以导出 [错题本](https://hot100.xyz/books/hot100/00-总览/05-错题本.html)、周报或 Anki 卡片。
 
 智能对话、语音和代码运行取决于部署开启的服务与可用额度。提交代码和项目摘要前，请去掉密钥、个人信息和真实业务数据。
 
-## AgentHub 怎样参与一次练习
+## 和 AgentHub 练一轮面试
 
 [AgentHub](https://github.com/lijihao-0804/AgentHub) 是学习助手背后的智能体平台。**InterviewForge 掌握当前页面、登录身份和操作权限，AgentHub 负责理解问题、调用获准的工具、生成回答和推进面试。** 站点把回答呈现为可操作的练习，把需要写入学习记录的操作交给你确认。
 
-### 让面试官围绕你做过的事追问
+### 1. 用自己的项目接受追问
 
 在「语音面试」里开启「岗位模拟面试」，填写岗位，选「项目深挖」。试着用两句话介绍你在项目里做了什么。
 
@@ -1227,7 +1232,7 @@ InterviewForge 把**语音模拟面试、交互式学习、代码验证和间隔
 
 普通语音只临时沿用最近一道追问。你可以手动提交，也能开启连续对话。播放中可打断，浏览器先停音。岗位和自选摘要仅在同意后随本次面试发送，关闭面板即撤销。语音不会自动带入整份简历、文字聊天或学习记录，本站不保存录音。
 
-### 把答案变成能操作的图
+### 2. 修改例子，追问当前一步
 
 在学习助手里试试下面三步。
 
@@ -1237,13 +1242,13 @@ InterviewForge 把**语音模拟面试、交互式学习、代码验证和间隔
 
 明确点名的原题动画可由本站直接播放。需要新例子时，AgentHub 可组合表格、柱图、步骤条、图和分步推演。站点只渲染通过校验的组件，图解不可用时保留正文。自定义输入先在浏览器试算，确认发送后才随追问提交。
 
-### 从提示走到可验证的代码
+### 3. 用代码验证解释
 
 - **卡在第一步**，在支持该功能的题目页打开新对话，发送「本题提示」。AgentHub 通过 MCP 工具读取公开题目，给出起步方向。还可以按需请求关键思路、演示、独立尝试、纠错、迁移或完整解。
 - **怀疑边界写错**，附上自己的代码，问「找一个能让这段代码出错的最小输入，写出预期和手推结果」。AgentHub 给出静态分析，站点只在对应代码未变时显示有效行号。
 - **需要运行证据**，自己填入输入和预期输出，再点击运行。独立运行器只执行你提交的代码，模型回复里的代码块不会自动运行。单个用例符合预期不代表整题通过。
 
-### 用自己的记录决定下一步
+### 4. 用自己的记录决定下一步
 
 在「记忆与授权」里允许只读访问后，可以问教练「请查询我的第146题进度」。需要跨题分析时，再单独开启学习画像。面板可对比近 1、7、30 天与上一周期的提交情况，查看自报的独立或辅助完成、错因、主题关系和推荐依据。到期复习优先，计划预览还会考虑每日目标和可用时间。
 
@@ -1291,7 +1296,7 @@ python tools/check_hot100.py
 
 [维护指南](MAINTENANCE.md) · [质量检查](docs/QA-REPORT.md) · [界面与性能审查](docs/深度审查与修复报告-2026-09-08.md) · [学情分析与隐私审查](docs/学情分析AI专项审查报告.md)
 
-修改本页时请更新 `scripts/build/build_hot100.py` 中的 `render_readme()`，重建后会同步生成 `README.md` 和站内使用指南 `guide.html`。
+本页和站内使用指南共用 `scripts/build/build_hot100.py` 中的 `render_readme()`。修改生成源后同步重建 `README.md` 和 `guide.html`。
 """
     write(ROOT / "README.md", content)
 
