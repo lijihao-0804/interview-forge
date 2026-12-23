@@ -559,7 +559,15 @@ async def stream_session(request: Request, session_id: str):
             limit = await asyncio.to_thread(coach_turns.admission_limit)
             projection = None
             if read and not pending:
-                projection = await asyncio.to_thread(coach_learning.project, int(user["id"]), db_path, read)
+                try:
+                    projection = await asyncio.to_thread(coach_learning.project, int(user["id"]), db_path, read)
+                except AIServiceError as exc:
+                    if exc.category == "learning_consent_required":
+                        # Only this fresh, pre-reservation branch proves there
+                        # was no dispatch. Revoked sessions must still be hidden.
+                        await asyncio.to_thread(coach_access.check_session, int(user["id"]), session_id)
+                        exc.details = {"not_dispatched": True}
+                    raise
             if pending:
                 attempt = RequestAttempt(session_id, key, pending["turn_id"])
             else:

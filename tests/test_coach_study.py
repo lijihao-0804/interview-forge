@@ -52,6 +52,32 @@ class CoachStudyTests(unittest.TestCase):
         self.done(client_request_id="public", message="解释这段话", page_context=page)
         self.assertEqual(self.hub.sent[-1]["page_context"]["selected_text"], "哈希冲突")
 
+    def test_inferred_mode_alone_is_not_a_page_reference(self):
+        page = dict(page_type="problem", problem_id=146, title="LRU 缓存", path="/146")
+        for index, (mode, message) in enumerate((
+            ("review", "项目回顾和故障复盘有什么共同点？"),
+            ("code", "代码走查的目标是什么？"),
+            ("hint", "关于事务隔离给我一个提示"),
+            ("review", "复盘第1题为什么做错了"),
+            ("auto", "为什么部署后数据库连接会变慢？"),
+        )):
+            self.done(client_request_id=f"concept{index}", message=message, study_mode=mode, page_context=page)
+            self.assertEqual(self.hub.sent[-1]["input_text"], message)
+            self.assertNotIn("page_context", self.hub.sent[-1])
+            self.assertNotIn("learning_context", self.hub.sent[-1])
+        for index, (mode, message, extra) in enumerate((
+            ("review", "请帮我复盘本题", {}),
+            ("code", "这道题的代码边界错在哪？", {}),
+            ("hint", "给我一点提示，不要直接说答案", {}),
+            ("auto", "请讲讲 LRU 的实现", {}),
+            ("hint", "下一步", {"teaching_step":"key"}),
+        )):
+            self.done(client_request_id=f"anchored{index}", message=message, study_mode=mode,
+                      page_context=page, **extra)
+            self.assertEqual(self.hub.sent[-1].get("page_context", {}).get("problem_id"), 146, message)
+        self.done(client_request_id="editoronly", message="检查这个实现", page_context=page, **self.editor)
+        self.assertNotIn("page_context", self.hub.sent[-1])
+
     def test_public_page_drops_sensitive_fields_before_projection(self):
         page = dict(path="/library/algorithms/chapter-02.html", title="公开示例", page_type="library/chapter",
                     selected_text="手机号 １３８００００００００", chapter_excerpt="家庭住址\n合成示例")

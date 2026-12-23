@@ -724,6 +724,30 @@ async function explicitHintIntentOnly() {
   }
 }
 
+async function firstConsentRefusalIsNotAnUnknownReceipt() {
+  const blocked = {error_category:"learning_consent_required",not_dispatched:true};
+  const server = backend(), ui = await boot(server);
+  const prompt = "我的第146题进度如何？";
+  server.post = () => json(blocked,403);
+  await ui.submit(prompt);
+  assert.equal(ui.get("messageInput").value,prompt);
+  assert.equal(ui.get("send").disabled,false);
+  assert.match(ui.get("error").textContent,/记忆与授权/);
+  assert.equal(ui.bubbles().length,0);
+  assert.equal(server.lookups.length,0);
+  assert.equal(server.posts.length,1);
+  const reloaded = await boot(server,ui.tab);
+  assert.equal(reloaded.get("status").textContent,"已连接");
+  assert.equal(server.lookups.length,0);
+  for (const [status, reason] of [[403,{}],[403,{error_category:blocked.error_category}],[404,blocked]]) {
+    const other = backend(), page = await boot(other);
+    other.post = () => json(reason,status);
+    await page.submit(prompt);
+    assert.equal(page.get("status").textContent,"等待核对");
+    assert.equal(other.posts.length,1);
+  }
+}
+
 async function codeAndLinksSurviveRendering() {
   const server = backend(), ui = await boot(server);
   const answer = "**检查 `list_node_values`** 和 [示例](/books/my_code_notes.html)。";
@@ -850,6 +874,7 @@ async function lostActionReceiptsCanBeRetried() {
   await codeAndLinksSurviveRendering();
   await markdownKeepsOperatorsAndAlwaysAdvances();
   await explicitHintIntentOnly();
+  await firstConsentRefusalIsNotAnUnknownReceipt();
   await doubleClickCreatesOneSession();
   await editablePracticeReview();
   await explicitLargeAttachmentOnlyOnce();

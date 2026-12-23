@@ -7,7 +7,7 @@ import unicodedata
 from typing import Any
 
 from interview_forge.ai.chat.page_context import PageContext
-from interview_forge.ai.chat.relevance import page_is_relevant
+from interview_forge.ai.chat.relevance import page_is_relevant, referenced_problem_ids
 from interview_forge.ai.tools.builtins.problem import public_hot100_problem
 from interview_forge.core.web_access import is_admin_path, is_public_get, policy_key
 
@@ -151,17 +151,29 @@ def _safe_text(value: str | None, limit: int) -> str | None:
     return value[:limit]
 
 
-def turn_fields(message: str, page: PageContext | None, mode: str, snapshot: str | None) -> dict[str, Any]:
+def turn_page(message: str, page: PageContext | None, mode: str, *, page_action: bool) -> PageContext | None:
+    """Use the same page evidence for public notes and the visual's subject."""
+    if not page or page.selected_text or page.chapter_excerpt:
+        return page
+    # A mode can be inferred from ordinary words. It isn't evidence that
+    # the user is asking about the page behind the drawer.
+    text = unicodedata.normalize("NFKC", message)
+    text = re.sub(r"#\s*(\d{1,9})(?![\d.])", r"第\1题", text)
+    targets = referenced_problem_ids(text)
+    if targets and page.problem_id and page.problem_id not in targets:
+        return None
+    if page_action and page.page_type in ("problem", "library/chapter"):
+        return page
+    return page if page_is_relevant(text, page, mode) else None
+
+
+def turn_fields(page: PageContext | None, mode: str, snapshot: str | None) -> dict[str, Any]:
     fields: dict[str, Any] = {}
     if mode != "auto":
         fields["study_mode"] = mode
     if mode == "code" and snapshot:
         fields["practice_snapshot"] = snapshot
     if page is None:
-        return fields
-    relevant = (page.selected_text or page.chapter_excerpt or page_is_relevant(message, page, mode)
-                or (mode in ("hint", "code", "review") and page.page_type in ("problem", "library/chapter")))
-    if not relevant:
         return fields
     # Page metadata is not proof of a learner, progress, or permissions.
     # Only the server's public catalog may supply notes.

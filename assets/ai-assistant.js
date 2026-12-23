@@ -1515,19 +1515,28 @@
       return {mode:"code",local:"editor"};
     if (/^(?:请|帮我|请帮我|我想)?(?:打开|进入|使用|看看)?(?:算法演示|本地演示|试自己的例子)[。!！]?$/.test(text))
       return {mode:"auto",local:"examples"};
-    // A label inside a requested visual (e.g. the last step “复盘”) is
-    // neither the selected mode nor permission to read learning data.
+    // An explicit request for a hint stays limited even if it also asks
+    // for a diagram. Only the user's demo level opts into a teaching view.
+    const hintRequest = /(?:给|来|提供|需要|想要|只要|求)(?:我|这道题|本题|这题|第\s*\d+\s*题|解题|\s|[再下一个点条些小的份]){0,12}提示(?=$|[吧吗呢呀啊了就,。!?、;: ]|即可|就好|就行)/.test(text) ||
+      /(?:^|[,。!?;: ])(?:能否|可以|能不能)?(?:请|再)?提示(?:我|一下|下|第\s*\d+\s*题|这道题|$|[吧吗呢呀啊,。!?;: ])/.test(text);
+    if (hintRequest || /(?:给.{0,5}线索|引导我|只(?:给|讲).{0,4}思路|不要直接给.{0,3}答案|别直接告诉我|给我.{0,4}方向)/.test(text))
+      return {mode:"hint"};
+    // Labels inside a visual or a discussion of a technique aren't commands.
     if (/动画|动图|图解|可视化|表格|柱状?图|条形图|步骤序列|流程图|交互图|(?:演示|播放|画出|绘制|画一|用图|用表)|(?:table|bar chart|sequence|animat(?:e|ion))\b/i.test(text))
       return {mode:"auto"};
-    if (/代码(?:走查|检查|审查|诊断|调试|报错|哪里|为什么|编辑器)|(?:检查|分析|走查|调试|看看|看下|审查|评审|修改|贴出|附上).{0,10}(?:代码|程序|实现)|(?:debug|review)\s+(?:my\s+)?code/i.test(text))
+    const command = text.replace(/^(?:(?:麻烦你?|请你?|能否|能不能|可以|帮我|给我|我想(?:要|让你)?|带我|我们|一起|再|先|来|做|进行|一次|一下|个)\s*)+/, "");
+    const target = /(?:我的|这段|以下|附件|这道题|本题|这题|第\s*\d+\s*题)/.test(text);
+    const explain = /^(?:解释|介绍|说说|讲讲|谈谈|比较|对比|为什么|如何|怎么|什么是)|(?:是什么|什么意思|含义|定义|区别|差异|异同|相比|流程|原则|优缺点|作用|有什么|是否|必要性)/.test(command);
+    if (explain && !target) return {mode:"auto"};
+    // A named activity on its own is a shortcut. Inside a longer
+    // question, look for an action or a concrete object to work on.
+    if (/^(?:检查|分析|走查|调试|看看|看下|审查|评审|修改|贴出|附上).{0,12}(?:代码|程序|实现)|^(?:debug|review)\s+(?:my\s+)?code\b/i.test(command) ||
+        /代码(?:报错|哪里|为什么)/.test(text) ||
+        /^代码(?:走查|检查|审查|诊断|调试|编辑器)(?:一下)?[。!?]?$/.test(command) ||
+        (target && /代码(?:走查|检查|审查|诊断|调试)/.test(command)))
       return {mode:"code"};
-      // Mentions of UI messages, prompts, etc. are not requests to withhold
-      // the explanation. Only opt into a hint when the user asks for one.
-      const hintRequest = /(?:给|来|提供|需要|想要|只要|求)(?:我|这道题|本题|这题|第\s*\d+\s*题|解题|\s|[再下一个点条些小的份]){0,12}提示(?=$|[吧吗呢呀啊了就,。!?、;: ]|即可|就好|就行)/.test(text) ||
-        /(?:^|[,。!?;: ])(?:能否|可以|能不能)?(?:请|再)?提示(?:我|一下|下|第\s*\d+\s*题|这道题|$|[吧吗呢呀啊,。!?;: ])/.test(text);
-      if (hintRequest || /(?:给.{0,5}线索|引导我|只(?:给|讲).{0,4}思路|不要直接给.{0,3}答案|别直接告诉我|给我.{0,4}方向)/.test(text))
-      return {mode:"hint"};
-    if (study?.canOpen() && /复盘|回顾.{0,6}错题|(?:分析|总结|梳理).{0,6}(?:错因|做错)|错题(?:分析|总结)/.test(text))
+    if (study?.canOpen() && (/^(?:复盘|回顾.{0,6}错题|(?:分析|总结|梳理).{0,6}(?:错因|做错))/.test(command) ||
+        (target && /复盘/.test(text)) || /^(?:(?:项目|错题)复盘|错题分析|错题总结)[。!?]?$/.test(command)))
       return {mode:"review"};
     return {mode:"auto"};
   }
@@ -1945,6 +1954,18 @@
       if (controller.signal.aborted) throw controller.signal.reason || new DOMException("已停止", "AbortError");
       if (response.status === 401) { authPromise = Promise.resolve(false); showAuthGate(); throw authError(); }
       if (!response.ok) {
+        if (response.status === 403 && preview && !turn.resumeOnly && !turn.cancelRequested) {
+          var refusal = await response.json().catch(function () { return {}; });
+          if (state.controller !== controller || !isSelected(turn.sessionId, serial)) return;
+          if (!controller.signal.aborted && refusal?.error_category === "learning_consent_required" &&
+              refusal.not_dispatched === true) {
+            state.controller = null;
+            forgetTurn(turn);
+            restoreUnsent(userNode, body.message);
+            setError("尚未授权读取学习数据。可在「记忆与授权」中开启后再发送。本次未扣额度。");
+            return;
+          }
+        }
         if (response.status === 404 || response.status === 403) {
           await deniedTurn(turn);
           return;

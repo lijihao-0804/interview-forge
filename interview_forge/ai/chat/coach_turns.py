@@ -13,7 +13,7 @@ from interview_forge.ai.chat import agenthub_hint, coach_access, coach_client, c
 from interview_forge.ai.chat.agenthub_hint import eligible_problem
 from interview_forge.ai.chat.session_titles import draft
 from interview_forge.ai.chat.coach_bindings import CoachRequest, bind_run, prepare_request, store_version
-from interview_forge.ai.chat.coach_context import turn_fields
+from interview_forge.ai.chat.coach_context import turn_fields, turn_page
 from interview_forge.ai.chat.coach_text import PublicDeltas, has_body, public_answer
 from interview_forge.ai.chat.page_context import PageContext
 from interview_forge.core.runtime import server_runtime
@@ -198,6 +198,8 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
         coach_access.check_binding(request)
         if editor and page:
             page = replace(page, selected_text=None, chapter_excerpt=None)
+        if pending is None:
+            page = turn_page(message, page, mode, page_action=bool(teaching_step or (snapshot and not editor)))
         clipped = (not editor and "…已截断…" in (snapshot or "")) or bool(page and any(
             "[…]" in (text or "") for text in (page.selected_text, page.chapter_excerpt)
         ))
@@ -224,7 +226,7 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
         yield _event("message.start", {"message_id": attempt.turn_id, "created_at": created_at})
         if negotiated and negotiated.get("omit_page") and projection is None:
             page = None
-        fields = turn_fields(message, page, mode, snapshot) if request.run_id is None else {}
+        fields = turn_fields(page, mode, snapshot) if request.run_id is None else {}
         coach_access.check_binding(request)
         if teaching_step and request.run_id is None:
             fields["teaching_step"] = teaching_step

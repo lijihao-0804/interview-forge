@@ -37,6 +37,21 @@ def check(page, site, shot, width, posts):
         else:
             page.reload()
             ui = page
+        ui.locator("#send:enabled").wait_for()
+        for prompt, label in (
+            ("项目复盘和事故复盘有什么区别？", ""),
+            ("代码审查和单元测试有什么区别？", ""),
+            ("什么是故障复盘？", ""),
+            ("请讲讲代码走查的流程。", ""),
+            ("团队为何需要代码审查？", ""),
+            ("请帮我复盘这道错题", "本轮复盘"),
+            ("分析我的代码为什么超时", "代码走查"),
+            ("请给我一点提示，最好用图解。", "本轮提示"),
+            ("不要复盘，只讲原理。", ""),
+            ("画一个步骤序列，最后一步叫复盘。", ""),
+        ):
+            ui.locator("#messageInput").fill(prompt)
+            expect(ui.locator("#composeIntent")).to_have_text(label)
         for i, text in enumerate((FIRST,NEXT)):
             ui.locator("#send:enabled").wait_for()
             editor = ui.locator("#messageInput")
@@ -70,6 +85,16 @@ def check(page, site, shot, width, posts):
             assert page.locator(".teach-launch").filter(has_text="#1 ").count()==2
         assert not site.hub.sent
     assert len(posts)==8 and site.counts()==(16,0,8)
+    # The drawer still points at 146. A term in an unrelated question
+    # cannot select a task or supply the background problem as evidence.
+    for index, prompt in enumerate(("分析一下代码走查的作用", "项目复盘一般有哪些步骤？")):
+        editor.fill(prompt)
+        editor.press("Enter")
+        ui.locator(".message.assistant").nth(2+index).get_by_text("考虑访问顺序。").wait_for()
+        ui.locator("#send:enabled").wait_for()
+        assert posts[-1]["page_context"]["problem_id"] == 146
+        assert "study_mode" not in posts[-1] and site.hub.sent[-1]["input_text"] == prompt
+        assert {"study_mode","page_context","learning_context","practice_snapshot"}.isdisjoint(site.hub.sent[-1])
     page.goto("https://if-coach.invalid/pages/ai-assistant.html")
     page.locator("#send:enabled").wait_for()
     editor = page.locator("#messageInput")
@@ -84,5 +109,5 @@ def check(page, site, shot, width, posts):
     editor.press("Enter")
     page.locator(".message.assistant").last.get_by_text("考虑访问顺序。").wait_for()
     assert posts[-1]["message"] == site.hub.sent[-1]["input_text"] == "第15题（三数之和）：为什么？"
-    assert len(site.hub.sent)==1 and "view_event" not in site.hub.sent[0]
+    assert len(site.hub.sent)==3 and "view_event" not in site.hub.sent[-1]
     print(width,"fresh, pre-Coach, pinned legacy, real launcher with foreign page, history, first click, free")

@@ -84,6 +84,7 @@ class CoachLearningTests(unittest.TestCase):
         denied = self.site.send(message=self.question)
         self.assertEqual(denied.status_code, 403, denied.text)
         self.assertEqual(denied.json()["error_category"], "learning_consent_required")
+        self.assertIs(denied.json()["not_dispatched"], True)
         self.assertFalse(self.hub.calls)
         self.enable()
         self.assertEqual(self.site.send(message="我的第999999题进度如何？").status_code, 404)
