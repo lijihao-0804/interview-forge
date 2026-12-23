@@ -30,6 +30,7 @@ class DelayedCoach(Hub):
         path = "/api/v1/coach/conversations/{cid}"
         self.details = {}
         self.sent = []
+        self.questions = []
         self.scenario = ""
         self.clock = {}
 
@@ -46,6 +47,7 @@ class DelayedCoach(Hub):
             assert set(body) <= {"input_text", "client_token", "presentation"}
             assert body["client_token"] not in self.sent
             self.sent.append(body["client_token"])
+            self.questions.append(body["input_text"])
             case = self.scenario
             rid, tid, version = (str(uuid4()) for _ in range(3))
             run = {"id": rid, "thread_id": thread, "agent_version_id": version, "status": "RUNNING",
@@ -62,7 +64,21 @@ class DelayedCoach(Hub):
             async def events():
                 yield b": heartbeat\n\n"
                 yield frame(1, "message.started", model_round=1)
-                if case != "final":
+                if case == "pause":
+                    try:
+                        clock["paused"] = time.perf_counter()
+                        await asyncio.sleep(5)
+                        raise AssertionError("test stream was not closed by the browser")
+                    finally:
+                        clock["closed"] = time.perf_counter()
+                if case == "split":
+                    # First bytes after the headers carry only Markdown syntax.
+                    await asyncio.sleep(.06)
+                    yield frame(2, "message.delta", delta="**")
+                    await asyncio.sleep(.025)
+                    clock["upstream_first"] = time.perf_counter()
+                    yield frame(3, "message.delta", delta=LEAD)
+                elif case != "final":
                     await asyncio.sleep(.065)
                     chunk = frame(2, "message.delta", delta=LEAD)
                     cut = chunk.index(LEAD.encode()) + 1
@@ -72,13 +88,22 @@ class DelayedCoach(Hub):
                     yield chunk[cut:]
                 await asyncio.sleep(.66)
                 clock["upstream_final"] = time.perf_counter()
-                run.update(status="SUCCEEDED", final_output=LEAD + TAIL)
-                yield frame(3, "run.completed", output=LEAD + TAIL)
+                full = ("**" + LEAD + "**" if case == "split" else LEAD) + TAIL
+                run.update(status="SUCCEEDED", final_output=full)
+                yield frame(4, "run.completed", output=full)
 
             headers = {"X-AgentHub-Run-Id": rid, "X-AgentHub-Turn-Id": tid}
-            if case == "bound":
+            if case in {"bound", "split", "pause"}:
                 headers.update({"X-AgentHub-Thread-Id": thread, "X-AgentHub-Agent-Version-Id": version})
             return StreamingResponse(events(), media_type="text/event-stream", headers=headers)
+
+        @self.app.post(path + "/runs/{rid}/cancel")
+        async def cancel(request: Request, cid: str, rid: str):
+            run, case = self.details[rid]
+            assert case == "pause" and run["thread_id"] == validate(request, cid)
+            self.clock["cancel"] = time.perf_counter()
+            run.update(status="CANCELLED")
+            return run
 
         @self.app.get(path + "/runs/{rid}")
         async def detail(request: Request, cid: str, rid: str):

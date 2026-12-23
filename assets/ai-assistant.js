@@ -25,6 +25,9 @@
     streamDiagnostics: { delta_count: 0, render_count: 0, max_render_ms: 0 }
   };
   var STREAM_RENDER_INTERVAL = 100;
+  // Keep split Markdown openers in the original text. They should not use
+  // the first immediate render slot before the first content actually arrives.
+  var BODY_GLYPH = /[^\s\p{Cf}\p{Cc}#>*_~\x60|]/u;
   var voice = window.ForgeVoice?.mount(function () { return checkCurrentAccount(true); });
   var AUTO_FOLLOW_THRESHOLD = 120;
   var STREAM_DIAGNOSTICS_ENABLED = window.__INTERVIEW_FORGE_STREAM_DIAGNOSTICS__ === true;
@@ -382,6 +385,25 @@
     streamEpoch = performance.now();
   }
   var streamEpoch;
+  function hasVisibleGlyph(node) {
+    if (!node.isConnected || document.hidden || !node.getClientRects().length) return false;
+    var walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    var area = messages.getBoundingClientRect();
+    for (var text; (text = walker.nextNode()); ) {
+      var match = BODY_GLYPH.exec(text.data);
+      var parent = text.parentElement;
+      if (!match || parent.closest("button,[hidden],[aria-hidden=true]")) continue;
+      if (parent.checkVisibility && !parent.checkVisibility({opacityProperty:true, visibilityProperty:true})) continue;
+      var range = document.createRange();
+      range.setStart(text, match.index);
+      range.setEnd(text, match.index + match[0].length);
+      var box = range.getBoundingClientRect();
+      var x = box.left + box.width / 2, y = box.top + box.height / 2;
+      if (box.width && box.height && x > area.left && x < area.right && y > area.top && y < area.bottom &&
+          parent.contains(document.elementFromPoint(x, y))) return true;
+    }
+    return false;
+  }
   // Explicit local diagnostic mode only. No text, identity or network reporting.
   function measureStream(key, node) {
     if (!STREAM_DIAGNOSTICS_ENABLED || streamEpoch == null) return;
@@ -389,12 +411,8 @@
     if (Object.hasOwn(timings, key)) return;
     if (!node) { timings[key] = Math.round(performance.now() - streamEpoch); return; }
     window.requestAnimationFrame(function () {
-      if (state.streamDiagnostics.timings !== timings || !node.isConnected || !node.textContent.trim()) return;
-      var range = document.createRange();
-      range.selectNodeContents(node);
-      var box = range.getBoundingClientRect(), area = messages.getBoundingClientRect();
-      if (box.width && box.height && box.bottom > area.top && box.top < area.bottom)
-        timings[key] = Math.round(performance.now() - streamEpoch);
+      if (state.streamDiagnostics.timings !== timings || Object.hasOwn(timings, key)) return;
+      if (hasVisibleGlyph(node)) timings[key] = Math.round(performance.now() - streamEpoch);
     });
   }
   function updateAutoFollow() {
@@ -440,6 +458,8 @@
       state.streamDiagnostics.max_render_ms, performance.now() - started
     );
     scheduleScrollBottom();
+    // A first fragment may have arrived off screen. Retry only on real renders.
+    measureStream("answerFrame", bubble);
   }
 
   function scheduleStreamRender(bubble) {
@@ -1931,15 +1951,16 @@
           if (!started || !state.assistantNode) throw new Error("缺少回复开始记录。");
           if (!payload?.delta) return;
           var first = state.phase !== "stream";
-          if (first) setPhase("stream");
           var bubble = state.assistantNode.querySelector(".bubble");
           bubble._rawText = (bubble._rawText || "") + String(payload.delta || "");
           state.streamDiagnostics.delta_count += 1;
-          scheduleStreamRender(bubble);
           if (first) {
             measureStream("firstDelta");
-            measureStream("answerFrame", bubble);
+            if (!BODY_GLYPH.test(payload.delta)) return;
+            measureStream("firstContent");
+            setPhase("stream");
           }
+          scheduleStreamRender(bubble);
         }
         else if (name === "tool.start" || name === "tool.done" || name === "tool.error") {
           ensureAssistantNode();
@@ -1969,6 +1990,7 @@
             var completedBubble = state.assistantNode.querySelector(".bubble");
             finalizeAssistant(completedBubble);
             measureStream("done");
+            measureStream("answerFrame", completedBubble);
             measureStream("finalFrame", completedBubble);
             enhanceReply(completedBubble);
             setMessageTime(state.assistantNode, payload && payload.created_at);

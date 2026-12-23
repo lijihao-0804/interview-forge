@@ -1,0 +1,188 @@
+"""Run python -B -m tests.coach_gateway_browser. Only synthetic users and loopback HTTP.
+
+The standalone glyph probe also works with a separately authorized development
+service. This command never loads its connection data or calls a model.
+"""
+import json
+import os
+import secrets
+import sqlite3
+import time
+from contextlib import ExitStack, closing
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from tests.coach_latency_browser import LEAD, TAIL, DelayedCoach
+from tests.coach_voice_browser import open_browser_context, serve, sync_playwright
+from tests.test_ai_chat import AIChatContractTests
+from tests.test_coach_takeover import old_receipt
+
+OUT = Path("output/playwright/coach-voice/gw4")
+PROBE = Path(__file__).with_name("coach_glyph_probe.js").read_text(encoding="utf8")
+QUESTION = "LRU 缓存中读取已存在的键，为什么会影响淘汰顺序？请用一句话说明。"
+FOLLOW = "沿用刚才的缓存例子，读取后哪一个键更晚被淘汰？只用文字。"
+
+
+def one(page, hub, width, index, case, question):
+    page.locator("#send:enabled").wait_for()
+    page.evaluate("performance.clearResourceTimings()")
+    page.evaluate(PROBE, {"index": index, "expected": LEAD[0]})
+    hub.clock = {}
+    hub.scenario = case
+    field = page.locator("#messageInput")
+    field.fill(question)
+    with page.expect_response(lambda r: r.url.endswith("/stream")) as stream:
+        if width == 390:
+            page.locator("#send").click()
+        else:
+            field.press("Enter")
+    response = stream.value
+    assert response.status == 200 and response.headers["x-accel-buffering"] == "no"
+    assert "content-encoding" not in response.headers
+    assert not any(h.startswith("x-agenthub-") for h in response.headers)
+    page.wait_for_function("window.coachPaint?.final != null")
+    page.wait_for_function("performance.getEntriesByType('resource').some(e=>e.name.endsWith('/stream')&&e.responseEnd)")
+    http = page.evaluate("""() => {
+      const r=performance.getEntriesByType('resource').find(e=>e.name.endsWith('/stream'));
+      return {ttfb_ms:Math.round(r.responseStart-r.requestStart), protocol:r.nextHopProtocol,
+              plain:r.encodedBodySize===r.decodedBodySize};
+    }""")
+    seen = page.evaluate("coachPaint")
+    dt = page.evaluate("window.__interviewForgeStreamDiagnostics.timings")
+    assert http["plain"] and http["ttfb_ms"] >= 0
+    assert seen["submit"] <= seen["echo"] <= seen["visible"] <= seen["final"]
+    # Even the final-only path may deliver the authoritative delta and the
+    # receipt on different animation frames. Verify its origin on the server.
+    if case != "final":
+        assert seen["streaming"]
+    assert dt["dispatch"] <= dt["headers"] <= dt["start"] <= dt["firstDelta"] <= dt["firstContent"] <= dt["done"]
+    assert dt["answerFrame"] >= dt["firstContent"]
+    if case == "split":
+        assert not seen.get("openerOnly") and dt["answerFrame"] < dt["done"]
+    clock = hub.clock
+    assert ("status_check" in clock) == (case in ("legacy", "final"))
+    assert clock["final_check"] >= clock["upstream_final"]
+    if case != "final":
+        assert clock["if_first"] < clock["upstream_final"]
+    else:
+        assert "upstream_first" not in clock and clock["if_first"] >= clock["upstream_final"]
+    bubble = page.locator(".message.assistant .bubble").nth(index)
+    expected = ("**" + LEAD + "**" if case == "split" else LEAD) + TAIL
+    assert bubble.evaluate("b=>b._rawText") == expected
+    assert bubble.inner_text().strip() == LEAD + TAIL
+    return {
+        "width": width, "case": case, "http": http, "action_ms": seen, "site_ms": dt,
+        "if_from_post_ms": {k: round(1000 * (v - clock["if_post"]), 2) for k, v in clock.items()},
+    }
+
+
+def usage(db):
+    with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as conn:
+        return conn.execute("SELECT COALESCE(SUM(used), 0) FROM ai_chat_daily_quota").fetchone()[0]
+
+
+def stop_waiting(page, hub, db):
+    """No model delta. The live reader should close, settle and allow one new question."""
+    hub.clock = {}
+    hub.scenario = "pause"
+    before = page.locator(".message.assistant").count()
+    prior_used = usage(db)
+    count = len(hub.sent)
+    page.locator("#messageInput").fill("请再说明一次。")
+    page.locator("#send").click()
+    page.wait_for_function("window.__interviewForgeStreamDiagnostics.timings?.start != null")
+    for _ in range(60):
+        if "paused" in hub.clock:
+            break
+        page.wait_for_timeout(20)
+    assert "paused" in hub.clock
+    page.wait_for_timeout(100)
+    assert usage(db) == prior_used + 1
+    assert not page.evaluate("'answerFrame' in window.__interviewForgeStreamDiagnostics.timings")
+    assert page.locator(".message.assistant .bubble").last.text_content() == ""
+    page.locator("#stop").click()
+    page.wait_for_function("document.querySelector('#error').textContent.includes('已停止生成，额度已退回')")
+    page.locator("#send:enabled").wait_for()
+    assert page.locator(".message.assistant").count() == before and len(hub.sent) == count+1
+    assert "closed" in hub.clock and "cancel" in hub.clock
+    assert usage(db) == prior_used
+    return {"ended": True, "no_body": True, "refunded": True, "extra_posts": len(hub.sent) - count - 1}
+
+
+def exercise(browser, width, historical, folder):
+    with ExitStack() as stack:
+        test = AIChatContractTests()
+        test.setUp()
+        stack.callback(test.tearDown)
+        if historical:
+            # Seed a local receipt without starting a model or migrating personal history.
+            with patch.dict(os.environ, IF_CHAT_BACKEND="legacy"):
+                sid = test.client.post("/api/chat/sessions", json={}).json()["id"]
+            assert not sid.startswith("coach_")
+            seed = SimpleNamespace(site=test, db=test.users_dir/"ChatAlice"/"hot100-study.db")
+            old_receipt(seed, sid, "仅保留在旧历史中的合成占位", "local-fixture")
+        key = secrets.token_hex(32)
+        hub = DelayedCoach(key)
+        port = stack.enter_context(serve(hub.app))
+        assert port not in (18084, 18184)
+        os.environ.update(IF_CHAT_BACKEND="agenthub", IF_VOICE_ENABLED="0",
+                          IF_COACH_TOKEN=key, IF_COACH_LOOPBACK_PORT=str(port))
+
+        async def local(scope, receive, send):
+            await hub.site(scope, receive, send)
+
+        origin = f"http://127.0.0.1:{stack.enter_context(serve(local))}"
+        ctx = open_browser_context(browser, origin, test, width)
+        stack.callback(ctx.close)
+        ctx.add_init_script("window.__INTERVIEW_FORGE_STREAM_DIAGNOSTICS__=true")
+        page = ctx.new_page()
+        page.set_default_timeout(9000)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(type(e).__name__))
+        page.goto(origin+"/pages/ai-assistant.html", wait_until="domcontentloaded")
+        page.locator("#send:enabled").wait_for()
+        assert not hub.binds
+        assert page.locator(".message.assistant").count() == int(historical)
+        rows = []
+        cases = ("bound", "bound") if historical else ("bound", "split", "legacy", "final")
+        cancel_check = None
+        for i, case in enumerate(cases):
+            if historical and i == 1:
+                cancel_check = stop_waiting(page, hub, seed.db)
+            r = one(page, hub, width, i+int(historical), case, FOLLOW if i else QUESTION)
+            r.update(migrated_history=historical, first_turn=i == 0)
+            if cancel_check:
+                r["prior_cancel"] = cancel_check
+            assert len(hub.sent) == i+1+int(bool(cancel_check)) and len(hub.binds) == 1
+            assert hub.questions[-1] == (FOLLOW if i else QUESTION)
+            rows.append(r)
+            print(width, historical, case, r["http"]["ttfb_ms"], r["action_ms"]["visible"],
+                  r["site_ms"].get("answerFrame"), flush=True)
+        assert not errors
+        page.screenshot(path=folder/f"{width}-{'history' if historical else 'new'}.png")
+    assert not test.auth_db.exists()
+    return rows
+
+
+def main():
+    assert __debug__
+    folder = OUT/time.strftime("%Y%m%d-%H%M%S")
+    folder.mkdir(parents=True, exist_ok=False)
+    print(folder, flush=True)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel="chrome", headless=True,
+                                     args=["--disable-background-networking", "--no-proxy-server"])
+        try:
+            rows = []
+            for width in (1280, 390):
+                for historical in (False, True):
+                    rows.extend(exercise(browser, width, historical, folder))
+            result = {"chrome": browser.version, "upstream": "local stub", "rows": rows}
+            (folder/"timing.json").write_text(json.dumps(result, indent=2), encoding="utf8")
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    main()

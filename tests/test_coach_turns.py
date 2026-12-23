@@ -31,9 +31,12 @@ class Hub:
         self.reject = 0
         self.complete_fields = {}
         self.bound_headers = None
+        self.resume_headers = {}
+        self.timeouts = []
 
     def __call__(self, req):
         self.calls.append((req.method, req.url.path))
+        self.timeouts.append((req.method, req.url.path, req.extensions.get("timeout", {})))
         assert req.url.host == "127.0.0.1" and req.url.port == 18084
         assert req.headers["authorization"] == "Bearer " + "synthetic" * 5
         assert "cookie" not in req.headers
@@ -106,14 +109,18 @@ class Hub:
         assert req.method == "GET"
         if tail[2:] == ["stream"]:
             assert req.url.params["after_sequence"] == "0"
-            return self.frames(rid, None)
+            response = self.frames(rid, None)
+            response.headers.update(self.resume_headers)
+            return response
         if self.mode == "foreign":
             return httpx.Response(200, json={**run, "thread_id": str(uuid4()), "final_output": "foreign"})
         return httpx.Response(200, json=run)
 
+    def prefix(self):
+        return {"space": " \n", "markup": "\u200b**"}.get(self.mode, "")
+
     def complete(self, rid):
-        prefix = " \n" if self.mode == "space" else ""
-        self.runs[rid].update(status="SUCCEEDED", final_output=prefix + "考虑访问顺序。", **self.complete_fields)
+        self.runs[rid].update(status="SUCCEEDED", final_output=self.prefix() + "考虑访问顺序。", **self.complete_fields)
 
     def frames(self, rid, tid):
         headers = {"Content-Type": "text/event-stream; charset=utf-8"}
@@ -132,7 +139,7 @@ class Hub:
                 (1, "run.started", {"status": "RUNNING"}),
                 (2, "tool.requested", {"arguments_summary": "hidden tool detail"}),
                 (3, "message.delta", {"delta": ""}),
-                (4, "message.delta", {"delta": " \n" if self.mode == "space" else ""}),
+                (4, "message.delta", {"delta": self.prefix()}),
                 (5, "message.delta", {"delta": "考虑"}),
                 (8, "run.completed", {"output": "考虑访问顺序。"}),
             ]:
@@ -301,6 +308,64 @@ class CoachTurnTests(unittest.TestCase):
         self.assertEqual(len(self.hub.sent), 1)
         self.assertEqual(self.counts(), (2, 1, 1))
         self.assertTrue(any(method == "GET" and path.endswith("/stream") for method, path in self.hub.calls))
+        streams = [(method, timeout) for method, path, timeout in self.hub.timeouts if path.endswith("/stream")]
+        self.assertEqual([m for m, _ in streams], ["POST", "GET"])
+        for _, timeout in streams:
+            self.assertGreater(timeout["read"], 90)
+            self.assertLessEqual(timeout["read"], 120)
+            self.assertEqual(timeout["connect"], 2)
+            self.assertEqual(timeout["write"], 6)
+        for _, path, timeout in self.hub.timeouts:
+            if not path.endswith("/stream"):
+                self.assertLessEqual(timeout["read"], 6)
+
+    def test_resume_rejects_mismatched_optional_identity_without_second_charge(self):
+        self.hub.bound_headers = {}
+        self.hub.mode = "lost"
+        self.assertIn("coach_recover", self.send().text)
+        self.hub.mode = "normal"
+        (thread, _), (rid, tid) = next(iter(self.hub.keys.items()))
+        correct = {"X-AgentHub-Run-Id": rid, "X-AgentHub-Turn-Id": tid,
+                   "X-AgentHub-Thread-Id": thread, "X-AgentHub-Agent-Version-Id": self.hub.version}
+        for name in correct:
+            with self.subTest(header=name):
+                self.hub.resume_headers = {**correct, name: str(uuid4())}
+                response = self.send()
+                self.assertIn("coach_recover", response.text)
+                self.assertNotIn("message.done", response.text)
+                self.assertNotIn("message.delta", response.text)
+        self.hub.resume_headers = {"X-AgentHub-Run-Id": rid}
+        self.assertIn("coach_recover", self.send().text)
+        self.hub.resume_headers = correct
+        self.done(self.send())
+        self.assertEqual(len(self.hub.sent), 1)
+        self.assertEqual(self.counts(), (2, 1, 1))
+
+    def test_version_changes_only_for_new_turn_and_old_receipt_still_replays(self):
+        self.hub.bound_headers = {}
+        original = self.hub.version
+        old = self.done(self.send())
+        self.hub.version = str(uuid4())
+        current = self.done(self.send(client_request_id="current", message="请继续解释"))
+        self.assertNotEqual(old, current)
+        calls = list(self.hub.calls)
+        self.assertEqual(self.done(self.send()), old)
+        self.assertEqual(calls, self.hub.calls)
+        self.assertEqual(len(self.hub.threads), 1)
+        self.assertEqual(len(self.hub.sent), 2)
+        with closing(connect_auth()) as conn:
+            rows = conn.execute("SELECT version_id FROM coach_runs ORDER BY rowid").fetchall()
+        self.assertEqual([r[0] for r in rows], [original, self.hub.version])
+        self.assertEqual(self.counts(), (4, 2, 2))
+
+    def test_final_detail_cannot_change_turn_after_admission(self):
+        self.hub.bound_headers = {}
+        self.hub.complete_fields.update(thread_turn_id=str(uuid4()))
+        reply = self.send()
+        self.assertIn("coach_recover", reply.text)
+        self.assertNotIn("message.done", reply.text)
+        self.assertEqual(self.counts(), (1, 1, 1))
+        self.assertEqual(len(self.hub.sent), 1)
 
     def test_browser_disconnect_after_delta_keeps_receipt_until_status_recovery(self):
         async def exercise():
@@ -424,6 +489,15 @@ class CoachTurnTests(unittest.TestCase):
         events = chat.parse_sse(response.text)
         deltas = [x["delta"] for kind, x in events if kind == "message.delta"]
         self.assertEqual(deltas, ["静态走查，未运行代码。\n\n \n考虑", "访问顺序。"])
+        self.assertEqual(events[-1][0], "message.done")
+
+    def test_split_markdown_does_not_trigger_notice_ahead_of_model_text(self):
+        self.hub.mode = "markup"
+        self.hub.bound_headers = {}
+        response = self.send(study_mode="code", practice_snapshot="print(1)")
+        events = chat.parse_sse(response.text)
+        deltas = [x["delta"] for kind, x in events if kind == "message.delta"]
+        self.assertEqual(deltas, ["静态走查，未运行代码。\n\n\u200b**考虑", "访问顺序。"])
         self.assertEqual(events[-1][0], "message.done")
 
     def test_plain_answer_matches_history_stream_and_existing_trimmed_receipt(self):

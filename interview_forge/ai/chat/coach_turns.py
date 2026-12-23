@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import unicodedata
 from contextlib import aclosing, closing
 from dataclasses import replace
 from pathlib import Path
@@ -97,6 +98,13 @@ def _notice(mode: str, clipped: bool) -> str:
     if clipped:
         info += "附件过长，已保留开头和结尾，中间内容已截断。"
     return info + "\n\n" if info else ""
+
+
+def _can_prepend_notice(delta: str) -> bool:
+    # A site-authored warning must not make a split Markdown opener look
+    # like model content. Keep all skipped fragments for the exact transcript.
+    return any(not ch.isspace() and ch not in "#>*_~`|" and unicodedata.category(ch) not in ("Cc", "Cf")
+               for ch in delta)
 
 
 def _finish(service: ChatService, db: Path, attempt: RequestAttempt, run: dict, notice: str,
@@ -277,7 +285,7 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
                                     continue
                                 chunks.append(delta)
                                 if not visible:
-                                    if not delta.strip():
+                                    if not delta.strip() or (notice and not _can_prepend_notice(delta)):
                                         continue
                                     # Preserve exact whitespace but never signal a first
                                     # answer for a notice, empty token or control frame.

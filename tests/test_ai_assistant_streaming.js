@@ -19,6 +19,7 @@ const messages = { scrollHeight: 2000, scrollTop: 1800, clientHeight: 200 };
 const context = {
   state,
   messages,
+  measureStream() {}, // Browser-only visibility instrumentation.
   STREAM_RENDER_INTERVAL: 100,
   AUTO_FOLLOW_THRESHOLD: 120,
   performance,

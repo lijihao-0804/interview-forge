@@ -18,6 +18,9 @@ if TYPE_CHECKING:
     from interview_forge.ai.chat.coach_bindings import CoachRequest
 
 _BASE = "http://127.0.0.1:18084/api/v1/coach/"
+# The gateway may spend 90 s generating before a visible delta. IF's 12 s
+# browser-facing pings cannot keep this private HTTP read alive.
+_STREAM_TIMEOUT = httpx.Timeout(6, connect=2, read=105)
 
 
 def base_url() -> str:
@@ -199,7 +202,7 @@ def _stream_id(response: httpx.Response, name: str) -> UUID:
 
 
 def stream_version(response: httpx.Response, request: CoachRequest) -> UUID | None:
-    """Optional identity on the *private* authenticated POST, never client input.
+    """Optional identity on the private authenticated stream, never client input.
 
     Older Coach servers do not supply this pair. They still need a status
     read before the first delta. Partial, repeated or conflicting headers
@@ -240,6 +243,9 @@ async def run_detail(request: CoachRequest, *, cancel: bool = False) -> dict:
         if (_uuid(run["id"]) != request.run_id or _uuid(run["thread_id"]) != request.thread_id
                 or not isinstance(run["status"], str)):
             raise unavailable()
+        for field in ("turn_id", "thread_turn_id"):
+            if field in run and _uuid(run[field]) != request.turn_id:
+                raise unavailable()
         version = _uuid(run["agent_version_id"])
         if request.version_id and version != request.version_id:
             raise unavailable()
@@ -259,7 +265,7 @@ async def turn_stream(request: CoachRequest, message: str, fields: dict):
         kwargs = {"json": {"input_text": message, "client_token": request.client_token, **fields}}
     async with _client(request.subject) as client:
         async with client.stream(method, path, headers={"Accept": "text/event-stream", "Accept-Encoding": "identity"},
-                                 timeout=httpx.Timeout(55, connect=2), **kwargs) as response:
+                                 timeout=_STREAM_TIMEOUT, **kwargs) as response:
             if method == "POST" and response.status_code == 422:
                 raise TurnRejected()
             if response.status_code != 200:
@@ -268,6 +274,14 @@ async def turn_stream(request: CoachRequest, message: str, fields: dict):
             if not run_id:
                 run_id = _stream_id(response, "X-AgentHub-Run-Id")
                 turn_id = _stream_id(response, "X-AgentHub-Turn-Id")
+            else:
+                # Resume is normally headerless. If the upstream supplies
+                # identity, never silently ignore a partial or conflicting pair.
+                has_ids = "X-AgentHub-Run-Id" in response.headers or "X-AgentHub-Turn-Id" in response.headers
+                if has_ids and (_stream_id(response, "X-AgentHub-Run-Id") != run_id
+                                or _stream_id(response, "X-AgentHub-Turn-Id") != turn_id):
+                    raise unavailable()
+                stream_version(response, request)
             yield run_id, turn_id, response
 
 

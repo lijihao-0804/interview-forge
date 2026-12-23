@@ -1,3 +1,4 @@
+import re
 import shutil
 import subprocess
 import unittest
@@ -10,6 +11,22 @@ class AiAssistantFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.source = (ROOT / "assets" / "ai-assistant.js").read_text(encoding="utf-8")
+
+    def test_text_stream_proxy_does_not_buffer_retry_or_log_session_paths(self):
+        config = (ROOT / "deploy" / "hot100-nginx.conf").read_text(encoding="utf-8")
+        marker = "location ~ ^/api/chat/sessions/[A-Za-z0-9_-]+/stream$ {"
+        self.assertEqual(config.count(marker), 1)
+        route = config.split(marker, 1)[1].split("\n    }", 1)[0]
+        for rule in ('proxy_set_header Accept-Encoding "";', "proxy_next_upstream off;",
+                     "proxy_buffering off;", "proxy_cache off;", "gzip off;",
+                     "proxy_read_timeout 120s;", "proxy_pass http://interview_forge_http;",
+                     "access_log /var/log/nginx/hot100-access.log interview_forge_stream;"):
+            self.assertIn(rule, route)
+        self.assertNotIn("Upgrade", route)
+        log = config.split("log_format interview_forge_stream escape=json", 1)[1].split(";", 1)[0]
+        self.assertEqual(set(re.findall(r"\$\w+", log)), {
+            "$time_iso8601", "$status", "$request_time", "$upstream_header_time"
+        })
 
     def test_current_turn_renders_safe_tool_states(self):
         self.assertIn('name === "tool.start"', self.source)
