@@ -118,6 +118,9 @@ class Hub:
             self.requests.add(token)
             result = {"samples":0, "commit":0, "cancel":0}
             self.turns.append(result)
+            if script and script[0] == "budget":
+                await ws.send_denial_response(Response("do-not-expose", status_code=429))
+                return
             await ws.accept()
             await ws.send_json({"type":"ready","input_rate":16000,"output_rate":24000})
             if self.practice_brief is not None:
@@ -418,6 +421,20 @@ def check_transcripts(browser, origin, site, width, hub):
     assert len(hub.requests) == count+3 and not errors
     assert posts and set(posts) == {"/api/chat/voice"}
     page.screenshot(path=SHOTS/f"voice-error-{width}.png")
+    action.click()
+    expect(panel).not_to_be_visible()
+    start()
+    hub.script = ("budget", "", "")
+    action.click()
+    expect(page.locator("#voiceHelp")).to_contain_text("语音额度不足或上次打断正在核算")
+    released()
+    assert page.evaluate("voiceTracks.every(t=>t.readyState==='ended')")
+    assert len(hub.requests) == count+4 and not errors
+    assert "改用文字" in panel.inner_text() and "do-not-expose" not in panel.inner_text()
+    assert not transcript.text_content() and not answer.text_content()
+    assert panel.evaluate("e=>e.scrollWidth<=e.clientWidth && document.documentElement.scrollWidth<=innerWidth")
+    expect(action).to_be_in_viewport(ratio=1)
+    page.screenshot(path=SHOTS/f"voice-budget-{width}.png")
     action.click()
     expect(panel).not_to_be_visible()
     ctx.close()

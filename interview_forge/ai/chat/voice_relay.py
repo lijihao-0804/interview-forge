@@ -4,11 +4,12 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from contextlib import suppress
+from contextlib import AsyncExitStack, suppress
 
 from anyio import CancelScope, move_on_after
 from starlette.websockets import WebSocketDisconnect
 from websockets.asyncio.client import connect
+from websockets.exceptions import InvalidStatus
 
 from interview_forge.ai.chat import (
     coach_bindings,
@@ -206,7 +207,16 @@ async def relay(ws, turn: Turn):
         await asyncio.shield(asyncio.to_thread(turn.reconcile_put))
         raise
     await asyncio.to_thread(turn.check)
-    async with upstream(binding) as hub:
+    async with AsyncExitStack() as stack:
+        try:
+            hub = await stack.enter_async_context(upstream(binding))
+        except InvalidStatus as exc:
+            # Only the authenticated loopback handshake reserves 429 for
+            # budget denial. Never reflect a reason, body or provider error.
+            if exc.response.status_code != 429:
+                raise
+            await asyncio.to_thread(turn.check)
+            return {"type": "error", "code": "voice_budget"}
         ready = packet(await asyncio.wait_for(hub.recv(), timeout=8))
         if ready != READY:
             raise ValueError

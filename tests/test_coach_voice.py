@@ -11,6 +11,8 @@ from unittest.mock import patch
 import httpx
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
+from websockets.exceptions import InvalidStatus
+from websockets.http11 import Response
 
 from interview_forge.ai.chat import (
     coach_client,
@@ -107,6 +109,21 @@ class VoiceTests(unittest.TestCase):
 
     def socket(self, **kw):
         return self.client.websocket_connect(WS, headers={"origin": ORIGIN, **kw})
+
+    def test_only_budget_handshake_gets_specific_error(self):
+        self.open()
+        for status, code in ((429, "voice_budget"), (403, "unavailable"), (503, "unavailable")):
+            with self.subTest(status=status):
+                denial = InvalidStatus(Response(status, "private reason", {}, b"do-not-expose"))
+                ticket = self.ticket()
+                before = len(self.calls)
+                with patch.object(Echo, "__aenter__", side_effect=denial), self.socket() as ws:
+                    ws.send_json({"type":"start", "ticket":ticket})
+                    self.assertEqual(ws.receive_json(), {"type":"error","code":code})
+                self.assertEqual(len(self.calls), before + 1)
+                self.assertFalse(self.calls[-1].got)
+        self.assertEqual(voice_relay._project('{"type":"error","code":"voice_budget"}'),
+                         {"type":"error","code":"unavailable"})
 
     def test_exact_proxy_transport_and_review_privacy(self):
         def operation(**body):

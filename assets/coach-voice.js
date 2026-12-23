@@ -383,6 +383,9 @@
               return show("idle","已打断","麦克风已关闭。","再说一句");
             case "error":
               if (event.code === "revoked") return close();
+              if (event.code === "voice_budget") {
+                return failed(t,"语音额度不足或上次打断正在核算，请稍后再试或改用文字。本轮不会自动重发。");
+              }
           }
         } catch (_) { /* Unusable upstream data must never become HTML or actions. */ }
         failed(t,"未能完成识别或回答，本轮不会自动重发。可关闭后重试或手动输入文字。");
