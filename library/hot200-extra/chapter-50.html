@@ -72,9 +72,18 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-776" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>根值为 <code>3</code>、阈值为 <code>5</code> 时，右孩子 <code>8</code> 属于大树，它的左孩子 <code>4</code> 却要回到小树。直接切掉整棵右子树会分错，只能沿可能跨界的那条路径逐点归类。</p>
+<h3 id="_4">核心不变量</h3>
 <p>a 的右边与 b 的左边是两侧待续接的位置，其余已归类子树完整保留，root 指向唯一尚待拆分的分支。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>用两个哑节点分别记录结果入口，让小树沿右边界、大树沿左边界生长。</li>
+<li>当前值不超过阈值时，连同左子树接到小树右端，先记下原右孩子再断开右边。</li>
+<li>当前值超过阈值时，连同右子树接到大树左端，先记下原左孩子再断开左边。</li>
+<li>沿刚保存的孩子继续分配，走到空处就取两个哑节点各自接出的树根。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>沿原树向下只查看一条搜索路径。节点值不超过阈值时，它和整棵左子树属于较小结果，将它接到较小树尾节点的右侧，再去拆原右子树。大于阈值时对称地接到较大树尾的左侧。接好后先断开待拆的旧边，保留另一侧完整子树。</p>
 <p>BST 的有序性意味着根的一侧总能整体保留。若根不大于阈值，它和左子树都属于小树，只剩右子树需继续拆；根大于阈值时则整棵右子树归大树。沿这一条分界路径，将小树沿右侧续接、大树沿左侧续接即可。</p>
 <p>Java 用 small、large 两个哑节点分别提供结果入口，a 和 b 指向两棵树等待续接的边界节点。先保存 root 的下一搜索方向再断旧边，避免结果仍引用另一棵树的节点。</p>
@@ -128,21 +137,30 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_5">复杂度</h3>
+<h3 id="_7">复杂度</h3>
 <p>树高 h；时间 O(h)，辅助空间 O(1)。</p>
 <p>每个循环只沿原树的一条搜索路径走一步，未触及的整棵子树直接保留。仅创建两个哑节点并保存常数个指针。</p>
-<div class="aside aside-warn" id="_6"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
 <p>遇到值不大于阈值的节点时，它的整棵左子树都属于较小的一侧。只继续拆右边，再把拆下来的小树接回去，就能保留其余父子关系。</p>
-</div><h3 id="_7">反例推演</h3>
+</div><h3 id="_9">反例推演</h3>
 <p>根 4 的右孩子是 7，7 的左孩子是 5，阈值为 5。结果中 5 应回到小树，7 留在大树；只在根处一刀切断右边会丢失这次跨边界回接。</p>
-<div class="aside aside-note" id="_8"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
 <p><strong>为什么不能提前把正在拆的孩子指针清空？</strong> 尚待分类的节点只通过这条边可达。如果先断再取，剩余子树会从工作指针里丢失，必须先记住下一节点。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_9">核心不变量</h3>
+<h3 id="_11">解题直觉</h3>
+<p>根值为 <code>3</code>、阈值为 <code>5</code> 时，右孩子 <code>8</code> 属于大树，它的左孩子 <code>4</code> 却要回到小树。直接切掉整棵右子树会分错，只能沿可能跨界的那条路径逐点归类。</p>
+<h3 id="_12">核心不变量</h3>
 <p>a 的右边与 b 的左边是两侧待续接的位置，其余已归类子树完整保留，root 指向唯一尚待拆分的分支。</p>
-<h3 id="_10">思路推导</h3>
+<h3 id="_13">关键步骤</h3>
+<ol>
+<li>用两个哑节点分别记录结果入口，让小树沿右边界、大树沿左边界生长。</li>
+<li>当前值不超过阈值时，连同左子树接到小树右端，先记下原右孩子再断开右边。</li>
+<li>当前值超过阈值时，连同右子树接到大树左端，先记下原左孩子再断开左边。</li>
+<li>沿刚保存的孩子继续分配，走到空处就取两个哑节点各自接出的树根。</li>
+</ol>
+<h3 id="_14">思路推导</h3>
 <p>沿原树向下只查看一条搜索路径。节点值不超过阈值时，它和整棵左子树属于较小结果，将它接到较小树尾节点的右侧，再去拆原右子树。大于阈值时对称地接到较大树尾的左侧。接好后先断开待拆的旧边，保留另一侧完整子树。</p>
 <p>BST 的有序性意味着根的一侧总能整体保留。若根不大于阈值，它和左子树都属于小树，只剩右子树需继续拆；根大于阈值时则整棵右子树归大树。沿这一条分界路径，将小树沿右侧续接、大树沿左侧续接即可。</p>
 <p>Python 改写原有节点的 left 或 right，不复制子树。遇到等于 target 的节点走小树分支，最后返回 small.right 和 large.left；若一侧无节点，其哑入口仍为 None。</p>
@@ -173,7 +191,9 @@
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>a = root</code> 后两者指向同一节点，先执行 <code>root = root.right</code> 才能在 <code>a.right = None</code> 后保住待处理入口。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
     <span class="k">def</span> <span class="nf">splitBST</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
         <span class="n">small</span><span class="p">,</span> <span class="n">large</span> <span class="o">=</span> <span class="n">TreeNode</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">TreeNode</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
@@ -192,17 +212,17 @@
                 <span class="n">b</span><span class="o">.</span><span class="n">left</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">small</span><span class="o">.</span><span class="n">right</span><span class="p">,</span> <span class="n">large</span><span class="o">.</span><span class="n">left</span><span class="p">]</span>
 </code></pre></div>
-<h3 id="_11">复杂度</h3>
+<h3 id="_15">复杂度</h3>
 <p>树高 h；时间 O(h)，辅助空间 O(1)。</p>
 <p>每个循环只沿原树的一条搜索路径走一步，未触及的整棵子树直接保留。仅创建两个哑节点并保存常数个指针。</p>
-<div class="aside aside-warn" id="_12"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_16"><span class="aside-title">易错点</span>
 <p>遇到值不大于阈值的节点时，它的整棵左子树都属于较小的一侧。只继续拆右边，再把拆下来的小树接回去，就能保留其余父子关系。</p>
-</div><h3 id="_13">反例推演</h3>
+</div><h3 id="_17">反例推演</h3>
 <p>根 4 的右孩子是 7，7 的左孩子是 5，阈值为 5。结果中 5 应回到小树，7 留在大树；只在根处一刀切断右边会丢失这次跨边界回接。</p>
-<div class="aside aside-note" id="_14"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_18"><span class="aside-title">面试追问</span>
 <p><strong>为什么不能提前把正在拆的孩子指针清空？</strong> 尚待分类的节点只通过这条边可达。如果先断再取，剩余子树会从工作指针里丢失，必须先记住下一节点。</p>
 </div></section>
-<h2 id="_15">题目来源</h2>
+<h2 id="_19">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/776.%20Split%20BST/776.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/776.%20Split%20BST/776.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -217,40 +237,45 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
 <li><a data-lang="java" data-lang-scope="true" href="#5-4">把 5 的左侧按阈值 4 拆开</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_9">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_11">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">思路推导</a><ul>
 <li><a data-lang="python" data-lang-scope="true" href="#5-4_1">把 5 的左侧按阈值 4 拆开</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_15">题目来源</a></li>
+<li><a href="#_19">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -442,7 +467,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

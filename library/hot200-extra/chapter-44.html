@@ -100,13 +100,22 @@ k
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-272" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_4">核心不变量</h3>
+<h3 id="_4">解题直觉</h3>
+<p>选出离目标最近的节点后，下一名可能仍在同一侧。若强制左右轮流取，目标为 <code>10</code> 时就可能先拿 <code>20</code> 而漏掉紧随 <code>9</code> 的 <code>8</code>。两侧应各留一个最近候选。</p>
+<h3 id="_5">核心不变量</h3>
 <p>lower 栈顶是尚未取出的最大前驱，higher 栈顶是最小后继，下一近邻必在两者中。</p>
-<h3 id="_5">思路推导</h3>
+<h3 id="_6">关键步骤</h3>
+<ol>
+<li>沿搜索路径把不大于目标的节点压入低侧栈并右转，较大节点压入高侧栈并左转。</li>
+<li>比较两端栈顶的距离，平局取低侧，若一侧已空就从另一侧取。</li>
+<li>取低侧后进入该节点的左子树，沿右边界压栈，让最大的剩余前驱露在栈顶。</li>
+<li>取高侧则进入右子树并沿左边界压栈，每轮只补刚消耗的一侧，取满 <code>k</code> 个结束。</li>
+</ol>
+<h3 id="_7">思路推导</h3>
 <p>沿搜索路径把不大于目标的节点放进前驱栈，大于目标的放进后继栈。栈顶分别是两侧最近候选。每次取距离较小者：若取前驱，进入其左子树并沿右边界入栈；若取后继，进入其右子树并沿左边界入栈。只需推进 k 次。</p>
 <p>把 BST 的有序序列沿目标分开：左边从大到小扫描，右边从小到大扫描，两边各自离目标越来越远。因此每轮只比较两条序列的头部，选走全局最近的候选。双栈充当两个惰性迭代器，可以省去整树中序数组。</p>
 <p>Java 的两个 Deque 分存前驱与后继。取前驱后，要从其左孩子沿右链找到下一前驱；取后继则从右孩子沿左链。压入的路径留待后续轮次消费，无需每次回到根重新搜索。</p>
-<h4 id="_6">比较前驱和后继的两端距离</h4>
+<h4 id="_8">比较前驱和后继的两端距离</h4>
 <table>
 <thead>
 <tr>
@@ -168,25 +177,34 @@ k
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>树高 h。双栈初始化 O(h)，之后每个节点最多入栈出栈各一次，总时间 O(h+k)，辅助空间 O(h)，返回列表另占 O(k)。</p>
 <p>每个经过的节点至多压栈弹栈一次，除取出的 k 个值外只保留高度量级的两条搜索路径，累计为 O(h+k)。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>返回的是 k 个最近的值，题目接受不同的排列顺序。验证时先比较成员，再看是否有更靠近目标却被落掉的候选。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>目标恰等于节点值 4，且 k=2。把等于目标的节点同时压入前驱和后继两边会返回两个 4，尽管树中只有一个该节点。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>为何连续 k 次推进不是 O(kh)？</strong> 搜索路径上的节点只会进入其所属的一个栈，弹出后不会再进入。除了已经取走的 k 个节点，两个栈的残余路径长度至多与树高同阶。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>选出离目标最近的节点后，下一名可能仍在同一侧。若强制左右轮流取，目标为 <code>10</code> 时就可能先拿 <code>20</code> 而漏掉紧随 <code>9</code> 的 <code>8</code>。两侧应各留一个最近候选。</p>
+<h3 id="_14">核心不变量</h3>
 <p>lower 栈顶是尚未取出的最大前驱，higher 栈顶是最小后继，下一近邻必在两者中。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>沿搜索路径把不大于目标的节点压入低侧栈并右转，较大节点压入高侧栈并左转。</li>
+<li>比较两端栈顶的距离，平局取低侧，若一侧已空就从另一侧取。</li>
+<li>取低侧后进入该节点的左子树，沿右边界压栈，让最大的剩余前驱露在栈顶。</li>
+<li>取高侧则进入右子树并沿左边界压栈，每轮只补刚消耗的一侧，取满 <code>k</code> 个结束。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>沿搜索路径把不大于目标的节点放进前驱栈，大于目标的放进后继栈。栈顶分别是两侧最近候选。每次取距离较小者：若取前驱，进入其左子树并沿右边界入栈；若取后继，进入其右子树并沿左边界入栈。只需推进 k 次。</p>
 <p>把 BST 的有序序列沿目标分开：左边从大到小扫描，右边从小到大扫描，两边各自离目标越来越远。因此每轮只比较两条序列的头部，选走全局最近的候选。双栈充当两个惰性迭代器，可以省去整树中序数组。</p>
 <p>Python 的 lower[-1] 与 higher[-1] 分别是两侧当前最近候选。一侧为空时直接选另一侧，防止读取空栈。answer 长度达到 k 即停止，未被要求的远端节点不用访问。</p>
-<h4 id="_13">比较前驱和后继的两端距离</h4>
+<h4 id="_17">比较前驱和后继的两端距离</h4>
 <table>
 <thead>
 <tr>
@@ -213,7 +231,9 @@ k
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>stack = lower if take_lower else higher</code> 只绑定列表引用，随后的 <code>pop()</code> 会直接更新选中的原栈。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 
 
@@ -243,17 +263,17 @@ k
                 <span class="n">node</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">right</span> <span class="k">if</span> <span class="n">take_lower</span> <span class="k">else</span> <span class="n">node</span><span class="o">.</span><span class="n">left</span>
         <span class="k">return</span> <span class="n">answer</span>
 </code></pre></div>
-<h3 id="_14">复杂度</h3>
+<h3 id="_18">复杂度</h3>
 <p>树高 h。双栈初始化 O(h)，之后每个节点最多入栈出栈各一次，总时间 O(h+k)，辅助空间 O(h)，返回列表另占 O(k)。</p>
 <p>每个经过的节点至多压栈弹栈一次，除取出的 k 个值外只保留高度量级的两条搜索路径，累计为 O(h+k)。</p>
-<div class="aside aside-warn" id="_15"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_19"><span class="aside-title">易错点</span>
 <p>返回的是 k 个最近的值，题目接受不同的排列顺序。验证时先比较成员，再看是否有更靠近目标却被落掉的候选。</p>
-</div><h3 id="_16">反例推演</h3>
+</div><h3 id="_20">反例推演</h3>
 <p>目标恰等于节点值 4，且 k=2。把等于目标的节点同时压入前驱和后继两边会返回两个 4，尽管树中只有一个该节点。</p>
-<div class="aside aside-note" id="_17"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_21"><span class="aside-title">面试追问</span>
 <p><strong>为何连续 k 次推进不是 O(kh)？</strong> 搜索路径上的节点只会进入其所属的一个栈，弹出后不会再进入。除了已经取走的 k 个节点，两个栈的残余路径长度至多与树高同阶。</p>
 </div></section>
-<h2 id="_18">题目来源</h2>
+<h2 id="_22">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/272.%20Closest%20Binary%20Search%20Tree%20Value%20II/272.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/272.%20Closest%20Binary%20Search%20Tree%20Value%20II/272.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -269,40 +289,45 @@ k
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">比较前驱和后继的两端距离</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">比较前驱和后继的两端距离</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">比较前驱和后继的两端距离</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">比较前驱和后继的两端距离</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_18">题目来源</a></li>
+<li><a href="#_22">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -494,7 +519,7 @@ k
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

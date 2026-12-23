@@ -103,13 +103,22 @@ root = [2,1,3]
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-426" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_4">核心不变量</h3>
+<h3 id="_4">解题直觉</h3>
+<p>想省掉额外节点就得复用孩子指针，但过早闭环可能让遍历绕回已访问的节点。把中序遍历当成依次交出节点的过程，每交出一个就只接好它和前驱。</p>
+<h3 id="_5">核心不变量</h3>
 <p>中序已经交付的节点组成从 head 到 previous 的双向有序前缀，未访问的原右子树仍可由 current 或栈到达。</p>
-<h3 id="_5">思路推导</h3>
+<h3 id="_6">关键步骤</h3>
+<ol>
+<li>空树直接返回；否则沿左链压栈，让最小的待处理节点先出栈。</li>
+<li>弹出后先保存右子树入口，这样改写链上的指针也不会丢失下一段遍历。</li>
+<li>首次弹出时记下表头，之后让前驱和当前节点互指，再更新链尾。</li>
+<li>栈和待访问子树都为空时才首尾相接，此时无需再沿树边找节点。</li>
+</ol>
+<h3 id="_7">思路推导</h3>
 <p>BST 的中序遍历按值从小到大输出节点。用显式栈沿左链入栈，每次弹出一个节点，就把它与上一个输出节点双向相连。保留待访问的右子树，最后将最小值和最大值首尾相接；空树直接返回。</p>
 <p>BST 中序遍历会按从小到大的次序交付节点，因此只需在连续交付的两个节点之间建立双向边。第一次交付时记住头节点，最后交付的是尾节点。封环要等遍历结束，否则后续仍沿树指针搜索时可能进入环。</p>
 <p>Java 用 <code>Deque&lt;Node&gt;</code> 模拟左根右遍历。弹栈后把 node.right 存进 current，再连接 previous.right 和 node.left。previous 为 null 的那次将 node 记为 head，只在尾声连接两端。</p>
-<h4 id="_6">中序访问后封环</h4>
+<h4 id="_8">中序访问后封环</h4>
 <table>
 <thead>
 <tr>
@@ -165,25 +174,34 @@ root = [2,1,3]
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>n 个节点、树高 h；时间 O(n)，辅助栈空间 O(h)。</p>
 <p>每个树节点入栈和出栈各一次，建链常数次改边；中序栈最多保存一条根到叶路径。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>先区分两种连接：遍历中只连接相邻的中序节点，遍历结束才闭合首尾。只有一个节点时，它的左右指针最终都应指回自己。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>只有一个节点的 BST 也必须返回一个环：它的 left 和 right 都要指向自己。仅在相邻访问节点之间连边，无法完成首尾闭合。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>若只有一个节点，首尾怎么接？</strong> head 与 previous 指向同一个对象，最后两次赋值让它的 left 与 right 都指向自己，单节点也能循环遍历。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>想省掉额外节点就得复用孩子指针，但过早闭环可能让遍历绕回已访问的节点。把中序遍历当成依次交出节点的过程，每交出一个就只接好它和前驱。</p>
+<h3 id="_14">核心不变量</h3>
 <p>中序已经交付的节点组成从 head 到 previous 的双向有序前缀，未访问的原右子树仍可由 current 或栈到达。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>空树直接返回；否则沿左链压栈，让最小的待处理节点先出栈。</li>
+<li>弹出后先保存右子树入口，这样改写链上的指针也不会丢失下一段遍历。</li>
+<li>首次弹出时记下表头，之后让前驱和当前节点互指，再更新链尾。</li>
+<li>栈和待访问子树都为空时才首尾相接，此时无需再沿树边找节点。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>BST 的中序遍历按值从小到大输出节点。用显式栈沿左链入栈，每次弹出一个节点，就把它与上一个输出节点双向相连。保留待访问的右子树，最后将最小值和最大值首尾相接；空树直接返回。</p>
 <p>BST 中序遍历会按从小到大的次序交付节点，因此只需在连续交付的两个节点之间建立双向边。第一次交付时记住头节点，最后交付的是尾节点。封环要等遍历结束，否则后续仍沿树指针搜索时可能进入环。</p>
 <p>Python 的 stack 保存尚未交付的祖先。已处理前缀始终是一条以 head 开始、以 previous 结束的有序链；两个方向同时改写才能支持倒着走。空树在建栈前直接返回 None。</p>
-<h4 id="_13">中序访问后封环</h4>
+<h4 id="_17">中序访问后封环</h4>
 <table>
 <thead>
 <tr>
@@ -210,7 +228,9 @@ root = [2,1,3]
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>previous = node</code> 只绑定同一个节点对象，不复制子树；之后改写 <code>previous.right</code> 会直接改变原节点。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
     <span class="k">def</span> <span class="nf">treeToDoublyList</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">root</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">root</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -233,17 +253,17 @@ root = [2,1,3]
         <span class="n">head</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="n">previous</span><span class="o">.</span><span class="n">right</span> <span class="o">=</span> <span class="n">previous</span><span class="p">,</span> <span class="n">head</span>
         <span class="k">return</span> <span class="n">head</span>
 </code></pre></div>
-<h3 id="_14">复杂度</h3>
+<h3 id="_18">复杂度</h3>
 <p>n 个节点、树高 h；时间 O(n)，辅助栈空间 O(h)。</p>
 <p>每个树节点入栈和出栈各一次，建链常数次改边；中序栈最多保存一条根到叶路径。</p>
-<div class="aside aside-warn" id="_15"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_19"><span class="aside-title">易错点</span>
 <p>先区分两种连接：遍历中只连接相邻的中序节点，遍历结束才闭合首尾。只有一个节点时，它的左右指针最终都应指回自己。</p>
-</div><h3 id="_16">反例推演</h3>
+</div><h3 id="_20">反例推演</h3>
 <p>只有一个节点的 BST 也必须返回一个环：它的 left 和 right 都要指向自己。仅在相邻访问节点之间连边，无法完成首尾闭合。</p>
-<div class="aside aside-note" id="_17"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_21"><span class="aside-title">面试追问</span>
 <p><strong>若只有一个节点，首尾怎么接？</strong> head 与 previous 指向同一个对象，最后两次赋值让它的 left 与 right 都指向自己，单节点也能循环遍历。</p>
 </div></section>
-<h2 id="_18">题目来源</h2>
+<h2 id="_22">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/426.%20Convert%20Binary%20Search%20Tree%20to%20Sorted%20Doubly%20Linked%20List/426.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/426.%20Convert%20Binary%20Search%20Tree%20to%20Sorted%20Doubly%20Linked%20List/426.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -259,40 +279,45 @@ root = [2,1,3]
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">中序访问后封环</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">中序访问后封环</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">中序访问后封环</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">中序访问后封环</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_18">题目来源</a></li>
+<li><a href="#_22">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -484,7 +509,7 @@ root = [2,1,3]
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

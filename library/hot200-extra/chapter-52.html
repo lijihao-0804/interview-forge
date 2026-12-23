@@ -72,12 +72,21 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-281" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>两列长度不等时，机械地轮流读会越界，任一列耗尽就停又会丢掉另一列的尾巴。轮转的对象应是还能给出下一项的序列，空位不占一次输出机会。</p>
+<h3 id="_4">核心不变量</h3>
 <p>已输出各序列的前缀保持原序；每一轮为每个尚未耗尽的序列贡献至多一项。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>初始化时保留读取进度，Java 只把非空迭代器入队，Python 记录两列总项数。</li>
+<li>每次只交付一个元素，Java 取队首读一项，Python 在同一下标先看第一列再看第二列。</li>
+<li>Java 只让仍有余项的迭代器回到队尾，Python 跳过越界位置，继续读取较长的一列。</li>
+<li>查询是否还有元素时只看队列或剩余计数，重复查询不会提前消耗下一项。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>按同一位置先读第一组再读第二组，跳过越过末尾的索引；也可轮转尚有剩余元素的迭代器。每个元素恰好被访问一次。</p>
 <p>提前交织出一个新列表也能回答 next，却会复制尚未请求的全部元素。观察下一项只取决于轮到谁和各自消费到哪里，这两部分状态足以按需产出。</p>
-<h4 id="_5">长列表与单元素列表轮转</h4>
+<h4 id="_7">长列表与单元素列表轮转</h4>
 <table>
 <thead>
 <tr>
@@ -104,7 +113,7 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_6">迭代器出队后何时再入队</h4>
+<h4 id="_8">迭代器出队后何时再入队</h4>
 <p><code>ArrayDeque</code> 里的每个 <code>Iterator&lt;Integer&gt;</code> 都已确认还有下一项。队首取值后才判断是否需要回到队尾，因此 hasNext 只查队列是否为空，不会提前消费。</p>
 <h3 id="java_1">Java 实现</h3>
 <div class="codehilite" data-lang="java"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
@@ -130,24 +139,33 @@
 <span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">Queue</span><span class="o">&lt;</span><span class="n">Iterator</span><span class="o">&lt;</span><span class="n">Integer</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayDeque</span><span class="o">&lt;&gt;</span><span class="p">();</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>遍历总时间 O(n+m)，状态空间 O(1)，输入序列由调用方持有。</p>
 <p>两个序列时每一列最多检查两项，遍历与输出总数成正比。队列最多两项，生成器只保存当前循环位置。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>从一个序列取出一个元素后，只有该序列还有下一项才把它排到队尾。一方先耗尽时，另一方可以连续输出剩余项。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>序列 <code>[1]</code> 与 <code>[2,3,4]</code> 应输出 1、2、3、4。以短序列耗尽作为整个迭代器的结束条件，会丢掉尾部 3 和 4。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>若有 k 个长度悬殊的序列呢？</strong> Java 的活跃迭代器队列可直接扩到 k，空序列只在初始化检查一次，每次取一项仍为常数工作。逐列扫描全部 k 组会反复检查已经读完的组。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>两列长度不等时，机械地轮流读会越界，任一列耗尽就停又会丢掉另一列的尾巴。轮转的对象应是还能给出下一项的序列，空位不占一次输出机会。</p>
+<h3 id="_14">核心不变量</h3>
 <p>已输出各序列的前缀保持原序；每一轮为每个尚未耗尽的序列贡献至多一项。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>初始化时保留读取进度，Java 只把非空迭代器入队，Python 记录两列总项数。</li>
+<li>每次只交付一个元素，Java 取队首读一项，Python 在同一下标先看第一列再看第二列。</li>
+<li>Java 只让仍有余项的迭代器回到队尾，Python 跳过越界位置，继续读取较长的一列。</li>
+<li>查询是否还有元素时只看队列或剩余计数，重复查询不会提前消耗下一项。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>按同一位置先读第一组再读第二组，跳过越过末尾的索引；也可轮转尚有剩余元素的迭代器。每个元素恰好被访问一次。</p>
 <p>提前交织出一个新列表也能回答 next，却会复制尚未请求的全部元素。观察下一项只取决于轮到谁和各自消费到哪里，这两部分状态足以按需产出。</p>
-<h4 id="_13">长列表与单元素列表轮转</h4>
+<h4 id="_17">长列表与单元素列表轮转</h4>
 <table>
 <thead>
 <tr>
@@ -174,9 +192,11 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_14">生成器暂停在哪里</h4>
+<h4 id="_18">生成器暂停在哪里</h4>
 <p>生成器 <code>vals</code> 按下标 i 扫过 v1、v2，在 yield 处暂停，下一次从原位置恢复。无限的 count 自己不会报告耗尽，所以用 <code>self.n</code> 记录合法调用次数，调用者先检查 hasNext。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>vals()</code> 创建生成器时还没读取列表，若调用方随后增删元素，实际可读项数就可能与初始化时的 <code>self.n</code> 不符。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">import</span> <span class="nn">itertools</span>
 
@@ -200,17 +220,17 @@
     <span class="k">def</span> <span class="nf">hasNext</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">n</span> <span class="o">&gt;</span> <span class="mi">0</span>
 </code></pre></div>
-<h3 id="_15">复杂度</h3>
+<h3 id="_19">复杂度</h3>
 <p>遍历总时间 O(n+m)，状态空间 O(1)，输入序列由调用方持有。</p>
 <p>两个序列时每一列最多检查两项，遍历与输出总数成正比。队列最多两项，生成器只保存当前循环位置。</p>
-<div class="aside aside-warn" id="_16"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_20"><span class="aside-title">易错点</span>
 <p>从一个序列取出一个元素后，只有该序列还有下一项才把它排到队尾。一方先耗尽时，另一方可以连续输出剩余项。</p>
-</div><h3 id="_17">反例推演</h3>
+</div><h3 id="_21">反例推演</h3>
 <p>序列 <code>[1]</code> 与 <code>[2,3,4]</code> 应输出 1、2、3、4。以短序列耗尽作为整个迭代器的结束条件，会丢掉尾部 3 和 4。</p>
-<div class="aside aside-note" id="_18"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_22"><span class="aside-title">面试追问</span>
 <p><strong>若有 k 个长度悬殊的序列呢？</strong> Java 的活跃迭代器队列可直接扩到 k，空序列只在初始化检查一次，每次取一项仍为常数工作。逐列扫描全部 k 组会反复检查已经读完的组。</p>
 </div></section>
-<h2 id="_19">题目来源</h2>
+<h2 id="_23">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/281.%20Zigzag%20Iterator/281.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/281.%20Zigzag%20Iterator/281.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -225,42 +245,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">长列表与单元素列表轮转</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">迭代器出队后何时再入队</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">长列表与单元素列表轮转</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">迭代器出队后何时再入队</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">长列表与单元素列表轮转</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">生成器暂停在哪里</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">长列表与单元素列表轮转</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">生成器暂停在哪里</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_18">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_22">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_19">题目来源</a></li>
+<li><a href="#_23">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -452,7 +477,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

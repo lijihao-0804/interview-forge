@@ -72,9 +72,18 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-716" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>依次压入 <code>5,1,5</code>，若删掉底部的最大值，栈顶会是 <code>5</code> 而非预期的 <code>1</code>。要区分同值元素，就得让栈序和值序都能定位到同一次压入。</p>
+<h3 id="_4">核心不变量</h3>
 <p>每个存活节点在栈顺序和最大值索引中恰有一份，并列最大值按入栈次序选最近者。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>把新元素接到链尾，同时登记到按值查找的结构中，保留同值元素的新旧顺序。</li>
+<li>普通弹出选链尾，删除最大值则选最大值中最新的存活项。</li>
+<li>两种操作选中的都是该值最新的一项，故 Java 可直接弹出对应桶顶并清理空桶。</li>
+<li>Python 按序号定位堆槽，若需补洞就恢复堆序。两种实现都要接回链上邻居。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>栈序和数值顺序是两个不同的访问方向。给相同数值保留插入顺序，删除最大值时只移去它最近的那次插入。 Java 用按值排序的映射和双向链表，Python 用可按下标删除的最大堆和双向链表。堆用递增序号解决最大值并列。</p>
 <p>若用一个普通栈，最大元素可能埋在最底层；若只按值排序，栈顶的身份又丢了。给每次 push 独立节点，让栈顶和最大值索引都能直接定位同一次插入。删除只改邻居与该节点的索引，不必搬动两者之间的元素。</p>
 <p>Java 的 TreeMap 将每个值映射到按新旧排列的节点栈，lastKey 找到最大值。桶顶恰是该值最后入栈的存活节点，依据节点的 prev/next 可直接摘除；最后一个同值节点被移除时还需删掉空桶。</p>
@@ -160,21 +169,30 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_5">复杂度</h3>
+<h3 id="_7">复杂度</h3>
 <p>n 个现存元素；top 为 O(1)，其余操作均在 O(log(n+1)) 以内，空间 O(n)。</p>
 <p>Java 的树映射操作为对数级，链表摘除为常数级；Python 堆修复每层移动一次，最多走堆高。两个索引都只保留存活元素，空间随现存栈大小增长。</p>
-<div class="aside aside-warn" id="_6"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
 <p>把 <code>[6, 2, 6]</code> 画成三个节点。两个 6 的值相同，<code>popMax</code> 删除的是右边那个节点；删除后，按值查询与按入栈顺序查询都必须跳过它。</p>
-</div><h3 id="_7">反例推演</h3>
+</div><h3 id="_9">反例推演</h3>
 <p>依次 push(5)、push(1)、push(5)，popMax 后栈顶必须是 1。若总删除最早的最大值，栈顶会错误地保留最近压入的 5。</p>
-<div class="aside aside-note" id="_8"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
 <p><strong>为什么交换堆节点时也要改索引？</strong> pop 按栈顶的序号查堆位置。若 indices 还指向交换前的位置，随后可能从堆里删掉另一个仍在栈中的元素。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_9">核心不变量</h3>
+<h3 id="_11">解题直觉</h3>
+<p>依次压入 <code>5,1,5</code>，若删掉底部的最大值，栈顶会是 <code>5</code> 而非预期的 <code>1</code>。要区分同值元素，就得让栈序和值序都能定位到同一次压入。</p>
+<h3 id="_12">核心不变量</h3>
 <p>每个存活节点在栈顺序和最大值索引中恰有一份，并列最大值按入栈次序选最近者。</p>
-<h3 id="_10">思路推导</h3>
+<h3 id="_13">关键步骤</h3>
+<ol>
+<li>把新元素接到链尾，同时登记到按值查找的结构中，保留同值元素的新旧顺序。</li>
+<li>普通弹出选链尾，删除最大值则选最大值中最新的存活项。</li>
+<li>两种操作选中的都是该值最新的一项，故 Java 可直接弹出对应桶顶并清理空桶。</li>
+<li>Python 按序号定位堆槽，若需补洞就恢复堆序。两种实现都要接回链上邻居。</li>
+</ol>
+<h3 id="_14">思路推导</h3>
 <p>栈序和数值顺序是两个不同的访问方向。给相同数值保留插入顺序，删除最大值时只移去它最近的那次插入。 Java 用按值排序的映射和双向链表，Python 用可按下标删除的最大堆和双向链表。堆用递增序号解决最大值并列。</p>
 <p>若用一个普通栈，最大元素可能埋在最底层；若只按值排序，栈顶的身份又丢了。给每次 push 独立节点，让栈顶和最大值索引都能直接定位同一次插入。删除只改邻居与该节点的索引，不必搬动两者之间的元素。</p>
 <p>Python 给每次 push 分配新序号，把 (值,序号) 作为最大堆键。indices 在堆交换时同步更新，links 则单独记录栈序。用最后一个堆元素补洞后，按它与父节点的关系决定上浮或下沉。</p>
@@ -205,7 +223,9 @@
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p>序号从 <code>0</code> 开始，<code>if self.tail</code> 会误判首个节点为空，必须用 <code>is not None</code> 区分。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="k">class</span> <span class="nc">MaxStack</span><span class="p">:</span>
     <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">heap</span> <span class="o">=</span> <span class="p">[]</span>
@@ -278,17 +298,17 @@
     <span class="k">def</span> <span class="nf">popMax</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_remove</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">heap</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>
 </code></pre></div>
-<h3 id="_11">复杂度</h3>
+<h3 id="_15">复杂度</h3>
 <p>n 个现存元素；top 为 O(1)，其余操作均在 O(log(n+1)) 以内，空间 O(n)。</p>
 <p>Java 的树映射操作为对数级，链表摘除为常数级；Python 堆修复每层移动一次，最多走堆高。两个索引都只保留存活元素，空间随现存栈大小增长。</p>
-<div class="aside aside-warn" id="_12"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_16"><span class="aside-title">易错点</span>
 <p>把 <code>[6, 2, 6]</code> 画成三个节点。两个 6 的值相同，<code>popMax</code> 删除的是右边那个节点；删除后，按值查询与按入栈顺序查询都必须跳过它。</p>
-</div><h3 id="_13">反例推演</h3>
+</div><h3 id="_17">反例推演</h3>
 <p>依次 push(5)、push(1)、push(5)，popMax 后栈顶必须是 1。若总删除最早的最大值，栈顶会错误地保留最近压入的 5。</p>
-<div class="aside aside-note" id="_14"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_18"><span class="aside-title">面试追问</span>
 <p><strong>为什么交换堆节点时也要改索引？</strong> pop 按栈顶的序号查堆位置。若 indices 还指向交换前的位置，随后可能从堆里删掉另一个仍在栈中的元素。</p>
 </div></section>
-<h2 id="_15">题目来源</h2>
+<h2 id="_19">题目来源</h2>
 <p><a href="../../books/company-solutions/Stack/0716-%E6%9C%80%E5%A4%A7%E6%A0%88.html" target="_blank" rel="noopener noreferrer">本站企业高频题解</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -303,40 +323,45 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
 <li><a data-lang="java" data-lang-scope="true" href="#6">追踪两个值为 6 的节点</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_9">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_11">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">思路推导</a><ul>
 <li><a data-lang="python" data-lang-scope="true" href="#6_1">追踪两个值为 6 的节点</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_15">题目来源</a></li>
+<li><a href="#_19">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -528,7 +553,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

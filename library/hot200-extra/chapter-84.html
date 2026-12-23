@@ -72,12 +72,21 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-361" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>在 <code>E00WE</code> 中，若把整行两个敌人都记给空位，就会多算墙后的那一个。把视线拆成四条射线，同向扫描时沿用上一个空位已经数过的敌人。</p>
+<h3 id="_4">核心不变量</h3>
 <p>沿一个方向扫描时，enemyCount 恰是当前位置之前、最近一堵墙之后的敌人数。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>每条扫描线从零计数，经过敌人就加一，经过墙就清零。</li>
+<li>沿每行左右各扫一次，经过空位时把来路上可见的敌人数累加到该格。</li>
+<li>沿每列上下各扫一次，竖向和横向只在空位相交，不会重复算敌人。</li>
+<li>在分数矩阵中取最大值，非空位始终为零，无可炸敌人时也能返回零。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>沿行和列分别从两端扫描，遇墙清空累计数，遇敌递增，遇空格就把当前方向的计数加到它的答案。四方向的敌人互不重复。</p>
 <p>逐空格往四面找敌人会反复扫描同一条无墙走廊。换成沿整行扫一遍，每到一个空位，左方能击中的敌人就是自最近墙以来的累计数。再反向及沿列扫，便得到另外三份互不重叠的贡献。</p>
-<h4 id="_5">一堵墙切断右侧敌人</h4>
+<h4 id="_7">一堵墙切断右侧敌人</h4>
 <table>
 <thead>
 <tr>
@@ -104,7 +113,7 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_6">四次扫描如何给同一空格加分</h4>
+<h4 id="_8">四次扫描如何给同一空格加分</h4>
 <p><code>enemyCount</code> 在每条新扫描线和每次遇墙时清零。update 只给空格的 dp 加分，遇敌只增加计数，所以最后在整张 dp 上取最大值也是安全的。</p>
 <h3 id="java_1">Java 实现</h3>
 <div class="codehilite" data-lang="java"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
@@ -145,24 +154,33 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>四次扫描共 O(mn)，分数矩阵占 O(mn)。</p>
 <p>四次遍历各访问 mn 个格子；每次更新只做常数工作。dp 为每格留一个累计分数。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>墙会同时截断行方向和列方向的视线。只有空格能放炸弹，统计到的敌人数可以沿同一段无墙区域复用。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>一行 <code>0 E W E</code> 中从左端放炸弹只能击中一个敌人。扫到墙后必须清空当前方向的计数，墙后的敌人不能进入左端得分。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>能减少整张 dp 的内存吗？</strong> 可按行维护当前无墙行段敌人数，再给每列维护无墙列段计数。每遇一段起点才重算该段，于空格处直接比较两项之和。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>在 <code>E00WE</code> 中，若把整行两个敌人都记给空位，就会多算墙后的那一个。把视线拆成四条射线，同向扫描时沿用上一个空位已经数过的敌人。</p>
+<h3 id="_14">核心不变量</h3>
 <p>沿一个方向扫描时，enemyCount 恰是当前位置之前、最近一堵墙之后的敌人数。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>每条扫描线从零计数，经过敌人就加一，经过墙就清零。</li>
+<li>沿每行左右各扫一次，经过空位时把来路上可见的敌人数累加到该格。</li>
+<li>沿每列上下各扫一次，竖向和横向只在空位相交，不会重复算敌人。</li>
+<li>在分数矩阵中取最大值，非空位始终为零，无可炸敌人时也能返回零。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>沿行和列分别从两端扫描，遇墙清空累计数，遇敌递增，遇空格就把当前方向的计数加到它的答案。四方向的敌人互不重复。</p>
 <p>逐空格往四面找敌人会反复扫描同一条无墙走廊。换成沿整行扫一遍，每到一个空位，左方能击中的敌人就是自最近墙以来的累计数。再反向及沿列扫，便得到另外三份互不重叠的贡献。</p>
-<h4 id="_13">一堵墙切断右侧敌人</h4>
+<h4 id="_17">一堵墙切断右侧敌人</h4>
 <table>
 <thead>
 <tr>
@@ -189,9 +207,11 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_14">用闭包共享一条扫描线的计数</h4>
+<h4 id="_18">用闭包共享一条扫描线的计数</h4>
 <p>辅助函数使用 nonlocal 修改当前方向的累计数。reversed(range(...)) 反向走同一条扫描线，再看一次空位时只补上另一侧的敌人。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>[[0] * n for _ in range(m)]</code> 每次生成独立的一行。若用外层列表乘法复制同一行，给一格加分会连带修改其他行。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 
 
@@ -231,17 +251,17 @@
 
         <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">max</span><span class="p">,</span> <span class="n">dp</span><span class="p">))</span>
 </code></pre></div>
-<h3 id="_15">复杂度</h3>
+<h3 id="_19">复杂度</h3>
 <p>四次扫描共 O(mn)，分数矩阵占 O(mn)。</p>
 <p>四次遍历各访问 mn 个格子；每次更新只做常数工作。dp 为每格留一个累计分数。</p>
-<div class="aside aside-warn" id="_16"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_20"><span class="aside-title">易错点</span>
 <p>墙会同时截断行方向和列方向的视线。只有空格能放炸弹，统计到的敌人数可以沿同一段无墙区域复用。</p>
-</div><h3 id="_17">反例推演</h3>
+</div><h3 id="_21">反例推演</h3>
 <p>一行 <code>0 E W E</code> 中从左端放炸弹只能击中一个敌人。扫到墙后必须清空当前方向的计数，墙后的敌人不能进入左端得分。</p>
-<div class="aside aside-note" id="_18"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_22"><span class="aside-title">面试追问</span>
 <p><strong>能减少整张 dp 的内存吗？</strong> 可按行维护当前无墙行段敌人数，再给每列维护无墙列段计数。每遇一段起点才重算该段，于空格处直接比较两项之和。</p>
 </div></section>
-<h2 id="_19">题目来源</h2>
+<h2 id="_23">题目来源</h2>
 <p><a href="../../books/company-solutions/Array/0361-%E8%BD%B0%E7%82%B8%E6%95%8C%E4%BA%BA.html" target="_blank" rel="noopener noreferrer">本站企业高频题解</a></p>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/361.%20Bomb%20Enemy/361.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/361.%20Bomb%20Enemy/361.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
@@ -257,42 +277,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">一堵墙切断右侧敌人</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">四次扫描如何给同一空格加分</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">一堵墙切断右侧敌人</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">四次扫描如何给同一空格加分</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">一堵墙切断右侧敌人</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">用闭包共享一条扫描线的计数</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">一堵墙切断右侧敌人</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">用闭包共享一条扫描线的计数</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_18">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_22">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_19">题目来源</a></li>
+<li><a href="#_23">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -484,7 +509,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

@@ -72,12 +72,21 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-317" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>把所有楼同时放进队列，空地第一次被访问时只知道最近的楼有多远。一块只挨着一栋楼的死角甚至可能得分最低，所以距离总和还得配上到达它的楼数。</p>
+<h3 id="_4">核心不变量</h3>
 <p>完成若干栋楼的 BFS 后，dist 是这些楼贡献的距离和，reachCount 是其中确实到过该空地的楼数。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>先数清建筑总数，再从每栋楼分别开始一轮搜索，每轮重新标记访问位置。</li>
+<li>首次到达空地才把当前步数和一次到达记入两张表，遇楼只计数，不穿楼。</li>
+<li>若某栋楼连另一栋都碰不到，就不可能有能把两者连起来的公共空地。</li>
+<li>只比较到达次数等于楼数的空地，取最小距离和，没有候选就返回 <code>-1</code>。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>从每栋楼分别做 BFS，累加每块空地的最短距离并记录到达次数。最终只比较到达次数等于建筑数的空地。</p>
 <p>多源 BFS 只会保留“离最近楼的距离”，但本题要把所有楼的距离相加。每栋楼单独按层扩展，对每一块能抵达的空地贡献一次距离、一次访问次数。若某楼连另一楼的邻接处都无法抵达，两楼就不可能拥有共同空地。</p>
-<h4 id="_5">两栋楼分别向中间空地计费</h4>
+<h4 id="_7">两栋楼分别向中间空地计费</h4>
 <table>
 <thead>
 <tr>
@@ -104,7 +113,7 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_6">分开维护单次访问与跨楼累计</h4>
+<h4 id="_8">分开维护单次访问与跨楼累计</h4>
 <p><code>dist</code> 与 <code>reachCount</code> 跨楼共享，<code>seen</code> 每次 BFS 重新创建。取出 sz 个旧队列元素后才增加步数。碰到楼只增加 seenBuildings，不把它当成通道。</p>
 <h3 id="java_1">Java 实现</h3>
 <div class="codehilite" data-lang="java"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
@@ -173,24 +182,33 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>B 栋建筑，时间 O(Bmn)，辅助空间 O(mn)。</p>
 <p>每次搜索至多看完整网格，共 B 次。距离表、计数表及单轮队列和访问标记均与网格等大。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>答案必须选在每栋楼都能到达的空地。只累加距离会把某些只靠近一栋楼的格子错选为答案，还要核对到达楼数。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>一行 <code>[1,0,2,1]</code> 中，唯一空地只与左楼连通。累计距离看似有限，却没有共同可达点；选最小距离前必须核对可达建筑数。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>分别到过每栋楼是否就一定有共同空地？</strong> 提前发现找不到某栋楼可以判失败，反过来仍需对每块候选核对 reachCount；不同两楼之间可能使用不同的空地区域。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>把所有楼同时放进队列，空地第一次被访问时只知道最近的楼有多远。一块只挨着一栋楼的死角甚至可能得分最低，所以距离总和还得配上到达它的楼数。</p>
+<h3 id="_14">核心不变量</h3>
 <p>完成若干栋楼的 BFS 后，dist 是这些楼贡献的距离和，reachCount 是其中确实到过该空地的楼数。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>先数清建筑总数，再从每栋楼分别开始一轮搜索，每轮重新标记访问位置。</li>
+<li>首次到达空地才把当前步数和一次到达记入两张表，遇楼只计数，不穿楼。</li>
+<li>若某栋楼连另一栋都碰不到，就不可能有能把两者连起来的公共空地。</li>
+<li>只比较到达次数等于楼数的空地，取最小距离和，没有候选就返回 <code>-1</code>。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>从每栋楼分别做 BFS，累加每块空地的最短距离并记录到达次数。最终只比较到达次数等于建筑数的空地。</p>
 <p>多源 BFS 只会保留“离最近楼的距离”，但本题要把所有楼的距离相加。每栋楼单独按层扩展，对每一块能抵达的空地贡献一次距离、一次访问次数。若某楼连另一楼的邻接处都无法抵达，两楼就不可能拥有共同空地。</p>
-<h4 id="_13">两栋楼分别向中间空地计费</h4>
+<h4 id="_17">两栋楼分别向中间空地计费</h4>
 <table>
 <thead>
 <tr>
@@ -217,9 +235,11 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_14">固定队列一层的大小</h4>
+<h4 id="_18">固定队列一层的大小</h4>
 <p><code>for _ in range(len(q))</code> 在该层开始时固定本批长度。集合记录本栋楼访问过的坐标，遇到同一空地的多条路径只累计最短的那次距离。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>sum</code> 逐个累加 <code>a == 1</code> 的布尔结果，障碍值 <code>2</code> 贡献零，生成器无需另建计数列表。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">import</span> <span class="nn">collections</span>
 <span class="kn">import</span> <span class="nn">math</span>
@@ -278,17 +298,17 @@
 
         <span class="k">return</span> <span class="o">-</span><span class="mi">1</span> <span class="k">if</span> <span class="n">ans</span> <span class="o">==</span> <span class="n">math</span><span class="o">.</span><span class="n">inf</span> <span class="k">else</span> <span class="n">ans</span>
 </code></pre></div>
-<h3 id="_15">复杂度</h3>
+<h3 id="_19">复杂度</h3>
 <p>B 栋建筑，时间 O(Bmn)，辅助空间 O(mn)。</p>
 <p>每次搜索至多看完整网格，共 B 次。距离表、计数表及单轮队列和访问标记均与网格等大。</p>
-<div class="aside aside-warn" id="_16"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_20"><span class="aside-title">易错点</span>
 <p>答案必须选在每栋楼都能到达的空地。只累加距离会把某些只靠近一栋楼的格子错选为答案，还要核对到达楼数。</p>
-</div><h3 id="_17">反例推演</h3>
+</div><h3 id="_21">反例推演</h3>
 <p>一行 <code>[1,0,2,1]</code> 中，唯一空地只与左楼连通。累计距离看似有限，却没有共同可达点；选最小距离前必须核对可达建筑数。</p>
-<div class="aside aside-note" id="_18"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_22"><span class="aside-title">面试追问</span>
 <p><strong>分别到过每栋楼是否就一定有共同空地？</strong> 提前发现找不到某栋楼可以判失败，反过来仍需对每块候选核对 reachCount；不同两楼之间可能使用不同的空地区域。</p>
 </div></section>
-<h2 id="_19">题目来源</h2>
+<h2 id="_23">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/317.%20Shortest%20Distance%20from%20All%20Buildings/317.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/317.%20Shortest%20Distance%20from%20All%20Buildings/317.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -303,42 +323,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">两栋楼分别向中间空地计费</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">分开维护单次访问与跨楼累计</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">两栋楼分别向中间空地计费</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">分开维护单次访问与跨楼累计</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">两栋楼分别向中间空地计费</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">固定队列一层的大小</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">两栋楼分别向中间空地计费</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">固定队列一层的大小</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_18">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_22">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_19">题目来源</a></li>
+<li><a href="#_23">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -530,7 +555,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

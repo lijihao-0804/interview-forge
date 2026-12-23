@@ -72,9 +72,17 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-362" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>第 <code>1</code> 秒和第 <code>301</code> 秒会落到同一个槽，直接累加就把过期敲击带回来了。两秒恰好不可能同时有效，所以槽可以共用，但必须标明它如今代表哪一秒。</p>
+<h3 id="_4">核心不变量</h3>
 <p>每个槽保存该余数最近记录的完整秒及其次数，任意有效 300 秒窗口中同一槽至多代表一秒。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>按 <code>timestamp % 300</code> 定位，同时查出这个槽上次写入的完整时间。</li>
+<li>时间相同就累加，否则改写时间并把次数置为一，丢弃上轮的记录。</li>
+<li>查询时逐槽检查年龄，只加未满 <code>300</code> 秒的次数，跳过尚未被覆盖的过期槽。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>用时间戳模 300 定位槽位。时间戳相同则累加，不同则覆盖旧计数；查询时以完整时间戳区分仍在窗口内的槽。</p>
 <p>查询只需要最近 300 个不同的秒值，无论每秒有多少敲击。同余模 300 的两秒至少相隔 300，不能同时留在一个有效窗口里，所以可以共享槽位。完整时间戳用来分清这个槽当前代表哪一秒。</p>
 <h4 id="1-301">第 1 秒如何在第 301 秒过期</h4>
@@ -104,7 +112,7 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_5">两个数组区分时间与敲击数</h4>
+<h4 id="_7">两个数组区分时间与敲击数</h4>
 <p><code>timestamps[i]</code> 存实际秒，hits[i] 存该秒累积次数。新秒占用旧槽时将次数直接设为 1；查询即使遇到未初始化的零槽，也只会加零次。</p>
 <h3 id="java_1">Java 实现</h3>
 <div class="codehilite" data-lang="java"><pre><span></span><code><span class="kd">class</span> <span class="nc">HitCounter</span><span class="w"> </span><span class="p">{</span>
@@ -129,21 +137,29 @@
 <span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">int</span><span class="o">[]</span><span class="w"> </span><span class="n">hits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">int</span><span class="o">[</span><span class="mi">300</span><span class="o">]</span><span class="p">;</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <p>记录 O(1)，查询 O(300)，固定存储 O(300)。</p>
 <p>hit 用一次取模和一次访问。getHits 逐槽加总，若窗口大小泛化为 W，则查询 O(W)、空间 O(W)，与敲击总数无关。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_9"><span class="aside-title">易错点</span>
 <p>在第 301 秒查询时，第 1 秒的敲击已在窗口外，第 2 秒的仍在窗口内。窗口左端是否取等号就用这两个时间点来检查。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_10">反例推演</h3>
 <p>在第 1 秒命中，查询 300 秒仍计入，查询 301 秒则应淘汰。刚好相差 300 秒的记录已经落在有效区间之外。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_11"><span class="aside-title">面试追问</span>
 <p><strong>为什么不能让每个槽只存计数？</strong> 某秒过后长时间没有敲击，其计数可能一直停留在槽里。没有完整时间戳就无法在查询时区分它是否仍在窗口。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_12">解题直觉</h3>
+<p>第 <code>1</code> 秒和第 <code>301</code> 秒会落到同一个槽，直接累加就把过期敲击带回来了。两秒恰好不可能同时有效，所以槽可以共用，但必须标明它如今代表哪一秒。</p>
+<h3 id="_13">核心不变量</h3>
 <p>每个槽保存该余数最近记录的完整秒及其次数，任意有效 300 秒窗口中同一槽至多代表一秒。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_14">关键步骤</h3>
+<ol>
+<li>按 <code>timestamp % 300</code> 定位，同时查出这个槽上次写入的完整时间。</li>
+<li>时间相同就累加，否则改写时间并把次数置为一，丢弃上轮的记录。</li>
+<li>查询时逐槽检查年龄，只加未满 <code>300</code> 秒的次数，跳过尚未被覆盖的过期槽。</li>
+</ol>
+<h3 id="_15">思路推导</h3>
 <p>用时间戳模 300 定位槽位。时间戳相同则累加，不同则覆盖旧计数；查询时以完整时间戳区分仍在窗口内的槽。</p>
 <p>查询只需要最近 300 个不同的秒值，无论每秒有多少敲击。同余模 300 的两秒至少相隔 300，不能同时留在一个有效窗口里，所以可以共享槽位。完整时间戳用来分清这个槽当前代表哪一秒。</p>
 <h4 id="1-301_1">第 1 秒如何在第 301 秒过期</h4>
@@ -173,9 +189,11 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_12">按实际年龄汇总有效槽</h4>
+<h4 id="_16">按实际年龄汇总有效槽</h4>
 <p><code>zip(self.timestamps,self.hits)</code> 一一配对查询。输入时间非递减，因此只需检查 timestamp−t&lt;300；不能只依槽号判断，因为过期槽未必已被覆盖。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>zip</code> 和传给 <code>sum</code> 的生成器都按需取值，查询会遍历全部槽，却不必再建一份有效次数列表。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 
 
@@ -196,17 +214,17 @@
     <span class="k">def</span> <span class="nf">getHits</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">timestamp</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
         <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">h</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">h</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">timestamps</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hits</span><span class="p">)</span> <span class="k">if</span> <span class="n">timestamp</span> <span class="o">-</span> <span class="n">t</span> <span class="o">&lt;</span> <span class="mi">300</span><span class="p">)</span>
 </code></pre></div>
-<h3 id="_13">复杂度</h3>
+<h3 id="_17">复杂度</h3>
 <p>记录 O(1)，查询 O(300)，固定存储 O(300)。</p>
 <p>hit 用一次取模和一次访问。getHits 逐槽加总，若窗口大小泛化为 W，则查询 O(W)、空间 O(W)，与敲击总数无关。</p>
-<div class="aside aside-warn" id="_14"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_18"><span class="aside-title">易错点</span>
 <p>在第 301 秒查询时，第 1 秒的敲击已在窗口外，第 2 秒的仍在窗口内。窗口左端是否取等号就用这两个时间点来检查。</p>
-</div><h3 id="_15">反例推演</h3>
+</div><h3 id="_19">反例推演</h3>
 <p>在第 1 秒命中，查询 300 秒仍计入，查询 301 秒则应淘汰。刚好相差 300 秒的记录已经落在有效区间之外。</p>
-<div class="aside aside-note" id="_16"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_20"><span class="aside-title">面试追问</span>
 <p><strong>为什么不能让每个槽只存计数？</strong> 某秒过后长时间没有敲击，其计数可能一直停留在槽里。没有完整时间戳就无法在查询时区分它是否仍在窗口。</p>
 </div></section>
-<h2 id="_17">题目来源</h2>
+<h2 id="_21">题目来源</h2>
 <p><a href="../../books/company-solutions/Design/0362-%E6%95%B2%E5%87%BB%E8%AE%A1%E6%95%B0%E5%99%A8.html" target="_blank" rel="noopener noreferrer">本站企业高频题解</a></p>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/362.%20Design%20Hit%20Counter/362.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/362.%20Design%20Hit%20Counter/362.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
@@ -222,42 +240,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
 <li><a data-lang="java" data-lang-scope="true" href="#1-301">第 1 秒如何在第 301 秒过期</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">两个数组区分时间与敲击数</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">两个数组区分时间与敲击数</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">思路推导</a><ul>
 <li><a data-lang="python" data-lang-scope="true" href="#1-301_1">第 1 秒如何在第 301 秒过期</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">按实际年龄汇总有效槽</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">按实际年龄汇总有效槽</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_17">题目来源</a></li>
+<li><a href="#_21">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -449,7 +472,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

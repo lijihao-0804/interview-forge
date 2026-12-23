@@ -72,12 +72,21 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-364" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>在 <code>[2,[[0]]]</code> 中，最深的零不改变整数和，却让外层的二多算两次。若用层和是否变化判断深度，就会漏掉它。应当逐层累加，再按是否见到整数决定保存哪一层。</p>
+<h3 id="_4">核心不变量</h3>
 <p>走到层 t 时，prevSum 是前 t 层整数和，weightedSum 对深度 d 的已见整数累计 t−d+1 次。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>锁定队列当前长度，只取这一批对象，列表的直接子项留给下一批。</li>
+<li>遇到整数就并入累计和，并单独标记本层确实出现了整数。</li>
+<li>每层结束都把累计和加进加权和，连只有列表的中间层也不能跳过。</li>
+<li>只在见到整数的层保存答案，后续空列表造成的额外累加不会被返回。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>按层遍历并累计截至当前层出现过的整数之和；每多一层，浅层整数又加一次。答案取最后一个含整数的层，避免末尾空列表造成多算。</p>
 <p>如果先找最大深度再逐项乘权，会遍历两遍。也可以反向看权重：深度 d 的整数，恰好应在 d,d+1,…,D 这几层各贡献一次。每层把“到目前为止见过的整数总和”整体累加，就实现了这个重复次数。</p>
-<h4 id="_5">三个整数的重复贡献</h4>
+<h4 id="_7">三个整数的重复贡献</h4>
 <table>
 <thead>
 <tr>
@@ -104,7 +113,7 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_6">三个累计值与最后一个整数层</h4>
+<h4 id="_8">三个累计值与最后一个整数层</h4>
 <p><code>prevSum</code> 跨层保留整数和，weightedSum 逐层加 prevSum。hasInteger 指示当前层是否可能成为最深有效层，只有此时才把累计值交给 ans。</p>
 <h3 id="java_1">Java 实现</h3>
 <div class="codehilite" data-lang="java"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
@@ -134,24 +143,33 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>时间 O(N)，队列空间 O(W)，N 为总节点数，W 为最大层宽。</p>
 <p>每个对象仅出入队一次。队列同时容纳当前层末尾和下一层开头，规模受最大层宽约束。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>只有整数决定最深有效层。若更深处只是空列表，不应让上层整数的反向权重凭空增加。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>输入 <code>[1,[2,[[]]]]</code>，最深整数是 2。空列表的嵌套不能提高 1 和 2 的反向权重，正确和为 1×2+2×1=4。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>中间一层没有整数是否跳过累加？</strong> 不能。它可能连接一个更深整数，浅层整数仍该多贡献一次。每层都加 prevSum，只让最终答案停在最后一个真正含整数的层。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>在 <code>[2,[[0]]]</code> 中，最深的零不改变整数和，却让外层的二多算两次。若用层和是否变化判断深度，就会漏掉它。应当逐层累加，再按是否见到整数决定保存哪一层。</p>
+<h3 id="_14">核心不变量</h3>
 <p>走到层 t 时，prevSum 是前 t 层整数和，weightedSum 对深度 d 的已见整数累计 t−d+1 次。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>锁定队列当前长度，只取这一批对象，列表的直接子项留给下一批。</li>
+<li>遇到整数就并入累计和，并单独标记本层确实出现了整数。</li>
+<li>每层结束都把累计和加进加权和，连只有列表的中间层也不能跳过。</li>
+<li>只在见到整数的层保存答案，后续空列表造成的额外累加不会被返回。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>按层遍历并累计截至当前层出现过的整数之和；每多一层，浅层整数又加一次。答案取最后一个含整数的层，避免末尾空列表造成多算。</p>
 <p>如果先找最大深度再逐项乘权，会遍历两遍。也可以反向看权重：深度 d 的整数，恰好应在 d,d+1,…,D 这几层各贡献一次。每层把“到目前为止见过的整数总和”整体累加，就实现了这个重复次数。</p>
-<h4 id="_13">三个整数的重复贡献</h4>
+<h4 id="_17">三个整数的重复贡献</h4>
 <table>
 <thead>
 <tr>
@@ -178,9 +196,11 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_14">将层和带入更深的队列批次</h4>
+<h4 id="_18">将层和带入更深的队列批次</h4>
 <p><code>range(len(q))</code> 固定当前层，遇到列表则把直接孩子留给下一层。has_integer 依据对象类型设置，即便这一层整数和为零，也要保存该层结果。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>deque</code> 允许在 <code>popleft()</code> 后继续向队尾追加。若直接用 <code>for ni in q</code> 遍历，途中改变队列长度会触发异常。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">import</span> <span class="nn">collections</span>
 
@@ -209,17 +229,17 @@
 
         <span class="k">return</span> <span class="n">ans</span>
 </code></pre></div>
-<h3 id="_15">复杂度</h3>
+<h3 id="_19">复杂度</h3>
 <p>时间 O(N)，队列空间 O(W)，N 为总节点数，W 为最大层宽。</p>
 <p>每个对象仅出入队一次。队列同时容纳当前层末尾和下一层开头，规模受最大层宽约束。</p>
-<div class="aside aside-warn" id="_16"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_20"><span class="aside-title">易错点</span>
 <p>只有整数决定最深有效层。若更深处只是空列表，不应让上层整数的反向权重凭空增加。</p>
-</div><h3 id="_17">反例推演</h3>
+</div><h3 id="_21">反例推演</h3>
 <p>输入 <code>[1,[2,[[]]]]</code>，最深整数是 2。空列表的嵌套不能提高 1 和 2 的反向权重，正确和为 1×2+2×1=4。</p>
-<div class="aside aside-note" id="_18"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_22"><span class="aside-title">面试追问</span>
 <p><strong>中间一层没有整数是否跳过累加？</strong> 不能。它可能连接一个更深整数，浅层整数仍该多贡献一次。每层都加 prevSum，只让最终答案停在最后一个真正含整数的层。</p>
 </div></section>
-<h2 id="_19">题目来源</h2>
+<h2 id="_23">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/364.%20Nested%20List%20Weight%20Sum%20II/364.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/364.%20Nested%20List%20Weight%20Sum%20II/364.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -234,42 +254,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">三个整数的重复贡献</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">三个累计值与最后一个整数层</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">三个整数的重复贡献</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">三个累计值与最后一个整数层</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">三个整数的重复贡献</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">将层和带入更深的队列批次</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">三个整数的重复贡献</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">将层和带入更深的队列批次</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_18">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_22">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_19">题目来源</a></li>
+<li><a href="#_23">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -461,7 +486,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

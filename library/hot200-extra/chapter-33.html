@@ -72,13 +72,21 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-259" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>遇到一组和小于目标就把两端一起收缩，会漏掉左端不动、第三个数更小的组合。排序后把最右端当作一次试探，它能告诉我们一整批下标是否都合格。</p>
+<h3 id="_4">核心不变量</h3>
 <p>固定 i 时，[l,r] 之外的右侧下标选择已计入或已排除，后续不会重复计入同一三元组。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>排序后依次固定最左下标，在它右边用两个指针圈出剩余范围。</li>
+<li>若和等于或超过目标，增大左值也无济于事，排除当前右端。</li>
+<li>若和严格小于目标，第三个下标从 <code>l+1</code> 到 <code>r</code> 都可选，累加 <code>r-l</code> 后只移动左端。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>排序并固定第一项。若当前左右端之和足够小，右端往左缩产生的所有组合都合格，直接累加间距；否则减小右端。</p>
 <p>三个下标都枚举需要立方级时间。排序后固定第一个数，余下两个数在有序区间里选择。若由当前最右数构成的和已经足够小，换成它左边任何仍大于左指针的下标也合格，可以一口气数完整批；否则继续保留该右端只会让和更大，应缩右侧。</p>
 <p>Java 先 Arrays.sort，再维护 l、r。count 加的是可用右端点数 r−l，计数用 long 累加，按题目接口返回 int。推广到不限制结果范围的数据时，返回类型也要足以表达组合数。</p>
-<h4 id="_5">一次统计固定左端的两个合法右端</h4>
+<h4 id="_7">一次统计固定左端的两个合法右端</h4>
 <table>
 <thead>
 <tr>
@@ -133,25 +141,33 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <p>n 个数；时间 O(n²)，排序工作空间最坏 O(n)。</p>
 <p>固定 i 后双指针最多走 O(n) 步，总计 O(n²)，高于排序的 O(n log n)。额外空间取决于语言的排序实现，指针扫描仅用常量空间。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_9"><span class="aside-title">易错点</span>
 <p>排好序后，若最右端也满足严格小于目标，那么该端点左边的候选同样满足。让右指针从大到小逐个试会浪费这次比较得到的信息。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_10">反例推演</h3>
 <p>排序后 <code>[-2,0,1,3]</code>，目标 2。固定 −2 和 0 时，搭配 1 或 3 都严格小于 2，一次可以计两项；不要只给当前右端计一次。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_11"><span class="aside-title">面试追问</span>
 <p><strong>要跳过相同数值吗？</strong> 这题按不同下标计数，相同的值若位于不同下标，仍然对应不同选择。跳过重复值会少算。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_12">解题直觉</h3>
+<p>遇到一组和小于目标就把两端一起收缩，会漏掉左端不动、第三个数更小的组合。排序后把最右端当作一次试探，它能告诉我们一整批下标是否都合格。</p>
+<h3 id="_13">核心不变量</h3>
 <p>固定 i 时，[l,r] 之外的右侧下标选择已计入或已排除，后续不会重复计入同一三元组。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_14">关键步骤</h3>
+<ol>
+<li>排序后依次固定最左下标，在它右边用两个指针圈出剩余范围。</li>
+<li>若和等于或超过目标，增大左值也无济于事，排除当前右端。</li>
+<li>若和严格小于目标，第三个下标从 <code>l+1</code> 到 <code>r</code> 都可选，累加 <code>r-l</code> 后只移动左端。</li>
+</ol>
+<h3 id="_15">思路推导</h3>
 <p>排序并固定第一项。若当前左右端之和足够小，右端往左缩产生的所有组合都合格，直接累加间距；否则减小右端。</p>
 <p>三个下标都枚举需要立方级时间。排序后固定第一个数，余下两个数在有序区间里选择。若由当前最右数构成的和已经足够小，换成它左边任何仍大于左指针的下标也合格，可以一口气数完整批；否则继续保留该右端只会让和更大，应缩右侧。</p>
 <p>Python 原地排序后用整数 count 累计。检查必须是严格小于 target；越界时只减 r，成功时只增 l，使已批量加入的同一批下标三元组不会再出现。</p>
-<h4 id="_12">一次统计固定左端的两个合法右端</h4>
+<h4 id="_16">一次统计固定左端的两个合法右端</h4>
 <table>
 <thead>
 <tr>
@@ -178,7 +194,9 @@
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p>当长度不足三时，<code>range(n - 2)</code> 即使终点为负也不会倒着枚举，循环自然跳过，计数保持为零。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span>
 
 
@@ -198,17 +216,17 @@
                     <span class="n">r</span> <span class="o">-=</span> <span class="mi">1</span>
         <span class="k">return</span> <span class="n">count</span>
 </code></pre></div>
-<h3 id="_13">复杂度</h3>
+<h3 id="_17">复杂度</h3>
 <p>n 个数；时间 O(n²)，排序工作空间最坏 O(n)。</p>
 <p>固定 i 后双指针最多走 O(n) 步，总计 O(n²)，高于排序的 O(n log n)。额外空间取决于语言的排序实现，指针扫描仅用常量空间。</p>
-<div class="aside aside-warn" id="_14"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_18"><span class="aside-title">易错点</span>
 <p>排好序后，若最右端也满足严格小于目标，那么该端点左边的候选同样满足。让右指针从大到小逐个试会浪费这次比较得到的信息。</p>
-</div><h3 id="_15">反例推演</h3>
+</div><h3 id="_19">反例推演</h3>
 <p>排序后 <code>[-2,0,1,3]</code>，目标 2。固定 −2 和 0 时，搭配 1 或 3 都严格小于 2，一次可以计两项；不要只给当前右端计一次。</p>
-<div class="aside aside-note" id="_16"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_20"><span class="aside-title">面试追问</span>
 <p><strong>要跳过相同数值吗？</strong> 这题按不同下标计数，相同的值若位于不同下标，仍然对应不同选择。跳过重复值会少算。</p>
 </div></section>
-<h2 id="_17">题目来源</h2>
+<h2 id="_21">题目来源</h2>
 <p><a href="../../books/company-solutions/Array/0259-%E8%BE%83%E5%B0%8F%E7%9A%84%E4%B8%89%E6%95%B0%E4%B9%8B%E5%92%8C.html" target="_blank" rel="noopener noreferrer">本站企业高频题解</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -223,40 +241,45 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">一次统计固定左端的两个合法右端</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">一次统计固定左端的两个合法右端</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">一次统计固定左端的两个合法右端</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">一次统计固定左端的两个合法右端</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_17">题目来源</a></li>
+<li><a href="#_21">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -448,7 +471,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

@@ -102,13 +102,21 @@ root = [5,5,5,5,5,null,5]
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-250" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_4">核心不变量</h3>
+<h3 id="_4">解题直觉</h3>
+<p>左子树一旦混入不同的值，整棵树就不可能同值，但此时直接返回会漏掉右边的合格子树。要分清两件事：当前根能否入选，以及它下面还有多少个根值得计数。</p>
+<h3 id="_5">核心不变量</h3>
 <p>递归返回时，两个孩子的同值结论已就绪，左右子树的贡献均已计入 count。</p>
-<h3 id="_5">思路推导</h3>
+<h3 id="_6">关键步骤</h3>
+<ol>
+<li>空分支返回成立但不计数，这样叶子无需额外分支就能入选。</li>
+<li>分别走完左右分支并保存结论，让两侧的子树都完成计数。</li>
+<li>两侧均同值且非空孩子与当前值相等时才累加，并把判断结果传给上一层。</li>
+</ol>
+<h3 id="_7">思路推导</h3>
 <p>用递归做后序遍历：先递归两个孩子的同值结论，回到当前节点时两侧结果已就绪。两个实际存在的孩子必须既是同值子树，又与父节点同值；满足时以当前节点为根的子树同值，计数加一，并把 true 返回给父节点。递归让父节点天然拿到孩子结果，无需自建栈帧。</p>
 <p>父节点的判断需要两种信息：每棵孩子子树内部是否同值，以及其根值是否等于当前节点。只比较直接孩子会漏掉更深层的异值。递归让两个孩子先返回布尔结果，父节点再汇总并在首次确认时计一次。</p>
 <p>Java 用一个实例字段 count 累计答案，isUnival 递归返回以该节点为根的子树是否同值。空节点按同值处理但不计数；先取回两个孩子的结果，再结合父子值判断。</p>
-<h4 id="_6">从两片叶子合并到根</h4>
+<h4 id="_8">从两片叶子合并到根</h4>
 <table>
 <thead>
 <tr>
@@ -161,25 +169,33 @@ root = [5,5,5,5,5,null,5]
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>n 个节点、树高 h；时间 O(n)，辅助空间 O(h)（递归栈深度等于树高）。</p>
 <p>每个节点只访问一次。递归栈最深为树高 h，退化链表时最坏为 O(n)。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>一个节点值与两个孩子相同，仍不能单凭这点计入答案：更深处可能有异值。先拿到左右子树各自是否同值，再判断当前根。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>根为 1、两个孩子分别为 1 和 2。两片叶子都应计数，即使检查右子树已能判定根不合格，也不能因短路判断跳过左子树的计数。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>一侧不是同值子树就不必访问另一侧吗？</strong> 即使父节点注定不合格，另一侧仍可能含有很多应该计数的同值子树，因此计算总数时两边都要访问。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>左子树一旦混入不同的值，整棵树就不可能同值，但此时直接返回会漏掉右边的合格子树。要分清两件事：当前根能否入选，以及它下面还有多少个根值得计数。</p>
+<h3 id="_14">核心不变量</h3>
 <p>递归返回时，两个孩子的同值结论已就绪，左右子树的贡献均已计入 count。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>空分支返回成立但不计数，这样叶子无需额外分支就能入选。</li>
+<li>分别走完左右分支并保存结论，让两侧的子树都完成计数。</li>
+<li>两侧均同值且非空孩子与当前值相等时才累加，并把判断结果传给上一层。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>用递归做后序遍历：先递归两个孩子的同值结论，回到当前节点时两侧结果已就绪。两个实际存在的孩子必须既是同值子树，又与父节点同值；满足时以当前节点为根的子树同值，计数加一，并把 true 返回给父节点。递归让父节点天然拿到孩子结果，无需自建栈帧。</p>
 <p>父节点的判断需要两种信息：每棵孩子子树内部是否同值，以及其根值是否等于当前节点。只比较直接孩子会漏掉更深层的异值。递归让两个孩子先返回布尔结果，父节点再汇总并在首次确认时计一次。</p>
 <p>Python 用 nonlocal count 在递归中累计，is_unival 返回子树是否同值。空节点返回 True 便于父节点统一判断，但只有真实节点满足条件时才计数。</p>
-<h4 id="_13">从两片叶子合并到根</h4>
+<h4 id="_17">从两片叶子合并到根</h4>
 <table>
 <thead>
 <tr>
@@ -206,7 +222,9 @@ root = [5,5,5,5,5,null,5]
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>and</code> 会跳过右侧表达式，不能把两次 <code>is_unival</code> 调用直接串进同一个条件。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
     <span class="k">def</span> <span class="nf">countUnivalSubtrees</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">root</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
         <span class="n">count</span> <span class="o">=</span> <span class="mi">0</span>
@@ -227,17 +245,17 @@ root = [5,5,5,5,5,null,5]
         <span class="n">is_unival</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">count</span>
 </code></pre></div>
-<h3 id="_14">复杂度</h3>
+<h3 id="_18">复杂度</h3>
 <p>n 个节点、树高 h；时间 O(n)，辅助空间 O(h)（递归栈深度等于树高）。</p>
 <p>每个节点只访问一次。递归栈最深为树高 h，退化链表时最坏为 O(n)。</p>
-<div class="aside aside-warn" id="_15"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_19"><span class="aside-title">易错点</span>
 <p>一个节点值与两个孩子相同，仍不能单凭这点计入答案：更深处可能有异值。先拿到左右子树各自是否同值，再判断当前根。</p>
-</div><h3 id="_16">反例推演</h3>
+</div><h3 id="_20">反例推演</h3>
 <p>根为 1、两个孩子分别为 1 和 2。两片叶子都应计数，即使检查右子树已能判定根不合格，也不能因短路判断跳过左子树的计数。</p>
-<div class="aside aside-note" id="_17"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_21"><span class="aside-title">面试追问</span>
 <p><strong>一侧不是同值子树就不必访问另一侧吗？</strong> 即使父节点注定不合格，另一侧仍可能含有很多应该计数的同值子树，因此计算总数时两边都要访问。</p>
 </div></section>
-<h2 id="_18">题目来源</h2>
+<h2 id="_22">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/250.%20Count%20Univalue%20Subtrees/250.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/250.%20Count%20Univalue%20Subtrees/250.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -253,40 +271,45 @@ root = [5,5,5,5,5,null,5]
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">从两片叶子合并到根</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">从两片叶子合并到根</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">从两片叶子合并到根</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">从两片叶子合并到根</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_18">题目来源</a></li>
+<li><a href="#_22">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -478,7 +501,7 @@ root = [5,5,5,5,5,null,5]
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

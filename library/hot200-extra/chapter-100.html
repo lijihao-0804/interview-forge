@@ -72,12 +72,21 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-471" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>发现重复就立刻套括号，可能把三个相同字母写成更长的 <code>3[a]</code>，还可能错过局部压缩。按最外层结构分别尝试拼接和整段重复，把原串也留作候选。</p>
+<h3 id="_4">核心不变量</h3>
 <p>区间结果在枚举中始终展开为原子串，候选只由已求最优的更短区间组合，最终覆盖全部外层结构。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>给闭区间 <code>[i,j]</code> 先保留原文，长度不足五时，即使最短的重复写法也无法省字。</li>
+<li>枚举切分点，把左右区间的最短编码相接，只有总长度更短时才更新。</li>
+<li>枚举真前缀，先检查长度能否整除，再核实逐次重复是否恰好覆盖整个区间。</li>
+<li>把重复次数写在方括号前，括号内填前缀的最短编码，和已有结果比长度，缓存胜出的字符串。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>区间 DP 保存每段最短编码。一个最优解要么原样保留，要么从中间拼接两个最优编码，要么把某个周期的最优编码重复若干次；枚举切分与周期并取最短。</p>
 <p>只压缩最长重复段是局部选择，可能错过两段拼接或重复单元内部的更短表示。看最外层结构：若有多个连续片段，就存在切分点；若是单个重复表达式，去掉外壳后是某个前缀的重复。把这两类都与原文比较，就是完整的区间递推。</p>
-<h4 id="_5">八字符周期串的三种表示</h4>
+<h4 id="_7">八字符周期串的三种表示</h4>
 <table>
 <thead>
 <tr>
@@ -104,7 +113,7 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_6">缓存闭区间的编码字符串</h4>
+<h4 id="_8">缓存闭区间的编码字符串</h4>
 <p><code>mem[i][j]</code> 保存闭区间最短编码。先试所有 k 的左右拼接，再试长度能整除整段、且确实覆盖全段的重复前缀。只在更短时写回，保留任一同长最优答案即可。</p>
 <h3 id="java_1">Java 实现</h3>
 <div class="codehilite" data-lang="java"><pre><span></span><code><span class="kd">class</span> <span class="nc">Solution</span><span class="w"> </span><span class="p">{</span>
@@ -145,24 +154,33 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>由 n² 个区间枚举 O(n) 个切分或周期，每次字符串构造比较最多 O(n)，保守时间 O(n⁴)。缓存的编码总字符数上界 O(n³)。</p>
 <p>二次方数量的区间各尝试线性数量的切分或周期，字符串构造与匹配还随区间长度增长。缓存中既有条目索引也有编码文本，后一项最坏可达三次方总字符。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>最短编码可能有多个。例如十个 a 可写为 <code>10[a]</code> 或 <code>a9[a]</code>，两者都是五个字符。验算时既要检查长度，也要确认展开结果等于原串。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>对 <code>aaaa</code>，<code>4[a]</code> 与原串等长，题目要求缩短才采用编码。对子串只看是否重复还不够，要连同数字和括号的实际字符数比较。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>长度不到 5 的子串为什么可以直接返回？</strong> 最短重复形式如 2[a] 已占四个字符。对长度小于等于 4 的原文，即使可表示成重复，也不可能严格缩短。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>发现重复就立刻套括号，可能把三个相同字母写成更长的 <code>3[a]</code>，还可能错过局部压缩。按最外层结构分别尝试拼接和整段重复，把原串也留作候选。</p>
+<h3 id="_14">核心不变量</h3>
 <p>区间结果在枚举中始终展开为原子串，候选只由已求最优的更短区间组合，最终覆盖全部外层结构。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>给闭区间 <code>[i,j]</code> 先保留原文，长度不足五时，即使最短的重复写法也无法省字。</li>
+<li>枚举切分点，把左右区间的最短编码相接，只有总长度更短时才更新。</li>
+<li>枚举真前缀，先检查长度能否整除，再核实逐次重复是否恰好覆盖整个区间。</li>
+<li>把重复次数写在方括号前，括号内填前缀的最短编码，和已有结果比长度，缓存胜出的字符串。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>区间 DP 保存每段最短编码。一个最优解要么原样保留，要么从中间拼接两个最优编码，要么把某个周期的最优编码重复若干次；枚举切分与周期并取最短。</p>
 <p>只压缩最长重复段是局部选择，可能错过两段拼接或重复单元内部的更短表示。看最外层结构：若有多个连续片段，就存在切分点；若是单个重复表达式，去掉外壳后是某个前缀的重复。把这两类都与原文比较，就是完整的区间递推。</p>
-<h4 id="_13">八字符周期串的三种表示</h4>
+<h4 id="_17">八字符周期串的三种表示</h4>
 <table>
 <thead>
 <tr>
@@ -189,9 +207,11 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_14">用缓存函数压缩周期本身</h4>
+<h4 id="_18">用缓存函数压缩周期本身</h4>
 <p><code>lru_cache</code> 按两端下标复用结果；比较 pattern * repeats == curr 核实每个重复位置。候选里嵌入 dp(i,k)，因此重复单元本身也能被递归压缩。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>@functools.lru_cache(None)</code> 不限制缓存条数，区间结果会保留完整字符串，估算空间时还要计入各段文本的长度。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">import</span> <span class="nn">functools</span>
 
@@ -229,17 +249,17 @@
 
         <span class="k">return</span> <span class="n">dp</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
 </code></pre></div>
-<h3 id="_15">复杂度</h3>
+<h3 id="_19">复杂度</h3>
 <p>由 n² 个区间枚举 O(n) 个切分或周期，每次字符串构造比较最多 O(n)，保守时间 O(n⁴)。缓存的编码总字符数上界 O(n³)。</p>
 <p>二次方数量的区间各尝试线性数量的切分或周期，字符串构造与匹配还随区间长度增长。缓存中既有条目索引也有编码文本，后一项最坏可达三次方总字符。</p>
-<div class="aside aside-warn" id="_16"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_20"><span class="aside-title">易错点</span>
 <p>最短编码可能有多个。例如十个 a 可写为 <code>10[a]</code> 或 <code>a9[a]</code>，两者都是五个字符。验算时既要检查长度，也要确认展开结果等于原串。</p>
-</div><h3 id="_17">反例推演</h3>
+</div><h3 id="_21">反例推演</h3>
 <p>对 <code>aaaa</code>，<code>4[a]</code> 与原串等长，题目要求缩短才采用编码。对子串只看是否重复还不够，要连同数字和括号的实际字符数比较。</p>
-<div class="aside aside-note" id="_18"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_22"><span class="aside-title">面试追问</span>
 <p><strong>长度不到 5 的子串为什么可以直接返回？</strong> 最短重复形式如 2[a] 已占四个字符。对长度小于等于 4 的原文，即使可表示成重复，也不可能严格缩短。</p>
 </div></section>
-<h2 id="_19">题目来源</h2>
+<h2 id="_23">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/471.%20Encode%20String%20with%20Shortest%20Length/471.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/471.%20Encode%20String%20with%20Shortest%20Length/471.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -254,42 +274,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">八字符周期串的三种表示</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">缓存闭区间的编码字符串</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">八字符周期串的三种表示</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">缓存闭区间的编码字符串</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">八字符周期串的三种表示</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">用缓存函数压缩周期本身</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">八字符周期串的三种表示</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">用缓存函数压缩周期本身</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_18">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_22">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_19">题目来源</a></li>
+<li><a href="#_23">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -481,7 +506,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

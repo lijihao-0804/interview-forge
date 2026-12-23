@@ -72,13 +72,21 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-1176" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>头两天的热量很低，若考核周期是三天，此时就扣分显然太早。把每一天看成一个可能的结束日，先凑齐天数，此后每天只需替换窗口里最早的那一天。</p>
+<h3 id="_4">核心不变量</h3>
 <p>评分时 sum 恰是以当前天结尾的 k 天热量和，ans 是所有已经完整经过的窗口得分之和。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>先累加当天热量，下标小于 <code>k-1</code> 时还没凑齐一个周期，直接跳过评分。</li>
+<li>首个完整窗口无需扣除旧值，从下标 <code>k</code> 起减掉下标 <code>i-k</code> 的热量。</li>
+<li>对调整后的总量评分，严格低于下限扣分，严格高于上限加分，等于边界不变。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>相邻窗口复用 k−1 项，加入当前值并移除离开的值。必须等窗口满 k 项再计分，等于上下界均不计。</p>
 <p>每个连续 k 天都要评分，相邻两段重叠 k−1 天。保存上一个窗口总热量，加入今天、扣除刚离开的那天，就能避免重复求和。前 k−1 天先积累而不打分，之后每个右端点对应唯一一个应评分窗口。</p>
 <p>Java 用 sum 维护当前热量。当 i&gt;=k 时扣除 calories[i-k]，这时 sum 恰好覆盖最近 k 天。只有窗口完整后才拿它与 lower、upper 比较，阈值相等不改分。</p>
-<h4 id="_5">滚动比较三组两天热量</h4>
+<h4 id="_7">滚动比较三组两天热量</h4>
 <table>
 <thead>
 <tr>
@@ -126,25 +134,33 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <p>n 天；时间 O(n)，辅助空间 O(1)。</p>
 <p>每项热量被加入窗口一次、移出最多一次，评分只做常数个比较；只维护窗口和与累计分数。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_9"><span class="aside-title">易错点</span>
 <p>窗口和刚好等于下界或上界都记零分。第一段长度达到 k 后才开始评分，后面每移一格只替换一个入窗和一个出窗值。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_10">反例推演</h3>
 <p>窗口和恰好等于下界或上界时，本窗口得 0 分。严格小于才减分、严格大于才加分；两个阈值不能用非严格比较。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_11"><span class="aside-title">面试追问</span>
 <p><strong>如果今天正好等于上界要得分吗？</strong> 比较对象是整个 k 天窗口的和，只有严格高于上界才加一；等于任一阈值均保持原分。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_12">解题直觉</h3>
+<p>头两天的热量很低，若考核周期是三天，此时就扣分显然太早。把每一天看成一个可能的结束日，先凑齐天数，此后每天只需替换窗口里最早的那一天。</p>
+<h3 id="_13">核心不变量</h3>
 <p>评分时 sum 恰是以当前天结尾的 k 天热量和，ans 是所有已经完整经过的窗口得分之和。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_14">关键步骤</h3>
+<ol>
+<li>先累加当天热量，下标小于 <code>k-1</code> 时还没凑齐一个周期，直接跳过评分。</li>
+<li>首个完整窗口无需扣除旧值，从下标 <code>k</code> 起减掉下标 <code>i-k</code> 的热量。</li>
+<li>对调整后的总量评分，严格低于下限扣分，严格高于上限加分，等于边界不变。</li>
+</ol>
+<h3 id="_15">思路推导</h3>
 <p>相邻窗口复用 k−1 项，加入当前值并移除离开的值。必须等窗口满 k 项再计分，等于上下界均不计。</p>
 <p>每个连续 k 天都要评分，相邻两段重叠 k−1 天。保存上一个窗口总热量，加入今天、扣除刚离开的那天，就能避免重复求和。前 k−1 天先积累而不打分，之后每个右端点对应唯一一个应评分窗口。</p>
 <p>Python 的 enumerate 提供离窗索引所需的 i，summ 做滚动累加，ans 只记录扣分与加分后的净值。固定窗口长度让每项最多被加一次、减一次。</p>
-<h4 id="_12">滚动比较三组两天热量</h4>
+<h4 id="_16">滚动比较三组两天热量</h4>
 <table>
 <thead>
 <tr>
@@ -171,7 +187,9 @@
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>enumerate(calories)</code> 从零计数，首个完整窗口的 <code>i-k</code> 是 <code>-1</code>，若提前扣除会误读数组末项。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 
 
@@ -200,17 +218,17 @@
 
         <span class="k">return</span> <span class="n">ans</span>
 </code></pre></div>
-<h3 id="_13">复杂度</h3>
+<h3 id="_17">复杂度</h3>
 <p>n 天；时间 O(n)，辅助空间 O(1)。</p>
 <p>每项热量被加入窗口一次、移出最多一次，评分只做常数个比较；只维护窗口和与累计分数。</p>
-<div class="aside aside-warn" id="_14"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_18"><span class="aside-title">易错点</span>
 <p>窗口和刚好等于下界或上界都记零分。第一段长度达到 k 后才开始评分，后面每移一格只替换一个入窗和一个出窗值。</p>
-</div><h3 id="_15">反例推演</h3>
+</div><h3 id="_19">反例推演</h3>
 <p>窗口和恰好等于下界或上界时，本窗口得 0 分。严格小于才减分、严格大于才加分；两个阈值不能用非严格比较。</p>
-<div class="aside aside-note" id="_16"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_20"><span class="aside-title">面试追问</span>
 <p><strong>如果今天正好等于上界要得分吗？</strong> 比较对象是整个 k 天窗口的和，只有严格高于上界才加一；等于任一阈值均保持原分。</p>
 </div></section>
-<h2 id="_17">题目来源</h2>
+<h2 id="_21">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/1176.%20Diet%20Plan%20Performance/1176.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/1176.%20Diet%20Plan%20Performance/1176.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -225,40 +243,45 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">滚动比较三组两天热量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">滚动比较三组两天热量</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">滚动比较三组两天热量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">滚动比较三组两天热量</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_17">题目来源</a></li>
+<li><a href="#_21">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -450,7 +473,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

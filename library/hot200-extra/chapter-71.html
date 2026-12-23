@@ -72,9 +72,18 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-333" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>根是 <code>8</code>，左孩子是 <code>4</code>，但左孩子的右孩子可能是 <code>9</code>。每条父子边单看都合规，整树却越界。让子树带回极值和是否合法，父节点才知道能否接纳全部后代。</p>
+<h3 id="_4">核心不变量</h3>
 <p>递归返回时，两侧子树已给出 (最小值, 最大值, 规模, 是否合法)；合法子树上报真实极值，非法子树一律上报非法，best 记录出现过的最大合法规模。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>把空树视为合法且大小为零，用反向极值让缺少孩子的一侧自动通过比较。</li>
+<li>先收齐左右子树的结果，要求双方都合法，且左边最大值严格小于根、右边最小值严格大于根。</li>
+<li>通过时合并规模并计入根，更新全局最大值，再把新的极值和规模交给父节点。</li>
+<li>失败时向上标记非法，不能剪掉坏分支拼树，但下层已找到的最大值仍保留。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>递归后序遍历：先让孩子返回 (最小值, 最大值, 规模, 是否合法)，回到当前节点时两侧结果已就绪。左右均合法且左最大值 &lt; 根值 &lt; 右最小值时，以当前节点为根的子树合法，规模 = 左 + 右 + 1，并更新 best；否则当前子树非法，向上报告非法。递归让父节点直接拿到孩子的极值与规模，无需自建栈帧。</p>
 <p>若在每个候选根重新验证整棵子树，同一批孙节点会被检查很多次。父节点只需要孩子给出边界和规模。合法子树向上报告真实边界；不合法子树直接标为非法，从而必然无法参与下一层合并，而 best 已经记住了它内部出现过的最大合法规模。</p>
 <h4 id="5">根 5 为何不能加入合法子树</h4>
@@ -104,7 +113,7 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_5">递归返回极值与规模</h4>
+<h4 id="_7">递归返回极值与规模</h4>
 <p><code>dfs</code> 返回 long 数组 {最小值, 最大值, 规模, 是否合法}，用 long 极值让任意 int 叶子都能通过严格比较。best 在每次成功合并时更新，不合法分支返回 {0,0,0,0}。</p>
 <h3 id="java_1">Java 实现</h3>
 <div class="codehilite" data-lang="java"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
@@ -131,21 +140,30 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <p>n 个节点各访问一次，期望时间 O(n)。递归栈深度等于树高，辅助空间 O(h)。</p>
 <p>每个节点只访问一次。递归沿一侧深入时栈深度随树高增长，退化链表时最坏为 O(n)。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_9"><span class="aside-title">易错点</span>
 <p>判断整棵子树是否合法要比较左子树最大值、根和右子树最小值。只把根与两个直接孩子比较，会漏过例子里藏在右子树中的 4。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_10">反例推演</h3>
 <p>根为 10，左孩子为 5，5 的右孩子为 12。逐节点只比直接孩子会误认整树是 BST；左子树的最大值 12 越过了根 10，最大合法子树只有两个节点。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_11"><span class="aside-title">面试追问</span>
 <p><strong>若允许删掉几个后代再组成搜索树呢？</strong> 本算法要求选中根后包含它的全部后代。允许删点就不能用一次越界永久否决这棵子树，状态必须描述可舍弃的节点。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_12">解题直觉</h3>
+<p>根是 <code>8</code>，左孩子是 <code>4</code>，但左孩子的右孩子可能是 <code>9</code>。每条父子边单看都合规，整树却越界。让子树带回极值和是否合法，父节点才知道能否接纳全部后代。</p>
+<h3 id="_13">核心不变量</h3>
 <p>递归返回时，两侧子树已给出 (最小值, 最大值, 规模, 是否合法)；合法子树上报真实极值，非法子树一律上报非法，best 记录出现过的最大合法规模。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_14">关键步骤</h3>
+<ol>
+<li>把空树视为合法且大小为零，用反向极值让缺少孩子的一侧自动通过比较。</li>
+<li>先收齐左右子树的结果，要求双方都合法，且左边最大值严格小于根、右边最小值严格大于根。</li>
+<li>通过时合并规模并计入根，更新全局最大值，再把新的极值和规模交给父节点。</li>
+<li>失败时向上标记非法，不能剪掉坏分支拼树，但下层已找到的最大值仍保留。</li>
+</ol>
+<h3 id="_15">思路推导</h3>
 <p>递归后序遍历：先让孩子返回 (最小值, 最大值, 规模, 是否合法)，回到当前节点时两侧结果已就绪。左右均合法且左最大值 &lt; 根值 &lt; 右最小值时，以当前节点为根的子树合法，规模 = 左 + 右 + 1，并更新 best；否则当前子树非法，向上报告非法。递归让父节点直接拿到孩子的极值与规模，无需自建栈帧。</p>
 <p>若在每个候选根重新验证整棵子树，同一批孙节点会被检查很多次。父节点只需要孩子给出边界和规模。合法子树向上报告真实边界；不合法子树直接标为非法，从而必然无法参与下一层合并，而 best 已经记住了它内部出现过的最大合法规模。</p>
 <h4 id="5_1">根 5 为何不能加入合法子树</h4>
@@ -175,9 +193,11 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_12">递归返回极值与规模</h4>
+<h4 id="_16">递归返回极值与规模</h4>
 <p><code>dfs</code> 返回 <code>(最小值, 最大值, 规模, 是否合法)</code>。空树用 <code>(inf, -inf, 0, True)</code>；非法子树返回 <code>(0, 0, 0, False)</code>，<code>left_max &lt; node.val &lt; right_min</code> 即完成合法性检查。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>nonlocal best</code> 让各层递归更新同一个外层变量，去掉声明后赋值会让 <code>best</code> 成为局部变量，取旧值时就会报错。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">from</span> <span class="nn">math</span> <span class="kn">import</span> <span class="n">inf</span>
 
@@ -201,17 +221,17 @@
         <span class="n">dfs</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">best</span>
 </code></pre></div>
-<h3 id="_13">复杂度</h3>
+<h3 id="_17">复杂度</h3>
 <p>n 个节点各访问一次，期望时间 O(n)。递归栈深度等于树高，辅助空间 O(h)。</p>
 <p>每个节点只访问一次。递归沿一侧深入时栈深度随树高增长，退化链表时最坏为 O(n)。</p>
-<div class="aside aside-warn" id="_14"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_18"><span class="aside-title">易错点</span>
 <p>判断整棵子树是否合法要比较左子树最大值、根和右子树最小值。只把根与两个直接孩子比较，会漏过例子里藏在右子树中的 4。</p>
-</div><h3 id="_15">反例推演</h3>
+</div><h3 id="_19">反例推演</h3>
 <p>根为 10，左孩子为 5，5 的右孩子为 12。逐节点只比直接孩子会误认整树是 BST；左子树的最大值 12 越过了根 10，最大合法子树只有两个节点。</p>
-<div class="aside aside-note" id="_16"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_20"><span class="aside-title">面试追问</span>
 <p><strong>若允许删掉几个后代再组成搜索树呢？</strong> 本算法要求选中根后包含它的全部后代。允许删点就不能用一次越界永久否决这棵子树，状态必须描述可舍弃的节点。</p>
 </div></section>
-<h2 id="_17">题目来源</h2>
+<h2 id="_21">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/333.%20Largest%20BST%20Subtree/333.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/333.%20Largest%20BST%20Subtree/333.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -226,42 +246,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
 <li><a data-lang="java" data-lang-scope="true" href="#5">根 5 为何不能加入合法子树</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">递归返回极值与规模</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">递归返回极值与规模</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">思路推导</a><ul>
 <li><a data-lang="python" data-lang-scope="true" href="#5_1">根 5 为何不能加入合法子树</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">递归返回极值与规模</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">递归返回极值与规模</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_17">题目来源</a></li>
+<li><a href="#_21">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -453,7 +478,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

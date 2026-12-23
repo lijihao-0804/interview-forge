@@ -72,9 +72,17 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-359" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>同一消息在第 <code>1</code> 秒打印，第 <code>9</code> 秒被拒，若把拒绝也记下，第 <code>11</code> 秒就会被误拦。只让成功记录进入窗口，用队列决定何时过期，用集合判断是否重复。</p>
+<h3 id="_4">核心不变量</h3>
 <p>淘汰完成后，集合恰好包含距当前时刻不足十秒的成功消息，且队列按其成功时间排列。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>从最早的成功记录开始，满十秒就出队，同时删除集合里的对应消息。</li>
+<li>一旦队头尚在有效期内，后来的记录也都有效，可以停止淘汰。</li>
+<li>消息仍在集合中就拒绝，否则将消息加入集合，并把时间和消息一起入队。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>队列按成功输出时间排列，用集合保存当前窗口已输出的内容。先移走所有满足当前时间≥旧时间+10 的记录，再测试新消息。</p>
 <p>只记录每条消息的最后成功时间也能判断，却会一直保存早已过期的消息。时间顺序到达让过期记录必在队头，队列负责淘汰，集合负责查重。十秒内同一消息最多成功一次，两种结构可一一对应。</p>
 <h4 id="a-21112">A 在第 2、11、12 秒的判断</h4>
@@ -104,7 +112,7 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_5">队头年龄决定是否淘汰</h4>
+<h4 id="_7">队头年龄决定是否淘汰</h4>
 <p><code>peekFirst</code> 只观察最旧记录，年龄够十秒才 poll 并从 messageSet 移除。若队头尚未过期，后面的记录更晚，淘汰循环即可结束。</p>
 <h3 id="java_1">Java 实现</h3>
 <div class="codehilite" data-lang="java"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
@@ -131,21 +139,29 @@
 <span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">Set</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">messageSet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">HashSet</span><span class="o">&lt;&gt;</span><span class="p">();</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <p>每条记录只入队出队一次，平均摊销 O(1)，状态空间与十秒内不同的成功消息数成正比。</p>
 <p>单次调用可能淘汰多项，但每一条成功记录一生只入队、出队各一次。按消息键计，集合与队列都只包含仍有效的记录。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_9"><span class="aside-title">易错点</span>
 <p>只有真正打印的消息才更新它的时间。若把被拒绝的请求也写进记录，一条频繁到达的消息可能永远等不到再次打印。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_10">反例推演</h3>
 <p>同一消息在 1、5、11 秒到达，结果是真、假、真。被拒的 5 秒不能刷新时间，否则 11 秒也会误被抑制。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_11"><span class="aside-title">面试追问</span>
 <p><strong>若时间戳乱序还能直接弹队头吗？</strong> 不能。未来事件可能先让记录过期，再收到更早的查询就缺少历史，此时必须定义乱序语义并保留相应历史。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_12">解题直觉</h3>
+<p>同一消息在第 <code>1</code> 秒打印，第 <code>9</code> 秒被拒，若把拒绝也记下，第 <code>11</code> 秒就会被误拦。只让成功记录进入窗口，用队列决定何时过期，用集合判断是否重复。</p>
+<h3 id="_13">核心不变量</h3>
 <p>淘汰完成后，集合恰好包含距当前时刻不足十秒的成功消息，且队列按其成功时间排列。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_14">关键步骤</h3>
+<ol>
+<li>从最早的成功记录开始，满十秒就出队，同时删除集合里的对应消息。</li>
+<li>一旦队头尚在有效期内，后来的记录也都有效，可以停止淘汰。</li>
+<li>消息仍在集合中就拒绝，否则将消息加入集合，并把时间和消息一起入队。</li>
+</ol>
+<h3 id="_15">思路推导</h3>
 <p>队列按成功输出时间排列，用集合保存当前窗口已输出的内容。先移走所有满足当前时间≥旧时间+10 的记录，再测试新消息。</p>
 <p>只记录每条消息的最后成功时间也能判断，却会一直保存早已过期的消息。时间顺序到达让过期记录必在队头，队列负责淘汰，集合负责查重。十秒内同一消息最多成功一次，两种结构可一一对应。</p>
 <h4 id="a-21112_1">A 在第 2、11、12 秒的判断</h4>
@@ -177,7 +193,9 @@
 </table>
 <h4 id="deque">拒绝打印时不刷新 deque</h4>
 <p><code>messageQueue[0]</code> 和 <code>popleft()</code> 配对处理。查询命中集合直接返回 False，不更新队列时间，因此被拒绝的请求不会延长冷却。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>set.remove</code> 遇到缺失的键会抛出 <code>KeyError</code>，能暴露队列已出队而集合中早已没有该消息的错误。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">import</span> <span class="nn">collections</span>
 
@@ -205,17 +223,17 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">messageSet</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
         <span class="k">return</span> <span class="kc">True</span>
 </code></pre></div>
-<h3 id="_12">复杂度</h3>
+<h3 id="_16">复杂度</h3>
 <p>每条记录只入队出队一次，平均摊销 O(1)，状态空间与十秒内不同的成功消息数成正比。</p>
 <p>单次调用可能淘汰多项，但每一条成功记录一生只入队、出队各一次。按消息键计，集合与队列都只包含仍有效的记录。</p>
-<div class="aside aside-warn" id="_13"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_17"><span class="aside-title">易错点</span>
 <p>只有真正打印的消息才更新它的时间。若把被拒绝的请求也写进记录，一条频繁到达的消息可能永远等不到再次打印。</p>
-</div><h3 id="_14">反例推演</h3>
+</div><h3 id="_18">反例推演</h3>
 <p>同一消息在 1、5、11 秒到达，结果是真、假、真。被拒的 5 秒不能刷新时间，否则 11 秒也会误被抑制。</p>
-<div class="aside aside-note" id="_15"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_19"><span class="aside-title">面试追问</span>
 <p><strong>若时间戳乱序还能直接弹队头吗？</strong> 不能。未来事件可能先让记录过期，再收到更早的查询就缺少历史，此时必须定义乱序语义并保留相应历史。</p>
 </div></section>
-<h2 id="_16">题目来源</h2>
+<h2 id="_20">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/359.%20Logger%20Rate%20Limiter/359.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/359.%20Logger%20Rate%20Limiter/359.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -230,42 +248,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
 <li><a data-lang="java" data-lang-scope="true" href="#a-21112">A 在第 2、11、12 秒的判断</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">队头年龄决定是否淘汰</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">队头年龄决定是否淘汰</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">思路推导</a><ul>
 <li><a data-lang="python" data-lang-scope="true" href="#a-21112_1">A 在第 2、11、12 秒的判断</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#deque">拒绝打印时不刷新 deque</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_16">题目来源</a></li>
+<li><a href="#_20">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -457,7 +480,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

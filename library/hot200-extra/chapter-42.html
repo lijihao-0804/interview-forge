@@ -97,9 +97,17 @@ root = [1], target = 4.428571
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-270" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_4">核心不变量</h3>
+<h3 id="_4">解题直觉</h3>
+<p>沿搜索路径找到的最后一个节点未必最近。根为 <code>8</code>、左孩子为 <code>2</code>，查 <code>7.5</code> 时会走到 <code>2</code>，却应保留根。每次转向前都要先让当前节点参与比较。</p>
+<h3 id="_5">核心不变量</h3>
 <p>best 是已访问路径上按“距离、节点值”排序最优的节点，剪掉的一侧不会改善 best。</p>
-<h3 id="_5">思路推导</h3>
+<h3 id="_6">关键步骤</h3>
+<ol>
+<li>用根值作初始答案，让后续每次比较都有真实节点作为参照。</li>
+<li>遇到距离更小的节点就换掉候选，距离相等时只接受更小的值。</li>
+<li>目标小于当前值时右子树不可能更近，转向左侧；否则向右，走空后返回候选。</li>
+</ol>
+<h3 id="_7">思路推导</h3>
 <p>维护路径上最接近目标的节点，距离相等时保留较小值。若目标小于当前值，整棵右子树都不会更接近，反之亦然。每步只沿一个孩子继续，直到空指针。</p>
 <p>当前值若小于目标，当前节点已经比整个左子树更接近目标或同样接近，只需继续向右寻找更近候选。当前值大于目标时对称地向左查找。一路经过的节点包含最终答案，维护一个当前最佳值即可。</p>
 <p>Java 对每个经过的节点计算 double 距离，与 best 的距离比较。相等时显式检查节点整数值更小才改写，避免结果随着树形或访问顺序改变。</p>
@@ -145,21 +153,29 @@ root = [1], target = 4.428571
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <p>树高 h；时间 O(h)，辅助空间 O(1)。</p>
 <p>每轮沿一个孩子下降，访问次数至多为 h，始终只保留当前节点和最佳值。非平衡树的 h 可达到节点数。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_9"><span class="aside-title">易错点</span>
 <p>目标落在两个候选的正中间时返回较小值。例如目标 5 与 4、6 距离相同，判断更新条件时要把这个并列规则写进去。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_10">反例推演</h3>
 <p>BST 的根为 4，左孩子为 3，目标 3.5：距离相等，答案应为较小的 3。只在距离严格缩短时更新候选会保留先访问的 4。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_11"><span class="aside-title">面试追问</span>
 <p><strong>为什么丢弃一侧子树仍能正确处理距离相等？</strong> 当前节点小于目标时，所有更小值的距离只会更大；当前节点大于目标时，所有更大值同理。可能与当前值并列的较小值仍位于保留的搜索方向。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_12">解题直觉</h3>
+<p>沿搜索路径找到的最后一个节点未必最近。根为 <code>8</code>、左孩子为 <code>2</code>，查 <code>7.5</code> 时会走到 <code>2</code>，却应保留根。每次转向前都要先让当前节点参与比较。</p>
+<h3 id="_13">核心不变量</h3>
 <p>best 是已访问路径上按“距离、节点值”排序最优的节点，剪掉的一侧不会改善 best。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_14">关键步骤</h3>
+<ol>
+<li>用根值作初始答案，让后续每次比较都有真实节点作为参照。</li>
+<li>遇到距离更小的节点就换掉候选，距离相等时只接受更小的值。</li>
+<li>目标小于当前值时右子树不可能更近，转向左侧；否则向右，走空后返回候选。</li>
+</ol>
+<h3 id="_15">思路推导</h3>
 <p>维护路径上最接近目标的节点，距离相等时保留较小值。若目标小于当前值，整棵右子树都不会更接近，反之亦然。每步只沿一个孩子继续，直到空指针。</p>
 <p>当前值若小于目标，当前节点已经比整个左子树更接近目标或同样接近，只需继续向右寻找更近候选。当前值大于目标时对称地向左查找。一路经过的节点包含最终答案，维护一个当前最佳值即可。</p>
 <p>Python 按 (绝对差,节点值) 的元组顺序比较，前者相同再比后者。root 逐次移动到一个孩子，只保存 best 和当前指针；树若退化成链，访问量也会随高度增加。</p>
@@ -190,7 +206,9 @@ root = [1], target = 4.428571
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p>条件表达式 <code>root.left if target &lt; root.val else root.right</code> 只读取选中的孩子，赋值不会改动树上的边。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
     <span class="k">def</span> <span class="nf">closestValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
         <span class="n">best</span> <span class="o">=</span> <span class="n">root</span><span class="o">.</span><span class="n">val</span>
@@ -201,17 +219,17 @@ root = [1], target = 4.428571
             <span class="n">root</span> <span class="o">=</span> <span class="n">root</span><span class="o">.</span><span class="n">left</span> <span class="k">if</span> <span class="n">target</span> <span class="o">&lt;</span> <span class="n">root</span><span class="o">.</span><span class="n">val</span> <span class="k">else</span> <span class="n">root</span><span class="o">.</span><span class="n">right</span>
         <span class="k">return</span> <span class="n">best</span>
 </code></pre></div>
-<h3 id="_12">复杂度</h3>
+<h3 id="_16">复杂度</h3>
 <p>树高 h；时间 O(h)，辅助空间 O(1)。</p>
 <p>每轮沿一个孩子下降，访问次数至多为 h，始终只保留当前节点和最佳值。非平衡树的 h 可达到节点数。</p>
-<div class="aside aside-warn" id="_13"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_17"><span class="aside-title">易错点</span>
 <p>目标落在两个候选的正中间时返回较小值。例如目标 5 与 4、6 距离相同，判断更新条件时要把这个并列规则写进去。</p>
-</div><h3 id="_14">反例推演</h3>
+</div><h3 id="_18">反例推演</h3>
 <p>BST 的根为 4，左孩子为 3，目标 3.5：距离相等，答案应为较小的 3。只在距离严格缩短时更新候选会保留先访问的 4。</p>
-<div class="aside aside-note" id="_15"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_19"><span class="aside-title">面试追问</span>
 <p><strong>为什么丢弃一侧子树仍能正确处理距离相等？</strong> 当前节点小于目标时，所有更小值的距离只会更大；当前节点大于目标时，所有更大值同理。可能与当前值并列的较小值仍位于保留的搜索方向。</p>
 </div></section>
-<h2 id="_16">题目来源</h2>
+<h2 id="_20">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/270.%20Closest%20Binary%20Search%20Tree%20Value/270.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/270.%20Closest%20Binary%20Search%20Tree%20Value/270.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -227,40 +245,45 @@ root = [1], target = 4.428571
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">思路推导</a><ul>
 <li><a data-lang="java" data-lang-scope="true" href="#4-6">平局时比较 4 与 6</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">思路推导</a><ul>
 <li><a data-lang="python" data-lang-scope="true" href="#4-6_1">平局时比较 4 与 6</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_16">题目来源</a></li>
+<li><a href="#_20">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -452,7 +475,7 @@ root = [1], target = 4.428571
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

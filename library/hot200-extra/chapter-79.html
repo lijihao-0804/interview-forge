@@ -72,12 +72,21 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-489" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>探完一条岔路，程序弹栈就知道该回哪格，机器人却仍停在岔路尽头。即使倒回原格，若还面朝来路，下一次试探也会走偏。每次退栈都得把位置和朝向一起复原。</p>
+<h3 id="_4">核心不变量</h3>
 <p>每次试探前机器人真实位置为栈顶格，其朝向与入格方向加已试次数一致，seen 中各格均已清扫。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>以起点和初始朝向建立相对坐标系，清扫起点，入栈记录位置、进入方向和已试方向数。</li>
+<li>按进入方向和已试次数算出邻格，先把本次试探记入父帧，避免返回后重复尝试。</li>
+<li>邻格未访问且前进成功才清扫并压入新帧，已访问或遇墙就原地右转一次。</li>
+<li>试满四向便弹栈，若还有父格就掉头前进一步，再掉头恢复进入方向，最后右转试下一边。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>以起点为相对坐标原点，深搜时记录当前坐标和朝向。显式栈记下每格已尝试的方向数。四个方向都试完后，原地转两次、前进一步、再转两次，恢复父格的位置和原朝向，再右转一次尝试下一方向。</p>
 <p>无法读地图，但可以把第一次面向的方向定义为相对北。物理动作使 DFS 的回溯多了一个条件：上一层恢复执行时，机器人必须真的站回父格，朝向也要与父层下一次试探相符，否则虚拟坐标和真实位置会分离。</p>
-<h4 id="_5">两格房间的进入与原路返回</h4>
+<h4 id="_7">两格房间的进入与原路返回</h4>
 <table>
 <thead>
 <tr>
@@ -160,24 +169,33 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <p>可达格子为 V 个时，动作与时间均 O(V)，访问集合和显式栈 O(V)。</p>
 <p>每个可达格清扫一次且最多试四个方向。每条深搜树边另做一趟常数动作的返回；访问集合与深搜栈都至多记录 V 个格子。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_9"><span class="aside-title">易错点</span>
 <p>搜索返回父格时，要同时复原机器人的朝向。如果只走回父格却留下相反朝向，后续“右转尝试下一邻格”的方向将整体错位。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_10">反例推演</h3>
 <p>从入口向前进入死路，返回父格之后若朝向反了，下一个“右转”会尝试错误方向。回退操作必须既回到原格，也恢复进入子格前的朝向。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_11"><span class="aside-title">面试追问</span>
 <p><strong>为什么原路返回时可以直接 move？</strong> 那条边刚才已成功经过，房间布局固定。完成子格的四面试探后朝向恢复为进入方向，掉头便正对原来的父格。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_12">解题直觉</h3>
+<p>探完一条岔路，程序弹栈就知道该回哪格，机器人却仍停在岔路尽头。即使倒回原格，若还面朝来路，下一次试探也会走偏。每次退栈都得把位置和朝向一起复原。</p>
+<h3 id="_13">核心不变量</h3>
 <p>每次试探前机器人真实位置为栈顶格，其朝向与入格方向加已试次数一致，seen 中各格均已清扫。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_14">关键步骤</h3>
+<ol>
+<li>以起点和初始朝向建立相对坐标系，清扫起点，入栈记录位置、进入方向和已试方向数。</li>
+<li>按进入方向和已试次数算出邻格，先把本次试探记入父帧，避免返回后重复尝试。</li>
+<li>邻格未访问且前进成功才清扫并压入新帧，已访问或遇墙就原地右转一次。</li>
+<li>试满四向便弹栈，若还有父格就掉头前进一步，再掉头恢复进入方向，最后右转试下一边。</li>
+</ol>
+<h3 id="_15">思路推导</h3>
 <p>以起点为相对坐标原点，深搜时记录当前坐标和朝向。显式栈记下每格已尝试的方向数。四个方向都试完后，原地转两次、前进一步、再转两次，恢复父格的位置和原朝向，再右转一次尝试下一方向。</p>
 <p>无法读地图，但可以把第一次面向的方向定义为相对北。物理动作使 DFS 的回溯多了一个条件：上一层恢复执行时，机器人必须真的站回父格，朝向也要与父层下一次试探相符，否则虚拟坐标和真实位置会分离。</p>
-<h4 id="_12">两格房间的进入与原路返回</h4>
+<h4 id="_16">两格房间的进入与原路返回</h4>
 <table>
 <thead>
 <tr>
@@ -204,9 +222,11 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_13">更新栈顶列表并复原机器人</h4>
+<h4 id="_17">更新栈顶列表并复原机器人</h4>
 <p>栈顶列表的第 4 项记录已试方向数。在移动前先增加它，便能在子帧返回后接续。seen 仅存已清扫的相对坐标，遇到已访问邻居可以直接转向。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>stack[-1]</code> 解包出的 <code>turns</code> 是整数，单改它不会写回列表，必须用 <code>stack[-1][3] += 1</code> 保存进度。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 
 
@@ -240,17 +260,17 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">robot</span><span class="o">.</span><span class="n">turnRight</span><span class="p">()</span>
 </code></pre></div>
-<h3 id="_14">复杂度</h3>
+<h3 id="_18">复杂度</h3>
 <p>可达格子为 V 个时，动作与时间均 O(V)，访问集合和显式栈 O(V)。</p>
 <p>每个可达格清扫一次且最多试四个方向。每条深搜树边另做一趟常数动作的返回；访问集合与深搜栈都至多记录 V 个格子。</p>
-<div class="aside aside-warn" id="_15"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_19"><span class="aside-title">易错点</span>
 <p>搜索返回父格时，要同时复原机器人的朝向。如果只走回父格却留下相反朝向，后续“右转尝试下一邻格”的方向将整体错位。</p>
-</div><h3 id="_16">反例推演</h3>
+</div><h3 id="_20">反例推演</h3>
 <p>从入口向前进入死路，返回父格之后若朝向反了，下一个“右转”会尝试错误方向。回退操作必须既回到原格，也恢复进入子格前的朝向。</p>
-<div class="aside aside-note" id="_17"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_21"><span class="aside-title">面试追问</span>
 <p><strong>为什么原路返回时可以直接 move？</strong> 那条边刚才已成功经过，房间布局固定。完成子格的四面试探后朝向恢复为进入方向，掉头便正对原来的父格。</p>
 </div></section>
-<h2 id="_18">题目来源</h2>
+<h2 id="_22">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/489.%20Robot%20Room%20Cleaner/489.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -265,42 +285,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">两格房间的进入与原路返回</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">两格房间的进入与原路返回</a></li>
 <li><a data-lang="java" data-lang-scope="true" href="#frame">Frame 记住物理方向与试探次数</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">两格房间的进入与原路返回</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">更新栈顶列表并复原机器人</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">两格房间的进入与原路返回</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">更新栈顶列表并复原机器人</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_18">题目来源</a></li>
+<li><a href="#_22">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -492,7 +517,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

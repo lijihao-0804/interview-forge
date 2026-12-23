@@ -72,9 +72,18 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-411" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>保留一个字母就能排除所有竞争词时，选在中间可能得到三段，选在开头却只需两段。先用差异位置判断能否独占，再比较合并省略段后的实际单位数。</p>
+<h3 id="_4">核心不变量</h3>
 <p>有效保留掩码必须与每个等长竞争词的差异位集合相交，最佳候选始终是迄今合法候选中单位数最少者。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>只给等长词建立差异掩码，在与目标不同的位置置一。没有等长词就返回词长字符串。</li>
+<li>枚举保留位置的掩码 <code>keep</code>，只要某个 <code>keep &amp; diff</code> 为零，该词就仍能匹配。</li>
+<li>对通过检查的方案逐位构造缩写，在保留字母前和词尾结清连续省略的长度。</li>
+<li>每个字母和每段数字各算一个单位，严格更短才替换当前答案。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>只有等长词可能冲突。对每个等长词生成差异位掩码；目标保留的位置必须与每个差异掩码至少相交一位。枚举保留掩码并将连续省略位合成一段，取长度最小者。</p>
 <p>若目标和词典词在所有保留位置都相同，缩写的数字只说明长度，无法区分二者。因此每个等长词都提供一组“至少保留其中一个”的差异位置。找合法候选变成逐个掩码测试是否击中所有这些集合。</p>
 <h4 id="car">car 与两个竞争词的差异掩码</h4>
@@ -104,7 +113,7 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_5">位与筛选和单位计数</h4>
+<h4 id="_7">位与筛选和单位计数</h4>
 <p><code>1 &lt;&lt; i</code> 表示保留第 i 个字母，keep 与 diff 位与为零便可立刻放弃。生成候选时 size 每遇一段省略只加一，多位数的位数不影响题目规定长度。</p>
 <h3 id="java_1">Java 实现</h3>
 <div class="codehilite" data-lang="java"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
@@ -159,21 +168,30 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <p>m 为词长、d 为等长词数。构建差异 O(dm)，枚举与生成 O(2ᵐ(d+m))，每次只保留当前候选和最佳答案，额外空间 O(d+m)。</p>
 <p>每个等长词逐位比对一次。2ᵐ 个保留掩码分别查看至多 d 个差异掩码，合格者另扫 m 位拼串；遍历词典还需读取每个词的长度。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_9"><span class="aside-title">易错点</span>
 <p>只需处理与目标等长的词。对每个这样的词，至少保留一个与它不同的位置；同一个保留位置有时能同时排除好几个词典项。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_10">反例推演</h3>
 <p>目标 apple 与同长度单词 blade 比较，缩写 <code>5</code> 对两个词都成立。保留 a 得到 <code>a4</code> 才能排除 blade；不同长度的词则不需要用保留位排除。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_11"><span class="aside-title">面试追问</span>
 <p><strong>示例为什么代码可能直接返回 car？</strong> c 和 r 必须保留，中间 a 写成 1 仍占一个单位。car 与 c1r 都长三单位，代码用严格小于更新，所以返回初始候选 car 也是最优。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_12">解题直觉</h3>
+<p>保留一个字母就能排除所有竞争词时，选在中间可能得到三段，选在开头却只需两段。先用差异位置判断能否独占，再比较合并省略段后的实际单位数。</p>
+<h3 id="_13">核心不变量</h3>
 <p>有效保留掩码必须与每个等长竞争词的差异位集合相交，最佳候选始终是迄今合法候选中单位数最少者。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_14">关键步骤</h3>
+<ol>
+<li>只给等长词建立差异掩码，在与目标不同的位置置一。没有等长词就返回词长字符串。</li>
+<li>枚举保留位置的掩码 <code>keep</code>，只要某个 <code>keep &amp; diff</code> 为零，该词就仍能匹配。</li>
+<li>对通过检查的方案逐位构造缩写，在保留字母前和词尾结清连续省略的长度。</li>
+<li>每个字母和每段数字各算一个单位，严格更短才替换当前答案。</li>
+</ol>
+<h3 id="_15">思路推导</h3>
 <p>只有等长词可能冲突。对每个等长词生成差异位掩码；目标保留的位置必须与每个差异掩码至少相交一位。枚举保留掩码并将连续省略位合成一段，取长度最小者。</p>
 <p>若目标和词典词在所有保留位置都相同，缩写的数字只说明长度，无法区分二者。因此每个等长词都提供一组“至少保留其中一个”的差异位置。找合法候选变成逐个掩码测试是否击中所有这些集合。</p>
 <h4 id="car_1">car 与两个竞争词的差异掩码</h4>
@@ -205,7 +223,9 @@
 </table>
 <h4 id="pieces">以 pieces 的项数度量缩写</h4>
 <p>differences 里的每个整数表示一个竞争词。通过 all 检查后才构造 pieces，每个数字段与每个字母各占列表一项。只在严格更短时替换，因此同长的原词也可保留。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>all(keep &amp; diff for diff in differences)</code> 按整数真值判断，遇零即停，非零结果不必恰好等于一。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 
 
@@ -240,17 +260,17 @@
                 <span class="n">best</span><span class="p">,</span> <span class="n">best_size</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pieces</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">pieces</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">best</span>
 </code></pre></div>
-<h3 id="_12">复杂度</h3>
+<h3 id="_16">复杂度</h3>
 <p>m 为词长、d 为等长词数。构建差异 O(dm)，枚举与生成 O(2ᵐ(d+m))，每次只保留当前候选和最佳答案，额外空间 O(d+m)。</p>
 <p>每个等长词逐位比对一次。2ᵐ 个保留掩码分别查看至多 d 个差异掩码，合格者另扫 m 位拼串；遍历词典还需读取每个词的长度。</p>
-<div class="aside aside-warn" id="_13"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_17"><span class="aside-title">易错点</span>
 <p>只需处理与目标等长的词。对每个这样的词，至少保留一个与它不同的位置；同一个保留位置有时能同时排除好几个词典项。</p>
-</div><h3 id="_14">反例推演</h3>
+</div><h3 id="_18">反例推演</h3>
 <p>目标 apple 与同长度单词 blade 比较，缩写 <code>5</code> 对两个词都成立。保留 a 得到 <code>a4</code> 才能排除 blade；不同长度的词则不需要用保留位排除。</p>
-<div class="aside aside-note" id="_15"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_19"><span class="aside-title">面试追问</span>
 <p><strong>示例为什么代码可能直接返回 car？</strong> c 和 r 必须保留，中间 a 写成 1 仍占一个单位。car 与 c1r 都长三单位，代码用严格小于更新，所以返回初始候选 car 也是最优。</p>
 </div></section>
-<h2 id="_16">题目来源</h2>
+<h2 id="_20">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/411.%20Minimum%20Unique%20Word%20Abbreviation/411.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/411.%20Minimum%20Unique%20Word%20Abbreviation/411.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -265,42 +285,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
 <li><a data-lang="java" data-lang-scope="true" href="#car">car 与两个竞争词的差异掩码</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">位与筛选和单位计数</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">位与筛选和单位计数</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">思路推导</a><ul>
 <li><a data-lang="python" data-lang-scope="true" href="#car_1">car 与两个竞争词的差异掩码</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#pieces">以 pieces 的项数度量缩写</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_16">题目来源</a></li>
+<li><a href="#_20">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -492,7 +517,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

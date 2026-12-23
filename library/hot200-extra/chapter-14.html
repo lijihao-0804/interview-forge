@@ -143,13 +143,22 @@ startUrl 链接到所有其他不共享相同域名的页面。
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-1236" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_4">核心不变量</h3>
+<h3 id="_4">解题直觉</h3>
+<p>用主机名去重，会把同站的不同路径合成一页；用完整网址判断是否同站，又会挡掉所有新页面。把准入和去重拆开，分别比较主机字段和完整地址。</p>
+<h3 id="_5">核心不变量</h3>
 <p>队列中的 URL 都已登记且主机匹配；每个已发现页面最多解析一次。</p>
-<h3 id="_5">思路推导</h3>
+<h3 id="_6">关键步骤</h3>
+<ol>
+<li>先登记起始页并放入队列，回链即使立刻出现也不会重复安排解析。</li>
+<li>每次只解析出队的页面，先跳过已经登记的完整地址。</li>
+<li>按题设格式取主机字段，完全相同才入队并登记，外站链接不会被继续展开。</li>
+<li>队列耗尽时，所有从起点沿同站链接可达的页面都已登记。</li>
+</ol>
+<h3 id="_7">思路推导</h3>
 <p>把接口返回的链接看成有向图邻居，逐页扩展，并在首次发现时登记。比较完整主机名；用字符串前缀会把相似域名也纳入。</p>
 <p>把完整 URL 看成顶点、页面中的链接看成有向边。待访问集合需要同时满足“从起点可达”和“主机与起点相同”。把主机判断放在入队之前，便不会请求外站页面；把去重也放在此处，同一页面有多个入口时只会解析一次。</p>
 <p>Java 的 Queue 暂存已发现但未解析的 URL，Set 则包含已发现的所有 URL。按题中固定的 HTTP URL 格式取第三个斜杠分段作主机名，用 equals 比较，路径不同的同主机页面保留为不同顶点。</p>
-<h4 id="_6">按域名筛选起点的出链</h4>
+<h4 id="_8">按域名筛选起点的出链</h4>
 <table>
 <thead>
 <tr>
@@ -201,25 +210,34 @@ startUrl 链接到所有其他不共享相同域名的页面。
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>访问 V 个同主机页面、检查 E 条链接；按 URL 为单位，平均时间 O(V+E)，空间 O(V)。</p>
 <p>每个同主机页面只解析一次，每条取回的链接只做去重与主机判断；队列和集合最多存 V 个页面。复杂度按接口调用及 URL 处理为单位。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>以 <code>http://a.test</code> 为起点，<code>a.test.cn</code> 有相同的字符串前缀，却属于另一个主机。比较完整主机名，同时在页面入队时记录已访问，回链就不会反复入队。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>起点主机为 <code>news.example</code>，链接到 <code>news.example.org</code>。后者包含前者的文本前缀，却是不同的主机，比较时应提取完整 hostname。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>能用 startswith 判断同主机吗？</strong> http://a.test.evil.example/ 也以 http://a.test 开头。应完整比较主机字段；处理更一般的真实 URL 时可使用标准 URL 解析器。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>用主机名去重，会把同站的不同路径合成一页；用完整网址判断是否同站，又会挡掉所有新页面。把准入和去重拆开，分别比较主机字段和完整地址。</p>
+<h3 id="_14">核心不变量</h3>
 <p>队列中的 URL 都已登记且主机匹配；每个已发现页面最多解析一次。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>先登记起始页并放入队列，回链即使立刻出现也不会重复安排解析。</li>
+<li>每次只解析出队的页面，先跳过已经登记的完整地址。</li>
+<li>按题设格式取主机字段，完全相同才入队并登记，外站链接不会被继续展开。</li>
+<li>队列耗尽时，所有从起点沿同站链接可达的页面都已登记。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>把接口返回的链接看成有向图邻居，逐页扩展，并在首次发现时登记。比较完整主机名；用字符串前缀会把相似域名也纳入。</p>
 <p>把完整 URL 看成顶点、页面中的链接看成有向边。待访问集合需要同时满足“从起点可达”和“主机与起点相同”。把主机判断放在入队之前，便不会请求外站页面；把去重也放在此处，同一页面有多个入口时只会解析一次。</p>
 <p>Python 的 deque 与 seen 分工相同，seen 一开始就有 startUrl。如果等第一次解析之后才登记，回到起点的链接会将它再排一次。题目不要求顺序，直接把集合转成列表即可。</p>
-<h4 id="_13">按域名筛选起点的出链</h4>
+<h4 id="_17">按域名筛选起点的出链</h4>
 <table>
 <thead>
 <tr>
@@ -246,7 +264,9 @@ startUrl 链接到所有其他不共享相同域名的页面。
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>split("/")</code> 指定分隔符时会保留相邻斜杠间的空串，所以协议后的双斜杠使主机名落在下标 <code>2</code>。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">import</span> <span class="nn">collections</span>
 
@@ -269,17 +289,17 @@ startUrl 链接到所有其他不共享相同域名的页面。
 
         <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">seen</span><span class="p">)</span>
 </code></pre></div>
-<h3 id="_14">复杂度</h3>
+<h3 id="_18">复杂度</h3>
 <p>访问 V 个同主机页面、检查 E 条链接；按 URL 为单位，平均时间 O(V+E)，空间 O(V)。</p>
 <p>每个同主机页面只解析一次，每条取回的链接只做去重与主机判断；队列和集合最多存 V 个页面。复杂度按接口调用及 URL 处理为单位。</p>
-<div class="aside aside-warn" id="_15"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_19"><span class="aside-title">易错点</span>
 <p>以 <code>http://a.test</code> 为起点，<code>a.test.cn</code> 有相同的字符串前缀，却属于另一个主机。比较完整主机名，同时在页面入队时记录已访问，回链就不会反复入队。</p>
-</div><h3 id="_16">反例推演</h3>
+</div><h3 id="_20">反例推演</h3>
 <p>起点主机为 <code>news.example</code>，链接到 <code>news.example.org</code>。后者包含前者的文本前缀，却是不同的主机，比较时应提取完整 hostname。</p>
-<div class="aside aside-note" id="_17"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_21"><span class="aside-title">面试追问</span>
 <p><strong>能用 startswith 判断同主机吗？</strong> http://a.test.evil.example/ 也以 http://a.test 开头。应完整比较主机字段；处理更一般的真实 URL 时可使用标准 URL 解析器。</p>
 </div></section>
-<h2 id="_18">题目来源</h2>
+<h2 id="_22">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/1236.%20Web%20Crawler/1236.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/1236.%20Web%20Crawler/1236.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -295,40 +315,45 @@ startUrl 链接到所有其他不共享相同域名的页面。
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">按域名筛选起点的出链</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">按域名筛选起点的出链</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">按域名筛选起点的出链</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">按域名筛选起点的出链</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_18">题目来源</a></li>
+<li><a href="#_22">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -520,7 +545,7 @@ startUrl 链接到所有其他不共享相同域名的页面。
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

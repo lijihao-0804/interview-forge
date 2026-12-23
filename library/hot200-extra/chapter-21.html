@@ -72,13 +72,21 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-247" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>把旋转当作照镜子，会把 <code>66</code> 当成合法配对，却漏掉 <code>69</code>。不妨想象把纸倒转半圈，左右两端既交换位置又各自变形，只有正中心的数字必须独自转回原样。</p>
+<h3 id="_4">核心不变量</h3>
 <p>helper 返回的每个候选都满足旋转对称；仅最终外层禁止前导零。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>每次给两端各留一格，递归求出剩余长度的全部内串。</li>
+<li>剩零格时保留一种空填法，剩一格时只能填 <code>0</code>、<code>1</code> 或 <code>8</code>。</li>
+<li>给每个内串包上四种非零配对，外面还有位置时再补一对零。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>从空中心或单位中心开始，两端加上相应的旋转数字对。内部允许 00，最外层禁止 00；奇数中心有三种选择。</p>
 <p>如果先枚举所有 n 位数再检查旋转，多数候选一开始就注定失败。反过来，去掉合格数字的首尾，内部仍具中心对称性；确定内部后只需为最外两格选择允许的数字对。奇数长度从一个自对称数字开始，偶数长度从空串开始。</p>
 <p>Java 中 helper(n,k) 的 n 是当前层长度、k 是最终长度。List.of("") 中那一个空串代表一种偶数中心；若返回空列表，外层循环一次都不会执行。</p>
-<h4 id="_5">从空中心包出两位数</h4>
+<h4 id="_7">从空中心包出两位数</h4>
 <table>
 <thead>
 <tr>
@@ -132,25 +140,33 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <p>设输出 K 个 n 位数；时间 O(nK)，包含结果和中间字符串的空间 O(nK)。</p>
 <p>每个输出串含 n 个字符，光写出全部结果就需 nK 工作量。递归过程中较短层的候选总规模受最终结果规模支配。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_9"><span class="aside-title">易错点</span>
 <p>将 0 和 0 放在中间是合法的，例如 1001。只在最外层排除前导零，才不会漏掉这种结果。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_10">反例推演</h3>
 <p>构造三位数时，中心只能是 0、1 或 8。例如 <code>609</code> 有效，<code>669</code> 无效；把左右镜像对中的 6 直接当作中心会产生伪解。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_11"><span class="aside-title">面试追问</span>
 <p><strong>能不能所有层都禁用 00？</strong> 四位数 1001 需要内部先生成 00，再在外围添 11。限制只应落在最终输出的最高位上。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_12">解题直觉</h3>
+<p>把旋转当作照镜子，会把 <code>66</code> 当成合法配对，却漏掉 <code>69</code>。不妨想象把纸倒转半圈，左右两端既交换位置又各自变形，只有正中心的数字必须独自转回原样。</p>
+<h3 id="_13">核心不变量</h3>
 <p>helper 返回的每个候选都满足旋转对称；仅最终外层禁止前导零。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_14">关键步骤</h3>
+<ol>
+<li>每次给两端各留一格，递归求出剩余长度的全部内串。</li>
+<li>剩零格时保留一种空填法，剩一格时只能填 <code>0</code>、<code>1</code> 或 <code>8</code>。</li>
+<li>给每个内串包上四种非零配对，外面还有位置时再补一对零。</li>
+</ol>
+<h3 id="_15">思路推导</h3>
 <p>从空中心或单位中心开始，两端加上相应的旋转数字对。内部允许 00，最外层禁止 00；奇数中心有三种选择。</p>
 <p>如果先枚举所有 n 位数再检查旋转，多数候选一开始就注定失败。反过来，去掉合格数字的首尾，内部仍具中心对称性；确定内部后只需为最外两格选择允许的数字对。奇数长度从一个自对称数字开始，偶数长度从空串开始。</p>
 <p>Python 每个 inner 都来自 helper(n-2,k)，两端拼接时 6 与 9 的两个方向分别生成。只有 n&lt;k 的内层允许 0 包围，因为这些零以后还会被外层的非零数字包住。</p>
-<h4 id="_12">从空中心包出两位数</h4>
+<h4 id="_16">从空中心包出两位数</h4>
 <table>
 <thead>
 <tr>
@@ -177,7 +193,9 @@
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p>字符串不可变，<code>"6" + inner + "9"</code> 的成本随内串长度增长，不能只算一次 <code>append</code>。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 
 
@@ -204,17 +222,17 @@
 
         <span class="k">return</span> <span class="n">helper</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
 </code></pre></div>
-<h3 id="_13">复杂度</h3>
+<h3 id="_17">复杂度</h3>
 <p>设输出 K 个 n 位数；时间 O(nK)，包含结果和中间字符串的空间 O(nK)。</p>
 <p>每个输出串含 n 个字符，光写出全部结果就需 nK 工作量。递归过程中较短层的候选总规模受最终结果规模支配。</p>
-<div class="aside aside-warn" id="_14"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_18"><span class="aside-title">易错点</span>
 <p>将 0 和 0 放在中间是合法的，例如 1001。只在最外层排除前导零，才不会漏掉这种结果。</p>
-</div><h3 id="_15">反例推演</h3>
+</div><h3 id="_19">反例推演</h3>
 <p>构造三位数时，中心只能是 0、1 或 8。例如 <code>609</code> 有效，<code>669</code> 无效；把左右镜像对中的 6 直接当作中心会产生伪解。</p>
-<div class="aside aside-note" id="_16"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_20"><span class="aside-title">面试追问</span>
 <p><strong>能不能所有层都禁用 00？</strong> 四位数 1001 需要内部先生成 00，再在外围添 11。限制只应落在最终输出的最高位上。</p>
 </div></section>
-<h2 id="_17">题目来源</h2>
+<h2 id="_21">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/247.%20Strobogrammatic%20Number%20II/247.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/247.%20Strobogrammatic%20Number%20II/247.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -229,40 +247,45 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">从空中心包出两位数</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">从空中心包出两位数</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">从空中心包出两位数</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">从空中心包出两位数</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_17">题目来源</a></li>
+<li><a href="#_21">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -454,7 +477,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

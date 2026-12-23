@@ -72,12 +72,20 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-353" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>蛇头转回旧尾格时，若先查占用集合就会误判自撞。普通移动会同时腾出尾格，吃到食物却要保留尾巴。先判本步会不会增长，才能确定哪些格子仍被占用。</p>
+<h3 id="_4">核心不变量</h3>
 <p>每次成功移动后，双端队列按头到尾记录蛇身，集合恰好包含同一批格子，长度等于得分加一。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>从队头编号还原行列，按方向试走一步，先查边界再编码，避免跨行误认相邻格。</li>
+<li>只与当前食物比较，吃到就把新头加入队列和集合，保留尾部并推进食物下标与分数。</li>
+<li>普通移动若命中旧尾以外的身体就判负，否则先删旧尾再加新头，防止同格时误删新头。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>双端队列存身体顺序，集合做占用检查。吃食物时保留尾部；普通移动要允许旧尾腾出，再登记新头。食物按给定次序出现。</p>
 <p>每一手既要知道最旧的身体格，也要快速判断目标是否被身体占据。单用集合丢了次序，单用队列查碰撞需遍历蛇身。两者同步维护，先区分吃食与普通移动，才能知道旧尾这回合是否仍占格。</p>
-<h4 id="_5">三格棋盘的一次折返</h4>
+<h4 id="_7">三格棋盘的一次折返</h4>
 <table>
 <thead>
 <tr>
@@ -104,7 +112,7 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_6">一个格号同时服务队列和集合</h4>
+<h4 id="_8">一个格号同时服务队列和集合</h4>
 <p><code>body.peekFirst()</code> 取头，lookup 查占用，坐标用 row*width+col 编码。边界检查先于编码。普通移动时允许 newHead 等于旧尾，然后先从集合移除旧尾再加入新头。</p>
 <h3 id="java_1">Java 实现</h3>
 <div class="codehilite" data-lang="java"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
@@ -160,24 +168,32 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>每一步平均 O(1)，蛇身与占用表占 O(L)，L 为当前长度。</p>
 <p>每步只操作双端队列两端并做常数次平均 O(1) 的哈希查找。除已有的食物序列外，存储与蛇身长度成正比。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>吃到食物这一回合尾巴不动。普通移动时尾巴会腾出格子，因此蛇头走进原尾格是否合法，要在区分这两种回合后判断。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>蛇头将要进入旧蛇尾格时，若这步不吃食物，旧尾会同时移走。碰撞检查若先把旧尾当作永久占用，会拒绝一次合法移动。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>先把新头加入集合再删除旧尾会怎样？</strong> 当新头就是旧尾时，删除会把新头的占用记录也抹掉，之后再撞这一格可能漏报。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>蛇头转回旧尾格时，若先查占用集合就会误判自撞。普通移动会同时腾出尾格，吃到食物却要保留尾巴。先判本步会不会增长，才能确定哪些格子仍被占用。</p>
+<h3 id="_14">核心不变量</h3>
 <p>每次成功移动后，双端队列按头到尾记录蛇身，集合恰好包含同一批格子，长度等于得分加一。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>从队头编号还原行列，按方向试走一步，先查边界再编码，避免跨行误认相邻格。</li>
+<li>只与当前食物比较，吃到就把新头加入队列和集合，保留尾部并推进食物下标与分数。</li>
+<li>普通移动若命中旧尾以外的身体就判负，否则先删旧尾再加新头，防止同格时误删新头。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>双端队列存身体顺序，集合做占用检查。吃食物时保留尾部；普通移动要允许旧尾腾出，再登记新头。食物按给定次序出现。</p>
 <p>每一手既要知道最旧的身体格，也要快速判断目标是否被身体占据。单用集合丢了次序，单用队列查碰撞需遍历蛇身。两者同步维护，先区分吃食与普通移动，才能知道旧尾这回合是否仍占格。</p>
-<h4 id="_13">三格棋盘的一次折返</h4>
+<h4 id="_17">三格棋盘的一次折返</h4>
 <table>
 <thead>
 <tr>
@@ -204,9 +220,11 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_14">旧尾格何时允许新头进入</h4>
+<h4 id="_18">旧尾格何时允许新头进入</h4>
 <p><code>self.body</code> 的左端始终是头，右端是尾。self.k 只指向当前有效食物；增长时 appendleft 而不 pop，普通移动才同时操作两端。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>self.body[-1]</code> 读取 <code>deque</code> 的右端只需 <code>O(1)</code>，但按下标访问队列中部可能要线性移动。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">import</span> <span class="nn">collections</span>
 
@@ -266,17 +284,17 @@
     <span class="k">def</span> <span class="nf">getId</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">i</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">j</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">i</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">width</span> <span class="o">+</span> <span class="n">j</span>
 </code></pre></div>
-<h3 id="_15">复杂度</h3>
+<h3 id="_19">复杂度</h3>
 <p>每一步平均 O(1)，蛇身与占用表占 O(L)，L 为当前长度。</p>
 <p>每步只操作双端队列两端并做常数次平均 O(1) 的哈希查找。除已有的食物序列外，存储与蛇身长度成正比。</p>
-<div class="aside aside-warn" id="_16"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_20"><span class="aside-title">易错点</span>
 <p>吃到食物这一回合尾巴不动。普通移动时尾巴会腾出格子，因此蛇头走进原尾格是否合法，要在区分这两种回合后判断。</p>
-</div><h3 id="_17">反例推演</h3>
+</div><h3 id="_21">反例推演</h3>
 <p>蛇头将要进入旧蛇尾格时，若这步不吃食物，旧尾会同时移走。碰撞检查若先把旧尾当作永久占用，会拒绝一次合法移动。</p>
-<div class="aside aside-note" id="_18"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_22"><span class="aside-title">面试追问</span>
 <p><strong>先把新头加入集合再删除旧尾会怎样？</strong> 当新头就是旧尾时，删除会把新头的占用记录也抹掉，之后再撞这一格可能漏报。</p>
 </div></section>
-<h2 id="_19">题目来源</h2>
+<h2 id="_23">题目来源</h2>
 <p><a href="../../books/company-solutions/Design/0353-%E8%B4%AA%E5%90%83%E8%9B%87.html" target="_blank" rel="noopener noreferrer">本站企业高频题解</a></p>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/353.%20Design%20Snake%20Game/353.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/353.%20Design%20Snake%20Game/353.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
@@ -292,42 +310,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">三格棋盘的一次折返</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">一个格号同时服务队列和集合</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">三格棋盘的一次折返</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">一个格号同时服务队列和集合</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">三格棋盘的一次折返</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">旧尾格何时允许新头进入</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">三格棋盘的一次折返</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">旧尾格何时允许新头进入</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_18">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_22">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_19">题目来源</a></li>
+<li><a href="#_23">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -519,7 +542,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

@@ -72,9 +72,18 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-702" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>越界读数和一个偏大的真实值都足以阻止继续扩张。若把越界直接当作搜索失败，翻倍时就可能跨过目标。只要圈住第一个不小于目标的位置，就不必先求数组长度。</p>
+<h3 id="_4">核心不变量</h3>
 <p>所有小于 low 的位置都已证实过小，扩张停止后 high 的读数一定大于等于目标。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>从闭区间 <code>[0, 1]</code> 起步，保留下标零，避免漏掉最前面的目标。</li>
+<li>右端读数仍偏小时，排除到该位置为止的全部下标，把右端翻倍后再探测。</li>
+<li>中点偏小时舍去左半段和中点，否则保留中点作为右端，直到两端重合。</li>
+<li>对收敛位置再读一次，只有读数等于目标时才返回下标。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>从小上界开始不断翻倍，直到读到不小于目标的值，越界哨兵同样能结束扩张。区间中二分，再确认终点的值确实等于目标。</p>
 <p>没有数组长度就不能直接给二分提供右端，但 reader 的越界值比任何合法目标都大，因此“读数是否至少为 target”仍是单调谓词。先让右端成倍增加，直到越过谓词分界，再在封闭区间内寻找第一个满足条件的位置。</p>
 <p>Java 把 low 推到旧 high+1，已经读过且过小的整个前缀随即淘汰。mid 用 low+(high-low)/2 计算；命中大于等于目标的值时保留 mid，直到 low 与 high 重合。</p>
@@ -123,21 +132,30 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_5">复杂度</h3>
+<h3 id="_7">复杂度</h3>
 <p>若目标的插入位置为 p，调用数与时间 O(log(p+2))，辅助空间 O(1)。</p>
 <p>上界每次翻倍，以对数次调用覆盖插入位置；随后二分每次折半，再用对数次调用缩到单点，游标存储为常数。</p>
-<div class="aside aside-warn" id="_6"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
 <p>读到数组外的哨兵值说明上界已足够大。此时把有效答案限制在剩余区间内二分，不需要先把实际数组长度找出来。</p>
-</div><h3 id="_7">反例推演</h3>
+</div><h3 id="_9">反例推演</h3>
 <p>若读到的位置刚好越界，reader 返回最大有符号整数。题设目标小于该哨兵，因此这次读数可作右边界，不能当成合法数组元素返回。</p>
-<div class="aside aside-note" id="_8"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
 <p><strong>为什么无需寻找最后一个有效下标？</strong> 任务只要求定位目标。越界下标与普通的大数都能安全作为二分上界，探出完整数组长度会给小位置查询增加无用访问。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_9">核心不变量</h3>
+<h3 id="_11">解题直觉</h3>
+<p>越界读数和一个偏大的真实值都足以阻止继续扩张。若把越界直接当作搜索失败，翻倍时就可能跨过目标。只要圈住第一个不小于目标的位置，就不必先求数组长度。</p>
+<h3 id="_12">核心不变量</h3>
 <p>所有小于 low 的位置都已证实过小，扩张停止后 high 的读数一定大于等于目标。</p>
-<h3 id="_10">思路推导</h3>
+<h3 id="_13">关键步骤</h3>
+<ol>
+<li>从闭区间 <code>[0, 1]</code> 起步，保留下标零，避免漏掉最前面的目标。</li>
+<li>右端读数仍偏小时，排除到该位置为止的全部下标，把右端翻倍后再探测。</li>
+<li>中点偏小时舍去左半段和中点，否则保留中点作为右端，直到两端重合。</li>
+<li>对收敛位置再读一次，只有读数等于目标时才返回下标。</li>
+</ol>
+<h3 id="_14">思路推导</h3>
 <p>从小上界开始不断翻倍，直到读到不小于目标的值，越界哨兵同样能结束扩张。区间中二分，再确认终点的值确实等于目标。</p>
 <p>没有数组长度就不能直接给二分提供右端，但 reader 的越界值比任何合法目标都大，因此“读数是否至少为 target”仍是单调谓词。先让右端成倍增加，直到越过谓词分界，再在封闭区间内寻找第一个满足条件的位置。</p>
 <p>Python 用同时赋值推进两端。二分找到的是插入位置，可能存放大于目标的真实值，也可能是越界哨兵，所以必须最后再 reader.get(low) 检查相等。</p>
@@ -168,7 +186,9 @@
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>(low + high) // 2</code> 直接做整数向下取整，区间只剩两个下标时会选中左端，配合 <code>mid + 1</code> 才能前进。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
     <span class="k">def</span> <span class="nf">search</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">reader</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
         <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span>
@@ -183,17 +203,17 @@
                 <span class="n">high</span> <span class="o">=</span> <span class="n">mid</span>
         <span class="k">return</span> <span class="n">low</span> <span class="k">if</span> <span class="n">reader</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">low</span><span class="p">)</span> <span class="o">==</span> <span class="n">target</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
 </code></pre></div>
-<h3 id="_11">复杂度</h3>
+<h3 id="_15">复杂度</h3>
 <p>若目标的插入位置为 p，调用数与时间 O(log(p+2))，辅助空间 O(1)。</p>
 <p>上界每次翻倍，以对数次调用覆盖插入位置；随后二分每次折半，再用对数次调用缩到单点，游标存储为常数。</p>
-<div class="aside aside-warn" id="_12"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_16"><span class="aside-title">易错点</span>
 <p>读到数组外的哨兵值说明上界已足够大。此时把有效答案限制在剩余区间内二分，不需要先把实际数组长度找出来。</p>
-</div><h3 id="_13">反例推演</h3>
+</div><h3 id="_17">反例推演</h3>
 <p>若读到的位置刚好越界，reader 返回最大有符号整数。题设目标小于该哨兵，因此这次读数可作右边界，不能当成合法数组元素返回。</p>
-<div class="aside aside-note" id="_14"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_18"><span class="aside-title">面试追问</span>
 <p><strong>为什么无需寻找最后一个有效下标？</strong> 任务只要求定位目标。越界下标与普通的大数都能安全作为二分上界，探出完整数组长度会给小位置查询增加无用访问。</p>
 </div></section>
-<h2 id="_15">题目来源</h2>
+<h2 id="_19">题目来源</h2>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
 <iframe class="reader-visual-frame" loading="lazy" scrolling="no" src="demos/702.html?embed=1" title="702. 搜索长度未知的有序数组的交互演示"></iframe>
@@ -207,40 +227,45 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
 <li><a data-lang="java" data-lang-scope="true" href="#124">追踪下标 1、2、4 的指数上界</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_9">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_11">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">思路推导</a><ul>
 <li><a data-lang="python" data-lang-scope="true" href="#124_1">追踪下标 1、2、4 的指数上界</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_15">题目来源</a></li>
+<li><a href="#_19">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -432,7 +457,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

@@ -87,8 +87,10 @@ def prepare_body(markdown, problem, existing_path):
             raise ValueError(f"LC {problem['id']}: missing {language} derivation")
         intro.extend([
             f'<section class="language-panel {lang}-solution-panel" data-lang="{lang}" markdown="1">',
-            f"## {language} 完整推导", "### 核心不变量", parts["核心不变量"],
+            f"## {language} 完整推导", "### 解题直觉", parts["解题直觉"],
+            "### 核心不变量", parts["核心不变量"], "### 关键步骤", parts["关键步骤"],
             "### 思路推导", parts["思路"], before,
+            *(["### Python 提醒", parts["Python 提醒"]] if lang == "python" else []),
             f"### {language} 实现", code.group(), after,
             "### 复杂度", parts["复杂度"], "### 易错点", parts["边界检查"],
             "### 反例推演", parts["反例推演"],

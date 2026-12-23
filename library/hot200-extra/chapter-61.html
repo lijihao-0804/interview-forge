@@ -72,12 +72,21 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-302" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>沿已知黑点所在行向两边找，可能漏掉拐到别行的黑色枝杈。把每列压成一个有无黑点的标记，四连通才保证这些标记里的黑段没有缺口。</p>
+<h3 id="_4">核心不变量</h3>
 <p>已知黑点的每一侧都有单调行或列投影，二分的 lo、hi 始终包住该侧待求的边界或哨兵。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>用已知黑点拆开投影，避免在先白后黑再白的整段上二分。</li>
+<li>查上边和左边时，中点只要含黑就保留它，继续往编号小的一侧找。</li>
+<li>查下边和右边时从已知位置的下一格开始，改找首个全白的位置。</li>
+<li>若黑段紧贴图边，就用行数或列数作终点，两对端点之差相乘即为面积。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>四连通保证黑像素在行、列两个方向的投影各自连续。已知黑点把行区间分为两边，在上侧找首个含黑行、下侧找首个全白行；列区间同理。右边界与下边界都按开区间计算。</p>
 <p>直接取所有黑点的坐标极值要逐像素遍历。四连通意味着一条黑路径不可能从第 i 行跨到 i+2 行却绕开 i+1 行；列也一样。整幅投影形如白、黑、白，已知黑点恰好能拆出两个单调区间。</p>
-<h4 id="_5">两行三列图像的四个边界</h4>
+<h4 id="_7">两行三列图像的四个边界</h4>
 <table>
 <thead>
 <tr>
@@ -104,7 +113,7 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_6">在同一段二分中切换行列</h4>
+<h4 id="_8">在同一段二分中切换行列</h4>
 <p><code>boundary</code> 用 rows 选择沿行或列核查。把“我要找的第一种状态”放进 target；mid 命中便缩 hi，否则排除 mid。右、下即使整段含黑，也能返回矩阵尺寸作为哨兵。</p>
 <h3 id="java_1">Java 实现</h3>
 <div class="codehilite" data-lang="java"><pre><span></span><code><span class="kd">class</span> <span class="nc">Solution</span><span class="w"> </span><span class="p">{</span>
@@ -131,24 +140,33 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>每次检查一行花 O(n)，检查一列花 O(m)，故时间 O(n log(m+1)+m log(n+1))，额外空间 O(1)。</p>
 <p>每次行判定最多读 n 个字符，列判定最多读 m 个，二分各自只执行对数次；实现没有建投影数组。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>已知黑点相当于给两段二分各提供了一个肯定含黑的端点。返回面积时注意右、下边界若取“第一个空列或空行”，宽高直接用差即可。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>若允许两个分离黑点，中间整行全白，行投影可能是“有、无、有”，无法二分。题目给的黑点连通性正是投影连续、边界可查的前提。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>黑点可以分成两个不连通块时还能这样找吗？</strong> 未必。黑、白、黑交错的行投影没有这里需要的单调性，可能漏掉较远的黑块。可改为扫描全部黑点求极值。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>沿已知黑点所在行向两边找，可能漏掉拐到别行的黑色枝杈。把每列压成一个有无黑点的标记，四连通才保证这些标记里的黑段没有缺口。</p>
+<h3 id="_14">核心不变量</h3>
 <p>已知黑点的每一侧都有单调行或列投影，二分的 lo、hi 始终包住该侧待求的边界或哨兵。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>用已知黑点拆开投影，避免在先白后黑再白的整段上二分。</li>
+<li>查上边和左边时，中点只要含黑就保留它，继续往编号小的一侧找。</li>
+<li>查下边和右边时从已知位置的下一格开始，改找首个全白的位置。</li>
+<li>若黑段紧贴图边，就用行数或列数作终点，两对端点之差相乘即为面积。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>四连通保证黑像素在行、列两个方向的投影各自连续。已知黑点把行区间分为两边，在上侧找首个含黑行、下侧找首个全白行；列区间同理。右边界与下边界都按开区间计算。</p>
 <p>直接取所有黑点的坐标极值要逐像素遍历。四连通意味着一条黑路径不可能从第 i 行跨到 i+2 行却绕开 i+1 行；列也一样。整幅投影形如白、黑、白，已知黑点恰好能拆出两个单调区间。</p>
-<h4 id="_13">两行三列图像的四个边界</h4>
+<h4 id="_17">两行三列图像的四个边界</h4>
 <table>
 <thead>
 <tr>
@@ -175,9 +193,11 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_14">传入含黑谓词找半开边界</h4>
+<h4 id="_18">传入含黑谓词找半开边界</h4>
 <p><code>black_row</code> 与 <code>black_col</code> 分别封装一次行或列的存在性检查。boundary 收到谓词后按相同的半开边界搜索，因而面积公式无需再为最后一个像素加一。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p>列检查把生成器交给 <code>any</code>，遇到首个黑点就停，无需复制整列，但全白时仍要读完所有行。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 
 
@@ -205,17 +225,17 @@
         <span class="n">right</span> <span class="o">=</span> <span class="n">boundary</span><span class="p">(</span><span class="n">y</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">image</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">black_col</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
         <span class="k">return</span> <span class="p">(</span><span class="n">bottom</span> <span class="o">-</span> <span class="n">top</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">right</span> <span class="o">-</span> <span class="n">left</span><span class="p">)</span>
 </code></pre></div>
-<h3 id="_15">复杂度</h3>
+<h3 id="_19">复杂度</h3>
 <p>每次检查一行花 O(n)，检查一列花 O(m)，故时间 O(n log(m+1)+m log(n+1))，额外空间 O(1)。</p>
 <p>每次行判定最多读 n 个字符，列判定最多读 m 个，二分各自只执行对数次；实现没有建投影数组。</p>
-<div class="aside aside-warn" id="_16"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_20"><span class="aside-title">易错点</span>
 <p>已知黑点相当于给两段二分各提供了一个肯定含黑的端点。返回面积时注意右、下边界若取“第一个空列或空行”，宽高直接用差即可。</p>
-</div><h3 id="_17">反例推演</h3>
+</div><h3 id="_21">反例推演</h3>
 <p>若允许两个分离黑点，中间整行全白，行投影可能是“有、无、有”，无法二分。题目给的黑点连通性正是投影连续、边界可查的前提。</p>
-<div class="aside aside-note" id="_18"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_22"><span class="aside-title">面试追问</span>
 <p><strong>黑点可以分成两个不连通块时还能这样找吗？</strong> 未必。黑、白、黑交错的行投影没有这里需要的单调性，可能漏掉较远的黑块。可改为扫描全部黑点求极值。</p>
 </div></section>
-<h2 id="_19">题目来源</h2>
+<h2 id="_23">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/302.%20Smallest%20Rectangle%20Enclosing%20Black%20Pixels/302.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/302.%20Smallest%20Rectangle%20Enclosing%20Black%20Pixels/302.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -230,42 +250,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">两行三列图像的四个边界</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">在同一段二分中切换行列</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">两行三列图像的四个边界</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">在同一段二分中切换行列</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">两行三列图像的四个边界</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">传入含黑谓词找半开边界</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">两行三列图像的四个边界</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">传入含黑谓词找半开边界</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_18">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_22">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_19">题目来源</a></li>
+<li><a href="#_23">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -457,7 +482,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

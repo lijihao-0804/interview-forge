@@ -72,12 +72,21 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-286" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>若先从一扇门走遍走廊，再让另一扇门出发，远门可能先把房间标成已访问。让所有门同时从距离零出发，第一次抵达房间的路径才保证最短。</p>
+<h3 id="_4">核心不变量</h3>
 <p>队列中的已发现房间距离按非递减顺序排列，未发现的房间仍为输入哨兵。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>先扫完整张网格，把全部门排在队首，确保任何距离为一的房间都排在它们之后。</li>
+<li>依次取出队首格，检查四邻，只允许进入边界内仍标为无穷大的空房。</li>
+<li>把当前距离加一写进邻房后再入队，其他方向即使同时到达也不会重复登记。</li>
+<li>队列耗尽后仍未改写的空房没有通往任何门的路径，保留原标记。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>所有门同时入队，先进先出队列逐层扩展。只给尚为无穷大的格子赋值，因此第一次到达的距离就是所有门中的最短距离。</p>
 <p>若每间房各自去找门，很多过道会被反复走过。反过来让所有门同时出发，第 d 层队列代表恰好距某扇门 d 步的房间。任何更短路径都应在更早的层发现该房间，故初次写下的距离即可定案。</p>
-<h4 id="_5">隔墙的一行房间</h4>
+<h4 id="_7">隔墙的一行房间</h4>
 <table>
 <thead>
 <tr>
@@ -104,7 +113,7 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_6">用整数哨兵作发现标记</h4>
+<h4 id="_8">用整数哨兵作发现标记</h4>
 <p>队列只含已知距离的坐标，<code>Integer.MAX_VALUE</code> 同时标识未访问空房。入队前写 <code>rooms[x][y]</code>，即使两扇门都通向该格，也只有先到者能将它加入队列。</p>
 <h3 id="java_1">Java 实现</h3>
 <div class="codehilite" data-lang="java"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.*</span><span class="p">;</span>
@@ -135,24 +144,33 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>时间 O(mn)，队列最多 O(mn)。</p>
 <p>初始化扫描全部格子，每个可达空房只入队一次，出队查看四个方向。队列可能同时含大量门。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>所有门都是距离为零的起点，应在扩展前一起入队。每个空房间第一次被访问时取得的是距最近一扇门的距离。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>一行房间 <code>[0,INF,INF,0]</code> 中，两间空房距离都为 1。如果只从左门扩展并锁定已访问格，会把右侧空房写成 2；所有门应从第零层同时入队。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>若走廊通行时间各不相同呢？</strong> 按步数分层不再保证最短时间。非负边权时可从全部门以初始代价零做多源 Dijkstra。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>若先从一扇门走遍走廊，再让另一扇门出发，远门可能先把房间标成已访问。让所有门同时从距离零出发，第一次抵达房间的路径才保证最短。</p>
+<h3 id="_14">核心不变量</h3>
 <p>队列中的已发现房间距离按非递减顺序排列，未发现的房间仍为输入哨兵。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>先扫完整张网格，把全部门排在队首，确保任何距离为一的房间都排在它们之后。</li>
+<li>依次取出队首格，检查四邻，只允许进入边界内仍标为无穷大的空房。</li>
+<li>把当前距离加一写进邻房后再入队，其他方向即使同时到达也不会重复登记。</li>
+<li>队列耗尽后仍未改写的空房没有通往任何门的路径，保留原标记。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>所有门同时入队，先进先出队列逐层扩展。只给尚为无穷大的格子赋值，因此第一次到达的距离就是所有门中的最短距离。</p>
 <p>若每间房各自去找门，很多过道会被反复走过。反过来让所有门同时出发，第 d 层队列代表恰好距某扇门 d 步的房间。任何更短路径都应在更早的层发现该房间，故初次写下的距离即可定案。</p>
-<h4 id="_13">隔墙的一行房间</h4>
+<h4 id="_17">隔墙的一行房间</h4>
 <table>
 <thead>
 <tr>
@@ -181,7 +199,9 @@
 </table>
 <h4 id="deque">deque 中的房号与距离</h4>
 <p><code>deque.popleft()</code> 维持距离从小到大的顺序。初始生成式一次搜齐所有零，之后只用父格已确定的距离加一；负一墙和有限距离的格子都会被跳过。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>deque</code> 构造时会耗尽传入的生成器，所有门的坐标都会先入队；生成式省去中间列表，却不会省掉队列本身。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">import</span> <span class="nn">collections</span>
 
@@ -207,17 +227,17 @@
                 <span class="n">rooms</span><span class="p">[</span><span class="n">x</span><span class="p">][</span><span class="n">y</span><span class="p">]</span> <span class="o">=</span> <span class="n">rooms</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="n">j</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span>
                 <span class="n">q</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">))</span>
 </code></pre></div>
-<h3 id="_14">复杂度</h3>
+<h3 id="_18">复杂度</h3>
 <p>时间 O(mn)，队列最多 O(mn)。</p>
 <p>初始化扫描全部格子，每个可达空房只入队一次，出队查看四个方向。队列可能同时含大量门。</p>
-<div class="aside aside-warn" id="_15"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_19"><span class="aside-title">易错点</span>
 <p>所有门都是距离为零的起点，应在扩展前一起入队。每个空房间第一次被访问时取得的是距最近一扇门的距离。</p>
-</div><h3 id="_16">反例推演</h3>
+</div><h3 id="_20">反例推演</h3>
 <p>一行房间 <code>[0,INF,INF,0]</code> 中，两间空房距离都为 1。如果只从左门扩展并锁定已访问格，会把右侧空房写成 2；所有门应从第零层同时入队。</p>
-<div class="aside aside-note" id="_17"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_21"><span class="aside-title">面试追问</span>
 <p><strong>若走廊通行时间各不相同呢？</strong> 按步数分层不再保证最短时间。非负边权时可从全部门以初始代价零做多源 Dijkstra。</p>
 </div></section>
-<h2 id="_18">题目来源</h2>
+<h2 id="_22">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/286.%20Walls%20and%20Gates/286.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/286.%20Walls%20and%20Gates/286.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -232,42 +252,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">隔墙的一行房间</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">用整数哨兵作发现标记</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">隔墙的一行房间</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">用整数哨兵作发现标记</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">隔墙的一行房间</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">隔墙的一行房间</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#deque">deque 中的房号与距离</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_18">题目来源</a></li>
+<li><a href="#_22">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -459,7 +484,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

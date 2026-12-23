@@ -105,13 +105,22 @@ board = [[110,5,112,113,114],[210,211,5,213,214],[310,311,3,313,314],[410,411,41
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-723" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_4">核心不变量</h3>
+<h3 id="_4">解题直觉</h3>
+<p>十字形中先清掉横排，竖排就会丢失中心糖果。把颜色和待消状态存在同一个数里，整轮都能看到原来的颜色，最后再移动幸存者。</p>
+<h3 id="_5">核心不变量</h3>
 <p>标记阶段每格的绝对值仍表示本轮开始时的颜色；压缩阶段每列底部已经写入的糖果保持原有顺序。</p>
-<h3 id="_5">思路推导</h3>
+<h3 id="_6">关键步骤</h3>
+<ol>
+<li>从每个非零格向右、向下看三格，相互重叠的三连能覆盖更长的同色段。</li>
+<li>比较时取绝对值，命中后统一写成负的原色，重复标记不会把糖果改回正数。</li>
+<li>若整轮没有标记便返回，否则逐列从底部收集正数，保持上下次序。</li>
+<li>把列顶剩余位置补零，再检查下落后新相邻的糖果。</li>
+</ol>
+<h3 id="_7">思路推导</h3>
 <p>一轮先标记所有应消除格，再按列从底向上压实。检查颜色用绝对值，使交叉处已标记的糖仍可参加本轮的另一组三连。</p>
 <p>一次消除由下落前的棋盘决定。对每个非零格检查向右、向下的三元组，长度四或五的连续段会被重叠的三元组完整覆盖。把待删糖果改成负数，同时保留颜色绝对值，扫描后再做一次稳定的列压缩。</p>
 <p>Java 用 Math.abs 恢复原色，零不参与匹配。压缩时从下往上拷贝正数，写入位置在当前读取位置或其下方，所以不会覆盖上方尚未检查的糖果。</p>
-<h4 id="_6">标记中行，再按列下落</h4>
+<h4 id="_8">标记中行，再按列下落</h4>
 <table>
 <thead>
 <tr>
@@ -187,25 +196,34 @@ board = [[110,5,112,113,114],[210,211,5,213,214],[310,311,3,313,314],[410,411,41
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>R 行 C 列、t 轮消除，时间 O((t+1)RC)，辅助空间 O(1)。</p>
 <p>每轮完整检查一次棋盘并压实所有列，两次都是 RC 量级。稳定后仍需最后一轮检查，因此复杂度包含 t+1。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>一颗糖可能同时位于横排和竖排的交叉点。先从整张旧棋盘找出本轮要消除的所有位置，再统一下落；边找边下落会改变另一方向的匹配。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>十字形的横三连与竖三连共享中心格；发现横线就立刻清零，会让纵向搜索漏掉中心。应先在同一轮标记全部匹配，再统一下落。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>为什么消完还要再扫一轮？</strong> 下落可以把原本隔开的同色糖果连起来。只有一次完整扫描没有标出任何格子，才能确认当前棋盘稳定。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>十字形中先清掉横排，竖排就会丢失中心糖果。把颜色和待消状态存在同一个数里，整轮都能看到原来的颜色，最后再移动幸存者。</p>
+<h3 id="_14">核心不变量</h3>
 <p>标记阶段每格的绝对值仍表示本轮开始时的颜色；压缩阶段每列底部已经写入的糖果保持原有顺序。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>从每个非零格向右、向下看三格，相互重叠的三连能覆盖更长的同色段。</li>
+<li>比较时取绝对值，命中后统一写成负的原色，重复标记不会把糖果改回正数。</li>
+<li>若整轮没有标记便返回，否则逐列从底部收集正数，保持上下次序。</li>
+<li>把列顶剩余位置补零，再检查下落后新相邻的糖果。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>一轮先标记所有应消除格，再按列从底向上压实。检查颜色用绝对值，使交叉处已标记的糖仍可参加本轮的另一组三连。</p>
 <p>一次消除由下落前的棋盘决定。对每个非零格检查向右、向下的三元组，长度四或五的连续段会被重叠的三元组完整覆盖。把待删糖果改成负数，同时保留颜色绝对值，扫描后再做一次稳定的列压缩。</p>
 <p>Python 的 write 是当前列最靠下的空位；写入一颗幸存糖后向上移动一格。扫描结束后只把顶部剩余区域清零。changed 为假表示整轮检查没有找到三连，此时可以返回原列表。</p>
-<h4 id="_13">标记中行，再按列下落</h4>
+<h4 id="_17">标记中行，再按列下落</h4>
 <table>
 <thead>
 <tr>
@@ -232,7 +250,9 @@ board = [[110,5,112,113,114],[210,211,5,213,214],[310,311,3,313,314],[410,411,41
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>range(rows - 1, -1, -1)</code> 不含终点 <code>-1</code>，因此会处理第零行，也不会用负下标再读一次末行。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
     <span class="k">def</span> <span class="nf">candyCrush</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">board</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]:</span>
         <span class="n">rows</span><span class="p">,</span> <span class="n">cols</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">board</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">board</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
@@ -263,17 +283,17 @@ board = [[110,5,112,113,114],[210,211,5,213,214],[310,311,3,313,314],[410,411,41
                 <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">write</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
                     <span class="n">board</span><span class="p">[</span><span class="n">r</span><span class="p">][</span><span class="n">c</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
 </code></pre></div>
-<h3 id="_14">复杂度</h3>
+<h3 id="_18">复杂度</h3>
 <p>R 行 C 列、t 轮消除，时间 O((t+1)RC)，辅助空间 O(1)。</p>
 <p>每轮完整检查一次棋盘并压实所有列，两次都是 RC 量级。稳定后仍需最后一轮检查，因此复杂度包含 t+1。</p>
-<div class="aside aside-warn" id="_15"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_19"><span class="aside-title">易错点</span>
 <p>一颗糖可能同时位于横排和竖排的交叉点。先从整张旧棋盘找出本轮要消除的所有位置，再统一下落；边找边下落会改变另一方向的匹配。</p>
-</div><h3 id="_16">反例推演</h3>
+</div><h3 id="_20">反例推演</h3>
 <p>十字形的横三连与竖三连共享中心格；发现横线就立刻清零，会让纵向搜索漏掉中心。应先在同一轮标记全部匹配，再统一下落。</p>
-<div class="aside aside-note" id="_17"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_21"><span class="aside-title">面试追问</span>
 <p><strong>为什么消完还要再扫一轮？</strong> 下落可以把原本隔开的同色糖果连起来。只有一次完整扫描没有标出任何格子，才能确认当前棋盘稳定。</p>
 </div></section>
-<h2 id="_18">题目来源</h2>
+<h2 id="_22">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/723.%20Candy%20Crush/723.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -289,40 +309,45 @@ board = [[110,5,112,113,114],[210,211,5,213,214],[310,311,3,313,314],[410,411,41
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">标记中行，再按列下落</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">标记中行，再按列下落</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">标记中行，再按列下落</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">标记中行，再按列下落</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_18">题目来源</a></li>
+<li><a href="#_22">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -514,7 +539,7 @@ board = [[110,5,112,113,114],[210,211,5,213,214],[310,311,3,313,314],[410,411,41
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

@@ -115,9 +115,18 @@ root = [1,2,3,4,null,null,null,5,null,6], k = 2
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-742" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_4">核心不变量</h3>
+<h3 id="_4">解题直觉</h3>
+<p>从目标往下数层，可能还没走出一条长链，绕到父亲的另一侧却已经到叶子了。要把搜索起点移到目标，同时保留原树判断叶子的标准。</p>
+<h3 id="_5">核心不变量</h3>
 <p>队列出队距离从小到大，seen 保证每个节点首次到达时已走最少边。</p>
-<h3 id="_5">思路推导</h3>
+<h3 id="_6">关键步骤</h3>
+<ol>
+<li>先遍历整树，找到目标并记录每个孩子的父亲，补上向上走的路径。</li>
+<li>让目标先入队，出队时按原树检查左右孩子，避免把只有一个孩子的根误判为叶。</li>
+<li>将没见过的孩子和父亲标记后入队，防止沿刚走过的边折返。</li>
+<li>队列先处理距离小的层，故首次出队的叶子无需再与更深层比较。</li>
+</ol>
+<h3 id="_7">思路推导</h3>
 <p>把二叉树当作无向图搜索。先用显式栈记下每个节点的父节点，并找到目标节点；再从目标开始按层走向左子、右子或父节点，遇到的第一个叶子距离最短。叶子只按原树有没有孩子判断。</p>
 <p>树的给定指针只能向下走，而到叶节点的最短路可以先向父节点走。先用一次遍历补出父指针，再把每条边当成无权双向边做 BFS。出队距离非递减，遇到的第一个原树叶节点即可返回。</p>
 <p>Java 用 IdentityHashMap 记录节点对象到父对象的对应，再用基于 identity 的集合记已入队节点。反向边会让同一路径来回走，因此邻居只有首次见到才入队。</p>
@@ -184,21 +193,30 @@ root = [1,2,3,4,null,null,null,5,null,6], k = 2
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <p>n 个节点；时间 O(n)，父节点映射、访问集合和队列共 O(n) 空间。</p>
 <p>建父映射访问全树一次，BFS 中每个节点最多入队一次，并只检查三个邻居，故总工作量线性。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_9"><span class="aside-title">易错点</span>
 <p>离目标最近的叶子可能在父节点的另一棵子树里。把父子边当作可双向走的边后，用原树的左右孩子判断叶子，根只有一个孩子时也不会被误认成叶子。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_10">反例推演</h3>
 <p>目标节点的后代叶子距它 3 条边，而其父节点的另一侧只有一个叶子，距它 2 条边。只在目标子树内搜索会遗漏向上走的最短路径。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_11"><span class="aside-title">面试追问</span>
 <p><strong>为什么不能直接找目标子树的最浅叶子？</strong> 示例中向下必须走三步。绕父节点到兄弟子树只走两步，限定在目标子树会排除最优解。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_12">解题直觉</h3>
+<p>从目标往下数层，可能还没走出一条长链，绕到父亲的另一侧却已经到叶子了。要把搜索起点移到目标，同时保留原树判断叶子的标准。</p>
+<h3 id="_13">核心不变量</h3>
 <p>队列出队距离从小到大，seen 保证每个节点首次到达时已走最少边。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_14">关键步骤</h3>
+<ol>
+<li>先遍历整树，找到目标并记录每个孩子的父亲，补上向上走的路径。</li>
+<li>让目标先入队，出队时按原树检查左右孩子，避免把只有一个孩子的根误判为叶。</li>
+<li>将没见过的孩子和父亲标记后入队，防止沿刚走过的边折返。</li>
+<li>队列先处理距离小的层，故首次出队的叶子无需再与更深层比较。</li>
+</ol>
+<h3 id="_15">思路推导</h3>
 <p>把二叉树当作无向图搜索。先用显式栈记下每个节点的父节点，并找到目标节点；再从目标开始按层走向左子、右子或父节点，遇到的第一个叶子距离最短。叶子只按原树有没有孩子判断。</p>
 <p>树的给定指针只能向下走，而到叶节点的最短路可以先向父节点走。先用一次遍历补出父指针，再把每条边当成无权双向边做 BFS。出队距离非递减，遇到的第一个原树叶节点即可返回。</p>
 <p>Python 先用 stack 扫整棵树并定位 start，再用 deque.popleft 由近到远扩展。叶子的判定依旧是左右孩子都为 None；根在无向图中的度数为一，也可能并非原树叶子。</p>
@@ -229,7 +247,9 @@ root = [1,2,3,4,null,null,null,5,null,6], k = 2
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>deque.popleft()</code> 从左端移除节点，无需搬动其余元素；树的某一层很宽时，出队仍是常数时间。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">deque</span>
 
 
@@ -257,17 +277,17 @@ root = [1,2,3,4,null,null,null,5,null,6], k = 2
                     <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">neighbor</span><span class="p">)</span>
                     <span class="n">queue</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">neighbor</span><span class="p">)</span>
 </code></pre></div>
-<h3 id="_12">复杂度</h3>
+<h3 id="_16">复杂度</h3>
 <p>n 个节点；时间 O(n)，父节点映射、访问集合和队列共 O(n) 空间。</p>
 <p>建父映射访问全树一次，BFS 中每个节点最多入队一次，并只检查三个邻居，故总工作量线性。</p>
-<div class="aside aside-warn" id="_13"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_17"><span class="aside-title">易错点</span>
 <p>离目标最近的叶子可能在父节点的另一棵子树里。把父子边当作可双向走的边后，用原树的左右孩子判断叶子，根只有一个孩子时也不会被误认成叶子。</p>
-</div><h3 id="_14">反例推演</h3>
+</div><h3 id="_18">反例推演</h3>
 <p>目标节点的后代叶子距它 3 条边，而其父节点的另一侧只有一个叶子，距它 2 条边。只在目标子树内搜索会遗漏向上走的最短路径。</p>
-<div class="aside aside-note" id="_15"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_19"><span class="aside-title">面试追问</span>
 <p><strong>为什么不能直接找目标子树的最浅叶子？</strong> 示例中向下必须走三步。绕父节点到兄弟子树只走两步，限定在目标子树会排除最优解。</p>
 </div></section>
-<h2 id="_16">题目来源</h2>
+<h2 id="_20">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/742.%20Closest%20Leaf%20in%20a%20Binary%20Tree/742.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -283,40 +303,45 @@ root = [1,2,3,4,null,null,null,5,null,6], k = 2
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">思路推导</a><ul>
 <li><a data-lang="java" data-lang-scope="true" href="#4-bfs">由目标 4 展开两层 BFS</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">思路推导</a><ul>
 <li><a data-lang="python" data-lang-scope="true" href="#4-bfs_1">由目标 4 展开两层 BFS</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_16">题目来源</a></li>
+<li><a href="#_20">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -508,7 +533,7 @@ root = [1,2,3,4,null,null,null,5,null,6], k = 2
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

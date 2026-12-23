@@ -72,12 +72,20 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-370" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>若把增量在闭区间右端撤掉，单点更新就会原地抵消。换成记录相邻位置的差，区间内部一起涨落，只有刚进入和刚离开时才需要写入变化。</p>
+<h3 id="_4">核心不变量</h3>
 <p>登记完成后，差分下标 i 的前缀和等于所有覆盖 i 的区间增量总和。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>先建全零差分表，每次更新把增量累加到左端，保留此前同位置的变化。</li>
+<li>若右端还有后继，在后继处减去增量，让右端自身仍享有这次更新。</li>
+<li>最后从左往右累加差分，写到每个位置时，留下的恰是覆盖它的增量之和。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>每次只在左端加上增量，并在右端下一位减去同量（若仍在数组内）。最后一次前缀扫描把区间的影响还原为逐点的值。</p>
 <p>所有修改先给出，最后只读取一次完整数组，没必要在每次更新时真的走遍区间。对相邻数值的差看影响：整段一起加 inc，内部相邻差都不变，只有进入和离开区间的两条边改变。</p>
-<h4 id="_5">单点减量的进入和撤销</h4>
+<h4 id="_7">单点减量的进入和撤销</h4>
 <table>
 <thead>
 <tr>
@@ -104,7 +112,7 @@
 </tr>
 </tbody>
 </table>
-<h4 id="_6">用差分数组接住闭区间的退出事件</h4>
+<h4 id="_8">用差分数组接住闭区间的退出事件</h4>
 <p><code>line</code> 存每个下标相对前一位置的变化。endIndex+1 出界时无需登记撤销，因为返回数组里不会再读到这个界外位置。prefix 在下标 i 正好等于覆盖 i 的所有增量总和。</p>
 <h3 id="java_1">Java 实现</h3>
 <div class="codehilite" data-lang="java"><pre><span></span><code><span class="kd">class</span> <span class="nc">Solution</span><span class="w"> </span><span class="p">{</span>
@@ -131,24 +139,32 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>k 次操作与展开共 O(k+n)，返回数组及差分需要 O(n) 空间。</p>
 <p>每个区间只做一到两次加减，共 k 次常数更新；最后一次 n 项扫描恢复数组。当前实现另保留差分表。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>闭区间更新在左端加值，在右端的下一格撤销。如果右端已经是最后一个元素，这次撤销可用哨兵格接住，也可直接略过。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>长度 4，给闭区间 [1,2] 加 5，答案是 [0,5,5,0]。抵消项在下标 3，写在 2 就少覆盖最后一个元素。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>若每次更新后马上查询某个位置呢？</strong> 静态差分需要重新做前缀扫描。可以用树状数组存两处边界变化，查询位置的值等于其差分前缀和。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>若把增量在闭区间右端撤掉，单点更新就会原地抵消。换成记录相邻位置的差，区间内部一起涨落，只有刚进入和刚离开时才需要写入变化。</p>
+<h3 id="_14">核心不变量</h3>
 <p>登记完成后，差分下标 i 的前缀和等于所有覆盖 i 的区间增量总和。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>先建全零差分表，每次更新把增量累加到左端，保留此前同位置的变化。</li>
+<li>若右端还有后继，在后继处减去增量，让右端自身仍享有这次更新。</li>
+<li>最后从左往右累加差分，写到每个位置时，留下的恰是覆盖它的增量之和。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>每次只在左端加上增量，并在右端下一位减去同量（若仍在数组内）。最后一次前缀扫描把区间的影响还原为逐点的值。</p>
 <p>所有修改先给出，最后只读取一次完整数组，没必要在每次更新时真的走遍区间。对相邻数值的差看影响：整段一起加 inc，内部相邻差都不变，只有进入和离开区间的两条边改变。</p>
-<h4 id="_13">单点减量的进入和撤销</h4>
+<h4 id="_17">单点减量的进入和撤销</h4>
 <table>
 <thead>
 <tr>
@@ -177,7 +193,9 @@
 </table>
 <h4 id="accumulate">用 accumulate 展开所有更新</h4>
 <p><code>line[end+1] -= inc</code> 对负增量同样成立，表示离开区间时取消此前影响。itertools.accumulate 产生逐项前缀和，最后转 list 交付数组。</p>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>itertools.accumulate(line)</code> 默认直接产出首项。若额外传入 <code>initial=0</code>，结果会多出一项并使下标错位。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">import</span> <span class="nn">itertools</span>
 
@@ -198,17 +216,17 @@
 
         <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">itertools</span><span class="o">.</span><span class="n">accumulate</span><span class="p">(</span><span class="n">line</span><span class="p">))</span>
 </code></pre></div>
-<h3 id="_14">复杂度</h3>
+<h3 id="_18">复杂度</h3>
 <p>k 次操作与展开共 O(k+n)，返回数组及差分需要 O(n) 空间。</p>
 <p>每个区间只做一到两次加减，共 k 次常数更新；最后一次 n 项扫描恢复数组。当前实现另保留差分表。</p>
-<div class="aside aside-warn" id="_15"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_19"><span class="aside-title">易错点</span>
 <p>闭区间更新在左端加值，在右端的下一格撤销。如果右端已经是最后一个元素，这次撤销可用哨兵格接住，也可直接略过。</p>
-</div><h3 id="_16">反例推演</h3>
+</div><h3 id="_20">反例推演</h3>
 <p>长度 4，给闭区间 [1,2] 加 5，答案是 [0,5,5,0]。抵消项在下标 3，写在 2 就少覆盖最后一个元素。</p>
-<div class="aside aside-note" id="_17"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_21"><span class="aside-title">面试追问</span>
 <p><strong>若每次更新后马上查询某个位置呢？</strong> 静态差分需要重新做前缀扫描。可以用树状数组存两处边界变化，查询位置的值等于其差分前缀和。</p>
 </div></section>
-<h2 id="_18">题目来源</h2>
+<h2 id="_22">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/370.%20Range%20Addition/370.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/370.%20Range%20Addition/370.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -223,42 +241,47 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">单点减量的进入和撤销</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">用差分数组接住闭区间的退出事件</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">单点减量的进入和撤销</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">用差分数组接住闭区间的退出事件</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">单点减量的进入和撤销</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">单点减量的进入和撤销</a></li>
 <li><a data-lang="python" data-lang-scope="true" href="#accumulate">用 accumulate 展开所有更新</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_18">题目来源</a></li>
+<li><a href="#_22">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -450,7 +473,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

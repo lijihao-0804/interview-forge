@@ -72,13 +72,22 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-269" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>比较 <code>az</code> 和 <code>ba</code> 时，若把两列都拿来建边，就会凭空要求 <code>z</code> 排在 <code>a</code> 前。首列已经决定词序，后面的字母只需登记，不能再从这对词推断先后。</p>
+<h3 id="_4">核心不变量</h3>
 <p>拓扑阶段的入度仅计尚未输出的前驱，入度为零的字母可接到当前合法前缀之后。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>先为每个出现过的字母留一个顶点，避免漏掉没有先后约束的孤立字母。</li>
+<li>相邻词从左向右找首个分歧，只为首次出现的有向边增加入度。</li>
+<li>若公共部分全相同而前词更长，清空图并结束建图，表示无解。</li>
+<li>每输出一个零入度字母就解除它对后继的限制，最后核对是否输出了所有顶点。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>相邻词只有第一个不同字母决定先后，因此只建这一条边。长词排在自身前缀之前立即矛盾；拓扑排序若不能输出全部字母，存在环。</p>
 <p>字典序只由最早不同的字母决定。例如 za 与 zb 约束 a&lt;b，后缀再长也不会产生第二条必然关系。把每个字母当作顶点，已知先后当作有向边；不断取没有前置要求的字母，就可拼出一种满足全部比较的次序。</p>
 <p>Java 用 <code>Map&lt;Character,Set&lt;Character&gt;&gt;</code> 建邻接表，int[] 记录入度。相同边第二次出现时不能再次增加入度，否则拓扑遍历只减一次，会让一个本来可输出的字母永远无法入队。</p>
-<h4 id="_5">从四个单词取得两条独立顺序</h4>
+<h4 id="_7">从四个单词取得两条独立顺序</h4>
 <table>
 <thead>
 <tr>
@@ -163,25 +172,34 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <p>输入字符数 S、约束边数 E、字母数 V；时间 O(S+V+E)，空间 O(V+E)。</p>
 <p>相邻单词比较的总字符读取受输入字符总量约束，每条不重复的约束边只增加及减少一次入度。邻接表与队列合计 O(V+E)。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_9"><span class="aside-title">易错点</span>
 <p>相邻两个单词只在第一个不同字符处提供字母顺序。若短词是前一个长词的前缀却排在它后面，如 <code>abc, ab</code>，这组输入直接无解。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_10">反例推演</h3>
 <p>词表 <code>[abc,ab]</code> 不含字符间的首个分歧，却违反短前缀必须在前的规则。仅做拓扑排序，即使没有环也会错误接受。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_11"><span class="aside-title">面试追问</span>
 <p><strong>如何判断字母表是否唯一？</strong> 拓扑遍历的每一步若恰有一个零入度候选且最后输出全部字母，则次序被完全确定。一旦可以从两个候选任选一个，就至少存在两种合法次序。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_12">解题直觉</h3>
+<p>比较 <code>az</code> 和 <code>ba</code> 时，若把两列都拿来建边，就会凭空要求 <code>z</code> 排在 <code>a</code> 前。首列已经决定词序，后面的字母只需登记，不能再从这对词推断先后。</p>
+<h3 id="_13">核心不变量</h3>
 <p>拓扑阶段的入度仅计尚未输出的前驱，入度为零的字母可接到当前合法前缀之后。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_14">关键步骤</h3>
+<ol>
+<li>先为每个出现过的字母留一个顶点，避免漏掉没有先后约束的孤立字母。</li>
+<li>相邻词从左向右找首个分歧，只为首次出现的有向边增加入度。</li>
+<li>若公共部分全相同而前词更长，清空图并结束建图，表示无解。</li>
+<li>每输出一个零入度字母就解除它对后继的限制，最后核对是否输出了所有顶点。</li>
+</ol>
+<h3 id="_15">思路推导</h3>
 <p>相邻词只有第一个不同字母决定先后，因此只建这一条边。长词排在自身前缀之前立即矛盾；拓扑排序若不能输出全部字母，存在环。</p>
 <p>字典序只由最早不同的字母决定。例如 za 与 zb 约束 a&lt;b，后缀再长也不会产生第二条必然关系。把每个字母当作顶点，已知先后当作有向边；不断取没有前置要求的字母，就可拼出一种满足全部比较的次序。</p>
 <p>Python 先登记每个单词出现的所有字母，连只有孤立顶点的词也能输出。deque 中保存当前入度为零的顶点，使用哪一端弹出只影响合法解的选择次序；输出不全说明存在环。</p>
-<h4 id="_12">从四个单词取得两条独立顺序</h4>
+<h4 id="_16">从四个单词取得两条独立顺序</h4>
 <table>
 <thead>
 <tr>
@@ -208,7 +226,9 @@
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>graph.clear()</code> 原地清空调用方持有的字典，若改写成 <code>graph = {}</code>，外层仍会拿旧图排序。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">import</span> <span class="nn">collections</span>
 
@@ -268,17 +288,17 @@
 
         <span class="k">return</span> <span class="n">s</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span> <span class="k">else</span> <span class="s2">""</span>
 </code></pre></div>
-<h3 id="_13">复杂度</h3>
+<h3 id="_17">复杂度</h3>
 <p>输入字符数 S、约束边数 E、字母数 V；时间 O(S+V+E)，空间 O(V+E)。</p>
 <p>相邻单词比较的总字符读取受输入字符总量约束，每条不重复的约束边只增加及减少一次入度。邻接表与队列合计 O(V+E)。</p>
-<div class="aside aside-warn" id="_14"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_18"><span class="aside-title">易错点</span>
 <p>相邻两个单词只在第一个不同字符处提供字母顺序。若短词是前一个长词的前缀却排在它后面，如 <code>abc, ab</code>，这组输入直接无解。</p>
-</div><h3 id="_15">反例推演</h3>
+</div><h3 id="_19">反例推演</h3>
 <p>词表 <code>[abc,ab]</code> 不含字符间的首个分歧，却违反短前缀必须在前的规则。仅做拓扑排序，即使没有环也会错误接受。</p>
-<div class="aside aside-note" id="_16"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_20"><span class="aside-title">面试追问</span>
 <p><strong>如何判断字母表是否唯一？</strong> 拓扑遍历的每一步若恰有一个零入度候选且最后输出全部字母，则次序被完全确定。一旦可以从两个候选任选一个，就至少存在两种合法次序。</p>
 </div></section>
-<h2 id="_17">题目来源</h2>
+<h2 id="_21">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/269.%20Alien%20Dictionary/269.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/269.%20Alien%20Dictionary/269.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -293,40 +313,45 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">从四个单词取得两条独立顺序</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">从四个单词取得两条独立顺序</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">从四个单词取得两条独立顺序</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">从四个单词取得两条独立顺序</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_17">题目来源</a></li>
+<li><a href="#_21">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -518,7 +543,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

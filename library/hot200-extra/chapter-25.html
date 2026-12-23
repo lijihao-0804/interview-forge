@@ -72,12 +72,20 @@
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-251" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_3">核心不变量</h3>
+<h3 id="_3">解题直觉</h3>
+<p>把探测写成提前取值，连续问两次还有没有元素，就会悄悄丢掉一项。让游标只越过确定没有值的位置，停在首个未读元素上，便能区分寻找下一项和消费下一项。</p>
+<h3 id="_4">核心不变量</h3>
 <p>游标 (row,col) 之前的元素都已消费。跳过空行或已经耗尽的行只改变位置表示；一旦停在有效元素上，反复调用 hasNext 会保持这个位置。</p>
-<h3 id="_4">思路推导</h3>
+<h3 id="_5">关键步骤</h3>
+<ol>
+<li>构造时仅记住原二维序列和起始行列，不提前展开各行。</li>
+<li>探测时反复跳过已耗尽的行，每换一行都把列号归零，直到有值或越界。</li>
+<li>取值前先复用探测，耗尽则抛异常，否则读出当前值并将列号推进一格。</li>
+</ol>
+<h3 id="_6">思路推导</h3>
 <p>构造时仅保存二维序列的引用。从当前行内的 col 开始，若它等于行长就转到下一行的第 0 列。第一次遇到非空的剩余部分即可停止。next 先定位到有效元素，返回后仅增加列号。</p>
 <p>输入 [[],[3],[],[4,5]] 时，第一次探测从第 0 行跳到 (1,0)，再探测仍停在那里。取 3 后才跨过空行到 (3,0)，最终取完 5 后行号升到 4。</p>
-<h4 id="_5">行列游标的惰性迭代</h4>
+<h4 id="_7">行列游标的惰性迭代</h4>
 <p>二维数组保存在实例字段中；hasNext 仅越过行界，next 才移动有效元素的列下标。</p>
 <table>
 <thead>
@@ -126,23 +134,31 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <p>构造 O(1)，额外空间 O(1)。若有 R 行、N 个元素，完整遍历 O(R+N)；单次遇到连续空行可能耗时 O(R)，额外的重复探测每次仅增加 O(1)。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_9"><span class="aside-title">易错点</span>
 <p>把 <code>[[], [3], []]</code> 当作试纸。连续问两次 <code>hasNext()</code> 都应返回真，随后一次 <code>next()</code> 才取出 3，尾部空行也应安全跳过。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_10">反例推演</h3>
 <p>向量 <code>[[],[4],[]]</code> 只产出 4。消费这一项后，即使末尾还有一行，下一次 hasNext 也必须返回 false；重复询问 hasNext 不应跳过 4。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_11"><span class="aside-title">面试追问</span>
 <p><strong>为什么不在构造时拍平列表？</strong> 如果调用者只取第一个元素，预先复制仍需遍历全部内容。按需推进仅检查它实际经过的行，并保留原始输入；若允许外部修改输入，还需另行约定迭代器的可见性。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_12">解题直觉</h3>
+<p>把探测写成提前取值，连续问两次还有没有元素，就会悄悄丢掉一项。让游标只越过确定没有值的位置，停在首个未读元素上，便能区分寻找下一项和消费下一项。</p>
+<h3 id="_13">核心不变量</h3>
 <p>游标 (row,col) 之前的元素都已消费。跳过空行或已经耗尽的行只改变位置表示；一旦停在有效元素上，反复调用 hasNext 会保持这个位置。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_14">关键步骤</h3>
+<ol>
+<li>构造时仅记住原二维序列和起始行列，不提前展开各行。</li>
+<li>探测时反复跳过已耗尽的行，每换一行都把列号归零，直到有值或越界。</li>
+<li>取值前先复用探测，耗尽则抛异常，否则读出当前值并将列号推进一格。</li>
+</ol>
+<h3 id="_15">思路推导</h3>
 <p>构造时仅保存二维序列的引用。从当前行内的 col 开始，若它等于行长就转到下一行的第 0 列。第一次遇到非空的剩余部分即可停止。next 先定位到有效元素，返回后仅增加列号。</p>
 <p>输入 [[],[3],[],[4,5]] 时，第一次探测从第 0 行跳到 (1,0)，再探测仍停在那里。取 3 后才跨过空行到 (3,0)，最终取完 5 后行号升到 4。</p>
-<h4 id="_12">行列游标的惰性迭代</h4>
+<h4 id="_16">行列游标的惰性迭代</h4>
 <p>实例持有列表引用。next 返回当前数值，再移动列游标；走过的空行不会在下次调用时重复扫描。</p>
 <table>
 <thead>
@@ -170,7 +186,9 @@
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p>列表的 <code>len</code> 取长度为常数时间；<code>and</code> 先确认行号有效，才求 <code>len(self.rows[self.row])</code>。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="k">class</span> <span class="nc">Vector2D</span><span class="p">:</span>
     <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">vec</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">rows</span> <span class="o">=</span> <span class="n">vec</span>
@@ -189,16 +207,16 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">col</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="k">return</span> <span class="n">value</span>
 </code></pre></div>
-<h3 id="_13">复杂度</h3>
+<h3 id="_17">复杂度</h3>
 <p>构造 O(1)，额外空间 O(1)。若有 R 行、N 个元素，完整遍历 O(R+N)；单次遇到连续空行可能耗时 O(R)，额外的重复探测每次仅增加 O(1)。</p>
-<div class="aside aside-warn" id="_14"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_18"><span class="aside-title">易错点</span>
 <p>把 <code>[[], [3], []]</code> 当作试纸。连续问两次 <code>hasNext()</code> 都应返回真，随后一次 <code>next()</code> 才取出 3，尾部空行也应安全跳过。</p>
-</div><h3 id="_15">反例推演</h3>
+</div><h3 id="_19">反例推演</h3>
 <p>向量 <code>[[],[4],[]]</code> 只产出 4。消费这一项后，即使末尾还有一行，下一次 hasNext 也必须返回 false；重复询问 hasNext 不应跳过 4。</p>
-<div class="aside aside-note" id="_16"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_20"><span class="aside-title">面试追问</span>
 <p><strong>为什么不在构造时拍平列表？</strong> 如果调用者只取第一个元素，预先复制仍需遍历全部内容。按需推进仅检查它实际经过的行，并保留原始输入；若允许外部修改输入，还需另行约定迭代器的可见性。</p>
 </div></section>
-<h2 id="_17">题目来源</h2>
+<h2 id="_21">题目来源</h2>
 <p>原参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。本页 Java 与 Python 教学实现已按上文算法改写。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/251.%20Flatten%202D%20Vector/251.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/251.%20Flatten%202D%20Vector/251.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -213,40 +231,45 @@
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_3">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">行列游标的惰性迭代</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_3">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">行列游标的惰性迭代</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">行列游标的惰性迭代</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">行列游标的惰性迭代</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_17">题目来源</a></li>
+<li><a href="#_21">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -438,7 +461,7 @@
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

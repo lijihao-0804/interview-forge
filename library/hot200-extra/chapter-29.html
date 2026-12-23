@@ -96,9 +96,17 @@ false
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-255" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_4">核心不变量</h3>
+<h3 id="_4">解题直觉</h3>
+<p>序列 <code>[5,2,6,3]</code> 的末尾看似只是从 <code>6</code> 往左走，但到达 <code>6</code> 时已经离开了 <code>5</code> 的左子树。必须记住转向右子树时跨过的那条边界，才能发现 <code>3</code> 无处安放。</p>
+<h3 id="_5">核心不变量</h3>
 <p>low 是已经跨入其右子树的祖先下界；栈保留尚可能成为以后节点右转起点的祖先。</p>
-<h3 id="_5">思路推导</h3>
+<h3 id="_6">关键步骤</h3>
+<ol>
+<li>读到新值先检查已经确定的下界，低于它就说明试图返回已经结束的左侧。</li>
+<li>趁栈顶小于新值连续弹栈，最后弹出的祖先给出此次右转后最紧的下界。</li>
+<li>把新值压栈作为下一次下降的起点，尚未弹出的更大祖先仍然有效。</li>
+</ol>
+<h3 id="_7">思路推导</h3>
 <p>祖先栈表示尚未进入右子树的路径，读到较大值时连续弹栈。最后弹出的祖先给后续节点设下界，不能再落回它的左侧。</p>
 <p>BST 前序按根、左、右访问。读到更大值时，会结束一段向左下降的路径，转入某个祖先的右子树。最后一个弹出的祖先确定新的严格下界，后续遍历不可能再回到它左边。整条路径只需一个栈，无需真正造树。</p>
 <p>Java 用 <code>Deque&lt;Integer&gt;</code> 存尚未越过的祖先值。每次先测 low，再连续弹出比当前值小的栈顶，最后压入当前值；每个数只进出栈各一次，连续弹栈不使总时间变成平方级。</p>
@@ -154,21 +162,29 @@ false
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_6">复杂度</h3>
+<h3 id="_8">复杂度</h3>
 <p>n 个节点；时间 O(n)，空间 O(n)。</p>
 <p>尽管有嵌套 while，每个值只被压入和弹出各一次，累计栈操作为 O(n)。严格递减输入会让栈保存全部 n 个值。</p>
-<div class="aside aside-warn" id="_7"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_9"><span class="aside-title">易错点</span>
 <p>一旦前序遍历进入某棵右子树，它的根值就给后续节点设了下界。这个下界即使对应节点已从栈中弹出也要保留。</p>
-</div><h3 id="_8">反例推演</h3>
+</div><h3 id="_10">反例推演</h3>
 <p>序列 <code>[5,2,6,1]</code> 在读取 6 时已转入 5 的右子树，随后出现的 1 非法。局部相邻大小都可能正常，关键是祖先 5 给出的永久下界。</p>
-<div class="aside aside-note" id="_9"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_11"><span class="aside-title">面试追问</span>
 <p><strong>只核对相邻两数的大小行吗？</strong> 6 后面接 1 看似可以向左，但先前跨过的祖先 5 已要求后续节点大于 5。必须记住由整个访问历史给出的下界。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_10">核心不变量</h3>
+<h3 id="_12">解题直觉</h3>
+<p>序列 <code>[5,2,6,3]</code> 的末尾看似只是从 <code>6</code> 往左走，但到达 <code>6</code> 时已经离开了 <code>5</code> 的左子树。必须记住转向右子树时跨过的那条边界，才能发现 <code>3</code> 无处安放。</p>
+<h3 id="_13">核心不变量</h3>
 <p>low 是已经跨入其右子树的祖先下界；栈保留尚可能成为以后节点右转起点的祖先。</p>
-<h3 id="_11">思路推导</h3>
+<h3 id="_14">关键步骤</h3>
+<ol>
+<li>读到新值先检查已经确定的下界，低于它就说明试图返回已经结束的左侧。</li>
+<li>趁栈顶小于新值连续弹栈，最后弹出的祖先给出此次右转后最紧的下界。</li>
+<li>把新值压栈作为下一次下降的起点，尚未弹出的更大祖先仍然有效。</li>
+</ol>
+<h3 id="_15">思路推导</h3>
 <p>祖先栈表示尚未进入右子树的路径，读到较大值时连续弹栈。最后弹出的祖先给后续节点设下界，不能再落回它的左侧。</p>
 <p>BST 前序按根、左、右访问。读到更大值时，会结束一段向左下降的路径，转入某个祖先的右子树。最后一个弹出的祖先确定新的严格下界，后续遍历不可能再回到它左边。整条路径只需一个栈，无需真正造树。</p>
 <p>Python 用 float("-inf") 初始化 low，避免最小整数哨兵与实际值冲突。stack[-1] 是最近祖先，弹出最后一个较小祖先后将它作为下界。题目保证值互异，因此不需要约定重复值应放哪一边。</p>
@@ -199,7 +215,9 @@ false
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>while stack and stack[-1] &lt; x</code> 先检查列表是否为空，连续弹空后不会再访问末项。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span>
 
 
@@ -216,17 +234,17 @@ false
             <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
         <span class="k">return</span> <span class="kc">True</span>
 </code></pre></div>
-<h3 id="_12">复杂度</h3>
+<h3 id="_16">复杂度</h3>
 <p>n 个节点；时间 O(n)，空间 O(n)。</p>
 <p>尽管有嵌套 while，每个值只被压入和弹出各一次，累计栈操作为 O(n)。严格递减输入会让栈保存全部 n 个值。</p>
-<div class="aside aside-warn" id="_13"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_17"><span class="aside-title">易错点</span>
 <p>一旦前序遍历进入某棵右子树，它的根值就给后续节点设了下界。这个下界即使对应节点已从栈中弹出也要保留。</p>
-</div><h3 id="_14">反例推演</h3>
+</div><h3 id="_18">反例推演</h3>
 <p>序列 <code>[5,2,6,1]</code> 在读取 6 时已转入 5 的右子树，随后出现的 1 非法。局部相邻大小都可能正常，关键是祖先 5 给出的永久下界。</p>
-<div class="aside aside-note" id="_15"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_19"><span class="aside-title">面试追问</span>
 <p><strong>只核对相邻两数的大小行吗？</strong> 6 后面接 1 看似可以向左，但先前跨过的祖先 5 已要求后续节点大于 5。必须记住由整个访问历史给出的下界。</p>
 </div></section>
-<h2 id="_16">题目来源</h2>
+<h2 id="_20">题目来源</h2>
 <p><a href="../../books/company-solutions/Stack/0255-%E9%AA%8C%E8%AF%81%E4%BA%8C%E5%8F%89%E6%90%9C%E7%B4%A2%E6%A0%91%E7%9A%84%E5%89%8D%E5%BA%8F%E9%81%8D%E5%8E%86%E5%BA%8F%E5%88%97.html" target="_blank" rel="noopener noreferrer">本站企业高频题解</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -242,40 +260,45 @@ false
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">思路推导</a><ul>
 <li><a data-lang="java" data-lang-scope="true" href="#5">寻找不能再越过的祖先 5</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_10">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_12">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">思路推导</a><ul>
 <li><a data-lang="python" data-lang-scope="true" href="#5_1">寻找不能再越过的祖先 5</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_16">题目来源</a></li>
+<li><a href="#_20">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -467,7 +490,7 @@ false
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

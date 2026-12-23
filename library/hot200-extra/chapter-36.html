@@ -107,13 +107,22 @@ root = []
 <p><a href="/books/ai-exam/acm-playground.html?id=hot200-431" target="_blank" rel="noopener noreferrer">▶ 在站内判题</a></p>
 <section class="language-panel java-solution-panel" data-lang="java" data-lang-scope="true">
 <h2 id="java">Java 完整推导</h2>
-<h3 id="_4">核心不变量</h3>
+<h3 id="_4">解题直觉</h3>
+<p>把第二个孩子直接挂到父节点右边，看似用满了两条边，第三个孩子却没地方放。让左边专门下到下一代，右边只在同一代找下一个兄弟，就能留住任意长的孩子序列。</p>
+<h3 id="_5">核心不变量</h3>
 <p>每个已编码的父节点，其 left 通向第一个孩子，此后沿 right 恰好枚举原有的其余兄弟。</p>
-<h3 id="_5">思路推导</h3>
+<h3 id="_6">关键步骤</h3>
+<ol>
+<li>先建立根节点的对应关系，把原树和目标树中相互对应的节点成对入队。</li>
+<li>编码时为每个父节点重新起一条兄弟链，首个孩子接到父节点左侧，其余依次向右接。</li>
+<li>解码时从左孩子出发沿右边逐个收集，按遇到的顺序加入同一父节点的孩子列表。</li>
+<li>编码和解码时都把新旧节点配对入队，让它们各自的孩子稍后单独处理。</li>
+</ol>
+<h3 id="_7">思路推导</h3>
 <p>让二叉节点的左指针表示第一个孩子，右指针表示下一个兄弟。解码从左孩子开始沿右链收集该层，再分别还原这些孩子的子树。</p>
 <p>二叉节点的两条边要能表示任意多个有序孩子。给 left 固定含义“第一个孩子”，给 right 固定含义“下一个兄弟”。这样无论孩子有多少，都只从父节点分出一条 left 边；后续孩子沿 right 链排队，解码按这两种角色反向读取即可。</p>
 <p>Java 的队列元素配对保存原节点与对应的新节点。处理一组孩子时 headTreeNode 记第一个，prevTreeNode 记前一个；依次链接兄弟，再把头挂到 parentTreeNode.left。</p>
-<h4 id="_6">沿左孩子与右兄弟重建两层树</h4>
+<h4 id="_8">沿左孩子与右兄弟重建两层树</h4>
 <table>
 <thead>
 <tr>
@@ -195,25 +204,34 @@ root = []
 
 <span class="kd">record</span> <span class="nc">Pair</span><span class="o">&lt;</span><span class="n">K</span><span class="p">,</span><span class="w"> </span><span class="n">V</span><span class="o">&gt;</span><span class="p">(</span><span class="n">K</span><span class="w"> </span><span class="n">getKey</span><span class="p">,</span><span class="w"> </span><span class="n">V</span><span class="w"> </span><span class="n">getValue</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
 </code></pre></div>
-<h3 id="_7">复杂度</h3>
+<h3 id="_9">复杂度</h3>
 <p>n 个节点；时间 O(n)，含输出与遍历空间 O(n)。</p>
 <p>每个 N 叉节点创建一次对应节点，每条孩子边只处理一次，编码和解码均 O(n)。队列最坏随宽度增长，输出本身需要 O(n) 节点。</p>
-<div class="aside aside-warn" id="_8"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_10"><span class="aside-title">易错点</span>
 <p>编码里，同一父节点的第二个孩子接在第一个孩子的右侧。解码时沿右链找兄弟，向左进入孩子，才能还原每层原有的顺序。</p>
-</div><h3 id="_9">反例推演</h3>
+</div><h3 id="_11">反例推演</h3>
 <p>根有三个孩子 a、b、c，应编码为 root.left=a、a.right=b、b.right=c。若每个孩子都写到 root.left，前两个分支会被覆盖。</p>
-<div class="aside aside-note" id="_10"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_12"><span class="aside-title">面试追问</span>
 <p><strong>二叉树里 3.right 指向 4，是否表示 4 是 3 的孩子？</strong> 在该编码中 right 始终连接兄弟。3 的第一个孩子由 3.left 找到，即示例的 5。</p>
 </div></section>
 <section class="language-panel python-solution-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
-<h3 id="_11">核心不变量</h3>
+<h3 id="_13">解题直觉</h3>
+<p>把第二个孩子直接挂到父节点右边，看似用满了两条边，第三个孩子却没地方放。让左边专门下到下一代，右边只在同一代找下一个兄弟，就能留住任意长的孩子序列。</p>
+<h3 id="_14">核心不变量</h3>
 <p>每个已编码的父节点，其 left 通向第一个孩子，此后沿 right 恰好枚举原有的其余兄弟。</p>
-<h3 id="_12">思路推导</h3>
+<h3 id="_15">关键步骤</h3>
+<ol>
+<li>先建立根节点的对应关系，把原树和目标树中相互对应的节点成对入队。</li>
+<li>编码时为每个父节点重新起一条兄弟链，首个孩子接到父节点左侧，其余依次向右接。</li>
+<li>解码时从左孩子出发沿右边逐个收集，按遇到的顺序加入同一父节点的孩子列表。</li>
+<li>编码和解码时都把新旧节点配对入队，让它们各自的孩子稍后单独处理。</li>
+</ol>
+<h3 id="_16">思路推导</h3>
 <p>让二叉节点的左指针表示第一个孩子，右指针表示下一个兄弟。解码从左孩子开始沿右链收集该层，再分别还原这些孩子的子树。</p>
 <p>二叉节点的两条边要能表示任意多个有序孩子。给 left 固定含义“第一个孩子”，给 right 固定含义“下一个兄弟”。这样无论孩子有多少，都只从父节点分出一条 left 边；后续孩子沿 right 链排队，解码按这两种角色反向读取即可。</p>
 <p>Python 用 deque 保存 (原节点,新节点)，处理每个父节点时重新清空上一个兄弟指针。解码先取该节点的 left，然后连续读 right，每次遇到的节点都成为同一 N 叉父节点的直接孩子。</p>
-<h4 id="_13">沿左孩子与右兄弟重建两层树</h4>
+<h4 id="_17">沿左孩子与右兄弟重建两层树</h4>
 <table>
 <thead>
 <tr>
@@ -240,7 +258,9 @@ root = []
 </tr>
 </tbody>
 </table>
-<h3 id="python_1">Python 实现</h3>
+<h3 id="python_1">Python 提醒</h3>
+<p><code>deque([(root, rootTreeNode)])</code> 只入队一个二元组，<code>popleft()</code> 取出的这一项才能直接解包为两个节点。</p>
+<h3 id="python_2">Python 实现</h3>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">import</span> <span class="nn">collections</span>
 
@@ -288,17 +308,17 @@ root = []
 
         <span class="k">return</span> <span class="n">rootNode</span>
 </code></pre></div>
-<h3 id="_14">复杂度</h3>
+<h3 id="_18">复杂度</h3>
 <p>n 个节点；时间 O(n)，含输出与遍历空间 O(n)。</p>
 <p>每个 N 叉节点创建一次对应节点，每条孩子边只处理一次，编码和解码均 O(n)。队列最坏随宽度增长，输出本身需要 O(n) 节点。</p>
-<div class="aside aside-warn" id="_15"><span class="aside-title">易错点</span>
+<div class="aside aside-warn" id="_19"><span class="aside-title">易错点</span>
 <p>编码里，同一父节点的第二个孩子接在第一个孩子的右侧。解码时沿右链找兄弟，向左进入孩子，才能还原每层原有的顺序。</p>
-</div><h3 id="_16">反例推演</h3>
+</div><h3 id="_20">反例推演</h3>
 <p>根有三个孩子 a、b、c，应编码为 root.left=a、a.right=b、b.right=c。若每个孩子都写到 root.left，前两个分支会被覆盖。</p>
-<div class="aside aside-note" id="_17"><span class="aside-title">面试追问</span>
+<div class="aside aside-note" id="_21"><span class="aside-title">面试追问</span>
 <p><strong>二叉树里 3.right 指向 4，是否表示 4 是 3 的孩子？</strong> 在该编码中 right 始终连接兄弟。3 的第一个孩子由 3.left 找到，即示例的 5。</p>
 </div></section>
-<h2 id="_18">题目来源</h2>
+<h2 id="_22">题目来源</h2>
 <p>参考实现来自 Peng-Yu Chen 的 walkccc/LeetCode。<a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/431.%20Encode%20N-ary%20Tree%20to%20Binary%20Tree/431.java" target="_blank" rel="noopener noreferrer">Java 参考源码</a> · <a href="https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/431.%20Encode%20N-ary%20Tree%20to%20Binary%20Tree/431.py" target="_blank" rel="noopener noreferrer">Python 参考源码</a> · <a href="LICENSE-walkccc.txt" target="_blank" rel="noopener noreferrer">MIT 许可证</a></p>
 <section aria-labelledby="interactive-demo-title" class="reader-visual">
 <h2 id="interactive-demo-title">交互演示</h2>
@@ -314,40 +334,45 @@ root = []
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java">Java 完整推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_4">核心不变量</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_5">思路推导</a><ul>
-<li><a data-lang="java" data-lang-scope="true" href="#_6">沿左孩子与右兄弟重建两层树</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_4">解题直觉</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_5">核心不变量</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_6">关键步骤</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_7">思路推导</a><ul>
+<li><a data-lang="java" data-lang-scope="true" href="#_8">沿左孩子与右兄弟重建两层树</a></li>
 </ul>
 </li>
 <li><a data-lang="java" data-lang-scope="true" href="#java_1">Java 实现</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_7">复杂度</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_8">易错点</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_9">反例推演</a></li>
-<li><a data-lang="java" data-lang-scope="true" href="#_10">面试追问</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_9">复杂度</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_10">易错点</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_11">反例推演</a></li>
+<li><a data-lang="java" data-lang-scope="true" href="#_12">面试追问</a></li>
 </ul>
 </li>
 <li><a data-lang="python" data-lang-scope="true" href="#python">Python 完整推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_11">核心不变量</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_12">思路推导</a><ul>
-<li><a data-lang="python" data-lang-scope="true" href="#_13">沿左孩子与右兄弟重建两层树</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_13">解题直觉</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_14">核心不变量</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_15">关键步骤</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_16">思路推导</a><ul>
+<li><a data-lang="python" data-lang-scope="true" href="#_17">沿左孩子与右兄弟重建两层树</a></li>
 </ul>
 </li>
-<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 实现</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_14">复杂度</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_15">易错点</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_16">反例推演</a></li>
-<li><a data-lang="python" data-lang-scope="true" href="#_17">面试追问</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_1">Python 提醒</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#python_2">Python 实现</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_18">复杂度</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_19">易错点</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_20">反例推演</a></li>
+<li><a data-lang="python" data-lang-scope="true" href="#_21">面试追问</a></li>
 </ul>
 </li>
-<li><a href="#_18">题目来源</a></li>
+<li><a href="#_22">题目来源</a></li>
 </ul>
 </div>
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../assets/site.js?v=20261118-collections"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";
@@ -539,7 +564,7 @@ root = []
 })();
 </script>
 <script defer="" src="../../assets/solution-progress.js?v=20261118-reader-progress"></script>
-<script defer="" src="../../assets/engagement-tracker.js?v=20261112-guest-python"></script>
+<script defer="" src="../../assets/engagement-tracker.js?v=20261118-collections"></script>
 <script defer="" src="../../assets/term-tooltip.js?v=20261112-guest-python"></script>
 <script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".markdown-body"),glossaryUrl:"../../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:"hot100-solution"});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>
 </body>

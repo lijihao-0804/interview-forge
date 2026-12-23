@@ -53,6 +53,18 @@ def test_supplement_has_independent_question_ids_links_and_bilingual_solutions()
             assert panel.select_one("pre code") and panel.select_one("h4")
             assert panel.select_one(".aside-warn") and panel.select_one(".aside-note")
             assert panel.select_one("table tbody tr")
+            outline = [h.get_text(strip=True) for h in panel.select("h3")]
+            intro = panel.find("h3", string="解题直觉")
+            assert intro and intro.find_next_sibling("p").get_text(strip=True)
+            steps = panel.find("h3", string="关键步骤").find_next_sibling()
+            assert steps.name == "ol" and 3 <= len(steps.find_all("li", recursive=False)) <= 5
+            assert outline.index("解题直觉") < outline.index("关键步骤") < outline.index("思路推导")
+            if panel["data-lang"] == "python":
+                assert outline.count("Python 提醒") == 1
+                assert outline.index("思路推导") < outline.index("Python 提醒") < outline.index("Python 实现")
+                assert panel.find("h3", string="Python 提醒").find_next_sibling("p").get_text(strip=True)
+            else:
+                assert "Python 提醒" not in outline
             counterexample = panel.find("h3", string="反例推演")
             assert counterexample and counterexample.find_next_sibling("p").get_text(strip=True)
         iframe = reader.select_one("iframe.reader-visual-frame")
