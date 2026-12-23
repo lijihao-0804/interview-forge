@@ -29,6 +29,15 @@ WIDE = r"""$$
 S = 0.5 \times 0.01 \times 0.95
 + 0.2 \times 0.04 \times 0.98 + 0.3 \times 0.03 \times 0.96
 $$"""
+# Sanitized public arithmetic only. Keep both the empty leading cell and
+# command names immediately followed by digits, as in the original failure.
+ALIGNED = r"""\[
+\begin{aligned}
+P(T)=&\,0.60\times0.02\times0.95 +0.60\times0.98\times0.03\\
+&+0.40\times0.05\times0.95 +0.40\times0.95\times0.03\\
+=&\,0.05944
+\end{aligned}
+\]"""
 EDGE = r"""| 指标 | 取值 |
 | --- | --- |
 | 概率 | \(P(A|B)\) |
@@ -110,7 +119,7 @@ def exercise(browser, width, folder):
         bubble.locator("mfrac").wait_for()
         assert bubble.locator("math").count() == 5 and len(hub.sent) == 1
         ask(LEAD + "\n\n" + WIDE + "\n\n" + EDGE, "请举一个算例。")
-        other = page.locator(".message.assistant .bubble").last
+        other = page.locator(".message.assistant .bubble").nth(1)
         assert other.locator("math").count() == 4
         assert other.locator("td").count() == 2 and other.locator("td math").count() == 1
         assert other.locator("pre math,a math,script,img,iframe,svg,math a").count() == 0
@@ -130,6 +139,35 @@ def exercise(browser, width, folder):
              [...document.querySelectorAll('#messages,.message.assistant .bubble')]
              .every(b=>b.scrollWidth<=b.clientWidth+1)""")
         page.screenshot(path=folder/f"edges-{width}.png")
+        ask(LEAD + "\n\n" + ALIGNED + "\n\n" + PROBABILITY, "请将分母的计算分行对齐。")
+        solution = page.locator(".message.assistant .bubble").last
+        table = solution.locator("mtable")
+        solution.screenshot(path=folder/f"aligned-{width}.png")
+        assert table.count() == 1 and table.locator("mtr").count() == 3
+        assert table.locator("mtd").count() == 6
+        assert table.text_content().count("×") == 8 and table.text_content().endswith("0.05944")
+        assert "\\" not in solution.text_content()
+        aligned = solution.locator(".coach-math-block").first
+        assert aligned.get_attribute("data-tex") == ALIGNED
+        assert table.evaluate("""el => {
+          const cells = [...el.querySelectorAll("mtr")].map(r=>r.lastElementChild.getBoundingClientRect());
+          const left = [...el.querySelector("mtd>mrow").children].map(e=>e.getBoundingClientRect().x);
+          const equals = [...el.querySelectorAll("mtd:first-child>mrow>mo:last-child")];
+          return cells.every((r,i)=>r.height>0 && r.width>0 && Math.abs(r.x-cells[0].x)<1 &&
+            (!i || r.top>=cells[i-1].bottom-1)) && document.documentElement.scrollWidth<=innerWidth &&
+            left.every((x,i)=>!i || x>left[i-1]) && equals.length===2 &&
+            Math.abs(equals[0].getBoundingClientRect().x-equals[1].getBoundingClientRect().x)<1;
+        }""")
+        if aligned.evaluate("e=>e.scrollWidth>e.clientWidth+1"):
+            assert aligned.get_attribute("tabindex") == "0"
+            aligned.focus()
+            aligned.press("ArrowRight")
+            page.wait_for_function("document.activeElement.scrollLeft>0")
+        page.locator(".copy-reply").last.click()
+        page.wait_for_function("t=>window.copied?.includes(t)", arg=ALIGNED)
+        page.reload(wait_until="domcontentloaded")
+        table.wait_for()
+        assert table.locator("mtr").count() == 3
         # Detached DOM stress cases use the deployed renderer without another request.
         limits = page.evaluate(r"""() => {
           function count(text) {
@@ -143,8 +181,16 @@ def exercise(browser, width, folder):
           const wrap = value => "\\(" + value + "\\)";
           const bad = ["\\includegraphics{x}", "\\style{color:red}{x}", "\\htmlClass{a}{b}",
                        "\\def\\foo{x}", "\\constructor", "\\require{url}", "x^2^3", "a".repeat(2050)];
+          const align = s => "\\[\\begin{aligned}" + s + "\\end{aligned}\\]";
+          const denied = ["x&=1&=2", "x&", "&", "", "x&=2\\\\\\\\a&=3", "x&=1\\\\[2em]y&=2",
+            "x&=1" + "\\\\a&=2".repeat(12), "x&=\\href{https://invalid.invalid}{a}",
+            "x&=\\begin{aligned}a&=1\\end{aligned}", "x&=\\htmlId{id}{1}",
+            "x&=\\style{background:red}{2}", "x&=\\frac{1}"];
           return {
             invalid: bad.reduce((n, value)=>n+count(wrap(value)),0),
+            denied: denied.reduce((n, value)=>n+count(align(value)),0),
+            grouped: count(align("x&=\\frac{1}{2}\\\\y&=\\text{A & B}\\times3")),
+            broken: count("\\[\\begin{aligned}x&=1\\end{array}\\]"),
             equations: count(wrap("x").repeat(70)),
             nested: count(wrap("\\sqrt{".repeat(24)+"a"+"}".repeat(24))),
             recovered: count("\\[unclosed \\[\\frac{1}{3}\\]"),
@@ -152,9 +198,11 @@ def exercise(browser, width, folder):
             collision: count("\uE0000\uE001" + wrap("z"))
           };
         }""")
-        assert limits == dict(invalid=0, equations=48, nested=0, recovered=1, text=0, collision=0), limits
-        assert len(hub.sent) == 2 and not errors, errors
+        assert limits == dict(invalid=0, denied=0, grouped=1, broken=0, equations=48, nested=0,
+                              recovered=1, text=0, collision=0), limits
+        assert len(hub.sent) == 3 and not errors, errors
         return {"width": width, "timing": painted, "math": 5, "copy": True, "restored": True,
+                "aligned_rows": 3, "aligned_copy": True, "aligned_restored": True,
                 "safety": True, "limits": limits, "wide_scroll": wide.evaluate("e=>e.scrollWidth>e.clientWidth")}
 
 

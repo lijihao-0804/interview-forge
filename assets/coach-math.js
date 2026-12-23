@@ -24,7 +24,11 @@
   function compile(raw, budget) {
     const block = raw.startsWith("\\[") || raw.startsWith("$$");
     const cut = !block && raw[0] === "$" ? 1 : 2;
-    const src = raw.slice(cut, -cut);
+    const body = raw.slice(cut, -cut);
+    // Only one complete display environment is supported. Keep all other
+    // commands, groups, operator names and limits identical to inline math.
+    const aligned = block && /^\s*\\begin\{aligned\}([\s\S]*)\\end\{aligned\}\s*$/.exec(body);
+    const src = aligned ? aligned[1] : body;
     let pos = 0;
     function check(ok) {
       if (!ok) throw new SyntaxError("Unsupported equation");
@@ -96,11 +100,12 @@
       pos += char.length;
       return node(/\p{L}/u.test(char) ? "mi" : "mo", char === "-" ? "−" : char === "'" ? "′" : char);
     }
-    function row(depth) {
+    function row(depth, cell = false) {
       check(depth <= 20);
       const result = node("mrow");
       skip();
       while (pos < src.length && src[pos] !== "}") {
+        if (cell && (src[pos] === "&" || src.startsWith("\\\\", pos))) break;
         const base = atom(depth);
         let sub, sup;
         skip();
@@ -118,11 +123,41 @@
         else if (sub || sup) result.append(node(sub ? "msub" : "msup", base, sub || sup));
         else result.append(base);
       }
-      check(result.childElementCount);
+      check(cell || result.childElementCount);
       return result;
     }
-    check(src.length <= 2048 && !/[\p{Cf}\x00-\x08\x0b-\x1f]/u.test(src));
-    const math = node("math", row(0));
+    function alignedTable() {
+      const table = node("mtable");
+      // Read separators only between top-level atoms. Splitting the raw
+      // string on '&' would corrupt escaped ampersands and text groups.
+      skip();
+      while (pos < src.length) {
+        check(table.childElementCount < 12);
+        const left = row(0, true);
+        const line = node("mtr", node("mtd", left));
+        if (src[pos] === "&") {
+          // A relation at the column boundary otherwise gets different
+          // trailing space when it appears alone on a continuation line.
+          if (left.lastElementChild?.localName === "mo") left.lastElementChild.setAttribute("rspace", "0");
+          pos++;
+          const right = row(0, true);
+          check(right.childElementCount);
+          line.append(node("mtd", right));
+        } else {
+          check(left.childElementCount);
+        }
+        table.append(line);
+        if (pos === src.length) break;
+        check(src.startsWith("\\\\", pos));
+        pos += 2;
+        skip();
+        check(src[pos] !== "["); // No optional style or size parameters.
+      }
+      check(table.childElementCount);
+      return table;
+    }
+    check(body.length <= 2048 && !/[\p{Cf}\x00-\x08\x0b-\x1f]/u.test(body));
+    const math = node("math", aligned ? alignedTable() : row(0));
     check(pos === src.length);
     math.setAttribute("display", block ? "block" : "inline");
     const wrap = document.createElement("span");
