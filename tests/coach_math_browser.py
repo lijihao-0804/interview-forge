@@ -38,6 +38,23 @@ P(T)=&\,0.60\times0.02\times0.95 +0.60\times0.98\times0.03\\
 =&\,0.05944
 \end{aligned}
 \]"""
+# Exact public arithmetic from the narrow-view regression. The four note
+# rows use a second alignment pair. The final two rows use an empty spacer.
+LABELED = r"""\[
+\begin{aligned}
+P(\text{异常})=&
+0.6\times0.02\times0.95 &&\text{甲线次品被检出}\\
+&+0.6\times0.98\times0.03 &&\text{甲线良品误报}\\
+&+0.4\times0.05\times0.95 &&\text{乙线次品被检出}\\
+&+0.4\times0.95\times0.03 &&\text{乙线良品误报}\\
+={}&0.0114+0.01764+0.019+0.0114\\
+={}&0.05944
+\end{aligned}
+\]"""
+SYSTEM = r"""$$\begin{aligned}
+u&=\frac{3}{7} & y_1&=v^2 & c&=\text{A & B}\\
+vv&=\sqrt{5} & z_{12}&=u+3 & dd&=a\&b
+\end{aligned}$$"""
 EDGE = r"""| 指标 | 取值 |
 | --- | --- |
 | 概率 | \(P(A|B)\) |
@@ -139,13 +156,15 @@ def exercise(browser, width, folder):
              [...document.querySelectorAll('#messages,.message.assistant .bubble')]
              .every(b=>b.scrollWidth<=b.clientWidth+1)""")
         page.screenshot(path=folder/f"edges-{width}.png")
-        ask(LEAD + "\n\n" + ALIGNED + "\n\n" + PROBABILITY, "请将分母的计算分行对齐。")
+        reply = "\n\n".join([LEAD, ALIGNED, PROBABILITY, LABELED, SYSTEM])
+        ask(reply, "请将分母的计算分行对齐。")
         solution = page.locator(".message.assistant .bubble").last
-        table = solution.locator("mtable")
+        table = solution.locator("mtable").first
         solution.screenshot(path=folder/f"aligned-{width}.png")
         assert table.count() == 1 and table.locator("mtr").count() == 3
         assert table.locator("mtd").count() == 6
         assert table.text_content().count("×") == 8 and table.text_content().endswith("0.05944")
+        assert solution.locator("mtable").count() == 3
         assert "\\" not in solution.text_content()
         aligned = solution.locator(".coach-math-block").first
         assert aligned.get_attribute("data-tex") == ALIGNED
@@ -163,11 +182,46 @@ def exercise(browser, width, folder):
             aligned.focus()
             aligned.press("ArrowRight")
             page.wait_for_function("document.activeElement.scrollLeft>0")
+        labeled = solution.locator(".coach-math-block").nth(2)
+        assert labeled.get_attribute("data-tex") == LABELED
+        rows = labeled.locator("mtr")
+        assert rows.count() == 6 and labeled.locator("mtd").count() == 20
+        for i, label in enumerate(["甲线次品被检出", "甲线良品误报", "乙线次品被检出", "乙线良品误报"]):
+            cells = rows.nth(i).locator("mtd")
+            assert cells.count() == 4 and cells.nth(2).text_content() == "" and cells.last.text_content() == label
+        assert rows.last.text_content() == "=0.05944" and labeled.text_content().count("×") == 8
+        system = solution.locator(".coach-math-block").nth(3)
+        assert system.get_attribute("data-tex") == SYSTEM
+        assert system.locator("mtd").count() == 12 and system.locator("mfrac,msqrt,msub,msup").count() == 5
+        assert "A & B" in system.text_content() and "a&b" in system.text_content()
+        assert system.evaluate("""el => [0,1,2,3,4,5].every(i=>{
+          const ends = [...el.querySelectorAll('mtr')].map(r=>{
+            const xy=r.children[i].firstElementChild.getBoundingClientRect();
+            return i%2 ? xy.left : xy.right;
+          });
+          return Math.abs(ends[0]-ends[1])<1;
+        })""")
+        for block in [labeled, system]:
+            assert block.evaluate("e=>e.scrollWidth <= e.clientWidth+1 || e.tabIndex===0")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        labeled.scroll_into_view_if_needed()
+        labeled.screenshot(path=folder/f"labeled-{width}.png")
+        if width == 390:
+            assert labeled.evaluate("e=>e.scrollWidth>e.clientWidth")
+            labeled.focus()
+            labeled.press("ArrowRight")
+            page.wait_for_function("document.activeElement.scrollLeft>0")
+            labeled.evaluate("e=>e.scrollLeft=e.scrollWidth")
+            labeled.screenshot(path=folder/f"notes-{width}.png")
         page.locator(".copy-reply").last.click()
         page.wait_for_function("t=>window.copied?.includes(t)", arg=ALIGNED)
+        copied = page.evaluate("window.copied")
+        assert all(copied.count(eq) == 1 for eq in (ALIGNED, PROBABILITY, LABELED, SYSTEM))
         page.reload(wait_until="domcontentloaded")
         table.wait_for()
         assert table.locator("mtr").count() == 3
+        assert labeled.get_attribute("data-tex") == LABELED and labeled.locator("mtr").count() == 6
+        assert system.get_attribute("data-tex") == SYSTEM and system.locator("mtd").count() == 12
         # Detached DOM stress cases use the deployed renderer without another request.
         limits = page.evaluate(r"""() => {
           function count(text) {
@@ -185,11 +239,14 @@ def exercise(browser, width, folder):
           const denied = ["x&=1&=2", "x&", "&", "", "x&=2\\\\\\\\a&=3", "x&=1\\\\[2em]y&=2",
             "x&=1" + "\\\\a&=2".repeat(12), "x&=\\href{https://invalid.invalid}{a}",
             "x&=\\begin{aligned}a&=1\\end{aligned}", "x&=\\htmlId{id}{1}",
-            "x&=\\style{background:red}{2}", "x&=\\frac{1}"];
+            "x&=\\style{background:red}{2}", "x&=\\frac{1}", "x&=1&y&=2&z&=3&t&=4",
+            "x&=2&&", "x&=\\frac{}{3}&&b", "x&=1&&\\href{https://invalid.invalid}{u}",
+            "x&=1&&\\style{color:red}{z}", "x&=1&&\\input{a}", "x&=1&&\\htmlId{a}{b}"];
           return {
             invalid: bad.reduce((n, value)=>n+count(wrap(value)),0),
             denied: denied.reduce((n, value)=>n+count(align(value)),0),
             grouped: count(align("x&=\\frac{1}{2}\\\\y&=\\text{A & B}\\times3")),
+            pairs: count(align("a&=b &&\\text{标签}\\\\&{}+c &&\\text{下一行}")),
             broken: count("\\[\\begin{aligned}x&=1\\end{array}\\]"),
             equations: count(wrap("x").repeat(70)),
             nested: count(wrap("\\sqrt{".repeat(24)+"a"+"}".repeat(24))),
@@ -198,11 +255,12 @@ def exercise(browser, width, folder):
             collision: count("\uE0000\uE001" + wrap("z"))
           };
         }""")
-        assert limits == dict(invalid=0, denied=0, grouped=1, broken=0, equations=48, nested=0,
+        assert limits == dict(invalid=0, denied=0, grouped=1, pairs=1, broken=0, equations=48, nested=0,
                               recovered=1, text=0, collision=0), limits
         assert len(hub.sent) == 3 and not errors, errors
         return {"width": width, "timing": painted, "math": 5, "copy": True, "restored": True,
                 "aligned_rows": 3, "aligned_copy": True, "aligned_restored": True,
+                "labeled_rows": 6, "system_columns": 6, "tex_copy_exact": True, "notes_scroll": width == 390,
                 "safety": True, "limits": limits, "wide_scroll": wide.evaluate("e=>e.scrollWidth>e.clientWidth")}
 
 

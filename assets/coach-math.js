@@ -106,6 +106,14 @@
       skip();
       while (pos < src.length && src[pos] !== "}") {
         if (cell && (src[pos] === "&" || src.startsWith("\\\\", pos))) break;
+        // In top-level aligned cells, "{}" beside an operator is a TeX
+        // spacing hint ("={}&..." or "&{}+..."), never an empty argument.
+        if (cell && src.startsWith("{}", pos) &&
+            (result.lastElementChild?.localName === "mo" || /^[+\-=]/.test(src.slice(pos + 2)))) {
+          pos += 2;
+          skip();
+          continue;
+        }
         const base = atom(depth);
         let sub, sup;
         skip();
@@ -133,9 +141,17 @@
       skip();
       while (pos < src.length) {
         check(table.childElementCount < 12);
-        const left = row(0, true);
-        const line = node("mtr", node("mtd", left));
-        if (src[pos] === "&") {
+        const line = node("mtr");
+        // Up to three right/left pairs per line. In "a&=b && note" the
+        // empty third cell keeps the note aligned with the other rows.
+        for (;;) {
+          check(line.childElementCount < 6);
+          const left = row(0, true);
+          line.append(node("mtd", left));
+          if (src[pos] !== "&") {
+            check(line.childElementCount === 1 && left.childElementCount);
+            break;
+          }
           // A relation at the column boundary otherwise gets different
           // trailing space when it appears alone on a continuation line.
           if (left.lastElementChild?.localName === "mo") left.lastElementChild.setAttribute("rspace", "0");
@@ -143,8 +159,8 @@
           const right = row(0, true);
           check(right.childElementCount);
           line.append(node("mtd", right));
-        } else {
-          check(left.childElementCount);
+          if (src[pos] !== "&") break;
+          pos++;
         }
         table.append(line);
         if (pos === src.length) break;
