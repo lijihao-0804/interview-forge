@@ -158,21 +158,27 @@ def test_playground_and_dashboard_follow_real_submissions(accounts, monkeypatch,
     from playwright.sync_api import expect, sync_playwright
     import sys
 
-    wrong = "print('null')"
+    from interview_forge.services.core_judge import build_program
+
+    # The supplement editor submits a method. Only its two known, fully
+    # wrapped programs are eligible to execute in this isolated test runner.
+    wrong = "class Solution:\n    def reverseWords(self, s):\n        s[:] = []"
     java = """import java.util.*;
-public class Main {
-  public static void main(String[] args) {
-    String s = new Scanner(System.in).nextLine();
-    String[] words = s.substring(1, s.length()-1).split(" ");
+class Solution {
+  public void reverseWords(char[] s) {
+    String[] words = new String(s).split(" ");
     Collections.reverse(Arrays.asList(words));
-    System.out.println("\\\"" + String.join(" ", words) + "\\\"");
+    String.join(" ", words).getChars(0, s.length, s, 0);
   }
 }"""
+    python_program = build_program("hot200-186", "python", wrong)
+    java_program = build_program("hot200-186", "java", java)
     source = tmp_path / "Main.java"
-    source.write_text(java, encoding="utf-8")
-    subprocess.run([shutil.which("javac"), str(source)], check=True, timeout=20, capture_output=True)
-    commands = {("python", wrong): [sys.executable, "-I", "-c", wrong],
-                ("java", java): [shutil.which("java"), "-cp", str(tmp_path), "Main"]}
+    source.write_text(java_program, encoding="utf-8")
+    subprocess.run([shutil.which("javac"), "--release", "17", "-encoding", "UTF-8", str(source)],
+                   check=True, timeout=20, capture_output=True)
+    commands = {("python", python_program): [sys.executable, "-I", "-c", python_program],
+                ("java", java_program): [shutil.which("java"), "-cp", str(tmp_path), "Main"]}
 
     def trusted_runner(payload):
         result = subprocess.run(commands[payload["language"], payload["code"]], input=payload["stdin"],
@@ -237,6 +243,7 @@ public class Main {
                 expect(chip).to_contain_text("未做")
                 if bank == "hot100":
                     continue
+                expect(playground.locator("#core-note")).to_be_visible()
                 page = context.new_page()
                 page.goto("http://localhost" + entry)
                 badge = page.locator(f'[data-acm-problem="{pid}"]')
@@ -248,6 +255,9 @@ public class Main {
                         playground.locator("#code-editor").fill(program)
                         with playground.expect_response(lambda r: r.url.endswith(API + "/submit")) as submitted:
                             playground.locator("#judge-all-btn").click()
+                        assert submitted.value.request.post_data_json == {
+                            "id": "hot200-186", "mode": "core", "language": lang, "code": program,
+                        }
                         assert submitted.value.ok and submitted.value.json()["accepted"] == (lang == "java")
                         expect(chip).to_contain_text(status)
                         page.evaluate("window.dispatchEvent(new Event('focus'))")
