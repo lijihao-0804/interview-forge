@@ -1,3 +1,4 @@
+import json
 import re
 import shutil
 import subprocess
@@ -153,11 +154,22 @@ class AiAssistantFrontendTests(unittest.TestCase):
         from scripts.build.asset_version import DELIVERED_ASSET_VERSIONS
         self.assertIn("ai-assistant.css?v=" + DELIVERED_ASSET_VERSIONS["ai-assistant.css"], page)
         self.assertIn("ai-assistant.js?v=" + DELIVERED_ASSET_VERSIONS["ai-assistant.js"], page)
+        self.assertLess(page.index("coach-math.js?v=" + DELIVERED_ASSET_VERSIONS["coach-math.js"]),
+                        page.index("ai-assistant.js?v="))
         self.assertIn("function resetStreamDiagnostics", self.source)
         send_block = self.source.split("async function sendMessage", 1)[1].split("try {", 1)[0]
         self.assertIn("resetStreamDiagnostics();", send_block)
         self.assertIn("var current = state.sessions.find", self.source)
         self.assertIn('if (current) title.textContent = current.title;', self.source)
+
+    def test_math_vocabulary_matches_offline_reader(self):
+        from scripts.build.build_html_site import MATH_COMMANDS, MATH_FUNCTIONS
+        source = (ROOT / "assets" / "coach-math.js").read_text(encoding="utf-8")
+        symbols = source.split("const symbols = ", 1)[1].split(";", 1)[0]
+        functions = source.split("const functions = new Set(", 1)[1].split(");", 1)[0]
+        self.assertEqual(json.loads(symbols), MATH_COMMANDS)
+        self.assertEqual(set(json.loads(functions)), MATH_FUNCTIONS)
+        self.assertNotIn("innerHTML", source)
 
     def test_streaming_performance_harness(self):
         node = shutil.which("node")

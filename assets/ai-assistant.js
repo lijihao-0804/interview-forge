@@ -76,20 +76,25 @@
     });
   }
 
-  function fitTables(parent) {
-    parent.querySelectorAll(".markdown-table-wrap").forEach(function (wrap) {
+  function fitScrollableContent(parent) {
+    parent.querySelectorAll(".markdown-table-wrap,.coach-math").forEach(function (wrap) {
       if (wrap.scrollWidth > wrap.clientWidth + 1) {
         wrap.setAttribute("tabindex", "0");
         wrap.setAttribute("role", "region");
-        wrap.setAttribute("aria-label", "表格，可用左右方向键滚动");
+        wrap.setAttribute("aria-label", (wrap.classList.contains("coach-math") ? "公式" : "表格") + "，可用左右方向键滚动");
       } else {
         ["tabindex", "role", "aria-label"].forEach(function (key) { wrap.removeAttribute(key); });
       }
     });
   }
-  if (window.ResizeObserver) new window.ResizeObserver(function () { fitTables(messages); }).observe(messages);
-  function sizeReplyTables(bubble) {
-    if (bubble.querySelector?.("table")) window.requestAnimationFrame(function () { fitTables(bubble); });
+  if (window.ResizeObserver) new window.ResizeObserver(function () { fitScrollableContent(messages); }).observe(messages);
+  function renderAnswer(bubble, value) {
+    const math = window.ForgeCoachMath?.prepare(String(value ?? ""));
+    bubble.innerHTML = markdown(math ? math.source : value);
+    if (math) math.mount(bubble);
+    if (bubble.querySelector?.("table,.coach-math")) {
+      window.requestAnimationFrame(function () { fitScrollableContent(bubble); });
+    }
   }
   function markdown(value) {
     var lines = String(value == null ? "" : value).replace(/\r\n?/g, "\n").split("\n");
@@ -477,8 +482,7 @@
     if (!bubble) return;
     cancelStreamRender(bubble);
     bubble._previewText = null;
-    bubble.innerHTML = markdown(bubble._rawText || "");
-    sizeReplyTables(bubble);
+    renderAnswer(bubble, bubble._rawText || "");
     bubble.classList.remove("streaming");
     if (state.autoFollow) scheduleScrollBottom();
   }
@@ -1010,8 +1014,8 @@
     content.className = "message-content";
     var bubble = document.createElement("div");
     bubble.className = "bubble";
-    bubble.innerHTML = item.role === "assistant" ? markdown(item.content) : esc(item.content);
-    if (item.role === "assistant") sizeReplyTables(bubble);
+    if (item.role === "assistant") renderAnswer(bubble, item.content);
+    else bubble.innerHTML = esc(item.content);
     var time = document.createElement("div");
     time.className = "message-time";
     stamp(time, item.created_at);
@@ -2145,6 +2149,7 @@
       var bubble = button.parentElement.querySelector(".bubble");
       var feedback = button.querySelector("span");
       var copy = bubble.cloneNode(true);
+      copy.querySelectorAll(".coach-math").forEach(function (node) { node.replaceWith(node.dataset.tex); });
       copy.querySelectorAll(".code-toolbar").forEach(function (node) { node.remove(); });
       copy.querySelectorAll("p,li,h1,h2,h3,h4,pre,tr,br").forEach(function (node) { node.after("\n"); });
       copy.querySelectorAll("th,td").forEach(function (node) { node.after("\t"); });
