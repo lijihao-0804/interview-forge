@@ -27,6 +27,7 @@
     const continuous = byId("voiceContinuous"), modeHelp = byId("voiceModeHelp");
     const pace = byId("voicePace"), timing = byId("voiceTiming");
     const maxRounds = 6;
+    const tailFrames = 16; // 16 x 40 ms, sent in at most 8 packets
     const practice = window.ForgeVoicePractice.mount();
     let account = "", ready = false, panel = null, turn = null, phase = "", serial = 0;
     function show(state, label, detail, button) {
@@ -80,6 +81,10 @@
       if (!t.loop) {
         t.vad?.close();
         releaseMic(t);
+        if (t.mic) {
+          t.mic.port.onmessage = null;
+          t.mic.port.close();
+        }
         t.mic?.disconnect();
         t.ctx?.close().catch(() => {});
       }
@@ -226,17 +231,28 @@
       }
       show("idle","回答结束","麦克风已关闭。点「继续回答」作答或换题。","继续回答");
     }
-    // Port of tools/voice_lab/client.js output scheduling. Each source is
-    // detached when it finishes. Only the current turn may fill the queue.
+    // Only discard exact digital zero at the start of a reply (at most
+    // 60 ms). Do not threshold quiet consonants, pauses or later segments.
     function play(t, bytes) {
       clearTimeout(t.gapTimer);
-      const pcm = new Int16Array(bytes);
+      let pcm = new Int16Array(bytes);
+      if (t.leading > 0) {
+        let i = 0;
+        while (i < pcm.length && i < t.leading && pcm[i] === 0) i++;
+        t.leading = i === pcm.length ? t.leading - i : 0;
+        if (i === pcm.length) return;
+        pcm = pcm.subarray(i);
+      }
       const audio = t.ctx.createBuffer(1, pcm.length, 24000);
       audio.copyToChannel(Float32Array.from(pcm, x => x / 32768), 0);
       const node = t.ctx.createBufferSource();
       node.buffer = audio;
       node.connect(t.gate);
-      const at = Math.max(t.ctx.currentTime + .02, t.next);
+      // Schedule adjacent packets on one continuous audio clock. Allow two
+      // render quanta for a cold start. After an underrun use more headroom
+      // for jitter, without inserting new gaps into an existing queue.
+      const now = t.ctx.currentTime;
+      const at = t.next > now ? t.next : now + (t.next ? .02 : .006);
       node.onended = () => {
         node.disconnect();
         t.sources.delete(node);
@@ -253,11 +269,14 @@
       node.start(at);
       t.next = at + audio.duration;
       t.sources.add(node);
-      if (phase !== "playing") show("playing","正在回答", t.loop && t.loop.rounds < maxRounds ?
+      if (phase === "waiting" && t.sounded) playing(t);
+    }
+    function playing(t) {
+      show("playing","正在回答", t.loop && t.loop.rounds < maxRounds ?
         "开口即可打断，也可以点「打断」。" : "随时可以停止播放。","打断");
     }
     function commit(t) {
-      if (t !== turn || t.commit || !t.samples) return;
+      if (t !== turn || !t.ready || t.commit || !t.samples) return;
       if (!t.loop) t.mic.disconnect();
       answer.hidden = true;
       answer.textContent = "";
@@ -282,22 +301,24 @@
       t.mic.port.postMessage("finish");
     }
     function record(t) {
+      t.frames = [];
+      t.captured = 0;
       t.source = t.ctx.createMediaStreamSource(t.stream);
       t.mic = new AudioWorkletNode(t.ctx,"forge-voice-mic",{outputChannelCount:[1]});
+      t.mic.onprocessorerror = () => failed(t,"录音已中断，本轮不会自动重发。");
       t.mic.port.onmessage = e => {
         if (turn !== t || t.commit) return;
         if (!e.data) {
-          if (t.samples < 1600) return failed(t,"录音太短，请重新打开后再试。");
-          return commit(t);
+          if (t.captured < 1600) return failed(t,"录音太短，请重新打开后再试。");
+          return finishQueue(t);
         }
-        if (t.socket.readyState !== WebSocket.OPEN || t.socket.bufferedAmount > 64000) {
-          return failed(t,"音频发送中断，本轮不会自动重发。");
-        }
-        const frame = e.data.frame.subarray(0, 480000 - t.samples);
-        if (frame.length) t.socket.send(frame);
+        const frame = e.data.frame.subarray(0, 480000 - t.captured);
+        if (!frame.length) return;
+        t.captured += frame.length;
+        if (!enqueue(t, frame)) return;
         level(e.data.level);
-        t.samples += frame.length;
-        if (t.samples >= 480000) finishInput(t);
+        flush(t);
+        if (t.captured >= 480000) finishInput(t);
       };
       t.source.connect(t.mic);
       t.mic.connect(t.ctx.destination); // worklet outputs silence
@@ -337,17 +358,14 @@
           const event = JSON.parse(data);
           switch (event.type) {
             case "ready":
-              if (event.input_rate !== 16000 || event.output_rate !== 24000 || t.mic || t.ready) throw new Error();
+              if (event.input_rate !== 16000 || event.output_rate !== 24000 || t.ready) throw new Error();
               t.ready = true;
               if (panel.interview) {
                 if (panel.sent >= panel.limit) throw new Error();
                 send(t, panel.interview);
                 panel.sent++;
               }
-              if (t.loop) {
-                return flush(t);
-              }
-              return record(t);
+              return flush(t);
             case "transcript": return render(transcript, event.text);
             case "answer": return render(answer, event.text);
             case "done":
@@ -390,56 +408,79 @@
         "麦克风开启 · 下一轮 " + (loop.rounds + 1) + " / " + maxRounds + "，可随时结束。");
     }
 
-    // Two 40 ms frames per packet. Pace queued pre-roll after a slow handshake
-    // so that starting ASR does not receive a 20 ms packet burst.
+    function enqueue(t, frame) {
+      // At most 3.2 seconds of RAM per active turn, including VAD pre-roll.
+      if (t.frames.length >= 80) {
+        frame.fill(0);
+        failed(t,"连接过慢，已清除待发录音。本轮不会自动重发。");
+        return false;
+      }
+      t.frames.push(frame);
+      return true;
+    }
+    // Drain pre-roll in bounded batches, then stream 80 ms packets. Keep
+    // the manual turn's first packet short so recognition can start early.
     function flush(t) {
       if (turn !== t || !t.ready || t.commit || t.flushTimer) return;
-      if (t.frames.length >= 2 || (t.finishing && t.frames.length)) {
+      // For a short, already finished utterance, send the tail in this
+      // task (at most 8 packets / 20 KiB), before the one commit frame.
+      const batch = t.finishing && t.frames.length <= tailFrames ? tailFrames / 2 : 2;
+      for (let n = 0; t.frames.length && (t.frames.length >= 2 || t.finishing || !t.samples); n++) {
         if (t.socket.readyState !== WebSocket.OPEN || t.socket.bufferedAmount > 64000) {
           return failed(t,"音频发送中断，本轮不会自动重发。");
         }
-        const packet = new Int16Array(640 * Math.min(2, t.frames.length));
-        for (let pos = 0; pos < packet.length; pos += 640) {
-          const frame = t.frames.shift();
-          packet.set(frame, pos);
-          frame.fill(0);
-        }
-        t.socket.send(packet);
-        t.samples += packet.length;
-        if (t.frames.length) {
-          t.flushTimer = setTimeout(() => { t.flushTimer = null; flush(t); }, 45);
+        if (n === batch) {
+          t.flushTimer = setTimeout(() => { t.flushTimer = null; flush(t); }, 12);
           return;
         }
+        const a = t.frames.shift(), b = t.frames.shift();
+        const packet = new Int16Array(a.length + (b?.length || 0));
+        packet.set(a);
+        if (b) packet.set(b, a.length);
+        a.fill(0);
+        b?.fill(0);
+        t.socket.send(packet);
+        t.samples += packet.length;
       }
       if (t.finishing && !t.frames.length) commit(t);
     }
+    function finishQueue(t) {
+      t.finishing = true;
+      // Do not leave the final short burst behind a backlog timer.
+      if (t.frames.length <= tailFrames) {
+        clearTimeout(t.flushTimer);
+        t.flushTimer = null;
+      }
+      flush(t);
+    }
     function finishContinuous(t, automatic) {
       if (turn !== t || t.finishing) return;
-      t.finishing = true;
       if (automatic) {
         const elapsed = Math.round(performance.now() - t.lastSpoken);
         if (elapsed >= 0 && elapsed <= 10000) t.endpointMs = elapsed;
       }
       t.loop.vad.clear();
       show("finishing","正在提交","麦克风开启，本轮只发送一次。","打断");
-      flush(t);
+      finishQueue(t);
     }
     function attachOutput(t) {
+      t.leading = 1440;
       t.gate = t.ctx.createGain();
       t.monitor = new AudioWorkletNode(t.ctx,"forge-voice-output",{outputChannelCount:[1]});
       t.gate.connect(t.monitor).connect(t.ctx.destination);
       if (t.loop) t.monitor.connect(t.loop.mic, 0, 1);
       t.monitor.port.onmessage = ({data}) => {
         if (turn !== t || !t.commit) return;
-        if (phase === "playing") level(data.level);
-        if (data.sound) t.sounded = true;
-        if (data.sound) {
+        if (data.sound && !t.sounded && !t.playbackFailed) {
+          t.sounded = true;
           const ms = Math.round(performance.now() - t.commit);
+          playing(t);
           if (ms >= 0 && ms <= 120000) {
             if (t.loop) timing.textContent += " · 提交至首声 " + ms + " ms";
             if (!t.done) send(t, {type:"playback", first_sound_ms:ms});
           }
         }
+        if (phase === "playing") level(data.level);
       };
     }
     async function beginContinuous(p, head) {
@@ -477,7 +518,7 @@
       const {frame, reference} = data;
       const result = loop.vad.detect(frame, reference, recording, !!t && !recording);
       if (recording) {
-        t.frames.push(frame);
+        if (!enqueue(t, frame)) return;
         t.captured++;
         if (result.voiced) {
           t.quiet = 0;
@@ -538,7 +579,7 @@
       show("opening","连接语音","请允许浏览器使用麦克风。","取消");
       t.timeout = setTimeout(() => failed(t,"语音连接超时，请重新打开。"), 150000);
       try {
-        t.ctx = new AudioContext({sampleRate:48000});
+        t.ctx = new AudioContext({sampleRate:48000, latencyHint:"interactive"});
         // After consent, overlap only local audio setup with the identity
         // check. No panel, mic, ticket or voice socket until all three pass.
         await Promise.all([
@@ -584,6 +625,9 @@
         for (const track of stream.getAudioTracks()) track.onended = () => {
           if (turn === t && t.stream) failed(t,"麦克风已断开。");
         };
+        // The newly authorized manual turn can listen while the ticket,
+        // websocket and ASR warm up. No PCM leaves before validated ready.
+        record(t);
         const result = await control({op:"ticket",panel:p.id});
         if (turn !== t) return;
         attachOutput(t);
@@ -621,6 +665,9 @@
       } else if (phase === "recording") {
         finishInput(turn);
       } else if (phase === "waiting" || phase === "playing" || phase === "finishing") {
+        // A pending one-use ticket cannot be reused or retried. Revoke
+        // that panel if the user interrupts before the socket is ready.
+        if (turn && !turn.ready) return close();
         stop(turn, true);
         clear();
         if (review(p, true)) return;
