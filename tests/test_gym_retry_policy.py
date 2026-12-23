@@ -369,7 +369,13 @@ class GymParallelExecutionTests(unittest.TestCase):
         self.db_patch.start()
         self.addCleanup(self.db_patch.stop)
         self.addCleanup(self.tmp.cleanup)
-        self.today = datetime.now(gym.SHANGHAI).date().isoformat()
+        # 领取、批量执行和唤醒共用同一时钟，避免夜间运行时误触 08:00 的门槛。
+        self.fixed_now = datetime(2026, 10, 14, 9, 0, tzinfo=gym.SHANGHAI)
+        self.today = self.fixed_now.date().isoformat()
+        clock = patch.object(gym, "datetime", wraps=datetime)
+        self.clock = clock.start()
+        self.addCleanup(clock.stop)
+        self.clock.now.return_value = self.fixed_now
 
     def _insert_pending(self, created_at: str, created_by: str | None = None) -> int:
         conn = gym.connect()
@@ -386,23 +392,23 @@ class GymParallelExecutionTests(unittest.TestCase):
         finally:
             conn.close()
 
-    def _claim_at_9am(self) -> list[dict]:
-        # 领取有个 08:00 的门，测试不能依赖运行时刻，把“现在”固定下来。
-        fixed_now = datetime(2026, 10, 14, 9, 0, tzinfo=gym.SHANGHAI)
-        with patch.object(gym, "datetime") as fake:
-            fake.now.return_value = fixed_now
-            return gym._claim_due_jobs(self.today)
+    def test_claims_open_at_eight_shanghai_time(self) -> None:
+        job = self._insert_pending(f"{self.today}T07:30:00+08:00")
+        self.clock.now.return_value = self.fixed_now.replace(hour=7, minute=59)
+        self.assertEqual(gym._claim_due_jobs(self.today), [])
+        self.clock.now.return_value = self.fixed_now.replace(hour=8)
+        self.assertEqual([j["id"] for j in gym._claim_due_jobs(self.today)], [job])
 
     def test_due_jobs_are_claimed_earliest_created_first(self) -> None:
         later = self._insert_pending(f"{self.today}T09:30:00+08:00")
         earlier = self._insert_pending(f"{self.today}T09:10:00+08:00")  # id 更大、创建更早
         self.assertGreater(earlier, later, "前提：先插入的那条 id 更小")
-        self.assertEqual([j["id"] for j in self._claim_at_9am()], [earlier, later])
+        self.assertEqual([j["id"] for j in gym._claim_due_jobs(self.today)], [earlier, later])
 
     def test_claims_at_most_four_distinct_users_per_batch(self) -> None:
         ids = [self._insert_pending(f"{self.today}T09:{minute:02d}:00+08:00")
                for minute in range(10, 16)]
-        claimed = self._claim_at_9am()
+        claimed = gym._claim_due_jobs(self.today)
         self.assertEqual([job["id"] for job in claimed], ids[:gym.MAX_CONCURRENT_JOBS])
         self.assertEqual(gym.MAX_CONCURRENT_JOBS, 4)
 
@@ -415,7 +421,7 @@ class GymParallelExecutionTests(unittest.TestCase):
             conn.commit()
         finally:
             conn.close()
-        self.assertEqual([job["id"] for job in self._claim_at_9am()], [first])
+        self.assertEqual([job["id"] for job in gym._claim_due_jobs(self.today)], [first])
 
     def test_batch_executes_claimed_jobs_concurrently(self) -> None:
         for minute in range(10, 15):
@@ -457,7 +463,7 @@ class GymParallelExecutionTests(unittest.TestCase):
 
     def test_success_signal_wakes_cooling_pending_jobs(self) -> None:
         jid = self._insert_pending(f"{self.today}T09:10:00+08:00")
-        future = (datetime.now(gym.SHANGHAI) + timedelta(hours=1)).isoformat(timespec="seconds")
+        future = (self.fixed_now + timedelta(hours=1)).isoformat(timespec="seconds")
         conn = gym.connect()
         try:
             conn.execute("UPDATE gym_jobs SET result=? WHERE id=?",
