@@ -92,14 +92,12 @@ class RecentActionContextProvider:
             # make normal chat unavailable.
             return None
         bounded_limit = min(max(int(limit), 1), 10)
-        lines = [
-            "当前确认状态："
-            + (
-                "存在仍在等待用户确认的操作。"
-                if pending_rows
-                else "当前没有等待用户确认的操作。"
-            )
-        ]
+        confirmation = (
+            "存在仍在等待用户确认的操作。"
+            if pending_rows
+            else "当前没有等待用户确认的操作。"
+        )
+        lines = ["当前确认状态：" + confirmation]
         if pending_rows:
             lines.append("待确认操作：")
             for row in pending_rows[:bounded_limit]:
@@ -137,7 +135,7 @@ class RecentActionContextProvider:
                 "\n".join(lines[:end]) + "\n以当前确认状态为准。已发起不等于已完成。"
                 for end in range(len(lines), 0, -1)
                 if not lines[end - 1].endswith("：")
-            ),
+            ) + (confirmation,),  # Keep the current gate even when no action details fit.
         )
 
 

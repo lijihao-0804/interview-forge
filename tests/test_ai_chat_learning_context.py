@@ -12,8 +12,8 @@ from interview_forge.ai.chat.learning_context import (
 from interview_forge.ai.chat.service import ChatService
 from interview_forge.ai.config import AIConfig
 from interview_forge.ai.context_projection import project_learning_context_for_chat
-from interview_forge.core import default_runtime
 from interview_forge.core.runtime import server_runtime
+from interview_forge.services.auth import create_user, user_db_path
 
 
 def _compiled_context(task="learning_diagnosis"):
@@ -126,6 +126,21 @@ class LearningContextSelectorTests(unittest.TestCase):
                 self.assertIn("本轮未附练习快照", system)
             self.assertLessEqual(builder.estimator.estimate_text(system), builder.budget.system_tokens)
 
+    def test_minimal_confirmation_does_not_truncate_or_claim_sync_success(self):
+        from interview_forge.ai.chat.recent_action_context import RecentActionContextProvider
+        from interview_forge.ai.chat.token_budget import DEFAULT_TOKEN_ESTIMATOR
+
+        with patch("interview_forge.ai.chat.recent_action_context.ActionRequestStore") as store:
+            store.return_value.list_pending.return_value = []
+            store.return_value.list_recent.return_value = [
+                {"tool_name": "sync_leetcode", "status": "succeeded"}
+            ]
+            action = RecentActionContextProvider().build(user_db="unused", session_id="test")
+        status = "当前没有等待用户确认的操作。"
+        size = DEFAULT_TOKEN_ESTIMATOR.estimate_text(status)
+        self.assertEqual(action.fit(size, DEFAULT_TOKEN_ESTIMATOR), status)
+        self.assertEqual(action.fit(size - 1, DEFAULT_TOKEN_ESTIMATOR), "")
+
     def test_selector_is_explicit_and_normal_chat_is_none(self):
         self.assertIsNone(select_learning_task("你好"))
         self.assertIsNone(select_learning_task("解释TCP"))
@@ -234,25 +249,14 @@ class ChatLearningContextIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         root = Path(self.temp.name)
-        self.old_provider = server_runtime._provider
-        self.old_values = dict(server_runtime._values)
-        self.old_auth_ready = default_runtime._AUTH_READY
-        self.old_last_purge = default_runtime._LAST_SESSION_PURGE
-        default_runtime._AUTH_READY = False
-        default_runtime._LAST_SESSION_PURGE = 0.0
-        default_runtime.AUTH_DB_PATH = root / "auth.db"
-        default_runtime.USERS_DIR = root / "users"
-        default_runtime.USERS_DIR.mkdir()
-        server_runtime.bind_provider(lambda: default_runtime)
-        self.db = default_runtime.USERS_DIR / "Alice" / "hot100-study.db"
-        self.db.parent.mkdir()
-
-    def tearDown(self):
-        default_runtime._AUTH_READY = self.old_auth_ready
-        default_runtime._LAST_SESSION_PURGE = self.old_last_purge
-        server_runtime._provider = self.old_provider
-        server_runtime._values = self.old_values
-        self.temp.cleanup()
+        self.addCleanup(self.temp.cleanup)
+        self.enterContext(patch.object(server_runtime, "_provider", None))
+        self.enterContext(patch.object(server_runtime, "_values", {
+            "AUTH_DB_PATH": root / "auth.db", "USERS_DIR": root / "users", "_AUTH_READY": False,
+        }))
+        create_user("Alice", "synthetic-password")
+        self.db = user_db_path("Alice")
+        self.db.parent.mkdir(parents=True, exist_ok=True)
 
     def test_compiled_learning_projection_enters_final_chat_context(self):
         captured: list[dict[str, str]] = []
