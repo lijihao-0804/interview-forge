@@ -23,6 +23,7 @@ from interview_forge.ai.resolver import resolve_ai_runtime
 from interview_forge.ai.chat.service import ChatService
 from interview_forge.ai.memory.contracts import MemoryCandidate
 from interview_forge.observability.ai_trace import TraceRecorder
+from tests.provider_dns import fixture_dns
 
 
 def _config(*, provider: str, wire_api: str, model: str = "m", base_url: str = "https://example.com/v1", **kwargs) -> AIConfig:
@@ -37,6 +38,9 @@ def _config(*, provider: str, wire_api: str, model: str = "m", base_url: str = "
 
 
 class ProviderV1HardeningTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(fixture_dns())
+
     def test_model_key_includes_provider_protocol_model_and_endpoint_without_secret(self):
         openai = _config(provider="openai", wire_api="responses")
         anthropic = _config(provider="anthropic", wire_api="anthropic_messages")

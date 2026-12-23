@@ -13,6 +13,7 @@ from interview_forge.ai.providers.base import ProviderAdapter
 from interview_forge.ai.providers.openai_compatible import OpenAICompatibleAdapter
 from interview_forge.services import admin_ai_config
 from interview_forge.ai.providers.base import ProviderProbeResult
+from tests.provider_dns import fixture_dns
 
 
 class NoReasoningAdapter(ProviderAdapter):
@@ -25,6 +26,9 @@ class NoReasoningAdapter(ProviderAdapter):
 
 
 class ProviderCapabilityCatalogTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(fixture_dns())
+
     def test_deepseek_official_exact_models_are_catalogued(self):
         adapter = OpenAICompatibleAdapter().capability_contract()
         for model_id in ("deepseek-flash", "deepseek-v4-pro"):

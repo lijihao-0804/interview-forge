@@ -15,6 +15,7 @@ from interview_forge.ai.config_store import (
 from interview_forge.ai.providers.openai_compatible import OpenAICompatibleAdapter, models_url
 from interview_forge.ai.resolver import resolve_ai_runtime
 from interview_forge.api.app import app
+from tests.provider_dns import fixture_dns
 
 
 class _Response:
@@ -36,6 +37,7 @@ class _Client:
 
 class AIConfigStoreTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(fixture_dns())
         self.temp = tempfile.TemporaryDirectory()
         self.db = Path(self.temp.name) / "ai_config.db"
         self.env = patch.dict(os.environ, {

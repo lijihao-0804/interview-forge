@@ -1,11 +1,11 @@
-// Run with Playwright on NODE_PATH and Chrome installed. No HTTP server needed.
+// Run after npm ci in tests/. The scene is served directly from a local file.
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright");
 
 async function test() {
-  const browser = await chromium.launch({ channel: "chrome" });
+  const browser = await chromium.launch(process.env.CI ? {} : { channel: "chrome" });
   try {
     const page = await browser.newPage({ hasTouch: true, reducedMotion: "reduce" });
     const errors = [];
