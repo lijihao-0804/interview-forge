@@ -4,6 +4,8 @@
 (function () {
   "use strict";
   if (window.InterviewForgeAuth) return;
+  // Retire the previous per-tab shelf cache without reading its contents.
+  try { window.sessionStorage.removeItem("if_private_notes_v1"); } catch (_) {}
   var sessionOnly = document.currentScript &&
     new URL(document.currentScript.src, location.href).searchParams.get("ui") === "session";
 

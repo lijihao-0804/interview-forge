@@ -11,9 +11,10 @@ class Node {
 }
 const host=new Node(), track=new Node(), events={}, requests=[];
 const document={dispatchEvent:()=>{},visibilityState:'visible',getElementById:id=>id==='privateTeachingShelf'?host:id==='projectNotesTrack'?track:null,createElement:()=>new Node(),addEventListener:(name,fn)=>events[name]=fn};
-let poll;
+let poll,authState;
 vm.runInNewContext(fs.readFileSync('assets/private-archive-entry.js','utf8'), {
   document,CustomEvent:class {},AbortController,setTimeout,clearTimeout,
+  InterviewForgeAuth:{getState:()=>authState},
   setInterval:fn=>{poll=fn;},addEventListener:(name,fn)=>events[name]=fn,
   fetch:(url,options)=>new Promise(resolve=>requests.push({url,options,resolve}))
 });
@@ -49,6 +50,27 @@ function reply(status=200,body=metadata) {
   poll();assert.equal(requests.length,0,'background page does not retain or fetch private metadata');
   document.visibilityState='visible';events.visibilitychange();reply();await flush();assert.equal(track.hidden,false);
   poll();reply(403);await flush();assert.equal(host.children.length,0,'revocation removes card on next check');
+  const auth = status => {
+    authState = {status};
+    events['interviewforge:auth-change']({detail:authState});
+  };
+  auth('authenticated');reply();await flush();assert.equal(host.children.length,1);
+  events.focus();
+  const old = requests[0];
+  auth('authenticated');
+  assert(old.options.signal.aborted);
+  assert.equal(host.children.length,0,'switching directly to another account hides old metadata');
+  reply();await flush();assert.equal(host.children.length,0);
+  reply(200,{entries:[report]});await flush();assert.equal(host.children.length,1);
+  events.storage({key:'forge.auth.snapshot.v1'});
+  assert.equal(host.children.length,0,'account changes in other windows clear immediately');
+  auth('guest');reply();await flush();
+  events.focus();poll();
+  assert.equal(requests.length,0);assert.equal(host.children.length,0);
+  auth('checking');events.focus();assert.equal(requests.length,0);
+  auth('authenticated');reply();await flush();
+  poll();reply(503);await flush();
+  assert.equal(host.children.length,0,'failed authorization checks cannot retain a privileged card');
   console.log('Private shelf: fail-closed metadata, late responses, account changes, bfcache, visibility, polling passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
@@ -59,6 +81,7 @@ vm.runInNewContext(fs.readFileSync('service-worker.js','utf8'),{
 });
 for(const path of ['/api/private-archive-status','/api/private-archive/index.html','/api/private-archive/assets/media/test.png',
   '/library/development-history/chapters/review.html','/library/voltedu-study/story/01-origin.html','/library/agenthub/index.html','/library/agenthub-study/chapter-01.html',
+  '/api/me','/%61pi/me','/library/interview-qa-study/index.html','/library/%69nterview-qa-study/chapter-01.html',
   '/library/hot200-extra/demos/269.html?embed=1']) {
   let intercepted=false;
   workerEvents.fetch({request:{url:'https://fixture.invalid'+path,method:'GET',mode:'navigate'},respondWith:()=>{intercepted=true;}});

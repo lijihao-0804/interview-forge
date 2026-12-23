@@ -18,7 +18,7 @@ DELIVERED_ASSET_VERSIONS = {
     "library.css": LIBRARY_CSS_VERSION,
     "site.js": SITE_JS_VERSION,
     "solution-progress.js": SOLUTION_PROGRESS_VERSION,
-    "auth-widget.js": "12",
+    "auth-widget.js": "13",
     "feedback-widget.js": "8",
     "theme-toggle.js": "4",
     "guest-auth.js": "3",
@@ -30,7 +30,7 @@ DELIVERED_ASSET_VERSIONS = {
     "ai-page-context.js": "5",
     "shelf-filters.js": "3",
 }
-SERVICE_WORKER_VERSION = "hot100-v58-20261212-mobile-layout"
+SERVICE_WORKER_VERSION = "hot100-v59-private-shelf"
 
 
 def library_style_version(previous: str) -> str:

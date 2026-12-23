@@ -1,13 +1,8 @@
-/* The public shelf holds no private metadata. Every refresh authorizes on server.
- * To avoid the "项目学习笔记" section flashing in on every navigation, the last
- * good cards are cached in sessionStorage (per browser tab session) and rendered
- * immediately; the server is still asked for authorization on every page load and
- * clears the cache if it answers 401/403/guest. */
+/* Only display a current server-authorized response in this visible document. */
 (() => {
   const host = document.getElementById('privateTeachingShelf');
   const track = document.getElementById('projectNotesTrack');
   if (!host || !track) return;
-  const CACHE_KEY = 'if_private_notes_v1';
   let generation = 0;
   let pending;
   let snapshot;
@@ -24,22 +19,7 @@
     host.replaceChildren();
     host.removeAttribute('aria-label');
   }
-  function dropCache() {
-    try { sessionStorage.removeItem(CACHE_KEY); } catch (_) {}
-  }
-  function readCache() {
-    try {
-      const v = sessionStorage.getItem(CACHE_KEY);
-      if (!v) return null;
-      const a = JSON.parse(v);
-      return Array.isArray(a) && a.length ? a : null;
-    } catch (_) { return null; }
-  }
-  function saveCache(books) {
-    try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(books)); } catch (_) {}
-  }
   function markUnavailable() {
-    dropCache();
     clear();
     document.dispatchEvent(new CustomEvent('shelf-books-change', {detail: 'unavailable'}));
   }
@@ -79,10 +59,13 @@
     track.hidden = false;
     track.style.display = '';
   }
-  async function refresh(background) {
-    if (background === true && pending) return;
-    if (background !== true && !snapshot) clear();
-    if (document.visibilityState === 'hidden') return;
+  function canDisplay() {
+    const state = globalThis.InterviewForgeAuth?.getState?.();
+    return document.visibilityState !== 'hidden' && (!state || state.status === 'authenticated');
+  }
+  async function refresh() {
+    if (!canDisplay()) { clear(); return; }
+    if (pending) return;
     const version = generation;
     const controller = new AbortController();
     pending = controller;
@@ -92,13 +75,10 @@
         credentials: 'same-origin', cache: 'no-store', signal: controller.signal
       });
       if (version !== generation) return;
-      if (response.status === 401 || response.status === 403) {
-        markUnavailable();
-        return;
-      }
       if (!response.ok) throw new Error();
       const status = await response.json();
       if (version !== generation) return;
+      if (!canDisplay() || controller.signal.aborted) { markUnavailable(); return; }
       const entries = Array.isArray(status.entries) ? status.entries : (status.available ? [status.entry] : []);
       const permitted = new Set(['/api/private-archive/index.html', '/library/development-history/index.html',
         '/library/voltedu-study/index.html', '/library/agenthub-study/index.html',
@@ -112,38 +92,32 @@
       const next = JSON.stringify(books);
       if (snapshot === next) return;
       snapshot = next;
-      saveCache(books);
       showCards(books);
       document.dispatchEvent(new CustomEvent('shelf-books-change'));
     } catch (_) {
       if (version !== generation) return;
-      if (!snapshot) markUnavailable();
+      markUnavailable();
     } finally {
       clearTimeout(timeout);
       if (pending === controller) pending = null;
     }
   }
 
-  // Render the cached cards synchronously so the section is already present on
-  // arrival (no re-appearing on every navigation). Authorization is still
-  // re-checked below; a definitive guest/logout answer clears it.
-  const cached = readCache();
-  if (cached) { snapshot = JSON.stringify(cached); showCards(cached); }
-
+  function reauthorize() {
+    clear();
+    refresh();
+  }
   document.addEventListener('interviewforge:auth-change', event => {
-    const detail = event.detail || {};
-    if (detail.status === 'authenticated') { refresh(true); return; }
-    // Only clear on a definitive guest/error answer; "checking" must not wipe the
-    // cached render, otherwise the section would flash again on load.
-    if (detail.status === 'guest' || detail.status === 'error') markUnavailable();
+    if (event.detail?.status === 'authenticated') reauthorize();
+    else markUnavailable();
   });
-  addEventListener('storage', () => refresh(true));
-  addEventListener('focus', () => refresh(true));
-  addEventListener('pageshow', () => refresh(true));
+  addEventListener('storage', event => {
+    if (!event?.key || event.key === 'forge.auth.snapshot.v1') reauthorize();
+  });
+  addEventListener('focus', refresh);
+  addEventListener('pageshow', refresh);
   addEventListener('pagehide', clear);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'hidden') refresh(true);
-  });
-  setInterval(() => refresh(true), 30000);
-  refresh();
+  document.addEventListener('visibilitychange', reauthorize);
+  setInterval(refresh, 30000);
+  reauthorize();
 })();
