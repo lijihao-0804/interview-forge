@@ -8,7 +8,7 @@ import os
 import secrets
 import sqlite3
 import time
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -220,7 +220,8 @@ def fact_boundary(page, hub, width, folder):
     return {"answers": 5, "long_chars": len(long), "history": True, "selection": True, "corrected": True}
 
 
-def exercise(browser, width, historical, folder):
+@contextmanager
+def gateway(browser, width, historical=False):
     with ExitStack() as stack:
         test = AIChatContractTests()
         test.setUp()
@@ -236,8 +237,8 @@ def exercise(browser, width, historical, folder):
         hub = DelayedCoach(key)
         port = stack.enter_context(serve(hub.app))
         assert port not in (18084, 18184)
-        os.environ.update(IF_CHAT_BACKEND="agenthub", IF_VOICE_ENABLED="0",
-                          IF_COACH_TOKEN=key, IF_COACH_LOOPBACK_PORT=str(port))
+        stack.enter_context(patch.dict(os.environ, IF_CHAT_BACKEND="agenthub", IF_VOICE_ENABLED="0",
+                                       IF_COACH_TOKEN=key, IF_COACH_LOOPBACK_PORT=str(port)))
 
         async def local(scope, receive, send):
             await hub.site(scope, receive, send)
@@ -254,12 +255,19 @@ def exercise(browser, width, historical, folder):
         page.locator("#send:enabled").wait_for()
         assert not hub.binds
         assert page.locator(".message.assistant").count() == int(historical)
+        yield page, hub, test.users_dir/"ChatAlice"/"hot100-study.db"
+        assert not errors
+    assert not test.auth_db.exists()
+
+
+def exercise(browser, width, historical, folder):
+    with gateway(browser, width, historical) as (page, hub, db):
         rows = []
         cases = ("bound", "bound") if historical else ("bound", "split", "legacy", "final")
         cancel_check = None
         for i, case in enumerate(cases):
             if historical and i == 1:
-                cancel_check = stop_waiting(page, hub, seed.db)
+                cancel_check = stop_waiting(page, hub, db)
             r = one(page, hub, width, i+int(historical), case, FOLLOW if i else QUESTION)
             r.update(migrated_history=historical, first_turn=i == 0)
             if cancel_check:
@@ -270,12 +278,9 @@ def exercise(browser, width, historical, folder):
             print(width, historical, case, r["http"]["ttfb_ms"], r["action_ms"]["visible"],
                   r["site_ms"].get("answerFrame"), flush=True)
         if not historical:
-            db = test.users_dir / "ChatAlice" / "hot100-study.db"
             rows[-1]["empty_boundary"] = empty_boundary(page, hub, db, width, folder)
             rows[-1]["fact_boundary"] = fact_boundary(page, hub, width, folder)
-        assert not errors
         page.screenshot(path=folder/f"{width}-{'history' if historical else 'new'}.png")
-    assert not test.auth_db.exists()
     return rows
 
 

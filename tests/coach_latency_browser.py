@@ -44,7 +44,11 @@ class DelayedCoach(Hub):
         async def stream(request: Request, cid: str):
             thread = validate(request, cid)
             body = await request.json()
-            assert set(body) <= {"input_text", "client_token", "presentation"}
+            if self.scenario == "layer":
+                assert set(body) == {"input_text", "client_token", "study_mode", "teaching_step"}
+                assert body["study_mode"] == "hint" and body["teaching_step"] == self.expected_step
+            else:
+                assert set(body) <= {"input_text", "client_token", "presentation"}
             assert body["client_token"] not in self.sent
             self.sent.append(body["client_token"])
             self.questions.append(body["input_text"])
@@ -112,7 +116,8 @@ class DelayedCoach(Hub):
                 yield frame(4, "run.completed", output=full)
 
             headers = {"X-AgentHub-Run-Id": rid, "X-AgentHub-Turn-Id": tid}
-            if case in {"bound", "split", "pause", "pause-visible", "control-only", "broken-view", "lost-final", "corrected"}:
+            if case in {"bound", "split", "pause", "pause-visible", "control-only", "broken-view",
+                        "lost-final", "corrected", "layer"}:
                 headers.update({"X-AgentHub-Thread-Id": thread, "X-AgentHub-Agent-Version-Id": version})
             return StreamingResponse(events(), media_type="text/event-stream", headers=headers)
 
@@ -151,8 +156,12 @@ class DelayedCoach(Hub):
         async def relay(event):
             if event["type"] == "http.response.start":
                 headers = dict(event["headers"])
-                assert headers[b"x-accel-buffering"] == b"no"
-                assert b"no-transform" in headers[b"cache-control"]
+                if self.scenario == "forbidden":
+                    assert event["status"] == 404 and b"application/json" in headers[b"content-type"]
+                else:
+                    assert event["status"] == 200
+                    assert headers[b"x-accel-buffering"] == b"no"
+                    assert b"no-transform" in headers[b"cache-control"]
                 assert not any(key.startswith(b"x-agenthub") for key in headers)
             content = event.get("body", b"")
             self.site_events.extend(content)

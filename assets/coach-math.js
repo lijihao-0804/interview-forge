@@ -187,14 +187,15 @@
   // Fenced/inline code, Markdown links and escaped dollars take precedence.
   // A new opening delimiter ends a failed match so an unclosed expression cannot
   // consume a later one or repeatedly scan the rest of the answer.
-  const token = /^[ \t]*```[^\n]*(?:\n(?![ \t]*```)[^\n]*)*(?:\n[ \t]*```[^\n]*)?|`[^`\n]+`|\[[^[\]\n]+\]\([^\n)]*\)|\\[\\$]|(\\\[(?:(?!\\\[)[^`])*?\\\]|\\\((?:(?!\\\()[^`])*?\\\)|\$\$[^`$]+?\$\$|\$(?![\s$])[^`$\n]*?[^\s`$\\]\$(?![\d$]))/gm;
+  // Fences inside quoted Markdown must not expose its literal equations.
+  const token = /^[ \t]*(`{3,})[^`\n]*(?:\n(?![ \t]*\1`*[ \t]*\r?$)[^\n]*)*(?:\n[ \t]*\1`*[ \t]*\r?$)?|`[^`\n]+`|\[[^[\]\n]+\]\([^\n)]*\)|\\[\\$]|(\\\[(?:(?!\\\[)[^`])*?\\\]|\\\((?:(?!\\\()[^`])*?\\\)|\$\$[^`$]+?\$\$|\$(?![\s$])[^`$\n]*?[^\s`$\\]\$(?![\d$]))/gm;
 
   function prepare(raw) {
     if (!window.MathMLElement || !/[\\$]/.test(raw) || raw.includes("\uE000")) return null;
     const parts = [];
     const budget = {nodes: 2000};
     let remaining = 8192;
-    const source = raw.replace(token, (original, equation) => {
+    const source = raw.replace(token, (original, fence, equation) => {
       if (!equation || parts.length >= 48 || (remaining -= equation.length) < 0) return original;
       let part;
       try {

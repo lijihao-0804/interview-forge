@@ -142,10 +142,15 @@
     var i = 0;
     while (i < lines.length) {
       if (!lines[i].trim()) { i += 1; continue; }
-      if (/^\s*```/.test(lines[i])) {
-        var lang = lines[i].replace(/^\s*```/, "").trim(); var code = []; i += 1;
-        while (i < lines.length && !/^\s*```/.test(lines[i])) { code.push(lines[i]); i += 1; }
-        if (i < lines.length) i += 1;
+      var fence = lines[i].match(/^[ \t]*(`{3,})([^`]*)$/);
+      if (fence) {
+        var lang = fence[2].trim(); var code = []; i += 1;
+        // Shorter markers and lines with trailing prose are part of the sample.
+        while (i < lines.length) {
+          var end = lines[i].match(/^[ \t]*(`{3,})[ \t]*$/);
+          if (end && end[1].length >= fence[1].length) { i += 1; break; }
+          code.push(lines[i]); i += 1;
+        }
         html.push('<div class="code-block"><div class="code-toolbar"><span>' + esc(lang || "代码") + '</span><button type="button" class="button copy-code" aria-live="polite">复制代码</button></div><pre><code' + (lang ? " data-language=\"" + esc(lang) + "\"" : "") + ">" + esc(code.join("\n")) + "</code></pre></div>"); continue;
       }
       var heading = lines[i].match(/^\s*(#{1,6})\s+(.+?)(?:\s+#+)?\s*$/);
@@ -1672,7 +1677,15 @@
     function current() { return state.pending === turn && isSelected(turn.sessionId, serial); }
     if (!current()) return;
     if (teaching) teaching.clearPrivate();
-    if (state.assistantNode) cancelStreamRender(state.assistantNode.querySelector(".bubble"));
+    // A status lookup can itself fail or stall. Discard provisional text
+    // first, retaining any separate action cards until receipt reconciliation.
+    if (state.assistantNode) {
+      var preview = state.assistantNode.querySelector(".bubble");
+      cancelStreamRender(preview);
+      if (state.assistantNode._actionHost?.childElementCount) preview.remove();
+      else state.assistantNode.remove();
+      state.assistantNode = null;
+    }
     window.clearTimeout(state.recoveryTimer);
     setPhase("checking");
     try {
@@ -2172,10 +2185,16 @@
       var copy = bubble.cloneNode(true);
       copy.querySelectorAll(".coach-math").forEach(function (node) { node.replaceWith(node.dataset.tex); });
       copy.querySelectorAll(".code-toolbar").forEach(function (node) { node.remove(); });
-      copy.querySelectorAll("p,li,h1,h2,h3,h4,pre,tr,br").forEach(function (node) { node.after("\n"); });
+      copy.querySelectorAll("blockquote").forEach(function (node) { node.prepend("> "); });
+      copy.querySelectorAll("li").forEach(function (node) {
+        node.prepend(node.hasAttribute("value") ? node.value + ". " : "- ");
+      });
+      copy.querySelectorAll("p,li,h1,h2,h3,h4,h5,h6,blockquote,pre,tr,br").forEach(function (node) {
+        node.after(node.matches("blockquote br") ? "\n> " : "\n");
+      });
       copy.querySelectorAll("th,td").forEach(function (node) { node.after("\t"); });
       try {
-        await navigator.clipboard.writeText(copy.textContent.trim());
+        await navigator.clipboard.writeText(copy.textContent.replace(/\n$/, ""));
         feedback.textContent = "已复制";
       } catch (_) {
         feedback.textContent = "请选中文本复制";

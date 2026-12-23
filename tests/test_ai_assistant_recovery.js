@@ -408,6 +408,26 @@ async function emptyCoachResponseNeedsAReceipt() {
   }
 }
 
+async function disconnectedPreviewIsNotAReceipt() {
+  for (const withCard of [false, true]) {
+    const server = backend(), ui = await boot(server);
+    server.lookup = () => json({}, 503);
+    server.post = () => stream(event("message.start", {message_id:"draft"}) +
+      event("message.delta", {delta:"未确认的解释"}) +
+      (withCard ? event("tool.confirmation_required", {action_id:"local", message:"待确认"}) : ""));
+    await ui.submit("请核实");
+    assert.equal(ui.get("status").textContent, "等待核对");
+    assert.equal(ui.get("messages").querySelectorAll(".action-card").length, Number(withCard));
+    assert.equal(ui.bubbles().length, 1, "no provisional assistant bubble while offline");
+    server.lookup = () => json({status:"completed"});
+    server.rows = [{role:"user",content:"请核实"},{role:"assistant",content:"已核对"}];
+    await ui.click("retryTurn");
+    await ui.ready();
+    assert.deepEqual(ui.bubbles(), ["请核实", "<p>已核对</p>"]);
+    assert.equal(server.posts.length, 1);
+  }
+}
+
 async function coachRecoveryAndCancel() {
   const server = backend();
   server.sessions = ["coach_abc"];
@@ -841,6 +861,7 @@ async function lostActionReceiptsCanBeRetried() {
   await stopBeforeDispatchAndAttention();
   await emptyCoachResponseNeedsAReceipt();
   await coachRecoveryAndCancel();
+  await disconnectedPreviewIsNotAReceipt();
   await optInAndRevokeCoachAccess();
   await withdrawalRacesWithCompletion();
   await withdrawalRacesWithNewSession();
