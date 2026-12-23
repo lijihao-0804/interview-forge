@@ -12,12 +12,10 @@ from tools import study_server as server
 
 class ChatHistoryTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.auth_path = Path(self.temp.name) / "auth.db"
-        self.old_ready = server._AUTH_READY
-        server._AUTH_READY = False
-        self.auth_patch = patch.object(server, "AUTH_DB_PATH", self.auth_path)
-        self.auth_patch.start()
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.object(server, "_AUTH_READY", False))
+        self.enterContext(patch.object(server, "AUTH_DB_PATH", root / "auth.db"))
+        self.enterContext(patch.object(server, "USERS_DIR", root / "users"))
         self.user = server.create_user("chat_user", "password1")
         with server.closing(server.connect_auth()) as connection:
             connection.executemany(
@@ -25,11 +23,6 @@ class ChatHistoryTests(unittest.TestCase):
                 [(self.user["id"], f"message-{index}", f"2026-09-08T10:{index % 60:02d}:00+08:00")
                  for index in range(1, 121)],
             )
-
-    def tearDown(self):
-        self.auth_patch.stop()
-        server._AUTH_READY = self.old_ready
-        self.temp.cleanup()
 
     def test_before_pages_are_ascending_non_overlapping_and_report_end(self):
         recent = server.chat_messages_after(-1, 50)

@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 from fastapi.testclient import TestClient
 
 from interview_forge.api.app import app as fastapi_app
+from interview_forge.services.learning_owner import personal_db
 from tools import ai_coach
 from tools import study_server as server
 
@@ -110,6 +111,8 @@ class LearningAnalyticsAPITests(unittest.TestCase):
         self.patches = [
             patch.dict(os.environ, {"INTERVIEW_FORGE_AI_CONFIG_KEY": "test-master-key"}, clear=False),
             patch.object(server, "ROOT", self.root),
+            patch.object(server, "AUTH_DB_PATH", self.root / "data" / "auth.db"),
+            patch.object(server, "_AUTH_READY", False),
             patch.object(server, "USERS_DIR", self.users_dir),
             patch.object(server, "DB_PATH", self.default_db),
             patch.object(server, "PROBLEM_BY_ID", CATALOG),
@@ -119,6 +122,17 @@ class LearningAnalyticsAPITests(unittest.TestCase):
         ]
         for item in self.patches:
             item.start()
+        # A synthetic session must still have a matching account and an owned
+        # database. Leave Charlie's database absent for the first-access case.
+        self.users_dir.mkdir(parents=True)
+        with server.closing(server.connect_auth()) as auth:
+            auth.executemany(
+                "INSERT INTO users(id, username, password_hash, role, created_at) "
+                "VALUES (:id, :username, 'unused', :role, :created_at)",
+                [dict(user, created_at=AS_OF) for user in self.users.values()],
+            )
+        for token in ("token-a", "token-b"):
+            personal_db(self.users[token])
         with server._ANALYTICS_CACHE_LOCK:
             server._ANALYTICS_CACHE.clear()
             server._ANALYTICS_CACHE_GENERATIONS.clear()

@@ -7,10 +7,9 @@ from interview_forge.ai.chat.history_sources import cited_history_sources
 from interview_forge.ai.chat.service import ChatService
 from interview_forge.ai.chat.tool_orchestrator import ToolOrchestrator
 from interview_forge.ai.tools.contracts import ToolExecutionContext
-from interview_forge.api import support
 from interview_forge.api.app import app
-from interview_forge.api.routers import chat
 from interview_forge.core.runtime import server_runtime
+from interview_forge.services.auth import create_session, create_user, user_db_path
 from tests.test_ai_tool_orchestrator import FakeChunk, ScriptedModel, _collect
 
 
@@ -23,7 +22,15 @@ def test_text_quoted_from_another_message_cannot_select_a_second_range():
 
 
 def test_cited_recall_links_open_scoped_source_and_survive_reload(tmp_path, monkeypatch):
-    db = tmp_path / "alice.db"
+    monkeypatch.setattr(server_runtime, "_provider", None)
+    monkeypatch.setattr(server_runtime, "_values", {
+        "AUTH_DB_PATH": tmp_path / "auth.db", "USERS_DIR": tmp_path / "users",
+        "_AUTH_READY": False, "_LAST_SESSION_PURGE": 0.0,
+    })
+    alice = create_user("alice", "synthetic-alice")
+    bob = create_user("bob", "synthetic-bob")
+    db = user_db_path("alice")
+    db.parent.mkdir(parents=True, exist_ok=True)
     source = "🙂当时的原话是「先讲直觉，再画图」。"
     with closing(server_runtime.connect(db)) as connection:
         connection.execute("INSERT INTO chat_sessions VALUES ('thread','测试','2026-11-14','2026-11-14')")
@@ -46,14 +53,13 @@ def test_cited_recall_links_open_scoped_source_and_survive_reload(tmp_path, monk
     params = {k: ref[k] for k in ("offset", "length", "sha256")}
     with closing(TestClient(app)) as client:
         assert client.get(endpoint, params=params).status_code == 401
-        monkeypatch.setattr(support, "current_user", lambda request: {"username":"alice"})
-        monkeypatch.setattr(chat, "user_db", lambda user: db)
+        client.cookies.set("forge_session", create_session(alice["id"]))
         received = client.get(endpoint, params=params)
         assert received.status_code == 200 and received.json()["excerpt"] == source[1:]
         assert "no-store" in received.headers["Cache-Control"]
         assert client.get(endpoint.replace("thread", "other"), params=params).status_code == 404
         assert client.get(endpoint, params={**params,"offset":0}).status_code == 404
-        monkeypatch.setattr(chat, "user_db", lambda user: tmp_path / "bob.db")
+        client.cookies.set("forge_session", create_session(bob["id"]))
         assert client.get(endpoint, params=params).status_code == 404
 
 

@@ -545,12 +545,19 @@ class StudyServerHardeningTests(unittest.TestCase):
             httpd.server_close()
             thread.join(timeout=3)
 
+    def _synthetic_admin(self):
+        root = Path(self.temp_dir.name)
+        self.enterContext(patch.object(server, "AUTH_DB_PATH", root / "auth.db"))
+        self.enterContext(patch.object(server, "_AUTH_READY", False))
+        self.enterContext(patch.object(server, "USERS_DIR", root / "users"))
+        return server.create_user("admin", "synthetic-admin", role="admin")
+
     def test_public_audit_reports_are_served_but_other_docs_are_blocked(self) -> None:
+        admin = self._synthetic_admin()
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.StudyHandler)
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         connection = HTTPConnection("127.0.0.1", httpd.server_port, timeout=3)
-        admin = {"id": 1, "username": "admin", "role": "admin"}
         try:
             with patch.object(server.StudyHandler, "current_user", return_value=admin):
                 for target in ("/docs/QA-REPORT.html", "//docs/QA-REPORT.html", "/%2Fdocs/QA-REPORT.html"):
@@ -655,7 +662,7 @@ class StudyServerHardeningTests(unittest.TestCase):
                 thread.join(timeout=3)
 
     def test_admin_boolean_fields_require_json_boolean(self) -> None:
-        admin = {"id": 1, "username": "admin", "role": "admin"}
+        admin = self._synthetic_admin()
         self.assertEqual(self._post_status("/api/admin/users/toggle", {"username": "alice", "active": "false"}, admin), 400)
         self.assertEqual(self._post_status("/api/admin/feedback/resolve", {"id": 1, "resolved": "false"}, admin), 400)
 
