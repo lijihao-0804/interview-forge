@@ -105,6 +105,28 @@ class CoachStudyTests(unittest.TestCase):
         self.assertEqual(self.site.send(**self.editor, message="同步LeetCode", client_request_id="action").status_code, 422)
         self.assertEqual(self.site.counts(), (4, 2, 2))
 
+    def test_selection_editor_and_next_plain_turn_stay_separate(self):
+        selected = "    if a != 0:\n        return 12  # 单位 μs\n    return -1"
+        page = dict(path="/guide.html", page_type="guide", title="延时练习", selected_text=selected)
+        self.done(message="请说明选中条件", page_context=page)
+        wire = self.hub.sent[-1]
+        self.assertEqual(wire["page_context"]["selected_text"], selected)
+        self.assertTrue({"practice_snapshot", "learning_context", "presentation"}.isdisjoint(wire))
+        self.done(**self.editor, message="请静态检查边界", page_context=page, client_request_id="check")
+        wire = self.hub.sent[-1]
+        self.assertEqual(wire["practice_snapshot"], self.source)
+        self.assertNotIn("selected_text", wire.get("page_context", {}))
+        plain = "如果总量不变，为什么不能推出每次耗时都低于均值？"
+        self.done(message=plain, client_request_id="plain")
+        wire = self.hub.sent[-1]
+        self.assertEqual(wire["input_text"], plain)
+        self.assertTrue({"practice_snapshot", "learning_context", "page_context", "study_mode"}.isdisjoint(wire))
+        with closing(sqlite3.connect(self.site.db)) as db, closing(connect_auth()) as auth:
+            for conn in (db, auth):
+                stored = "\n".join(conn.iterdump())
+                self.assertNotIn("if a != 0", stored)
+                self.assertNotIn("synthetic_editor_only", stored)
+
     def test_editor_is_transient_and_byte_exact(self):
         with patch.object(practice, "_call_runner") as runner:
             done = self.done(**self.editor)

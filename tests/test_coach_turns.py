@@ -189,6 +189,10 @@ def test_control_boundaries_are_safe_at_every_split_and_preserve_ordinary_syntax
         assert public_answer(text) is None
     stream = PublicDeltas()
     assert "".join(stream.feed({"delta": char}) for char in body) == body
+    tail = "x != 0 才成立，反例 [[{}]] 与 [[{}]]"
+    for header in ('[[ui:{"a":[[{}]],"b":"}]]"}]]', '[[view:{}]]', '[[ui:{bad}]]'):
+        assert public_answer(header + tail) == tail
+    assert public_answer('[[ui:{"a":"}]]internal-only"}' + tail) is None
 
 
 class CoachTurnTests(unittest.TestCase):
@@ -540,6 +544,34 @@ class CoachTurnTests(unittest.TestCase):
                 self.assertEqual(self.client.get(self.base + "/messages").json()["items"][-1]["content"], body)
                 self.assertEqual(len(self.hub.sent), n)
                 self.assertEqual(self.counts(), (2 * n, n, n))
+
+    def test_conditions_and_exact_answers_survive_stream_history_and_replay(self):
+        question = "1 ms 不是 1 μs。若 x != 0 且 n <= 4，能否推出 p99 <= 20 ms？"
+        tail = "不成立。98 × 10 + 2 × 510 = 2000 ms，均值 20 ms，仍有 2 个超过 40 ms。"
+        long = ("若 -0.5 °C < t <= 0，必须先检验单位。\n" * 450) + tail
+        self.hub.bound_headers = {}
+        for i, (original, body) in enumerate([
+            ("0", "0"), ("否", "否"), (long, long),
+            ("[[ui:{}]]" + tail + " [[{}]]", tail + " [[{}]]"),
+        ], 1):
+            with self.subTest(case=i):
+                self.hub.message_frames = lambda: [
+                    (3, "message.delta", {"delta": original[:1]}),
+                    (4, "message.delta", {"delta": original[1:19]}),
+                ]
+                self.hub.complete = lambda rid: self.hub.runs[rid].update(
+                    status="SUCCEEDED", final_output=original,
+                )
+                for _ in range(2):
+                    result = self.send(message=question, client_request_id=f"exact{i}")
+                    frames = chat.parse_sse(result.text)
+                    self.assertEqual(frames[-1][0], "message.done")
+                    self.assertEqual("".join(p["delta"] for k, p in frames if k == "message.delta"), body)
+                self.assertEqual(self.hub.sent[-1]["input_text"], question)
+                self.assertEqual(len(self.hub.sent), i)
+                self.assertEqual(self.counts(), (2*i, i, i))
+                rows = self.client.get(self.base + "/messages").json()["items"]
+                self.assertEqual([r["content"] for r in rows[-2:]], [question, body])
 
     def test_internal_only_delta_payload_is_not_public_even_if_it_has_a_delta(self):
         self.hub.bound_headers = {}
