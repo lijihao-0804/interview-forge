@@ -30,7 +30,7 @@ DELIVERED_ASSET_VERSIONS = {
     "ai-page-context.js": "6",
     "shelf-filters.js": "3",
 }
-SERVICE_WORKER_VERSION = "hot100-v59-private-shelf"
+SERVICE_WORKER_VERSION = "hot100-v60-language-attempts"
 
 
 def library_style_version(previous: str) -> str:
