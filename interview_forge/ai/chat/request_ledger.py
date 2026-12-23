@@ -212,11 +212,11 @@ class RequestAttempt:
         self._advance(conn, "has_action_effect=1", (), expected="started")
 
     def complete(self, conn: sqlite3.Connection, assistant_id: int | None,
-                 done: dict, confirmations: list[dict], stream_text: str) -> None:
+                 done: dict, confirmations: list[dict], stream_text: str, *, verbatim: bool = False) -> None:
         receipt = {"done": done, "confirmations": confirmations}
-        # History stores a trimmed reply. Preserve the wire text without
-        # copying every answer into the ledger as well.
-        if stream_text and stream_text != stream_text.strip():
+        # Legacy rows require edge whitespace in the receipt. A verbatim
+        # history row already contains it, so never prepend it a second time.
+        if (assistant_id is None or not verbatim) and stream_text and stream_text != stream_text.strip():
             if assistant_id is None:
                 receipt["whitespace"] = stream_text
             else:

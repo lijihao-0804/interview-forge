@@ -92,10 +92,32 @@
     var lines = String(value == null ? "" : value).replace(/\r\n?/g, "\n").split("\n");
     var html = [];
     function isTableSeparator(line) { return /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line); }
-    function cells(line) { return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (item) { return item.trim(); }); }
+    function cells(line) {
+      // Keep pipes inside inline code and escaped Markdown pipes in their cell.
+      var text = line.trim().replace(/^\|/, ""), row = [], cell = "", start = 0, m;
+      var tokens = /\\[\\|]|`[^`\n]+`|\|/g;
+      while ((m = tokens.exec(text))) {
+        cell += text.slice(start, m.index);
+        if (m[0] === "|") { row.push(cell.trim()); cell = ""; }
+        else cell += m[0] === "\\|" ? "|" : m[0];
+        start = tokens.lastIndex;
+      }
+      if (cell || start < text.length || !row.length) row.push((cell + text.slice(start)).trim());
+      return row;
+    }
     function table(start) {
       var headers = cells(lines[start]); var row = start + 2; var rows = [];
-      while (row < lines.length && lines[row].trim() && lines[row].indexOf("|") >= 0) { rows.push(cells(lines[row])); row += 1; }
+      while (row < lines.length && lines[row].trim() && lines[row].indexOf("|") >= 0) {
+        var items = cells(lines[row]);
+        // If the model emits an extra separator, retain the full remaining
+        // text instead of silently losing everything past the header width.
+        if (items.length > headers.length) {
+          var remainder = items.splice(headers.length - 1);
+          items.push(remainder.join(" | "));
+        }
+        rows.push(items);
+        row += 1;
+      }
       var out = "<div class=\"markdown-table-wrap\"><table><thead><tr>" + headers.map(function (cell) { return "<th>" + inline(cell) + "</th>"; }).join("") + "</tr></thead><tbody>";
       out += rows.map(function (items) { return "<tr>" + headers.map(function (_, index) { return "<td>" + inline(items[index] || "") + "</td>"; }).join("") + "</tr>"; }).join("");
       return { html: out + "</tbody></table></div>", next: row };
@@ -1430,6 +1452,11 @@
   }
   // Only classify this draft. No client inference can authorize personal facts,
   // submit source, run code or approve an action.
+  function messageTooLong(text) {
+    // Native maxlength truncates a paste before we can warn, and counts UTF-16
+    // units. The server counts Unicode code points. Keep the draft editable.
+    return text.length > 12000 && (text.length > 24000 || Array.from(text).length > 12000);
+  }
   function routeDraft(raw) {
     const text = raw.normalize("NFKC").trim();
     if (state.pending) return {mode:state.studyMode};
@@ -1449,7 +1476,11 @@
       return {mode:"auto"};
     if (/代码(?:走查|检查|审查|诊断|调试|报错|哪里|为什么|编辑器)|(?:检查|分析|走查|调试|看看|看下|审查|评审|修改|贴出|附上).{0,10}(?:代码|程序|实现)|(?:debug|review)\s+(?:my\s+)?code/i.test(text))
       return {mode:"code"};
-    if (/(?:提示|给.{0,5}线索|引导我|只(?:给|讲).{0,4}思路|不要直接给.{0,3}答案|别直接告诉我|给我.{0,4}方向)/.test(text))
+      // Mentions of UI messages, prompts, etc. are not requests to withhold
+      // the explanation. Only opt into a hint when the user asks for one.
+      const hintRequest = /(?:给|来|提供|需要|想要|只要|求)(?:我|这道题|本题|这题|第\s*\d+\s*题|解题|\s|[再下一个点条些小的份]){0,12}提示(?=$|[吧吗呢呀啊了就,。!?、;: ]|即可|就好|就行)/.test(text) ||
+        /(?:^|[,。!?;: ])(?:能否|可以|能不能)?(?:请|再)?提示(?:我|一下|下|第\s*\d+\s*题|这道题|$|[吧吗呢呀啊,。!?;: ])/.test(text);
+      if (hintRequest || /(?:给.{0,5}线索|引导我|只(?:给|讲).{0,4}思路|不要直接给.{0,3}答案|别直接告诉我|给我.{0,4}方向)/.test(text))
       return {mode:"hint"};
     if (study?.canOpen() && /复盘|回顾.{0,6}错题|(?:分析|总结|梳理).{0,6}(?:错因|做错)|错题(?:分析|总结)/.test(text))
       return {mode:"review"};
@@ -1458,6 +1489,10 @@
   const intentNames = {hint:"本轮提示", review:"本轮复盘", code:"代码走查"};
   input.addEventListener("input", function () {
     if (state.phase !== "ready" || state.pending) return;
+    if (messageTooLong(input.value)) {
+      if (intentLabel) intentLabel.textContent = "超过 12000 个字符，请分段发送";
+      return;
+    }
     const route = routeDraft(input.value);
     if (route.mode !== state.studyMode) selectMode(route.mode);
     if (intentLabel) intentLabel.textContent = route.local ? "本地打开，不扣额度" : intentNames[route.mode] || "";
@@ -1698,6 +1733,11 @@
     event.preventDefault();
     if (!state.current || state.phase !== "ready" || (state.pending && !state.pending.reenter)) return;
     var text = input.value; if (!text.trim()) return;
+    if (messageTooLong(text)) {
+      setError("消息超过 12000 个字符，尚未发送。请缩短或分段发送。");
+      input.focus({preventScroll:true});
+      return;
+    }
     if (questions?.waiting()) return setError("正在读取动画说明，请查看预览后再发送。");
     var question = questions?.peek();
     if (state.pending?.question && !question) return setError("请在原回复重新选择原步骤，再核对原问题。");

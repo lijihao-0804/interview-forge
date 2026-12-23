@@ -652,6 +652,9 @@ class ChatService:
         done = {"message_id": stream_message_id, "usage": dict(usage)}
         metadata = {"stream_message_id": stream_message_id, "usage": dict(usage)}
         assistant_id = None
+        # New Coach replies must match the authoritative stream on reload,
+        # including Markdown indentation. Keep older providers' storage format.
+        verbatim = usage.get("backend") == "agenthub"
         with closing(server_runtime.connect(user_db)) as connection:
             if content.strip():
                 timestamp = _now()
@@ -667,14 +670,15 @@ class ChatService:
                 cursor = connection.execute(
                     "INSERT INTO chat_messages(session_id, role, content, metadata_json, created_at) "
                     "VALUES (?, 'assistant', ?, ?, ?)",
-                    (session_id, content.strip(), json.dumps(metadata, ensure_ascii=False, separators=(",", ":")), timestamp),
+                    (session_id, content if verbatim else content.strip(),
+                     json.dumps(metadata, ensure_ascii=False, separators=(",", ":")), timestamp),
                 )
                 assistant_id = int(cursor.lastrowid)
                 if attempt is not None and usage.get("backend") == "agenthub":
                     session_titles.refine(connection, attempt, content)
                 connection.execute("UPDATE chat_sessions SET updated_at=? WHERE id=?", (timestamp, session_id))
             if attempt is not None:
-                attempt.complete(connection, assistant_id, done, confirmations or [], content)
+                attempt.complete(connection, assistant_id, done, confirmations or [], content, verbatim=verbatim)
             connection.commit()
         return done
 

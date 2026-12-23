@@ -426,6 +426,43 @@ class CoachTurnTests(unittest.TestCase):
         self.assertEqual(deltas, ["静态走查，未运行代码。\n\n \n考虑", "访问顺序。"])
         self.assertEqual(events[-1][0], "message.done")
 
+    def test_plain_answer_matches_history_stream_and_existing_trimmed_receipt(self):
+        question = "为什么需要区分引用和内容？请展开解释并给出例子。"
+        answer = " \n考虑正文和示例。\n\n```python\n    print('ok')\n```\n"
+        self.hub.mode = "space"
+        self.hub.bound_headers = {}
+        original_complete = self.hub.complete
+
+        def finish(rid):
+            original_complete(rid)
+            self.hub.runs[rid]["final_output"] = answer
+
+        def reply():
+            events = chat.parse_sse(self.send(message=question).text)
+            self.assertEqual(events[-1][0], "message.done")
+            return "".join(data["delta"] for name, data in events if name == "message.delta")
+
+        self.hub.complete = finish
+        self.assertEqual(reply(), answer)
+        self.assertEqual(self.hub.sent[0]["input_text"], question)
+        self.assertLessEqual(set(self.hub.sent[0]), {"input_text", "client_token", "presentation"})
+        history = self.client.get(self.base + "/messages").json()["items"]
+        self.assertEqual(history[-1]["content"], answer)
+        self.assertEqual(reply(), answer)
+        # An old receipt stores the removed edges separately. No migration or
+        # rewrite of existing histories is required to preserve its replay.
+        with closing(sqlite3.connect(self.db)) as db:
+            receipt = json.loads(db.execute("SELECT result_json FROM chat_request_ledger").fetchone()[0])
+            self.assertNotIn("leading", receipt)
+            self.assertNotIn("trailing", receipt)
+            receipt.update(leading=" \n", trailing="\n")
+            db.execute("UPDATE chat_messages SET content=? WHERE role='assistant'", (answer.strip(),))
+            db.execute("UPDATE chat_request_ledger SET result_json=?", (json.dumps(receipt),))
+            db.commit()
+        self.assertEqual(reply(), answer)
+        self.assertEqual(self.counts(), (2, 1, 1))
+        self.assertEqual(len(self.hub.sent), 1)
+
     def test_wrong_thread_never_reaches_browser_or_history(self):
         self.hub.mode = "foreign"
         response = self.send()

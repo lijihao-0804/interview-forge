@@ -666,6 +666,28 @@ async function doubleClickCreatesOneSession() {
   await until(() => ui.get("chatTitle").textContent === "s2", "created session selected");
 }
 
+async function explicitHintIntentOnly() {
+  for (const [text, hint] of [
+    ["为什么浏览器提示连接超时？请仔细解释。", false],
+    ["帮我分析提示词工程的关键原则", false],
+    ["给我一个提示框的设计示例", false],
+    ["我想要提示信息的详细说明", false],
+    ["不要只给提示，请完整解释", false],
+    ["本题提示", true], ["给我一点提示", true],
+    ["第 1 题我卡住了，能再给我一个提示吗？", true],
+    ["请提示一下这道题该怎么入手", true], ["请给这道题一些提示", true],
+    ["先引导我想想", true]
+  ]) {
+    const server = backend(), ui = await boot(server);
+    server.post = () => stream(event("message.start", {}) + event("message.delta", {delta:"回答"}) +
+      event("message.done", {message_id:"m"}));
+    await ui.submit(text);
+    const data = JSON.parse(server.posts[0].body);
+    assert.equal(data.message, text);
+    assert.equal(data.study_mode || "auto", hint ? "hint" : "auto", text);
+  }
+}
+
 async function codeAndLinksSurviveRendering() {
   const server = backend(), ui = await boot(server);
   const answer = "**检查 `list_node_values`** 和 [示例](/books/my_code_notes.html)。";
@@ -774,6 +796,7 @@ async function lostActionReceiptsCanBeRetried() {
   await coachProposalRequiresUserDecision();
   await lostActionReceiptsCanBeRetried();
   await codeAndLinksSurviveRendering();
+  await explicitHintIntentOnly();
   await doubleClickCreatesOneSession();
   await editablePracticeReview();
   await explicitLargeAttachmentOnlyOnce();
