@@ -392,6 +392,22 @@ async function stopBeforeDispatchAndAttention() {
   assert.equal(ui.get("messageInput").disabled,true);
 }
 
+async function emptyCoachResponseNeedsAReceipt() {
+  for (const delta of ["", "\u200b", "\ufeff", "\u2060", "\u2800", " **\u034f "]) {
+    const server = backend();
+    server.sessions = ["coach_empty"];
+    const ui = await boot(server);
+    server.post = () => stream(event("message.start", { message_id: "e" }) +
+      event("message.delta", { delta }) +
+      event("message.done", { message_id: "e", usage: { backend: "agenthub" } }));
+    server.lookup = () => json({ status: "interrupted", error_category: "coach_empty" });
+    await ui.submit("说明一下缓存");
+    assert.deepEqual([server.posts.length, server.lookups.length, ui.bubbles().length], [1, 1, 0]);
+    assert.ok(ui.get("retryTurn").hidden);
+    assert.match(ui.get("error").textContent, /未收到有效正文，额度已退回/);
+  }
+}
+
 async function coachRecoveryAndCancel() {
   const server = backend();
   server.sessions = ["coach_abc"];
@@ -806,6 +822,7 @@ async function lostActionReceiptsCanBeRetried() {
   await stopAndTerminalEffect();
   await deliveryBoundaries();
   await stopBeforeDispatchAndAttention();
+  await emptyCoachResponseNeedsAReceipt();
   await coachRecoveryAndCancel();
   await optInAndRevokeCoachAccess();
   await withdrawalRacesWithCompletion();

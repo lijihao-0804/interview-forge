@@ -92,7 +92,7 @@ def public_status(row: sqlite3.Row) -> dict:
                       action_recorded=bool(row["has_action_effect"]))
         if row["result_json"]:
             reason = json.loads(row["result_json"]).get("coach")
-            if reason in ("failed", "cancelled", "rejected"):
+            if reason in ("failed", "cancelled", "rejected", "empty"):
                 result.update(error_category="coach_" + reason)
     return result
 
@@ -180,9 +180,9 @@ class RequestAttempt:
             self._advance(conn, "result_json=?", (_COACH_PENDING,), expected="started")
             conn.commit()
 
-    def finish_coach_error(self, db_path: Path, *, cancelled: bool, rejected: bool = False) -> None:
+    def finish_coach_error(self, db_path: Path, *, cancelled: bool, rejected: bool = False, empty: bool = False) -> None:
         """Refund once on a terminal failure or definite rejection before dispatch."""
-        reason = "rejected" if rejected else "cancelled" if cancelled else "failed"
+        reason = "empty" if empty else "rejected" if rejected else "cancelled" if cancelled else "failed"
         with closing(server_runtime.connect(db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(

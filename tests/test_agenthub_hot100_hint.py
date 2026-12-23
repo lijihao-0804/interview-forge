@@ -93,6 +93,7 @@ class PublicHintTests(unittest.TestCase):
     def test_untrusted_hint_falls_back_without_another_run(self):
         valid = dict(ref=self.problem["ref"], problem_id=146, hint="先观察最近使用的键。")
         for invalid in (dict(owner="other"), dict(hint="答案\u2028第二行"), dict(hint="联系 demo@example.invalid"),
+                        dict(hint="[[ui:none]]"), dict(hint="[[view:none]]"), dict(hint="\u2800" * 6),
                         dict(hint="复制此 HTTP://example.invalid"), dict(hint="很" * 181)):
             result = dict(id=str(uuid4()), status="SUCCEEDED", tool_call_count=1,
                           final_output=json.dumps({**valid, **invalid}))

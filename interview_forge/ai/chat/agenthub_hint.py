@@ -12,6 +12,7 @@ from uuid import UUID
 import httpx
 
 from interview_forge.ai.chat.coach_context import contains_private_text
+from interview_forge.ai.chat.coach_text import public_answer
 from interview_forge.ai.chat.page_context import PageContext
 from interview_forge.ai.tools.builtins.problem import public_hot100_problem
 from interview_forge.services.registration import consume_public_rate_limit
@@ -88,7 +89,7 @@ async def public_hint(problem: dict) -> tuple[str, dict]:
                 or output["ref"] != problem["ref"] or type(output["problem_id"]) is not int or output["problem_id"] != pid):
             raise ValueError("wrong source")
         hint = output["hint"]
-        if (len(hint) > 180 or len(hint.strip()) < 5 or contains_private_text(hint)
+        if (len(hint) > 180 or len(hint.strip()) < 5 or public_answer(hint) != hint or contains_private_text(hint)
                 or any(s in hint.casefold() for s in ("~~~", "```", "http", "<", ">"))
                 or len(hint.splitlines()) != 1 or any(unicodedata.category(c).startswith("C") for c in hint)):
             raise ValueError("invalid hint")

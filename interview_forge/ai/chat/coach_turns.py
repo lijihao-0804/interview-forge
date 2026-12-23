@@ -4,7 +4,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import unicodedata
 from contextlib import aclosing, closing
 from dataclasses import replace
 from pathlib import Path
@@ -15,6 +14,7 @@ from interview_forge.ai.chat.agenthub_hint import eligible_problem
 from interview_forge.ai.chat.session_titles import draft
 from interview_forge.ai.chat.coach_bindings import CoachRequest, bind_run, prepare_request, store_version
 from interview_forge.ai.chat.coach_context import turn_fields
+from interview_forge.ai.chat.coach_text import PublicDeltas, has_body, public_answer
 from interview_forge.ai.chat.page_context import PageContext
 from interview_forge.core.runtime import server_runtime
 from interview_forge.ai.chat.request_ledger import (
@@ -90,6 +90,8 @@ async def _detail(request: CoachRequest, *, cancel: bool = False):
     if request.version_id is None:
         await asyncio.to_thread(store_version, request, version)
         request = replace(request, version_id=version)
+    if run["status"] == "SUCCEEDED":
+        run = {**run, "final_output": public_answer(run.get("final_output"))}
     return request, run
 
 
@@ -98,13 +100,6 @@ def _notice(mode: str, clipped: bool) -> str:
     if clipped:
         info += "附件过长，已保留开头和结尾，中间内容已截断。"
     return info + "\n\n" if info else ""
-
-
-def _can_prepend_notice(delta: str) -> bool:
-    # A site-authored warning must not make a split Markdown opener look
-    # like model content. Keep all skipped fragments for the exact transcript.
-    return any(not ch.isspace() and ch not in "#>*_~`|" and unicodedata.category(ch) not in ("Cc", "Cf")
-               for ch in delta)
 
 
 def _finish(service: ChatService, db: Path, attempt: RequestAttempt, run: dict, notice: str,
@@ -124,8 +119,13 @@ def _commit(service: ChatService, db: Path, attempt: RequestAttempt, run: dict, 
         attempt.finish_coach_error(db, cancelled=status == "CANCELLED")
         return None
     answer = run.get("final_output")
-    if status != "SUCCEEDED" or not isinstance(answer, str) or not answer.strip():
+    if status != "SUCCEEDED":
         raise coach_client.unavailable()
+    # Only a verified terminal GET can return the reservation. A missing
+    # detail response or ambiguous dispatch must remain recoverable.
+    if not answer:
+        attempt.finish_coach_error(db, cancelled=False, empty=True)
+        return None
     usage = _usage_payload({
         key: run.get("total_" + key) for key in ("input_tokens", "output_tokens")
         if type(run.get("total_" + key)) is int
@@ -259,6 +259,7 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
             request, run = await _detail(request)
         chunks = []
         visible = False
+        public = PublicDeltas()
         if not run or run["status"] not in _TERMINAL:
             async with coach_client.turn_stream(request, message, fields) as (run_id, turn_id, response):
                 if request.run_id is None:
@@ -278,14 +279,12 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
                                 if kind != "message.delta":
                                     continue
                                 coach_access.check_binding(request, gate)
-                                delta = event["payload"].get("delta")
-                                if not isinstance(delta, str):
-                                    raise coach_client.unavailable()
+                                delta = public.feed(event["payload"])
                                 if not delta:
                                     continue
                                 chunks.append(delta)
                                 if not visible:
-                                    if not delta.strip() or (notice and not _can_prepend_notice(delta)):
+                                    if not has_body(delta):
                                         continue
                                     # Preserve exact whitespace but never signal a first
                                     # answer for a notice, empty token or control frame.
@@ -296,6 +295,9 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
                 request, run = await _detail(request)
         done = _finish(service, db, attempt, run, notice, request, negotiated)
         if done is None:
+            if run["status"] == "SUCCEEDED":
+                yield _event("error", {"code": "coach_empty", "message": "未收到有效正文，额度已退回。"})
+                return
             yield _event("error", {"code": "coach_stopped", "message": "本轮已停止，额度已退回。"})
             return
         emitted, answer = ("".join(chunks) if visible else ""), run["final_output"]

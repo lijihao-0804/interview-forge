@@ -27,7 +27,7 @@
   var STREAM_RENDER_INTERVAL = 100;
   // Keep split Markdown openers in the original text. They should not use
   // the first immediate render slot before the first content actually arrives.
-  var BODY_GLYPH = /[^\s\p{Cf}\p{Cc}#>*_~\x60|]/u;
+  var BODY_GLYPH = /[^\s\p{Cf}\p{Cc}\p{Cs}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0\u{e0100}-\u{e01ef}#>*_~\x60|]/u;
   var voice = window.ForgeVoice?.mount(function () { return checkCurrentAccount(true); });
   var AUTO_FOLLOW_THRESHOLD = 120;
   var STREAM_DIAGNOSTICS_ENABLED = window.__INTERVIEW_FORGE_STREAM_DIAGNOSTICS__ === true;
@@ -1735,6 +1735,7 @@
       forgetTurn(turn);
       setPhase("ready");
       if (result.error_category === "coach_cancelled") setError("已停止生成，额度已退回。");
+      else if (result.error_category === "coach_empty") setError("未收到有效正文，额度已退回。");
       else if (result.error_category === "coach_rejected") setError("输入未通过校验，额度已退回。请检查后重新发送。");
       else if (result.error_category === "coach_failed") setError("本轮生成失败，额度已退回。");
       else if (result.status === "interrupted") {
@@ -1986,6 +1987,10 @@
         }
         else if (name === "message.done") {
           if (!started) throw new Error("缺少回复开始记录。");
+          if (payload?.usage?.backend === "agenthub" &&
+              !BODY_GLYPH.test(state.assistantNode?.querySelector(".bubble")?._rawText || "")) {
+            throw new Error("未收到有效正文，正在核对原请求。");
+          }
           if (state.assistantNode?._startId && payload?.message_id && payload.message_id !== state.assistantNode._startId)
             throw new Error("回复编号不一致，请核对原请求。");
           completed = true;

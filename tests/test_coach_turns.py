@@ -13,6 +13,7 @@ import httpx
 
 from tests import test_ai_chat as chat
 from interview_forge.ai.chat import agenthub_hint, coach_client
+from interview_forge.ai.chat.coach_text import PublicDeltas, public_answer
 from interview_forge.ai.chat.request_ledger import reconcile_session
 from interview_forge.services.auth import connect_auth, create_session, create_user
 
@@ -122,6 +123,13 @@ class Hub:
     def complete(self, rid):
         self.runs[rid].update(status="SUCCEEDED", final_output=self.prefix() + "考虑访问顺序。", **self.complete_fields)
 
+    def message_frames(self):
+        return [
+            (3, "message.delta", {"delta": ""}),
+            (4, "message.delta", {"delta": self.prefix()}),
+            (5, "message.delta", {"delta": "考虑"}),
+        ]
+
     def frames(self, rid, tid):
         headers = {"Content-Type": "text/event-stream; charset=utf-8"}
         if tid:
@@ -138,9 +146,7 @@ class Hub:
             for seq, kind, payload in [
                 (1, "run.started", {"status": "RUNNING"}),
                 (2, "tool.requested", {"arguments_summary": "hidden tool detail"}),
-                (3, "message.delta", {"delta": ""}),
-                (4, "message.delta", {"delta": self.prefix()}),
-                (5, "message.delta", {"delta": "考虑"}),
+                *self.message_frames(),
                 (8, "run.completed", {"output": "考虑访问顺序。"}),
             ]:
                 if self.mode == "lost" and seq == 8:
@@ -168,6 +174,21 @@ class Hub:
                 return stream()
 
         return httpx.Response(200, headers=headers, stream=Stream())
+
+
+def test_control_boundaries_are_safe_at_every_split_and_preserve_ordinary_syntax():
+    body = "    👩‍💻 nums = [[1, 2], [3, 4]]\n"
+    for marker in ("[[ui:none]]", "[[view:array]]\n", "[[ui:{bad}]]", "<think>private</think>\n"):
+        for cut in range(1, len(marker) + 1):
+            stream = PublicDeltas()
+            assert stream.feed({"delta": marker[:cut]}) == ""
+            assert stream.feed({"delta": marker[cut:] + body}) == ""
+        assert public_answer(marker + body) == body
+        assert public_answer(marker) is None
+    for text in ("[[ui", "[[view", "正文\n[[ui:secret", "<think>private", "【【ＵＩ：none】】"):
+        assert public_answer(text) is None
+    stream = PublicDeltas()
+    assert "".join(stream.feed({"delta": char}) for char in body) == body
 
 
 class CoachTurnTests(unittest.TestCase):
@@ -439,6 +460,96 @@ class CoachTurnTests(unittest.TestCase):
         self.assertEqual(self.send().status_code, 409)
         self.assertEqual(self.counts(), (0, 0, 1))
         self.assertEqual(len(self.hub.sent), 1)
+
+    def test_verified_empty_run_refunds_once_without_a_card_or_new_dispatch(self):
+        self.hub.bound_headers = {}
+        cases = [None, "", " \n\t", "\u200b", "\ufeff", "\u2060", "\u200b\ufeff\u2060",
+                 "**\u2800**", "[[ui:none]]", "[[view:binary_search]]",
+                 "<think>internal-only</think>", "【【ＵＩ：none】】"]
+        for n, final in enumerate(cases, 1):
+            with self.subTest(n=n):
+                key = f"empty{n}"
+                self.hub.message_frames = lambda: [
+                    (3, "reasoning.delta", {"delta": "internal-only"}),
+                    (4, "message.delta", {"delta": (final or "")[:2]}),
+                    (5, "message.delta", {"delta": (final or "")[2:]}),
+                ]
+                self.hub.complete = lambda rid: self.hub.runs[rid].update(
+                    status="SUCCEEDED", final_output=final,
+                    interactive_view={"v": 1, "blocks": [{"type": "animation", "problem_id": 146}]},
+                )
+                response = self.send(client_request_id=key)
+                events = chat.parse_sse(response.text)
+                self.assertEqual([e for e, _ in events], ["message.start", "error"])
+                self.assertEqual(events[-1][1]["code"], "coach_empty")
+                self.assertNotIn("internal-only", response.text)
+                for _ in range(2):
+                    status = self.client.get(self.base + "/requests/" + key).json()
+                    self.assertEqual((status["status"], status["error_category"]), ("interrupted", "coach_empty"))
+                self.assertEqual(self.send(client_request_id=key).status_code, 409)
+                self.assertEqual(self.counts(), (0, 0, n))
+                self.assertEqual(len(self.hub.sent), n)
+
+    def test_recovery_of_missing_final_never_commits_visible_preview_or_notice(self):
+        self.hub.bound_headers = {}
+        self.hub.mode = "lost"
+        options = dict(study_mode="code", practice_snapshot="print(1)")
+        partial = self.send(**options)
+        self.assertIn("message.delta", partial.text)
+        self.assertIn("coach_recover", partial.text)
+        self.assertEqual(self.counts(), (1, 1, 1))
+        run = next(iter(self.hub.runs.values()))
+        run.update(status="SUCCEEDED")
+        del run["final_output"]
+        self.assertEqual(self.client.get(self.status).json()["error_category"], "coach_empty")
+        self.assertEqual(self.send(**options).status_code, 409)
+        self.assertEqual(self.counts(), (0, 0, 1))
+        self.assertEqual(len(self.hub.sent), 1)
+
+    def test_transparent_final_after_disconnect_is_not_a_success_even_on_cancel(self):
+        self.hub.bound_headers = {}
+        self.hub.mode = "lost"
+        self.assertIn("coach_recover", self.send().text)
+        run = next(iter(self.hub.runs.values()))
+        run.update(status="SUCCEEDED", final_output="\u200b\ufeff\u2060")
+        self.assertEqual(self.client.get(self.status).json()["error_category"], "coach_empty")
+        self.assertEqual(self.client.post(self.status + "/cancel", json={}).json()["error_category"], "coach_empty")
+        self.assertEqual(self.send().status_code, 409)
+        self.assertEqual(len(self.hub.sent), 1)
+        self.assertEqual(self.counts(), (0, 0, 1))
+
+    def test_only_the_public_body_reaches_stream_receipt_and_history(self):
+        self.hub.bound_headers = {}
+        body = "👩‍💻\n    a = [[2, 4], [6, 8]]\n"
+        for n, header in enumerate(("[[ui:{bad}]]\n", "[[view:none]]", "<think>internal-only</think>\n"), 1):
+            with self.subTest(header=header):
+                self.hub.message_frames = lambda: [
+                    (3, "message.delta", {"delta": header[:1]}),
+                    (4, "message.delta", {"delta": header[1:]}),
+                    (5, "message.delta", {"delta": body}),
+                ]
+                self.hub.complete = lambda rid: self.hub.runs[rid].update(
+                    status="SUCCEEDED", final_output=header + body, interactive_view={"v": 1, "blocks": []},
+                )
+                for _ in range(2):
+                    response = self.send(client_request_id=f"valid{n}")
+                    events = chat.parse_sse(response.text)
+                    self.assertEqual([k for k, _ in events], ["message.start", "message.delta", "message.done"])
+                    self.assertEqual(events[1][1]["delta"], body)
+                    self.assertNotIn("interactive_view", events[-1][1])
+                self.assertEqual(self.client.get(self.base + "/messages").json()["items"][-1]["content"], body)
+                self.assertEqual(len(self.hub.sent), n)
+                self.assertEqual(self.counts(), (2 * n, n, n))
+
+    def test_internal_only_delta_payload_is_not_public_even_if_it_has_a_delta(self):
+        self.hub.bound_headers = {}
+        self.hub.message_frames = lambda: [
+            (3, "message.delta", {"delta": "internal-only", "channel": "reasoning"}),
+        ]
+        response = self.send()
+        self.assertNotIn("internal-only", response.text)
+        self.done(response)
+        self.assertEqual(self.counts(), (2, 1, 1))
 
     def test_bound_stream_checks_version_and_settles_once_from_get(self):
         self.hub.bound_headers = {}

@@ -82,10 +82,10 @@ def usage(db):
         return conn.execute("SELECT COALESCE(SUM(used), 0) FROM ai_chat_daily_quota").fetchone()[0]
 
 
-def stop_waiting(page, hub, db):
-    """No model delta. The live reader should close, settle and allow one new question."""
+def stop_waiting(page, hub, db, *, visible=False):
+    """Stop before or after a visible delta. No pending card or additional request."""
     hub.clock = {}
-    hub.scenario = "pause"
+    hub.scenario = "pause-visible" if visible else "pause"
     before = page.locator(".message.assistant").count()
     prior_used = usage(db)
     count = len(hub.sent)
@@ -99,15 +99,52 @@ def stop_waiting(page, hub, db):
     assert "paused" in hub.clock
     page.wait_for_timeout(100)
     assert usage(db) == prior_used + 1
-    assert not page.evaluate("'answerFrame' in window.__interviewForgeStreamDiagnostics.timings")
-    assert page.locator(".message.assistant .bubble").last.text_content() == ""
+    if visible:
+        page.wait_for_function("'answerFrame' in window.__interviewForgeStreamDiagnostics.timings")
+    else:
+        assert not page.evaluate("'answerFrame' in window.__interviewForgeStreamDiagnostics.timings")
+    assert page.locator(".message.assistant .bubble").last.text_content() == (LEAD if visible else "")
     page.locator("#stop").click()
     page.wait_for_function("document.querySelector('#error').textContent.includes('已停止生成，额度已退回')")
     page.locator("#send:enabled").wait_for()
     assert page.locator(".message.assistant").count() == before and len(hub.sent) == count+1
     assert "closed" in hub.clock and "cancel" in hub.clock
     assert usage(db) == prior_used
-    return {"ended": True, "no_body": True, "refunded": True, "extra_posts": len(hub.sent) - count - 1}
+    return {"ended": True, "no_body": not visible, "refunded": True, "extra_posts": len(hub.sent) - count - 1}
+
+
+def empty_boundary(page, hub, db, width, folder):
+    cases = []
+    before = page.locator(".message.assistant").count()
+    prior_used = usage(db)
+    for case in ("control-only", "lost-final", "broken-view"):
+        count = len(hub.sent)
+        hub.scenario, hub.clock = case, {}
+        page.locator("#messageInput").fill(QUESTION)
+        with page.expect_response(lambda r: r.url.endswith("/stream")) as stream:
+            page.locator("#send").click()
+        assert stream.value.status == 200
+        if case != "broken-view":
+            page.wait_for_function("document.querySelector('#error').textContent.includes('未收到有效正文，额度已退回')")
+            if case == "lost-final":
+                assert "status_check" in hub.clock and "final_check" in hub.clock
+        else:
+            before += 1
+            prior_used += 1
+            page.wait_for_function("text => Array.from(document.querySelectorAll('.assistant .bubble')).at(-1)?._rawText === text",
+                                   arg=LEAD + TAIL)
+        page.locator("#send:enabled").wait_for()
+        # Chrome can discard a streaming response once the reader cancels
+        # at the terminal event. Check the same bytes at the ASGI boundary.
+        raw = hub.site_events.decode("utf8")
+        assert not any(unsafe in raw for unsafe in ("internal-only", "[[ui:", "not-a-component"))
+        assert ("event: message.done" in raw) == (case == "broken-view")
+        assert ("event: message.delta" in raw) == (case != "control-only")
+        assert page.locator("#retryTurn").is_hidden() and len(hub.sent) == count + 1
+        assert page.locator(".message.assistant").count() == before and usage(db) == prior_used
+        page.screenshot(path=folder/f"{width}-{case}.png")
+        cases.append(case)
+    return {"cases": cases, "stop_visible": stop_waiting(page, hub, db, visible=True)}
 
 
 def exercise(browser, width, historical, folder):
@@ -159,6 +196,9 @@ def exercise(browser, width, historical, folder):
             rows.append(r)
             print(width, historical, case, r["http"]["ttfb_ms"], r["action_ms"]["visible"],
                   r["site_ms"].get("answerFrame"), flush=True)
+        if not historical:
+            db = test.users_dir / "ChatAlice" / "hot100-study.db"
+            rows[-1]["empty_boundary"] = empty_boundary(page, hub, db, width, folder)
         assert not errors
         page.screenshot(path=folder/f"{width}-{'history' if historical else 'new'}.png")
     assert not test.auth_db.exists()

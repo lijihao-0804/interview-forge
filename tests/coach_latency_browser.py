@@ -64,7 +64,24 @@ class DelayedCoach(Hub):
             async def events():
                 yield b": heartbeat\n\n"
                 yield frame(1, "message.started", model_round=1)
-                if case == "pause":
+                if case in {"control-only", "broken-view"}:
+                    header = "[[ui:{internal-only}]]\n"
+                    yield frame(2, "message.delta", delta="[")
+                    yield frame(3, "message.delta", delta=header[1:])
+                    yield frame(4, "reasoning.delta", delta="internal-only")
+                    await asyncio.sleep(.08)
+                    full = header + (LEAD + TAIL if case == "broken-view" else "\u200b\ufeff\u2060")
+                    run.update(status="SUCCEEDED", final_output=full,
+                               interactive_view={"v": 1, "blocks": [{"type": "not-a-component"}]})
+                    yield frame(5, "run.completed", output=full)
+                    return
+                if case == "lost-final":
+                    yield frame(2, "message.delta", delta=LEAD)
+                    await asyncio.sleep(.12)
+                    return
+                if case in {"pause", "pause-visible"}:
+                    if case == "pause-visible":
+                        yield frame(2, "message.delta", delta=LEAD)
                     try:
                         clock["paused"] = time.perf_counter()
                         await asyncio.sleep(5)
@@ -93,14 +110,14 @@ class DelayedCoach(Hub):
                 yield frame(4, "run.completed", output=full)
 
             headers = {"X-AgentHub-Run-Id": rid, "X-AgentHub-Turn-Id": tid}
-            if case in {"bound", "split", "pause"}:
+            if case in {"bound", "split", "pause", "pause-visible", "control-only", "broken-view", "lost-final"}:
                 headers.update({"X-AgentHub-Thread-Id": thread, "X-AgentHub-Agent-Version-Id": version})
             return StreamingResponse(events(), media_type="text/event-stream", headers=headers)
 
         @self.app.post(path + "/runs/{rid}/cancel")
         async def cancel(request: Request, cid: str, rid: str):
             run, case = self.details[rid]
-            assert case == "pause" and run["thread_id"] == validate(request, cid)
+            assert case in {"pause", "pause-visible"} and run["thread_id"] == validate(request, cid)
             self.clock["cancel"] = time.perf_counter()
             run.update(status="CANCELLED")
             return run
@@ -112,6 +129,10 @@ class DelayedCoach(Hub):
             now = time.perf_counter()
             if run["status"] == "RUNNING":
                 self.clock["status_check"] = now
+                if case == "lost-final":
+                    previous = dict(run)
+                    run.update(status="SUCCEEDED", final_output=None)
+                    return previous
                 if case in ("bound", "legacy"):
                     await asyncio.sleep(.46)
             else:
@@ -123,6 +144,7 @@ class DelayedCoach(Hub):
             return await app(scope, receive, send)
         clock = self.clock
         clock["if_post"] = time.perf_counter()
+        self.site_events = bytearray()
 
         async def relay(event):
             if event["type"] == "http.response.start":
@@ -131,6 +153,7 @@ class DelayedCoach(Hub):
                 assert b"no-transform" in headers[b"cache-control"]
                 assert not any(key.startswith(b"x-agenthub") for key in headers)
             content = event.get("body", b"")
+            self.site_events.extend(content)
             if b"event: message.start\n" in content:
                 clock["if_start"] = time.perf_counter()
             if LEAD.encode() in content:
