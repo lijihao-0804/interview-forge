@@ -158,7 +158,9 @@ def fingerprint(book):
 
 
 def asset_tag(name):
-    version = hashlib.sha256((ASSETS / name).read_bytes()).hexdigest()[:10]
+    # Use the same version token on Windows checkouts and Linux builders.
+    source = (ASSETS / name).read_bytes().replace(b"\r\n", b"\n")
+    version = hashlib.sha256(source).hexdigest()[:10]
     url = f"../../assets/transformer-labs/{name}?v={version}"
     if name.endswith(".css"):
         return f'<link rel="stylesheet" href="{url}">'

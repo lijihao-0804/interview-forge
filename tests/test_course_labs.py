@@ -1,11 +1,24 @@
 """Guard the relationship between chapter sources, lesson bundles and generated pages."""
 import re
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from scripts.build import build_library, transformer_labs as labs
 
 
 class CourseLabTests(unittest.TestCase):
+    def test_lab_asset_version_tracks_content_across_checkout_line_endings(self):
+        with TemporaryDirectory() as directory, patch.object(labs, "ASSETS", Path(directory)):
+            asset = labs.ASSETS / "lesson.js"
+            asset.write_bytes(b"let n = 1;\n")
+            original = labs.asset_tag(asset.name)
+            asset.write_bytes(b"let n = 1;\r\n")
+            self.assertEqual(labs.asset_tag(asset.name), original)
+            asset.write_bytes(b"let n = 2;\r\n")
+            self.assertNotEqual(labs.asset_tag(asset.name), original)
+
     def test_course_directories_link_to_matching_chapter_experiments(self):
         modules = {m["id"]: m for m in build_library.LIBRARY_MODULES}
         for book in labs.COURSES:
