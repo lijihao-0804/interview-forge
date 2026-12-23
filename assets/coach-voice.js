@@ -244,15 +244,16 @@
         pcm = pcm.subarray(i);
       }
       const audio = t.ctx.createBuffer(1, pcm.length, 24000);
-      audio.copyToChannel(Float32Array.from(pcm, x => x / 32768), 0);
+      const channel = audio.getChannelData(0);
+      for (let i = 0; i < pcm.length; i++) channel[i] = pcm[i] / 32768;
       const node = t.ctx.createBufferSource();
       node.buffer = audio;
       node.connect(t.gate);
-      // Schedule adjacent packets on one continuous audio clock. Allow two
-      // render quanta for a cold start. After an underrun use more headroom
-      // for jitter, without inserting new gaps into an existing queue.
+      // A full packet after a long drain is a fresh start. Keep the jitter
+      // margin for short underruns or tiny packets, never inside the queue.
       const now = t.ctx.currentTime;
-      const at = t.next > now ? t.next : now + (t.next ? .02 : .006);
+      const fresh = !t.next || (now - t.next >= .25 && audio.duration >= .04);
+      const at = t.next > now ? t.next : now + (fresh ? .006 : .02);
       node.onended = () => {
         node.disconnect();
         t.sources.delete(node);
@@ -261,7 +262,7 @@
         // A drained queue is not a completed turn. Do not invent a reasoning
         // stage or issue a new request. Keep the same interrupt control live.
         t.gapTimer = setTimeout(() => {
-          if (turn !== t || t.done || t.sources.size || t.playbackFailed) return;
+          if (turn !== t || t.done || t.sources.size || t.playbackFailed || !t.sounded) return;
           show("waiting","等待后续回答",t.loop?.stream ?
             "麦克风开启，开口或点「打断」即可停止。" : "麦克风已关闭，可随时打断。","打断");
         }, 250);
@@ -269,7 +270,6 @@
       node.start(at);
       t.next = at + audio.duration;
       t.sources.add(node);
-      if (phase === "waiting" && t.sounded) playing(t);
     }
     function playing(t) {
       show("playing","正在回答", t.loop && t.loop.rounds < maxRounds ?
@@ -480,6 +480,10 @@
             if (!t.done) send(t, {type:"playback", first_sound_ms:ms});
           }
         }
+        // A new packet can be silent. Resume the indicator only when the
+        // output worklet hears this turn again. No second playback receipt.
+        if (phase === "waiting" && t.sounded && !t.playbackFailed &&
+            (data.resumed || data.level > 150 / 32768)) playing(t);
         if (phase === "playing") level(data.level);
       };
     }
@@ -584,7 +588,7 @@
         // check. No panel, mic, ticket or voice socket until all three pass.
         await Promise.all([
           t.ctx.resume(),
-          t.ctx.audioWorklet.addModule("/assets/coach-voice-worklet.js?v=2"),
+          t.ctx.audioWorklet.addModule("/assets/coach-voice-worklet.js?v=3"),
           checkAccount(),
           p.closed
         ]);

@@ -45,6 +45,7 @@ class ForgeOutput extends AudioWorkletProcessor {
   constructor() {
     super();
     this.started = false;
+    this.lastSound = -Infinity;
     this.last = 0;
   }
   process(inputs, outputs) {
@@ -54,9 +55,13 @@ class ForgeOutput extends AudioWorkletProcessor {
     let sum = 0;
     for (const value of data) sum += value * value;
     const level = Math.sqrt(sum / data.length);
-    if (!this.started && level > 150/32768) {
+    const audible = level > 150/32768;
+    const onset = audible && currentTime - this.lastSound >= .18;
+    if (audible) this.lastSound = currentTime;
+    if (onset) {
+      this.port.postMessage(this.started ? {resumed:true,level} : {sound:true,level});
       this.started = true;
-      this.port.postMessage({sound:true,level});
+      this.last = currentTime;
     } else if (currentTime - this.last >= .05) {
       this.last = currentTime;
       this.port.postMessage({level});

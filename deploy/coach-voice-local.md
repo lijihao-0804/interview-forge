@@ -92,6 +92,14 @@ Chrome 检查包括静候零领票、句中停顿 1.24 秒、播放声延迟 120
 
 三轮合计估价约 0.04541 元，实际费用以账单为准。结束时两个会话均已撤销，平台活跃绑定为 0，站点撤销待办为 0，临时数据库已清理。
 
+## 复核开场后的接话
+
+本机执行 `python -B -m tests.coach_voice_handoff --before` 与 `python -B -m tests.coach_voice_handoff`。前者从本地 Git 中读取 V5 的两个语音脚本，后者读工作树。两次都使用现有离线语音样本、站点临时库与回环模拟服务。接话段先送一包静音，再送带自然弱起音的语音。额外的 Web Audio 节点只观察输出，不发声，不保存录音。输出位于 `output/playwright/coach-voice/v6/`。
+
+报告分别记录后续文本、首个后续 PCM 包、实际恢复有声、状态标签。输出节点以 RMS 大于 150/32768 判断有声。开场只上报一次首声。排队耗尽至少 250 毫秒且新包至少 40 毫秒时，按冷启动留 6 毫秒排程余量。短缺口或小包保留 20 毫秒余量，连续包按音频时钟紧接播放。所有接话采样原样保留。打断先在本地静音并清空待播节点，再通知后台。
+
+参考 [LiveKit 的播放进度与清空接口](https://github.com/livekit/agents/blob/main/livekit-agents/livekit/agents/voice/io.py)、[Pipecat 输出队列的中断处理](https://github.com/pipecat-ai/pipecat/blob/main/src/pipecat/transports/base_output.py)、[NetEq 对延迟与抖动的权衡](https://webrtc.googlesource.com/src/+/refs/heads/main/modules/audio_coding/neteq/g3doc/index.md)及 [Web Audio 渲染时钟](https://www.w3.org/TR/webaudio-1.0/#rendering-audio-graph)。上述参数由站点本机实验选取，未引入这些框架或新的网络请求。
+
 ## 实现依据
 
 连续模式离线使用 [libfvad 的 WebAssembly 构建](https://github.com/OzymandiasTheGreat/libfvad-wasm)，来自 `@ozymandiasthegreat/vad` 2.0.7 的 `dist/libfvad.wasm`。站点只复用该二进制文件，许可、专利说明和作者名单随附在 [libfvad-LICENSE](../assets/vendor/libfvad-LICENSE)。SHA-256 为 `3fadafc9c5c1c3117d0178ae631484c6dabc72e0f8742b95c370cd39f46cf171`。语音起止判断参考 [Pipecat](https://github.com/pipecat-ai/pipecat/blob/main/src/pipecat/audio/vad/vad_analyzer.py) 的持续时间判断和 [Silero](https://github.com/snakers4/silero-vad/blob/master/src/silero_vad/utils_vad.py) 的语音边界留白，插话处理参考 [LiveKit](https://docs.livekit.io/agents/build/turns/)。
