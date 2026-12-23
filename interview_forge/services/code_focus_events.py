@@ -5,14 +5,22 @@ import asyncio
 import logging
 import sqlite3
 from collections.abc import AsyncIterator
+from pathlib import Path
 from threading import Event
 
 from interview_forge.runtime.streaming import HEARTBEAT_INTERVAL_SECONDS
-from interview_forge.services.code_focus import publication_signal_directory, publication_version
+from interview_forge.services.code_focus import publication_signal_path, publication_version
 
 
 RECONCILE_SECONDS = 30.0
 logger = logging.getLogger(__name__)
+
+
+def _signal_time(path: Path) -> int | None:
+    try:
+        return path.stat(follow_symlinks=False).st_mtime_ns
+    except FileNotFoundError:
+        return None
 
 
 class PublicationFeed:
@@ -43,12 +51,18 @@ class PublicationFeed:
             # raced installation of the filesystem watch and the initial snapshot.
             deadline = 0.0
             loop = asyncio.get_running_loop()
+            signal = publication_signal_path()
+            last_signal = None
             async for changes in awatch(
-                publication_signal_directory(), recursive=False, watch_filter=None,
+                signal.parent, recursive=False, watch_filter=None,
                 debounce=50, step=25, rust_timeout=1000, yield_on_timeout=True,
                 stop_event=stop,
             ):
-                if changes or loop.time() >= deadline:
+                # Polling backends can coalesce touches in the same second.
+                # Sample before reading SQLite so a later commit stays detectable.
+                stamp = await asyncio.to_thread(_signal_time, signal)
+                if changes or stamp != last_signal or loop.time() >= deadline:
+                    last_signal = stamp
                     await self._refresh()
                     deadline = loop.time() + RECONCILE_SECONDS
         except (ImportError, OSError, RuntimeError):

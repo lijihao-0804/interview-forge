@@ -3,11 +3,13 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import aclosing, closing
 from importlib.util import find_spec
 import multiprocessing
+import os
 import socket
 import sqlite3
 import sys
 import time
-from threading import Barrier
+from threading import Barrier, Event
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx
@@ -165,6 +167,32 @@ def test_same_worker_wakes_readers_and_releases_the_shared_watcher(client):
             assert feed.readers == 0 and feed.watcher is None
 
     asyncio.run(check())
+
+
+def test_coalesced_signal_within_one_second_refreshes_once_per_change(tmp_path, monkeypatch):
+    signal = tmp_path / "published"
+    monkeypatch.setattr(code_focus_events, "publication_signal_path", lambda: signal)
+    feed = code_focus_events.PublicationFeed()
+    feed.readers = 1
+
+    async def polling_backend(directory, **options):
+        assert directory == tmp_path and options["yield_on_timeout"]
+        yield set()  # No publication yet.
+        assert feed.version == 0
+        signal.touch()
+        second = 1_700_000_000_000_000_000
+        os.utime(signal, ns=(second, second + 10_000_000))
+        yield {("added", str(signal))}
+        assert feed.version == 1
+        os.utime(signal, ns=(second, second + 300_000_000))
+        yield set()  # Polling reported no change for the second touch.
+        assert feed.version == 2
+        yield set()  # No extra database read while idle.
+
+    monkeypatch.setitem(sys.modules, "watchfiles", SimpleNamespace(awatch=polling_backend))
+    with patch.object(code_focus_events, "publication_version", side_effect=[0, 1, 2]) as read:
+        asyncio.run(feed._watch(Event()))
+        assert read.call_count == 3
 
 
 def _serve_reader(db_path, port_pipe, native_watch):

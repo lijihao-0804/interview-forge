@@ -40,9 +40,13 @@ def publication_signal_directory() -> Path:
     return directory
 
 
+def publication_signal_path() -> Path:
+    return publication_signal_directory() / "published"
+
+
 def _signal_publication() -> None:
     # The file carries no document or version. Readers always consult SQLite.
-    (publication_signal_directory() / "published").touch()
+    publication_signal_path().touch()
 
 
 def publish(payload: dict) -> dict:
