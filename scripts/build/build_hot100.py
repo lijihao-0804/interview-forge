@@ -52,6 +52,7 @@ from pathlib import Path
 from interview_forge.core.paths import ROOT
 from scripts.build import build_cache
 from scripts.build import python_hot100 as python_curriculum
+from scripts.build.acm_links import dashboard_acm_ids
 from scripts.build.asset_version import ASSET_VERSION
 from scripts.build.library_catalog import LIBRARY_MODULES
 # 标准库即够：json 序列化面板数据，re 做正文/标题清洗，subprocess 串起
@@ -1985,7 +1986,7 @@ def copy_source_materials() -> None:
 def render_dashboard() -> None:
     """从模板生成学习站首页 index.html（浏览器中的本地学习站入口）。
 
-    做法：把题目清单 JSON 注入 HTML 模板的 4 个占位符（__HOT100_PROBLEMS__ 等）。
+    做法：将题目清单和实际可判题的题号分别注入 HTML 模板。
     JSON 里每题带 note 字段 = 对应 03-题解/<专题>/<题号>.html 的路径，
     前端搜索/筛选命中后可直接跳转到 build_html_site 生成的静态题页。
     输入：tools/templates/dashboard.tpl 模板 + PROBLEMS；输出：根目录 index.html。
@@ -2009,10 +2010,11 @@ def render_dashboard() -> None:
     template_path = ROOT / "tools" / "templates" / "dashboard.tpl"
     # 专题数由题目列表现场去重统计，与模板里的 __TOPIC_COUNT__ 保持一致。
     topics = sorted({p["category"] for p in PROBLEMS})
-    # 顺序替换 4 个占位符；模板其余静态部分原样保留，最终写回根目录 index.html。
+    # 模板其余静态部分原样保留，最终写回根目录 index.html。
     page = (
         template_path.read_text(encoding="utf-8")
         .replace("__HOT100_PROBLEMS__", json_data)
+        .replace("__ACM_IDS__", dashboard_acm_ids(ROOT, "hot100"))
         .replace("__PROBLEM_COUNT__", str(len(PROBLEMS)))
         .replace("__TOPIC_COUNT__", str(len(topics)))
         .replace("__ASSET_VERSION__", ASSET_VERSION)

@@ -14,25 +14,33 @@ from fastapi.testclient import TestClient
 from interview_forge.api.app import app
 from interview_forge.api.routers import practice
 from interview_forge.core import default_runtime
-from interview_forge.core.problem_catalog import LEETCODE_SLUGS
+from interview_forge.core.problem_catalog import LEETCODE_SLUGS, PROBLEM_BY_ID
 from interview_forge.core.runtime import server_runtime
 from interview_forge.services.auth import create_session, create_user, user_db_path
 from interview_forge.services import hot200, study
 
 ROOT = Path(__file__).resolve().parents[1]
 API = "/api/practice/hot100"
+EXTRA = json.loads((ROOT / "data/hot200-extra.json").read_bytes())
+BANK_IDS = {"hot100": set(PROBLEM_BY_ID), "hot200": {row["id"] for row in EXTRA}}
+# These published lessons extend the original 100 without stdin/stdout fixtures.
+LESSON_ONLY = {706, 380, 88, 165, 16, 415, 92, 143, 83, 82, 460, 103, 110, 297, 662, 695, 2035, 232, 179, 221, 470}
+ACM_IDS = {"hot100": BANK_IDS["hot100"] - LESSON_ONLY, "hot200": BANK_IDS["hot200"]}
 
 
 def test_both_dashboards_link_to_their_registered_acm_and_original_problems():
     client = TestClient(app)
     seen = set()
-    slugs = {**LEETCODE_SLUGS, **{row["id"]: row["slug"]
-             for row in json.loads((ROOT / "data/hot200-extra.json").read_bytes())}}
+    assert len(BANK_IDS["hot100"]) == 121 and len(BANK_IDS["hot200"]) == 100
     for bank, dashboard in (("hot100", "index.html"), ("hot200", "library/hot200-extra/index.html")):
         markup = (ROOT / dashboard).read_text(encoding="utf-8")
         cards = json.JSONDecoder().raw_decode(markup.split("const problems=", 1)[1].lstrip())[0]
-        assert len(cards) == 100
+        assert len(cards) == len(BANK_IDS[bank])
+        assert {card["id"] for card in cards} == BANK_IDS[bank]
         assert f"const acmBank='{bank}'" in markup
+        published = json.JSONDecoder().raw_decode(markup.split("const acmProblemIds=new Set(", 1)[1])[0]
+        assert len(published) == 100 and set(published) == ACM_IDS[bank]
+        assert '${acmProblemIds.has(problem.id)?`' in markup
         assert 'href="${esc(problem.original)}"' in markup
         assert 'href="/books/ai-exam/acm-playground.html?id=${acmBank}-${problem.id}' in markup
         for card in cards:
@@ -43,9 +51,13 @@ def test_both_dashboards_link_to_their_registered_acm_and_original_problems():
                 assert card["original"] == f"/books/ai-exam/acm-playground.html?id=hot200-{pid}"
             else:
                 original = urlsplit(card["original"])
-                assert original.hostname == "leetcode.cn" and original.path.rstrip("/") == "/problems/" + slugs[pid]
+                assert original.hostname == "leetcode.cn" and original.path.rstrip("/") == "/problems/" + LEETCODE_SLUGS[pid]
             key = f"{bank}-{pid}"
             registered = client.get(f"{API}/problem/{key}")
+            if bank == "hot100" and pid in LESSON_ONLY:
+                assert registered.status_code == 404
+                assert (ROOT / card["note"]).is_file()
+                continue
             assert registered.status_code == 200 and registered.json()["id"] == key
             assert registered.json()["title"] == card["title"]
             assert (ROOT / registered.json()["solution_url"].lstrip("/")).is_file()
@@ -197,17 +209,23 @@ public class Main {
                 page.goto("http://localhost" + entry)
                 page.locator("#showAll").click()
                 cards = page.locator(".practice-links")
-                expect(cards).to_have_count(100)
+                expect(cards).to_have_count(len(BANK_IDS[bank]))
                 page.locator("#progressLanguage").select_option("")
                 ids = cards.locator('a:has-text("本站 ACM")').evaluate_all("(xs) => xs.map(x => x.href)")
-                assert len(set(ids)) == 100 and all(f"id={bank}-" in link for link in ids)
+                assert len(ids) == len(set(ids)) == 100
+                assert {urlsplit(link).query.split("&")[0] for link in ids} == {
+                    f"id={bank}-{problem_id}" for problem_id in ACM_IDS[bank]
+                }
+                badges = cards.locator('[data-acm-problem]').evaluate_all(
+                    "(xs) => xs.map(x => Number(x.dataset.acmProblem))")
+                assert len(badges) == 100 and set(badges) == ACM_IDS[bank]
                 if bank == "hot200":
                     original_hrefs = cards.locator('a:has-text("站内判题")').evaluate_all("(xs) => xs.map(x => x.href)")
                     assert len(original_hrefs) == 100 and all(
                         "acm-playground.html?id=hot200-" in link for link in original_hrefs)
                 else:
-                    assert all(link.startswith("https://leetcode.cn/problems/") for link in
-                               cards.locator('a:has-text("力扣原题")').evaluate_all("(xs) => xs.map(x => x.href)"))
+                    originals = cards.locator('a:has-text("力扣原题")').evaluate_all("(xs) => xs.map(x => x.href)")
+                    assert len(originals) == 121 and all(link.startswith("https://leetcode.cn/problems/") for link in originals)
                 badge = page.locator(f'[data-acm-problem="{pid}"]')
                 expect(badge).to_have_text("ACM 未提交")
                 link = badge.locator("..").get_by_text("本站 ACM")

@@ -3,6 +3,7 @@
 import json
 import re
 
+from scripts.build.acm_links import dashboard_acm_ids
 from scripts.build.asset_version import ASSET_VERSION
 
 
@@ -140,6 +141,7 @@ def render_dashboard(root):
             "__HOT100_PROBLEMS__",
             json.dumps(problems, ensure_ascii=False).replace("</", "<\\/"),
         )
+        .replace("__ACM_IDS__", dashboard_acm_ids(root, "hot200"))
         .replace("__PROBLEM_COUNT__", str(len(problems)))
         .replace("__TOPIC_COUNT__", str(len({p["category"] for p in problems})))
         .replace("__ASSET_VERSION__", ASSET_VERSION)

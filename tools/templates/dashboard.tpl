@@ -1013,6 +1013,7 @@ function announceProgressUpdate(){
   try{localStorage.setItem('forge-hot100-progress-updated:'+dashboardSessionKey,String(Date.now()))}catch(_){}
 }
 const acmBank='hot100';
+const acmProblemIds=new Set(__ACM_IDS__);
 let nativeStatuses=null;
 let nativeStatusRequest=0;
 function paintNativeStatus(node){
@@ -1118,8 +1119,10 @@ function renderCards(){
       <div class="method">${esc(problem.method)}</div>
       <div class="practice-links">
         <a href="${esc(problem.original)}" target="_blank" rel="noopener noreferrer">力扣原题</a>
-        <a href="/books/ai-exam/acm-playground.html?id=${acmBank}-${problem.id}${lang==='java'||lang==='python'?'&amp;lang='+lang:''}" data-navigation-policy="user-preference">本站 ACM</a>
-        ${personal?`<span class="native-status" data-acm-problem="${problem.id}"></span>`:''}
+        ${acmProblemIds.has(problem.id)?`
+          <a href="/books/ai-exam/acm-playground.html?id=${acmBank}-${problem.id}${lang==='java'||lang==='python'?'&amp;lang='+lang:''}" data-navigation-policy="user-preference">本站 ACM</a>
+          ${personal?`<span class="native-status" data-acm-problem="${problem.id}"></span>`:''}
+        `:''}
       </div>
       ${activity}
     </article>`;
