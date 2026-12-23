@@ -154,6 +154,13 @@ class Hub:
                     if self.mode == "failed":
                         self.runs[rid].update(status="FAILED", final_output=None)
                 frame = dict(type=kind, run_id=rid, sequence=seq, agent_version_id=self.version, payload=payload)
+                if self.mode == "unicode":
+                    # Fragment CRLF and the multibyte code points inside the JSON string.
+                    line = json.dumps(frame, ensure_ascii=False)
+                    data = (": ping\revent: " + kind + "\r\ndata: " + line + "\n\n").encode()
+                    for byte in data:
+                        yield bytes([byte])
+                    continue
                 yield (": heartbeat\n\nevent: " + kind + "\ndata: " + json.dumps(frame) + "\n\n").encode()
 
         class Stream(httpx.AsyncByteStream):
@@ -499,6 +506,26 @@ class CoachTurnTests(unittest.TestCase):
         deltas = [x["delta"] for kind, x in events if kind == "message.delta"]
         self.assertEqual(deltas, ["静态走查，未运行代码。\n\n\u200b**考虑", "访问顺序。"])
         self.assertEqual(events[-1][0], "message.done")
+
+    def test_unicode_separators_stay_in_deltas_history_and_replay(self):
+        self.hub.mode = "unicode"
+        self.hub.bound_headers = {}
+        prefix = "甲\u0085乙\u2028丙\u2029丁\n    保留缩进🌱"
+        answer = prefix + "考虑访问顺序。"
+        with patch.object(self.hub, "prefix", return_value=prefix):
+            for replay in (False, True):
+                response = self.send()
+                self.assertEqual(response.status_code, 200)
+                events = chat.parse_sse(response.text)
+                self.assertEqual(events[-1][0], "message.done")
+                deltas = [data["delta"] for kind, data in events if kind == "message.delta"]
+                if not replay:
+                    self.assertEqual(deltas[0], prefix)
+                self.assertEqual("".join(deltas), answer)
+        history = self.client.get(self.base + "/messages").json()["items"]
+        self.assertEqual(history[-1]["content"], answer)
+        self.assertEqual(self.counts(), (2, 1, 1))
+        self.assertEqual(len(self.hub.sent), 1)
 
     def test_plain_answer_matches_history_stream_and_existing_trimmed_receipt(self):
         question = "为什么需要区分引用和内容？请展开解释并给出例子。"

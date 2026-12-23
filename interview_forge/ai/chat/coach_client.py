@@ -285,12 +285,28 @@ async def turn_stream(request: CoachRequest, message: str, fields: dict):
             yield run_id, turn_id, response
 
 
+async def _sse_lines(response: httpx.Response) -> AsyncIterator[str]:
+    # Frame bytes before decoding. HTTPX aiter_lines uses str.splitlines,
+    # which also splits valid JSON strings at U+0085, U+2028 and U+2029.
+    pending = bytearray()
+    async for chunk in response.aiter_bytes():
+        for part in chunk.splitlines(keepends=True):
+            pending.extend(part)
+            if part.endswith((b"\r", b"\n")):
+                # A CRLF split across reads adds an empty line, ignored by events().
+                line = pending.decode("utf-8").rstrip("\r\n")
+                pending.clear()
+                yield line
+    if pending:
+        yield pending.decode("utf-8")
+
+
 async def events(response: httpx.Response, run_id: UUID, version: UUID) -> AsyncIterator[dict]:
     """AgentHub emits one JSON data line per event. Sequence gaps are legal on replay."""
     if response.headers.get("content-type", "").split(";")[0].strip() != "text/event-stream":
         raise unavailable()
     sequence, name = 0, ""
-    async for line in response.aiter_lines():
+    async for line in _sse_lines(response):
         if not line or line.startswith(":"):
             continue
         if line.startswith("event:"):

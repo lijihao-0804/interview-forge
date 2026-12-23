@@ -162,7 +162,7 @@ class CoachBindingTests(unittest.TestCase):
         os.environ["IF_CHAT_BACKEND"] = "legacy"
         self.assertEqual(self.send(sid).status_code, 404)
 
-    def test_lost_response_resumes_same_ids_even_after_switch(self):
+    def test_lost_response_stays_blocked_until_coach_is_reenabled(self):
         sid = self.session()
         original = self.receive
 
@@ -177,8 +177,16 @@ class CoachBindingTests(unittest.TestCase):
         with closing(connect_auth()) as conn:
             token = conn.execute("SELECT client_token FROM coach_requests").fetchone()[0]
             self.assertIsNone(conn.execute("SELECT thread_id FROM coach_conversations").fetchone()[0])
-        os.environ["IF_CHAT_BACKEND"] = "legacy"
-        self.assertEqual(self.send(sid, text="changed").status_code, 409)
+        with patch.dict(os.environ, IF_CHAT_BACKEND="legacy"):
+            self.assertEqual(self.send(sid, text="changed").status_code, 409)
+            blocked = self.send(sid)
+            self.assertEqual(blocked.status_code, 503)
+            self.assertEqual(blocked.json()["error_category"], "coach_unavailable")
+            self.assertEqual(len(self.sent), 1)
+            with closing(connect_auth()) as conn:
+                row = conn.execute("SELECT client_token FROM coach_requests").fetchone()
+                self.assertEqual(row[0], token)
+                self.assertIsNone(conn.execute("SELECT thread_id FROM coach_conversations").fetchone()[0])
         self.assertEqual(self.send(sid).json()["error_category"], "binding_verified")
         self.assertEqual(self.sent, [self.sent[0]] * 2)
         result = asyncio.run(coach_bindings.prepare_request(self.owner, sid, "req", payload_hash("private synthetic text", None)))

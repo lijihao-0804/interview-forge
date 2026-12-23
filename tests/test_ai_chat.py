@@ -154,12 +154,12 @@ class ActionThenFailModel(FakeAsyncModel):
 
 def parse_sse(body: str):
     result = []
-    for frame in body.split("\n\n"):
+    for frame in body.replace("\r\n", "\n").replace("\r", "\n").split("\n\n"):
         if not frame.strip():
             continue
         event = "message"
         data = ""
-        for line in frame.splitlines():
+        for line in frame.split("\n"):
             if line.startswith("event:"):
                 event = line[6:].strip()
             elif line.startswith("data:"):

@@ -12,7 +12,7 @@ from tests.test_ai_chat import parse_sse
 
 OUT = SHOTS / "v6"
 # Exercise column separators in inline code, escaped pipes and a malformed wide row.
-LEAD = "    示例开头"
+LEAD = "    示例开头\u0085甲\u2028乙\u2029丙"
 TAIL = (
     "\n\n| 条件 | 结论 |\n| --- | --- |\n"
     "| `a || b` | 条件末列 |\n| 左\\|右 | 转义末列 |\n| 非规范 | 中间 | 额外末列 |\n\n"
@@ -52,6 +52,11 @@ def exercise(browser, origin, test, hub, width):
     with page.expect_request(lambda req: req.url.endswith("/stream")) as req:
         field.press("Enter")
     bubble = page.locator(".message.assistant .bubble")
+    # The first literal UTF-8 delta must arrive before the delayed final GET.
+    page.wait_for_function("""lead => {
+        const el = document.querySelector('.message.assistant .bubble');
+        return el?.classList.contains('streaming') && el._rawText === lead && el.textContent.includes('丙');
+    }""", arg=LEAD)
     latency.expect(bubble).to_contain_text("末尾校验标记")
     page.wait_for_function("document.querySelector('#status').dataset.phase==='ready'")
     assert bubble.evaluate("el=>el._rawText") == LEAD + TAIL
@@ -78,7 +83,8 @@ def exercise(browser, origin, test, hub, width):
     assert astral and saved and all(present)
     return {
         "width": width, "overlong_preserved": kept, "astral_preserved": astral, "cells": present,
-        "history_exact": saved, "replay_exact": True, "output_chars": len(LEAD + TAIL), "generated_once": True,
+        "history_exact": saved, "replay_exact": True, "unicode_streamed": True,
+        "output_chars": len(LEAD + TAIL), "generated_once": True,
     }
 
 
