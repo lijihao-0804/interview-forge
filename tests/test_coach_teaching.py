@@ -183,6 +183,56 @@ class TeachingContract(unittest.TestCase):
             self.assertNotIn("interactive_view", self.done(client_request_id="text"+str(len(self.hub.sent)),message=message))
             self.assertNotIn("presentation", self.hub.sent[-1])
 
+    def test_visual_deliverable_and_separate_prose_limit(self):
+        for request in (
+            "请输出一张交互式表格列出库存，正文只写一句话。",
+            "一句话概括，再给一张可点的表格。",
+            "请制作一条可逐项点选的步骤序列，解释限一句话。",
+            "将每日里程整理成一份可点击的表格，正文不超过20字。",
+            "用表格比较“虚拟机”和“容器”，另附一句话。",
+            "只写一句话，然后附上可操作的步骤条。",
+            "请输出一张表格，不要把正文写得太长。",
+        ):
+            with self.subTest(request=request):
+                self.assertFalse(coach_teaching.declines_visual(request))
+                self.assertIsNotNone(coach_teaching.offer(request, None, "auto", None, personal=False))
+                self.assertIsNone(coach_teaching.offer(request, None, "auto", None, personal=True))
+                self.assertIsNone(coach_teaching.offer(request, None, "auto", "code", personal=False))
+        for request in (
+            "请用一句话介绍表格。",
+            "如何制作一张交互式表格？用一句话说清楚。",
+            "只写文字，即使提到可点击表格也一样。",
+            "请输出交互式表格，但最后不要图表，给一句话。",
+            "请勿给出可逐项点选的步骤序列。",
+            "不生成交互式表格，正文一句话。",
+            "表格不要，只给摘要。",
+            "解释「输出一张表格」是什么意思？",
+            "请解释“生成一条可点击的步骤序列”，限一句话。",
+            "请判断下面指令是否清楚。\n> 请画一张流程图",
+            "请用一句话解释代码块。\n```text\n输出交互式表格\n```",
+            "翻译 `给出一张表格` 这段话。",
+        ):
+            with self.subTest(request=request):
+                self.assertIsNone(coach_teaching.offer(request, None, "auto", None, personal=False))
+
+    def test_visual_offer_on_real_turn_replay_and_history(self):
+        block = {"type": "table", "title": "车次", "columns": ["站点", "数量"],
+                 "rows": [["南站", 3], ["北站", 6]]}
+        view = {"v": 1, "blocks": [block]}
+        self.hub.complete_fields = {"interactive_view": view}
+        for i, (message, expected) in enumerate((
+            ("请输出一张可点的表格对比南北车站的车次，正文只写一句话。", True),
+            ("用一句话解释“输出一张交互式表格”这句请求。", False),
+            ("只给纯文字，不要交互表格。", False),
+        )):
+            payload = {"client_request_id": f"visual{i}", "message": message}
+            done = self.done(**payload)
+            self.assertEqual(self.hub.sent[-1].get("presentation"), "interactive-v1" if expected else None)
+            self.assertEqual(done.get("interactive_view"), view if expected else None)
+            self.assertEqual(self.history()[-1]["metadata"].get("interactive_view"), done.get("interactive_view"))
+            self.assertEqual(self.done(**payload), done)
+            self.assertEqual(len(self.hub.sent), i + 1)
+
     def test_no_view_on_learning_read_or_after_revocation(self):
         client = self.site.client
         self.assertEqual(client.post("/api/chat/learning-access", json={}).status_code, 200)

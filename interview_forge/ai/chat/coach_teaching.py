@@ -77,9 +77,10 @@ def animations() -> frozenset[int]:
 
 
 _NO_VISUAL = re.compile(
-    r"(?:不要|不必|不用|无须|无需|不想|不需要|不希望|别|禁止|请勿|取消|拒绝|不看|不带|不加|不含|不显示|不展示)"
-    r"[^,。!?]{0,14}(?:图|动画|演示|可视化|卡片|交互|播放器|组件|动效|表格|UI)"
-    r"|(?:仅|只|纯|限)(?:需|要|用|给|以|通过|使用|保留|显示|输出|提供|有|看|想看|想要){0,3}(?:纯)?(?:文字|文本|代码)"
+    r"(?:不要|不必|不用|无须|无需|不想|不需要|不希望|别|禁止|请勿|取消|拒绝|不看|不带|不加|不含|不显示|不展示|不使用|不做|不输出|不生成|不给|不提供)"
+    r"[^,。!?]{0,14}(?:图|动画|演示|可视化|卡片|交互|播放器|组件|动效|表格|步骤序列|步骤条|UI)"
+    r"|(?:表格|图解|图表|动画|交互组件|步骤序列|步骤条)(?:都)?(?:不要|不需要|免了|就算了)(?:$|[,。!?;])"
+    r"|(?:仅|只|纯|限)(?:需|要|用|给|写|以|通过|使用|保留|显示|输出|提供|有|看|想看|想要){0,3}(?:纯)?(?:文字|文本|代码)"
     r"|(?:文字|文本)(?:即可|版|就好)|无图|(?:不|不要|别|无需)画"
     r"|(?:plain)?text-?only|(?:no|without)(?:any)?(?:visual|animation|diagram|widget|ui)"
     r"|\[\[(?:ui|view):|interactive_view|<script|(?:https?|javascript):", re.I,
@@ -87,15 +88,26 @@ _NO_VISUAL = re.compile(
 
 
 _VISUAL = re.compile(
-    r"动画|动图|图解|可视化|表格|柱状?图|条形图|步骤序列|流程图|交互图|演示|播放|画出|绘制|画一|用图|用表"
+    r"动画|动图|图解|可视化|表格|柱状?图|条形图|步骤序列|步骤条|流程图|交互图|演示|播放|画出|绘制|画一|用图|用表"
     r"|\b(?:table|bar chart|sequence|animat(?:e|ion))\b", re.I,
 )
 _NOT_PRESET = re.compile(
     r"(?:不要|不用|别|无需|不需要|不想看|不使用)(?:用|播放|展示)?(?:原题|原版|固定|默认|预设|内置|现成)(?:的)?(?:动画|图解|演示|播放器)"
 )
 _NOT_JUST_TEXT = re.compile(r"(?:别|不要|不能|不想|不应)(?:仅仅|仅|光|只)(?:用|给|输出|展示|有|写|看)?(?:纯)?(?:文字|文本)")
-_DRAW = re.compile(r"(?:画|绘制|生成|展示|显示|提供|给出|用|做|附|加)(?:一[个幅张份]?|个)?(?:柱状?图|表格|流程图|图表|条形图|步骤图|图解)"
-                   r"|(?:画出|画个|画一|动态演示|播放动画|用动画演示)")
+# Match the requested deliverable separately from constraints on its prose.
+# A mention inside a quotation or example is not an instruction to render it.
+_EXAMPLE_TEXT = re.compile(
+    r"(?m)^[ \t]*>[^\n]*|```[\s\S]*?(?:```|\Z)|`[^`\n]*`"
+    r"""|“[^“”]*”|「[^「」]*」|『[^『』]*』|‘[^‘’]*’|"[^"]*"|'[^']*'"""
+)
+_DRAW = re.compile(
+    r"(?:画出?|绘制|生成|展示|显示|提供|给出?|输出|返回|用|做成?|制作|制成|整理成|创建|列出|附上?|加上?|来|想要|需要)"
+    r"(?:一?[个幅张份条组套段])?"
+    r"(?:(?:交互式?|互动式?|动态|可(?:逐项|逐步)?(?:点选|点击|点|选择|选中|交互|操作|播放|切换))的?){0,2}"
+    r"(?:柱状?图|表格|流程图|图表|条形图|步骤图|步骤序列|步骤条|有向图|图解)"
+    r"|(?:画出|画个|画一|动态演示|播放动画|用动画演示)"
+)
 _SWITCH = re.compile(r"^(?:请)?从第\s*\d{1,9}\s*题\s*(?:切换?到|换到|转到|改为)\s*(?=第\s*\d{1,9}\s*题)")
 
 
@@ -104,14 +116,23 @@ def switched_target(text: str) -> str:
 
 
 def declines_visual(message: str) -> bool:
-    text = "".join(unicodedata.normalize("NFKC", message).split())
+    normalized = unicodedata.normalize("NFKC", message)
+    text = "".join(normalized.split())
     # A request to replace a preset, or to go beyond text, is not a refusal
     # of all visuals. A separate explicit veto still takes precedence.
     rest = _NOT_JUST_TEXT.sub("", _NOT_PRESET.sub("", text))
     if _NO_VISUAL.search(rest):
         return True
+    instruction = "".join(_EXAMPLE_TEXT.sub(",", normalized).split())
     if "一句话" in text:
-        return not _DRAW.search(rest)
+        # A question about how to draw something is different from asking for it.
+        for part in re.split(r"[,。!?;]", instruction):
+            match = _DRAW.search(part)
+            if match and not re.search(r"如何|怎么|怎样|为什么", part[:match.start()]):
+                return False
+        return True
+    if _VISUAL.search(text) and not _VISUAL.search(instruction):
+        return True
     if _VISUAL.search(rest):
         return False
     return rest != text
