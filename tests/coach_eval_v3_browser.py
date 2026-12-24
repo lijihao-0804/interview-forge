@@ -97,6 +97,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--connection", type=Path)
     parser.add_argument("--v4-output", action="store_true", help="Keep V4 loopback proofs separate from V3")
+    parser.add_argument("--v5-output", action="store_true", help="Keep V5 loopback proofs in a separate directory")
+    parser.add_argument("--terminal", action="store_true", help="Local failures and genuine streamed text")
     parser.add_argument("--wav", type=Path)
     parser.add_argument("--visibility", action="store_true", help="Local graphs after two text-only UI replies")
     parser.add_argument("--delivery", action="store_true", help="Local long compositions, playback and history")
@@ -108,12 +110,14 @@ def main():
         "--projects", action="store_true", help="Only local mock, six independent project interviews"
     )
     args = parser.parse_args()
-    modes = (args.controls, args.projects, args.connection, args.visibility, args.delivery, args.spoken)
+    modes = (args.controls, args.projects, args.connection, args.visibility, args.delivery, args.spoken, args.terminal)
     require(sum(map(bool, modes)) <= 1, "mode")
-    no_audio = args.visibility or args.controls or args.delivery
+    no_audio = args.visibility or args.controls or args.delivery or args.terminal
     require(no_audio or args.wav is not None, "wav")
     require(__debug__, "assertions")
     base = Path("output/if-eval-v4" if no_audio or args.spoken or args.v4_output else "output/if-eval-v3")
+    if args.v5_output or args.terminal:
+        base = Path("output/if-eval-v5")
     base.mkdir(exist_ok=True, parents=True)
     root = Path(tempfile.mkdtemp(prefix="local-", dir=base))
     protect_new(root)
@@ -186,6 +190,15 @@ def main():
 
             prepare_spoken(stack, hub, raw)
             prompts = [("voice", "")] * 4
+        if args.terminal:
+            from tests import coach_latency_browser
+
+            stack.enter_context(patch.object(coach_latency_browser, "LEAD", "不一定。"))
+            stack.enter_context(patch.object(coach_latency_browser, "TAIL",
+                "若两个批次共用一台设备且每件耗时五分钟，十二件仍需六十分钟。分批还可能增加切换时间。"))
+            scenarios = ["failed-control"] * 2 + ["escaped-control"] * 2 + ["split"] * 2
+            prompts = [("ui", "请用表格展示两个班次的交接步骤。")] * 4
+            prompts += [("text", "每小时处理十二件，分两批并行是否一定能缩短总时间？请给出反例和推导。")] * 2
         plan = []
         for i, (kind, prompt) in enumerate(prompts):
             spec = {"wav": "clip.wav", "sha256": digest(raw)} if kind == "voice" else {"prompt": prompt}
@@ -197,6 +210,8 @@ def main():
 
         def operate(case, dest, evidence):
             try:
+                if args.terminal:
+                    hub.scenario = scenarios[len(hub.sent)]
                 if args.projects:
                     role, material, reply = PROJECTS[len(hub.turns)]
                     hub.practice_brief = {
@@ -225,6 +240,7 @@ def main():
                 if isinstance(exc, Refused) and (
                     (args.visibility and str(exc) == "no_component")
                     or (args.spoken and str(exc) == "playback_incomplete")
+                    or (args.terminal and str(exc) == "no_terminal")
                 ):
                     raise
                 print(
@@ -249,6 +265,11 @@ def main():
                     require(
                         not db.execute(f"SELECT 1 FROM {table} WHERE user_id=?", (uid,)).fetchone(), "revoke"
                     )
+        if args.terminal:
+            from tests.coach_terminal_browser import verify_terminal
+
+            verify_terminal(root / "batch-joint", rows, proof, hub, roster)
+            return
         if args.spoken:
             from tests.coach_spoken_browser import verify_spoken
 

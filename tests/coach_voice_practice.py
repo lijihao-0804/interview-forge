@@ -146,7 +146,7 @@ def run(browser, origin, site, hub, width, voice):
         (
             ("开始面试。", "告警如何防止重复发送？", "scope", "example"),
             (
-                "按设备和时间窗口聚合，对照回放记录。",
+                "刚才说按设备合并不准确。更正，是设备和时间窗口一起判断，不按设备单独去重。",
                 "怎样验证漏报风险？",
                 "risk",
                 "verify",
@@ -178,6 +178,8 @@ def run(browser, origin, site, hub, width, voice):
             page.wait_for_timeout(320)
             action.click()
         expect(get("Answer")).to_have_text(reply)
+        assert get("Transcript").text_content() == prompt
+        assert get("Answer").text_content() == reply
         assert not get("Role").input_value() and not material.input_value()
         expect(get("Progress")).to_be_visible()
         expect(get("Focus")).to_contain_text(["第 1 题", "第 2 题", "面试复盘"][i])

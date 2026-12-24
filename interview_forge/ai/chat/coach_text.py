@@ -11,7 +11,8 @@ _OPENERS = ("[[ui:", "[[ui=", "[[ui{", "[[ui]", "[[view:", "[[view=", "[[view]",
 _PARTIAL = tuple({s[:n] for s in _OPENERS for n in range(1, len(s))})
 _FOLD = str.maketrans("【】", "[]")
 _HEADER = re.compile(r"[\s\ufeff\u200b\u2060]*\[\[(?:ui|view):", re.IGNORECASE)
-_END = re.compile(r"\]\](?:[ \t]*\r?\n)?")
+_END = re.compile(r"\]\](?:[^\S\r\n]*(?:\r?\n|\\r\\n|\\n(?![a-zA-Z])))?")
+_EMPTY_BREAKS = re.compile(r"(?:\\r\\n|\\n)+")
 _SIMPLE = re.compile(r'[a-z0-9_]+|\{[^{}\[\]"\r\n]*\}', re.IGNORECASE)
 _CONTROL_LINE = re.compile(r"[^\r\n]*\]\][ \t]*(?:\r?\n|\Z)")
 _THOUGHT = re.compile(
@@ -67,6 +68,10 @@ def public_answer(raw: object) -> str | None:
         else:
             break
     text = raw[start:]
+    # A transport may leave a literal escaped line separator after the
+    # control line. Never unescape code, paths or ordinary answer text.
+    if start and _EMPTY_BREAKS.fullmatch(_INVISIBLE.sub("", text)):
+        return None
     probe = _probe(text)
     if (not has_body(text) or probe in {"[[ui", "[[view"}
             or any(opener in probe for opener in _OPENERS)):

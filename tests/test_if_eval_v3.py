@@ -28,10 +28,32 @@ def plan(folder, rows):
 def test_scope():
     for url in [
         "/output/if-eval-v3/dev-links.json",
+        "/output/if-eval-v5/dev-links.json",
         "/tools/if_eval_v3/playback.js",
         "/output/if-eval-v3/batch-x/example/playback.wav",
     ]:
         assert is_sensitive_path(url)
+
+
+def test_scheduled_samples_only_allow_bounded_leading_digital_silence():
+    # Byte-level fixture, including a quiet onset below the activity threshold.
+    pcm = b"\x01\x00\x00\x00\xff\x7f\x00\x00"
+    queue = {"bytes": len(pcm), "pcm_sha256": batch.digest(pcm)}
+    assert browser.queue_matches(pcm, queue)
+    assert browser.queue_matches(bytes(2880) + pcm, queue)
+    assert not browser.queue_matches(bytes(2882) + pcm, queue)
+    assert not browser.queue_matches(b"\x01\x00" + pcm, queue)
+    assert not browser.queue_matches(pcm[:-2], queue)
+    assert not browser.queue_matches(pcm[2:] + bytes(2), queue)
+    assert not browser.queue_matches(pcm + bytes(2), queue)
+
+
+def test_internal_quiet_excludes_both_edges():
+    quiet = bytes(320)
+    block = b"\xff\x00" * 160
+    result = browser.activity(quiet * 3 + block + quiet * 2 + block + quiet * 5, 16000)
+    assert result == {"duration_ms": 120, "onset_ms": 30, "last_end_ms": 70, "longest_quiet_ms": 20}
+    assert browser.activity(quiet, 16000)["longest_quiet_ms"] is None
 
 
 @pytest.mark.parametrize(

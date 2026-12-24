@@ -68,6 +68,18 @@ class DelayedCoach(Hub):
             async def events():
                 yield b": heartbeat\n\n"
                 yield frame(1, "message.started", model_round=1)
+                if case in {"failed-control", "escaped-control"}:
+                    header = "[[ui:none]]\\n"
+                    yield frame(2, "message.delta", delta=header)
+                    yield frame(3, "reasoning.delta", delta="internal-only")
+                    await asyncio.sleep(.09)
+                    if case == "failed-control":
+                        run.update(status="FAILED", error_code="AGENT_MODEL_EMPTY_RESPONSE")
+                        yield frame(4, "run.failed", error="internal-only")
+                    else:
+                        run.update(status="SUCCEEDED", final_output=header)
+                        yield frame(4, "run.completed", output=header)
+                    return
                 if case in {"control-only", "broken-view"}:
                     header = "[[ui:{internal-only}]]\n"
                     yield frame(2, "message.delta", delta="[")
@@ -117,7 +129,7 @@ class DelayedCoach(Hub):
 
             headers = {"X-AgentHub-Run-Id": rid, "X-AgentHub-Turn-Id": tid}
             if case in {"bound", "split", "pause", "pause-visible", "control-only", "broken-view",
-                        "lost-final", "corrected", "layer"}:
+                        "lost-final", "corrected", "layer", "failed-control", "escaped-control"}:
                 headers.update({"X-AgentHub-Thread-Id": thread, "X-AgentHub-Agent-Version-Id": version})
             return StreamingResponse(events(), media_type="text/event-stream", headers=headers)
 

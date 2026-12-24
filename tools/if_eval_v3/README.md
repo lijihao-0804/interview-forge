@@ -53,6 +53,11 @@ python -m tests.coach_eval_v3_browser --wav /private/synthetic.wav --projects
 
 ## 证据
 
+本机使用 `python -m tests.coach_eval_v3_browser --terminal` 可检查空答、退款、可见提示与分片正文。V5 联调加 `--v5-output`，将证据单独放在 `output/if-eval-v5/`。原 V3 的成功回执和通道限制保持不变。
+
+- 未见终稿时，驱动以原键只读查询本站状态，并验证另一账号不能查阅。受限的 `evidence.json` 用 `failure` 记录允许公开的原因枚举、提示可见性与结算状态。已确认中断时，独立的 `failure-binding.json` 仅供操作员核账，不计为成功证明。不得把缺失的响应当作已退款，或自动重新提交。
+- 合成语音另存 `audio-timing.json`。输入、实际上行、下行和播放录音分别用 10 ms 帧、PCM16 均方根大于 150 统计首末有效帧和最长内部静音。语音内部的安静片段可能包含自然停顿。队列最大调度间隔独立计算。浏览器还将实际成功入队的样本与下行逐字节核对，只允许省去起始最多 60 ms 的数字零，记录播放源结束计数。以上均不能判定口述语义是否正确。
+
 本机联调可加 `--v4-output`，将新证据写入 `output/if-eval-v4/`。只在已批准的回环联调中传入 `--connection`。若对应目录已有 `dev-links.json`，驱动会在派发前拒绝启动，保留原文件。
 
 每题独立目录保存 `evidence.json`、`receipt.json`、截图和受限对账。只用 `index.json` 中的原始文件摘要校验，缺失不能补派或回填。身份最小数组 `proof.json` 每项含 case_key、subject_id、conversation_id 和 run_id，语音使用 voice_singleton=true 替代 run_id。纯本地动画保留 site_animation 标签，不伪造 Run。

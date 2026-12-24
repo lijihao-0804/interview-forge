@@ -90,19 +90,20 @@ class Roster:
                     local,
                     """SELECT l.status,l.quota_state,l.attempt_count,
                     m.content,(SELECT COUNT(*) FROM chat_messages WHERE session_id=l.session_id AND role='assistant')
-                    FROM chat_request_ledger l JOIN chat_messages m ON m.id=l.assistant_message_id
+                    FROM chat_request_ledger l LEFT JOIN chat_messages m ON m.id=l.assistant_message_id
                     AND m.session_id=l.session_id AND m.role='assistant'
                     WHERE l.session_id=? AND l.client_request_id=?""",
                     sid,
                     key,
                 )
-                require(status == "completed" and attempts == count == 1, "duplicate")
-                result.update(
-                    assistant_messages=count,
-                    attempts=attempts,
-                    quota_state=quota,
-                    final_sha256=sha256(msg.encode()).hexdigest(),
-                )
+                require(attempts == 1, "duplicate")
+                result.update(assistant_messages=count, attempts=attempts, quota_state=quota)
+                if status == "interrupted":
+                    require(count == 0 and msg is None, "duplicate")
+                    result["interrupted"] = True
+                else:
+                    require(status == "completed" and count == 1 and isinstance(msg, str), "duplicate")
+                    result["final_sha256"] = sha256(msg.encode()).hexdigest()
             rows = db.execute(
                 """SELECT r.run_id,r.turn_id,r.version_id FROM coach_requests q
                 LEFT JOIN coach_runs r ON q.client_token=r.client_token

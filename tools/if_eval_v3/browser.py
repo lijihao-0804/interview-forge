@@ -173,6 +173,48 @@ def exercise_ui(page, dest, evidence):
     require(any("after" in block for block in blocks), "static_ui")
 
 
+def _missing_terminal(page, peer, base, key, bound, lookup, name, sid, dest, evidence):
+    """Record an observation, never resume a POST or manufacture a successful proof."""
+    info = evidence["failure"] = {"reason": "no_terminal"}
+    state = page.evaluate("""() => {
+      const node = document.querySelector('#error');
+      const r = node.getBoundingClientRect();
+      const target = document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      return {
+        visible: !!(node.textContent.trim() && target && node.contains(target)),
+        refund_notice: node.textContent.includes("额度已退回"),
+        assistant_count: document.querySelectorAll('#messages .message.assistant').length,
+        retry_visible: !!document.querySelector('#retryTurn')?.getClientRects().length
+      };
+    }""")
+    info.update(state)
+    url = base + "/requests/" + key
+    require(get(peer, url).status == 404, "isolation")
+    evidence["peer_receipt_denied"] = True
+    response = get(page.context, url)
+    require(response.status not in (401, 403, 404), "scope")
+    require(response.status != 429, "budget")
+    info["receipt_http"] = response.status
+    if response.status != 200:
+        return
+    status = response.json()
+    phase = status.get("status")
+    if phase in ("interrupted", "completed", "retryable", "in_progress"):
+        info["status"] = phase
+    category = status.get("error_category")
+    if category in ("coach_failed", "coach_empty", "coach_cancelled", "coach_rejected",
+                    "coach_needs_attention", "chat_request_interrupted"):
+        info["reason"] = category
+    if phase == "interrupted":
+        row = lookup(name, sid=sid, key=key)
+        require(all(row[k] == bound[k] for k in ("subject_id", "conversation_id")), "scope")
+        require(row.get("interrupted") and row["attempts"] == 1 and row["assistant_messages"] == 0, "duplicate")
+        info.update(attempts=row["attempts"], quota_state=row["quota_state"])
+        persist(dest / "failure-binding.json", row)
+    if state["visible"]:
+        screenshot(page.locator("#error"), dest, "failure")
+
+
 def text_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
     ctx = page.context
     sid = page.locator(".session-item.active").get_attribute("data-session")
@@ -187,32 +229,47 @@ def text_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
     if case.kind == "ui":
         page.evaluate(Path(__file__).with_name("render.js").read_text("utf8"))
     page.locator("#messageInput").fill(case.prompt)
-    with page.expect_response(lambda r: r.url == sent["url"]) as req:
-        page.locator("#messageInput").press("Enter")
+    try:
+        with page.expect_response(lambda r: r.url == sent["url"]) as req:
+            page.locator("#messageInput").press("Enter")
+    except PlaywrightTimeout as exc:
+        if "body" in sent:
+            evidence["timings_ms"] = page.evaluate("window.__interviewForgeStreamDiagnostics.timings")
+            _missing_terminal(page, peer, base, sent["body"]["client_request_id"], bound,
+                              lookup, name, sid, dest, evidence)
+        raise Refused("response_timeout") from exc
     r = req.value
     evidence["http"] = r.status
     require(r.status != 429, "budget")
+    require(r.status not in (401, 403, 404), "scope")
     require(
         r.ok
         and r.headers.get("content-type", "").startswith("text/event-stream")
         and not any(k.startswith("x-agenthub-") for k in r.headers),
         "stream",
     )
-    page.wait_for_function(
-        """() => {
-          const t = window.__interviewForgeStreamDiagnostics.timings;
-          const phase = document.querySelector('#status').dataset.phase;
-          return t.done != null || (t.dispatch != null && phase === 'ready') ||
-            ['failure','check','retry'].includes(phase);
-        }""",
-        timeout=120000,
-    )
+    try:
+        page.wait_for_function(
+            """() => {
+              const t = window.__interviewForgeStreamDiagnostics.timings;
+              const phase = document.querySelector('#status').dataset.phase;
+              return t.done != null || (t.dispatch != null && phase === 'ready') ||
+                ['failure','check','retry'].includes(phase);
+            }""",
+            timeout=120000,
+        )
+    except PlaywrightTimeout:
+        # Capture the original key's status below even when no done event arrived.
+        evidence["terminal_wait_timeout"] = True
     timings = page.evaluate("window.__interviewForgeStreamDiagnostics.timings")
     if "recovered" in timings:
         page.evaluate("()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))")
         timings = page.evaluate("window.__interviewForgeStreamDiagnostics.timings")
     evidence["timings_ms"] = timings
-    require("done" in timings, "no_terminal")
+    if "done" not in timings:
+        _missing_terminal(page, peer, base, sent["body"]["client_request_id"], bound,
+                          lookup, name, sid, dest, evidence)
+        raise Refused("no_terminal")
     messages = get(ctx, history).json()["items"]
     require(
         [m["role"] for m in messages] == ["user", "assistant"] and messages[0]["content"] == case.prompt,
@@ -225,7 +282,7 @@ def text_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
     receipt = lookup(name, sid=sid, key=sent["body"]["client_request_id"])
     require(
         all(receipt[k] == bound[k] for k in ("subject_id", "conversation_id"))
-        and receipt["final_sha256"] == digest(final.encode()),
+        and receipt.get("final_sha256") == digest(final.encode()),
         "scope",
     )
     require(bool(receipt.get("run_id")) == (backend == "agenthub"), "run")
@@ -306,7 +363,39 @@ def text_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
         require(paint, "offscreen_component")
 
 
-def export_wave(dest, audio):
+def activity(pcm, rate):
+    """10 ms RMS windows. Exclude leading and trailing quiet from pauses."""
+    samples = memoryview(pcm).cast("h")
+    size = rate // 100
+    first = last = None
+    longest = 0
+    for start in range(0, len(samples), size):
+        window = samples[start:start + size]
+        if sum(x * x for x in window) <= len(window) * 150**2:
+            continue
+        if first is None:
+            first = start
+        if last is not None:
+            longest = max(longest, start - last)
+        last = start + len(window)
+    return {
+        "duration_ms": round(len(samples) * 1000 / rate),
+        "onset_ms": round(first * 1000 / rate) if first is not None else None,
+        "last_end_ms": round(last * 1000 / rate) if last is not None else None,
+        "longest_quiet_ms": round(longest * 1000 / rate) if first is not None else None,
+    }
+
+
+def queue_matches(pcm, queue):
+    # Only the site's first 60 ms of exact digital zero may be trimmed.
+    skipped = len(pcm) - queue["bytes"]
+    return (
+        0 <= skipped <= 1440 * 2 and skipped % 2 == 0 and not any(pcm[:skipped])
+        and digest(memoryview(pcm)[skipped:]) == queue["pcm_sha256"]
+    )
+
+
+def export_wave(dest, audio, observation):
     """Decode the actual post-gain MediaRecorder track, never the provider's download."""
     pcm = subprocess.run(
         [
@@ -339,6 +428,7 @@ def export_wave(dest, audio):
         wav.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
         wav.writeframes(pcm)
     persist(dest / "playback.wav", buf.getvalue())
+    observation["recording"] = activity(pcm, 24000)
     return round(len(pcm) / 48)
 
 
@@ -354,6 +444,7 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
         "ready": 0,
     }
     wire = hashlib.sha256()
+    uploaded, received = bytearray(), bytearray()
     terminal = []
     last_transcript = None
     t = {}
@@ -364,6 +455,7 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
         def upstream(data):
             if isinstance(data, bytes):
                 wire.update(data)
+                uploaded.extend(data)
                 frames["up_bytes"] += len(data)
                 return
             packet = json.loads(data)
@@ -382,6 +474,7 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
             nonlocal last_transcript
             if isinstance(data, bytes):
                 frames["down_bytes"] += len(data)
+                received.extend(data)
                 return
             packet = json.loads(data)
             if packet["type"] == "ready":
@@ -493,10 +586,20 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
                 evidence["up_pcm_sha256"] = wire.hexdigest()
             output = page.evaluate("window.finishClip()")
             audio = base64.b64decode(output.pop("playback"))
+            queue = output.pop("queue")
             evidence["playback"] = output
+            observation = {
+                "input": activity(case.pcm, 16000),
+                "upload": activity(uploaded, 16000),
+                "response": activity(received, 24000),
+                "queue": queue,
+                "pcm_matches": queue_matches(received, queue),
+                "drained": queue["sources"] > 0 and queue["sources"] == queue["ended"],
+            }
             if audio:
                 persist(dest / "playback.webm", audio)
-                output["recorded_ms"] = export_wave(dest, audio)
+                output["recorded_ms"] = export_wave(dest, audio, observation)
+            persist(dest / "audio-timing.json", observation)
         finally:
             if page.locator("#voicePanel").is_visible():
                 page.locator("#voiceClose").click()
@@ -510,6 +613,7 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
             require(not frames.get("scope_error"), "scope")
             require(frames.get("error") != "voice_budget", "budget")
     require(output["released"] and output["first_sound_ms"] is not None and audio, "playback")
+    require(observation["pcm_matches"] and observation["drained"], "playback_incomplete")
 
 
 def execute(browser, origin, accounts, lookup, case, dest, evidence):

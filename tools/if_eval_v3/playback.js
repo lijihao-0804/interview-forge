@@ -3,6 +3,7 @@
   if (window !== top) return;
   const socket = WebSocket.prototype.send;
   const wire = AudioNode.prototype.connect;
+  const schedule = AudioBufferSourceNode.prototype.start;
   const outputs = new WeakSet();
   window.AudioWorkletNode = class extends AudioWorkletNode {
     constructor(context, processor, options) {
@@ -11,6 +12,23 @@
     }
   };
   let stream, mic, capture, encoder, started, first, commit, part = [];
+  // Inspect only the synthetic response graph. Keep the microphone and
+  // recorder separate. A scheduled sample is not proof of audible output.
+  const buffers = [];
+  let ended = 0, previousEnd, largestGap = 0;
+  AudioBufferSourceNode.prototype.start = function(...args) {
+    if (!started || this.context !== capture?.context || this.buffer?.sampleRate !== 24000) {
+      return schedule.apply(this,args);
+    }
+    const pcm = Int16Array.from(this.buffer.getChannelData(0), v => Math.round(v * 32768));
+    const result = schedule.apply(this,args);
+    buffers.push(pcm);
+    const start = Math.max(args[0] || 0, this.context.currentTime);
+    if (previousEnd !== undefined) largestGap = Math.max(largestGap, start - previousEnd);
+    previousEnd = start + this.buffer.duration;
+    this.addEventListener("ended", () => { ended++; }, {once:true});
+    return result;
+  };
   navigator.mediaDevices.getUserMedia = async () => {
     if (mic) throw new Error("one recording only");
     mic = new AudioContext({sampleRate: 48000});
@@ -61,7 +79,15 @@
     const bytes = new Uint8Array(await new Blob(part).arrayBuffer());
     let encoded = "";
     for (let i=0;i<bytes.length;i+=16384) encoded += String.fromCharCode(...bytes.subarray(i,i+16384));
-    return {first_sound_ms:first === undefined ? null : Math.round(first-commit),
+    const scheduled = await new Blob(buffers).arrayBuffer();
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256",scheduled));
+    const queue = {
+      sources:buffers.length, ended, max_schedule_gap_ms:Math.round(largestGap * 1000),
+      pcm_sha256:Array.from(hash, n => n.toString(16).padStart(2,"0")).join(""),
+      bytes:scheduled.byteLength
+    };
+    buffers.length = 0;
+    return {queue, first_sound_ms:first === undefined ? null : Math.round(first-commit),
       released:!!released, playback:btoa(encoded)};
   };
 })();

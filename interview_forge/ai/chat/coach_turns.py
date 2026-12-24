@@ -111,12 +111,18 @@ def _finish(service: ChatService, db: Path, attempt: RequestAttempt, run: dict, 
         return _commit(service, db, attempt, run, notice, negotiated)
 
 
+def _empty_failure(run: dict) -> bool:
+    # Only the bound terminal GET can supply this distinction. Never infer
+    # emptiness from a missing delta, a provider message or a dropped stream.
+    return run["status"] == "FAILED" and run.get("error_code") == "AGENT_MODEL_EMPTY_RESPONSE"
+
+
 def _commit(service: ChatService, db: Path, attempt: RequestAttempt, run: dict, notice: str,
             negotiated: dict | None):
     """Use the committed projection. Replay streams may omit every text delta."""
     status = run["status"]
     if status in {"FAILED", "CANCELLED"}:
-        attempt.finish_coach_error(db, cancelled=status == "CANCELLED")
+        attempt.finish_coach_error(db, cancelled=status == "CANCELLED", empty=_empty_failure(run))
         return None
     answer = run.get("final_output")
     if status != "SUCCEEDED":
@@ -297,7 +303,7 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
                 request, run = await _detail(request)
         done = _finish(service, db, attempt, run, notice, request, negotiated)
         if done is None:
-            if run["status"] == "SUCCEEDED":
+            if run["status"] == "SUCCEEDED" or _empty_failure(run):
                 yield _event("error", {"code": "coach_empty", "message": "未收到有效正文，额度已退回。"})
                 return
             yield _event("error", {"code": "coach_stopped", "message": "本轮已停止，额度已退回。"})

@@ -66,6 +66,13 @@ def verify_spoken(folder, rows, proof, hub):
         require(evidence["playback"]["first_sound_ms"] is not None, "sound")
         require(evidence["ws"]["sockets"] == evidence["ws"]["commit"] == evidence["ws"]["done"] == 1, "count")
         require("playback.wav" in row["files"], "recording")
+        metrics = json.loads((dest / "audio-timing.json").read_bytes())
+        require(metrics["pcm_matches"] == (i >= 2) and metrics["drained"], "samples")
+        require(metrics["queue"]["sources"] == (1 if i < 2 else 2), "queued")
+        require(metrics["upload"]["onset_ms"] is not None, "upload")
+        if i >= 2:
+            require(metrics["recording"]["longest_quiet_ms"] >= 180, "pause")
+            require(metrics["queue"]["max_schedule_gap_ms"] >= 180, "schedule")
         with wave.open(str(dest / "playback.wav")) as clip:
             require((clip.getnchannels(), clip.getsampwidth(), clip.getframerate()) == (1, 2, 24000), "format")
             pcm = memoryview(clip.readframes(clip.getnframes())).cast("h")

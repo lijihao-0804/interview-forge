@@ -193,6 +193,11 @@ def test_control_boundaries_are_safe_at_every_split_and_preserve_ordinary_syntax
     for header in ('[[ui:{"a":[[{}]],"b":"}]]"}]]', '[[view:{}]]', '[[ui:{bad}]]'):
         assert public_answer(header + tail) == tail
     assert public_answer('[[ui:{"a":"}]]internal-only"}' + tail) is None
+    for boundary in ("\n", "\r\n", "　\n", r"\r\n", r"\n", "　\\n"):
+        assert public_answer("[[ui:none]]" + boundary + body) == body
+    for literal in (r"\nabla f", r"\notin", r"print('\n')", r"C:\new"):
+        assert public_answer("[[ui:none]]" + literal) == literal
+    assert public_answer(r"\n") == r"\n"
 
 
 class CoachTurnTests(unittest.TestCase):
@@ -465,10 +470,24 @@ class CoachTurnTests(unittest.TestCase):
         self.assertEqual(self.counts(), (0, 0, 1))
         self.assertEqual(len(self.hub.sent), 1)
 
+    def test_verified_upstream_empty_failure_survives_disconnect_and_is_read_only(self):
+        self.hub.mode = "lost"
+        self.hub.bound_headers = {}
+        assert "coach_recover" in self.send().text
+        run = next(iter(self.hub.runs.values()))
+        run.update(status="FAILED", error_code="AGENT_MODEL_EMPTY_RESPONSE", error_message="internal-only")
+        for _ in range(2):
+            receipt = self.client.get(self.status)
+            assert receipt.json()["error_category"] == "coach_empty"
+            assert "internal-only" not in receipt.text
+            assert self.counts() == (0, 0, 1)
+        assert len(self.hub.sent) == 1
+
     def test_verified_empty_run_refunds_once_without_a_card_or_new_dispatch(self):
         self.hub.bound_headers = {}
         cases = [None, "", " \n\t", "\u200b", "\ufeff", "\u2060", "\u200b\ufeff\u2060",
                  "**\u2800**", "[[ui:none]]", "[[view:binary_search]]",
+                 "[[ui:none]]\\n", "[[ui:none]]　\\r\\n　\\n", "[[view:array]]\\n\u2060",
                  "<think>internal-only</think>", "【【ＵＩ：none】】"]
         for n, final in enumerate(cases, 1):
             with self.subTest(n=n):
