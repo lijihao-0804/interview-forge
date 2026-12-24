@@ -9,6 +9,15 @@
       ".coach-unit-body button[aria-pressed]", ".coach-motion-frame:not(:empty)",
       ".teach-stage:not(:empty)", '.coach-player[aria-busy="false"] iframe'
     ].map(s=>".message.assistant .teach-reply " + s).join(",");
+    let revealed = false;
+    window.revealFirstComponent = () => {
+      if (window.componentPaint) return;
+      const target = transcript.querySelector(selectors);
+      if (target) {
+        revealed = true;
+        target.scrollIntoView({behavior:"instant",block:"center",inline:"nearest"});
+      }
+    };
     function frame() {
       if (!document.hidden) {
         const a = transcript.getBoundingClientRect();
@@ -21,7 +30,7 @@
           const hit = document.elementFromPoint((left+right)/2, (top+bottom)/2);
           if (!hit || !el.contains(hit)) continue;
           window.componentPaint = {ms:Math.round(performance.now()-start),
-            kind:el.closest(".coach-unit-card")?.dataset.kind ||
+            revealed, kind:el.closest(".coach-unit-card")?.dataset.kind ||
               (el.tagName==="IFRAME"?"animation":"example"), interacted:!!window.startedActing};
           return;
         }

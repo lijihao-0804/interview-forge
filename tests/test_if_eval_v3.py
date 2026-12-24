@@ -11,7 +11,7 @@ import pytest
 
 from interview_forge.core.web_access import is_sensitive_path
 from tests import test_coach_turns as turns
-from tools.if_eval_v3 import batch
+from tools.if_eval_v3 import batch, browser
 from tools.if_eval_v3.receipts import Roster
 
 
@@ -97,11 +97,33 @@ def test_one_attempt_even_if_missing_or_crashed(tmp_path):
     crash.assert_called_once()
 
 
-def test_batch_stops_on_isolation(tmp_path):
-    call = Mock(side_effect=batch.Refused("isolation"))
+def test_no_component_is_distinct_from_render_timeout(tmp_path):
+    page = Mock()
+    with pytest.raises(batch.Refused, match="^no_component$"):
+        browser.exercise_ui(page, tmp_path, {"interactive_view": None})
+    page.locator.assert_not_called()
+    cards = page.locator.return_value.locator.return_value
+    cards.nth.return_value.wait_for.side_effect = browser.PlaywrightTimeout("private")
+    with pytest.raises(batch.Refused, match="^component_render_timeout$"):
+        browser.exercise_ui(page, tmp_path, {"interactive_view": {"blocks": [{"type": "graph"}]}})
+
+
+def test_independent_component_failures_do_not_burn_the_next_case(tmp_path):
+    items = [row() | {"kind": "ui", "width": (1280, 390)[i % 2]} for i in range(4)]
+    codes = ["no_component", "no_component", "component_render_timeout"]
+    call = Mock(side_effect=[*(batch.Refused(code) for code in codes), None])
+    rows = batch.run(tmp_path, *plan(tmp_path, items), call)
+    assert [r.get("error") for r in rows] == [*codes, None]
+    assert call.call_count == 4 and rows[-1]["status"] == "ok"
+
+
+@pytest.mark.parametrize("code", ["identity", "scope", "isolation", "revoke", "duplicate", "budget"])
+def test_batch_stops_on_isolation(tmp_path, code):
+    call = Mock(side_effect=batch.Refused(code))
     rows = batch.run(tmp_path, *plan(tmp_path, [row(), row() | {"width": 390}]), call)
     call.assert_called_once()
-    assert len(rows) == 1 and rows[0]["status"] == "failed"
+    assert len(rows) == 1 and rows[0]["status"] == "failed" and rows[0]["error"] == code
+    assert len(list(tmp_path.glob("*.activation"))) == 1
     evidence = next(tmp_path.rglob("evidence.json"))
     assert hashlib.sha256(evidence.read_bytes()).hexdigest() == rows[0]["files"]["evidence.json"]
 

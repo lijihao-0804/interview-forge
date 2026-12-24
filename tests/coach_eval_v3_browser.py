@@ -24,7 +24,7 @@ from playwright.sync_api import sync_playwright
 from interview_forge.services.auth import create_user
 from tests.coach_latency_browser import DelayedCoach
 from tests.coach_voice_browser import AIChatContractTests, app, serve
-from tools.if_eval_v3.batch import digest, persist, protect_new, require, run
+from tools.if_eval_v3.batch import Refused, digest, persist, protect_new, require, run
 from tools.if_eval_v3.browser import execute
 from tools.if_eval_v3.receipts import Roster
 
@@ -96,7 +96,8 @@ def fake(key, wav):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--connection", type=Path)
-    parser.add_argument("--wav", required=True, type=Path)
+    parser.add_argument("--wav", type=Path)
+    parser.add_argument("--visibility", action="store_true", help="Local graphs after two text-only UI replies")
     parser.add_argument(
         "--controls", action="store_true", help="Only local mock upstream, exercise all widgets"
     )
@@ -104,7 +105,8 @@ def main():
         "--projects", action="store_true", help="Only local mock, six independent project interviews"
     )
     args = parser.parse_args()
-    require(sum(map(bool, (args.controls, args.projects, args.connection))) <= 1, "mode")
+    require(sum(map(bool, (args.controls, args.projects, args.connection, args.visibility))) <= 1, "mode")
+    require(args.visibility or args.wav is not None, "wav")
     require(__debug__, "assertions")
     base = Path("output/if-eval-v3")
     base.mkdir(exist_ok=True, parents=True)
@@ -149,9 +151,23 @@ def main():
             args=["--disable-background-networking", "--no-proxy-server", "--mute-audio"],
         )
         stack.callback(browser.close)
-        raw = args.wav.read_bytes()
-        persist(root / "clip.wav", raw)
+        if not args.visibility:
+            raw = args.wav.read_bytes()
+            persist(root / "clip.wav", raw)
         prompts = [("text", "本机联调，解释一下数据库的事务。"), ("ui", GRAPH), ("voice", ""), ("voice", "")]
+        if args.visibility:
+            from tests import coach_latency_browser
+            from tests.test_coach_motion import GRAPH as network
+
+            prompt = "请用有向图演示从站点 A 出发的最短路。"
+            hub.views = {prompt: [network]}
+            prompts = [("ui", "请用图展示仓库库存。")] * 2 + [("ui", prompt)] * 2
+            # One long paragraph pushes its first glyph above the graph.
+            stack.enter_context(patch.object(coach_latency_browser, "LEAD", "先检查每条路的方向。"))
+            stack.enter_context(patch.object(
+                coach_latency_browser, "TAIL",
+                "先检查各站能否抵达，再用最短的候选距离更新相邻站点，已确定的距离不需要重新处理。" * 32,
+            ))
         if args.controls:
             prompts = [("ui", prompt) for prompt in hub.views] + [("ui", "演示一下两数之和怎么做的")]
         if args.projects:
@@ -192,6 +208,8 @@ def main():
                         "scope",
                     )
             except Exception as exc:
+                if args.visibility and isinstance(exc, Refused) and str(exc) == "no_component":
+                    raise
                 print(
                     case.kind,
                     type(exc).__name__,
@@ -214,6 +232,19 @@ def main():
                     require(
                         not db.execute(f"SELECT 1 FROM {table} WHERE user_id=?", (uid,)).fetchone(), "revoke"
                     )
+        if args.visibility:
+            require(len(rows) == len(proof) == len(hub.sent) == 4, "count")
+            require([r.get("error") for r in rows] == ["no_component", "no_component", None, None], "outcomes")
+            for idx, r in enumerate(rows):
+                data = json.loads((root / "batch-joint" / r["case_key"] / "evidence.json").read_text("utf8"))
+                require(data["peer_receipt_denied"] and data["replay_identical"], "isolation")
+                if idx >= 2:
+                    timings = data["timings_ms"]
+                    require(data["status"] == "ok" and "finalFrame" not in timings, "fixture")
+                    require(timings["renderFrame"] == data["first_component"]["ms"], "clock")
+                    step = data["components"][0]
+                    require(step["type"] == "graph" and step["after"] == step["before"] + 1, "step")
+            return
         require(
             len(rows) == len(plan) == len(proof) + int(args.controls)
             and all(x["status"] == "ok" for x in rows),

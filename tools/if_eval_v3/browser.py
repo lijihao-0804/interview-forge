@@ -13,6 +13,7 @@ import wave
 from contextlib import ExitStack
 from pathlib import Path
 
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from playwright.sync_api import expect
 
 from .batch import Refused, digest, persist, require, verify_brief
@@ -22,6 +23,9 @@ SESSIONS = "/api/chat/sessions"
 
 
 def get(ctx, url):
+    # The standalone Playwright API client has no browser Fetch Metadata.
+    if url == "https://hot100.xyz" + VOICE:
+        return ctx.request.get(url, headers={"Origin": "https://hot100.xyz"}, max_redirects=0)
     return ctx.request.get(url, max_redirects=0)
 
 
@@ -68,9 +72,15 @@ def screenshot(locator, dest, name):
 
 
 def exercise_ui(page, dest, evidence):
+    view = evidence.get("interactive_view")
+    require(isinstance(view, dict) and view.get("blocks"), "no_component")
     area = page.locator(".message.assistant .teach-reply")
     cards = area.locator(":scope > .coach-unit-card, :scope > .coach-player")
-    cards.first.wait_for(timeout=6000)
+    try:
+        cards.nth(len(view["blocks"]) - 1).wait_for(timeout=6000)
+    except PlaywrightTimeout as exc:
+        raise Refused("component_render_timeout") from exc
+    require(cards.count() == len(view["blocks"]), "component_count")
     blocks = evidence["components"] = []
     for i in range(cards.count()):
         card = cards.nth(i)
@@ -80,6 +90,16 @@ def exercise_ui(page, dest, evidence):
             if launch.get_attribute("aria-expanded") != "true":
                 launch.click()
             kind = "animation" if card.locator("iframe").count() else "example"
+        require(kind == view["blocks"][i]["type"], "component_kind")
+        if not i:
+            # The controls can be visible while the actual diagram is below the fold.
+            # Reveal the real frame before changing the selection. Only the rAF
+            # observer may set componentPaint, including after a scroll.
+            try:
+                page.evaluate("window.revealFirstComponent()")
+                page.wait_for_function("!!window.componentPaint", timeout=6000)
+            except PlaywrightTimeout as exc:
+                raise Refused("component_render_timeout") from exc
         state = {"block": i, "type": kind}
         blocks.append(state)
         if kind in {"sequence", "bars", "table"}:
@@ -185,14 +205,20 @@ def text_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
         )
     bubble = page.locator(".message.assistant .bubble")
     require(bubble.evaluate("el=>el._rawText") == final, "display")
-    page.wait_for_function("window.__interviewForgeStreamDiagnostics.timings.finalFrame!=null", timeout=4000)
+    # A tall diagram can scroll the finalized text out of view in the same
+    # frame. Neither the ledger nor the independent component clock depends on
+    # that optional text visibility signal. Never synthesize finalFrame.
+    if case.kind == "text":
+        try:
+            page.wait_for_function("window.__interviewForgeStreamDiagnostics.timings.finalFrame!=null", timeout=4000)
+        except PlaywrightTimeout:
+            pass
     evidence["timings_ms"] = page.evaluate("window.__interviewForgeStreamDiagnostics.timings")
     evidence["delta_count"] = page.evaluate("window.__interviewForgeStreamDiagnostics.delta_count")
     evidence["ttfb_ms"] = page.evaluate("""() => {
       const r = performance.getEntriesByType("resource").find(e=>e.name.endsWith("/stream"));
       return r ? Math.round(r.responseStart-r.requestStart) : null;
     }""")
-    screenshot(page, dest, "final")
     key = sent["body"]["client_request_id"]
     status = base + "/requests/" + key
     require(get(peer, status).status == 404, "isolation")
@@ -222,11 +248,19 @@ def text_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
             "duplicate",
         )
         evidence["replay_identical"] = True
+    screenshot(page, dest, "final")
+    if case.kind == "text":
+        require(evidence["timings_ms"].get("finalFrame") is not None, "final_not_visible")
     if case.kind == "ui":
         page.evaluate("window.startedActing=true")
         try:
             exercise_ui(page, dest, evidence)
+        except PlaywrightTimeout as exc:
+            raise Refused("component_interaction_timeout") from exc
+        except AssertionError as exc:
+            raise Refused("component_interaction_failed") from exc
         finally:
+            evidence["timings_ms"] = page.evaluate("window.__interviewForgeStreamDiagnostics.timings")
             paint = page.evaluate("window.componentPaint || null")
             if paint:
                 evidence["timings_ms"]["renderFrame"] = paint["ms"]
@@ -494,4 +528,4 @@ def execute(browser, origin, accounts, lookup, case, dest, evidence):
             )
         finally:
             require(not errors, "scope")
-        account(ctx, origin, name)
+            account(ctx, origin, name)
