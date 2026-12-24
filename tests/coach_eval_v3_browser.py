@@ -31,6 +31,17 @@ from tools.if_eval_v3.receipts import Roster
 GRAPH = "本机联调，请用柱状图展示布14、纸负6的库存增减"
 
 
+# Local relay fixtures only. The mock checks the exact opt-in before accepting any PCM.
+PROJECTS = (
+    ("水务工程师", "模拟管网分区计量，按小时排查异常流量。", "怎样验证夜间异常？"),
+    ("前端开发", "为模拟展柜制作触屏导览，断网时读取缓存。", "缓存过期如何处理？"),
+    ("物流调度", "维护虚拟货场的装载顺序，处理临时插单。", "插单时如何保证优先级？"),
+    ("测试工程师", "设计虚拟计价器的跨日场景。", "怎样验证跨日边界？"),
+    ("数据分析", "分析虚拟温室内的湿度传感器偏差。", "如何排除传感器漂移？"),
+    ("音频工程师", "模拟多教室播报系统，处理重复排程。", "如何处理重复播报？"),
+)
+
+
 def fake(key, wav):
     from tests.test_coach_components import EXAMPLE, SEQUENCE, TABLE
     from tests.test_coach_motion import GRAPH as NETWORK
@@ -49,7 +60,8 @@ def fake(key, wav):
 
     async def audio(ws, result):
         await ws.send_json({"type": "transcript", "text": "开发录音"})
-        await ws.send_json({"type": "answer", "text": "本机回复"})
+        reply = PROJECTS[len(hub.turns) - 1][2] if hub.practice_brief else "本机回复"
+        await ws.send_json({"type": "answer", "text": reply})
         # Reuse an existing synthetic clip for playback. No TTS or physical microphone.
         from tools.if_eval_v3.batch import audio as source
 
@@ -57,7 +69,16 @@ def fake(key, wav):
         for i in range(0, min(len(pcm), 48000), 2400):
             await ws.send_bytes(pcm[i : i + 2400])
             await asyncio.sleep(0.025)
-        await ws.send_json({"type": "done", "intent": "tech", "text": "本机回复"})
+        done = {"type": "done", "intent": "tech", "text": reply}
+        if hub.practice_brief:
+            done["practice"] = {
+                "round": 1,
+                "focus": "scope",
+                "evidence": 0,
+                "finished": False,
+                "advice": "continue",
+            }
+        await ws.send_json(done)
 
     hub.on_commit = audio
 
@@ -79,8 +100,11 @@ def main():
     parser.add_argument(
         "--controls", action="store_true", help="Only local mock upstream, exercise all widgets"
     )
+    parser.add_argument(
+        "--projects", action="store_true", help="Only local mock, six independent project interviews"
+    )
     args = parser.parse_args()
-    require(not (args.controls and args.connection), "mode")
+    require(sum(map(bool, (args.controls, args.projects, args.connection))) <= 1, "mode")
     require(__debug__, "assertions")
     base = Path("output/if-eval-v3")
     base.mkdir(exist_ok=True, parents=True)
@@ -130,15 +154,43 @@ def main():
         prompts = [("text", "本机联调，解释一下数据库的事务。"), ("ui", GRAPH), ("voice", ""), ("voice", "")]
         if args.controls:
             prompts = [("ui", prompt) for prompt in hub.views] + [("ui", "演示一下两数之和怎么做的")]
+        if args.projects:
+            prompts = [("voice", "")] * len(PROJECTS)
         plan = []
         for i, (kind, prompt) in enumerate(prompts):
             spec = {"wav": "clip.wav", "sha256": digest(raw)} if kind == "voice" else {"prompt": prompt}
+            if args.projects:
+                role, material, _ = PROJECTS[i]
+                spec["brief"] = {"role": role, "material": material, "style": "project"}
             plan.append({"case_key": str(uuid4()), "kind": kind, "width": (1280, 390)[i % 2], **spec})
         sha = persist(root / "plan.json", {"v": 3, "run_key": "joint", "cases": plan})
 
         def operate(case, dest, evidence):
             try:
+                if args.projects:
+                    role, material, reply = PROJECTS[len(hub.turns)]
+                    hub.practice_brief = {
+                        "type": "interview",
+                        "consent": True,
+                        "role": role,
+                        "material": material,
+                        "style": "project",
+                    }
                 execute(browser, url, accounts, roster.read, case, dest, evidence)
+                if args.projects:
+                    canonical = json.dumps(
+                        {"style": "project", "role": role, "material": material},
+                        ensure_ascii=False,
+                        sort_keys=True,
+                        separators=(",", ":"),
+                    ).encode()
+                    require(
+                        evidence["brief_sha256"] == digest(canonical)
+                        and evidence["brief_consent"] is True
+                        and evidence["answer"] == reply
+                        and hub.turns[-1]["opt_in"] == 1,
+                        "scope",
+                    )
             except Exception as exc:
                 print(
                     case.kind,
@@ -175,7 +227,8 @@ def main():
         if args.connection:
             os.link(root / "proof.json", base / "dev-links.json")
         if hub:
-            require((len(hub.sent), len(hub.requests)) == ((6, 0) if args.controls else (2, 2)), "duplicate")
+            expected = (0, 6) if args.projects else ((6, 0) if args.controls else (2, 2))
+            require((len(hub.sent), len(hub.requests)) == expected, "duplicate")
 
 
 if __name__ == "__main__":

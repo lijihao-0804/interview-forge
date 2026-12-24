@@ -15,7 +15,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect
 
-from .batch import digest, persist, require
+from .batch import Refused, digest, persist, require, verify_brief
 
 VOICE = "/api/chat/voice"
 SESSIONS = "/api/chat/sessions"
@@ -294,7 +294,12 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
                 frames["up_bytes"] += len(data)
                 return
             packet = json.loads(data)
-            if packet["type"] == "commit":
+            if packet["type"] == "interview":
+                try:
+                    verify_brief(packet, case.brief, frames, evidence)
+                except Refused:
+                    frames["scope_error"] = True
+            elif packet["type"] == "commit":
                 frames["commit"] += 1
                 t["commit"] = time.perf_counter()
             elif packet["type"] == "playback":
@@ -310,6 +315,8 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
             elif packet["type"] == "done":
                 frames["done"] += 1
                 terminal.append(packet["text"])
+                if case.brief and isinstance(packet.get("practice"), dict):
+                    frames["practice_round"] = packet["practice"].get("round")
                 frames["done_ms"] = round(1000 * (time.perf_counter() - t["commit"]))
             elif packet["type"] == "error":
                 frames["error"] = packet.get("code")
@@ -321,16 +328,35 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
     page.locator("#voiceOpen").click()
     expect(control).to_have_text("同意并开始说话")
     try:
+        if case.brief:
+            opt_in = page.locator("#voiceInterview")
+            agree = page.locator("#voicePracticeConsent")
+            expect(opt_in).not_to_be_checked()
+            opt_in.check()
+            page.locator("#voiceRole").fill(case.brief.role)
+            page.locator("#voiceStyle").select_option(case.brief.style)
+            page.locator("#voiceMaterial").fill(case.brief.material)
+            expect(agree).not_to_be_checked()
+            expect(control).to_be_disabled()
+            agree.check()
+            expect(control).to_be_enabled()
         control.click()
         page.wait_for_function(
             "window.feedClip!==undefined && document.querySelector('#voiceState').textContent==='正在听'"
         )
         page.wait_for_function("document.querySelector('#voicePanel').dataset.phase!=='opening'")
         limit = time.monotonic() + 12
-        while not frames["ready"] and not frames.get("error") and time.monotonic() < limit:
+        while (
+            (not frames["ready"] or (case.brief and not evidence.get("brief_consent")))
+            and not (frames.get("scope_error") or frames.get("error"))
+            and time.monotonic() < limit
+        ):
             page.wait_for_timeout(40)
         require(frames.get("error") != "voice_budget", "budget")
         require(frames["ready"] == 1, "ready")
+        require(
+            not frames.get("scope_error") and bool(evidence.get("brief_consent")) == bool(case.brief), "scope"
+        )
         panel = sent["panel"]
         receipt = lookup(name, panel=panel)
         require(receipt["request_id"] and receipt["conversation_id"] == sent["cid"], "scope")
@@ -362,6 +388,10 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
         answer = page.locator("#voiceAnswer").inner_text()
         require(terminal == [answer] and answer.strip() and evidence["transcript"].strip(), "voice_terminal")
         evidence["answer"] = terminal[0]
+        if case.brief:
+            require(frames.get("practice_round") == 1, "interview_round")
+            expect(page.locator("#voiceRole")).to_have_value("")
+            expect(page.locator("#voiceMaterial")).to_have_value("")
         require(
             frames["sockets"] == frames["commit"] == frames["done"] == 1
             and frames["up_bytes"] >= len(case.pcm)
@@ -388,6 +418,7 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
                     break
                 page.wait_for_timeout(100)
             require(evidence.get("closed"), "revoke")
+            require(not frames.get("scope_error"), "scope")
             require(frames.get("error") != "voice_budget", "budget")
     require(output["released"] and output["first_sound_ms"] is not None and audio, "playback")
 

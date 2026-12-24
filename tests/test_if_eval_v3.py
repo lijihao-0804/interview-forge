@@ -1,6 +1,7 @@
 """Synthetic operator ingress, leave-once and redaction tests. No external services."""
 
 import hashlib
+import json
 import sqlite3
 import uuid
 from contextlib import closing
@@ -126,6 +127,54 @@ def test_subject_is_scoped_even_with_valid_session_id(tmp_path):
         scope.read(accounts[1][1], sid=sid)
     with pytest.raises(batch.Refused, match="identity"):
         scope.read("ifev3_" + "c" * 18, sid=sid)
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"style": "mixed"},
+        {"style": "fundamentals"},
+        {"consent": True},
+        {"role": " 岗位"},
+        {"material": "可信摘要\n其他内容"},
+        {"role": " "},
+        {"material": "身份证 123456789012345678"},
+        {"material": "角色" * 401},
+        {"material": False},
+        {"history": []},
+    ],
+)
+def test_interview_rejects_ambiguous_or_private_fields(extra):
+    with pytest.raises(batch.Refused, match="brief"):
+        batch.Brief.parse({"style": "project", "role": "岗位", "material": "合成摘要"} | extra)
+
+
+def test_brief_evidence_is_derived_once_from_exact_pre_audio_consent():
+    spec = {"style": "project", "role": "测试工程师", "material": "两班交接，验收“重复处理”"}
+    brief = batch.Brief.parse(spec)
+    wire = {"consent": True, "type": "interview", **spec}
+    initial = {"ready": 1, "up_bytes": 0, "commit": 0}
+    for wrong in (
+        {"consent": 1},
+        {"consent": False},
+        {"material": "另一项目"},
+        {"history": []},
+        {"role": "其他岗位"},
+    ):
+        with pytest.raises(batch.Refused):
+            batch.verify_brief(wire | wrong, brief, initial, {})
+    for changed in ({"ready": 0}, {"up_bytes": 2}, {"commit": 1}):
+        with pytest.raises(batch.Refused):
+            batch.verify_brief(wire, brief, initial | changed, {})
+    evidence = {}
+    batch.verify_brief(wire, brief, initial, evidence)
+    raw = json.dumps(spec, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf8")
+    assert evidence == {"brief_sha256": hashlib.sha256(raw).hexdigest(), "brief_consent": True}
+    assert spec["material"] not in repr(brief)
+    with pytest.raises(batch.Refused):
+        batch.verify_brief(wire, brief, initial, evidence)
+    with pytest.raises(batch.Refused):
+        batch.verify_brief(wire, None, initial, {})
 
 
 def test_browser_cannot_request_evaluation_or_specify_bindings():

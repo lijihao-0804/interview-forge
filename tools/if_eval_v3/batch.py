@@ -85,6 +85,32 @@ def audio(path, checksum):
     return pcm
 
 
+@dataclass(frozen=True, repr=False)
+class Brief:
+    role: str
+    material: str
+    style: str
+
+    @classmethod
+    def parse(cls, value):
+        from interview_forge.ai.chat.voice_practice import interview
+
+        require(
+            isinstance(value, dict)
+            and set(value) == {"role", "material", "style"}
+            and value["style"] == "project",
+            "brief",
+        )
+        event = {"type": "interview", "consent": True, **value}
+        try:
+            # Require the exact single-line form so the approved hash matches what the UI sends.
+            validated = interview(event)
+        except (TypeError, ValueError):
+            raise Refused("brief") from None
+        require(validated == event, "brief")
+        return cls(**value)
+
+
 @dataclass(frozen=True)
 class Case:
     key: str
@@ -93,6 +119,29 @@ class Case:
     prompt: str = field(repr=False)
     pcm: bytes = field(repr=False)
     wav_sha256: str | None = None
+    brief: Brief | None = field(default=None, repr=False)
+
+
+def verify_brief(packet, brief, frames, evidence):
+    """Only a matching, observed WS opt-in may attest to the material actually sent."""
+    require(
+        brief is not None
+        and frames["ready"] == 1
+        and not frames["up_bytes"]
+        and not frames["commit"]
+        and not evidence.get("brief_consent"),
+        "scope",
+    )
+    require(
+        set(packet) == {"type", "consent", "role", "material", "style"}
+        and packet["type"] == "interview"
+        and packet["consent"] is True,
+        "scope",
+    )
+    observed = {key: packet[key] for key in ("role", "material", "style")}
+    require(observed == vars(brief), "scope")
+    raw = json.dumps(observed, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    evidence.update(brief_consent=True, brief_sha256=digest(raw))
 
 
 def read_plan(path: Path, checksum: str):
@@ -117,11 +166,13 @@ def read_plan(path: Path, checksum: str):
         fields = set(row) - {"case_key", "width", "kind"}
         if kind == "voice":
             require(
-                fields == {"wav", "sha256"} and re.fullmatch(r"[A-Za-z0-9_-]{1,100}\.wav", row["wav"]),
+                fields in ({"wav", "sha256"}, {"wav", "sha256", "brief"})
+                and re.fullmatch(r"[A-Za-z0-9_-]{1,100}\.wav", row["wav"]),
                 "wav_name",
             )
             pcm = audio(path.parent / row["wav"], row["sha256"])
-            cases.append(Case(key, row["width"], kind, "", pcm, row["sha256"]))
+            brief = Brief.parse(row["brief"]) if "brief" in row else None
+            cases.append(Case(key, row["width"], kind, "", pcm, row["sha256"], brief))
         else:
             require(
                 fields == {"prompt"}

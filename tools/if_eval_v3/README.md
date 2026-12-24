@@ -8,9 +8,10 @@
 python -m pytest -q tests/test_if_eval_v3.py
 python -m tests.coach_eval_v3_browser --wav /private/synthetic.wav
 python -m tests.coach_eval_v3_browser --wav /private/synthetic.wav --controls
+python -m tests.coach_eval_v3_browser --wav /private/synthetic.wav --projects
 ```
 
-第一条检查清单、授权和失败处理。后两条启动回环站点、临时身份库、两个普通账号和本机替身，分别验证三条链路和组件交互。输入必须是经授权的合成语音。浏览器不使用真实麦克风。只有另经批准的本机联调才传 `--connection`，仅接受回环 18184、临时描述文件和隔离的合成上游。现存的联调交接文件会阻止再次触发。不要在本机短测中使用正式清单。
+第一条检查清单、授权和失败处理。后三条启动回环站点、临时身份库、两个普通账号和本机替身，分别验证三条链路、组件交互和六个独立项目面试。输入必须是经授权的合成语音。浏览器不使用真实麦克风。只有另经批准的本机联调才传 `--connection`，仅接受回环 18184、临时描述文件和隔离的合成上游。现存的联调交接文件会阻止再次触发。不要在本机短测中使用正式清单。
 
 ## 独立批次
 
@@ -18,7 +19,9 @@ python -m tests.coach_eval_v3_browser --wav /private/synthetic.wav --controls
 
 - `case_key` 为小写 UUID4。按序交替 `width` 1280、390，分别绑定本轮不同的合成主体。各批都从 1280 开始。
 - `kind` 为 text 或 ui 时只另传 `prompt`。不接受答案、评分规则、用户身份、提示词模板或脚本。前端执行器按实际组件类型选择或步进。
-- voice 只另传 `wav` 和 `sha256`。仅接收同级单声道 16 kHz PCM16LE WAV，0.1 至 25 秒。网页收到的模拟麦克风流经真实音频处理后再走本站 WebSocket。
+- voice 另传 `wav` 和 `sha256`。仅接收同级单声道 16 kHz PCM16LE WAV，0.1 至 25 秒。网页收到的模拟麦克风流经真实音频处理后再走本站 WebSocket。
+
+语音可选 `brief`，只含 `role`、`material` 和固定的 `style="project"`。仅限新建的合成单行材料，角色不要带首尾空白。允许多个独立激活键引用同一段合成 WAV。浏览器逐题开启岗位模拟面试、填入该题材料、勾选授权。只有实际观测到 ready 之后且音频之前唯一一条与批准内容完全相符的授权事件才记录顶层 `brief_consent=true` 和 `brief_sha256`。摘要输入只含这三个字段，使用 `json.dumps(brief, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")`。缺同意、串题或内容改变均拒绝，原始材料不复制到索引。首轮回答在 `answer` 中，对应 `ws.practice_round=1`。
 
 分别审批文字、界面和语音，单批最多 12、8、6 条。正式启动前核准部署版本、预算、剩余额度、账户和预期清单。数量限制不能替代预算审批。不得在新的执行目录重跑已激活的清单。操作员回调在完成身份、额度核查后调用 `browser.execute(browser, origin, accounts, lookup, case, dest, evidence)`，浏览器使用独立 Chrome 实例，保留 TLS 校验。账户由站点运维独立创建和清理，只使用本批次的合成账号。账号密码仅在操作员内存中使用。受限的 `lookup` 调用由可信通道转到站点侧 `receipts.Roster.read`，固定本轮两个新建的账号名及数据库 ID。禁止从题包、用户页面或请求头获取身份表。
 
