@@ -199,11 +199,18 @@ def text_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
         "stream",
     )
     page.wait_for_function(
-        """() => window.__interviewForgeStreamDiagnostics.timings.done!=null ||
-        ['failure','check','retry'].includes(document.querySelector('#status').dataset.phase)""",
+        """() => {
+          const t = window.__interviewForgeStreamDiagnostics.timings;
+          const phase = document.querySelector('#status').dataset.phase;
+          return t.done != null || (t.dispatch != null && phase === 'ready') ||
+            ['failure','check','retry'].includes(phase);
+        }""",
         timeout=120000,
     )
     timings = page.evaluate("window.__interviewForgeStreamDiagnostics.timings")
+    if "recovered" in timings:
+        page.evaluate("()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))")
+        timings = page.evaluate("window.__interviewForgeStreamDiagnostics.timings")
     evidence["timings_ms"] = timings
     require("done" in timings, "no_terminal")
     messages = get(ctx, history).json()["items"]

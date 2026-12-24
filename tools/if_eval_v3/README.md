@@ -41,6 +41,8 @@ python -m tests.coach_eval_v3_browser --wav /private/synthetic.wav --projects
 
 ## 图文结果与停止条件
 
+站点的计时从浏览器提交事件开始。`echoFrame` 是本人消息可见，`firstDelta` 是收到增量，`firstContent` 是增量出现有效正文，`answerFrame` 才是助手正文实际命中可见区域的首帧。首个段落比视口还高时，采集器核验屏幕内字符，不能只看整段的首字符。流中断后，若原请求已完成且历史取得匹配的消息编号，分别记 `recovered` 和 `recoveredFrame`。恢复不会补造 SSE 终态，缺失终态仍记为 `no_terminal`，不重发。
+
 站点的 `done` 表示终稿到达，`finalFrame` 要求终稿正文的字符实际进入视口。长回复的图可能把正文推到屏幕外。遇到这种情况，UI 仍须核对历史、原文、身份和正式回执，随后独立观测图的真实绘制。未观察到的时间保持缺失。只有图在视口中实际命中才写入 `renderFrame`。当需要滚动才能看到图时，`first_component.revealed` 会记录滚动请求。
 
 每个组件先拍当前选择，再操作并拍新选择。表格对准选中行的首列，步骤和柱图对准选中项，推演对准活动单元格，最短路对准实际图形。浏览器在滚动后等待两帧，检查聊天区、局部滚动容器与遮挡，在受限的 `components` 中记录 `before_visible` 和 `after_visible`。长表的其余列和图下方的距离表可能仍需滚动，完整内容以同一回执的组件数据和文本为准。截图定位不回填或更改首帧时间。

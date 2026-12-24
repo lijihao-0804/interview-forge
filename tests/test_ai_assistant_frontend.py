@@ -158,7 +158,7 @@ class AiAssistantFrontendTests(unittest.TestCase):
                         page.index("ai-assistant.js?v="))
         self.assertIn("function resetStreamDiagnostics", self.source)
         send_block = self.source.split("async function sendMessage", 1)[1].split("try {", 1)[0]
-        self.assertIn("resetStreamDiagnostics();", send_block)
+        self.assertIn("resetStreamDiagnostics(event);", send_block)
         self.assertIn("var current = state.sessions.find", self.source)
         self.assertIn('if (current) title.textContent = current.title;', self.source)
 

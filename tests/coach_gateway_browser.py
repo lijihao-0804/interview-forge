@@ -51,6 +51,7 @@ def one(page, hub, width, index, case, question):
     seen = page.evaluate("coachPaint")
     dt = page.evaluate("window.__interviewForgeStreamDiagnostics.timings")
     assert http["plain"] and http["ttfb_ms"] >= 0
+    assert dt["echoFrame"] <= dt["answerFrame"] <= dt["finalFrame"]
     assert seen["submit"] <= seen["echo"] <= seen["visible"] <= seen["final"]
     # Even the final-only path may deliver the authoritative delta and the
     # receipt on different animation frames. Verify its origin on the server.
@@ -162,6 +163,10 @@ def fact_boundary(page, hub, width, folder):
         page.wait_for_function("() => Array.from(document.querySelectorAll('.assistant .bubble.streaming')).at(-1)?.textContent === '能推出'")
         page.locator("#send:enabled").wait_for()
     assert page.locator(".message.assistant .bubble").last.inner_text() == "不能推出最坏耗时。"
+    page.wait_for_function("window.__interviewForgeStreamDiagnostics.timings.recoveredFrame != null")
+    timing = page.evaluate("window.__interviewForgeStreamDiagnostics.timings")
+    assert timing["recoveredFrame"] >= timing["recovered"] >= timing["answerFrame"]
+    assert "done" not in timing and "finalFrame" not in timing
     assert len(hub.sent) == start + 1
     for count, answer in enumerate(("0", "否", long, body), 1):
         hub.scenario, hub.clock = "bound", {}
@@ -284,6 +289,42 @@ def exercise(browser, width, historical, folder):
     return rows
 
 
+def wrapped(browser, width):
+    # Deliberately deliver an entire tall paragraph as one chunk. The first
+    # character must be above the viewport while the last one really is visible.
+    result = []
+    with gateway(browser, width) as (page, hub, _):
+        long = "记录各个工位的每日工作进度。" * 156
+        for scenario in ("bound", "final"):
+            hub.scenario, hub.clock = scenario, {}
+            with patch.multiple("tests.coach_latency_browser", LEAD=long, TAIL="完成。"):
+                page.locator("#messageInput").fill("请提供一份分区例行核查说明。")
+                with page.expect_response(lambda r: r.url.endswith("/stream")) as response:
+                    page.locator("#send").click()
+                assert response.value.status == 200
+                page.locator("#send:enabled").wait_for()
+                page.wait_for_function("window.__interviewForgeStreamDiagnostics.timings.finalFrame != null")
+            bubble = page.locator(".message.assistant .bubble").last
+            assert bubble.inner_text() == long + "完成。"
+            visible = bubble.evaluate("""el => {
+              const n=el.querySelector('p').firstChild, a=document.querySelector('#messages').getBoundingClientRect();
+              function check(i){
+                const r=new Range(); r.setStart(n,i); r.setEnd(n,i+1);
+                const q=r.getBoundingClientRect(), x=q.x+q.width/2, y=q.y+q.height/2;
+                return y>a.top && y<a.bottom && el.contains(document.elementFromPoint(x,y));
+              }
+              return [check(0),check(n.length-2)];
+            }""")
+            assert visible == [False, True]
+            t = page.evaluate("window.__interviewForgeStreamDiagnostics.timings")
+            assert t["firstContent"] <= t["answerFrame"] <= t["finalFrame"]
+            if scenario == "bound":
+                assert t["answerFrame"] < t["done"]
+            result.append({"width": width, "case": scenario, "site_ms": t})
+        assert len(hub.sent) == 2
+    return result
+
+
 def main():
     assert __debug__
     folder = OUT/time.strftime("%Y%m%d-%H%M%S")
@@ -297,7 +338,8 @@ def main():
             for width in (1280, 390):
                 for historical in (False, True):
                     rows.extend(exercise(browser, width, historical, folder))
-            result = {"chrome": browser.version, "upstream": "local stub", "rows": rows}
+            paragraphs = [r for w in (1280, 390) for r in wrapped(browser, w)]
+            result = {"chrome": browser.version, "upstream": "local stub", "rows": rows, "wrapped": paragraphs}
             (folder/"timing.json").write_text(json.dumps(result, indent=2), encoding="utf8")
         finally:
             browser.close()

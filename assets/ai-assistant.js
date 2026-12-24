@@ -402,17 +402,19 @@
       updateJump();
     }
   }
-  function resetStreamDiagnostics() {
+  function resetStreamDiagnostics(event) {
     if (!STREAM_DIAGNOSTICS_ENABLED) return;
     state.streamDiagnostics.delta_count = 0;
     state.streamDiagnostics.render_count = 0;
     state.streamDiagnostics.max_render_ms = 0;
     state.streamDiagnostics.timings = {};
-    streamEpoch = performance.now();
+    var now = performance.now();
+    // Use the browser's submit timestamp, including synchronous preparation.
+    streamEpoch = event?.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
   }
   var streamEpoch;
   function hasVisibleGlyph(node) {
-    if (!node.isConnected || document.hidden || !node.getClientRects().length) return false;
+    if (!node.isConnected || !messages.contains(node) || document.hidden || !node.getClientRects().length) return false;
     var walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     var area = messages.getBoundingClientRect();
     for (var text; (text = walker.nextNode()); ) {
@@ -421,12 +423,31 @@
       if (!match || parent.closest("button,[hidden],[aria-hidden=true]")) continue;
       if (parent.checkVisibility && !parent.checkVisibility({opacityProperty:true, visibilityProperty:true})) continue;
       var range = document.createRange();
-      range.setStart(text, match.index);
-      range.setEnd(text, match.index + match[0].length);
-      var box = range.getBoundingClientRect();
-      var x = box.left + box.width / 2, y = box.top + box.height / 2;
-      if (box.width && box.height && x > area.left && x < area.right && y > area.top && y < area.bottom &&
-          parent.contains(document.elementFromPoint(x, y))) return true;
+      const hit = (offset, length) => {
+        range.setStart(text, offset);
+        range.setEnd(text, offset + length);
+        const box = range.getBoundingClientRect();
+        const x = box.left + box.width / 2, y = box.top + box.height / 2;
+        return box.width && box.height && x > area.left && x < area.right && y > area.top && y < area.bottom &&
+          parent.contains(document.elementFromPoint(x, y));
+      };
+      if (hit(match.index, match[0].length)) return true;
+      // A large initial delta or a final-only paragraph can wrap well above
+      // the viewport. Probe the visible lines, then verify an actual glyph.
+      // A line rectangle alone could just be indentation or Markdown syntax.
+      range.selectNodeContents(text);
+      for (const line of range.getClientRects()) {
+        const y = line.top + line.height / 2;
+        const left = Math.max(area.left,line.left), right = Math.min(area.right,line.right);
+        if (y <= area.top || y >= area.bottom || right <= left) continue;
+        for (const x of [left+1, (left+right)/2, right-1]) {
+          const caret = document.caretPositionFromPoint?.(x,y) || document.caretRangeFromPoint?.(x,y);
+          if (!caret || (caret.offsetNode || caret.startContainer) !== text) continue;
+          const start = Math.max(0, (caret.offset ?? caret.startOffset)-1);
+          const glyph = BODY_GLYPH.exec(text.data.slice(start));
+          if (glyph && hit(start + glyph.index, glyph[0].length)) return true;
+        }
+      }
     }
     return false;
   }
@@ -436,8 +457,9 @@
     var timings = state.streamDiagnostics.timings;
     if (Object.hasOwn(timings, key)) return;
     if (!node) { timings[key] = Math.round(performance.now() - streamEpoch); return; }
+    var serial = state.sessionLoadSerial;
     window.requestAnimationFrame(function () {
-      if (state.streamDiagnostics.timings !== timings || Object.hasOwn(timings, key)) return;
+      if (serial !== state.sessionLoadSerial || state.streamDiagnostics.timings !== timings || Object.hasOwn(timings, key)) return;
       if (hasVisibleGlyph(node)) timings[key] = Math.round(performance.now() - streamEpoch);
     });
   }
@@ -1754,6 +1776,16 @@
       // A terminal status is only useful once both committed messages and pending actions are visible.
       await reloadCurrentSession();
       if (!current()) return;
+      if (STREAM_DIAGNOSTICS_ENABLED && turn.clock === state.streamDiagnostics.timings &&
+          result.status === "completed" && result.message_id) {
+        const restored = Array.from(messages.querySelectorAll(".message.assistant"))
+          .find(node => node._teachingAnchor === result.message_id);
+        if (restored) {
+          // A recovered receipt never fabricates an SSE done or a preview.
+          measureStream("recovered");
+          measureStream("recoveredFrame", restored.querySelector(".bubble"));
+        }
+      }
       if (!turn.body && (result.status === "retryable" || result.resume_only) && !turn.cancelRequested) {
         // No stored draft. Re-entering an ambiguous turn must use its old
         // key, so changed text or attachments cannot create another Run.
@@ -1835,7 +1867,7 @@
     var keyboardSend = document.activeElement === input;
     setPhase("preparing");
     setError("");
-    resetStreamDiagnostics();
+    resetStreamDiagnostics(event);
     var preview = route.local || state.pending?.reenter ? null : previewMessage(text);
     if (preview) measureStream("echoFrame", preview.querySelector(".bubble"));
     function cancelPreparation() {
@@ -1918,6 +1950,7 @@
 
   async function streamTurn(turn, upload, preview) {
     if (!turn.body && !upload) return recoverTurn(turn, state.sessionLoadSerial);
+    if (STREAM_DIAGNOSTICS_ENABLED) turn.clock = state.streamDiagnostics.timings;
     var serial = state.sessionLoadSerial, controller = new AbortController();
     state.historyRevision++;
     state.controller = controller;
