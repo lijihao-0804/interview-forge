@@ -441,7 +441,15 @@
       if (hasVisibleGlyph(node)) timings[key] = Math.round(performance.now() - streamEpoch);
     });
   }
+  var pendingTail = null;
   function updateAutoFollow() {
+    var tail = pendingTail;
+    pendingTail = null;
+    // A preview scroll event can arrive after the final card has increased
+    // scrollHeight. Only ignore our own exact position while a follow-up
+    // frame is queued. A manual scroll and a session change always win.
+    if (tail && state.autoFollow && state.scrollFrame != null &&
+        tail.serial === state.sessionLoadSerial && messages.scrollTop === tail.top) return;
     var distance = messages.scrollHeight - messages.scrollTop - messages.clientHeight;
     state.autoFollow = distance <= AUTO_FOLLOW_THRESHOLD;
   }
@@ -454,7 +462,18 @@
       if (serial !== state.sessionLoadSerial) return scheduleScrollBottom();
       var selection = window.getSelection?.();
       if (selection && !selection.isCollapsed && messages.contains(selection.anchorNode)) return;
-      if (state.autoFollow && !messages.querySelector?.(":focus-within")) messages.scrollTop = messages.scrollHeight;
+      if (!state.autoFollow || messages.querySelector?.(":focus-within")) return;
+      // Keep the first control and its diagram together when a new composition
+      // is taller than the chat. The explicit jump button still goes to the end.
+      var card = messages.lastElementChild?.querySelector?.(".teach-reply > .coach-unit-card:first-child");
+      if (card) {
+        pendingTail = null;
+        messages.scrollTop += card.getBoundingClientRect().top - messages.getBoundingClientRect().top - 12;
+      } else {
+        var old = messages.scrollTop;
+        messages.scrollTop = messages.scrollHeight;
+        if (old !== messages.scrollTop) pendingTail = {serial:serial, top:messages.scrollTop};
+      }
     };
     state.scrollFrame = window.requestAnimationFrame
       ? window.requestAnimationFrame(run)

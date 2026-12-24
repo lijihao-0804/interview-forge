@@ -108,6 +108,16 @@ def test_no_component_is_distinct_from_render_timeout(tmp_path):
         browser.exercise_ui(page, tmp_path, {"interactive_view": {"blocks": [{"type": "graph"}]}})
 
 
+@pytest.mark.parametrize("geometry,issue", [(None, "offscreen_component"), ({"full": False}, "component_clipped")])
+def test_invisible_selection_is_never_counted_as_success(tmp_path, geometry, issue):
+    card, page = Mock(), Mock()
+    card.locator.return_value.evaluate.return_value = geometry
+    page.screenshot.return_value = b"synthetic-frame"
+    with pytest.raises(batch.Refused, match="^" + issue + "$"):
+        browser.capture_surface(page, tmp_path, card, {"block": 0, "type": "graph"}, "before")
+    assert (tmp_path / "block-0-before.png").read_bytes() == b"synthetic-frame"
+
+
 def test_independent_component_failures_do_not_burn_the_next_case(tmp_path):
     items = [row() | {"kind": "ui", "width": (1280, 390)[i % 2]} for i in range(4)]
     codes = ["no_component", "no_component", "component_render_timeout"]

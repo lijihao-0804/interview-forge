@@ -98,6 +98,7 @@ def main():
     parser.add_argument("--connection", type=Path)
     parser.add_argument("--wav", type=Path)
     parser.add_argument("--visibility", action="store_true", help="Local graphs after two text-only UI replies")
+    parser.add_argument("--delivery", action="store_true", help="Local long compositions, playback and history")
     parser.add_argument(
         "--controls", action="store_true", help="Only local mock upstream, exercise all widgets"
     )
@@ -105,10 +106,11 @@ def main():
         "--projects", action="store_true", help="Only local mock, six independent project interviews"
     )
     args = parser.parse_args()
-    require(sum(map(bool, (args.controls, args.projects, args.connection, args.visibility))) <= 1, "mode")
-    require(args.visibility or args.wav is not None, "wav")
+    require(sum(map(bool, (args.controls, args.projects, args.connection, args.visibility, args.delivery))) <= 1, "mode")
+    no_audio = args.visibility or args.controls or args.delivery
+    require(no_audio or args.wav is not None, "wav")
     require(__debug__, "assertions")
-    base = Path("output/if-eval-v3")
+    base = Path("output/if-eval-v4" if no_audio else "output/if-eval-v3")
     base.mkdir(exist_ok=True, parents=True)
     root = Path(tempfile.mkdtemp(prefix="local-", dir=base))
     protect_new(root)
@@ -151,7 +153,7 @@ def main():
             args=["--disable-background-networking", "--no-proxy-server", "--mute-audio"],
         )
         stack.callback(browser.close)
-        if not args.visibility:
+        if not no_audio:
             raw = args.wav.read_bytes()
             persist(root / "clip.wav", raw)
         prompts = [("text", "本机联调，解释一下数据库的事务。"), ("ui", GRAPH), ("voice", ""), ("voice", "")]
@@ -170,6 +172,10 @@ def main():
             ))
         if args.controls:
             prompts = [("ui", prompt) for prompt in hub.views] + [("ui", "演示一下两数之和怎么做的")]
+        if args.delivery:
+            from tests.coach_delivery_browser import prepare
+
+            prompts = prepare(stack, hub)
         if args.projects:
             prompts = [("voice", "")] * len(PROJECTS)
         plan = []
@@ -259,6 +265,8 @@ def main():
             os.link(root / "proof.json", base / "dev-links.json")
         if hub:
             expected = (0, 6) if args.projects else ((6, 0) if args.controls else (2, 2))
+            if args.delivery:
+                expected = (len(plan), 0)
             require((len(hub.sent), len(hub.requests)) == expected, "duplicate")
 
 

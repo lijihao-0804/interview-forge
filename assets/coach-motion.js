@@ -191,6 +191,14 @@
       next.disabled = i === last;
       note.textContent = isGraph ? graphNote(b,i) : frames[i].caption;
       display.replaceChildren(isGraph ? graphFrame(b,i) : traceFrame(frames[i]));
+      if (!isGraph) {
+        const row = display.firstElementChild;
+        if (row.scrollHeight > row.clientHeight) {
+          const cell = row.querySelector("[aria-current]");
+          row.scrollTop = cell.getBoundingClientRect().top - row.getBoundingClientRect().top
+            - (row.clientHeight-cell.offsetHeight)/2;
+        }
+      }
     });
     const stopLabel = effect(() => {
       play.textContent = playing.value ? "暂停" : current.value === last ? "重放" : "播放";

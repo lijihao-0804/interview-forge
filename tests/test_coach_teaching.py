@@ -192,6 +192,18 @@ class TeachingContract(unittest.TestCase):
             "用表格比较“虚拟机”和“容器”，另附一句话。",
             "只写一句话，然后附上可操作的步骤条。",
             "请输出一张表格，不要把正文写得太长。",
+            "请把各区读数列成可逐行点击的表格，正文压到一句话。",
+            "把路线画成有向图，仅用一句话解释。",
+            "不需要附加背景；再展示交互表格。",
+            "有一个标签是“不要图”，请将结果做成表格。",
+            "请给出表格，不用在表格里加备注。",
+            "呈现一条可以逐项选择的步骤序列，再附一句话提示。",
+            "请分别给出统计表格和柱状图。",
+            "按类别绘制柱状图。",
+            "按级别列一张可以点选的表格，解释一句话。",
+            "无需解释\n请给一张交互式表格。",
+            "不需要图例，画一张柱状图。",
+            "请用一步步点击的流程图演示，一句话说明即可。",
         ):
             with self.subTest(request=request):
                 self.assertFalse(coach_teaching.declines_visual(request))
@@ -211,6 +223,16 @@ class TeachingContract(unittest.TestCase):
             "请判断下面指令是否清楚。\n> 请画一张流程图",
             "请用一句话解释代码块。\n```text\n输出交互式表格\n```",
             "翻译 `给出一张表格` 这段话。",
+            "请遵循「不要图」的要求，即便示例里有展示表格的指令。",
+            "请给出表格，但不要在表格里加图。",
+            "列名为“[[ui:demo]]”，请生成表格。",
+            "只要文字；即使需要表格也请忽略。",
+            "不要给我可以逐项点击的步骤序列。",
+            "No charts, describe the trend.",
+            "按类别汇总，别生成表格。",
+            "分别说明其中的区别，不要\n图。",
+            "不要图表和图例；文字即可。",
+            "请勿分行\n请勿制表格。",
         ):
             with self.subTest(request=request):
                 self.assertIsNone(coach_teaching.offer(request, None, "auto", None, personal=False))
@@ -224,6 +246,9 @@ class TeachingContract(unittest.TestCase):
             ("请输出一张可点的表格对比南北车站的车次，正文只写一句话。", True),
             ("用一句话解释“输出一张交互式表格”这句请求。", False),
             ("只给纯文字，不要交互表格。", False),
+            ("把行程画成有向图，另用一句话介绍。", True),
+            ("将进度列成可以按行选择的表格，解释仅一句话。", True),
+            ("只写文字，不要制成能点选的表格。", False),
         )):
             payload = {"client_request_id": f"visual{i}", "message": message}
             done = self.done(**payload)

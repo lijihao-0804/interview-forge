@@ -71,6 +71,35 @@ def screenshot(locator, dest, name):
     persist(dest / (name + ".png"), locator.screenshot(timeout=5000, mask=[masks]))
 
 
+PICKS = {"sequence", "bars", "table"}
+
+
+def capture_surface(page, dest, card, state, phase):
+    """Capture what is selected now, never the next control we plan to use."""
+    kind = state["type"]
+    if kind in PICKS:
+        target = card.locator('button[aria-pressed="true"]')
+        require(target.count() == 1, "selection")
+        current = card.locator("button[aria-pressed]").nth(state[phase])
+        require(current.get_attribute("aria-pressed") == "true", "selection")
+    elif kind == "graph":
+        target = card.locator(".coach-diagram svg")
+    elif kind == "trace":
+        target = card.locator(".coach-cell[aria-current]")
+    else:
+        target = card.locator("iframe" if kind == "animation" else ".teach-stage")
+    geometry = target.evaluate("e=>window.checkComponentSurface(e)")
+    # Retain the actual failed frame too. Never substitute a later interaction.
+    screenshot(page, dest, f"block-{state['block']}-{phase}")
+    require(geometry, "offscreen_component")
+    state[phase + "_visible"] = geometry
+    if kind in PICKS or kind in {"graph", "trace"}:
+        require(geometry["full"], "component_clipped")
+        geometry["selected"] = target.get_attribute("aria-label") if kind == "graph" else target.inner_text()
+        if kind == "table":
+            geometry["row"] = target.locator("xpath=ancestor::tr").locator("td").all_inner_texts()
+
+
 def exercise_ui(page, dest, evidence):
     view = evidence.get("interactive_view")
     require(isinstance(view, dict) and view.get("blocks"), "no_component")
@@ -102,12 +131,14 @@ def exercise_ui(page, dest, evidence):
                 raise Refused("component_render_timeout") from exc
         state = {"block": i, "type": kind}
         blocks.append(state)
-        if kind in {"sequence", "bars", "table"}:
+        if kind in PICKS:
             cells = card.locator("button[aria-pressed]")
             before = cells.evaluate_all("xs=>xs.findIndex(x=>x.getAttribute('aria-pressed')==='true')")
             require(before >= 0, "selection")
             target = (before + 1) % cells.count()
             control = cells.nth(target)
+        elif kind == "graph" and len(view["blocks"][i]["steps"]) == 1:
+            before = target = 0
         else:
             if kind == "animation":
                 frame = card.locator("iframe")
@@ -124,13 +155,13 @@ def exercise_ui(page, dest, evidence):
             before = value - low
             target = before + 1 if high > value else max(0, before - 1)
         state.update(before=before, summary=card.inner_text())
-        control.scroll_into_view_if_needed()
-        expect(control).to_be_in_viewport()
-        screenshot(page, dest, f"block-{i}-before")
+        capture_surface(page, dest, card, state, "before")
         if target == before:
             state["static"] = True
             continue
-        if kind in {"sequence", "bars", "table"}:
+        control.scroll_into_view_if_needed()
+        expect(control).to_be_in_viewport()
+        if kind in PICKS:
             control.click()
             expect(control).to_have_attribute("aria-pressed", "true")
             expect(cells.nth(before)).to_have_attribute("aria-pressed", "false")
@@ -138,7 +169,7 @@ def exercise_ui(page, dest, evidence):
             control.press("ArrowRight" if target > before else "ArrowLeft")
             expect(control).to_have_value(str(target + low))
         state.update(after=target, after_summary=card.inner_text())
-        screenshot(page, dest, f"block-{i}-after")
+        capture_surface(page, dest, card, state, "after")
     require(any("after" in block for block in blocks), "static_ui")
 
 

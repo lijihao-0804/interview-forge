@@ -132,6 +132,15 @@
         button.tabIndex = i === index ? 0 : -1;
         button.setAttribute("aria-pressed",String(i === index));
       }
+      // Scroll only this list. A replay must not pull the reader away from
+      // another message or reset horizontal inspection of the data columns.
+      if (body.scrollHeight > body.clientHeight) {
+        const viewport = body.getBoundingClientRect();
+        const item = options[index].surface.getBoundingClientRect();
+        const top = viewport.top + (body.querySelector("thead")?.offsetHeight || 0) + 1;
+        if (item.top < top || item.height >= viewport.bottom-top) body.scrollTop += item.top-top;
+        else if (item.bottom > viewport.bottom-1) body.scrollTop += item.bottom-viewport.bottom+1;
+      }
     });
     function pause() {
       window.clearTimeout(timer);
