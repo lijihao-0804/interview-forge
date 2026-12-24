@@ -1,0 +1,182 @@
+"""Local operator smoke test. Requires a supplied 16 kHz synthetic speech clip.
+
+python -m tests.coach_eval_v3_browser --wav <clip.wav>
+--connection is only for an approved loopback synthetic AgentHub.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import secrets
+import sqlite3
+import tempfile
+import traceback
+from contextlib import ExitStack, closing
+from pathlib import Path
+from unittest.mock import patch
+from uuid import uuid4
+
+from playwright.sync_api import sync_playwright
+
+from interview_forge.services.auth import create_user
+from tests.coach_latency_browser import DelayedCoach
+from tests.coach_voice_browser import AIChatContractTests, app, serve
+from tools.if_eval_v3.batch import digest, persist, protect_new, require, run
+from tools.if_eval_v3.browser import execute
+from tools.if_eval_v3.receipts import Roster
+
+GRAPH = "本机联调，请用柱状图展示布14、纸负6的库存增减"
+
+
+def fake(key, wav):
+    from tests.test_coach_components import EXAMPLE, SEQUENCE, TABLE
+    from tests.test_coach_motion import GRAPH as NETWORK
+    from tests.test_coach_motion import TRACE
+
+    hub = DelayedCoach(key)
+    hub.views = {
+        GRAPH: [{"type": "bars", "title": "库存", "labels": ["布", "纸"], "values": [14, -6]}],
+        "请用表格和步骤条展示阅读安排。": [TABLE, SEQUENCE],
+        "请用图展示最短路径的变化。": [NETWORK],
+        "请用动态数组演示移动零。": [EXAMPLE],
+        "请逐步演示插入排序。": [TRACE],
+        "请演示第146题并解释原理。": [{"type": "animation", "problem_id": 146}],
+    }
+    hub.scenario = "bound"
+
+    async def audio(ws, result):
+        await ws.send_json({"type": "transcript", "text": "开发录音"})
+        await ws.send_json({"type": "answer", "text": "本机回复"})
+        # Reuse an existing synthetic clip for playback. No TTS or physical microphone.
+        from tools.if_eval_v3.batch import audio as source
+
+        pcm = source(wav, digest(wav.read_bytes()))
+        for i in range(0, min(len(pcm), 48000), 2400):
+            await ws.send_bytes(pcm[i : i + 2400])
+            await asyncio.sleep(0.025)
+        await ws.send_json({"type": "done", "intent": "tech", "text": "本机回复"})
+
+    hub.on_commit = audio
+
+    @hub.app.middleware("http")
+    async def view(request, call_next):
+        if request.method == "GET" and hub.questions and hub.questions[-1] in hub.views:
+            rid = request.url.path.split("/")[-1]
+            if rid in hub.details:
+                hub.details[rid][0]["interactive_view"] = {"v": 1, "blocks": hub.views[hub.questions[-1]]}
+        return await call_next(request)
+
+    return hub
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--connection", type=Path)
+    parser.add_argument("--wav", required=True, type=Path)
+    parser.add_argument(
+        "--controls", action="store_true", help="Only local mock upstream, exercise all widgets"
+    )
+    args = parser.parse_args()
+    require(not (args.controls and args.connection), "mode")
+    require(__debug__, "assertions")
+    base = Path("output/if-eval-v3")
+    base.mkdir(exist_ok=True, parents=True)
+    root = Path(tempfile.mkdtemp(prefix="local-", dir=base))
+    protect_new(root)
+    print(root.as_posix(), flush=True)
+    with ExitStack() as stack:
+        test = AIChatContractTests()
+        test.setUp()
+        stack.callback(test.tearDown)
+        hub = None
+        if args.connection:
+            require(not (base / "dev-links.json").exists(), "proof_exists")
+            info = json.loads(args.connection.read_text("utf-8-sig"))
+            require(info["base_url"] == "http://127.0.0.1:18184", "origin")
+            key, port = info["token"], 18184
+            del info
+        else:
+            key = secrets.token_hex(32)
+            hub = fake(key, args.wav)
+            port = stack.enter_context(serve(hub.app))
+        stack.enter_context(
+            patch.dict(
+                os.environ,
+                IF_CHAT_BACKEND="agenthub",
+                IF_VOICE_ENABLED="1",
+                IF_COACH_TOKEN=key,
+                IF_COACH_LOOPBACK_PORT=str(port),
+            )
+        )
+        accounts = [("ifev3_" + secrets.token_hex(9), secrets.token_hex(16)) for _ in range(2)]
+        roster = Roster(
+            test.auth_db,
+            test.users_dir,
+            tuple((create_user(name, password)["id"], name) for name, password in accounts),
+        )
+        url = "http://127.0.0.1:" + str(stack.enter_context(serve(app)))
+        pw = stack.enter_context(sync_playwright())
+        browser = pw.chromium.launch(
+            channel="chrome",
+            headless=True,
+            args=["--disable-background-networking", "--no-proxy-server", "--mute-audio"],
+        )
+        stack.callback(browser.close)
+        raw = args.wav.read_bytes()
+        persist(root / "clip.wav", raw)
+        prompts = [("text", "本机联调，解释一下数据库的事务。"), ("ui", GRAPH), ("voice", ""), ("voice", "")]
+        if args.controls:
+            prompts = [("ui", prompt) for prompt in hub.views] + [("ui", "演示一下两数之和怎么做的")]
+        plan = []
+        for i, (kind, prompt) in enumerate(prompts):
+            spec = {"wav": "clip.wav", "sha256": digest(raw)} if kind == "voice" else {"prompt": prompt}
+            plan.append({"case_key": str(uuid4()), "kind": kind, "width": (1280, 390)[i % 2], **spec})
+        sha = persist(root / "plan.json", {"v": 3, "run_key": "joint", "cases": plan})
+
+        def operate(case, dest, evidence):
+            try:
+                execute(browser, url, accounts, roster.read, case, dest, evidence)
+            except Exception as exc:
+                print(
+                    case.kind,
+                    type(exc).__name__,
+                    [
+                        (Path(f.filename).name, f.lineno)
+                        for f in traceback.extract_tb(exc.__traceback__)
+                        if "playwright" not in f.filename
+                    ],
+                    flush=True,
+                )
+                raise
+
+        rows = run(root, root / "plan.json", sha, operate)
+        print([(r["kind"], r["status"], r.get("error")) for r in rows], flush=True)
+        proof = json.loads((root / "batch-joint" / "proof.json").read_text("utf8"))
+        persist(root / "proof.json", proof)
+        with closing(sqlite3.connect(test.auth_db)) as db:
+            for uid, _ in roster.accounts:
+                for table in ("sessions", "coach_voice_panels"):
+                    require(
+                        not db.execute(f"SELECT 1 FROM {table} WHERE user_id=?", (uid,)).fetchone(), "revoke"
+                    )
+        require(
+            len(rows) == len(plan) == len(proof) + int(args.controls)
+            and all(x["status"] == "ok" for x in rows),
+            "incomplete",
+        )
+        require(
+            len({x["conversation_id"] for x in proof}) == len(proof)
+            and len({x["subject_id"] for x in proof}) == 2,
+            "isolation",
+        )
+        if args.connection:
+            os.link(root / "proof.json", base / "dev-links.json")
+        if hub:
+            require((len(hub.sent), len(hub.requests)) == ((6, 0) if args.controls else (2, 2)), "duplicate")
+
+
+if __name__ == "__main__":
+    main()

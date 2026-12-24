@@ -1,0 +1,154 @@
+"""Synthetic operator ingress, leave-once and redaction tests. No external services."""
+
+import hashlib
+import sqlite3
+import uuid
+from contextlib import closing
+from unittest.mock import Mock
+
+import pytest
+
+from interview_forge.core.web_access import is_sensitive_path
+from tests import test_coach_turns as turns
+from tools.if_eval_v3 import batch
+from tools.if_eval_v3.receipts import Roster
+
+
+def row():
+    return {"case_key": str(uuid.uuid4()), "width": 1280, "kind": "text", "prompt": "合成样例"}
+
+
+def plan(folder, rows):
+    obj = {"v": 3, "run_key": uuid.uuid4().hex, "cases": rows}
+    target = folder / (obj["run_key"] + ".json")
+    return target, batch.persist(target, obj)
+
+
+def test_scope():
+    for url in [
+        "/output/if-eval-v3/dev-links.json",
+        "/tools/if_eval_v3/playback.js",
+        "/output/if-eval-v3/batch-x/example/playback.wav",
+    ]:
+        assert is_sensitive_path(url)
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"subject_id": str(uuid.uuid4())},
+        {"conversation_id": "anything"},
+        {"expected_answer": "anything"},
+        {"kind": "voice", "wav": "../other.wav"},
+        {"case_key": "other"},
+        {"width": 390},
+        {"width": 1280.0},
+        {"prompt": " leading"},
+        {"prompt": "x\r\ny"},
+        {"prompt": "bad "},
+        {"kind": "code"},
+    ],
+)
+def test_reject_before_activation(tmp_path, extra):
+    invoke = Mock()
+    with pytest.raises((batch.Refused, ValueError)):
+        batch.run(tmp_path, *plan(tmp_path, [row() | extra]), invoke)
+    invoke.assert_not_called()
+    assert not list(tmp_path.glob("*.activation"))
+
+
+def test_approval_is_batch_specific(tmp_path):
+    invoke = Mock()
+    path, digest = plan(tmp_path, [row()])
+    for approval in (("mismatch", "text", 1), (path.stem, "voice", 1), (path.stem, "text", 12)):
+        with pytest.raises(batch.Refused, match="scope"):
+            batch.run(tmp_path, path, digest, invoke, approved_batch=approval)
+    invoke.assert_not_called()
+
+
+def test_identity_and_checksum(tmp_path):
+    item = row()
+    file, digest = plan(tmp_path, [item, item | {"width": 390}])
+    with pytest.raises(batch.Refused, match="case_key"):
+        batch.read_plan(file, digest)
+    file.write_bytes(file.read_bytes() + b"\n")
+    with pytest.raises(batch.Refused, match="manifest"):
+        batch.read_plan(file, digest)
+    with pytest.raises(batch.Refused, match="identity"):
+        Roster(tmp_path, tmp_path, ((1, "normal"), (2, "other")))
+
+
+def test_one_attempt_even_if_missing_or_crashed(tmp_path):
+    item = row()
+    call = Mock(side_effect=RuntimeError("credential-never-log-this"))
+    rows = batch.run(tmp_path, *plan(tmp_path, [item]), call)
+    assert len(rows) == 1 and rows[0]["error"] == "operator_error"
+    assert not any("credential-never-log-this" in p.read_text("utf8") for p in tmp_path.rglob("*.json"))
+    with pytest.raises(FileExistsError):
+        batch.run(tmp_path, *plan(tmp_path, [item]), call)
+    call.assert_called_once()
+    item = row()
+    crash = Mock(side_effect=KeyboardInterrupt)
+    with pytest.raises(KeyboardInterrupt):
+        batch.run(tmp_path, *plan(tmp_path, [item]), crash)
+    with pytest.raises(FileExistsError):
+        batch.run(tmp_path, *plan(tmp_path, [item]), crash)
+    crash.assert_called_once()
+
+
+def test_batch_stops_on_isolation(tmp_path):
+    call = Mock(side_effect=batch.Refused("isolation"))
+    rows = batch.run(tmp_path, *plan(tmp_path, [row(), row() | {"width": 390}]), call)
+    call.assert_called_once()
+    assert len(rows) == 1 and rows[0]["status"] == "failed"
+    evidence = next(tmp_path.rglob("evidence.json"))
+    assert hashlib.sha256(evidence.read_bytes()).hexdigest() == rows[0]["files"]["evidence.json"]
+
+
+def test_subject_is_scoped_even_with_valid_session_id(tmp_path):
+    path = tmp_path / "synthetic.db"
+    accounts = ((1, "ifev3_" + "a" * 18), (2, "ifev3_" + "b" * 18))
+    with closing(sqlite3.connect(path)) as db, db:
+        db.executescript("""
+            CREATE TABLE users (id,username,is_active,role);
+            CREATE TABLE coach_subjects (user_id,subject);
+            CREATE TABLE coach_conversations (user_id,session_id,conversation_id,thread_id);
+            CREATE TABLE coach_learning_sessions (session_id);
+            CREATE TABLE coach_requests (session_id);
+        """)
+        db.executemany("INSERT INTO users VALUES (?,?,1,'user')", accounts)
+        sid = "coach_" + uuid.uuid4().hex
+        db.execute("INSERT INTO coach_subjects VALUES (1,?)", (str(uuid.uuid4()),))
+        db.execute("INSERT INTO coach_conversations VALUES (1,?,?,NULL)", (sid, str(uuid.uuid4())))
+    scope = Roster(path, tmp_path, accounts)
+    assert scope.read(accounts[0][1], sid=sid)["subject_id"]
+    with pytest.raises(batch.Refused, match="scope"):
+        scope.read(accounts[1][1], sid=sid)
+    with pytest.raises(batch.Refused, match="identity"):
+        scope.read("ifev3_" + "c" * 18, sid=sid)
+
+
+def test_browser_cannot_request_evaluation_or_specify_bindings():
+    site = turns.CoachTurnTests()
+    try:
+        site.setUp()
+        for key in (
+            "case_key",
+            "subject_id",
+            "conversation_id",
+            "run_id",
+            "version_id",
+            "eval",
+            "eval_run_id",
+            "dataset",
+            "score",
+            "manifest",
+            "activation_id",
+            "voice_singleton",
+            "provider",
+        ):
+            assert site.send(**{key: "synthetic"}).status_code == 400
+            assert site.client.post("/api/chat/sessions", json={key: "synthetic"}).status_code == 400
+        assert site.counts() == (0, 0, 0)
+    finally:
+        site.doCleanups()

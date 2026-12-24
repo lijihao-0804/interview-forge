@@ -1,0 +1,33 @@
+# InterviewForge 合成浏览器执行器
+
+这是独立的操作员工具。站点不导入此包，不提供评测路由，也不从普通聊天中选取样本。不要将工具、登录材料、批次目录、题包或证据放进静态发布目录。安装 Playwright、Chrome 和 FFmpeg，Windows 还需 PowerShell 7。Python 使用站点开发环境。
+
+## 本机短测
+
+```sh
+python -m pytest -q tests/test_if_eval_v3.py
+python -m tests.coach_eval_v3_browser --wav /private/synthetic.wav
+python -m tests.coach_eval_v3_browser --wav /private/synthetic.wav --controls
+```
+
+第一条检查清单、授权和失败处理。后两条启动回环站点、临时身份库、两个普通账号和本机替身，分别验证三条链路和组件交互。输入必须是经授权的合成语音。浏览器不使用真实麦克风。只有另经批准的本机联调才传 `--connection`，仅接受回环 18184、临时描述文件和隔离的合成上游。现存的联调交接文件会阻止再次触发。不要在本机短测中使用正式清单。
+
+## 独立批次
+
+外部操作员准备一个私有目录，并在一次评测的所有分批和进程之间复用它。调用 `batch.run(spool, manifest, expected_sha256, execute_one, approved_batch=(run_key, kind, count))`。摘要和批准范围由独立审批渠道提供。清单为 UTF-8 JSON，包含 `v=3`、`run_key` 及 `cases`。每项包含以下字段。
+
+- `case_key` 为小写 UUID4。按序交替 `width` 1280、390，分别绑定本轮不同的合成主体。各批都从 1280 开始。
+- `kind` 为 text 或 ui 时只另传 `prompt`。不接受答案、评分规则、用户身份、提示词模板或脚本。前端执行器按实际组件类型选择或步进。
+- voice 只另传 `wav` 和 `sha256`。仅接收同级单声道 16 kHz PCM16LE WAV，0.1 至 25 秒。网页收到的模拟麦克风流经真实音频处理后再走本站 WebSocket。
+
+分别审批文字、界面和语音，单批最多 12、8、6 条。正式启动前核准部署版本、预算、剩余额度、账户和预期清单。数量限制不能替代预算审批。不得在新的执行目录重跑已激活的清单。操作员回调在完成身份、额度核查后调用 `browser.execute(browser, origin, accounts, lookup, case, dest, evidence)`，浏览器使用独立 Chrome 实例，保留 TLS 校验。账户由站点运维独立创建和清理，只使用本批次的合成账号。账号密码仅在操作员内存中使用。受限的 `lookup` 调用由可信通道转到站点侧 `receipts.Roster.read`，固定本轮两个新建的账号名及数据库 ID。禁止从题包、用户页面或请求头获取身份表。
+
+每条在登录前写独占激活文件。异常退出后该键仍作已使用处理，失败不重发。生产仅用只读状态、历史和账本核验；本地额外在确认结算后检查原键重放。语音每轮一个面板，保存对账后立即关闭。保留文字及 UI 的服务端绑定直到独立核验，办结后由站点运维撤销、停用并复查。不要清除必要审计记录。
+
+## 证据
+
+每题独立目录保存 `evidence.json`、`receipt.json`、截图和受限对账。只用 `index.json` 中的原始文件摘要校验，缺失不能补派或回填。身份最小数组 `proof.json` 每项含 case_key、subject_id、conversation_id 和 run_id，语音使用 voice_singleton=true 替代 run_id。纯本地动画保留 site_animation 标签，不伪造 Run。
+
+- 文字计时区分 TTFB、回显、首增量、首个可见正文和终稿。UI 的 renderFrame 从原生提交到首个实际组件在视口命中可见的动画帧，first_component.interacted 记录是否已经进入交互环节。
+- 语音证据区分源 WAV、解封后的 PCM、实际上行帧。首声取提交到浏览器输出节点首个有效声音事件，非物理扬声器计时。playback.webm 采集自浏览器播放节点，playback.wav 为其 24 kHz 单声道解码副本。播放证据可能含前后静音，不替代原始输入。
+- 受限工件含合成输入、终稿和必要的运行标识，禁止写进公共报告、Git 或常规日志。清理前核实独立批次对账及权限。
