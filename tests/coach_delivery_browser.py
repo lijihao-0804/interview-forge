@@ -75,7 +75,8 @@ def prepare(stack, hub):
             network(),
         ],
         "不需要过多说明；请绘制柱状图并逐步演示分配过程。": [bars, trace],
-        "把分区路线画成有向图，按最短路逐步播放。另附一句话。": [network()],
+        "分区路线的有向图请按通行代价画出来，按最短路逐步播放。另附一句话。": [network()],
+        "图注用一句话。请提供按复查次序点选的步骤条，再给出能查看分配状态的逐帧演示卡。": [sequence, trace],
     }
     stack.enter_context(
         patch.object(coach_latency_browser, "TAIL", "检查每个分区的交付记录。" * 80)

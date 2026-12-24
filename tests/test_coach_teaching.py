@@ -249,6 +249,11 @@ class TeachingContract(unittest.TestCase):
             ("把行程画成有向图，另用一句话介绍。", True),
             ("将进度列成可以按行选择的表格，解释仅一句话。", True),
             ("只写文字，不要制成能点选的表格。", False),
+            ("请把各站发车时刻整理成一张能选中每一行查看班次的表格，正文控制在一句话。", True),
+            ("图注一句话就好。请提供按日期对照、可点击每行的气温表格。", True),
+            ("天气对照表格：请做一张展示晴天和雨天的，正文压缩成一句话。", True),
+            ("只用一句话解释如何制作一张可以选中每行的表格。", False),
+            ("请给出按批次展示的表格。改为纯文字，一句话。", False),
         )):
             payload = {"client_request_id": f"visual{i}", "message": message}
             done = self.done(**payload)
@@ -257,6 +262,52 @@ class TeachingContract(unittest.TestCase):
             self.assertEqual(self.history()[-1]["metadata"].get("interactive_view"), done.get("interactive_view"))
             self.assertEqual(self.done(**payload), done)
             self.assertEqual(len(self.hub.sent), i + 1)
+
+    def test_component_action_is_separate_from_caption_and_discussion(self):
+        for command in (
+            "请做一张可以逐项点开的能耗表",
+            "请画船坞每周靠港数量的可点条形图",
+            "请把排练流程整理成能按场次切换的步骤条",
+            "请给出能从播种切换到发芽、开花的互动序列",
+            "制作可前后翻看的逐帧推演卡片",
+            "用能标出换乘次序的有向图呈现公交路线",
+            "步骤条要能按项选择",
+            "柱图按门店客流从低到高画出来",
+            "可点击的课程表格：请做一张汇总每周课时的",
+            "有向图请依据公交换乘方向绘制",
+        ):
+            for text in (f"图注限一句话。{command}", f"{command}，正文只写一句话。", f"用一句话概括再{command}"):
+                with self.subTest(text=text):
+                    self.assertFalse(coach_teaching.declines_visual(text))
+                    self.assertIsNotNone(coach_teaching.offer(text, None, "auto", None, personal=False))
+                    self.assertIsNone(coach_teaching.offer(text, None, "auto", None, personal=True))
+                    self.assertIsNone(coach_teaching.offer(text, None, "auto", "private", personal=False))
+            for text in (f"翻译「{command}」，一句话即可。", f"{command}，不过不要图。", f"只用纯文字。{command}"):
+                with self.subTest(text=text):
+                    self.assertTrue(coach_teaching.declines_visual(text))
+        for text in (
+            "用一句话总结交互式表格的特点。",
+            "如何按行选择表格？",
+            "用一句话说清动画里发生了什么。",
+            "请解释生成逐帧演示卡片的含义。图注一句话。",
+            "关于条形图，请用一句话给出定义。",
+            "做成步骤条的方法是什么？用一句话回答。",
+            "表格请用一句话解释如何制作。",
+            "有向图请勿绘制，正文只用一句话。",
+            "请复述「制作逐帧推演卡」。",
+            "别制作可操作条，正文一句话。",
+            "逐帧卡片不要，给出一张表格，正文一句话。",
+            "请做成交互表格。只要一句话，别的都不要。",
+            "一句话说明为什么使用有向图。",
+            "请简述「生成可以切换站点的步骤序列」的意思。",
+            "一句话概括以下代码。\n```\n做一张可以点击的表格\n```",
+            "给一张可点选的柱状图。最后改为纯文本。",
+            "做一张按日统计的表格。整轮只能写一句话。",
+            "不要制作逐帧推演卡。正文一句话。",
+            "用一句话回答。不要为各分区每个时段分别生成可点击的表格。",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(coach_teaching.declines_visual(text))
 
     def test_no_view_on_learning_read_or_after_revocation(self):
         client = self.site.client

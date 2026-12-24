@@ -77,12 +77,21 @@ def animations() -> frozenset[int]:
 
 
 _UNSAFE_VISUAL = re.compile(r"\[\[(?:ui|view):|interactive_view|<script|(?:https?|javascript):", re.I)
-_NO_VISUAL = re.compile(
+_COMPONENT = re.compile(
+    r"柱状?图|表格|流程图|图表|条[形状]图|步骤图|步骤序列|步骤条|有向图|图解|动画|逐帧|帧卡"
+    r"|(?:交互|互动|点击|点[开选]|可点|选中|选择|操作|切换)[^,。!?;]{0,18}?(?:表|序列|条|卡片)"
+)
+_DECLINE = (
     r"(?:不要|不必|不用|无须|无需|不想|不需要|不希望|(?<![分类差区级识特辨性个])别|禁止|请勿|取消|拒绝|不看|不带|不加|不含|不显示|不展示|不使用|不做|不输出|不生成|不给|不提供)"
-    r"[^,。!?;]{0,14}(?:图|动画|演示|可视化|卡片|交互|播放器|组件|动效|表格|步骤序列|步骤条|UI)"
-    r"|(?:表格|图解|图表|动画|交互组件|步骤序列|步骤条)(?:都)?(?:不要|不需要|免了|就算了)(?:$|[,。!?;])"
+)
+_NO_VISUAL = re.compile(
+    _DECLINE + r"[^,。!?;]{0,32}(?:图|演示|可视化|卡片|交互|播放器|组件|动效|UI|" + _COMPONENT.pattern + r")"
+    r"|(?:交互组件|逐帧卡片?|" + _COMPONENT.pattern + r")(?:都)?(?:免了|就算了|" + _DECLINE + r")"
+    r"(?=$|[,。!?;]|再?画|绘制|展示|显示|输出|生成|制作|做成|给出|播放)"
     r"|(?:仅|只|纯|限)(?:需|要|用|给|写|以|通过|使用|保留|显示|输出|提供|有|看|想看|想要){0,3}(?:纯)?(?:文字|文本|代码)"
     r"|(?:文字|文本)(?:即可|版|就好)|无图|(?:不|不要|别|无需)画"
+    r"|(?:整轮|整个回复|整条回复|全部回复|最终回复)(?:都)?(?:仅|只)(?:能|要|需|用|写|给|有){0,3}一句话"
+    r"|(?:只要|只给|仅需)一句话[,。]?(?:别的|其他|其余)(?:都)?不要"
     r"|(?:plain)?text-?only|(?:no|without)(?:any)?(?:visual|animation|diagram|widget|ui)", re.I,
 )
 
@@ -101,13 +110,40 @@ _EXAMPLE_TEXT = re.compile(
     r"(?m)^[ \t]*>[^\n]*|```[\s\S]*?(?:```|\Z)|`[^`\n]*`"
     r"""|“[^“”]*”|「[^「」]*」|『[^『』]*』|‘[^‘’]*’|"[^"]*"|'[^']*'"""
 )
-_DRAW = re.compile(
-    r"(?:画[出成]?|绘制|生成|展示|显示|提供|给[出我]?|输出|返回|用|做成?|制作|制成|整理成|创建|列[出成]?|呈现为?|附上?|加上?|来|想要|需要)"
-    r"(?:一?[个幅张份条组套段])?"
-    r"(?:(?:交互式?|互动式?|动态|(?:可(?:以)?)?(?:一步步|(?:逐|按)[项步行列帧])?(?:点选|点击|点|选择|选中|交互|操作|播放|切换))的?){0,2}"
-    r"(?:柱状?图|表格|流程图|图表|条形图|步骤图|步骤序列|步骤条|有向图|图解)"
-    r"|(?:画出|画个|画一|动态演示|播放动画|用动画演示)"
+_CREATE = r"画[出成个一]|绘制|生成|展示|显示|提供|给出|输出|返回|做[成个一]|制作|制成|整理成|创建|列[出成]|呈现"
+_DELIVER = re.compile(_CREATE + r"|画|给|用|做|列|附|加|来一|想要|需要|配")
+_APPLY_TO_TOPIC = re.compile(_CREATE + r"|要能|须能|支持|可(?:以)?(?:逐[行项步])?点")
+_DISCUSSION = re.compile(
+    r"如何|怎么|怎样|为什么|介绍|解释|讲|说明|描述|讨论|翻译|复述|概括|总结|简述|说[一下清说]|评价|举例|什么是|你会|是否|定义"
 )
+_ABOUT_COMPONENT = re.compile(r"是什么|什么意思|的(?:含义|概念|区别|原理|方法|作用|优点|优势|用途)|(?:生成|绘制|制作)方法")
+_DIRECTIVE_BREAK = re.compile(
+    r"[,。!?;]|(?:并且|同时|然后|另外|再|并)(?=请|" + _DELIVER.pattern + "|" + _COMPONENT.pattern + ")"
+)
+
+
+def _asks_for_visual(instruction: str) -> bool:
+    # Detect the action and its object within one directive. Attributes, data
+    # and interaction instructions can intervene. Never borrow an action from
+    # the caption or a question about making a component.
+    for clause in _DIRECTIVE_BREAK.split(instruction):
+        shape = _COMPONENT.search(clause)
+        if not shape:
+            if not _DISCUSSION.search(clause) and re.search(r"画出|画个|画一|动态演示", clause):
+                return True
+            continue
+        before, after = clause[:shape.start()], clause[shape.end():]
+        if _DISCUSSION.search(before) or _ABOUT_COMPONENT.search(after):
+            continue
+        if _DELIVER.search(before.replace("用一句话", "")) or before.endswith("播放"):
+            return True
+        # The object can also be topicalized, e.g. a table followed by an
+        # explicit selection requirement. Do not treat "怎么做" as a request.
+        if not _DISCUSSION.search(after) and _APPLY_TO_TOPIC.search(after):
+            return True
+    return False
+
+
 _SWITCH = re.compile(r"^(?:请)?从第\s*\d{1,9}\s*题\s*(?:切换?到|换到|转到|改为)\s*(?=第\s*\d{1,9}\s*题)")
 
 
@@ -126,29 +162,33 @@ def declines_visual(message: str) -> bool:
     # A quoted field value isn't a directive. Keep quoted instructions and
     # protocol markers subject to the original veto, including code fences.
     instruction = "".join(_EXAMPLE_TEXT.sub(",", normalized).split())
-    if _DRAW.search(instruction):
+    requested = _asks_for_visual(instruction)
+    if requested:
         text = re.sub(r'(?:字段值|标签|列名|标题|名称)(?:为|是|叫|:)?(?:“[^“”]*”|「[^「」]*」|"[^"]*")', ",", text)
         # In a request for a component, a restriction *inside* that component
         # can still veto another visual, but the location is not its object.
         text = re.sub(r"在(?:这[张个条])?(?:表格|步骤序列|图表)(?:里|内|中)(?=加|附|写|列|放|标注)", "", text)
-        text = re.sub(r"图例(?=[,。!?;]|$)", "说明", text)
+        text = re.sub(r"图[例注](?=[,。!?;]|$)", "说明", text)
     # A request to replace a preset, or to go beyond text, is not a refusal
     # of all visuals. A separate explicit veto still takes precedence.
     rest = _NOT_JUST_TEXT.sub("", _NOT_PRESET.sub("", text))
     if _NO_VISUAL.search(rest):
         return True
     if "一句话" in instruction:
-        # A question about how to draw something is different from asking for it.
-        for part in re.split(r"[,。!?;]", instruction):
-            match = _DRAW.search(part)
-            if match and not re.search(r"如何|怎么|怎样|为什么", part[:match.start()]):
-                return False
+        return not requested
+    if not requested and _COMPONENT.search(instruction) and (
+        _DISCUSSION.search(instruction) or _ABOUT_COMPONENT.search(instruction)
+    ):
         return True
-    if _VISUAL.search(text) and not _VISUAL.search(instruction):
+    if (_VISUAL.search(text) or _COMPONENT.search(text)) and not (
+        _VISUAL.search(instruction) or _COMPONENT.search(instruction)
+    ):
         return True
     if _VISUAL.search(rest):
         return False
     return rest != text
+
+
 _REFERS_TO_PAGE = re.compile(
     r"本题|本页|这(?:一|道|个)?(?:题|页)|当前(?:题|页)|页面|上面(?:这道)?题|原题|"
     r"\b(?:this|current)\s+(?:problem|exercise|page)\b", re.I,
