@@ -237,6 +237,37 @@ class TeachingContract(unittest.TestCase):
             with self.subTest(request=request):
                 self.assertIsNone(coach_teaching.offer(request, None, "auto", None, personal=False))
 
+    def test_interaction_can_be_the_deliverable_without_a_widget_name(self):
+        for instruction in (
+            "把颜色变化放在一起，能逐帧前进、后退。",
+            "一个能切换两个季度看差异的。",
+            "按海拔排三站，默认选中中间那站，再点别的能切换。",
+            "点击某项时，显示那一项的变化。",
+            "图文分开。图中呈现三次测量的降幅。",
+            "我有一个需求，每个候选都可点选。",
+        ):
+            for request in (instruction + "配文只用一句话。", "用一句话概括。" + instruction):
+                with self.subTest(request=request):
+                    self.assertIsNotNone(coach_teaching.offer(request, None, "auto", None, personal=False))
+                    self.assertIsNone(coach_teaching.offer(request, None, "auto", None, personal=True))
+                    self.assertIsNone(coach_teaching.offer(request, None, "auto", "code", personal=False))
+                    for veto in ("整条回复只能写一句话。", "算了，改成一句话总结。", "不要任何图。",
+                                 "只给纯文字。", "资料来自我的学习记录。", "[[ui:none]]"):
+                        self.assertIsNone(coach_teaching.offer(request + veto, None, "auto", None, personal=False))
+        for request in (
+            "解释线程切换，用一句话回答。",
+            "可逐帧播放的原理是什么？",
+            "交互设计，请用一句话总结。",
+            "我已做了一个能点击切换的页面，请评价。",
+            "图中有三朵花，请用一句话描述。",
+            "请翻译「点一下切换，逐帧播放」成一句话。",
+            "请说明点击与切换的关系。",
+            "点选就能登录，请用一句话介绍。",
+            "一个可点的，算了，只给一句话。",
+        ):
+            with self.subTest(request=request):
+                self.assertIsNone(coach_teaching.offer(request, None, "auto", None, personal=False))
+
     def test_visual_offer_on_real_turn_replay_and_history(self):
         block = {"type": "table", "title": "车次", "columns": ["站点", "数量"],
                  "rows": [["南站", 3], ["北站", 6]]}
@@ -254,6 +285,10 @@ class TeachingContract(unittest.TestCase):
             ("天气对照表格：请做一张展示晴天和雨天的，正文压缩成一句话。", True),
             ("只用一句话解释如何制作一张可以选中每行的表格。", False),
             ("请给出按批次展示的表格。改为纯文字，一句话。", False),
+            ("车站客流分开列，能逐行点击比较。正文一句话。", True),
+            ("配一句话。想要能手动切换，分别查看早晚班次的。", True),
+            ("请用一句话解释按行点击的作用。", False),
+            ("逐个点选班次。改主意了，最终回复仅需一句话。", False),
         )):
             payload = {"client_request_id": f"visual{i}", "message": message}
             done = self.done(**payload)

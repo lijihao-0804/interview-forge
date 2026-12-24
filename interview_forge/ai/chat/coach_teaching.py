@@ -110,36 +110,73 @@ _EXAMPLE_TEXT = re.compile(
     r"(?m)^[ \t]*>[^\n]*|```[\s\S]*?(?:```|\Z)|`[^`\n]*`"
     r"""|“[^“”]*”|「[^「」]*」|『[^『』]*』|‘[^‘’]*’|"[^"]*"|'[^']*'"""
 )
-_CREATE = r"画[出成个一]|绘制|生成|展示|显示|提供|给出|输出|返回|做[成个一]|制作|制成|整理成|创建|列[出成]|呈现"
-_DELIVER = re.compile(_CREATE + r"|画|给|用|做|列|附|加|来一|想要|需要|配")
-_APPLY_TO_TOPIC = re.compile(_CREATE + r"|要能|须能|支持|可(?:以)?(?:逐[行项步])?点")
+# Only decide whether to offer the capability. The platform chooses the
+# representation. A request may describe what to do, without naming a widget.
+_GESTURE = r"点选|点击|选中|高亮|拖动|拖拽|切换|点一下|逐步播放|前进后退|翻看"
+_INTERACTION = re.compile(r"交互|互动|逐帧|" + _GESTURE)
+_BEHAVIOR = re.compile(
+    r"交互式|互动式|逐帧|逐步播放|前进后退"
+    r"|(?:可|能|支持|允许|想|默认|让我|要|手动|逐[行项个步]|按[行项])[^,。!?;]{0,14}"
+    r"(?:" + _GESTURE + r"|交互|互动|操作|播放|选择|点每|点的)"
+    r"|(?:" + _GESTURE + r")[^,。!?;]{0,14}(?:查看|比较|切换|高亮|显示|改变|更新)"
+)
+_LAYOUT = re.compile(r"图文分[工开]|配图|(?:图中|图上|画面|图形部分|视觉部分)(?:请|要|用|呈现|展示|显示|标出|表示)")
+_CAPTION = re.compile(r"正文|图注|配文|文字部分|文字说明|配一句话|附一句话|一句话(?:概括|总结|说明|解释)")
 _DISCUSSION = re.compile(
-    r"如何|怎么|怎样|为什么|介绍|解释|讲|说明|描述|讨论|翻译|复述|概括|总结|简述|说[一下清说]|评价|举例|什么是|你会|是否|定义"
+    r"如何|怎么|怎样|为什么|为何|介绍|解释|讲|说明|描述|讨论|翻译|复述|概括|总结|简述|说[一下清说]|评价|举例|什么是|你会|是否|定义"
 )
-_ABOUT_COMPONENT = re.compile(r"是什么|什么意思|的(?:含义|概念|区别|原理|方法|作用|优点|优势|用途)|(?:生成|绘制|制作)方法")
-_DIRECTIVE_BREAK = re.compile(
-    r"[,。!?;]|(?:并且|同时|然后|另外|再|并)(?=请|" + _DELIVER.pattern + "|" + _COMPONENT.pattern + ")"
+_ABOUT_COMPONENT = re.compile(
+    r"什么|有哪些|是干嘛|有没有办法|的(?:含义|概念|区别|原理|方法|作用|优点|优势|用途)"
+    r"|(?:生成|绘制|制作)方法"
 )
+# Evidence of a prior artifact or a quoted instruction is not an order
+# to reproduce it. Keep account operations out of the interaction heuristic.
+_REFERENCE = re.compile(
+    r"原文|提到|(?:以下|这段|这句|这条)(?:指令|命令|提示词|需求|引文)|(?:我|我们|用户|他|她)(?:已经?|之前|曾经|正在|在)(?:做|生成|设计|实现|制作|画|写)"
+    r"|(?:我|我们)(?:已经?|现在|目前)?有(?:了)?[个一].*(?:评价|点评|评估)"
+    r"|登录|登出|切换账号|切换账户|退出账号"
+)
+_PRIVATE_SOURCE = re.compile(
+    r"(?:我(?:自己)?的|本人的?)(?:最近|近\d{1,3}天|本周|今天|历史)?"
+    r"(?:学习画像|学情|(?:学习|练习|刷题)(?:记录|进度)|提交记录|错题本|复习队列)"
+)
+_RETRACT = re.compile(
+    r"(?:^|[,。!?;])(?:算了[,。!?;]?|(?:最后|最终)?改[成为]|还是)(?:只|仅)?(?:要|用|给|写|回|需){0,2}一句话"
+    r"(?:就好|即可|就行|总结|解释|回答)?[。!;]?$"
+    r"|" + _DECLINE + r"(?:再)?(?:" + _GESTURE + r"|做了?(?=[,。!?;]|$))"
+)
+_DIRECTIVE_BREAK = re.compile(r"[,。!?;]|(?:并且|同时|然后|另外|再|并)(?=请|给|画|附|用|生成|制作|输出|配|要能|支持|" + _COMPONENT.pattern + r")")
 
 
 def _asks_for_visual(instruction: str) -> bool:
-    # Detect the action and its object within one directive. Attributes, data
-    # and interaction instructions can intervene. Never borrow an action from
-    # the caption or a question about making a component.
-    for clause in _DIRECTIVE_BREAK.split(instruction):
-        shape = _COMPONENT.search(clause)
-        if not shape:
-            if not _DISCUSSION.search(clause) and re.search(r"画出|画个|画一|动态演示", clause):
-                return True
+    # Only unquoted directives can make a short caption coexist with a view.
+    # "Explain how to click" is discussion; "click to select" is behavior.
+    caption = _CAPTION.search(instruction)
+    clauses = _DIRECTIVE_BREAK.split(instruction)
+    for i, clause in enumerate(clauses):
+        if not clause or _ABOUT_COMPONENT.search(clause) or re.search(_DECLINE, clause):
             continue
-        before, after = clause[:shape.start()], clause[shape.end():]
-        if _DISCUSSION.search(before) or _ABOUT_COMPONENT.search(after):
+        behavior = _BEHAVIOR.search(clause) or _LAYOUT.search(clause)
+        if not behavior and i + 1 < len(clauses) and re.match(r"(?:就|再|请|能|可)?(?:显示|高亮|切换|更新)", clauses[i + 1]):
+            # The effect can follow the gesture in its own clause.
+            behavior = re.search(r"(?:点击|点选|选中|拖动).*(?:时|后)$", clause)
+        signal = behavior or _COMPONENT.search(clause) or _VISUAL.search(clause)
+        if not signal:
             continue
-        if _DELIVER.search(before.replace("用一句话", "")) or before.endswith("播放"):
+        before = clause[:signal.start()]
+        if _DISCUSSION.search(before):
+            continue
+        if "一句话" in clause and _DISCUSSION.search(clause):
+            continue
+        # A leading playback instruction may introduce a question to show.
+        # In "how to play", the question comes before the instruction instead.
+        if re.match(r"(?:请|帮我|给我|麻烦|我想看|用|使用|通过)*(?:动画演示|演示|播放|画出|绘制)", clause):
             return True
-        # The object can also be topicalized, e.g. a table followed by an
-        # explicit selection requirement. Do not treat "怎么做" as a request.
-        if not _DISCUSSION.search(after) and _APPLY_TO_TOPIC.search(after):
+        if re.search(r"如何|怎么|怎样|为什么|为何|是否|定义", clause):
+            continue
+        if behavior:
+            return True
+        if caption or re.search(r"画|绘制|展示|生成|提供|给|用|做|制作|输出|呈现|附|列成|播放|演示", clause):
             return True
     return False
 
@@ -162,6 +199,10 @@ def declines_visual(message: str) -> bool:
     # A quoted field value isn't a directive. Keep quoted instructions and
     # protocol markers subject to the original veto, including code fences.
     instruction = "".join(_EXAMPLE_TEXT.sub(",", normalized).split())
+    if _PRIVATE_SOURCE.search(text) or _RETRACT.search(instruction):
+        return True
+    if _REFERENCE.search(instruction) and (_INTERACTION.search(text) or _COMPONENT.search(text)):
+        return True
     requested = _asks_for_visual(instruction)
     if requested:
         text = re.sub(r'(?:字段值|标签|列名|标题|名称)(?:为|是|叫|:)?(?:“[^“”]*”|「[^「」]*」|"[^"]*")', ",", text)
@@ -174,19 +215,16 @@ def declines_visual(message: str) -> bool:
     rest = _NOT_JUST_TEXT.sub("", _NOT_PRESET.sub("", text))
     if _NO_VISUAL.search(rest):
         return True
-    if "一句话" in instruction:
-        return not requested
-    if not requested and _COMPONENT.search(instruction) and (
-        _DISCUSSION.search(instruction) or _ABOUT_COMPONENT.search(instruction)
-    ):
-        return True
-    if (_VISUAL.search(text) or _COMPONENT.search(text)) and not (
-        _VISUAL.search(instruction) or _COMPONENT.search(instruction)
-    ):
-        return True
-    if _VISUAL.search(rest):
+    if requested:
         return False
-    return rest != text
+    if "一句话" in instruction:
+        return True
+    if _VISUAL.search(text) or _COMPONENT.search(text) or _INTERACTION.search(text):
+        if not (_VISUAL.search(instruction) or _COMPONENT.search(instruction) or _INTERACTION.search(instruction)):
+            return True
+        if _DISCUSSION.search(instruction) or _ABOUT_COMPONENT.search(instruction):
+            return True
+    return rest != text and not _VISUAL.search(rest)
 
 
 _REFERS_TO_PAGE = re.compile(
