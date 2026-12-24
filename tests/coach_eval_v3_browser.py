@@ -96,9 +96,11 @@ def fake(key, wav):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--connection", type=Path)
+    parser.add_argument("--v4-output", action="store_true", help="Keep V4 loopback proofs separate from V3")
     parser.add_argument("--wav", type=Path)
     parser.add_argument("--visibility", action="store_true", help="Local graphs after two text-only UI replies")
     parser.add_argument("--delivery", action="store_true", help="Local long compositions, playback and history")
+    parser.add_argument("--spoken", action="store_true", help="Local transcript revisions and partial playback")
     parser.add_argument(
         "--controls", action="store_true", help="Only local mock upstream, exercise all widgets"
     )
@@ -106,11 +108,12 @@ def main():
         "--projects", action="store_true", help="Only local mock, six independent project interviews"
     )
     args = parser.parse_args()
-    require(sum(map(bool, (args.controls, args.projects, args.connection, args.visibility, args.delivery))) <= 1, "mode")
+    modes = (args.controls, args.projects, args.connection, args.visibility, args.delivery, args.spoken)
+    require(sum(map(bool, modes)) <= 1, "mode")
     no_audio = args.visibility or args.controls or args.delivery
     require(no_audio or args.wav is not None, "wav")
     require(__debug__, "assertions")
-    base = Path("output/if-eval-v4" if no_audio else "output/if-eval-v3")
+    base = Path("output/if-eval-v4" if no_audio or args.spoken or args.v4_output else "output/if-eval-v3")
     base.mkdir(exist_ok=True, parents=True)
     root = Path(tempfile.mkdtemp(prefix="local-", dir=base))
     protect_new(root)
@@ -178,6 +181,11 @@ def main():
             prompts = prepare(stack, hub)
         if args.projects:
             prompts = [("voice", "")] * len(PROJECTS)
+        if args.spoken:
+            from tests.coach_spoken_browser import prepare_spoken
+
+            prepare_spoken(stack, hub, raw)
+            prompts = [("voice", "")] * 4
         plan = []
         for i, (kind, prompt) in enumerate(prompts):
             spec = {"wav": "clip.wav", "sha256": digest(raw)} if kind == "voice" else {"prompt": prompt}
@@ -214,7 +222,10 @@ def main():
                         "scope",
                     )
             except Exception as exc:
-                if args.visibility and isinstance(exc, Refused) and str(exc) == "no_component":
+                if isinstance(exc, Refused) and (
+                    (args.visibility and str(exc) == "no_component")
+                    or (args.spoken and str(exc) == "playback_incomplete")
+                ):
                     raise
                 print(
                     case.kind,
@@ -238,6 +249,11 @@ def main():
                     require(
                         not db.execute(f"SELECT 1 FROM {table} WHERE user_id=?", (uid,)).fetchone(), "revoke"
                     )
+        if args.spoken:
+            from tests.coach_spoken_browser import verify_spoken
+
+            verify_spoken(root / "batch-joint", rows, proof, hub)
+            return
         if args.visibility:
             require(len(rows) == len(proof) == len(hub.sent) == 4, "count")
             require([r.get("error") for r in rows] == ["no_component", "no_component", None, None], "outcomes")

@@ -355,6 +355,7 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
     }
     wire = hashlib.sha256()
     terminal = []
+    last_transcript = None
     t = {}
 
     def observe(ws):
@@ -378,12 +379,15 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
                 frames["reported_ms"] = packet["first_sound_ms"]
 
         def downstream(data):
+            nonlocal last_transcript
             if isinstance(data, bytes):
                 frames["down_bytes"] += len(data)
                 return
             packet = json.loads(data)
             if packet["type"] == "ready":
                 frames["ready"] += 1
+            elif packet["type"] == "transcript":
+                last_transcript = packet["text"]
             elif packet["type"] == "done":
                 frames["done"] += 1
                 terminal.append(packet["text"])
@@ -449,16 +453,26 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
         evidence["peer_panel_denied"] = True
         page.evaluate("raw=>window.feedClip(raw)", base64.b64encode(case.pcm).decode())
         page.wait_for_timeout(160)
-        control.click()
+        # If admission was slow and the recording deadline already fired,
+        # clicking the repurposed action would interrupt or start another turn.
+        submit = page.get_by_role("button", name="说完了", exact=True)
+        require(not frames["commit"] and submit.is_visible(), "recording_deadline")
+        submit.click()
         page.wait_for_function(
             """() => ['idle','dismiss','revoke'].includes(
             document.querySelector('#voicePanel').dataset.phase)""",
             timeout=110000,
         )
         screenshot(page.locator("#voicePanel"), dest, "final")
-        evidence["transcript"] = page.locator("#voiceTranscript").inner_text()
-        answer = page.locator("#voiceAnswer").inner_text()
-        require(terminal == [answer] and answer.strip() and evidence["transcript"].strip(), "voice_terminal")
+        transcript = page.locator("#voiceTranscript")
+        reply = page.locator("#voiceAnswer")
+        evidence["transcript"] = transcript.text_content()
+        answer = reply.text_content()
+        require(
+            transcript.is_visible() and reply.is_visible() and last_transcript == evidence["transcript"]
+            and last_transcript and last_transcript.strip() and terminal == [answer] and answer and answer.strip(),
+            "voice_terminal",
+        )
         evidence["answer"] = terminal[0]
         if case.brief:
             require(frames.get("practice_round") == 1, "interview_round")
@@ -470,6 +484,9 @@ def voice_round(page, peer, origin, name, lookup, case, dest, evidence, sent):
             and frames["down_bytes"] > 0,
             "audio",
         )
+        # A source can fail after a real first sound. The panel deliberately
+        # keeps the confirmed text then; do not score a recording of a prefix.
+        require(page.locator("#voiceState").text_content() == "回答结束", "playback_incomplete")
     finally:
         try:
             if frames["up_bytes"]:

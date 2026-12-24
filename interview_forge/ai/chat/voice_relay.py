@@ -15,6 +15,7 @@ from interview_forge.ai.chat import (
     coach_bindings,
     coach_client,
     coach_context,
+    coach_text,
     voice_practice,
 )
 from interview_forge.ai.chat.coach_voice import Turn
@@ -66,7 +67,7 @@ def _project(raw, *, interview=False):
     if event == {"type": "cancelled"}:
         return event
     text = event.get("text")
-    if not isinstance(text, str) or len(text) > 12000 or not text.strip():
+    if not isinstance(text, str) or len(text) > 12000 or not coach_text.has_body(text, markdown=False):
         raise ValueError
     # Check the actual displayed value without normalizing technical terms,
     # punctuation, corrections or negations a second time.

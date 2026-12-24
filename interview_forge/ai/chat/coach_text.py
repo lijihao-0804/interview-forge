@@ -26,8 +26,8 @@ def _probe(text: str) -> str:
     return _INVISIBLE.sub("", folded)
 
 
-def has_body(text: str) -> bool:
-    return any(ch not in "#>*_~`|" and unicodedata.category(ch) not in {"Cc", "Cf", "Cs"}
+def has_body(text: str, *, markdown: bool = True) -> bool:
+    return any((not markdown or ch not in "#>*_~`|") and unicodedata.category(ch) not in {"Cc", "Cf", "Cs"}
                for ch in _INVISIBLE.sub("", text))
 
 

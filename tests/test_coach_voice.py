@@ -570,8 +570,14 @@ class VoiceTests(unittest.TestCase):
     def test_bad_transcript_secret_or_unconfirmed_answer_never_finishes(self):
         self.open()
         transcript = {"type":"transcript","text":"合成口述"}
+        for text in ("#", "*", "0", "👩‍💻", "第一段。\n更正，不能这样做。"):
+            event = {"type":"transcript","text":text}
+            self.assertEqual(voice_relay._project(json.dumps(event)), event)
         for script in (
             [{"type":"transcript","text":" "}],
+            [{"type":"transcript","text":"\u200b\ufeff\u2060"}],
+            [transcript, {"type":"answer","text":"\u200d\u2800"}],
+            [transcript, {"type":"done","text":"\u200b\u2060","intent":"tech"}],
             [{"type":"transcript","text":"synthetic\x00test"}],
             [{"type":"transcript","text":"密码是sample123"}],
             [transcript, {"type":"answer","text":"api_key=synthetic"}],

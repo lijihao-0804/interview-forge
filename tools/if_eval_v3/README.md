@@ -53,8 +53,11 @@ python -m tests.coach_eval_v3_browser --wav /private/synthetic.wav --projects
 
 ## 证据
 
+本机联调可加 `--v4-output`，将新证据写入 `output/if-eval-v4/`。只在已批准的回环联调中传入 `--connection`。若对应目录已有 `dev-links.json`，驱动会在派发前拒绝启动，保留原文件。
+
 每题独立目录保存 `evidence.json`、`receipt.json`、截图和受限对账。只用 `index.json` 中的原始文件摘要校验，缺失不能补派或回填。身份最小数组 `proof.json` 每项含 case_key、subject_id、conversation_id 和 run_id，语音使用 voice_singleton=true 替代 run_id。纯本地动画保留 site_animation 标签，不伪造 Run。
 
 - 文字计时区分 TTFB、回显、首增量、首个可见正文和终稿。UI 的 renderFrame 从原生提交到首个实际组件在视口命中可见的动画帧，first_component.interacted 记录是否已经进入交互环节。
 - 语音证据区分源 WAV、解封后的 PCM、实际上行帧。首声取提交到浏览器输出节点首个有效声音事件，非物理扬声器计时。playback.webm 采集自浏览器播放节点，playback.wav 为其 24 kHz 单声道解码副本。播放证据可能含前后静音，不替代原始输入。
+- 驱动逐字比对最后一次转写、正式终稿及各自显示的文本。已有首声但后续播放失败时记为 `playback_incomplete`，仍保留录音。用 `python -m tests.coach_eval_v3_browser --spoken --wav <合成语音.wav>` 在本机回环验证两段播放与中途故障，输入为 16 kHz 单声道 PCM16 WAV，前 0.1 至 0.8 秒须含有效语音。此模式禁止外接服务。
 - 受限工件含合成输入、终稿和必要的运行标识，禁止写进公共报告、Git 或常规日志。清理前核实独立批次对账及权限。
