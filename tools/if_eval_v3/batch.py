@@ -144,7 +144,17 @@ def verify_brief(packet, brief, frames, evidence):
     evidence.update(brief_consent=True, brief_sha256=digest(raw))
 
 
-def read_plan(path: Path, checksum: str):
+# Operator-only round profile. Never take a channel or a count override from
+# a case, the browser, or a site request. The original V3 defaults stay intact.
+_V4_CHANNELS = {
+    "text": ("text", 10),
+    "ui": ("ui", 10),
+    "project": ("voice", 8),
+    "oral": ("voice", 6),
+}
+
+
+def read_plan(path: Path, checksum: str, *, round_channel: str | None = None):
     raw = path.read_bytes()
     require(not path.is_symlink() and digest(raw) == checksum, "manifest")
     spec = json.loads(raw.decode(), object_pairs_hook=unique)
@@ -153,6 +163,10 @@ def read_plan(path: Path, checksum: str):
     cases = []
     keys = set()
     limits = {"text": 12, "ui": 8, "voice": 6}
+    if round_channel is not None:
+        require(type(round_channel) is str and round_channel in _V4_CHANNELS, "scope")
+        wire_kind, cap = _V4_CHANNELS[round_channel]
+        limits = {wire_kind: cap}
     require(type(spec["cases"]) is list and 0 < len(spec["cases"]) <= sum(limits.values()), "count")
     for i, row in enumerate(spec["cases"]):
         kind = row["kind"]
@@ -165,6 +179,8 @@ def read_plan(path: Path, checksum: str):
         require(type(row["width"]) is int and row["width"] == (1280, 390)[i % 2], "width")
         fields = set(row) - {"case_key", "width", "kind"}
         if kind == "voice":
+            if round_channel is not None:
+                require(("brief" in fields) == (round_channel == "project"), "scope")
             require(
                 fields in ({"wav", "sha256"}, {"wav", "sha256", "brief"})
                 and re.fullmatch(r"[A-Za-z0-9_-]{1,100}\.wav", row["wav"]),
@@ -186,19 +202,31 @@ def read_plan(path: Path, checksum: str):
     return spec["run_key"], tuple(cases)
 
 
-def run(folder: Path, manifest: Path, sha256: str, execute, *, approved_batch=None):
+def run(folder: Path, manifest: Path, sha256: str, execute, *, approved_batch=None, round_channel=None):
     """The operator owns a single fixed spool across batches, outside the site.
 
     A case is burnt BEFORE login, including failures. Never resume an ambiguous
     batch, reuse an identity on partial failure, or serialize exception messages.
     """
     private(folder)
-    name, cases = read_plan(manifest, sha256)
+    require(round_channel is None or approved_batch is not None, "scope")
+    if round_channel is None:
+        # Once this spool is in controlled mode, omitting the channel must
+        # not silently fall back to the legacy caps after a partial run.
+        require(not any((folder / f"v4-{key}.reserved").exists() for key in _V4_CHANNELS), "scope")
+    name, cases = read_plan(manifest, sha256, round_channel=round_channel)
     if approved_batch is not None:
         expected_name, kind, count = approved_batch
-        require(name == expected_name and len(cases) == count and all(c.kind == kind for c in cases), "scope")
+        require(
+            type(count) is int and name == expected_name and len(cases) == count and all(c.kind == kind for c in cases),
+            "scope",
+        )
     if any((folder / (case.key + ".activation")).exists() for case in cases):
         raise FileExistsError("activation already used")
+    if round_channel is not None:
+        # Reserve the whole channel before the first login. A fresh run key
+        # cannot buy another allocation after an interruption or budget stop.
+        persist(folder / f"v4-{round_channel}.reserved", {"run_key": name, "sha256": sha256, "count": len(cases)})
     out = folder / ("batch-" + name)
     out.mkdir(mode=0o700)
     protect_new(out)

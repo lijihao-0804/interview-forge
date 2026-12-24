@@ -22,9 +22,20 @@ python -m tests.coach_eval_v3_browser --wav /private/synthetic.wav --projects
 - `kind` 为 text 或 ui 时只另传 `prompt`。不接受答案、评分规则、用户身份、提示词模板或脚本。前端执行器按实际组件类型选择或步进。
 - voice 另传 `wav` 和 `sha256`。仅接收同级单声道 16 kHz PCM16LE WAV，0.1 至 25 秒。网页收到的模拟麦克风流经真实音频处理后再走本站 WebSocket。
 
+本轮执行器可由受信操作员显式指定 `run(..., round_channel="project", approved_batch=(run_key, "voice", count))`。参数不进入 V3 清单、浏览器或站点接口，`count` 必须与批准的清单行数完全一致。只读预检使用同一 `round_channel` 调用 `read_plan`。
+
+| round_channel | 清单 kind | 每轮上限 | 材料 |
+| --- | --- | ---: | --- |
+| text | text | 10 | 仅文字 |
+| ui | ui | 10 | 仅文字 |
+| project | voice | 8 | 每条都需要 brief |
+| oral | voice | 6 | 不允许 brief |
+
+四个通道共用本轮独立的受限目录，每个通道在首次登录前独占写入一次预留记录。发生中断、额度不足或其他失败都不能换清单、切回默认模式或换目录补跑。上述上限只约束操作员执行器，原站点和平台预算、逐题授权、一次激活与身份检查仍然生效。
+
 语音可选 `brief`，只含 `role`、`material` 和固定的 `style="project"`。仅限新建的合成单行材料，角色不要带首尾空白。允许多个独立激活键引用同一段合成 WAV。浏览器逐题开启岗位模拟面试、填入该题材料、勾选授权。只有实际观测到 ready 之后且音频之前唯一一条与批准内容完全相符的授权事件才记录顶层 `brief_consent=true` 和 `brief_sha256`。摘要输入只含这三个字段，使用 `json.dumps(brief, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")`。缺同意、串题或内容改变均拒绝，原始材料不复制到索引。首轮回答在 `answer` 中，对应 `ws.practice_round=1`。
 
-分别审批文字、界面和语音，单批最多 12、8、6 条。正式启动前核准部署版本、预算、剩余额度、账户和预期清单。数量限制不能替代预算审批。不得在新的执行目录重跑已激活的清单。操作员回调在完成身份、额度核查后调用 `browser.execute(browser, origin, accounts, lookup, case, dest, evidence)`，浏览器使用独立 Chrome 实例，保留 TLS 校验。账户由站点运维独立创建和清理，只使用本批次的合成账号。账号密码仅在操作员内存中使用。受限的 `lookup` 调用由可信通道转到站点侧 `receipts.Roster.read`，固定本轮两个新建的账号名及数据库 ID。禁止从题包、用户页面或请求头获取身份表。
+默认分别审批文字、界面和语音，单批最多 12、8、6 条。正式启动前核准部署版本、预算、剩余额度、账户和预期清单。数量限制不能替代预算审批。不得在新的执行目录重跑已激活的清单。操作员回调在完成身份、额度核查后调用 `browser.execute(browser, origin, accounts, lookup, case, dest, evidence)`，浏览器使用独立 Chrome 实例，保留 TLS 校验。账户由站点运维独立创建和清理，只使用本批次的合成账号。账号密码仅在操作员内存中使用。受限的 `lookup` 调用由可信通道转到站点侧 `receipts.Roster.read`，固定本轮两个新建的账号名及数据库 ID。禁止从题包、用户页面或请求头获取身份表。
 
 每条在登录前写独占激活文件。异常退出后该键仍作已使用处理，失败不重发。生产仅用只读状态、历史和账本核验；本地额外在确认结算后检查原键重放。语音每轮一个面板，保存对账后立即关闭。保留文字及 UI 的服务端绑定直到独立核验，办结后由站点运维撤销、停用并复查。不要清除必要审计记录。
 

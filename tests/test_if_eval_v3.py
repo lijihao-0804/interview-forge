@@ -67,6 +67,86 @@ def test_approval_is_batch_specific(tmp_path):
     invoke.assert_not_called()
 
 
+def channel_cases(channel, count):
+    cases = []
+    for i in range(count):
+        item = row() | {"width": (1280, 390)[i % 2]}
+        if channel in {"project", "oral"}:
+            del item["prompt"]
+            item.update(kind="voice", wav="clip.wav", sha256="a" * 64)
+            if channel == "project":
+                item["brief"] = {"style": "project", "role": "测试员", "material": f"合成片段{i}"}
+        else:
+            item["kind"] = channel
+        cases.append(item)
+    return cases
+
+
+@pytest.mark.parametrize("channel,cap", [("text", 10), ("ui", 10), ("project", 8), ("oral", 6)])
+def test_operator_channel_caps_and_single_reservation(tmp_path, monkeypatch, channel, cap):
+    monkeypatch.setattr(batch, "audio", lambda *_: bytes(3200))
+    cases = channel_cases(channel, cap)
+    kind = cases[0]["kind"]
+    file, sha = plan(tmp_path, cases)
+    call = Mock(return_value=None)
+    with pytest.raises(batch.Refused, match="scope"):
+        batch.run(tmp_path, file, sha, call, round_channel=channel)
+    with pytest.raises(batch.Refused, match="count"):
+        batch.read_plan(*plan(tmp_path, channel_cases(channel, cap + 1)), round_channel=channel)
+    with pytest.raises(batch.Refused, match="scope"):
+        batch.run(tmp_path, file, sha, call, approved_batch=(file.stem, kind, cap - 1), round_channel=channel)
+    assert not list(tmp_path.glob("*.reserved")) and not list(tmp_path.glob("*.activation"))
+    call.assert_not_called()
+    results = batch.run(tmp_path, file, sha, call, approved_batch=(file.stem, kind, cap), round_channel=channel)
+    assert len(results) == cap == call.call_count
+    other, sha = plan(tmp_path, channel_cases(channel, 1))
+    with pytest.raises(FileExistsError):
+        batch.run(tmp_path, other, sha, call, approved_batch=(other.stem, kind, 1), round_channel=channel)
+    with pytest.raises(batch.Refused, match="scope"):
+        batch.run(tmp_path, other, sha, call)
+    assert call.call_count == cap
+
+
+def test_distinct_round_channels_share_the_activation_spool(tmp_path, monkeypatch):
+    monkeypatch.setattr(batch, "audio", lambda *_: bytes(3200))
+    call = Mock(return_value=None)
+    for channel in ("text", "ui", "project", "oral"):
+        cases = channel_cases(channel, 2)
+        file, sha = plan(tmp_path, cases)
+        batch.run(tmp_path, file, sha, call, approved_batch=(file.stem, cases[0]["kind"], 2), round_channel=channel)
+    assert call.call_count == 8 and len(list(tmp_path.glob("*.reserved"))) == 4
+
+
+def test_old_caps_and_voice_channel_separation(tmp_path, monkeypatch):
+    monkeypatch.setattr(batch, "audio", lambda *_: bytes(3200))
+    for channel, count in (("ui", 8), ("project", 6), ("oral", 6), ("text", 12)):
+        assert len(batch.read_plan(*plan(tmp_path, channel_cases(channel, count)))[1]) == count
+        with pytest.raises(batch.Refused, match="kind"):
+            batch.read_plan(*plan(tmp_path, channel_cases(channel, count + 1)))
+    for original, wrong in (("project", "oral"), ("oral", "project")):
+        cases = channel_cases(original, 2)
+        cases[-1] = channel_cases(wrong, 2)[1]
+        with pytest.raises(batch.Refused, match="scope"):
+            batch.read_plan(*plan(tmp_path, cases), round_channel=original)
+    with pytest.raises(batch.Refused, match="scope"):
+        batch.read_plan(*plan(tmp_path, [row()]), round_channel="voice")
+    with pytest.raises(batch.Refused):
+        batch.read_plan(*plan(tmp_path, [row() | {"round_channel": "text"}]))
+
+
+def test_operator_budget_failure_stops_and_preserves_channel_reservation(tmp_path):
+    file, sha = plan(tmp_path, channel_cases("ui", 2))
+    call = Mock(side_effect=batch.Refused("budget"))
+    kwargs = {"round_channel": "ui", "approved_batch": (file.stem, "ui", 2)}
+    rows = batch.run(tmp_path, file, sha, call, **kwargs)
+    assert len(rows) == 1 and rows[0]["error"] == "budget"
+    assert len(list(tmp_path.glob("*.activation"))) == 1
+    assert (tmp_path / "v4-ui.reserved").is_file()
+    with pytest.raises(FileExistsError):
+        batch.run(tmp_path, file, sha, call, **kwargs)
+    call.assert_called_once()
+
+
 def test_identity_and_checksum(tmp_path):
     item = row()
     file, digest = plan(tmp_path, [item, item | {"width": 390}])
@@ -222,6 +302,8 @@ def test_browser_cannot_request_evaluation_or_specify_bindings():
             "eval",
             "eval_run_id",
             "dataset",
+            "round_channel",
+            "approved_batch",
             "score",
             "manifest",
             "activation_id",
