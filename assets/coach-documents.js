@@ -85,6 +85,7 @@
       active = null;
       host.replaceChildren();
       if (!s) return;
+      s.resetScan?.();
       s.abort.abort();
       s.pdf?.destroy();
       s.pdf = null;
@@ -112,6 +113,7 @@
       return el;
     }
     function screen(s) {
+      s.resetScan?.(); s.resetScan=null;
       const box = node("div", "", "coach-documents");
       host.replaceChildren(box);
       s.box = box;
@@ -350,7 +352,7 @@
       if (target) box.append(node("p", "更新将替换旧版文字，关闭搜索授权并移除已选旧片段。", "cd-hint"));
       const missing = pages.filter(p => p.needsOCR || !p.text.trim()).map(p => p.page);
       if (missing.length) box.append(node("p", "第 " + missing.join("、") +
-        " 页可能缺字或为扫描件，请对照原页手动补充。", "cd-hint"));
+        " 页可能缺字或为扫描件，可在原页识别文字或手动补充。", "cd-hint"));
       if (pages.some(p => p.columns)) box.append(node("p", "已尝试按栏提取，请核对分栏顺序。"));
       const area = field("textarea", "待保存文字");
       const warning = node("p", "", "cd-hint");
@@ -390,6 +392,7 @@
         validate();
       }
       function pageAt(i) {
+        s.resetScan?.();
         index = i;
         area.value = pages[i].text;
         original.open = false;
@@ -406,7 +409,16 @@
         listen(original, "toggle", async () => {
           if (!original.open) return;
           const shown = index;
-          try { await s.pdf.render(pages[index].page, canvas); }
+          try {
+            await s.pdf.render(pages[index].page, canvas);
+            if (current(s) && s.box===box && index===shown && original.open && !s.resetScan) {
+              s.resetScan=window.ForgeScan.attach(original, canvas, "追加到本页文字", text=>{
+                if (!current(s) || s.box!==box) return false;
+                area.value=[area.value.trimEnd(),text].filter(Boolean).join("\n");
+                edit();area.focus();
+              });
+            }
+          }
           catch {
             if (current(s) && s.box === box && index === shown) note("预览失败，请对照本机原件。");
           }

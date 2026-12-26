@@ -495,7 +495,8 @@ async def stream_session(request: Request, session_id: str):
         snapshot = payload["practice_snapshot"] if editor else validate_practice_snapshot(payload.get("practice_snapshot"), mode)
         fingerprint = payload_hash(message, page_context.to_dict() if page_context else None, mode, snapshot,
                                    teaching_step=step, editor=editor, view_event=selection,
-                                   project=project.material if project else None, document_refs=project.refs if project else None)
+                                   project=project.material if project else None, document_refs=project.refs if project else None,
+                                   repository_ref=project.repository if project else None)
         _authorize_session(user, session_id)
         db_path = user_db(user)
         session = chat_service.get_session(user_db=db_path, session_id=session_id)

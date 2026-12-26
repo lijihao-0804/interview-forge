@@ -350,7 +350,7 @@
   async function api(path, options) {
     if (!(await ensureAuthenticated())) throw authError();
     var owner = state.account;
-    var accountScoped = path === "/api/chat/documents" || path === "/api/chat/materials" || path === "/api/chat/retrain" || path === "/api/chat/memories" || path === "/api/chat/learning-access" ||
+    var accountScoped = path === "/api/chat/github" || path === "/api/chat/documents" || path === "/api/chat/materials" || path === "/api/chat/retrain" || path === "/api/chat/memories" || path === "/api/chat/learning-access" ||
       path === "/api/chat/learning-profile" || path === "/api/chat/sessions";
     if (accountScoped || options && options.method && options.method !== "GET") await checkCurrentAccount();
     if (!owner || owner !== state.account) throw authError();

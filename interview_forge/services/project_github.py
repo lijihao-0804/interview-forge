@@ -95,6 +95,30 @@ def _client() -> httpx.Client:
     )
 
 
+def _payload(response, limit: int, deadline: float) -> dict:
+    """Bound JSON before decoding, for either public or separately authorized transfers."""
+    if response.status_code != 200:
+        raise ValueError(_UNAVAILABLE)
+    length = response.headers.get("content-length")
+    if (response.headers.get("content-encoding", "identity").lower() != "identity"
+            or (length is not None and (not re.fullmatch(r"[0-9]{1,10}", length) or int(length) > limit))):
+        raise ValueError(_INVALID)
+    raw = bytearray()
+    for part in response.iter_bytes():
+        if time.monotonic() >= deadline or len(raw) + len(part) > limit:
+            raise ValueError(_INVALID)
+        raw.extend(part)
+    if length is not None and int(length) != len(raw):
+        raise ValueError(_INVALID)
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise ValueError(_INVALID) from None
+    if not isinstance(payload, dict) or not payload:
+        raise ValueError(_INVALID)
+    return payload
+
+
 @contextmanager
 def _requests(repo: str):
     """One short, bounded session. Never follow URLs or retain cookies from responses."""
@@ -111,26 +135,7 @@ def _requests(repo: str):
         url = f"https://api.github.com/repos/{repo}{suffix}"
         timeout = httpx.Timeout(min(4.0, left), connect=min(2.0, left))
         with client.stream("GET", url, timeout=timeout) as response:
-            if response.status_code != 200:
-                raise ValueError(_UNAVAILABLE)
-            length = response.headers.get("content-length")
-            if (response.headers.get("content-encoding", "identity").lower() != "identity"
-                    or (length is not None and (not re.fullmatch(r"[0-9]{1,10}", length) or int(length) > limit))):
-                raise ValueError(_INVALID)
-            raw = bytearray()
-            for part in response.iter_bytes():
-                if time.monotonic() >= deadline or len(raw) + len(part) > limit:
-                    raise ValueError(_INVALID)
-                raw.extend(part)
-            if length is not None and int(length) != len(raw):
-                raise ValueError(_INVALID)
-        try:
-            payload = json.loads(raw.decode("utf-8"))
-        except (ValueError, RecursionError):
-            raise ValueError(_INVALID) from None
-        if not isinstance(payload, dict) or not payload:
-            raise ValueError(_INVALID)
-        return payload
+            return _payload(response, limit, deadline)
 
     try:
         with _client() as client:
@@ -147,10 +152,14 @@ def _sha(value) -> str:
 
 def _head(get, repo: str) -> tuple[str, str]:
     metadata = get("")
-    name, branch = metadata.get("full_name"), metadata.get("default_branch")
+    name = metadata.get("full_name")
     if (metadata.get("private") is not False or metadata.get("visibility") != "public"
             or not isinstance(name, str) or name.lower() != repo.lower()):
         raise ValueError("仅支持可核实的公开仓库。")
+    return _branch(get, metadata.get("default_branch"))
+
+
+def _branch(get, branch: str) -> tuple[str, str]:
     if (not isinstance(branch, str) or not 1 <= len(branch) <= 200 or not branch.isprintable() or _sensitive(branch)
             or any(part in ("", ".", "..") for part in branch.split("/"))):
         raise ValueError(_INVALID)
@@ -199,6 +208,11 @@ def _listing(get, repo: str, expected: str | None = None) -> tuple[str, bool, li
     sha, tree_sha = _head(get, repo)
     if expected is not None and sha != expected:
         raise ValueError("仓库版本已变化，请重新获取清单。")
+    truncated, files = _tree(get, tree_sha)
+    return sha, truncated, files
+
+
+def _tree(get, tree_sha: str) -> tuple[bool, list[_File]]:
     result = get(f"/git/trees/{tree_sha}?recursive=1", _TREE_BYTES)
     rows, truncated = result.get("tree"), result.get("truncated")
     if (result.get("sha") != tree_sha or type(truncated) is not bool
@@ -224,16 +238,17 @@ def _listing(get, repo: str, expected: str | None = None) -> tuple[str, bool, li
     for group in groups.values():
         group.sort(key=lambda f: (f.path.count("/"), f.path))
     files = [f for row in zip_longest(*groups.values()) for f in row if f is not None]
-    return sha, truncated or len(files) > MAX_FILES, files[:MAX_FILES]
+    return truncated or len(files) > MAX_FILES, files[:MAX_FILES]
 
 
-def catalog(repo: str) -> dict:
+def catalog(repo: str, *, with_blobs: bool = False) -> dict:
     """List only verified, selectable entries. A partial tree is explicitly marked."""
     repo = _repository(repo)
     with _requests(repo) as get:
         sha, truncated, files = _listing(get, repo)
     return {"repo": repo, "sha": sha, "truncated": truncated,
-            "files": [{"path": f.path, "kind": f.kind, "size": f.size} for f in files]}
+            "files": [{"path": f.path, "kind": f.kind, "size": f.size,
+                       **({"blob": f.blob} if with_blobs else {})} for f in files]}
 
 
 def _selection(paths: list[str]) -> dict[str, tuple[int, int | None]]:
@@ -301,16 +316,21 @@ def _excerpt(entry: _File, text: str, start: int, end: int | None) -> dict:
     return {"path": entry.path, "kind": entry.kind, "start": start, "end": stop, "text": fragment}
 
 
+def _sources(get, files, selected) -> list[dict]:
+    allowed = {f.path: f for f in files}
+    if not selected.keys() <= allowed.keys():
+        raise ValueError(_SELECTION)
+    sources = []
+    for path, (start, end) in selected.items():
+        entry = allowed[path]
+        sources.append(_excerpt(entry, _text(get, entry), start, end))
+    return sources
+
+
 def read(repo: str, sha: str, paths: list[str]) -> dict:
     """Rebuild the exact allowed list at the pinned HEAD. Accept path, path#L12 or path#L12-L30."""
     repo, sha, selected = _repository(repo), _sha(sha), _selection(paths)
     with _requests(repo) as get:
         _, _, files = _listing(get, repo, sha)
-        allowed = {f.path: f for f in files}
-        if not selected.keys() <= allowed.keys():
-            raise ValueError(_SELECTION)
-        sources = []
-        for path, (start, end) in selected.items():
-            entry = allowed[path]
-            sources.append(_excerpt(entry, _text(get, entry), start, end))
+        sources = _sources(get, files, selected)
     return {"repo": repo, "sha": sha, "sources": sources}

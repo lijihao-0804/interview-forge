@@ -32,6 +32,7 @@ from interview_forge.api.routers.weather import router as weather_router
 from interview_forge.api.routers.static import router as static_router
 from interview_forge.api.routers.private_archive import router as private_archive_router
 from interview_forge.api.routers.chat import router as chat_router
+from interview_forge.api.routers.connected_repositories import router as repo_router
 from interview_forge.api.routers.documents import router as documents_router
 from interview_forge.api.routers.project_materials import router as materials_router
 from interview_forge.api.routers.retrain import router as retrain_router
@@ -209,6 +210,11 @@ def _api_access_decision(method: str, path: str) -> tuple[str, tuple[str, ...]] 
 @app.middleware("http")
 async def request_observability(request, call_next):
     """Add a bounded request id and structured, credential-free access log."""
+    if request.scope["path"] == "/api/chat/github/callback":
+        # Strip the one-use code before auth failures and ASGI response logging.
+        if len(request.scope.get("query_string", b"")) <= 2048:
+            request.state.github_response = request.query_params
+        request.scope["query_string"] = b""
     supplied = (request.headers.get("X-Request-ID") or "").strip()
     request_id = (
         supplied[:96]
@@ -332,6 +338,7 @@ app.include_router(chat_router)
 app.include_router(retrain_router)
 app.include_router(materials_router)
 app.include_router(documents_router)
+app.include_router(repo_router)
 app.include_router(voice_router)
 app.include_router(hint_mcp_router)
 app.include_router(admin_observability_router)

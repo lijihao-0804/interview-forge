@@ -26,20 +26,21 @@
     const prompt="请根据本次确认的项目材料追问我一个问题。";
     let epoch=0, tab="", scope="", doc=null, repo=null, rows=[], chosen=[], picked=[], page=1;
     let approval, summary, count, compared, role, roleName="后端开发", wait=false, timer, lease, owner="";
+    let scanReset=null, connected=false, verifiedAt=0;
     let generation=0, snapshots=new Map(), verifying=false;
     const ctx=()=>opts.context();
     const note=text=>{ $("Status").textContent=text; };
     const sync=ready=>{
       for (const b of [$("Open"),$("Menu")]) {b.hidden=!ready; b.disabled=!ready;}
     };
-    const location = r=>r.kind==="manual" ? "手动补充" : r.kind==="pdf" ? "简历 · 第 "+r.page+" 页 · 提取行 "+r.line :
+    const location = r=>r.kind==="manual" ? "手动补充" : r.kind==="pdf" ? "简历 · 第 "+r.page+" 页 · "+(r.scan?"识别后核对行 ":"提取行 ")+r.line :
       r.path+" · L"+r.start+"–"+r.end+" · "+r.sha.slice(0,9);
 
     const vault=el("section"); vault.id="projectLibrary";
     let changes;
     try {
       changes=new BroadcastChannel("forge-materials-invalidated");
-      changes.onmessage=()=>{if(scope && (tab==="library" || allRefs().length)) close();};
+      changes.onmessage=e=>{if(scope && (e.data==="github" ? repo?.app || tab==="repo" : tab==="library" || allRefs().length)) close();};
     } catch { /* check by version on focus, while in use and before every handoff */ }
     function refs(items) {
       return items.filter(r=>r.kind==="document").map(({id,revision,page,start,end})=>({id,revision,page,start,end}));
@@ -78,6 +79,8 @@
       }
     });
     async function authorized(key,records) {
+      const privateRows=records.filter(r=>r.repositoryRef);
+      if (privateRows.length && (privateRows.some(r=>r.repositoryRef!==repo?.ref) || !await verifyRepo(key))) return false;
       const list=refs(records);
       if (!list.length) return current(key);
       try {
@@ -88,7 +91,19 @@
       if (current(key)) {close();opts.error("资料来源已变化或暂时无法核验。请重新选取。");}
       return false;
     }
+    const isRepo=r=>!!r.path && !!r.sha;
+    function dropRepo() {
+      if (repo?.ref) gitRequest({op:"release",ref:repo.ref},true).catch(()=>{});
+      chosen=chosen.filter(r=>!isRepo(r));
+      for (const [id,items] of snapshots) {
+        if (!items.some(isRepo)) continue;
+        snapshots.delete(id);
+        document.querySelectorAll(".project-citation").forEach(b=>{if (b.dataset.anchor===id) b.remove();});
+      }
+      repo=null; picked=[]; verifiedAt=0;
+    }
     function hide() {
+      scanReset?.();scanReset=null;
       for (const n of [nav,source,review,$("Actions")]) n.replaceChildren();
       approval=summary=count=compared=role=null; note("");
       if (dialog.open) dialog.close();
@@ -99,6 +114,7 @@
       window.ForgeProjectVoice?.cancelProject?.();
       clearInterval(timer); clearTimeout(lease);
       hide();
+      dropRepo();
       doc?.destroy(); doc=null; scope=""; owner=""; repo=null; chosen=[]; rows=[]; picked=[]; page=1;
       snapshots.clear(); roleName="后端开发"; wait=false; verifying=false;
       document.querySelectorAll(".project-citation").forEach(n=>n.remove());
@@ -121,6 +137,7 @@
       const key=epoch;
       verifying=true;
       try {
+        if (repo?.ref && Date.now()-verifiedAt>=45000 && !await verifyRepo(key)) return;
         if (tab!=="library" && !allRefs().length) {
           await check(key);
           return;
@@ -144,7 +161,7 @@
         const data=await opts.api(api);
         if (key!==epoch || session!==ctx() || !opts.ready() || !data.scope) return;
         if (scope && scope!==data.scope) {close();return;}
-        owner=session; scope=data.scope; renew();
+        owner=session; scope=data.scope; connected=data.github===true; renew();
         clearInterval(timer); timer=setInterval(poll,5000);
         dialog.showModal(); $("Title").focus();
         show(chosen.length ? "review" : doc ? "pdf" : repo ? "repo" : "pdf");
@@ -153,11 +170,12 @@
     }
     function show(next) {
       approval=summary=count=compared=role=null;
+      scanReset?.();scanReset=null;
       for (const canvas of dialog.querySelectorAll("canvas")) canvas.width=canvas.height=0;
       library?.close();
       ++generation; tab=next; note(""); renew();
       nav.replaceChildren();
-      for (const [value,label] of [["pdf","简历 PDF"],["repo","公开仓库"],["library","个人库"],["review","确认摘要"+(chosen.length?" · "+chosen.length:"")]]) {
+      for (const [value,label] of [["pdf","简历 PDF"],["repo",connected?"GitHub":"公开仓库"],["library","个人库"],["review","确认摘要"+(chosen.length?" · "+chosen.length:"")]]) {
         const n=button(label,()=>show(value)); n.dataset.tab=value;
         n.setAttribute("aria-pressed",String(value===tab)); nav.append(n);
       }
@@ -169,7 +187,7 @@
         library?.open();
       } else if (tab==="pdf") renderPdf(); else renderRepo();
       const nextBtn=button("核对所选 · "+chosen.length,()=>show("review"),"button primary");
-      nextBtn.disabled=!chosen.length; $("Actions").append(nextBtn);
+      nextBtn.disabled=!chosen.length || !!(repo?.pending && chosen.some(isRepo)); $("Actions").append(nextBtn);
       if (!chosen.length) note("先选择一条经历或一段证据。");
     }
     function choose(row) {
@@ -198,7 +216,7 @@
       } else {
         const pages=el("div","","pm-pages");
         const missing=doc.pages.filter(p=>p.needsOCR).map(p=>p.page);
-        if (missing.length) source.append(el("p","第 "+missing.join("、")+" 页文字不足，可能有遗漏。请看原页并手动补充。","pm-warn"));
+        if (missing.length) source.append(el("p","第 "+missing.join("、")+" 页文字不足，可能有遗漏。可在原页识别文字或手动补充。","pm-warn"));
         for (const p of doc.pages) {
           const n=button("第 "+p.page+" 页"+(p.needsOCR?" · 待核":"")+(p.columns?" · 分栏":""),()=>{page=p.page;show("pdf");});
           n.setAttribute("aria-pressed",String(page===p.page)); pages.append(n);
@@ -208,9 +226,23 @@
         const preview=el("details"), header=el("summary","对照第 "+page+" 页原件");
         const canvas=el("canvas"); canvas.setAttribute("aria-label","第 "+page+" 页简历");
         preview.append(header,canvas); source.append(preview);
-        preview.addEventListener("toggle",()=>{
-          if (preview.open && doc && preview.isConnected)
-            doc.render(page,canvas).catch(()=>{if (preview.isConnected) note("预览失败，请对照原文件。");});
+        preview.addEventListener("toggle",async()=>{
+          if (!preview.open || !doc || !preview.isConnected) return;
+          try {
+            await doc.render(page,canvas);
+            if (preview.isConnected && preview.open && !scanReset) {
+              scanReset=window.ForgeScan.attach(preview,canvas,"加入本页候选",text=>{
+                if (!preview.isConnected || tab!=="pdf" || !scope) return false;
+                const imported=tools.extract([{page,text,columns:true}]).rows;
+                const fresh=imported.filter(r=>!lines.some(s=>s.text===r.text));
+                if (!fresh.length || rows.length+fresh.length>3000) {
+                  note("没有新候选。请检查重复内容、个人信息和长度。");return false;
+                }
+                rows.push(...fresh.map(r=>({...r,scan:true,owner:"待确认",tag:"识别 · 待核"})));
+                show("pdf");note("已加入 "+fresh.length+" 条候选。请选择需要的内容，逐条核对。");
+              });
+            }
+          } catch {if (preview.isConnected) note("预览失败，请对照原文件。");}
         });
         source.append(el("p",lines.length ? "按原文顺序展示可选行。已略过疑似敏感、过长或不安全的行。":"本页无可直接选取的行。"));
         let title="";
@@ -235,25 +267,117 @@
         doc=result; rows=tools.extract(doc.pages).rows; page=1; show("pdf");
       } catch (e) {if (current(key) && ticket===generation) note(e.message||"无法读取，请换一份 PDF。");}
     }
-    async function github(body) {
-      if (wait) return;
-      const key=epoch, ticket=++generation;
-      wait=true; note("正在核对公开版本…");
+    function gitRequest(body, app) {
+      return opts.api(app?"/api/chat/github":api,{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({...body,scope})});
+    }
+    async function verifyRepo(key) {
+      const saved=repo;
+      if (!saved?.ref) return false;
       try {
-        const result=await opts.api(api,{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({...body,scope})});
-        if (!current(key) || ticket!==generation) return;
-        if (body.op==="catalog") repo=result;
-        else {
-          if (repo.sha!==result.sha || repo.repo!==result.repo) return note("版本不一致，请清空再试。");
-          picked=result.sources.map(r=>({...r,sha:repo.sha,repo:repo.repo,raw:r.text,text:"",owner:"待确认"}));
+        const result=await gitRequest({op:"verify",ref:saved.ref},true);
+        if (result.valid===true && current(key) && saved===repo) {
+          verifiedAt=Date.now();return true;
+        }
+      } catch { /* all errors invalidate this source */ }
+      if (current(key) && saved===repo) {close(); opts.error("无法核实仓库授权或版本，请重新选择。");}
+      return false;
+    }
+    function delta(before, after, items) {
+      const old=new Map(before.files.map(f=>[f.path,f.blob]));
+      const fresh=new Map(after.files.map(f=>[f.path,f.blob]));
+      const same=[], changed=[], absent=[];
+      for (const item of items) {
+        if (!fresh.has(item.path)) absent.push(item);
+        else if (old.get(item.path) && old.get(item.path)===fresh.get(item.path)) same.push(item);
+        else changed.push(item);
+      }
+      return {same,changed,absent};
+    }
+    async function github(body,app=!!repo?.app) {
+      if (wait || tab!=="repo" || !scope) return;
+      const key=epoch, ticket=++generation;
+      const active=()=>current(key) && ticket===generation && dialog.open;
+      const load=obj=>gitRequest(obj,app);
+      wait=true; note("正在核对仓库和版本…");
+      try {
+        if (body.op==="update") {
+          const next=repo.pending, {same,changed,absent}=delta(repo,next,picked);
+          let ref, fresh=[];
+          if (changed.length) {
+            const r=await load({op:"read",repo:next.repo,sha:next.sha,paths:changed.map(s=>s.path+"#L"+s.start)});
+            if (r.repo!==next.repo || r.sha!==next.sha || r.sources.length!==changed.length) throw new Error();
+            fresh=r.sources; ref=r.ref;
+          } else if (app && same.length) {
+            ref=(await load({op:"repin",repo:next.repo,sha:next.sha})).ref;
+          }
+          if (!active()) {
+            if (ref && current(key)) gitRequest({op:"release",ref},true).catch(()=>{});
+            return;
+          }
+          if (app && (same.length || fresh.length) && !ref) throw new Error();
+          const kept=same.map(({kind,path,start,end,raw})=>({kind,path,start,end,text:raw}));
+          dropRepo();
+          repo={...next,app,ref}; verifiedAt=Date.now();
+          picked=filesForReview(kept.concat(fresh));
+          show("repo");
+          note("已更新。请重新选择并核对摘要。"+(absent.length?"有文件不在新目录，已移除。":""));
+          return;
+        }
+        const result=await load(body);
+        if (!active()) {
+          if (result.ref && current(key)) gitRequest({op:"release",ref:result.ref},true).catch(()=>{});
+          return;
+        }
+        if (body.op==="disconnect") {
+          changes?.postMessage("github");
+          close();opts.error("本站已断开 GitHub。若要撤销应用安装，请前往 GitHub 设置。");return;
+        }
+        if (body.op==="begin") {
+          const link=el("a","前往 GitHub 确认只读授权 ↗");
+          const url=new URL(result.authorize);
+          if (url.origin!=="https://github.com" || url.pathname!=="/login/oauth/authorize" || url.username || url.password)
+            throw new Error();
+          link.href=url.href;link.target="_blank";link.rel="noreferrer noopener";
+          source.replaceChildren(link,el("p","离开页面会清空本次选材。授权后回到本站，重新打开 GitHub，点「查看已授权仓库」。"));
+          note("仅在 GitHub 完成授权，请勿粘贴令牌。");return;
+        }
+        if (body.op==="repositories") {
+          const list=el("div","","pm-pages");
+          for (const name of result.repositories) list.append(button(name,()=>github({op:"catalog",repo:name},true)));
+          source.replaceChildren(el("p",list.childElementCount?"选择仓库，只读取你指定的文件片段。":"没有已授权的只读仓库。"),list,
+            button("返回",()=>show("repo")),disconnectButton());
+          note("");return;
+        }
+        if (body.op==="catalog" || body.op==="sync") {
+          if (repo) {
+            if (result.repo!==repo.repo) throw new Error();
+            if (result.sha===repo.sha) {repo.pending=null;show("repo");note("已是当前版本。");return;}
+            repo.pending=result;
+          } else repo={...result,app};
+        } else {
+          if (repo.sha!==result.sha || repo.repo!==result.repo || app && !result.ref) throw new Error();
+          repo.ref=result.ref; verifiedAt=Date.now();
+          picked=filesForReview(result.sources);
         }
         show("repo");
       } catch (e) {
-        if (key===epoch && [401,403].includes(e.status)) close();
-        else if (current(key) && ticket===generation) note(e.message||"暂时无法导入。");
-      } finally {if (key===epoch) wait=false;}
+        if (!active()) return;
+        if ([401,403].includes(e.status) || app && repo) {
+          close();opts.error("仓库访问或版本核验未通过，请重新选择。");
+        } else note("请核对仓库名称、只读授权、文件版本及行号后再试。");
+      } finally {
+        if (key===epoch) {
+          wait=false;
+          if (dialog.open && approval) update();
+        }
+      }
     }
+    function filesForReview(items) {
+      return items.map(r=>({...r,sha:repo.sha,repo:repo.repo,raw:r.text,text:"",owner:"待确认",
+        ...(repo.app?{repositoryRef:repo.ref}:{})}));
+    }
+    function disconnectButton() {return button("断开本站授权",()=>github({op:"disconnect"},true));}
     function excerpt(r, host) {
       if (r.kind==="document") {
         const d=el("details");
@@ -278,10 +402,30 @@
       if (!repo) {
         const name=input("组织或用户/仓库名"); name.id="projectRepo";
         source.append(el("p","本站只读访问指定的公开 GitHub 仓库。选择实现与测试，固定到同一次提交。无需令牌。"), name,
-          button("读取目录",()=>github({op:"catalog",repo:name.value.trim()})));
+          button("读取目录",()=>github({op:"sync",repo:name.value.trim()})));
+        if (connected) {
+          const consent=el("input"), label=el("label","","pm-agree");
+          consent.type="checkbox";consent.autocomplete="off";
+          const begin=button("连接 GitHub App",()=>{if (consent.checked) github({op:"begin",consent:true},true);});
+          begin.disabled=true;consent.onchange=()=>{begin.disabled=!consent.checked;};
+          label.append(consent,el("span","同意本站临时读取我在 GitHub 选定的只读仓库。请先确认有权使用，切换标签会清空当前材料。"));
+          source.append(el("h3","包括私有仓库"),label,begin,button("查看已授权仓库",()=>github({op:"repositories"},true)),disconnectButton());
+        } else source.append(el("small","本站未启用 GitHub App，只能读取公开仓库。"));
         return;
       }
       source.append(el("strong",repo.repo),el("p","提交 "+repo.sha,"pm-sha"));
+      const tools=el("div","","pm-pages");
+      tools.append(button("检查更新",()=>github({op:repo.app?"catalog":"sync",repo:repo.repo})),
+        button("清除此仓库",()=>{if (!wait) {dropRepo();show("repo");}}));
+      if (repo.app) tools.append(disconnectButton());
+      source.append(tools);
+      if (repo.pending) {
+        const next=repo.pending, {same,changed,absent}=delta(repo,next,picked);
+        source.append(el("p","新版本 "+next.sha.slice(0,9)+" · 沿用 "+same.length+" 段，重读 "+changed.length+
+          " 段，移除 "+absent.length+" 段。"+(next.truncated?"新目录未列全。":"")+"更新会清除旧代码选择与引用，请重新确认。","pm-warn"),
+          button("更新并重新核对",()=>github({op:"update"}),"button primary"));
+        return;
+      }
       if (repo.truncated) source.append(el("p","目录不完整，未列出不代表文件不存在。","pm-warn"));
       if (picked.length) {
         source.append(el("p","打开文件核对行号，添加后请自己概括证据。源码不会随摘要发送。"));
@@ -311,17 +455,35 @@
       count.textContent=tools.chars(material)+" / 800 字";
       summary.textContent=material||"请逐条填写脱敏事实，去除联系方式、地址、凭据、路径与指令。";
       compared.replaceChildren(...tools.compare(chosen.filter(r=>!["manual","document"].includes(r.kind))).map(s=>el("p",s)));
-      const valid=!!material && tools.chars(material)<=800;
-      approval.disabled=!valid;
+      const stale=repo?.pending && chosen.some(isRepo);
+      const valid=!stale && !!material && tools.chars(material)<=800;
+      // Consent belongs to exactly this draft, including while an access
+      // check is in flight. A changed draft needs a fresh click after it.
+      approval.disabled=wait || !valid;
       $("Actions").querySelectorAll("button").forEach(b=>{b.disabled=!valid || !approval.checked || wait;});
-      note(valid ? "" : material ? "请精简到 800 字以内。" : "请补全或修改上方事实。");
+      note(stale ? "仓库版本已变化，请先更新或清除仓库。" : valid ? "" : material ? "请精简到 800 字以内。" : "请补全或修改上方事实。");
+    }
+    function evidence(host,items,editable=false) {
+      if (items.length<2) return;
+      function focus(i) {
+        const box=review.querySelectorAll(":scope > article")[i];
+        if (box) {
+          const details=box.querySelector("details");
+          if (details) details.open=true;
+          box.tabIndex=-1;box.focus({preventScroll:true});box.scrollIntoView({block:"start"});
+        }
+      }
+      const prioritize=i=>{if (i>0 && items===chosen) {chosen.unshift(chosen.splice(i,1)[0]);show("review");}};
+      window.ForgeEvidenceMap.render(host,items,{focus,...(editable?{prioritize}:{})});
     }
     function renderReview() {
       review.append(el("h3","这次从哪条经历问起？"),el("p","首条为追问重点。请核实职责和数字，仓库代码不能证明个人贡献。"));
       if (!chosen.length) {
         review.append(button("选一条简历经历",()=>show("pdf")),button("找一段仓库证据",()=>show("repo")));return;
       }
-      function invalidate(){approval.checked=false;update();}
+      const graph=el("div");review.append(graph);
+      evidence(graph,chosen,true);
+      function invalidate(){approval.checked=false;update();evidence(graph,chosen,true);}
       for (const [i,r] of chosen.entries()) {
         const box=el("article"), head=el("div","","pm-row"), who=el("select");
         for (const value of tools.owners) who.append(new Option(value,value,false,r.owner===value));
@@ -354,17 +516,18 @@
       try {
         if (!material || tools.chars(material)>800 || !await check(key) || !current(key) ||
             ticket!==generation || !approval?.checked || !dialog.open || !opts.ready()) return;
-        if (!await authorized(key,chosen) || ticket!==generation || !approval?.checked || !opts.ready()) return;
-        const selected=refs(chosen);
+        if (!await authorized(key,chosen) || !current(key) || ticket!==generation || !approval?.checked ||
+            !dialog.open || !opts.ready() || tools.summary(chosen)!==material || role.value.trim()!==job) return;
+        const selected=refs(chosen), repositoryRef=chosen.find(r=>r.repositoryRef)?.repositoryRef;
         if (voice) {
-          const accepted=window.ForgeProjectVoice?.start({role:job,material,...(selected.length?{refs:selected}:{}),onEnd:()=>{if (current(key)) close();}});
+          const accepted=window.ForgeProjectVoice?.start({role:job,material,...(repositoryRef?{repositoryRef}:{}),...(selected.length?{refs:selected}:{}),onEnd:()=>{if (current(key)) close();}});
           if (!accepted) {note("请检查语音可用性、岗位和摘要，或先结束已有语音。");return;}
           hide(); return;
         }
         if (!opts.empty()) {note("请先处理输入框的草稿或附件。");return;}
         const ticketRows=chosen.map(({ref,...r})=>({...r}));
         hide();
-        opts.send(prompt,{material,scope,consent:true,...(selected.length?{document_refs:selected}:{})},id=>{
+        opts.send(prompt,{material,scope,consent:true,...(repositoryRef?{repository_ref:repositoryRef}:{}),...(selected.length?{document_refs:selected}:{})},id=>{
           if (current(key)) {
             snapshots.set(id,ticketRows);
             if (snapshots.size>16) {
@@ -377,7 +540,7 @@
       } finally {
         if (current(key)) {
           wait=false;
-          if (dialog.open && ticket===generation && approval) {
+          if (dialog.open && approval) {
             const msg=$("Status").textContent;
             update(); if (msg) note(msg);
           }
@@ -392,6 +555,7 @@
         await open();
         if (!dialog.open || !snapshots.has(id)) return;
         nav.replaceChildren();source.replaceChildren();review.replaceChildren(el("h3","这次发送的事实")); $("Actions").replaceChildren();
+        const graph=el("div");review.append(graph);evidence(graph,snapshots.get(id));
         for (const [i,r] of snapshots.get(id).entries()) {
           const cited=numbers.includes(i+1);
           const box=el("article","",cited ? "pm-cited" : "");

@@ -70,9 +70,14 @@ class Attachment:
     login: Login = field(repr=False)
     material: str = field(repr=False)
     refs: list | None = field(repr=False, default=None)
+    repository: str | None = field(repr=False, default=None)
 
     def check(self, gate):
         self.login.check(gate)
+        if self.repository is not None:
+            from interview_forge.services.repository_access import local
+
+            local(self.login.digest, self.repository)
         if self.refs is not None:
             from interview_forge.services.personal_documents import verify_current
 
@@ -89,7 +94,8 @@ def validate(payload, user, cookie):
         set(payload) != {"message", "client_request_id", "project"}
         or payload["message"] != PROMPT
         or type(body) is not dict
-        or set(body) - {"document_refs"} != {"consent", "scope", "material"}
+        or set(body) - {"document_refs", "repository_ref"}
+        != {"consent", "scope", "material"}
         or body["consent"] is not True
         or not body["scope"]
     ):
@@ -135,4 +141,12 @@ def validate(payload, user, cookie):
         if type(refs) is not list or not 1 <= len(refs) <= len(labels):
             raise ValueError("请核实所选来源。")
         verify(user, cookie, refs)
-    return Attachment(login, material, refs)
+    repository = body.get("repository_ref")
+    if "repository_ref" in body:
+        from interview_forge.services.repository_access import validate as check_repo
+
+        if not isinstance(repository, str) or repository in material:
+            raise ValueError("请核实所选仓库来源。")
+        check_repo(login.digest, repository)
+        login.check()
+    return Attachment(login, material, refs, repository)

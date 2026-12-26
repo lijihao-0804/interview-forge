@@ -215,7 +215,7 @@ def exercise(browser, width, out, info, workflow=None):
             shot("pinned")
             for n in (0, 1):
                 modal.locator(".pm-select").nth(n).click()
-            catalog.assert_called_once_with(REPO)
+            catalog.assert_called_once_with(REPO, with_blobs=True)
             read.assert_called_once_with(
                 REPO, SHA, ["consumer.py#L8", "tests/test_delivery.py#L1"]
             )

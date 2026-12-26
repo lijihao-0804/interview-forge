@@ -20,6 +20,21 @@
 - 文档保存在认证库登记的个人学习库中。普通学习库导出排除这两张私有表。本文范围不包含管理员恢复旧备份，恢复前还须核对最新授权和删除记录。
 - 会话与来源在站点核对。语音沿用项目面试的临时摘要，文档引用仅在本站校验，发送给面试服务前移除。撤销无法追回已经提交的资料。
 
+## 从扫描件和代码追到证据
+
+- 展开 PDF 原页，选择「整页」「左栏」「右栏」或「手动框选」。原页在浏览器渲染，首次主动识别才从本站加载 Tesseract 的简体中文、英文识别包和 WebAssembly。识别和选区处理在本机 Worker 完成。浏览器需支持安全上下文、WASM SIMD、Web Crypto 和 DecompressionStream。识别失败可以手动补录。
+- 核对识别文字后，可加入简历候选，或追加至个人库的待保存文字。两条路径都需要再次确认。弱对比度、复杂表格和分栏可能影响顺序，尤其要复查否定词、数字和单位。切页、取消或关面板会终止正在进行的识别。
+- 在「确认摘要」中选择编号查看可能有关联的实现、测试、简历和文档。点「回看原卡」展开对应原件，点「设为重点」改变追问顺序并重新确认。相同关键词、同一提交与疑似数字冲突都是核对线索，不能据此确认调用关系、测试结果或个人贡献。
+- 在「检查更新」中先看提交与文件变化，再决定是否更新。仅对当前选过的文件，按路径和 Git blob 比对，沿用内容未变的片段，重读变化片段并移除新目录缺失项。更新后旧版代码选择和相关引用作废。读取失败、目录被截断、原行号失效时，请对照新版本重新选择。不会执行代码、拉取整个项目或定时同步。
+
+## 选配 GitHub App
+
+公开仓库入口无需配置。私库只面向有权使用这些材料的用户，需运维在服务端设置 `IF_GITHUB_APP_ID`、`IF_GITHUB_APP_CLIENT_ID`、`IF_GITHUB_APP_CLIENT_SECRET`、`IF_GITHUB_APP_REDIRECT_URI`。回调必须是当前站点的绝对 HTTPS 地址，路径固定为 `/api/chat/github/callback`，本机回环调试可使用 HTTP。应用只申请 Contents 和 Metadata 读取权限，安装时限定所选仓库。较宽权限或全仓库安装均无法使用。反代和监控必须排除回调查询串，保持原站点登录校验。
+
+先勾选同意再连接，完成 GitHub 授权后返回本站，从「查看已授权仓库」进入。授权过程绑定本次登录，状态一次有效、最长 5 分钟。授权凭据只在当前服务进程内保留，最长 15 分钟，服务重启或多进程切换可能要求重新授权。关闭材料清空本页内容，「断开本站授权」清理本站临时连接，GitHub 安装和用户授权可另在 GitHub 设置撤销。
+
+读取时取用户和应用共同可读的仓库，固定默认分支提交。私库在查看引用、文字提交和每轮项目语音前重新核验权限和版本，材料页另按约 45 秒间隔复核。站内撤销立即使来源引用失效。GitHub 一侧变更在下一次联网核实时发现，不保证瞬时同步。实际语音包转发只用本机状态核对，不逐包访问 GitHub。应用凭据、仓库名、定位符、原始文件都不作为材料字段交给面试服务。请另外检查本人填写的摘要。
+
 ## 本机核验
 
 在项目根目录执行以下命令，默认使用临时用户、合成资料和本机替身。不要传真实简历或口令。
@@ -31,6 +46,11 @@ node tests/test_coach_documents.cjs
 python -m tests.coach_pdf_browser
 python -m tests.coach_materials_browser
 python -m tests.coach_documents_browser
+python -m pytest -q tests/test_github_app.py tests/test_repository_access.py tests/test_coach_voice.py
+node tests/test_coach_evidence_map.cjs
+python -m tests.coach_evidence_map_browser
+python -m tests.coach_ocr_browser
+python -m tests.coach_sources_browser
 ```
 
-后两个脚本支持显式指定 `--synthetic-loopback` 和本机临时连接描述文件，限定隔离回环 18184。联调环境需提供合成文字和三轮语音，浏览器使用虚拟麦克风。不要把连接描述或授权信息放进仓库。
+`coach_materials_browser`、`coach_documents_browser` 和 `coach_sources_browser` 支持显式指定 `--synthetic-loopback` 和本机临时连接描述文件，限定隔离回环 18184。联调环境需提供合成文字和三轮语音，浏览器使用虚拟麦克风。私库和授权用本机测试替身，不使用真实 GitHub 账号。不要把连接描述或授权信息放进仓库。

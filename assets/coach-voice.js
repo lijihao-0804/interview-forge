@@ -253,13 +253,20 @@
       if (!account || !ready || !projectScope || open.hidden || open.disabled || panel || turn ||
           !dialog.isConnected || dialog.open || document.hidden || !canRecord() ||
           !input || typeof input !== "object" || Array.isArray(input) ||
-          Object.keys(input).some(k => !["role","material","refs","onEnd"].includes(k))) return false;
+          Object.keys(input).some(k => !["role","material","refs","repositoryRef","onEnd"].includes(k))) return false;
       const {role, material, onEnd} = input;
       if (!practice.validProject?.(role, material) ||
           (onEnd !== undefined && typeof onEnd !== "function")) return false;
       const refs = Object.hasOwn(input,"refs") ? copyRefs(input.refs) : undefined;
       if (refs === null) return false;
-      inspect({scope:projectScope, project:{brief:{role, material}, refs, onEnd}});
+      let repositoryRef;
+      if (Object.hasOwn(input,"repositoryRef")) {
+        repositoryRef = input.repositoryRef;
+        if (typeof repositoryRef !== "string" || !/^[a-f0-9]{48}$/.test(repositoryRef) ||
+            role.includes(repositoryRef) || material.includes(repositoryRef)) return false;
+      }
+      // The opaque locator stays with the panel, never in the editable brief.
+      inspect({scope:projectScope, project:{brief:{role, material}, refs, repositoryRef, onEnd}});
       return true;
     }
     function cancelProject() {
@@ -570,8 +577,9 @@
               t.ready = true;
               if (panel.interview) {
                 if (panel.sent >= panel.limit) throw new Error();
-                const refs = panel.project?.refs;
-                send(t, refs ? {...panel.interview, document_refs:refs} : panel.interview);
+                const {refs, repositoryRef} = panel.project || {};
+                send(t, {...panel.interview, ...(refs ? {document_refs:refs} : {}),
+                  ...(repositoryRef ? {repository_ref:repositoryRef} : {})});
                 panel.sent++;
               }
               return flush(t);

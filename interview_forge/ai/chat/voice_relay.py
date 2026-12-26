@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from contextlib import AsyncExitStack, suppress
 
 from anyio import CancelScope, move_on_after
@@ -85,14 +86,20 @@ def _project(raw, *, interview=False):
 
 
 def _interview(msg):
-    # Verify the original opt-in schema after removing the site-only key.
-    # No pass-through of client JSON, even when there are no documents.
-    has_refs = "document_refs" in msg
-    refs = msg.pop("document_refs", None)
-    brief = voice_practice.interview(msg)
-    if has_refs:
-        if (brief["style"] != "project" or not brief["material"].strip() or
-                type(refs) is not list or not 1 <= len(refs) <= 8):
+    # Only the original five consent fields may ever reach the voice service.
+    private = {"document_refs", "repository_ref"}
+    brief = voice_practice.interview({k:v for k,v in msg.items() if k not in private})
+    if private.intersection(msg) and (brief["style"] != "project" or not brief["material"].strip()):
+        raise ValueError
+    repository = msg.get("repository_ref")
+    if "repository_ref" in msg and (
+        type(repository) is not str or not re.fullmatch("[0-9a-f]{48}", repository)
+        or repository in brief["role"] or repository in brief["material"]
+    ):
+        raise ValueError
+    refs = msg.get("document_refs")
+    if "document_refs" in msg:
+        if type(refs) is not list or not 1 <= len(refs) <= 8:
             raise ValueError
         for ref in refs:
             if (type(ref) is not dict or set(ref) != {"id", "revision", "page", "start", "end"}
@@ -100,7 +107,7 @@ def _interview(msg):
                     or any(type(ref[k]) is not int or ref[k] < 1 for k in ("page", "start", "end"))
                     or ref["start"] > ref["end"]):
                 raise ValueError
-    return json.dumps(brief, ensure_ascii=False, separators=(",", ":")), refs
+    return json.dumps(brief, ensure_ascii=False, separators=(",", ":")), refs, repository
 
 
 async def _duplex(ws, hub, turn: Turn):
@@ -134,12 +141,17 @@ async def _duplex(ws, hub, turn: Turn):
             if kind == "interview":
                 if interview or size or committed:
                     raise ValueError
-                payload, refs = _interview(msg)
-                await asyncio.to_thread(turn.lock_practice, payload, refs)
+                try:
+                    payload, refs, repository = _interview(msg)
+                except (ValueError, TypeError):
+                    if "repository_ref" in msg:
+                        turn.deny_sources()
+                    raise
+                await asyncio.to_thread(turn.lock_practice, payload, refs, repository)
                 await asyncio.to_thread(turn.check, force=False)
                 interview = True
                 await hub.send(payload)
-                del payload, refs, msg, data
+                del payload, refs, repository, msg, data
                 continue
             if kind in ("playback", "mute"):
                 field, limit = (("first_sound_ms", 120000) if kind == "playback" else ("local_silence_ms", 5000))

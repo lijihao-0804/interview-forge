@@ -21,8 +21,9 @@ from interview_forge.ai.chat import (
     voice_relay,
 )
 from interview_forge.ai.errors import AIServiceError
-from interview_forge.services import personal_documents
+from interview_forge.services import personal_documents, repository_access
 from interview_forge.services.auth import (
+    _session_digest,
     connect_auth,
     create_session,
     create_user,
@@ -685,6 +686,171 @@ class VoiceTests(unittest.TestCase):
                 self.assertEqual(self.calls[-1].got, [voice_relay.CANCEL])
             self.assertEqual(self.post(op="ticket", panel=self.panel).status_code, 403)
             self.assertTrue(self.post(op="close", panel=self.panel).json()["closed"])
+
+    def repository(self, name="synthetic/shelf", *, login=None):
+        login = login or _session_digest(self.base.site.token)
+        ref = repository_access.issue(login, name, "a"*40)
+        self.addCleanup(repository_access.release, login, ref)
+        return ref
+
+    def test_repository_locator_is_strict_and_only_for_consented_project_material(self):
+        ref = "a"*48
+        for bad in (None, "", True, 1, [ref], {}, ref.upper(), ref+"\n", ref[:-1], ref+"a", "z"*48):
+            with self.assertRaises(ValueError):
+                voice_relay._interview({**PROJECT, "repository_ref":bad})
+        for invalid in (BRIEF, {**PROJECT, "consent":False}, {**PROJECT, "material":"  "},
+                        {**PROJECT, "material":"含有定位符"+ref}, {**PROJECT, "role":ref}):
+            with self.assertRaises(ValueError):
+                voice_relay._interview({**invalid, "repository_ref":ref})
+        self.open()
+        with patch.object(repository_access.github_app, "check") as check, self.socket() as ws:
+            ws.send_json({"type":"start", "ticket":self.ticket()})
+            self.assertEqual(ws.receive_json(), voice_relay.READY)
+            ws.send_json({**PROJECT, "repository_ref":None})
+            self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+            self.assertEqual(self.calls[-1].got, [voice_relay.CANCEL])
+            check.assert_not_called()
+        self.assertEqual(self.post(op="ticket", panel=self.panel).status_code, 403)
+
+    def test_repository_and_documents_together_validate_outside_write_lock_and_stay_local(self):
+        login = _session_digest(self.base.site.token)
+        ref = self.repository()
+        doc, _ = synthetic_voice_source(self.base.site.user, self.base.site.token, "合成仓库配套资料")
+        event = {**PROJECT, "repository_ref":ref, "document_refs":[doc]}
+
+        def check(scope, repo, sha):
+            self.assertEqual(scope, repository_access.identity(login))
+            self.assertEqual((repo, sha), ("synthetic/shelf", "a"*40))
+            # The provider check can block. Other users must still be able to write.
+            with closing(connect_auth()) as gate:
+                gate.execute("PRAGMA busy_timeout=0")
+                gate.execute("BEGIN IMMEDIATE")
+                gate.rollback()
+
+        self.open()
+        with patch.object(repository_access.github_app, "check", side_effect=check) as check_access, \
+                patch.object(repository_access, "local", wraps=repository_access.local) as local:
+            for n in (1, 2):
+                before = local.call_count
+                with self.socket() as ws:
+                    ws.send_json({"type":"start", "ticket":self.ticket()})
+                    self.assertEqual(ws.receive_json(), voice_relay.READY)
+                    ws.send_json(event)
+                    for _ in range(12):
+                        ws.send_bytes(bytes(1600))
+                    ws.send_json({"type":"commit"})
+                    hub = self.calls[-1]
+                    for item in hub.response:
+                        self.assertEqual(ws.receive_bytes() if isinstance(item, bytes) else ws.receive_json(), item)
+                    self.assertEqual(json.loads(hub.got[0]), PROJECT)
+                    self.assertEqual(hub.got[1:], [bytes(1600)]*12 + ['{"type":"commit"}'])
+                self.assertEqual(check_access.call_count, n)
+                self.assertGreaterEqual(local.call_count - before, 12 + len(hub.response) + 1)
+                self.assertTrue(all(call.args == (login, ref) for call in local.call_args_list))
+            with closing(connect_auth()) as db:
+                auth = "\n".join(db.iterdump())
+                for private in (ref, "synthetic/shelf", doc["id"], PROJECT["material"]):
+                    self.assertNotIn(private, auth)
+            # Even another valid locator for this login cannot replace the pin.
+            with self.socket() as ws:
+                ws.send_json({"type":"start", "ticket":self.ticket()})
+                self.assertEqual(ws.receive_json(), voice_relay.READY)
+                ws.send_json({**event, "repository_ref":self.repository("synthetic/other")})
+                self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+                self.assertEqual(self.calls[-1].got, [voice_relay.CANCEL])
+            self.assertEqual(check_access.call_count, 2)
+        self.assertEqual(self.post(op="ticket", panel=self.panel).status_code, 403)
+
+    def test_repository_cannot_be_omitted_and_is_never_loaded_by_ordinary_voice(self):
+        ref = self.repository()
+        for downgrade in (PROJECT, bytes(3200)):
+            self.open()
+            with patch.object(repository_access.github_app, "check") as check:
+                with self.socket() as ws:
+                    ws.send_json({"type":"start", "ticket":self.ticket()})
+                    self.assertEqual(ws.receive_json(), voice_relay.READY)
+                    ws.send_json({**PROJECT, "repository_ref":ref})
+                    ws.send_json({"type":"cancel"})
+                    self.assertEqual(ws.receive_json(), {"type":"cancelled"})
+                    self.assertEqual(json.loads(self.calls[-1].got[0]), PROJECT)
+                with self.socket() as ws:
+                    ws.send_json({"type":"start", "ticket":self.ticket()})
+                    self.assertEqual(ws.receive_json(), voice_relay.READY)
+                    (ws.send_json if isinstance(downgrade,dict) else ws.send_bytes)(downgrade)
+                    self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+                    self.assertEqual(self.calls[-1].got, [voice_relay.CANCEL])
+                check.assert_called_once()
+            self.assertEqual(self.post(op="check", panel=self.panel).status_code, 403)
+        with patch.object(repository_access, "validate") as validate, patch.object(repository_access, "local") as local:
+            for brief in (None, BRIEF, PROJECT):
+                self.open()
+                with self.socket() as ws:
+                    ws.send_json({"type":"start", "ticket":self.ticket()})
+                    self.assertEqual(ws.receive_json(), voice_relay.READY)
+                    if brief:
+                        ws.send_json(brief)
+                    ws.send_bytes(bytes(3200))
+                    ws.send_json({"type":"cancel"})
+                    self.assertEqual(ws.receive_json(), {"type":"cancelled"})
+                self.assertTrue(self.post(op="close", panel=self.panel).json()["closed"])
+            validate.assert_not_called()
+            local.assert_not_called()
+
+    def test_repository_expired_wrong_login_or_withdrawn_never_sends_material(self):
+        login = _session_digest(self.base.site.token)
+        for reason in ("foreign", "expired", "withdrawn", "version"):
+            ref = self.repository(login="other" if reason == "foreign" else login)
+            self.open()
+            with patch.object(repository_access.github_app, "check") as check, \
+                    patch.object(repository_access, "time", wraps=repository_access.time) as clock, self.socket() as ws:
+                if reason == "expired":
+                    clock.monotonic.return_value = float("inf")
+                elif reason == "withdrawn":
+                    check.side_effect = lambda *_: repository_access.release(login, ref)
+                elif reason == "version":
+                    check.side_effect = ValueError("synthetic private error")
+                ws.send_json({"type":"start", "ticket":self.ticket()})
+                self.assertEqual(ws.receive_json(), voice_relay.READY)
+                ws.send_json({**PROJECT, "repository_ref":ref})
+                self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+                self.assertEqual(self.calls[-1].got, [voice_relay.CANCEL])
+                self.assertEqual(check.call_count, int(reason in ("withdrawn", "version")))
+            self.assertEqual(self.post(op="ticket", panel=self.panel).status_code, 403)
+
+    def test_repository_revocation_blocks_next_pcm_quiet_socket_and_late_delivery(self):
+        login = _session_digest(self.base.site.token)
+        send = Echo.send
+        for when in ("before_pcm", "quiet", "late"):
+            ref = self.repository()
+            self.open()
+
+            async def withdraw(hub, packet):
+                await send(hub, packet)
+                if when == "before_pcm" and len(hub.got) == 1:
+                    repository_access.release(login, ref)
+
+            with patch.object(repository_access.github_app, "check"), patch.object(Echo, "send", withdraw), \
+                    self.socket() as ws:
+                ws.send_json({"type":"start", "ticket":self.ticket()})
+                self.assertEqual(ws.receive_json(), voice_relay.READY)
+                hub = self.calls[-1]
+                hub.hold = when == "quiet"
+                if when == "late":
+                    hub.before_exit = lambda: repository_access.release(login, ref)
+                ws.send_json({**PROJECT, "repository_ref":ref})
+                ws.send_bytes(bytes(3200))
+                if when != "before_pcm":
+                    ws.send_json({"type":"commit"})
+                    self.assertEqual(ws.receive_json()["type"], "transcript")
+                    self.assertEqual(ws.receive_json()["type"], "answer")
+                    self.assertEqual(ws.receive_bytes(), b"\x77\x00")
+                    if when == "quiet":
+                        repository_access.release(login, ref)
+                self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+                self.assertEqual(json.loads(hub.got[0]), PROJECT)
+                if when == "before_pcm":
+                    self.assertEqual(hub.got[1:], [voice_relay.CANCEL])
+            self.assertEqual(self.post(op="check", panel=self.panel).status_code, 403)
 
     def test_practice_manual_and_continuous_cap_include_one_wrap_up(self):
         for auto, limit in ((False, 13), (True, coach_voice.CONTINUOUS_LIMIT)):

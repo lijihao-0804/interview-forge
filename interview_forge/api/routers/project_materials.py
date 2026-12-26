@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request
 from interview_forge.ai.chat.project_context import Login
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.api import support
-from interview_forge.services import project_github
+from interview_forge.services import github_app, project_github
 
 router = APIRouter()
 _HEADERS = {"Cache-Control": "private, no-store"}
@@ -24,6 +24,8 @@ def _import(login, body):
         login.check()
         if set(body) == {"op", "repo", "scope"} and body["op"] == "catalog":
             data = project_github.catalog(body["repo"])
+        elif set(body) == {"op", "repo", "scope"} and body["op"] == "sync":
+            data = project_github.catalog(body["repo"], with_blobs=True)
         elif (
             set(body) == {"op", "repo", "scope", "sha", "paths"}
             and body["op"] == "read"
@@ -50,7 +52,7 @@ async def materials(request: Request):
         cookie = request.state.session_token
         if request.method == "GET":
             login = await asyncio.to_thread(Login.current, user, cookie)
-            data = {"scope": login.scope}
+            data = {"scope": login.scope, "github": github_app.enabled()}
         else:
             if (
                 request.headers.get("content-type", "").split(";")[0].strip().lower()

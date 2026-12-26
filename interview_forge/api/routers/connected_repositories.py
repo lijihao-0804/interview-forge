@@ -1,0 +1,162 @@
+"""Optional GitHub App connection. Only a selected, read-only installation is usable."""
+
+from __future__ import annotations
+
+import asyncio
+import threading
+
+from fastapi import APIRouter, Request
+from fastapi.responses import PlainTextResponse, RedirectResponse
+
+from interview_forge.ai.chat.project_context import Login
+from interview_forge.ai.errors import AIServiceError
+from interview_forge.api import support
+from interview_forge.services import github_app as github
+from interview_forge.services import repository_access as access
+
+router = APIRouter()
+_HEADERS = {
+    "Cache-Control": "private, no-store",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+}
+_SLOTS = threading.BoundedSemaphore(4)
+
+
+def _apply(login, op, args):
+    session = access.identity(login.digest)
+    if op == "disconnect" and not args:
+        access.release(login.digest)
+        github.disconnect(session)
+        return {"disconnected": True}
+    if op == "release" and set(args) == {"ref"} and isinstance(args["ref"], str):
+        access.release(login.digest, args["ref"])
+        return {"released": True}
+    if not github.enabled():
+        raise ValueError("本站暂未配置 GitHub App。")
+    if op == "begin" and args == {"consent": True} and args["consent"] is True:
+        access.release(login.digest)
+        return {"authorize": github.begin(session)}
+    if op == "repositories" and not args:
+        return {"repositories": github.repositories(session)}
+    if op == "catalog" and set(args) == {"repo"}:
+        return github.catalog(session, args["repo"])
+    if op == "read" and set(args) == {"repo", "sha", "paths"}:
+        result = github.read(session, args["repo"], args["sha"], args["paths"])
+        login.check()
+        return {
+            **result,
+            "ref": access.issue(login.digest, result["repo"], result["sha"]),
+        }
+    if op == "repin" and set(args) == {"repo", "sha"}:
+        # The new commit can point to the very same blobs. Verify the new
+        # revision even when there is no file content to download.
+        if not isinstance(args["repo"], str) or not isinstance(args["sha"], str):
+            raise ValueError
+        github.check(session, args["repo"], args["sha"])
+        login.check()
+        return {"ref": access.issue(login.digest, args["repo"], args["sha"])}
+    if op == "verify" and set(args) == {"ref"}:
+        access.validate(login.digest, args["ref"])
+        return {"valid": True}
+    raise ValueError("请在登录后选择授权仓库。")
+
+
+def _operate(user, cookie, body):
+    if not body.get("scope") or not isinstance(body.get("op"), str):
+        raise ValueError("请重新打开资料面板。")
+    login = Login.current(user, cookie, body.pop("scope"))
+    if not _SLOTS.acquire(blocking=False):
+        raise AIServiceError("github_busy", "请稍后再试。", status=429)
+    try:
+        result = _apply(login, body.pop("op"), body)
+        login.check()
+        return result
+    finally:
+        _SLOTS.release()
+
+
+@router.post("/api/chat/github")
+async def projects(request: Request):
+    user, denied = await support.async_require_user(request)
+    if denied is not None:
+        return denied
+    if not support.exact_origin(request) or request.scope.get("query_string"):
+        return support.error_response("请在本站操作。", 403, headers=_HEADERS)
+    try:
+        if (
+            request.headers.get("content-type", "").split(";")[0].lower().strip()
+            != "application/json"
+        ):
+            raise ValueError
+        body = await support.read_json(request, max_length=8192)
+        result = await asyncio.to_thread(
+            _operate, user, request.state.session_token, body
+        )
+        return support.json_response(result, headers=_HEADERS)
+    except (ValueError, AIServiceError, support.ApiError) as exc:
+        if isinstance(exc, ValueError):
+            return support.error_response(
+                "请核实只读授权、仓库版本和文件范围。", 400, headers=_HEADERS
+            )
+        result = support.service_error(exc, write=True)
+        if result is None:
+            return support.error_response("暂时无法核实授权。", 403, headers=_HEADERS)
+        result.headers.update(_HEADERS)
+        return result
+
+
+def _complete(user, cookie, state, code):
+    login = Login.current(user, cookie)
+    session = access.identity(login.digest)
+    github.complete(session, state, code)
+    try:
+        login.check()
+    except AIServiceError:
+        github.disconnect(session)
+        raise
+
+
+@router.get("/api/chat/github/callback")
+async def callback(request: Request):
+    # Top-level redirect from GitHub. The state is single-use and bound to this
+    # login. No visitor-controlled redirect, HTML, scripts or external assets.
+    user, denied = await support.async_require_user(request)
+    params = getattr(request.state, "github_response", None)
+    valid = False
+    if (
+        denied is None
+        and params is not None
+        and github.enabled()
+        and len(params.multi_items()) == 2
+        and set(params) == {"state", "code"}
+        and all(0 < len(v) <= 512 and v.isascii() for v in params.values())
+    ):
+        try:
+            await asyncio.to_thread(
+                _complete,
+                user,
+                request.state.session_token,
+                params["state"],
+                params["code"],
+            )
+            valid = True
+        except (AIServiceError, ValueError):
+            pass
+    return RedirectResponse(
+        "/api/chat/github/" + ("connected" if valid else "unavailable"),
+        status_code=303,
+        headers=_HEADERS,
+    )
+
+
+@router.get("/api/chat/github/connected")
+@router.get("/api/chat/github/unavailable")
+async def confirmation(request: Request):
+    ok = request.url.path.endswith("/connected")
+    return PlainTextResponse(
+        "授权流程已完成。请关闭本页，回到资料面板读取已授权仓库。"
+        if ok
+        else "本次授权未完成。请关闭本页，从原站重新开始。",
+        headers=_HEADERS,
+    )
