@@ -234,6 +234,51 @@ class RetrainTests(unittest.TestCase):
         self.assertEqual(self.snapshot()["cards"][0]["day"], 7)
         self.assertTrue(self.snapshot()["cards"][0]["ready"])
 
+    def test_read_mixed_deck_across_due_dates_and_removal(self):
+        state = self.snapshot()
+        for topic in ("pool", "delivery", "evidence", "isolation"):
+            state = self.post(state, "save", topic, source="lab", consent=True)
+        self.advance(1)
+        state = self.post(self.snapshot(), "answer", "pool", choice=1)
+        state = self.post(state, "answer", "evidence", choice=1)
+        state = self.post(state, "hint", "delivery")
+        hinted = next(c for c in state["cards"] if c["topic"] == "delivery")
+        self.assertTrue(hinted["hint"])
+        self.post(state, "reschedule", "delivery", days=7)
+        self.advance(6)
+        finished = self.post(self.snapshot(), "answer", "evidence", choice=0)
+
+        # Keep one observer connection open to detect commits by any of the GETs.
+        with closing(sqlite3.connect(self.path)) as observer:
+            version = observer.execute("PRAGMA data_version").fetchone()
+            today = self.snapshot()
+            self.assertEqual(today, finished)
+            self.assertEqual(
+                [(c["topic"], c["day"], c["due"], c["ready"], c["hinted"], c["done"], len(c["results"]))
+                 for c in today["cards"]],
+                [("isolation", 1, self.date(-6), True, False, False, 0),
+                 ("pool", 7, self.date(), True, False, False, 1),
+                 ("delivery", 1, self.date(1), False, True, False, 0),
+                 ("evidence", 7, None, False, False, True, 2)],
+            )
+            overdue, second, deferred, done = today["cards"]
+            for card in (overdue, second):
+                self.assertTrue(card["question"] and card["options"])
+                self.assertNotIn("hint", card)
+            for card in (deferred, done):
+                self.assertFalse({"question", "options", "hint"} & card.keys())
+            self.advance(2)
+            later = self.snapshot()
+            self.assertNotEqual(today["scope"], later["scope"])
+            self.assertEqual(later["cards"], [overdue, second, {**hinted, "due": self.date(-1)}, done])
+            self.assertEqual(self.snapshot(), later)
+            self.assertEqual(observer.execute("PRAGMA data_version").fetchone(), version)
+
+        removed = self.post(later, "drop", "delivery")
+        self.assertEqual(removed["cards"], [overdue, second, done])
+        self.advance(1)
+        self.assertEqual(self.snapshot()["cards"], removed["cards"])
+
     def test_drop_revokes_one_card_and_erases_derived_data_without_replay(self):
         empty = self.snapshot()
         first = self.post(empty, "save", source="voice", consent=True)
@@ -285,6 +330,57 @@ class RetrainTests(unittest.TestCase):
         set_user_active(self.owner["username"], False)
         self.assertEqual(self.client.get(URL).status_code, 401)
         self.assertEqual(fresh_login.get(URL).status_code, 401)
+
+    def test_read_nonempty_decks_after_account_switch_and_login_revocation(self):
+        def switch(token):
+            self.client.cookies.set("forge_session", token, domain="127.0.0.1", path="/")
+
+        self.post(self.save(), "save", "delivery", source="chat", consent=True)
+        self.advance(1)
+        state = self.post(self.snapshot(), "hint", "pool")
+        owner = self.post(state, "answer", "delivery", choice=0)
+        pool, delivery = owner["cards"]
+        self.assertEqual((pool["topic"], delivery["topic"]), ("pool", "delivery"))
+        self.assertTrue(pool["hint"])
+        self.assertTrue(delivery["results"][0]["correct"])
+
+        other = create_user("RetrainB", "synthetic-pass")
+        other_token = create_session(other["id"])
+        switch(other_token)
+        foreign = self.post(self.save(days=3), "save", "isolation", source="voice", consent=True)
+        self.assertEqual([c["topic"] for c in foreign["cards"]], ["isolation", "pool"])
+        for card in foreign["cards"]:
+            self.assertFalse(card["hinted"] or card["results"] or card["ready"])
+            self.assertFalse({"question", "options", "hint"} & card.keys())
+        self.assertNotEqual(owner["scope"], foreign["scope"])
+        self.assertEqual(self.snapshot(), foreign)
+        switch(self.token)
+        self.assertEqual(self.snapshot(), owner)
+
+        # Revoke just after the HTTP layer identified A, before the deck is read.
+        require_user = support.async_require_user
+
+        async def revoke(request):
+            user, denied = await require_user(request)
+            self.assertIsNone(denied)
+            destroy_session(self.token)
+            return user, denied
+
+        with patch.object(support, "async_require_user", side_effect=revoke):
+            interrupted = self.client.get(URL)
+        for response in (interrupted, self.client.get(URL)):
+            self.assertEqual(response.status_code, 401)
+            self.assertFalse({"cards", "scope"} & response.json().keys())
+        switch(create_session(self.owner["id"]))
+        fresh = self.snapshot()
+        self.assertNotEqual(fresh["scope"], owner["scope"])
+        self.assertEqual(fresh["cards"], owner["cards"])
+        switch(other_token)
+        self.assertEqual(self.snapshot(), foreign)
+        self.advance(default_runtime.SESSION_TTL.days + 1)
+        expired = self.client.get(URL)
+        self.assertEqual(expired.status_code, 401)
+        self.assertFalse({"cards", "scope"} & expired.json().keys())
 
     def test_login_revoked_after_middleware_before_write(self):
         state = self.save()

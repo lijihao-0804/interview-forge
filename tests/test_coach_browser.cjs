@@ -13,7 +13,9 @@ const assets = new Set(["pages/ai-assistant.html", "assets/time-utils.js", "asse
   "assets/coach-interactive.js", "assets/coach-teaching.css", "assets/coach-teaching.js", "assets/coach-cache.js", "assets/coach-arrays.js",
   "assets/coach-structures.js", "assets/coach-traces.js", "assets/practice-checker.js",
   "assets/coach-study.css", "assets/coach-study.js", "assets/coach-python-trace.js",
-  "assets/coach-profile.css", "assets/coach-profile.js"]);
+  "assets/coach-profile.css", "assets/coach-profile.js", "assets/coach-basis.js", "assets/coach-math.js",
+  "assets/coach-lab.css", "assets/coach-lab.js", "assets/coach-roadmap.js",
+  "assets/coach-retrain.css", "assets/coach-retrain.js"]);
 const cache = new Map();
 const shots = process.argv[3];
 if (shots) fs.mkdirSync(shots, {recursive: true});
