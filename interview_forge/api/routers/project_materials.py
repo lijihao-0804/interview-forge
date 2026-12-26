@@ -54,7 +54,9 @@ async def materials(request: Request):
             login = await asyncio.to_thread(Login.current, user, cookie)
             data = {"scope": login.scope, "github": github_app.enabled()}
             if data["github"]:
-                data.update(github_app.status(repository_access.identity(login.digest)))
+                data.update(await asyncio.to_thread(
+                    github_app.connection_status, repository_access.identity(login.digest), login
+                ))
         else:
             if (
                 request.headers.get("content-type", "").split(";")[0].strip().lower()

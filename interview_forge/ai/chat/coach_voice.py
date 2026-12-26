@@ -164,7 +164,7 @@ class Turn:
         self._sources.revoked = True
         raise Denied() from None
 
-    def _check_repository(self, *, refresh=False) -> None:
+    def _check_repository(self, *, refresh=False, gate=None) -> None:
         if self._sources.revoked:
             raise Denied()
         ref = self._sources.repository_ref
@@ -176,7 +176,7 @@ class Turn:
             if refresh:
                 repository_access.validate(self.login, ref)
             else:
-                repository_access.local(self.login, ref)
+                repository_access.local(self.login, ref, gate=gate)
         except (AIServiceError, ValueError, ImportError):
             self.deny_sources()
 
@@ -201,9 +201,9 @@ class Turn:
                 raise Denied()
             if check_documents:
                 self._sources.check_documents(self.owner, db, force=force)
-        # Unlike document range checks, this lookup is in memory. Never use
-        # the one-second document cache to authorize a repository packet.
-        self._check_repository()
+            # Use the open login gate for a remembered GitHub grant too.
+            # Never cache this check or make network requests per audio packet.
+            self._check_repository(gate=db)
 
     def _practice_row(self, db, stamp):
         row = db.execute("""SELECT practice_digest, practice_left, continuous_left
@@ -265,7 +265,7 @@ class Turn:
                 _live(db, self.owner, self.login)
                 self._sources.refs = refs
                 self._sources.check_documents(self.owner, db, force=True)
-                self._check_repository()
+                self._check_repository(gate=db)
             if row[0] is None:
                 # At most twelve questions and one spoken wrap-up. The
                 # shorter continuous limit still applies, including wrap-up.

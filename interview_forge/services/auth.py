@@ -180,6 +180,19 @@ CREATE TABLE IF NOT EXISTS sessions (
     expires_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_sessions_expiry ON sessions(expires_at);
+-- An opt-in GitHub App connection is account-scoped. Its encrypted token
+-- pair is never part of a user's learning DB or downloadable study history.
+CREATE TABLE IF NOT EXISTS github_connections (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    generation TEXT NOT NULL,
+    sealed BLOB,
+    rotating TEXT
+);
+CREATE TRIGGER IF NOT EXISTS github_connection_disabled AFTER UPDATE OF is_active ON users
+WHEN NEW.is_active=0
+BEGIN
+    DELETE FROM github_connections WHERE user_id=NEW.id;
+END;
 -- Private integration identifiers must stay out of downloadable learning DBs.
 CREATE TABLE IF NOT EXISTS coach_subjects (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

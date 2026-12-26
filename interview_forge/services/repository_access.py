@@ -24,6 +24,7 @@ class _Source:
     sha: str
     expires: float
     pin: github_history.Pin | None = field(default=None, repr=False)
+    account: object = field(default=None, repr=False)
 
 
 _sources: dict[str, _Source] = {}
@@ -39,8 +40,10 @@ def _denied():
     )
 
 
-def issue(login: str, repo: str, sha: str, pin: github_history.Pin | None = None) -> str:
+def issue(login: str, repo: str, sha: str, pin: github_history.Pin | None = None, *, account=None) -> str:
     now = time.monotonic()
+    if account:
+        account.check()
     with _LOCK:
         for key, row in tuple(_sources.items()):
             if row.expires <= now or row.login == login and row.repo == repo:
@@ -48,7 +51,7 @@ def issue(login: str, repo: str, sha: str, pin: github_history.Pin | None = None
         if len(_sources) >= _LIMIT:
             raise _denied()
         ref = secrets.token_hex(24)
-        _sources[ref] = _Source(login, repo, sha, now + 900, pin)
+        _sources[ref] = _Source(login, repo, sha, now + 900, pin, account)
         return ref
 
 
@@ -59,14 +62,20 @@ def release(login: str, ref=None):
                 del _sources[key]
 
 
-def local(login: str, ref: str) -> _Source:
+def local(login: str, ref: str, *, gate=None) -> _Source:
     if not isinstance(ref, str) or not re.fullmatch("[0-9a-f]{48}", ref):
         raise _denied()
     with _LOCK:
         row = _sources.get(ref)
         if not row or row.login != login or row.expires <= time.monotonic():
             raise _denied()
-        return row
+    if row.account:
+        try:
+            row.account.check(gate)
+        except ValueError:
+            release(login, ref)
+            raise _denied() from None
+    return row
 
 
 def guard_summary(login: str, ref: str, text: str):

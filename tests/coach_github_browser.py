@@ -75,7 +75,7 @@ def workflow(page, out, width, info, stream, voices, shot):
     expect(source.locator("a[href*='/installations/new']")).to_have_count(1)
     connect = source.get_by_text("连接 GitHub App", exact=True)
     expect(connect).to_be_disabled()
-    source.locator('input[type="checkbox"]').check()
+    source.get_by_role("checkbox", name=re.compile("^同意本站只读访问")).check()
     connect.click()
     link = source.locator("a[href^='https://github.com/login/oauth/authorize']")
     state = parse_qs(urlsplit(link.get_attribute("href")).query)["state"][0]

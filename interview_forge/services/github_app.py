@@ -1,8 +1,4 @@
-"""Short-lived GitHub App web authorization for a server-verified project Login.scope.
-
-No installation keys, refresh flow, persistent storage or public-source fallback.
-Callers must authenticate the browser and supply its current login scope on every call.
-"""
+"""GitHub App authorization. Each browser grant is short lived, even with an account link."""
 from __future__ import annotations
 
 import base64
@@ -19,6 +15,7 @@ from urllib.parse import urlencode, urlsplit
 
 import httpx
 
+from interview_forge.services import github_connections as links
 from interview_forge.services import project_github as source
 
 CALLBACK_PATH = "/api/chat/github/callback"
@@ -87,6 +84,8 @@ class _Session:
     token: str = ""
     choices: dict = field(default_factory=dict)
     grant: object = field(default_factory=object)
+    link: links.Link | None = None
+    include_all: bool = False
 
 
 _lock = threading.Lock()
@@ -166,7 +165,7 @@ def status(scope: str) -> dict:
     return result
 
 
-def begin(scope: str) -> str:
+def begin(scope: str, *, login=None, include_all=False) -> str:
     _scope(scope)
     with _lock:
         _forget(scope)
@@ -175,8 +174,15 @@ def begin(scope: str) -> str:
         if len(_sessions) >= _CAPACITY:
             raise ValueError("授权请求较多，请稍后再试。")
         state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
-        _sessions[scope] = _Session(config.binding, time.monotonic() + _PENDING_TTL, state, verifier)
+        entry = _Session(config.binding, time.monotonic() + _PENDING_TTL, state, verifier,
+                         include_all=include_all)
+        _sessions[scope] = entry
         _schedule()
+    if login is not None:
+        link = links.start(login, config.binding)
+        with _lock:
+            _current(scope, entry)
+            entry.link = link
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     return _AUTHORIZE + "?" + urlencode({
         "client_id": config.client_id, "redirect_uri": config.redirect, "state": state,
@@ -201,14 +207,11 @@ def _transport():
         raise ValueError(_FAILED) from None
 
 
-def _exchange(config, verifier, code):
-    if not isinstance(code, str) or not re.fullmatch(r"[a-zA-Z0-9_.~-]{1,512}", code):
-        raise ValueError(_LOGIN)
+def _tokens(config, data):
     started = time.monotonic()
     with _transport() as client, client.stream(
         "POST", _EXCHANGE, headers={"Accept": "application/json"},
-        data={"client_id": config.client_id, "client_secret": config.secret,
-              "redirect_uri": config.redirect, "code": code, "code_verifier": verifier},
+        data={"client_id": config.client_id, "client_secret": config.secret, **data},
     ) as response:
         payload = source._payload(response, 16 * 1024, started + 8)
     token, ttl = payload.get("access_token"), payload.get("expires_in")
@@ -216,8 +219,52 @@ def _exchange(config, verifier, code):
             or not isinstance(token, str) or not re.fullmatch(r"ghu_[a-zA-Z0-9_-]{16,512}", token)
             or type(ttl) is not int or not 30 < ttl <= 8 * 3600):
         raise ValueError(_LOGIN)
-    # Deliberately discard the refresh token. Never extend this authorization.
+    return payload
+
+
+def _exchange(config, verifier, code, *, remember=False):
+    if not isinstance(code, str) or not re.fullmatch(r"[a-zA-Z0-9_.~-]{1,512}", code):
+        raise ValueError(_LOGIN)
+    started = time.monotonic()
+    now = int(time.time())
+    result = _tokens(config, {"redirect_uri": config.redirect, "code": code, "code_verifier": verifier})
+    if remember:
+        return _pair(result, now)
+    token, ttl = result["access_token"], result["expires_in"]
     return token, started + min(_SESSION_TTL, ttl - 30)
+
+
+def _pair(payload, now, previous=None):
+    secret, ttl = payload.get("refresh_token"), payload.get("refresh_token_expires_in")
+    if (not isinstance(secret, str) or not re.fullmatch(r"ghr_[a-zA-Z0-9_-]{16,512}", secret)
+            or type(ttl) is not int or not 90 < ttl <= 15897600
+            or previous and (secret == previous["refresh"] or payload["access_token"] == previous["access"])):
+        raise ValueError(_LOGIN)
+    started = time.monotonic()
+    with _transport() as client, client.stream(
+        "GET", _API + "/user", headers={"Authorization": "Bearer " + payload["access_token"],
+                                        "Accept": "application/vnd.github+json"},
+    ) as response:
+        identity = source._payload(response, 128 * 1024, started + 8).get("id")
+    if type(identity) is not int or identity <= 0 or previous and identity != previous["account"]:
+        raise ValueError(_LOGIN)
+    return {"account": identity, "access": payload["access_token"], "refresh": secret,
+            "until": now + payload["expires_in"], "renew_until": now + ttl,
+            "include_all": previous["include_all"] if previous else False}
+
+
+def _renew(config, previous):
+    now = int(time.time())
+    result = _tokens(config, {"grant_type": "refresh_token", "refresh_token": previous["refresh"]})
+    return _pair(result, now, previous)
+
+
+def _install(session, pair):
+    left = min(_SESSION_TTL, pair["until"] - time.time() - 30)
+    if left <= 0:
+        raise ValueError(_LOGIN)
+    session.token, session.include_all = pair["access"], pair["include_all"]
+    session.expires = time.monotonic() + left
 
 
 def complete(scope: str, state: str, code: str) -> None:
@@ -230,17 +277,73 @@ def complete(scope: str, state: str, code: str) -> None:
         verifier = session.verifier
         session.state = session.verifier = ""  # atomically consume, including failed exchanges
     try:
+        if session.link:
+            pair = _exchange(config, verifier, code, remember=True)
+            pair["include_all"] = session.include_all
+            session.link.save(pair)
+            with _lock:
+                _current(scope, session)
+                _install(session, pair)
+            return
         token, expires = _exchange(config, verifier, code)
         with _lock:
             _current(scope, session)
             if expires <= time.monotonic():
                 raise ValueError(_LOGIN)
             session.token, session.expires = token, expires
-    except ValueError:
+    except Exception:
+        if session.link:
+            session.link.forget()
         with _lock:
             if _sessions.get(scope) is session:
                 _forget(scope)
         raise
+
+
+def connection_status(scope, login):
+    result = status(scope)
+    result["can_remember"] = links.enabled()
+    linked = links.find(login, _config().binding) if result["can_remember"] else None
+    with _lock:
+        local = _sessions.get(scope)
+        if local and local.token and local.link and local.link != linked:
+            _forget(scope)
+            result["authorized"] = False
+    result["remembered"] = linked is not None
+    if linked:
+        result["connection"] = hmac.digest(scope.encode(), linked.generation.encode(), "sha256").hex()
+    result["authorized"] |= result["remembered"]
+    return result
+
+
+def account_link(scope):
+    with _lock:
+        session = _sessions.get(scope)
+        return session.link if session and session.token else None
+
+
+def resume(scope, login):
+    """Hydrate an opted-in account only on a deliberate picker operation."""
+    if not links.enabled():
+        return
+    _scope(scope)
+    with _lock:
+        _prune()
+        if scope in _sessions:
+            return
+        config = _config()
+    link = links.find(login, config.binding)
+    if not link:
+        return
+    pair = link.load(lambda old: _renew(config, old))
+    entry = _Session(config.binding, 0, "", "", link=link)
+    _install(entry, pair)
+    link.check()
+    with _lock:
+        if scope in _sessions or len(_sessions) >= _CAPACITY:
+            raise ValueError(_LOGIN)
+        _sessions[scope] = entry
+        _schedule()
 
 
 class _APIClient:
@@ -257,6 +360,8 @@ class _APIClient:
         self.deadline = time.monotonic() + 25
 
     def guard(self):
+        if self.session.link:
+            self.session.link.check()
         with _lock:
             _current(self.scope, self.session)
             if self.deadline <= time.monotonic():
@@ -282,6 +387,8 @@ class _APIClient:
                 with _lock:
                     if _sessions.get(self.scope) is self.session:
                         _forget(self.scope)
+                if self.session.link and response.status_code == 401:
+                    self.session.link.rejected(token)
                 raise ValueError(_LOGIN)
             data = source._payload(response, limit, self.deadline, array=array, allow_gzip=tree)
         self.guard()
@@ -296,7 +403,7 @@ def _api(scope):
         api.guard()
 
 
-def _pages(api, path, key):
+def _pages(api, path, key, selection="selected"):
     """Use our own page URLs. Never follow Link or repository URLs from responses."""
     total = None
     seen = set()
@@ -306,7 +413,7 @@ def _pages(api, path, key):
         if (type(count) is not int or not 0 <= count <= _MAX_RESULTS
                 or (total is not None and total != count) or not isinstance(items, list)
                 or len(items) != min(100, count - len(seen))
-                or (key == "repositories" and data.get("repository_selection", "selected") != "selected")):
+                or (key == "repositories" and data.get("repository_selection", selection) != selection)):
             raise ValueError(_DENIED)
         total = count
         for item in items:
@@ -325,13 +432,19 @@ class _Repository:
     identifier: int
     name: str
     pulls: bool = False
+    language: str = "unknown"
+    size: int | None = None
+    pushed: str | None = None
+    selection: str = "selected"
 
 
 def _allowed(api, target=None):
     allowed = {}
     for app in _pages(api, "/user/installations", "installations"):
+        selection = app.get("repository_selection")
         if (type(app.get("app_id")) is not int or app["app_id"] != api.app_id
-                or app.get("repository_selection") != "selected" or app.get("suspended_at") is not None
+                or not (selection == "selected" or selection == "all" and api.session.include_all)
+                or app.get("suspended_at") is not None
                 or app.get("permissions") not in (_PERMISSIONS, _WITH_PULLS)):
             continue
         account = app.get("account")
@@ -341,7 +454,7 @@ def _allowed(api, target=None):
         if target and target.split("/", 1)[0].lower() != login.lower():
             continue
         path = f"/user/installations/{app['id']}/repositories"
-        for item in _pages(api, path, "repositories"):
+        for item in _pages(api, path, "repositories", selection):
             name, permissions = item.get("full_name"), item.get("permissions")
             if (source._repository(name) != name or name.split("/", 1)[0].lower() != login.lower()
                     or name.lower() in allowed):
@@ -351,7 +464,10 @@ def _allowed(api, target=None):
             if item.get("disabled") or (permissions is not None and (
                     not isinstance(permissions, dict) or permissions.get("pull") is not True)):
                 continue
-            allowed[name.lower()] = _Repository(app["id"], item["id"], name, app["permissions"] == _WITH_PULLS)
+            allowed[name.lower()] = _Repository(
+                app["id"], item["id"], name, app["permissions"] == _WITH_PULLS,
+                item.get("language"), item.get("size"), item.get("pushed_at"), selection,
+            )
             if len(allowed) > _MAX_RESULTS:
                 raise ValueError(_DENIED)
     return allowed
@@ -386,21 +502,27 @@ def _resolve(api, repo):
 
 
 @contextmanager
-def _snapshot(scope, repo, expected=None):
+def _snapshot(scope, repo, expected=None, *, choice=None):
     with _api(scope) as api:
         repo = source._repository(repo)
+        if choice and (api.session is not choice[0] or time.time() >= choice[2]):
+            raise ValueError(_DENIED)
         selected, sha, tree, get = _resolve(api, repo)
+        if choice and (selected != choice[1] or time.time() >= choice[2]):
+            raise ValueError(_DENIED)
         if expected is not None and sha != expected:
             raise ValueError(_DENIED)
         truncated, files = source._tree(get, tree)
         yield selected, sha, get, truncated, files
         if _resolve(api, repo)[:3] != (selected, sha, tree):
             raise ValueError(_DENIED)
+        if choice and time.time() >= choice[2]:
+            raise ValueError(_DENIED)
 
 
-def catalog(scope: str, repo: str) -> dict:
+def catalog(scope: str, repo: str, *, expected=None) -> dict:
     from interview_forge.services import github_mcp
-    with _snapshot(scope, repo) as (selected, sha, _, truncated, files):
+    with _snapshot(scope, repo, choice=expected) as (selected, sha, _, truncated, files):
         activity = ["commit", "pull"] if selected.pulls else ["commit"]
         return {"repo": selected.name, "sha": sha, "truncated": truncated,
                 **({"history": activity} if github_mcp.enabled() else {}),

@@ -1,0 +1,280 @@
+"""Synthetic OAuth, login isolation, rotating grants and anonymous repository scoring."""
+import base64
+import json
+import os
+import secrets
+import time
+import unittest
+from contextlib import closing
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
+
+import httpx
+
+from interview_forge.ai.chat import coach_client, project_context
+from interview_forge.services import (
+    auth,
+    github_app,
+    github_connections,
+    repository_access,
+)
+from tests import test_github_app as fixtures
+from tests import test_project_materials as projects
+from tests.test_repository_access import GIT
+
+
+def persistent_fixture(fx):
+    github_app.time.time.side_effect = lambda: time.time() + fx.expiry
+    fx.exchange.update(refresh_token="ghr_" + "x" * 35, refresh_token_expires_in=15897600)
+    fx.routes["/user"] = {"id": 981}
+    fx.repo.update(language="Python", size=14000, pushed_at="2025-01-01T00:00:00Z")
+    return patch.dict(os.environ, IF_GITHUB_GRANT_KEY=base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())
+
+
+class Connections(unittest.TestCase):
+    def setUp(self):
+        self.client_class = httpx.AsyncClient
+        projects.ProjectTurns.setUp(self)
+        self.fx = fixtures.GithubAppTests()
+        self.fx.setUp()
+        self.addCleanup(self.fx.doCleanups)
+        self.enterContext(persistent_fixture(self.fx))
+        self.login = project_context.Login.current(self.t.site.user, self.t.site.token)
+        self.ident = repository_access.identity(self.login.digest)
+        self.addCleanup(github_app.disconnect, self.ident)
+        self.addCleanup(repository_access.release, self.login.digest)
+
+    def command(self, op, **args):
+        return self.http.post(GIT, json={"scope": self.scope, "op": op, **args})
+
+    def connect(self, **options):
+        resp = self.command("begin", consent=True, **options)
+        self.assertEqual(resp.status_code, 200)
+        state = parse_qs(urlsplit(resp.json()["authorize"]).query)["state"][0]
+        callback = self.http.get(GIT + "/callback?state=" + state + "&code=" + fixtures.CODE, follow_redirects=False)
+        self.assertEqual(callback.headers["location"], GIT + "/connected")
+
+    def switch(self, owner):
+        token = auth.create_session(owner)
+        self.http.cookies.set("forge_session", token)
+        state = self.http.get(projects.URL).json()
+        self.scope = state["scope"]
+        self.addCleanup(github_app.disconnect, repository_access.identity(auth._session_digest(token)))
+        return state
+
+    def test_relogin_resume_sealed_user_bound_and_disconnected_across_devices(self):
+        self.connect(remember=True)
+        ref = self.command("read", repo=fixtures.REPO, sha=fixtures.SHA, paths=["src/main.py#L1"]).json()["ref"]
+        state = self.http.get(projects.URL).json()
+        self.assertTrue(state["remembered"])
+        with closing(auth.connect_auth()) as gate:
+            sealed = gate.execute("SELECT sealed FROM github_connections").fetchone()[0]
+            self.assertNotIn(fixtures.TOKEN.encode(), sealed)
+            self.assertNotIn(self.fx.exchange["refresh_token"].encode(), sealed)
+        other = auth.create_user("OtherDemo", "isolated-project-8")["id"]
+        self.assertFalse(self.switch(other)["authorized"])
+        self.assertEqual(self.command("repositories").status_code, 400)
+        self.assertEqual(self.command("verify", ref=ref).status_code, 403)
+        again = self.switch(self.login.owner)
+        self.assertTrue(again["authorized"])
+        self.assertNotEqual(again["connection"], state["connection"])
+        self.assertEqual(self.command("repositories").json()["repositories"], [fixtures.REPO])
+        self.assertEqual(len(self.fx.exchanges), 1)
+        self.assertTrue(self.command("disconnect").json()["disconnected"])
+        with self.assertRaises(ValueError):
+            github_app.repositories(self.ident)
+        with self.assertRaises(project_context.AIServiceError):
+            repository_access.local(self.login.digest, ref)
+        with closing(auth.connect_auth()) as gate:
+            self.assertEqual(gate.execute("SELECT count(*) FROM github_connections").fetchone()[0], 0)
+
+    def test_all_mode_needs_explicit_scope_and_strict_readonly_permissions(self):
+        self.fx.install["repository_selection"] = "all"
+        self.fx.routes[fixtures.REPOS]["repository_selection"] = "all"
+        self.connect()
+        self.assertFalse(self.command("repositories").json()["repositories"])
+        self.connect(remember=True, include_all=True)
+        self.switch(self.login.owner)
+        self.assertEqual(self.command("repositories").json()["repositories"], [fixtures.REPO])
+        self.fx.install["permissions"]["contents"] = "write"
+        self.assertFalse(self.command("repositories").json()["repositories"])
+        self.assertEqual(self.command("catalog", repo=fixtures.REPO).status_code, 400)
+
+    def test_remember_requires_explicit_boolean_and_separate_key(self):
+        for args in ({"remember": 1}, {"include_all": 1}, {"remember": "yes"}):
+            self.assertEqual(self.command("begin", consent=True, **args).status_code, 400)
+        with patch.dict(os.environ, IF_GITHUB_GRANT_KEY=""):
+            self.assertFalse(self.http.get(projects.URL).json()["can_remember"])
+            self.assertEqual(self.command("begin", consent=True, remember=True).status_code, 400)
+            self.connect()
+            self.assertFalse(self.switch(self.login.owner)["authorized"])
+        self.assertNotIn("/user", self.fx.urls)
+
+    def test_refresh_rotates_once_after_eight_hours_without_account_switch(self):
+        self.connect(remember=True)
+        previous = github_app.account_link(self.ident)
+        refresh = self.fx.exchange["refresh_token"]
+        updated = fixtures.TOKEN + "_second"
+        self.fx.exchange.update(access_token=updated, refresh_token=refresh + "X")
+        self.fx.expiry = 28801
+        with patch.object(github_connections, "time", github_app.time), patch.object(fixtures, "TOKEN", updated):
+            self.assertEqual(self.command("repositories").status_code, 200)
+            self.switch(self.login.owner)
+            self.assertEqual(self.command("repositories").status_code, 200)
+        self.assertEqual(len(self.fx.exchanges), 2)
+        self.assertEqual(self.fx.exchanges[1]["grant_type"], ["refresh_token"])
+        self.assertEqual(self.fx.exchanges[1]["refresh_token"], [refresh])
+        self.assertNotIn("code", self.fx.exchanges[1])
+        previous.rejected(fixtures.TOKEN)
+        previous.check()
+        previous.rejected(updated)
+        with self.assertRaises(ValueError):
+            previous.check()
+
+    def test_rotation_ownership_and_late_response_cannot_recreate_link(self):
+        self.connect(remember=True)
+        link = github_app.account_link(self.ident)
+        with patch.object(github_connections, "time") as clock:
+            clock.time.return_value = time.time() + 28801
+
+            def race(pair):
+                with self.assertRaises(ValueError):
+                    link.load(lambda _: self.fail("second refresh"))
+                github_connections.disconnect(self.login)
+                return pair
+
+            with self.assertRaises(ValueError):
+                link.load(race)
+        self.assertIsNone(github_connections.find(self.login, link.binding))
+
+    def test_refresh_account_changed_and_disable_fail_closed(self):
+        self.connect(remember=True)
+        updated = fixtures.TOKEN + "_changed"
+        self.fx.exchange.update(access_token=updated, refresh_token="ghr_" + "y" * 30)
+        self.fx.routes["/user"]["id"] += 1
+        self.fx.expiry = 28801
+        with patch.object(github_connections, "time", github_app.time), patch.object(fixtures, "TOKEN", updated):
+            self.assertEqual(self.command("repositories").status_code, 400)
+            self.assertFalse(self.http.get(projects.URL).json()["authorized"])
+            self.connect(remember=True)
+        auth.set_user_active(self.t.site.user["username"], False)
+        with closing(auth.connect_auth()) as db:
+            self.assertFalse(db.execute("SELECT 1 FROM github_connections").fetchone())
+        with self.assertRaises((ValueError, project_context.AIServiceError)):
+            github_app.repositories(self.ident)
+
+    def test_key_rotation_and_sealed_data_damage_fail_closed(self):
+        self.connect(remember=True)
+        origin = len(self.fx.urls)
+        with patch.dict(os.environ, IF_GITHUB_GRANT_KEY=base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()):
+            self.assertEqual(self.command("repositories").status_code, 400)
+            self.switch(self.login.owner)
+            self.assertEqual(self.command("repositories").status_code, 400)
+        with closing(auth.connect_auth()) as gate:
+            gate.execute("UPDATE github_connections SET sealed=zeroblob(90)")
+        self.assertEqual(self.command("repositories").status_code, 400)
+        self.assertEqual(len(self.fx.urls), origin)
+        self.assertEqual(self.command("disconnect").status_code, 200)
+
+    def test_revocation_after_first_request_and_during_pending_oauth(self):
+        self.connect(remember=True)
+        self.fx.on_request = lambda _: github_connections.disconnect(self.login)
+        self.assertEqual(self.command("repositories").status_code, 400)
+        self.assertEqual(self.fx.urls[-1], fixtures.INSTALLS)
+        self.fx.on_request = None
+        url = self.command("begin", consent=True, remember=True).json()["authorize"]
+        state = parse_qs(urlsplit(url).query)["state"][0]
+        github_connections.disconnect(self.login)
+        redirect = self.http.get(GIT + "/callback?state=" + state + "&code=" + fixtures.CODE, follow_redirects=False)
+        self.assertEqual(redirect.headers["location"], GIT + "/unavailable")
+        self.assertFalse(self.http.get(projects.URL).json()["authorized"])
+
+    def test_picker_language_filter_and_unavailable_recommendation_never_open_a_fallback(self):
+        self.connect(remember=True)
+        with patch("interview_forge.ai.chat.repository_choice._choose") as choose:
+            self.assertEqual(self.command("recommend", consent=True, language="go").json(), {"clarify": "no_match"})
+            choose.assert_not_awaited()
+            choose.side_effect = httpx.ReadError("synthetic failure")
+            self.assertEqual(self.command("recommend", consent=True, language="python").status_code, 400)
+            body = choose.await_args.args[1]
+            self.assertEqual(body["target_language"], "python")
+            self.assertEqual(len(body["candidates"]), 1)
+            self.assertNotIn(fixtures.FILES, self.fx.urls)
+            self.assertEqual(self.command("repositories").json()["repositories"], [fixtures.REPO])
+
+    def test_large_picker_shortlists_locally_and_protects_undated_sets(self):
+        self.connect(remember=True)
+        listing = self.fx.routes[fixtures.REPOS]
+        listing["repositories"].extend(
+            {"id": 80 + i, "full_name": f"Synthetic/Example{i}", "language": "Java",
+             "pushed_at": f"2025-02-{i:02d}T12:00:00Z"} for i in range(1, 22)
+        )
+        listing["total_count"] = 22
+        with patch("interview_forge.ai.chat.repository_choice._choose") as choose:
+            choose.return_value = {"decision": "clarify", "candidate": None, "reason": "ambiguous"}
+            result = self.command("recommend", consent=True)
+            self.assertEqual(result.json(), {"clarify": "ambiguous"})
+            rows = choose.await_args.args[1]["candidates"]
+            self.assertEqual(len(rows), 20)
+            self.assertTrue(all(r["language"] == "java" for r in rows))
+            self.assertNotIn("2025", json.dumps(rows))
+            for r in listing["repositories"]:
+                r.pop("pushed_at")
+            self.assertEqual(self.command("recommend", consent=True).json(), {"clarify": "too_many"})
+            choose.assert_awaited_once()
+
+    def test_pick_and_open_only_an_authorized_catalog_no_source_or_credentials(self):
+        self.connect(remember=True)
+        self.fx.routes[fixtures.REPOS]["repositories"].append({
+            "id": 45, "full_name": "Synthetic/Other", "language": "sensitive untrusted language",
+        })
+        self.fx.routes[fixtures.REPOS]["total_count"] = 2
+        self.assertEqual(self.command("recommend", consent=1).status_code, 400)
+        self.assertEqual(self.command("recommend", consent=True, repo=fixtures.REPO).status_code, 400)
+        self.assertEqual(self.command("recommend", consent=True, language="python-injected").status_code, 400)
+        records = []
+        outcome = "select"
+
+        def route(request):
+            records.append(request.method)
+            if request.method == "PUT":
+                return httpx.Response(200, json={"conversation_id": request.url.path.split("/")[-1],
+                                                 "thread_id": str(uuid4())})
+            if request.method == "DELETE":
+                return httpx.Response(204)
+            self.assertTrue(request.url.path.endswith("/repository-choice"))
+            text = request.content.decode()
+            for private in [fixtures.REPO, fixtures.TOKEN, "Synthetic", "src/", "sensitive", fixtures.SHA]:
+                self.assertNotIn(private, text)
+            body = json.loads(text)
+            self.assertEqual(set(body), {"candidates", "expires_at"})
+            self.assertEqual(len(body["candidates"]), 2)
+            for row in body["candidates"]:
+                self.assertLessEqual(set(row), {"code", "language", "recent", "size"})
+            code = next(row["code"] for row in body["candidates"] if row["language"] == "python")
+            if outcome == "withdraw":
+                self.fx.install["suspended_at"] = "now"
+            if outcome == "ambiguous":
+                return httpx.Response(200, json={"candidate": None, "decision": "clarify", "reason": "ambiguous"})
+            return httpx.Response(200, json={"candidate": "R99" if outcome == "forge" else code,
+                                             "decision": "recommend", "reason": "evidence"})
+
+        def client(subject):
+            return self.client_class(base_url=coach_client.base_url(), transport=httpx.MockTransport(route))
+        with patch.object(coach_client, "_client", client):
+            for outcome in ("select", "ambiguous", "forge", "withdraw"):
+                records.clear()
+                self.fx.urls.clear()
+                result = self.command("recommend", consent=True)
+                self.assertEqual(records, ["PUT", "POST", "DELETE"])
+                if outcome == "select":
+                    self.assertEqual(result.json()["repo"], fixtures.REPO)
+                    self.assertIn(fixtures.FILES, self.fx.urls)
+                    self.assertFalse(any("/git/blobs" in path for path in self.fx.urls))
+                else:
+                    self.assertNotIn(fixtures.FILES, self.fx.urls)
+                    if outcome == "ambiguous":
+                        self.assertEqual(result.json(), {"clarify": "ambiguous"})
+                    else:
+                        self.assertEqual(result.status_code, 400)

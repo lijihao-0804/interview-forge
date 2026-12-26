@@ -77,7 +77,7 @@ class Attachment:
         if self.repository is not None:
             from interview_forge.services.repository_access import local
 
-            local(self.login.digest, self.repository)
+            local(self.login.digest, self.repository, gate=gate)
         if self.refs is not None:
             from interview_forge.services.personal_documents import verify_current
 

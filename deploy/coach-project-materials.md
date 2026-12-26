@@ -41,7 +41,11 @@
 
 ## 关联 GitHub 仓库
 
-公开仓库入口无需配置。要使用私有仓库，请在「GitHub」中点「在 GitHub 选择仓库」，在 GitHub 网页选择 **Only select repositories**。组织可能要求管理员批准。返回本站，勾选临时只读授权，再点「连接 GitHub App」。如果组织已经安装，可以直接授权。用户不需要下载软件、提供口令或粘贴访问令牌。GitHub 分别管理[安装范围和个人授权](https://docs.github.com/en/apps/using-github-apps/authorizing-github-apps)。
+公开仓库可以直接填地址。在「GitHub」里点「在 GitHub 选择仓库」，建议用 **Only select repositories** 选出有权用于面试的项目。组织可能要求管理员批准。返回本站，勾选只读访问，再点「连接 GitHub App」。如果组织已经安装，可以直接授权。用户不需要下载软件、提供口令或粘贴访问令牌。GitHub 分别管理[安装范围和个人授权](https://docs.github.com/en/apps/using-github-apps/authorizing-github-apps)。
+
+只练一次时，保持默认的临时连接即可。希望下次登录后继续用，首次连接前请勾选「保持关联」。如果 GitHub 安装时选了 **All repositories**，还需要在本站单独勾选允许该范围，它也包含未来新增的仓库。本站不会替你变更 GitHub 安装范围。要缩小范围，先断开本站关联，再去 GitHub 选仓并重新连接。
+
+「让 AI 选仓并打开目录」会把候选临时代号、语言、规模及最近推送时间的分档交给推荐模型。可先指定语言。候选在 90 秒内有效，每次至多比较最近更新的 20 个项目。线索不足或项目太接近时，由你选择。一次最多核对 300 个可访问的仓库，超过时请在 GitHub 缩小授权范围。模型接触不到仓库地址和凭据。本站复核权限后只打开所选项目的目录。文件和变更仍由你选，发给面试服务的事实由你核对。
 
 1. 打开「查看已授权仓库」，选择项目，勾选代码或测试文件并指定起始行。
 2. 需要变更背景时，点「查看提交」或「查看 PR」。两类各选一条，可与代码一起读取。提交列表从已固定的默认分支版本向前查，PR 按最近更新排序，可能来自其他分支。每页 10 条，每类最多 5 页。核对 PR 是否合并、变更片段和说明。仅展示可读取的部分变更，不读取评审对话，也不执行代码或推定发布状态。
@@ -49,13 +53,17 @@
 
 ## 站点部署准备
 
-站点运营方[注册 GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)，面向其他账号时允许其安装。只申请 Metadata、Contents 和 Pull requests 的读取权限，关闭不需要的 Webhook，保留用户令牌过期设置。若不需要 PR，可不申请 Pull requests。全仓库安装及更宽的权限会被拒绝。
+站点运营方[注册 GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)，面向其他账号时允许其安装。只申请 Metadata、Contents 和 Pull requests 的读取权限，关闭不需要的 Webhook，保留用户令牌过期设置。若不需要 PR，可不申请 Pull requests。更宽的权限会被拒绝。
 
 - 在服务端设置 `IF_GITHUB_APP_ID`、`IF_GITHUB_APP_CLIENT_ID`、`IF_GITHUB_APP_CLIENT_SECRET`、`IF_GITHUB_APP_REDIRECT_URI`，另将 `IF_GITHUB_APP_SLUG` 设为应用网址里的短名以显示选仓入口。回调必须是当前站点的绝对 HTTPS 地址，路径固定为 `/api/chat/github/callback`，本机回环调试可使用 HTTP。反代和监控必须排除回调查询串、请求正文及授权头。不要将凭据写入网页、仓库或命令行。
 - 从[官方 GitHub MCP Server 发布页](https://github.com/github/github-mcp-server/releases)选择主机对应的二进制，核对下载包和来源后安装到服务账号不可写的目录。配置 `IF_GITHUB_MCP_BINARY` 为解包后程序的绝对路径，`IF_GITHUB_MCP_SHA256` 为该程序本身的 SHA-256。本站使用 stdio、只读模式和单工具白名单。仅列提交和 PR 时启动，REST 接口核实所选条目和变更。未配置 MCP 时，选仓与读取授权代码仍可用。无需给 AgentHub 传 GitHub 令牌。
 - 资料空间只需对 `/api/chat/space` 放行 10 MiB 原始请求体，参考 `deploy/hot100-nginx.conf`。其他路由限制不变。发布前验证数据库备份、磁盘余量、反向代理大小限制、真实 App 选仓和撤销。回退时保留个人库原件表和数据，关闭新入口并确认旧版导出仍排除原件，禁止直接回退到会导出私有表的版本。
 
-先勾选同意再连接，完成 GitHub 授权后返回本站，从「查看已授权仓库」进入。授权过程绑定本次登录，状态一次有效、最长 5 分钟。授权凭据只在当前服务进程内保留，最长 15 分钟，服务重启或多进程切换可能要求重新授权。关闭材料清空本页内容，「断开本站授权」清理本站临时连接，GitHub 安装和用户授权可另在 GitHub 设置撤销。
+授权状态绑定本次登录，一次有效、最长 5 分钟。临时连接只在当前进程保留，最长 15 分钟。关闭面板清空临时选材。「断开本站授权」会清除本站保存的关联并使该关联在其他设备失效。还可以在 GitHub 设置中撤销应用授权或卸载应用。
+
+只有服务端配置独立的 `IF_GITHUB_GRANT_KEY` 才会显示「保持关联」。使用密码学安全随机生成的 32 字节密钥，按 URL 安全的 Base64 编码，单独存入受限的机密管理系统，所有工作进程使用同一值。不要把密钥放进数据库、客户端或备份清单。认证库的 `github_connections` 保存经 AES-GCM 加密的令牌对，绑定站点账号、应用配置及本次关联。停用或删除账号会清除关联。恢复旧数据库必须先核对后续撤销记录，无法确认时先让旧关联失效，重新授权。
+
+持久关联按使用需要[刷新 GitHub 用户令牌](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/refreshing-user-access-tokens)。访问令牌通常 8 小时到期，刷新令牌约 6 个月到期，刷新后新旧令牌成对轮换。刷新时核对 GitHub 数字身份，仅允许一个进程领取刷新权。撤销、刷新过期、身份改变或无法确认刷新结果时需要重新关联。站点不会在后台定期扫描仓库。推荐服务不可用时仍可手动选择，私有仓库不会改走公开入口。
 
 读取时取用户和应用共同可读的仓库，固定默认分支提交。私库在查看引用、文字提交和每轮项目语音前重新核验权限和版本，材料页另按约 45 秒间隔复核。站内撤销立即使来源引用失效。GitHub 一侧变更在下一次联网核实时发现，不保证瞬时同步。实际语音包转发只用本机状态核对，不逐包访问 GitHub。应用凭据、仓库名、定位符、原始文件都不作为材料字段交给面试服务。请另外检查本人填写的摘要。
 
@@ -81,6 +89,8 @@ python -m tests.coach_sources_browser
 ```
 
 在 Windows 上验证官方 MCP 时，先把核对过来源和校验值的 v2.4.2 x86_64 程序解包到 `output/github-space/bin/github-mcp-server.exe`。测试固定了该发行文件的摘要，程序不会进入 Git 仓库。执行 `python -m tests.coach_github_browser`，核对两个视口的回调、代码与变更选择、来源引用和断开。这里使用真实 MCP 进程，GitHub API 只在回环提供合成记录。未放置程序时，单元测试会跳过官方发行版用例。
+
+运行 `python -m tests.coach_choice_browser` 使用合成授权在桌面和手机宽度检查关联恢复、匿名推荐、选仓和撤销。默认不发送模型请求。仅在单独批准一次真实文字复验后，才能同时提供 `--allow-one-synthetic-interview --synthetic-loopback` 及受限的回环连接描述文件。此模式会在两个宽度各选仓一次，在桌面提交一条合成事实。
 
 `coach_materials_browser`、`coach_documents_browser`、`coach_sources_browser` 和 `coach_github_browser` 支持显式指定 `--synthetic-loopback` 和本机临时连接描述文件，限定隔离回环 18184。联调环境需提供合成文字和三轮语音，浏览器使用虚拟麦克风。私库和授权用本机测试替身，不使用真实 GitHub 账号。不要把连接描述或授权信息放进仓库。
 

@@ -1,4 +1,4 @@
-"""Optional GitHub App connection. Only a selected, read-only installation is usable."""
+"""Opt-in GitHub App connection. Bound to a current site login, read-only."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from interview_forge.ai.chat.project_context import Login
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.api import support
 from interview_forge.services import github_app as github
-from interview_forge.services import github_history
+from interview_forge.services import github_connections, github_history
 from interview_forge.services import repository_access as access
 
 router = APIRouter()
@@ -27,6 +27,7 @@ _SLOTS = threading.BoundedSemaphore(4)
 def _apply(login, op, args):
     session = access.identity(login.digest)
     if op == "disconnect" and not args:
+        github_connections.disconnect(login)
         access.release(login.digest)
         github.disconnect(session)
         return {"disconnected": True}
@@ -35,16 +36,32 @@ def _apply(login, op, args):
         return {"released": True}
     if not github.enabled():
         raise ValueError("本站暂未配置 GitHub App。")
-    if op == "begin" and args == {"consent": True} and args["consent"] is True:
+    if (op == "begin" and args.get("consent") is True
+            and set(args) <= {"consent", "remember", "include_all"}
+            and all(type(value) is bool for value in args.values())):
+        if github_connections.enabled() and github_connections.find(login, github._config().binding):
+            raise ValueError("请先断开已有的关联。")
         access.release(login.digest)
+        if args.get("remember") or args.get("include_all"):
+            return {"authorize": github.begin(
+                session, login=login if args.get("remember") else None,
+                include_all=args.get("include_all", False),
+            )}
         return {"authorize": github.begin(session)}
+    if op in ("repositories", "recommend", "catalog", "history", "read", "repin", "verify"):
+        github.resume(session, login)
     if op == "repositories" and not args:
         return {"repositories": github.repositories(session)}
+    if op == "recommend" and set(args) in ({"consent"}, {"consent", "language"}) and args["consent"] is True:
+        from interview_forge.ai.chat.repository_choice import recommend
+
+        return recommend(login, session, args.get("language"))
     if op == "catalog" and set(args) == {"repo"}:
         return github.catalog(session, args["repo"])
     if op == "history" and set(args) == {"repo", "sha", "kind", "page"}:
         return github_history.history(session, args["repo"], args["sha"], args["kind"], args["page"])
     if op == "read" and set(args) in ({"repo", "sha", "paths"}, {"repo", "sha", "paths", "changes"}):
+        account = github.account_link(session)
         pin = None
         if "changes" in args:
             result, pin = github_history.read(session, args["repo"], args["sha"], args["paths"], args["changes"])
@@ -53,16 +70,17 @@ def _apply(login, op, args):
         login.check()
         return {
             **result,
-            "ref": access.issue(login.digest, result["repo"], result["sha"], pin),
+            "ref": access.issue(login.digest, result["repo"], result["sha"], pin, account=account),
         }
     if op == "repin" and set(args) == {"repo", "sha"}:
         # The new commit can point to the very same blobs. Verify the new
         # revision even when there is no file content to download.
         if not isinstance(args["repo"], str) or not isinstance(args["sha"], str):
             raise ValueError
+        account = github.account_link(session)
         github.check(session, args["repo"], args["sha"])
         login.check()
-        return {"ref": access.issue(login.digest, args["repo"], args["sha"])}
+        return {"ref": access.issue(login.digest, args["repo"], args["sha"], account=account)}
     if op == "verify" and set(args) == {"ref"}:
         access.validate(login.digest, args["ref"])
         return {"valid": True}

@@ -27,6 +27,7 @@
     let epoch=0, tab="", scope="", doc=null, repo=null, rows=[], chosen=[], picked=[], page=1;
     let approval, summary, count, compared, role, roleName="后端开发", wait=false, timer, lease, owner="";
     let scanReset=null, connected=false, authorizedGithub=false, slug="", verifiedAt=0;
+    let canRemember=false, remembered=false, connection="";
     let fromCallback=window.location.hash==="#github-linked";
     let generation=0, snapshots=new Map(), verifying=false;
     const ctx=()=>opts.context();
@@ -136,7 +137,8 @@
     async function check(key) {
       try {
         const data=await opts.api(api);
-        if (current(key) && data.scope===scope) return true;
+        if (current(key) && data.scope===scope && (!(repo?.app || tab==="repo" && authorizedGithub) ||
+            data.authorized===true && (data.connection||"")===connection)) return true;
       } catch (_) { /* discard material on uncertain login */ }
       if (key===epoch) close();
       return false;
@@ -147,8 +149,9 @@
       verifying=true;
       try {
         if (repo?.ref && Date.now()-verifiedAt>=45000 && !await verifyRepo(key)) return;
+        if (repo?.app && !await check(key)) return;
         if (tab!=="library" && !allRefs().length) {
-          await check(key);
+          if (!repo?.app) await check(key);
           return;
         }
         const data=await opts.api("/api/chat/documents");
@@ -172,6 +175,9 @@
         if (scope && scope!==data.scope) {close();return;}
         owner=session; scope=data.scope; connected=data.github===true; renew();
         authorizedGithub=connected && data.authorized===true;
+        canRemember=data.can_remember===true;
+        remembered=data.remembered===true;
+        connection=data.connection||"";
         slug=connected && /^[a-z0-9][a-z0-9-]{0,99}$/.test(data.slug||"") ? data.slug : "";
         clearInterval(timer); timer=setInterval(poll,5000);
         dialog.showModal(); $("Title").focus();
@@ -310,7 +316,7 @@
       const key=epoch, ticket=++generation;
       const active=()=>current(key) && ticket===generation && dialog.open;
       const load=obj=>gitRequest(obj,app);
-      wait=true; note("正在核对仓库和版本…");
+      wait=true; note(body.op==="recommend"?"正在比较授权范围内的项目…":"正在核对仓库和版本…");
       try {
         if (body.op==="update") {
           const next=repo.pending, {same,changed,absent}=delta(repo,next,picked);
@@ -360,12 +366,17 @@
             button("返回",()=>show("repo")),disconnectButton());
           note("");return;
         }
-        if (body.op==="catalog" || body.op==="sync") {
+        if (body.op==="recommend" && result.clarify) {
+          note(({no_match:"没有匹配的只读仓库，请更换语言或手动选择。",ambiguous:"有几个项目都适合。可以指定语言，或手动选一个。",
+            too_many:"候选超过 20 个。请先指定语言或手动选择。"})[result.clarify]||"可比较的线索不足，请手动选择仓库。");
+          return;
+        }
+        if (["catalog","sync","recommend"].includes(body.op)) {
           if (repo) {
             if (result.repo!==repo.repo) throw new Error();
             if (result.sha===repo.sha) {repo.pending=null;show("repo");note("已是当前版本。");return;}
             repo.pending=result;
-          } else repo={...result,app};
+          } else repo={...result,app,recommended:body.op==="recommend"};
         } else {
           if (repo.sha!==result.sha || repo.repo!==result.repo || app && !result.ref) throw new Error();
           repo.ref=result.ref; verifiedAt=Date.now();
@@ -376,6 +387,8 @@
         if (!active()) return;
         if ([401,403].includes(e.status) || app && repo) {
           close();opts.error("仓库访问或版本核验未通过，请重新选择。");
+        } else if (body.op==="recommend") {
+          note("暂时无法核实推荐。可手动选仓或重新连接 GitHub。");
         } else if (!app && e.status===429) {
           note("公开仓库读取繁忙或已达限额，请稍后再试。已选材料仍在本页。");
         } else if (!app && (e.status>=500 || !e.status)) {
@@ -474,27 +487,55 @@
     function renderRepo() {
       if (!repo) {
         const name=input("组织或用户/仓库名"); name.id="projectRepo";
-        source.append(el("p","本站只读访问指定的公开 GitHub 仓库。选择实现与测试，固定到同一次提交。无需令牌。"), name,
+        const manual=el(connected?"details":"div");
+        if (connected) manual.append(el("summary","也可以直接打开公开仓库"));
+        manual.append(el("p","本站只读访问指定的公开 GitHub 仓库。选择实现与测试，固定到同一次提交。无需令牌。"), name,
           button("读取目录",()=>github({op:"sync",repo:name.value.trim()})),
           el("small","公开 Python 片段可提取部分分支条件与测试断言，其他内容请手动概括。"));
         if (connected) {
-          const consent=el("input"), label=el("label","","pm-agree");
-          consent.type="checkbox";consent.autocomplete="off";
-          const begin=button("连接 GitHub App",()=>{if (consent.checked) github({op:"begin",consent:true},true);});
-          begin.disabled=true;consent.onchange=()=>{begin.disabled=!consent.checked;};
-          label.append(consent,el("span","同意本站临时读取我在 GitHub 选定的只读仓库。请先确认有权使用，切换标签会清空当前材料。"));
           source.append(el("h3",authorizedGithub?"已连接 GitHub":"关联我的 GitHub"));
-          if (slug) {
-            const manage=el("a",authorizedGithub?"更换授权仓库 ↗":"在 GitHub 选择仓库 ↗");
-            manage.href="https://github.com/apps/"+slug+"/installations/new";
-            manage.target="_blank"; manage.rel="noreferrer noopener";
-            source.append(manage,el("p","第一次请先在 GitHub 网页选择指定仓库，再回本站连接。无需下载软件或粘贴令牌。"));
+          const manage=el("a",authorizedGithub?"更换授权仓库 ↗":"在 GitHub 选择仓库 ↗");
+          manage.href="https://github.com/apps/"+slug+"/installations/new";
+          manage.target="_blank"; manage.rel="noreferrer noopener";
+          if (!authorizedGithub) {
+            if (slug) source.append(manage);
+            source.append(el("p","先在 GitHub 网页选仓，再回本站连接。建议只授权本次要用的项目。"));
+            function option(text) {
+              const box=el("input"), label=el("label","","pm-agree");
+              box.type="checkbox";box.autocomplete="off";
+              label.append(box,el("span",text));source.append(label);return box;
+            }
+            const consent=option("同意本站只读访问我在 GitHub 授权的仓库。切换标签会清空当前选材。");
+            const keep=canRemember && option("保持关联。凭据加密保存，今后登录可按需续期，直到断开或授权失效。");
+            const all=option("也允许 GitHub 中已选择 All repositories 的安装，包括以后新增的仓库。");
+            const begin=button("连接 GitHub App",()=>{
+              if (consent.checked) github({op:"begin",consent:true,...(keep?.checked?{remember:true}:{}),
+                ...(all.checked?{include_all:true}:{})},true);
+            },"button primary");
+            begin.disabled=true;consent.onchange=()=>{begin.disabled=!consent.checked;};
+            source.append(begin);
+          } else {
+            source.append(el("p",remembered?"已保持关联，按需续期。断开后，所有设备都要重新授权。":"本次为临时连接，有效期最长 15 分钟。"));
+            const lang=el("select"), options=el("div","","pm-pages");
+            lang.setAttribute("aria-label","推荐项目的语言");
+            for (const [value,text] of [["","不限语言"],["python","Python"],["java","Java"],["typescript","TypeScript"],
+              ["javascript","JavaScript"],["go","Go"],["rust","Rust"],["cpp","C++"],["c","C"],["csharp","C#"],
+              ["kotlin","Kotlin"],["swift","Swift"],["php","PHP"],["ruby","Ruby"],["scala","Scala"],
+              ["dart","Dart"],["shell","Shell"],["vue","Vue"],["html","HTML"]]) lang.add(new Option(text,value));
+            options.append(lang,button("让 AI 选仓并打开目录",()=>github({op:"recommend",consent:true,
+              ...(lang.value?{language:lang.value}:{})},true),"button primary"));
+            const manualActions=el("div","","pm-pages");
+            manualActions.append(button("查看已授权仓库",()=>github({op:"repositories"},true)),disconnectButton());
+            source.append(el("p","最多比较最近更新的 20 个项目。推荐模型只收到临时代号、语言、规模和活跃度分档，看不到仓库名和源码。"),
+              options,manualActions);
+            if (slug) source.append(manage);
           }
-          if (!authorizedGithub) source.append(label,begin);
-          source.append(button("查看已授权仓库",()=>github({op:"repositories"},true),authorizedGithub?"button primary":"button"),disconnectButton());
-        } else source.append(el("small","本站未启用 GitHub App，只能读取公开仓库。"));
+        }
+        source.append(manual);
+        if (!connected) source.append(el("small","本站未启用 GitHub App，只能读取公开仓库。"));
         return;
       }
+      if (repo.recommended) source.append(el("small","AI 已选出这个项目。请选择要核实的文件、提交或 PR，也可清除后手动选仓。"));
       source.append(el("strong",repo.repo),el("p","提交 "+repo.sha,"pm-sha"));
       const tools=el("div","","pm-pages");
       tools.append(button("检查更新",()=>github({op:repo.app?"catalog":"sync",repo:repo.repo})),
@@ -628,7 +669,7 @@
       approval=el("input"); approval.type="checkbox";approval.autocomplete="off";approval.id="projectConsent";
       approval.onchange=update;
       const agree=el("label","","pm-agree");
-      const attest=chosen.length>1 ? "我确认所选材料属于同一项目且版本可对照。" : "我已核实这条经历。";
+      const attest=chosen.length>1 ? "我确认所选材料属于同一项目且版本可对照。" : "我已核实这条事实，责任归属以上方选择为准。";
       agree.append(approval,el("span",attest+"同意把上方摘要发给面试服务，含保留的原句和已采用的代码线索。原文件、路径和行号不随附。文字问答保留在本人历史。语音另需确认岗位和麦克风权限。"));
       role=input("语音面试岗位",roleName); role.oninput=()=>{roleName=role.value;invalidate();};
       const job=el("label","语音岗位","pm-row");job.append(role);
