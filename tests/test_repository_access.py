@@ -72,9 +72,11 @@ class RepositoryAccess(unittest.TestCase):
 
     def test_locator_cannot_be_embedded_in_the_summary(self):
         ref = self.claim()
-        self.attachment["material"] = "【S1】本人：项目编号" + ref
-        self.assertEqual(self.turn().status_code, 400)
+        for locator in (ref, REPO.upper(), "PR #9", "ＰＲ＃１２", REV, REV[:9]):
+            self.attachment["material"] = "【S1】本人：项目编号" + locator
+            self.assertEqual(self.turn().status_code, 400)
         self.assertFalse(self.t.hub.sent)
+        access.guard_summary(self.login.digest, ref, "团队：代码：HTTP/2 升级，30 MB/s。")
 
     def test_lost_remote_access_is_terminal_even_if_regranted(self):
         ref = self.claim()

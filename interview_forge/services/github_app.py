@@ -14,7 +14,7 @@ import secrets
 import threading
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlencode, urlsplit
 
 import httpx
@@ -34,6 +34,7 @@ _CAPACITY = 128
 _MAX_CALLS = 32
 _MAX_RESULTS = 300
 _PERMISSIONS = {"contents": "read", "metadata": "read"}
+_WITH_PULLS = {**_PERMISSIONS, "pull_requests": "read"}
 
 
 @dataclass(frozen=True, repr=False)
@@ -83,6 +84,8 @@ class _Session:
     state: str
     verifier: str
     token: str = ""
+    choices: dict = field(default_factory=dict)
+    grant: object = field(default_factory=object)
 
 
 _lock = threading.Lock()
@@ -99,6 +102,7 @@ def _forget(scope):
     old = _sessions.pop(scope, None)
     if old is not None:
         old.state = old.verifier = old.token = ""
+        old.choices.clear()
 
 
 def _prune():
@@ -144,6 +148,21 @@ def disconnect(scope: str) -> None:
     _scope(scope)
     with _lock:
         _forget(scope)
+
+
+def status(scope: str) -> dict:
+    """No network calls or private repository names before a user opens the picker."""
+    slug = os.getenv("IF_GITHUB_APP_SLUG", "")
+    result = {"authorized": False}
+    if re.fullmatch("[a-z0-9][a-z0-9-]{0,99}", slug):
+        result["slug"] = slug
+    with _lock:
+        try:
+            session, _ = _current(scope)
+            result["authorized"] = bool(session.token)
+        except ValueError:
+            pass
+    return result
 
 
 def begin(scope: str) -> str:
@@ -243,7 +262,7 @@ class _APIClient:
                 raise ValueError(_FAILED)
             return self.session.token
 
-    def get(self, path, limit=128 * 1024):
+    def get(self, path, limit=128 * 1024, *, array=False):
         token = self.guard()
         self.left -= 1
         if self.left < 0:
@@ -261,7 +280,7 @@ class _APIClient:
                     if _sessions.get(self.scope) is self.session:
                         _forget(self.scope)
                 raise ValueError(_LOGIN)
-            data = source._payload(response, limit, self.deadline)
+            data = source._payload(response, limit, self.deadline, array=array)
         self.guard()
         return data
 
@@ -302,6 +321,7 @@ class _Repository:
     installation: int
     identifier: int
     name: str
+    pulls: bool = False
 
 
 def _allowed(api, target=None):
@@ -309,7 +329,7 @@ def _allowed(api, target=None):
     for app in _pages(api, "/user/installations", "installations"):
         if (type(app.get("app_id")) is not int or app["app_id"] != api.app_id
                 or app.get("repository_selection") != "selected" or app.get("suspended_at") is not None
-                or app.get("permissions") != _PERMISSIONS):
+                or app.get("permissions") not in (_PERMISSIONS, _WITH_PULLS)):
             continue
         account = app.get("account")
         login = account.get("login") if isinstance(account, dict) else None
@@ -328,7 +348,7 @@ def _allowed(api, target=None):
             if item.get("disabled") or (permissions is not None and (
                     not isinstance(permissions, dict) or permissions.get("pull") is not True)):
                 continue
-            allowed[name.lower()] = _Repository(app["id"], item["id"], name)
+            allowed[name.lower()] = _Repository(app["id"], item["id"], name, app["permissions"] == _WITH_PULLS)
             if len(allowed) > _MAX_RESULTS:
                 raise ValueError(_DENIED)
     return allowed
@@ -349,8 +369,8 @@ def _resolve(api, repo):
     if selected is None:
         raise ValueError(_DENIED)
 
-    def get(suffix, limit=128 * 1024):
-        return api.get(f"/repos/{selected.name}{suffix}", limit)
+    def get(suffix, limit=128 * 1024, *, array=False):
+        return api.get(f"/repos/{selected.name}{suffix}", limit, array=array)
 
     metadata = get("")
     if (type(metadata.get("id")) is not int or metadata["id"] != selected.identifier
@@ -370,21 +390,24 @@ def _snapshot(scope, repo, expected=None):
         if expected is not None and sha != expected:
             raise ValueError(_DENIED)
         truncated, files = source._tree(get, tree)
-        yield selected.name, sha, get, truncated, files
+        yield selected, sha, get, truncated, files
         if _resolve(api, repo)[:3] != (selected, sha, tree):
             raise ValueError(_DENIED)
 
 
 def catalog(scope: str, repo: str) -> dict:
-    with _snapshot(scope, repo) as (name, sha, _, truncated, files):
-        return {"repo": name, "sha": sha, "truncated": truncated,
+    from interview_forge.services import github_mcp
+    with _snapshot(scope, repo) as (selected, sha, _, truncated, files):
+        activity = ["commit", "pull"] if selected.pulls else ["commit"]
+        return {"repo": selected.name, "sha": sha, "truncated": truncated,
+                **({"history": activity} if github_mcp.enabled() else {}),
                 "files": [{"path": f.path, "kind": f.kind, "size": f.size, "blob": f.blob} for f in files]}
 
 
 def read(scope: str, repo: str, sha: str, paths: list[str]) -> dict:
     selected = source._selection(paths)
-    with _snapshot(scope, repo, source._sha(sha)) as (name, revision, get, _, files):
-        return {"repo": name, "sha": revision, "sources": source._sources(get, files, selected)}
+    with _snapshot(scope, repo, source._sha(sha)) as (repository, revision, get, _, files):
+        return {"repo": repository.name, "sha": revision, "sources": source._sources(get, files, selected)}
 
 
 def check(scope: str, repo: str, sha: str) -> None:

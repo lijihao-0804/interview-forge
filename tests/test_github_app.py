@@ -66,7 +66,11 @@ class GithubAppTests(unittest.TestCase):
             self.assertIs(kwargs["follow_redirects"], False)
             return real_client(transport=httpx.MockTransport(self.receive), **kwargs)
 
-        self.enterContext(patch.object(app.httpx, "Client", side_effect=client))
+        # Keep the local site and Coach transports independent of the GitHub fixture.
+        from types import SimpleNamespace
+        self.enterContext(patch.object(app, "httpx", SimpleNamespace(
+            Client=client, Timeout=httpx.Timeout, HTTPError=httpx.HTTPError, InvalidURL=httpx.InvalidURL,
+        )))
 
     def add(self, path, data, mode="100644"):
         sha = hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()

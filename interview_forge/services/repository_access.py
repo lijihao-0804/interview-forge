@@ -7,10 +7,11 @@ import re
 import secrets
 import threading
 import time
+import unicodedata
 from dataclasses import dataclass, field
 
 from interview_forge.ai.errors import AIServiceError
-from interview_forge.services import github_app
+from interview_forge.services import github_app, github_history
 
 _LOCK = threading.Lock()
 _LIMIT = 512
@@ -22,6 +23,7 @@ class _Source:
     repo: str = field(repr=False)
     sha: str
     expires: float
+    pin: github_history.Pin | None = field(default=None, repr=False)
 
 
 _sources: dict[str, _Source] = {}
@@ -37,7 +39,7 @@ def _denied():
     )
 
 
-def issue(login: str, repo: str, sha: str) -> str:
+def issue(login: str, repo: str, sha: str, pin: github_history.Pin | None = None) -> str:
     now = time.monotonic()
     with _LOCK:
         for key, row in tuple(_sources.items()):
@@ -46,7 +48,7 @@ def issue(login: str, repo: str, sha: str) -> str:
         if len(_sources) >= _LIMIT:
             raise _denied()
         ref = secrets.token_hex(24)
-        _sources[ref] = _Source(login, repo, sha, now + 900)
+        _sources[ref] = _Source(login, repo, sha, now + 900, pin)
         return ref
 
 
@@ -67,11 +69,24 @@ def local(login: str, ref: str) -> _Source:
         return row
 
 
+def guard_summary(login: str, ref: str, text: str):
+    """Check the full approved brief, including facts edited in other source cards."""
+    row = local(login, ref)
+    scan = unicodedata.normalize("NFKC", text).casefold()
+    if (row.repo.casefold() in scan or ref in scan or row.sha[:9] in scan
+            or (row.pin and row.pin.commit and row.pin.commit[:9] in scan)
+            or re.search(r"[a-f0-9]{40}|(?:pr|pull request)\s*#?\d+|#\d+|github\.com", scan)):
+        raise ValueError("请从摘要中去掉仓库地址、提交号或 PR 编号。")
+
+
 def validate(login: str, ref: str):
     # Only check a pinned source. A browser cannot redirect this lookup.
     row = local(login, ref)
     try:
-        github_app.check(identity(login), row.repo, row.sha)
+        if row.pin:
+            github_history.check(identity(login), row.repo, row.sha, row.pin)
+        else:
+            github_app.check(identity(login), row.repo, row.sha)
     except ValueError:
         release(login, ref)
         raise _denied() from None

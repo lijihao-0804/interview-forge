@@ -12,6 +12,7 @@ from interview_forge.ai.chat.project_context import Login
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.api import support
 from interview_forge.services import github_app as github
+from interview_forge.services import github_history
 from interview_forge.services import repository_access as access
 
 router = APIRouter()
@@ -41,12 +42,18 @@ def _apply(login, op, args):
         return {"repositories": github.repositories(session)}
     if op == "catalog" and set(args) == {"repo"}:
         return github.catalog(session, args["repo"])
-    if op == "read" and set(args) == {"repo", "sha", "paths"}:
-        result = github.read(session, args["repo"], args["sha"], args["paths"])
+    if op == "history" and set(args) == {"repo", "sha", "kind", "page"}:
+        return github_history.history(session, args["repo"], args["sha"], args["kind"], args["page"])
+    if op == "read" and set(args) in ({"repo", "sha", "paths"}, {"repo", "sha", "paths", "changes"}):
+        pin = None
+        if "changes" in args:
+            result, pin = github_history.read(session, args["repo"], args["sha"], args["paths"], args["changes"])
+        else:
+            result = github.read(session, args["repo"], args["sha"], args["paths"])
         login.check()
         return {
             **result,
-            "ref": access.issue(login.digest, result["repo"], result["sha"]),
+            "ref": access.issue(login.digest, result["repo"], result["sha"], pin),
         }
     if op == "repin" and set(args) == {"repo", "sha"}:
         # The new commit can point to the very same blobs. Verify the new
@@ -154,9 +161,11 @@ async def callback(request: Request):
 @router.get("/api/chat/github/unavailable")
 async def confirmation(request: Request):
     ok = request.url.path.endswith("/connected")
+    if ok:
+        # No query parameters or GitHub identity reach the application page.
+        # The picker checks this login again before it even offers to list names.
+        return RedirectResponse("/pages/ai-assistant.html#github-linked", status_code=303, headers=_HEADERS)
     return PlainTextResponse(
-        "授权流程已完成。请关闭本页，回到资料面板读取已授权仓库。"
-        if ok
-        else "本次授权未完成。请关闭本页，从原站重新开始。",
+        "本次授权未完成。请关闭本页，从原站重新开始。",
         headers=_HEADERS,
     )

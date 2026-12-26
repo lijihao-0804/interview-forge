@@ -103,7 +103,7 @@ def _client() -> httpx.Client:
     )
 
 
-def _payload(response, limit: int, deadline: float) -> dict:
+def _payload(response, limit: int, deadline: float, *, array=False) -> dict | list:
     """Bound JSON before decoding, for either public or separately authorized transfers."""
     if response.status_code != 200:
         raise ValueError(_UNAVAILABLE)
@@ -122,7 +122,7 @@ def _payload(response, limit: int, deadline: float) -> dict:
         payload = json.loads(raw.decode("utf-8"))
     except (ValueError, RecursionError):
         raise ValueError(_INVALID) from None
-    if not isinstance(payload, dict) or not payload:
+    if not isinstance(payload, list if array else dict) or (not array and not payload):
         raise ValueError(_INVALID)
     return payload
 

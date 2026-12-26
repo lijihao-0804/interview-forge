@@ -227,6 +227,13 @@ class Turn:
         An unstarted ordinary panel cannot be upgraded after its first audio.
         """
         stamp = ""
+        if repository_ref is not None and encoded is not None:
+            from interview_forge.services.repository_access import guard_summary
+
+            try:
+                guard_summary(self.login, repository_ref, encoded)
+            except (AIServiceError, ValueError):
+                self.deny_sources()
         if refs is not None:
             if encoded is None:
                 raise Denied()

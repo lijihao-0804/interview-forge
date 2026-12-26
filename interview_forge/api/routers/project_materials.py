@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request
 from interview_forge.ai.chat.project_context import Login
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.api import support
-from interview_forge.services import github_app, project_github
+from interview_forge.services import github_app, project_github, repository_access
 
 router = APIRouter()
 _HEADERS = {"Cache-Control": "private, no-store"}
@@ -53,6 +53,8 @@ async def materials(request: Request):
         if request.method == "GET":
             login = await asyncio.to_thread(Login.current, user, cookie)
             data = {"scope": login.scope, "github": github_app.enabled()}
+            if data["github"]:
+                data.update(github_app.status(repository_access.identity(login.digest)))
         else:
             if (
                 request.headers.get("content-type", "").split(";")[0].strip().lower()

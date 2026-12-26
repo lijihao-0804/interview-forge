@@ -143,10 +143,11 @@ def validate(payload, user, cookie):
         verify(user, cookie, refs)
     repository = body.get("repository_ref")
     if "repository_ref" in body:
-        from interview_forge.services.repository_access import validate as check_repo
+        from interview_forge.services.repository_access import guard_summary, validate as check_repo
 
         if not isinstance(repository, str) or repository in material:
             raise ValueError("请核实所选仓库来源。")
+        guard_summary(login.digest, repository, material)
         check_repo(login.digest, repository)
         login.check()
     return Attachment(login, material, refs, repository)
