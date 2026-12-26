@@ -167,7 +167,7 @@ def _patches(files, excerpts):
     return "\n".join(lines), matches
 
 
-def _inspect(choice, get, excerpts):
+def _inspect(choice, get, excerpts, *, explain=None):
     repo, key = choice.repo, choice.number
     if choice.kind == "commit":
         item = get(f"/commits/{key}?per_page=12", _MAX_BODY)
@@ -188,8 +188,13 @@ def _inspect(choice, get, excerpts):
         if _pull(repo, key, get)[0] != pin:
             raise ValueError
     text = subject + ("\n变更节选（部分文件）\n" + patches if patches else "\n没有可核实的变更片段")
-    return {"kind": choice.kind, "number": key, "status": status, "text": text,
-            "has_patch": bool(patches), "matched_paths": matches}, pin
+    result = {"kind": choice.kind, "number": key, "status": status, "text": text,
+              "has_patch": bool(patches), "matched_paths": matches}
+    if explain and matches:
+        # Only the verified, displayed patch. Never parse the author's title
+        # or PR description as code, even if it resembles a unified diff.
+        result["suggestion"] = explain(patches)
+    return result, pin
 
 
 def read(scope, name, sha, paths, changes):

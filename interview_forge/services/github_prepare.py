@@ -1,7 +1,9 @@
 """Pick a small, versioned project brief locally. No model call or code export."""
 from __future__ import annotations
 
+import ast
 import re
+import textwrap
 import unicodedata
 from dataclasses import replace
 from urllib.parse import quote
@@ -153,6 +155,50 @@ _OP = {">=": "大于等于", "<=": "小于等于", ">": "大于", "<": "小于",
        "===": "严格等于", "!=": "不等于"}
 
 
+def _quantity(expression):
+    terms = _terms(expression)
+    if "-" in expression and "时间" in _signals(expression):
+        return "时间差"
+    if terms & {"count", "attempts", "size", "length"}:
+        entity = next((s for s in _signals(expression) if s != "计数"), "")
+        suffix = "次数" if "attempts" in terms else "长度" if "length" in terms else "数量"
+        return entity + suffix
+    return "、".join(_signals(expression)[:2])
+
+
+def _decision(lines):
+    # Extract a directly observable branch effect, not a claim about the
+    # entire program. Unsupported syntax stays as a hint. No code execution.
+    try:
+        tree = ast.parse(textwrap.dedent("\n".join(lines)))
+    except (SyntaxError, ValueError, RecursionError):
+        return ""
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.If) or not isinstance(node.test, ast.Compare):
+            continue
+        test = node.test
+        if len(test.ops) != 1 or not isinstance(test.left, (ast.Name, ast.Attribute)):
+            continue
+        op = {ast.Gt: "大于", ast.GtE: "大于等于", ast.Lt: "小于", ast.LtE: "小于等于",
+              ast.Eq: "等于", ast.NotEq: "不等于"}.get(type(test.ops[0]))
+        right = test.comparators[0]
+        if (not op or not isinstance(right, ast.Constant) or type(right.value) not in (int, float)
+                or not re.fullmatch(r"\d{1,4}(?:\.\d{1,4})?", str(right.value))):
+            continue
+        label = _quantity(test.left.id if isinstance(test.left, ast.Name) else test.left.attr)
+        branch = node.body[0]
+        action = {ast.Raise:"抛出异常", ast.Break:"退出循环", ast.Continue:"跳过本次循环",
+                  ast.Delete:"执行删除"}.get(type(branch))
+        if isinstance(branch, ast.Return) and isinstance(branch.value, ast.Constant):
+            if type(branch.value.value) is bool:
+                action = "返回真" if branch.value.value else "返回假"
+            elif branch.value.value is None:
+                action = "返回空值"
+        if label and action:
+            return f"该分支在{label}{op}{right.value}时{action}。"
+    return ""
+
+
 def _describe(lines, words, *, test=False):
     labels, checks = [], []
     ranked = sorted((s for s in lines if s.strip()), key=lambda s: -len(_terms(s) & words))
@@ -164,8 +210,7 @@ def _describe(lines, words, *, test=False):
         if match and len(checks) < 2:
             number = match[2]
             left = line[:match.start()].split("&&")[-1].split("||")[-1]
-            labels_left = _signals(left)
-            what = "时间差" if "-" in left and "时间" in labels_left else "、".join(labels_left[:2])
+            what = _quantity(left)
             checks.append(what + _OP[match[1]] + ("0" if number.startswith(".") else "") + number)
     clues = "、".join(sorted(labels, key=lambda k: not bool(_WORDS[k] & words))[:4])
     parts = ["涉及" + clues] if clues else []
@@ -231,8 +276,38 @@ def _fragment(get, entry, words):
     chosen = clean[item["start"] - 1:item["end"]]
     if not any(chosen):
         return None
-    item["suggestion"] = _describe(chosen, words, test=entry.kind == "test")
+    decision = _decision(item["text"].splitlines()) if entry.path.endswith(".py") and entry.kind == "code" else ""
+    item["suggestion"] = decision or _describe(chosen, words, test=entry.kind == "test")
     return item if item["suggestion"] else None
+
+
+def _delta(patches, excerpts, words):
+    """Describe a bound change only when both sides are otherwise identical."""
+    active, removed, added = None, [], []
+    for raw in patches.splitlines():
+        if raw in excerpts:
+            active, removed = raw, []
+        elif raw.startswith("@@"):
+            removed = []
+        elif not raw.startswith(("+", "-")):
+            active, removed = None, []
+        elif active and raw.startswith("-"):
+            removed.append(raw[1:].strip())
+        elif active and raw[1:] in excerpts[active]:
+            line = raw[1:].strip()
+            added.append(_line(line))
+            match = _COMPARISON.search(line)
+            if (not match or len(removed) != 1 or _line(line) != line
+                    or len(_COMPARISON.findall(line)) != 1):
+                continue
+            previous = _COMPARISON.search(removed[0])
+            if not previous or _COMPARISON.sub("?", removed[0]) != _COMPARISON.sub("?", line):
+                continue
+            old, new = (_OP[m[1]] + m[2] for m in (previous, match))
+            if old != new:
+                what = _quantity(line[:match.start()])
+                return "片段中" + what + "的判断条件从“" + old + "”改成“" + new + "”。"
+    return _describe(added, words)
 
 
 def _related(get, repo, sha, selected, words, pin):
@@ -240,18 +315,18 @@ def _related(get, repo, sha, selected, words, pin):
     # lines. Do not trust titles, branch names or GitHub search snippets.
     path = quote(selected[0]["path"], safe="")
     excerpts = {s["path"]: set(s["text"].splitlines()) for s in selected}
+    def details(patches):
+        return _delta(patches, excerpts, words)
+
     rows = get(f"/commits?sha={sha}&path={path}&per_page=2", history._MAX_BODY, array=True)
     if not isinstance(rows, list) or len(rows) > 2:
         raise ValueError
     for row in rows:
         change = history._entry(row, repo, sha, "commit")
-        item, _ = history._inspect(change, get, excerpts)
+        item, _ = history._inspect(change, get, excerpts, explain=details)
         if not item["matched_paths"]:
             continue
-        def details(source_item):
-            added = [_line(s[1:]) for s in source_item["text"].splitlines() if s.startswith("+")]
-            return _describe(added, words)
-        item["suggestion"] = "变更中的新增行与所选实现一致。" + details(item) + "未验证上线效果。"
+        item["suggestion"] = "存在与所选片段相同的新增行。" + item["suggestion"] + "未验证上线效果。"
         selected.append(item)
         pin = replace(pin, commit=change.number)
         if repo.pulls:
@@ -260,10 +335,10 @@ def _related(get, repo, sha, selected, words, pin):
                 raise ValueError
             if pulls:
                 pr = history._entry(pulls[0], repo, sha, "pull")
-                evidence, stamp = history._inspect(pr, get, excerpts)
+                evidence, stamp = history._inspect(pr, get, excerpts, explain=details)
                 if evidence["matched_paths"]:
                     evidence["suggestion"] = (evidence["status"] + "。提交审查的新增行与所选片段有重合。"
-                                              + details(evidence))
+                                              + evidence["suggestion"])
                     selected.append(evidence)
                     pin = replace(pin, number=stamp.number, stamp=stamp.stamp)
         break

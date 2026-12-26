@@ -79,6 +79,32 @@ class Connections(unittest.TestCase):
         self.assertEqual(_target(allowed,"用 two/TestApp 面试").name, "Two/TestApp")
         self.assertFalse(any("/git/blobs/" in path for path in self.fx.urls))
 
+    def test_private_branch_summaries_emit_only_closed_labels_and_literal_effects(self):
+        from interview_forge.services.github_prepare import _decision
+        self.assertEqual(_decision(["if team_queue_count >= 27:", "    return False"]),
+                         "该分支在队列数量大于等于27时返回假。")
+        self.assertEqual(_decision(["if retry_attempts > 3:", "    raise ValueError('internal')"]),
+                         "该分支在重试次数大于3时抛出异常。")
+        for unsupported in ("return True if flag else False", "return payload", "return 'internal'"):
+            self.assertEqual(_decision(["if retry_attempts > 3:", "    " + unsupported]), "")
+        self.assertEqual(_decision(["if 2 < queue_count <= 7:", "    return True"]), "")
+        self.assertEqual(_decision(["if user_internal >= 5:", "    return True"]), "")
+
+    def test_bound_change_needs_the_same_expression_and_a_visible_addition(self):
+        from interview_forge.services.github_prepare import _delta
+        shown = {"src/q.py":{"if queue_count >= 16:"}}
+        body = "src/q.py\n@@ -1 +1 @@\n-if queue_count > 8:\n+if queue_count >= 16:"
+        delta = _delta(body, shown, {"queue"})
+        self.assertIn("从“大于8”改成“大于等于16”", delta)
+        self.assertNotIn("queue_count", delta)
+        for different in (
+            body.replace("src/q.py","src/unrelated.py"),
+            body.replace("count > 8", "rate > 8"),
+            body.replace("\n+", "\n@@ -41 +41 @@\n+"),
+            body.replace(">= 16", ">= 17"),
+        ):
+            self.assertNotIn("改成", _delta(different, shown, {"queue"}))
+
     def test_chat_preparation_binds_only_overlapping_changes_and_revokes(self):
         from tests.test_github_history import populate, REV, PULL, PATCH
         from interview_forge.services import github_mcp
