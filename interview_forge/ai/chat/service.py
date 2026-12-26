@@ -588,6 +588,7 @@ class ChatService:
         attachment_clipped: bool = False,
         attempt: RequestAttempt | None = None,
         teaching_offer: dict | None = None,
+        dispatch_basis: dict | None = None,
         teaching_step: str | None = None,
         disclosure: tuple[str, bool] | None = None,
         naming: tuple[str, bool] | None = None,
@@ -604,6 +605,8 @@ class ChatService:
             fields["attachment_clipped"] = True
         if teaching_offer is not None:
             fields["teaching_offer"] = teaching_offer
+        if dispatch_basis is not None:
+            fields["_dispatch_basis"] = dispatch_basis
         if teaching_step is not None:
             fields["teaching_step"] = teaching_step
         with closing(server_runtime.connect(user_db)) as connection:
@@ -647,6 +650,7 @@ class ChatService:
         library_sources: tuple[LibrarySource, ...] = (), attempt: RequestAttempt | None = None,
         confirmations: list[dict] | None = None, history_sources: tuple[HistorySource, ...] = (),
         teaching_view: dict | None = None, interactive_view: dict | None = None,
+        turn_basis: dict | None = None,
     ) -> dict[str, Any]:
         """Commit the reply and its replay receipt before emitting message.done."""
         done = {"message_id": stream_message_id, "usage": dict(usage)}
@@ -659,6 +663,8 @@ class ChatService:
             if content.strip():
                 timestamp = _now()
                 done["created_at"] = timestamp
+                if turn_basis is not None:
+                    done["turn_basis"] = metadata["turn_basis"] = turn_basis
                 if library_sources:
                     done["library_sources"] = metadata["library_sources"] = list(library_sources)
                 if history_sources:

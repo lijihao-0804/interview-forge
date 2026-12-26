@@ -526,6 +526,11 @@
       const blocks = window.ForgeInteractive?.blocks(payload, available);
       const local = node._sitePlayer === true;
       if (local && (blocks?.length !== 1 || blocks[0].type !== "animation")) return;
+      if (owner?.session && !blocks && !accepts(payload) && node.parentNode === transcript &&
+          node.querySelector(".coach-basis")?.dataset.delivery === "delivered") {
+        window.ForgeCoachBasis?.failure(node, "render_failed");
+        return;
+      }
       if (!owner?.session || (!blocks && !accepts(payload)) || !validAnchor(id) ||
           node.parentNode !== transcript || !node.classList.contains("assistant")) return;
       const content = node.querySelector(".message-content");
@@ -553,6 +558,7 @@
       };
       const active = () => current === owner && owner.replies.get(id) === entry && transcript.contains(host);
       function reject() {
+        if (active()) window.ForgeCoachBasis?.failure(node, "render_failed");
         entry.dispose();
         host.remove();
         if (owner.replies.get(id) === entry) owner.replies.delete(id);
@@ -605,7 +611,9 @@
               attach(host.lastElementChild.querySelector(".coach-unit-head"),component,block.title);
             }
           }
-        } catch (_) { reject(); }
+        } catch (_) { reject(); return; }
+        if (window.ForgeCoachBasis && window.IntersectionObserver)
+          unbind.push(window.ForgeCoachBasis.observe(node, host, active, !mounted));
       }
       content.append(host);
       owner.replies.set(id, entry);

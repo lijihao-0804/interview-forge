@@ -140,7 +140,8 @@ class VoiceTests(unittest.TestCase):
                 self.fail("disabled")
         panel = operation(op="open", consent=True, scope=scope).json()["panel"]
         ticket = operation(op="ticket", panel=panel).json()["ticket"]
-        finished = {**PROGRESS, "focus":"summary", "finished":True}
+        finished = {**PROGRESS, "focus":"summary", "finished":True, "round":4,
+                    "review":{"scope":"session", "answered":2, "rounds":[1, 3]}}
         sentence = "合成复盘只可在授权面板看到。"
         with self.client.websocket_connect(PUBLIC_STREAM, headers=PROXY) as ws:
             ws.send_json({"type":"start","ticket":ticket})
@@ -161,7 +162,7 @@ class VoiceTests(unittest.TestCase):
         with closing(connect_auth()) as db, closing(sqlite3.connect(self.base.db)) as study:
             for store in (db,study):
                 dump = "\n".join(store.iterdump())
-                for value in (sentence, BRIEF["material"], "synthetic prompt", ticket, panel):
+                for value in (sentence, BRIEF["material"], "synthetic prompt", ticket, panel, '"rounds"'):
                     self.assertFalse(value in dump)
             self.assertIsNone(db.execute("SELECT 1 FROM coach_voice_panels").fetchone())
             self.assertIsNone(study.execute("SELECT 1 FROM chat_messages").fetchone())
@@ -329,6 +330,68 @@ class VoiceTests(unittest.TestCase):
                     {"evidence":13},{"evidence":True},{"finished":1},{"advice":"execute"},{"role":"x"}):
             with self.assertRaises(ValueError):
                 voice_relay._project(json.dumps({**done,"practice":{**PROGRESS,**bad}}),interview=True)
+
+    def test_review_scope_is_optional_exact_and_only_on_finished_interviews(self):
+        finished = {**PROGRESS, "round":6, "evidence":1, "finished":True, "focus":"summary"}
+        done = {"type":"done", "text":"合成反馈", "intent":"control"}
+        latest = {"scope":"latest", "answered":4, "rounds":[5]}
+        session = {"scope":"session", "answered":3, "rounds":[1, 3, 5]}
+        none = {"scope":"none", "answered":0, "rounds":[]}
+        for progress in (
+            finished,  # No scope can be inferred for an old service.
+            {**finished, "review":latest},
+            {**finished, "review":session},
+            {**finished, "round":1, "evidence":0, "review":none},
+            {**finished, "round":12, "review":{"scope":"session", "answered":12, "rounds":list(range(1, 13))}},
+        ):
+            event = {**done, "practice":progress}
+            with self.subTest(progress=progress):
+                self.assertEqual(voice_relay._project(json.dumps(event), interview=True), event)
+                with self.assertRaises(ValueError):
+                    voice_relay._project(json.dumps(event))
+        for review in (
+            None, [], {}, {**latest, "internal":"not public"},
+            *({k:v for k,v in latest.items() if k != missing} for missing in latest),
+            *({**latest, "scope":v} for v in ("all", None, [], 1)),
+            *({**latest, "answered":v} for v in (False, True, 0, -1, 7, 13, 4.0, "4", None)),
+            *({**latest, "rounds":v} for v in (
+                None, "5", 5, {}, [], [0], [-1], [7], [True], [False], [1.0], ["1"], [[1]], [1, 5],
+            )),
+            {**session, "rounds":[1, 3, 3]}, {**session, "rounds":[1, 5, 3]},
+            {**session, "answered":2}, {**session, "answered":4},
+            {**none, "scope":"session"}, {**none, "answered":1}, {**none, "rounds":[1]},
+        ):
+            with self.subTest(review=review), self.assertRaises(ValueError):
+                voice_relay._project(json.dumps({**done, "practice":{**finished, "review":review}}),
+                                     interview=True)
+        for event in (
+            {**done, "review":latest},
+            {**done, "practice":{**finished, "finished":False, "review":latest}},
+            {"type":"answer", "text":"预览", "practice":{**finished, "review":latest}},
+        ):
+            with self.assertRaises(ValueError):
+                voice_relay._project(json.dumps(event), interview=True)
+        raw = json.dumps({**done, "practice":{**finished, "review":latest}})
+        with self.assertRaises(ValueError):
+            voice_relay._project(raw.replace('"answered":', '"answered": 2, "answered":'), interview=True)
+
+    def test_malformed_review_cannot_finish_or_expose_unapproved_fields(self):
+        self.open()
+        with self.socket() as ws:
+            ws.send_json({"type":"start", "ticket":self.ticket()})
+            self.assertEqual(ws.receive_json(), voice_relay.READY)
+            hub = self.calls[-1]
+            review = {"scope":"latest", "answered":1, "rounds":[1], "material":"private"}
+            hub.response = [hub.response[0], {**hub.response[-1], "practice":{
+                **PROGRESS, "finished":True, "focus":"summary", "review":review,
+            }}]
+            ws.send_json(BRIEF)
+            ws.send_bytes(bytes(3200))
+            ws.send_json({"type":"commit"})
+            self.assertEqual(ws.receive_json(), hub.response[0])
+            self.assertEqual(ws.receive_json(), {"type":"error", "code":"unavailable"})
+        self.assertEqual(hub.got[-1], voice_relay.CANCEL)
+        self.assertTrue(self.post(op="close", panel=self.panel).json()["closed"])
 
     def test_interview_each_turn_one_frame_and_no_persistent_summary(self):
         self.open()

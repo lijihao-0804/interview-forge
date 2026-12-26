@@ -52,6 +52,11 @@
   var status = document.getElementById("status");
   var error = document.getElementById("error");
   var input = document.getElementById("messageInput");
+  var draftGuide = window.ForgeCoachBasis?.guide(input, function () {
+    return state.current && state.phase === "ready" && !state.pending &&
+      !questions?.peek() && !questions?.waiting() && !attachment.checked &&
+      !study?.attached() && !study?.hasLevel();
+  });
   var attachment = document.getElementById("attachPractice");
   var intentLabel = document.getElementById("composeIntent");
   var send = document.getElementById("send");
@@ -214,6 +219,7 @@
   }
 
   function clearTranscript() {
+    draftGuide?.clear();
     dropPageWaiters();
     voice?.close();
     clearSearch();
@@ -369,6 +375,7 @@
   function setError(value) { error.textContent = value || ""; }
   var deliveryNotice = document.getElementById("deliveryNotice");
   function setPhase(phase) {
+    if (phase !== "ready") draftGuide?.clear();
     var previous = state.phase;
     state.phase = phase;
     if (deliveryNotice) {
@@ -1095,7 +1102,10 @@
       renderContextDetails(content, item.metadata.stream_message_id);
     }
     node.appendChild(content);
-    if (item.role === "assistant") enhanceReply(bubble);
+    if (item.role === "assistant") {
+      if (item.session_id === state.current) window.ForgeCoachBasis?.render(node, item.metadata);
+      enhanceReply(bubble);
+    }
     if (study && item.role === "user" && item.session_id === state.current)
       study.showLevel(node, item.metadata?.teaching_step);
     (target || messages).appendChild(node);
@@ -1854,10 +1864,16 @@
     }
     if (questions?.waiting()) return setError("正在读取动画说明，请查看预览后再发送。");
     var question = questions?.peek();
+    const profileQuestion = profile?.isQuestion(text);
     if (state.pending?.question && !question) return setError("请在原回复重新选择原步骤，再核对原问题。");
-    if (question && (attachment.checked || study?.attached() || study?.hasLevel() || profile?.isQuestion(text) ||
+    if (question && (attachment.checked || study?.attached() || study?.hasLevel() || profileQuestion ||
         /加入明日学习计划|题标记为|清除第.{1,10}题的?标记|每日学习目标设置为|同步\s*(?:LeetCode|力扣)/i.test(text)))
       return setError("请先移除本次追问引用，再单独发送学习操作、授权请求或附件。");
+    if (!state.pending && !question && !attachment.checked && !study?.attached() && !study?.hasLevel() &&
+        draftGuide?.show(text)) {
+      setError("");
+      return;
+    }
     var route = routeDraft(text);
     if (route.mode !== state.studyMode) selectMode(route.mode);
     var id = state.current, serial = state.sessionLoadSerial;
@@ -1879,7 +1895,7 @@
     }
     controller.signal.addEventListener("abort", cancelPreparation, {once:true});
     try {
-      var decodingProfile = state.studyMode === "auto" && profile && profile.isQuestion(text);
+      var decodingProfile = state.studyMode === "auto" && profileQuestion;
       var pageContext = decodingProfile || question ? null : await requestFreshPageContext();
       if (!isSelected(id, serial) || controller.signal.aborted) return;
       measureStream("contextReady");
@@ -2114,6 +2130,7 @@
                 ["agenthub","site_animation"].includes(payload.usage?.backend) &&
                 state.assistantNode.querySelector(".bubble").textContent.trim()) {
               state.assistantNode._sitePlayer = payload.usage.backend === "site_animation";
+              window.ForgeCoachBasis?.render(state.assistantNode, payload);
               if (teaching) teaching.reply(state.assistantNode, replyView(payload), true, function (host, testFollow) {
                 if (!state.autoFollow || !isSelected(turn.sessionId, serial) ||
                     !messages.lastElementChild?.contains(host) || messages.querySelector(".teach-reply:focus-within")) return;

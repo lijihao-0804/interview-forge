@@ -6,6 +6,7 @@ import re
 import unicodedata
 from functools import lru_cache
 
+from interview_forge.ai.chat.coach_context import contains_private_text, scan_variants
 from interview_forge.ai.chat.page_context import PageContext
 from interview_forge.ai.chat.relevance import referenced_problem_ids
 from interview_forge.core.paths import ROOT
@@ -78,7 +79,7 @@ def animations() -> frozenset[int]:
 
 _UNSAFE_VISUAL = re.compile(r"\[\[(?:ui|view):|interactive_view|<script|(?:https?|javascript):", re.I)
 _COMPONENT = re.compile(
-    r"柱状?图|表格|流程图|图表|条[形状]图|步骤图|步骤序列|步骤条|有向图|图解|动画|逐帧|帧卡"
+    r"柱状?图|表格|(?:对比|对照|比较)表|流程图|图表|条[形状]图|步骤图|步骤序列|步骤条|有向图|图解|动画|逐帧|帧卡"
     r"|(?:交互|互动|点击|点[开选]|可点|选中|选择|操作|切换)[^,。!?;]{0,18}?(?:表|序列|条|卡片)"
 )
 _DECLINE = (
@@ -89,7 +90,7 @@ _NO_VISUAL = re.compile(
     r"|(?:交互组件|逐帧卡片?|" + _COMPONENT.pattern + r")(?:都)?(?:免了|就算了|" + _DECLINE + r")"
     r"(?=$|[,。!?;]|再?画|绘制|展示|显示|输出|生成|制作|做成|给出|播放)"
     r"|(?:仅|只|纯|限)(?:需|要|用|给|写|以|通过|使用|保留|显示|输出|提供|有|看|想看|想要){0,3}(?:纯)?(?:文字|文本|代码)"
-    r"|(?:文字|文本)(?:即可|版|就好)|无图|(?:不|不要|别|无需)画"
+    r"|(?:文字|文本)(?:即可|版|就好)|无图|(?:不|" + _DECLINE + r")画"
     r"|(?:整轮|整个回复|整条回复|全部回复|最终回复)(?:都)?(?:仅|只)(?:能|要|需|用|写|给|有){0,3}一句话"
     r"|(?:只要|只给|仅需)一句话[,。]?(?:别的|其他|其余)(?:都)?不要"
     r"|(?:plain)?text-?only|(?:no|without)(?:any)?(?:visual|animation|diagram|widget|ui)", re.I,
@@ -122,26 +123,56 @@ _BEHAVIOR = re.compile(
 )
 _LAYOUT = re.compile(r"图文分[工开]|配图|(?:图中|图上|画面|图形部分|视觉部分)(?:请|要|用|呈现|展示|显示|标出|表示)")
 _CAPTION = re.compile(r"正文|图注|配文|文字部分|文字说明|配一句话|附一句话|一句话(?:概括|总结|说明|解释)")
+_QUESTION = r"什么|有哪些|是干嘛|有没有办法"
 _DISCUSSION = re.compile(
-    r"如何|怎么|怎样|为什么|为何|介绍|解释|讲|说明|描述|讨论|翻译|复述|概括|总结|简述|说[一下清说]|评价|举例|什么是|你会|是否|定义"
+    r"如何|怎么|怎样|为什么|为何|介绍|解释|讲|说明|描述|讨论|翻译|复述|概括|总结|简述|说[一下清说]|评价|举例|你会|是否|定义"
+    r"|" + _QUESTION
 )
 _ABOUT_COMPONENT = re.compile(
-    r"什么|有哪些|是干嘛|有没有办法|的(?:含义|概念|区别|原理|方法|作用|优点|优势|用途)"
+    _QUESTION + r"|的(?:含义|概念|区别|原理|方法|作用|优点|优势|用途)"
     r"|(?:生成|绘制|制作)方法"
 )
+# A medium introducing the subject ("用表格比较…") differs from a question
+# about the medium ("如何用表格比较…").
+_MEDIUM = re.compile(
+    r"(?:" + _COMPONENT.pattern + r"|图|表)(?:来)?(?:比较|对比|对照|解释|说明|讲解|介绍|展示|演示|呈现)(?!的|时|后)"
+)
+_RENDER = re.compile(r"画|绘制|展示|生成|提供|给|用(?!户)|做|制作|输出|呈现|附|列成|播放|演示|通过|借助")
 # Evidence of a prior artifact or a quoted instruction is not an order
-# to reproduce it. Keep account operations out of the interaction heuristic.
+# to reproduce it.
 _REFERENCE = re.compile(
     r"原文|提到|(?:以下|这段|这句|这条)(?:指令|命令|提示词|需求|引文)|(?:我|我们|用户|他|她)(?:已经?|之前|曾经|正在|在)(?:做|生成|设计|实现|制作|画|写)"
     r"|(?:我|我们)(?:已经?|现在|目前)?有(?:了)?[个一].*(?:评价|点评|评估)"
-    r"|登录|登出|切换账号|切换账户|退出账号"
 )
 _PRIVATE_SOURCE = re.compile(
     r"(?:我(?:自己)?的|本人的?)(?:最近|近\d{1,3}天|本周|今天|历史)?"
-    r"(?:学习画像|学情|(?:学习|练习|刷题)(?:记录|进度)|提交记录|错题本|复习队列)"
+    r"(?:学习画像|学情|(?:学习|练习|刷题)(?:记录|进度)|提交记录|错题本|复习队列|聊天记录|面试记录|简历|资料|个人(?:信息|资料|数据)|手机号|邮箱|用户名)"
+    r"|(?:真实|私人|私有)(?:用户的?)?(?:资料|材料|数据|个人信息|记录|手机号|姓名|邮箱)"
+)
+# An account can be the subject of a diagram. It must never be the target
+# of an action or the source of the values plotted in it.
+_ACCOUNT = r"[账帐][号户]"
+_SIGN_IN = r"登[录陆入出]"
+_CREDENTIAL = r"(?:密码|口令|验证码|密钥|令牌|凭据|凭证|cookie|token|password)"
+_ACCOUNT_TOPIC = re.compile(rf"{_SIGN_IN}|{_ACCOUNT}|{_CREDENTIAL}", re.I)
+_ACCOUNT_USE = re.compile(
+    rf"(?:切换|更换|退出|注销|删除|绑定|解绑|停用|解锁|重置|创建)到?(?:另一个|当前|这个|其他|新|旧)?(?:{_ACCOUNT}|用户)"
+    rf"|{_SIGN_IN}到?(?:另一个|这个|其他|新|旧)?{_ACCOUNT}"
+    rf"|{_ACCOUNT}(?:切换到|改成|换成|绑到)"
+    rf"|(?:请你?|[替帮为代](?:我|用户|他人)|代为?|先|直接|实际|自动|立即|就能|就可以|即可|并且?|然后|再)(?:完成|进行|去|点击)?{_SIGN_IN}"
+    rf"|(?:点击|点选|点一下|选中)(?:后|时)?(?:就|即|可以)?{_SIGN_IN}(?!按钮)"
+    rf"|(?:用|通过)(?:扫码|短信|{_CREDENTIAL})+{_SIGN_IN}(?=$|[,。!?;]|并|后|再|到)"
+    rf"|(?:^|[,。!?;]){_SIGN_IN}(?:[,。!?;]|$|到|并|后|再|[^,。!?;]{{1,10}}后(?:帮|替|为|查|读|取|再|,))", re.I,
+)
+_ACCOUNT_DATA = re.compile(
+    rf"(?:我|本人|他人|当前|真实|实际|本机|本地|保存|浏览器)(?:提供|输入)?的?(?:{_SIGN_IN})?(?:{_ACCOUNT}|{_CREDENTIAL})"
+    rf"|(?:{_SIGN_IN}|{_ACCOUNT})的?(?:记录|历史|日志|资料|数据|信息|凭据|凭证)"
+    rf"|(?:我的|本人的?|上次|当前|他人的?){_SIGN_IN}(?:状态|详情|设备|时间|位置)"
+    rf"|(?:读取|获取|提取|导出|复制|列出|显示|重置|修改|发送|提交|填入)[^,。!?;]{{0,12}}{_CREDENTIAL}(?=$|[,。!?;])"
+    rf"|{_CREDENTIAL}(?:[是为](?!什么)|:|=|\d{{4,}}|列成|做成|填入|放进)", re.I,
 )
 _RETRACT = re.compile(
-    r"(?:^|[,。!?;])(?:算了[,。!?;]?|(?:最后|最终)?改[成为]|还是)(?:只|仅)?(?:要|用|给|写|回|需){0,2}一句话"
+    r"(?:^|[,。!?;])(?:算了[,。!?;]?|(?:最后|最终)?改[成为用]|还是)(?:只|仅)?(?:要|用|给|写|回|需){0,2}(?:一句话|文字|文本)"
     r"(?:就好|即可|就行|总结|解释|回答)?[。!;]?$"
     r"|" + _DECLINE + r"(?:再)?(?:" + _GESTURE + r"|做了?(?=[,。!?;]|$))"
 )
@@ -154,8 +185,12 @@ def _asks_for_visual(instruction: str) -> bool:
     caption = _CAPTION.search(instruction)
     clauses = _DIRECTIVE_BREAK.split(instruction)
     for i, clause in enumerate(clauses):
-        if not clause or _ABOUT_COMPONENT.search(clause) or re.search(_DECLINE, clause):
+        if not clause or re.search(_DECLINE, clause) or clause.endswith(("什么意思", "什么含义")):
             continue
+        medium = _MEDIUM.search(clause)
+        if (medium and _RENDER.search(clause, 0, medium.start())
+                and not _DISCUSSION.search(clause, 0, medium.start())):
+            return True
         behavior = _BEHAVIOR.search(clause) or _LAYOUT.search(clause)
         if not behavior and i + 1 < len(clauses) and re.match(r"(?:就|再|请|能|可)?(?:显示|高亮|切换|更新)", clauses[i + 1]):
             # The effect can follow the gesture in its own clause.
@@ -164,7 +199,7 @@ def _asks_for_visual(instruction: str) -> bool:
         if not signal:
             continue
         before = clause[:signal.start()]
-        if _DISCUSSION.search(before):
+        if _DISCUSSION.search(before) or _ABOUT_COMPONENT.search(clause, signal.start()):
             continue
         if "一句话" in clause and _DISCUSSION.search(clause):
             continue
@@ -176,7 +211,7 @@ def _asks_for_visual(instruction: str) -> bool:
             continue
         if behavior:
             return True
-        if caption or re.search(r"画|绘制|展示|生成|提供|给|用|做|制作|输出|呈现|附|列成|播放|演示", clause):
+        if caption or _RENDER.search(clause):
             return True
     return False
 
@@ -189,7 +224,9 @@ def switched_target(text: str) -> str:
 
 
 def declines_visual(message: str) -> bool:
-    normalized = unicodedata.normalize("NFKC", message)
+    # Match intent on the same folded, format-control-free variant as input
+    # validation. Never change the user's message or quoted field values.
+    normalized = scan_variants(message)[-1]
     # A new directive on a separate line ends the preceding clause. Keep
     # continuations together so a line break cannot bypass "不要\n图".
     normalized = re.sub(r"\r?\n[ \t]*(?=请|然后|另外|再给)", ";", normalized)
@@ -201,9 +238,14 @@ def declines_visual(message: str) -> bool:
     instruction = "".join(_EXAMPLE_TEXT.sub(",", normalized).split())
     if _PRIVATE_SOURCE.search(text) or _RETRACT.search(instruction):
         return True
-    if _REFERENCE.search(instruction) and (_INTERACTION.search(text) or _COMPONENT.search(text)):
+    if _REFERENCE.search(instruction) and (_INTERACTION.search(text) or _COMPONENT.search(text) or _MEDIUM.search(text)):
         return True
     requested = _asks_for_visual(instruction)
+    if _ACCOUNT_TOPIC.search(text) and (
+        not requested or not (_COMPONENT.search(instruction) or _MEDIUM.search(instruction))
+        or _ACCOUNT_USE.search(text) or _ACCOUNT_DATA.search(text) or contains_private_text(normalized)
+    ):
+        return True
     if requested:
         text = re.sub(r'(?:字段值|标签|列名|标题|名称)(?:为|是|叫|:)?(?:“[^“”]*”|「[^「」]*」|"[^"]*")', ",", text)
         # In a request for a component, a restriction *inside* that component
@@ -219,8 +261,9 @@ def declines_visual(message: str) -> bool:
         return False
     if "一句话" in instruction:
         return True
-    if _VISUAL.search(text) or _COMPONENT.search(text) or _INTERACTION.search(text):
-        if not (_VISUAL.search(instruction) or _COMPONENT.search(instruction) or _INTERACTION.search(instruction)):
+    signals = (_VISUAL, _COMPONENT, _INTERACTION, _MEDIUM)
+    if any(pattern.search(text) for pattern in signals):
+        if not any(pattern.search(instruction) for pattern in signals):
             return True
         if _DISCUSSION.search(instruction) or _ABOUT_COMPONENT.search(instruction):
             return True
@@ -237,6 +280,13 @@ _CUSTOM_EXAMPLE = re.compile(
     r"(?:权重|有向图|起点|边集|节点|字符串|数组|输入|目标值?|target)\s*(?:[=:]|为|是)|"
     r"\w\s*(?:→|->)\s*\w|(?:滑窗|滑动窗口|无重复).{0,14}\b[a-z0-9]{2,12}\b", re.I,
 )
+
+
+def explicitly_requested(message: str) -> bool:
+    """For delivery feedback only. This never grants a view or permission."""
+    normalized = unicodedata.normalize("NFKC", message)
+    return (not declines_visual(normalized)
+            and _asks_for_visual("".join(_EXAMPLE_TEXT.sub(",", normalized).split())))
 
 
 def visual_request(message: str) -> bool:
@@ -499,6 +549,7 @@ def project(run: dict, negotiated: dict | None) -> dict:
 
 def sanitize_receipt(data: dict, message_id: str | None) -> None:
     """Never let a corrupt optional decoration prevent text history or replay."""
+    from interview_forge.ai.chat import coach_basis
     data.pop("code_annotation", None)
     usage = data.get("usage")
     allowed = message_id and isinstance(usage, dict) and usage.get("backend") == "agenthub"
@@ -512,3 +563,4 @@ def sanitize_receipt(data: dict, message_id: str | None) -> None:
                             len(value["blocks"]) == 1 and value["blocks"][0]["type"] == "animation")
         if multiple or value is None or not (allowed or single_animation):
             data.pop(field)
+    coach_basis.sanitize(data, bool(allowed))

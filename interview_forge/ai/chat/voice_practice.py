@@ -98,14 +98,35 @@ def interview(event: dict) -> dict:
     }
 
 
+def _check_review(review, last_question: int) -> None:
+    if not isinstance(review, dict) or set(review) != {"scope", "answered", "rounds"}:
+        raise ValueError
+    scope, answered, rounds = review["scope"], review["answered"], review["rounds"]
+    if (
+        type(answered) is not int
+        or not 0 <= answered <= last_question
+        or not isinstance(rounds, list)
+        or len(rounds) > answered
+    ):
+        raise ValueError
+    previous = 0
+    for number in rounds:
+        if type(number) is not int or not previous < number <= last_question:
+            raise ValueError
+        previous = number
+    # A correction may replace an answer. The last question may still be open.
+    # Neither the question counter nor the heuristic evidence count gives the IDs.
+    if not (
+        (scope == "none" and answered == 0)
+        or (scope == "latest" and len(rounds) == 1)
+        or (scope == "session" and len(rounds) == answered > 0)
+    ):
+        raise ValueError
+
+
 def progress(value) -> dict:
-    if not isinstance(value, dict) or set(value) != {
-        "round",
-        "focus",
-        "evidence",
-        "finished",
-        "advice",
-    }:
+    fields = {"round", "focus", "evidence", "finished", "advice"}
+    if not isinstance(value, dict) or set(value) not in (fields, fields | {"review"}):
         raise ValueError
     if (
         type(value["round"]) is not int
@@ -117,4 +138,8 @@ def progress(value) -> dict:
         or value["advice"] not in ADVICE
     ):
         raise ValueError
+    if "review" in value:
+        if not value["finished"]:
+            raise ValueError
+        _check_review(value["review"], value["round"])
     return value

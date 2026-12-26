@@ -17,7 +17,7 @@ from interview_forge.services import study
 from interview_forge.services.auth import connect_auth
 from interview_forge.services.learning_owner import checked_path
 
-QUERY = re.compile(r"请解读我的近(1|7|30)天学习画像，可用(0|[1-9][0-9]{0,3})分钟")
+QUERY = re.compile(r"请解读我的近(1|7|30)天学习画像[，,]可用(0|[1-9][0-9]{0,3})分钟[。！？.!?]?")
 ERRORS = ("boundary", "logic", "implementation", "complexity", "syntax")
 # Suggested learning paths, not inferred prerequisites or personal diagnoses.
 PARENTS = {

@@ -31,20 +31,30 @@
     if (item.reason === "weak") return "本期有 " + item.misses + " 次未通过";
     return item.marked ? "你标记过的薄弱题" : "选一题继续练习";
   }
+  // The snapshot contains attempts and per-problem self-reports, no retest results.
+  const retestStatus = "暂无独立复测证据";
+  const isCount = n => Number.isSafeInteger(n) && n >= 0;
+  const count = (n, unit) => isCount(n) ? n + " " + unit : "暂无数据";
   function overview(data) {
     const p = data.profile;
     by("profileDate").textContent = data.start + " 至 " + p.date + " · Hot 100";
     const cards = el("div", null, "profile-stats");
-    for (const [title, value, previous] of [["提交",p.submits,p.previous_submits],["通过",p.ac_submits,p.previous_ac_submits],
-        ["独立",p.independent],["辅助",p.assisted]]) {
+    for (const [title, value, unit, previous] of [
+      ["本期全部提交",p.submits,"次",p.previous_submits],["其中通过",p.ac_submits,"次",p.previous_ac_submits],
+      ["自报独立",p.independent,"题"],["自报有辅助",p.assisted,"题"]
+    ]) {
       const tile = el("div");
-      const diff = value - previous;
-      tile.append(el("span",title), el("strong",value + (previous == null ? " 题" : " 次")),
-        el("small",previous == null ? "本人自报" : "上期 " + previous + " · " + (diff > 0 ? "+" : "") + diff));
+      tile.append(el("span",title), el("strong",count(value,unit)));
+      if (isCount(previous) && isCount(value)) {
+        const diff = value - previous;
+        tile.append(el("small","上期 " + previous + " 次 · " + (diff > 0 ? "+" : "") + diff));
+      }
       cards.append(tile);
     }
-    by("profileOverview").replaceChildren(el("h3","练习回顾"), cards,
-      el("p","对比从 " + data.previous_start + " 开始的前 " + p.days + " 天。提交和通过按次数统计，自报完成方式每题只取本期最近一次。"));
+    const heading = el("div",null,"profile-row");
+    heading.append(el("h3","练习回顾"),el("span",retestStatus,"profile-retest"));
+    by("profileOverview").replaceChildren(heading, cards,
+      el("p","上期从 " + data.previous_start + " 起共 " + p.days + " 天。重复提交逐次计入。自报完成方式按题统计，每题只取本期最近一次有效标记。"));
   }
   function plan(data, draft) {
     const p = data.profile, pick = data.recommendation;
@@ -70,10 +80,11 @@
     const box = by("profileGraph"), picker = el("select");
     picker.id = "profileTopic";
     picker.setAttribute("aria-label","查看练习主题");
-    for (const item of topics) picker.add(new Option(item.topic + " · " + item.submits + " 次", item.topic));
+    for (const item of topics) picker.add(new Option(item.topic + " · " + count(item.submits,"次"), item.topic));
     const heading = el("div",null,"profile-row");
     heading.append(el("h3","主题与学习路径"),picker);
     const path = el("div",null,"profile-path"), evidence = el("div",null,"profile-topic");
+    evidence.setAttribute("aria-live","polite");
     function choose(name) {
       const t = topics.find(x => x.topic === name);
       if (!t) return;
@@ -88,17 +99,16 @@
       };
       path.append(lane("建议前置",t.parents),el("span","→"),el("strong",name),el("span","→"),
         lane("下一步",topics.filter(x => x.parents.includes(name)).map(x => x.topic)));
-      let label = "尚无提交依据";
-      if (t.submits) label = t.independent < 3 || t.submits < 5 ? "独立练习证据不足" :
-        t.ac_submits*5 >= t.submits*4 ? "独立练习表现较稳定" : "建议再做独立练习";
+      const submissions = t.submits === 0 ? "本期暂无提交" :
+        "本期全部提交 " + count(t.submits,"次") + "，通过 " + count(t.ac_submits,"次");
+      const reports = "自报独立 " + count(t.independent,"题") + "，自报有辅助 " + count(t.assisted,"题");
       const example = el("div",null,"profile-row");
-      example.append(el("strong",label),link(t.example));
-      evidence.replaceChildren(example, el("p","本期 "+t.submits+" 次提交，"+t.ac_submits+" 次通过。自报独立 "+
-        t.independent+" 题，辅助 "+t.assisted+" 题。"));
+      example.append(el("span",retestStatus,"profile-retest"),link(t.example));
+      evidence.replaceChildren(el("strong",submissions), el("div",reports), example);
     }
     picker.onchange = () => choose(picker.value);
     choose(data.profile.topic === "none" ? data.recommendation.topic : data.profile.topic);
-    box.replaceChildren(heading,path,evidence,el("p","路径可点击，供选题参考。至少提交 5 次、自报独立完成 3 道不同题、通过率达到 80% 才显示较稳定。辅助完成不计入独立题数，未据此认定掌握。"));
+    box.replaceChildren(heading,path,evidence,el("p","点击路径中的主题可切换记录。自报只标记完成方式，无法判断每次提交是否独立。"));
   }
   function mistakes(data) {
     const list = el("div",null,"profile-tags");
@@ -115,7 +125,7 @@
     const completion = by("noteCompletion"), category = by("noteError"), save = by("noteSave");
     let serial = 0, grant = null, current = null;
     for (const [kind,label] of Object.entries(errors)) category.add(new Option(label,kind));
-    const isQuestion = text => /^请解读我的近(1|7|30)天学习画像，可用(0|[1-9][0-9]{0,3})分钟$/u.test(text);
+    const isQuestion = text => /^请解读我的近(1|7|30)天学习画像[，,]可用(0|[1-9][0-9]{0,3})分钟[。！？.!?]?$/u.test(text);
     const call = (path, body, method="POST") => api(url+path, {
       method, headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)
     });

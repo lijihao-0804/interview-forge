@@ -7,7 +7,7 @@
     mixed:"基础原理 → 项目取舍 → 验证与复盘"
   });
   const focus = Object.freeze({scope:"职责范围", principle:"基础原理", decision:"技术取舍",
-    evidence:"实践验证", risk:"风险与边界", summary:"面试复盘"});
+    evidence:"实践验证", risk:"风险与边界", summary:"作答反馈"});
   const advice = Object.freeze({example:"举一个具体场景，说明自己的贡献。",
     tradeoff:"对比备选方案，说明选择依据和代价。", verify:"补充验证方法和可公开的结果。",
     boundary:"说明适用边界和失败时的处理。", continue:"沿着当前问题继续，讲清思路。"});
@@ -21,6 +21,29 @@
     const scan = text.normalize("NFKC").replace(/[‐‑‒–—−]/g, "-");
     return unsafe.test(scan) || labeled.test(scan) || credential.test(scan) ||
       /(?:^|\s)\p{M}|[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0]/u.test(text);
+  }
+
+  function exactFields(value, fields) {
+    return value !== null && typeof value === "object" && !Array.isArray(value) &&
+      Object.keys(value).length === fields.length && fields.every(key => Object.hasOwn(value,key));
+  }
+
+  function reviewTitle(review, lastQuestion) {
+    if (!exactFields(review, ["scope","answered","rounds"])) throw new Error("invalid review");
+    const {scope, answered, rounds} = review;
+    if (!Number.isInteger(answered) || answered < 0 || answered > lastQuestion ||
+        !Array.isArray(rounds) || rounds.length > answered) throw new Error("invalid review");
+    let previous = 0;
+    for (const number of rounds) {
+      if (!Number.isInteger(number) || number <= previous || number > lastQuestion) throw new Error("invalid review");
+      previous = number;
+    }
+    if (scope === "none" && answered === 0) return "复盘依据不足";
+    if (scope === "latest" && rounds.length === 1) return "最近一答反馈 · 仅依据第 " + rounds[0] + " 题";
+    if (scope === "session" && answered > 0 && rounds.length === answered) {
+      return "全部已答题反馈 · 依据第 " + rounds.join("、") + " 题";
+    }
+    throw new Error("invalid review");
   }
 
   function mount() {
@@ -98,18 +121,26 @@
       return true;
     }
     function receive(p, value) {
-      if (!p.interview || !value || typeof value !== "object" ||
-          Object.keys(value).sort().join() !== "advice,evidence,finished,focus,round" ||
+      const fields = ["advice","evidence","finished","focus","round"];
+      const hasReview = value != null && Object.hasOwn(value,"review");
+      if (hasReview) fields.push("review");
+      if (!p.interview || !exactFields(value, fields) || (hasReview && !value.finished) ||
           !Number.isInteger(value.round) || value.round < 1 || value.round > 12 ||
           !Number.isInteger(value.evidence) || value.evidence < 0 || value.evidence > 12 ||
           typeof value.finished !== "boolean" || typeof value.focus !== "string" ||
           typeof value.advice !== "string" || !Object.hasOwn(focus,value.focus) ||
           !Object.hasOwn(advice,value.advice)) throw new Error("invalid interview result");
-      // A first-turn wrap-up may have round=1 even with zero questions.
-      el("Focus").textContent = value.finished ? "面试复盘" :
+      // The wire round starts at one even before the first answer. Never
+      // infer the review's sources from that counter or the clue heuristic.
+      const title = value.finished ? "作答反馈 · 复盘范围未知" :
         "第 " + value.round + " 题 · " + focus[value.focus];
-      el("Evidence").textContent = "有实践线索的作答 " + value.evidence + " 轮（仅供参考）";
-      el("Advice").textContent = advice[value.advice];
+      const review = hasReview ? value.review : null;
+      el("Focus").textContent = hasReview ? reviewTitle(review, value.round) : title;
+      const clues = "累计 " + value.evidence + " 轮有实践线索（仅供参考）";
+      el("Evidence").textContent = review?.scope === "none" ? "已回答 0 题，暂无有效作答。" :
+        (review ? "已回答 " + review.answered + " 题 · " : "") + clues;
+      el("Advice").textContent = review?.scope === "none" ?
+        "下次先回答一道题，再请求复盘。" : advice[value.advice];
       el("ReviewCue").hidden = value.finished;
       if (value.finished) {
         p.interview = null;

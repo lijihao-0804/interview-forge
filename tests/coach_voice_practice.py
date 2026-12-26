@@ -75,6 +75,7 @@ def run(browser, origin, site, hub, width, voice):
         expect(panel).not_to_be_visible()
         assert not material.input_value() and not get("Role").input_value()
         assert not get("Answer").text_content() and not get("Focus").text_content()
+        assert not get("Evidence").text_content() and get("Progress").is_hidden()
         assert not get("Transcript").text_content() and not get("Advice").text_content()
         assert page.evaluate("released()")
         for _ in range(100):
@@ -182,7 +183,7 @@ def run(browser, origin, site, hub, width, voice):
         assert get("Answer").text_content() == reply
         assert not get("Role").input_value() and not material.input_value()
         expect(get("Progress")).to_be_visible()
-        expect(get("Focus")).to_contain_text(["第 1 题", "第 2 题", "面试复盘"][i])
+        expect(get("Focus")).to_contain_text(["第 1 题", "第 2 题", "复盘范围未知"][i])
         expect(get("Evidence")).to_contain_text("仅供参考")
         expect(get("State")).to_have_text(
             "面试结束" if i == 2 else "等你开口" if auto else "已收到文字回答"
@@ -196,6 +197,8 @@ def run(browser, origin, site, hub, width, voice):
         if i == 1:
             shot("question")
     assert page.evaluate("released()")
+    expect(get("Focus")).to_have_text("作答反馈 · 复盘范围未知")
+    expect(get("Evidence")).not_to_contain_text("已回答")
     expect(get("Advice")).to_contain_text("备选方案")
     expect(action).to_be_hidden()
     expect(get("ReviewCue")).to_be_hidden()
@@ -217,46 +220,96 @@ def run(browser, origin, site, hub, width, voice):
         t["opt_in"] == t["commit"] == 1 for t in hub.turns[start:]
     )
     assert all(("endpoint_ms" in t) == auto for t in hub.turns[start:])
+
+    def open_manual():
+        get("Open").click()
+        get("Interview").check()
+        get("Role").fill("后端开发")
+        get("Style").select_option("project")
+        material.fill(brief)
+        get("PracticeConsent").check()
+        expect(get("Progress")).to_be_hidden()
+        assert not get("Focus").text_content() and not get("Evidence").text_content()
+
+    def say(prompt, reply, progress):
+        hub.script = ("text-only", prompt, reply)
+        hub.progress = progress
+        action.click()
+        expect(get("State")).to_have_text("正在听")
+        page.wait_for_timeout(320)
+        action.click()
+        expect(get("State")).to_have_text("面试结束" if progress["finished"] else "已收到文字回答")
+        expect(get("Transcript")).to_have_text(prompt)
+        expect(get("Answer")).to_have_text(reply)
+
+    # A correction replaces the first answer, question 2 was skipped and
+    # question 4 has not been answered. Only the final frame names the sources.
+    questions = (
+        ("开始面试。", "你负责什么？", 1, 0),
+        ("我负责设备告警去重。", "怎么验证漏报？", 2, 1),
+        ("更正，去重由同事负责，我只做了回退开关。跳过验证题。", "如何决定是否回退？", 3, 1),
+        ("我会参考漏报风险。", "能举个例子吗？", 4, 1),
+    )
+    summary = {"round":4, "finished":True, "focus":"summary", "evidence":1, "advice":"verify"}
+    for scope, rounds, title in (
+        ("latest", [3], "最近一答反馈 · 仅依据第 3 题"),
+        ("session", [1, 3], "全部已答题反馈 · 依据第 1、3 题"),
+    ):
+        first_turn = len(hub.turns)
+        open_manual()
+        for prompt, reply, number, clues in questions:
+            say(prompt, reply, {"round":number, "evidence":clues, "finished":False,
+                                "focus":"risk", "advice":"continue"})
+            expect(get("Focus")).to_have_text(f"第 {number} 题 · 风险与边界")
+        review = {"scope":scope, "answered":2, "rounds":rounds}
+        feedback = "你提到了漏报风险，可以补充触发回退的条件。"
+        if scope == "session":
+            feedback = "你负责回退开关，去重由同事负责。" + feedback
+        say("结束面试并复盘。", feedback, {**summary, "review":review})
+        expect(get("Focus")).to_have_text(title)
+        expect(get("Evidence")).to_have_text("已回答 2 题 · 累计 1 轮有实践线索（仅供参考）")
+        expect(get("Advice")).to_contain_text("验证方法")
+        expect(get("Focus")).to_be_in_viewport(ratio=1)
+        expect(get("Evidence")).to_be_in_viewport(ratio=1)
+        expect(get("ReviewCue")).to_be_hidden()
+        expect(action).to_be_hidden()
+        assert page.evaluate("released()")
+        assert len(hub.turns) == first_turn + 5 and len(set(hub.bindings[first_turn:])) == 1
+        assert hub.bindings[first_turn] != hub.bindings[first_turn - 1]
+        assert page.evaluate(
+            "values=>[localStorage,sessionStorage].every(s=>values.every(v=>!JSON.stringify(s).includes(v)))",
+            [marker, title, feedback, "已回答 2 题"],
+        )
+        shot(scope)
+        if scope == "latest":
+            remote_revoke()
+        else:
+            get("Revoke").click()
+        cleared()
+
+    # Even an immediate exit uses round=1. Neither protocol implies question 1 was answered.
+    empty = {**summary, "round":1, "evidence":0}
+    for legacy in (False, True):
+        open_manual()
+        result = empty if legacy else {**empty, "review":{"scope":"none", "answered":0, "rounds":[]}}
+        say("结束面试并复盘。", "本次没有开始作答。", result)
+        if legacy:
+            expect(get("Focus")).to_have_text("作答反馈 · 复盘范围未知")
+            expect(get("Evidence")).not_to_contain_text("已回答")
+        else:
+            expect(get("Focus")).to_have_text("复盘依据不足")
+            expect(get("Evidence")).to_contain_text("已回答 0 题")
+            expect(get("Advice")).not_to_contain_text("验证方法")
+            shot("none")
+        expect(get("Progress")).not_to_contain_text("第 1 题")
+        get("Close").click()
+        cleared()
+
     if not auto:
         # A completed manual question has neither a live socket nor a microphone.
-        hub.progress = {**hub.progress, "finished": False, "focus": "risk"}
-        get("Open").click()
-        get("Interview").check()
-        get("Role").fill("后端开发")
-        get("Style").select_option("project")
-        material.fill(brief)
-        get("PracticeConsent").check()
-        action.click()
-        expect(get("State")).to_have_text("正在听")
-        page.wait_for_timeout(320)
-        action.click()
-        expect(get("State")).to_have_text("已收到文字回答")
-        assert get("Answer").text_content() and get("Transcript").text_content()
+        open_manual()
+        say("开始面试。", "你负责什么？", {**empty, "finished":False, "focus":"risk"})
         remote_revoke()
-        cleared()
-        # The wire round has a floor of one even if the user ends before
-        # the first question. Do not assert that a question was asked.
-        hub.progress = {
-            **hub.progress,
-            "round": 1,
-            "evidence": 0,
-            "finished": True,
-            "focus": "summary",
-        }
-        hub.script = ("text-only", "结束面试并复盘。", "本次没有开始作答。")
-        get("Open").click()
-        get("Interview").check()
-        get("Role").fill("后端开发")
-        get("Style").select_option("project")
-        material.fill(brief)
-        get("PracticeConsent").check()
-        action.click()
-        expect(get("State")).to_have_text("正在听")
-        page.wait_for_timeout(320)
-        action.click()
-        expect(get("State")).to_have_text("面试结束")
-        expect(get("Focus")).to_have_text("面试复盘")
-        get("Revoke").click()
         cleared()
     else:
         # Exercise the actual final automatic withdrawal, not just hidden DOM.
@@ -304,7 +357,7 @@ def run(browser, origin, site, hub, width, voice):
     print(
         "Chrome",
         width,
-        "opt-in, 3 ordered turns, review, remote withdrawal, late microphone and cleanup passed",
+        "opt-in, legacy/latest/session/none, correction, withdrawal, late microphone and cleanup passed",
         flush=True,
     )
     ctx.close()
