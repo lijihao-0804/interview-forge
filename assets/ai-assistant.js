@@ -2128,6 +2128,16 @@
           return;
         }
         var failed = await response.json().catch(function () { return {}; });
+        if (response.status === 422 && failed?.error_category === "project_consent_required" &&
+            failed.not_dispatched === true && preview && !turn.project && !turn.resumeOnly &&
+            !turn.cancelRequested && !controller.signal.aborted) {
+          if (state.controller !== controller || !isSelected(turn.sessionId, serial)) return;
+          state.controller = null;
+          forgetTurn(turn);
+          restoreUnsent(userNode, body.message);
+          setError("请在「我的资料与项目面试」重新确认本轮摘要后发起追问。本次未扣额度。");
+          return;
+        }
         var failure = new Error(failed.error || "发送失败");
         failure.category = failed.error_category;
         throw failure;

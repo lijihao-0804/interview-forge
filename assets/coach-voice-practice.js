@@ -55,7 +55,9 @@
   }
   function materialLimit(text) {
     const tools=window.ForgeProjects;
-    return tools?.numbered?.(text) ? tools.projectLimit : 800;
+    // Mirror the relay's check. Validate a copy, leave approved bytes intact.
+    if (!/【\s*[Ss]\s*\d|【[^【】]*】(?:本人|团队|非本人|待确认)[:：]/u.test(text.normalize("NFKC"))) return 800;
+    return tools?.numbered?.(text.replace(/ +(?=【S)/gu,"")) ? tools.projectLimit : 0;
   }
   function validProject(role, material) {
     return typeof role === "string" && typeof material === "string" &&
@@ -166,11 +168,15 @@
       }
     }
     function check() {
-      const count = Array.from(single(material.value)).length;
+      const text = single(material.value);
+      const count = Array.from(text).length;
       const n = Array.from(role.value.trim()).length;
-      const limit=imported ? materialLimit(single(material.value)) : 800;
+      const budget=materialLimit(text);
+      const limit=imported && budget ? budget : 800;
       el("Count").textContent = count + " / " + limit;
       const reason = n > 60 ? "岗位请控制在 60 个字符以内。" :
+        !budget ? "请检查来源编号和归属，每个编号只用一次，例如【S1】待确认：项目摘要。" :
+        budget > 800 && style.value !== "project" ? "带来源编号的摘要仅用于项目深挖，请切换面试方式。" :
         count > limit ? (imported && limit===800 ? "请保留每条事实的编号和归属，或精简到 800 字。" :
           "摘要超过 "+limit+" 个字符，请自行精简。") :
         imported && !material.value.trim() ? "请填写脱敏摘要，或退出岗位模拟面试。" :

@@ -364,8 +364,8 @@ def run(browser, origin, site, hub, width, voice):
         expect(hint).to_be_hidden()
 
     def projects():
-        project = {"role":"值班工程师", "material":f"【S1】{marker}，负责压缩告警。\n【S2】核对漏报样本。"}
-        edited = f"【S1】{marker}，负责抽样。\n【S2】我核对误报率，阈值由团队制定。"
+        project = {"role":"值班工程师", "material":f"【S1】本人：{marker}，负责压缩告警。\n【S2】团队：核对漏报样本。"}
+        edited = f"【S1】本人：{marker}，负责抽样。\n【S2】本人：我核对误报率，阈值由团队制定。"
         consent, role, style = get("PracticeConsent"), get("Role"), get("Style")
         sources, excerpt = get("ProjectSources"), get("ProjectText")
         before = len(hub.turns), operations.count("open"), operations.count("ticket"), page.evaluate("voiceTracks.length")
@@ -397,6 +397,8 @@ def run(browser, origin, site, hub, width, voice):
             {"material":"【S1】https://example.invalid/download"},
             {"material":"【S2】/files/example.pdf"}, {"material":"【S1】<a>链接</a>"},
             {"material":"【S1】密码是abcdef"},
+            {"material":"【S1】只有编号没有归属。"},
+            {"material":"【S1】本人：压缩告警。【S1】团队：处理告警。"},
             {"refs":None}, {"refs":[]}, {"refs":[{"id":"bad"}]},
         ):
             assert not page.evaluate("openProject", {**project, **invalid})
@@ -422,7 +424,7 @@ def run(browser, origin, site, hub, width, voice):
         page.evaluate("releaseInspection()")
         cleared()
 
-        full = ("【S1】【S2】【S3】【S4】" + "摘要" * 400)[:800]
+        full = "摘要" * 400
         prepare({**project, "material":full})
         sources.locator("summary").click()
         expect(get("Count")).to_have_text("800 / 800")
@@ -488,6 +490,10 @@ def run(browser, origin, site, hub, width, voice):
         material.fill("【S1】/files/example.pdf")
         expect(consent).not_to_be_checked()
         expect(get("Warning")).to_be_visible()
+        assert not sources.count()
+        material.fill("【S1】本人：抽样。【S1】待确认：记录。")
+        expect(get("Warning")).to_contain_text("编号")
+        expect(action).to_be_disabled()
         assert not sources.count()
         material.fill(edited)
         expect(action).to_be_disabled()
@@ -576,8 +582,8 @@ def run(browser, origin, site, hub, width, voice):
         assert operations.count("ticket") == tickets and page.evaluate("voiceTracks.length") == tracks
         assert not ref_frames
 
-        # Real temporary library and gate. The Hub still accepts only the
-        # exact five consented fields, while IF receives the frozen references.
+        # The Hub verifies the server proof over the five consented fields.
+        # Only IF receives the frozen document references.
         ref, change = synthetic_voice_source(site.user, site.token, f"语音面试样例{width}")
         for refs in ([ref, ref], [{**ref,"page":False}], [{**ref,"text":"多余原文"}]):
             assert not page.evaluate("openProject", {**project, "refs":refs})

@@ -51,6 +51,21 @@ class ProjectTurns(unittest.TestCase):
         self.assertEqual(r.status_code,200)
         self.assertEqual(len(self.t.hub.sent),1)
 
+    def test_reserved_prompt_needs_fresh_consent_after_replay_lookup(self):
+        self.assertEqual(self.turn().status_code, 200)
+        initial = self.t.counts()
+        self.assertEqual(self.t.send(message=project_context.PROMPT, client_request_id="project-1").status_code, 409)
+        for text in (project_context.PROMPT, " " + project_context.PROMPT + "\n"):
+            refused = self.t.send(message=text, client_request_id="new-prompt")
+            self.assertEqual(refused.status_code, 422)
+            self.assertEqual(refused.json()["error_category"], "project_consent_required")
+            self.assertIs(refused.json()["not_dispatched"], True)
+        self.assertEqual(self.turn().status_code, 200)
+        self.assertEqual(self.t.counts(), initial)
+        self.assertEqual(len(self.t.hub.sent), 1)
+        self.assertEqual(self.turn(client_request_id="fresh-grant").status_code, 200)
+        self.assertEqual(len(self.t.hub.sent), 2)
+
     def test_signed_once_no_implicit_reuse_or_disclosure(self):
         for _ in range(2):
             r = self.turn()

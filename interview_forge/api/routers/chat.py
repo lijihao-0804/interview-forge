@@ -512,6 +512,11 @@ async def stream_session(request: Request, session_id: str):
             if prior is not None:
                 return prior
         if project is None:
+            # The reserved project prompt requires a fresh grant on this turn.
+            # Resolve existing keys first so a conflict cannot look unsent.
+            if message == project_context.PROMPT:
+                return error_response("请在「我的资料与项目面试」重新确认本轮摘要后发起追问。", 422,
+                                      error_category="project_consent_required", not_dispatched=True)
             from interview_forge.services.github_prepare import reserved_request
             if reserved_request(message):
                 return error_response("项目请求没有转给模型。请刷新页面，或在 GitHub 面板准备面试。", 422,

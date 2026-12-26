@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hmac
 import json
 import math
 import os
@@ -125,6 +126,16 @@ class Hub:
             await ws.send_json({"type":"ready","input_rate":16000,"output_rate":24000})
             if self.practice_brief is not None:
                 submitted = await ws.receive_json()
+                if self.practice_brief["material"].startswith("【S"):
+                    proof = submitted.pop("proof")
+                    signature = proof.pop("signature")
+                    assert set(proof) == {"issued_at", "expires_at"}
+                    assert proof["expires_at"] - proof["issued_at"] == 60
+                    record = {**proof, "subject_id":str(pair[0]), "conversation_id":cid,
+                              "request_key":token, "frame":submitted}
+                    body = json.dumps(record, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+                    expected = hmac.digest(key.encode(), b"coach-voice-material-v1\n" + body.encode(), "sha256")
+                    assert hmac.compare_digest(signature, expected.hex())
                 if submitted != self.practice_brief:
                     raise AssertionError("incorrect opt-in frame")
                 del submitted

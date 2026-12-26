@@ -725,6 +725,25 @@ async function explicitHintIntentOnly() {
 }
 
 async function firstConsentRefusalIsNotAnUnknownReceipt() {
+  const project = {error_category:"project_consent_required",not_dispatched:true};
+  const reserved = "请根据本次确认的项目材料追问我一个问题。";
+  for (const [status, reason, refused] of [[422,project,true],[422,{...project,not_dispatched:false},false],[503,project,false]]) {
+    const other = backend(), page = await boot(other);
+    other.lookup = () => json({}, 403);
+    other.post = () => json(reason,status);
+    await page.submit(reserved);
+    assert.equal(other.posts.length,1);
+    if (refused) {
+      assert.equal(page.get("messageInput").value,reserved);
+      assert.equal(page.get("send").disabled,false);
+      assert.match(page.get("error").textContent,/重新确认本轮摘要/);
+      assert.equal(page.bubbles().length,0);
+      assert.equal(other.lookups.length,0);
+    } else {
+      assert.equal(page.get("status").textContent,"等待核对");
+      assert.equal(other.lookups.length,1);
+    }
+  }
   const blocked = {error_category:"learning_consent_required",not_dispatched:true};
   const server = backend(), ui = await boot(server);
   const prompt = "我的第146题进度如何？";
