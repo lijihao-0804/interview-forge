@@ -162,6 +162,14 @@ class AiAssistantFrontendTests(unittest.TestCase):
         self.assertIn("var current = state.sessions.find", self.source)
         self.assertIn('if (current) title.textContent = current.title;', self.source)
 
+    def test_served_composer_uses_the_current_project_picker(self):
+        from interview_forge.api.routers.static import _inject_html
+        from scripts.build.asset_version import DELIVERED_ASSET_VERSIONS
+        page = (ROOT / "pages" / "ai-assistant.html").read_bytes()
+        html = _inject_html("/pages/ai-assistant.html", page).decode("utf8")
+        self.assertIn("ai-assistant.js?v=" + DELIVERED_ASSET_VERSIONS["ai-assistant.js"] + '"', html)
+        self.assertIn("coach-materials.js?v=10", html)
+
     def test_math_vocabulary_matches_offline_reader(self):
         from scripts.build.build_html_site import MATH_COMMANDS, MATH_FUNCTIONS
         source = (ROOT / "assets" / "coach-math.js").read_text(encoding="utf-8")

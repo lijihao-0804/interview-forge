@@ -37,6 +37,20 @@ class ProjectTurns(unittest.TestCase):
             self.t.base + "/stream", json={**self.request, **overrides}
         )
 
+    def test_old_composer_must_not_treat_repository_selection_as_chat(self):
+        for text in ("用 Atlas 深挖库存同步", "@项目 org/Example 缓存", "请帮我打开 Atlas",
+                     "请读一下我的 GitHub 仓库 Atlas，考我订单并发"):
+            with self.subTest(command=text):
+                r = self.http.post(self.t.base + "/stream",
+                                   json={"message":text, "client_request_id":"stale-picker"})
+                self.assertEqual(r.status_code, 422)
+                self.assertIn("project_prepare_required", r.text)
+        self.assertFalse(self.t.hub.sent)
+        r = self.http.post(self.t.base + "/stream",
+                           json={"message":"如何读取 GitHub 的公开文档？","client_request_id":"stale-picker"})
+        self.assertEqual(r.status_code,200)
+        self.assertEqual(len(self.t.hub.sent),1)
+
     def test_signed_once_no_implicit_reuse_or_disclosure(self):
         for _ in range(2):
             r = self.turn()

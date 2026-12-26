@@ -65,6 +65,24 @@ _IGNORE = {"github", "git", "pr", "ai", "app", "readme", "repo", "code"}
 _REJECT = re.compile(r"不要|别读|不许|禁止|不想|不需要|无需|不必|别看|取消|算了|举例|例如|假如|假设|怎么授权|如何授权|://|[<>\"“”「」\x00-\x1f]")
 
 
+def reserved_request(text):
+    """A stale composer must not pass an explicit repository command to chat."""
+    text = unicodedata.normalize("NFKC", text).strip()
+    if re.match(r"@(?:项目|github)\s+", text, re.I):
+        return True
+    if not re.search(r"[a-z0-9_][a-z0-9_.-]+", text, re.I):
+        return False
+    if re.search(r"不要|别读|不许|禁止|不想|不需要|无需|不必|别看|取消|算了|举例|例如|假如|假设|是什么意思|"
+                 r"(?:如何|怎么|怎样)(?:去|才能|让.{0,8})?(?:读取?|查看|授权)|[“”「」\"]", text):
+        return False
+    target = re.search(r"github|仓库|项目|[a-z0-9_.-]+/[a-z0-9_.-]+", text, re.I)
+    read = re.search(r"读取|读一[下读]|打开|看一下|查看|查阅|扫描|分析一下", text)
+    interview = re.search(r"深挖|面试我|问我|追问|项目面试|模拟面试|考我|准备面试", text)
+    by_name = re.search(r"(?:用|围绕|根据|从|基于|拿|读|看下|查看|读取|分析).{0,24}[a-z0-9_]", text, re.I)
+    direct = re.fullmatch(r"(?:请|帮我|请帮我|麻烦你)?(?:读一下|读取|读一读|打开)(?:一下)?\s*[a-z0-9_.-]+", text, re.I)
+    return bool(direct or target and (read or interview) or interview and by_name)
+
+
 def _terms(text):
     return set(re.findall("[a-z0-9]+", re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text).lower()))
 

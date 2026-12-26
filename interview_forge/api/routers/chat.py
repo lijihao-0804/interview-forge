@@ -511,6 +511,11 @@ async def stream_session(request: Request, session_id: str):
             prior = _prior_response(request, db_path, read_request(db_path, session_id, key), fingerprint, user)
             if prior is not None:
                 return prior
+        if project is None:
+            from interview_forge.services.github_prepare import reserved_request
+            if reserved_request(message):
+                return error_response("项目请求没有转给模型。请刷新页面，或在 GitHub 面板准备面试。", 422,
+                                      error_category="project_prepare_required")
         coach_client.require_generation()
         if key is None:
             raise ValueError("教练会话需要 client_request_id，请刷新或升级客户端后重试。")
