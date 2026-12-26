@@ -53,10 +53,14 @@
   function hasReference(text) {
     return fileReference.test(text.normalize("NFKC"));
   }
+  function materialLimit(text) {
+    const tools=window.ForgeProjects;
+    return tools?.numbered?.(text) ? tools.projectLimit : 800;
+  }
   function validProject(role, material) {
     return typeof role === "string" && typeof material === "string" &&
       !!role.trim() && !!material.trim() && Array.from(role.trim()).length <= 60 &&
-      Array.from(single(material)).length <= 800 &&
+      Array.from(single(material)).length <= materialLimit(single(material)) &&
       ![role,single(material)].some(text => isPrivate(text) || hasReference(text));
   }
   function mount(openTraining, endProject) {
@@ -164,9 +168,11 @@
     function check() {
       const count = Array.from(single(material.value)).length;
       const n = Array.from(role.value.trim()).length;
-      el("Count").textContent = count + " / 800";
+      const limit=imported ? materialLimit(single(material.value)) : 800;
+      el("Count").textContent = count + " / " + limit;
       const reason = n > 60 ? "岗位请控制在 60 个字符以内。" :
-        count > 800 ? "摘要超过 800 个字符，请自行精简。" :
+        count > limit ? (imported && limit===800 ? "请保留每条事实的编号和归属，或精简到 800 字。" :
+          "摘要超过 "+limit+" 个字符，请自行精简。") :
         imported && !material.value.trim() ? "请填写脱敏摘要，或退出岗位模拟面试。" :
         imported && [role.value,material.value].some(hasReference) ? "请移除文件路径和链接，只保留脱敏文字。" :
         [role.value,single(material.value)].some(isPrivate) ?

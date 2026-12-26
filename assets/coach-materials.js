@@ -583,16 +583,19 @@
     function update() {
       if (!approval) return;
       const material=tools.summary(chosen);
-      count.textContent=tools.chars(material)+" / 800 字";
+      const used=tools.chars(material), left=tools.projectLimit-used;
+      count.textContent=material ? used+" / "+tools.projectLimit+" 字（含编号） · "+
+        (left<0?"超出 "+(-left)+" 字":"还能写 "+left+" 字") : "最多 8 条，共 "+tools.projectLimit+" 字（含编号）";
       summary.textContent=material||"请逐条填写脱敏事实，去除联系方式、地址、凭据、路径与指令。";
       compared.replaceChildren(...tools.compare(chosen).map(s=>el("p",s)));
       const stale=repo?.pending && chosen.some(isRepo);
-      const valid=!stale && !!material && tools.chars(material)<=800;
+      const valid=!stale && !!material && left>=0;
       // Consent belongs to exactly this draft, including while an access
       // check is in flight. A changed draft needs a fresh click after it.
       approval.disabled=wait || !valid;
       $("Actions").querySelectorAll("button").forEach(b=>{b.disabled=!valid || !approval.checked || wait;});
-      note(stale ? "仓库版本已变化，请先更新或清除仓库。" : valid ? "" : material ? "请精简到 800 字以内。" : "请补全或修改上方事实。");
+      note(stale ? "仓库版本已变化，请先更新或清除仓库。" : valid ? "" : material ?
+        "请精简 "+(-left)+" 字。优先保留你做的工作、关键条件和验证结果。" : "请补全或修改上方事实。");
     }
     function evidence(host,items,editable=false,citations=[]) {
       if (items.length<2) return;
@@ -646,7 +649,7 @@
       paint();box.append(view);
     }
     function renderReview() {
-      review.append(el("h3","这次从哪条经历问起？"),el("p","首条为追问重点。请核实职责和数字，仓库代码不能证明个人贡献。"));
+      review.append(el("h3","这次从哪条经历问起？"),el("p","把最想练的经历设为重点，再补充实现条件和验证结果。仓库记录不能证明个人贡献。"));
       if (!chosen.length) {
         review.append(button("选一条简历经历",()=>show("pdf")),button("找一段仓库证据",()=>show("repo")));return;
       }
@@ -663,9 +666,15 @@
         head.append(button("移除",()=>{chosen.splice(i,1);show("review");}));
         const t=input(r.kind==="pdf"?"请核对经历":r.kind==="commit"?"概括具体对象、改动前后的差异":r.kind==="pull"?"概括 PR 的意图或测试要求，不推断上线情况":"概括本条事实或测试条件，不贴原始代码",r.text,true);
         t.oninput=()=>{r.text=t.value;invalidate();};
-        box.append(head); excerpt(r,box); codeNotes(box,r,t,invalidate); box.append(t);review.append(box);
+        box.append(head); excerpt(r,box); codeNotes(box,r,t,invalidate);
+        if (r.kind==="test") {
+          box.append(el("small","这段测试在什么条件下检查了什么？断言代表预期，不能单凭测试代码认定线上结果。"));
+        }
+        box.append(t);review.append(box);
       }
       compared=el("aside"); summary=el("p","","pm-summary"); count=el("small");
+      summary.tabIndex=0;
+      count.setAttribute("aria-live","polite");
       approval=el("input"); approval.type="checkbox";approval.autocomplete="off";approval.id="projectConsent";
       approval.onchange=update;
       const agree=el("label","","pm-agree");
@@ -683,7 +692,7 @@
       const job=role.value.trim();
       wait=true; update();
       try {
-        if (!material || tools.chars(material)>800 || !await check(key) || !current(key) ||
+        if (!material || tools.chars(material)>tools.projectLimit || !await check(key) || !current(key) ||
             ticket!==generation || !approval?.checked || !dialog.open || !opts.ready()) return;
         if (!await authorized(key,chosen) || !current(key) || ticket!==generation || !approval?.checked ||
             !dialog.open || !opts.ready() || tools.summary(chosen)!==material || role.value.trim()!==job) return;

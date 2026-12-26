@@ -3,12 +3,28 @@ const assert=require("node:assert/strict");
 const test=require("node:test");
 require("../assets/coach-projects.js");
 const project=globalThis.ForgeProjects;
+test("long project evidence keeps the last condition and requires numbered ownership",()=>{
+  const end="验收延迟不含重放，未验证断网。";
+  const line="团队负责分批导出。" + "测试正常。".repeat(150) + end;
+  const {rows}=project.extract([{page:1,columns:false,text:line}]);
+  assert.equal(rows[0].text,line);
+  const text=project.summary(rows);
+  assert.ok(text.endsWith(end) && project.numbered(text));
+  assert.equal(project.projectLimit,3200);
+  for (const bad of [text+text, text+"【S2】本人：", "【S0】团队："+line, line, text+"\n"+line]) {
+    assert.equal(project.numbered(bad),false);
+  }
+});
 test("private GitHub facts mark their source without leaking identifiers from other cards",()=>{
   const repo={owner:"团队",repositoryRef:"f".repeat(48),repo:"private/fixture",sha:"b".repeat(40)};
   const selected=[{...repo,kind:"code",text:"网关使用 HTTP/2。"},
     {...repo,kind:"commit",number:"a".repeat(40),text:"提交：改用长连接。"},
     {...repo,kind:"pull",text:"要求添加回归。"}];
   assert.equal(project.summary(selected),"【S1】团队：代码：网关使用 HTTP/2。【S2】团队：提交：改用长连接。【S3】团队：PR：要求添加回归。");
+  const spec={...repo,kind:"test",text:"测试：过期后预期查不到缓存。"};
+  assert.equal(project.summary([spec]),"【S1】团队：测试：过期后预期查不到缓存。");
+  assert.equal(project.summary([{...spec,text:"代码：过期后清空缓存。"}]),"");
+  assert.equal(project.summary([{...spec,text:"测试：PR：自称已上线。"}]),"");
   for (const text of ["Private/Fixture","PR #6","＃１１","a".repeat(9),repo.repositoryRef]) {
     assert.equal(project.summary([...selected,{kind:"manual",owner:"本人",text}]),"");
   }

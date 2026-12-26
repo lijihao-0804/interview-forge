@@ -52,9 +52,40 @@ _BLANK = re.compile(
 )
 
 
-def _plain(value, *, role=False):
+PROJECT_LIMIT = 3200
+BRIEF_LIMIT = 800
+_FACT = re.compile(r"【S([1-9][0-9]?)】(?:本人|团队|非本人|待确认)：([^【】\n]+)")
+_SOURCE = re.compile(
+    r"https?://|www\.|(?:^|\s)[/\w.-]+\.(?:py|js|java|go|ts|pdf)\b|[a-z]:\\|github\.com|"
+    r"(?:@|[/\\])[\w.-]+[/\\]|(?:\bL\d+\b|第\s*\d+\s*[页行])",
+    re.IGNORECASE,
+)
+
+
+def project_facts(material: str) -> int:
+    """Validate the complete numbered excerpt before normalizing line breaks."""
+    _plain(material, limit=PROJECT_LIMIT)
+    labels = set()
+    offset = 0
+    while offset < len(material):
+        m = _FACT.match(material, offset)
+        if (not m or not m[2].strip() or m[1] in labels or _SOURCE.search(m[2])
+                or m[2] != m[2].strip()):
+            raise ValueError
+        labels.add(m[1])
+        offset = m.end()
+        if material[offset : offset + 1] == "\n" and offset + 1 < len(material):
+            offset += 1
+    if not 1 <= len(labels) <= 8:
+        raise ValueError
+    return len(labels)
+
+
+def _plain(value, *, role=False, limit=BRIEF_LIMIT):
     if not isinstance(value, str):
         raise TypeError
+    if not role and len(value) > limit:
+        raise ValueError
     value = value.replace("\n", " ")
     if _BLANK.search(value) or any(
         unicodedata.category(c).startswith("C") for c in value
@@ -62,7 +93,7 @@ def _plain(value, *, role=False):
         raise ValueError
     if role:
         value = value.strip()
-    if not (1 <= len(value) <= 60 if role else len(value) <= 800):
+    if role and not 1 <= len(value) <= 60:
         raise ValueError
     scan = re.sub(r"[‐‑‒–—−]", "-", unicodedata.normalize("NFKC", value))
     if (
@@ -89,11 +120,20 @@ def interview(event: dict) -> dict:
         or event["style"] not in STYLES
     ):
         raise ValueError
+    material = event["material"]
+    if event["style"] == "project" and isinstance(material, str) and len(material) > BRIEF_LIMIT:
+        # The wire format is single-line. Never strip or otherwise edit an
+        # approved fact to make it fit the larger numbered-project budget.
+        if "\n" in material:
+            raise ValueError
+        project_facts(material)
+    else:
+        material = _plain(material)
     return {
         "type": "interview",
         "consent": True,
         "role": _plain(event["role"], role=True),
-        "material": _plain(event["material"]),
+        "material": material,
         "style": event["style"],
     }
 

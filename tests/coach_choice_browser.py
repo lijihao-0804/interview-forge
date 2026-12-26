@@ -13,12 +13,15 @@ from tests import test_github_app as base
 from tests.coach_materials_browser import main
 from tests.test_github_connections import persistent_fixture
 
-FACT = "冷链告警测试提交同一超温事件两次，两次响应均为已接收。等后台处理完成后，单独查隔离清单，断言只生成一条待检记录。"
-SAMPLE = b"""def test_duplicate_alert(scan, worker, inspection):
-    assert scan('hot-7').accepted
-    assert scan('hot-7').accepted
-    worker.wait_for_completion()
-    assert len(inspection.pending('hot-7')) == 1
+FACT = "同一张预约单退订两次，接口都返回受理成功。等两个退订任务执行完，再查场次的剩余名额，断言余量从四个变为五个。"
+LABEL = "【S1】待确认：测试："
+SAMPLE = b"""def test_cancel_booking_twice(booking, inventory):
+    assert inventory.remaining('morning') == 4
+    jobs = [booking.cancel('r7'), booking.cancel('r7')]
+    assert all(job.accepted for job in jobs)
+    for job in jobs:
+        job.wait_until_finished()
+    assert inventory.remaining('morning') == 5
 """
 
 
@@ -34,7 +37,7 @@ def workflow(page, out, width, info, stream, voices, shot):
              "pushed_at": "2018-04-09T10:35:12Z"}
         )
         fx.routes[base.REPOS]["total_count"] = 2
-        fx.add("tests/test_alarm.py", SAMPLE)
+        fx.add("tests/test_booking.py", SAMPLE)
 
         async def fake(login, body, guard):
             guard()
@@ -84,26 +87,39 @@ def workflow(page, out, width, info, stream, voices, shot):
         assert len(fx.exchanges) == 1 and not voices and not stream
         assert all("Archive" not in path and "/git/blobs/" not in path for path in fx.urls)
         shot("recommended")
-        if width == 1280:
-            source.locator(".pm-files label").filter(has_text="tests/test_alarm.py").locator("input").check()
+        if width == 1280 or not info:
+            source.locator(".pm-files label").filter(has_text="tests/test_booking.py").locator("input").check()
             get("读取所选片段").click()
             source.locator(".pm-select").click()
             modal.locator("[data-tab=review]").click()
-            modal.locator("#materialsReview > article textarea").fill(FACT)
-            expect(modal.locator(".pm-summary")).to_have_text("【S1】待确认：" + FACT)
+            field = modal.locator("#materialsReview > article textarea")
+            if not info:
+                full = "测" * (3200-len(LABEL+FACT)) + FACT
+                field.fill(full)
+                expect(modal.locator(".pm-summary")).to_have_text(LABEL + full)
+                expect(modal.locator("#materialsReview")).to_contain_text("3200 / 3200")
+                modal.locator("#projectConsent").check()
+                expect(get("请用文字追问")).to_be_enabled()
+                expect(get("进入语音面试")).to_be_enabled()
+                field.fill(full + "字")
+                expect(modal.locator("#projectConsent")).not_to_be_checked()
+                expect(get("请用文字追问")).to_be_disabled()
+                expect(get("进入语音面试")).to_be_disabled()
+            field.fill(FACT)
+            expect(modal.locator(".pm-summary")).to_have_text(LABEL + FACT)
             expect(modal.locator("#projectConsent")).not_to_be_checked()
             if info:
                 modal.locator("#projectConsent").check()
                 get("请用文字追问").click()
                 expect(page.locator(".project-citation")).to_be_visible(timeout=108000)
                 expect(page.locator("#send")).to_be_enabled()
-                assert len(stream) == 1 and stream[0]["project"]["material"] == "【S1】待确认：" + FACT
+                assert len(stream) == 1 and stream[0]["project"]["material"] == LABEL + FACT
                 response = page.locator(".message.assistant .bubble").last.inner_text()
-                assert "【S1】" in response and base.REPO not in response and "test_alarm.py" not in response
+                assert "【S1】" in response and base.REPO not in response and "test_booking.py" not in response
                 shot("answer")
                 print("Synthetic interview:", response[:420], flush=True)
                 page.click(".project-citation")
-                expect(modal).to_contain_text("tests/test_alarm.py")
+                expect(modal).to_contain_text("tests/test_booking.py")
                 get("重新核对后再问").click()
             repo.click()
         get("断开本站授权").click()

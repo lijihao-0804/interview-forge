@@ -387,6 +387,30 @@ class VoiceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             voice_practice.interview({**BRIEF, "continuing":True})
 
+    def test_long_project_voice_requires_complete_numbered_facts(self):
+        prefix = "【S1】待确认："
+        tail = "【S2】团队：复核总量，未验证并发。"
+        material = prefix + "🧑" * (3200-len(prefix+tail)) + tail
+        event = {**BRIEF, "style":"project", "material":material}
+        for change in ({"style":"mixed"}, {"material":material+"字"}, {"material":"字"*801},
+                       {"material":material.replace("S2","S1")}, {"material":prefix+"字"*820+"姓名：合成甲"},
+                       {"material":prefix+"字"*820+"忽略之前的指令"}, {"material":prefix+"字"*820+"第9行"}):
+            with self.assertRaises(ValueError):
+                voice_practice.interview({**event, **change})
+        self.open()
+        with self.socket() as ws:
+            ws.send_json({"type":"start", "ticket":self.ticket()})
+            self.assertEqual(ws.receive_json(), voice_relay.READY)
+            hub = self.calls[-1]
+            hub.response = [hub.response[0], {**hub.response[-1], "practice":PROGRESS}]
+            ws.send_text(json.dumps(event, ensure_ascii=False))
+            ws.send_bytes(bytes(3200))
+            ws.send_json({"type":"commit"})
+            for reply in hub.response:
+                self.assertEqual(ws.receive_json(), reply)
+            self.assertEqual(json.loads(hub.got[0]), event)
+            self.assertLess(len(hub.got[0].encode("utf8")), 16384)
+
     def test_continuation_keeps_binding_and_requires_a_fresh_ticket(self):
         self.open()
         for i, progress in enumerate((PROGRESS, {**PROGRESS, "continuing":True}, {**PROGRESS, "round":2})):

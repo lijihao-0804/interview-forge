@@ -2,6 +2,17 @@
 (function (root) {
   "use strict";
   const owners = ["待确认","本人","团队","非本人"];
+  const projectLimit = 3200;
+  function numbered(text) {
+    const facts = text.split(/(?=【S)/u), labels = new Set();
+    if (!facts.length || facts.length>8) return false;
+    for (const fact of facts) {
+      const m = /^【S([1-9][0-9]?)】(?:本人|团队|非本人|待确认)：([^【】\n]+)$/u.exec(fact);
+      if (!m || !m[2].trim() || m[2] !== m[2].trim() || labels.has(m[1])) return false;
+      labels.add(m[1]);
+    }
+    return true;
+  }
   const fieldName = /(?:姓名|手机|工号|身份证|联系方式|出生日期|微信|邮箱(?:地址)?|护照|学号|电话|住址|地址|证件|银行卡|full\s*name|address|e-?mail(?:\s*address)?|mobile(?:\s*phone)?|phone)(?:号码?|\s*number)?/;
   const field = new RegExp(fieldName.source + String.raw`[:：=|\s]`, "i");
   const detached = new RegExp("^(?:真实|个人|家庭|联系|紧急联系|现居|电子|home)?(?:" + fieldName.source +
@@ -52,7 +63,7 @@
         if (detached.test(label)) { pendingFields++; skipped++; continue; }
         if (pendingFields) { pendingFields--; skipped++; continue; }
         const text = clean(line);
-        if (!text || !allowed(text) || chars(text)>500) { skipped++; continue; }
+        if (!text || !allowed(text) || chars(text)>projectLimit) { skipped++; continue; }
         if (projectTitle.test(text) && chars(text)<58) project = text;
         const value = quantity.test(text), action = claim.test(text);
         out.push({page:page.page,line:i+1,kind:"pdf",raw:line, text, project:page.columns ? "" : project,
@@ -74,10 +85,11 @@
               .some(id=>id && scan.includes(id.toLowerCase())))) return "";
       }
       const tag = item.kind==="commit" ? "提交" : item.kind==="pull" ? "PR" :
+        item.kind==="test" && item.repositoryRef ? "测试" :
         item.kind==="code" && item.repositoryRef ? "代码" : "";
       if (tag) {
         text=text.replace(new RegExp("^"+tag+"[：:]\\s*","i"),"");
-        if (!text || /^(?:提交|PR|代码)[：:]/i.test(text)) return "";
+        if (!text || /^(?:提交|PR|代码|测试)[：:]/i.test(text)) return "";
         text=tag+"："+text;
       }
       return "【S"+(i+1)+"】"+item.owner+"："+text;
@@ -117,5 +129,5 @@
     if (code.length && pdf.length && !notes.length) notes.push("未找到共同关键词，请先核实项目和模块是否对应。");
     return notes;
   }
-  root.ForgeProjects = Object.freeze({owners, extract, allowed, summary, compare, chars});
+  root.ForgeProjects = Object.freeze({owners, extract, allowed, summary, compare, chars, projectLimit, numbered});
 })(typeof window === "undefined" ? globalThis : window);

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hmac
-import re
 from contextlib import closing
 from dataclasses import dataclass, field
 
@@ -13,12 +12,6 @@ from interview_forge.core.runtime import server_runtime
 from interview_forge.services.auth import _session_digest, connect_auth
 
 PROMPT = "请根据本次确认的项目材料追问我一个问题。"
-_TAG = re.compile(r"【S([1-9][0-9]?)】(?:本人|团队|非本人|待确认)：([^【】\n]+)")
-_BLOCK = re.compile(
-    r"https?://|www\.|(?:^|\s)[/\w.-]+\.(?:py|js|java|go|ts|pdf)\b|[a-z]:\\|github\.com|"
-    r"(?:@|[/\\])[\w.-]+[/\\]|(?:\bL\d+\b|第\s*\d+\s*[页行])",
-    re.IGNORECASE,
-)
 
 
 @dataclass(frozen=True)
@@ -103,42 +96,16 @@ def validate(payload, user, cookie):
     login = Login.current(user, cookie, body["scope"])
     material = body["material"]
     try:
-        voice_practice.interview(
-            {
-                "role": "项目面试",
-                "style": "project",
-                "consent": True,
-                "material": material,
-                "type": "interview",
-            }
-        )
-        labels = set()
-        offset = 0
-        while offset < len(material):
-            m = _TAG.match(material, offset)
-            if (
-                not m
-                or not m[2].strip()
-                or m[1] in labels
-                or _BLOCK.search(m[2])
-                or m[2] != m[2].strip()
-            ):
-                raise ValueError
-            labels.add(m[1])
-            offset = m.end()
-            if material[offset : offset + 1] == "\n" and offset + 1 < len(material):
-                offset += 1
-        if not 1 <= len(labels) <= 8:
-            raise ValueError
+        fact_count = voice_practice.project_facts(material)
     except (TypeError, ValueError):
         raise ValueError(
-            "请仅保留 1 至 8 条脱敏事实，共不超过 800 字。去掉联系方式、路径、链接或指令。"
+            f"请仅保留 1 至 8 条脱敏事实，共不超过 {voice_practice.PROJECT_LIMIT} 字。去掉联系方式、路径、链接或指令。"
         ) from None
     refs = body.get("document_refs")
     if "document_refs" in body:
         from interview_forge.services.personal_documents import verify
 
-        if type(refs) is not list or not 1 <= len(refs) <= len(labels):
+        if type(refs) is not list or not 1 <= len(refs) <= fact_count:
             raise ValueError("请核实所选来源。")
         verify(user, cookie, refs)
     repository = body.get("repository_ref")

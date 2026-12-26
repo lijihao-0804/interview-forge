@@ -432,6 +432,22 @@ def run(browser, origin, site, hub, width, voice):
         ended()
         cleared()
 
+        prefix = "【S1】待确认："
+        tail = "【S2】团队：未验证故障恢复。"
+        full = prefix + "🧑" * (3200-len(prefix+tail)) + tail
+        prepare({**project, "material":full})
+        expect(get("Count")).to_have_text("3200 / 3200")
+        assert excerpt.text_content() == project["role"] + "\n" + full
+        consent.check()
+        expect(action).to_be_enabled()
+        material.fill(full + "字")
+        expect(consent).not_to_be_checked()
+        expect(action).to_be_disabled()
+        expect(get("Count")).to_have_text("3201 / 3200")
+        panel.evaluate("d=>d.close()")
+        ended()
+        cleared()
+
         prepare()
         consent.check()
         style.select_option("fundamentals")

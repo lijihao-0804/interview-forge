@@ -134,7 +134,12 @@ async def _duplex(ws, hub, turn: Turn):
                 size += len(chunk)
                 await hub.send(chunk)
                 continue
-            msg = packet(data.get("text"), 12288 if not size and not interview else 256)
+            first = not size and not interview
+            raw = data.get("text")
+            msg = packet(raw, 16384 if first else 256)
+            if first and len(raw.encode("utf-8")) > 16384:
+                raise ValueError
+            del raw
             if msg == {"type": "cancel"}:
                 return {"type": "cancelled"}
             kind = msg.get("type")
