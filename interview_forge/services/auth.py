@@ -321,6 +321,7 @@ CREATE TABLE IF NOT EXISTS coach_voice_panels (
     continuous_left INTEGER,
     practice_digest TEXT,
     practice_left INTEGER,
+    document_epoch INTEGER NOT NULL DEFAULT 0,
     started INTEGER NOT NULL DEFAULT 0
 );
 CREATE TRIGGER IF NOT EXISTS coach_voice_cleanup AFTER DELETE ON coach_voice_panels
@@ -483,6 +484,7 @@ def connect_auth() -> sqlite3.Connection:
                     "ALTER TABLE coach_voice_panels ADD COLUMN continuous_left INTEGER",
                     "ALTER TABLE coach_voice_panels ADD COLUMN practice_digest TEXT",
                     "ALTER TABLE coach_voice_panels ADD COLUMN practice_left INTEGER",
+                    "ALTER TABLE coach_voice_panels ADD COLUMN document_epoch INTEGER NOT NULL DEFAULT 0",
                 ):
                     try:
                         connection.execute(statement)

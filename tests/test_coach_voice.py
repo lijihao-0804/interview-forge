@@ -690,6 +690,60 @@ class VoiceTests(unittest.TestCase):
             self.assertEqual(self.post(op="check", panel=self.panel).status_code, 403)
             self.assertTrue(self.post(op="close", panel=self.panel).json()["closed"])
 
+    def test_document_write_invalidates_cached_grant_before_next_pcm_or_caption(self):
+        site = self.base.site
+        receive, send = Echo.recv, Echo.send
+        for stage in ("upload", "audio", "answer", "unrelated"):
+            with self.subTest(stage=stage):
+                ref, revoke = synthetic_voice_source(site.user, site.token, "合成文档" + stage)
+                if stage == "unrelated":
+                    _, revoke = synthetic_voice_source(site.user, site.token, "无关合成文档")
+                self.open()
+                second = b"\x09\x00"
+                late = {"type":"answer", "text":"晚到片段"}
+                confirmed = []
+
+                def withdraw():
+                    revoke("revoke")
+                    confirmed.append(True)
+
+                async def upload(hub, frame):
+                    await send(hub, frame)
+                    if stage == "upload" and isinstance(frame, bytes) and not confirmed:
+                        withdraw()
+
+                async def download(hub):
+                    frame = await receive(hub)
+                    if (stage in ("audio", "unrelated") and frame == second or
+                            stage == "answer" and isinstance(frame, str) and json.loads(frame) == late):
+                        withdraw()
+                    return frame
+
+                with patch.object(Echo, "send", upload), patch.object(Echo, "recv", download), self.socket() as ws:
+                    ws.send_json({"type":"start", "ticket":self.ticket()})
+                    self.assertEqual(ws.receive_json(), voice_relay.READY)
+                    hub = self.calls[-1]
+                    hub.response[3:3] = [late] if stage == "answer" else [second, late]
+                    ws.send_json({**PROJECT, "document_refs":[ref]})
+                    ws.send_bytes(bytes(3200))
+                    if stage == "upload":
+                        ws.send_bytes(bytes(1600))
+                    else:
+                        ws.send_json({"type":"commit"})
+                        self.assertEqual(ws.receive_json()["type"], "transcript")
+                        self.assertEqual(ws.receive_json()["type"], "answer")
+                        self.assertEqual(ws.receive_bytes(), b"\x77\x00")
+                    if stage == "unrelated":
+                        self.assertEqual(ws.receive_bytes(), second)
+                        self.assertEqual(ws.receive_json(), late)
+                        self.assertEqual(ws.receive_json()["type"], "done")
+                    else:
+                        self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+                        self.assertEqual(hub.got[-1], voice_relay.CANCEL)
+                        self.assertNotIn(bytes(1600), hub.got)
+                    self.assertEqual(confirmed, [True])
+                self.assertEqual(self.post(op="close", panel=self.panel).status_code, 200)
+
     def test_document_changes_interrupt_quiet_socket_and_block_late_final(self):
         for late in (False, True):
             self.open()

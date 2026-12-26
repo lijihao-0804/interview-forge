@@ -130,16 +130,17 @@ class _PracticeSources:
         self.repository_ref = None
         self.revoked = False
         self._next = 0.0
+        self._document_epoch = None
         self._lock = threading.Lock()
 
-    def check_documents(self, owner, gate, *, force):
+    def check_documents(self, owner, gate, *, force, epoch):
         if self.refs is None:
             return
         with self._lock:
             if self.revoked:
                 raise Denied()
             now = time.monotonic()
-            if not force and now < self._next:
+            if not force and self._document_epoch == epoch and now < self._next:
                 return
             try:
                 from interview_forge.services.personal_documents import verify_current
@@ -148,6 +149,7 @@ class _PracticeSources:
             except (ValueError, AIServiceError, ImportError):
                 self.revoked = True
                 raise Denied() from None
+            self._document_epoch = epoch
             self._next = now + 1
 
 
@@ -188,7 +190,7 @@ class Turn:
             if check_documents:
                 db.execute("BEGIN")
             b = self.binding
-            if not db.execute("""SELECT 1 FROM coach_voice_panels v
+            panel = db.execute("""SELECT v.document_epoch FROM coach_voice_panels v
                     JOIN sessions s ON s.token=v.login AND s.user_id=v.user_id
                     JOIN users u ON u.id=v.user_id AND u.is_active=1
                     JOIN coach_conversations c ON c.session_id=v.session_id AND c.user_id=u.id
@@ -197,16 +199,17 @@ class Turn:
                       AND v.expires>? AND s.expires_at>? AND c.conversation_id=? AND p.subject=?
                       AND NOT EXISTS (SELECT 1 FROM coach_learning_sessions l WHERE l.session_id=v.session_id)""",
                     (self.owner, self.login, self.sid, b.client_token, int(time.time()), server_runtime.now_iso(),
-                     str(b.conversation_id), str(b.subject))).fetchone():
+                     str(b.conversation_id), str(b.subject))).fetchone()
+            if panel is None:
                 raise Denied()
             if check_documents:
-                self._sources.check_documents(self.owner, db, force=force)
+                self._sources.check_documents(self.owner, db, force=force, epoch=panel[0])
             # Use the open login gate for a remembered GitHub grant too.
             # Never cache this check or make network requests per audio packet.
             self._check_repository(gate=db)
 
     def _practice_row(self, db, stamp):
-        row = db.execute("""SELECT practice_digest, practice_left, continuous_left
+        row = db.execute("""SELECT practice_digest, practice_left, continuous_left, document_epoch
             FROM coach_voice_panels WHERE user_id=? AND login=? AND session_id=? AND active=?""",
             (self.owner, self.login, self.sid, self.binding.client_token)).fetchone()
         if row is None:
@@ -267,7 +270,7 @@ class Turn:
             if refs is not None or repository_ref is not None:
                 _live(db, self.owner, self.login)
                 self._sources.refs = refs
-                self._sources.check_documents(self.owner, db, force=True)
+                self._sources.check_documents(self.owner, db, force=True, epoch=row[3])
                 self._check_repository(gate=db)
             if row[0] is None:
                 # At most twelve questions and one spoken wrap-up. The

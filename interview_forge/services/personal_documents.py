@@ -109,6 +109,14 @@ def library_session(login, username, *, write=False):
         with _library(login.owner, gate, write=write, username=username) as session:
             yield session
             login.check(gate)
+            if write:
+                # The auth transaction spans the library commit. Invalidate
+                # cached range checks across workers before acknowledging a
+                # change. No source IDs or text enter the voice panel.
+                gate.execute(
+                    """UPDATE coach_voice_panels SET document_epoch=document_epoch+1
+                       WHERE user_id=? AND active IS NOT NULL""", (login.owner,)
+                )
     # Reads may have held an older WAL snapshot while the session was revoked.
     login.check()
 
