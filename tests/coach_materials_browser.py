@@ -101,7 +101,7 @@ def voice(page, out, width, sent):
         ).fetchone()
 
 
-def exercise(browser, width, out, info):
+def exercise(browser, width, out, info, workflow=None):
     with ExitStack() as stack:
         if info:
             site = AIChatContractTests()
@@ -182,6 +182,10 @@ def exercise(browser, width, out, info):
 
         try:
             page.click("#materialsOpen")
+            if workflow:
+                workflow(page, out, width, info, stream, voices, shot)
+                assert not errors, errors
+                return
             expect(modal).to_be_visible()
             shot("start")
             page.locator("#projectPDF").set_input_files(resume(browser))
@@ -261,7 +265,15 @@ def exercise(browser, width, out, info):
                     m["material"] == approved and m["consent"] for m in voices
                 )
             else:
-                page.click("#materialsClear")
+                modal.locator("#projectConsent").check()
+                modal.get_by_text("请用文字追问", exact=True).click()
+                expect(page.locator(".project-citation")).to_have_count(2)
+                expect(page.locator("#send")).to_be_enabled()
+                page.locator(".project-citation").last.click()
+                modal.get_by_text("练习说明个人贡献", exact=True).click()
+                expect(page.locator("#retrainTitle")).to_have_text("项目贡献与证据")
+                assert "消息消费去重" not in page.locator("#retrainBody").inner_text()
+                page.click("#retrainClose")
                 assert page.evaluate(
                     "!materialsPanel.textContent.includes('消息消费去重')"
                 )
@@ -276,7 +288,7 @@ def exercise(browser, width, out, info):
     assert not site.auth_db.exists()
 
 
-def main():
+def main(workflow=None, stage=0):
     cli = argparse.ArgumentParser()
     cli.add_argument("--synthetic-loopback", type=Path)
     args = cli.parse_args()
@@ -285,7 +297,7 @@ def main():
         info = json.loads(args.synthetic_loopback.read_text("utf-8-sig"))
         if info.get("base_url") != "http://127.0.0.1:18184" or not info.get("token"):
             raise ValueError("Only the authorized synthetic fixture is allowed")
-    root = Path("output/project-materials-p0")
+    root = Path(f"output/project-materials-p{stage}")
     root.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix="joint-" if info else "local-", dir=root))
     print(out, flush=True)
@@ -302,7 +314,7 @@ def main():
             ],
         )
         for width in (1280, 390):
-            exercise(browser, width, out, info)
+            exercise(browser, width, out, info, workflow)
         browser.close()
 
 

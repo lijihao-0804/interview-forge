@@ -471,7 +471,7 @@ async def stream_session(request: Request, session_id: str):
                 return error_response("请在本站确认资料。", 403)
             if not _authorize_session(user, session_id):
                 raise coach_client.not_found()
-            project = project_context.validate(payload, user, request.state.session_token)
+            project = await asyncio.to_thread(project_context.validate, payload, user, request.state.session_token)
         selection = payload.get("view_event")
         if "view_event" in payload:
             if not _authorize_session(user, session_id):
@@ -495,7 +495,7 @@ async def stream_session(request: Request, session_id: str):
         snapshot = payload["practice_snapshot"] if editor else validate_practice_snapshot(payload.get("practice_snapshot"), mode)
         fingerprint = payload_hash(message, page_context.to_dict() if page_context else None, mode, snapshot,
                                    teaching_step=step, editor=editor, view_event=selection,
-                                   project=project.material if project else None)
+                                   project=project.material if project else None, document_refs=project.refs if project else None)
         _authorize_session(user, session_id)
         db_path = user_db(user)
         session = chat_service.get_session(user_db=db_path, session_id=session_id)

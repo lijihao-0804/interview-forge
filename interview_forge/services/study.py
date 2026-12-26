@@ -2102,6 +2102,15 @@ def export_database_snapshot(db_path: Path = DB_PATH) -> bytes:
             if tagged:
                 destination.execute("PRAGMA secure_delete=ON")
                 destination.execute("DROP TABLE if_learning_owner")
+            # Private project notes have their own consent. A general study export
+            # never carries unredacted pages, titles, or search structures.
+            private_library = destination.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name IN ('personal_document_pages','personal_documents')"
+            ).fetchone()
+            if private_library:
+                destination.execute("PRAGMA secure_delete=ON")
+                destination.execute("DROP TABLE IF EXISTS personal_document_pages")
+                destination.execute("DROP TABLE IF EXISTS personal_documents")
             blocked = []
             # A downloadable snapshot must respect revoked coach access too.
             # Filter only the private copy, never edit the original transcript.
@@ -2140,7 +2149,7 @@ def export_database_snapshot(db_path: Path = DB_PATH) -> bytes:
                 destination.execute("PRAGMA secure_delete=ON")
                 destination.execute("DELETE FROM credentials")
             destination.commit()
-            if blocked or tagged:
+            if blocked or tagged or private_library:
                 # Old index entries can survive in unused page space even with
                 # secure_delete enabled for this transaction. Rebuild only the copy.
                 destination.execute("VACUUM")

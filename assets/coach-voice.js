@@ -5,6 +5,25 @@
   const change = "forge-ai:voice-withdraw";
   const stopTracks = stream => stream?.getTracks().forEach(track => track.stop());
 
+  // Copy just the locators. A later edit, deletion or reordering in the
+  // library must never change the consented interview in this panel.
+  function copyRefs(value) {
+    if (!Array.isArray(value) || !value.length || value.length > 8) return null;
+    const refs = [];
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    for (const ref of value) {
+      if (!ref || typeof ref !== "object" || Array.isArray(ref) || Object.keys(ref).length !== 5 ||
+          !["id","revision","page","start","end"].every(k => Object.hasOwn(ref,k))) return null;
+      const {id, revision, page, start, end} = ref;
+      if (![id,revision].every(v => typeof v === "string" && uuid.test(v)) ||
+          ![page,start,end].every(Number.isSafeInteger) || page < 1 || page > 60 ||
+          start < 1 || end < start || end > 120000 ||
+          refs.some(r => r.id === id && r.page === page && r.start === start && r.end === end)) return null;
+      refs.push(Object.freeze({id,revision,page,start,end}));
+    }
+    return new Set(refs.map(r => r.id)).size <= 5 ? Object.freeze(refs) : null;
+  }
+
   async function control(body) {
     const options = {credentials:"same-origin", cache:"no-store", redirect:"error", signal:AbortSignal.timeout(9000)};
     if (body) Object.assign(options, {
@@ -234,11 +253,18 @@
       if (!account || !ready || !projectScope || open.hidden || open.disabled || panel || turn ||
           !dialog.isConnected || dialog.open || document.hidden || !canRecord() ||
           !input || typeof input !== "object" || Array.isArray(input) ||
-          Object.keys(input).some(k => !["role","material","onEnd"].includes(k))) return false;
+          Object.keys(input).some(k => !["role","material","refs","onEnd"].includes(k))) return false;
       const {role, material, onEnd} = input;
       if (!practice.validProject?.(role, material) ||
           (onEnd !== undefined && typeof onEnd !== "function")) return false;
-      inspect({scope:projectScope, project:{brief:{role, material}, onEnd}});
+      const refs = Object.hasOwn(input,"refs") ? copyRefs(input.refs) : undefined;
+      if (refs === null) return false;
+      inspect({scope:projectScope, project:{brief:{role, material}, refs, onEnd}});
+      return true;
+    }
+    function cancelProject() {
+      if (!panel?.project) return false;
+      close();
       return true;
     }
     async function checkPreview(p) {
@@ -544,7 +570,8 @@
               t.ready = true;
               if (panel.interview) {
                 if (panel.sent >= panel.limit) throw new Error();
-                send(t, panel.interview);
+                const refs = panel.project?.refs;
+                send(t, refs ? {...panel.interview, document_refs:refs} : panel.interview);
                 panel.sent++;
               }
               return flush(t);
@@ -911,10 +938,10 @@
     window.addEventListener("message", e => {
       if (e.source === window.parent && e.origin === location.origin && e.data?.type === "interviewforge:voice-close") close();
     });
-    window.ForgeProjectVoice = Object.freeze({start:startProject});
+    window.ForgeProjectVoice = Object.freeze({start:startProject, cancelProject});
     return {sync, close};
   }
 
-  window.ForgeProjectVoice = Object.freeze({start:() => false});
+  window.ForgeProjectVoice = Object.freeze({start:() => false, cancelProject:() => false});
   window.ForgeVoice = Object.freeze({mount});
 })();

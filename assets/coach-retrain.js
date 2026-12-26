@@ -429,6 +429,7 @@
     });
     return {
       close,
+      projectEvidence() { open(() => evidence("chat")); },
       addEntry(host) {
         if (!host.querySelector(".try-again")) {
           const btn = action("重答 · 换题", () => open(retry), "button try-again");

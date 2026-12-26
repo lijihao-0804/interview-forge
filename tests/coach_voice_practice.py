@@ -23,6 +23,7 @@ from tests.coach_voice_browser import (
     sync_playwright,
 )
 from tests.coach_voice_continuous import PROBE
+from tests.test_coach_voice import synthetic_voice_source
 
 
 def synthetic_pcm(rate, duration):
@@ -61,6 +62,11 @@ def run(browser, origin, site, hub, width, voice):
               !document.getElementById("voiceProjectSources") && !document.getElementById("voiceProjectCorrection")});
         }});
         if (typeof accepted !== "boolean") throw new Error("project start must be synchronous");
+        // The source picker can change its selection before the async check.
+        if (accepted && input.refs) {
+          input.refs[0].page = 9;
+          input.refs.length = 0;
+        }
         return accepted;
       };
       window.addEventListener("forge:practice-review", e => {
@@ -70,7 +76,7 @@ def run(browser, origin, site, hub, width, voice):
           cleared:![voiceFocus,voiceEvidence,voiceAnswer,voiceTranscript].some(n=>n.textContent)});
       }, true);
     }""")
-    errors, sequences, operations = [], [], []
+    errors, sequences, operations, ref_frames = [], [], [], []
     page.on("pageerror", lambda exc: errors.append(type(exc).__name__))
     marker = "合成温控项目"
     brief = marker + "\n压缩告警，合并重复事件。"
@@ -89,7 +95,11 @@ def run(browser, origin, site, hub, width, voice):
                 if sent[-1] != "audio":
                     sent.append("audio")
             else:
-                sent.append(json.loads(v)["type"])
+                frame = json.loads(v)
+                if "document_refs" in frame:
+                    assert frame["type"] == "interview"
+                    ref_frames.append(frame["document_refs"])
+                sent.append(frame["type"])
 
         ws.on("framereceived", receive)
         ws.on("framesent", send)
@@ -159,6 +169,8 @@ def run(browser, origin, site, hub, width, voice):
 
     get("Open").click()
     expect(get("Interview")).not_to_be_checked()
+    assert not page.evaluate("ForgeProjectVoice.cancelProject()")
+    expect(panel).to_be_visible()
     get("Interview").check()
     expect(action).to_be_disabled()
     get("Role").fill(" 后端开发 ")
@@ -385,6 +397,7 @@ def run(browser, origin, site, hub, width, voice):
             {"material":"【S1】https://example.invalid/download"},
             {"material":"【S2】/files/example.pdf"}, {"material":"【S1】<a>链接</a>"},
             {"material":"【S1】密码是abcdef"},
+            {"refs":None}, {"refs":[]}, {"refs":[{"id":"bad"}]},
         ):
             assert not page.evaluate("openProject", {**project, **invalid})
         assert not panel.is_visible() and not page.evaluate("projectEnds")
@@ -423,6 +436,7 @@ def run(browser, origin, site, hub, width, voice):
         consent.check()
         style.select_option("fundamentals")
         ended()
+        assert not page.evaluate("ForgeProjectVoice.cancelProject()")
         expect(action).to_be_disabled()
         expect(style).to_have_value("fundamentals")
         get("Close").click()
@@ -544,7 +558,40 @@ def run(browser, origin, site, hub, width, voice):
         page.evaluate("releaseOpen()")
         cleared()
         assert operations.count("ticket") == tickets and page.evaluate("voiceTracks.length") == tracks
-        print("Chrome", width, "project preview, explicit consent, locked evidence, end and scope cleanup passed", flush=True)
+        assert not ref_frames
+
+        # Real temporary library and gate. The Hub still accepts only the
+        # exact five consented fields, while IF receives the frozen references.
+        ref, change = synthetic_voice_source(site.user, site.token, f"语音面试样例{width}")
+        for refs in ([ref, ref], [{**ref,"page":False}], [{**ref,"text":"多余原文"}]):
+            assert not page.evaluate("openProject", {**project, "refs":refs})
+        prepare({**project, "refs":[ref]})
+        assert page.evaluate("""values => values.every(value =>
+          !voicePanel.outerHTML.includes(value) && !JSON.stringify(localStorage).includes(value) &&
+          !JSON.stringify(sessionStorage).includes(value))""", [ref["id"], ref["revision"]])
+        hub.practice_brief = {**old, "role":project["role"], "material":project["material"].replace("\n"," ")}
+        consent.check()
+        say("开始面试。", "你负责哪个环节？", q)
+        assert ref_frames == [[ref]]
+        action.click()
+        expect(get("State")).to_have_text("正在听")
+        page.wait_for_timeout(500)
+        assert ref_frames == [[ref], [ref]]
+        assert hub.turns[-1].get("opt_in") == 1 and hub.turns[-1]["samples"] > 0
+        assert hub.bindings[-1] == hub.bindings[-2]
+        if auto:
+            # The library's invalidation handler is able to mute immediately.
+            assert page.evaluate("ForgeProjectVoice.cancelProject() && released() && !voicePanel.open")
+            change("drop")
+        else:
+            # No frontend notification. The socket monitor must discover it.
+            change("revoke")
+        ended()
+        cleared()
+        assert not page.evaluate("ForgeProjectVoice.cancelProject()")
+        assert not hub.turns[-1]["commit"] and not errors
+        hub.practice_brief = old
+        print("Chrome", width, "project preview, locked brief, document binding, revocation and cleanup passed", flush=True)
 
     projects()
 

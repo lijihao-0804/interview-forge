@@ -15,7 +15,7 @@ const assets = new Set(["pages/ai-assistant.html", "assets/time-utils.js", "asse
   "assets/coach-study.css", "assets/coach-study.js", "assets/coach-python-trace.js",
   "assets/coach-profile.css", "assets/coach-profile.js", "assets/coach-basis.js", "assets/coach-math.js",
   "assets/coach-lab.css", "assets/coach-lab.js", "assets/coach-roadmap.js",
-  "assets/coach-pdf.js", "assets/coach-projects.js", "assets/coach-materials.css", "assets/coach-materials.js",
+  "assets/coach-pdf.js", "assets/coach-projects.js", "assets/coach-documents.js", "assets/coach-documents.css", "assets/coach-materials.css", "assets/coach-materials.js",
   "assets/coach-retrain.css", "assets/coach-retrain.js"]);
 const cache = new Map();
 const shots = process.argv[3];

@@ -269,7 +269,7 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
             with closing(connect_auth()) as gate, gate:
                 gate.execute("BEGIN IMMEDIATE")
                 if project is not None:
-                    project.login.check(gate)
+                    project.check(gate)
                     coach_access.check_binding(request, gate)
                 else:
                     coach_learning.verify_projection(gate, request, projection)

@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
 import re
 import secrets
+import threading
 import time
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
 from interview_forge.ai.chat import coach_bindings, coach_client
@@ -120,6 +122,34 @@ def manage(owner: int, cookie: str, body: dict | None) -> dict:
         return {"ticket": ticket}
 
 
+class _Documents:
+    """Short-lived per socket, shared by the two pumps and their monitor."""
+
+    def __init__(self):
+        self.refs = None
+        self.revoked = False
+        self._next = 0.0
+        self._lock = threading.Lock()
+
+    def check(self, owner, gate, *, force):
+        if self.refs is None:
+            return
+        with self._lock:
+            if self.revoked:
+                raise Denied()
+            now = time.monotonic()
+            if not force and now < self._next:
+                return
+            try:
+                from interview_forge.services.personal_documents import verify_current
+
+                verify_current(owner, self.refs, gate)
+            except (ValueError, AIServiceError, ImportError):
+                self.revoked = True
+                raise Denied() from None
+            self._next = now + 1
+
+
 @dataclass(frozen=True)
 class Turn:
     owner: int
@@ -127,11 +157,15 @@ class Turn:
     sid: str
     binding: coach_bindings.CoachRequest
     continuous: bool = False
+    _documents: _Documents = field(default_factory=_Documents, compare=False, repr=False)
 
-    def check(self) -> None:
+    def check(self, *, force=True) -> None:
         if not enabled():
             raise Denied()
         with closing(connect_auth()) as db:
+            check_documents = self._documents.refs is not None
+            if check_documents:
+                db.execute("BEGIN")
             b = self.binding
             if not db.execute("""SELECT 1 FROM coach_voice_panels v
                     JOIN sessions s ON s.token=v.login AND s.user_id=v.user_id
@@ -144,14 +178,23 @@ class Turn:
                     (self.owner, self.login, self.sid, b.client_token, int(time.time()), server_runtime.now_iso(),
                      str(b.conversation_id), str(b.subject))).fetchone():
                 raise Denied()
+            if check_documents:
+                self._documents.check(self.owner, db, force=force)
 
-    def lock_practice(self, encoded: str | None) -> None:
+    def lock_practice(self, encoded: str | None, refs: list[dict] | None = None) -> None:
         """Pin plain voice or the exact authorized field set before the first PCM.
 
         The panel row holds only a per-session keyed digest and remaining turns.
         An unstarted ordinary panel cannot be upgraded after its first audio.
         """
         stamp = ""
+        if refs is not None:
+            if encoded is None:
+                raise Denied()
+            # Object field order is immaterial. Array order binds the selected
+            # sources. Neither the locators nor the brief enter the auth DB.
+            canonical = json.dumps(refs, sort_keys=True, separators=(",", ":"))
+            encoded = f"documents-v1\n{canonical}\n{encoded}"
         if encoded is not None:
             stamp = hmac.new(coach_client._token().encode(),
                              f"voice-practice-v1\n{self.sid}\n{encoded}".encode(), hashlib.sha256).hexdigest()
@@ -164,6 +207,10 @@ class Turn:
                 raise Denied()
             if row[0] is not None and not hmac.compare_digest(stamp, row[0]):
                 raise Denied()
+            if refs is not None:
+                _live(db, self.owner, self.login)
+                self._documents.refs = refs
+                self._documents.check(self.owner, db, force=True)
             if row[0] is None:
                 # At most twelve questions and one spoken wrap-up. The
                 # shorter continuous limit still applies, including wrap-up.
@@ -191,6 +238,12 @@ class Turn:
 
     def release(self) -> None:
         with closing(connect_auth()) as db:
+            if self._documents.revoked:
+                # This invokes the existing panel revocation trigger. A later
+                # re-enable must not resurrect this interrupted interview.
+                db.execute("DELETE FROM coach_voice_panels WHERE user_id=? AND session_id=? AND active=?",
+                           (self.owner, self.sid, self.binding.client_token))
+                return
             db.execute("UPDATE coach_voice_panels SET active=NULL WHERE session_id=? AND active=?",
                        (self.sid, self.binding.client_token))
 

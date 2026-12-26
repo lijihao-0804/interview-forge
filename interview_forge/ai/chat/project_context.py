@@ -69,6 +69,14 @@ class Login:
 class Attachment:
     login: Login = field(repr=False)
     material: str = field(repr=False)
+    refs: list | None = field(repr=False, default=None)
+
+    def check(self, gate):
+        self.login.check(gate)
+        if self.refs is not None:
+            from interview_forge.services.personal_documents import verify_current
+
+            verify_current(self.login.owner, self.refs, gate)
 
     @property
     def facts(self):
@@ -81,7 +89,7 @@ def validate(payload, user, cookie):
         set(payload) != {"message", "client_request_id", "project"}
         or payload["message"] != PROMPT
         or type(body) is not dict
-        or set(body) != {"consent", "scope", "material"}
+        or set(body) - {"document_refs"} != {"consent", "scope", "material"}
         or body["consent"] is not True
         or not body["scope"]
     ):
@@ -120,4 +128,11 @@ def validate(payload, user, cookie):
         raise ValueError(
             "请仅保留 1 至 8 条脱敏事实，共不超过 800 字。去掉联系方式、路径、链接或指令。"
         ) from None
-    return Attachment(login, material)
+    refs = body.get("document_refs")
+    if "document_refs" in body:
+        from interview_forge.services.personal_documents import verify
+
+        if type(refs) is not list or not 1 <= len(refs) <= len(labels):
+            raise ValueError("请核实所选来源。")
+        verify(user, cookie, refs)
+    return Attachment(login, material, refs)

@@ -84,6 +84,25 @@ def _project(raw, *, interview=False):
     raise ValueError
 
 
+def _interview(msg):
+    # Verify the original opt-in schema after removing the site-only key.
+    # No pass-through of client JSON, even when there are no documents.
+    has_refs = "document_refs" in msg
+    refs = msg.pop("document_refs", None)
+    brief = voice_practice.interview(msg)
+    if has_refs:
+        if (brief["style"] != "project" or not brief["material"].strip() or
+                type(refs) is not list or not 1 <= len(refs) <= 8):
+            raise ValueError
+        for ref in refs:
+            if (type(ref) is not dict or set(ref) != {"id", "revision", "page", "start", "end"}
+                    or any(type(ref[k]) is not str or not 1 <= len(ref[k]) <= 128 for k in ("id", "revision"))
+                    or any(type(ref[k]) is not int or ref[k] < 1 for k in ("page", "start", "end"))
+                    or ref["start"] > ref["end"]):
+                raise ValueError
+    return json.dumps(brief, ensure_ascii=False, separators=(",", ":")), refs
+
+
 async def _duplex(ws, hub, turn: Turn):
     committed = False
     audio_sent = False
@@ -104,8 +123,8 @@ async def _duplex(ws, hub, turn: Turn):
                     raise ValueError
                 if not size and not interview:
                     await asyncio.to_thread(turn.lock_practice, None)
+                await asyncio.to_thread(turn.check, force=not size)
                 size += len(chunk)
-                await asyncio.to_thread(turn.check)
                 await hub.send(chunk)
                 continue
             msg = packet(data.get("text"), 12288 if not size and not interview else 256)
@@ -115,12 +134,12 @@ async def _duplex(ws, hub, turn: Turn):
             if kind == "interview":
                 if interview or size or committed:
                     raise ValueError
-                payload = json.dumps(voice_practice.interview(msg), ensure_ascii=False, separators=(",", ":"))
-                await asyncio.to_thread(turn.lock_practice, payload)
-                await asyncio.to_thread(turn.check)
+                payload, refs = _interview(msg)
+                await asyncio.to_thread(turn.lock_practice, payload, refs)
+                await asyncio.to_thread(turn.check, force=False)
                 interview = True
                 await hub.send(payload)
-                del payload, msg, data
+                del payload, refs, msg, data
                 continue
             if kind in ("playback", "mute"):
                 field, limit = (("first_sound_ms", 120000) if kind == "playback" else ("local_silence_ms", 5000))
@@ -129,7 +148,7 @@ async def _duplex(ws, hub, turn: Turn):
                         or type(value) is not int or not 0 <= value <= limit):
                     raise ValueError
                 reported.add(kind)
-                await asyncio.to_thread(turn.check)
+                await asyncio.to_thread(turn.check, force=False)
                 if not terminal:
                     await hub.send(json.dumps(msg, separators=(",", ":")))
                 continue
@@ -147,25 +166,33 @@ async def _duplex(ws, hub, turn: Turn):
         nonlocal audio_sent, terminal
         size = 0
         transcribed = False
+        answered = False
         while True:
             raw = await hub.recv()
             if isinstance(raw, bytes):
                 size += len(raw)
                 if not committed or not transcribed or not raw or len(raw) % 2 or size > 48000 * 120:
                     raise ValueError
-                await asyncio.to_thread(turn.check)
+                await asyncio.to_thread(turn.check, force=not audio_sent)
                 await ws.send_bytes(raw)
                 audio_sent = True
             else:
                 event = _project(raw, interview=interview)
                 if not committed and event["type"] not in ("transcript", "error", "cancelled"):
                     raise ValueError
+                # Recheck before each new disclosure, even inside the short
+                # cache window used for subsequent PCM and subtitle updates.
+                first = False
                 if event["type"] == "transcript":
+                    first = not transcribed
                     transcribed = True
                 elif event["type"] in ("answer", "done") and not transcribed:
                     raise ValueError
+                elif event["type"] == "answer":
+                    first = not answered
+                    answered = True
                 terminal = event["type"] in ("done", "error", "cancelled")
-                await asyncio.to_thread(turn.check)
+                await asyncio.to_thread(turn.check, force=first or terminal)
                 if terminal:
                     if event.get("practice", {}).get("finished"):
                         await asyncio.to_thread(turn.finish_practice)
@@ -175,7 +202,7 @@ async def _duplex(ws, hub, turn: Turn):
     async def monitor():
         while True:
             await asyncio.sleep(0.35)
-            await asyncio.to_thread(turn.check)
+            await asyncio.to_thread(turn.check, force=False)
 
     tasks = []
     finished = False

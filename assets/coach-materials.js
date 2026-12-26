@@ -34,15 +34,74 @@
     };
     const location = r=>r.kind==="manual" ? "手动补充" : r.kind==="pdf" ? "简历 · 第 "+r.page+" 页 · 提取行 "+r.line :
       r.path+" · L"+r.start+"–"+r.end+" · "+r.sha.slice(0,9);
+
+    const vault=el("section"); vault.id="projectLibrary";
+    let changes;
+    try {
+      changes=new BroadcastChannel("forge-materials-invalidated");
+      changes.onmessage=()=>{if(scope && (tab==="library" || allRefs().length)) close();};
+    } catch { /* check by version on focus, while in use and before every handoff */ }
+    function refs(items) {
+      return items.filter(r=>r.kind==="document").map(({id,revision,page,start,end})=>({id,revision,page,start,end}));
+    }
+    function allRefs() {return refs(chosen.concat(...snapshots.values()));}
+    function dropDocument(id) {
+      changes?.postMessage("refresh");
+      if (!scope) return;
+      chosen=chosen.filter(r=>r.kind!=="document"||r.id!==id);
+      for (const [anchor,items] of snapshots) {
+        if (!refs(items).some(r=>r.id===id)) continue;
+        snapshots.delete(anchor);
+        document.querySelectorAll(".project-citation").forEach(b=>{if (b.dataset.anchor===anchor) b.remove();});
+      }
+      refreshSelection();
+    }
+    function refreshSelection(){
+      const b=$("Actions").querySelector("button.primary");
+      if (tab!=="library" || !b) return;
+      b.disabled=!chosen.length;
+      b.textContent="核对所选 · "+chosen.length;
+      nav.querySelector('[data-tab="review"]').textContent="确认摘要"+(chosen.length?" · "+chosen.length:"");
+    }
+    const library=window.ForgeDocuments?.mount({
+      host:vault,api:opts.api,scope:()=>scope,note,revoke:dropDocument,
+      choose(row) {
+        if (tab!=="library" || !scope || !dialog.open) return false;
+        if (chosen.length>=8) {note("每次最多选 8 条。");return false;}
+        if (chosen.some(r=>r.id===row.id && r.page===row.page && r.start===row.start && r.end===row.end)) {
+          note("此段已经选取，请在确认摘要中查看。");return false;
+        }
+        chosen.push({...row,kind:"document",owner:"待确认",raw:row.text,
+          text:tools.allowed(row.text) && !row.text.includes("\n") ? row.text : ""});
+        refreshSelection();
+        note("已加入摘要。请核对出处、责任归属和脱敏情况。");return true;
+      }
+    });
+    async function authorized(key,records) {
+      const list=refs(records);
+      if (!list.length) return current(key);
+      try {
+        const result=await opts.api("/api/chat/documents",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({op:"verify",scope,refs:list})});
+        if (result.valid===true && current(key)) return true;
+      } catch { /* fail closed on revision, login or connectivity changes */ }
+      if (current(key)) {close();opts.error("资料来源已变化或暂时无法核验。请重新选取。");}
+      return false;
+    }
+    function hide() {
+      for (const n of [nav,source,review,$("Actions")]) n.replaceChildren();
+      approval=summary=count=compared=role=null; note("");
+      if (dialog.open) dialog.close();
+    }
     function close() {
       ++epoch; ++generation;
+      library?.close();
+      window.ForgeProjectVoice?.cancelProject?.();
       clearInterval(timer); clearTimeout(lease);
-      if (dialog.open) dialog.close();
+      hide();
       doc?.destroy(); doc=null; scope=""; owner=""; repo=null; chosen=[]; rows=[]; picked=[]; page=1;
       snapshots.clear(); roleName="后端开发"; wait=false; verifying=false;
       document.querySelectorAll(".project-citation").forEach(n=>n.remove());
-      for (const n of [nav,source,review,$("Actions")]) n.replaceChildren();
-      approval=summary=count=compared=role=null; note("");
     }
     function renew() {
       clearTimeout(lease);
@@ -61,8 +120,20 @@
       if (!scope || verifying || document.hidden) return;
       const key=epoch;
       verifying=true;
-      await check(key);
-      if (key===epoch) verifying=false;
+      try {
+        if (tab!=="library" && !allRefs().length) {
+          await check(key);
+          return;
+        }
+        const data=await opts.api("/api/chat/documents");
+        if (!current(key)) return;
+        if (data.scope!==scope || !Array.isArray(data.documents) ||
+            (tab==="library" && library?.unchanged?.(data.documents)===false) ||
+            allRefs().some(r=>!data.documents.some(d=>d.id===r.id && d.enabled && d.revision===r.revision))) {
+          close(); opts.error("资料或授权已变化，请重新选择。");
+        }
+      } catch {if (key===epoch) close();}
+      finally {if (key===epoch) verifying=false;}
     }
     async function open() {
       if (wait || !ctx() || !opts.ready()) return;
@@ -83,16 +154,20 @@
     function show(next) {
       approval=summary=count=compared=role=null;
       for (const canvas of dialog.querySelectorAll("canvas")) canvas.width=canvas.height=0;
+      library?.close();
       ++generation; tab=next; note(""); renew();
       nav.replaceChildren();
-      for (const [value,label] of [["pdf","简历 PDF"],["repo","公开仓库"],["review","确认摘要"+(chosen.length?" · "+chosen.length:"")]]) {
+      for (const [value,label] of [["pdf","简历 PDF"],["repo","公开仓库"],["library","个人库"],["review","确认摘要"+(chosen.length?" · "+chosen.length:"")]]) {
         const n=button(label,()=>show(value)); n.dataset.tab=value;
         n.setAttribute("aria-pressed",String(value===tab)); nav.append(n);
       }
       source.replaceChildren(); review.replaceChildren(); $("Actions").replaceChildren();
       $("Scroll").scrollTop=0;
       if (tab==="review") return renderReview();
-      if (tab==="pdf") renderPdf(); else renderRepo();
+      if (tab==="library") {
+        source.append(vault);
+        library?.open();
+      } else if (tab==="pdf") renderPdf(); else renderRepo();
       const nextBtn=button("核对所选 · "+chosen.length,()=>show("review"),"button primary");
       nextBtn.disabled=!chosen.length; $("Actions").append(nextBtn);
       if (!chosen.length) note("先选择一条经历或一段证据。");
@@ -180,6 +255,11 @@
       } finally {if (key===epoch) wait=false;}
     }
     function excerpt(r, host) {
+      if (r.kind==="document") {
+        const d=el("details");
+        d.append(el("summary",r.title+" · 版本 "+r.version+" · 第 "+r.page+" 页 · L"+r.start+"–"+r.end),el("pre",r.raw));
+        host.append(d);return;
+      }
       if (r.kind==="manual") {host.append(el("small","手动补充 · 无外部证据"));return;}
       const d=el("details");
       d.append(el("summary",location(r)));
@@ -230,7 +310,7 @@
       const material=tools.summary(chosen);
       count.textContent=tools.chars(material)+" / 800 字";
       summary.textContent=material||"请逐条填写脱敏事实，去除联系方式、地址、凭据、路径与指令。";
-      compared.replaceChildren(...tools.compare(chosen.filter(r=>r.kind!=="manual")).map(s=>el("p",s)));
+      compared.replaceChildren(...tools.compare(chosen.filter(r=>!["manual","document"].includes(r.kind))).map(s=>el("p",s)));
       const valid=!!material && tools.chars(material)<=800;
       approval.disabled=!valid;
       $("Actions").querySelectorAll("button").forEach(b=>{b.disabled=!valid || !approval.checked || wait;});
@@ -258,7 +338,8 @@
       approval=el("input"); approval.type="checkbox";approval.autocomplete="off";approval.id="projectConsent";
       approval.onchange=update;
       const agree=el("label","","pm-agree");
-      agree.append(approval,el("span","已核对并同意本次使用。文字面试只发送上方摘要和固定提问，问答会留在本人的聊天历史。语音另需确认岗位和麦克风权限。"));
+      const attest=chosen.length>1 ? "我确认所选材料属于同一项目且版本可对照。" : "我已核实这条经历。";
+      agree.append(approval,el("span",attest+"同意本次使用上方摘要。文字问答留在本人历史，原文、文件名和行号不发给模型。语音另需确认岗位和麦克风权限。"));
       role=input("语音面试岗位",roleName); role.oninput=()=>{roleName=role.value;invalidate();};
       const job=el("label","语音岗位","pm-row");job.append(role);
       review.append(compared,el("h3","发送前预览"),summary,count,el("p",prompt),job,agree);
@@ -273,15 +354,17 @@
       try {
         if (!material || tools.chars(material)>800 || !await check(key) || !current(key) ||
             ticket!==generation || !approval?.checked || !dialog.open || !opts.ready()) return;
+        if (!await authorized(key,chosen) || ticket!==generation || !approval?.checked || !opts.ready()) return;
+        const selected=refs(chosen);
         if (voice) {
-          const accepted=window.ForgeProjectVoice?.start({role:job,material,onEnd:()=>{if (current(key)) close();}});
+          const accepted=window.ForgeProjectVoice?.start({role:job,material,...(selected.length?{refs:selected}:{}),onEnd:()=>{if (current(key)) close();}});
           if (!accepted) {note("请检查语音可用性、岗位和摘要，或先结束已有语音。");return;}
-          dialog.close(); approval.checked=false; return;
+          hide(); return;
         }
         if (!opts.empty()) {note("请先处理输入框的草稿或附件。");return;}
         const ticketRows=chosen.map(({ref,...r})=>({...r}));
-        dialog.close(); approval.checked=false;
-        opts.send(prompt,{material,scope,consent:true},id=>{
+        hide();
+        opts.send(prompt,{material,scope,consent:true,...(selected.length?{document_refs:selected}:{})},id=>{
           if (current(key)) {
             snapshots.set(id,ticketRows);
             if (snapshots.size>16) {
@@ -303,15 +386,19 @@
     }
     function cite(node,id) {
       if (!id || !snapshots.has(id) || node.querySelector(".project-citation")) return;
+      const numbers=[...(node.querySelector(".bubble")?.textContent||"").matchAll(/【S([1-9][0-9]?)】/g)].map(m=>Number(m[1]));
       const b=button("查看这次的项目依据",async()=>{
-        if (!opts.ready() || !await check(epoch) || !snapshots.has(id)) return;
+        if (!opts.ready() || !await check(epoch) || !snapshots.has(id) || !await authorized(epoch,snapshots.get(id))) return;
         await open();
         if (!dialog.open || !snapshots.has(id)) return;
         nav.replaceChildren();source.replaceChildren();review.replaceChildren(el("h3","这次发送的事实")); $("Actions").replaceChildren();
         for (const [i,r] of snapshots.get(id).entries()) {
-          const box=el("article"); box.append(el("strong","S"+(i+1)+" · "+r.owner),el("p",r.text)); excerpt(r,box);review.append(box);
+          const cited=numbers.includes(i+1);
+          const box=el("article","",cited ? "pm-cited" : "");
+          box.append(el("strong","S"+(i+1)+" · "+r.owner+(cited?" · 问题引用":" · 已提交")),el("p",r.text));
+          excerpt(r,box);review.append(box);
         }
-        $("Actions").append(button("重新核对后再问",()=>{
+        $("Actions").append(button("练习说明个人贡献",()=>{close();opts.train();}),button("重新核对后再问",()=>{
           chosen=snapshots.get(id).map(r=>({...r,ref:rows.concat(picked).find(s=>s.kind===r.kind&&s.path===r.path&&s.page===r.page&&s.line===r.line)}));
           show("review");
         }));

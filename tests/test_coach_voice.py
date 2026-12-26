@@ -20,6 +20,8 @@ from interview_forge.ai.chat import (
     voice_practice,
     voice_relay,
 )
+from interview_forge.ai.errors import AIServiceError
+from interview_forge.services import personal_documents
 from interview_forge.services.auth import (
     connect_auth,
     create_session,
@@ -37,7 +39,34 @@ PUBLIC_STREAM = "wss://hot100.xyz/api/chat/voice/stream"
 PROXY = {"origin":PUBLIC, "x-forwarded-proto":"https", "x-real-ip":"192.0.2.2",
          "sec-fetch-site":"same-origin"}
 BRIEF = {"type":"interview","consent":True,"role":"后端开发","material":"合成的温控告警项目","style":"mixed"}
+REFS = [
+    {"id":"aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa", "revision":"bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb",
+     "page":1, "start":1, "end":2},
+    {"id":"cccccccc-cccc-4ccc-accc-cccccccccccc", "revision":"dddddddd-dddd-4ddd-addd-dddddddddddd",
+     "page":2, "start":4, "end":4},
+]
+PROJECT = {**BRIEF, "style":"project", "material":"【S1】本人：负责告警。 【S2】团队：验证误报。"}
 PROGRESS = {"round":1,"focus":"principle","evidence":0,"finished":False,"advice":"continue"}
+
+
+def synthetic_voice_source(user, cookie, title):
+    """Use only with AIChatContractTests' temporary user and library."""
+    def manage(body):
+        return personal_documents.manage(user, cookie, body)
+
+    scope = manage(None)["scope"]
+    save = {"op":"save", "scope":scope, "title":title, "kind":"txt", "consent":True,
+            "pages":[{"page":1, "text":"告警抽样验证。\n项目临时样例。"}]}
+    new = manage(save)
+    doc = next(d for d in new["documents"] if d["id"] == new["saved"])
+    granted = manage({"op":"grant", "scope":scope, "id":doc["id"], "revision":doc["revision"], "consent":True})
+    item = next(d for d in granted["documents"] if d["id"] == doc["id"])
+    pair = {"id":item["id"], "revision":item["revision"]}
+
+    def change(op):
+        return manage({**save, **pair} if op == "save" else {"op":op, "scope":scope, **pair})
+
+    return {**pair, "page":1, "start":1, "end":2}, change
 
 
 class Echo:
@@ -473,6 +502,189 @@ class VoiceTests(unittest.TestCase):
         self.assertTrue(self.post(op="close",panel=self.panel).json()["closed"])
         with closing(connect_auth()) as db:
             self.assertFalse(db.execute("SELECT 1 FROM coach_voice_panels").fetchone())
+
+    def test_document_refs_are_site_only_exact_and_pinned_across_turns(self):
+        self.open()
+        checks = []
+
+        def verify(owner, refs, gate):
+            self.assertEqual(owner, int(self.base.site.user["id"]))
+            self.assertEqual(refs, REFS)
+            self.assertTrue(gate.in_transaction)
+            self.assertTrue(gate.execute("SELECT 1 FROM coach_voice_panels WHERE user_id=?", (owner,)).fetchone())
+            checks.append(owner)
+
+        with patch.object(personal_documents, "verify_current", verify):
+            for refs in (REFS, [dict(reversed(list(r.items()))) for r in REFS]):
+                previous = len(checks)
+                with self.socket() as ws:
+                    ws.send_json({"type":"start","ticket":self.ticket()})
+                    self.assertEqual(ws.receive_json(), voice_relay.READY)
+                    ws.send_json({**PROJECT, "document_refs":refs})
+                    hub = self.calls[-1]
+                    for _ in range(24):
+                        ws.send_bytes(bytes(1600))
+                    ws.send_json({"type":"commit"})
+                    for response in hub.response:
+                        self.assertEqual(ws.receive_bytes() if isinstance(response, bytes) else ws.receive_json(), response)
+                    self.assertEqual(json.loads(hub.got[0]), PROJECT)
+                    self.assertEqual(hub.got[1:], [bytes(1600)]*24 + ['{"type":"commit"}'])
+                # Entry, first PCM, commit, first transcript, answer, audio,
+                # terminal and final delivery. Subsequent PCM is rate limited.
+                self.assertGreaterEqual(len(checks) - previous, 8)
+                self.assertLess(len(checks) - previous, 24)
+            for changed in (
+                PROJECT, bytes(3200), {**PROJECT, "document_refs":REFS[:1]},
+                {**PROJECT, "document_refs":REFS[::-1]},
+                {**PROJECT, "document_refs":[{**REFS[0], "revision":REFS[1]["revision"]}, REFS[1]]},
+                {**PROJECT, "document_refs":[{**REFS[0], "end":3}, REFS[1]]},
+                {**PROJECT, "document_refs":REFS, "material":"另一份合成摘要"},
+            ):
+                with self.socket() as ws:
+                    ws.send_json({"type":"start","ticket":self.ticket()})
+                    self.assertEqual(ws.receive_json(), voice_relay.READY)
+                    if isinstance(changed, bytes):
+                        ws.send_bytes(changed)
+                    else:
+                        ws.send_json(changed)
+                    self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+                    self.assertEqual(self.calls[-1].got, [voice_relay.CANCEL])
+        with closing(connect_auth()) as db:
+            row = db.execute("SELECT practice_digest, practice_left FROM coach_voice_panels").fetchone()
+            self.assertRegex(row[0], "^[a-f0-9]{64}$")
+            self.assertEqual(row[1], 11)
+            dump = "\n".join(db.iterdump())
+            for text in (PROJECT["material"], REFS[0]["id"], REFS[1]["revision"]):
+                self.assertNotIn(text, dump)
+        self.assertTrue(self.post(op="close", panel=self.panel).json()["closed"])
+
+    def test_document_shape_cannot_downgrade_to_plain_voice(self):
+        with self.assertRaises(ValueError):
+            voice_relay._interview({**BRIEF, "document_refs":REFS})
+        with self.assertRaises(ValueError):
+            voice_relay._interview({**PROJECT, "material":" ", "document_refs":REFS})
+        for bad in (None, [], REFS*5, REFS[0], ["text"], [{**REFS[0], "raw":"extra"}],
+                    [{**REFS[0], "page":True}], [{**REFS[0], "start":3}],
+                    [{**REFS[0], "revision":None}], [{**REFS[0], "id":""}]):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                voice_relay._interview({**PROJECT, "document_refs":bad})
+        self.open()
+        with patch.object(personal_documents, "verify_current") as verify:
+            for event in (PROJECT, {**PROJECT, "document_refs":REFS}):
+                with self.socket() as ws:
+                    ws.send_json({"type":"start", "ticket":self.ticket()})
+                    self.assertEqual(ws.receive_json(), voice_relay.READY)
+                    ws.send_json(event)
+                    if event is PROJECT:
+                        ws.send_json({"type":"cancel"})
+                        self.assertEqual(ws.receive_json(), {"type":"cancelled"})
+                        self.assertEqual(json.loads(self.calls[-1].got[0]), PROJECT)
+                    else:
+                        self.assertEqual(ws.receive_json()["code"], "revoked")
+                        self.assertEqual(self.calls[-1].got, [voice_relay.CANCEL])
+            verify.assert_not_called()
+
+    def test_document_denial_before_disclosure_or_commit_revokes_the_panel(self):
+        for errors in ([ValueError("private")], [None, ValueError("revoked")],
+                       [None, None, AIServiceError("removed", "private")]):
+            self.open()
+            with patch.object(personal_documents, "verify_current", side_effect=errors), self.socket() as ws:
+                ws.send_json({"type":"start", "ticket":self.ticket()})
+                self.assertEqual(ws.receive_json(), voice_relay.READY)
+                ws.send_json({**PROJECT, "document_refs":REFS})
+                if len(errors) > 1:
+                    ws.send_bytes(bytes(3200))
+                if len(errors) == 3:
+                    ws.send_json({"type":"commit"})
+                self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+                got = self.calls[-1].got
+                if len(errors) > 1:
+                    self.assertEqual(json.loads(got[0]), PROJECT)
+                    self.assertEqual(got[1:], [bytes(3200)]*(len(errors)-2) + [voice_relay.CANCEL])
+                else:
+                    self.assertEqual(got, [voice_relay.CANCEL])
+            self.assertEqual(self.post(op="ticket", panel=self.panel).status_code, 403)
+            self.assertFalse(self.client.get(CONTROL).json()["active"])
+            self.assertTrue(self.post(op="close", panel=self.panel).json()["closed"])
+
+    def test_document_revoked_immediately_before_first_output_of_each_kind(self):
+        receive = Echo.recv
+        for blocked in ("transcript", "answer", "audio"):
+            self.open()
+            with patch.object(personal_documents, "verify_current") as verify:
+                async def withdraw(hub):
+                    frame = await receive(hub)
+                    kind = "audio" if isinstance(frame, bytes) else json.loads(frame)["type"]
+                    if kind == blocked:
+                        verify.side_effect = ValueError("withdrawn")
+                    return frame
+
+                with patch.object(Echo, "recv", withdraw), self.socket() as ws:
+                    ws.send_json({"type":"start", "ticket":self.ticket()})
+                    self.assertEqual(ws.receive_json(), voice_relay.READY)
+                    ws.send_json({**PROJECT, "document_refs":REFS})
+                    ws.send_bytes(bytes(3200))
+                    ws.send_json({"type":"commit"})
+                    for previous in ("transcript", "answer", "audio"):
+                        if previous == blocked:
+                            break
+                        self.assertEqual(ws.receive_json()["type"], previous)
+                    self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+                    self.assertEqual(self.calls[-1].got[-1], voice_relay.CANCEL)
+            self.assertEqual(self.post(op="check", panel=self.panel).status_code, 403)
+            self.assertTrue(self.post(op="close", panel=self.panel).json()["closed"])
+
+    def test_document_changes_interrupt_quiet_socket_and_block_late_final(self):
+        for late in (False, True):
+            self.open()
+            with patch.object(personal_documents, "verify_current") as verify, self.socket() as ws:
+                ws.send_json({"type":"start", "ticket":self.ticket()})
+                self.assertEqual(ws.receive_json(), voice_relay.READY)
+                hub = self.calls[-1]
+                hub.hold = not late
+                if late:
+                    hub.before_exit = lambda: setattr(verify, "side_effect", ValueError("updated"))
+                ws.send_json({**PROJECT, "document_refs":REFS})
+                ws.send_bytes(bytes(3200))
+                ws.send_json({"type":"commit"})
+                self.assertEqual(ws.receive_json()["type"], "transcript")
+                self.assertEqual(ws.receive_json()["type"], "answer")
+                self.assertEqual(ws.receive_bytes(), b"\x77\x00")
+                if not late:
+                    verify.side_effect = ValueError("removed")
+                self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+                if not late:
+                    self.assertEqual(hub.got[-1], voice_relay.CANCEL)
+            self.assertEqual(self.post(op="check", panel=self.panel).status_code, 403)
+            self.assertTrue(self.post(op="close", panel=self.panel).json()["closed"])
+
+    def test_live_library_rejects_foreign_deleted_replaced_or_revoked_sources(self):
+        site = self.base.site
+        other = create_user("VoiceDocPeer", "password-2")
+        token = create_session(int(other["id"]))
+        self.addCleanup(destroy_session, token)
+        for op in ("foreign", "revoke", "save", "drop"):
+            user, login = (other, token) if op == "foreign" else (site.user, site.token)
+            ref, change = synthetic_voice_source(user, login, "合成资料" + op)
+            self.open()
+            event = {**PROJECT, "document_refs":[ref]}
+            if op != "foreign":
+                with self.socket() as ws:
+                    ws.send_json({"type":"start", "ticket":self.ticket()})
+                    self.assertEqual(ws.receive_json(), voice_relay.READY)
+                    ws.send_json(event)
+                    ws.send_json({"type":"cancel"})
+                    self.assertEqual(ws.receive_json(), {"type":"cancelled"})
+                    self.assertEqual(json.loads(self.calls[-1].got[0]), PROJECT)
+                change(op)
+            with self.socket() as ws:
+                ws.send_json({"type":"start", "ticket":self.ticket()})
+                self.assertEqual(ws.receive_json(), voice_relay.READY)
+                ws.send_json(event)
+                self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+                self.assertEqual(self.calls[-1].got, [voice_relay.CANCEL])
+            self.assertEqual(self.post(op="ticket", panel=self.panel).status_code, 403)
+            self.assertTrue(self.post(op="close", panel=self.panel).json()["closed"])
 
     def test_practice_manual_and_continuous_cap_include_one_wrap_up(self):
         for auto, limit in ((False, 13), (True, coach_voice.CONTINUOUS_LIMIT)):
