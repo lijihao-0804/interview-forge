@@ -3,10 +3,10 @@
   "use strict";
   const kinds = new Map([
     ["pdf", "简历"], ["manual", "补充"], ["code", "实现"],
-    ["test", "测试"], ["doc", "文档"], ["document", "资料"]
+    ["test", "测试"], ["doc", "文档"], ["document", "资料"], ["commit", "提交"], ["pull", "PR"]
   ]);
   const owners = new Set(["本人", "团队", "非本人", "待确认"]);
-  const repository = new Set(["code", "test", "doc"]);
+  const repository = new Set(["code", "test", "doc", "commit", "pull"]);
   const action = /本人|团队|我们|负责|参与|维护|设计|优化|开发|实现|改造|建设|验证|测试|检查|支持|使用|采用|完成|新增|模块|接口|功能|的|其中|通过|针对|关于|确认/g;
   const generic = /^(?:系统|平台|服务|项目|性能|数据|代码|结果|逻辑|问题|方案|指标|业务|方法|工具|工作|任务|单元|集成|自动化|需求|版本|文档|操作|用户|负责|时间|项目名称|开发|团队|测试|实现|test|assert|true|false|return|function|const|class|public|private|static|async|await|main|print|log|for|while|new|def|void|int|string|import|from|require|expect|describe|data|result|setup|value)$/i;
   const unsafe = /[<>@/\\\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]|\d{7}|姓名|联系|手机|电话|邮箱|住址|身份证|口令|密钥|密码|令牌|secret|password|token|api[_ -]?key|cookie|https?:|github_pat_|gh[pousr]_|sk-/i;
@@ -59,6 +59,14 @@
     return typeof a[key] === "string" && a[key].trim() !== "" && a[key] === b[key];
   }
   function provenance(a, b) {
+    if (repository.has(a.kind) && repository.has(b.kind) && same(a,b,"repo") && same(a,b,"sha")
+        && same(a,b,"repositoryRef")) {
+      const [delta,file] = ["commit","pull"].includes(a.kind) ? [a,b] : [b,a];
+      if (["commit","pull"].includes(delta.kind) && typeof file.path==="string" &&
+          Array.isArray(delta.matched_paths) && delta.matched_paths.includes(file.path)) {
+        return "同路径有相同新增行，来源待核";
+      }
+    }
     if (repository.has(a.kind) && repository.has(b.kind) && same(a,b,"repo") && same(a,b,"path")) {
       if (same(a,b,"sha") && /^(?:[a-f\d]{40}|[a-f\d]{64})$/i.test(a.sha)) return "同文件同提交";
       return "路径相同，版本待核";

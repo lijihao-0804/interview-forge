@@ -91,6 +91,20 @@ test("receipt citations are distinct from local matches and never create unsuppo
   assert.equal(box.querySelector(".em-receipt"),undefined);
 });
 
+test("matching an added line across selected sources is a clue, not proof of the revision", () => {
+  const box=host();
+  const file={...impl,repositoryRef:"local-reference"};
+  for (const kind of ["commit","pull"]) {
+    const delta={repo:file.repo,kind,sha:file.sha,repositoryRef:file.repositoryRef,matched_paths:[file.path]};
+    render(box,[delta,file]);
+    assert.match(box.textContent,/相同新增行/);
+    assert.equal(box.get("link",1).attrs["data-source"],"candidate");
+    assert.ok(!box.textContent.includes(file.path) && !box.textContent.includes(file.repositoryRef));
+    render(box,[{...delta,repositoryRef:"different"},file]);
+    assert.doesNotMatch(box.textContent,/相同新增行/);
+  }
+});
+
 test("a fixed file is evidence of provenance only, names, pages and symbols are not", () => {
   const box = host();
   render(box,[{...impl,start:2,end:5,text:"延迟下降 25%"},{...impl,start:7,end:9,text:"延迟下降 15%"}]);

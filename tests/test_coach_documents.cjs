@@ -9,6 +9,7 @@ class Element {
     this.tag = tag;
     this.children = [];
     this.attrs = {};
+    this.style = {};
     this.events = {};
     this.value = this.text = "";
     this.checked = this.disabled = this.hidden = false;
@@ -27,6 +28,8 @@ class Element {
   click() { if (!this.disabled) return this.fire("click"); }
   check(on = true) { assert.ok(!this.disabled); this.checked = on; return this.fire("change"); }
   input(value) { this.value = value; return this.fire("input"); }
+  focus() { this.focused = true; }
+  scrollIntoView() { this.scrolled = true; }
 }
 global.document = {createElement:tag => new Element(tag)};
 global.window = {};
@@ -39,6 +42,17 @@ const doc = (id, enabled = true) =>
   ({id, revision:"r-" + id, version:1, title:"文档" + id, kind:"txt", pages:1, enabled});
 const hit = (id, extra = {}) =>
   ({id, revision:"r-" + id, page:1, start:2, end:3, text:"示例记录\n单元测试", ...extra});
+const MiB = 1024 * 1024;
+const space = (files = [], text_bytes = 0, limit_bytes = 100 * MiB) => {
+  const file_bytes = files.reduce((n, file) => n + file.size_bytes, 0);
+  return {scope:"session-a", files, quota:{used_bytes:file_bytes + text_bytes, limit_bytes, file_bytes, text_bytes}};
+};
+const original = (name, size_bytes, n = 1) => ({
+  id:"12121212-abcd-4d52-aabb-" + String(n).padStart(12, "0"),
+  revision:"41414141-aaaa-4132-bbcd-000000000001", created_at:"2026-05-05T08:00:00Z",
+  name, size_bytes, kind:name.split(".").at(-1).toLowerCase()
+});
+const blob = text => new Blob([text], {type:"application/octet-stream"});
 const deferred = () => {
   let resolve;
   const promise = new Promise(r => { resolve = r; });
@@ -46,8 +60,16 @@ const deferred = () => {
 };
 function fixture(...initial) {
   const host = new Element("div"), log = [], chosen = [], revocations = [];
-  const f = {host, log, chosen, revocations, scope:"session-a", responses:[{documents:initial}], accept:true};
+  const f = {host, log, chosen, revocations, scope:"session-a", responses:[{documents:initial}], accept:true,
+    spaceLog:[], files:[], spaceResponses:[]};
   const api = async (url, options) => {
+    if (url === "/api/chat/space") {
+      f.spaceLog.push(options);
+      const entry = f.spaceResponses.length ? f.spaceResponses.shift() :
+        options.method === "GET" ? space(f.files) : new Error("Unexpected space POST");
+      if (entry instanceof Error) throw entry;
+      return entry;
+    }
     const body = options.body && JSON.parse(options.body);
     log.push({url, options, body});
     const entry = f.responses.shift();
@@ -73,6 +95,11 @@ function fixture(...initial) {
     return el.fire("change");
   };
   f.checkAPI = () => {
+    for (const options of f.spaceLog) {
+      assert.equal(options.method, "GET");
+      assert.equal(options.cache, "no-store");
+      assert.equal(options.body, undefined);
+    }
     for (const {url, options, body} of log) {
       assert.equal(url, "/api/chat/documents");
       assert.equal(options.method, body ? "POST" : "GET");
@@ -329,4 +356,250 @@ test("polling skips local changes then uses the newly rendered catalog", async (
   assert.equal(f.unchanged([b]), false);
   assert.equal(f.unchanged([newer]), true);
   assert.deepEqual(f.revocations, ["a","b"]);
+});
+
+function pickOriginal(f, file, replacing = false) {
+  const input = f.box(replacing ? "选择替换原件" : "选择原件");
+  input.files = [file];
+  return input.fire("change");
+}
+
+test("originals use explicit file consent, byte-for-byte uploads and paired replacement revisions", async () => {
+  const f = fixture({...doc("a"),size_bytes:2060});
+  const file = new File(["第一份"], "记录 + 50%.txt");
+  const saved = original(file.name, file.size);
+  f.spaceResponses.push(space([], 2060, 1024 * MiB));
+  await f.open();
+  assert.match(f.host.textContent, /已用 2.01 KiB \/ 1 GiB/);
+  assert.match(f.host.textContent, /TXT · 2.01 KiB · 1 页/);
+  f.btn("文件原件").click();
+  assert.equal(f.spaceLog.length, 1);
+  pickOriginal(f, file);
+  assert.ok(f.btn("确认上传").disabled);
+  f.box("同意保存原件").check();
+  const abandoned = f.btn("确认上传");
+  f.btn("取消").click();
+  abandoned.click();
+  pickOriginal(f, file);
+  assert.ok(f.btn("确认上传").disabled);
+  assert.equal(f.spaceLog.length, 1);
+  f.box("同意保存原件").check();
+  const pending = deferred();
+  f.spaceResponses.push(pending.promise);
+  const submit = f.btn("确认上传"), sending = submit.click();
+  submit.click();
+  assert.equal(f.spaceLog.length, 2);
+  const first = f.spaceLog[1];
+  assert.equal(first.method, "POST");
+  assert.equal(first.body, file);
+  assert.deepEqual(first.headers, {"Content-Type":"application/octet-stream", "X-Space-Scope":"session-a",
+    "X-Space-Name":encodeURIComponent(file.name), "X-Space-Consent":"1"});
+  pending.resolve(space([saved], 2060, 1024 * MiB));
+  await sending;
+  assert.ok(f.host.textContent.includes(saved.name));
+  const other = new File(["# 内容"], "新版.md");
+  pickOriginal(f, other, true);
+  assert.match(f.host.textContent, /记录 \+ 50%\.txt.*新版\.md/);
+  assert.ok(f.btn("确认替换").disabled);
+  const replacement = {...original(other.name, other.size), revision:"41414141-aaaa-4132-bbcd-000000000002"};
+  f.spaceResponses.push(space([replacement]), space());
+  f.box("同意保存原件").check();
+  await f.btn("确认替换").click();
+  assert.equal(f.spaceLog[2].body, other);
+  assert.deepEqual(f.spaceLog[2].headers, {...first.headers, "X-Space-Id":saved.id,
+    "X-Space-Revision":saved.revision, "X-Space-Name":encodeURIComponent(other.name)});
+  f.btn("删除").click();
+  assert.match(f.host.textContent, /无法恢复.*搜索授权不会改变/);
+  assert.equal(f.spaceLog.length, 3);
+  await f.btn("确认删除").click();
+  assert.deepEqual(JSON.parse(f.spaceLog[3].body), {scope:f.scope,op:"drop",id:saved.id,revision:replacement.revision});
+  assert.doesNotMatch(f.host.textContent, /新版\.md/);
+  for (const options of f.spaceLog) {
+    assert.equal(options.cache, "no-store");
+    assert.equal(options.redirect, "error");
+    assert.ok(options.signal instanceof AbortSignal);
+  }
+  f.btn("文本库").click();
+  assert.ok(!f.box("搜索范围 · 文档a").disabled);
+  assert.equal(f.log.length, 1);
+  assert.deepEqual([f.chosen, f.revocations], [[], []]);
+});
+
+test("space import fetches a revision only by action, requires review and creates independent disabled text", async () => {
+  const f = fixture();
+  const content = "合成记录\r\n第二行", data = blob(content), file = original("条目.TXT", data.size);
+  f.files = [file];
+  await f.open();
+  f.btn("文件原件").click();
+  assert.equal(f.spaceLog.length, 1);
+  f.spaceResponses.push(data, data);
+  await f.btn("导入文本").click();
+  const call = f.spaceLog[1];
+  assert.deepEqual(JSON.parse(call.body), {op:"download",scope:f.scope,id:file.id,revision:file.revision});
+  assert.equal(call.returnBlob, true);
+  assert.equal(call.headers["Content-Type"], "application/json");
+  assert.equal(f.find("textarea").value, "合成记录\n第二行");
+  assert.match(f.host.textContent, /原件另行保留/);
+  assert.doesNotMatch(f.host.textContent, /留在本机/);
+  assert.ok(f.btn("确认保存").disabled);
+  f.btn("取消").click();
+  assert.equal(f.log.length, 1);
+  await f.btn("导入文本").click();
+  f.find("textarea").input("已核对记录");
+  f.box("同意保存文字").check();
+  f.responses.push({documents:[{...doc("a",false),size_bytes:15}],saved:"a"});
+  f.spaceResponses.push(space([file], 15));
+  await f.btn("确认保存").click();
+  assert.deepEqual(f.log[1].body, {op:"save",scope:f.scope,consent:true,title:"条目",kind:"txt",
+    pages:[{page:1,text:"已核对记录"}]});
+  assert.ok(f.box("搜索范围 · 文档a").disabled);
+  assert.ok(f.host.textContent.includes("已用 " + (file.size_bytes + 15) + " B"));
+  f.responses.push({documents:[]});
+  f.btn("删除").click();
+  await f.btn("确认删除").click();
+  f.btn("文件原件").click();
+  assert.ok(f.host.textContent.includes(file.name));
+  assert.equal(f.log.length, 3);
+  assert.deepEqual(f.chosen, []);
+});
+
+test("filename/format filters are local, size gates differ for preview and original, replacement subtracts old bytes", async () => {
+  const f = fixture();
+  const big = original("合成图册.PDF", 10 * MiB), tiny = original("SAMPLE.md", 8, 2);
+  f.spaceResponses.push(space([big,tiny], 90 * MiB - 8));
+  await f.open();
+  f.btn("文件原件").click();
+  assert.ok(f.btn("导入文本").disabled);
+  assert.ok(!f.btn("下载").disabled);
+  f.box("筛选原件名称").input("sam");
+  assert.ok(!f.btn("导入文本").disabled);
+  assert.doesNotMatch(f.host.textContent, /图册/);
+  const type = f.find("select","原件格式");
+  type.value = "pdf";
+  type.fire("change");
+  assert.match(f.host.textContent, /没有匹配/);
+  f.box("筛选原件名称").input("");
+  assert.doesNotMatch(f.host.textContent, /SAMPLE/);
+  assert.equal(f.spaceLog.length, 1);
+  for (const file of [{size:0,name:"空.txt"},{size:10*MiB+1,name:"超额.pdf"},
+    {size:2,name:"x.html"},{size:3,name:"../x.md"},{size:1,name:"\u202e.txt"}]) {
+    pickOriginal(f, file);
+    assert.doesNotMatch(f.host.textContent, /确认上传/);
+  }
+  pickOriginal(f, new File(["a"], "新增.md"));
+  assert.match(f.host.textContent, /还需释放 1 B/);
+  assert.ok(f.btn("确认上传").disabled);
+  f.btn("取消").click();
+  pickOriginal(f, {name:"等大.pdf",size:10*MiB}, true);
+  f.box("同意保存原件").check();
+  assert.ok(!f.btn("确认替换").disabled);
+  assert.equal(f.spaceLog.length, 1);
+});
+
+test("space status, length and login failures fail closed without rendering a foreign receipt or retry", async () => {
+  const stored = original("存档.txt",3);
+  for (const [response, hint] of [
+    [Object.assign(new Error("private"), {status:413}), /空间不足/],
+    [Object.assign(new Error("private"), {status:409}), /版本/],
+    [Object.assign(new Error("private"), {status:403}), /登录已变化/],
+    [blob("too long"), /核对/], [new Blob(["abc"],{type:"text/html"}), /核对/]
+  ]) {
+    const f = fixture();
+    f.files = [stored];
+    await f.open();
+    f.btn("文件原件").click();
+    f.spaceResponses.push(response);
+    await f.btn("导入文本").click();
+    assert.match(f.message, hint);
+    assert.doesNotMatch(f.host.textContent, /存档|private|待保存|导入文本/);
+    assert.equal(f.spaceLog.length, 2);
+  }
+  const f = fixture(doc("a"));
+  f.spaceResponses.push({...space([stored]),scope:"other"});
+  await f.open();
+  assert.equal(f.host.textContent, "");
+  const g = fixture(doc("a"));
+  g.spaceResponses.push(new Error("unavailable"));
+  await g.open();
+  assert.match(g.host.textContent, /暂时无法读取/);
+  assert.ok(g.btn("撤销授权"));
+});
+
+test("late downloads, imports, mutations and list results never cross scope changes or re-open", async () => {
+  const stored = original("存档.txt",3);
+  for (const action of ["下载","导入文本","删除","上传原件","读取"]) {
+    const f = fixture(), pending = deferred();
+    f.files = [stored];
+    let op;
+    if (action === "读取") {
+      f.spaceResponses.push(pending.promise);
+      op = f.open();
+    } else {
+      await f.open();
+      f.btn("文件原件").click();
+      f.spaceResponses.push(pending.promise);
+      if (action === "删除") {
+        f.btn(action).click();
+        op = f.btn("确认删除").click();
+      } else if (action === "上传原件") {
+        pickOriginal(f, new File(["abc"],"存档.txt"));
+        f.box("同意保存原件").check();
+        op = f.btn("确认上传").click();
+      } else op = f.btn(action).click();
+    }
+    const last = f.spaceLog.at(-1);
+    f.scope = "other";
+    pending.resolve(["下载", "导入文本"].includes(action) ? blob("abc") : space([stored]));
+    await op;
+    assert.equal(f.host.textContent, "");
+    assert.ok(last.signal.aborted);
+    assert.equal(f.log.length, 1);
+    assert.deepEqual(f.revocations, []);
+  }
+  const f = fixture(), pending = deferred();
+  f.files = [stored];
+  await f.open();
+  f.btn("文件原件").click();
+  const stale = f.btn("删除");
+  f.spaceResponses.push(pending.promise);
+  const reading = f.btn("导入文本").click();
+  f.close();
+  f.files = [];
+  f.responses.push({documents:[doc("b")]});
+  await f.open();
+  pending.resolve(blob("abc"));
+  await reading;
+  stale.click();
+  assert.match(f.host.textContent, /文档b/);
+  assert.doesNotMatch(f.host.textContent, /存档|确认删除|待保存/);
+  assert.equal(f.spaceLog.length, 3);
+});
+
+test("direct original entry, pagination, scoped refresh and ambiguous writes never report false success", async () => {
+  const f = fixture();
+  f.files = Array.from({length:21}, (_, n) => original("附件" + (n + 1) + ".txt",3,n + 1));
+  await f.open(true);
+  assert.equal(f.btn("文件原件").attrs["aria-pressed"], "true");
+  assert.ok(f.btn("上一页").disabled);
+  assert.doesNotMatch(f.host.textContent, /附件21\.txt/);
+  const stale = f.btn("删除");
+  f.btn("下一页").click();
+  stale.click();
+  assert.ok(f.btn("下一页").disabled);
+  assert.match(f.host.textContent, /附件21\.txt/);
+  assert.ok(f.box("筛选原件名称").focused);
+  pickOriginal(f, new File(["new"], "附件21.txt"), true);
+  f.box("同意保存原件").check();
+  f.spaceResponses.push(space(f.files));
+  await f.btn("确认替换").click();
+  assert.match(f.message, /无法确认/);
+  f.responses.push({documents:[]});
+  await f.btn("重新读取个人库").click();
+  assert.equal(f.btn("文件原件").attrs["aria-pressed"], "true");
+  assert.deepEqual(f.spaceLog.map(o => o.method), ["GET","POST","GET"]);
+  f.btn("删除").click();
+  f.spaceResponses.push({...space([original("其他资料.md",3)]),scope:"session-b"});
+  await f.btn("确认删除").click();
+  assert.equal(f.host.textContent, "");
+  assert.match(f.message, /登录已变化/);
 });

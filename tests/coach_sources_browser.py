@@ -140,7 +140,7 @@ def workflow(page, out, width, info, stream, voices, shot):
         graph.locator(".em-node").nth(1).click()
         graph.locator(".em-prioritize").click()
         approved = modal.locator(".pm-summary").inner_text()
-        assert approved == "【S1】团队：" + CLAIMS[0] + "【S2】本人：" + CLAIMS[1]
+        assert approved == "【S1】团队：代码：" + CLAIMS[0] + "【S2】本人：" + CLAIMS[1]
         if not info:
             # Editing a selected fact while the server revalidates the repo
             # must neither send a stale draft nor leave submit disabled.

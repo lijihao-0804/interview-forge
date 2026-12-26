@@ -63,9 +63,23 @@
   }
   function summary(rows) {
     if (!rows.length || rows.length>8) return "";
+    const privateRows=rows.filter(r=>r.repositoryRef);
     const items = rows.map((item,i) => {
-      const text = item.text.trim();
+      let text = item.text.trim();
       if (!owners.includes(item.owner) || !allowed(text)) return "";
+      if (privateRows.length) {
+        const scan=text.normalize("NFKC").toLowerCase();
+        if (/(?:[a-f\d]{40}|(?:PR|pull request)\s*#?\d+|#\d+|github\.com)/i.test(scan)
+            || privateRows.some(r=>[r.repo,r.repositoryRef,r.sha?.slice(0,9),r.kind==="commit" && r.number?.slice(0,9)]
+              .some(id=>id && scan.includes(id.toLowerCase())))) return "";
+      }
+      const tag = item.kind==="commit" ? "提交" : item.kind==="pull" ? "PR" :
+        item.kind==="code" && item.repositoryRef ? "代码" : "";
+      if (tag) {
+        text=text.replace(new RegExp("^"+tag+"[：:]\\s*","i"),"");
+        if (!text || /^(?:提交|PR|代码)[：:]/i.test(text)) return "";
+        text=tag+"："+text;
+      }
       return "【S"+(i+1)+"】"+item.owner+"："+text;
     });
     return items.every(Boolean) ? items.join("") : "";

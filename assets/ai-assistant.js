@@ -352,6 +352,7 @@
     var owner = state.account;
     var accountScoped = path === "/api/chat/github" || path === "/api/chat/documents" || path === "/api/chat/materials" || path === "/api/chat/retrain" || path === "/api/chat/memories" || path === "/api/chat/learning-access" ||
       path === "/api/chat/learning-profile" || path === "/api/chat/sessions";
+    accountScoped = accountScoped || path === "/api/chat/space";
     if (accountScoped || options && options.method && options.method !== "GET") await checkCurrentAccount();
     if (!owner || owner !== state.account) throw authError();
     var response = await fetch(path, Object.assign({ credentials: "same-origin", cache: "no-store" }, options || {}));
@@ -360,7 +361,8 @@
       showAuthGate();
       throw authError();
     }
-    var payload = await (path.endsWith("/messages") && window.ForgeInteractive
+    var download = response.ok && path === "/api/chat/space" && options?.returnBlob === true;
+    var payload = download ? await response.blob() : await (path.endsWith("/messages") && window.ForgeInteractive
       ? response.text().then(window.ForgeInteractive.parseReceipt)
       : response.json()).catch(function () { return {}; });
     // A cookie can change while an unscoped read is in flight, without a focus event.
