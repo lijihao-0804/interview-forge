@@ -10,14 +10,18 @@
 4. **检查摘要。** 单次 1–8 条，共 800 个 Unicode 字符，含来源编号。文字面试发送固定问题和本次确认的摘要。站点只在这次签名中附带摘要，问答留在本人聊天历史。来源对照限当前页，关闭资料、切换对话、隐藏页面或过期后，请重新选择。已生成的问题与当前材料分开处理，撤销不会抹掉此前的聊天。
 5. **练习与更正。** 文字追问可回查来源、纠正后再问，或进入「练习说明个人贡献」。该练习使用通用样例，另行确认才保存复测安排。语音面试须单独确认岗位、摘要和麦克风。可以口述更正职责，说「结束面试并复盘」，或关闭面板撤销。训练卡和学习画像不会自动导入私人文档。
 
-## 个人库与临时资料
+## 资料空间
 
-「个人库」可长期保存 PDF 提取文字和 UTF-8 的 Markdown、TXT。先在本机核对标题和正文，再明确同意保存。每个账号最多 20 份，每份 12 万字。仅保存文字与页、行位置，不上传原始二进制。敏感内容检测有局限，请只使用有权处理且已脱敏的资料。
+登录后从学习助手输入框旁的加号打开「资料空间」。每个普通账号有 **100 MiB**，每个管理员账号有 **1 GiB**。原件和文本库共享本人的额度。用量是文件原始字节与文本库正文 UTF-8 字节之和，包括尚未授权搜索的文本。容量条分开显示两部分。替换只计算净变化，删除会释放对应容量。
+
+- **文件原件**支持 PDF、UTF-8 TXT 和 Markdown（.md），单个不超过 10 MiB。选择「上传原件」并确认保存后，才能按名称和格式查找、下载、替换或删除。保存原件不会自动提取、检索或提交给面试服务。只下载自己信任的文件，本站不提供病毒扫描。
+- **文本库**可保存 PDF 提取文字和 UTF-8 的 Markdown、TXT。可以从原件选择「导入文本」，或直接在文本库导入本机文件。导入预览限 5 MiB，先核对标题和正文，再明确同意保存。每个账号最多 20 份文本，每份 12 万字。只导入文本时不会保存原件。大于 5 MiB 的原件请先在本机精简。
+- **两份内容独立管理**。同一原件和它导入的文字各占一份空间。删除或替换其中一份不会连带修改另一份。要完整移除，请分别删除。直接在「简历 PDF」页临时分析不占空间。敏感内容检测有局限，请只使用有权处理且已脱敏的资料。
 
 保存、授权搜索、选择本次检索范围、用于面试分别确认。一次检索最多 5 份，关键词匹配返回至多 12 段，每段最多 350 字。长行只展示命中附近的部分，建议对照原文。检索无需模型或共享向量库。只选择同一项目中可相互核对的证据，未选文档、文件名、库内编号和路径不会进入面试请求。
 
 - 更新会替换旧文字并关闭搜索权限。更新、撤销、删除后，旧版引用失效。删除同时移除活动库中的文档和片段。独立保留的运维备份遵循原有轮换策略。
-- 文档保存在认证库登记的个人学习库中。普通学习库导出排除这两张私有表。本文范围不包含管理员恢复旧备份，恢复前还须核对最新授权和删除记录。
+- 文档与原件保存在认证库登记的个人学习库中。普通学习库导出排除原件、文档及片段三张私有表。恢复旧备份前须核对最新授权和删除记录。
 - 会话与来源在站点核对。语音沿用项目面试的临时摘要，文档引用仅在本站校验，发送给面试服务前移除。撤销无法追回已经提交的资料。
 
 ## 用真实代码练项目追问
@@ -35,9 +39,21 @@
 - 在「确认摘要」中选择编号查看可能有关联的实现、测试、简历和文档。点「回看原卡」展开对应原件，点「设为重点」改变追问顺序并重新确认。相同关键词、同一提交与疑似数字冲突都是核对线索，不能据此确认调用关系、测试结果或个人贡献。
 - 在「检查更新」中先看提交与文件变化，再决定是否更新。仅对当前选过的文件，按路径和 Git blob 比对，沿用内容未变的片段，重读变化片段并移除新目录缺失项。更新后旧版代码选择和相关引用作废。读取失败、目录被截断、原行号失效时，请对照新版本重新选择。不会执行代码、拉取整个项目或定时同步。
 
-## 选配 GitHub App
+## 关联 GitHub 仓库
 
-公开仓库入口无需配置。私库只面向有权使用这些材料的用户，需运维在服务端设置 `IF_GITHUB_APP_ID`、`IF_GITHUB_APP_CLIENT_ID`、`IF_GITHUB_APP_CLIENT_SECRET`、`IF_GITHUB_APP_REDIRECT_URI`。回调必须是当前站点的绝对 HTTPS 地址，路径固定为 `/api/chat/github/callback`，本机回环调试可使用 HTTP。应用只申请 Contents 和 Metadata 读取权限，安装时限定所选仓库。较宽权限或全仓库安装均无法使用。反代和监控必须排除回调查询串，保持原站点登录校验。
+公开仓库入口无需配置。要使用私有仓库，请在「GitHub」中点「在 GitHub 选择仓库」，在 GitHub 网页选择 **Only select repositories**。组织可能要求管理员批准。返回本站，勾选临时只读授权，再点「连接 GitHub App」。如果组织已经安装，可以直接授权。用户不需要下载软件、提供口令或粘贴访问令牌。GitHub 分别管理[安装范围和个人授权](https://docs.github.com/en/apps/using-github-apps/authorizing-github-apps)。
+
+1. 打开「查看已授权仓库」，选择项目，勾选代码或测试文件并指定起始行。
+2. 需要变更背景时，点「查看提交」或「查看 PR」。两类各选一条，可与代码一起读取。提交列表从已固定的默认分支版本向前查，PR 按最近更新排序，可能来自其他分支。每页 10 条，每类最多 5 页。核对 PR 是否合并、变更片段和说明。仅展示可读取的部分变更，不读取评审对话，也不执行代码或推定发布状态。
+3. 在「确认摘要」中写清各条证据支持的条件、变化和验证方法，核对本人职责。本站为代码、提交和 PR 标出类型。示例中若简历写的是做回归验证，提交调整了过期判断，PR 只提出补测，面试可以追问怎样验证恰好到期的一刻。不能据此推断写代码的人、测试结果或是否已上线。
+
+## 站点部署准备
+
+站点运营方[注册 GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)，面向其他账号时允许其安装。只申请 Metadata、Contents 和 Pull requests 的读取权限，关闭不需要的 Webhook，保留用户令牌过期设置。若不需要 PR，可不申请 Pull requests。全仓库安装及更宽的权限会被拒绝。
+
+- 在服务端设置 `IF_GITHUB_APP_ID`、`IF_GITHUB_APP_CLIENT_ID`、`IF_GITHUB_APP_CLIENT_SECRET`、`IF_GITHUB_APP_REDIRECT_URI`，另将 `IF_GITHUB_APP_SLUG` 设为应用网址里的短名以显示选仓入口。回调必须是当前站点的绝对 HTTPS 地址，路径固定为 `/api/chat/github/callback`，本机回环调试可使用 HTTP。反代和监控必须排除回调查询串、请求正文及授权头。不要将凭据写入网页、仓库或命令行。
+- 从[官方 GitHub MCP Server 发布页](https://github.com/github/github-mcp-server/releases)选择主机对应的二进制，核对下载包和来源后安装到服务账号不可写的目录。配置 `IF_GITHUB_MCP_BINARY` 为解包后程序的绝对路径，`IF_GITHUB_MCP_SHA256` 为该程序本身的 SHA-256。本站使用 stdio、只读模式和单工具白名单。仅列提交和 PR 时启动，REST 接口核实所选条目和变更。未配置 MCP 时，选仓与读取授权代码仍可用。无需给 AgentHub 传 GitHub 令牌。
+- 资料空间只需对 `/api/chat/space` 放行 10 MiB 原始请求体，参考 `deploy/hot100-nginx.conf`。其他路由限制不变。发布前验证数据库备份、磁盘余量、反向代理大小限制、真实 App 选仓和撤销。回退时保留个人库原件表和数据，关闭新入口并确认旧版导出仍排除原件，禁止直接回退到会导出私有表的版本。
 
 先勾选同意再连接，完成 GitHub 授权后返回本站，从「查看已授权仓库」进入。授权过程绑定本次登录，状态一次有效、最长 5 分钟。授权凭据只在当前服务进程内保留，最长 15 分钟，服务重启或多进程切换可能要求重新授权。关闭材料清空本页内容，「断开本站授权」清理本站临时连接，GitHub 安装和用户授权可另在 GitHub 设置撤销。
 
@@ -55,6 +71,8 @@ python -m tests.coach_pdf_browser
 python -m tests.coach_materials_browser
 python -m tests.coach_documents_browser
 python -m pytest -q tests/test_github_app.py tests/test_repository_access.py tests/test_coach_voice.py
+python -m pytest -q tests/test_github_history.py tests/test_github_mcp.py tests/test_material_space.py
+python -m tests.coach_space_browser --site
 python -m pytest -q tests/test_public_code_hints.py tests/test_project_github.py tests/test_project_materials.py
 node tests/test_coach_evidence_map.cjs
 python -m tests.coach_evidence_map_browser
@@ -62,7 +80,9 @@ python -m tests.coach_ocr_browser
 python -m tests.coach_sources_browser
 ```
 
-`coach_materials_browser`、`coach_documents_browser` 和 `coach_sources_browser` 支持显式指定 `--synthetic-loopback` 和本机临时连接描述文件，限定隔离回环 18184。联调环境需提供合成文字和三轮语音，浏览器使用虚拟麦克风。私库和授权用本机测试替身，不使用真实 GitHub 账号。不要把连接描述或授权信息放进仓库。
+在 Windows 上验证官方 MCP 时，先把核对过来源和校验值的 v2.4.2 x86_64 程序解包到 `output/github-space/bin/github-mcp-server.exe`。测试固定了该发行文件的摘要，程序不会进入 Git 仓库。执行 `python -m tests.coach_github_browser`，核对两个视口的回调、代码与变更选择、来源引用和断开。这里使用真实 MCP 进程，GitHub API 只在回环提供合成记录。未放置程序时，单元测试会跳过官方发行版用例。
+
+`coach_materials_browser`、`coach_documents_browser`、`coach_sources_browser` 和 `coach_github_browser` 支持显式指定 `--synthetic-loopback` 和本机临时连接描述文件，限定隔离回环 18184。联调环境需提供合成文字和三轮语音，浏览器使用虚拟麦克风。私库和授权用本机测试替身，不使用真实 GitHub 账号。不要把连接描述或授权信息放进仓库。
 
 做真实模型对照时，在两个独立临时账号中使用同一份合成 PDF 和同一公开提交，仅更换用户选取的实现与测试。记录发送前摘要、来源编号和问题实际提到的条件。核对修改一个条件会改变哪项断言，复核职责更正后是否仍被误认为作者。只显示三条来源、调用接口成功或使用本地备选问句，都不足以证明模型依据代码提问。请分别核对面板关闭、文字解绑和服务端撤销回执。
 
