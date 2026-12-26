@@ -1,6 +1,8 @@
 """Offline GitHub App protocol tests. Every connection uses synthetic MockTransport data."""
 import base64
+import gzip
 import hashlib
+import json
 import os
 import time
 import unittest
@@ -87,7 +89,8 @@ class GithubAppTests(unittest.TestCase):
         self.assertFalse(request.url.userinfo)
         self.assertNotIn("cookie", request.headers)
         self.assertNotIn("proxy-authorization", request.headers)
-        self.assertEqual(request.headers["accept-encoding"], "identity")
+        self.assertEqual(request.headers["accept-encoding"],
+                         "gzip" if request.url.raw_path.decode("ascii") == FILES else "identity")
         self.assertTrue(all(0 < v <= 4 for v in request.extensions["timeout"].values()))
         path = request.url.raw_path.decode("ascii")
         for private in (CODE, TOKEN, REFRESH, ENV["IF_GITHUB_APP_CLIENT_SECRET"], SCOPE, OTHER):
@@ -299,6 +302,24 @@ class GithubAppTests(unittest.TestCase):
         self.deny(app.read, SCOPE, "Synthetic/Unselected", SHA, ["src/main.py"])
         self.deny(app.catalog, SCOPE, "https://unused.invalid/x/y")
         self.assertNotIn(ROOT, self.urls)
+
+    def test_only_tree_accepts_a_bounded_single_gzip_member(self):
+        self.login()
+        packed = gzip.compress(json.dumps(self.routes[FILES]).encode())
+
+        def encoded(body, size=None):
+            return httpx.Response(200, stream=httpx.ByteStream(body), headers={
+                "Content-Encoding": "gzip", "Content-Length": str(len(body) if size is None else size),
+            })
+
+        self.routes[FILES] = encoded(packed)
+        self.assertEqual(app.catalog(SCOPE, REPO)["sha"], SHA)
+        for bad in (encoded(packed[:-1]), encoded(packed + packed), encoded(packed, len(packed) - 1),
+                    encoded(b"not gzip"), encoded(gzip.compress(b" " * app.source._TREE_BYTES + b"{}"))):
+            self.routes[FILES] = bad
+            self.deny(app.catalog, SCOPE, REPO)
+        self.routes[ROOT] = encoded(gzip.compress(json.dumps(self.routes[ROOT]).encode()))
+        self.deny(app.catalog, SCOPE, REPO)
 
     def test_catalog_pinned_read_check_and_shared_source_validation(self):
         self.login()

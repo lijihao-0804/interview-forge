@@ -7,6 +7,7 @@ import json
 import re
 import time
 import unicodedata
+import zlib
 from contextlib import contextmanager
 from dataclasses import dataclass
 from itertools import zip_longest
@@ -103,21 +104,33 @@ def _client() -> httpx.Client:
     )
 
 
-def _payload(response, limit: int, deadline: float, *, array=False) -> dict | list:
+def _payload(response, limit: int, deadline: float, *, array=False, allow_gzip=False) -> dict | list:
     """Bound JSON before decoding, for either public or separately authorized transfers."""
     if response.status_code != 200:
         raise ValueError(_UNAVAILABLE)
     length = response.headers.get("content-length")
-    if (response.headers.get("content-encoding", "identity").lower() != "identity"
+    encoding = response.headers.get("content-encoding", "identity").lower()
+    if (not (encoding == "identity" or (allow_gzip and encoding == "gzip"))
             or (length is not None and (not re.fullmatch(r"[0-9]{1,10}", length) or int(length) > limit))):
         raise ValueError(_INVALID)
     raw = bytearray()
-    for part in response.iter_bytes():
+    # Never let HTTPX expand an untrusted compressed tree into an unbounded
+    # buffer. Apply the same cap to wire bytes and to the single decoded member.
+    for part in (response.iter_raw() if encoding == "gzip" else response.iter_bytes()):
         if time.monotonic() >= deadline or len(raw) + len(part) > limit:
             raise ValueError(_INVALID)
         raw.extend(part)
     if length is not None and int(length) != len(raw):
         raise ValueError(_INVALID)
+    if encoding == "gzip":
+        decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        try:
+            raw = decoder.decompress(raw, limit + 1)
+        except zlib.error:
+            raise ValueError(_INVALID) from None
+        if (len(raw) > limit or not decoder.eof or decoder.unused_data or decoder.unconsumed_tail
+                or time.monotonic() >= deadline):
+            raise ValueError(_INVALID)
     try:
         payload = json.loads(raw.decode("utf-8"))
     except (ValueError, RecursionError):

@@ -272,16 +272,18 @@ class _APIClient:
         remaining = self.deadline - time.monotonic()
         if remaining <= 0:
             raise ValueError(_FAILED)
+        tree = bool(re.search(r"/git/trees/[a-f0-9]{40}\?recursive=1\Z", path))
         with self.client.stream(
             "GET", _API + path, timeout=httpx.Timeout(min(4, remaining), connect=min(2, remaining)),
-            headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"},
+            headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+                     "Accept-Encoding": "gzip" if tree else "identity"},
         ) as response:
             if response.status_code in (401, 403):
                 with _lock:
                     if _sessions.get(self.scope) is self.session:
                         _forget(self.scope)
                 raise ValueError(_LOGIN)
-            data = source._payload(response, limit, self.deadline, array=array)
+            data = source._payload(response, limit, self.deadline, array=array, allow_gzip=tree)
         self.guard()
         return data
 
