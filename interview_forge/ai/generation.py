@@ -475,6 +475,8 @@ def generate_ai_insight(
             except AIServiceError:
                 raise
             except Exception as exc:
+                # Adapter exceptions may carry provider text instead of an HTTP code.
+                status = getattr(exc, "status_code", None)
                 debug_ai_event(
                     "model_failed",
                     task_id=debug_id,
@@ -484,7 +486,8 @@ def generate_ai_insight(
                     repair=repair,
                     elapsed_ms=round((time.perf_counter() - call_started) * 1000, 2),
                     error_type=type(exc).__name__,
-                    status=getattr(exc, "status_code", None),
+                    status=status if isinstance(status, int) and 100 <= status <= 599 else None,
+                    usage_status="unavailable",
                 )
                 raise _classify_provider_exception(exc) from exc
         raise AIServiceError("invalid_output", "AI 返回结果无法通过本地校验。", fallback=fallback) from last_invalid

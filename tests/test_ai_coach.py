@@ -283,6 +283,20 @@ class AICoachModelTests(unittest.TestCase):
         self.assertEqual(metrics["reasoning_chunk_count"], 1)
         self.assertEqual(metrics["content_chunk_count"], 2)
 
+    def test_missing_and_zero_usage_have_distinct_meanings(self):
+        from interview_forge.ai.chat.service import _usage_payload
+        from interview_forge.ai.provider import _usage_from
+        from interview_forge.observability.costs import estimate_cost
+
+        usage = {"input_tokens": False, "output_tokens": 0.125, "output_token_details": {"reasoning": 0}}
+        self.assertEqual(_usage_from(StreamChunk(usage=usage)), {"reasoning_tokens": 0})
+        self.assertEqual(_usage_payload(usage), {"status": "unavailable", "estimated": False})
+        with patch.dict(os.environ, AI_MODEL_PRICING_JSON='{"dev":{"input_per_1m":1,"output_per_1m":2}}'):
+            for invalid in (None, False, True, 0.25, -1, float("inf"), float("nan")):
+                self.assertIsNone(estimate_cost("dev", 1, invalid))
+                self.assertEqual(_usage_from(StreamChunk(usage={"input_tokens": invalid})), {})
+            self.assertEqual(estimate_cost("dev", 0, 0), 0)
+
     def test_stream_usage_can_be_unavailable_without_fabrication(self):
         class StreamingModel:
             def stream(self, _messages):
@@ -373,6 +387,40 @@ class AICoachModelTests(unittest.TestCase):
             self.assertEqual(raised.exception.category, category)
             self.assertNotIn("raw provider detail", raised.exception.user_message)
             self.assertNotIn("secret endpoint", raised.exception.user_message)
+            self.assertEqual(fake.calls, 1)
+
+    def test_dropped_diagnosis_stream_is_one_attempt_without_content_in_logs(self):
+        class BrokenStream:
+            calls = 0
+
+            def stream(self, _messages):
+                self.calls += 1
+                yield StreamChunk("private partial answer", reasoning="private reasoning")
+                error = TimeoutError("private upstream message")
+                error.status_code = "private upstream status"
+                raise error
+
+        model = BrokenStream()
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "diagnostics.jsonl"
+            with patch.dict(os.environ, {"AI_BASE_URL": "https://api.deepseek.com/v1", "AI_DEBUG_LOG_PATH": str(log)}), \
+                 patch.object(ai_coach, "_dependencies_available", return_value=True), \
+                 patch.object(ai_coach, "_make_chat_model", return_value=model):
+                with self.assertRaises(ai_coach.AIServiceError) as raised:
+                    ai_coach.generate_ai_insight(context_for())
+            records = log.read_text(encoding="utf-8")
+        self.assertEqual(raised.exception.category, "timeout")
+        self.assertEqual(model.calls, 1)
+        events = [json.loads(line) for line in records.splitlines()]
+        attempts = [e for e in events if e["event"] == "model_request_started"]
+        failures = [e for e in events if e["event"] == "model_failed"]
+        self.assertEqual(len(attempts), 1)
+        self.assertEqual(len(failures), 1)
+        self.assertEqual(failures[0]["request_id"], attempts[0]["request_id"])
+        self.assertFalse(any(e["event"] == "model_response" for e in events))
+        self.assertFalse("private" in records)
+        self.assertIsNone(failures[0]["status"])
+        self.assertEqual(failures[0]["usage_status"], "unavailable")
 
     def test_evidence_and_pydantic_bounds_reject_bad_payloads(self):
         context = context_for()
@@ -1128,6 +1176,8 @@ class AICoachPageContractTests(unittest.TestCase):
         self.assertIn("/api/coach/analyze", text)
         self.assertIn("/api/coach/insights/recent", text)
         self.assertIn("一键学习情况分析", text)
+        self.assertIn('aria-describedby="ai-diagnosis-notice"', text)
+        self.assertIn("摘要发送给配置的模型服务", text)
         self.assertIn("依据类型：", text)
         self.assertIn("旧结果未标注", text)
         self.assertIn("textContent", text)

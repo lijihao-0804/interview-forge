@@ -189,6 +189,25 @@ class FastApiRouteContractTests(unittest.TestCase):
         self.assertEqual(settings.json(), {"theme": "light"})
         self.assertEqual(analytics.json(), {"summary": {"completed": 1}})
 
+    def test_diagnosis_feedback_and_cancel_reject_invalid_or_unowned_records(self):
+        key = "a" * 32
+        feedback = f"/api/coach/insights/{key}/feedback"
+        cancel = f"/api/coach/tasks/{key}/cancel"
+        temporary = Path(self.auth_temp.name) / "isolated.db"
+        with patch("interview_forge.api.support.current_user", return_value=USER), \
+             patch("interview_forge.api.routers.analytics.user_db", return_value=temporary):
+            for path, payload, status in (
+                (feedback, {"helpful": 1}, 400),
+                (cancel, {"other": True}, 400),
+                (feedback, {"helpful": False}, 404),
+                (cancel, {}, 404),
+            ):
+                with self.subTest(path=path, status=status):
+                    response = self.client.post(path, json=payload)
+                    self.assertEqual(response.status_code, status)
+                    self.assertNotIn(key, response.text)
+                    self.assertNotIn("result", response.json())
+
     def test_bootstrap_core_data_survives_ai_capability_failure(self):
         with patch("interview_forge.api.support.current_user", return_value=USER), \
              patch("interview_forge.api.routers.study.user_db", return_value=self.db_path), \

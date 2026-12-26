@@ -17,8 +17,8 @@ from interview_forge.services.auth import effective_ai_daily_limit
 router = APIRouter()
 
 
-def _handled(exc: BaseException):
-    return service_error(exc) or error_response("服务暂时不可用", 500)
+def _handled(exc: BaseException, *, write: bool = False):
+    return service_error(exc, write=write) or error_response("服务暂时不可用", 500)
 
 
 @router.get("/api/coach/analytics")
