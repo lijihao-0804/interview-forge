@@ -80,9 +80,15 @@ def reserved_request(text):
     target = re.search(r"github|仓库|项目|[a-z0-9_.-]+/[a-z0-9_.-]+", text, re.I)
     read = re.search(r"读取|读一[下读]|打开|看一下|查看|查阅|扫描|分析一下", text)
     interview = re.search(r"深挖|面试我|问我|追问|项目面试|模拟面试|考我|准备面试", text)
+    # Keep the repository panel's own example out of normal chat as well.
+    # A standalone question about verification is not repository consent.
+    directive = re.match(r"^(?:请帮我|请你|请|帮我|麻烦你)?(?:先|优先|重点)?核验\s*(?:我的)?"
+                         r"(?:(?:github\s*)?(?:仓库|项目)\s*[a-z0-9_]|"
+                         r"[a-z0-9_.-]+\s*(?:项目|仓库|/[a-z0-9_]))", text, re.IGNORECASE)
+    review = read and re.search(r"(?:重点|优先|主要|着重|先)(?:问(?!题)|考(?!虑)|核验)", text)
     by_name = re.search(r"(?:用|围绕|根据|从|基于|拿|读|看下|查看|读取|分析).{0,24}[a-z0-9_]", text, re.I)
     direct = re.fullmatch(r"(?:请|帮我|请帮我|麻烦你)?(?:读一下|读取|读一读|打开)(?:一下)?\s*[a-z0-9_.-]+", text, re.I)
-    return bool(direct or target and (read or interview) or interview and by_name)
+    return bool(direct or directive or target and (read or interview) or (interview or review) and by_name)
 
 
 def _terms(text):
@@ -169,6 +175,15 @@ def _quantity(expression):
     return "、".join(_signals(expression)[:2])
 
 
+def _compared_quantity(line, match):
+    # A predicate's assigned name and earlier clauses are not the operand.
+    # Never label a comparison with words borrowed from either of them.
+    left = re.split(r"&&|\|\||\b(?:and|or)\b|;|(?<![=!<>])=(?!=|>)", line[:match.start()])[-1]
+    label = _quantity(left)
+    # Shared keywords can name several topics. Don't imply which value was compared.
+    return "数值" if not label or "、" in label else label
+
+
 def _decision(lines):
     # Extract a directly observable branch effect, not a claim about the
     # entire program. Unsupported syntax stays as a hint. No code execution.
@@ -209,16 +224,18 @@ def _describe(lines, words, *, test=False):
         for label in _signals(line):
             if label not in labels:
                 labels.append(label)
-        match = _COMPARISON.search(line)
-        if match and len(checks) < 2:
+        for match in _COMPARISON.finditer(line):
+            if len(checks) >= 2:
+                break
             number = match[2]
-            left = line[:match.start()].split("&&")[-1].split("||")[-1]
-            what = _quantity(left)
-            checks.append(what + _OP[match[1]] + ("0" if number.startswith(".") else "") + number)
+            what = _compared_quantity(line, match)
+            check = what + _OP[match[1]] + ("0" if number.startswith(".") else "") + number
+            if check not in checks:
+                checks.append(check)
     clues = "、".join(sorted(labels, key=lambda k: not bool(_WORDS[k] & words))[:4])
     parts = ["涉及" + clues] if clues else []
     if checks:
-        parts.append("可见数值判断（" + "、".join(dict.fromkeys(checks)) + "）")
+        parts.append("可见数值判断（" + "、".join(checks) + "）")
     if any(re.search(r"\b(?:del|delete|remove|evict|pop)\b", s) for s in ranked):
         parts.append("含移除操作")
     if any(re.search(r"\b(?:emit|postMessage|notify|publish|dispatchEvent)\b", s) for s in ranked):
@@ -308,7 +325,7 @@ def _delta(patches, excerpts, words):
                 continue
             old, new = (_OP[m[1]] + m[2] for m in (previous, match))
             if old != new:
-                what = _quantity(line[:match.start()])
+                what = _compared_quantity(line, match)
                 return "片段中" + what + "的判断条件从“" + old + "”改成“" + new + "”。"
     return _describe(added, words)
 

@@ -651,6 +651,11 @@
       note(stale ? "仓库版本已变化，请先更新或清除仓库。" : valid ? "" : material ?
         "请精简 "+(-left)+" 字。优先保留你做的工作、关键条件和验证结果。" : "请补全或修改上方事实。");
     }
+    function prioritize(i) {
+      if (i<=0 || !chosen[i]) return;
+      chosen.unshift(chosen.splice(i,1)[0]);
+      show("review");
+    }
     function evidence(host,items,editable=false,citations=[]) {
       if (items.length<2) return;
       function focus(i) {
@@ -661,8 +666,7 @@
           box.tabIndex=-1;box.focus({preventScroll:true});box.scrollIntoView({block:"start"});
         }
       }
-      const prioritize=i=>{if (i>0 && items===chosen) {chosen.unshift(chosen.splice(i,1)[0]);show("review");}};
-      window.ForgeEvidenceMap.render(host,items,{focus,...(editable?{prioritize}:{citations})});
+      window.ForgeEvidenceMap.render(host,items,{focus,...(editable && items===chosen?{prioritize}:{citations})});
     }
     function codeNotes(box,r,t,invalidate) {
       if (!Array.isArray(r.review_notes) || r.repositoryRef || !isRepo(r)) return;
@@ -704,9 +708,29 @@
     }
     function renderReview() {
       const auto=repo?.automatic && chosen.length && chosen.every(isRepo);
-      if (!auto) review.append(el("h3","这次从哪条经历问起？"),el("p","把最想练的经历设为重点，再补充实现条件和验证结果。仓库记录不能证明个人贡献。"));
+      if (!auto) review.append(el("h3","这次从哪条经历问起？"),el("p","请核实实现条件和验证结果。仓库记录不能证明个人贡献。"));
       if (!chosen.length) {
         review.append(button("选一条简历经历",()=>show("pdf")),button("找一段仓库证据",()=>show("repo")));return;
+      }
+      // The first numbered fact is the preferred starting point for both channels.
+      // Reorder the evidence itself. Do not forward the raw repository command.
+      const priority=document.createDocumentFragment();
+      if (chosen.length>1) {
+        const label=el("label","优先核验","pm-row");
+        const select=el("select"), kinds={code:"代码",test:"测试",commit:"提交",pull:"PR",pdf:"经历"};
+        select.id="projectPriority";
+        select.setAttribute("aria-label","优先核验的依据");
+        for (const [i,row] of chosen.entries()) {
+          select.add(new Option("S"+(i+1)+" · "+(kinds[row.kind]||"材料"),String(i)));
+        }
+        select.onchange=()=>{
+          if (!review.contains(select)) return;
+          prioritize(select.selectedIndex);
+          select.selectedIndex=0;
+          document.getElementById("projectPriority")?.focus({preventScroll:true});
+        };
+        label.append(select,el("small","所选依据排在 S1，切换后需重新确认。"));
+        priority.append(label);
       }
       const graph=el("div");review.append(graph);
       evidence(graph,chosen,true);
@@ -717,7 +741,7 @@
         who.setAttribute("aria-label","S"+(i+1)+" 的责任归属");
         who.onchange=()=>{r.owner=who.value;invalidate();};
         head.append(el("strong","S"+(i+1)),who);
-        if (i) head.append(button("设为重点",()=>{chosen.splice(i,1);chosen.unshift(r);show("review");}));
+        if (i) head.append(button("设为重点",()=>prioritize(i)));
         head.append(button("移除",()=>{chosen.splice(i,1);show("review");}));
         const t=input(r.kind==="pdf"?"请核对经历":r.kind==="commit"?"概括具体对象、改动前后的差异":r.kind==="pull"?"概括 PR 的意图或测试要求，不推断上线情况":"概括本条事实或测试条件，不贴原始代码",r.text,true);
         t.oninput=()=>{r.text=t.value;invalidate();};
@@ -742,8 +766,11 @@
         const header=el("div","","pm-row");
         header.append(el("strong",repo.repo+" · 摘要草稿"),edit);
         const warning=el("small",repo.truncated?"目录未列全。以下仅为片段线索。":"根据相关片段整理，未运行代码。");
-        review.prepend(header,warning,summary,compared,agree,job,count);
-      } else review.append(compared,el("h3","发送前预览"),summary,count,el("p",prompt),job,agree);
+        review.prepend(header,warning,priority,summary,compared,agree,job,count);
+      } else {
+        graph.before(priority);
+        review.append(compared,el("h3","发送前预览"),summary,count,el("p",prompt),job,agree);
+      }
       $("Actions").append(button("请用文字追问",()=>send(false),"button primary"),button("进入语音面试",()=>send(true)));
       update();
     }

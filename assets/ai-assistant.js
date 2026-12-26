@@ -1923,8 +1923,10 @@
     const target=/(?:github|仓库|项目|[a-z0-9_.-]+\/[a-z0-9_.-]+)/i.test(text);
     const read=/(?:读取|读一[下读]|打开|看一下|查看|查阅|扫描|分析一下)/.test(text);
     const interview=/(?:深挖|面试我|问我|追问|项目面试|模拟面试|考我|准备面试)/.test(text);
+    const directive=/^(?:请帮我|请你|请|帮我|麻烦你)?(?:先|优先|重点)?核验\s*(?:我的)?(?:(?:github\s*)?(?:仓库|项目)\s*[a-z0-9_]|[a-z0-9_.-]+\s*(?:项目|仓库|\/[a-z0-9_]))/i.test(text);
+    const review=read && /(?:重点|优先|主要|着重|先)(?:问(?!题)|考(?!虑)|核验)/.test(text);
     const named=/^(?:请|帮我|请帮我|麻烦你)?(?:读一下|读取|读一读|打开)(?:一下)?\s*[a-z0-9_.-]+\s*$/i.test(text);
-    if (!(named || (target && (read || interview)) || (interview && /(?:用|围绕|根据|从|基于|拿|读|看下|查看|读取|分析).{0,24}[a-z0-9_]/i.test(text)))) return false;
+    if (!(named || directive || (target && (read || interview)) || ((interview || review) && /(?:用|围绕|根据|从|基于|拿|读|看下|查看|读取|分析).{0,24}[a-z0-9_]/i.test(text)))) return false;
     return !/不要|别读|不许|禁止|不想|不需要|无需|不必|别看|取消|算了|举例|例如|假如|假设|是什么意思|(?:如何|怎么|怎样)(?:去|才能|让.{0,8})?(?:读取?|查看|授权)|[“”「」"]/.test(text);
   }
   async function sendMessage(event) {

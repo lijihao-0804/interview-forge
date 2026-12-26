@@ -39,6 +39,8 @@ class ProjectTurns(unittest.TestCase):
 
     def test_old_composer_must_not_treat_repository_selection_as_chat(self):
         for text in ("用 Atlas 深挖库存同步", "@项目 org/Example 缓存", "请帮我打开 Atlas",
+                     "读一下 Atlas，重点问缓存过期", "请先核验项目 Atlas 的同步逻辑",
+                     "核验 Atlas 仓库的缓存边界", "优先核验 org/Atlas 的幂等性",
                      "请读一下我的 GitHub 仓库 Atlas，考我订单并发"):
             with self.subTest(command=text):
                 r = self.http.post(self.t.base + "/stream",
@@ -50,6 +52,16 @@ class ProjectTurns(unittest.TestCase):
                            json={"message":"如何读取 GitHub 的公开文档？","client_request_id":"stale-picker"})
         self.assertEqual(r.status_code,200)
         self.assertEqual(len(self.t.hub.sent),1)
+
+    def test_discussing_verification_is_not_a_request_for_repository_access(self):
+        from interview_forge.services.github_prepare import reserved_request
+
+        for text in ("如何核验项目 Atlas 的测试结论？", "请解释 HTTP 中的身份核验",
+                     "读一下 HTTP 缓存说明，列出重点问题", "读一下 SQL，先考虑索引的开销",
+                     "不要核验项目 Atlas", "举例说明怎么读取 GitHub 仓库",
+                     "“请核验我的仓库 Atlas”是什么意思？", "重点问我以外的核验流程"):
+            with self.subTest(text=text):
+                self.assertFalse(reserved_request(text))
 
     def test_reserved_prompt_needs_fresh_consent_after_replay_lookup(self):
         self.assertEqual(self.turn().status_code, 200)

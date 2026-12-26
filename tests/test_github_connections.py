@@ -92,6 +92,21 @@ class Connections(unittest.TestCase):
         self.assertEqual(_decision(["if 2 < queue_count <= 7:", "    return True"]), "")
         self.assertEqual(_decision(["if user_internal >= 5:", "    return True"]), "")
 
+    def test_comparisons_do_not_borrow_the_destination_or_previous_condition(self):
+        from interview_forge.services.github_prepare import _delta, _describe
+
+        line = "const queueReady = retry_attempts >= 3 && upload_count > 24;"
+        summary = _describe([line], {"retry"})
+        self.assertIn("重试次数大于等于3、上传数量大于24", summary)
+        self.assertNotIn("队列次数", summary)
+        self.assertNotIn("queueReady", summary)
+        self.assertIn("数值大于256", _describe(["const shouldRetry = custom_metric > 256;"], set()))
+        after = "const queueReady = upload_attempts >= 7;"
+        change = "src/p.js\n@@ -2 +2 @@\n-" + after.replace("7", "5") + "\n+" + after
+        delta = _delta(change, {"src/p.js": {after}}, {"upload"})
+        self.assertIn("上传次数的判断条件从“大于等于5”改成“大于等于7”", delta)
+        self.assertNotIn("队列", delta)
+
     def test_bound_change_needs_the_same_expression_and_a_visible_addition(self):
         from interview_forge.services.github_prepare import _delta
         shown = {"src/q.py":{"if queue_count >= 16:"}}
