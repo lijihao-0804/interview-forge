@@ -105,6 +105,19 @@ class Connections(unittest.TestCase):
         self.assertEqual(self.command("disconnect").status_code,200)
         self.assertNotEqual(self.command("verify",ref=body["ref"]).status_code,200)
 
+    def test_chat_preparation_prefers_the_matching_implementation_over_an_early_declaration(self):
+        from interview_forge.services import github_mcp
+        self.enterContext(patch.object(github_mcp, "enabled", return_value=False))
+        self.connect()
+        self.fx.add("src/retry.py", b"class RetryBackoffAttempts:\n    LIMIT = 4\n" + b"\n"*64 +
+                    b"def process(job):\n    if job.attempts >= 7:\n        raise Exception()\n"
+                    b"    delay = backoff(job)\n    retry(job, delay)\n")
+        result = self.command("prepare", request="用 Project 深挖重试", consent=True).json()
+        excerpt = result["sources"][0]
+        self.assertEqual(excerpt["start"],67)
+        self.assertIn("大于等于7",excerpt["suggestion"])
+        self.assertNotIn("LIMIT",excerpt["text"])
+
     def test_chat_preparation_filters_before_preview_and_rechecks_head(self):
         from interview_forge.services import github_mcp
         self.enterContext(patch.object(github_mcp, "enabled", return_value=False))

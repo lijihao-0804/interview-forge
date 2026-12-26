@@ -145,7 +145,10 @@ def _rank(files, words):
     return (code + tests[:1])[:source.MAX_SELECTED]
 
 
-_COMPARISON = re.compile(r"(>=|<=|===|==|!=|(?<![=])>|<)\s*((?:\d{1,4}(?:\.\d{1,4})?|\.\d{1,4}))(?=\s*(?:$|[;:),&|]))")
+_COMPARISON = re.compile(
+    r"(>=|<=|===|==|!=|(?<![=])>|<)\s*"
+    r"((?:\d{1,4}(?:\.\d{1,4})?|\.\d{1,4})(?:/[1-9]\d{0,4})?)(?=\s*(?:$|[;:),&|]))"
+)
 _OP = {">=": "大于等于", "<=": "小于等于", ">": "大于", "<": "小于", "==": "等于",
        "===": "严格等于", "!=": "不等于"}
 
@@ -185,21 +188,44 @@ def _describe(lines, words, *, test=False):
     return "，".join(parts) + ("。仅为测试线索，未运行。" if test else "。")
 
 
+def _best_span(lines, words):
+    """A class declaration can match more keywords than its implementation.
+
+    Compare the distinct matching terms on nearby executable lines. Prefer
+    local decisions over declarations and repeated boilerplate. Never expand
+    outside the normal excerpt budget.
+    """
+    hits = [(_terms(line) & words) if line.strip() else set() for line in lines]
+    def rank(i):
+        lo, hi = max(0, i - 5), i + 6
+        context = hits[lo:hi]
+        return (len(set().union(*context)), sum(bool(h) for h in context),
+                bool(_COMPARISON.search(lines[i])), len(hits[i]), -i)
+
+    best = max((i for i, h in enumerate(hits) if h), key=rank, default=0)
+    start = max(0, best - 11)
+    # Prefer a nearby definition so the excerpt includes what is being
+    # evaluated and avoids accidentally attaching a preceding feature.
+    for i in range(best, max(-1, best - 20), -1):
+        if re.match(r"^\s*(?:(?:export|async|public|private)\s+)*(?:class|function|def|func|fn)\s+\w", lines[i]):
+            start = i
+            break
+    return start + 1, best
+
+
 def _fragment(get, entry, words):
     try:
-        lines = source._text(get, entry).split("\n")
+        text = source._text(get, entry)
+        lines = text.removesuffix("\n").split("\n")
     except source.BlockedFile:
         return None
     clean = [_line(s) for s in lines]
-    idx = max(range(len(lines)), key=lambda i: (
-        len(words & _terms(clean[i])), bool(_COMPARISON.search(clean[i])), len(_signals(clean[i]))
-    ))
-    start = max(1, idx - 9)
+    start, idx = _best_span(clean, words)
     try:
-        item = source._excerpt(entry, "\n".join(lines), start, min(start + 33, len(lines)))
+        item = source._excerpt(entry, text, start, min(start + 33, len(lines)))
     except ValueError:
         try:
-            item = source._excerpt(entry, "\n".join(lines), idx + 1, None)
+            item = source._excerpt(entry, text, idx + 1, None)
         except ValueError:
             return None
     chosen = clean[item["start"] - 1:item["end"]]
