@@ -54,6 +54,13 @@ def _subject(text):
     return _safe(value, 180) or "标题已省略，请核对变更"
 
 
+def _evidence_scope(repo):
+    # Discovery signals can change after a push to an unrelated branch or a
+    # delayed GitHub statistics refresh. Never treat them as grant identity.
+    # Retain the installation, repository ID/name, selection and permissions.
+    return replace(repo, language="unknown", size=None, pushed=None)
+
+
 def _entry(row, repo, sha, kind):
     if type(row) is not dict:
         raise ValueError
@@ -72,7 +79,7 @@ def _entry(row, repo, sha, kind):
         url = f"https://github.com/{repo.name}/pull/{key}"
     if row.get("html_url") != url:
         raise ValueError
-    return _Choice(repo, sha, kind, key, title)
+    return _Choice(_evidence_scope(repo), sha, kind, key, title)
 
 
 def history(scope, name, sha, kind, page):
@@ -201,7 +208,7 @@ def read(scope, name, sha, paths, changes):
                 if not isinstance(key, str) or not re.fullmatch(r"[a-f0-9]{40}", key):
                     raise ValueError
                 choice = grant.choices.get(key)
-                if not choice or choice.repo != repo or choice.revision != sha:
+                if not choice or choice.repo != _evidence_scope(repo) or choice.revision != sha:
                     raise ValueError
                 choices.append(choice)
         if len({c.kind for c in choices}) != len(choices):
@@ -212,7 +219,7 @@ def read(scope, name, sha, paths, changes):
             with app._verify_blocked_selection(api, repo, revision, tree):
                 sources = source._sources(get, files, selected)
         excerpts = {s["path"]: set(s["text"].splitlines()) for s in sources}
-        pin = Pin(repo)
+        pin = Pin(_evidence_scope(repo))
         for choice in sorted(choices, key=lambda c:c.kind):
             item, pin = _inspect(choice, get, excerpts)
             sources.append(item)
@@ -229,6 +236,6 @@ def check(scope, name, sha, pin):
         if pin.grant is not api.session.grant:
             raise ValueError
         repo, revision, _, get = app._resolve(api, name)
-        if (repo != pin.repo or sha != revision or not github_mcp.enabled()
+        if (_evidence_scope(repo) != pin.repo or sha != revision or not github_mcp.enabled()
                 or (pin.number and _pull(repo, pin.number, get)[0].stamp != pin.stamp)):
             raise ValueError

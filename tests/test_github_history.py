@@ -99,6 +99,33 @@ class HistoryTests(unittest.TestCase):
         with self.assertRaises(AIServiceError):
             access.local(self.login, ref)
 
+    def test_discovery_refresh_does_not_discard_selected_evidence(self):
+        self.fx.repo.update(size=1000, language="Python", pushed_at="2025-01-01T12:00:00Z")
+        c, p = self.pick("commit"), self.pick("pull")
+        self.fx.repo["pushed_at"] = "2025-01-01T12:01:00Z"
+        for keys in ([c], [p], [c, p]):
+            with self.subTest(count=len(keys), pull=p in keys):
+                _, pin = self.read(keys, paths=["src/cache.py#L1"])
+                ref = access.issue(self.login, base.REPO, base.SHA, pin)
+                self.fx.repo.update(size=self.fx.repo["size"] + 1, language="JavaScript")
+                access.validate(self.login, ref)
+                self.assertIs(access.local(self.login, ref).pin, pin)
+                self.fx.repo.update(language="Python")
+                access.validate(self.login, ref)
+                with patch.dict(self.fx.repo, {"id": 119}), patch.dict(self.fx.routes[base.ROOT], {"id": 119}):
+                    with self.assertRaises(AIServiceError):
+                        access.validate(self.login, ref)
+                with self.assertRaises(AIServiceError):
+                    access.local(self.login, ref)
+
+    def test_rank_refresh_never_masks_a_new_default_head(self):
+        _, pin = self.read([self.pick("commit")])
+        ref = access.issue(self.login, base.REPO, base.SHA, pin)
+        self.fx.repo.update(size=1900, pushed_at="2025-01-01T12:01:00Z")
+        self.fx.routes[base.HEAD]["commit"]["sha"] = "e" * 40
+        with self.assertRaises(AIServiceError):
+            access.validate(self.login, ref)
+
     def test_no_forged_keys_cross_login_reuse_or_downgraded_permission(self):
         key = self.pick("pull")
         self.fx.login(base.OTHER)
