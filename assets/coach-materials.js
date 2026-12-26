@@ -316,7 +316,7 @@
             return;
           }
           if (app && (same.length || fresh.length) && !ref) throw new Error();
-          const kept=same.map(({kind,path,start,end,raw})=>({kind,path,start,end,text:raw}));
+          const kept=same.map(({kind,path,start,end,raw,review_notes})=>({kind,path,start,end,text:raw,review_notes}));
           dropRepo();
           repo={...next,app,ref}; verifiedAt=Date.now();
           picked=filesForReview(kept.concat(fresh));
@@ -365,6 +365,10 @@
         if (!active()) return;
         if ([401,403].includes(e.status) || app && repo) {
           close();opts.error("仓库访问或版本核验未通过，请重新选择。");
+        } else if (!app && e.status===429) {
+          note("公开仓库读取繁忙或已达限额，请稍后再试。已选材料仍在本页。");
+        } else if (!app && (e.status>=500 || !e.status)) {
+          note("暂时无法读取 GitHub，请稍后再试。已选材料仍在本页。");
         } else note("请核对仓库名称、只读授权、文件版本及行号后再试。");
       } finally {
         if (key===epoch) {
@@ -394,7 +398,14 @@
         const link=el("a","在 GitHub 查看固定版本 ↗");
         link.target="_blank"; link.rel="noreferrer noopener";
         link.href="https://github.com/"+r.repo+"/blob/"+r.sha+"/"+r.path.split("/").map(encodeURIComponent).join("/")+"#L"+r.start+"-L"+r.end;
-        d.append(el("pre",r.raw.split("\n").map((v,i)=>(i+r.start)+"  "+v).join("\n")),link);
+        const code=el("pre");
+        const lines=r.raw.split("\n");
+        lines.forEach((v,i)=>{
+          const line=i+r.start;
+          const active=!r.repositoryRef && r.review_notes?.some(n=>r.text.includes(n.text) && line>=n.start && line<=n.end);
+          code.append(el(active?"mark":"span",line+"  "+v+(i<lines.length-1?"\n":"")));
+        });
+        d.append(code,link,el("small","切到其他标签会清空临时选材，请优先在这里核对。"));
       }
       host.append(d);
     }
@@ -402,7 +413,8 @@
       if (!repo) {
         const name=input("组织或用户/仓库名"); name.id="projectRepo";
         source.append(el("p","本站只读访问指定的公开 GitHub 仓库。选择实现与测试，固定到同一次提交。无需令牌。"), name,
-          button("读取目录",()=>github({op:"sync",repo:name.value.trim()})));
+          button("读取目录",()=>github({op:"sync",repo:name.value.trim()})),
+          el("small","公开 Python 片段可提取部分分支条件与测试断言，其他内容请手动概括。"));
         if (connected) {
           const consent=el("input"), label=el("label","","pm-agree");
           consent.type="checkbox";consent.autocomplete="off";
@@ -454,7 +466,7 @@
       const material=tools.summary(chosen);
       count.textContent=tools.chars(material)+" / 800 字";
       summary.textContent=material||"请逐条填写脱敏事实，去除联系方式、地址、凭据、路径与指令。";
-      compared.replaceChildren(...tools.compare(chosen.filter(r=>!["manual","document"].includes(r.kind))).map(s=>el("p",s)));
+      compared.replaceChildren(...tools.compare(chosen).map(s=>el("p",s)));
       const stale=repo?.pending && chosen.some(isRepo);
       const valid=!stale && !!material && tools.chars(material)<=800;
       // Consent belongs to exactly this draft, including while an access
@@ -463,7 +475,7 @@
       $("Actions").querySelectorAll("button").forEach(b=>{b.disabled=!valid || !approval.checked || wait;});
       note(stale ? "仓库版本已变化，请先更新或清除仓库。" : valid ? "" : material ? "请精简到 800 字以内。" : "请补全或修改上方事实。");
     }
-    function evidence(host,items,editable=false) {
+    function evidence(host,items,editable=false,citations=[]) {
       if (items.length<2) return;
       function focus(i) {
         const box=review.querySelectorAll(":scope > article")[i];
@@ -474,7 +486,45 @@
         }
       }
       const prioritize=i=>{if (i>0 && items===chosen) {chosen.unshift(chosen.splice(i,1)[0]);show("review");}};
-      window.ForgeEvidenceMap.render(host,items,{focus,...(editable?{prioritize}:{})});
+      window.ForgeEvidenceMap.render(host,items,{focus,...(editable?{prioritize}:{citations})});
+    }
+    function codeNotes(box,r,t,invalidate) {
+      if (!Array.isArray(r.review_notes) || r.repositoryRef || !isRepo(r)) return;
+      const notes=r.review_notes.filter(n=>n && Number.isInteger(n.start) && Number.isInteger(n.end) &&
+        n.start>=r.start && n.end>=n.start && n.end<=r.end && typeof n.text==="string" &&
+        tools.chars(n.text)<=370 && tools.allowed(n.text));
+      if (!notes.length) return;
+      const view=el("section","","pm-hints"), choose=el("select"), fact=el("p");
+      choose.setAttribute("aria-label","选择代码线索");
+      for (const n of notes) choose.add(new Option("L"+n.start+"–"+n.end+" · "+n.text.split("：")[0]));
+      const selected=()=>notes[choose.selectedIndex];
+      const use=button("采用线索",()=>{
+        const value=selected().text;
+        if (!box.isConnected || chosen.indexOf(r)<0 || r.text.includes(value)) return;
+        r.text=t.value=r.text.trim()+value;
+        invalidate();paint();t.focus();
+      },"button pm-code-facts");
+      const paint=()=>{
+        fact.textContent=selected().text;
+        const lines=box.querySelectorAll("pre > span, pre > mark");
+        const lineRange=selected();
+        for (const [i,node] of lines.entries()) {
+          const line=r.start+i;
+          node.classList.toggle("pm-relevant", line>=lineRange.start && line<=lineRange.end);
+        }
+        use.disabled=r.text.includes(selected().text);
+        use.textContent=use.disabled?"已采用":r.text?"追加线索":"采用线索";
+      };
+      const original=box.querySelector("details");
+      original?.addEventListener("toggle",()=>{
+        if (!original.open) return;
+        const mark=original.querySelector(".pm-relevant");
+        if (mark) mark.scrollIntoView({block:"nearest"});
+      });
+      choose.onchange=paint;
+      t.addEventListener("input",paint);
+      view.append(choose,fact,el("small","仅提取局部语句。请对照原文核实，采用后会将标识符和数值写入摘要。"),use);
+      paint();box.append(view);
     }
     function renderReview() {
       review.append(el("h3","这次从哪条经历问起？"),el("p","首条为追问重点。请核实职责和数字，仓库代码不能证明个人贡献。"));
@@ -494,14 +544,14 @@
         head.append(button("移除",()=>{chosen.splice(i,1);show("review");}));
         const t=input(r.kind==="pdf"?"请核对经历":"概括本条事实或测试条件，不贴原始代码",r.text,true);
         t.oninput=()=>{r.text=t.value;invalidate();};
-        box.append(head); excerpt(r,box); box.append(t);review.append(box);
+        box.append(head); excerpt(r,box); codeNotes(box,r,t,invalidate); box.append(t);review.append(box);
       }
       compared=el("aside"); summary=el("p","","pm-summary"); count=el("small");
       approval=el("input"); approval.type="checkbox";approval.autocomplete="off";approval.id="projectConsent";
       approval.onchange=update;
       const agree=el("label","","pm-agree");
       const attest=chosen.length>1 ? "我确认所选材料属于同一项目且版本可对照。" : "我已核实这条经历。";
-      agree.append(approval,el("span",attest+"同意本次使用上方摘要。文字问答留在本人历史，原文、文件名和行号不发给模型。语音另需确认岗位和麦克风权限。"));
+      agree.append(approval,el("span",attest+"同意把上方摘要发给面试服务，含保留的原句和已采用的代码线索。原文件、路径和行号不随附。文字问答保留在本人历史。语音另需确认岗位和麦克风权限。"));
       role=input("语音面试岗位",roleName); role.oninput=()=>{roleName=role.value;invalidate();};
       const job=el("label","语音岗位","pm-row");job.append(role);
       review.append(compared,el("h3","发送前预览"),summary,count,el("p",prompt),job,agree);
@@ -555,7 +605,7 @@
         await open();
         if (!dialog.open || !snapshots.has(id)) return;
         nav.replaceChildren();source.replaceChildren();review.replaceChildren(el("h3","这次发送的事实")); $("Actions").replaceChildren();
-        const graph=el("div");review.append(graph);evidence(graph,snapshots.get(id));
+        const graph=el("div");review.append(graph);evidence(graph,snapshots.get(id),false,numbers);
         for (const [i,r] of snapshots.get(id).entries()) {
           const cited=numbers.includes(i+1);
           const box=el("article","",cited ? "pm-cited" : "");

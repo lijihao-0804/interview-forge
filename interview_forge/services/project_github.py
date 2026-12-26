@@ -87,6 +87,14 @@ def _repository(repo: str) -> str:
     return f"{match[1]}/{match[2]}"
 
 
+class PublicReadUnavailable(ValueError):
+    """Only for temporary failures of the unauthenticated public reader."""
+
+
+class PublicReadLimited(PublicReadUnavailable):
+    """GitHub explicitly signalled rate limiting, not a repository permission."""
+
+
 def _client() -> httpx.Client:
     return httpx.Client(
         trust_env=False, follow_redirects=False, timeout=httpx.Timeout(4, connect=2),
@@ -129,19 +137,27 @@ def _requests(repo: str):
         nonlocal calls
         calls += 1
         left = deadline - time.monotonic()
-        if calls > 3 + MAX_SELECTED or left <= 0:
+        if calls > 3 + MAX_SELECTED:
             raise ValueError(_UNAVAILABLE)
+        if left <= 0:
+            raise PublicReadUnavailable(_UNAVAILABLE)
         client.cookies.clear()
         url = f"https://api.github.com/repos/{repo}{suffix}"
         timeout = httpx.Timeout(min(4.0, left), connect=min(2.0, left))
         with client.stream("GET", url, timeout=timeout) as response:
+            if response.status_code == 429 or (
+                response.status_code == 403 and response.headers.get("x-ratelimit-remaining") == "0"
+            ):
+                raise PublicReadLimited(_UNAVAILABLE)
+            if response.status_code >= 500:
+                raise PublicReadUnavailable(_UNAVAILABLE)
             return _payload(response, limit, deadline)
 
     try:
         with _client() as client:
             yield get
     except (httpx.HTTPError, httpx.InvalidURL, OSError, UnicodeError):
-        raise ValueError(_UNAVAILABLE) from None
+        raise PublicReadUnavailable(_UNAVAILABLE) from None
 
 
 def _sha(value) -> str:
@@ -316,14 +332,22 @@ def _excerpt(entry: _File, text: str, start: int, end: int | None) -> dict:
     return {"path": entry.path, "kind": entry.kind, "start": start, "end": stop, "text": fragment}
 
 
-def _sources(get, files, selected) -> list[dict]:
+def _sources(get, files, selected, *, public_hints=False) -> list[dict]:
     allowed = {f.path: f for f in files}
     if not selected.keys() <= allowed.keys():
         raise ValueError(_SELECTION)
     sources = []
     for path, (start, end) in selected.items():
         entry = allowed[path]
-        sources.append(_excerpt(entry, _text(get, entry), start, end))
+        text = _text(get, entry)
+        source = _excerpt(entry, text, start, end)
+        if public_hints:
+            from interview_forge.services.public_code_hints import suggest
+
+            notes = suggest(source, text)
+            if notes:
+                source["review_notes"] = notes
+        sources.append(source)
     return sources
 
 
@@ -332,5 +356,5 @@ def read(repo: str, sha: str, paths: list[str]) -> dict:
     repo, sha, selected = _repository(repo), _sha(sha), _selection(paths)
     with _requests(repo) as get:
         _, _, files = _listing(get, repo, sha)
-        sources = _sources(get, files, selected)
+        sources = _sources(get, files, selected, public_hints=True)
     return {"repo": repo, "sha": sha, "sources": sources}

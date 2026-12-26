@@ -74,6 +74,24 @@ class ProjectGithubTests(unittest.TestCase):
         self.assertNotIn(HIDDEN, message)
         self.assertNotIn(REPO, message)
 
+    def test_public_hints_are_limited_to_the_returned_span_and_omit_literals(self):
+        self.add("src/queue.py", b'if before < 8:\n    return flush()\n'
+                 b'if depth >= limit:\n    # prose should stay local\n    return reject(task)\n'
+                 b'if after == 7:\n    return finish()\n')
+        self.add("tests/test_queue.py", b'def test_threshold():\n'
+                 b'    item = "synthetic-not-for-display"\n'
+                 b'    assert queue.size == 27\n    assert queue.cost >= 8\n')
+        first, second = github.read(REPO, HEAD, ["src/queue.py#L3-L6", "tests/test_queue.py"])["sources"]
+        self.assertEqual(first["review_notes"], [
+            {"start": 3, "end": 5, "text": "公开实现分支：当depth不小于limit时，返回reject（task）。"}
+        ])
+        hint = second["review_notes"][0]
+        self.assertNotIn(HIDDEN, hint["text"])
+        self.assertNotIn("test_queue", hint["text"])
+        self.assertIn("断言queue.size等于27", hint["text"])
+        self.assertIn("断言queue.cost不小于8", hint["text"])
+        self.assertEqual((hint["start"], hint["end"]), (1, 4))
+
     def test_default_branch_tree_and_line_citations(self):
         code = "标题\r\n\r\n    return 计算()\r\n最后一行\r\n".encode()
         blob = self.add("src/计算.py", code, mode="100755")
@@ -217,6 +235,23 @@ class ProjectGithubTests(unittest.TestCase):
         self.assertEqual((tail["start"], tail["end"], tail["text"]), (2, 2, "last"))
         for path in ("tail.py#L3", "tail.py#L1-L1", "tail.py#L2-L3", "unicode.md#L1-L2", "line.py"):
             self.rejected(github.read, REPO, HEAD, [path])
+
+    def test_public_transport_failures_are_distinct_from_permission_or_content_errors(self):
+        for response, expected in (
+            (httpx.Response(403, text=HIDDEN), ValueError),
+            (httpx.Response(403, headers={"X-RateLimit-Remaining": "0"}), github.PublicReadLimited),
+            (httpx.Response(429, text=HIDDEN), github.PublicReadLimited),
+            (httpx.Response(502, text=HIDDEN), github.PublicReadUnavailable),
+            (httpx.ReadTimeout(HIDDEN), github.PublicReadUnavailable),
+        ):
+            with self.subTest(expected=expected):
+                self.urls.clear()
+                self.routes[ROOT] = response
+                with self.assertRaises(ValueError) as caught:
+                    github.catalog(REPO)
+                self.assertIs(type(caught.exception), expected)
+                self.assertNotIn(HIDDEN, str(caught.exception))
+                self.assertEqual(self.urls, [ROOT])
 
     def test_redirects_errors_and_stream_limits_do_not_retry_or_echo(self):
         for response in (

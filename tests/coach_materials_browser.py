@@ -1,18 +1,21 @@
 """Synthetic-only project interview. By default both upstream services are offline fixtures."""
 
 import argparse
+import asyncio
 import json
 import os
 import re
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, closing
 from pathlib import Path
 from unittest.mock import patch
 
 from playwright.sync_api import expect, sync_playwright
 
+from interview_forge.ai.chat.coach_access import retry_revocations
 from interview_forge.ai.chat.project_context import PROMPT
-from interview_forge.services import project_github
+from interview_forge.services import auth, project_github
 from tests.coach_voice_browser import (
     AIChatContractTests,
     app,
@@ -42,6 +45,7 @@ SOURCES = [
         "start": 1,
         "end": 1,
         "text": "assert once(retry())",
+        "review_notes": [{"start":1, "end":1, "text":"公开测试片段：断言once（retry（））。"}],
     },
 ]
 
@@ -101,6 +105,30 @@ def voice(page, out, width, sent):
         ).fetchone()
 
 
+def retire_fixture(site):
+    """Release synthetic text threads before the disposable site loses its outbox."""
+    owner = int(site.user["id"])
+    expected = (Path(site.temp.name) / "auth.db").resolve(strict=True)
+    with closing(connect_auth()) as db, db:
+        actual = Path(db.execute("PRAGMA database_list").fetchone()[2]).resolve(strict=True)
+        if actual != expected or site.auth_db.resolve(strict=True) != expected:
+            raise RuntimeError("Refusing to clean a non-fixture database")
+        if db.execute("SELECT 1 FROM coach_voice_panels").fetchone():
+            raise RuntimeError("Close the voice panel before retiring a fixture")
+        # The existing unbind trigger records each revocation for delivery.
+        db.execute("DELETE FROM coach_conversations WHERE user_id=?", (owner,))
+    auth.destroy_session(site.token)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pool.submit(asyncio.run, retry_revocations(owner)).result()
+    with closing(connect_auth()) as db:
+        assert not db.execute("SELECT 1 FROM coach_conversations WHERE user_id=?", (owner,)).fetchone()
+        assert not db.execute("SELECT 1 FROM sessions WHERE user_id=?", (owner,)).fetchone()
+        assert not db.execute(
+            "SELECT 1 FROM coach_learning_sessions WHERE revoked_at IS NOT NULL AND delivered_at IS NULL"
+        ).fetchone()
+        return db.execute("SELECT count(*) FROM coach_learning_sessions WHERE delivered_at IS NOT NULL").fetchone()[0]
+
+
 def exercise(browser, width, out, info, workflow=None):
     with ExitStack() as stack:
         if info:
@@ -121,6 +149,9 @@ def exercise(browser, width, out, info, workflow=None):
             fx.setUp()
             stack.callback(fx.doCleanups)
             site = fx.site
+            if workflow is None:
+                fx.hub.prefix = lambda: "【S1】【S3】【S4】"
+        stack.callback(retire_fixture, site)
         catalog = stack.enter_context(
             patch.object(
                 project_github,
@@ -200,6 +231,12 @@ def exercise(browser, width, out, info, workflow=None):
             modal.locator(".pm-select").filter(has_text="监控告警").click()
             click("公开仓库")
             modal.locator("#projectRepo").fill(REPO)
+            with patch.object(project_github, "catalog", side_effect=project_github.PublicReadLimited) as busy:
+                click("读取目录")
+                expect(modal).to_contain_text("已达限额")
+                expect(modal.locator("#projectRepo")).to_have_value(REPO)
+                assert not stream
+                busy.assert_called_once()
             click("读取目录")
             expect(modal).to_contain_text("目录不完整")
             for n in modal.locator(".pm-files input[type=checkbox]").all():
@@ -226,6 +263,11 @@ def exercise(browser, width, out, info, workflow=None):
             boxes.nth(2).locator("textarea").fill("消费入口按消息去重。")
             boxes.nth(3).locator("textarea").fill("重复投递时只消费一次。")
             consent = modal.locator("#projectConsent")
+            consent.check()
+            boxes.nth(3).locator(".pm-code-facts").click()
+            assert not consent.is_checked()
+            assert "断言once" in boxes.nth(3).locator("textarea").input_value()
+            boxes.nth(3).locator("textarea").fill("重复投递时只消费一次。")
             consent.check()
             boxes.nth(2).locator("select").select_option("团队")
             assert not consent.is_checked()
@@ -256,8 +298,12 @@ def exercise(browser, width, out, info, workflow=None):
             )
             page.click(".project-citation")
             expect(modal).to_contain_text("L8–9")
+            if not info:
+                expect(modal.locator(".em-receipt")).to_have_text("本题引用 S1、S3、S4")
+                expect(modal.locator("article.pm-cited")).to_have_count(3)
             shot("source")
             click("重新核对后再问")
+            expect(modal.locator(".em-receipt")).to_have_count(0)
             if info:
                 consent.check()
                 voice(page, out, width, approved)

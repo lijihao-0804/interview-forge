@@ -128,17 +128,20 @@
     return item;
   }
 
-  function render(host, rows, {focus, prioritize} = {}) {
+  function render(host, rows, {focus, prioritize, citations} = {}) {
     host.replaceChildren();
     if (!Array.isArray(rows) || !rows.length) return;
     if (rows.length > 8 || Array.from(rows).some(r => !r || !kinds.has(r.kind))) {
       host.append(el("div","em-notice","请核对来源，每次可对照 1 至 8 条依据。"));
       return;
     }
-    mount(host, graph(rows), focus, prioritize);
+    // A question can cite sources even when their local terms do not overlap.
+    // Keep that fact separate from inferred links and metric comparisons.
+    const cited = new Set(Array.isArray(citations) ? citations : []);
+    mount(host, graph(rows), focus, prioritize, cited);
   }
 
-  function mount(host, cards, focus, prioritize) {
+  function mount(host, cards, focus, prioritize, cited) {
     const root = el("section","forge-evidence-map");
     root.setAttribute("aria-label","项目证据关联");
     const top = el("div","em-head");
@@ -149,7 +152,10 @@
     const count = cards.reduce((n,c) => n+c.links.filter(e => e.difference).length, 0)/2;
     top.append(el("strong","","证据关联"), count
       ? el("span","em-warn",count+" 组数字待核") : el("span","","选择编号查看关联"));
-    root.append(top, strip, detail);
+    root.append(top);
+    const refs = cards.flatMap((_, i) => cited.has(i+1) ? ["S"+(i+1)] : []);
+    if (refs.length) root.append(el("div","em-receipt","本题引用 "+refs.join("、")));
+    root.append(strip, detail);
     host.append(root);
     function button(action, label, i, click) {
       const b = el("button","em-"+action,label);
@@ -209,7 +215,7 @@
       }
       const tip = links.some(e => e.difference) ? "先核对采样时间、条件和单位。代码不能证明个人贡献。" :
         links.length ? "同名或同文件只作线索，请核实对象、职责和测试范围。" :
-        cards.length > 1 ? "未找到明确关联，请核对项目名或业务对象。" : "再选一条依据，可对照实现、测试和数字。";
+        cards.length > 1 ? "本页未匹配到共同名称或文件，请对照原卡核实。" : "再选一条依据，可对照实现、测试和数字。";
       detail.append(el("div","em-hint",tip));
     }
     select(0);

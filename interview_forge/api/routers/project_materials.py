@@ -65,6 +65,10 @@ async def materials(request: Request):
             login = await asyncio.to_thread(Login.current, user, cookie, body["scope"])
             data = await asyncio.to_thread(_import, login, body)
         return support.json_response(data, headers=_HEADERS)
+    except project_github.PublicReadLimited:
+        return support.error_response("GitHub 暂时限制了公开读取次数，请稍后再试。", 429, headers=_HEADERS)
+    except project_github.PublicReadUnavailable:
+        return support.error_response("暂时无法连接 GitHub 读取公开仓库，请稍后再试。", 503, headers=_HEADERS)
     except (AIServiceError, ValueError, support.ApiError) as exc:
         response = support.service_error(exc, write=True)
         if response is None:

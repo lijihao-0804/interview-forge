@@ -1,5 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
+const test=require("node:test");
 require("../assets/coach-projects.js");
 const project=globalThis.ForgeProjects;
 const {rows,skipped}=project.extract([
@@ -21,3 +22,67 @@ for (const text of ["【S2】本人：别的材料", "worker.py", "第 2 行", "
 }
 assert.equal(project.summary(Array(9).fill(code)),"");
 assert.equal(project.chars("📎项目"),3);
+
+test("mixed responsibility stays tentative in both the candidate and preview", () => {
+  for (const text of [
+    "我未参与规则设计，只负责回放验证。",
+    "负责采样脚本，但没有参与网关改造。",
+    "未负责数据清洗而是维护同步任务。",
+    "团队设计路由，我负责日常检查。",
+    "本人负责压测，其他工作由同事完成。",
+    "团队完成接入，个人负责维护。",
+    "我未参与开发，但我完成了验收。",
+  ]) {
+    const [row]=project.extract([{page:1,text}]).rows;
+    assert.equal(row.owner,"待确认",text);
+    assert.equal(project.summary([row]),"【S1】待确认："+text);
+  }
+  const result=project.extract([{page:1,text:"我们负责发布。\n未参与调度，也不负责回滚。\n并非我负责验收。"}]);
+  assert.deepEqual(result.rows.map(r=>r.owner),["团队","非本人","非本人"]);
+});
+
+test("detached personal labels suppress the next nonempty value across pages", () => {
+  const result=project.extract([
+    {page:1,text:"项目一：配送平台\n姓名：\n\n甲乙丙\n家庭住址\n  示例街一号\n负责派单。\nFull name:"},
+    {page:2,text:"\nSynthetic Person\n• 工 号 ：\nF-123\n手机号码：12345678901\n维护库存。\nAPI key:\nsynthetic-value\n负责巡检。"},
+  ]);
+  assert.equal(result.skipped,11);
+  assert.deepEqual(result.rows.map(r=>[r.page,r.line,r.text]),[
+    [1,1,"项目一：配送平台"],[1,7,"负责派单。"],[2,6,"维护库存。"],[2,9,"负责巡检。"],
+  ]);
+  assert.equal(project.extract([{page:1,text:"姓名\n"}]).rows.length,0);
+  assert.equal(project.extract([{page:1,text:"实现仓库分区。"}]).rows.length,1);
+  assert.equal(project.extract([{page:1,text:"解析服务器 IP 地址\n维护解析记录"}]).rows.length,2);
+  for (const label of ["手机号码","Email Address:","- 联系地址：","身份证号","微信号","家庭住址"]) {
+    const text=label+"\n\u200b\n：\n合成值\n项目名称：\n巡检平台";
+    const kept=project.extract([{page:1,text}]).rows;
+    assert.deepEqual(kept.map(r=>[r.line,r.text]),[[5,"项目名称："],[6,"巡检平台"]],label);
+  }
+});
+
+test("compare uses the complete selection's S numbers and only repository evidence", () => {
+  const pdf={kind:"pdf",text:"订单校验耗时 100ms。"};
+  const manual={kind:"manual",text:"订单校验耗时 20ms。"};
+  const document={kind:"document",text:"订单校验耗时 30ms。"};
+  for (const kind of ["code","test","doc"]) {
+    const repo={kind,raw:"",text:"订单校验耗时 40ms。"};
+    const chosen=Object.freeze([manual,pdf,document,repo]);
+    const notes=project.compare(chosen);
+    assert.equal(notes.length,1);
+    assert.match(notes[0],/^S2 与 S4 .*差异/);
+    assert.match(project.compare([repo,manual,pdf])[0],/^S3 与 S1 /);
+  }
+  assert.deepEqual(project.compare([pdf,document,manual]),[]);
+});
+
+test("shared baseline does not mask a different result or a reversed trend", () => {
+  const pdf={kind:"pdf",text:"库存扫描耗时从 50ms 降到 20ms。"};
+  const compare=text=>project.compare([pdf,{...code,text}])[0];
+  assert.match(compare("库存扫描耗时从 50ms 降到 45ms。"),/差异/);
+  assert.match(compare("库存扫描耗时从 20ms 升到 50ms。"),/差异/);
+  assert.doesNotMatch(compare("库存扫描耗时从 50 MS 降到 20 毫秒。"),/差异/);
+  assert.doesNotMatch(project.compare([
+    {...pdf,text:"库存扫描 3 次，耗时 20ms。"},
+    {...code,text:"库存扫描耗时 20ms，共 3 次。"},
+  ])[0],/差异/);
+});

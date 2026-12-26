@@ -132,6 +132,18 @@ class ProjectTurns(unittest.TestCase):
         self.assertEqual(self.turn().status_code, 404)
         self.assertFalse(self.t.hub.sent)
 
+    def test_public_github_failures_do_not_forward_provider_details_or_send_a_turn(self):
+        data = {"op": "sync", "repo": "sample/lines", "scope": self.scope}
+        for exc, status in ((project_github.PublicReadLimited, 429),
+                            (project_github.PublicReadUnavailable, 503)):
+            with patch.object(project_github, "catalog", side_effect=exc("private-debug")) as get:
+                response = self.http.post(URL, json=data)
+                self.assertEqual(response.status_code, status)
+                self.assertIn("no-store", response.headers["cache-control"])
+                self.assertNotIn("private-debug", response.text)
+                get.assert_called_once()
+        self.assertFalse(self.t.hub.sent)
+
     def test_github_same_origin_checked_again_after_io(self):
         data = {"op": "catalog", "repo": "sample/lines", "scope": self.scope}
         with patch.object(project_github, "catalog", return_value={"files": []}) as get:

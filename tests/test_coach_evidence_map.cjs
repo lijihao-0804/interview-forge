@@ -80,6 +80,17 @@ test("project, responsibility, implementation and tests are separate from author
   assert.ok(box.all().filter(n => n.tag === "button").every(n => n.type === "button"));
 });
 
+test("receipt citations are distinct from local matches and never create unsupported links", () => {
+  const box = host();
+  const rows = [{kind:"pdf",text:"负责页面回归"}, {kind:"code",text:"调用loadNext"}, {kind:"test",text:"断言非空"}];
+  render(box, rows, {citations:[3,1,1,99,0,"untrusted"]});
+  assert.equal(box.querySelector(".em-receipt").textContent,"本题引用 S1、S3");
+  assert.match(box.textContent,/本页未匹配/);
+  assert.equal(box.buttons("link").length,0);
+  render(box, rows);
+  assert.equal(box.querySelector(".em-receipt"),undefined);
+});
+
 test("a fixed file is evidence of provenance only, names, pages and symbols are not", () => {
   const box = host();
   render(box,[{...impl,start:2,end:5,text:"延迟下降 25%"},{...impl,start:7,end:9,text:"延迟下降 15%"}]);

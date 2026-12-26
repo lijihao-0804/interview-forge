@@ -20,6 +20,14 @@
 - 文档保存在认证库登记的个人学习库中。普通学习库导出排除这两张私有表。本文范围不包含管理员恢复旧备份，恢复前还须核对最新授权和删除记录。
 - 会话与来源在站点核对。语音沿用项目面试的临时摘要，文档引用仅在本站校验，发送给面试服务前移除。撤销无法追回已经提交的资料。
 
+## 用真实代码练项目追问
+
+以验证某个缓存组件为例，先在简历里选中自己的职责，公开仓库中分别选择写入逻辑和对应的回归测试。把起始行设在目标分支或测试函数之前。进入「确认摘要」，切换候选范围，对照高亮行确认条件、动作、输入和期望值，再点「采用线索」。可以修改或删除，改动后需要重新勾选同意。
+
+目前自动线索适用于部分公开 Python 代码和单行测试断言。本站静态读取选区中的简单语句，不执行仓库代码。条件过长、嵌套、字符串内容和无法可靠解释的语句可能省略，测试中的预期也不能当成线上运行结果。其他语言或私库请手动概括已核对的事实。没有可靠依据时，可以只练说明自己的职责。
+
+确认后，面试服务可看到预览中的原句、代码标识符和数值。GitHub 提交、路径、行号和源文件留在来源面板。来源编号对应用户核对后的摘要，不能证明用户本人编写过代码。把“验证过某项行为”和“实现了该功能”分开标注。不要把上游开源维护者的贡献写成个人经历。
+
 ## 从扫描件和代码追到证据
 
 - 展开 PDF 原页，选择「整页」「左栏」「右栏」或「手动框选」。原页在浏览器渲染，首次主动识别才从本站加载 Tesseract 的简体中文、英文识别包和 WebAssembly。识别和选区处理在本机 Worker 完成。浏览器需支持安全上下文、WASM SIMD、Web Crypto 和 DecompressionStream。识别失败可以手动补录。
@@ -47,6 +55,7 @@ python -m tests.coach_pdf_browser
 python -m tests.coach_materials_browser
 python -m tests.coach_documents_browser
 python -m pytest -q tests/test_github_app.py tests/test_repository_access.py tests/test_coach_voice.py
+python -m pytest -q tests/test_public_code_hints.py tests/test_project_github.py tests/test_project_materials.py
 node tests/test_coach_evidence_map.cjs
 python -m tests.coach_evidence_map_browser
 python -m tests.coach_ocr_browser
@@ -54,3 +63,7 @@ python -m tests.coach_sources_browser
 ```
 
 `coach_materials_browser`、`coach_documents_browser` 和 `coach_sources_browser` 支持显式指定 `--synthetic-loopback` 和本机临时连接描述文件，限定隔离回环 18184。联调环境需提供合成文字和三轮语音，浏览器使用虚拟麦克风。私库和授权用本机测试替身，不使用真实 GitHub 账号。不要把连接描述或授权信息放进仓库。
+
+做真实模型对照时，在两个独立临时账号中使用同一份合成 PDF 和同一公开提交，仅更换用户选取的实现与测试。记录发送前摘要、来源编号和问题实际提到的条件。核对修改一个条件会改变哪项断言，复核职责更正后是否仍被误认为作者。只显示三条来源、调用接口成功或使用本地备选问句，都不足以证明模型依据代码提问。请分别核对面板关闭、文字解绑和服务端撤销回执。
+
+在装有中文慧慧语音和 pywin32 的 Windows 测试机上，`tests.project_voice_input` 可为本机回环页面提供固定的合成开场、职责更正和复盘请求。仅限手动联调，在已登录页面调用 `setup(page)`，完成两次材料确认后逐轮调用 `speak(page, LINES[i])`，每轮都要等到面试官答完。该辅助程序不授权模型调用，也不处理凭据或自动重试。
