@@ -2102,15 +2102,16 @@ def export_database_snapshot(db_path: Path = DB_PATH) -> bytes:
             if tagged:
                 destination.execute("PRAGMA secure_delete=ON")
                 destination.execute("DROP TABLE if_learning_owner")
-            # Private project notes have their own consent. A general study export
-            # never carries unredacted pages, titles, or search structures.
+            # Neither private text nor original uploads belong in a study export.
             private_library = destination.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name IN ('personal_document_pages','personal_documents')"
+                """SELECT 1 FROM sqlite_master WHERE type='table'
+                   AND name IN ('personal_document_pages','personal_documents','personal_files')"""
             ).fetchone()
             if private_library:
                 destination.execute("PRAGMA secure_delete=ON")
                 destination.execute("DROP TABLE IF EXISTS personal_document_pages")
                 destination.execute("DROP TABLE IF EXISTS personal_documents")
+                destination.execute("DROP TABLE IF EXISTS personal_files")
             blocked = []
             # A downloadable snapshot must respect revoked coach access too.
             # Filter only the private copy, never edit the original transcript.

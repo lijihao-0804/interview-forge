@@ -104,7 +104,9 @@ class PersonalDocumentTests(unittest.TestCase):
             {"page": 2, "text": "\r\n    Queue 校验\r\n第二行限流\r\n\r\n附记"},
             {"page": 7, "text": "\n\n另一页限流"},
         ])
+        stored = ("    Queue 校验\n第二行限流", "附记", "另一页限流")
         self.assertEqual(book, {**pair(book), "title": "合成资料", "version": 1, "kind": "pdf",
+                                "size_bytes": sum(len(s.encode()) for s in stored),
                                 "pages": 2, "enabled": False})
         self.assertEqual([UUID(book[k]).version for k in ("id", "revision")], [4, 4])
         with self.assertRaises(AIServiceError):

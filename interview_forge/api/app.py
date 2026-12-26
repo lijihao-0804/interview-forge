@@ -34,6 +34,7 @@ from interview_forge.api.routers.private_archive import router as private_archiv
 from interview_forge.api.routers.chat import router as chat_router
 from interview_forge.api.routers.connected_repositories import router as repo_router
 from interview_forge.api.routers.documents import router as documents_router
+from interview_forge.api.routers.material_space import router as material_space_router
 from interview_forge.api.routers.project_materials import router as materials_router
 from interview_forge.api.routers.retrain import router as retrain_router
 from interview_forge.api.routers.voice import router as voice_router
@@ -297,7 +298,12 @@ async def request_observability(request, call_next):
         "base-uri 'self'; frame-ancestors 'self'; form-action 'self'",
     )
     session_token = getattr(request.state, "session_token", "")
-    if session_token and response.headers.get("set-cookie") is None:
+    # An in-flight private source or download response must never overwrite
+    # a newer login. The UI checks the session separately before and after it.
+    private_source = request.url.path.rstrip("/") in {
+        "/api/chat/space", "/api/chat/documents", "/api/chat/materials", "/api/chat/github",
+    } or request.url.path.startswith("/api/chat/github/")
+    if session_token and not private_source and response.headers.get("set-cookie") is None:
         from interview_forge.api.support import session_cookie
         response.headers.append("Set-Cookie", session_cookie(request, session_token))
     if origin in cors_origins:
@@ -338,6 +344,7 @@ app.include_router(chat_router)
 app.include_router(retrain_router)
 app.include_router(materials_router)
 app.include_router(documents_router)
+app.include_router(material_space_router)
 app.include_router(repo_router)
 app.include_router(voice_router)
 app.include_router(hint_mcp_router)

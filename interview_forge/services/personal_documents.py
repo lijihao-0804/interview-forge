@@ -22,6 +22,8 @@ MAX_HITS = 12
 MAX_EXCERPT = 350
 MAX_TITLE = 100
 MAX_QUERY = 120
+USER_STORAGE_BYTES = 100 * 1024**2
+ADMIN_STORAGE_BYTES = 1024**3
 
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
 _PAIR = {"id", "revision"}
@@ -52,7 +54,7 @@ def _unavailable():
 
 
 @contextmanager
-def _errors():
+def library_errors():
     try:
         yield
     except PermissionError:
@@ -61,7 +63,7 @@ def _errors():
         raise AIServiceError("document_store", "暂时无法核实个人资料库，请稍后重试。", status=503) from None
 
 
-def _login(user, cookie, supplied=None):
+def library_login(user, cookie, supplied=None):
     try:
         owner, name = user["id"], user["username"]
     except (KeyError, IndexError, TypeError):
@@ -78,7 +80,7 @@ def _library(owner, gate, *, write=False, username=None):
     if type(owner) is not int or not 0 < owner < 2**63 or not getattr(gate, "in_transaction", False):
         raise ValueError(_INVALID)
     account = gate.execute(
-        """SELECT u.username, o.binding FROM users u JOIN learning_db_owners o ON o.user_id=u.id
+        """SELECT u.username, o.binding, u.role FROM users u JOIN learning_db_owners o ON o.user_id=u.id
            WHERE u.id=? AND u.is_active=1""", (owner,),
     ).fetchone()
     if not account or (username is not None and username != account[0]):
@@ -95,16 +97,20 @@ def _library(owner, gate, *, write=False, username=None):
         tag = db.execute("SELECT binding FROM if_learning_owner WHERE singleton=1").fetchone()
         if not tag or tag[0] != account[1]:
             raise PermissionError
-        yield db
+        yield db, ADMIN_STORAGE_BYTES if account[2] == "admin" else USER_STORAGE_BYTES
 
 
 @contextmanager
-def _session(login, username, *, write=False):
+def library_session(login, username, *, write=False):
+    """Lock auth before the owner DB. Never use a role cached at request admission."""
     with closing(connect_auth()) as gate, gate:
         gate.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         login.check(gate)
-        with _library(login.owner, gate, write=write, username=username) as db:
-            yield db
+        with _library(login.owner, gate, write=write, username=username) as session:
+            yield session
+            login.check(gate)
+    # Reads may have held an older WAL snapshot while the session was revoked.
+    login.check()
 
 
 def _initialize(db):
@@ -126,9 +132,34 @@ def _exists(db):
     ).fetchone() is not None
 
 
+def files_exist(db):
+    return db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_files'"
+    ).fetchone() is not None
+
+
+def storage_quota(db, limit):
+    # Count stored bytes, including disabled texts. No migration or mutable counters.
+    text = db.execute(
+        "SELECT coalesce(sum(length(CAST(content AS BLOB))),0) FROM personal_document_pages"
+    ).fetchone()[0] if _exists(db) else 0
+    files = db.execute(
+        "SELECT coalesce(sum(length(payload)),0) FROM personal_files"
+    ).fetchone()[0] if files_exist(db) else 0
+    return {"used_bytes": text + files, "limit_bytes": limit, "file_bytes": files, "text_bytes": text}
+
+
+def check_capacity(db, limit, delta=0):
+    if storage_quota(db, limit)["used_bytes"] + delta > limit:
+        raise AIServiceError("space_quota", "资料空间容量不足，请删除部分原件或文本后重试。", status=413)
+
+
 def _list(db):
     return [dict(row, enabled=bool(row["enabled"])) for row in db.execute(
-        "SELECT id,title,version,revision,pages,kind,enabled FROM personal_documents ORDER BY rowid DESC"
+        """SELECT id,title,version,revision,pages,kind,enabled,
+                  (SELECT coalesce(sum(length(CAST(content AS BLOB))),0)
+                   FROM personal_document_pages WHERE document_id=d.id) AS size_bytes
+           FROM personal_documents d ORDER BY d.rowid DESC"""
     )]
 
 
@@ -187,7 +218,7 @@ def _prepare(body):
     return title.strip(), key, texts
 
 
-def _pair(item):
+def version_pair(item):
     if any(not isinstance(item.get(k), str) or not _UUID.fullmatch(item[k]) for k in _PAIR):
         raise ValueError(_INVALID)
     return item["id"], item["revision"]
@@ -197,11 +228,11 @@ def _check_body(body):
     op = body.get("op")
     if op == "save" and set(body) in (_SAVE, _SAVE | _PAIR):
         if "id" in body:
-            _pair(body)
+            version_pair(body)
     elif op in ("grant", "revoke", "drop") and set(body) == (
         {"scope", "op", "id", "revision"} | ({"consent"} if op == "grant" else set())
     ):
-        _pair(body)
+        version_pair(body)
     elif op == "search" and set(body) == {"op", "scope", "allow", "query"}:
         return
     else:
@@ -220,7 +251,7 @@ def _save(db, body, prepared):
     title, key, pages = prepared
     doc_id, revision = body.get("id") or str(uuid4()), str(uuid4())
     if "id" in body:
-        _current(db, _pair(body))
+        _current(db, version_pair(body))
     elif db.execute("SELECT count(*) FROM personal_documents").fetchone()[0] >= MAX_DOCUMENTS:
         raise ValueError("个人资料库最多保存 20 份资料。")
     if db.execute("SELECT 1 FROM personal_documents WHERE title_key=? AND id<>?", (key, doc_id)).fetchone():
@@ -241,7 +272,7 @@ def _save(db, body, prepared):
 
 
 def _change(db, body):
-    pair = _pair(body)
+    pair = version_pair(body)
     _current(db, pair)
     if body["op"] == "drop":
         db.execute("DELETE FROM personal_documents WHERE id=? AND revision=?", pair)
@@ -274,7 +305,7 @@ def _search(db, body):
     for item in allow:
         if not isinstance(item, dict) or set(item) != _PAIR:
             raise ValueError(_INVALID)
-        pair = _pair(item)
+        pair = version_pair(item)
         if any(pair[0] == other[0] for other in pairs):
             raise ValueError(_INVALID)
         _current(db, pair, enabled=True)
@@ -296,10 +327,10 @@ def _search(db, body):
 
 def manage(user, cookie: str, body: dict | None) -> dict:
     """List metadata or perform exactly one operation under the current login."""
-    with _errors():
+    with library_errors():
         if body is not None and (not isinstance(body, dict) or not body.get("scope")):
             raise ValueError(_INVALID)
-        login = _login(user, cookie, body["scope"] if body is not None else None)
+        login = library_login(user, cookie, body["scope"] if body is not None else None)
         if body is not None:
             _check_body(body)
         op = body["op"] if body is not None else None
@@ -308,10 +339,11 @@ def manage(user, cookie: str, body: dict | None) -> dict:
             personal_db(user)
         write = op not in (None, "search")
         result = {"scope": login.scope, "documents": []}
-        with _session(login, user["username"], write=write) as db:
+        with library_session(login, user["username"], write=write) as (db, limit):
             if op == "save":
                 _initialize(db)
                 result["saved"] = _save(db, body, prepared)
+                check_capacity(db, limit)
             elif not _exists(db):
                 if op is not None:
                     raise _unavailable()
@@ -325,7 +357,7 @@ def manage(user, cookie: str, body: dict | None) -> dict:
         if op == "search":
             # A concurrent withdrawal can commit while we scan a WAL snapshot.
             # Recheck every selection, including those with zero hits, in a fresh snapshot.
-            with _session(login, user["username"]) as db:
+            with library_session(login, user["username"]) as (db, _):
                 for selected in pairs:
                     _current(db, selected, enabled=True)
                 result["documents"] = _list(db)
@@ -345,10 +377,10 @@ def verify_current(owner: int, refs: list[dict], gate) -> None:
         if (any(type(n) is not int for n in (page, start, end))
                 or not 1 <= page <= MAX_PAGES or not 1 <= start <= end <= MAX_TEXT):
             raise ValueError(_INVALID)
-        keys.add((*_pair(ref), page, start, end))
+        keys.add((*version_pair(ref), page, start, end))
     if len(keys) != len(refs) or len({key[0] for key in keys}) > MAX_SELECTED:
         raise ValueError(_INVALID)
-    with _errors(), _library(owner, gate) as db:
+    with library_errors(), _library(owner, gate) as (db, _):
         if not _exists(db):
             raise _unavailable()
         for key in keys:
@@ -362,9 +394,10 @@ def verify_current(owner: int, refs: list[dict], gate) -> None:
 
 def verify(user, cookie, refs: list[dict]) -> None:
     """Recheck a caller's live login as well as all selected document references."""
-    with _errors():
-        login = _login(user, cookie)
+    with library_errors():
+        login = library_login(user, cookie)
         with closing(connect_auth()) as gate, gate:
             gate.execute("BEGIN")
             login.check(gate)
             verify_current(login.owner, refs, gate)
+        login.check()
