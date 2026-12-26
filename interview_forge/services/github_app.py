@@ -17,6 +17,7 @@ import httpx
 from httpx import TimeoutException
 
 from interview_forge.services import github_connections as links
+from interview_forge.services import github_runtime
 from interview_forge.services import project_github as source
 
 CALLBACK_PATH = "/api/chat/github/callback"
@@ -84,7 +85,7 @@ class _Session:
     verifier: str
     token: str = ""
     choices: dict = field(default_factory=dict)
-    grant: object = field(default_factory=object)
+    grant: str = field(default_factory=lambda: secrets.token_hex(24))
     link: links.Link | None = None
     include_all: bool = False
 
@@ -97,6 +98,13 @@ _timer: threading.Timer | None = None
 def _scope(scope):
     if not isinstance(scope, str) or not re.fullmatch(r"[0-9a-f]{64}", scope):
         raise ValueError(_LOGIN)
+
+
+@contextmanager
+def _locked(scope):
+    _scope(scope)
+    with _lock, github_runtime.records(scope, _sessions, session=True):
+        yield
 
 
 def _forget(scope):
@@ -115,7 +123,7 @@ def _prune():
 def _schedule():
     # One process-local cleanup timer, no tokens in callbacks or thread arguments.
     global _timer
-    if _timer is None and _sessions:
+    if _timer is None and _sessions and not github_runtime.active():
         _timer = threading.Timer(30, _sweep)
         _timer.daemon = True
         _timer.start()
@@ -130,9 +138,9 @@ def _sweep():
 
 
 def _current(scope, expected=None):
-    """Called under the lock. Reference identity also invalidates in-flight operations."""
+    """Called under the lock. A fresh grant ID also invalidates in-flight operations."""
     session = _sessions.get(scope)
-    if session is None or (expected is not None and session is not expected):
+    if session is None or (expected is not None and session.grant != expected.grant):
         raise ValueError(_LOGIN)
     try:
         config = _config()
@@ -147,7 +155,7 @@ def _current(scope, expected=None):
 def disconnect(scope: str) -> None:
     """Forget this website grant and any pending callback, without changing the installation."""
     _scope(scope)
-    with _lock:
+    with _locked(scope):
         _forget(scope)
 
 
@@ -157,7 +165,7 @@ def status(scope: str) -> dict:
     result = {"authorized": False}
     if re.fullmatch("[a-z0-9][a-z0-9-]{0,99}", slug):
         result["slug"] = slug
-    with _lock:
+    with _locked(scope):
         try:
             session, _ = _current(scope)
             result["authorized"] = bool(session.token)
@@ -168,7 +176,7 @@ def status(scope: str) -> dict:
 
 def begin(scope: str, *, login=None, include_all=False) -> str:
     _scope(scope)
-    with _lock:
+    with _locked(scope):
         _forget(scope)
         config = _config()
         _prune()
@@ -181,9 +189,9 @@ def begin(scope: str, *, login=None, include_all=False) -> str:
         _schedule()
     if login is not None:
         link = links.start(login, config.binding)
-        with _lock:
-            _current(scope, entry)
-            entry.link = link
+        with _locked(scope):
+            current, _ = _current(scope, entry)
+            current.link = link
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     return _AUTHORIZE + "?" + urlencode({
         "client_id": config.client_id, "redirect_uri": config.redirect, "state": state,
@@ -278,7 +286,7 @@ def _install(session, pair):
 
 def complete(scope: str, state: str, code: str) -> None:
     _scope(scope)
-    with _lock:
+    with _locked(scope):
         session, config = _current(scope)
         if (not session.state or not isinstance(state, str) or not state.isascii()
                 or not hmac.compare_digest(session.state, state)):
@@ -290,21 +298,21 @@ def complete(scope: str, state: str, code: str) -> None:
             pair = _exchange(config, verifier, code, remember=True)
             pair["include_all"] = session.include_all
             session.link.save(pair)
-            with _lock:
-                _current(scope, session)
-                _install(session, pair)
+            with _locked(scope):
+                current, _ = _current(scope, session)
+                _install(current, pair)
             return
         token, expires = _exchange(config, verifier, code)
-        with _lock:
-            _current(scope, session)
+        with _locked(scope):
+            current, _ = _current(scope, session)
             if expires <= time.monotonic():
                 raise ValueError(_LOGIN)
-            session.token, session.expires = token, expires
+            current.token, current.expires = token, expires
     except Exception:
         if session.link:
             session.link.forget()
-        with _lock:
-            if _sessions.get(scope) is session:
+        with _locked(scope):
+            if scope in _sessions and _sessions[scope].grant == session.grant:
                 _forget(scope)
         raise
 
@@ -313,7 +321,7 @@ def connection_status(scope, login):
     result = status(scope)
     result["can_remember"] = links.enabled()
     linked = links.find(login, _config().binding) if result["can_remember"] else None
-    with _lock:
+    with _locked(scope):
         local = _sessions.get(scope)
         if local and local.token and local.link and local.link != linked:
             _forget(scope)
@@ -326,7 +334,7 @@ def connection_status(scope, login):
 
 
 def account_link(scope):
-    with _lock:
+    with _locked(scope):
         session = _sessions.get(scope)
         return session.link if session and session.token else None
 
@@ -336,7 +344,7 @@ def resume(scope, login):
     if not links.enabled():
         return
     _scope(scope)
-    with _lock:
+    with _locked(scope):
         _prune()
         if scope in _sessions:
             return
@@ -348,7 +356,7 @@ def resume(scope, login):
     entry = _Session(config.binding, 0, "", "", link=link)
     _install(entry, pair)
     link.check()
-    with _lock:
+    with _locked(scope):
         if scope in _sessions or len(_sessions) >= _CAPACITY:
             raise ValueError(_LOGIN)
         _sessions[scope] = entry
@@ -358,7 +366,7 @@ def resume(scope, login):
 class _APIClient:
     def __init__(self, scope, client):
         _scope(scope)
-        with _lock:
+        with _locked(scope):
             self.session, config = _current(scope)
             if not self.session.token:
                 raise ValueError(_LOGIN)
@@ -371,7 +379,7 @@ class _APIClient:
     def guard(self):
         if self.session.link:
             self.session.link.check()
-        with _lock:
+        with _locked(self.scope):
             _current(self.scope, self.session)
             if self.deadline <= time.monotonic():
                 raise ValueError(_FAILED)
@@ -393,8 +401,8 @@ class _APIClient:
                      "Accept-Encoding": "gzip" if tree else "identity"},
         ) as response:
             if response.status_code in (401, 403):
-                with _lock:
-                    if _sessions.get(self.scope) is self.session:
+                with _locked(self.scope):
+                    if self.scope in _sessions and _sessions[self.scope].grant == self.session.grant:
                         _forget(self.scope)
                 if self.session.link and response.status_code == 401:
                     self.session.link.rejected(token)
@@ -527,7 +535,7 @@ def _verify_blocked_selection(api, selected, sha, tree):
 def _snapshot(scope, repo, expected=None, *, choice=None):
     with _api(scope) as api:
         repo = source._repository(repo)
-        if choice and (api.session is not choice[0] or time.time() >= choice[2]):
+        if choice and (api.session.grant != choice[0].grant or time.time() >= choice[2]):
             raise ValueError(_DENIED)
         selected, sha, tree, get = _resolve(api, repo)
         if choice and (selected != choice[1] or time.time() >= choice[2]):

@@ -11,7 +11,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from interview_forge.ai.errors import AIServiceError
-from interview_forge.services import github_app, github_history
+from interview_forge.services import github_app, github_history, github_runtime
 
 _LOCK = threading.Lock()
 _LIMIT = 512
@@ -44,7 +44,7 @@ def issue(login: str, repo: str, sha: str, pin: github_history.Pin | None = None
     now = time.monotonic()
     if account:
         account.check()
-    with _LOCK:
+    with _LOCK, github_runtime.records(login, _sources):
         for key, row in tuple(_sources.items()):
             if row.expires <= now or row.login == login and row.repo == repo:
                 del _sources[key]
@@ -56,7 +56,7 @@ def issue(login: str, repo: str, sha: str, pin: github_history.Pin | None = None
 
 
 def release(login: str, ref=None):
-    with _LOCK:
+    with _LOCK, github_runtime.records(login, _sources):
         for key, row in tuple(_sources.items()):
             if row.login == login and (ref is None or key == ref):
                 del _sources[key]
@@ -65,7 +65,7 @@ def release(login: str, ref=None):
 def local(login: str, ref: str, *, gate=None) -> _Source:
     if not isinstance(ref, str) or not re.fullmatch("[0-9a-f]{48}", ref):
         raise _denied()
-    with _LOCK:
+    with _LOCK, github_runtime.records(login, _sources):
         row = _sources.get(ref)
         if not row or row.login != login or row.expires <= time.monotonic():
             raise _denied()
@@ -99,5 +99,5 @@ def validate(login: str, ref: str):
     except ValueError:
         release(login, ref)
         raise _denied() from None
-    if local(login, ref) is not row:
+    if local(login, ref) != row:
         raise _denied()

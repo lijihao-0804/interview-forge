@@ -1771,9 +1771,11 @@ def main() -> None:
         # compatibility adapter for direct tests and the legacy router, so
         # public URLs and cookie/static semantics stay unchanged.
         import uvicorn
-        uvicorn.run("interview_forge.api.app:app", host=args.host, port=args.port,
-                    workers=args.workers,
-                    log_level="warning" if args.quiet else "info")
+        from interview_forge.services.github_runtime import launcher
+        with launcher(args.workers):
+            uvicorn.run("interview_forge.api.app:app", host=args.host, port=args.port,
+                        workers=args.workers,
+                        log_level="warning" if args.quiet else "info")
     except ImportError as exc:
         # A source checkout that has not installed requirements-server can
         # still use the historical command; packaged deployments use the

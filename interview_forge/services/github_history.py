@@ -37,7 +37,7 @@ class Pin:
     number: str = ""
     stamp: bytes = b""
     commit: str = ""
-    grant: object | None = None
+    grant: str | None = None
 
 
 def _safe(text, limit):
@@ -110,7 +110,7 @@ def history(scope, name, sha, kind, page):
         if app._resolve(api, name)[:3] != (repo, revision, tree):
             raise ValueError
         entries = []
-        with app._lock:
+        with app._locked(scope):
             grant, _ = app._current(scope, api.session)
             for row in rows:
                 key = secrets.token_hex(20)
@@ -201,7 +201,7 @@ def read(scope, name, sha, paths, changes):
         repo, revision, tree, get = app._resolve(api, name)
         if revision != sha or not github_mcp.enabled():
             raise ValueError
-        with app._lock:
+        with app._locked(scope):
             grant, _ = app._current(scope, api.session)
             choices = []
             for key in changes:
@@ -233,7 +233,7 @@ def read(scope, name, sha, paths, changes):
 
 def check(scope, name, sha, pin):
     with app._api(scope) as api:
-        if pin.grant is not api.session.grant:
+        if pin.grant != api.session.grant:
             raise ValueError
         repo, revision, _, get = app._resolve(api, name)
         if (_evidence_scope(repo) != pin.repo or sha != revision or not github_mcp.enabled()
