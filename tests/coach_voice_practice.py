@@ -1,8 +1,13 @@
 """Opt-in practice through the site and a scripted local Coach, never a paid endpoint."""
 
+import base64
+import io
 import json
+import math
 import os
 import secrets
+import struct
+import wave
 from contextlib import ExitStack, closing
 
 from interview_forge.services.auth import create_session, create_user, destroy_session
@@ -17,7 +22,27 @@ from tests.coach_voice_browser import (
     serve,
     sync_playwright,
 )
-from tests.coach_voice_continuous import PROBE, clips
+from tests.coach_voice_continuous import PROBE
+
+
+def synthetic_pcm(rate, duration):
+    """Modulated test signal for the actual VAD and speaker graph. No recordings."""
+    frames = bytearray()
+    for sample in range(int(rate * duration)):
+        t = sample / rate
+        phase = math.tau * (155 * t + 80 * t * t)
+        envelope = .3 + .7 * math.sin(math.tau * 3 * t) ** 2
+        signal = math.sin(phase) + .45 * math.sin(3 * phase) + .25 * math.sin(7 * phase)
+        frames.extend(struct.pack("<h", int(7600 * envelope * signal)))
+    return bytes(frames)
+
+
+def stimulus():
+    data = io.BytesIO()
+    with wave.open(data, "wb") as writer:
+        writer.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        writer.writeframes(synthetic_pcm(16000, .64))
+    return base64.b64encode(data.getvalue()).decode("ascii")
 
 
 def run(browser, origin, site, hub, width, voice):
@@ -77,6 +102,7 @@ def run(browser, origin, site, hub, width, voice):
 
     panel, action, material = get("Panel"), get("Action"), get("Material")
     retry, hint, training = get("Reanswer"), get("ReanswerHint"), get("PracticeReview")
+    continuation = get("ContinueCue")
     expected = []
 
     def shot(name):
@@ -92,6 +118,7 @@ def run(browser, origin, site, hub, width, voice):
         assert not get("Evidence").text_content() and get("Progress").is_hidden()
         assert not get("Transcript").text_content() and not get("Advice").text_content()
         assert retry.is_hidden() and hint.is_hidden() and not hint.text_content() and training.is_hidden()
+        assert continuation.is_hidden() and not continuation.text_content()
         assert page.evaluate("practiceOffers") == expected
         assert page.evaluate("released()")
         for _ in range(100):
@@ -211,10 +238,15 @@ def run(browser, origin, site, hub, width, voice):
         assert marker not in panel.inner_text()
         assert sequences[i] == ["start", "ready", "interview", "audio", "commit"]
         expect(training).to_be_hidden()
+        if i < 2:
+            expect(continuation).to_contain_text("我还没说完")
+        else:
+            expect(continuation).to_be_hidden()
         if i == 1:
             shot("question")
             before = (len(sequences), operations.count("ticket"), page.evaluate("voiceTracks.length"))
             retry.click()
+            expect(continuation).to_be_hidden()
             expect(hint).to_contain_text("我想重答上一题")
             expect(hint).to_contain_text("更正一下")
             expect(retry).to_have_text("取消重答")
@@ -225,6 +257,7 @@ def run(browser, origin, site, hub, width, voice):
                 expect(action).to_have_text("开始录音")
             retry.click()
             expect(hint).to_be_hidden()
+            expect(continuation).to_be_visible()
             if not auto:
                 expect(action).to_have_text("继续回答")
             assert before == (len(sequences), operations.count("ticket"), page.evaluate("voiceTracks.length"))
@@ -268,7 +301,7 @@ def run(browser, origin, site, hub, width, voice):
         expect(get("Progress")).to_be_hidden()
         assert not get("Focus").text_content() and not get("Evidence").text_content()
 
-    def say(prompt, reply, progress, continuous=False):
+    def say(prompt, reply, progress, continuous=False, *, playback=False):
         hub.script = ("text-only", prompt, reply)
         hub.progress = progress
         if continuous:
@@ -283,12 +316,114 @@ def run(browser, origin, site, hub, width, voice):
                 expect(retry).to_be_hidden()
             page.wait_for_timeout(320)
             action.click()
-        expect(get("State")).to_have_text(
-            "面试结束" if progress["finished"] else "等你开口" if continuous else "已收到文字回答"
-        )
-        expect(get("Transcript")).to_have_text(prompt)
-        expect(get("Answer")).to_have_text(reply)
+        if playback:
+            # The pending frame arrives before the speaker drains. The mic
+            # stops immediately, even with automatic detection enabled.
+            expect(get("Advice")).to_contain_text("仍在第 2 题")
+            assert panel.get_attribute("data-phase") == "playing" and page.evaluate("released()")
+            expect(action).to_have_text("打断")
+            expect(get("Transcript")).to_have_text(prompt)
+            expect(get("Answer")).to_have_text(reply)
+            if not continuous:
+                action.click()
+        if progress.get("continuing"):
+            expect(get("State")).to_have_text("等你继续")
+            expect(action).to_have_text("继续作答")
+            assert panel.get_attribute("data-continuous") is None and page.evaluate("released()")
+        else:
+            expect(get("State")).to_have_text(
+                "面试结束" if progress["finished"] else "等你开口" if continuous else "已收到文字回答"
+            )
+        if not playback or continuous:
+            expect(get("Transcript")).to_have_text(prompt)
+            expect(get("Answer")).to_have_text(reply)
         expect(hint).to_be_hidden()
+
+    # Use the same panel to continue. Each explicit submission still needs
+    # its own ticket. Even a former continuous panel must wait for a click.
+    pending = {"round":2, "evidence":1, "finished":False, "focus":"risk", "advice":"continue"}
+    first_turn, tickets = len(hub.turns), operations.count("ticket")
+    open_practice(auto)
+    if auto:
+        action.click()
+    say("开始面试。", "你负责什么？", {**pending, "round":1, "evidence":0}, auto)
+    say("我负责识别误报。", "怎么验证？", pending, auto)
+    expect(retry).to_be_visible()
+    audio = synthetic_pcm(24000, 1.2)
+
+    async def pause_answer(ws, _turn):
+        _, prompt, reply = hub.script
+        await ws.send_json({"type":"transcript", "text":prompt})
+        await ws.send_json({"type":"answer", "text":reply})
+        await ws.send_bytes(audio)
+        await ws.send_json({"type":"done", "intent":"control", "text":reply, "practice":hub.progress})
+
+    hub.on_commit = pause_answer
+    try:
+        say("我还没说完。", "请接着说。", {**pending, "continuing":True}, auto, playback=True)
+    finally:
+        hub.on_commit = None
+    expect(get("Advice")).to_have_text("仍在第 2 题，继续作答会使用新一轮。")
+    expect(continuation).to_contain_text("我接着说，……")
+    expect(continuation).to_contain_text("只说「继续」不会合并")
+    expect(continuation).to_be_in_viewport(ratio=1)
+    expect(action).to_be_in_viewport(ratio=1)
+    expect(retry).to_be_hidden()
+    expect(training).to_be_hidden()
+    tracks = page.evaluate("voiceTracks.length")
+    shot("continuing")
+    page.wait_for_timeout(400)
+    assert page.evaluate("voiceTracks.length") == tracks and page.evaluate("released()")
+    assert len(hub.turns) == first_turn + 3 and operations.count("ticket") == tickets + 3
+    if not auto:
+        # A cancelled attempt uses one ticket but provides no new question.
+        async def cancel_attempt(ws, _turn):
+            await ws.send_json({"type":"cancelled"})
+
+        hub.on_commit = cancel_attempt
+        try:
+            action.click()
+            expect(get("State")).to_have_text("正在听")
+            expect(continuation).to_contain_text("我接着说，……")
+            page.wait_for_timeout(320)
+            action.click()
+            expect(get("State")).to_have_text("等你继续")
+            expect(action).to_have_text("继续作答")
+            expect(get("Advice")).to_contain_text("仍在第 2 题")
+            expect(continuation).to_contain_text("只说「继续」不会合并")
+            expect(retry).to_be_hidden()
+            assert page.evaluate("released()") and operations.count("ticket") == tickets + 4
+        finally:
+            hub.on_commit = None
+    say("我接着说，按告警类型抽样核对。", "如何选样？", {**pending, "round":3})
+    expect(get("Advice")).not_to_contain_text("仍在")
+    expect(continuation).to_contain_text("我还没说完")
+    expect(continuation).not_to_contain_text("我接着说")
+    expect(retry).to_be_visible()
+    say("我还没说完。", "请继续。", {**pending, "round":3, "continuing":True})
+    expect(get("Advice")).to_contain_text("仍在第 3 题")
+    expect(retry).to_be_hidden()
+    if auto:
+        expect(get("ReviewCue")).to_contain_text("仅剩一轮")
+        shot("continuing-last")
+        say("结束面试并复盘。", "建议补充抽样标准。", {
+            **pending, "round":3, "finished":True, "focus":"summary",
+            "review":{"scope":"session", "answered":2, "rounds":[1, 2]},
+        })
+        expect(get("Focus")).to_have_text("全部已答题反馈 · 依据第 1、2 题")
+        expect(continuation).to_be_hidden()
+        assert not continuation.text_content()
+        get("Close").click()
+    else:
+        expect(get("ReviewCue")).not_to_contain_text("仅剩一轮")
+        remote_revoke()
+    cleared()
+    assert len(hub.turns) == first_turn + 6 and operations.count("ticket") == tickets + 6
+    assert len(set(hub.bindings[first_turn:])) == 1
+    for i, turn in enumerate(hub.turns[first_turn:]):
+        assert turn["opt_in"] == turn["commit"] == 1
+        assert ("endpoint_ms" in turn) == (auto and i < 3)
+        assert sequences[first_turn - start + i][:5] == ["start", "ready", "interview", "audio", "commit"]
 
     # A correction replaces the first answer, question 2 was skipped and
     # question 4 has not been answered. Only the final frame names the sources.
@@ -534,7 +669,7 @@ def run(browser, origin, site, hub, width, voice):
     print(
         "Chrome",
         width,
-        "opt-in, reanswer/cancel, review scopes, training handoff/race, withdrawal and cleanup passed",
+        "opt-in, continuation/manual resume, reanswer/cancel, review scopes, training handoff/race, withdrawal and cleanup passed",
         flush=True,
     )
     ctx.close()
@@ -564,7 +699,7 @@ def main():
         )
         origin = f"http://127.0.0.1:{stack.enter_context(serve(app))}"
         for width in (1280, 390):
-            run(browser, origin, site, hub, width, clips()[2])
+            run(browser, origin, site, hub, width, stimulus())
 
 
 if __name__ == "__main__":

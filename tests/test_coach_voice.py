@@ -331,6 +331,59 @@ class VoiceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 voice_relay._project(json.dumps({**done,"practice":{**PROGRESS,**bad}}),interview=True)
 
+    def test_continuing_is_true_only_on_unfinished_interview_results(self):
+        pending = {**PROGRESS, "continuing":True}
+        done = {"type":"done", "text":"请接着回答。", "intent":"control"}
+        review = {"scope":"latest", "answered":1, "rounds":[1]}
+        for value in (PROGRESS, pending, {**pending, "round":12}):
+            event = {**done, "practice":value}
+            self.assertEqual(voice_relay._project(json.dumps(event), interview=True), event)
+            with self.assertRaises(ValueError):
+                voice_relay._project(json.dumps(event))
+        for bad in (
+            *({"continuing":v} for v in (False, None, 0, 1, 1.0, "true", [], {})),
+            {"finished":True}, {"review":review}, {"review":None},
+            {"finished":True, "review":review}, {"round":13}, {"answer":"private"},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                voice_relay._project(json.dumps({**done, "practice":{**pending, **bad}}), interview=True)
+        for event in ({**done, "continuing":True}, {**done, "practice":PROGRESS, "continuing":True},
+                      {"type":"answer", "text":"预览", "practice":pending}):
+            with self.assertRaises(ValueError):
+                voice_relay._project(json.dumps(event), interview=True)
+        raw = json.dumps({**done, "practice":pending})
+        with self.assertRaises(ValueError):
+            voice_relay._project(raw.replace('"continuing":', '"continuing": false, "continuing":'), interview=True)
+        with self.assertRaises(ValueError):
+            voice_practice.interview({**BRIEF, "continuing":True})
+
+    def test_continuation_keeps_binding_and_requires_a_fresh_ticket(self):
+        self.open()
+        for i, progress in enumerate((PROGRESS, {**PROGRESS, "continuing":True}, {**PROGRESS, "round":2})):
+            ticket = self.ticket()
+            with self.socket() as ws:
+                ws.send_json({"type":"start", "ticket":ticket})
+                self.assertEqual(ws.receive_json(), voice_relay.READY)
+                hub = self.calls[-1]
+                hub.response = [hub.response[0], {**hub.response[-1], "practice":progress}]
+                ws.send_json(BRIEF)
+                ws.send_bytes(bytes(3200))
+                ws.send_json({"type":"commit"})
+                for event in hub.response:
+                    self.assertEqual(ws.receive_json(), event)
+                self.assertEqual(json.loads(hub.got[0]), BRIEF)
+                self.assertEqual(hub.got[1:], [bytes(3200), '{"type":"commit"}'])
+            with self.socket() as ws:
+                ws.send_json({"type":"start", "ticket":ticket})
+                self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+            with closing(connect_auth()) as db:
+                panel = db.execute("SELECT practice_left,ticket FROM coach_voice_panels").fetchone()
+                self.assertEqual(tuple(panel), (12-i, None))
+            self.assertEqual(len(self.calls), i + 1)
+            self.assertEqual(hub.binding.conversation_id, self.calls[0].binding.conversation_id)
+        self.assertEqual(len({h.binding.client_token for h in self.calls}), 3)
+        self.assertTrue(self.post(op="close", panel=self.panel).json()["closed"])
+
     def test_review_scope_is_optional_exact_and_only_on_finished_interviews(self):
         finished = {**PROGRESS, "round":6, "evidence":1, "finished":True, "focus":"summary"}
         done = {"type":"done", "text":"合成反馈", "intent":"control"}

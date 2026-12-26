@@ -4,6 +4,7 @@
   const topics = {
     pool:["线程池接纳任务","改动队列容量，看第 5 个任务入队还是交给新线程。"],
     delivery:["消息重投","改变退出时机，看业务会不会执行两次。"],
+    isolation:["事务隔离","切换隔离级别，看看第二次查询读到哪个版本。"],
     evidence:["项目贡献与证据","分清个人职责、团队成果和可以核实的效果。"]
   };
   const url = "/api/chat/retrain";
@@ -132,7 +133,7 @@
     function home() {
       const box = screen("动手实验与重练", null);
       box.append(el("p", "先猜结果，再改一个条件。实验在本机运行，不消耗对话额度。", "rt-sub"));
-      for (const topic of ["pool","delivery"]) {
+      for (const topic of ["pool","delivery","isolation"]) {
         box.append(item(...topics[topic], () => lab(topic)));
       }
       box.append(item(...topics.evidence, () => evidence("chat")),

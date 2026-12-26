@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from interview_forge.ai.chat import coach_retrain
 from interview_forge.api import support
 from interview_forge.api.app import app
 from interview_forge.core import default_runtime
@@ -110,13 +111,13 @@ class RetrainTests(unittest.TestCase):
             with closing(sqlite3.connect(path)) as db:
                 self.assertFalse(db.execute("SELECT 1 FROM sqlite_master WHERE name LIKE 'coach_retrain%'").fetchone())
 
-    def test_six_variants_are_released_only_when_due_and_scored_on_server(self):
-        # Independent answer keys for the six different scenarios.
-        topics = {"pool": ("lab", 1, 2), "delivery": ("chat", 0, 2), "evidence": ("voice", 1, 0)}
+    def test_variants_are_released_only_when_due_and_scored_on_server(self):
+        topics = {"pool": ("lab", 1, 2), "delivery": ("chat", 0, 2),
+                  "evidence": ("voice", 1, 0), "isolation": ("lab", 0, 2)}
         state = self.snapshot()
         for topic, (source, _, _) in topics.items():
             state = self.post(state, "save", topic, consent=True, source=source)
-        self.assertEqual(len(state["cards"]), 3)
+        self.assertEqual(len(state["cards"]), 4)
         for card in state["cards"]:
             self.assertEqual(card, {"topic": card["topic"], "source": topics[card["topic"]][0],
                                     "day": 1, "due": self.date(1), "ready": False, "hinted": False,
@@ -150,11 +151,32 @@ class RetrainTests(unittest.TestCase):
             self.assertEqual(state, self.snapshot())
             if stage == 1:
                 self.advance(6)
-        self.assertEqual(len(prompts), 6)
+        self.assertEqual(len(prompts), 8)
         for op, fields in (("reschedule", {"days": 1}), ("hint", {}), ("answer", {"choice": 1}),
                            ("save", {"source": "lab", "consent": True})):
             self.post(state, op, status=409, **fields)
         self.assertEqual(self.snapshot(), state)
+
+    def test_upgrade_keeps_prior_answers_when_saving_fourth_topic(self):
+        create = coach_retrain._create_cards
+
+        class PreviousSchema:
+            def __init__(self, db):
+                self.db = db
+
+            def execute(self, sql):
+                return self.db.execute(sql.replace(",'isolation'", ""))
+
+        with patch.object(coach_retrain, "_create_cards", lambda db: create(PreviousSchema(db))):
+            self.post(self.snapshot(), "save", source="lab", consent=True)
+        self.advance(1)
+        old = self.post(self.snapshot(), "answer", choice=1)
+        new = self.post(old, "save", "isolation", source="lab", consent=True)
+        self.assertIn(old["cards"][0], new["cards"])
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+        after = self.post(new, "drop", "isolation")
+        self.assertEqual(after["cards"], old["cards"])
 
     def test_hint_reschedule_wrong_first_answer_and_no_early_second_stage(self):
         state = self.save(days=5)

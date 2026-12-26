@@ -26,6 +26,7 @@
     const wave = dialog.querySelector(".voice-wave"), lines = dialog.querySelector(".voice-lines");
     const continuous = byId("voiceContinuous"), modeHelp = byId("voiceModeHelp");
     const pace = byId("voicePace"), timing = byId("voiceTiming");
+    const hold = byId("voiceHold"), resume = byId("voiceResume");
     const maxRounds = 6;
     const tailFrames = 16; // 16 x 40 ms, sent in at most 8 packets
     const practice = window.ForgeVoicePractice.mount(openTraining);
@@ -39,6 +40,9 @@
       help.textContent = detail;
       action.textContent = button || "";
       action.hidden = !button;
+      hold.hidden = !(state === "recording" && turn?.loop && !turn.manualEnd);
+      resume.hidden = state !== "paused";
+      resume.disabled = false;
       revoke.hidden = !panel?.id;
       practice.display(panel,state);
       wave.style.setProperty("--volume", "0");
@@ -70,6 +74,7 @@
       if (!t || t !== turn) return;
       turn = null;
       clearTimeout(t.gapTimer);
+      discardPause(t);
       // Mirror the lab PCM gate. Silence the graph before any WS operation.
       if (t.gate) {
         t.gate.gain.value = 0;
@@ -128,6 +133,7 @@
       releaseLoop(p);
       p.interview = null;
       p.hasReview = p.hasAnswer = false;
+      p.continuing = false;
       p.lastQuestion = 0;
       practice.reset();
       const closing = p.id ? leave(p.id) : null;
@@ -252,10 +258,11 @@
       return true;
     }
     function complete(t) {
-      if (t !== turn || !t.done || t.sources.size) return;
+      if (t !== turn || !t.done || t.sources.size || t.pause) return;
       stop(t, false);
       panel.completed = true;
       if (review(panel, !t.sounded || t.playbackFailed)) return;
+      if (continuation(panel)) return;
       practice.cue(panel);
       if (t.loop) return listen(panel, !t.sounded || t.playbackFailed);
       if (!t.sounded || t.playbackFailed) {
@@ -263,6 +270,13 @@
         return;
       }
       show("idle","回答结束","麦克风已关闭。点「继续回答」作答或换题。","继续回答");
+    }
+    function continuation(p) {
+      if (!p.interview || !p.continuing) return false;
+      releaseLoop(p);
+      p.auto = false;
+      show("idle","等你继续","麦克风已关闭。下一段仍限 30 秒。","继续作答");
+      return true;
     }
     // Only discard exact digital zero at the start of a reply (at most
     // 60 ms). Do not threshold quiet consonants, pauses or later segments.
@@ -279,6 +293,10 @@
       const audio = t.ctx.createBuffer(1, pcm.length, 24000);
       const channel = audio.getChannelData(0);
       for (let i = 0; i < pcm.length; i++) channel[i] = pcm[i] / 32768;
+      if (t.pause) return keepAudio(t, audio, 0);
+      queueAudio(t, audio, 0);
+    }
+    function queueAudio(t, audio, offset) {
       const node = t.ctx.createBufferSource();
       node.buffer = audio;
       node.connect(t.gate);
@@ -300,10 +318,92 @@
             "麦克风开启，开口或点「打断」即可停止。" : "麦克风已关闭，可随时打断。","打断");
         }, 250);
       };
-      node.start(at);
-      t.next = at + audio.duration;
+      node.playFrom = at - offset;
+      node.start(at, offset);
+      t.next = at + audio.duration - offset;
       t.sources.add(node);
     }
+
+    // Preserve only the unplayed suffix, in memory, for an explicit resume.
+    // A real interruption still mutes before any network or identity check.
+    function keepAudio(t, audio, offset) {
+      if (offset >= audio.duration) return;
+      const pause = t.pause;
+      pause.duration += audio.duration - offset;
+      if (pause.duration > 45 || pause.queue.length >= 1200) {
+        pause.queue.length = 0;
+        t.playbackFailed = true;
+        return;
+      }
+      if (!t.playbackFailed) pause.queue.push({audio,offset});
+    }
+    function discardPause(t) {
+      if (!t.pause) return;
+      clearTimeout(t.pause.expire);
+      for (const frame of t.pause.head) frame.fill(0);
+      t.pause.queue.length = t.pause.head.length = 0;
+      t.pause = null;
+    }
+    function pauseSpeech(t, head) {
+      const now = t.ctx.currentTime;
+      t.gate.gain.value = 0;
+      t.gate.disconnect();
+      clearTimeout(t.gapTimer);
+      t.pause = {head, frames:0, speech:0, queue:[], duration:0};
+      for (const node of t.sources) {
+        const n = Math.max(0, Math.round((now - node.playFrom) * 24000));
+        node.onended = null;
+        node.stop();
+        node.disconnect();
+        keepAudio(t, node.buffer, n / 24000);
+      }
+      t.sources.clear();
+      t.next = 0;
+      show("checking-speech","已暂停","正在听你是否继续说。","打断");
+    }
+    function checkSpeech(p, t, frame, reference) {
+      const pause = t.pause;
+      if (phase !== "checking-speech") return;
+      const result = t.loop.vad.detect(frame, reference, true, true);
+      pause.head.push(frame);
+      pause.frames++;
+      if (result.voiced) pause.speech++;
+      if (pause.speech >= 4) {
+        const head = pause.head.splice(0);
+        return beginContinuous(p, head);
+      }
+      if (pause.frames >= 8) offerResume(t);
+    }
+    function offerResume(t) {
+      const pause = t.pause;
+      if (!pause || phase !== "checking-speech") return;
+      for (const frame of pause.head) frame.fill(0);
+      pause.head.length = 0;
+      t.loop.vad.clear();
+      for (const track of t.loop.stream?.getAudioTracks() || []) track.enabled = false;
+      pause.expire = setTimeout(() => { if (turn === t && t.pause === pause) close(); }, 45000);
+      show("paused","刚才想插话吗？","收音已暂停，未发送刚才的短音。继续听会恢复连续对话。","打断");
+    }
+    resume.onclick = async () => {
+      const t = turn, p = panel;
+      if (!t?.pause || phase !== "paused" || !p || resume.disabled) return;
+      resume.disabled = true;
+      try {
+        await checkAccount();
+        if (turn !== t || !await stillActive(p) || turn !== t || document.hidden) return;
+        const remaining = t.pause.queue.splice(0);
+        discardPause(t);
+        for (const track of t.loop.stream?.getAudioTracks() || []) track.enabled = true;
+        t.gate.connect(t.monitor);
+        t.gate.gain.value = 1;
+        show("waiting","等待后续回答","可随时打断。","打断");
+        for (const {audio,offset} of remaining) queueAudio(t, audio, offset);
+        if (t.sources.size) playing(t);
+        complete(t);
+      } catch (_) {
+        if (turn === t) close();
+      }
+    };
     function playing(t) {
       show("playing","正在回答", t.loop && t.loop.rounds < maxRounds ?
         "开口即可打断，也可以点「打断」。" : "随时可以停止播放。","打断");
@@ -403,17 +503,25 @@
             case "answer": return render(answer, event.text);
             case "done":
               if (Object.hasOwn(event,"practice")) practice.receive(panel,event.practice,event.intent);
-              if (panel.finished && t.loop) releaseMic(t.loop);
+              if (panel.finished || panel.continuing) offerResume(t);
+              if ((panel.finished || panel.continuing) && t.loop) releaseMic(t.loop);
               render(answer, event.text);
               t.done = true;
               return complete(t);
-            case "cancelled":
+            case "cancelled": {
+              const paused = !!t.pause;
               stop(t, false);
+              if (paused) {
+                releaseLoop(panel);
+                panel.auto = false;
+              }
               clear();
               if (review(panel)) return;
+              if (continuation(panel)) return;
               practice.cue(panel);
-              if (t.loop) return listen(panel);
+              if (panel.loop) return listen(panel);
               return show("idle","已打断","麦克风已关闭。","再说一句");
+            }
             case "error":
               if (event.code === "revoked") return close();
               if (event.code === "voice_budget") {
@@ -506,13 +614,17 @@
       t.gate.connect(t.monitor).connect(t.ctx.destination);
       if (t.loop) t.monitor.connect(t.loop.mic, 0, 1);
       t.monitor.port.onmessage = ({data}) => {
-        if (turn !== t || !t.commit) return;
+        if (turn !== t || !t.commit || t.pause) return;
         if (data.sound && !t.sounded && !t.playbackFailed) {
           t.sounded = true;
           const ms = Math.round(performance.now() - t.commit);
           playing(t);
           if (ms >= 0 && ms <= 120000) {
             if (t.loop) timing.textContent += " · 提交至首声 " + ms + " ms";
+            else {
+              timing.textContent = "提交至首声 " + ms + " ms";
+              timing.hidden = false;
+            }
             if (!t.done) send(t, {type:"playback", first_sound_ms:ms});
           }
         }
@@ -556,6 +668,7 @@
       const t = turn, recording = t && !t.finishing;
       if (t && t.finishing && !t.commit) return;
       const {frame, reference} = data;
+      if (t?.pause) return checkSpeech(p, t, frame, reference);
       const result = loop.vad.detect(frame, reference, recording, !!t && !recording);
       if (recording) {
         if (!enqueue(t, frame)) return;
@@ -565,14 +678,15 @@
           t.lastSpoken = performance.now();
         } else t.quiet++;
         level(data.level);
-        if (t.captured >= 750 || t.quiet >= loop.pause) {
-          finishContinuous(t, t.quiet >= loop.pause);
+        if (t.captured >= 750 || (!t.manualEnd && t.quiet >= loop.pause)) {
+          finishContinuous(t, !t.manualEnd && t.quiet >= loop.pause);
         } else {
           if (t.captured % 25 === 0) help.textContent = "还可说 " +
-            Math.ceil((750 - t.captured) / 25) + " 秒，" + loop.prompt;
+            Math.ceil((750 - t.captured) / 25) + " 秒，" + (t.manualEnd ? "本轮请手动提交。" : loop.prompt);
           flush(t);
         }
       } else if (result.head) {
+        if (t?.sounded && t.sources.size && !t.playbackFailed) return pauseSpeech(t, result.head);
         beginContinuous(p, result.head);
       }
     }
@@ -685,6 +799,12 @@
     };
     open.onclick = () => { if (ready && account && !panel) inspect(); };
     byId("voiceClose").onclick = close;
+    hold.onclick = () => {
+      if (phase !== "recording" || !turn?.loop || turn.finishing) return;
+      turn.manualEnd = true;
+      hold.hidden = true;
+      help.textContent = "本轮不按停顿提交。麦克风仍在收音，满 30 秒自动提交。";
+    };
     revoke.onclick = close;
     dialog.oncancel = e => { e.preventDefault(); close(); };
     action.onclick = async () => {
@@ -704,13 +824,19 @@
         start(p);
       } else if (phase === "recording") {
         finishInput(turn);
-      } else if (phase === "waiting" || phase === "playing" || phase === "finishing") {
+      } else if (phase === "waiting" || phase === "playing" || phase === "finishing" || phase === "paused" || phase === "checking-speech") {
         // A pending one-use ticket cannot be reused or retried. Revoke
         // that panel if the user interrupts before the socket is ready.
         if (turn && !turn.ready) return close();
+        const wasPaused = !!turn?.pause;
         stop(turn, true);
         clear();
+        if (wasPaused) {
+          releaseLoop(p);
+          p.auto = false;
+        }
         if (review(p, true)) return;
+        if (continuation(p)) return;
         practice.cue(p);
         if (p.loop) return listen(p);
         show("idle","已打断","麦克风已关闭。","再说一句");

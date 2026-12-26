@@ -126,7 +126,10 @@ def _check_review(review, last_question: int) -> None:
 
 def progress(value) -> dict:
     fields = {"round", "focus", "evidence", "finished", "advice"}
-    if not isinstance(value, dict) or set(value) not in (fields, fields | {"review"}):
+    # Both extensions are optional, but a pending answer cannot be a review.
+    if not isinstance(value, dict) or set(value) not in (
+        fields, fields | {"review"}, fields | {"continuing"},
+    ):
         raise ValueError
     if (
         type(value["round"]) is not int
@@ -134,6 +137,7 @@ def progress(value) -> dict:
         or type(value["evidence"]) is not int
         or not 0 <= value["evidence"] <= 12
         or type(value["finished"]) is not bool
+        or ("continuing" in value and (value["continuing"] is not True or value["finished"]))
         or value["focus"] not in FOCUS
         or value["advice"] not in ADVICE
     ):

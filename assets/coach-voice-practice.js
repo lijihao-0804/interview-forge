@@ -55,6 +55,10 @@
     const single = value => value.replace(/\r?\n/g," ");
     const tools = document.createElement("div"), retry = document.createElement("button");
     const hint = document.createElement("p"), training = document.createElement("button");
+    const continuation = document.createElement("p");
+    continuation.id = "voiceContinueCue";
+    continuation.setAttribute("role","status");
+    continuation.hidden = true;
     const note = document.createElement("p");
     tools.id = "voicePracticeTools";
     retry.id = "voiceReanswer";
@@ -64,7 +68,7 @@
     hint.setAttribute("role","status");
     retry.setAttribute("aria-controls",hint.id);
     tools.append(el("ReviewCue"),retry);
-    progress.append(tools,hint);
+    progress.append(continuation,tools,hint);
     training.id = "voicePracticeReview";
     training.className = "button primary";
     training.textContent = "练一次同类问题";
@@ -88,6 +92,7 @@
       hint.hidden = !open;
       hint.textContent = open ? (manualLabel ? "点「开始录音」后，" : "连续收音中，") +
         example + "每次提交占一轮。" : "";
+      continuation.hidden = open || !continuation.textContent;
       if (manualLabel) action.textContent = open ? "开始录音" : manualLabel;
     }
     retry.onclick = () => {
@@ -95,13 +100,20 @@
     };
     function display(p, state) {
       const waiting = state === "idle" || state === "listening";
-      retry.hidden = !(waiting && p?.interview && p.hasAnswer && p.sent < p.limit - 1 &&
+      retry.hidden = !(waiting && p?.interview && !p.continuing && p.hasAnswer && p.sent < p.limit - 1 &&
         p.lastQuestion < 12 && !p.finished);
       manualLabel = !retry.hidden && state === "idle" ? action.textContent : "";
       if (!hint.hidden && p?.interview && (state === "opening" || state === "recording")) {
         hint.textContent = example;
       } else explain(false);
       training.hidden = note.hidden = !(state === "summary" && p?.finished && p.hasReview);
+      if (state === "summary") {
+        if (p?.continuing) el("Advice").textContent = "本次轮次已用完，无法继续作答。";
+        clearPending();
+      } else if (p?.continuing && state === "idle") {
+        // A cancelled attempt can spend a turn without a new progress frame.
+        cue(p);
+      }
     }
     function check() {
       const count = Array.from(single(material.value)).length;
@@ -136,7 +148,20 @@
       if (!active) erase();
       check();
     }
+    // reset() can be called without a panel (withdrawal or account change).
+    // Keep only the live pending panel until its next result or withdrawal.
+    let pending = null;
+    function clearCue() {
+      continuation.hidden = true;
+      continuation.textContent = "";
+    }
+    function clearPending() {
+      if (pending) pending.continuing = false;
+      pending = null;
+      clearCue();
+    }
     function reset() {
+      clearPending();
       display(null, "");
       erase();
       setup.hidden = progress.hidden = true;
@@ -161,6 +186,7 @@
       if (action.disabled || !Object.hasOwn(plans,style.value)) return false;
       p.interview = Object.freeze({type:"interview", consent:true, role:role.value.trim(),
         material:single(material.value), style:style.value});
+      p.continuing = false;
       p.sent = 0;
       p.limit = el("Continuous").checked ? 6 : 13;
       el("Focus").textContent = plans[style.value];
@@ -174,8 +200,11 @@
     function receive(p, value, intent) {
       const fields = ["advice","evidence","finished","focus","round"];
       const hasReview = value != null && Object.hasOwn(value,"review");
+      const continuing = value != null && Object.hasOwn(value,"continuing");
       if (hasReview) fields.push("review");
+      if (continuing) fields.push("continuing");
       if (!p.interview || !exactFields(value, fields) || (hasReview && !value.finished) ||
+          (continuing && (value.continuing !== true || value.finished || hasReview)) ||
           !Number.isInteger(value.round) || value.round < 1 || value.round > 12 ||
           !Number.isInteger(value.evidence) || value.evidence < 0 || value.evidence > 12 ||
           typeof value.finished !== "boolean" || typeof value.focus !== "string" ||
@@ -187,11 +216,14 @@
         "第 " + value.round + " 题 · " + focus[value.focus];
       const review = hasReview ? value.review : null;
       el("Focus").textContent = hasReview ? reviewTitle(review, value.round) : title;
+      clearPending();
+      p.continuing = continuing;
+      if (continuing) pending = p;
       const clues = "累计 " + value.evidence + " 轮有实践线索（仅供参考）";
       el("Evidence").textContent = review?.scope === "none" ? "已回答 0 题，暂无有效作答。" :
         (review ? "已回答 " + review.answered + " 题 · " : "") + clues;
-      el("Advice").textContent = review?.scope === "none" ?
-        "下次先回答一道题，再请求复盘。" : advice[value.advice];
+      el("Advice").textContent = continuing ? "仍在第 " + value.round + " 题，继续作答会使用新一轮。" :
+        review?.scope === "none" ? "下次先回答一道题，再请求复盘。" : advice[value.advice];
       el("ReviewCue").hidden = value.finished;
       if (value.finished) {
         p.hasReview = !!review && review.answered > 0 && review.rounds.length > 0;
@@ -200,16 +232,27 @@
       } else {
         // No answer count until the review. Offer a cue only after a question
         // and a subsequent response. A skip/control alone is not an answer.
-        if (p.lastQuestion && (value.evidence > 0 || (intent === "tech" && value.round > p.lastQuestion))) {
+        if (!continuing && p.lastQuestion &&
+            (value.evidence > 0 || (intent === "tech" && value.round > p.lastQuestion))) {
           p.hasAnswer = true;
         }
         p.lastQuestion = value.round;
+        cue(p);
       }
     }
     function cue(p) {
       if (!p.interview) return;
-      el("ReviewCue").textContent = p.sent >= p.limit-1 ?
-        "最后一轮，请说「结束面试并复盘」" : "随时可说「结束面试并复盘」";
+      const left = p.limit - p.sent;
+      if (p.lastQuestion && left > 0 && (p.continuing || left > 1)) {
+        const message = p.continuing ?
+          "说「我接着说，……」并补充具体内容。只说「继续」不会合并。" :
+          "没说完可说「我还没说完」，下一轮接着答。";
+        if (continuation.textContent !== message) continuation.textContent = message;
+        continuation.hidden = false;
+      } else clearCue();
+      el("ReviewCue").textContent = left <= 1 ?
+        (p.continuing ? "仅剩一轮，可续答或说「结束面试并复盘」。" : "最后一轮，请说「结束面试并复盘」") :
+        "随时可说「结束面试并复盘」";
     }
     return {begin, receive, cue, reset, display};
   }

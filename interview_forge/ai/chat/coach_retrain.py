@@ -63,6 +63,24 @@ _QUESTIONS = {
         "超时不代表支付方没有执行。本地唯一约束只管本地写入。用同一退款键核对和重试，"
         "在支付方承诺的去重期限内才能避免重复副作用。",
     ),
+    ("isolation", 1): Question(
+        "PostgreSQL 中会话 A 以读已提交开启事务，普通 SELECT 查到余额 40。"
+        "B 改为 25 但暂未提交，A 第二次普通查询。随后 B 提交，A 第三次普通查询。"
+        "A 从未写入，也没有其他更改。后两次各读到多少？",
+        ("40 和 25", "25 和 25", "40 和 40"),
+        0,
+        "比较每条查询开始时，哪些版本已经提交。",
+        "第二次查询时 B 的 25 尚未提交，所以看到 40。第三次取得新快照时 B 已提交，看到 25。",
+    ),
+    ("isolation", 7): Question(
+        "PostgreSQL 中 A 以可重复读 BEGIN，还没有运行过查询或修改。"
+        "B 把座位数从 9 改为 7 并提交。A 第一次普通 SELECT 后，B 又改为 6 并提交。"
+        "A 在同一事务中再次普通 SELECT。没有其他操作。两次查询的结果是？",
+        ("9 和 9", "7 和 6", "7 和 7"),
+        2,
+        "BEGIN 与第一条非事务控制语句取得快照是在同一时刻吗？",
+        "第一次查询建立事务快照时已能看到 7。下一条普通查询沿用该快照，不会看到随后提交的 6。",
+    ),
     ("evidence", 1): Question(
         "你用链路日志定位了商品页的重复查询，同事实现缓存并上线。同期还扩了容，"
         "团队看板显示 P95 从 800 毫秒降到 500 毫秒。面试时哪种表述最有依据？",
@@ -124,8 +142,12 @@ def _initialize(db):
     db.execute("""CREATE TABLE coach_retrain_revision (
         singleton INTEGER PRIMARY KEY CHECK(singleton=1), revision TEXT NOT NULL
     )""")
+    _create_cards(db)
+
+
+def _create_cards(db):
     db.execute("""CREATE TABLE coach_retrain_cards (
-        topic TEXT PRIMARY KEY NOT NULL CHECK(topic IN ('pool','delivery','evidence')),
+        topic TEXT PRIMARY KEY NOT NULL CHECK(topic IN ('pool','delivery','evidence','isolation')),
         source TEXT NOT NULL CHECK(source IN ('lab','chat','voice')),
         saved_on TEXT NOT NULL, due TEXT, hinted INTEGER NOT NULL DEFAULT 0 CHECK(hinted IN (0,1))
     )""")
@@ -136,6 +158,21 @@ def _initialize(db):
         hinted INTEGER NOT NULL CHECK(hinted IN (0,1)), correct INTEGER NOT NULL CHECK(correct IN (0,1)),
         PRIMARY KEY(topic, day)
     )""")
+
+
+def _allow_isolation(db):
+    # The three-topic development schema is upgraded under the caller's
+    # write transaction. A conflict rolls back both copies and the new save.
+    schema = db.execute("SELECT sql FROM sqlite_master WHERE name='coach_retrain_cards'").fetchone()[0]
+    if "('pool','delivery','evidence')" not in schema:
+        return
+    db.execute("ALTER TABLE coach_retrain_cards RENAME TO coach_retrain_prior_cards")
+    db.execute("ALTER TABLE coach_retrain_answers RENAME TO coach_retrain_prior_answers")
+    _create_cards(db)
+    db.execute("INSERT INTO coach_retrain_cards SELECT * FROM coach_retrain_prior_cards")
+    db.execute("INSERT INTO coach_retrain_answers SELECT * FROM coach_retrain_prior_answers")
+    db.execute("DROP TABLE coach_retrain_prior_answers")
+    db.execute("DROP TABLE coach_retrain_prior_cards")
 
 
 def _revision(db):
@@ -177,6 +214,8 @@ def _change(db, body: dict, today: date) -> None:
     if op == "save":
         if row is not None:
             raise _conflict()
+        if topic == "isolation":
+            _allow_isolation(db)
         due = today + timedelta(days=body.get("days", 1))
         db.execute("INSERT INTO coach_retrain_cards(topic,source,saved_on,due) VALUES(?,?,?,?)",
                    (topic, body["source"], today.isoformat(), due.isoformat()))

@@ -1,4 +1,4 @@
-// Two finite, local experiments. Only the host can open a draft or schedule practice.
+// Finite, local experiments. Only the host can open a draft or schedule practice.
 (function () {
   "use strict";
 
@@ -94,6 +94,29 @@
     };
   }
 
+  // PostgreSQL ordinary snapshot SELECTs only. No locks or writes by reader A.
+  function visibility(isolation) {
+    const fixed = isolation === "repeatable";
+    const level = fixed ? "可重复读" : "读已提交";
+    const intro = "PostgreSQL 中库存初值为 8。A 在同一事务里用普通 SELECT 读两次。其间只有 B 把库存改为 5 并提交。";
+    const frames = [];
+    function step(event, title, committed, other, seen, why) {
+      const facts = [["已提交", committed], ["B 事务", other], ["A 上次读值", seen], ["A 隔离级别", level]];
+      frames.push({event, title, facts, why, summary:facts.map(([k,v]) => k + " " + v).join("，") + "。"});
+    }
+    step("首读", "A 首次查询", 8, "未开始", 8, "A 开启事务并读到了当时已提交的库存。");
+    step("修改", "B 写入 5，尚未提交", 8, "写入 5", 8, "此时 B 的改动还没有提交，A 没有执行新的查询。");
+    step("提交", "B 提交修改", 5, "已提交", 8, "数据库中最新的已提交值现在是 5。A 仍处在原事务中。");
+    step("再读", "A 再次查询", 5, "已提交", fixed ? 8 : 5, fixed ?
+      "A 沿用第一次查询取得的事务快照，所以仍看到 8。" : "A 为新语句取得新快照，所以读到 B 已提交的 5。");
+    return {intro, frames, parameters:intro + "A 使用" + level + "。",
+      question:"A 第二次查询读到几件库存？", choices:[["old","8 件"],["new","5 件"]],
+      answer:fixed ? "old" : "new", conclusion:"对比两种隔离级别，关键在于第二条语句是否沿用原快照。",
+      limit:"只推演普通快照查询。加锁查询或 A 自己改过数据需要另行分析。",
+      prompt:"请只提示我该核对哪个快照时点？不要先透露后续结果。",
+      followUp:"如果把 B 的提交移到 A 第一次查询之前，判断会怎么变？"};
+  }
+
   function node(tag, className, text) {
     const el = document.createElement(tag);
     el.className = className;
@@ -130,9 +153,9 @@
   }
 
   function mount(host, {topic, onDraft, onSave, onClose}) {
-    if (topic !== "pool" && topic !== "delivery") throw new TypeError("未知的练习主题");
+    if (!["pool","delivery","isolation"].includes(topic)) throw new TypeError("未知的练习主题");
     const isPool = topic === "pool";
-    const settings = {capacity: 2, exit: "between", dedup: false};
+    const settings = {capacity: 2, exit: "between", dedup: false, isolation:"committed"};
     let round, index, prediction;
     const root = node("section", "coach-lab");
     root.dataset.topic = topic;
@@ -176,6 +199,7 @@
       options.append(group);
     }
     if (isPool) param("capacity", "队列容量", [[2, "2"], [3, "3"]]);
+    else if (topic === "isolation") param("isolation", "隔离级别", [["committed","读已提交"], ["repeatable","可重复读"]]);
     else {
       param("exit", "退出时机", exits);
       param("dedup", "按业务编号", [[false, "不去重"], [true, "同事务去重"]]);
@@ -184,7 +208,8 @@
     function reset(focus) {
       prediction = null;
       index = -1;
-      round = isPool ? pool(settings.capacity) : delivery(settings.exit, settings.dedup);
+      round = isPool ? pool(settings.capacity) : topic === "isolation" ? visibility(settings.isolation) :
+        delivery(settings.exit, settings.dedup);
       title.textContent = round.question;
       intro.textContent = round.intro;
       root.dataset.phase = "predict";
@@ -221,6 +246,7 @@
     }
     function again() {
       if (isPool) settings.capacity = settings.capacity === 2 ? 3 : 2;
+      else if (topic === "isolation") settings.isolation = settings.isolation === "committed" ? "repeatable" : "committed";
       else if (settings.exit === "between") settings.dedup = !settings.dedup;
       else settings.exit = "between";
       reset(true);

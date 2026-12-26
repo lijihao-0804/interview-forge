@@ -259,6 +259,25 @@ test("draft uses public values and the current frame, never page labels or guess
   assert.doesNotMatch(f.root.textContent, /你选了|重投了同一/);
 });
 
+test("PostgreSQL snapshots change the second ordinary read only", () => {
+  const f = fixture("isolation");
+  for (const prediction of ["new","old"]) {
+    f.phase("predict", 0);
+    f.click("predict", prediction);
+    f.click("next");
+    f.click("next");
+    const before = f.find("state").textContent;
+    assert.match(before, /已提交 5.*A 上次读值 8/);
+    f.click("next");
+    assert.equal(f.find("result").dataset.match, "right");
+    assert.match(f.find("state").textContent, prediction === "new" ? /A 上次读值 5/ : /A 上次读值 8/);
+    f.click("prev");
+    assert.equal(f.find("state").textContent, before);
+    f.click("next");
+    f.click("again");
+  }
+});
+
 test("independent mounts, optional callbacks, replacement and idempotent cleanup", () => {
   const first = fixture("delivery"), other = fixture("pool");
   first.click("skip");
