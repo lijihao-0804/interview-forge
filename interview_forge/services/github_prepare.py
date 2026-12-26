@@ -160,7 +160,10 @@ def _quantity(expression):
     if "-" in expression and "时间" in _signals(expression):
         return "时间差"
     if terms & {"count", "attempts", "size", "length"}:
-        entity = next((s for s in _signals(expression) if s != "计数"), "")
+        # Counter suffixes describe units. They do not establish what is
+        # counted (e.g. upload_attempts need not mean retries).
+        names = terms - {"count", "attempts", "size", "length"}
+        entity = next((k for k, v in _WORDS.items() if names & v), "")
         suffix = "次数" if "attempts" in terms else "长度" if "length" in terms else "数量"
         return entity + suffix
     return "、".join(_signals(expression)[:2])

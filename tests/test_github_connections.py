@@ -85,6 +85,8 @@ class Connections(unittest.TestCase):
                          "该分支在队列数量大于等于27时返回假。")
         self.assertEqual(_decision(["if retry_attempts > 3:", "    raise ValueError('internal')"]),
                          "该分支在重试次数大于3时抛出异常。")
+        self.assertEqual(_decision(["if upload_attempts > 3:", "    return False"]),
+                         "该分支在上传次数大于3时返回假。")
         for unsupported in ("return True if flag else False", "return payload", "return 'internal'"):
             self.assertEqual(_decision(["if retry_attempts > 3:", "    " + unsupported]), "")
         self.assertEqual(_decision(["if 2 < queue_count <= 7:", "    return True"]), "")
