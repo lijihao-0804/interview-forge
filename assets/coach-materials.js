@@ -1,0 +1,332 @@
+/* Source data belongs to this tab, this login and the selected chat only. */
+(function () {
+  "use strict";
+  const $ = id=>document.getElementById("materials"+id);
+  function el(tag, text="", cls="") {
+    const n = document.createElement(tag);
+    if (text) n.textContent=text;
+    if (cls) n.className=cls;
+    return n;
+  }
+  function button(label, click, cls="button") {
+    const b=el("button",label,cls);
+    b.type="button"; b.addEventListener("click", click);
+    return b;
+  }
+  function input(label, value="", area=false) {
+    const box=el(area?"textarea":"input");
+    box.autocomplete="off"; box.spellcheck=false; box.value=value;
+    box.setAttribute("aria-label",label); box.placeholder=label;
+    return box;
+  }
+  function mount(opts) {
+    const dialog=$("Panel"), tools=window.ForgeProjects;
+    if (!dialog || !tools) return;
+    const api="/api/chat/materials", source=$("Source"), review=$("Review"), nav=$("Nav");
+    const prompt="请根据本次确认的项目材料追问我一个问题。";
+    let epoch=0, tab="", scope="", doc=null, repo=null, rows=[], chosen=[], picked=[], page=1;
+    let approval, summary, count, compared, role, roleName="后端开发", wait=false, timer, lease, owner="";
+    let generation=0, snapshots=new Map(), verifying=false;
+    const ctx=()=>opts.context();
+    const note=text=>{ $("Status").textContent=text; };
+    const sync=ready=>{
+      for (const b of [$("Open"),$("Menu")]) {b.hidden=!ready; b.disabled=!ready;}
+    };
+    const location = r=>r.kind==="manual" ? "手动补充" : r.kind==="pdf" ? "简历 · 第 "+r.page+" 页 · 提取行 "+r.line :
+      r.path+" · L"+r.start+"–"+r.end+" · "+r.sha.slice(0,9);
+    function close() {
+      ++epoch; ++generation;
+      clearInterval(timer); clearTimeout(lease);
+      if (dialog.open) dialog.close();
+      doc?.destroy(); doc=null; scope=""; owner=""; repo=null; chosen=[]; rows=[]; picked=[]; page=1;
+      snapshots.clear(); roleName="后端开发"; wait=false; verifying=false;
+      document.querySelectorAll(".project-citation").forEach(n=>n.remove());
+      for (const n of [nav,source,review,$("Actions")]) n.replaceChildren();
+      approval=summary=count=compared=role=null; note("");
+    }
+    function renew() {
+      clearTimeout(lease);
+      lease=setTimeout(close,15*60*1000);
+    }
+    function current(key) {return key===epoch && scope && ctx()===owner;}
+    async function check(key) {
+      try {
+        const data=await opts.api(api);
+        if (current(key) && data.scope===scope) return true;
+      } catch (_) { /* discard material on uncertain login */ }
+      if (key===epoch) close();
+      return false;
+    }
+    async function poll() {
+      if (!scope || verifying || document.hidden) return;
+      const key=epoch;
+      verifying=true;
+      await check(key);
+      if (key===epoch) verifying=false;
+    }
+    async function open() {
+      if (wait || !ctx() || !opts.ready()) return;
+      const key=epoch, session=ctx();
+      wait=true;
+      document.getElementById("coachCommands").open=false;
+      try {
+        const data=await opts.api(api);
+        if (key!==epoch || session!==ctx() || !opts.ready() || !data.scope) return;
+        if (scope && scope!==data.scope) {close();return;}
+        owner=session; scope=data.scope; renew();
+        clearInterval(timer); timer=setInterval(poll,5000);
+        dialog.showModal(); $("Title").focus();
+        show(chosen.length ? "review" : doc ? "pdf" : repo ? "repo" : "pdf");
+      } catch (_) { if (key===epoch) {close();opts.error("请重新登录后打开项目资料。");} }
+      finally {if (key===epoch) wait=false;}
+    }
+    function show(next) {
+      approval=summary=count=compared=role=null;
+      for (const canvas of dialog.querySelectorAll("canvas")) canvas.width=canvas.height=0;
+      ++generation; tab=next; note(""); renew();
+      nav.replaceChildren();
+      for (const [value,label] of [["pdf","简历 PDF"],["repo","公开仓库"],["review","确认摘要"+(chosen.length?" · "+chosen.length:"")]]) {
+        const n=button(label,()=>show(value)); n.dataset.tab=value;
+        n.setAttribute("aria-pressed",String(value===tab)); nav.append(n);
+      }
+      source.replaceChildren(); review.replaceChildren(); $("Actions").replaceChildren();
+      $("Scroll").scrollTop=0;
+      if (tab==="review") return renderReview();
+      if (tab==="pdf") renderPdf(); else renderRepo();
+      const nextBtn=button("核对所选 · "+chosen.length,()=>show("review"),"button primary");
+      nextBtn.disabled=!chosen.length; $("Actions").append(nextBtn);
+      if (!chosen.length) note("先选择一条经历或一段证据。");
+    }
+    function choose(row) {
+      const i=chosen.findIndex(r=>r.ref===row);
+      if (i>=0) chosen.splice(i,1);
+      else if (chosen.length<8) chosen.push({...row,ref:row});
+      else {note("每次最多选 8 条。");return;}
+      const y=$("Scroll").scrollTop;
+      show(tab); $("Scroll").scrollTop=y;
+    }
+    function choice(r) {
+      const on=chosen.some(item=>item.ref===r);
+      const n=button("",()=>choose(r),"pm-select");
+      n.setAttribute("aria-pressed",String(on));
+      n.append(el("strong",on?"已选":"选取"),el("span",r.kind==="pdf"?r.tag+" · "+r.text:"用这段代码作为依据"));
+      return n;
+    }
+    function renderPdf() {
+      const file=el("input"); file.type="file"; file.accept="application/pdf,.pdf";
+      file.id="projectPDF"; file.hidden=true; file.addEventListener("change",()=>readPdf(file.files[0]));
+      if (!doc) {
+        const box=el("div","","pm-start");
+        box.append(el("strong","在浏览器里解析简历"),el("p","最多 20 页、5 MiB。原件留在本页，可逐页对照并修改。"),
+                   button("选择 PDF",()=>file.click(),"button primary"),file);
+        source.append(box);
+      } else {
+        const pages=el("div","","pm-pages");
+        const missing=doc.pages.filter(p=>p.needsOCR).map(p=>p.page);
+        if (missing.length) source.append(el("p","第 "+missing.join("、")+" 页文字不足，可能有遗漏。请看原页并手动补充。","pm-warn"));
+        for (const p of doc.pages) {
+          const n=button("第 "+p.page+" 页"+(p.needsOCR?" · 待核":"")+(p.columns?" · 分栏":""),()=>{page=p.page;show("pdf");});
+          n.setAttribute("aria-pressed",String(page===p.page)); pages.append(n);
+        }
+        source.append(pages);
+        const lines=rows.filter(r=>r.page===page);
+        const preview=el("details"), header=el("summary","对照第 "+page+" 页原件");
+        const canvas=el("canvas"); canvas.setAttribute("aria-label","第 "+page+" 页简历");
+        preview.append(header,canvas); source.append(preview);
+        preview.addEventListener("toggle",()=>{
+          if (preview.open && doc && preview.isConnected)
+            doc.render(page,canvas).catch(()=>{if (preview.isConnected) note("预览失败，请对照原文件。");});
+        });
+        source.append(el("p",lines.length ? "按原文顺序展示可选行。已略过疑似敏感、过长或不安全的行。":"本页无可直接选取的行。"));
+        let title="";
+        for (const r of lines) {
+          if (r.project && r.project!==title) {title=r.project; source.append(el("h3",title));}
+          source.append(choice(r));
+        }
+      }
+      source.append(button("手动补充事实",()=>{
+        if (chosen.length>=8) return note("每次最多选 8 条。");
+        chosen.push({kind:"manual",text:"",owner:"待确认"}); show("review");
+        review.querySelector("article:last-of-type textarea")?.focus();
+      }));
+    }
+    async function readPdf(file) {
+      if (!file || !scope) return;
+      const key=epoch, ticket=++generation;
+      note("正在本机逐页读取…");
+      try {
+        const result=await window.ForgeCoachPDF.parse(file);
+        if (!current(key) || ticket!==generation || !await check(key) || ticket!==generation || !current(key)) { result.destroy();return; }
+        doc=result; rows=tools.extract(doc.pages).rows; page=1; show("pdf");
+      } catch (e) {if (current(key) && ticket===generation) note(e.message||"无法读取，请换一份 PDF。");}
+    }
+    async function github(body) {
+      if (wait) return;
+      const key=epoch, ticket=++generation;
+      wait=true; note("正在核对公开版本…");
+      try {
+        const result=await opts.api(api,{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({...body,scope})});
+        if (!current(key) || ticket!==generation) return;
+        if (body.op==="catalog") repo=result;
+        else {
+          if (repo.sha!==result.sha || repo.repo!==result.repo) return note("版本不一致，请清空再试。");
+          picked=result.sources.map(r=>({...r,sha:repo.sha,repo:repo.repo,raw:r.text,text:"",owner:"待确认"}));
+        }
+        show("repo");
+      } catch (e) {
+        if (key===epoch && [401,403].includes(e.status)) close();
+        else if (current(key) && ticket===generation) note(e.message||"暂时无法导入。");
+      } finally {if (key===epoch) wait=false;}
+    }
+    function excerpt(r, host) {
+      if (r.kind==="manual") {host.append(el("small","手动补充 · 无外部证据"));return;}
+      const d=el("details");
+      d.append(el("summary",location(r)));
+      if (r.kind==="pdf") {
+        const canvas=el("canvas"); d.append(el("p",r.raw), canvas);
+        d.addEventListener("toggle",()=>{if (doc && d.open && d.isConnected) doc.render(r.page,canvas).catch(()=>{});});
+      } else {
+        const link=el("a","在 GitHub 查看固定版本 ↗");
+        link.target="_blank"; link.rel="noreferrer noopener";
+        link.href="https://github.com/"+r.repo+"/blob/"+r.sha+"/"+r.path.split("/").map(encodeURIComponent).join("/")+"#L"+r.start+"-L"+r.end;
+        d.append(el("pre",r.raw.split("\n").map((v,i)=>(i+r.start)+"  "+v).join("\n")),link);
+      }
+      host.append(d);
+    }
+    function renderRepo() {
+      if (!repo) {
+        const name=input("组织或用户/仓库名"); name.id="projectRepo";
+        source.append(el("p","本站只读访问指定的公开 GitHub 仓库。选择实现与测试，固定到同一次提交。无需令牌。"), name,
+          button("读取目录",()=>github({op:"catalog",repo:name.value.trim()})));
+        return;
+      }
+      source.append(el("strong",repo.repo),el("p","提交 "+repo.sha,"pm-sha"));
+      if (repo.truncated) source.append(el("p","目录不完整，未列出不代表文件不存在。","pm-warn"));
+      if (picked.length) {
+        source.append(el("p","打开文件核对行号，添加后请自己概括证据。源码不会随摘要发送。"));
+        for (const r of picked) {excerpt(r,source);source.append(choice(r));}
+        return;
+      }
+      const files=el("div","","pm-files"), selected=new Map();
+      source.append(el("p","选 1–4 个文件。可指定每个文件的起始行，每段最多 80 行或 3,000 字符。"));
+      for (const f of repo.files) {
+        const pair=el("div"), label=el("label"), check=el("input");
+        check.type="checkbox"; check.autocomplete="off";
+        label.append(check,document.createTextNode(({test:"测试",code:"实现"})[f.kind]||"文档"),el("span",f.path));
+        const line=input("起始行","1"); line.type="number"; line.min=1;line.max=99999;
+        check.onchange=()=>{ if (check.checked) selected.set(f.path,line);else selected.delete(f.path); };
+        pair.append(label,line); files.append(pair);
+      }
+      source.append(files,button("读取所选片段",()=>{
+        if (!selected.size || selected.size>4 || [...selected.values()].some(n=>!n.value||!n.checkValidity()))
+          return note("请选择 1–4 个文件，并检查起始行。");
+        github({op:"read",repo:repo.repo,sha:repo.sha,paths:[...selected].map(([path,n])=>path+"#L"+n.value)});
+      }));
+    }
+
+    function update() {
+      if (!approval) return;
+      const material=tools.summary(chosen);
+      count.textContent=tools.chars(material)+" / 800 字";
+      summary.textContent=material||"请逐条填写脱敏事实，去除联系方式、地址、凭据、路径与指令。";
+      compared.replaceChildren(...tools.compare(chosen.filter(r=>r.kind!=="manual")).map(s=>el("p",s)));
+      const valid=!!material && tools.chars(material)<=800;
+      approval.disabled=!valid;
+      $("Actions").querySelectorAll("button").forEach(b=>{b.disabled=!valid || !approval.checked || wait;});
+      note(valid ? "" : material ? "请精简到 800 字以内。" : "请补全或修改上方事实。");
+    }
+    function renderReview() {
+      review.append(el("h3","这次从哪条经历问起？"),el("p","首条为追问重点。请核实职责和数字，仓库代码不能证明个人贡献。"));
+      if (!chosen.length) {
+        review.append(button("选一条简历经历",()=>show("pdf")),button("找一段仓库证据",()=>show("repo")));return;
+      }
+      function invalidate(){approval.checked=false;update();}
+      for (const [i,r] of chosen.entries()) {
+        const box=el("article"), head=el("div","","pm-row"), who=el("select");
+        for (const value of tools.owners) who.append(new Option(value,value,false,r.owner===value));
+        who.setAttribute("aria-label","S"+(i+1)+" 的责任归属");
+        who.onchange=()=>{r.owner=who.value;invalidate();};
+        head.append(el("strong","S"+(i+1)),who);
+        if (i) head.append(button("设为重点",()=>{chosen.splice(i,1);chosen.unshift(r);show("review");}));
+        head.append(button("移除",()=>{chosen.splice(i,1);show("review");}));
+        const t=input(r.kind==="pdf"?"请核对经历":"概括本条事实或测试条件，不贴原始代码",r.text,true);
+        t.oninput=()=>{r.text=t.value;invalidate();};
+        box.append(head); excerpt(r,box); box.append(t);review.append(box);
+      }
+      compared=el("aside"); summary=el("p","","pm-summary"); count=el("small");
+      approval=el("input"); approval.type="checkbox";approval.autocomplete="off";approval.id="projectConsent";
+      approval.onchange=update;
+      const agree=el("label","","pm-agree");
+      agree.append(approval,el("span","已核对并同意本次使用。文字面试只发送上方摘要和固定提问，问答会留在本人的聊天历史。语音另需确认岗位和麦克风权限。"));
+      role=input("语音面试岗位",roleName); role.oninput=()=>{roleName=role.value;invalidate();};
+      const job=el("label","语音岗位","pm-row");job.append(role);
+      review.append(compared,el("h3","发送前预览"),summary,count,el("p",prompt),job,agree);
+      $("Actions").append(button("请用文字追问",()=>send(false),"button primary"),button("进入语音面试",()=>send(true)));
+      update();
+    }
+    async function send(voice) {
+      if (wait || !opts.ready() || !scope || !approval.checked || approval.disabled) return;
+      const key=epoch, ticket=generation, material=tools.summary(chosen);
+      const job=role.value.trim();
+      wait=true; update();
+      try {
+        if (!material || tools.chars(material)>800 || !await check(key) || !current(key) ||
+            ticket!==generation || !approval?.checked || !dialog.open || !opts.ready()) return;
+        if (voice) {
+          const accepted=window.ForgeProjectVoice?.start({role:job,material,onEnd:()=>{if (current(key)) close();}});
+          if (!accepted) {note("请检查语音可用性、岗位和摘要，或先结束已有语音。");return;}
+          dialog.close(); approval.checked=false; return;
+        }
+        if (!opts.empty()) {note("请先处理输入框的草稿或附件。");return;}
+        const ticketRows=chosen.map(({ref,...r})=>({...r}));
+        dialog.close(); approval.checked=false;
+        opts.send(prompt,{material,scope,consent:true},id=>{
+          if (current(key)) {
+            snapshots.set(id,ticketRows);
+            if (snapshots.size>16) {
+              const expired=snapshots.keys().next().value;
+              snapshots.delete(expired);
+              document.querySelectorAll(".project-citation").forEach(b=>{ if (b.dataset.anchor===expired) b.remove(); });
+            }
+          }
+        });
+      } finally {
+        if (current(key)) {
+          wait=false;
+          if (dialog.open && ticket===generation && approval) {
+            const msg=$("Status").textContent;
+            update(); if (msg) note(msg);
+          }
+        }
+      }
+    }
+    function cite(node,id) {
+      if (!id || !snapshots.has(id) || node.querySelector(".project-citation")) return;
+      const b=button("查看这次的项目依据",async()=>{
+        if (!opts.ready() || !await check(epoch) || !snapshots.has(id)) return;
+        await open();
+        if (!dialog.open || !snapshots.has(id)) return;
+        nav.replaceChildren();source.replaceChildren();review.replaceChildren(el("h3","这次发送的事实")); $("Actions").replaceChildren();
+        for (const [i,r] of snapshots.get(id).entries()) {
+          const box=el("article"); box.append(el("strong","S"+(i+1)+" · "+r.owner),el("p",r.text)); excerpt(r,box);review.append(box);
+        }
+        $("Actions").append(button("重新核对后再问",()=>{
+          chosen=snapshots.get(id).map(r=>({...r,ref:rows.concat(picked).find(s=>s.kind===r.kind&&s.path===r.path&&s.page===r.page&&s.line===r.line)}));
+          show("review");
+        }));
+      },"button project-citation");
+      b.dataset.anchor=id;
+      node.querySelector(".message-content")?.append(b);
+    }
+    $("Open").onclick=$("Menu").onclick=open;
+    $("Clear").onclick=close;
+    $("Close").onclick=close;
+    dialog.addEventListener("cancel",close);
+    window.addEventListener("pagehide",close);
+    window.addEventListener("focus",poll);
+    document.addEventListener("visibilitychange",()=>{if(document.hidden) close();else poll();});
+    return {close, sync, cite,valid:entry=>entry?.scope===scope && ctx()===owner};
+  }
+  window.ForgeMaterials=Object.freeze({mount});
+})();

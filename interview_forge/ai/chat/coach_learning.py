@@ -191,7 +191,7 @@ def signed(request: CoachRequest, projection: Projection) -> dict:
     with closing(connect_auth()) as gate, gate:
         gate.execute("BEGIN IMMEDIATE")
         verify_projection(gate, request, projection)
-        return _issue(request, projection)
+        return sign_facts(request, projection.facts)
 
 
 def verify_projection(gate, request: CoachRequest, projection: Projection) -> None:
@@ -213,11 +213,11 @@ def verify_projection(gate, request: CoachRequest, projection: Projection) -> No
         coach_profile.check_revision(gate, projection.grant_id, projection.revision)
 
 
-def _issue(request: CoachRequest, projection: Projection) -> dict:
+def sign_facts(request: CoachRequest, facts: dict) -> dict:
     now = int(time.time())
     envelope = {"subject_id": str(request.subject), "conversation_id": str(request.conversation_id),
                 "client_token": request.client_token, "issued_at": now, "expires_at": now + 60,
-                "facts": projection.facts}
+                "facts": facts}
     envelope["signature"] = hmac.new(coach_client._token().encode(), b"coach-learning-v1\n" + _json(envelope),
                                      hashlib.sha256).hexdigest()
     return envelope

@@ -29,8 +29,21 @@
     const hold = byId("voiceHold"), resume = byId("voiceResume");
     const maxRounds = 6;
     const tailFrames = 16; // 16 x 40 ms, sent in at most 8 packets
-    const practice = window.ForgeVoicePractice.mount(openTraining);
+    const practice = window.ForgeVoicePractice.mount(openTraining, () => endProject(panel));
     let account = "", ready = false, panel = null, turn = null, phase = "", serial = 0;
+    let projectScope = "";
+    const canRecord = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia && !!window.AudioWorkletNode;
+    const available = status => status?.available === true && status.active === false &&
+      typeof status.scope === "string" && !!status.scope;
+    function endProject(p) {
+      if (!p?.project) return;
+      clearInterval(p.previewWatch);
+      const notify = p.project.onEnd;
+      p.project = null;
+      // Notify once after cleanup. The caller receives neither voice data
+      // nor an authorization receipt, and cannot interrupt withdrawal.
+      if (notify) Promise.resolve().then(() => notify()).catch(() => {});
+    }
     function show(state, label, detail, button) {
       phase = dialog.dataset.phase = state;
       byId("voiceIntro").hidden = state !== "consent";
@@ -136,6 +149,7 @@
       p.continuing = false;
       p.lastQuestion = 0;
       practice.reset();
+      endProject(p);
       const closing = p.id ? leave(p.id) : null;
       p.id = null;
       p.completed = false;
@@ -205,38 +219,73 @@
       account = owner;
       ready = canOpen;
       const key = ++serial;
+      projectScope = "";
       open.hidden = true;
       if (!account || !ready) return;
       control().then(status => {
-        if (key === serial) open.hidden = !(status.available || status.active);
+        if (key !== serial) return;
+        open.hidden = !(status.available || status.active);
+        if (available(status)) projectScope = status.scope;
       }).catch(() => {});
     }
-    async function inspect() {
-      const p = panel = {};
+    // A synchronous true accepts only an opportunity to review the form.
+    // Never put an excerpt in the DOM before checking the same login again.
+    function startProject(input) {
+      if (!account || !ready || !projectScope || open.hidden || open.disabled || panel || turn ||
+          !dialog.isConnected || dialog.open || document.hidden || !canRecord() ||
+          !input || typeof input !== "object" || Array.isArray(input) ||
+          Object.keys(input).some(k => !["role","material","onEnd"].includes(k))) return false;
+      const {role, material, onEnd} = input;
+      if (!practice.validProject?.(role, material) ||
+          (onEnd !== undefined && typeof onEnd !== "function")) return false;
+      inspect({scope:projectScope, project:{brief:{role, material}, onEnd}});
+      return true;
+    }
+    async function checkPreview(p) {
+      if (panel !== p || !p.project || phase !== "consent" || p.checking) return;
+      p.checking = true;
+      const status = await control().catch(() => null);
+      p.checking = false;
+      if (panel === p && p.project && phase === "consent" && (!available(status) || status.scope !== p.scope)) close();
+    }
+    async function inspect(p = {}) {
+      panel = p;
       practice.reset();
       continuous.checked = false;
       pace.value = "45";
       modeHelp.hidden = pace.hidden = true;
       clear();
       show("checking","语音对话","正在确认登录状态…");
-      dialog.showModal();
       try {
+        dialog.showModal();
         const status = await control();
+        if (panel !== p) return;
         await checkAccount();
         if (panel !== p) return;
+        if (p.project && (!dialog.open || document.hidden || !ready || !canRecord() ||
+            !available(status) || status.scope !== p.scope)) return close();
+        if (available(status)) projectScope = status.scope;
         p.scope = status.scope;
         if (status.active) {
           show("revoke","已有语音会话","可在原窗口继续，或撤销本账号当前的语音授权。","撤销语音授权");
         } else if (!status.available) {
           show("dismiss","语音暂不可用","请关闭后稍后再试。","关闭");
-        } else if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) {
+        } else if (!canRecord()) {
           show("dismiss","浏览器无法录音","请用支持麦克风的浏览器通过安全连接打开。","关闭");
         } else {
           show("consent","想练什么？","点下方按钮开始，说完点「说完了」。","同意并开始说话");
+          if (p.project) {
+            practice.prefill(p.project.brief);
+            p.project.brief = null;
+            p.previewWatch = setInterval(() => checkPreview(p), 2000);
+            return;
+          }
         }
         action.focus();
       } catch (_) {
-        if (panel === p) show("dismiss","无法确认语音权限","请检查登录状态后再试。","关闭");
+        if (panel !== p) return;
+        if (p.project) return close();
+        show("dismiss","无法确认语音权限","请检查登录状态后再试。","关闭");
       }
     }
 
@@ -511,6 +560,7 @@
             case "cancelled": {
               const paused = !!t.pause;
               stop(t, false);
+              if (panel.project) return close();
               if (paused) {
                 releaseLoop(panel);
                 panel.auto = false;
@@ -807,7 +857,8 @@
     };
     revoke.onclick = close;
     dialog.oncancel = e => { e.preventDefault(); close(); };
-    action.onclick = async () => {
+    dialog.addEventListener("close", () => { if (!dialog.open && panel) close(); });
+    action.onclick = async event => {
       const p = panel;
       if (!p) return;
       if (phase === "revoke") {
@@ -820,7 +871,9 @@
           if (p === panel) show("dismiss","撤销未确认","请检查网络并重新打开语音对话核对。","关闭");
         }
       } else if (phase === "consent" || phase === "idle") {
+        if (p.project && !event.isTrusted) return;
         if (phase === "consent" && !practice.begin(p)) return;
+        clearInterval(p.previewWatch);
         start(p);
       } else if (phase === "recording") {
         finishInput(turn);
@@ -846,7 +899,10 @@
       if (!e.key || e.key === change || e.key === "forge-ai:access-change" || e.key === "forge.auth.snapshot.v1") close();
     });
     window.addEventListener("pagehide", close);
-    window.addEventListener("focus", () => { if (panel?.id) stillActive(panel); });
+    window.addEventListener("focus", () => {
+      if (panel?.id) stillActive(panel);
+      else if (panel?.project) checkPreview(panel);
+    });
     window.addEventListener("offline", () => {
       if (turn && !turn.done) failed(turn,"网络已断开，本轮不会自动重发。请恢复连接后核对语音授权。");
       else close();
@@ -855,8 +911,10 @@
     window.addEventListener("message", e => {
       if (e.source === window.parent && e.origin === location.origin && e.data?.type === "interviewforge:voice-close") close();
     });
+    window.ForgeProjectVoice = Object.freeze({start:startProject});
     return {sync, close};
   }
 
+  window.ForgeProjectVoice = Object.freeze({start:() => false});
   window.ForgeVoice = Object.freeze({mount});
 })();

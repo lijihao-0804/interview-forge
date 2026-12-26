@@ -219,6 +219,7 @@
   }
 
   function clearTranscript() {
+    materials?.close();
     retrain?.close();
     state.retrainDraft = false;
     draftGuide?.clear();
@@ -349,7 +350,7 @@
   async function api(path, options) {
     if (!(await ensureAuthenticated())) throw authError();
     var owner = state.account;
-    var accountScoped = path === "/api/chat/retrain" || path === "/api/chat/memories" || path === "/api/chat/learning-access" ||
+    var accountScoped = path === "/api/chat/materials" || path === "/api/chat/retrain" || path === "/api/chat/memories" || path === "/api/chat/learning-access" ||
       path === "/api/chat/learning-profile" || path === "/api/chat/sessions";
     if (accountScoped || options && options.method && options.method !== "GET") await checkCurrentAccount();
     if (!owner || owner !== state.account) throw authError();
@@ -387,6 +388,7 @@
     if (study) study.refresh();
     var ready = phase === "ready" && !!state.current;
     retrain?.sync(ready && !state.pending);
+    materials?.sync(ready && !state.pending);
     voice?.sync(state.account, ready);
     input.disabled = !ready;
     attachment.disabled = !ready;
@@ -1108,6 +1110,7 @@
     node.appendChild(content);
     if (item.role === "assistant") {
       if (item.session_id === state.current) window.ForgeCoachBasis?.render(node, item.metadata);
+      if (item.session_id === state.current) materials?.cite(node,item.metadata.stream_message_id);
       enhanceReply(bubble);
     }
     if (study && item.role === "user" && item.session_id === state.current)
@@ -1210,6 +1213,7 @@
         if (turn.practice === true) marker.practice = true;
         if (turn.selection === true) marker.selection = true;
         if (turn.question === true) marker.question = true;
+        if (turn.project === true) marker.project = true;
         state.pendingBySession[id] = marker;
         sessionStorage.setItem(storageKey(id), JSON.stringify(marker));
         return marker;
@@ -1228,6 +1232,7 @@
     if (turn.practice) marker.practice = true;
     if (turn.selection) marker.selection = true;
     if (turn.question) marker.question = true;
+    if (turn.project) marker.project = true;
     try { sessionStorage.setItem(storageKey(turn.sessionId), JSON.stringify(marker)); } catch (_) { }
   }
 
@@ -1285,6 +1290,7 @@
 
   async function selectSession(id) {
     if (id === state.current && state.phase !== "loadFailed") return;
+    materials?.close();
     if (profile) profile.reset();
     if (study) study.reset();
     if (teaching) teaching.leave(false);
@@ -1420,6 +1426,7 @@
   }
 
   async function invalidateAccess() {
+    materials?.close();
     retrain?.close();
     voice?.close();
     if (teaching) teaching.clearPrivate();
@@ -1635,6 +1642,27 @@
   }
 
   var commands = document.getElementById("coachCommands");
+  var materials = window.ForgeMaterials?.mount({
+    api:api, error:setError,
+    context:function () { return state.account && state.current ? JSON.stringify([state.account,state.current]) : ""; },
+    ready:function () { return !!state.account && !!state.current && state.phase === "ready" && !state.pending; },
+    empty:function () {
+      return !input.disabled && !input.value.trim() && !questions?.peek() && !questions?.waiting() &&
+        !attachment.checked && !study?.attached() && !study?.hasLevel();
+    },
+    send:function (message, project, onStart) {
+      var key = Array.from(window.crypto.getRandomValues(new Uint8Array(16)), function (v) {
+        return v.toString(16).padStart(2,"0");
+      }).join("");
+      selectMode("auto");
+      setError("");
+      resetStreamDiagnostics();
+      var preview = previewMessage(message);
+      measureStream("echoFrame", preview.querySelector(".bubble"));
+      streamTurn({sessionId:state.current, key:key, project:true, mode:"auto", cancelRequested:false},
+        {message:message, client_request_id:key, project:project}, preview, onStart);
+    }
+  });
   var retrain = window.ForgeRetrain?.mount({
     api:api, check:function () { return checkCurrentAccount(true); },
     ready:function () { return !!state.account && !!state.current && state.phase === "ready" && !state.pending; },
@@ -1820,6 +1848,11 @@
           measureStream("recoveredFrame", restored.querySelector(".bubble"));
         }
       }
+      if (turn.project && result.resume_only && !turn.cancelRequested) {
+        setPhase("check");
+        setError("项目摘要未保存在重试记录中。只可核对原请求，请勿重复发送。");
+        return;
+      }
       if (!turn.body && (result.status === "retryable" || result.resume_only) && !turn.cancelRequested) {
         // No stored draft. Re-entering an ambiguous turn must use its old
         // key, so changed text or attachments cannot create another Run.
@@ -1990,7 +2023,7 @@
     }
   }
 
-  async function streamTurn(turn, upload, preview) {
+  async function streamTurn(turn, upload, preview, onStart) {
     if (!turn.body && !upload) return recoverTurn(turn, state.sessionLoadSerial);
     if (STREAM_DIAGNOSTICS_ENABLED) turn.clock = state.streamDiagnostics.timings;
     var serial = state.sessionLoadSerial, controller = new AbortController();
@@ -2014,7 +2047,7 @@
         setError("已停止恢复，原请求仍可检查状态。");
       } else {
         forgetTurn(turn);
-        restoreUnsent(userNode, body.message);
+        restoreUnsent(userNode, turn.project ? "" : body.message);
         setError("已停止，消息未发送。");
       }
     }
@@ -2032,6 +2065,7 @@
         questions.clear();
       }
       if (turn.editor && !study.canSend(turn.key)) throw new Error("原附件已移除。");
+      if (turn.project && !materials?.valid(upload?.project)) throw new Error("项目资料已清空，请重新确认。");
       var wire = upload ? JSON.stringify(upload) : turn.body;
       // Record the replay key just before the first possible dispatch. A stop
       // during local preparation or login must never cancel a previous request.
@@ -2055,7 +2089,7 @@
               refusal.not_dispatched === true) {
             state.controller = null;
             forgetTurn(turn);
-            restoreUnsent(userNode, body.message);
+            restoreUnsent(userNode, turn.project ? "" : body.message);
             setError("尚未授权读取学习数据。可在「记忆与授权」中开启后再发送。本次未扣额度。");
             return;
           }
@@ -2090,6 +2124,7 @@
           ensureAssistantNode();
           if (payload && (!payload.session_id || payload.session_id === turn.sessionId))
             state.assistantNode._startId = payload.message_id;
+            if (turn.project && onStart) onStart(payload.message_id);
           var startedBubble = state.assistantNode.querySelector(".bubble");
           startedBubble._rawText = "";
           startedBubble.classList.add("streaming");
@@ -2157,6 +2192,7 @@
                 state.assistantNode.querySelector(".bubble").textContent.trim()) {
               state.assistantNode._sitePlayer = payload.usage.backend === "site_animation";
               window.ForgeCoachBasis?.render(state.assistantNode, payload);
+              if (turn.project) materials?.cite(state.assistantNode, payload.message_id);
               if (teaching) teaching.reply(state.assistantNode, replyView(payload), true, function (host, testFollow) {
                 if (!state.autoFollow || !isSelected(turn.sessionId, serial) ||
                     !messages.lastElementChild?.contains(host) || messages.querySelector(".teach-reply:focus-within")) return;
@@ -2187,7 +2223,7 @@
       if (!dispatched) {
         state.controller = null;
         if (!turn.resumeOnly) forgetTurn(turn);
-        restoreUnsent(userNode, body?.message || upload?.message || "");
+        restoreUnsent(userNode, turn.project ? "" : body?.message || upload?.message || "");
         if (turn.resumeOnly && !upload) setPhase("check");
         setError("消息未发送。" + (err.message || "请检查网络后重试。"));
         return;

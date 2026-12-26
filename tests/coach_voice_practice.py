@@ -53,6 +53,16 @@ def run(browser, origin, site, hub, width, voice):
     page.add_init_script("(" + PROBE + ")()")
     page.add_init_script("""{
       window.practiceOffers = [];
+      window.projectEnds = [];
+      window.openProject = input => {
+        const accepted = window.ForgeProjectVoice.start({...input, onEnd(...args) {
+          projectEnds.push({args:args.length, released:released(),
+            cleared:!voiceMaterial.value && !voiceRole.value && !voicePracticeConsent.checked &&
+              !document.getElementById("voiceProjectSources") && !document.getElementById("voiceProjectCorrection")});
+        }});
+        if (typeof accepted !== "boolean") throw new Error("project start must be synchronous");
+        return accepted;
+      };
       window.addEventListener("forge:practice-review", e => {
         // Isolate the voice handoff from any downstream training UI.
         e.stopImmediatePropagation();
@@ -119,6 +129,8 @@ def run(browser, origin, site, hub, width, voice):
         assert not get("Transcript").text_content() and not get("Advice").text_content()
         assert retry.is_hidden() and hint.is_hidden() and not hint.text_content() and training.is_hidden()
         assert continuation.is_hidden() and not continuation.text_content()
+        assert not get("ProjectSources").count() and not get("ProjectCorrection").count()
+        assert not get("Setup").evaluate("e=>e.inert")
         assert page.evaluate("practiceOffers") == expected
         assert page.evaluate("released()")
         for _ in range(100):
@@ -338,6 +350,203 @@ def run(browser, origin, site, hub, width, voice):
             expect(get("Transcript")).to_have_text(prompt)
             expect(get("Answer")).to_have_text(reply)
         expect(hint).to_be_hidden()
+
+    def projects():
+        project = {"role":"值班工程师", "material":f"【S1】{marker}，负责压缩告警。\n【S2】核对漏报样本。"}
+        edited = f"【S1】{marker}，负责抽样。\n【S2】我核对误报率，阈值由团队制定。"
+        consent, role, style = get("PracticeConsent"), get("Role"), get("Style")
+        sources, excerpt = get("ProjectSources"), get("ProjectText")
+        before = len(hub.turns), operations.count("open"), operations.count("ticket"), page.evaluate("voiceTracks.length")
+        ends = []
+
+        def ended():
+            ends.append({"args":0, "cleared":True, "released":True})
+            page.wait_for_function("n=>projectEnds.length>=n", arg=len(ends))
+            assert page.evaluate("projectEnds") == ends
+            assert page.evaluate("s=>![localStorage,sessionStorage].some(store=>JSON.stringify(store).includes(s))", marker)
+
+        def prepare(data=project):
+            assert page.evaluate("openProject", data)
+            expect(get("Interview")).to_be_checked()
+            expect(role).to_have_value(data["role"])
+            expect(style).to_have_value("project")
+            expect(material).to_have_value(data["material"])
+            expect(panel.locator("label[for=voiceMaterial]")).to_contain_text("我的资料")
+            expect(consent).not_to_be_checked()
+            expect(get("Continuous")).not_to_be_checked()
+            expect(action).to_be_disabled()
+            assert not page.evaluate("openProject", {**project, "role":"另一岗位"})
+            expect(role).to_have_value(data["role"])
+            assert page.evaluate("projectEnds") == ends
+
+        for invalid in (
+            {"role":""}, {"role":"岗"*61}, {"material":" "}, {"material":"摘"*801},
+            {"material":{"url":"/api/file/1"}}, {"file":"example.pdf"},
+            {"material":"【S1】https://example.invalid/download"},
+            {"material":"【S2】/files/example.pdf"}, {"material":"【S1】<a>链接</a>"},
+            {"material":"【S1】密码是abcdef"},
+        ):
+            assert not page.evaluate("openProject", {**project, **invalid})
+        assert not panel.is_visible() and not page.evaluate("projectEnds")
+
+        # Cancelling a pending status check can't resurrect the old brief.
+        page.evaluate("""() => {
+          const original = window.fetch;
+          window.fetch = async (url, opts) => {
+            const reply = await original(url, opts);
+            if (url === "/api/chat/voice" && !opts?.body) {
+              window.fetch = original;
+              await new Promise(resolve => window.releaseInspection = resolve);
+            }
+            return reply;
+          };
+        }""")
+        assert page.evaluate("openProject", project)
+        page.wait_for_function("!!window.releaseInspection")
+        assert not role.input_value() and not material.input_value() and not sources.count()
+        page.keyboard.press("Escape")
+        ended()
+        page.evaluate("releaseInspection()")
+        cleared()
+
+        full = ("【S1】【S2】【S3】【S4】" + "摘要" * 400)[:800]
+        prepare({**project, "material":full})
+        sources.locator("summary").click()
+        expect(get("Count")).to_have_text("800 / 800")
+        assert excerpt.text_content() == project["role"] + "\n" + full
+        assert excerpt.evaluate("e=>e.scrollHeight>e.clientHeight && e.scrollWidth<=e.clientWidth")
+        panel.evaluate("d=>d.close()")
+        ended()
+        cleared()
+
+        prepare()
+        consent.check()
+        style.select_option("fundamentals")
+        ended()
+        expect(action).to_be_disabled()
+        expect(style).to_have_value("fundamentals")
+        get("Close").click()
+        cleared()
+        prepare()
+        consent.check()
+        get("Interview").uncheck()
+        ended()
+        get("Close").click()
+        cleared()
+
+        # No storage event: exercise a new login and a different account.
+        prepare()
+        peer = create_user("ProjectPeer", "password-2") if auto else site.user
+        replacement = create_session(int(peer["id"]))
+        try:
+            ctx.add_cookies([{"url":origin, "name":"forge_session", "value":replacement, "httpOnly":True}])
+            ended()
+            cleared()
+        finally:
+            ctx.add_cookies([{"url":origin, "name":"forge_session", "value":site.token, "httpOnly":True}])
+            destroy_session(replacement)
+
+        prepare()
+        consent.evaluate("e=>e.click()")
+        expect(consent).not_to_be_checked()
+        consent.evaluate("e=>e.closest('label').click()")
+        expect(consent).not_to_be_checked()
+        consent.check()
+        role.fill("测试工程师")
+        expect(consent).not_to_be_checked()
+        consent.check()
+        material.fill("【S1】/files/example.pdf")
+        expect(consent).not_to_be_checked()
+        expect(get("Warning")).to_be_visible()
+        assert not sources.count()
+        material.fill(edited)
+        expect(action).to_be_disabled()
+        sources.locator("summary").click()
+        expect(sources.locator("summary")).to_contain_text("【S1】【S2】")
+        assert not sources.locator("a,img,iframe,object").count()
+        consented = "测试工程师\n" + edited.replace("\n"," ")
+        assert excerpt.text_content() == consented
+        shot("project-confirm")
+        consent.check()
+        # A value replacement that bypasses input events must not reuse consent.
+        material.evaluate("e=>{e.value+='改变';}")
+        action.click()
+        expect(consent).not_to_be_checked()
+        expect(action).to_be_disabled()
+        material.fill(edited)
+        consent.check()
+        if auto:
+            get("Continuous").check()
+            expect(consent).not_to_be_checked()
+            consent.check()
+            get("Pace").select_option("19")
+        action.evaluate("e=>e.click()")
+        expect(panel).to_have_attribute("data-phase", "consent")
+        assert before == (len(hub.turns), operations.count("open"), operations.count("ticket"),
+                          page.evaluate("voiceTracks.length"))
+        old = hub.practice_brief
+        hub.practice_brief = {**old, "role":"测试工程师", "material":edited.replace("\n", " ")}
+        q = {"round":1, "evidence":0, "finished":False, "focus":"scope", "advice":"example"}
+        if auto:
+            action.click()
+        say("开始面试。", "你负责什么？", q, auto)
+        assert not role.input_value() and not material.input_value() and not consent.is_checked()
+        assert get("Setup").is_hidden() and get("Setup").evaluate("e=>e.inert")
+        expect(get("ProjectCorrection")).to_contain_text("更正一下")
+        expect(sources.locator("summary")).to_contain_text("已锁定")
+        sources.locator("summary").click()
+        assert excerpt.text_content() == consented
+        expect(excerpt).to_be_in_viewport(ratio=1)
+        shot("project-locked")
+        assert not page.evaluate("openProject", project)
+        say("更正一下，我负责抽样方案。", "如何避免抽样偏差？", {**q, "round":2}, auto)
+        assert excerpt.text_content() == consented
+        assert page.evaluate("projectEnds") == ends
+        if auto:
+            remote_revoke()
+        else:
+            say("结束面试并复盘。", "请明确抽样范围。", {
+                **q, "round":2, "focus":"summary", "finished":True,
+                "review":{"scope":"latest", "answered":1, "rounds":[1]},
+            })
+            assert not sources.count() and marker not in panel.text_content()
+            get("Close").click()
+        ended()
+        cleared()
+        assert len(hub.turns) == before[0] + (2 if auto else 3)
+        assert operations.count("open") == before[1] + 1
+        assert operations.count("ticket") == before[2] + (2 if auto else 3)
+        assert len(set(hub.bindings[before[0]:])) == 1
+        assert not errors
+        hub.practice_brief = old
+
+        # The server may already have opened a panel when the user cancels.
+        # A late response must revoke that panel without asking for the mic.
+        prepare()
+        consent.check()
+        page.evaluate("""() => {
+          const original = window.fetch;
+          window.fetch = async (url, opts) => {
+            const reply = await original(url, opts);
+            if (url === "/api/chat/voice" && opts?.body && JSON.parse(opts.body).op === "open") {
+              window.fetch = original;
+              await new Promise(resolve => window.releaseOpen = resolve);
+            }
+            return reply;
+          };
+        }""")
+        tickets, tracks = operations.count("ticket"), page.evaluate("voiceTracks.length")
+        action.click()
+        page.wait_for_function("!!window.releaseOpen")
+        expect(action).to_have_text("取消")
+        action.click()
+        ended()
+        page.evaluate("releaseOpen()")
+        cleared()
+        assert operations.count("ticket") == tickets and page.evaluate("voiceTracks.length") == tracks
+        print("Chrome", width, "project preview, explicit consent, locked evidence, end and scope cleanup passed", flush=True)
+
+    projects()
 
     # Use the same panel to continue. Each explicit submission still needs
     # its own ticket. Even a former continuous panel must wait for a click.

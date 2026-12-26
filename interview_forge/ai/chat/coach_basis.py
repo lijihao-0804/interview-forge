@@ -9,6 +9,7 @@ _SOURCES = (
     "excerpt",
     "code",
     "frame",
+    "project",
     "progress",
     "queue",
     "profile1",
@@ -42,7 +43,7 @@ def capture(fields: dict, facts: dict | None, requested: bool) -> dict:
     if "view_event" in fields:
         selected.append("frame")
     if "learning_context" in fields and facts:
-        selected.extend(key for key in ("progress", "queue") if key in facts)
+        selected.extend(key for key in ("progress", "queue", "project") if key in facts)
         if "profile" in facts:
             days = facts["profile"]["days"]
             if type(days) is not int or days not in (1, 7, 30):

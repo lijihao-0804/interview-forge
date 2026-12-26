@@ -198,7 +198,7 @@ async def recover_status(service: ChatService, db: Path, owner_id: int, row, can
 
 async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, request: CoachRequest,
                        message: str, page, mode: str, snapshot: str | None, limit, pending, projection=None,
-                       *, teaching_step: str | None = None, editor: bool = False, envelope=None, view_event=None):
+                       *, teaching_step: str | None = None, editor: bool = False, envelope=None, view_event=None, project=None):
     if not _try_claim_model_slot(limit):
         yield _event("error", {"code": "busy", "message": "AI 当前请求较多，请稍后重试。"})
         return
@@ -213,7 +213,7 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
         ))
         notice = _notice(mode, clipped)
         metadata = json.loads(pending["message_metadata"]) if pending is not None else {}
-        negotiated = (coach_teaching.offer(message, page, mode, snapshot, personal=projection is not None,
+        negotiated = (coach_teaching.offer(message, page, mode, snapshot, personal=projection is not None or project is not None,
                                            step=teaching_step)
                       if pending is None else coach_teaching.restored_offer(metadata))
         if negotiated and negotiated.get("omit_page") and projection is None:
@@ -238,17 +238,22 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
             if not envelope:
                 raise coach_access.denied()
             fields["learning_context"] = envelope
+        if project is not None and request.run_id is None:
+            project.login.check()
+            fields = {"learning_context": coach_learning.sign_facts(request, project.facts)}
+            negotiated = None
         basis = metadata.get("_dispatch_basis")
         if pending is None:
             requested = teaching_step == "demo" or coach_teaching.explicitly_requested(message)
-            basis = coach_basis.capture(fields, projection.facts if projection else None, requested)
+            personal = projection or project
+            basis = coach_basis.capture(fields, personal.facts if personal else None, requested)
             with closing(connect_auth()) as gate, gate:
                 gate.execute("BEGIN IMMEDIATE")
                 coach_access.check_binding(request, gate)
                 saved = service._save_user_message(
                     user_db=db, session_id=attempt.session_id, content=message,
                     study_mode=mode, attachment_clipped=clipped, attempt=attempt,
-                    naming=draft(message, mode, personal=projection is not None,
+                    naming=draft(message, mode, personal=personal is not None,
                                  attachment=bool(snapshot or view_event or page and (
                                      page.selected_text or page.chapter_excerpt))),
                     teaching_offer=negotiated, teaching_step=teaching_step, dispatch_basis=basis,
@@ -260,10 +265,14 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
         yield _event("message.start", {"message_id": attempt.turn_id, "created_at": created_at})
         # A profile note can change after signing, while the browser is
         # receiving message.start. Check under the same gate as dispatch.
-        if projection is not None:
+        if projection is not None or project is not None:
             with closing(connect_auth()) as gate, gate:
                 gate.execute("BEGIN IMMEDIATE")
-                coach_learning.verify_projection(gate, request, projection)
+                if project is not None:
+                    project.login.check(gate)
+                    coach_access.check_binding(request, gate)
+                else:
+                    coach_learning.verify_projection(gate, request, projection)
                 if pending is None:
                     attempt.record_coach_dispatch(db)
         elif pending is None:

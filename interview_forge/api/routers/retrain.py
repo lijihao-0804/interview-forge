@@ -14,18 +14,6 @@ router = APIRouter()
 _HEADERS = {"Cache-Control": "private, no-store"}
 
 
-def _same_origin(request: Request) -> bool:
-    # The app checks its origin allowlist. Also reject a different allowed
-    # origin (including another local port), and ambiguous browser headers.
-    headers = request.headers
-    if len(headers.getlist("host")) != 1 or headers.getlist("sec-fetch-site") not in ([], ["same-origin"]):
-        return False
-    origins = headers.getlist("origin")
-    if not origins:
-        return request.method == "GET"
-    return origins == [f"{request.url.scheme}://{headers['host']}"]
-
-
 @router.get("/api/chat/retrain")
 @router.post("/api/chat/retrain")
 async def retrain(request: Request):
@@ -33,7 +21,7 @@ async def retrain(request: Request):
     if denied is not None:
         denied.headers.update(_HEADERS)
         return denied
-    if not _same_origin(request):
+    if not support.exact_origin(request):
         return support.error_response("仅允许本站同源访问", 403, headers=_HEADERS)
     try:
         if request.scope.get("query_string"):

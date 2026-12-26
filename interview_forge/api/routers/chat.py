@@ -15,7 +15,8 @@ from fastapi.responses import StreamingResponse
 from interview_forge.ai.actions.service import ActionService
 from interview_forge.ai.actions.store import ActionRequestStore
 from interview_forge.ai.chat import (
-    coach_access, coach_actions, coach_client, coach_learning, coach_player, coach_profile, coach_selection, coach_teaching, coach_turns,
+    coach_access, coach_actions, coach_client, coach_learning, coach_player, coach_profile, coach_selection,
+    coach_teaching, coach_turns, project_context,
 )
 from interview_forge.ai.chat.coach_bindings import activate, prepare_request
 from interview_forge.core.runtime import server_runtime
@@ -458,11 +459,19 @@ async def stream_session(request: Request, session_id: str):
     try:
         payload = await read_json(request, max_length=MAX_CHAT_BODY_BYTES)
         allowed = {"message", "page_context", "client_request_id", "study_mode", "practice_snapshot",
-                   "teaching_step", "practice_source", "view_event"}
+                   "teaching_step", "practice_source", "view_event", "project"}
         if "message" not in payload or set(payload) - allowed:
             raise ValueError("请求参数不正确")
         check_inputs(payload)
         message = normalize_message(payload.get("message"))
+        project = None
+        if "project" in payload:
+            from interview_forge.api.support import exact_origin
+            if not exact_origin(request) or request.scope.get("query_string"):
+                return error_response("请在本站确认资料。", 403)
+            if not _authorize_session(user, session_id):
+                raise coach_client.not_found()
+            project = project_context.validate(payload, user, request.state.session_token)
         selection = payload.get("view_event")
         if "view_event" in payload:
             if not _authorize_session(user, session_id):
@@ -482,10 +491,11 @@ async def stream_session(request: Request, session_id: str):
         key = validate_request_id(payload["client_request_id"]) if "client_request_id" in payload else None
         mode = validate_study_mode(payload.get("study_mode", "auto"))
         step, editor = coach_teaching.validate_extensions(payload, mode)
-        extended = bool(step or editor or selection)
+        extended = bool(step or editor or selection or project)
         snapshot = payload["practice_snapshot"] if editor else validate_practice_snapshot(payload.get("practice_snapshot"), mode)
         fingerprint = payload_hash(message, page_context.to_dict() if page_context else None, mode, snapshot,
-                                   teaching_step=step, editor=editor, view_event=selection)
+                                   teaching_step=step, editor=editor, view_event=selection,
+                                   project=project.material if project else None)
         _authorize_session(user, session_id)
         db_path = user_db(user)
         session = chat_service.get_session(user_db=db_path, session_id=session_id)
@@ -592,7 +602,7 @@ async def stream_session(request: Request, session_id: str):
             source = coach_turns.stream_reply(chat_service, db_path, attempt, binding, message,
                                               page_context, mode, snapshot, limit, pending, projection,
                                               teaching_step=step, editor=editor, envelope=envelope,
-                                              view_event=view_event)
+                                              view_event=view_event, project=project)
             return _SessionStreamResponse(source, request, admission)
         except BaseException:
             admission.close()

@@ -217,3 +217,15 @@ async def guarded(request: Request, operation: Callable[[], Any], *, write: bool
         if response is not None:
             return response
         return error_response("学习记录写入失败" if write else "服务暂时不可用", HTTPStatus.INTERNAL_SERVER_ERROR)
+
+
+def exact_origin(request: Request) -> bool:
+    # The app checks its origin allowlist. Also reject a different allowed
+    # origin (including another local port), and ambiguous browser headers.
+    headers = request.headers
+    if len(headers.getlist("host")) != 1 or headers.getlist("sec-fetch-site") not in ([], ["same-origin"]):
+        return False
+    origins = headers.getlist("origin")
+    if not origins:
+        return request.method == "GET"
+    return origins == [f"{request.url.scheme}://{headers['host']}"]

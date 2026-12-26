@@ -46,13 +46,58 @@
     throw new Error("invalid review");
   }
 
-  function mount(openTraining) {
+  // Accept only a de-identified excerpt. Never follow a source reference or
+  // use a file object, path or download URL as the text of a voice interview.
+  const single = value => value.replace(/\r?\n/g," ");
+  const fileReference = /(?:\b(?:[a-z][a-z0-9+.-]*:\/\/|www\.|blob:)|[a-z]:[\\/]|\\\\|(?:^|[\s:（(【】])(?:\.{1,2}\/|\/(?:\/|[\w.-]+[/?#]))|\.(?:docx?|pdf|rtf|pptx?|xlsx?|zip)(?:$|[\s?#，。)）]))/iu;
+  function hasReference(text) {
+    return fileReference.test(text.normalize("NFKC"));
+  }
+  function validProject(role, material) {
+    return typeof role === "string" && typeof material === "string" &&
+      !!role.trim() && !!material.trim() && Array.from(role.trim()).length <= 60 &&
+      Array.from(single(material)).length <= 800 &&
+      ![role,single(material)].some(text => isPrivate(text) || hasReference(text));
+  }
+  function mount(openTraining, endProject) {
     const el = id => document.getElementById("voice"+id);
     const dialog=el("Panel"), enabled=el("Interview"), setup=el("Setup"), role=el("Role");
     const style=el("Style"), material=el("Material"), agree=el("PracticeConsent");
     const formError=el("Warning"), action=el("Action"), progress=el("Progress");
     const ordinary = el("Context").textContent;
-    const single = value => value.replace(/\r?\n/g," ");
+    const materialLabel = material.labels[0].firstChild, optional = materialLabel.nodeValue;
+    const sources = document.createElement("details"), label = document.createElement("summary");
+    const excerpt = document.createElement("p"), correction = document.createElement("p");
+    sources.id = "voiceProjectSources";
+    excerpt.id = "voiceProjectText";
+    correction.id = "voiceProjectCorrection";
+    sources.style.overflowWrap = "anywhere";
+    label.style.cursor = "pointer";
+    excerpt.style.whiteSpace = "pre-wrap";
+    excerpt.style.maxHeight = "min(18dvh, 128px)";
+    excerpt.style.overflow = "auto";
+    excerpt.tabIndex = 0;
+    sources.append(label,excerpt);
+    let imported = false, approved = null;
+
+    function showSources(brief, locked) {
+      const ids = [...new Set(brief.material.match(/【S[0-9]+】/g) || [])];
+      label.textContent = (locked ? "本次摘要已锁定" : "核对本次发送内容") +
+        (ids.length ? " " + ids.slice(0,3).join("") + (ids.length > 3 ? " 等" : "") : "");
+      excerpt.textContent = brief.role + "\n" + brief.material;
+      if (locked) {
+        sources.open = false;
+        correction.textContent = "职责有出入时，可口述「更正一下，我负责的是……」。";
+        el("Advice").after(sources,correction);
+      } else if (!sources.isConnected) material.after(sources);
+    }
+    function clearSources() {
+      approved = null;
+      sources.open = false;
+      label.textContent = excerpt.textContent = correction.textContent = "";
+      sources.remove();
+      correction.remove();
+    }
     const tools = document.createElement("div"), retry = document.createElement("button");
     const hint = document.createElement("p"), training = document.createElement("button");
     const continuation = document.createElement("p");
@@ -108,6 +153,7 @@
       } else explain(false);
       training.hidden = note.hidden = !(state === "summary" && p?.finished && p.hasReview);
       if (state === "summary") {
+        clearSources();
         if (p?.continuing) el("Advice").textContent = "本次轮次已用完，无法继续作答。";
         clearPending();
       } else if (p?.continuing && state === "idle") {
@@ -121,8 +167,19 @@
       el("Count").textContent = count + " / 800";
       const reason = n > 60 ? "岗位请控制在 60 个字符以内。" :
         count > 800 ? "摘要超过 800 个字符，请自行精简。" :
+        imported && !material.value.trim() ? "请填写脱敏摘要，或退出岗位模拟面试。" :
+        imported && [role.value,material.value].some(hasReference) ? "请移除文件路径和链接，只保留脱敏文字。" :
         [role.value,single(material.value)].some(isPrivate) ?
           "请移除姓名、地址、联系方式、凭据、链接或特殊控制字符。" : "";
+      if (imported) {
+        const brief = {role:role.value.trim(), material:single(material.value)};
+        if (reason || !n || style.value !== "project") clearSources();
+        else showSources(brief, false);
+        if (!approved || approved.role !== brief.role || approved.material !== brief.material) {
+          approved = null;
+          agree.checked = false;
+        }
+      }
       formError.textContent = reason;
       formError.hidden = !reason;
       action.disabled = enabled.checked && (!n || !!reason || !agree.checked);
@@ -130,6 +187,8 @@
         " · 最多 6 轮，含复盘" : " · 最多 12 题，另留 1 轮复盘");
     }
     function erase() {
+      approved = null;
+      materialLabel.nodeValue = optional;
       role.value = material.value = "";
       style.value = "mixed";
       agree.checked = false;
@@ -145,8 +204,27 @@
       el("Context").textContent = active ?
         "岗位和摘要仅在本面板临时使用。不自动读取其他资料。关闭面板即撤销本次授权。" : ordinary;
       el("State").textContent = active ? "准备模拟面试" : "想练什么？";
-      if (!active) erase();
+      if (imported && (!active || style.value !== "project")) {
+        const direction = style.value;
+        imported = false;
+        clearSources();
+        erase();
+        if (active) style.value = direction;
+        endProject();
+      } else if (!active) erase();
       check();
+    }
+    function prefill(brief) {
+      imported = true;
+      enabled.checked = true;
+      role.value = brief.role;
+      material.value = brief.material;
+      materialLabel.nodeValue = "从「我的资料」带入的摘要";
+      style.value = "project";
+      agree.checked = false;
+      configure();
+      el("State").textContent = "核对项目深挖资料";
+      el("Context").textContent = "带入的脱敏摘要仅用于本次面试。可先编辑，关闭面板即清除。";
     }
     // reset() can be called without a panel (withdrawal or account change).
     // Keep only the live pending panel until its next result or withdrawal.
@@ -161,6 +239,9 @@
       clearCue();
     }
     function reset() {
+      imported = false;
+      setup.inert = false;
+      clearSources();
       clearPending();
       display(null, "");
       erase();
@@ -175,17 +256,38 @@
     }
     enabled.onchange = configure;
     for (const field of [role, style, material]) field.oninput = () => {
+      if (field === style && imported && style.value !== "project") return configure();
+      approved = null;
       agree.checked = false;
       check();
     };
-    agree.onchange = check;
-    el("Continuous").addEventListener("change",check);
+    style.onchange = style.oninput;
+    // Chrome can emit a trusted change after an untrusted click, including
+    // a click on the wrapping label. Cancel that activation before change.
+    agree.closest("label").addEventListener("click", event => {
+      if (imported && !event.isTrusted) event.preventDefault();
+    });
+    agree.onchange = event => {
+      if (imported) approved = event.isTrusted && agree.checked ?
+        {role:role.value.trim(), material:single(material.value)} : null;
+      check();
+    };
+    el("Continuous").addEventListener("change",() => {
+      if (imported) approved = null;
+      check();
+    });
     function begin(p) {
+      if (imported && (!enabled.checked || style.value !== "project")) return false;
       if (!enabled.checked) return true;
       check();
       if (action.disabled || !Object.hasOwn(plans,style.value)) return false;
       p.interview = Object.freeze({type:"interview", consent:true, role:role.value.trim(),
         material:single(material.value), style:style.value});
+      if (imported) {
+        showSources(p.interview, true);
+        setup.inert = true;
+        imported = false;
+      }
       p.continuing = false;
       p.sent = 0;
       p.limit = el("Continuous").checked ? 6 : 13;
@@ -226,6 +328,7 @@
         review?.scope === "none" ? "下次先回答一道题，再请求复盘。" : advice[value.advice];
       el("ReviewCue").hidden = value.finished;
       if (value.finished) {
+        clearSources();
         p.hasReview = !!review && review.answered > 0 && review.rounds.length > 0;
         p.interview = null;
         p.finished = true;
@@ -254,7 +357,7 @@
         (p.continuing ? "仅剩一轮，可续答或说「结束面试并复盘」。" : "最后一轮，请说「结束面试并复盘」") :
         "随时可说「结束面试并复盘」";
     }
-    return {begin, receive, cue, reset, display};
+    return {begin, receive, cue, reset, display, prefill, validProject};
   }
   window.ForgeVoicePractice = Object.freeze({mount});
 })();

@@ -4,7 +4,7 @@
   "use strict";
   const labels = {
     problem:"题页公开信息", page:"页面信息", selection:"所选文字", excerpt:"章节摘录",
-    code:"本轮代码或用例", frame:"所选步骤", progress:"本人单题进度", queue:"本人复习队列",
+    code:"本轮代码或用例", frame:"所选步骤", project:"这次确认的项目摘要", progress:"本人单题进度", queue:"本人复习队列",
     profile1:"近 1 天画像摘要", profile7:"近 7 天画像摘要", profile30:"近 30 天画像摘要"
   };
   const statuses = {
