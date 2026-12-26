@@ -89,7 +89,24 @@ async def _choose(login, body, guard):
                 db.execute("UPDATE coach_learning_sessions SET delivered_at=CURRENT_TIMESTAMP WHERE session_id=?", (sid,))
 
 
-def recommend(login, scope, language=None):
+def _rank_pushes(body, choices):
+    """Expose order, never timestamps. Incomplete metadata keeps the original policy."""
+    rows = body["candidates"]
+    if len(rows) < 2 or any("recent" not in row for row in rows):
+        return
+    # The dates were validated in _features. Compare instants, not repository
+    # names, shuffled identifiers or GitHub's page order. Equal times share rank.
+    times = {
+        code: datetime.strptime(repo.pushed, "%Y-%m-%dT%H:%M:%SZ")
+        for code, repo in choices.items()
+    }
+    body["tie_break"] = "latest_push"
+    for row in rows:
+        instant = times[row["code"]]
+        row["push_rank"] = 1 + sum(other > instant for other in times.values())
+
+
+def recommend(login, scope, language=None, *, prefer_latest=False):
     """No arbitrary model-supplied repo, path, host, instructions or tool calls."""
     if language is not None and (type(language) is not str or language not in _LANGUAGES):
         raise ValueError
@@ -111,6 +128,8 @@ def recommend(login, scope, language=None):
         body = {"expires_at": expiry, "candidates": [_features(code, item) for code, item in choices.items()]}
         if language:
             body["target_language"] = language
+        if prefer_latest:
+            _rank_pushes(body, choices)
         api.guard()
         try:
             reply = asyncio.run(_choose(login, body, api.guard))
@@ -125,7 +144,8 @@ def recommend(login, scope, language=None):
         ):
             return {"clarify": reply["reason"]}
         code = reply["candidate"]
-        if (reply["decision"] != "recommend" or reply["reason"] != "evidence"
+        by_recency = reply["reason"] == "latest_push" and body.get("tie_break") == "latest_push"
+        if (reply["decision"] != "recommend" or (reply["reason"] != "evidence" and not by_recency)
                 or type(code) is not str or code not in choices):
             raise ValueError
         selected = choices[code]
@@ -134,4 +154,7 @@ def recommend(login, scope, language=None):
         if github_app._allowed(api) != original:
             raise ValueError
         entry = api.session
-    return github_app.catalog(scope, selected.name, expected=(entry, selected, expiry))
+    catalog = github_app.catalog(scope, selected.name, expected=(entry, selected, expiry))
+    if by_recency:
+        catalog["tie_break"] = "latest_push"
+    return catalog

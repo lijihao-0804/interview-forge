@@ -52,10 +52,11 @@ def _apply(login, op, args):
         github.resume(session, login)
     if op == "repositories" and not args:
         return {"repositories": github.repositories(session)}
-    if op == "recommend" and set(args) in ({"consent"}, {"consent", "language"}) and args["consent"] is True:
+    if (op == "recommend" and args.get("consent") is True and set(args) <= {"consent", "language", "tie_break"}
+            and ("tie_break" not in args or args["tie_break"] == "latest_push")):
         from interview_forge.ai.chat.repository_choice import recommend
 
-        return recommend(login, session, args.get("language"))
+        return recommend(login, session, args.get("language"), prefer_latest="tie_break" in args)
     if op == "catalog" and set(args) == {"repo"}:
         return github.catalog(session, args["repo"])
     if op == "history" and set(args) == {"repo", "sha", "kind", "page"}:

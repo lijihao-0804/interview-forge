@@ -224,6 +224,57 @@ class Connections(unittest.TestCase):
             self.assertEqual(self.command("recommend", consent=True).json(), {"clarify": "too_many"})
             choose.assert_awaited_once()
 
+    def test_picker_push_rank_is_opt_in_anonymous_and_ties_stay_tied(self):
+        self.connect(remember=True)
+        listing = self.fx.routes[fixtures.REPOS]
+        others = [
+            {"id": 51 + i, "full_name": f"Synthetic/Peer{i}", "language": "Python", "size": 14000,
+             "pushed_at": day + "T00:00:00Z"}
+            for i, day in enumerate(("2024-12-31", "2024-12-31", "2024-12-30"))
+        ]
+        listing["repositories"].extend(others)
+        listing["total_count"] = 4
+
+        async def select(login, body, guard):
+            guard()
+            rows = body["candidates"]
+            self.assertEqual(set(body), {"target_language", "candidates", "expires_at", "tie_break"})
+            self.assertEqual(body["tie_break"], "latest_push")
+            self.assertEqual(sorted(r["push_rank"] for r in rows), [1, 2, 2, 4])
+            for row in rows:
+                self.assertEqual(set(row), {"language", "code", "size", "recent", "push_rank"})
+                self.assertEqual(row["language"], "python")
+            self.assertNotIn("Synthetic", json.dumps(rows))
+            self.assertNotIn("T00:", json.dumps(rows))
+            code = next(r["code"] for r in rows if r["push_rank"] == 1)
+            return {"decision": "recommend", "candidate": code, "reason": "latest_push"}
+
+        args = dict(consent=True, language="python", tie_break="latest_push")
+        with patch("interview_forge.ai.chat.repository_choice._choose", side_effect=select) as choose:
+            result = self.command("recommend", **args)
+            self.assertEqual(result.json()["repo"], fixtures.REPO)
+            self.assertEqual(result.json()["tie_break"], "latest_push")
+            self.assertFalse(any("/git/blobs" in path for path in self.fx.urls))
+            choose.assert_awaited_once()
+        self.fx.urls.clear()
+        with patch("interview_forge.ai.chat.repository_choice._choose") as choose:
+            for extra in ({"tie_break": None}, {"tie_break": True}, {"tie_break": "other"}, {"push_rank": 1}):
+                self.assertEqual(self.command("recommend", consent=True, **extra).status_code, 400)
+            choose.assert_not_awaited()
+            others[0]["pushed_at"] = self.fx.repo["pushed_at"]
+            choose.return_value = {"decision": "clarify", "candidate": None, "reason": "ambiguous"}
+            self.assertEqual(self.command("recommend", **args).json(), {"clarify": "ambiguous"})
+            rows = choose.await_args.args[1]["candidates"]
+            self.assertEqual(sorted(r["push_rank"] for r in rows), [1, 1, 3, 4])
+            choose.return_value = {"decision": "recommend", "candidate": "R01", "reason": "latest_push"}
+            self.assertEqual(self.command("recommend", consent=True).status_code, 400)
+            others[0].pop("pushed_at")
+            self.assertEqual(self.command("recommend", **args).status_code, 400)
+            for call in choose.await_args_list[-2:]:
+                self.assertNotIn("tie_break", call.args[1])
+                self.assertTrue(all("push_rank" not in row for row in call.args[1]["candidates"]))
+            self.assertNotIn(fixtures.FILES, self.fx.urls)
+
     def test_pick_and_open_only_an_authorized_catalog_no_source_or_credentials(self):
         self.connect(remember=True)
         self.fx.routes[fixtures.REPOS]["repositories"].append({

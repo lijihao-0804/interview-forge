@@ -499,7 +499,7 @@
           manage.target="_blank"; manage.rel="noreferrer noopener";
           if (!authorizedGithub) {
             if (slug) source.append(manage);
-            source.append(el("p","先在 GitHub 网页选仓，再回本站连接。建议只授权本次要用的项目。"));
+            source.append(el("p","已在 GitHub 选过仓库？直接在下方授权并连接。首次使用请先去 GitHub 选仓，保存后回到这里完成连接。"));
             function option(text) {
               const box=el("input"), label=el("label","","pm-agree");
               box.type="checkbox";box.autocomplete="off";
@@ -522,11 +522,12 @@
               ["javascript","JavaScript"],["go","Go"],["rust","Rust"],["cpp","C++"],["c","C"],["csharp","C#"],
               ["kotlin","Kotlin"],["swift","Swift"],["php","PHP"],["ruby","Ruby"],["scala","Scala"],
               ["dart","Dart"],["shell","Shell"],["vue","Vue"],["html","HTML"]]) lang.add(new Option(text,value));
-            options.append(lang,button("让 AI 选仓并打开目录",()=>github({op:"recommend",consent:true,
+            options.append(lang,button("让 AI 选仓并打开目录",()=>github({op:"recommend",consent:true,tie_break:"latest_push",
               ...(lang.value?{language:lang.value}:{})},true),"button primary"));
             const manualActions=el("div","","pm-pages");
             manualActions.append(button("查看已授权仓库",()=>github({op:"repositories"},true)),disconnectButton());
-            source.append(el("p","最多比较最近更新的 20 个项目。推荐模型只收到临时代号、语言、规模和活跃度分档，看不到仓库名和源码。"),
+            source.append(el("p","最多比较最近推送的 20 个项目。得分接近时，优先打开最近推送的项目。"),
+              el("small","AI 只收到临时代号、语言、规模和活跃度分档、推送先后顺序，看不到仓库名、具体时间和源码。"),
               options,manualActions);
             if (slug) source.append(manage);
           }
@@ -535,7 +536,9 @@
         if (!connected) source.append(el("small","本站未启用 GitHub App，只能读取公开仓库。"));
         return;
       }
-      if (repo.recommended) source.append(el("small","AI 已选出这个项目。请选择要核实的文件、提交或 PR，也可清除后手动选仓。"));
+      if (repo.recommended) source.append(el("small","AI 已选出这个项目。"+
+        (repo.tie_break==="latest_push"?"几个候选得分接近，优先打开了最近推送的项目。":"")+
+        "请选择要核实的文件、提交或 PR，也可清除后手动选仓。"));
       source.append(el("strong",repo.repo),el("p","提交 "+repo.sha,"pm-sha"));
       const tools=el("div","","pm-pages");
       tools.append(button("检查更新",()=>github({op:repo.app?"catalog":"sync",repo:repo.repo})),

@@ -42,8 +42,12 @@ def workflow(page, out, width, info, stream, voices, shot):
         async def fake(login, body, guard):
             guard()
             assert len(body["candidates"]) == 2
+            assert body["tie_break"] == "latest_push"
+            assert sorted(row["push_rank"] for row in body["candidates"]) == [1, 2]
             code = next(c["code"] for c in body["candidates"] if c["language"] == "python")
-            return {"decision": "recommend", "candidate": code, "reason": "evidence"}
+            assert next(c for c in body["candidates"] if c["code"] == code)["push_rank"] == 1
+            reason = "latest_push" if width == 390 else "evidence"
+            return {"decision": "recommend", "candidate": code, "reason": reason}
 
         if not info:
             stack.enter_context(patch.object(repository_choice, "_choose", fake))
@@ -84,6 +88,8 @@ def workflow(page, out, width, info, stream, voices, shot):
         get("让 AI 选仓并打开目录").click()
         expect(source).to_contain_text("AI 已选出这个项目", timeout=22000)
         expect(source).to_contain_text(base.REPO)
+        if not info:
+            assert ("优先打开了最近推送的项目" in source.inner_text()) == (width == 390)
         assert len(fx.exchanges) == 1 and not voices and not stream
         assert all("Archive" not in path and "/git/blobs/" not in path for path in fx.urls)
         shot("recommended")
