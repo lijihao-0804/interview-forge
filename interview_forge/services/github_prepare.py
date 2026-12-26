@@ -354,11 +354,11 @@ def prepare(scope, request):
     text = unicodedata.normalize("NFKC", request).strip()
     if (not text or _REJECT.search(text) or source._sensitive(text)
             or any(unicodedata.category(c).startswith("C") for c in text)):
-        return {"clarify": "request"}, None
+        return {"clarify": "request"}, None, None
     with app._api(scope) as api:
         target = _target(app._allowed(api), text)
         if not target:
-            return {"clarify": "name"}, None
+            return {"clarify": "name"}, None, None
         repo, sha, tree, get = app._resolve(api, target.name)
         if history._evidence_scope(target) != history._evidence_scope(repo):
             raise ValueError
@@ -378,5 +378,6 @@ def prepare(scope, request):
                 or (sha, tree) != (revision, head)):
             raise ValueError
         if not selected:
-            return {"clarify": "direction"}, None
-        return {"repo": repo.name, "sha": sha, "sources": selected, "truncated": truncated}, pin
+            return {"clarify": "direction"}, None, None
+        result = {"repo": repo.name, "sha": sha, "sources": selected, "truncated": truncated}
+        return result, pin, app.revision_digest(repo, sha, tree)

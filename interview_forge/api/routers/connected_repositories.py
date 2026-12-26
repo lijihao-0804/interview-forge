@@ -53,12 +53,12 @@ def _apply(login, op, args):
     if op == "prepare" and set(args) == {"request", "consent"} and args["consent"] is True:
         from interview_forge.services import github_prepare
         account = github.account_link(session)
-        result, pin = github_prepare.prepare(session, args["request"])
+        result, pin, snapshot = github_prepare.prepare(session, args["request"])
         login.check()
         if result.get("clarify"):
             return result
         return {**result, "ref": access.issue(
-            login.digest, result["repo"], result["sha"], pin, account=account
+            login.digest, result["repo"], result["sha"], pin, account=account, snapshot=snapshot
         )}
     if op == "repositories" and not args:
         return {"repositories": github.repositories(session)}
@@ -77,15 +77,16 @@ def _apply(login, op, args):
         try:
             if "changes" in args:
                 result, pin = github_history.read(session, args["repo"], args["sha"], args["paths"], args["changes"])
+                snapshot = pin.snapshot
             else:
-                result = github.read(session, args["repo"], args["sha"], args["paths"])
+                result, snapshot = github.read_bound(session, args["repo"], args["sha"], args["paths"])
         except project_github.BlockedFile:
             login.check()
             raise
         login.check()
         return {
             **result,
-            "ref": access.issue(login.digest, result["repo"], result["sha"], pin, account=account),
+            "ref": access.issue(login.digest, result["repo"], result["sha"], pin, account=account, snapshot=snapshot),
         }
     if op == "repin" and set(args) == {"repo", "sha"}:
         # The new commit can point to the very same blobs. Verify the new
@@ -93,9 +94,9 @@ def _apply(login, op, args):
         if not isinstance(args["repo"], str) or not isinstance(args["sha"], str):
             raise ValueError
         account = github.account_link(session)
-        github.check(session, args["repo"], args["sha"])
+        snapshot = github.check(session, args["repo"], args["sha"])
         login.check()
-        return {"ref": access.issue(login.digest, args["repo"], args["sha"], account=account)}
+        return {"ref": access.issue(login.digest, args["repo"], args["sha"], account=account, snapshot=snapshot)}
     if op == "verify" and set(args) == {"ref"}:
         access.validate(login.digest, args["ref"])
         return {"valid": True}

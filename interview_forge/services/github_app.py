@@ -544,7 +544,7 @@ def _snapshot(scope, repo, expected=None, *, choice=None):
             raise ValueError(_DENIED)
         truncated, files = source._tree(get, tree)
         with _verify_blocked_selection(api, selected, sha, tree):
-            yield selected, sha, get, truncated, files
+            yield selected, sha, tree, get, truncated, files
         if _resolve(api, repo)[:3] != (selected, sha, tree):
             raise ValueError(_DENIED)
         if choice and time.time() >= choice[2]:
@@ -553,21 +553,34 @@ def _snapshot(scope, repo, expected=None, *, choice=None):
 
 def catalog(scope: str, repo: str, *, expected=None) -> dict:
     from interview_forge.services import github_mcp
-    with _snapshot(scope, repo, choice=expected) as (selected, sha, _, truncated, files):
+    with _snapshot(scope, repo, choice=expected) as (selected, sha, _, _, truncated, files):
         activity = ["commit", "pull"] if selected.pulls else ["commit"]
         return {"repo": selected.name, "sha": sha, "truncated": truncated,
                 **({"history": activity} if github_mcp.enabled() else {}),
                 "files": [{"path": f.path, "kind": f.kind, "size": f.size, "blob": f.blob} for f in files]}
 
 
-def read(scope: str, repo: str, sha: str, paths: list[str]) -> dict:
+def revision_digest(repository: _Repository, sha: str, tree: str) -> str:
+    """Bind the checked installation and immutable repository ID, never a mutable name."""
+    record = f"github-revision-v1\n{repository.installation}\n{repository.identifier}\n{sha}\n{tree}"
+    return hashlib.sha256(record.encode("ascii")).hexdigest()
+
+
+def read_bound(scope: str, repo: str, sha: str, paths: list[str]) -> tuple[dict, str]:
     selected = source._selection(paths)
-    with _snapshot(scope, repo, source._sha(sha)) as (repository, revision, get, _, files):
-        return {"repo": repository.name, "sha": revision, "sources": source._sources(get, files, selected)}
+    with _snapshot(scope, repo, source._sha(sha)) as (repository, revision, tree, get, _, files):
+        result = {"repo": repository.name, "sha": revision, "sources": source._sources(get, files, selected)}
+        return result, revision_digest(repository, revision, tree)
 
 
-def check(scope: str, repo: str, sha: str) -> None:
+def read(scope: str, repo: str, sha: str, paths: list[str]) -> dict:
+    return read_bound(scope, repo, sha, paths)[0]
+
+
+def check(scope: str, repo: str, sha: str) -> str:
     expected = source._sha(sha)
     with _api(scope) as api:
-        if _resolve(api, source._repository(repo))[1] != expected:
+        selected, revision, tree, _ = _resolve(api, source._repository(repo))
+        if revision != expected:
             raise ValueError(_DENIED)
+        return revision_digest(selected, revision, tree)

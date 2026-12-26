@@ -146,6 +146,28 @@ class Connections(unittest.TestCase):
         self.assertIn("大于等于7",excerpt["suggestion"])
         self.assertNotIn("LIMIT",excerpt["text"])
 
+    def test_same_name_and_commit_cannot_substitute_a_different_repository_or_tree(self):
+        self.connect(remember=True)
+        for field in ("tree", "identifier", "installation"):
+            with self.subTest(field=field):
+                result = self.command("read", repo=fixtures.REPO, sha=fixtures.SHA, paths=["src/main.py#L1"])
+                self.assertEqual(result.status_code, 200)
+                ref = result.json()["ref"]
+                self.assertEqual(self.command("verify", ref=ref).status_code, 200)
+                if field == "tree":
+                    self.fx.routes[fixtures.HEAD]["commit"]["commit"]["tree"]["sha"] = "d" * 40
+                elif field == "identifier":
+                    self.fx.repo["id"] = self.fx.routes[fixtures.ROOT]["id"] = 99
+                else:
+                    self.fx.install["id"] = 22
+                    self.fx.routes[fixtures.REPOS.replace("/11/", "/22/")] = self.fx.routes[fixtures.REPOS]
+                self.assertEqual(self.command("verify", ref=ref).status_code, 403)
+                self.fx.routes[fixtures.HEAD]["commit"]["commit"]["tree"]["sha"] = fixtures.TREE
+                self.fx.repo["id"] = self.fx.routes[fixtures.ROOT]["id"] = 12
+                self.fx.install["id"] = 11
+                self.assertEqual(self.command("verify", ref=ref).status_code, 403)
+        self.assertFalse(self.t.hub.sent)
+
     def test_chat_preparation_filters_before_preview_and_rechecks_head(self):
         from interview_forge.services import github_mcp
         self.enterContext(patch.object(github_mcp, "enabled", return_value=False))

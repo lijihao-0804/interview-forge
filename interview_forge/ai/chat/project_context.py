@@ -64,6 +64,7 @@ class Attachment:
     material: str = field(repr=False)
     refs: list | None = field(repr=False, default=None)
     repository: str | None = field(repr=False, default=None)
+    scope_digest: str | None = field(repr=False, default=None)
 
     def check(self, gate):
         self.login.check(gate)
@@ -78,7 +79,10 @@ class Attachment:
 
     @property
     def facts(self):
-        return {"project": {"material": self.material}}
+        project = {"material": self.material}
+        if self.scope_digest is not None:
+            project["scope_digest"] = self.scope_digest
+        return {"project": project}
 
 
 def validate(payload, user, cookie):
@@ -109,12 +113,14 @@ def validate(payload, user, cookie):
             raise ValueError("请核实所选来源。")
         verify(user, cookie, refs)
     repository = body.get("repository_ref")
+    scope_digest = None
     if "repository_ref" in body:
         from interview_forge.services.repository_access import guard_summary, validate as check_repo
 
         if not isinstance(repository, str) or repository in material:
             raise ValueError("请核实所选仓库来源。")
         guard_summary(login.digest, repository, material)
-        check_repo(login.digest, repository)
+        row = check_repo(login.digest, repository)
+        scope_digest = row.scope_digest(login.owner, material)
         login.check()
-    return Attachment(login, material, refs, repository)
+    return Attachment(login, material, refs, repository, scope_digest)

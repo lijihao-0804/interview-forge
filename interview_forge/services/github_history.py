@@ -38,6 +38,7 @@ class Pin:
     stamp: bytes = b""
     commit: str = ""
     grant: str | None = None
+    snapshot: str = ""
 
 
 def _safe(text, limit):
@@ -232,7 +233,7 @@ def read(scope, name, sha, paths, changes):
             raise ValueError
         commit = next((c.number for c in choices if c.kind == "commit"), "")
         return {"repo":repo.name, "sha":revision, "sources":sources}, replace(
-            pin, commit=commit, grant=api.session.grant
+            pin, commit=commit, grant=api.session.grant, snapshot=app.revision_digest(repo, revision, tree)
         )
 
 
@@ -240,7 +241,8 @@ def check(scope, name, sha, pin):
     with app._api(scope) as api:
         if pin.grant != api.session.grant:
             raise ValueError
-        repo, revision, _, get = app._resolve(api, name)
+        repo, revision, tree, get = app._resolve(api, name)
         if (_evidence_scope(repo) != pin.repo or sha != revision or not github_mcp.enabled()
                 or (pin.number and _pull(repo, pin.number, get)[0].stamp != pin.stamp)):
             raise ValueError
+        return app.revision_digest(repo, revision, tree)

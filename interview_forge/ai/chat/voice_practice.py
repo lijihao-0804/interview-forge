@@ -55,6 +55,7 @@ _BLANK = re.compile(
 PROJECT_LIMIT = 3200
 BRIEF_LIMIT = 800
 _FACT = re.compile(r"【S([1-9][0-9]?)】(?:本人|团队|非本人|待确认)：([^【】\n]+)")
+_NUMBERED = re.compile(r"【\s*[Ss]\s*\d|【[^【】]*】(?:本人|团队|非本人|待确认)[:：]")
 _SOURCE = re.compile(
     r"https?://|www\.|(?:^|\s)[/\w.-]+\.(?:py|js|java|go|ts|pdf)\b|[a-z]:\\|github\.com|"
     r"(?:@|[/\\])[\w.-]+[/\\]|(?:\bL\d+\b|第\s*\d+\s*[页行])",
@@ -121,12 +122,15 @@ def interview(event: dict) -> dict:
     ):
         raise ValueError
     material = event["material"]
-    if event["style"] == "project" and isinstance(material, str) and len(material) > BRIEF_LIMIT:
+    if isinstance(material, str) and _NUMBERED.search(unicodedata.normalize("NFKC", material)):
         # The wire format is single-line. Never strip or otherwise edit an
         # approved fact to make it fit the larger numbered-project budget.
-        if "\n" in material:
+        if event["style"] != "project" or "\n" in material:
             raise ValueError
-        project_facts(material)
+        # Older single-line clients insert spaces between labels. Validate a
+        # copy and preserve the original approved bytes on the wire.
+        _plain(material, limit=PROJECT_LIMIT)
+        project_facts(re.sub(r" +(?=【S)", "", material))
     else:
         material = _plain(material)
     return {

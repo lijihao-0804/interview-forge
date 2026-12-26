@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import secrets
 import threading
@@ -25,6 +26,19 @@ class _Source:
     expires: float
     pin: github_history.Pin | None = field(default=None, repr=False)
     account: object = field(default=None, repr=False)
+    snapshot: str = field(default="", repr=False)
+
+    def scope_digest(self, owner: int, material: str) -> str:
+        # A renewed local locator must not change the identity of the same approved facts.
+        if not re.fullmatch("[a-f0-9]{64}", self.snapshot):
+            raise _denied()
+        record = {
+            "material": hashlib.sha256(material.encode("utf-8")).hexdigest(),
+            "owner": owner,
+            "revision": self.snapshot,
+        }
+        canonical = json.dumps(record, sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(("if-project-scope-v1\n" + canonical).encode("utf-8")).hexdigest()
 
 
 _sources: dict[str, _Source] = {}
@@ -40,7 +54,14 @@ def _denied():
     )
 
 
-def issue(login: str, repo: str, sha: str, pin: github_history.Pin | None = None, *, account=None) -> str:
+def issue(login: str, repo: str, sha: str, pin: github_history.Pin | None = None, *,
+          account=None, snapshot: str = "") -> str:
+    if pin and pin.snapshot:
+        if snapshot and snapshot != pin.snapshot:
+            raise _denied()
+        snapshot = pin.snapshot
+    if not re.fullmatch("[a-f0-9]{64}", snapshot):
+        raise _denied()
     now = time.monotonic()
     if account:
         account.check()
@@ -51,7 +72,7 @@ def issue(login: str, repo: str, sha: str, pin: github_history.Pin | None = None
         if len(_sources) >= _LIMIT:
             raise _denied()
         ref = secrets.token_hex(24)
-        _sources[ref] = _Source(login, repo, sha, now + 900, pin, account)
+        _sources[ref] = _Source(login, repo, sha, now + 900, pin, account, snapshot)
         return ref
 
 
@@ -88,16 +109,19 @@ def guard_summary(login: str, ref: str, text: str):
         raise ValueError("请从摘要中去掉仓库地址、提交号或 PR 编号。")
 
 
-def validate(login: str, ref: str):
+def validate(login: str, ref: str) -> _Source:
     # Only check a pinned source. A browser cannot redirect this lookup.
     row = local(login, ref)
     try:
         if row.pin:
-            github_history.check(identity(login), row.repo, row.sha, row.pin)
+            snapshot = github_history.check(identity(login), row.repo, row.sha, row.pin)
         else:
-            github_app.check(identity(login), row.repo, row.sha)
+            snapshot = github_app.check(identity(login), row.repo, row.sha)
+        if not row.snapshot or row.snapshot != snapshot:
+            raise ValueError
     except ValueError:
         release(login, ref)
         raise _denied() from None
     if local(login, ref) != row:
         raise _denied()
+    return row

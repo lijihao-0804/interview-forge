@@ -1,5 +1,7 @@
 """Real IF HTTP + ASGI WebSocket, synthetic users and a local transport double."""
 import asyncio
+import hashlib
+import hmac
 import json
 import os
 import sqlite3
@@ -120,6 +122,24 @@ class VoiceTests(unittest.TestCase):
         self.fake = patch.object(voice_relay, "upstream", self.connect)
         self.fake.start()
         self.addCleanup(self.fake.stop)
+
+    def assertSigned(self, raw, event, *, repository=False):
+        frame = json.loads(raw)
+        proof = frame.pop("proof")
+        self.assertEqual(frame, event)
+        signature = proof.pop("signature")
+        self.assertEqual(proof["expires_at"] - proof["issued_at"], 60)
+        keys = {"issued_at", "expires_at"}
+        if repository:
+            keys.add("scope_digest")
+            self.assertRegex(proof["scope_digest"], r"^[a-f0-9]{64}$")
+        self.assertEqual(set(proof), keys)
+        binding = self.calls[-1].binding
+        payload = {**proof, "frame":frame, "subject_id":str(binding.subject),
+                   "conversation_id":str(binding.conversation_id), "request_key":binding.client_token}
+        msg = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        expected = hmac.new(("synthetic"*5).encode(), b"coach-voice-material-v1\n" + msg.encode(), hashlib.sha256)
+        self.assertEqual(signature, expected.hexdigest())
 
     def connect(self, binding):
         self.calls.append(Echo(binding))
@@ -387,6 +407,17 @@ class VoiceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             voice_practice.interview({**BRIEF, "continuing":True})
 
+    def test_numbered_voice_proof_is_server_only_even_for_short_material(self):
+        for bad in ({"proof": {}}, {"scope_digest": "a" * 64},
+                    {"material": "【S1】本人：有效【S1】团队：重复"},
+                    {"material": "【S1】本人：src/project.py"},
+                    {"material": "【S1】本人："}, {"style": "mixed"},
+                    {"material": "未编号", "repository_ref": "a" * 48}):
+            with self.subTest(fields=list(bad)), self.assertRaises(ValueError):
+                voice_relay._interview({**PROJECT, **bad})
+        ordinary = {**BRIEF, "style":"project"}
+        self.assertEqual(json.loads(voice_relay._interview(ordinary)[0]), ordinary)
+
     def test_long_project_voice_requires_complete_numbered_facts(self):
         prefix = "【S1】待确认："
         tail = "【S2】团队：复核总量，未验证并发。"
@@ -408,7 +439,7 @@ class VoiceTests(unittest.TestCase):
             ws.send_json({"type":"commit"})
             for reply in hub.response:
                 self.assertEqual(ws.receive_json(), reply)
-            self.assertEqual(json.loads(hub.got[0]), event)
+            self.assertSigned(hub.got[0], event)
             self.assertLess(len(hub.got[0].encode("utf8")), 16384)
 
     def test_continuation_keeps_binding_and_requires_a_fresh_ticket(self):
@@ -552,7 +583,7 @@ class VoiceTests(unittest.TestCase):
                     ws.send_json({"type":"commit"})
                     for response in hub.response:
                         self.assertEqual(ws.receive_bytes() if isinstance(response, bytes) else ws.receive_json(), response)
-                    self.assertEqual(json.loads(hub.got[0]), PROJECT)
+                    self.assertSigned(hub.got[0], PROJECT)
                     self.assertEqual(hub.got[1:], [bytes(1600)]*24 + ['{"type":"commit"}'])
                 # Entry, first PCM, commit, first transcript, answer, audio,
                 # terminal and final delivery. Subsequent PCM is rate limited.
@@ -603,7 +634,7 @@ class VoiceTests(unittest.TestCase):
                     if event is PROJECT:
                         ws.send_json({"type":"cancel"})
                         self.assertEqual(ws.receive_json(), {"type":"cancelled"})
-                        self.assertEqual(json.loads(self.calls[-1].got[0]), PROJECT)
+                        self.assertSigned(self.calls[-1].got[0], PROJECT)
                     else:
                         self.assertEqual(ws.receive_json()["code"], "revoked")
                         self.assertEqual(self.calls[-1].got, [voice_relay.CANCEL])
@@ -624,7 +655,7 @@ class VoiceTests(unittest.TestCase):
                 self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
                 got = self.calls[-1].got
                 if len(errors) > 1:
-                    self.assertEqual(json.loads(got[0]), PROJECT)
+                    self.assertSigned(got[0], PROJECT)
                     self.assertEqual(got[1:], [bytes(3200)]*(len(errors)-2) + [voice_relay.CANCEL])
                 else:
                     self.assertEqual(got, [voice_relay.CANCEL])
@@ -700,7 +731,7 @@ class VoiceTests(unittest.TestCase):
                     ws.send_json(event)
                     ws.send_json({"type":"cancel"})
                     self.assertEqual(ws.receive_json(), {"type":"cancelled"})
-                    self.assertEqual(json.loads(self.calls[-1].got[0]), PROJECT)
+                    self.assertSigned(self.calls[-1].got[0], PROJECT)
                 change(op)
             with self.socket() as ws:
                 ws.send_json({"type":"start", "ticket":self.ticket()})
@@ -713,7 +744,7 @@ class VoiceTests(unittest.TestCase):
 
     def repository(self, name="synthetic/shelf", *, login=None):
         login = login or _session_digest(self.base.site.token)
-        ref = repository_access.issue(login, name, "a"*40)
+        ref = repository_access.issue(login, name, "a"*40, snapshot="d"*64)
         self.addCleanup(repository_access.release, login, ref)
         return ref
 
@@ -727,7 +758,7 @@ class VoiceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 voice_relay._interview({**invalid, "repository_ref":ref})
         self.open()
-        with patch.object(repository_access.github_app, "check") as check, self.socket() as ws:
+        with patch.object(repository_access.github_app, "check", return_value="d"*64) as check, self.socket() as ws:
             ws.send_json({"type":"start", "ticket":self.ticket()})
             self.assertEqual(ws.receive_json(), voice_relay.READY)
             ws.send_json({**PROJECT, "repository_ref":None})
@@ -750,6 +781,7 @@ class VoiceTests(unittest.TestCase):
                 gate.execute("PRAGMA busy_timeout=0")
                 gate.execute("BEGIN IMMEDIATE")
                 gate.rollback()
+            return "d"*64
 
         self.open()
         with patch.object(repository_access.github_app, "check", side_effect=check) as check_access, \
@@ -766,7 +798,7 @@ class VoiceTests(unittest.TestCase):
                     hub = self.calls[-1]
                     for item in hub.response:
                         self.assertEqual(ws.receive_bytes() if isinstance(item, bytes) else ws.receive_json(), item)
-                    self.assertEqual(json.loads(hub.got[0]), PROJECT)
+                    self.assertSigned(hub.got[0], PROJECT, repository=True)
                     self.assertEqual(hub.got[1:], [bytes(1600)]*12 + ['{"type":"commit"}'])
                 self.assertEqual(check_access.call_count, n)
                 self.assertGreaterEqual(local.call_count - before, 12 + len(hub.response) + 1)
@@ -789,14 +821,14 @@ class VoiceTests(unittest.TestCase):
         ref = self.repository()
         for downgrade in (PROJECT, bytes(3200)):
             self.open()
-            with patch.object(repository_access.github_app, "check") as check:
+            with patch.object(repository_access.github_app, "check", return_value="d"*64) as check:
                 with self.socket() as ws:
                     ws.send_json({"type":"start", "ticket":self.ticket()})
                     self.assertEqual(ws.receive_json(), voice_relay.READY)
                     ws.send_json({**PROJECT, "repository_ref":ref})
                     ws.send_json({"type":"cancel"})
                     self.assertEqual(ws.receive_json(), {"type":"cancelled"})
-                    self.assertEqual(json.loads(self.calls[-1].got[0]), PROJECT)
+                    self.assertSigned(self.calls[-1].got[0], PROJECT, repository=True)
                 with self.socket() as ws:
                     ws.send_json({"type":"start", "ticket":self.ticket()})
                     self.assertEqual(ws.receive_json(), voice_relay.READY)
@@ -825,7 +857,7 @@ class VoiceTests(unittest.TestCase):
         for reason in ("foreign", "expired", "withdrawn", "version"):
             ref = self.repository(login="other" if reason == "foreign" else login)
             self.open()
-            with patch.object(repository_access.github_app, "check") as check, \
+            with patch.object(repository_access.github_app, "check", return_value="d"*64) as check, \
                     patch.object(repository_access, "time", wraps=repository_access.time) as clock, self.socket() as ws:
                 if reason == "expired":
                     clock.monotonic.return_value = float("inf")
@@ -853,7 +885,7 @@ class VoiceTests(unittest.TestCase):
                 if when == "before_pcm" and len(hub.got) == 1:
                     repository_access.release(login, ref)
 
-            with patch.object(repository_access.github_app, "check"), patch.object(Echo, "send", withdraw), \
+            with patch.object(repository_access.github_app, "check", return_value="d"*64), patch.object(Echo, "send", withdraw), \
                     self.socket() as ws:
                 ws.send_json({"type":"start", "ticket":self.ticket()})
                 self.assertEqual(ws.receive_json(), voice_relay.READY)
@@ -871,7 +903,7 @@ class VoiceTests(unittest.TestCase):
                     if when == "quiet":
                         repository_access.release(login, ref)
                 self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
-                self.assertEqual(json.loads(hub.got[0]), PROJECT)
+                self.assertSigned(hub.got[0], PROJECT, repository=True)
                 if when == "before_pcm":
                     self.assertEqual(hub.got[1:], [voice_relay.CANCEL])
             self.assertEqual(self.post(op="check", panel=self.panel).status_code, 403)

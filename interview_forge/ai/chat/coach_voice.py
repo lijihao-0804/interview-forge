@@ -164,7 +164,7 @@ class Turn:
         self._sources.revoked = True
         raise Denied() from None
 
-    def _check_repository(self, *, refresh=False, gate=None) -> None:
+    def _check_repository(self, *, refresh=False, gate=None):
         if self._sources.revoked:
             raise Denied()
         ref = self._sources.repository_ref
@@ -174,7 +174,7 @@ class Turn:
             from interview_forge.services import repository_access
 
             if refresh:
-                repository_access.validate(self.login, ref)
+                return repository_access.validate(self.login, ref)
             else:
                 repository_access.local(self.login, ref, gate=gate)
         except (AIServiceError, ValueError, ImportError):
@@ -220,18 +220,22 @@ class Turn:
         return row
 
     def lock_practice(self, encoded: str | None, refs: list[dict] | None = None,
-                      repository_ref: str | None = None) -> None:
+                      repository_ref: str | None = None) -> str | None:
         """Pin plain voice or the exact authorized field set before the first PCM.
 
         The panel row holds only a per-session keyed digest and remaining turns.
         An unstarted ordinary panel cannot be upgraded after its first audio.
         """
         stamp = ""
-        if repository_ref is not None and encoded is not None:
+        scope_digest = None
+        if repository_ref is not None:
             from interview_forge.services.repository_access import guard_summary
 
+            if encoded is None:
+                self.deny_sources()
             try:
                 guard_summary(self.login, repository_ref, encoded)
+                material = json.loads(encoded)["material"]
             except (AIServiceError, ValueError):
                 self.deny_sources()
         if refs is not None:
@@ -242,8 +246,6 @@ class Turn:
             canonical = json.dumps(refs, sort_keys=True, separators=(",", ":"))
             encoded = f"documents-v1\n{canonical}\n{encoded}"
         if repository_ref is not None:
-            if encoded is None:
-                self.deny_sources()
             encoded = f"repository-v1\n{repository_ref}\n{encoded}"
         if encoded is not None:
             stamp = hmac.new(coach_client._token().encode(),
@@ -257,7 +259,8 @@ class Turn:
                 _live(db, self.owner, self.login)
                 self._practice_row(db, stamp)
             self._sources.repository_ref = repository_ref
-            self._check_repository(refresh=True)
+            source = self._check_repository(refresh=True)
+            scope_digest = source.scope_digest(self.owner, material)
         with closing(connect_auth()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row = self._practice_row(db, stamp)
@@ -277,6 +280,7 @@ class Turn:
                     raise Denied()
                 db.execute("UPDATE coach_voice_panels SET practice_left=practice_left-1 WHERE session_id=?",
                            (self.sid,))
+        return scope_digest
 
     def finish_practice(self) -> None:
         with closing(connect_auth()) as db:

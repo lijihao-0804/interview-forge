@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
 import json
 import logging
 import re
+import time
 from contextlib import AsyncExitStack, suppress
 
 from anyio import CancelScope, move_on_after
@@ -86,10 +89,13 @@ def _project(raw, *, interview=False):
 
 
 def _interview(msg):
-    # Only the original five consent fields may ever reach the voice service.
+    # A browser can supply only the five consent fields plus local source locators.
+    # Proof is added separately by the relay, after a live authorization check.
     private = {"document_refs", "repository_ref"}
     brief = voice_practice.interview({k:v for k,v in msg.items() if k not in private})
     if private.intersection(msg) and (brief["style"] != "project" or not brief["material"].strip()):
+        raise ValueError
+    if "repository_ref" in msg and not brief["material"].startswith("【S"):
         raise ValueError
     repository = msg.get("repository_ref")
     if "repository_ref" in msg and (
@@ -108,6 +114,29 @@ def _interview(msg):
                     or ref["start"] > ref["end"]):
                 raise ValueError
     return json.dumps(brief, ensure_ascii=False, separators=(",", ":")), refs, repository
+
+
+def _signed_interview(payload: str, binding, scope_digest: str | None) -> str:
+    """Sign validated numbered material once for this authenticated socket."""
+    frame = json.loads(payload)
+    if not frame["material"].startswith("【S"):
+        return payload
+    now = int(time.time())
+    proof = {"issued_at": now, "expires_at": now + 60}
+    if scope_digest is not None:
+        proof["scope_digest"] = scope_digest
+    record = {
+        "subject_id": str(binding.subject),
+        "conversation_id": str(binding.conversation_id),
+        "request_key": binding.client_token,
+        "frame": frame,
+        **proof,
+    }
+    canonical = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    proof["signature"] = hmac.new(
+        coach_client._token().encode(), b"coach-voice-material-v1\n" + canonical.encode(), hashlib.sha256
+    ).hexdigest()
+    return json.dumps({**frame, "proof": proof}, ensure_ascii=False, separators=(",", ":"))
 
 
 async def _duplex(ws, hub, turn: Turn):
@@ -152,10 +181,10 @@ async def _duplex(ws, hub, turn: Turn):
                     if "repository_ref" in msg:
                         turn.deny_sources()
                     raise
-                await asyncio.to_thread(turn.lock_practice, payload, refs, repository)
+                digest = await asyncio.to_thread(turn.lock_practice, payload, refs, repository)
                 await asyncio.to_thread(turn.check, force=False)
                 interview = True
-                await hub.send(payload)
+                await hub.send(_signed_interview(payload, turn.binding, digest))
                 del payload, refs, repository, msg, data
                 continue
             if kind in ("playback", "mute"):

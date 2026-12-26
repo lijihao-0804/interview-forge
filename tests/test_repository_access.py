@@ -24,16 +24,16 @@ class RepositoryAccess(unittest.TestCase):
     def setUp(self):
         cases.ProjectTurns.setUp(self)
         self.enterContext(patch.object(app, "enabled", return_value=True))
-        self.inspect = self.enterContext(patch.object(app, "check", return_value=None))
+        self.inspect = self.enterContext(patch.object(app, "check", return_value="c" * 64))
         self.download = self.enterContext(
             patch.object(
                 app,
-                "read",
-                return_value={
+                "read_bound",
+                return_value=({
                     "repo": REPO,
                     "sha": REV,
                     "sources": [{"path": FILE, "text": "local code only"}],
-                },
+                }, "c" * 64),
             )
         )
         self.login = project_context.Login.current(self.t.site.user, self.t.site.token)
@@ -46,6 +46,7 @@ class RepositoryAccess(unittest.TestCase):
         resp = self.command("read", repo=REPO, sha=REV, paths=[FILE])
         self.assertEqual(resp.status_code, 200)
         self.assertIn("no-store", resp.headers["cache-control"])
+        self.assertEqual(set(resp.json()), {"repo", "sha", "sources", "ref"})
         ref = resp.json()["ref"]
         self.assertRegex(ref, r"^[a-f0-9]{48}$")
         self.attachment["repository_ref"] = ref
@@ -59,15 +60,33 @@ class RepositoryAccess(unittest.TestCase):
             self.assertNotIn(ref, result.text)
         self.assertEqual(len(self.t.hub.sent), 1)
         sent = self.t.hub.sent[0]
-        self.assertEqual(
-            sent["learning_context"]["facts"], {"project": {"material": cases.FACTS}}
-        )
+        scope = access.local(self.login.digest, ref).scope_digest(self.login.owner, cases.FACTS)
+        self.assertRegex(scope, r"^[a-f0-9]{64}$")
+        self.assertEqual(sent["learning_context"]["facts"],
+                         {"project": {"material": cases.FACTS, "scope_digest": scope}})
+        self.assertNotIn(scope, result.text)
         for value in [REPO, REV, FILE, ref, "local code only", "repository_ref"]:
             self.assertNotIn(value, json.dumps(sent))
         self.inspect.assert_called_with(access.identity(self.login.digest), REPO, REV)
         self.assertTrue(self.command("disconnect").json()["disconnected"])
         self.assertEqual(self.command("verify", ref=ref).status_code, 403)
         self.assertEqual(self.turn(client_request_id="new-turn").status_code, 403)
+        self.assertEqual(len(self.t.hub.sent), 1)
+
+    def test_renewed_reference_is_not_a_new_request_but_another_revision_conflicts(self):
+        ref = self.claim()
+        row = access.local(self.login.digest, ref)
+        first = row.scope_digest(self.login.owner, cases.FACTS)
+        self.assertNotEqual(first, row.scope_digest(self.login.owner + 1, cases.FACTS))
+        self.assertNotEqual(first, row.scope_digest(self.login.owner, cases.FACTS + "变动"))
+        self.assertEqual(self.turn(project={**self.attachment, "scope_digest":first}).status_code, 400)
+        self.assertIn("message.done", self.turn().text)
+        self.assertNotEqual(ref, self.claim())
+        self.assertIn("message.done", self.turn().text)
+        self.inspect.return_value = "d" * 64
+        newer = self.command("repin", repo=REPO, sha="b" * 40).json()["ref"]
+        self.attachment["repository_ref"] = newer
+        self.assertEqual(self.turn().status_code, 409)
         self.assertEqual(len(self.t.hub.sent), 1)
 
     def test_locator_cannot_be_embedded_in_the_summary(self):

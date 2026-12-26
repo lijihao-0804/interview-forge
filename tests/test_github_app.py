@@ -271,7 +271,7 @@ class GithubAppTests(unittest.TestCase):
         self.deny(app.repositories, SCOPE)
         self.assertEqual(app.repositories(OTHER), [REPO])
         app.disconnect(SCOPE)
-        self.assertIsNone(app.check(OTHER, REPO, SHA))
+        self.assertEqual(app.check(OTHER, REPO, SHA), app.revision_digest(app._Repository(11, 12, REPO), SHA, TREE))
 
         def withdraw(path):
             if path == REPOS:
@@ -339,7 +339,7 @@ class GithubAppTests(unittest.TestCase):
         })
         self.assertEqual(self.urls, before + [FILES, ROOT + "/git/blobs/" + self.blob] + before)
         self.urls.clear()
-        self.assertIsNone(app.check(SCOPE, REPO.lower(), SHA))
+        self.assertEqual(app.check(SCOPE, REPO.lower(), SHA), app.revision_digest(app._Repository(11, 12, REPO), SHA, TREE))
         self.assertEqual(self.urls, before)
         self.urls.clear()
         self.deny(app.read, SCOPE, REPO, "d" * 40, ["src/main.py"])
