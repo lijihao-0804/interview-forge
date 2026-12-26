@@ -133,6 +133,13 @@ class RepositoryAccess(unittest.TestCase):
             for query in [
                 "?state=sample&code=once&next=elsewhere",
                 "?state=a&state=b&code=once",
+                "?state=sample&code=once&iss=",
+                "?state=sample&code=once&iss=https://github.com",
+                "?state=sample&code=once&iss=https://github.com/login/oauth/",
+                "?state=sample&code=once&iss=https://github.com.other.invalid/login/oauth",
+                "?state=sample&code=once&iss=https://github.com/login/oauth&iss=https://github.com/login/oauth",
+                "?state=sample&code=once&iss=https://github.com/login/oauth&code=twice",
+                "?state=sample&code=once&iss=https://github.com/login/oauth&next=elsewhere",
                 "?code=once",
             ]:
                 resp = self.http.get(GIT + "/callback" + query, follow_redirects=False)
@@ -147,6 +154,18 @@ class RepositoryAccess(unittest.TestCase):
             self.assertEqual(resp.headers["referrer-policy"], "no-referrer")
             complete.assert_called_once_with(
                 access.identity(self.login.digest), "sample", "once"
+            )
+            complete.reset_mock()
+            response = self.http.get(
+                GIT + "/callback?code=again&iss=https%3A%2F%2Fgithub.com%2Flogin%2Foauth&state=updated",
+                follow_redirects=False,
+            )
+            self.assertEqual(response.status_code, 303)
+            self.assertEqual(response.headers["location"], GIT + "/connected")
+            self.assertIn("no-store", response.headers["cache-control"])
+            self.assertEqual(response.headers["referrer-policy"], "no-referrer")
+            complete.assert_called_once_with(
+                access.identity(self.login.digest), "updated", "again"
             )
 
     def test_account_disappears_during_fetch(self):

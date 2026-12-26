@@ -22,8 +22,9 @@ import httpx
 from interview_forge.services import project_github as source
 
 CALLBACK_PATH = "/api/chat/github/callback"
-_AUTHORIZE = "https://github.com/login/oauth/authorize"
-_EXCHANGE = "https://github.com/login/oauth/access_token"
+OAUTH_ISSUER = "https://github.com/login/oauth"
+_AUTHORIZE = OAUTH_ISSUER + "/authorize"
+_EXCHANGE = OAUTH_ISSUER + "/access_token"
 _API = "https://api.github.com"
 _LOGIN = "GitHub 授权已失效，请重新授权。"
 _DENIED = "无法核实所选仓库的只读授权，请检查安装权限和版本。"

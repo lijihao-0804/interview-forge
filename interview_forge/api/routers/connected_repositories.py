@@ -135,8 +135,11 @@ async def callback(request: Request):
         denied is None
         and params is not None
         and github.enabled()
-        and len(params.multi_items()) == 2
-        and set(params) == {"state", "code"}
+        # GitHub.com may include the RFC 9207 issuer. Never infer an endpoint
+        # from the callback or collapse duplicate parameters before validation.
+        and len(params.multi_items()) == len(params)
+        and set(params) in ({"state", "code"}, {"state", "code", "iss"})
+        and ("iss" not in params or params["iss"] == github.OAUTH_ISSUER)
         and all(0 < len(v) <= 512 and v.isascii() for v in params.values())
     ):
         try:
