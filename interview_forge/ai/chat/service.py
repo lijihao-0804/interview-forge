@@ -59,6 +59,7 @@ from interview_forge.ai.memory import (
     is_explicit_memory_request,
 )
 from interview_forge.ai.provider import stream_chat_chunks
+from interview_forge.observability.costs import token_count
 from interview_forge.ai.memory.extractor import extraction_budget
 from interview_forge.ai.memory.store import MemorySourceSuperseded
 from interview_forge.ai.token_counting import StructuredRequestBudget, canonical_json, generation_reserve
@@ -178,11 +179,10 @@ def _safe_provider_error(exc: BaseException) -> tuple[str, str]:
 
 def _usage_payload(usage: Mapping[str, Any], *, estimated_input_tokens: int | None = None) -> dict[str, Any]:
     normalized = {
-        key: int(value)
+        key: count
         for key, value in usage.items()
         if key in {"input_tokens", "output_tokens", "reasoning_tokens"}
-        and isinstance(value, (int, float))
-        and value >= 0
+        and (count := token_count(value)) is not None
     }
     payload = {"status": "available", "estimated": False, **normalized} if normalized else {
         "status": "unavailable", "estimated": False,
@@ -654,6 +654,8 @@ class ChatService:
     ) -> dict[str, Any]:
         """Commit the reply and its replay receipt before emitting message.done."""
         done = {"message_id": stream_message_id, "usage": dict(usage)}
+        # The upstream hint run is a server reconciliation key, not UI data.
+        done["usage"].pop("hint_run_id", None)
         metadata = {"stream_message_id": stream_message_id, "usage": dict(usage)}
         assistant_id = None
         # New Coach replies must match the authoritative stream on reload,

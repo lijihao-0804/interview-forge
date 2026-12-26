@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator, Mapping, Sequence
 from typing import Any
 
 from interview_forge.ai.models import StreamEnvelope
+from interview_forge.observability.costs import token_count
 
 _VISIBLE_CONTENT_BLOCK_TYPES = frozenset({"text", "output_text"})
 
@@ -79,17 +80,15 @@ def _usage_from(value: Any) -> dict[str, int]:
     for target, names in aliases.items():
         for source in sources:
             value_found = next((source.get(name) for name in names if source.get(name) is not None), None)
-            if isinstance(value_found, (int, float)) and value_found >= 0:
-                result[target] = int(value_found)
+            if (count := token_count(value_found)) is not None:
+                result[target] = count
                 break
             details = source.get("output_token_details") or source.get("completion_tokens_details")
             if target == "reasoning_tokens" and isinstance(details, Mapping):
-                reasoning = details.get("reasoning") or details.get("reasoning_tokens")
-                if isinstance(reasoning, (int, float)) and reasoning >= 0:
-                    result[target] = int(reasoning)
+                reasoning = details.get("reasoning", details.get("reasoning_tokens"))
+                if (count := token_count(reasoning)) is not None:
+                    result[target] = count
                     break
-        if target in result:
-            continue
     return result
 
 

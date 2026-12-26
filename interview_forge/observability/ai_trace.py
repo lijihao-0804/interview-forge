@@ -14,14 +14,11 @@ from pathlib import Path
 from typing import Any
 
 from interview_forge.core.runtime import server_runtime
+from interview_forge.observability.costs import token_count
 
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
-
-
-def _int(value: Any) -> int | None:
-    return int(value) if isinstance(value, (int, float)) and value >= 0 else None
 
 
 SAFE_TRACE_METADATA_KEYS = frozenset({
@@ -116,7 +113,7 @@ class TraceRecorder:
                         int(round_index) if round_index is not None else None,
                         started_at, finished_at,
                         int(duration_ms) if duration_ms is not None else None,
-                        _int(input_tokens), _int(output_tokens), _int(reasoning_tokens),
+                        token_count(input_tokens), token_count(output_tokens), token_count(reasoning_tokens),
                         str(error_code)[:64] if error_code else None,
                         json.dumps(safe_metadata, ensure_ascii=False, separators=(",", ":")),
                     ),
@@ -136,9 +133,9 @@ class TraceRecorder:
             event_type="llm", name="model_round", status=status,
             round_index=round_index, started_at=started_at or utc_now_iso(),
             finished_at=finished_at or utc_now_iso(),
-            duration_ms=duration_ms, input_tokens=_int(usage.get("input_tokens")),
-            output_tokens=_int(usage.get("output_tokens")),
-            reasoning_tokens=_int(usage.get("reasoning_tokens")), error_code=error_code,
+            duration_ms=duration_ms, input_tokens=usage.get("input_tokens"),
+            output_tokens=usage.get("output_tokens"),
+            reasoning_tokens=usage.get("reasoning_tokens"), error_code=error_code,
         )
 
     def record_chat(
@@ -155,9 +152,9 @@ class TraceRecorder:
             event_type="chat", name="chat_turn", status=status,
             started_at=started_at or utc_now_iso(),
             finished_at=finished_at or utc_now_iso(), duration_ms=duration_ms,
-            input_tokens=_int(usage.get("input_tokens")),
-            output_tokens=_int(usage.get("output_tokens")),
-            reasoning_tokens=_int(usage.get("reasoning_tokens")), error_code=error_code,
+            input_tokens=usage.get("input_tokens"),
+            output_tokens=usage.get("output_tokens"),
+            reasoning_tokens=usage.get("reasoning_tokens"), error_code=error_code,
             metadata=metadata,
         )
 

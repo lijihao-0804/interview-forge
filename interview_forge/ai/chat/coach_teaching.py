@@ -552,6 +552,9 @@ def sanitize_receipt(data: dict, message_id: str | None) -> None:
     from interview_forge.ai.chat import coach_basis
     data.pop("code_annotation", None)
     usage = data.get("usage")
+    if isinstance(usage, dict):
+        # Stored history and pre-upgrade replay receipts can contain this ID.
+        usage.pop("hint_run_id", None)
     allowed = message_id and isinstance(usage, dict) and usage.get("backend") == "agenthub"
     local = message_id and isinstance(usage, dict) and usage.get("backend") == "site_animation"
     multiple = "teaching_view" in data and "interactive_view" in data

@@ -173,6 +173,32 @@ class AdminObservabilityMetricsTests(unittest.TestCase):
         self.assertIn("dau", users)
         self.assertNotIn("hidden", json.dumps(tools, ensure_ascii=False))
 
+    def test_partial_usage_only_prices_complete_turns_without_double_counting_reasoning(self):
+        pricing = {"meter": {"input_per_1m": 2, "output_per_1m": 4}}
+        with patch.dict(os.environ, AI_MODEL_PRICING_JSON=json.dumps(pricing)):
+            def record(index, usage):
+                recorder = TraceRecorder(
+                    user_db=user_db_path("MetricUser"), trace_id=f"meter-{index}",
+                    provider="test", model="meter", business_key="chat",
+                )
+                recorder.record_chat(status="success", duration_ms=15, usage=usage)
+
+            record(1, {"input_tokens": 30, "output_tokens": 20, "reasoning_tokens": 9})
+            data = admin_observability.ai_metrics(username="MetricUser")
+            self.assertEqual(data["summary"]["estimated_cost_usd"], 0.00014)
+            self.assertEqual(data["summary"]["cost_coverage_percent"], 100)
+            record(2, {"input_tokens": 15})
+            record(3, {"input_tokens": True, "output_tokens": 3.25})
+            data = admin_observability.ai_metrics(username="MetricUser")
+            summary = data["summary"]
+            self.assertEqual(summary["turns"], 3)
+            self.assertEqual(summary["cost_coverage_percent"], 33.33)
+            self.assertEqual(summary["estimated_cost_usd"], 0.00014)
+            self.assertEqual(summary["models"][0]["estimated_cost_usd"], 0.00014)
+            for row in (summary, summary["models"][0], data["series"][-1]):
+                for column in ("input_tokens", "output_tokens", "reasoning_tokens"):
+                    self.assertIsNone(row[column])
+
     def test_overview_uses_aggregate_store_not_jsonl_scan(self):
         with patch.object(admin_observability, "_iter_log_records", side_effect=AssertionError("overview must not scan JSONL")):
             payload = admin_observability.overview()

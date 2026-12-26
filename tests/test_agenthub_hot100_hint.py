@@ -54,9 +54,22 @@ class PublicHintTests(unittest.TestCase):
                 events = chat.parse_sse(self.client.post(base + "/stream", json=self.body).text)
                 self.assertEqual(events[-1][0], "message.done", events)
                 self.assertEqual(events[-1][1]["usage"]["hint_backend"], "agenthub")
-            self.assertEqual(len(self.client.get(base + "/messages").json()["items"]), 2)
+                self.assertEqual(events[-1][1]["usage"]["input_tokens"], 25)
+                self.assertNotIn(result["id"], str(events))
+            history = self.client.get(base + "/messages")
+            self.assertEqual(len(history.json()["items"]), 2)
+            self.assertNotIn(result["id"], history.text)
             with closing(sqlite3.connect(self.site.db)) as conn:
                 self.assertEqual(conn.execute("SELECT SUM(used) FROM ai_chat_daily_quota").fetchone()[0], 1)
+                metadata = conn.execute("SELECT metadata_json FROM chat_messages WHERE role='assistant'").fetchone()
+                self.assertEqual(json.loads(metadata[0])["usage"]["hint_run_id"], result["id"])
+                # Simulate a receipt stored before upstream IDs were removed.
+                conn.execute("UPDATE chat_request_ledger SET result_json=json_set(result_json,"
+                             "'$.done.usage.hint_run_id',?) WHERE client_request_id=?", (result["id"], "hint.1"))
+                conn.commit()
+            replay = self.client.post(base + "/stream", json=self.body)
+            self.assertEqual(chat.parse_sse(replay.text)[-1], events[-1])
+            self.assertNotIn(result["id"], replay.text)
             followup = {**self.body, "client_request_id": "hint.2"}
             text = self.client.post(base + "/stream", json=followup).text
             self.assertEqual(chat.parse_sse(text)[-1][1]["usage"]["backend"],"agenthub")

@@ -25,7 +25,7 @@ except Exception:  # pragma: no cover - minimal Python installations
 from interview_forge.ai.config import load_ai_config
 from interview_forge.core.paths import PROJECT_ROOT
 from interview_forge.core.runtime import server_runtime
-from interview_forge.observability.costs import estimate_cost, load_pricing
+from interview_forge.observability.costs import estimate_cost, load_pricing, token_count
 from interview_forge.observability.logging import _safe_value, log_paths
 from interview_forge.observability.metrics import started_at, uptime_seconds
 from interview_forge.observability.store import request_metrics as stored_request_metrics
@@ -168,9 +168,12 @@ def _trace_rows(
         return []
 
 
-def _row_int(row: Any, key: str) -> int:
-    value = row[key]
-    return int(value) if isinstance(value, (int, float)) else 0
+def _add_usage(totals: dict[str, Any], row: sqlite3.Row) -> None:
+    # A missing measurement makes that column's total unknown, not zero.
+    for key in ("input_tokens", "output_tokens", "reasoning_tokens"):
+        value = token_count(row[key])
+        previous = totals.get(key, 0)
+        totals[key] = None if previous is None or value is None else previous + value
 
 
 def _trace_dimensions(row: Any) -> dict[str, Any]:
@@ -218,7 +221,8 @@ def overview() -> dict[str, Any]:
     turns = 0
     successes = 0
     durations: list[float] = []
-    input_tokens = output_tokens = tool_calls = tool_errors = 0
+    usage: dict[str, Any] = {}
+    tool_calls = tool_errors = 0
     ttft_values: list[float] = []
     task_counts = {key: 0 for key in ("queued", "running", "succeeded", "degraded", "failed", "cancelled")}
     db_bytes = 0
@@ -237,8 +241,7 @@ def overview() -> dict[str, Any]:
                 successes += str(row["status"]) == "success"
                 if isinstance(row["duration_ms"], (int, float)):
                     durations.append(float(row["duration_ms"]))
-                input_tokens += _row_int(row, "input_tokens")
-                output_tokens += _row_int(row, "output_tokens")
+                _add_usage(usage, row)
                 try:
                     value = json.loads(str(row["metadata_json"] or "{}")).get("ttft_ms")
                     if isinstance(value, (int, float)) and value >= 0:
@@ -274,8 +277,9 @@ def overview() -> dict[str, Any]:
         },
         "ai": {
             "turns_24h": turns, "success_rate": round(successes / turns, 4) if turns else 0,
-            "p50_ms": _percentile(durations, .50), "p95_ms": _percentile(durations), "ttft_p95_ms": _percentile(ttft_values), "input_tokens": input_tokens,
-            "output_tokens": output_tokens, "tool_calls": tool_calls, "tool_errors": tool_errors,
+            "p50_ms": _percentile(durations, .50), "p95_ms": _percentile(durations), "ttft_p95_ms": _percentile(ttft_values),
+            "input_tokens": usage.get("input_tokens"), "output_tokens": usage.get("output_tokens"),
+            "tool_calls": tool_calls, "tool_errors": tool_errors,
         },
         "tasks": {**task_counts, "running": task_counts["running"], "failed": task_counts["failed"]},
         "recent_exceptions": {
@@ -322,9 +326,7 @@ def ai_usage(*, window: str = "24h", username: str = "", model: str = "") -> dic
                 ttft_values.append(float(value))
         except (TypeError, ValueError, json.JSONDecodeError):
             continue
-    input_tokens = sum(_row_int(row, "input_tokens") for _, row in rows if str(row["event_type"]) == "chat")
-    output_tokens = sum(_row_int(row, "output_tokens") for _, row in rows if str(row["event_type"]) == "chat")
-    reasoning_tokens = sum(_row_int(row, "reasoning_tokens") for _, row in rows if str(row["event_type"]) == "chat")
+    usage = dict.fromkeys(("input_tokens", "output_tokens", "reasoning_tokens"), 0 if chats else None)
     tool_calls = tool_errors = memory_writes = 0
     for user, path in iter_user_databases(username or None):
         try:
@@ -345,10 +347,9 @@ def ai_usage(*, window: str = "24h", username: str = "", model: str = "") -> dic
         key = (dimensions["provider_name"], str(row["model"] or "unknown"), dimensions["business_key"])
         item = models.setdefault(key, {"model": key[1], **dimensions, "turns": 0, "input_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0, "estimated_cost_usd": None})
         item["turns"] += 1
-        item["input_tokens"] += _row_int(row, "input_tokens")
-        item["output_tokens"] += _row_int(row, "output_tokens")
-        item["reasoning_tokens"] += _row_int(row, "reasoning_tokens")
-        cost = estimate_cost(key, _row_int(row, "input_tokens"), _row_int(row, "output_tokens"))
+        _add_usage(usage, row)
+        _add_usage(item, row)
+        cost = estimate_cost(row["model"], row["input_tokens"], row["output_tokens"])
         if cost is not None:
             item["estimated_cost_usd"] = round(float(item["estimated_cost_usd"] or 0) + cost, 8)
             estimated_cost += cost
@@ -357,7 +358,7 @@ def ai_usage(*, window: str = "24h", username: str = "", model: str = "") -> dic
     return {
         "window": selected, "turns": turns, "success": success, "failed": turns - success,
         "success_rate": round(success / turns, 4) if turns else 0,
-        "input_tokens": input_tokens, "output_tokens": output_tokens, "reasoning_tokens": reasoning_tokens,
+        **usage,
         "avg_latency_ms": round(sum(durations) / len(durations), 2) if durations else None,
         "p50_latency_ms": _percentile(durations, .50),
         "p95_latency_ms": _percentile(durations), "ttft_p50_ms": _percentile(ttft_values, .50),
@@ -397,9 +398,7 @@ def ai_metrics(*, window: str = "24h", username: str = "", model: str = "") -> d
                 item["failed"] += 1
             if isinstance(row["duration_ms"], (int, float)):
                 item["latencies"].append(float(row["duration_ms"]))
-            item["input_tokens"] += _row_int(row, "input_tokens")
-            item["output_tokens"] += _row_int(row, "output_tokens")
-            item["reasoning_tokens"] += _row_int(row, "reasoning_tokens")
+            _add_usage(item, row)
             try:
                 value = json.loads(str(row["metadata_json"] or "{}")).get("ttft_ms")
                 if isinstance(value, (int, float)) and value >= 0:
