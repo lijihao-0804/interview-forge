@@ -81,6 +81,8 @@ class ProjectTurns(unittest.TestCase):
             closing(sqlite3.connect(self.t.db)) as db,
             closing(auth.connect_auth()) as gate,
         ):
+            title = db.execute("SELECT title FROM chat_sessions WHERE id=?", (self.t.sid,)).fetchone()[0]
+            self.assertEqual(title, "项目深挖面试")
             for conn in (db, gate):
                 self.assertNotIn("采样排重专项", "\n".join(conn.iterdump()))
 

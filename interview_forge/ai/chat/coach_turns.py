@@ -253,7 +253,8 @@ async def stream_reply(service: ChatService, db: Path, attempt: RequestAttempt, 
                 saved = service._save_user_message(
                     user_db=db, session_id=attempt.session_id, content=message,
                     study_mode=mode, attachment_clipped=clipped, attempt=attempt,
-                    naming=draft(message, mode, personal=personal is not None,
+                    naming=("项目深挖面试", False) if project is not None else draft(
+                                 message, mode, personal=personal is not None,
                                  attachment=bool(snapshot or view_event or page and (
                                      page.selected_text or page.chapter_excerpt))),
                     teaching_offer=negotiated, teaching_step=teaching_step, dispatch_basis=basis,
