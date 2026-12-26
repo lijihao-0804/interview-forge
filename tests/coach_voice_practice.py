@@ -5,6 +5,7 @@ import os
 import secrets
 from contextlib import ExitStack, closing
 
+from interview_forge.services.auth import create_session, create_user, destroy_session
 from tests.coach_voice_browser import (
     SHOTS,
     AIChatContractTests,
@@ -25,7 +26,16 @@ def run(browser, origin, site, hub, width, voice):
     page = ctx.new_page()
     page.set_default_timeout(7000)
     page.add_init_script("(" + PROBE + ")()")
-    errors, sequences = [], []
+    page.add_init_script("""{
+      window.practiceOffers = [];
+      window.addEventListener("forge:practice-review", e => {
+        // Isolate the voice handoff from any downstream training UI.
+        e.stopImmediatePropagation();
+        practiceOffers.push({detail:e.detail, closed:!voicePanel.open, released:released(),
+          cleared:![voiceFocus,voiceEvidence,voiceAnswer,voiceTranscript].some(n=>n.textContent)});
+      }, true);
+    }""")
+    errors, sequences, operations = [], [], []
     page.on("pageerror", lambda exc: errors.append(type(exc).__name__))
     marker = "合成温控项目"
     brief = marker + "\n压缩告警，合并重复事件。"
@@ -50,6 +60,8 @@ def run(browser, origin, site, hub, width, voice):
         ws.on("framesent", send)
 
     page.on("websocket", watch)
+    page.on("request", lambda r: operations.append(r.post_data_json["op"])
+            if r.url == origin + "/api/chat/voice" and r.method == "POST" else None)
     page.on(
         "request",
         lambda r: (
@@ -64,6 +76,8 @@ def run(browser, origin, site, hub, width, voice):
         return page.locator("#voice" + name)
 
     panel, action, material = get("Panel"), get("Action"), get("Material")
+    retry, hint, training = get("Reanswer"), get("ReanswerHint"), get("PracticeReview")
+    expected = []
 
     def shot(name):
         assert panel.evaluate(
@@ -77,6 +91,8 @@ def run(browser, origin, site, hub, width, voice):
         assert not get("Answer").text_content() and not get("Focus").text_content()
         assert not get("Evidence").text_content() and get("Progress").is_hidden()
         assert not get("Transcript").text_content() and not get("Advice").text_content()
+        assert retry.is_hidden() and hint.is_hidden() and not hint.text_content() and training.is_hidden()
+        assert page.evaluate("practiceOffers") == expected
         assert page.evaluate("released()")
         for _ in range(100):
             with closing(connect_auth()) as db:
@@ -194,8 +210,26 @@ def run(browser, origin, site, hub, width, voice):
         )
         assert marker not in panel.inner_text()
         assert sequences[i] == ["start", "ready", "interview", "audio", "commit"]
+        expect(training).to_be_hidden()
         if i == 1:
             shot("question")
+            before = (len(sequences), operations.count("ticket"), page.evaluate("voiceTracks.length"))
+            retry.click()
+            expect(hint).to_contain_text("我想重答上一题")
+            expect(hint).to_contain_text("更正一下")
+            expect(retry).to_have_text("取消重答")
+            if auto:
+                expect(action).to_be_hidden()
+                expect(hint).to_contain_text("连续收音")
+            else:
+                expect(action).to_have_text("开始录音")
+            retry.click()
+            expect(hint).to_be_hidden()
+            if not auto:
+                expect(action).to_have_text("继续回答")
+            assert before == (len(sequences), operations.count("ticket"), page.evaluate("voiceTracks.length"))
+        else:
+            expect(retry).to_be_hidden()
     assert page.evaluate("released()")
     expect(get("Focus")).to_have_text("作答反馈 · 复盘范围未知")
     expect(get("Evidence")).not_to_contain_text("已回答")
@@ -221,33 +255,47 @@ def run(browser, origin, site, hub, width, voice):
     )
     assert all(("endpoint_ms" in t) == auto for t in hub.turns[start:])
 
-    def open_manual():
+    def open_practice(continuous=False):
         get("Open").click()
         get("Interview").check()
         get("Role").fill("后端开发")
         get("Style").select_option("project")
         material.fill(brief)
+        if continuous:
+            get("Continuous").check()
+            get("Pace").select_option("19")
         get("PracticeConsent").check()
         expect(get("Progress")).to_be_hidden()
         assert not get("Focus").text_content() and not get("Evidence").text_content()
 
-    def say(prompt, reply, progress):
+    def say(prompt, reply, progress, continuous=False):
         hub.script = ("text-only", prompt, reply)
         hub.progress = progress
-        action.click()
-        expect(get("State")).to_have_text("正在听")
-        page.wait_for_timeout(320)
-        action.click()
-        expect(get("State")).to_have_text("面试结束" if progress["finished"] else "已收到文字回答")
+        if continuous:
+            expect(get("State")).to_have_text("等你开口")
+            page.evaluate("d=>feed(d)", {"audio": voice})
+        else:
+            retrying = hint.is_visible()
+            action.click()
+            expect(get("State")).to_have_text("正在听")
+            if retrying:
+                expect(hint).to_contain_text("我想重答上一题")
+                expect(retry).to_be_hidden()
+            page.wait_for_timeout(320)
+            action.click()
+        expect(get("State")).to_have_text(
+            "面试结束" if progress["finished"] else "等你开口" if continuous else "已收到文字回答"
+        )
         expect(get("Transcript")).to_have_text(prompt)
         expect(get("Answer")).to_have_text(reply)
+        expect(hint).to_be_hidden()
 
     # A correction replaces the first answer, question 2 was skipped and
     # question 4 has not been answered. Only the final frame names the sources.
     questions = (
         ("开始面试。", "你负责什么？", 1, 0),
-        ("我负责设备告警去重。", "怎么验证漏报？", 2, 1),
-        ("更正，去重由同事负责，我只做了回退开关。跳过验证题。", "如何决定是否回退？", 3, 1),
+        ("我负责设备告警去重。", "怎么验证漏报？", 2, 0),
+        ("我想重答上一题。更正，去重由同事负责，我只做了回退开关。跳过验证题。", "如何决定是否回退？", 3, 1),
         ("我会参考漏报风险。", "能举个例子吗？", 4, 1),
     )
     summary = {"round":4, "finished":True, "focus":"summary", "evidence":1, "advice":"verify"}
@@ -256,16 +304,30 @@ def run(browser, origin, site, hub, width, voice):
         ("session", [1, 3], "全部已答题反馈 · 依据第 1、3 题"),
     ):
         first_turn = len(hub.turns)
-        open_manual()
+        looping = auto and scope == "latest"
+        open_practice(looping)
+        if looping:
+            action.click()
         for prompt, reply, number, clues in questions:
+            if number == 3:
+                # The previous reply had no heuristic clue. It still counts
+                # as an answer, and opening the cue cannot consume a ticket.
+                retry.click()
+                expect(hint).to_be_in_viewport(ratio=1)
+                assert len(hub.turns) == first_turn + 2
+                shot("reanswer" if not looping else "reanswer-continuous")
             say(prompt, reply, {"round":number, "evidence":clues, "finished":False,
-                                "focus":"risk", "advice":"continue"})
+                                "focus":"risk", "advice":"continue"}, looping)
             expect(get("Focus")).to_have_text(f"第 {number} 题 · 风险与边界")
+        if looping:
+            say("请再说一遍。", "能再举个例子吗？", {**summary, "finished":False, "focus":"risk"}, True)
+            expect(get("ReviewCue")).to_contain_text("最后一轮")
+            expect(retry).to_be_hidden()
         review = {"scope":scope, "answered":2, "rounds":rounds}
         feedback = "你提到了漏报风险，可以补充触发回退的条件。"
         if scope == "session":
             feedback = "你负责回退开关，去重由同事负责。" + feedback
-        say("结束面试并复盘。", feedback, {**summary, "review":review})
+        say("结束面试并复盘。", feedback, {**summary, "review":review}, looping)
         expect(get("Focus")).to_have_text(title)
         expect(get("Evidence")).to_have_text("已回答 2 题 · 累计 1 轮有实践线索（仅供参考）")
         expect(get("Advice")).to_contain_text("验证方法")
@@ -274,14 +336,29 @@ def run(browser, origin, site, hub, width, voice):
         expect(get("ReviewCue")).to_be_hidden()
         expect(action).to_be_hidden()
         assert page.evaluate("released()")
-        assert len(hub.turns) == first_turn + 5 and len(set(hub.bindings[first_turn:])) == 1
+        assert len(hub.turns) == first_turn + (6 if looping else 5)
+        assert len(set(hub.bindings[first_turn:])) == 1
+        assert all(t["opt_in"] == t["commit"] == 1 for t in hub.turns[first_turn:])
         assert hub.bindings[first_turn] != hub.bindings[first_turn - 1]
         assert page.evaluate(
             "values=>[localStorage,sessionStorage].every(s=>values.every(v=>!JSON.stringify(s).includes(v)))",
             [marker, title, feedback, "已回答 2 题"],
         )
+        expect(retry).to_be_hidden()
+        expect(training).to_have_text("练一次同类问题")
+        expect(training).to_be_in_viewport(ratio=1)
+        expect(get("PracticeNotice")).to_be_visible()
         shot(scope)
-        if scope == "latest":
+        training.evaluate("e=>e.click()")  # A script click cannot request training.
+        assert page.evaluate("practiceOffers") == expected and panel.is_visible()
+        if (scope == "latest") == auto:
+            tickets, closes = operations.count("ticket"), operations.count("close")
+            training.click()
+            expected.append({"detail":{"topic":"evidence"}, "closed":True, "released":True, "cleared":True})
+            page.wait_for_function("practiceOffers.length === 1")
+            assert operations.count("ticket") == tickets and operations.count("close") == closes + 1
+            assert not hub.threads
+        elif scope == "latest":
             remote_revoke()
         else:
             get("Revoke").click()
@@ -290,7 +367,7 @@ def run(browser, origin, site, hub, width, voice):
     # Even an immediate exit uses round=1. Neither protocol implies question 1 was answered.
     empty = {**summary, "round":1, "evidence":0}
     for legacy in (False, True):
-        open_manual()
+        open_practice()
         result = empty if legacy else {**empty, "review":{"scope":"none", "answered":0, "rounds":[]}}
         say("结束面试并复盘。", "本次没有开始作答。", result)
         if legacy:
@@ -302,12 +379,83 @@ def run(browser, origin, site, hub, width, voice):
             expect(get("Advice")).not_to_contain_text("验证方法")
             shot("none")
         expect(get("Progress")).not_to_contain_text("第 1 题")
+        expect(training).to_be_hidden()
+        expect(retry).to_be_hidden()
         get("Close").click()
         cleared()
 
+    def intercept_close(delay):
+        page.evaluate("""delay => {
+          delete window.acknowledgeClose;
+          const original = window.fetch;
+          window.fetch = async (url, options) => {
+            const response = await original(url, options);
+            if (url === "/api/chat/voice" && options?.body && JSON.parse(options.body).op === "close") {
+              window.fetch = original;
+              if (!delay) return Response.json({closed:false});
+              await new Promise(resolve => window.acknowledgeClose = resolve);
+            }
+            return response;
+          };
+        }""", delay)
+
+    # Hold the real close acknowledgement after the server has revoked the
+    # panel. Neither dismissing the dialog nor a new login for the very same
+    # account may allow a late callback to open the training UI.
+    open_practice()
+    say("开始面试。", "你负责什么？", {**empty, "finished":False, "focus":"scope"})
+    say("我负责回退。结束面试并复盘。", "请补充回退条件。", {
+        **empty, "review":{"scope":"latest", "answered":1, "rounds":[1]},
+    })
+    intercept_close(delay=True)
+    closes = operations.count("close")
+    training.click()
+    page.wait_for_function("!!window.acknowledgeClose")
+    expect(training).to_be_hidden()
+    assert not get("Answer").text_content() and not get("Evidence").text_content()
+    assert not hub.threads and page.evaluate("practiceOffers") == expected
+    if auto:
+        replacement = create_session(int(site.user["id"]))
+        try:
+            ctx.add_cookies([{"url":origin, "name":"forge_session", "value":replacement, "httpOnly":True}])
+            page.evaluate("acknowledgeClose()")
+            cleared()
+        finally:
+            ctx.add_cookies([{"url":origin, "name":"forge_session", "value":site.token, "httpOnly":True}])
+            destroy_session(replacement)
+    else:
+        get("Close").click()
+        page.evaluate("acknowledgeClose()")
+        cleared()
+    assert operations.count("close") == closes + 1
+
     if not auto:
+        # A control can advance the asked number without an answer. Only
+        # the later scoped review allows training, and close must confirm.
+        async def skip(ws, _turn):
+            await ws.send_json({"type":"transcript", "text":"跳过这道题。"})
+            await ws.send_json({"type":"done", "intent":"control", "text":"怎么验证？", "practice":hub.progress})
+
+        open_practice()
+        say("开始面试。", "你负责什么？", {**empty, "finished":False, "focus":"scope"})
+        hub.on_commit = skip
+        try:
+            say("跳过这道题。", "怎么验证？", {**empty, "round":2, "finished":False, "focus":"risk"})
+        finally:
+            hub.on_commit = None
+        expect(retry).to_be_hidden()
+        say("我抽样核对。结束面试并复盘。", "请补充抽样条件。", {
+            **empty, "round":2, "review":{"scope":"latest", "answered":1, "rounds":[2]},
+        })
+        intercept_close(delay=False)
+        training.click()
+        expect(get("State")).to_have_text("未打开练习")
+        expect(training).to_be_hidden()
+        get("Close").click()
+        cleared()
+
         # A completed manual question has neither a live socket nor a microphone.
-        open_manual()
+        open_practice()
         say("开始面试。", "你负责什么？", {**empty, "finished":False, "focus":"risk"})
         remote_revoke()
         cleared()
@@ -333,6 +481,7 @@ def run(browser, origin, site, hub, width, voice):
     before = len(hub.turns)
     page.evaluate("""() => {
       const get = navigator.mediaDevices.getUserMedia;
+      window.beforeDelay = get;
       window.captureCount=0;
       const make = AudioContext.prototype.createMediaStreamSource;
       AudioContext.prototype.createMediaStreamSource=function(...args) {
@@ -354,10 +503,38 @@ def run(browser, origin, site, hub, width, voice):
     page.evaluate("permissionGranted()")
     cleared()
     assert not page.evaluate("captureCount") and len(hub.turns) == before and not errors
+    if not auto:
+        # A login change announced by a different tab cancels a pending
+        # handoff even after close has already succeeded on the server.
+        # Returning a function from evaluate's expression invokes it in
+        # Playwright. Restore without creating an extra synthetic track.
+        page.evaluate("() => { navigator.mediaDevices.getUserMedia = beforeDelay; }")
+        assert page.evaluate("released()")
+        open_practice()
+        say("开始面试。", "你负责什么？", {**empty, "finished":False, "focus":"scope"})
+        say("我负责回退。结束面试并复盘。", "请补充回退条件。", {
+            **empty, "review":{"scope":"session", "answered":1, "rounds":[1]},
+        })
+        intercept_close(delay=True)
+        training.click()
+        page.wait_for_function("!!window.acknowledgeClose")
+        other = create_user("PracticePeer", "password-2")
+        token = create_session(int(other["id"]))
+        try:
+            ctx.add_cookies([{"url":origin, "name":"forge_session", "value":token, "httpOnly":True}])
+            page.evaluate("""() => {
+              dispatchEvent(new StorageEvent("storage", {key:"forge.auth.snapshot.v1",
+                newValue:JSON.stringify({user:{username:"PracticePeer"}})}));
+              acknowledgeClose();
+            }""")
+            cleared()
+            assert not errors
+        finally:
+            destroy_session(token)
     print(
         "Chrome",
         width,
-        "opt-in, legacy/latest/session/none, correction, withdrawal, late microphone and cleanup passed",
+        "opt-in, reanswer/cancel, review scopes, training handoff/race, withdrawal and cleanup passed",
         flush=True,
     )
     ctx.close()

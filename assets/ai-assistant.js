@@ -219,6 +219,8 @@
   }
 
   function clearTranscript() {
+    retrain?.close();
+    state.retrainDraft = false;
     draftGuide?.clear();
     dropPageWaiters();
     voice?.close();
@@ -347,7 +349,7 @@
   async function api(path, options) {
     if (!(await ensureAuthenticated())) throw authError();
     var owner = state.account;
-    var accountScoped = path === "/api/chat/memories" || path === "/api/chat/learning-access" ||
+    var accountScoped = path === "/api/chat/retrain" || path === "/api/chat/memories" || path === "/api/chat/learning-access" ||
       path === "/api/chat/learning-profile" || path === "/api/chat/sessions";
     if (accountScoped || options && options.method && options.method !== "GET") await checkCurrentAccount();
     if (!owner || owner !== state.account) throw authError();
@@ -384,6 +386,7 @@
     }
     if (study) study.refresh();
     var ready = phase === "ready" && !!state.current;
+    retrain?.sync(ready && !state.pending);
     voice?.sync(state.account, ready);
     input.disabled = !ready;
     attachment.disabled = !ready;
@@ -889,6 +892,7 @@
     control.setAttribute("aria-label", control.title);
     control.innerHTML = '<svg class="glyph" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span role="status"></span>';
     host.appendChild(control);
+    retrain?.addEntry(host);
   }
 
   function renderSessions() {
@@ -1287,6 +1291,7 @@
     if (state.current) {
       state.drafts[state.current] = {
         text: state.pending ? "" : input.value,
+        retrain: !state.pending && !!state.retrainDraft,
         mode: state.studyMode,
         attachPractice: attachment.checked
       };
@@ -1306,6 +1311,7 @@
     else selectMode(draft ? draft.mode : "auto");
     state.autoFollow = true;
     input.value = draft && !state.pending ? draft.text : "";
+    state.retrainDraft = !!(input.value && draft?.retrain);
     messages.replaceChildren();
     setError("");
     setPhase("loading");
@@ -1414,6 +1420,7 @@
   }
 
   async function invalidateAccess() {
+    retrain?.close();
     voice?.close();
     if (teaching) teaching.clearPrivate();
     accessSerial++;
@@ -1628,6 +1635,23 @@
   }
 
   var commands = document.getElementById("coachCommands");
+  var retrain = window.ForgeRetrain?.mount({
+    api:api, check:function () { return checkCurrentAccount(true); },
+    ready:function () { return !!state.account && !!state.current && state.phase === "ready" && !state.pending; },
+    draft:function (text) {
+      if (input.disabled || state.pending || input.value.trim() || questions?.peek() || questions?.waiting() ||
+          attachment.checked || study?.attached() || study?.hasLevel()) return false;
+      selectMode("auto");
+      setError("");
+      state.retrainDraft = true;
+      input.value = text;
+      input.dispatchEvent(new Event("input", { bubbles:true }));
+      return true;
+    }
+  });
+  input.addEventListener("input", function () {
+    if (!input.value.trim()) state.retrainDraft = false;
+  });
   ["coachPin", "coachMark", "coachGoal", "coachSync", "coachFull"].forEach(function (id) {
     var example = document.getElementById(id);
     if (!commands || !example) return;
@@ -1896,10 +1920,11 @@
     controller.signal.addEventListener("abort", cancelPreparation, {once:true});
     try {
       var decodingProfile = state.studyMode === "auto" && profileQuestion;
-      var pageContext = decodingProfile || question ? null : await requestFreshPageContext();
+      var detached = state.retrainDraft && !study?.attached() && !study?.hasLevel() && !attachment.checked;
+      var pageContext = decodingProfile || question || detached ? null : await requestFreshPageContext();
       if (!isSelected(id, serial) || controller.signal.aborted) return;
       measureStream("contextReady");
-      if (!question && !decodingProfile && study && study.observe(pageContext)) throw new Error("题目已切换，请重新选择提示或代码。");
+      if (!detached && !question && !decodingProfile && study && study.observe(pageContext)) throw new Error("题目已切换，请重新选择提示或代码。");
       if (route.local) {
         await checkCurrentAccount(true);
         if (!isSelected(id, serial) || controller.signal.aborted) return;
@@ -1945,6 +1970,7 @@
       if (turn.editor || turn.practice || turn.selection || turn.question) {
         turn.mode = requestBody.study_mode || "auto";
       } else turn.body = JSON.stringify(requestBody);
+      state.retrainDraft = false;
       await streamTurn(turn, turn.body ? null : requestBody, preview);
       if (keyboardSend && isSelected(id, serial) && state.phase === "ready" && state.autoFollow &&
           document.activeElement === document.body && !document.hidden && !window.getSelection?.()?.toString()) {

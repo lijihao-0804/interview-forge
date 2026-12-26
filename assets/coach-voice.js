@@ -28,7 +28,7 @@
     const pace = byId("voicePace"), timing = byId("voiceTiming");
     const maxRounds = 6;
     const tailFrames = 16; // 16 x 40 ms, sent in at most 8 packets
-    const practice = window.ForgeVoicePractice.mount();
+    const practice = window.ForgeVoicePractice.mount(openTraining);
     let account = "", ready = false, panel = null, turn = null, phase = "", serial = 0;
     function show(state, label, detail, button) {
       phase = dialog.dataset.phase = state;
@@ -40,6 +40,7 @@
       action.textContent = button || "";
       action.hidden = !button;
       revoke.hidden = !panel?.id;
+      practice.display(panel,state);
       wave.style.setProperty("--volume", "0");
     }
     function level(v) { wave.style.setProperty("--volume", String(Math.min(.62, v * 3))); }
@@ -126,10 +127,13 @@
       clear();
       releaseLoop(p);
       p.interview = null;
+      p.hasReview = p.hasAnswer = false;
+      p.lastQuestion = 0;
       practice.reset();
-      if (p.id) leave(p.id);
+      const closing = p.id ? leave(p.id) : null;
       p.id = null;
       p.completed = false;
+      return closing;
     }
     function close() {
       const old = panel;
@@ -139,11 +143,40 @@
       if (dialog.open) dialog.close();
       if (old) withdraw(old);
     }
+    async function openTraining() {
+      const p = panel, owner = account;
+      if (!ready || !owner || !p?.id || !p.scope || !p.finished || !p.hasReview ||
+          turn || phase !== "summary" || !dialog.open || document.hidden) return;
+      // Claim this click once and erase the review immediately. Keep the dialog
+      // cancellable while confirming the exact panel, then the same login scope.
+      p.hasReview = false;
+      clear();
+      practice.reset();
+      show("closing","正在结束面试","确认撤销语音授权后打开练习。");
+      if (!await stillActive(p) || p !== panel) return;
+      const closing = withdraw(p);
+      revoke.hidden = true;
+      try {
+        const result = await closing;
+        if (p !== panel) return;
+        if (result?.closed !== true) throw new Error();
+        await checkAccount();
+        if (p !== panel) return;
+        const status = await control();
+        if (p !== panel) return;
+        if (!ready || account !== owner || !dialog.open || document.hidden ||
+            status.scope !== p.scope || status.active !== false || status.available !== true) return close();
+        close();
+        window.dispatchEvent(new CustomEvent("forge:practice-review",{detail:{topic:"evidence"}}));
+      } catch (_) {
+        if (p === panel) show("dismiss","未打开练习","请重新打开语音面板，核对登录和撤销状态。","关闭");
+      }
+    }
     async function stillActive(p) {
       // A revoked panel may be idle, without a socket to announce the change.
       const status = await control({op:"check",panel:p.id}).catch(() => null);
       if (panel !== p || !p.id) return false;
-      if (!status?.active) {
+      if (status?.active !== true) {
         close();
         return false;
       }
@@ -369,7 +402,7 @@
             case "transcript": return render(transcript, event.text);
             case "answer": return render(answer, event.text);
             case "done":
-              if (Object.hasOwn(event,"practice")) practice.receive(panel,event.practice);
+              if (Object.hasOwn(event,"practice")) practice.receive(panel,event.practice,event.intent);
               if (panel.finished && t.loop) releaseMic(t.loop);
               render(answer, event.text);
               t.done = true;
