@@ -12,7 +12,7 @@ from interview_forge.ai.chat.project_context import Login
 from interview_forge.ai.errors import AIServiceError
 from interview_forge.api import support
 from interview_forge.services import github_app as github
-from interview_forge.services import github_connections, github_history
+from interview_forge.services import github_connections, github_history, project_github
 from interview_forge.services import repository_access as access
 
 router = APIRouter()
@@ -64,10 +64,14 @@ def _apply(login, op, args):
     if op == "read" and set(args) in ({"repo", "sha", "paths"}, {"repo", "sha", "paths", "changes"}):
         account = github.account_link(session)
         pin = None
-        if "changes" in args:
-            result, pin = github_history.read(session, args["repo"], args["sha"], args["paths"], args["changes"])
-        else:
-            result = github.read(session, args["repo"], args["sha"], args["paths"])
+        try:
+            if "changes" in args:
+                result, pin = github_history.read(session, args["repo"], args["sha"], args["paths"], args["changes"])
+            else:
+                result = github.read(session, args["repo"], args["sha"], args["paths"])
+        except project_github.BlockedFile:
+            login.check()
+            raise
         login.check()
         return {
             **result,
@@ -120,6 +124,14 @@ async def projects(request: Request):
             _operate, user, request.state.session_token, body
         )
         return support.json_response(result, headers=_HEADERS)
+    except project_github.BlockedFile as exc:
+        return support.error_response(
+            str(exc), 422, headers=_HEADERS, error_category="github_file_blocked", blocked_index=exc.index
+        )
+    except github.ReadTimedOut:
+        return support.error_response(
+            "GitHub 响应超时，请稍后重试。", 504, headers=_HEADERS, error_category="github_timeout"
+        )
     except (ValueError, AIServiceError, support.ApiError) as exc:
         if isinstance(exc, ValueError):
             return support.error_response(

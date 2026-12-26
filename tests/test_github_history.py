@@ -51,6 +51,23 @@ class HistoryTests(unittest.TestCase):
     def read(self, keys, scope=None, paths=None):
         return history.read(scope or self.scope, base.REPO, base.SHA, paths or [], keys)
 
+    def test_blocked_source_keeps_history_choice_only_under_the_same_revision(self):
+        blob = self.fx.add("tests/other.py", b"assert True\npassword = 'synthetic_only'\n")
+        key = self.pick("commit")
+        with self.assertRaises(app.source.BlockedFile):
+            self.read([key], paths=["tests/other.py#L1"])
+        result, _ = self.read([key], paths=["src/cache.py#L1"])
+        self.assertEqual([s["kind"] for s in result["sources"]], ["code", "commit"])
+
+        def change(path):
+            if path.endswith(blob):
+                self.fx.routes[base.HEAD]["commit"]["sha"] = "e" * 40
+
+        self.fx.on_request = change
+        with self.assertRaises(ValueError) as exc:
+            self.read([key], paths=["tests/other.py#L1"])
+        self.assertNotIsInstance(exc.exception, app.source.BlockedFile)
+
     def test_select_source_and_history_then_validate_pin(self):
         self.assertEqual(app.catalog(self.scope, base.REPO)["history"], ["commit", "pull"])
         c, p = self.pick("commit"), self.pick("pull")

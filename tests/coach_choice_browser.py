@@ -38,6 +38,8 @@ def workflow(page, out, width, info, stream, voices, shot):
         )
         fx.routes[base.REPOS]["total_count"] = 2
         fx.add("tests/test_booking.py", SAMPLE)
+        if not info:
+            fx.add("tests/test_blocked.py", b"assert 1\n" + b"\n" * 92 + b"password = 'synthetic_only'\n")
 
         async def fake(login, body, guard):
             guard()
@@ -95,6 +97,18 @@ def workflow(page, out, width, info, stream, voices, shot):
         shot("recommended")
         if width == 1280 or not info:
             source.locator(".pm-files label").filter(has_text="tests/test_booking.py").locator("input").check()
+            if not info:
+                blocked = source.locator(".pm-files label").filter(has_text="tests/test_blocked.py").locator("input")
+                blocked.check()
+                click_read = get("读取所选片段")
+                click_read.click()
+                expect(blocked).to_be_disabled()
+                expect(blocked).not_to_be_checked()
+                expect(modal).to_contain_text("其余选择已保留")
+                expect(source.locator(".pm-files label").filter(has_text="tests/test_booking.py").locator("input")).to_be_checked()
+                expect(source.locator(".pm-select")).to_have_count(0)
+                assert "synthetic_only" not in modal.inner_text() and not voices and not stream
+                shot("blocked")
             get("读取所选片段").click()
             source.locator(".pm-select").click()
             modal.locator("[data-tab=review]").click()

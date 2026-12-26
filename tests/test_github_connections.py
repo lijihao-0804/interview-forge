@@ -224,6 +224,39 @@ class Connections(unittest.TestCase):
             self.assertEqual(self.command("recommend", consent=True).json(), {"clarify": "too_many"})
             choose.assert_awaited_once()
 
+    def test_blocked_file_does_not_return_siblings_or_override_changed_grant(self):
+        self.connect(remember=True)
+        blob = self.fx.add("tests/test_other.py", b"assert 2\n" + b"\n"*85 + b"password='synthetic_only'\n")
+        args = dict(repo=fixtures.REPO, sha=fixtures.SHA, paths=["src/main.py#L1", "tests/test_other.py#L1"])
+        x = self.command("read", **args)
+        self.assertEqual(x.status_code, 422)
+        self.assertEqual(set(x.json()), {"error", "error_category", "blocked_index"})
+        self.assertEqual(x.json()["error_category"], "github_file_blocked")
+        self.assertEqual(x.json()["blocked_index"], 1)
+        self.assertNotIn("synthetic_only", x.text)
+        self.assertNotIn("return 42", x.text)
+        self.assertNotIn("test_other", x.text)
+        x = self.command("read", **{**args, "paths": args["paths"][:1]})
+        self.assertEqual(x.status_code, 200)
+
+        def withdraw(path):
+            if path.endswith(blob):
+                self.fx.install["suspended_at"] = "now"
+
+        self.fx.on_request = withdraw
+        x = self.command("read", **args)
+        self.assertEqual(x.status_code, 400)
+        self.assertNotIn("blocked_index", x.json())
+
+    def test_directory_timeout_is_not_reported_as_revoked_or_retried(self):
+        self.connect(remember=True)
+        self.fx.routes[fixtures.FILES] = httpx.ReadTimeout("untrusted detail")
+        r = self.command("catalog", repo=fixtures.REPO)
+        self.assertEqual(r.status_code, 504)
+        self.assertEqual(r.json()["error_category"], "github_timeout")
+        self.assertNotIn("untrusted", r.text)
+        self.assertEqual(self.fx.urls.count(fixtures.FILES), 1)
+
     def test_picker_push_rank_is_opt_in_anonymous_and_ties_stay_tied(self):
         self.connect(remember=True)
         listing = self.fx.routes[fixtures.REPOS]

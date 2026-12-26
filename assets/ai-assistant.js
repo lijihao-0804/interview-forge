@@ -372,6 +372,8 @@
       var failure = new Error(payload.error || "请求失败");
       failure.status = response.status;
       failure.category = payload.error_category;
+      if (path === "/api/chat/github" && failure.category === "github_file_blocked")
+        failure.blockedIndex = payload.blocked_index;
       throw failure;
     }
     return payload;

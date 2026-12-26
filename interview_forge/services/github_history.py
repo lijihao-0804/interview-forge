@@ -209,7 +209,8 @@ def read(scope, name, sha, paths, changes):
         sources = []
         if selected:
             _, files = source._tree(get, tree)
-            sources = source._sources(get, files, selected)
+            with app._verify_blocked_selection(api, repo, revision, tree):
+                sources = source._sources(get, files, selected)
         excerpts = {s["path"]: set(s["text"].splitlines()) for s in sources}
         pin = Pin(repo)
         for choice in sorted(choices, key=lambda c:c.kind):

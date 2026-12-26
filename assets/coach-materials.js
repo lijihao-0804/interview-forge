@@ -311,7 +311,7 @@
       }
       return {same,changed,absent};
     }
-    async function github(body,app=!!repo?.app) {
+    async function github(body,app=!!repo?.app,onBlocked=null) {
       if (wait || tab!=="repo" || !scope) return;
       const key=epoch, ticket=++generation;
       const active=()=>current(key) && ticket===generation && dialog.open;
@@ -385,7 +385,13 @@
         show("repo");
       } catch (e) {
         if (!active()) return;
-        if ([401,403].includes(e.status) || app && repo) {
+        if (app && body.op==="read" && onBlocked && e.status===422 && e.category==="github_file_blocked" &&
+            Number.isInteger(e.blockedIndex) && e.blockedIndex>=0 && e.blockedIndex<body.paths.length) {
+          onBlocked(e.blockedIndex);
+        } else if (app && e.status===504 && e.category==="github_timeout") {
+          if (repo) {close();opts.error("GitHub 响应超时，未能核实当前版本。请重新选择仓库。");}
+          else note("GitHub 响应超时，请稍后重试。无需重新授权。");
+        } else if ([401,403].includes(e.status) || app && repo) {
           close();opts.error("仓库访问或版本核验未通过，请重新选择。");
         } else if (body.op==="recommend") {
           note("暂时无法核实推荐。可手动选仓或重新连接 GitHub。");
@@ -572,8 +578,16 @@
       const read=button("读取所选片段",()=>{
         if ((!selected.size && !changes.size) || selected.size>4 || [...selected.values()].some(n=>!n.value||!n.checkValidity()))
           return note("请选择文件或历史记录，并检查起始行。");
-        github({op:"read",repo:repo.repo,sha:repo.sha,paths:[...selected].map(([path,n])=>path+"#L"+n.value),
-          ...(changes.size?{changes:[...changes.values()].map(r=>r.key)}:{})});
+        const requestFiles=[...selected];
+        github({op:"read",repo:repo.repo,sha:repo.sha,paths:requestFiles.map(([path,n])=>path+"#L"+n.value),
+          ...(changes.size?{changes:[...changes.values()].map(r=>r.key)}:{})},repo.app,index=>{
+            const [path,line]=requestFiles[index];
+            selected.delete(path);
+            const row=line.parentElement, box=row.querySelector('input[type="checkbox"]');
+            box.checked=false;box.disabled=true;line.disabled=true;
+            row.querySelector("label").append(el("small","已拦截","pm-warn"));
+            note("已取消选择「"+path+"」。文件格式不支持或可能含敏感信息。其余选择已保留，请核对后再读取。");
+          });
       },"button primary");
       const filter=input("筛选文件名");
       filter.oninput=()=>{

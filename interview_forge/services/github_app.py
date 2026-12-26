@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from urllib.parse import urlencode, urlsplit
 
 import httpx
+from httpx import TimeoutException
 
 from interview_forge.services import github_connections as links
 from interview_forge.services import project_github as source
@@ -198,11 +199,19 @@ def _client() -> httpx.Client:
     )
 
 
+class ReadTimedOut(ValueError):
+    """Bounded transport failure, without details of the requested URL."""
+
+
 @contextmanager
 def _transport():
     try:
         with _client() as client:
             yield client
+    except source.BlockedFile:
+        raise
+    except TimeoutException:
+        raise ReadTimedOut(_FAILED) from None
     except (httpx.HTTPError, httpx.InvalidURL, OSError, UnicodeError, ValueError):
         raise ValueError(_FAILED) from None
 
@@ -502,6 +511,19 @@ def _resolve(api, repo):
 
 
 @contextmanager
+def _verify_blocked_selection(api, selected, sha, tree):
+    # A blocked excerpt skips the normal final check. Only let the browser
+    # keep the directory if the same grant, repository and revision still hold.
+    try:
+        yield
+    except source.BlockedFile:
+        if _resolve(api, selected.name)[:3] != (selected, sha, tree):
+            raise ValueError(_DENIED) from None
+        api.guard()
+        raise
+
+
+@contextmanager
 def _snapshot(scope, repo, expected=None, *, choice=None):
     with _api(scope) as api:
         repo = source._repository(repo)
@@ -513,7 +535,8 @@ def _snapshot(scope, repo, expected=None, *, choice=None):
         if expected is not None and sha != expected:
             raise ValueError(_DENIED)
         truncated, files = source._tree(get, tree)
-        yield selected, sha, get, truncated, files
+        with _verify_blocked_selection(api, selected, sha, tree):
+            yield selected, sha, get, truncated, files
         if _resolve(api, repo)[:3] != (selected, sha, tree):
             raise ValueError(_DENIED)
         if choice and time.time() >= choice[2]:

@@ -96,6 +96,14 @@ class PublicReadLimited(PublicReadUnavailable):
     """GitHub explicitly signalled rate limiting, not a repository permission."""
 
 
+class BlockedFile(ValueError):
+    """A verified file is unsuitable for preview. Keep its contents out of errors."""
+
+    def __init__(self, index: int):
+        super().__init__("文件格式不支持或可能包含敏感信息，请改选其他文件。")
+        self.index = index
+
+
 def _client() -> httpx.Client:
     return httpx.Client(
         trust_env=False, follow_redirects=False, timeout=httpx.Timeout(4, connect=2),
@@ -304,7 +312,7 @@ def _selection(paths: list[str]) -> dict[str, tuple[int, int | None]]:
     return selected
 
 
-def _text(get, entry: _File) -> str:
+def _text(get, entry: _File, *, index: int = 0) -> str:
     blob = get(f"/git/blobs/{entry.blob}", 2 * MAX_FILE_BYTES)
     encoded = blob.get("content")
     if (blob.get("sha") != entry.blob or type(blob.get("size")) is not int
@@ -322,7 +330,7 @@ def _text(get, entry: _File) -> str:
     if (re.search(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]", text)
             or text.startswith("version https://git-lfs.github.com/spec/")
             or _GENERATED_HEADER.search(text[:1024]) or _sensitive(text)):
-        raise ValueError("所选文件包含不支持的内容或疑似敏感信息，请改选其他文件。")
+        raise BlockedFile(index)
     return text
 
 
@@ -350,9 +358,9 @@ def _sources(get, files, selected, *, public_hints=False) -> list[dict]:
     if not selected.keys() <= allowed.keys():
         raise ValueError(_SELECTION)
     sources = []
-    for path, (start, end) in selected.items():
+    for index, (path, (start, end)) in enumerate(selected.items()):
         entry = allowed[path]
-        text = _text(get, entry)
+        text = _text(get, entry, index=index)
         source = _excerpt(entry, text, start, end)
         if public_hints:
             from interview_forge.services.public_code_hints import suggest
