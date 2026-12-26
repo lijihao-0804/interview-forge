@@ -249,7 +249,7 @@ def _listing(get, repo: str, expected: str | None = None) -> tuple[str, bool, li
     return sha, truncated, files
 
 
-def _tree(get, tree_sha: str) -> tuple[bool, list[_File]]:
+def _tree(get, tree_sha: str, *, rank_paths: bool = False) -> tuple[bool, list[_File]]:
     result = get(f"/git/trees/{tree_sha}?recursive=1", _TREE_BYTES)
     rows, truncated = result.get("tree"), result.get("truncated")
     if (result.get("sha") != tree_sha or type(truncated) is not bool
@@ -275,6 +275,8 @@ def _tree(get, tree_sha: str) -> tuple[bool, list[_File]]:
     for group in groups.values():
         group.sort(key=lambda f: (f.path.count("/"), f.path))
     files = [f for row in zip_longest(*groups.values()) for f in row if f is not None]
+    if rank_paths:
+        return truncated, files  # Internal ranking only. Never return a full tree to the browser.
     return truncated or len(files) > MAX_FILES, files[:MAX_FILES]
 
 

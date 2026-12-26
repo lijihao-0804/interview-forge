@@ -1,6 +1,7 @@
 """Separate worker processes for each step, using only synthetic GitHub responses."""
 import multiprocessing
 import os
+import secrets
 import tempfile
 import unittest
 from pathlib import Path
@@ -53,6 +54,24 @@ def _step(name, value, sender):
 
 
 class WorkerTests(unittest.TestCase):
+    def test_direct_service_with_no_launcher_uses_invocation_scope(self):
+        name = "ifgh_" + secrets.token_hex(16)
+        with patch.object(github_runtime, "_service_name", return_value=name), patch.dict(
+            os.environ, IF_SHARED_RUNTIME="1"
+        ):
+            self.assertNotIn(github_runtime._ENV, os.environ)
+            github_runtime._buffer()
+            region = github_runtime._mapping
+            try:
+                with patch.object(github_runtime, "_mapping", None):
+                    github_runtime._buffer()
+                    self.assertEqual(github_runtime._mapping.name, name)
+                    github_runtime._mapping.close()
+            finally:
+                region.close()
+                region.unlink()
+                github_runtime._mapping = None
+
     def test_ephemeral_grants_follow_the_login_across_processes(self):
         ctx = multiprocessing.get_context("spawn")
         with tempfile.TemporaryDirectory() as tmp, patch.dict(

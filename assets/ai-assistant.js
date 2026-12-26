@@ -1914,6 +1914,19 @@
     }
   }
 
+  // A direct project request belongs to the account-scoped picker. Never
+  // enqueue it as chat, attach study history, or delegate repository names.
+  function projectRequest(value) {
+    const text=value.normalize("NFKC").trim();
+    if (/^@(?:项目|github)\s+/i.test(text)) return true;
+    if (!/[a-zA-Z0-9_][a-zA-Z0-9_.-]+/.test(text)) return false;
+    const target=/(?:github|仓库|项目|[a-z0-9_.-]+\/[a-z0-9_.-]+)/i.test(text);
+    const read=/(?:读取|读一[下读]|打开|看一下|查看|查阅|扫描|分析一下)/.test(text);
+    const interview=/(?:深挖|面试我|问我|追问|项目面试|模拟面试|考我|准备面试)/.test(text);
+    const named=/^(?:请|帮我|请帮我|麻烦你)?(?:读一下|读取|读一读|打开)(?:一下)?\s*[a-z0-9_.-]+\s*$/i.test(text);
+    if (!(named || (target && (read || interview)) || (interview && /(?:用|围绕|根据|从|基于|拿|读|看下|查看|读取|分析).{0,24}[a-z0-9_]/i.test(text)))) return false;
+    return !/不要|别读|不许|禁止|不想|不需要|无需|不必|别看|取消|算了|举例|例如|假如|假设|是什么意思|(?:如何|怎么|怎样)(?:去|才能|让.{0,8})?(?:读取?|查看|授权)|[“”「」"]/.test(text);
+  }
   async function sendMessage(event) {
     event.preventDefault();
     if (!state.current || state.phase !== "ready" || (state.pending && !state.pending.reenter)) return;
@@ -1925,6 +1938,18 @@
     }
     if (questions?.waiting()) return setError("正在读取动画说明，请查看预览后再发送。");
     var question = questions?.peek();
+    if (projectRequest(text)) {
+      if (state.pending || question || attachment.checked || study?.attached() || study?.hasLevel()) {
+        return setError("请先处理待核对的回复、引用或附件，再单独准备项目面试。");
+      }
+      if (!materials?.prepare?.(text.trim().replace(/^@(?:项目|github)\s+/i,""))) {
+        return setError("请先核对或清空已选项目资料，再准备其他项目。");
+      }
+      input.value="";
+      input.dispatchEvent(new Event("input",{bubbles:true}));
+      setError("");
+      return;
+    }
     const profileQuestion = profile?.isQuestion(text);
     if (state.pending?.question && !question) return setError("请在原回复重新选择原步骤，再核对原问题。");
     if (question && (attachment.checked || study?.attached() || study?.hasLevel() || profileQuestion ||

@@ -164,7 +164,8 @@
       } catch {if (key===epoch) close();}
       finally {if (key===epoch) verifying=false;}
     }
-    async function open(destination) {
+    async function open(destination, request="") {
+      if (typeof request!=="string") request="";
       if (wait || !ctx() || !opts.ready()) return;
       const key=epoch, session=ctx();
       wait=true;
@@ -184,6 +185,17 @@
         show(["library","repo"].includes(destination) ? destination : chosen.length ? "review" : doc ? "pdf" : repo ? "repo" : "pdf");
       } catch (_) { if (key===epoch) {close();opts.error("请重新登录后打开项目资料。");} }
       finally {if (key===epoch) wait=false;}
+      if (request && current(key) && dialog.open && tab==="repo") {
+        const box=$("Request");
+        if (!authorizedGithub || !box) return note("请先关联 GitHub，再说出项目名和练习方向。");
+        box.value=request;
+        await prepare(request);
+      }
+    }
+    async function prepare(request) {
+      if (chosen.length || repo) return note("已有材料未清除，请先核对或清空，避免混入别的项目。");
+      if (!request.trim() || Array.from(request).length>240) return note("请用 240 字以内写出项目名和方向。");
+      await github({op:"prepare",request:request.trim(),consent:true},true);
     }
     function show(next) {
       approval=summary=count=compared=role=null;
@@ -205,7 +217,7 @@
       } else if (tab==="pdf") renderPdf(); else renderRepo();
       const nextBtn=button("核对所选 · "+chosen.length,()=>show("review"),"button primary");
       nextBtn.disabled=!chosen.length || !!(repo?.pending && chosen.some(isRepo)); $("Actions").append(nextBtn);
-      if (!chosen.length) note("先选择一条经历或一段证据。");
+      if (!chosen.length && next!=="repo") note("先选择一条经历或一段证据。");
     }
     function choose(row) {
       const i=chosen.findIndex(r=>r.ref===row);
@@ -317,6 +329,7 @@
       const active=()=>current(key) && ticket===generation && dialog.open;
       const load=obj=>gitRequest(obj,app);
       wait=true; note(body.op==="recommend"?"正在比较授权范围内的项目…":"正在核对仓库和版本…");
+      if (body.op==="prepare") note("正在授权仓库里查找相关实现和变更，尚未发送给面试官…");
       try {
         if (body.op==="update") {
           const next=repo.pending, {same,changed,absent}=delta(repo,next,picked);
@@ -344,6 +357,21 @@
         const result=await load(body);
         if (!active()) {
           if (result.ref && current(key)) gitRequest({op:"release",ref:result.ref},true).catch(()=>{});
+          return;
+        }
+        if (body.op==="prepare") {
+          if (result.clarify) {
+            note(({name:"无法唯一匹配已授权项目。请写完整仓库名，例如 组织名/项目名。",
+              direction:"没有找到能核对的相关实现。请换个模块名、技术关键词或使用下方的手动选择。"
+            })[result.clarify]||"请只填写要读取的项目名和方向，不要粘贴密钥或链接。");
+            return;
+          }
+          if (!result.ref || !result.sources?.length || chosen.length || repo) throw new Error();
+          repo={repo:result.repo,sha:result.sha,ref:result.ref,app:true,automatic:true,truncated:result.truncated};
+          verifiedAt=Date.now();
+          picked=filesForReview(result.sources);
+          chosen=picked.map(r=>({...r,ref:r,text:r.suggestion||""}));
+          show("review");
           return;
         }
         if (body.op==="disconnect") {
@@ -522,6 +550,15 @@
             source.append(begin);
           } else {
             source.append(el("p",remembered?"已保持关联，按需续期。断开后，所有设备都要重新授权。":"本次为临时连接，有效期最长 15 分钟。"));
+            const request=input("项目名和面试方向");
+            request.id="materialsRequest";
+            request.placeholder="例如，读一下 Atlas，重点问缓存过期";
+            request.addEventListener("keydown",event=>{
+              if (event.key==="Enter" && !event.isComposing) {event.preventDefault();prepare(request.value);}
+            });
+            source.append(el("h3","想练哪个项目？"),request,
+              button("自动准备面试",()=>prepare(request.value),"button primary"),
+              el("small","也可以在聊天框说「用 Atlas 深挖缓存过期」。只读授权范围内的相关片段与变更，核对摘要后才发给面试官。"));
             const lang=el("select"), options=el("div","","pm-pages");
             lang.setAttribute("aria-label","推荐项目的语言");
             for (const [value,text] of [["","不限语言"],["python","Python"],["java","Java"],["typescript","TypeScript"],
@@ -547,8 +584,8 @@
         "请选择要核实的文件、提交或 PR，也可清除后手动选仓。"));
       source.append(el("strong",repo.repo),el("p","提交 "+repo.sha,"pm-sha"));
       const tools=el("div","","pm-pages");
-      tools.append(button("检查更新",()=>github({op:repo.app?"catalog":"sync",repo:repo.repo})),
-        button("清除此仓库",()=>{if (!wait) {dropRepo();show("repo");}}));
+      if (!repo.automatic) tools.append(button("检查更新",()=>github({op:repo.app?"catalog":"sync",repo:repo.repo})));
+      tools.append(button("清除此仓库",()=>{if (!wait) {dropRepo();show("repo");}}));
       if (repo.app) tools.append(disconnectButton());
       source.append(tools);
       if (repo.pending) {
@@ -666,7 +703,8 @@
       paint();box.append(view);
     }
     function renderReview() {
-      review.append(el("h3","这次从哪条经历问起？"),el("p","把最想练的经历设为重点，再补充实现条件和验证结果。仓库记录不能证明个人贡献。"));
+      const auto=repo?.automatic && chosen.length && chosen.every(isRepo);
+      if (!auto) review.append(el("h3","这次从哪条经历问起？"),el("p","把最想练的经历设为重点，再补充实现条件和验证结果。仓库记录不能证明个人贡献。"));
       if (!chosen.length) {
         review.append(button("选一条简历经历",()=>show("pdf")),button("找一段仓库证据",()=>show("repo")));return;
       }
@@ -699,7 +737,13 @@
       agree.append(approval,el("span",attest+"同意把上方摘要发给面试服务，含保留的原句和已采用的代码线索。原文件、路径和行号不随附。文字问答保留在本人历史。语音另需确认岗位和麦克风权限。"));
       role=input("语音面试岗位",roleName); role.oninput=()=>{roleName=role.value;invalidate();};
       const job=el("label","语音岗位","pm-row");job.append(role);
-      review.append(compared,el("h3","发送前预览"),summary,count,el("p",prompt),job,agree);
+      if (auto) {
+        const edit=button("核对原文或修改",()=>(chosen.length===1?review.querySelector("article"):graph)?.scrollIntoView({block:"start"}));
+        const header=el("div","","pm-row");
+        header.append(el("strong",repo.repo+" · 摘要草稿"),edit);
+        const warning=el("small",repo.truncated?"目录未列全。以下仅为片段线索。":"根据相关片段整理，未运行代码。");
+        review.prepend(header,warning,summary,compared,agree,job,count);
+      } else review.append(compared,el("h3","发送前预览"),summary,count,el("p",prompt),job,agree);
       $("Actions").append(button("请用文字追问",()=>send(false),"button primary"),button("进入语音面试",()=>send(true)));
       update();
     }
@@ -773,7 +817,10 @@
     window.addEventListener("pagehide",close);
     window.addEventListener("focus",poll);
     document.addEventListener("visibilitychange",()=>{if(document.hidden) close();else poll();});
-    return {close, sync, cite,valid:entry=>entry?.scope===scope && ctx()===owner};
+    return {close, sync, cite, prepare:request=>{
+      if (wait || repo || chosen.length || doc || dialog.open) return false;
+      open("repo", request); return true;
+    },valid:entry=>entry?.scope===scope && ctx()===owner};
   }
   window.ForgeMaterials=Object.freeze({mount});
 })();

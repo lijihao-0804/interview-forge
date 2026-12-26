@@ -63,6 +63,66 @@ class Connections(unittest.TestCase):
         self.addCleanup(github_app.disconnect, repository_access.identity(auth._session_digest(token)))
         return state
 
+    def test_chat_preparation_never_guesses_or_uses_a_private_name_as_a_prompt(self):
+        self.connect(remember=True)
+        req = "读一下 Project 项目，深挖缓存过期"
+        for args in ({"request":req},{"consent":1,"request":req},
+                     {"consent":True,"request":req,"paths":["src/main.py"]}):
+            self.assertEqual(self.command("prepare", **args).status_code, 400)
+        for bad in ("不要看 Project 的仓库", "读 Project 密码=abcdef", "读 https://example.test/a"):
+            self.assertEqual(self.command("prepare", request=bad, consent=True).json()["clarify"], "request")
+        resp = self.command("prepare", request="读 unlisted/Project 深挖缓存", consent=True)
+        self.assertEqual(resp.json()["clarify"], "name")
+        from interview_forge.services.github_prepare import _target
+        allowed = {n.lower():github_app._Repository(1,i,n) for i,n in enumerate(("One/Test-App","Two/TestApp"))}
+        self.assertIsNone(_target(allowed, "用 TestApp 面试"))
+        self.assertEqual(_target(allowed,"用 two/TestApp 面试").name, "Two/TestApp")
+        self.assertFalse(any("/git/blobs/" in path for path in self.fx.urls))
+
+    def test_chat_preparation_binds_only_overlapping_changes_and_revokes(self):
+        from tests.test_github_history import populate, REV, PULL, PATCH
+        from interview_forge.services import github_mcp
+        self.enterContext(patch.object(github_mcp, "enabled", return_value=True))
+        data = populate(self.fx)
+        self.fx.routes[fixtures.ROOT + "/commits?sha=" + fixtures.SHA + "&path=src%2Fcache.py&per_page=2"] = data["list_commits"]
+        self.fx.routes[fixtures.ROOT + "/commits/" + REV + "/pulls?per_page=1"] = data["list_pull_requests"]
+        self.connect(remember=True)
+        def prepare():
+            return self.command("prepare", request="用 Project 深挖缓存过期", consent=True)
+        body = prepare().json()
+        self.assertEqual([r["kind"] for r in body["sources"]], ["code","commit"])
+        self.fx.routes[PULL + "/files?per_page=12"] = [PATCH]
+        body = prepare().json()
+        self.assertEqual([r["kind"] for r in body["sources"]], ["code","commit","pull"])
+        for row in body["sources"]:
+            self.assertTrue(row["suggestion"])
+            for opaque in ("Project","expiry","src/","cache.py","Test expiration",REV):
+                self.assertNotIn(opaque, row["suggestion"])
+        self.assertEqual(self.command("verify",ref=body["ref"]).status_code,200)
+        self.fx.routes[PULL]["body"] = "edited"
+        self.assertEqual(self.command("verify",ref=body["ref"]).status_code,403)
+        body = prepare().json()
+        self.assertEqual(self.command("disconnect").status_code,200)
+        self.assertNotEqual(self.command("verify",ref=body["ref"]).status_code,200)
+
+    def test_chat_preparation_filters_before_preview_and_rechecks_head(self):
+        from interview_forge.services import github_mcp
+        self.enterContext(patch.object(github_mcp, "enabled", return_value=False))
+        self.connect()
+        self.fx.add("src/queue.py", b"password = 'synthetic_only'\n")
+        resp = self.command("prepare", consent=True, request="用 Project 深挖队列")
+        self.assertEqual(resp.json(), {"clarify": "direction"})
+        blob = self.fx.add("src/queue_limit.py", b"if queue.count >= 12:\n    raise Exception('private')\n")
+        resp = self.command("prepare", consent=True, request="用 Project 深挖队列")
+        self.assertEqual(len(resp.json()["sources"]),1)
+        self.assertIn("大于等于12",resp.json()["sources"][0]["suggestion"])
+        self.assertNotIn("synthetic_only",resp.text)
+        def advance(path):
+            if path.endswith(blob):
+                self.fx.routes[fixtures.HEAD]["commit"]["sha"] = "e"*40
+        self.fx.on_request = advance
+        self.assertEqual(self.command("prepare", consent=True, request="用 Project 深挖队列").status_code,400)
+
     def test_relogin_resume_sealed_user_bound_and_disconnected_across_devices(self):
         self.connect(remember=True)
         ref = self.command("read", repo=fixtures.REPO, sha=fixtures.SHA, paths=["src/main.py#L1"]).json()["ref"]

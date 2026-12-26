@@ -1,0 +1,260 @@
+"""Pick a small, versioned project brief locally. No model call or code export."""
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import replace
+from urllib.parse import quote
+
+from . import github_app as app
+from . import github_history as history
+from . import github_mcp, project_github as source
+
+# Used in both directions. Only this vocabulary, never arbitrary identifiers,
+# comments, paths, titles or string literals, can appear in an automatic draft.
+_TOPICS = {
+    "语音": "voice speech audio microphone mic sound",
+    "音频": "audio sound pcm samples output worklet",
+    "播放": "play playback audible output sound stream worklet",
+    "续播": "resume resumed restart onset handoff continuation playback worklet",
+    "缓存": "cache caches redis expiry expire ttl eviction",
+    "过期": "expire expired expiry expiration ttl deadline",
+    "订单": "order orders checkout cart",
+    "支付": "payment payments pay billing",
+    "幂等": "idempotent idempotency dedup deduplicate duplicate",
+    "去重": "duplicate duplicates dedup deduplicate unique",
+    "并发": "mutex locks lock concurrent concurrency semaphore worker pool",
+    "队列": "queue queues enqueue dequeue backlog",
+    "调度": "schedule scheduler scheduling jobs task tasks worker",
+    "重试": "retry retries backoff attempts",
+    "超时": "timeout deadline abort expired",
+    "限流": "throttle limit limiter quota rate",
+    "登录": "login signin oauth session authentication auth",
+    "权限": "auth authorize permission permissions grant access",
+    "会话": "session sessions conversation chat",
+    "消息": "message messages event events notification",
+    "数据": "database data db store sql storage",
+    "搜索": "search retrieval index query",
+    "检索": "retrieval search rank embedding vector",
+    "上传": "upload uploads file files",
+    "推荐": "recommend recommendation rank ranking",
+    "路由": "router routing route routes",
+    "接口": "api handler handlers endpoint controller",
+    "同步": "sync synchronization reconcile",
+    "事务": "transaction commit rollback atomic",
+    "服务": "server service services",
+    "状态": "state status transition",
+    "计数": "count counter total",
+    "校验": "check validate verify validation",
+    "阈值": "threshold level cutoff",
+    "重启": "restart reset",
+    "缓冲": "buffer buffering",
+    "时间": "time duration timestamp elapsed",
+    "音量": "level amplitude volume rms",
+    "采样": "sample samples sampleRate sampling",
+    "可听输出": "audible onset",
+    "恢复": "resume resumed restart recovery recover",
+    "异常": "error exception fail failed",
+    "解析": "parse parser parsing",
+    "渲染": "render renderer view",
+}
+_WORDS = {k: set(v.split()) for k, v in _TOPICS.items()}
+_NAME = r"[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,99}"
+_NAMES = re.compile(rf"{_NAME}(?:/{_NAME})?")
+_IGNORE = {"github", "git", "pr", "ai", "app", "readme", "repo", "code"}
+_REJECT = re.compile(r"不要|别读|不许|禁止|不想|不需要|无需|不必|别看|取消|算了|举例|例如|假如|假设|怎么授权|如何授权|://|[<>\"“”「」\x00-\x1f]")
+
+
+def _terms(text):
+    return set(re.findall("[a-z0-9]+", re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text).lower()))
+
+
+def _key(name):
+    return re.sub(r"[._-]", "", name.casefold())
+
+
+def _target(allowed, text):
+    names = [s.strip(".") for s in _NAMES.findall(text)]
+    explicit = [s.lower() for s in names if "/" in s]
+    if explicit:
+        if len(explicit) != 1 or explicit[0] not in allowed:
+            return None
+        return allowed[explicit[0]]
+    # Never silently substitute a popularity pick or a public fallback.
+    matches = [r for r in allowed.values() if any(
+        _key(r.name.split("/")[1]) == _key(n) for n in names if _key(n) and n.lower() != "github"
+    )]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _line(text):
+    # Discard comment lines and quoted strings before detecting operations.
+    if text.lstrip().startswith(("//", "*", "#", "/*", "<!--")):
+        return ""
+    return re.sub(r"""(['"\x60]).*?\1""", "", text[:450]).split("//", 1)[0].split("#", 1)[0]
+
+
+def _signals(row):
+    words = _terms(row)
+    return [k for k, v in _WORDS.items() if words & v]
+
+
+def _focus(text, repo):
+    words = _terms(text) - _terms(repo.name) - _IGNORE
+    for label, tokens in _WORDS.items():
+        if label in text:
+            words.update(tokens)
+    return words
+
+
+def _rank(files, words):
+    def score(item):
+        path = item.path.rsplit(".", 1)[0]
+        leaf = path.rsplit("/", 1)[-1]
+        matches = len(words & _terms(leaf)) * 4 + len(words & _terms(path))
+        if not words:
+            matches = int(bool(_terms(leaf) & {"app", "server", "main", "index", "api", "service"}))
+        return matches
+    candidates = sorted(((score(f), f) for f in files if f.kind in ("code", "test")),
+                        key=lambda pair: (-pair[0], pair[1].kind != "code", pair[1].path))
+    # Avoid weak filename matches when the more specific module is present.
+    # A test must match the selected implementation stem.
+    best = max((n for n, f in candidates if f.kind == "code"), default=0)
+    code = [f for n, f in candidates if n and n * 2 > best and f.kind == "code"][:2]
+    stems = {f.path.rsplit("/", 1)[-1].split(".")[0].lower() for f in code}
+    tests = [f for n, f in candidates if n and f.kind == "test" and
+             re.sub(r"^test_|_test$|tests?$", "", f.path.rsplit("/", 1)[-1].split(".")[0].lower()) in stems]
+    return (code + tests[:1])[:source.MAX_SELECTED]
+
+
+_COMPARISON = re.compile(r"(>=|<=|===|==|!=|(?<![=])>|<)\s*((?:\d{1,4}(?:\.\d{1,4})?|\.\d{1,4}))(?=\s*(?:$|[;:),&|]))")
+_OP = {">=": "大于等于", "<=": "小于等于", ">": "大于", "<": "小于", "==": "等于",
+       "===": "严格等于", "!=": "不等于"}
+
+
+def _describe(lines, words, *, test=False):
+    labels, checks = [], []
+    ranked = sorted((s for s in lines if s.strip()), key=lambda s: -len(_terms(s) & words))
+    for line in ranked:
+        for label in _signals(line):
+            if label not in labels:
+                labels.append(label)
+        match = _COMPARISON.search(line)
+        if match and len(checks) < 2:
+            number = match[2]
+            left = line[:match.start()].split("&&")[-1].split("||")[-1]
+            labels_left = _signals(left)
+            what = "时间差" if "-" in left and "时间" in labels_left else "、".join(labels_left[:2])
+            checks.append(what + _OP[match[1]] + ("0" if number.startswith(".") else "") + number)
+    clues = "、".join(sorted(labels, key=lambda k: not bool(_WORDS[k] & words))[:4])
+    parts = ["涉及" + clues] if clues else []
+    if checks:
+        parts.append("可见数值判断（" + "、".join(dict.fromkeys(checks)) + "）")
+    if any(re.search(r"\b(?:del|delete|remove|evict|pop)\b", s) for s in ranked):
+        parts.append("含移除操作")
+    if any(re.search(r"\b(?:emit|postMessage|notify|publish|dispatchEvent)\b", s) for s in ranked):
+        parts.append("含事件通知")
+    if any(re.search(r"\b(?:assert|expect|assertEquals|assertEqual)\b", s) for s in ranked):
+        parts.append("含断言")
+    if any(re.search(r"\b(?:if|elif|case|switch|unless)\b", s) for s in ranked):
+        parts.append("包含条件分支")
+    if any(re.search(r"\b(?:throw|raise|except|catch)\b", s) for s in ranked):
+        parts.append("有异常处理")
+    if any(re.search(r"\b(?:await|async)\b", s) for s in ranked):
+        parts.append("包含异步操作")
+    if not clues and not checks and len(parts) < 2:
+        return ""
+    return "，".join(parts) + ("。仅为测试线索，未运行。" if test else "。")
+
+
+def _fragment(get, entry, words):
+    try:
+        lines = source._text(get, entry).split("\n")
+    except source.BlockedFile:
+        return None
+    clean = [_line(s) for s in lines]
+    idx = max(range(len(lines)), key=lambda i: (
+        len(words & _terms(clean[i])), bool(_COMPARISON.search(clean[i])), len(_signals(clean[i]))
+    ))
+    start = max(1, idx - 9)
+    try:
+        item = source._excerpt(entry, "\n".join(lines), start, min(start + 33, len(lines)))
+    except ValueError:
+        try:
+            item = source._excerpt(entry, "\n".join(lines), idx + 1, None)
+        except ValueError:
+            return None
+    chosen = clean[item["start"] - 1:item["end"]]
+    if not any(chosen):
+        return None
+    item["suggestion"] = _describe(chosen, words, test=entry.kind == "test")
+    return item if item["suggestion"] else None
+
+
+def _related(get, repo, sha, selected, words, pin):
+    # Filter by a pinned path, then prove overlap using the actual changed
+    # lines. Do not trust titles, branch names or GitHub search snippets.
+    path = quote(selected[0]["path"], safe="")
+    excerpts = {s["path"]: set(s["text"].splitlines()) for s in selected}
+    rows = get(f"/commits?sha={sha}&path={path}&per_page=2", history._MAX_BODY, array=True)
+    if not isinstance(rows, list) or len(rows) > 2:
+        raise ValueError
+    for row in rows:
+        change = history._entry(row, repo, sha, "commit")
+        item, _ = history._inspect(change, get, excerpts)
+        if not item["matched_paths"]:
+            continue
+        def details(source_item):
+            added = [_line(s[1:]) for s in source_item["text"].splitlines() if s.startswith("+")]
+            return _describe(added, words)
+        item["suggestion"] = "变更中的新增行与所选实现一致。" + details(item) + "未验证上线效果。"
+        selected.append(item)
+        pin = replace(pin, commit=change.number)
+        if repo.pulls:
+            pulls = get(f"/commits/{change.number}/pulls?per_page=1", history._MAX_BODY, array=True)
+            if not isinstance(pulls, list) or len(pulls) > 1:
+                raise ValueError
+            if pulls:
+                pr = history._entry(pulls[0], repo, sha, "pull")
+                evidence, stamp = history._inspect(pr, get, excerpts)
+                if evidence["matched_paths"]:
+                    evidence["suggestion"] = (evidence["status"] + "。提交审查的新增行与所选片段有重合。"
+                                              + details(evidence))
+                    selected.append(evidence)
+                    pin = replace(pin, number=stamp.number, stamp=stamp.stamp)
+        break
+    return pin
+
+
+def prepare(scope, request):
+    if not isinstance(request, str) or not 1 <= len(request) <= 240:
+        raise ValueError
+    text = unicodedata.normalize("NFKC", request).strip()
+    if (not text or _REJECT.search(text) or source._sensitive(text)
+            or any(unicodedata.category(c).startswith("C") for c in text)):
+        return {"clarify": "request"}, None
+    with app._api(scope) as api:
+        target = _target(app._allowed(api), text)
+        if not target:
+            return {"clarify": "name"}, None
+        repo, sha, tree, get = app._resolve(api, target.name)
+        if history._evidence_scope(target) != history._evidence_scope(repo):
+            raise ValueError
+        words = _focus(text, repo)
+        truncated, files = source._tree(get, tree, rank_paths=True)
+        selected = []
+        for entry in _rank(files, words):
+            item = _fragment(get, entry, words)
+            if item:
+                selected.append(item)
+        pin = None
+        if selected and github_mcp.enabled() and api.left >= 14:
+            pin = history.Pin(history._evidence_scope(repo), grant=api.session.grant)
+            pin = _related(get, repo, sha, selected, words, pin)
+        final, revision, head, _ = app._resolve(api, target.name)
+        if (history._evidence_scope(final) != history._evidence_scope(repo)
+                or (sha, tree) != (revision, head)):
+            raise ValueError
+        if not selected:
+            return {"clarify": "direction"}, None
+        return {"repo": repo.name, "sha": sha, "sources": selected, "truncated": truncated}, pin

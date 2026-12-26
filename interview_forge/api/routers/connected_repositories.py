@@ -48,8 +48,18 @@ def _apply(login, op, args):
                 include_all=args.get("include_all", False),
             )}
         return {"authorize": github.begin(session)}
-    if op in ("repositories", "recommend", "catalog", "history", "read", "repin", "verify"):
+    if op in ("repositories", "recommend", "prepare", "catalog", "history", "read", "repin", "verify"):
         github.resume(session, login)
+    if op == "prepare" and set(args) == {"request", "consent"} and args["consent"] is True:
+        from interview_forge.services import github_prepare
+        account = github.account_link(session)
+        result, pin = github_prepare.prepare(session, args["request"])
+        login.check()
+        if result.get("clarify"):
+            return result
+        return {**result, "ref": access.issue(
+            login.digest, result["repo"], result["sha"], pin, account=account
+        )}
     if op == "repositories" and not args:
         return {"repositories": github.repositories(session)}
     if (op == "recommend" and args.get("consent") is True and set(args) <= {"consent", "language", "tie_break"}

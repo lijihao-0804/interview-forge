@@ -10,7 +10,9 @@ import atexit
 import hashlib
 import json
 import os
+import re
 import struct
+import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -30,19 +32,54 @@ _mapping = None
 _attach = threading.Lock()
 
 
+def _service_name():
+    # Direct Uvicorn under systemd also spawns siblings from one parent.
+    # A different service invocation must never attach to old authorizations.
+    epoch = os.environ.get("INVOCATION_ID")
+    if (sys.platform == "linux" and shared.enabled() and re.fullmatch("[0-9a-f]{32}", epoch or "")
+            and os.environ.get("IF_GITHUB_APP_ID")):
+        name = hashlib.sha256(f"{os.getuid()}/{epoch}/{shared.root()}".encode()).hexdigest()
+        return "ifgh_" + name[:32]
+    return None
+
+
 def active():
-    return bool(os.environ.get(_ENV))
+    return bool(os.environ.get(_ENV) or _service_name())
 
 
 def _buffer():
     global _mapping
+    name = os.environ.get(_ENV) or _service_name()
+    if not name:
+        raise ValueError
     with _attach:
-        if _mapping is not None and _mapping.name != os.environ[_ENV]:
+        if _mapping is not None and _mapping.name != name:
             _mapping.close()
             _mapping = None
         if _mapping is None:
-            _mapping = shared_memory.SharedMemory(name=os.environ[_ENV], create=False)
+            try:
+                region = shared_memory.SharedMemory(name=name, create=False)
+            except FileNotFoundError:
+                if os.environ.get(_ENV):
+                    raise ValueError from None
+                try:
+                    region = shared_memory.SharedMemory(name=name, create=True, size=_SIZE)
+                except FileExistsError:
+                    region = shared_memory.SharedMemory(name=name, create=False)
+            if os.name == "posix":
+                meta = os.fstat(region._fd)
+                if meta.st_uid != os.getuid() or meta.st_mode & 0o077:
+                    region.close()
+                    raise ValueError
+            if region.size < _SIZE:
+                region.close()
+                raise ValueError
+            _mapping = region
             atexit.register(_mapping.close)
+            if not os.environ.get(_ENV):
+                stop = threading.Event()
+                threading.Thread(target=_sweep, args=(region, stop), daemon=True).start()
+                atexit.register(stop.set)
         return _mapping.buf
 
 
@@ -65,6 +102,18 @@ def _slots(buf, layout, owner):
     return free, found
 
 
+def _sweep(region, stop):
+    while not stop.wait(30):
+        for layout in (_SESSIONS, _SOURCES):
+            try:
+                with shared.mutex("github", str(layout[0])):
+                    if region.buf is None:
+                        return
+                    _slots(region.buf, layout, None)
+            except (OSError, TimeoutError):
+                pass  # every operation also checks expiry
+
+
 @contextmanager
 def launcher(workers):
     """One Uvicorn parent, including worker replacements. Never reuse on restart."""
@@ -76,16 +125,7 @@ def launcher(workers):
     os.environ[_ENV] = ram.name
     stop = threading.Event()
 
-    def sweep():
-        while not stop.wait(30):
-            for layout in (_SESSIONS, _SOURCES):
-                try:
-                    with shared.mutex("github", str(layout[0])):
-                        _slots(ram.buf, layout, None)
-                except (OSError, TimeoutError):
-                    pass  # every operation also checks expiry
-
-    cleaner = threading.Thread(target=sweep, daemon=True)
+    cleaner = threading.Thread(target=_sweep, args=(ram, stop), daemon=True)
     cleaner.start()
     try:
         yield
@@ -136,7 +176,7 @@ def _restore(data, session):
 @contextmanager
 def records(scope, cache, *, session=False):
     """Caller holds its process lock. Never hold either lock over network I/O."""
-    if not os.environ.get(_ENV):
+    if not active():
         yield
         return
     layout = _SESSIONS if session else _SOURCES

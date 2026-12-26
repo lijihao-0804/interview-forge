@@ -142,6 +142,30 @@ def workflow(page, out, width, info, stream, voices, shot):
                 expect(modal).to_contain_text("tests/test_booking.py")
                 get("重新核对后再问").click()
             repo.click()
+        if not info:
+            from interview_forge.services import github_mcp
+            from tests.test_github_history import populate, REV
+            stack.enter_context(patch.object(github_mcp, "enabled", return_value=True))
+            data = populate(fx)
+            fx.routes[base.ROOT + "/commits?sha=" + base.SHA + "&path=src%2Fcache.py&per_page=2"] = data["list_commits"]
+            fx.routes[base.ROOT + "/commits/" + REV + "/pulls?per_page=1"] = data["list_pull_requests"]
+            modal.locator("#materialsClear").click()
+            msg = page.locator("#messageInput")
+            msg.fill("用 Project 深挖缓存过期")
+            page.locator("#send").click()
+            expect(modal.locator(".pm-summary")).to_contain_text("【S2】待确认：提交：")
+            expect(modal.locator(".pm-summary")).to_contain_text("【S1】待确认：代码：")
+            expect(modal.locator("#projectConsent")).not_to_be_checked()
+            expect(get("请用文字追问")).to_be_disabled()
+            expect(msg).to_have_value("")
+            assert not stream and not voices
+            assert modal.locator("#materialsScroll").evaluate("(el)=>el.scrollWidth<=el.clientWidth+1")
+            shot("prepared")
+            modal.locator("#projectConsent").check()
+            expect(get("请用文字追问")).to_be_enabled()
+            modal.locator("#materialsReview > article textarea").first.fill("缓存过期边界")
+            expect(modal.locator("#projectConsent")).not_to_be_checked()
+            repo.click()
         get("断开本站授权").click()
         expect(modal).not_to_be_visible()
         assert not voices and len(stream) == int(width == 1280 and bool(info))
