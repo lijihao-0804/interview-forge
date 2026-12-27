@@ -80,10 +80,11 @@
       !privateRows.some(r=>[r.repo,r.repositoryRef,r.sha?.slice(0,9),r.kind==="commit" && r.number?.slice(0,9)]
         .some(id=>id && scan.includes(id.toLowerCase())));
   }
-  function summary(rows) {
-    if (!rows.length || rows.length>8) return "";
+  // The receipt uses exactly the normalized, validated text of each signed fact.
+  function factTexts(rows) {
+    if (!rows.length || rows.length>8) return [];
     const privateRows=rows.filter(r=>r.repositoryRef);
-    const items = rows.map((item,i) => {
+    const items = rows.map(item => {
       let text = item.text.trim();
       // A manually typed paragraph is still one fact. Check both joins so
       // a line break cannot disguise a restricted field or repository name.
@@ -100,9 +101,12 @@
         if (!text || /^(?:提交|PR|代码|测试)[：:]/i.test(text)) return "";
         text=tag+"："+text;
       }
-      return "【S"+(i+1)+"】"+item.owner+"："+text;
+      return text;
     });
-    return items.every(Boolean) ? items.join("") : "";
+    return items.every(Boolean) ? items : [];
+  }
+  function summary(rows) {
+    return factTexts(rows).map((text,i)=>"【S"+(i+1)+"】"+rows[i].owner+"："+text).join("");
   }
   function tokens(s) {
     return new Set(s.replace(/([a-z])([A-Z])/g,"$1 $2").toLowerCase()
@@ -137,5 +141,5 @@
     if (code.length && pdf.length && !notes.length) notes.push("未找到共同关键词，请先核实项目和模块是否对应。");
     return notes;
   }
-  root.ForgeProjects = Object.freeze({owners, extract, allowed, summary, compare, chars, projectLimit, numbered});
+  root.ForgeProjects = Object.freeze({owners, extract, allowed, factTexts, summary, compare, chars, projectLimit, numbered});
 })(typeof window === "undefined" ? globalThis : window);

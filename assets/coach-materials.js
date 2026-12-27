@@ -777,6 +777,23 @@
       const graph=el("div");review.append(graph);
       evidence(graph,chosen,true);
       function invalidate(){approval.checked=false;update();evidence(graph,chosen,true);}
+      const fields=[];
+      let approvedRole;
+      // A restored field can change without an input event. Do not submit the
+      // previous value or treat the restored value as already approved.
+      function matchesReview() {
+        let changed=role.value!==approvedRole;
+        for (const {row,text,who} of fields) {
+          if (row.text===text.value && row.owner===who.value) continue;
+          row.text=text.value;
+          row.owner=who.value;
+          changed=true;
+        }
+        if (!changed && summary.textContent===tools.summary(chosen)) return true;
+        invalidate();
+        note("材料或岗位有变化，请核对更新后的预览并重新确认。");
+        return false;
+      }
       for (const [i,r] of chosen.entries()) {
         const box=el("article"), head=el("div","","pm-row"), who=el("select");
         for (const value of tools.owners) who.append(new Option(value,value,false,r.owner===value));
@@ -787,6 +804,7 @@
         head.append(button("移除",()=>{chosen.splice(i,1);show("review");}));
         const t=input(r.kind==="manual"?"写下项目事实，例如哪一批记录验证了哪个结果":r.kind==="pdf"?"请核对经历":r.kind==="commit"?"概括具体对象、改动前后的差异":r.kind==="pull"?"概括 PR 的意图或测试要求，不推断上线情况":"概括本条事实或测试条件，不贴原始代码",r.text,true);
         t.oninput=()=>{r.text=t.value;invalidate();};
+        fields.push({row:r,text:t,who});
         box.append(head); excerpt(r,box); codeNotes(box,r,t,invalidate);
         if (r.kind==="test") {
           box.append(el("small","这段测试在什么条件下检查了什么？断言代表预期，不能单凭测试代码认定线上结果。"));
@@ -798,7 +816,7 @@
       summary.tabIndex=0;
       count.setAttribute("aria-live","polite");
       approval=el("input"); approval.type="checkbox";approval.autocomplete="off";approval.id="projectConsent";
-      approval.onchange=update;
+      approval.onchange=()=>{approvedRole=role.value;update();};
       const agree=el("label","","pm-agree");
       const attest=chosen.length>1 ? "我确认所选材料属于同一项目且版本可对照。" : "我已核实这条事实，责任归属以上方选择为准。";
       const external=chosen.some(r=>r.kind!=="manual");
@@ -817,19 +835,19 @@
         graph.before(priority);
         review.append(compared,el("h3","发送前预览"),summary,count,el("p",prompt),job,agree);
       }
-      $("Actions").append(button("请用文字追问",()=>send(false),"button primary"),button("进入语音面试",()=>send(true)));
+      $("Actions").append(button("请用文字追问",()=>send(false,matchesReview),"button primary"),button("进入语音面试",()=>send(true,matchesReview)));
       update();
     }
-    async function send(voice) {
-      if (wait || !opts.ready() || !scope || !approval.checked || approval.disabled) return;
+    async function send(voice,matchesReview) {
+      if (wait || !opts.ready() || !scope || !approval.checked || approval.disabled || !matchesReview()) return;
       const key=epoch, ticket=generation, material=tools.summary(chosen);
       const job=role.value.trim();
       wait=true; update();
       try {
         if (!material || tools.chars(material)>tools.projectLimit || !await check(key,ticket) || !current(key) ||
-            ticket!==generation || !approval?.checked || !dialog.open || !opts.ready()) return;
+            ticket!==generation || !approval?.checked || !dialog.open || !opts.ready() || !matchesReview()) return;
         if (!await authorized(key,chosen) || !current(key) || ticket!==generation || !approval?.checked ||
-            !dialog.open || !opts.ready() || tools.summary(chosen)!==material || role.value.trim()!==job) return;
+            !dialog.open || !opts.ready() || !matchesReview() || tools.summary(chosen)!==material || role.value.trim()!==job) return;
         const selected=refs(chosen), repositoryRef=chosen.find(r=>r.repositoryRef)?.repositoryRef;
         if (voice) {
           const accepted=window.ForgeProjectVoice?.start({role:job,material,...(repositoryRef?{repositoryRef}:{}),...(selected.length?{refs:selected}:{}),onEnd:()=>{if (current(key)) close();}});
@@ -866,6 +884,8 @@
       chosen=records.map(r=>({...r,ref:rows.concat(picked).find(s=>s.kind===r.kind&&s.path===r.path&&s.number===r.number&&s.page===r.page&&s.line===r.line)}));
     }
     function showReceipt(node,id,records) {
+      const submitted=tools.factTexts(records);
+      if (submitted.length!==records.length) {close();return;}
       show("receipt");
       const numbers=[...(node.querySelector(".bubble")?.textContent||"").matchAll(/【S([1-9][0-9]?)】/g)].map(m=>Number(m[1]));
       const graph=el("div");
@@ -874,7 +894,7 @@
       for (const [i,r] of records.entries()) {
         const cited=numbers.includes(i+1);
         const box=el("article","",cited ? "pm-cited" : "");
-        box.append(el("strong","S"+(i+1)+" · "+r.owner+(cited?" · 问题引用":" · 已提交")),el("p",r.text));
+        box.append(el("strong","S"+(i+1)+" · "+r.owner+(cited?" · 问题引用":" · 已提交")),el("p",submitted[i],"pm-sent"));
         excerpt(r,box);review.append(box);
       }
       $("Actions").append(button("练习说明个人贡献",()=>{close();opts.train();}),button("重新核对后再问",()=>{

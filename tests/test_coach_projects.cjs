@@ -3,6 +3,22 @@ const assert=require("node:assert/strict");
 const test=require("node:test");
 require("../assets/coach-projects.js");
 const project=globalThis.ForgeProjects;
+test("numbered facts keep measurement scope and order across edits",()=>{
+  const rows=[
+    {kind:"manual",owner:"团队",text:"08:10 有 57 组，抽取  11 组。\n  其中 9 组的波动不超过 0.35%。"},
+    {kind:"manual",owner:"待确认",text:"不是全量数据。昨晚 19:15 的七组不算。"},
+    {kind:"commit",owner:"非本人",text:"批次拆分。"}
+  ];
+  const parts=["08:10 有 57 组，抽取  11 组。 其中 9 组的波动不超过 0.35%。",rows[1].text,"提交：批次拆分。"];
+  assert.deepEqual(project.factTexts(rows),parts);
+  const expected="【S1】团队："+parts[0]+"【S2】待确认："+parts[1]+"【S3】非本人："+parts[2];
+  assert.equal(project.summary(rows),expected);
+  rows[0].text=rows[0].text.replace("0.35","0.53");
+  assert.equal(project.summary(rows),expected.replace("0.35","0.53"));
+  rows[1].text="电话：12345678901";
+  assert.deepEqual(project.factTexts(rows),[]);
+  assert.equal(project.summary(rows),"");
+});
 test("a manual paragraph keeps the confirmed fact boundary and rejects split private fields",()=>{
   const note=text=>({kind:"manual",owner:"团队",text});
   const text=project.summary([note("本周只在预发布环境试用。\r\n  生产环境仍未启用。")]);
