@@ -49,7 +49,7 @@ GOALS = {
 }
 
 
-def exercise(browser, root, width, follow_up):
+def exercise(browser, root, width, follow_up, journey=None):
     cases = (
         [
             ("只想了解缓存中的最近最少使用是什么意思", "chat", None, None, None),
@@ -63,6 +63,8 @@ def exercise(browser, root, width, follow_up):
             ("想通过语音问几个问题", "voice", None, None, None),
         ]
     ) + [("模拟一轮运维岗位面试", "interview", "运维", "mixed", None)]
+    if journey:
+        cases = journey.cases
     hub = Hub()
     errors, posts, upstream, sockets, seen, matched = [], [], [], [], [], []
     waiting, release = Event(), Event()
@@ -88,7 +90,7 @@ def exercise(browser, root, width, follow_up):
         if "/conversations/" in request.url.path:
             return hub(request)
         i = len(upstream) - 1
-        if i == len(cases) - 1:
+        if i == len(cases) - 1 and (journey is None or journey.late):
             waiting.set()
             await asyncio.to_thread(release.wait, 10)
         _, action, role, style, source = cases[i]
@@ -163,6 +165,20 @@ def exercise(browser, root, width, follow_up):
             expect(loc("messageInput")).to_have_value("")
 
         try:
+            if journey:
+                journey.run(page, shot, hub, posts, sockets, waiting, release, site)
+                assert not sockets and not errors and not page.evaluate("window.micRequests")
+                assert len(upstream) == len(cases) and posts == journey.expected_posts
+                with closing(connect_auth()) as db:
+                    assert db.execute("SELECT count(*) FROM coach_voice_panels").fetchone()[0] == 0
+                    assert db.execute("SELECT count(*) FROM coach_runs").fetchone()[0] == len(hub.sent)
+                    states = [
+                        row[0] for row in db.execute(
+                            "SELECT status FROM coach_intent_attempts ORDER BY rowid"
+                        )
+                    ]
+                    assert states == journey.expected_states, states
+                return
             loc("messageInput").fill("面试的时候如何介绍计划？")
             expect(loc("send")).to_be_enabled()
             shot("composer")

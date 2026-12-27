@@ -168,8 +168,8 @@ class AiAssistantFrontendTests(unittest.TestCase):
         page = (ROOT / "pages" / "ai-assistant.html").read_bytes()
         html = _inject_html("/pages/ai-assistant.html", page).decode("utf8")
         self.assertIn("ai-assistant.js?v=" + DELIVERED_ASSET_VERSIONS["ai-assistant.js"] + '"', html)
-        for asset in ("coach-materials.js?v=13", "coach-basis.js?v=3", "coach-retrain.js?v=6", "coach-intent.js?v=1",
-                      "coach-voice-practice.js?v=9", "coach-voice.js?v=18"):
+        for asset in ("coach-materials.js?v=14", "coach-basis.js?v=3", "coach-retrain.js?v=7", "coach-intent.js?v=2",
+                      "coach-voice-practice.js?v=9", "coach-voice.js?v=19"):
             self.assertIn(asset, html)
 
     def test_math_vocabulary_matches_offline_reader(self):

@@ -114,7 +114,7 @@
       busy(true);
       try {
         await check();
-        if (valid(n)) { busy(false); page(); }
+        if (valid(n)) { busy(false); page(); return valid(n); }
         else if (n === revision) close();
       } catch {
         if (n === revision) close();
@@ -455,8 +455,7 @@
       close,
       preview(review) {
         if (!ready() || dialog.open || id("voicePanel")?.open) return false;
-        open(review ? retry : home);
-        return true;
+        return open(review ? retry : home);
       },
       projectEvidence() { open(() => evidence("chat")); },
       addEntry(host) {

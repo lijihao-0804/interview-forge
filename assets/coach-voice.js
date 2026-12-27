@@ -291,12 +291,24 @@
     }
     // Only draft two editable fields. No source locator, consent, voice panel
     // token or microphone access is taken from a chat command.
+    function canOffer() {
+      return ready && account && !panel && !turn && !open.hidden && !open.disabled && !dialog.open && !document.hidden;
+    }
+    function validDraft({role, style}) {
+      return typeof role === "string" && Array.from(role).length <= 60 &&
+        ["fundamentals","project","mixed"].includes(style);
+    }
     function offer({role = "", style = "mixed"} = {}) {
-      if (!ready || !account || panel || turn || open.hidden || open.disabled ||
-          dialog.open || document.hidden || typeof role !== "string" || role.length > 60 ||
-          !["fundamentals","project","mixed"].includes(style)) return false;
+      if (!canOffer() || !validDraft({role, style})) return false;
       inspect({}, {role, style});
       return true;
+    }
+    // Unlike the synchronous launcher, wait for the actual editable surface.
+    async function preview(draft = null) {
+      if (!canOffer() || (draft && !validDraft(draft))) return false;
+      const p = {};
+      await inspect(p, draft);
+      return panel === p && dialog.open && phase === "consent" && !document.hidden;
     }
     async function inspect(p = {}, draft = null) {
       panel = p;
@@ -966,7 +978,7 @@
       if (e.source === window.parent && e.origin === location.origin && e.data?.type === "interviewforge:voice-close") close();
     });
     window.ForgeProjectVoice = Object.freeze({start:startProject, cancelProject});
-    return {sync, close, offer};
+    return {sync, close, offer, preview};
   }
 
   window.ForgeProjectVoice = Object.freeze({start:() => false, cancelProject:() => false});

@@ -1708,21 +1708,18 @@
     ready:() => !!state.account && !!state.current && state.phase === "ready" && !state.pending && !input.disabled,
     attached:() => !!(questions?.peek() || questions?.waiting() || attachment.checked ||
       study?.attached() || study?.hasLevel() || state.retrainDraft),
-    hasHistory:() => !!messages.querySelector(".message.assistant .bubble"),
+    // Streaming placeholders have a bubble too. Only a finalized answer has
+    // the same reanswer entry the user could open from the message itself.
+    hasHistory:() => !!messages.querySelector(".message.assistant .try-again:not([hidden])"),
     setDraft(text) {
       input.value = text;
       input.dispatchEvent(new Event("input", {bubbles:true}));
     },
     open(plan) {
       switch (plan.kind) {
-        case "interview": return voice?.offer?.({role:plan.role,style:plan.style});
-        case "voice": {
-          const button = document.getElementById("voiceOpen");
-          if (!voice || !button || button.hidden || button.disabled) return false;
-          button.click();
-          return true;
-        }
-        case "materials": return materials?.browse?.(plan.source === "github" ? "repo" : plan.source);
+        case "interview": return voice?.preview?.({role:plan.role,style:plan.style});
+        case "voice": return voice?.preview?.();
+        case "materials": return materials?.preview?.(plan.source === "github" ? "repo" : plan.source);
         case "practice": case "review": return retrain?.preview?.(plan.kind === "review");
         default: return false;
       }
