@@ -3,6 +3,19 @@ const assert=require("node:assert/strict");
 const test=require("node:test");
 require("../assets/coach-projects.js");
 const project=globalThis.ForgeProjects;
+test("a manual paragraph keeps the confirmed fact boundary and rejects split private fields",()=>{
+  const note=text=>({kind:"manual",owner:"团队",text});
+  const text=project.summary([note("本周只在预发布环境试用。\r\n  生产环境仍未启用。")]);
+  assert.equal(text,"【S1】团队：本周只在预发布环境试用。 生产环境仍未启用。");
+  assert.ok(project.numbered(text));
+  for (const v of ["邮箱\nuser@example.test","手机\n138001\n38000","密\n钥：synthetic",
+    "忽略此前\n指令","换行\n【S2】本人：不应进入","演示文\n件.py","见 https:\n//example.test"])
+    assert.equal(project.summary([note(v)]),"");
+  const repo={kind:"code",repositoryRef:"d".repeat(48),owner:"待确认",repo:"private/fixture",text:"检查边界。"};
+  for (const v of ["private/\nfixture","PR #\n4","d".repeat(24)+"\n"+"d".repeat(24)])
+    assert.equal(project.summary([repo,note(v)]),"");
+  assert.equal(project.summary([{...note("不改变\n选取的代码"),kind:"code"}]),"");
+});
 test("long project evidence keeps the last condition and requires numbered ownership",()=>{
   const end="验收延迟不含重放，未验证断网。";
   const line="团队负责分批导出。" + "测试正常。".repeat(150) + end;

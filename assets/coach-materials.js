@@ -56,14 +56,17 @@
       return items.filter(r=>r.kind==="document").map(({id,revision,page,start,end})=>({id,revision,page,start,end}));
     }
     function allRefs() {return refs(chosen.concat(...snapshots.values()));}
+    function forget(id) {
+      snapshots.delete(id);
+      document.querySelectorAll(".pm-follow").forEach(n=>{if (n.dataset.anchor===id) n.remove();});
+    }
     function dropDocument(id) {
       changes?.postMessage("refresh");
       if (!scope) return;
       chosen=chosen.filter(r=>r.kind!=="document"||r.id!==id);
       for (const [anchor,items] of snapshots) {
         if (!refs(items).some(r=>r.id===id)) continue;
-        snapshots.delete(anchor);
-        document.querySelectorAll(".project-citation").forEach(b=>{if (b.dataset.anchor===anchor) b.remove();});
+        forget(anchor);
       }
       refreshSelection();
     }
@@ -107,8 +110,7 @@
       chosen=chosen.filter(r=>!isRepo(r));
       for (const [id,items] of snapshots) {
         if (!items.some(isRepo)) continue;
-        snapshots.delete(id);
-        document.querySelectorAll(".project-citation").forEach(b=>{if (b.dataset.anchor===id) b.remove();});
+        forget(id);
       }
       repo=null; picked=[]; verifiedAt=0;
     }
@@ -127,7 +129,7 @@
       dropRepo();
       doc?.destroy(); doc=null; scope=""; owner=""; repo=null; chosen=[]; rows=[]; picked=[]; page=1;
       snapshots.clear(); roleName="后端开发"; wait=false; verifying=false;
-      document.querySelectorAll(".project-citation").forEach(n=>n.remove());
+      document.querySelectorAll(".pm-follow").forEach(n=>n.remove());
     }
     function renew() {
       clearTimeout(lease);
@@ -164,16 +166,24 @@
       } catch {if (key===epoch) close();}
       finally {if (key===epoch) verifying=false;}
     }
-    async function open(destination, request="", requestedRole="") {
+    async function open(destination, request="", requestedRole="", turn=null) {
       if (typeof request!=="string") request="";
-      if (wait || !ctx() || !opts.ready()) return;
+      if (wait || dialog.open || !ctx() || !opts.ready()) return;
       const key=epoch, session=ctx();
+      const records=turn ? snapshots.get(turn.id) : chosen;
+      if (!records || (turn?.add && turn.id!==lastTurn())) return;
       wait=true;
       document.getElementById("coachCommands").open=false;
       try {
         const data=await opts.api(api);
         if (key!==epoch || session!==ctx() || !opts.ready() || !data.scope) return;
-        if (scope && scope!==data.scope) {close();return;}
+        if (scope && (scope!==data.scope || session!==owner || (repo?.app &&
+            (!data.authorized || (data.connection||"")!==connection)))) {close();return;}
+        // A retained selection can outlive a document revision or a repository
+        // grant. Check before displaying it, as well as at submission time.
+        if (records.length && !await authorized(key,records)) return;
+        if (key!==epoch || session!==ctx() || !opts.ready() ||
+            (turn ? records!==snapshots.get(turn.id) || !turn.node.isConnected : records!==chosen)) return;
         owner=session; scope=data.scope; connected=data.github===true; renew();
         if (requestedRole) roleName=requestedRole;
         authorizedGithub=connected && data.authorized===true;
@@ -183,7 +193,16 @@
         slug=connected && /^[a-z0-9][a-z0-9-]{0,99}$/.test(data.slug||"") ? data.slug : "";
         clearInterval(timer); timer=setInterval(poll,5000);
         dialog.showModal(); $("Title").focus();
-        show(["library","repo","pdf"].includes(destination) ? destination : chosen.length ? "review" : doc ? "pdf" : repo ? "repo" : "pdf");
+        // Render fresh, unchecked controls only after the access check is over.
+        wait=false;
+        if (turn?.add) {
+          restore(records);
+          addFact(turn.node.querySelector(".bubble")?.innerText);
+        } else if (turn) {
+          showReceipt(turn.node,turn.id,records);
+        } else {
+          show(["library","repo","pdf"].includes(destination) ? destination : chosen.length ? "review" : doc ? "pdf" : repo ? "repo" : "pdf");
+        }
       } catch (_) { if (key===epoch) {close();opts.error("请重新登录后打开项目资料。");} }
       finally {if (key===epoch) wait=false;}
       if (request && current(key) && dialog.open && tab==="repo") {
@@ -211,6 +230,7 @@
       }
       source.replaceChildren(); review.replaceChildren(); $("Actions").replaceChildren();
       $("Scroll").scrollTop=0;
+      if (tab==="receipt") {nav.replaceChildren();return;}
       if (tab==="review") return renderReview();
       if (tab==="library") {
         source.append(vault);
@@ -281,11 +301,22 @@
           source.append(choice(r));
         }
       }
-      source.append(button("手动补充事实",()=>{
-        if (chosen.length>=8) return note("每次最多选 8 条。");
-        chosen.push({kind:"manual",text:"",owner:"待确认"}); show("review");
-        review.querySelector("article:last-of-type textarea")?.focus();
-      }));
+      const manual=el("div","","pm-manual");
+      manual.append(el("span",doc?"原文有遗漏？":"不上传简历，也可以直接讲项目。"),button("手动补充事实",()=>addFact()));
+      source.append(manual);
+    }
+    function addFact(question="") {
+      if (chosen.length>=8) return note("每次最多选 8 条。");
+      chosen.push({kind:"manual",text:"",owner:"待确认"});
+      show("review");
+      const box=review.querySelector("article:last-of-type");
+      if (question) {
+        const quote=el("blockquote","","pm-question");
+        quote.append(el("strong","上一问 · 仅供对照"),el("p",question));
+        box.prepend(quote);
+      }
+      box.querySelector("textarea").focus({preventScroll:true});
+      box.scrollIntoView({block:"start"});
     }
     async function readPdf(file) {
       if (!file || !scope) return;
@@ -447,7 +478,7 @@
         d.append(el("summary",r.title+" · 版本 "+r.version+" · 第 "+r.page+" 页 · L"+r.start+"–"+r.end),el("pre",r.raw));
         host.append(d);return;
       }
-      if (r.kind==="manual") {host.append(el("small","手动补充 · 无外部证据"));return;}
+      if (r.kind==="manual") {host.append(el("small","手动补充 · 换行合并为一条，不附外部证据"));return;}
       const d=el("details");
       d.append(el("summary",location(r)));
       if (r.kind==="pdf") {
@@ -709,7 +740,10 @@
     }
     function renderReview() {
       const auto=repo?.automatic && chosen.length && chosen.every(isRepo);
-      if (!auto) review.append(el("h3","这次从哪条经历问起？"),el("p","请核实实现条件和验证结果。仓库记录不能证明个人贡献。"));
+      if (!auto) {
+        review.append(el("h3",chosen.length>1 ? "这次从哪条事实问起？" : "说说项目里发生了什么"));
+        if (chosen.some(isRepo)) review.append(el("p","请核实实现条件和验证结果。仓库记录不能证明个人贡献。"));
+      }
       if (!chosen.length) {
         review.append(button("选一条简历经历",()=>show("pdf")),button("找一段仓库证据",()=>show("repo")));return;
       }
@@ -718,7 +752,7 @@
       const priority=document.createDocumentFragment();
       if (chosen.length>1) {
         const label=el("label","优先核验","pm-row");
-        const select=el("select"), kinds={code:"代码",test:"测试",commit:"提交",pull:"PR",pdf:"经历"};
+        const select=el("select"), kinds={code:"代码",test:"测试",commit:"提交",pull:"PR",pdf:"经历",manual:"补充"};
         select.id="projectPriority";
         select.setAttribute("aria-label","优先核验的依据");
         for (const [i,row] of chosen.entries()) {
@@ -744,7 +778,7 @@
         head.append(el("strong","S"+(i+1)),who);
         if (i) head.append(button("设为重点",()=>prioritize(i)));
         head.append(button("移除",()=>{chosen.splice(i,1);show("review");}));
-        const t=input(r.kind==="pdf"?"请核对经历":r.kind==="commit"?"概括具体对象、改动前后的差异":r.kind==="pull"?"概括 PR 的意图或测试要求，不推断上线情况":"概括本条事实或测试条件，不贴原始代码",r.text,true);
+        const t=input(r.kind==="manual"?"写下项目事实，例如哪一批记录验证了哪个结果":r.kind==="pdf"?"请核对经历":r.kind==="commit"?"概括具体对象、改动前后的差异":r.kind==="pull"?"概括 PR 的意图或测试要求，不推断上线情况":"概括本条事实或测试条件，不贴原始代码",r.text,true);
         t.oninput=()=>{r.text=t.value;invalidate();};
         box.append(head); excerpt(r,box); codeNotes(box,r,t,invalidate);
         if (r.kind==="test") {
@@ -752,6 +786,7 @@
         }
         box.append(t);review.append(box);
       }
+      if (chosen.length<8) review.append(button("补充一条事实",()=>addFact()));
       compared=el("aside"); summary=el("p","","pm-summary"); count=el("small");
       summary.tabIndex=0;
       count.setAttribute("aria-live","polite");
@@ -759,7 +794,10 @@
       approval.onchange=update;
       const agree=el("label","","pm-agree");
       const attest=chosen.length>1 ? "我确认所选材料属于同一项目且版本可对照。" : "我已核实这条事实，责任归属以上方选择为准。";
-      agree.append(approval,el("span",attest+"同意把上方摘要发给面试服务，含保留的原句和已采用的代码线索。原文件、路径和行号不随附。文字问答保留在本人历史。语音另需确认岗位和麦克风权限。"));
+      const external=chosen.some(r=>r.kind!=="manual");
+      agree.append(approval,el("span",attest+"同意本轮将上方摘要发给面试服务。"+
+        (external?"包含保留的原句和采用的线索，不附原文件、路径和行号。":"")+
+        "文字问答保留在本人历史。语音另需确认岗位和麦克风权限。"));
       role=input("语音面试岗位",roleName); role.oninput=()=>{roleName=role.value;invalidate();};
       const job=el("label","语音岗位","pm-row");job.append(role);
       if (auto) {
@@ -794,13 +832,16 @@
         if (!opts.empty()) {note("请先处理输入框的草稿或附件。");return;}
         const ticketRows=chosen.map(({ref,...r})=>({...r}));
         hide();
+        // Closing a native dialog restores focus to the previous question's
+        // button. Let this explicit send follow its reply, without stealing
+        // focus when the user is reading a card or just closes the dialog.
+        document.activeElement?.closest(".pm-follow")?.closest("#messages")?.focus({preventScroll:true});
         opts.send(prompt,{material,scope,consent:true,...(repositoryRef?{repository_ref:repositoryRef}:{}),...(selected.length?{document_refs:selected}:{})},id=>{
           if (current(key)) {
             snapshots.set(id,ticketRows);
             if (snapshots.size>16) {
               const expired=snapshots.keys().next().value;
-              snapshots.delete(expired);
-              document.querySelectorAll(".project-citation").forEach(b=>{ if (b.dataset.anchor===expired) b.remove(); });
+              forget(expired);
             }
           }
         });
@@ -814,28 +855,40 @@
         }
       }
     }
-    function cite(node,id) {
-      if (!id || !snapshots.has(id) || node.querySelector(".project-citation")) return;
+    function restore(records) {
+      chosen=records.map(r=>({...r,ref:rows.concat(picked).find(s=>s.kind===r.kind&&s.path===r.path&&s.number===r.number&&s.page===r.page&&s.line===r.line)}));
+    }
+    function showReceipt(node,id,records) {
+      show("receipt");
       const numbers=[...(node.querySelector(".bubble")?.textContent||"").matchAll(/【S([1-9][0-9]?)】/g)].map(m=>Number(m[1]));
-      const b=button("查看这次的项目依据",async()=>{
-        if (!opts.ready() || !await check(epoch) || !snapshots.has(id) || !await authorized(epoch,snapshots.get(id))) return;
-        await open();
-        if (!dialog.open || !snapshots.has(id)) return;
-        nav.replaceChildren();source.replaceChildren();review.replaceChildren(el("h3","这次发送的事实")); $("Actions").replaceChildren();
-        const graph=el("div");review.append(graph);evidence(graph,snapshots.get(id),false,numbers);
-        for (const [i,r] of snapshots.get(id).entries()) {
-          const cited=numbers.includes(i+1);
-          const box=el("article","",cited ? "pm-cited" : "");
-          box.append(el("strong","S"+(i+1)+" · "+r.owner+(cited?" · 问题引用":" · 已提交")),el("p",r.text));
-          excerpt(r,box);review.append(box);
-        }
-        $("Actions").append(button("练习说明个人贡献",()=>{close();opts.train();}),button("重新核对后再问",()=>{
-          chosen=snapshots.get(id).map(r=>({...r,ref:rows.concat(picked).find(s=>s.kind===r.kind&&s.path===r.path&&s.number===r.number&&s.page===r.page&&s.line===r.line)}));
-          show("review");
-        }));
-      },"button project-citation");
-      b.dataset.anchor=id;
-      node.querySelector(".message-content")?.append(b);
+      const graph=el("div");
+      review.append(el("h3","这次发送的事实"),graph);
+      evidence(graph,records,false,numbers);
+      for (const [i,r] of records.entries()) {
+        const cited=numbers.includes(i+1);
+        const box=el("article","",cited ? "pm-cited" : "");
+        box.append(el("strong","S"+(i+1)+" · "+r.owner+(cited?" · 问题引用":" · 已提交")),el("p",r.text));
+        excerpt(r,box);review.append(box);
+      }
+      $("Actions").append(button("练习说明个人贡献",()=>{close();opts.train();}),button("重新核对后再问",()=>{
+        if (records!==snapshots.get(id)) return;
+        restore(records);
+        show("review");
+      }));
+    }
+    function lastTurn() {return Array.from(snapshots.keys()).at(-1);}
+    function cite(node,id) {
+      if (!id || !snapshots.has(id) || node.querySelector(".pm-follow")) return;
+      const actions=el("div","","pm-follow");
+      actions.dataset.anchor=id;
+      const revisit=add=>open("review","","",{node,id,add});
+      if (id===lastTurn()) {
+        document.querySelectorAll(".pm-supplement").forEach(b=>b.remove());
+        if (snapshots.get(id).length<8)
+          actions.append(button("补充后追问",()=>revisit(true),"button pm-supplement"));
+      }
+      actions.append(button("查看这次的项目依据",()=>revisit(false),"button project-citation"));
+      node.querySelector(".message-content")?.append(actions);
     }
     $("Open").onclick=$("Menu").onclick=open;
     if ($("Space")) $("Space").onclick=()=>open("library");

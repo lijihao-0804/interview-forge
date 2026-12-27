@@ -98,14 +98,25 @@ def workflow(page, out, width, info, stream, voices, shot):
                         else "assert once(redeliver())",
                     }
                 )
-            return {"repo": REPO, "sha": sha, "sources": result}
+            return {"repo": REPO, "sha": sha, "sources": result}, sha[0] * 64
+
+        def revision(_, repo, sha):
+            assert repo == REPO and sha in {"a" * 40, "b" * 40}
+            return sha[0] * 64
 
         fake("repositories", return_value=[REPO])
         fake("catalog", side_effect=[catalog("a"), catalog("b"), catalog("c")])
-        fetched = fake("read", side_effect=read)
-        gate = fake("check", return_value=None)
+        fetched = fake("read_bound", side_effect=read)
+        gate = fake("check", side_effect=revision)
         ocr(page, modal, shot)
         assert modal.get_by_text("连接 GitHub App", exact=True).is_disabled()
+        expect(modal.get_by_text("查看已授权仓库", exact=True)).to_have_count(0)
+        # A real installation returns to a fresh picker. Simulate that change
+        # in the provider only. IF must still bind and recheck the revision.
+        modal.locator("#materialsClose").click()
+        fake("connection_status", return_value={"authorized": True})
+        page.click("#materialsOpen")
+        modal.locator("[data-tab=repo]").click()
         click("查看已授权仓库")
         click(REPO)
         expect(modal.locator(".pm-files input[type=checkbox]")).to_have_count(2)
@@ -140,7 +151,7 @@ def workflow(page, out, width, info, stream, voices, shot):
         graph.locator(".em-node").nth(1).click()
         graph.locator(".em-prioritize").click()
         approved = modal.locator(".pm-summary").inner_text()
-        assert approved == "【S1】团队：代码：" + CLAIMS[0] + "【S2】本人：" + CLAIMS[1]
+        assert approved == "【S1】团队：代码：" + CLAIMS[0] + "【S2】本人：测试：" + CLAIMS[1]
         if not info:
             # Editing a selected fact while the server revalidates the repo
             # must neither send a stale draft nor leave submit disabled.
@@ -149,6 +160,7 @@ def workflow(page, out, width, info, stream, voices, shot):
             def pause(*args):
                 pending.set()
                 assert resume.wait(8)
+                return revision(*args)
 
             page.expose_function("verificationStarted", pending.is_set)
             gate.side_effect = pause
@@ -163,7 +175,7 @@ def workflow(page, out, width, info, stream, voices, shot):
                 assert not modal.locator("#projectConsent").is_checked()
                 assert modal.locator("#projectConsent").is_disabled()
             finally:
-                gate.side_effect = None
+                gate.side_effect = revision
                 resume.set()
             expect(modal.locator("#projectConsent")).to_be_enabled()
             assert not stream
@@ -200,6 +212,7 @@ def workflow(page, out, width, info, stream, voices, shot):
             expect(modal).not_to_be_visible()
             assert len(stream) == 1
         expect(page.locator(".project-citation")).to_have_count(0)
+        expect(page.locator(".pm-supplement")).to_have_count(0)
         assert page.evaluate("!materialsPanel.textContent.includes('redeliver')")
         assert page.evaluate(
             "!JSON.stringify([sessionStorage,localStorage]).includes('warehouse')"

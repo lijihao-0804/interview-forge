@@ -119,6 +119,7 @@ def run(page, out, width, info, stream, voices, shot):
         expect(modal).not_to_be_visible(timeout=12000)
         assert not modal.text_content().count("合成记事")
         assert not page.locator(".project-citation").count()
+        assert not page.locator(".pm-supplement").count()
     assert page.evaluate(
         "!JSON.stringify([sessionStorage,localStorage]).includes('合成记事')"
     )

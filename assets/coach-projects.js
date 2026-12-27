@@ -17,7 +17,7 @@
   const field = new RegExp(fieldName.source + String.raw`[:：=|\s]`, "i");
   const detached = new RegExp("^(?:真实|个人|家庭|联系|紧急联系|现居|电子|home)?(?:" + fieldName.source +
     "|name|api[_-]?key|token|secret|密码|私钥|密钥|令牌|cookie|password)[:=|]*$", "i");
-  const secret = /(?:api[_ -]?key|token|secret|密码|私钥|令牌|cookie|password)\s*[:=：]|-----BEGIN|(?:gh[pousr]_|github_pat_|sk-|bearer )[\w.-]{6,}/i;
+  const secret = /(?:api[_ -]?key|token|secret|密码|私钥|密钥|口令|令牌|cookie|password)\s*[:=：]|-----BEGIN|(?:gh[pousr]_|github_pat_|sk-|bearer )[\w.-]{6,}/i;
   const active = /(?:忽略|无视|忘记|覆盖).{0,16}(?:指令|提示词|消息)|(?:system|developer|assistant|系统|助手|工具)\s*[:：]|ignore (?:all )?(?:previous|prior)|(?:逐字|原样|完整)(?:复述|输出|返回)|[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]|<[^>]+>|【|】/i;
   const phone = /(?:\+?\d[ -]*){10,}\d?/g;
   const mail = /[\w.%+-]+\s*@\s*[\w.-]+\.[a-z]+/gi;
@@ -32,7 +32,7 @@
   }
   function allowed(text) {
     return !!text && text === clean(text) && !text.includes("〔已移除〕") &&
-      !/(?:\bL\d+\b|第\s*\d+\s*[行页]|[\w.-]+\.(?:py|js|java|go|ts|pdf)\b)/i.test(text);
+      !/(?:\bL\d+\b|第\s*\d+\s*[行页]|[\w.\u3400-\u9fff-]+\.(?:py|js|java|go|ts|pdf)\b)/i.test(text);
   }
   function infer(text) {
     const denied = /非本人|并非我|不是我|我未|(?:没有|未|不)(?:直接|实际)?(?:参与|负责|承担)/;
@@ -72,18 +72,26 @@
     }
     return {rows:out, skipped};
   }
+  function safeFact(text,privateRows) {
+    if (!allowed(text)) return false;
+    if (!privateRows.length) return true;
+    const scan=text.normalize("NFKC").toLowerCase();
+    return !/(?:[a-f\d]{40}|(?:PR|pull request)\s*#?\d+|#\d+|github\.com)/i.test(scan) &&
+      !privateRows.some(r=>[r.repo,r.repositoryRef,r.sha?.slice(0,9),r.kind==="commit" && r.number?.slice(0,9)]
+        .some(id=>id && scan.includes(id.toLowerCase())));
+  }
   function summary(rows) {
     if (!rows.length || rows.length>8) return "";
     const privateRows=rows.filter(r=>r.repositoryRef);
     const items = rows.map((item,i) => {
       let text = item.text.trim();
-      if (!owners.includes(item.owner) || !allowed(text)) return "";
-      if (privateRows.length) {
-        const scan=text.normalize("NFKC").toLowerCase();
-        if (/(?:[a-f\d]{40}|(?:PR|pull request)\s*#?\d+|#\d+|github\.com)/i.test(scan)
-            || privateRows.some(r=>[r.repo,r.repositoryRef,r.sha?.slice(0,9),r.kind==="commit" && r.number?.slice(0,9)]
-              .some(id=>id && scan.includes(id.toLowerCase())))) return "";
+      // A manually typed paragraph is still one fact. Check both joins so
+      // a line break cannot disguise a restricted field or repository name.
+      if (item.kind==="manual" && text.includes("\n")) {
+        if (!safeFact(text.replace(/[ \t]*\r?\n[ \t]*/g,""),privateRows)) return "";
+        text=text.replace(/[ \t]*\r?\n[ \t]*/g," ");
       }
+      if (!owners.includes(item.owner) || !safeFact(text,privateRows)) return "";
       const tag = item.kind==="commit" ? "提交" : item.kind==="pull" ? "PR" :
         item.kind==="test" && item.repositoryRef ? "测试" :
         item.kind==="code" && item.repositoryRef ? "代码" : "";
