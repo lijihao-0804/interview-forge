@@ -812,7 +812,7 @@
         numberOfInputs:2, outputChannelCount:[1], processorOptions:{continuous:true}
       });
       const source = ctx.createMediaStreamSource(initial.stream);
-      const pause = pace.value === "19" ? 19 : 45;
+      const pause = p.pause;
       const prompt = "停顿约 " + (pause / 25) + " 秒自动发送。";
       const loop = p.loop = {ctx, vad, mic, source, stream:initial.stream, rounds:0, pause, prompt};
       clearTimeout(initial.timeout);
@@ -837,6 +837,11 @@
     }
 
     async function start(p) {
+      // Keep the mode chosen on the trusted start click across async setup.
+      if (!p.id) {
+        p.auto = continuous.checked;
+        p.pause = pace.value === "19" ? 19 : 45;
+      }
       // Leave the completed prompt visible while speaking. It never enters the next request.
       if (p.completed) {
         transcript.textContent = "";
@@ -862,7 +867,6 @@
         if (p.id) {
           if (!await stillActive(p) || turn !== t) return;
         } else {
-          p.auto = continuous.checked;
           const opened = await control({op:"open",scope:p.scope,consent:true,...(p.auto ? {continuous:true} : {})});
           if (turn !== t) return leave(opened.panel);
           p.id = opened.panel;

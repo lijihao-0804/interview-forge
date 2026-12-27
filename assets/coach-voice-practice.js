@@ -90,6 +90,11 @@
     sources.append(label,excerpt);
     let imported = false, approved = null, sourceReady = false, importedIds = "";
     const sourceIds = text => (text.match(/【S[0-9]+】/g) || []).join("");
+    // Compare the exact outgoing brief and capture mode again at start.
+    // Autofill and programmatic form restoration need not fire input.
+    const approvalScope = () => JSON.stringify([
+      role.value.trim(), single(material.value), style.value, el("Continuous").checked
+    ]);
 
     function showSources(brief, locked) {
       const ids = [...new Set(brief.material.match(/【S[0-9]+】/g) || [])];
@@ -197,10 +202,10 @@
         const brief = {role:role.value.trim(), material:single(material.value)};
         if (reason || !n || style.value !== "project") clearSources();
         else showSources(brief, false);
-        if (!approved || approved.role !== brief.role || approved.material !== brief.material) {
-          approved = null;
-          agree.checked = false;
-        }
+      }
+      if (approved !== approvalScope()) {
+        approved = null;
+        agree.checked = false;
       }
       formError.textContent = reason;
       formError.hidden = !reason;
@@ -307,12 +312,11 @@
     });
     agree.onchange = event => {
       if (!event.isTrusted) agree.checked = false;
-      if (imported) approved = event.isTrusted && agree.checked ?
-        {role:role.value.trim(), material:single(material.value)} : null;
+      approved = event.isTrusted && agree.checked ? approvalScope() : null;
       check();
     };
     el("Continuous").addEventListener("change",() => {
-      if (imported) approved = null;
+      approved = null;
       check();
     });
     function begin(p) {

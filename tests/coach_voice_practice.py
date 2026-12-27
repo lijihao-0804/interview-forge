@@ -191,6 +191,26 @@ def run(browser, origin, site, hub, width, voice):
     expect(get("Warning")).to_be_visible()
     material.fill(brief)
     expect(get("PracticeConsent")).not_to_be_checked()
+    # A restored field can change without an input event. The previous
+    # check must not approve different content or continuous recording.
+    consent = get("PracticeConsent")
+    consent.check()
+    get("Continuous").check()
+    expect(consent).not_to_be_checked()
+    expect(action).to_be_disabled()
+    get("Continuous").uncheck()
+    for field, changed in (("Material", "新团队的演示说明。"), ("Role", "新岗位"), ("Style", "mixed")):
+        box = get(field)
+        old = box.input_value()
+        consent.check()
+        expect(action).to_be_enabled()
+        box.evaluate("(el,v)=>el.value=v", changed)
+        action.click()
+        expect(consent).not_to_be_checked()
+        expect(action).to_be_disabled()
+        expect(panel).to_have_attribute("data-phase", "consent")
+        box.evaluate("(el,v)=>el.value=v", old)
+    assert not sequences and page.evaluate("voiceTracks.length===0")
     if auto:
         get("Continuous").check()
         get("Pace").select_option("19")

@@ -170,7 +170,7 @@ class AiAssistantFrontendTests(unittest.TestCase):
         self.assertIn("ai-assistant.js?v=" + DELIVERED_ASSET_VERSIONS["ai-assistant.js"] + '"', html)
         for asset in ("coach-projects.js?v=7", "coach-materials.js?v=18", "coach-materials.css?v=8",
                       "coach-basis.js?v=3", "coach-retrain.js?v=7", "coach-intent.js?v=2",
-                      "coach-voice-practice.js?v=10", "coach-voice.js?v=20"):
+                      "coach-voice-practice.js?v=11", "coach-voice.js?v=21"):
             self.assertIn(asset, html)
 
     def test_math_vocabulary_matches_offline_reader(self):
