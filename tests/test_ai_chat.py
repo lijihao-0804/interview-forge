@@ -194,6 +194,8 @@ class AIChatContractTests(unittest.TestCase):
         self.service_patch = patch.object(chat_router, "chat_service", self.service)
         self.service_patch.start()
         self.env = patch.dict(os.environ, {
+            "IF_COACH_LEARNING_KEY": "learning-fixture-" * 3,
+            "IF_VOICE_SOURCE_KEY": "voice-fixture-" * 3,
             "AI_ENABLED": "1",
             "AI_PROVIDER": "openai-compatible",
             "AI_MODEL": "test-model",

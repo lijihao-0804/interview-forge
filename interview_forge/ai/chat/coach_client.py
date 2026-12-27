@@ -41,11 +41,27 @@ def not_found() -> AIServiceError:
     return AIServiceError("coach_not_found", "会话不存在", status=HTTPStatus.NOT_FOUND)
 
 
-def _token() -> str:
-    value = os.environ.get("IF_COACH_TOKEN", "")
-    if not re.fullmatch(r"[A-Za-z0-9._~+/=-]{32,512}", value):
+_DOMAINS = ("IF_COACH_TOKEN", "IF_COACH_LEARNING_KEY", "IF_VOICE_SOURCE_KEY")
+
+
+def _credential(name: str) -> str:
+    value = os.environ.get(name, "")
+    if (not 32 <= len(value) <= 4096 or not re.fullmatch(r"[A-Za-z0-9._~+/-]+=*", value)
+            or any(value == os.environ.get(other) for other in _DOMAINS if other != name)):
         raise unavailable()
     return value
+
+
+def _token() -> str:
+    return _credential("IF_COACH_TOKEN")
+
+
+def learning_key() -> bytes:
+    return _credential("IF_COACH_LEARNING_KEY").encode("ascii")
+
+
+def voice_source_key() -> bytes:
+    return _credential("IF_VOICE_SOURCE_KEY").encode("ascii")
 
 
 def new_sessions_use_coach() -> bool:

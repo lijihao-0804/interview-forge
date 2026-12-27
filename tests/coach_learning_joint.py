@@ -262,6 +262,8 @@ def main():
                         IF_CHAT_BACKEND="agenthub",
                         IF_VOICE_ENABLED="1",
                         IF_COACH_TOKEN=info["token"],
+                        IF_COACH_LEARNING_KEY=info["learning_key"],
+                        IF_VOICE_SOURCE_KEY=info["voice_source_key"],
                         IF_COACH_LOOPBACK_PORT="18184",
                     )
                 )

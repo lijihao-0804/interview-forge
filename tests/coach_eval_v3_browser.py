@@ -132,6 +132,8 @@ def main():
             info = json.loads(args.connection.read_text("utf-8-sig"))
             require(info["base_url"] == "http://127.0.0.1:18184", "origin")
             key, port = info["token"], 18184
+            stack.enter_context(patch.dict(os.environ, IF_COACH_LEARNING_KEY=info["learning_key"],
+                                           IF_VOICE_SOURCE_KEY=info["voice_source_key"]))
             del info
         else:
             key = secrets.token_hex(32)

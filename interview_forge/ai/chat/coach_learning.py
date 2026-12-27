@@ -218,6 +218,6 @@ def sign_facts(request: CoachRequest, facts: dict) -> dict:
     envelope = {"subject_id": str(request.subject), "conversation_id": str(request.conversation_id),
                 "client_token": request.client_token, "issued_at": now, "expires_at": now + 60,
                 "facts": facts}
-    envelope["signature"] = hmac.new(coach_client._token().encode(), b"coach-learning-v1\n" + _json(envelope),
+    envelope["signature"] = hmac.new(coach_client.learning_key(), b"coach-learning-v1\n" + _json(envelope),
                                      hashlib.sha256).hexdigest()
     return envelope

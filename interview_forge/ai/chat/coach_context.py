@@ -6,6 +6,7 @@ import re
 import unicodedata
 from typing import Any
 
+from interview_forge.ai.chat import coach_client
 from interview_forge.ai.chat.page_context import PageContext
 from interview_forge.ai.chat.relevance import page_is_relevant, referenced_problem_ids
 from interview_forge.ai.tools.builtins.problem import public_hot100_problem
@@ -92,9 +93,9 @@ _SITE_CREDENTIAL = re.compile(
 )
 
 def _private(text: str, *, page: bool = False) -> bool:
-    token = os.environ.get("IF_COACH_TOKEN")
+    keys = tuple(filter(None, map(os.environ.get, coach_client._DOMAINS)))
     return any(
-        (token and token in value) or _CREDENTIAL.search(value) or _ASSIGNMENT.search(value)
+        any(key in value for key in keys) or _CREDENTIAL.search(value) or _ASSIGNMENT.search(value)
         or _SITE_CREDENTIAL.search(value) or (page and _PAGE_REFERENCE.search(value))
         for value in scan_variants(text)
     )

@@ -73,7 +73,7 @@ class CoachLearningTests(unittest.TestCase):
         self.assertGreater(envelope["expires_at"], int(time.time()))
         self.assertIn((turns.UUID(envelope["subject_id"]), envelope["conversation_id"]), self.hub.threads)
         content = json.dumps(envelope, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
-        self.assertEqual(signature, hmac.new(b"synthetic" * 5, b"coach-learning-v1\n" + content,
+        self.assertEqual(signature, hmac.new(b"learning-fixture-" * 3, b"coach-learning-v1\n" + content,
                                              hashlib.sha256).hexdigest())
         return envelope["facts"]
 

@@ -589,6 +589,15 @@ async def stream_session(request: Request, session_id: str):
                         await asyncio.to_thread(coach_access.check_session, int(user["id"]), session_id)
                         exc.details = {"not_dispatched": True}
                     raise
+            # Missing material signing configuration must not consume a turn.
+            # Prior receipts and pending reconciliation need only service auth.
+            if not pending and (projection is not None or project is not None):
+                try:
+                    coach_client.learning_key()
+                except AIServiceError:
+                    await asyncio.to_thread(coach_access.check_session, int(user["id"]), session_id)
+                    raise AIServiceError("coach_material_unavailable", "资料服务暂不可用。",
+                                         details={"not_dispatched": True}) from None
             if pending:
                 attempt = RequestAttempt(session_id, key, pending["turn_id"])
             else:

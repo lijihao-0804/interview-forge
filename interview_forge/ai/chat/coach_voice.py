@@ -42,6 +42,14 @@ def enabled() -> bool:
         return False
 
 
+def _can_sign_sources() -> bool:
+    try:
+        coach_client.voice_source_key()
+        return True
+    except AIServiceError:
+        return False
+
+
 def _hash(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
@@ -81,7 +89,9 @@ def manage(owner: int, cookie: str, body: dict | None) -> dict:
         if body is None:
             active = db.execute("SELECT 1 FROM coach_voice_panels WHERE user_id=? AND expires>?",
                                 (owner, now)).fetchone()
-            return {"available": enabled(), "active": bool(active), "scope": scope}
+            available = enabled()
+            return {"available": available, "active": bool(active), "scope": scope,
+                    "project_available": available and _can_sign_sources()}
         if body == {"op": "revoke", "scope": scope}:
             db.execute("DELETE FROM coach_voice_panels WHERE user_id=?", (owner,))
             return {"closed": True}

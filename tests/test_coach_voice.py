@@ -138,12 +138,21 @@ class VoiceTests(unittest.TestCase):
         payload = {**proof, "frame":frame, "subject_id":str(binding.subject),
                    "conversation_id":str(binding.conversation_id), "request_key":binding.client_token}
         msg = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-        expected = hmac.new(("synthetic"*5).encode(), b"coach-voice-material-v1\n" + msg.encode(), hashlib.sha256)
+        expected = hmac.new(b"voice-fixture-" * 3, b"coach-voice-material-v1\n" + msg.encode(), hashlib.sha256)
         self.assertEqual(signature, expected.hexdigest())
 
     def connect(self, binding):
         self.calls.append(Echo(binding))
         return self.calls[-1]
+
+    def test_source_proof_is_independent_of_plain_voice(self):
+        self.assertTrue(self.client.get(CONTROL).json()["project_available"])
+        for key in ("", "short", "learning-fixture-" * 3):
+            with self.subTest(length=len(key)), patch.dict(os.environ, IF_VOICE_SOURCE_KEY=key):
+                state = self.client.get(CONTROL).json()
+                self.assertTrue(state["available"])
+                self.assertFalse(state["project_available"])
+                self.assertFalse(self.calls)
 
     def post(self, **body):
         return self.client.post(CONTROL, headers={"origin": ORIGIN}, json=body)

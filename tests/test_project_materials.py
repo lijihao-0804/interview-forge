@@ -78,6 +78,31 @@ class ProjectTurns(unittest.TestCase):
         self.assertEqual(self.turn(client_request_id="fresh-grant").status_code, 200)
         self.assertEqual(len(self.t.hub.sent), 2)
 
+    def test_dedicated_signing_key_required_before_reservation_but_not_replay(self):
+        before = self.t.counts()
+        for key in ("", "too-short", "voice-fixture-" * 3, "synthetic" * 5):
+            with self.subTest(invalid_key=len(key)), patch.dict("os.environ", IF_COACH_LEARNING_KEY=key):
+                response = self.turn()
+                self.assertEqual(response.status_code, 503)
+                if key != "synthetic" * 5:
+                    self.assertIs(response.json()["not_dispatched"], True)
+                    self.assertEqual(response.json()["error_category"], "coach_material_unavailable")
+                self.assertFalse(self.t.hub.sent)
+                self.assertEqual(self.t.counts(), before)
+        self.assertIn("message.done", self.turn().text)
+        with patch.dict("os.environ", IF_COACH_LEARNING_KEY="", IF_VOICE_SOURCE_KEY=""):
+            self.assertIn("message.done", self.turn().text)
+            self.assertEqual(len(self.t.hub.sent), 1)
+            self.assertIn("message.done", self.t.send(message="怎样估算存储开销").text)
+            self.assertNotIn("learning_context", self.t.hub.sent[-1])
+
+    def test_proof_secrets_never_enter_chat(self):
+        for value in ("voice-fixture-" * 3, "learning-fixture-" * 3):
+            response = self.t.send(message="检查下 " + value)
+            self.assertEqual(response.status_code, 400)
+            self.assertNotIn(value, response.text)
+            self.assertFalse(self.t.hub.sent)
+
     def test_signed_once_no_implicit_reuse_or_disclosure(self):
         for _ in range(2):
             r = self.turn()
@@ -94,7 +119,7 @@ class ProjectTurns(unittest.TestCase):
         self.assertEqual(
             sig,
             hmac.digest(
-                ("synthetic" * 5).encode(),
+                b"learning-fixture-" * 3,
                 b"coach-learning-v1\n" + coach_learning._json(signed),
                 "sha256",
             ).hex(),

@@ -134,7 +134,7 @@ class Hub:
                     record = {**proof, "subject_id":str(pair[0]), "conversation_id":cid,
                               "request_key":token, "frame":submitted}
                     body = json.dumps(record, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-                    expected = hmac.digest(key.encode(), b"coach-voice-material-v1\n" + body.encode(), "sha256")
+                    expected = hmac.digest(b"voice-fixture-" * 3, b"coach-voice-material-v1\n" + body.encode(), "sha256")
                     assert hmac.compare_digest(signature, expected.hex())
                 if submitted != self.practice_brief:
                     raise AssertionError("incorrect opt-in frame")

@@ -22,7 +22,8 @@ def test_programs_and_compilers_do_not_inherit_credentials_or_runtime_hooks():
     injected = {key: "synthetic-only" for key in (
         "PATH", "HOME", "LD_PRELOAD", "LD_LIBRARY_PATH", "PYTHONPATH", "PYTHONSTARTUP",
         "JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "_JAVA_OPTIONS", "PRACTICE_RUNNER_TOKEN",
-        "IF_COACH_TOKEN", "DATABASE_URL", "HTTP_PROXY", "UNRELATED_FUTURE_SETTING",
+        "IF_COACH_TOKEN", "IF_COACH_LEARNING_KEY", "IF_VOICE_SOURCE_KEY",
+        "DATABASE_URL", "HTTP_PROXY", "UNRELATED_FUTURE_SETTING",
     )}
     with patch.dict(os.environ, injected):
         environment = practice_runner._sandbox_environment()

@@ -134,7 +134,7 @@ def _signed_interview(payload: str, binding, scope_digest: str | None) -> str:
     }
     canonical = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
     proof["signature"] = hmac.new(
-        coach_client._token().encode(), b"coach-voice-material-v1\n" + canonical.encode(), hashlib.sha256
+        coach_client.voice_source_key(), b"coach-voice-material-v1\n" + canonical.encode(), hashlib.sha256
     ).hexdigest()
     return json.dumps({**frame, "proof": proof}, ensure_ascii=False, separators=(",", ":"))
 

@@ -228,10 +228,27 @@ class CoachBindingTests(unittest.TestCase):
                     page_context=dict(path="/" + problem["local_url"], title="LRU", page_type="problem", problem_id=146))
         with patch.dict(os.environ, IF_AGENTHUB_HINT_ENABLED="1"), patch.object(agenthub_hint, "_run", return_value=result) as run:
             for _ in range(2):
-                self.assertIn(run_id, self.client.post(path + "/stream", json=body).text)
+                stream = self.client.post(path + "/stream", json=body)
+                self.assertEqual(stream.status_code, 200)
+                self.assertIn("message.done", stream.text)
+                self.assertIn(output["hint"], stream.text)
+                self.assertNotIn(run_id, stream.text)
             run.assert_awaited_once_with(146)
         self.assertFalse(self.sent)
-        self.assertIn(run_id, self.client.get(path + "/messages").text)
+        for suffix in ("/messages", "/requests/same"):
+            own = self.client.get(path + suffix)
+            self.assertEqual(own.status_code, 200)
+            if suffix == "/messages":
+                self.assertIn("get_problem", own.text)
+            else:
+                self.assertEqual(set(own.json()), {"status", "message_id"})
+                self.assertEqual(own.json()["status"], "completed")
+                self.assertIn(own.json()["message_id"], stream.text)
+            self.assertNotIn(run_id, own.text)
+        with closing(sqlite3.connect(self.site.users_dir / "ChatAlice" / "hot100-study.db")) as db:
+            saved = db.execute("SELECT json_extract(metadata_json, '$.usage.hint_run_id') "
+                               "FROM chat_messages WHERE session_id=? AND role='assistant'", (sid,)).fetchall()
+            self.assertEqual(saved, [(run_id,)])
         self.client.cookies.set("forge_session", self.bob_cookie)
         for suffix in ("/messages", "/requests/same"):
             denied = self.client.get(path + suffix)
