@@ -164,7 +164,7 @@
       } catch {if (key===epoch) close();}
       finally {if (key===epoch) verifying=false;}
     }
-    async function open(destination, request="") {
+    async function open(destination, request="", requestedRole="") {
       if (typeof request!=="string") request="";
       if (wait || !ctx() || !opts.ready()) return;
       const key=epoch, session=ctx();
@@ -175,6 +175,7 @@
         if (key!==epoch || session!==ctx() || !opts.ready() || !data.scope) return;
         if (scope && scope!==data.scope) {close();return;}
         owner=session; scope=data.scope; connected=data.github===true; renew();
+        if (requestedRole) roleName=requestedRole;
         authorizedGithub=connected && data.authorized===true;
         canRemember=data.can_remember===true;
         remembered=data.remembered===true;
@@ -182,7 +183,7 @@
         slug=connected && /^[a-z0-9][a-z0-9-]{0,99}$/.test(data.slug||"") ? data.slug : "";
         clearInterval(timer); timer=setInterval(poll,5000);
         dialog.showModal(); $("Title").focus();
-        show(["library","repo"].includes(destination) ? destination : chosen.length ? "review" : doc ? "pdf" : repo ? "repo" : "pdf");
+        show(["library","repo","pdf"].includes(destination) ? destination : chosen.length ? "review" : doc ? "pdf" : repo ? "repo" : "pdf");
       } catch (_) { if (key===epoch) {close();opts.error("请重新登录后打开项目资料。");} }
       finally {if (key===epoch) wait=false;}
       if (request && current(key) && dialog.open && tab==="repo") {
@@ -844,9 +845,13 @@
     window.addEventListener("pagehide",close);
     window.addEventListener("focus",poll);
     document.addEventListener("visibilitychange",()=>{if(document.hidden) close();else poll();});
-    return {close, sync, cite, prepare:request=>{
+    return {close, sync, cite, browse:(destination,job)=>{
+      if (wait || dialog.open || !opts.ready() || !["pdf","library"].includes(destination)) return false;
+      if (destination==="pdf" && (chosen.length || repo || doc)) return false;
+      open(destination,"",job); return true;
+    }, prepare:(request,job)=>{
       if (wait || repo || chosen.length || doc || dialog.open) return false;
-      open("repo", request); return true;
+      open("repo", request, job); return true;
     },valid:entry=>entry?.scope===scope && ctx()===owner};
   }
   window.ForgeMaterials=Object.freeze({mount});

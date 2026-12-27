@@ -595,9 +595,16 @@ def run(browser, origin, site, hub, width, voice):
         consent.check()
         say("开始面试。", "你负责哪个环节？", q)
         assert ref_frames == [[ref]]
+        next_turn = len(hub.turns)
         action.click()
         expect(get("State")).to_have_text("正在听")
-        page.wait_for_timeout(500)
+        # The recording indicator is local. Wait for the new server turn to
+        # receive its signed brief and PCM before measuring revocation.
+        for _ in range(100):
+            if len(hub.turns) > next_turn and hub.turns[next_turn]["samples"] > 0:
+                break
+            page.wait_for_timeout(25)
+        assert len(hub.turns) == next_turn + 1
         assert ref_frames == [[ref], [ref]]
         assert hub.turns[-1].get("opt_in") == 1 and hub.turns[-1]["samples"] > 0
         assert hub.bindings[-1] == hub.bindings[-2]
@@ -758,7 +765,7 @@ def run(browser, origin, site, hub, width, voice):
             [marker, title, feedback, "已回答 2 题"],
         )
         expect(retry).to_be_hidden()
-        expect(training).to_have_text("练一次同类问题")
+        expect(training).to_have_text("练习验证方法")
         expect(training).to_be_in_viewport(ratio=1)
         expect(get("PracticeNotice")).to_be_visible()
         shot(scope)
@@ -767,7 +774,7 @@ def run(browser, origin, site, hub, width, voice):
         if (scope == "latest") == auto:
             tickets, closes = operations.count("ticket"), operations.count("close")
             training.click()
-            expected.append({"detail":{"topic":"evidence"}, "closed":True, "released":True, "cleared":True})
+            expected.append({"detail":{"topic":"evidence","skill":"verify"}, "closed":True, "released":True, "cleared":True})
             page.wait_for_function("practiceOffers.length === 1")
             assert operations.count("ticket") == tickets and operations.count("close") == closes + 1
             assert not hub.threads

@@ -1610,10 +1610,20 @@
     return {mode:"auto"};
   }
   const intentNames = {hint:"本轮提示", review:"本轮复盘", code:"代码走查"};
+  const formLabels = {interview:"准备面试 · 确认后开麦", resume:"打开简历 · 自选资料", library:"打开资料空间"};
+  function formEntry(text) {
+    return window.ForgeCoachBasis?.entry?.(text);
+  }
   input.addEventListener("input", function () {
     if (state.phase !== "ready" || state.pending) return;
     if (messageTooLong(input.value)) {
       if (intentLabel) intentLabel.textContent = "超过 12000 个字符，请分段发送";
+      return;
+    }
+    const entry = formEntry(input.value);
+    if (entry && !questions?.peek() && !attachment.checked && !study?.attached() && !study?.hasLevel()) {
+      if (state.studyMode !== "auto") selectMode("auto");
+      if (intentLabel) intentLabel.textContent = formLabels[entry.kind];
       return;
     }
     const route = routeDraft(input.value);
@@ -1646,6 +1656,10 @@
   }
 
   var commands = document.getElementById("coachCommands");
+  var interviewOpen = document.getElementById("interviewOpen");
+  interviewOpen?.addEventListener("click", function () {
+    if (!state.pending && state.phase === "ready" && voice?.offer?.()) setError("");
+  });
   var materials = window.ForgeMaterials?.mount({
     api:api, error:setError, train:function () { retrain?.projectEvidence(); },
     context:function () { return state.account && state.current ? JSON.stringify([state.account,state.current]) : ""; },
@@ -1940,11 +1954,28 @@
     }
     if (questions?.waiting()) return setError("正在读取动画说明，请查看预览后再发送。");
     var question = questions?.peek();
+    const entry = formEntry(text);
+    if (entry) {
+      if (state.pending || question || attachment.checked || study?.attached() || study?.hasLevel()) {
+        return setError("请先处理待核对的回复、引用或附件，再打开练习。");
+      }
+      const opened = entry.kind === "interview" ? voice?.offer?.(entry) :
+        materials?.browse?.(entry.kind === "resume" ? "pdf" : "library", entry.role);
+      if (!opened) return setError(entry.kind === "interview" ?
+        "语音面试暂不可用。内容尚未发送，请稍后再试。" : "请先核对已选材料。内容尚未发送。");
+      input.value = "";
+      input.dispatchEvent(new Event("input",{bubbles:true}));
+      setError("");
+      return;
+    }
     if (projectRequest(text)) {
       if (state.pending || question || attachment.checked || study?.attached() || study?.hasLevel()) {
         return setError("请先处理待核对的回复、引用或附件，再单独准备项目面试。");
       }
-      if (!materials?.prepare?.(text.trim().replace(/^@(?:项目|github)\s+/i,""))) {
+      const job = window.ForgeCoachBasis?.withRole?.(text);
+      const split = job && projectRequest(job.request);
+      const request = (split ? job.request : text).trim().replace(/^@(?:项目|github)\s+/i,"");
+      if (!materials?.prepare?.(request, split ? job.role : "")) {
         return setError("请先核对或清空已选项目资料，再准备其他项目。");
       }
       input.value="";
@@ -2130,6 +2161,17 @@
           return;
         }
         var failed = await response.json().catch(function () { return {}; });
+        if (response.status === 503 && failed?.error_category === "coach_material_unavailable" &&
+            failed.not_dispatched === true && preview && !turn.resumeOnly &&
+            !turn.cancelRequested && !controller.signal.aborted) {
+          if (state.controller !== controller || !isSelected(turn.sessionId, serial)) return;
+          state.controller = null;
+          forgetTurn(turn);
+          restoreUnsent(userNode, turn.project ? "" : body.message);
+          setError("资料服务暂不可用。本次未发送给教练，也未扣额度。" +
+            (turn.project ? "请稍后重新确认摘要。" : "请稍后再试。"));
+          return;
+        }
         if (response.status === 422 && failed?.error_category === "project_consent_required" &&
             failed.not_dispatched === true && preview && !turn.project && !turn.resumeOnly &&
             !turn.cancelRequested && !controller.signal.aborted) {

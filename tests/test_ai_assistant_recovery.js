@@ -747,6 +747,19 @@ async function firstConsentRefusalIsNotAnUnknownReceipt() {
   const blocked = {error_category:"learning_consent_required",not_dispatched:true};
   const server = backend(), ui = await boot(server);
   const prompt = "我的第146题进度如何？";
+  for (const fresh of [true, false]) {
+    const api = backend(), p = await boot(api);
+    api.lookup = () => json({}, 403);
+    api.post = () => json({error_category:"coach_material_unavailable", not_dispatched:fresh},503);
+    await p.submit(prompt);
+    assert.equal(api.posts.length,1);
+    assert.equal(api.lookups.length,fresh ? 0 : 1);
+    if (fresh) {
+      assert.equal(p.get("messageInput").value,prompt);
+      assert.equal(p.bubbles().length,0);
+      assert.match(p.get("error").textContent,/未扣额度/);
+    } else assert.equal(p.get("status").textContent,"等待核对");
+  }
   server.post = () => json(blocked,403);
   await ui.submit(prompt);
   assert.equal(ui.get("messageInput").value,prompt);

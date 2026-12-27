@@ -55,11 +55,69 @@
     }
   }
 
+  function usableRole(role) {
+    return /^[\p{L}][\p{L}\p{N} .+#-]{0,39}$/u.test(role) &&
+      !/(?:项目|github|仓库|资料|简历|举例|建议|适合|关于|评价|教我|读取|参加|还是|或者|结束|停止|哪个|没有|是否|面试|练习|请问|帮我|取消|不要|算了|例如|比如|不想|不用|为何|怎么|什么|如何|流程|概念|区别|示例|号码|姓名|手机号|住址|密码|令牌|密钥|\d{7})/i.test(role);
+  }
+  const roleField = /^(?:应聘)?(?:岗位|职位)(?:是|为|:)?\s*(.+)$/;
+  // Remove a distinct, explicit job field before repository matching. Never
+  // infer a repository request from the role or look up a repository here.
+  function withRole(raw) {
+    const parts = raw.match(/^([^\r\n]+)[，,；;。]\s*([^，,；;。]+)[。!]?\s*$/);
+    const role = parts?.[2].normalize("NFKC").trim().match(roleField)?.[1].trim();
+    return role && usableRole(role) ? {request:parts[1].trim(),role} : null;
+  }
+
+  // These shortcuts prepare a local form, never an interview or a material
+  // grant. Parse complete requests only. A model reply cannot call this path.
+  function entry(raw) {
+    if (!raw || raw.length > 160 || /[\r\n\u2028\u2029]/u.test(raw)) return null;
+    const text = raw.normalize("NFKC").trim().replace(/[。!]$/, "").trim();
+    if (/[“”「」"'<>《》\x60?]|不要|别|不想|不用|拒绝|取消|关闭|不需|禁止|算了|文字|文本|如何|怎么|什么|解释|介绍|示例|举例|写一|帮我写|模拟器|面试题|教程|假设|能否|能不能|可不可以|可以吗/.test(text)) return null;
+    const command = text.replace(/^(?:请你?|麻烦你?)?\s*(?:帮我|给我|我想要?|我要)?\s*/, "");
+    if (/^(?:打开|查看|管理|整理|进入)(?:我的)?资料空间$/.test(command)) return {kind:"library"};
+    const job = withRole(command);
+    if (/^(?:上传|导入|选择|打开|解析)(?:一份|我的)?(?:PDF\s*)?简历(?:\s*PDF)?$|^(?:用|根据|拿|结合|基于)(?:我的)?(?:PDF\s*)?简历(?:来|做|进行|开始)?(?:一场|一次)?(?:项目深挖|项目面试|模拟面试|面试我|追问我)$/i.test(job?.request || command)) {
+      return job ? {kind:"resume",role:job.role} : {kind:"resume"};
+    }
+    const clauses = command.split(/[,。;]+/).map(s=>s.trim());
+    if (clauses.length > 3 || clauses.some(s=>!s)) return null;
+    let style = "", role = "";
+    const direction = /^(?:主要|重点|只)?(?:考|练习|练|问|方向是|方向:)?\s*(八股(?:文|问答)?|基础知识|基础题|项目深挖|深挖项目|综合(?:面试)?)$/;
+    for (const s of clauses.slice(1)) {
+      const focus = s.match(direction);
+      const post = s.match(roleField);
+      if (focus && !style) style = focus[1];
+      else if (post && !role) role = post[1];
+      else return null;
+    }
+    // Keep the original role, including spaces and language names. Don't
+    // guess a job from a project identifier, code or a conversational clause.
+    const m = clauses[0].match(/^(?:(开始|打开|进入|启动|来|做|进行|模拟|安排)(?:一?场|一?次|一?个)?)?\s*(.*?)\s*(?:的)?(语音模拟面试|语音面试|岗位模拟面试|模拟面试|面试)$/);
+    if (!m || (m[3] === "面试" && m[1] !== "模拟")) return null;
+    let target = m[2].trim();
+    if (target && direction.test(target) && !style) {
+      style = target.match(direction)[1];
+      target = "";
+    }
+    if (target && (role || !m[1])) return null;
+    role = (target || role).trim();
+    if (role && !usableRole(role)) return null;
+    const mode = /项目/.test(style) ? "project" : /^(?:八股|基础)/.test(style) ? "fundamentals" : "mixed";
+    return {kind:"interview", role, style:mode};
+  }
+
   // Command grammar is intentionally narrower than general conversation. Never
   // strip negation, surrounding examples, extra instructions, or line breaks.
   function suggest(raw) {
     if (raw.length > 160 || /[\r\n\u2028\u2029]/u.test(raw)) return null;
     const text = raw.trim();
+    // Produce an editable canonical command only. The existing proposal card
+    // and the owner's separate confirmation are still required for writes.
+    const plan = text.match(/^(?:请|麻烦你?)?(?:帮我)?(?:把|将)?第?\s*([1-9][0-9]{0,7})\s*题(?:安排在明天(?:复习|再练)?|明天(?:再练|复习)|加入明天的?(?:学习)?计划)[。！!]?$/u);
+    if (plan) return {draft:"把第"+plan[1]+"题加入明日学习计划",hint:"核对题号再发送，确认后才加入计划。"};
+    const goal = text.match(/^(?:请|麻烦你?)?(?:帮我)?(?:把)?(?:每日|每天)(?:的)?(?:学习)?目标(?:改成|改为|调到|设为|定为)\s*([1-9]|[1-4][0-9]|50)\s*轮[。！!]?$/u);
+    if (goal) return {draft:"把每日学习目标设置为"+goal[1]+"轮",hint:"核对轮数再发送，确认后才更新目标。"};
     if (/^请解读我的近(1|7|30)天学习画像[，,]可用(0|[1-9][0-9]{0,3})分钟[。！？.!?]?$/u.test(raw)) return null;
     let m = text.match(/^(?:请(?:你)?|麻烦(?:你)?)?((?:把|将)第[1-9][0-9]{0,7}题(?:加入明日学习计划|标记为(?:已掌握|复习中|薄弱|清除标记))|清除第[1-9][0-9]{0,7}题的?标记|[把将]每日学习目标设置为(?:[1-9]|[1-4][0-9]|50)轮|(?:完整)?同步LeetCode)[。！.!]?$/u);
     if (m && m[1] !== raw) return {draft:m[1],hint:"检查学习操作后单独发送，收到确认卡后才能执行。"};
@@ -131,5 +189,5 @@
       for (const event of events) host.removeEventListener(event, check, true);
     };
   }
-  window.ForgeCoachBasis = Object.freeze({render, failure, suggest, guide, observe});
+  window.ForgeCoachBasis = Object.freeze({render, failure, suggest, guide, observe, entry, withRole});
 })();

@@ -38,6 +38,7 @@
   function mount(checkAccount) {
     const byId = id => document.getElementById(id);
     const open = byId("voiceOpen"), dialog = byId("voicePanel");
+    const interview = byId("interviewOpen");
     const local = ["localhost","127.0.0.1"].includes(location.hostname);
     if (!open || !dialog || !window.ForgeVoicePractice || (!local && location.origin !== "https://hot100.xyz")) return;
     const title = byId("voiceState"), help = byId("voiceHelp"), action = byId("voiceAction");
@@ -54,6 +55,7 @@
     const canRecord = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia && !!window.AudioWorkletNode;
     const available = status => status?.available === true && status.active === false &&
       typeof status.scope === "string" && !!status.scope;
+    const sourceReady = status => available(status) && status.project_available === true;
     function endProject(p) {
       if (!p?.project) return;
       clearInterval(p.previewWatch);
@@ -164,6 +166,7 @@
       clear();
       releaseLoop(p);
       p.interview = null;
+      p.reviewSkill = null;
       p.hasReview = p.hasAnswer = false;
       p.continuing = false;
       p.lastQuestion = 0;
@@ -188,6 +191,7 @@
           turn || phase !== "summary" || !dialog.open || document.hidden) return;
       // Claim this click once and erase the review immediately. Keep the dialog
       // cancellable while confirming the exact panel, then the same login scope.
+      const skill = p.reviewSkill;
       p.hasReview = false;
       clear();
       practice.reset();
@@ -206,7 +210,9 @@
         if (!ready || account !== owner || !dialog.open || document.hidden ||
             status.scope !== p.scope || status.active !== false || status.available !== true) return close();
         close();
-        window.dispatchEvent(new CustomEvent("forge:practice-review",{detail:{topic:"evidence"}}));
+        const detail = {topic:"evidence"};
+        if (skill) detail.skill = skill;
+        window.dispatchEvent(new CustomEvent("forge:practice-review",{detail}));
       } catch (_) {
         if (p === panel) show("dismiss","未打开练习","请重新打开语音面板，核对登录和撤销状态。","关闭");
       }
@@ -240,11 +246,13 @@
       const key = ++serial;
       projectScope = "";
       open.hidden = true;
+      if (interview) interview.hidden = true;
       if (!account || !ready) return;
       control().then(status => {
         if (key !== serial) return;
         open.hidden = !(status.available || status.active);
-        if (available(status)) projectScope = status.scope;
+        if (interview) interview.hidden = open.hidden;
+        if (sourceReady(status)) projectScope = status.scope;
       }).catch(() => {});
     }
     // A synchronous true accepts only an opportunity to review the form.
@@ -279,9 +287,18 @@
       p.checking = true;
       const status = await control().catch(() => null);
       p.checking = false;
-      if (panel === p && p.project && phase === "consent" && (!available(status) || status.scope !== p.scope)) close();
+      if (panel === p && p.project && phase === "consent" && (!sourceReady(status) || status.scope !== p.scope)) close();
     }
-    async function inspect(p = {}) {
+    // Only draft two editable fields. No source locator, consent, voice panel
+    // token or microphone access is taken from a chat command.
+    function offer({role = "", style = "mixed"} = {}) {
+      if (!ready || !account || panel || turn || open.hidden || open.disabled ||
+          dialog.open || document.hidden || typeof role !== "string" || role.length > 60 ||
+          !["fundamentals","project","mixed"].includes(style)) return false;
+      inspect({}, {role, style});
+      return true;
+    }
+    async function inspect(p = {}, draft = null) {
       panel = p;
       practice.reset();
       continuous.checked = false;
@@ -296,8 +313,8 @@
         await checkAccount();
         if (panel !== p) return;
         if (p.project && (!dialog.open || document.hidden || !ready || !canRecord() ||
-            !available(status) || status.scope !== p.scope)) return close();
-        if (available(status)) projectScope = status.scope;
+            !sourceReady(status) || status.scope !== p.scope)) return close();
+        projectScope = sourceReady(status) ? status.scope : "";
         p.scope = status.scope;
         if (status.active) {
           show("revoke","已有语音会话","可在原窗口继续，或撤销本账号当前的语音授权。","撤销语音授权");
@@ -307,6 +324,8 @@
           show("dismiss","浏览器无法录音","请用支持麦克风的浏览器通过安全连接打开。","关闭");
         } else {
           show("consent","想练什么？","点下方按钮开始，说完点「说完了」。","同意并开始说话");
+          practice.prepare(draft, sourceReady(status));
+          if (draft) return;
           if (p.project) {
             practice.prefill(p.project.brief);
             p.project.brief = null;
@@ -906,7 +925,7 @@
           if (p === panel) show("dismiss","撤销未确认","请检查网络并重新打开语音对话核对。","关闭");
         }
       } else if (phase === "consent" || phase === "idle") {
-        if (p.project && !event.isTrusted) return;
+        if ((p.project || phase === "consent") && !event.isTrusted) return;
         if (phase === "consent" && !practice.begin(p)) return;
         clearInterval(p.previewWatch);
         start(p);
@@ -947,7 +966,7 @@
       if (e.source === window.parent && e.origin === location.origin && e.data?.type === "interviewforge:voice-close") close();
     });
     window.ForgeProjectVoice = Object.freeze({start:startProject, cancelProject});
-    return {sync, close};
+    return {sync, close, offer};
   }
 
   window.ForgeProjectVoice = Object.freeze({start:() => false, cancelProject:() => false});

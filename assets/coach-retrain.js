@@ -8,6 +8,25 @@
     evidence:["项目贡献与证据","分清个人职责、团队成果和可以核实的效果。"]
   };
   const url = "/api/chat/retrain";
+  // The only hint carried across the closed voice panel is a validated enum.
+  // The exercises use the same fictional case and never send another turn.
+  const reviewDrills = {
+    verify:["验证方法", "团队调整了账单生成流程。怎样验证账单生成时间是否缩短？", [
+      ["只挑新版最快的一次。","缺少旧版对照，也无法反映波动。"],
+      ["固定输入和环境，重复对比新旧版本的耗时分布。","再核对账单内容一致，避免用漏算换取更短耗时。"],
+      ["新版上线后没人投诉。","还需要直接的耗时记录和可复查的比较条件。"]
+    ]],
+    boundary:["结论边界", "小批量测试中，账单生成时间缩短了一半。可以据此承诺高峰期也能减半吗？", [
+      ["可以，代码是同一份。","并发和数据量可能改变瓶颈。"],
+      ["只能说明小批量结果，还要在高峰负载下复测。","边界明确。还可以补充并发数、超时比例和尾延迟。"],
+      ["不能，所以本次测试没有价值。","测试仍能说明已覆盖条件下的表现。"]
+    ]],
+    tradeoff:["方案取舍", "增加并发能缩短账单生成时间，但会挤占在线查询资源。你会如何决策？", [
+      ["直接用最大并发。","要先看在线请求和资源能否承受。"],
+      ["永远串行执行。","还要考虑账单最晚交付时间。"],
+      ["比较不同并发下的交付时间和查询延迟，再设置并发上限。","同时衡量收益与代价，再定一个可观测的回退条件。"]
+    ]]
+  };
   const id = name => document.getElementById(name);
   function el(tag, text, cls) {
     const node = document.createElement(tag);
@@ -317,17 +336,20 @@
       disposed = window.ForgeCoachLab.mount(body, {topic, onDraft:fill,
         onSave:() => cards(() => plan(topic, "lab"))});
     }
-    function evidence(source, parent=home) {
-      const box = screen("项目贡献与证据", parent);
-      box.append(el("p","小组缩短了账单生成时间。你负责搭建对照环境，其他同事修改了算法。面试时，怎样描述你的贡献？"));
+    function evidence(source, parent=home, skill=null) {
+      const drill = source === "voice" && Object.hasOwn(reviewDrills,skill) ? reviewDrills[skill] : null;
+      const box = screen(drill ? drill[0] : "项目贡献与证据", parent);
+      box.append(el("p",drill ? drill[1] : "小组缩短了账单生成时间。你负责搭建对照环境，其他同事修改了算法。面试时，怎样描述你的贡献？"));
       const feedback = el("p", "", "rt-tip");
+      feedback.setAttribute("role","status");
       feedback.hidden = true;
-      for (const [label, hint] of [
+      for (const [label, hint] of drill ? drill[2] : [
         ["我把算法速度提高了一倍。","谁完成了改动，提升幅度如何测得？团队数据不能直接算作个人贡献。"],
         ["我搭建了对照环境，用同一批数据验证团队的改动。","职责和验证方法已经明确。再补充比较指标和可复查的结果会更有说服力。"],
         ["我们做了很多优化，性能明显变好。","还缺少个人负责的环节、对照条件和可量化结果。"]
       ]) box.append(action(label, () => { feedback.hidden=false; feedback.textContent=hint; }, "rt-item"));
-      box.append(feedback, row(action("安排换题复测", () => cards(() => plan("evidence", source)), "rt-primary")));
+      box.append(feedback, row(action(drill ? "安排项目证据复测" : "安排换题复测",
+        () => cards(() => plan("evidence", source)), "rt-primary")));
     }
     function plan(topic, source) {
       const card = find(topic);
@@ -425,7 +447,9 @@
     window.addEventListener("focus", verifySnapshot);
     window.addEventListener("pagehide", close);
     window.addEventListener("forge:practice-review", event => {
-      if (event.detail?.topic === "evidence") open(() => evidence("voice"));
+      if (event.detail?.topic !== "evidence") return;
+      const skill = event.detail.skill;
+      open(() => evidence("voice", home, typeof skill === "string" ? skill : null));
     });
     return {
       close,

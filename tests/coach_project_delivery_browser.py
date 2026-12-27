@@ -185,10 +185,14 @@ def approve(page, modal, fx, width, shot):
     modal.locator("#materialsClose").click()
     page.reload()
     command = "读一下 Project，重点问语音播放和续播" if width == 1280 else "请先核验项目 Project 的语音播放和续播"
+    if width == 390:
+        command += "，岗位：音频开发"
     page.locator("#messageInput").fill(command)
     page.locator("#send").click()
     summary = modal.locator(".pm-summary")
     expect(summary).to_contain_text("【S2】待确认：提交：")
+    if width == 390:
+        expect(modal.get_by_role("textbox", name="语音面试岗位")).to_have_value("音频开发")
     draft = summary.inner_text()
     assert all(t in draft for t in ("0.18", "150/32768", "未验证上线效果"))
     assert len(fx.exchanges) == 1
@@ -247,6 +251,8 @@ def speak(page, modal, approved, out, width, control):
     }""")
     modal.get_by_text("进入语音面试", exact=True).click()
     expect(page.locator("#voiceMaterial")).to_have_value(approved)
+    if width == 390:
+        expect(page.locator("#voiceRole")).to_have_value("音频开发")
     assert not page.is_checked("#voicePracticeConsent") and not control
     page.check("#voicePracticeConsent")
     page.click("#voiceAction")

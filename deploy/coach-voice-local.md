@@ -46,6 +46,7 @@
 站点和 AgentHub 都只绑定本机回环地址。站点默认关闭语音。本机检查默认使用替身，不调用付费模型。真实模型联调单独授权、手动执行。沿用站点 Python 环境和 requirements-server.txt。请使用隔离的临时认证库及学习库，不要复用日常站点或生产登录态。
 
 - 通过 `IF_VOICE_ENABLED` 开启本机语音，使用 `IF_CHAT_BACKEND` 选择 AgentHub，并配置匹配的服务端 `IF_COACH_TOKEN`。凭据只留在受信进程，不要放入 URL、客户端、日志或仓库。
+- 带编号的语音项目资料另需配置 `IF_VOICE_SOURCE_KEY`，文字资料需 `IF_COACH_LEARNING_KEY`。参见[服务认证与材料签名](agenthub-coach.md#服务认证与材料签名)。运行 `python -m tests.coach_intent_browser` 可离线核验岗位预填、取消和切号，运行 `python -m tests.coach_project_delivery_browser` 可检查授权后的文字和语音。后者可选用 `--synthetic-loopback` 指定一次性本机描述文件，字段为 `base_url`、`token`、`learning_key`、`voice_source_key`，仅允许专用合成环境 `http://127.0.0.1:18184`。
 - `IF_COACH_LOOPBACK_PORT` 只接受 1024 至 65535 的数字端口。设定后，本进程的 Coach HTTP 和语音 WS 使用同一回环地址。请核对目标是本次联调专用的 AgentHub 实例。
 - 站点的 `POST /api/chat/voice` 用于面板授权、领票、关闭或撤销。`/api/chat/voice/stream` 每次连接只承载一轮。浏览器先传单次票，服务端完成独立的 Coach 绑定后才接通 AgentHub。一个账号同一时间只允许一个面板，最长 15 分钟。票据 15 秒失效，不可重放。未提交时关闭也不会生成新请求。
 - 同一面板复用独立语音会话和用户主体，每轮使用新请求号。普通语音只临时使用该面板最近一道助手追问衔接下一轮。授权面试还使用本次选定的内容与临时面试进度。站点不自动上传前轮文字、简历全文、聊天历史、选区、附件、记忆或学习记录。录音时上轮已完成的回答仍在屏幕上可见，提交即清除。本站只保存绑定和控制所需的摘要，不保存录音、转写或回答。平台保留策略由 AgentHub 管理。撤销先在本站阻断会话，平台撤销失败沿用现有待办重试。断线不自动重发。语音路由、检索、推理和计量由 AgentHub 负责。

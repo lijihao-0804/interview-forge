@@ -11,6 +11,9 @@
   const advice = Object.freeze({example:"举一个具体场景，说明自己的贡献。",
     tradeoff:"对比备选方案，说明选择依据和代价。", verify:"补充验证方法和可公开的结果。",
     boundary:"说明适用边界和失败时的处理。", continue:"沿着当前问题继续，讲清思路。"});
+  const reviewSkills = Object.freeze({
+    verify:"练习验证方法", boundary:"练习结论边界", tradeoff:"练习方案取舍"
+  });
   const unsafe = /[\p{Cc}\p{Cf}\p{Cs}\u2028\u2029]|(?:sk-|ghp_|github_pat_)[\w-]{10,}|(?:api[ _-]?key|pass(?:word|wd)?|pwd|secret|cookie|token|密钥|密码|令牌|口令|私钥|手机号|身份证|住址|联系电话)["\x27\x60]?\s*(?:[:=是]|\bis\b)|\bbearer\s+\S+|[\w.+-]+@[\w.-]+\.[a-z]+|(?:https?|file|javascript|data):|(?:^|\D)(?:1[3-9]\d(?:[- ]?\d){8}|\d{17}[0-9x])(?:\D|$)|<\/?[a-z][^<>]*>/iu;
 
   // NFKC + line folding must not turn a pasted label and value into a
@@ -84,7 +87,7 @@
     excerpt.style.overflow = "auto";
     excerpt.tabIndex = 0;
     sources.append(label,excerpt);
-    let imported = false, approved = null;
+    let imported = false, approved = null, sourceReady = false;
 
     function showSources(brief, locked) {
       const ids = [...new Set(brief.material.match(/【S[0-9]+】/g) || [])];
@@ -124,7 +127,7 @@
     training.className = "button primary";
     training.textContent = "练一次同类问题";
     note.id = "voicePracticeNotice";
-    note.textContent = "练习前会结束面试并撤销授权，不带入面试内容。";
+    note.textContent = "先结束面试并撤销授权。只按复盘方向打开本地练习，不带入原文或录音。";
     training.setAttribute("aria-describedby",note.id);
     action.parentElement.before(note);
     action.after(training);
@@ -158,6 +161,8 @@
         hint.textContent = example;
       } else explain(false);
       training.hidden = note.hidden = !(state === "summary" && p?.finished && p.hasReview);
+      training.textContent = Object.hasOwn(reviewSkills,p?.reviewSkill) ?
+        reviewSkills[p.reviewSkill] : "练习项目举例";
       if (state === "summary") {
         clearSources();
         if (p?.continuing) el("Advice").textContent = "本次轮次已用完，无法继续作答。";
@@ -176,6 +181,7 @@
       el("Count").textContent = count + " / " + limit;
       const reason = n > 60 ? "岗位请控制在 60 个字符以内。" :
         !budget ? "请检查来源编号和归属，每个编号只用一次，例如【S1】待确认：项目摘要。" :
+        budget > 800 && !sourceReady ? "资料面试暂不可用，请稍后再试。尚未开启麦克风。" :
         budget > 800 && style.value !== "project" ? "带来源编号的摘要仅用于项目深挖，请切换面试方式。" :
         count > limit ? (imported && limit===800 ? "请保留每条事实的编号和归属，或精简到 800 字。" :
           "摘要超过 "+limit+" 个字符，请自行精简。") :
@@ -226,6 +232,17 @@
       } else if (!active) erase();
       check();
     }
+    function prepare(draft, available) {
+      sourceReady = available;
+      if (!draft) return;
+      enabled.checked = true;
+      role.value = draft.role;
+      style.value = draft.style;
+      agree.checked = false;
+      configure();
+      el("Context").textContent = "核对岗位和方向，确认后才会开麦。未读取简历或历史记录。";
+      (role.value ? style : role).focus({preventScroll:true});
+    }
     function prefill(brief) {
       imported = true;
       enabled.checked = true;
@@ -251,6 +268,7 @@
       clearCue();
     }
     function reset() {
+      sourceReady = false;
       imported = false;
       setup.inert = false;
       clearSources();
@@ -277,9 +295,10 @@
     // Chrome can emit a trusted change after an untrusted click, including
     // a click on the wrapping label. Cancel that activation before change.
     agree.closest("label").addEventListener("click", event => {
-      if (imported && !event.isTrusted) event.preventDefault();
+      if (!event.isTrusted) event.preventDefault();
     });
     agree.onchange = event => {
+      if (!event.isTrusted) agree.checked = false;
       if (imported) approved = event.isTrusted && agree.checked ?
         {role:role.value.trim(), material:single(material.value)} : null;
       check();
@@ -342,6 +361,7 @@
       if (value.finished) {
         clearSources();
         p.hasReview = !!review && review.answered > 0 && review.rounds.length > 0;
+        p.reviewSkill = p.hasReview && Object.hasOwn(reviewSkills,value.advice) ? value.advice : null;
         p.interview = null;
         p.finished = true;
       } else {
@@ -369,7 +389,7 @@
         (p.continuing ? "仅剩一轮，可续答或说「结束面试并复盘」。" : "最后一轮，请说「结束面试并复盘」") :
         "随时可说「结束面试并复盘」";
     }
-    return {begin, receive, cue, reset, display, prefill, validProject};
+    return {begin, receive, cue, reset, display, prepare, prefill, validProject};
   }
   window.ForgeVoicePractice = Object.freeze({mount});
 })();
