@@ -112,7 +112,7 @@ def _plain(value, *, role=False, limit=BRIEF_LIMIT):
     return value
 
 
-def interview(event: dict) -> dict:
+def interview(event: dict, *, require_sources: bool = False) -> dict:
     if (
         not isinstance(event, dict)
         or set(event) != {"type", "consent", "role", "material", "style"}
@@ -122,7 +122,9 @@ def interview(event: dict) -> dict:
     ):
         raise ValueError
     material = event["material"]
-    if isinstance(material, str) and _NUMBERED.search(unicodedata.normalize("NFKC", material)):
+    if not isinstance(material, str):
+        raise ValueError
+    if require_sources or material.startswith("【S") or _NUMBERED.search(unicodedata.normalize("NFKC", material)):
         # The wire format is single-line. Never strip or otherwise edit an
         # approved fact to make it fit the larger numbered-project budget.
         if event["style"] != "project" or "\n" in material:

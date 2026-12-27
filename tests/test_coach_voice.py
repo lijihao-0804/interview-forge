@@ -421,6 +421,9 @@ class VoiceTests(unittest.TestCase):
                     {"material": "【S1】本人：有效【S1】团队：重复"},
                     {"material": "【S1】本人：src/project.py"},
                     {"material": "【S1】本人："}, {"style": "mixed"},
+                    {"material": "未编号", "document_refs": REFS},
+                    {"material": "【S】编号残缺", "document_refs": REFS},
+                    {"material": "【S】无有效编号"},
                     {"material": "未编号", "repository_ref": "a" * 48}):
             with self.subTest(fields=list(bad)), self.assertRaises(ValueError):
                 voice_relay._interview({**PROJECT, **bad})
@@ -635,6 +638,12 @@ class VoiceTests(unittest.TestCase):
                 voice_relay._interview({**PROJECT, "document_refs":bad})
         self.open()
         with patch.object(personal_documents, "verify_current") as verify:
+            with self.socket() as ws:
+                ws.send_json({"type":"start", "ticket":self.ticket()})
+                self.assertEqual(ws.receive_json(), voice_relay.READY)
+                ws.send_json({**PROJECT, "material":"未编号的合成摘要", "document_refs":REFS})
+                self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+                self.assertEqual(self.calls[-1].got, [voice_relay.CANCEL])
             for event in (PROJECT, {**PROJECT, "document_refs":REFS}):
                 with self.socket() as ws:
                     ws.send_json({"type":"start", "ticket":self.ticket()})

@@ -59,12 +59,13 @@
   function materialLimit(text) {
     const tools=window.ForgeProjects;
     // Mirror the relay's check. Validate a copy, leave approved bytes intact.
-    if (!/【\s*[Ss]\s*\d|【[^【】]*】(?:本人|团队|非本人|待确认)[:：]/u.test(text.normalize("NFKC"))) return 800;
+    if (!text.startsWith("【S") && !/【\s*[Ss]\s*\d|【[^【】]*】(?:本人|团队|非本人|待确认)[:：]/u.test(text.normalize("NFKC"))) return 800;
     return tools?.numbered?.(text.replace(/ +(?=【S)/gu,"")) ? tools.projectLimit : 0;
   }
-  function validProject(role, material) {
+  function validProject(role, material, requiresSources=false) {
     return typeof role === "string" && typeof material === "string" &&
       !!role.trim() && !!material.trim() && Array.from(role.trim()).length <= 60 &&
+      (!requiresSources || material.startsWith("【S")) &&
       Array.from(single(material)).length <= materialLimit(single(material)) &&
       ![role,single(material)].some(text => isPrivate(text) || hasReference(text));
   }
@@ -87,7 +88,8 @@
     excerpt.style.overflow = "auto";
     excerpt.tabIndex = 0;
     sources.append(label,excerpt);
-    let imported = false, approved = null, sourceReady = false;
+    let imported = false, approved = null, sourceReady = false, importedIds = "";
+    const sourceIds = text => (text.match(/【S[0-9]+】/g) || []).join("");
 
     function showSources(brief, locked) {
       const ids = [...new Set(brief.material.match(/【S[0-9]+】/g) || [])];
@@ -181,6 +183,8 @@
       el("Count").textContent = count + " / " + limit;
       const reason = n > 60 ? "岗位请控制在 60 个字符以内。" :
         !budget ? "请检查来源编号和归属，每个编号只用一次，例如【S1】待确认：项目摘要。" :
+        imported && importedIds && importedIds !== sourceIds(text) ?
+          "请保留原来的来源编号和顺序。要增减依据，请返回项目材料重新选择。" :
         budget > 800 && !sourceReady ? "资料面试暂不可用，请稍后再试。尚未开启麦克风。" :
         budget > 800 && style.value !== "project" ? "带来源编号的摘要仅用于项目深挖，请切换面试方式。" :
         count > limit ? (imported && limit===800 ? "请保留每条事实的编号和归属，或精简到 800 字。" :
@@ -206,6 +210,7 @@
     }
     function erase() {
       approved = null;
+      importedIds = "";
       materialLabel.nodeValue = optional;
       role.value = material.value = "";
       style.value = "mixed";
@@ -245,6 +250,9 @@
     }
     function prefill(brief) {
       imported = true;
+      // Editable wording must not silently turn into an unsigned plain brief
+      // or detach a numbered statement from its original position.
+      importedIds = sourceIds(brief.material);
       enabled.checked = true;
       role.value = brief.role;
       material.value = brief.material;

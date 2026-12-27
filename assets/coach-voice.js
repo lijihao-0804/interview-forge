@@ -263,7 +263,7 @@
           !input || typeof input !== "object" || Array.isArray(input) ||
           Object.keys(input).some(k => !["role","material","refs","repositoryRef","onEnd"].includes(k))) return false;
       const {role, material, onEnd} = input;
-      if (!practice.validProject?.(role, material) ||
+      if (!practice.validProject?.(role, material, Object.hasOwn(input,"refs") || Object.hasOwn(input,"repositoryRef")) ||
           (onEnd !== undefined && typeof onEnd !== "function")) return false;
       const refs = Object.hasOwn(input,"refs") ? copyRefs(input.refs) : undefined;
       if (refs === null) return false;

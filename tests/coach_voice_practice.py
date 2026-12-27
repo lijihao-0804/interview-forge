@@ -400,6 +400,7 @@ def run(browser, origin, site, hub, width, voice):
             {"material":"【S1】只有编号没有归属。"},
             {"material":"【S1】本人：压缩告警。【S1】团队：处理告警。"},
             {"refs":None}, {"refs":[]}, {"refs":[{"id":"bad"}]},
+            {"material":"未编号的短摘要", "repositoryRef":"a"*48},
         ):
             assert not page.evaluate("openProject", {**project, **invalid})
         assert not panel.is_visible() and not page.evaluate("projectEnds")
@@ -495,6 +496,15 @@ def run(browser, origin, site, hub, width, voice):
         expect(get("Warning")).to_contain_text("编号")
         expect(action).to_be_disabled()
         assert not sources.count()
+        for unbound in ("只剩一段没有编号的摘要。", "【S1】团队：只剩一条。",
+                        "【S2】本人：抽样。【S1】团队：核对。"):
+            material.fill(unbound)
+            expect(consent).not_to_be_checked()
+            expect(get("Warning")).to_contain_text("编号")
+            consent.click()
+            expect(consent).not_to_be_checked()
+            expect(action).to_be_disabled()
+            assert not sources.count()
         material.fill(edited)
         expect(action).to_be_disabled()
         sources.locator("summary").click()

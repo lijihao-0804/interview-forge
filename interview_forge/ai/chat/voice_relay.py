@@ -22,7 +22,7 @@ from interview_forge.ai.chat import (
     coach_text,
     voice_practice,
 )
-from interview_forge.ai.chat.coach_voice import Turn
+from interview_forge.ai.chat.coach_voice import Denied, Turn
 
 READY = {"type": "ready", "input_rate": 16000, "output_rate": 24000}
 CANCEL = '{"type":"cancel"}'
@@ -92,11 +92,12 @@ def _interview(msg):
     # A browser can supply only the five consent fields plus local source locators.
     # Proof is added separately by the relay, after a live authorization check.
     private = {"document_refs", "repository_ref"}
-    brief = voice_practice.interview({k:v for k,v in msg.items() if k not in private})
-    if private.intersection(msg) and (brief["style"] != "project" or not brief["material"].strip()):
-        raise ValueError
-    if "repository_ref" in msg and not brief["material"].startswith("【S"):
-        raise ValueError
+    # Locators stay on the site. Their brief must still qualify for the
+    # numbered, signed path even after a short edit in the voice dialog.
+    brief = voice_practice.interview(
+        {k:v for k,v in msg.items() if k not in private},
+        require_sources=not private.isdisjoint(msg),
+    )
     repository = msg.get("repository_ref")
     if "repository_ref" in msg and (
         type(repository) is not str or not re.fullmatch("[0-9a-f]{48}", repository)
@@ -180,6 +181,10 @@ async def _duplex(ws, hub, turn: Turn):
                 except (ValueError, TypeError):
                     if "repository_ref" in msg:
                         turn.deny_sources()
+                    if "document_refs" in msg:
+                        # Reject this frame like a mismatched document pin. No
+                        # access check has established loss of the actual grant.
+                        raise Denied() from None
                     raise
                 digest = await asyncio.to_thread(turn.lock_practice, payload, refs, repository)
                 await asyncio.to_thread(turn.check, force=False)
