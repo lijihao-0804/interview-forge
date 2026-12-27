@@ -3,6 +3,21 @@ const assert=require("node:assert/strict");
 const test=require("node:test");
 require("../assets/coach-projects.js");
 const project=globalThis.ForgeProjects;
+test("explicit spoken project drafts preserve wording and never assign personal credit",()=>{
+  for(const n of ["18","十八","18.5"]) {
+    const fact="我们团队的验收项目要求复核至少 "+n+" 件，遗漏最多 2 件。";
+    assert.deepEqual(project.narration(fact+"请根据这段经历追问我。"),{text:fact,add:false});
+    assert.equal(project.narrativeOwner(fact),"团队");
+  }
+  const extra="我们先说漏检三次。更正一下，同一轮是一次。";
+  assert.deepEqual(project.narration("项目补充："+extra),{text:extra,add:true});
+  assert.deepEqual(project.narration("不要读我的仓库，用我口述的这段项目经历追问我："+extra),{text:extra,add:false});
+  for(const s of ["我负责测试。","我们做完了，我只负责复核。","团队提交后由我跟进。","本人未参与。"])
+    assert.equal(project.narrativeOwner(s),"待确认");
+  for(const s of ["不要读仓库，也不要追问我。","我在团队里如何说明贡献？","请解释「项目口述：测试」。",
+    "用 Atlas 深挖库存同步","我们团队今天开了会。","我负责同步，别根据这段经历追问我。"])
+    assert.equal(project.narration(s),null);
+});
 test("numbered facts keep measurement scope and order across edits",()=>{
   const rows=[
     {kind:"manual",owner:"团队",text:"08:10 有 57 组，抽取  11 组。\n  其中 9 组的波动不超过 0.35%。"},

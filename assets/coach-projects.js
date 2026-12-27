@@ -47,6 +47,25 @@
     // Even a first-person statement is tentative until the user confirms.
     return "待确认";
   }
+  // Only complete requests can move the draft. Keep punctuation, numeric
+  // qualifiers and corrections intact. No personal credit is inferred.
+  function narration(raw) {
+    const value=raw.trim();
+    const prefix=/^(项目口述|口述项目|项目补充|补充项目事实)\s*[:：]/.exec(value);
+    const lead=prefix || /^(?:(?:不要|别|不用|无需)(?:读取?|查看|打开)(?:我的)?(?:仓库|GitHub|资料)[，,。]\s*)?(?:请)?(?:用|按|根据|基于|围绕)(?:我口述的)?(?:这段|以下)(?:项目经历|项目描述|项目事实)(?:来)?(?:追问我|面试我)\s*[:：]/i.exec(value);
+    let text;
+    if (lead) text=value.slice(lead[0].length).trim();
+    else {
+      if (!/^(?:我们|团队|小组|我(?:在|的项目|负责|参与)|本项目)/.test(value)) return null;
+      const tail=/[，,。；;！!\n]\s*请?(?:根据|围绕|按|结合|就|基于)(?:这段|这个|以上|这些)(?:项目经历|项目描述|项目|经历|事实|材料)(?:来)?(?:追问我|面试我)[。！!？?]?$/.exec(value);
+      if (!tail) return null;
+      text=value.slice(0,tail.index+1).trim();
+    }
+    return {text,add:!!prefix && prefix[1].includes("补充")};
+  }
+  function narrativeOwner(text) {
+    return /^(?:我们(?:团队|小组)?|团队|小组)/.test(text) && infer(text)==="团队" ? "团队" : "待确认";
+  }
   function extract(pages) {
     const out = [];
     let skipped = 0, pendingFields = 0;
@@ -141,5 +160,5 @@
     if (code.length && pdf.length && !notes.length) notes.push("未找到共同关键词，请先核实项目和模块是否对应。");
     return notes;
   }
-  root.ForgeProjects = Object.freeze({owners, extract, allowed, factTexts, summary, compare, chars, projectLimit, numbered});
+  root.ForgeProjects = Object.freeze({owners, extract, allowed, factTexts, summary, compare, chars, projectLimit, numbered, narration, narrativeOwner});
 })(typeof window === "undefined" ? globalThis : window);

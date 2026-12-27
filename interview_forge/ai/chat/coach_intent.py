@@ -18,6 +18,7 @@ from interview_forge.ai.chat import (
     coach_access,
     coach_client,
     coach_context,
+    project_context,
     voice_practice,
 )
 from interview_forge.ai.errors import AIServiceError
@@ -91,6 +92,7 @@ def parse(raw: bytes) -> str:
         voice_practice._plain(text, limit=240)
         if (
             coach_context.contains_private_text(text)
+            or (project_context.narration_enabled() and project_context.reserved_narration(text))
             or any(_MATERIAL.search(v) for v in coach_context.scan_variants(text))
             or _names_repository(unicodedata.normalize("NFKC", text))
         ):

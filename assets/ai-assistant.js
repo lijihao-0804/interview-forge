@@ -59,6 +59,7 @@
   });
   var attachment = document.getElementById("attachPractice");
   var intentLabel = document.getElementById("composeIntent");
+  var projectDraft = document.getElementById("projectDraft");
   var send = document.getElementById("send");
   var stop = document.getElementById("stop");
   var retryTurn = document.getElementById("retryTurn");
@@ -384,6 +385,7 @@
   var deliveryNotice = document.getElementById("deliveryNotice");
   function setPhase(phase) {
     if (phase !== "ready") draftGuide?.clear();
+    if (phase !== "ready" && projectDraft) projectDraft.hidden = true;
     var previous = state.phase;
     state.phase = phase;
     if (deliveryNotice) {
@@ -1266,6 +1268,7 @@
     // Cookie changes need not produce a storage or focus notification.
     await checkCurrentAccount(true);
     if (!current()) return;
+    state.projectNarration = payload.session.project_narration === true;
     planner?.sync(state.phase === "ready", payload.session.intent_planning === true);
     title.textContent = payload.session.title;
     var selected = state.sessions.find(function (item) { return item.id === id; });
@@ -1304,12 +1307,13 @@
     if (teaching) teaching.leave(false);
     if (state.current) {
       state.drafts[state.current] = {
-        text: state.pending ? "" : input.value,
+        text: state.pending || projectNarration(input.value) ? "" : input.value,
         retrain: !state.pending && !!state.retrainDraft,
         mode: state.studyMode,
         attachPractice: attachment.checked
       };
     }
+    state.projectNarration = false;
     var draft = state.drafts[id];
     var serial = ++state.sessionLoadSerial;
     window.clearTimeout(state.recoveryTimer);
@@ -1619,10 +1623,44 @@
   function formEntry(text) {
     return window.ForgeCoachBasis?.entry?.(text);
   }
+  function projectNarration(text) {
+    return state.projectNarration && window.ForgeProjects?.narration?.(text);
+  }
+  function narrationBlocked() {
+    return state.pending || questions?.peek() || questions?.waiting() || attachment.checked ||
+      study?.attached() || study?.hasLevel() || state.retrainDraft;
+  }
+  function suggestNarration() {
+    if (!state.projectNarration || narrationBlocked() || messageTooLong(input.value)) return null;
+    const text = input.value.trim();
+    if (!/^(?:我们|团队|小组|我的项目|我在|我负责|我参与|我只|本项目).{4}/u.test(text) ||
+        /[?？]|怎么|为什么|如何|是否|不想|不要|取消|禁止|读仓库|请帮我/.test(text) ||
+        projectNarration(text) || projectRequest(text) || formEntry(text)) return null;
+    const target = materials?.narrativeTarget?.();
+    return target && {text,add:target.add};
+  }
+  projectDraft?.addEventListener("click", function () {
+    const story = suggestNarration();
+    if (story && String(story.add) === projectDraft.dataset.add) reviewNarration(input.value,story);
+    else projectDraft.hidden = true;
+  });
   input.addEventListener("input", function () {
+    if (projectDraft) {
+      const option = suggestNarration();
+      projectDraft.hidden = !option;
+      if (option) {
+        projectDraft.dataset.add = String(option.add);
+        projectDraft.textContent = option.add ? "用这段补充上轮" : "用这段练面试";
+      }
+    }
     if (state.phase !== "ready" || state.pending) return;
     if (messageTooLong(input.value)) {
       if (intentLabel) intentLabel.textContent = "超过 12000 个字符，请分段发送";
+      return;
+    }
+    const story = projectNarration(input.value);
+    if (story) {
+      if (intentLabel) intentLabel.textContent = story.add ? "先核对补充，不直接发送" : "先核对项目，不读取资料";
       return;
     }
     const entry = formEntry(input.value);
@@ -1667,6 +1705,7 @@
   });
   var materials = window.ForgeMaterials?.mount({
     api:api, error:setError, train:function () { retrain?.projectEvidence(); },
+    narrationEnabled:() => state.projectNarration,
     context:function () { return state.account && state.current ? JSON.stringify([state.account,state.current]) : ""; },
     ready:function () { return !!state.account && !!state.current && state.phase === "ready" && !state.pending; },
     empty:function () {
@@ -1706,8 +1745,7 @@
     scope:() => JSON.stringify([state.account,state.current,state.sessionLoadSerial]),
     path:() => sessionPath(state.current) + "/intent",
     ready:() => !!state.account && !!state.current && state.phase === "ready" && !state.pending && !input.disabled,
-    attached:() => !!(questions?.peek() || questions?.waiting() || attachment.checked ||
-      study?.attached() || study?.hasLevel() || state.retrainDraft),
+    attached:() => !!(narrationBlocked() || projectNarration(input.value) || suggestNarration()),
     // Streaming placeholders have a bubble too. Only a finalized answer has
     // the same reanswer entry the user could open from the message itself.
     hasHistory:() => !!messages.querySelector(".message.assistant .try-again:not([hidden])"),
@@ -1973,6 +2011,25 @@
     if (!(named || directive || (target && (read || interview)) || ((interview || review) && /(?:用|围绕|根据|从|基于|拿|读|看下|查看|读取|分析).{0,24}[a-z0-9_]/i.test(text)))) return false;
     return !/不要|别读|不许|禁止|不想|不需要|无需|不必|别看|取消|算了|举例|例如|假如|假设|是什么意思|(?:如何|怎么|怎样)(?:去|才能|让.{0,8})?(?:读取?|查看|授权)|[“”「」"]/.test(text);
   }
+  function reviewNarration(text, story) {
+    // A narrated project is an editable manual fact, never a repository
+    // command, a planning prompt or a chat message. Only consume the exact
+    // draft once the scoped material panel is ready to display it.
+    if (!story.text) return setError("请在冒号后写下本轮项目事实。");
+    if (narrationBlocked()) return setError("请先处理待核对的回复、引用或附件。");
+    const claim = () => {
+      if (input.value !== text || narrationBlocked() || !state.projectNarration) return false;
+      input.value = "";
+      delete state.drafts[state.current];
+      input.dispatchEvent(new Event("input",{bubbles:true}));
+      setError("");
+      return true;
+    };
+    if (!materials?.narrate?.({...story,claim})) {
+      setError(story.add ? "没有可接续的口述材料。请从上一问补充，或用「项目口述：」重新开始。" :
+        "请先核对或清空已选材料，再开始新的项目口述。");
+    }
+  }
   async function sendMessage(event) {
     event.preventDefault();
     if (!state.current || state.phase !== "ready" || (state.pending && !state.pending.reenter)) return;
@@ -1984,6 +2041,8 @@
     }
     if (questions?.waiting()) return setError("正在读取动画说明，请查看预览后再发送。");
     var question = questions?.peek();
+    const story = projectNarration(text);
+    if (story) return reviewNarration(text,story);
     const entry = formEntry(text);
     if (entry) {
       if (state.pending || question || attachment.checked || study?.attached() || study?.hasLevel()) {

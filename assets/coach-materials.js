@@ -173,7 +173,7 @@
       } catch {if (key===epoch) close();}
       finally {if (key===epoch) verifying=false;}
     }
-    async function open(destination, request="", requestedRole="", turn=null) {
+    async function open(destination, request="", requestedRole="", turn=null, narrative=null) {
       if (typeof request!=="string") request="";
       if (wait || dialog.open || !ctx() || !opts.ready()) return;
       const key=epoch, session=ctx();
@@ -191,6 +191,8 @@
         if (records.length && !await authorized(key,records)) return;
         if (key!==epoch || session!==ctx() || !opts.ready() ||
             (turn ? records!==snapshots.get(turn.id) || !turn.node.isConnected : records!==chosen)) return;
+        // The user may still be typing or have switched tabs during the GET.
+        if (narrative && (document.hidden || !narrative.claim())) return;
         owner=session; scope=data.scope; connected=data.github===true; renew();
         if (requestedRole) roleName=requestedRole;
         authorizedGithub=connected && data.authorized===true;
@@ -204,7 +206,9 @@
         wait=false;
         if (turn?.add) {
           restore(records);
-          addFact(turn.node.querySelector(".bubble")?.innerText);
+          addFact(turn.node.querySelector(".bubble")?.innerText,narrative);
+        } else if (narrative) {
+          addFact("",narrative);
         } else if (turn) {
           showReceipt(turn.node,turn.id,records);
         } else {
@@ -311,10 +315,13 @@
       const manual=el("div","","pm-manual");
       manual.append(el("span",doc?"原文有遗漏？":"不上传简历，也可以直接讲项目。"),button("手动补充事实",()=>addFact()));
       source.append(manual);
+      if (narrationOn() && !doc) source.append(el("small","也可以在聊天框输入「项目口述：…」，先核对摘要，再决定是否发送。"));
     }
-    function addFact(question="") {
+    function addFact(question="",narrative=null) {
       if (chosen.length>=8) return note("每次最多选 8 条。");
-      chosen.push({kind:"manual",text:"",owner:"待确认"});
+      const text=narrative?.text || "";
+      chosen.push({kind:"manual",text,owner:narrative?tools.narrativeOwner(text):"待确认",
+        ...(narrative?{suggested:true}:{})});
       show("review");
       const box=review.querySelector("article:last-of-type");
       if (question) {
@@ -322,8 +329,26 @@
         quote.append(el("strong","上一问 · 仅供对照"),el("p",question));
         box.prepend(quote);
       }
-      box.querySelector("textarea").focus({preventScroll:true});
+      if (!text) box.querySelector("textarea").focus({preventScroll:true});
       box.scrollIntoView({block:"start"});
+    }
+    function narrativeTarget() {
+      if (!narrationOn() || wait || dialog.open || !opts.ready() || !ctx() || doc || repo) return null;
+      if (!chosen.length) return {add:false};
+      const id=lastTurn(), records=snapshots.get(id);
+      const node=Array.from(document.querySelectorAll("#messages .message.assistant")).at(-1);
+      // Typed supplements are limited to the latest manual-only turn.
+      // A request to work from spoken facts must never refresh an outside source.
+      if (!records || records.length>=8 || records.some(r=>r.kind!=="manual") ||
+          node?.querySelector(".pm-supplement")?.parentElement.dataset.anchor!==String(id)) return null;
+      return {node,id,add:true};
+    }
+    function narrate(draft) {
+      const target=narrativeTarget();
+      if (!target || target.add!==draft.add || !draft.text) return false;
+      const turn=target.add ? target : null;
+      open("review","","",turn,draft);
+      return true;
     }
     async function readPdf(file) {
       if (!file || !scope) return;
@@ -485,7 +510,12 @@
         d.append(el("summary",r.title+" · 版本 "+r.version+" · 第 "+r.page+" 页 · L"+r.start+"–"+r.end),el("pre",r.raw));
         host.append(d);return;
       }
-      if (r.kind==="manual") {host.append(el("small","手动补充 · 换行合并为一条，不附外部证据"));return;}
+      if (r.kind==="manual") {
+        host.append(el("small",narrationOn() && tab==="review" ?
+          "一条只选一种归属，个人贡献请与团队结果分开填写。换行仍算一条。" :
+          "手动补充 · 换行合并为一条，不附外部证据"));
+        return;
+      }
       const d=el("details");
       d.append(el("summary",location(r)));
       if (r.kind==="pdf") {
@@ -787,6 +817,8 @@
           if (row.text===text.value && row.owner===who.value) continue;
           row.text=text.value;
           row.owner=who.value;
+          if (row.suggested && row.owner==="团队" && tools.narrativeOwner(row.text)!=="团队")
+            who.value=row.owner="待确认";
           changed=true;
         }
         if (!changed && summary.textContent===tools.summary(chosen)) return true;
@@ -798,12 +830,18 @@
         const box=el("article"), head=el("div","","pm-row"), who=el("select");
         for (const value of tools.owners) who.append(new Option(value,value,false,r.owner===value));
         who.setAttribute("aria-label","S"+(i+1)+" 的责任归属");
-        who.onchange=()=>{r.owner=who.value;invalidate();};
+        who.onchange=()=>{r.owner=who.value;delete r.suggested;invalidate();};
         head.append(el("strong","S"+(i+1)),who);
         if (i) head.append(button("设为重点",()=>prioritize(i)));
         head.append(button("移除",()=>{chosen.splice(i,1);show("review");}));
         const t=input(r.kind==="manual"?"写下项目事实，例如哪一批记录验证了哪个结果":r.kind==="pdf"?"请核对经历":r.kind==="commit"?"概括具体对象、改动前后的差异":r.kind==="pull"?"概括 PR 的意图或测试要求，不推断上线情况":"概括本条事实或测试条件，不贴原始代码",r.text,true);
-        t.oninput=()=>{r.text=t.value;invalidate();};
+        t.oninput=()=>{
+          r.text=t.value;
+          if (r.suggested && r.owner==="团队" && tools.narrativeOwner(r.text)!=="团队") {
+            who.value=r.owner="待确认";
+          }
+          invalidate();
+        };
         fields.push({row:r,text:t,who});
         box.append(head); excerpt(r,box); codeNotes(box,r,t,invalidate);
         if (r.kind==="test") {
@@ -910,9 +948,12 @@
       actions.dataset.anchor=id;
       const revisit=add=>open("review","","",{node,id,add});
       if (id===lastTurn()) {
-        document.querySelectorAll(".pm-supplement").forEach(b=>b.remove());
-        if (snapshots.get(id).length<8)
+        document.querySelectorAll(".pm-supplement,.pm-supplement-tip").forEach(b=>b.remove());
+        if (snapshots.get(id).length<8) {
           actions.append(button("补充后追问",()=>revisit(true),"button pm-supplement"));
+          if (narrationOn() && snapshots.get(id).every(r=>r.kind==="manual"))
+            actions.append(el("small","也可输入「项目补充：…」","pm-supplement-tip"));
+        }
       }
       actions.append(button("查看这次的项目依据",()=>revisit(false),"button project-citation"));
       node.querySelector(".message-content")?.append(actions);
@@ -935,7 +976,8 @@
       await open(destination);
       return current(key) && dialog.open && tab===destination;
     }
-    return {close, sync, cite, preview, browse:(destination,job)=>{
+    function narrationOn() {return opts.narrationEnabled?.()===true;}
+    return {close, sync, cite, preview, narrate, narrativeTarget, browse:(destination,job)=>{
       if (!canBrowse(destination)) return false;
       open(destination,"",job); return true;
     }, prepare:(request,job)=>{

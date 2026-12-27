@@ -176,6 +176,8 @@ def list_messages(request: Request, session_id: str):
                 session = {**session, "local_history": True}
         if protected and coach_intent.enabled():
             session = {**session, "intent_planning": True}
+        if protected and project_context.narration_enabled():
+            session = {**session, "project_narration": True}
         return json_response({"session": session, "items": messages}, headers={"Cache-Control": "private, no-store"})
     except BaseException as exc:
         return _handled(exc)
@@ -545,7 +547,9 @@ async def stream_session(request: Request, session_id: str):
         if project is None:
             # The reserved project prompt requires a fresh grant on this turn.
             # Resolve existing keys first so a conflict cannot look unsent.
-            if message == project_context.PROMPT:
+            if message == project_context.PROMPT or (
+                project_context.narration_enabled() and project_context.reserved_narration(message)
+            ):
                 return error_response("请在「我的资料与项目面试」重新确认本轮摘要后发起追问。", 422,
                                       error_category="project_consent_required", not_dispatched=True)
             from interview_forge.services.github_prepare import reserved_request

@@ -1,6 +1,8 @@
 """Project attachment isolation through the actual IF → simulated AH HTTP boundary."""
 
 import hmac
+import json
+import os
 import sqlite3
 import unittest
 from contextlib import closing
@@ -36,6 +38,39 @@ class ProjectTurns(unittest.TestCase):
         return self.http.post(
             self.t.base + "/stream", json={**self.request, **overrides}
         )
+
+    def test_narration_is_opt_in_and_never_an_implicit_project_grant(self):
+        from interview_forge.ai.chat import coach_intent
+        from interview_forge.ai.errors import AIServiceError
+
+        def session():
+            return self.http.get(self.t.base + "/messages").json()["session"]
+
+        with patch.dict(os.environ, IF_COACH_PROJECT_NARRATION="0"):
+            self.assertNotIn("project_narration", session())
+        with patch.dict(os.environ, IF_COACH_PROJECT_NARRATION="1"):
+            self.assertTrue(session()["project_narration"])
+            for text in (
+                "我们团队的验收项目要求复核至少 18 件，遗漏最多 2 件。请根据这段经历追问我。",
+                "我们团队的验收项目要求复核至少十八件，遗漏最多两件。请根据这段经历追问我。",
+                "不要读我的仓库，用我口述的这段项目经历追问我：团队做完了。",
+                "项目口述：我们完成了第一轮。",
+                "项目补充：我只做复核。",
+            ):
+                with self.subTest(text=text):
+                    self.assertTrue(project_context.reserved_narration(text))
+                    response = self.t.send(message=text)
+                    self.assertEqual(response.status_code, 422)
+                    self.assertTrue(response.json()["not_dispatched"])
+                    with self.assertRaises(AIServiceError):
+                        coach_intent.parse(json.dumps({"text":text, "model_consent":True}).encode())
+            self.assertFalse(self.t.hub.sent)
+            self.assertFalse(self.http.get(self.t.base + "/messages").json()["items"])
+            for text in ("如何口述项目？", "我负责同步，别根据这段经历追问我。", "用 Atlas 深挖库存同步",
+                         "我们团队昨天开了会。", "不要读仓库，也不要追问我。"):
+                self.assertFalse(project_context.reserved_narration(text))
+            self.assertEqual(self.t.send(message="如何口述项目？").status_code, 200)
+            self.assertNotIn("learning_context", self.t.hub.sent[0])
 
     def test_old_composer_must_not_treat_repository_selection_as_chat(self):
         for text in ("用 Atlas 深挖库存同步", "@项目 org/Example 缓存", "请帮我打开 Atlas",

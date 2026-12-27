@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hmac
+import os
+import re
 from contextlib import closing
 from dataclasses import dataclass, field
 
@@ -12,6 +14,38 @@ from interview_forge.core.runtime import server_runtime
 from interview_forge.services.auth import _session_digest, connect_auth
 
 PROMPT = "请根据本次确认的项目材料追问我一个问题。"
+
+
+def narration_enabled() -> bool:
+    return (
+        os.getenv("IF_CHAT_BACKEND") == "agenthub"
+        and os.getenv("IF_COACH_PROJECT_NARRATION") == "1"
+    )
+
+
+def reserved_narration(text: str) -> bool:
+    """Keep unconfirmed narration out of chat and planning on older clients.
+
+    Mirrors ForgeProjects.narration. Classification never grants access to any
+    document, repository or previous turn.
+    """
+    value = text.strip()
+    if re.match(r"^(?:项目口述|口述项目|项目补充|补充项目事实)\s*[:：]", value):
+        return True
+    if re.match(
+        r"^(?:(?:不要|别|不用|无需)(?:读取?|查看|打开)(?:我的)?(?:仓库|GitHub|资料)[，,。]\s*)?"
+        r"(?:请)?(?:用|按|根据|基于|围绕)(?:我口述的)?(?:这段|以下)(?:项目经历|项目描述|项目事实)"
+        r"(?:来)?(?:追问我|面试我)\s*[:：]", value, re.I
+    ):
+        return True
+    return bool(
+        re.match(r"^(?:我们|团队|小组|我(?:在|的项目|负责|参与)|本项目)", value)
+        and re.search(
+            r"[，,。；;！!\n]\s*请?(?:根据|围绕|按|结合|就|基于)(?:这段|这个|以上|这些)"
+            r"(?:项目经历|项目描述|项目|经历|事实|材料)(?:来)?(?:追问我|面试我)[。！!？?]?$",
+            value,
+        )
+    )
 
 
 @dataclass(frozen=True)
