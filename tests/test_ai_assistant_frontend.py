@@ -168,7 +168,7 @@ class AiAssistantFrontendTests(unittest.TestCase):
         page = (ROOT / "pages" / "ai-assistant.html").read_bytes()
         html = _inject_html("/pages/ai-assistant.html", page).decode("utf8")
         self.assertIn("ai-assistant.js?v=" + DELIVERED_ASSET_VERSIONS["ai-assistant.js"] + '"', html)
-        for asset in ("coach-projects.js?v=5", "coach-materials.js?v=15", "coach-materials.css?v=7",
+        for asset in ("coach-projects.js?v=5", "coach-materials.js?v=16", "coach-materials.css?v=7",
                       "coach-basis.js?v=3", "coach-retrain.js?v=7", "coach-intent.js?v=2",
                       "coach-voice-practice.js?v=9", "coach-voice.js?v=19"):
             self.assertIn(asset, html)

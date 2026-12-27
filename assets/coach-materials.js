@@ -136,13 +136,20 @@
       lease=setTimeout(close,15*60*1000);
     }
     function current(key) {return key===epoch && scope && ctx()===owner;}
-    async function check(key) {
+    async function check(key, submission) {
+      let notify=false;
       try {
         const data=await opts.api(api);
         if (current(key) && data.scope===scope && (!(repo?.app || tab==="repo" && authorizedGithub) ||
             data.authorized===true && (data.connection||"")===connection)) return true;
-      } catch (_) { /* discard material on uncertain login */ }
+      } catch (error) {
+        // Only a scoped HTTP failure after the fresh account check is conclusive.
+        // Polls, stale drafts and failures after handoff must never claim "unsent".
+        notify=error?.status>=500 && error.status<600 && submission===generation &&
+          current(key) && wait && dialog.open && approval?.checked && opts.ready();
+      }
       if (key===epoch) close();
+      if (notify) opts.error("本轮未发送，材料暂时无法核对，请重新选择并确认。");
       return false;
     }
     async function poll() {
@@ -819,7 +826,7 @@
       const job=role.value.trim();
       wait=true; update();
       try {
-        if (!material || tools.chars(material)>tools.projectLimit || !await check(key) || !current(key) ||
+        if (!material || tools.chars(material)>tools.projectLimit || !await check(key,ticket) || !current(key) ||
             ticket!==generation || !approval?.checked || !dialog.open || !opts.ready()) return;
         if (!await authorized(key,chosen) || !current(key) || ticket!==generation || !approval?.checked ||
             !dialog.open || !opts.ready() || tools.summary(chosen)!==material || role.value.trim()!==job) return;
