@@ -15,7 +15,7 @@ from fastapi.responses import StreamingResponse
 from interview_forge.ai.actions.service import ActionService
 from interview_forge.ai.actions.store import ActionRequestStore
 from interview_forge.ai.chat import (
-    coach_access, coach_actions, coach_client, coach_learning, coach_player, coach_profile, coach_selection,
+    coach_access, coach_actions, coach_client, coach_intent, coach_learning, coach_player, coach_profile, coach_selection,
     coach_teaching, coach_turns, project_context,
 )
 from interview_forge.ai.chat.coach_bindings import activate, prepare_request
@@ -40,6 +40,7 @@ from interview_forge.ai.errors import AIServiceError
 from interview_forge.api.support import (
     async_require_user,
     error_response,
+    exact_origin,
     json_response,
     read_json,
     require_user,
@@ -165,7 +166,7 @@ def list_messages(request: Request, session_id: str):
         if session is None:
             return error_response("会话不存在", 404)
         messages = chat_service.list_messages(user_db=db_path, session_id=session_id)
-        _authorize_session(user, session_id)
+        protected = _authorize_session(user, session_id)
         if os.environ.get("IF_CHAT_BACKEND") == "agenthub" and messages:
             # Previous replies stay on this site. The remote thread begins
             # with the first new turn, even for an already pinned site ID.
@@ -173,8 +174,38 @@ def list_messages(request: Request, session_id: str):
                    ((m.get("metadata") or {}).get("usage") or {}).get("backend") not in {"site_animation","agenthub"}
                    for m in messages):
                 session = {**session, "local_history": True}
+        if protected and coach_intent.enabled():
+            session = {**session, "intent_planning": True}
         return json_response({"session": session, "items": messages}, headers={"Cache-Control": "private, no-store"})
     except BaseException as exc:
+        return _handled(exc)
+
+
+@router.get("/api/chat/sessions/{session_id}/intent")
+@router.post("/api/chat/sessions/{session_id}/intent")
+async def plan_intent(request: Request, session_id: str):
+    user, denied = await async_require_user(request)
+    if denied is not None:
+        return denied
+    try:
+        if not coach_intent.enabled():
+            raise coach_client.not_found()
+        if not exact_origin(request) or request.url.query:
+            return error_response("请从本站打开规划。", 403)
+        login = await asyncio.to_thread(project_context.Login.current, user, request.state.session_token)
+        if not await asyncio.to_thread(chat_service.get_session, user_db=user_db(user), session_id=session_id):
+            raise coach_client.not_found()
+        if request.method == "GET":
+            result = await asyncio.to_thread(coach_intent.allowance, login, session_id)
+        else:
+            tickets = request.headers.getlist("x-intent-request-id")
+            if len(tickets) != 1 or request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
+                return error_response("请先确认规划范围和额度。", 400)
+            await read_json(request, max_length=4096)
+            text = coach_intent.parse(await request.body())
+            result = await coach_intent.preview(login, session_id, tickets[0], text)
+        return json_response(result, headers={"Cache-Control": "private, no-store"})
+    except Exception as exc:
         return _handled(exc)
 
 

@@ -143,6 +143,33 @@ def _unique_fields(pairs: list[tuple]) -> dict:
     return dict(pairs)
 
 
+def _intent_tokens(headers: httpx.Headers, side: str) -> int | None:
+    raw = headers.get(f"X-Intent-{side}-Tokens", "")
+    return int(raw) if re.fullmatch(r"[0-9]{1,18}", raw) else None
+
+
+async def plan_intent(subject: UUID, text: str) -> tuple[dict, int | None, int | None]:
+    """One stateless generation. No conversation, page, material or tool grants."""
+    require_generation()
+    async with _client(subject) as client:
+        async with client.stream(
+            "POST", "intent/plan", json={"text": text, "model_consent": True},
+            headers={"Accept-Encoding": "identity"}, timeout=httpx.Timeout(15, connect=2),
+        ) as response:
+            if response.status_code != 200 or response.headers.get("content-encoding", "identity") != "identity":
+                raise unavailable()
+            raw = bytearray()
+            async for chunk in response.aiter_bytes():
+                if len(raw) + len(chunk) > 2048:
+                    raise unavailable()
+                raw.extend(chunk)
+            return (
+                json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_fields),
+                _intent_tokens(response.headers, "Input"),
+                _intent_tokens(response.headers, "Output"),
+            )
+
+
 async def propose(request: CoachRequest, command: str, tool: str, arguments: dict) -> UUID:
     expected = proposal_id(request)
     try:

@@ -453,6 +453,11 @@
     });
     return {
       close,
+      preview(review) {
+        if (!ready() || dialog.open || id("voicePanel")?.open) return false;
+        open(review ? retry : home);
+        return true;
+      },
       projectEvidence() { open(() => evidence("chat")); },
       addEntry(host) {
         if (!host.querySelector(".try-again")) {

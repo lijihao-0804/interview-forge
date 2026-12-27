@@ -846,8 +846,8 @@
     window.addEventListener("focus",poll);
     document.addEventListener("visibilitychange",()=>{if(document.hidden) close();else poll();});
     return {close, sync, cite, browse:(destination,job)=>{
-      if (wait || dialog.open || !opts.ready() || !["pdf","library"].includes(destination)) return false;
-      if (destination==="pdf" && (chosen.length || repo || doc)) return false;
+      if (wait || dialog.open || !opts.ready() || !["pdf","library","repo"].includes(destination)) return false;
+      if (destination!=="library" && (chosen.length || repo || doc)) return false;
       open(destination,"",job); return true;
     }, prepare:(request,job)=>{
       if (wait || repo || chosen.length || doc || dialog.open) return false;

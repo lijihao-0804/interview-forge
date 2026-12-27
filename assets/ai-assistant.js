@@ -219,6 +219,7 @@
   }
 
   function clearTranscript() {
+    planner?.sync(false, false);
     materials?.close();
     retrain?.close();
     state.retrainDraft = false;
@@ -352,7 +353,7 @@
     var owner = state.account;
     var accountScoped = path === "/api/chat/github" || path === "/api/chat/documents" || path === "/api/chat/materials" || path === "/api/chat/retrain" || path === "/api/chat/memories" || path === "/api/chat/learning-access" ||
       path === "/api/chat/learning-profile" || path === "/api/chat/sessions";
-    accountScoped = accountScoped || path === "/api/chat/space";
+    accountScoped = accountScoped || path === "/api/chat/space" || path.endsWith("/intent");
     if (accountScoped || options && options.method && options.method !== "GET") await checkCurrentAccount();
     if (!owner || owner !== state.account) throw authError();
     var response = await fetch(path, Object.assign({ credentials: "same-origin", cache: "no-store" }, options || {}));
@@ -395,6 +396,7 @@
     materials?.sync(ready && !state.pending);
     voice?.sync(state.account, ready);
     input.disabled = !ready;
+    planner?.sync(ready);
     attachment.disabled = !ready;
     send.disabled = !ready;
     retryConnection.hidden = phase !== "connectionFailed" && phase !== "loadFailed";
@@ -1264,6 +1266,7 @@
     // Cookie changes need not produce a storage or focus notification.
     await checkCurrentAccount(true);
     if (!current()) return;
+    planner?.sync(state.phase === "ready", payload.session.intent_planning === true);
     title.textContent = payload.session.title;
     var selected = state.sessions.find(function (item) { return item.id === id; });
     if (selected) { selected.title = payload.session.title; renderSessions(); }
@@ -1294,6 +1297,7 @@
 
   async function selectSession(id) {
     if (id === state.current && state.phase !== "loadFailed") return;
+    planner?.sync(false, false);
     materials?.close();
     if (profile) profile.reset();
     if (study) study.reset();
@@ -1430,6 +1434,7 @@
   }
 
   async function invalidateAccess() {
+    planner?.close();
     materials?.close();
     retrain?.close();
     voice?.close();
@@ -1693,6 +1698,34 @@
       input.value = text;
       input.dispatchEvent(new Event("input", { bubbles:true }));
       return true;
+    }
+  });
+  var planner = window.ForgeIntent?.mount({
+    api:api, input:input, error:setError,
+    check:() => checkCurrentAccount(true),
+    scope:() => JSON.stringify([state.account,state.current,state.sessionLoadSerial]),
+    path:() => sessionPath(state.current) + "/intent",
+    ready:() => !!state.account && !!state.current && state.phase === "ready" && !state.pending && !input.disabled,
+    attached:() => !!(questions?.peek() || questions?.waiting() || attachment.checked ||
+      study?.attached() || study?.hasLevel() || state.retrainDraft),
+    hasHistory:() => !!messages.querySelector(".message.assistant .bubble"),
+    setDraft(text) {
+      input.value = text;
+      input.dispatchEvent(new Event("input", {bubbles:true}));
+    },
+    open(plan) {
+      switch (plan.kind) {
+        case "interview": return voice?.offer?.({role:plan.role,style:plan.style});
+        case "voice": {
+          const button = document.getElementById("voiceOpen");
+          if (!voice || !button || button.hidden || button.disabled) return false;
+          button.click();
+          return true;
+        }
+        case "materials": return materials?.browse?.(plan.source === "github" ? "repo" : plan.source);
+        case "practice": case "review": return retrain?.preview?.(plan.kind === "review");
+        default: return false;
+      }
     }
   });
   input.addEventListener("input", function () {

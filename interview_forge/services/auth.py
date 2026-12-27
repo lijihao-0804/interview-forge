@@ -205,6 +205,16 @@ CREATE TABLE IF NOT EXISTS coach_conversations (
     thread_id TEXT UNIQUE
 );
 CREATE INDEX IF NOT EXISTS ix_coach_conversations_user ON coach_conversations(user_id);
+-- Independent, account-wide planning allowance. No prompts or plan contents.
+CREATE TABLE IF NOT EXISTS coach_intent_attempts (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    day_key TEXT NOT NULL,
+    request_hash TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('reserved','received','unknown','discarded')),
+    input_tokens INTEGER,
+    output_tokens INTEGER,
+    PRIMARY KEY (user_id, day_key, request_hash)
+);
 CREATE TABLE IF NOT EXISTS coach_legacy_sessions (
     session_id TEXT PRIMARY KEY NOT NULL REFERENCES coach_conversations(session_id) ON DELETE CASCADE
 );
