@@ -653,7 +653,11 @@ class VoiceTests(unittest.TestCase):
         for errors in ([ValueError("private")], [None, ValueError("revoked")],
                        [None, None, AIServiceError("removed", "private")]):
             self.open()
-            with patch.object(personal_documents, "verify_current", side_effect=errors), self.socket() as ws:
+            # Keep these ordered denials on the forced checks (brief, first PCM,
+            # commit). An elapsed cache window has its own earlier denial below.
+            with patch.object(coach_voice, "time", wraps=coach_voice.time) as clock, \
+                    patch.object(personal_documents, "verify_current", side_effect=errors), self.socket() as ws:
+                clock.monotonic.return_value = 10.0
                 ws.send_json({"type":"start", "ticket":self.ticket()})
                 self.assertEqual(ws.receive_json(), voice_relay.READY)
                 ws.send_json({**PROJECT, "document_refs":REFS})
@@ -671,6 +675,28 @@ class VoiceTests(unittest.TestCase):
             self.assertEqual(self.post(op="ticket", panel=self.panel).status_code, 403)
             self.assertFalse(self.client.get(CONTROL).json()["active"])
             self.assertTrue(self.post(op="close", panel=self.panel).json()["closed"])
+
+    def test_document_expiring_before_disclosure_never_sends_brief_or_audio(self):
+        self.open()
+        with patch.object(coach_voice, "time", wraps=coach_voice.time) as clock, \
+                patch.object(personal_documents, "verify_current") as verify, self.socket() as ws:
+            clock.monotonic.return_value = 10.0
+
+            def expires(*args):
+                if clock.monotonic.return_value > 10.0:
+                    raise ValueError("revoked")
+                clock.monotonic.return_value = 11.01
+
+            verify.side_effect = expires
+            ws.send_json({"type":"start", "ticket":self.ticket()})
+            self.assertEqual(ws.receive_json(), voice_relay.READY)
+            ws.send_json({**PROJECT, "document_refs":REFS})
+            self.assertEqual(ws.receive_json(), {"type":"error", "code":"revoked"})
+            self.assertEqual(self.calls[-1].got, [voice_relay.CANCEL])
+            self.assertEqual(verify.call_count, 2)
+        self.assertEqual(self.post(op="ticket", panel=self.panel).status_code, 403)
+        self.assertFalse(self.client.get(CONTROL).json()["active"])
+        self.assertTrue(self.post(op="close", panel=self.panel).json()["closed"])
 
     def test_document_revoked_immediately_before_first_output_of_each_kind(self):
         receive = Echo.recv
