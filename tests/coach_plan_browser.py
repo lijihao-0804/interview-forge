@@ -1,8 +1,7 @@
-"""Two disposable accounts. Only an explicit --loopback descriptor permits six planning POSTs."""
+"""Disposable accounts and a mock-only Coach transport. No connection file or external calls."""
 
 from __future__ import annotations
 
-import argparse
 import asyncio
 import json
 import os
@@ -24,6 +23,7 @@ from tests.coach_voice_browser import (
     open_browser_context,
     serve,
 )
+from tests.test_coach_turns import Hub
 
 GOALS = {
     1280: [
@@ -35,7 +35,6 @@ GOALS = {
             None,
         ),
         ("我想用 GitHub 仓库准备材料，先打开选材页", "materials", None, None, "github"),
-        ("只想了解模拟面试是什么，不要启动面试", "chat", None, None, None),
     ],
     390: [
         (
@@ -46,20 +45,33 @@ GOALS = {
             None,
         ),
         ("我想从 PDF 简历中选择材料", "materials", None, None, "pdf"),
-        ("我想做个动手练习，试着换一个条件", "practice", None, None, None),
     ],
 }
 
 
-def exercise(browser, root, width, info):
-    cases = GOALS[width]
+def exercise(browser, root, width, follow_up):
+    cases = (
+        [
+            ("只想了解缓存中的最近最少使用是什么意思", "chat", None, None, None),
+            ("我想再答一次刚才的题", "review", None, None, None),
+            ("我想准备一下", "clarify", None, None, None),
+        ]
+        if follow_up
+        else GOALS[width]
+        + [
+            ("我想做个动手练习，试着换一个条件", "practice", None, None, None),
+            ("想通过语音问几个问题", "voice", None, None, None),
+        ]
+    ) + [("模拟一轮运维岗位面试", "interview", "运维", "mixed", None)]
+    hub = Hub()
     errors, posts, upstream, sockets, seen, matched = [], [], [], [], [], []
     waiting, release = Event(), Event()
     original = httpx.AsyncClient
-    port = 18184 if info else 18084
-    url = f"http://127.0.0.1:{port}/api/v1/coach/intent/plan"
+    url = "http://127.0.0.1:18084/api/v1/coach/intent/plan"
 
     async def guard(request):
+        if follow_up and "/conversations/" in request.url.path:
+            return
         i = len(upstream)
         if request.method != "POST" or str(request.url) != url or i >= len(cases):
             errors.append("unexpected upstream")
@@ -73,8 +85,10 @@ def exercise(browser, root, width, info):
         upstream.append(True)
 
     async def mock(request):
+        if "/conversations/" in request.url.path:
+            return hub(request)
         i = len(upstream) - 1
-        if i == 2:
+        if i == len(cases) - 1:
             waiting.set()
             await asyncio.to_thread(release.wait, 10)
         _, action, role, style, source = cases[i]
@@ -84,8 +98,7 @@ def exercise(browser, root, width, info):
 
     def client(**kw):
         kw["event_hooks"] = {"request": [guard]}
-        if not info:
-            kw["transport"] = httpx.MockTransport(mock)
+        kw["transport"] = httpx.MockTransport(mock)
         return original(**kw)
 
     with ExitStack() as stack:
@@ -98,8 +111,8 @@ def exercise(browser, root, width, info):
                 IF_CHAT_BACKEND="agenthub",
                 IF_COACH_INTENT_ENABLED="1",
                 IF_VOICE_ENABLED="1",
-                IF_COACH_LOOPBACK_PORT=str(port),
-                IF_COACH_TOKEN=info["token"] if info else "fixture-service-" * 3,
+                IF_COACH_LOOPBACK_PORT="18084",
+                IF_COACH_TOKEN="synthetic" * 5,
             )
         )
         stack.enter_context(patch.object(httpx, "AsyncClient", client))
@@ -154,6 +167,10 @@ def exercise(browser, root, width, info):
             expect(loc("send")).to_be_enabled()
             shot("composer")
             loc("planOpen").click()
+            loc("planClose").click()
+            expect(loc("messageInput")).to_have_value("面试的时候如何介绍计划？")
+            expect(loc("planGoal")).to_have_value("")
+            loc("planOpen").click()
             loc("planManual").click()
             loc("planAction").select_option("review")
             expect(loc("planApply")).to_be_disabled()
@@ -169,7 +186,7 @@ def exercise(browser, root, width, info):
                 expect(loc("planConfirm")).to_be_enabled()
                 if not i:
                     shot("cost")
-                if i == 2 and not info:
+                if i == len(cases) - 1:
                     loc("planConfirm").evaluate("b=>{ b.click(); b.click(); }")
                     # Pump Playwright's origin guard while the site checks /me.
                     for _ in range(100):
@@ -177,7 +194,12 @@ def exercise(browser, root, width, info):
                             break
                         page.wait_for_timeout(50)
                     assert waiting.is_set()
-                    clear_profile()
+                    if follow_up:
+                        clear_profile()
+                    else:
+                        loc("planClose").click()
+                        expect(loc("messageInput")).to_have_value(text)
+                        expect(loc("planGoal")).to_have_value("")
                     release.set()
                     for _ in range(100):
                         with closing(connect_auth()) as gate:
@@ -188,6 +210,12 @@ def exercise(browser, root, width, info):
                         page.wait_for_timeout(50)
                     else:
                         raise AssertionError("fixture did not settle")
+                    if not follow_up:
+                        open_plan(text)
+                        expect(loc("planQuota")).to_contain_text("还可用 0 次")
+                        expect(loc("planConfirm")).to_be_disabled()
+                        page.keyboard.press("Escape")
+                        expect(loc("planPanel")).not_to_be_visible()
                     break
                 with page.expect_response(
                     lambda r: r.request.method == "POST" and r.url.endswith("/intent")
@@ -201,6 +229,7 @@ def exercise(browser, root, width, info):
                 expect(loc("planPreview")).to_be_visible()
                 actual = reply.json()["plan"]
                 expected = dict(action=action, role=role, style=style, source=source)
+                assert actual == expected
                 seen.append(actual["action"])
                 matched.append({k: actual[k] == v for k, v in expected.items()})
                 expect(loc("planAction")).to_have_value(actual["action"])
@@ -209,9 +238,10 @@ def exercise(browser, root, width, info):
                     and not sockets
                     and not page.evaluate("window.micRequests")
                 )
-                if i == 0:
+                if action == "interview":
+                    expect(loc("planRole")).to_have_value(role)
+                    expect(loc("planStyle")).to_have_value(style)
                     shot("proposal")
-                    loc("planAction").select_option("interview")
                     loc("planRole").fill("测试开发")
                     loc("planStyle").select_option("mixed")
                     loc("planApply").click()
@@ -223,9 +253,8 @@ def exercise(browser, root, width, info):
                     expect(loc("voiceAction")).to_be_disabled()
                     shot("corrected")
                     loc("voiceClose").click()
-                elif i == 1:
-                    loc("planAction").select_option("materials")
-                    loc("planSource").select_option(source)
+                elif action == "materials":
+                    expect(loc("planSource")).to_have_value(source)
                     loc("planApply").click()
                     tab = "repo" if source == "github" else source
                     expect(
@@ -234,15 +263,45 @@ def exercise(browser, root, width, info):
                         )
                     ).to_be_visible()
                     loc("materialsClose").click()
-                else:
-                    clear_profile()
-            if not info:
-                expect(loc("planPanel")).not_to_be_visible()
-                assert not loc("planRole").input_value()
+                elif action == "voice":
+                    loc("planApply").click()
+                    expect(loc("voicePanel")).to_be_visible()
+                    loc("voiceClose").click()
+                elif action == "chat":
+                    loc("planApply").click()
+                    expect(loc("messageInput")).to_have_value(text)
+                    assert not hub.sent and posts == ["intent"]
+                    # Only this explicit click opens an ordinary mock conversation.
+                    loc("send").click()
+                    expect(
+                        page.locator("#messages .message.assistant .bubble").last
+                    ).to_contain_text("访问顺序")
+                    expect(loc("send")).to_be_enabled()
+                    assert len(hub.sent) == 1
+                elif action in ("practice", "review"):
+                    loc("planApply").click()
+                    expect(loc("retrainTitle")).to_contain_text(
+                        "动手实验" if action == "practice" else "练一次"
+                    )
+                    shot(action)
+                    loc("retrainClose").click()
+                elif action == "clarify":
+                    expect(loc("planApply")).to_be_disabled()
+                    loc("planAction").select_option("materials")
+                    expect(loc("planApply")).to_be_disabled()
+                    loc("planSource").select_option("library")
+                    expect(loc("planApply")).to_be_enabled()
+                    page.keyboard.press("Escape")
+                    expect(loc("messageInput")).to_have_value(text)
+            expect(loc("planPanel")).not_to_be_visible()
+            assert not loc("planRole").input_value()
             assert (
                 not sockets and not errors and not page.evaluate("window.micRequests")
             )
-            assert posts == ["intent"] * 3 and len(upstream) == 3, posts
+            expected_posts = ["intent"] * len(cases)
+            if follow_up:
+                expected_posts.insert(1, "stream")
+            assert posts == expected_posts and len(upstream) == len(cases), posts
             assert not page.evaluate("""() => [sessionStorage,localStorage].some(s =>
                 Object.values(s).some(v => v.includes("测试开发")||v.includes("深挖面试")))""")
             with closing(connect_auth()) as db:
@@ -252,22 +311,27 @@ def exercise(browser, root, width, info):
                         "SELECT status,input_tokens,output_tokens FROM coach_intent_attempts"
                     )
                 ]
-                assert len(rows) == 3
+                assert len(rows) == len(cases)
                 for table in ("coach_voice_panels", "coach_requests", "coach_runs"):
-                    assert not db.execute(f"SELECT 1 FROM {table}").fetchone()
+                    expected_count = int(follow_up and table != "coach_voice_panels")
+                    assert (
+                        db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                        == expected_count
+                    )
             report = dict(
                 width=width,
-                loopback=bool(info),
-                attempts=len(posts),
+                mock_only=True,
+                attempts=len(upstream),
                 observed=seen,
                 match=matched,
                 ledger=rows,
                 mic_requests=0,
                 sockets=0,
-                chat_or_material_posts=0,
+                explicit_chat_posts=posts.count("stream"),
+                automatic_chat_or_material_posts=0,
                 corrections=1,
-                late_discard=not info,
-                account_reset=True,
+                late_discard="account" if follow_up else "cancel",
+                account_reset=follow_up,
             )
             (root / f"plan-{width}.json").write_text(
                 json.dumps(report, indent=2), encoding="utf8"
@@ -280,19 +344,9 @@ def exercise(browser, root, width, info):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--loopback", type=Path)
-    args = parser.parse_args()
-    info = None
-    if args.loopback:
-        info = json.loads(args.loopback.read_text(encoding="utf-8-sig"))
-        if info.get("url") != "http://127.0.0.1:18184" or not info.get("token"):
-            raise ValueError(
-                "Only an approved temporary local planning fixture is supported"
-            )
     output = Path("output/intent9")
     output.mkdir(parents=True, exist_ok=True)
-    root = Path(tempfile.mkdtemp(prefix="joint-" if info else "chrome-", dir=output))
+    root = Path(tempfile.mkdtemp(prefix="chrome-", dir=output))
     print(root, flush=True)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(
@@ -307,8 +361,11 @@ def main():
             ],
         )
         try:
-            for width in (1280, 390):
-                exercise(browser, root, width, info)
+            for follow_up in (False, True):
+                folder = root / ("follow-up" if follow_up else "setup")
+                folder.mkdir()
+                for width in (1280, 390):
+                    exercise(browser, folder, width, follow_up)
         finally:
             browser.close()
 
