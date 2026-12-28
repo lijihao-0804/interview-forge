@@ -1766,6 +1766,7 @@
     }
   });
   var chatApps = window.ForgeChatApps?.mount({
+    unavailable:setError,
     ready:() => !!state.account && !!state.current && state.phase === "ready" && !state.pending,
     browse(destination) {
       // Retained selections must go through the existing review and scope checks.

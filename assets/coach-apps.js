@@ -57,6 +57,10 @@
     const drawer = byId("sessionDrawer"), notice = byId("appNotice"), github = byId("appGitHub");
     const pinned = preferences();
     const shortcuts = new Map(), rows = new Map();
+    // A link from the cockpit may request a panel, never a submit action.
+    let requested = ["repo","pdf","library","interview","practice"].includes(location.hash.slice(6))
+      && location.hash.startsWith("#tool-") ? location.hash.slice(6) : "";
+    if (requested) history.replaceState(history.state, "", location.pathname + location.search);
     const available = app => {
       const control = byId(app.control);
       return opts.ready() && control && !control.hidden && !control.disabled;
@@ -64,6 +68,7 @@
 
     function launch(app) {
       if (!available(app)) return;
+      requested = "";
       if (catalog.open) catalog.close();
       if (drawer.open) drawer.close();
       const control = byId(app.control);
@@ -109,6 +114,13 @@
       }
       notice.hidden = ready;
       notice.textContent = ready ? "" : "对话就绪后即可打开应用。";
+      if (ready && requested) {
+        const app = apps.find(item => item.id === requested);
+        if (available(app)) {
+          requested = "";
+          queueMicrotask(() => { if (!document.querySelector("dialog[open]")) launch(app); });
+        }
+      }
     }
 
     const observer = new MutationObserver(sync);
@@ -153,6 +165,18 @@
     byId("appClose").onclick = close;
     catalog.addEventListener("click", event => { if (event.target === catalog) close(); });
     sync();
+    if (requested === "interview") {
+      // The voice capability is resolved asynchronously and can be disabled.
+      const timeout = setTimeout(() => {
+        if (requested === "interview") {
+          requested = "";
+          if (opts.ready()) opts.unavailable?.("当前无法使用模拟面试。你可以直接向学习助手描述想练习的岗位。");
+        }
+      }, 6000);
+      const cancel = () => { requested = ""; clearTimeout(timeout); };
+      document.addEventListener("pointerdown", cancel, {once:true});
+      document.addEventListener("keydown", cancel, {once:true});
+    }
     rail.hidden = compact.hidden = false;
     return {sync, close};
   }
