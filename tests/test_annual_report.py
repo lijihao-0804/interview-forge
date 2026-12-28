@@ -32,11 +32,67 @@ class AnnualReportTests(TestCase):
             self.assertEqual(report["persona"], [])
             self.assertEqual(report["daily_calendar"], {})
             self.assertEqual(report["daily_seconds"], {})
+            self.assertEqual(report["daily_submissions"], {})
+            self.assertEqual(report["daily_reviews"], {})
+            for key in ("module_count", "module_events", "search_count", "keyword_count"):
+                self.assertEqual(report[key], 0)
             # 结构字段必须存在，前端不必兜底
             for key in ("firsts", "latest_activity", "gym", "module_distribution",
                         "hour_histogram", "top_keywords", "longest_streak",
                         "submission_stats", "memory_stats"):
                 self.assertIn(key, report)
+
+    def test_full_counts_and_persona_beyond_top_twenty(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            paths = [_make_db(Path(raw), name) for name in ("a.db", "b.db")]
+            for index, db in enumerate(paths):
+                with closing(sqlite3.connect(db)) as conn, conn:
+                    conn.executemany(
+                        "INSERT INTO study_events(problem_id,action,studied_at,study_date) "
+                        "VALUES (1,'view',?,'2026-03-01')", [("2026-03-01T12:00:00",)] * 7)
+                    names = [f"m{index}-{i}" for i in range(11)]
+                    conn.executemany(
+                        "INSERT INTO content_events(module_id,content_id,action,studied_at,study_date,round_no) "
+                        "VALUES (?,?,'complete','2026-03-01T12:00:00','2026-03-01',1)",
+                        [(name, name) for name in names])
+                    conn.executemany(
+                        "INSERT INTO search_events(keyword,searched_at,search_date) VALUES (?,?,?)",
+                        [(name, "2026-03-01", "2026-03-01") for name in names + ["shared"] * 2]
+                        + [("outside", "2027-01-01", "2027-01-01")])
+            report = build_annual_report("2026", paths)
+            self.assertEqual((report["module_count"], report["module_events"]), (23, 36))
+            self.assertEqual((report["keyword_count"], report["search_count"]), (23, 26))
+            self.assertEqual(len(report["module_distribution"]), 20)
+            self.assertEqual(len(report["top_keywords"]), 20)
+            self.assertEqual(report["top_keywords"][0], {"keyword": "shared", "count": 4})
+            # 14/33 超过 40%，实际 14/36 未达阈值。
+            self.assertEqual(report["module_distribution"]["hot100"], 14)
+            self.assertEqual([tag["key"] for tag in report["persona"]], ["explorer"])
+
+    def test_daily_trends_merge_databases_without_filling_gaps(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            paths = [_make_db(Path(raw), name) for name in ("a.db", "b.db")]
+            for db in paths:
+                with closing(sqlite3.connect(db)) as conn, conn:
+                    conn.executescript("""
+                        INSERT INTO submissions(problem_id,status,submitted_at) VALUES
+                            (1,'wa','2026-01-04T10:00:00'),
+                            (1,'ac','2025-12-31T16:00:00Z'),
+                            (1,'wa','2026-01-01T01:00:00+08:00');
+                        INSERT INTO review_logs(target_type,target_id,rating,rating_name,reviewed_at,
+                            elapsed_days,next_stability,next_difficulty,scheduled_days,due_date,source)
+                            VALUES ('problem','1',3,'good','2025-12-31T16:00:00Z',0,1,2,1,'2026-01-02','manual');
+                    """)
+            report = build_annual_report("2026", paths)
+            days = report["daily_submissions"]
+            self.assertEqual(days, {"2026-01-01": {"total": 4, "ac": 2},
+                                    "2026-01-04": {"total": 2, "ac": 0}})
+            self.assertEqual(report["daily_reviews"], {"2026-01-01": 2})
+            self.assertEqual(report["daily_calendar"], {"2026-01-01": 4, "2026-01-04": 2})
+            for key in ("total", "ac"):
+                self.assertEqual(sum(day[key] for day in days.values()), report["submission_stats"][key])
+            self.assertEqual(report["total_submissions"], report["submission_stats"]["total"])
+            self.assertEqual(sum(report["daily_reviews"].values()), report["total_reviews"])
 
     def test_counts_and_persona_from_real_events(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -234,6 +290,7 @@ class AnnualReportTests(TestCase):
                      ("problem", "2026-12-31T16:00:00Z", 99, 9, "manual")])
             report = build_annual_report("2026", [db])
             self.assertEqual(report["total_reviews"], 4)
+            self.assertEqual(report["daily_reviews"], {"2026-01-01": 1, "2026-01-02": 3})
             self.assertEqual(report["firsts"]["first_review"], "2026-01-01T00:00:00+08:00")
             self.assertEqual(report["memory_stats"], {
                 "cards": 2, "avg_stability": 6, "max_stability": 8, "avg_difficulty": 5})
@@ -253,6 +310,7 @@ class AnnualReportTests(TestCase):
                 """)
             report = build_annual_report("2026", [db])
             self.assertEqual(report["firsts"]["first_ac"], "2026-01-01T00:00:00+08:00")
+            self.assertEqual(report["daily_submissions"], {"2026-01-01": {"total": 3, "ac": 2}})
             self.assertEqual(report["daily_calendar"], {"2026-01-01": 1})
             self.assertEqual(report["submission_stats"], {
                 "total": 3, "ac": 2, "ac_rate": 67, "fastest_ms": 12,

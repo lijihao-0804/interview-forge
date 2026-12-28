@@ -69,11 +69,11 @@ def _persona(stats: dict) -> list[dict]:
 
     modules = stats["module_distribution"]
     if modules:
-        total_events = sum(modules.values()) or 1
-        top_share = next(iter(modules.values())) / total_events
+        # 展示榜只保留前 20 项，画像占比按全部模块事件计算。
+        top_share = max(modules.values()) / stats["module_events"]
         if top_share >= 0.4:
             tags.append({"key": "focused", "label": "专注型", "detail": "把力气用在一个方向上"})
-        elif len(modules) >= 12:
+        elif stats["module_count"] >= 12:
             tags.append({"key": "explorer", "label": "广撒网", "detail": "什么都想学一点"})
 
     if stats["total_reviews"] >= 100:
@@ -109,9 +109,9 @@ def build_annual_report(
     hours: Counter[int] = Counter()
     modules: Counter[str] = Counter()
     keywords: Counter[str] = Counter()
-    totals = {"seconds": 0, "problems": 0, "contents": 0, "submissions": 0,
-              "reviews": 0, "favorites": 0, "mock_exams": 0}
-    subs_ac = 0
+    totals = {"seconds": 0, "problems": 0, "contents": 0, "favorites": 0, "mock_exams": 0}
+    daily_submissions: dict[str, dict[str, int]] = defaultdict(lambda: {"total": 0, "ac": 0})
+    daily_reviews: Counter[str] = Counter()
     subs_fastest: int | None = None
     langs: Counter[str] = Counter()
     stability: list[float] = []
@@ -144,7 +144,7 @@ def build_annual_report(
                     targets = set()
                     for row in conn.execute(
                             f"SELECT study_date, {module}, {target}, action, {_local_time('studied_at')} "
-                            f"FROM {table} WHERE study_date LIKE ?", (prefix,)):
+                            f"FROM {table} WHERE study_date LIKE ? AND action IN ('view', 'complete')", (prefix,)):
                         day, module_id, target_id, action, stamp = row
                         days.add(day)
                         targets.add(target_id)
@@ -210,11 +210,11 @@ def build_annual_report(
                             "SELECT substr(stamp,1,10), status, lang, COUNT(*), MIN(runtime_ms), MIN(stamp) "
                             "FROM attempts WHERE stamp LIKE ? GROUP BY 1, 2, 3", (prefix,)):
                         submission_days.add(day)
-                        totals["submissions"] += count
+                        daily_submissions[day]["total"] += count
                         if lang and lang.strip():
                             langs[lang.strip().lower()] += count
                         if status == "ac":
-                            subs_ac += count
+                            daily_submissions[day]["ac"] += count
                             record_first("first_ac", first)
                             if fastest is not None and (subs_fastest is None or fastest < subs_fastest):
                                 subs_fastest = fastest
@@ -232,7 +232,7 @@ def build_annual_report(
                         "SELECT stamp, ROW_NUMBER() OVER (PARTITION BY target_type, target_id "
                         "ORDER BY stamp DESC, id DESC), next_stability, next_difficulty "
                         "FROM logs WHERE stamp LIKE ?", (prefix,)):
-                    totals["reviews"] += 1
+                    daily_reviews[stamp[:10]] += 1
                     review_days.add(stamp[:10])
                     record_first("first_review", stamp)
                     if rank == 1:
@@ -315,25 +315,33 @@ def build_annual_report(
         prev = d
 
     totals["seconds"] = sum(daily_seconds.values())
+    submissions = sum(day["total"] for day in daily_submissions.values())
+    subs_ac = sum(day["ac"] for day in daily_submissions.values())
     stats = {
         "daily_seconds": dict(sorted(daily_seconds.items())),
+        "daily_submissions": dict(sorted(daily_submissions.items())),
+        "daily_reviews": dict(sorted(daily_reviews.items())),
         "active_days": len(sorted_days),
         "total_seconds": totals["seconds"],
         "total_hours": round(totals["seconds"] / 3600, 1),
         "total_problems": totals["problems"],
         "total_contents": totals["contents"],
-        "total_submissions": totals["submissions"],
-        "total_reviews": totals["reviews"],
+        "total_submissions": submissions,
+        "total_reviews": sum(daily_reviews.values()),
         "favorites": totals["favorites"],
         "mock_exams": totals["mock_exams"],
         "hour_histogram": dict(sorted(hours.items())),
+        "module_count": len(modules),
+        "module_events": sum(modules.values()),
         "module_distribution": dict(modules.most_common(20)),
+        "search_count": sum(keywords.values()),
+        "keyword_count": len(keywords),
         "top_keywords": [{"keyword": k, "count": n} for k, n in keywords.most_common(20)],
         "gym": gym,
         "submission_stats": {
-            "total": totals["submissions"],
+            "total": submissions,
             "ac": subs_ac,
-            "ac_rate": round(subs_ac / totals["submissions"] * 100) if totals["submissions"] else None,
+            "ac_rate": round(subs_ac / submissions * 100) if submissions else None,
             "fastest_ms": subs_fastest,
             "languages": [{"name": k[:1].upper() + k[1:], "count": n}
                           for k, n in langs.most_common(5)],
