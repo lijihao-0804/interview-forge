@@ -234,7 +234,10 @@ def run_reader(browser):
                 return route.fulfill(json={"year": year, "active_days": 0})
             first, second = year + "-02-14", year + "-02-15"
             return route.fulfill(json=dict(
-                data, year=year, daily_calendar={first: 1, second: 2}, daily_seconds={second: 3660},
+                data, year=year, daily_calendar={first: 1, second: 2, str(int(year)-1)+"-02-03": 1},
+                daily_seconds={second: 3660}, daily_reviews={second: 3},
+                daily_submissions={second: {"total": 5, "ac": 3}},
+                module_count=1, module_events=2, search_count=2, keyword_count=1,
                 firsts={"first_view": first}, latest_activity={"date": first, "clock": "22:14:10", "title": "复习"},
             ))
         if url.path.startswith("/api/"):
@@ -264,12 +267,19 @@ def run_reader(browser):
     expect(frame.locator(".overview")).to_have_class("scene overview here")
     frame.locator("[data-month='1']").click()
     expect(frame.locator("#monthDays")).to_have_text("2 天")
-    frame.locator("#pageNext").click()
-    frame.locator("[data-zoom='1']").click()
+    expect(frame.locator(".orb-day.on")).to_have_count(2)
+    frame.locator("[data-act=open-month]").click()
+    expect(frame.locator("#zoomMonth")).to_have_text("2 月")
     expect(frame.locator("#dayDetail")).to_contain_text("未记录时长")
     frame.locator("[data-day$='02-15']").click()
     expect(frame.locator("#dayDetail")).to_contain_text("1 小时 1 分钟")
+    expect(frame.locator("#dayDetail")).to_contain_text("提交 5 次，通过 3 次")
+    expect(frame.locator("#dayDetail")).to_contain_text("复习 3 次")
     frame.locator("[data-act=overview]").click()
+    expect(frame.locator(".mini .day.streak")).to_have_count(2)
+    frame.locator("#pageSelect").select_option(label="提交战绩")
+    frame.locator("[data-attempt='1']").click()
+    expect(frame.locator("#attemptReadout")).to_have_text("2 月 提交 5 次，通过 3 次")
     frame.locator("#motionBtn").click()
     frame.locator("#pageSelect").select_option(label="学习时段")
     frame.locator("[data-hour='9']").click()
@@ -285,7 +295,16 @@ def run_reader(browser):
     frame.locator("[data-tag='1']").click()
     expect(frame.locator(".seal [data-seal='1']")).to_be_visible()
     frame.locator("#pageNext").click()
+    expect(frame.locator(".end.here h2")).to_have_text(year+" 年度成绩单")
+    expect(frame.locator(".score-grid dt")).to_have_count(6)
+    expect(frame.locator(".score-grid dd span")).to_have_text(["2", "1", "2", "5", "3", "3"])
+    expect(frame.locator(".score-grid")).to_contain_text("60%")
+    expect(frame.locator(".year-chart .bar")).to_have_count(12)
+    expect(frame.locator(".year-chart .gold b")).to_have_text("2")
+    for token in ("小星", "a<b>&", "22:14"):
+        assert token not in frame.locator(".recap").inner_text()
     frame.locator("[data-act=replay]").click()
+    expect(frame.locator("[data-word='0']")).to_have_attribute("aria-expanded", "false")
     frame.locator("#auto").click()
     expect(frame.locator("#auto")).to_have_attribute("aria-pressed", "true")
     frame.locator("#pageNext").click()
@@ -301,7 +320,9 @@ def run_reader(browser):
     page.locator("#entry-annual-report").click()
     expect(frame.locator("h1")).to_be_visible()
     assert len(calls) == 2
-    frame.locator("[data-act=start]").focus()
+    frame.locator("#summaryBtn").click()
+    expect(frame.locator(".end.here")).to_be_visible()
+    expect(frame.locator("#sheetBtn")).to_be_visible()
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
     page.wait_for_function("!history.state?.forgeAnnualOpen")
@@ -318,6 +339,30 @@ def run_reader(browser):
         for n in range(13):
             page.select_option("#pageSelect", str(n))
             assert page.locator(".here").evaluate("el=>el.scrollWidth<=el.clientWidth+1"), (width, n)
+    page.goto(BASE + "/pages/annual-report.html#summary")
+    expect(page.locator(".end.here")).to_be_visible()
+    for width, height in ((320, 568), (375, 667), (740, 360), (844, 390), (1366, 768)):
+        page.set_viewport_size({"width": width, "height": height})
+        assert page.locator(".end").evaluate("""el => {
+            const scene = el.getBoundingClientRect();
+            return [...el.querySelectorAll('.recap, #sheetBtn, #posterBtn')].every(node => {
+                const r = node.getBoundingClientRect();
+                return r.top >= scene.top && r.bottom <= scene.bottom+1 &&
+                       r.left >= scene.left && r.right <= scene.right;
+            });
+        }"""), (width, height)
+    page.evaluate("window.print=()=>{}")
+    page.locator("#sheetBtn").click()
+    page.emulate_media(media="print")
+    expect(page.locator(".scene:visible")).to_have_count(1)
+    expect(page.locator(".recap")).to_be_visible()
+    expect(page.locator(".exports")).to_be_hidden()
+    page.evaluate("dispatchEvent(new Event('afterprint'))")
+    page.emulate_media(media="screen")
+    page.locator("#printBtn").click()
+    page.emulate_media(media="print")
+    expect(page.locator(".scene:visible")).to_have_count(13)
+    expect(page.locator("#wordRevealed")).to_be_hidden()
     assert not errors, errors
     page.close()
     print("Integrated cockpit + reader passed, including 13 scenes at 3 widths")

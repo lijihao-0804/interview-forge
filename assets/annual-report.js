@@ -9,7 +9,7 @@
   const year = /^20\d{2}$/.test(params.get("year")) ? params.get("year") : edition.year();
   const app = $("#app"), picker = $("#pageSelect"), auto = $("#auto"), motion = $("#motionBtn");
   const systemMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  let still = systemMotion.matches, timer, index = -1, pages = [], user, report;
+  let still = systemMotion.matches, timer, index = -1, pages = [], user, report, recap, selectedMonth = 0;
   const sky = window.AnnualSky?.($("#sky"));
   const number = new Intl.NumberFormat("zh-CN", {maximumFractionDigits: 2});
   const fmt = n => number.format(Number(n) || 0);
@@ -21,7 +21,7 @@
   const count = n => `<span class="count" data-value="${Number(n)||0}">${fmt(n)}</span>`;
   const action = (name, title, symbol, cls = "primary") =>
     `<button type="button" data-act="${name}" class="${cls}">${title}${icon(symbol)}</button>`;
-  const metric = (n, unit) => `<div class="metric">${count(n)}<small>${unit}</small></div>`;
+  const metric = (n, unit) => `<div class="metric" style="--digits:${Math.max(4,fmt(n).length)}">${count(n)}<small>${unit}</small></div>`;
   function clock(value) {
     const digits=[...value].map((s,i)=>{
       if (s===":") return "<i>:</i>";
@@ -47,46 +47,53 @@
   const point = (angle, radius) => [Math.sin(angle) * radius, -Math.cos(angle) * radius];
   const xy = (i, n, r) => point(i / n * Math.PI * 2, r).map(v => +v.toFixed(2)).join(",");
   function months(days) {
-    const high = Math.max(...days, 1);
+    // One light per date, shared with the calendar for the handoff between scenes.
     return `<div class="orbit">
-      <svg viewBox="-180 -180 360 360" role="img" aria-label="每月学习天数，最长的扇形对应学习天数最多的月份">
-      <defs><radialGradient id="band" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="140"><stop offset=".45" stop-color="#3183fe" stop-opacity=".24"/><stop offset="1" stop-color="#98daff" stop-opacity=".95"/></radialGradient></defs>
-      ${[68,92,116,141].map(r => `<circle class="guide" r="${r}" stroke-dasharray="2 3"/>`).join("")}
+      <svg viewBox="-180 -180 360 360" role="img" aria-label="每个扇区代表一个月，每个亮点代表一天有学习记录">
+      <defs><radialGradient id="band" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="141">
+        <stop offset=".45" stop-color="#88dcff" stop-opacity=".02"/><stop offset="1" stop-color="#8bd9ff" stop-opacity=".2"/>
+      </radialGradient></defs>
+      ${[65,71,141,146].map((r,i)=>`<circle class="guide" r="${r}" stroke-dasharray="${i===3?'1 3':'none'}"/>`).join("")}
       ${days.map((v,i) => {
-        const r = 72 + 69 * v / high;
-        const path = `M${xy(i-.43,12,68)}L${xy(i-.43,12,r)}A${r} ${r} 0 0 1 ${xy(i+.43,12,r)}L${xy(i+.43,12,68)}A68 68 0 0 0 ${xy(i-.43,12,68)}Z`;
-        const [x,y] = xy(i,12,158).split(",");
-        const [a,b] = xy(i,12,r).split(",");
-        return `<g class="month-beam${v===high?" high":""}" style="--i:${i}">
-          <path d="${path}" fill="${v === high ? '#ffdc96' : v ? 'url(#band)' : '#7790d4'}"/>
-          <circle cx="${a}" cy="${b}" r="2.8" fill="#fff6d8"/>
+        const path = `M${xy(i-.46,12,70)}L${xy(i-.46,12,141)}A141 141 0 0 1 ${xy(i+.46,12,141)}L${xy(i+.46,12,70)}A70 70 0 0 0 ${xy(i-.46,12,70)}Z`;
+        const [x,y] = xy(i,12,161).split(",");
+        const last = new Date(Date.UTC(+year,i+1,0)).getUTCDate();
+        const dots = Array.from({length:last},(_,n)=>{
+          const key=year+"-"+pad(i+1)+"-"+pad(n+1);
+          const lit=report.daily_calendar[key]>0;
+          const [a,b]=xy(i+(n%4-1.5)*.202,12,78+Math.floor(n/4)*8.1).split(",");
+          return `<circle class="orb-day${lit?' on':''}" data-date="${key}" cx="${a}" cy="${b}" r="${lit?2.75:1.45}"/>`;
+        }).join("");
+        return `<g class="month-beam" style="--i:${i}"><path d="${path}" fill="url(#band)"/>${dots}
           <text x="${x}" y="${y}" dy=".35em">${i+1}月</text></g>`;
       }).join("")}</svg>
       ${days.map((v,i) => {
-        const [x,y]=point(i/6*Math.PI,36);
-        return `<button class="month-hit" style="left:${50+x}%;top:${50+y}%" data-month="${i}" aria-label="${i+1} 月学习 ${v} 天"></button>`;
+        const [x,y]=point(i/6*Math.PI,32);
+        return `<button class="month-hit" style="left:${50+x}%;top:${50+y}%;--angle:${30*i}deg" data-month="${i}" aria-label="${i+1} 月学习 ${v} 天"></button>`;
       }).join("")}
-      <div class="dial-text" aria-live="polite"><span id="monthLabel"></span><b id="monthDays"></b></div>
-    </div><p class="hint">选择月份，查看学习天数</p>`;
+      <button type="button" class="dial-text" data-act="open-month" aria-live="polite">
+        <span id="monthLabel"></span><b id="monthDays"></b><span id="monthTime"></span>
+      </button>
+    </div><p class="hint">选择月份，点圆心查看每天的记录</p>`;
   }
 
   function calendar(d, active, monthly) {
     const cells = Array.from({length:12}, (_,m) => {
       const offset = (new Date(Date.UTC(+year,m,1)).getUTCDay()+6)%7;
       const last = new Date(Date.UTC(+year,m+1,0)).getUTCDate();
-      return `<button class="mini" data-zoom="${m}" aria-label="放大 ${m+1} 月，学习 ${monthly[m]} 天">
+      return `<button class="mini" style="--i:${m}" data-zoom="${m}" aria-label="放大 ${m+1} 月，学习 ${monthly[m]} 天">
         <span>${m+1} 月</span><span class="constellation">${"<i></i>".repeat(offset)}${Array.from({length:last},(_,n)=>{
           const dateKey = year+"-"+pad(m+1)+"-"+pad(n+1);
           const light = d.daily_calendar[dateKey] > 0;
-          return `<i class="day${light ? ' lit' : ''}${d.daily_seconds?.[dateKey]>=3600?' bright':''}" style="--i:${m*4+n*.28}"></i>`;
+          return `<i data-date="${dateKey}" class="day${light ? ' lit' : ''}${recap.streak.length>1 && recap.streak.includes(dateKey)?' streak':''}${d.daily_seconds?.[dateKey]>=3600?' bright':''}" style="--i:${m*4+n*.28}"></i>`;
         }).join("")}</span></button>`;
     }).join("");
     return chapter("calendar","学习日历",
-      `<h2>${d.longest_streak>1 ? '最长连续学习' : '这一年，点亮了'}</h2>
-      ${metric(d.longest_streak>1 ? d.longest_streak : active.length, "天")}
-      <p>${active.length === 1 ? date(active[0])+'，你留下了今年的第一笔。' :
-        '从 '+date(active[0])+' 到 '+date(active.at(-1))+'，<br>你在 '+active.length+' 天里留下了学习记录。'}</p>
-      <p class="legend"><i></i>有学习记录<i></i>累计满一小时</p>`,
+      `<h2>${recap.streak.length>1 ? '最长连续学习' : '有学习记录的月份'}</h2>
+      ${recap.streak.length>1 ? metric(recap.streak.length,"天") : metric(recap.months,"个月")}
+      <p>${recap.streak.length>1 ? date(recap.streak[0])+' 到 '+date(recap.streak.at(-1))+'，<br>这段时间你每天都在学习。' :
+        '第一条学习记录在 '+date(active[0])+'。'}</p>
+      <p class="legend"><i></i>有记录${Object.values(d.daily_seconds||{}).some(n=>n>=3600)?'<i></i>满一小时':''}${recap.streak.length>1?'<i class="run"></i>最长连续':''}</p>`,
       `<div class="months">${cells}</div>
       <div id="zoom" hidden><div class="zoom-head">
         <button class="glass round" aria-label="上个月" data-shift="-1">${icon("back")}</button>
@@ -97,24 +104,28 @@
   }
 
   function tracks(d) {
-    const rows = Object.entries(d.module_distribution||{}).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    const rows = Object.entries(d.module_distribution||{}).sort((a,b)=>b[1]-a[1]);
     if (!rows.length) return "";
     const title = id => esc(d.module_titles?.[id] || id);
+    const share = d.module_events ? Math.round(100*rows[0][1]/d.module_events) : null;
     return chapter("topics","学习方向",
-      `<h2>翻开最多的是</h2><p class="book-title">${title(rows[0][0])}</p>
-      <p>今年浏览和完成这个方向的内容<br>共 <strong>${count(rows[0][1])}</strong> 次。</p>`,
-      `<ol class="ranking">${rows.map(([id,val],i) =>
+      `<h2>你最常翻开的书</h2><p class="book-title">${title(rows[0][0])}</p>
+      <p>浏览和完成记录共 <strong>${count(rows[0][1])}</strong> 次${share!=null?'，<br>占所有方向的 <strong>'+share+'%</strong>':''}。</p>
+      ${facts([["学习方向",d.module_count?fmt(d.module_count)+" 个":null],["书架内容",d.total_contents?fmt(d.total_contents)+" 项":null],["Hot 100 题目",d.total_problems?fmt(d.total_problems)+" 道":null]])}`,
+      `<ol class="ranking">${rows.slice(0,6).map(([id,val],i) =>
         `<li><div><span>${title(id)}</span><b>${fmt(val)} 次</b></div>
-        <div class="track"><i style="--i:${i};width:${val/rows[0][1]*100}%"></i></div></li>`).join("")}</ol>`);
+        <div class="track"><i style="--i:${i};width:${val/rows[0][1]*100}%"></i></div></li>`).join("")}</ol>
+      ${rows.length>6?'<p class="hint">按浏览和完成次数展示前六个方向</p>':""}`);
   }
   function hours(d) {
     const bins = Array.from({length:24},(_,h)=>Number(d.hour_histogram?.[h])||0);
     const max = Math.max(...bins);
     if (!max) return "";
     const peak = bins.indexOf(max);
+    const peakName=peak<5?"凌晨":peak<9?"清晨":peak<12?"上午":peak<17?"午后":peak<19?"傍晚":"夜间";
     return chapter("rhythm","学习时段",
       `<h2>最常学习的时刻</h2>${clock(pad(peak)+":00")}
-      <p>从 ${peak} 点到 ${peak+1} 点，<br>你留下了 <strong>${fmt(max)}</strong> 次浏览和完成记录。</p>`,
+      <p>${peakName}的这一小时，<br>你留下了 <strong>${fmt(max)}</strong> 次浏览和完成记录。</p>`,
       `<div class="spectrum">
       <p id="hourReadout" aria-live="polite"></p>
       <div class="histogram">${bins.map((v,i)=>
@@ -126,18 +137,24 @@
     const s = d.submission_stats || {};
     const total = s.total || d.total_submissions;
     if (!total && !d.mock_exams) return "";
-    if (!total) return chapter("ac","模拟考试",`<h2>这年你抽取了</h2>${metric(d.mock_exams,"次模拟题")}`);
+    if (!total) return chapter("ac","模拟考试",`<h2>这一年，你抽取了</h2>${metric(d.mock_exams,"次模拟题")}`);
     const rate = Math.max(0,Math.min(100,s.ac_rate??Math.round((s.ac||0)/total*100)));
+    const maximum=Math.max(...recap.activity.map(m=>m.total));
+    const trend=maximum ? `<div class="attempts">
+      <div class="attempt-head"><span>每月提交</span><span>其中通过</span></div>
+      <div class="columns">${recap.activity.map((m,i)=>`<button class="bar" data-attempt="${i}" style="--height:${m.total*100/maximum}%;--accepted:${m.total?m.ac*100/m.total:0}%;--i:${i}" aria-label="${i+1} 月提交 ${m.total} 次，通过 ${m.ac} 次">
+        <i></i><span>${i+1}</span></button>`).join("")}</div>
+      <p class="hint" id="attemptReadout" aria-live="polite"></p></div>` : "";
     return chapter("ac","提交战绩",
       `<h2>这一年，你提交了</h2>${metric(total,"次代码")}
       ${facts([["通过次数",s.ac || 0],["最快通过",s.fastest_ms!=null?s.fastest_ms+" ms":null],["模拟出题",d.mock_exams||null]])}
       <p class="languages">${(s.languages||[]).map(l=>`<span>${esc(l.name)}　${fmt(l.count)} 次</span>`).join("")}</p>`,
-      `<div class="gauge"><svg viewBox="-170 -170 340 340" aria-hidden="true">
+      `<div class="gauge${trend?' condensed':''}"><svg viewBox="-170 -170 340 340" aria-hidden="true">
         <circle class="guide" r="150"/><circle class="guide" r="91" stroke-dasharray="1 3"/>
         <circle r="117" fill="none" stroke="#9cbfff33" stroke-width="35" stroke-dasharray="2.45 4.9"/>
         <circle class="ticks" r="117" pathLength="100" stroke-dasharray=".38 .62" stroke-width="35" fill="none" transform="rotate(-90)" stroke="#ffdc98" mask="url(#progress)"/>
         <mask id="progress"><circle class="sweep" r="117" pathLength="100" stroke-dasharray="${rate} 100" stroke="white" stroke-width="39" fill="none"/></mask>
-      </svg><div class="dial-text"><b>${count(rate)}<small>%</small></b><span>提交通过率</span></div></div>`);
+      </svg><div class="dial-text"><b>${count(rate)}<small>%</small></b><span>提交通过率</span></div></div>${trend}`);
   }
   function memory(d) {
     const m = d.memory_stats||{};
@@ -150,16 +167,26 @@
     ].filter(([,v])=> v>0);
     return chapter("review","复习与收藏",
       `<h2>读过的，再读一遍。</h2><p>${d.total_reviews?'你在这一年复习了 '+fmt(d.total_reviews)+' 次。':'你把喜欢的内容收进了收藏。'}<br>${m.cards?'有 '+fmt(m.cards)+' 张卡片陪你走过这一年。':''}</p>`,
-      `<div class="stack">${cards.map(([label,n,unit,tip],i)=>`<div class="paper" data-paper="${i}">
+      `<div class="stack">${cards.map(([label,n,unit,tip],i)=>`<div class="paper" data-paper="${i}" style="--digits:${Math.max(4,fmt(n).length)}">
       ${star}<h3>${label}</h3><strong>${fmt(n)} <small>${unit}</small></strong><p>${tip}</p><em>${pad(i+1)} / ${pad(cards.length)}</em></div>`).join("")}</div>
       ${cards.length>1 ? action("flip","翻看下一张","restart","text-btn"):""}`);
   }
   function keywords(d) {
-    const words = (d.top_keywords||[]).filter(w=>w.keyword && w.count>0).slice(0,7);
+    const words=(d.top_keywords||[]).filter(w=>w.keyword && w.count>0).slice(0,6);
     if (!words.length) return "";
+    const coords=[[52,42],[21,22],[75,17],[87,66],[48,84],[12,66]];
+    const points=coords.slice(0,words.length).map(([x,y])=>x+","+y).join(" ");
     return chapter("keywords","搜索足迹",
-      `<h2>你曾在这里找过</h2><p>${words.length>1?'这些是你常搜的关键词。':'这一年的搜索也留下了印记。'}<br>点亮星星，看看当时的好奇心。</p>`,
-      `<div class="words">${words.map((w,i)=>`<button type="button" data-word="${i}" style="--i:${i}" aria-expanded="false">${star}<span>关键词 ${pad(i+1)}</span><b>${fmt(w.count)} 次</b></button>`).join("")}</div>`);
+      `<h2>${d.search_count?'你在这里搜索了':'哪些问题让你好奇？'}</h2>
+      ${d.search_count?metric(d.search_count,"次"):""}
+      <p>${d.keyword_count?'一共搜过 <strong>'+fmt(d.keyword_count)+'</strong> 个不同的词。<br>':''}点亮星星，看看${words.length===1?"那个":"最常搜的"}关键词。</p>
+      <p id="wordRevealed" class="word-result" aria-live="polite">搜索词默认隐藏</p>`,
+      `<div class="words">
+        <svg class="word-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <polyline points="${points}" pathLength="1"/>
+        </svg>
+        ${words.map((w,i)=>`<button type="button" data-word="${i}" style="--i:${i};left:${coords[i][0]}%;top:${coords[i][1]}%;--size:${.56+.44*Math.sqrt(w.count/words[0].count)}" aria-expanded="false" aria-controls="wordRevealed" aria-label="关键词 ${i+1}，搜索 ${fmt(w.count)} 次">${star}<b>${fmt(w.count)} 次</b></button>`).join("")}
+      </div>`);
   }
   function firsts(d) {
     const list = Object.entries({first_view:"第一次打开题目或章节",first_ac:"第一次提交通过",
@@ -167,9 +194,9 @@
       .filter(([k])=>d.firsts?.[k]).sort(([a],[b])=>d.firsts[a].localeCompare(d.firsts[b]));
     if (!list.length) return "";
     return chapter("firsts","年内的第一次",
-      `<h2>从这一天开始</h2><p class="first-date">${date(d.firsts[list[0][0]])}</p>
-      <p>${list[0][1]}。<br>这是今年记录下来的第一个起点。</p>`,
-      `<ol class="timeline">${list.map(([key,label],i)=>`<li style="--i:${i}">${star}<time>${date(d.firsts[key])}</time><span>${label}</span></li>`).join("")}</ol>`);
+      `<h2>${list.length>1?'沿着时间，回到第一次':'还记得这一天吗？'}</h2>`,
+      `<ol class="timeline" style="--events:${list.length}">${list.map(([key,label],i)=>`<li style="--i:${i};--rise:${[0,50,16,81,126][i]}px">
+        <time>${date(d.firsts[key])}</time>${star}<span>${label}</span></li>`).join("")}</ol>`);
   }
   function personality(d) {
     const tags=d.persona||[];
@@ -187,110 +214,88 @@
         <div class="seal" aria-live="polite">${tags.map((t,i)=>`<div data-seal="${i}" ${i?'hidden':''}>${star}<h3>${esc(t.label)}</h3><p>${esc(details[t.key]||t.detail)}</p></div>`).join("")}</div></div>`);
   }
   function build(d, name) {
-    const days = Object.keys(d.daily_calendar||{}).filter(k=>k.startsWith(year+'-')&&d.daily_calendar[k]>0).sort();
-    const nb = Number(d.active_days)||days.length;
-    const monthly = Array(12).fill(0);
-    days.forEach(k=>monthly[Number(k.slice(5,7))-1]++);
+    recap=window.AnnualRecap(d,{year,fmt,esc,icon,date});
+    const {days,active:nb,monthly,months:activeMonths,peak}=recap;
     const g=d.gym||{}, late=d.latest_activity;
     const title = "年度学习报告";
-    const overview = [];
-    if (d.total_seconds) overview.push(["学习时长",duration(d.total_seconds)]);
-    if (d.total_problems) overview.push(["Hot 100 题目",d.total_problems]);
-    if (d.total_contents) overview.push(["书架内容",d.total_contents]);
-    if (d.total_submissions) overview.push(["提交次数",d.total_submissions]);
-    if (!overview.length) overview.push(["收藏",d.favorites||null],["模拟出题",d.mock_exams||null],["复习",d.total_reviews||null]);
+    const peakMonths=monthly.filter(n=>n===monthly[peak]).length;
+    const peakNote=activeMonths>1 && peakMonths===1
+      ? `${peak+1} 月最活跃，学习了 <strong>${monthly[peak]} 天</strong>。`
+      : activeMonths===1 ? `这一年的学习记录都在 ${peak+1} 月。`
+      : `有 ${activeMonths} 个月留下了学习足迹。`;
     app.innerHTML = [
       `<section class="scene cover" data-title="序章" data-id="cover" inert><div class="spread"><div class="copy">
         <p class="dedication">${star}<span>致 ${esc(name)}</span><i></i></p>
         <h1><span class="year">${year}${star}</span>${title}</h1>
-        <p class="lead">${nb?'这一年，你有 <strong>'+fmt(nb)+'</strong> 天在这里学习。':'你在这里留下了属于自己的足迹。'}</p>
+        <p class="lead">${days.length?'从 <strong>'+date(days[0])+'</strong> 的第一笔记录，回望这一年。':'来看看，这一年你留下了哪些足迹。'}</p>
         ${action("start","翻开这一年","arrow")}</div></div></section>`,
       nb ? chapter("overview","年度总览",
-        `<h2>这一年，你来了</h2>${metric(nb,"天")}${facts(overview)}
-        ${d.total_seconds?'<p class="subtle">时长按页面在前台时记录的时间累计。</p>':""}`,
+        `<h2>这一年，你学习了</h2>${metric(nb,"天")}
+        <p>${peakNote}</p>
+        ${facts([["记录到的学习时长",d.total_seconds?duration(d.total_seconds):null],["有学习记录的月份",activeMonths?activeMonths+" 个月":null]])}`,
         days.length ? months(monthly) : "") : "",
       days.length ? calendar(d, days, monthly) : "",
-      firsts(d), tracks(d), hours(d),
+      firsts(d), tracks(d), keywords(d), hours(d),
       late?.clock && late.date ? chapter("latest","最晚的一次",
         `<h2>${date(late.date)}</h2>${clock(late.clock.slice(0,5))}
         <p>${late.title?'你打开了「<strong>'+esc(late.title)+'</strong>」。':'你打开了一个学习页面。'}<br>这是这一年记录到的最晚打开时间。</p>`) : "",
-      submissions(d), memory(d), keywords(d),
+      submissions(d), memory(d),
       g.total ? chapter("gym","体育馆预约",`<h2>书桌之外</h2>${metric(g.total,"次成功预约")}
         <p>这一年，你也给运动留了时间。</p>`,facts([["常约场地",({"129":"一层","162":"负一层"})[g.venue]||g.venue],
           ["常约时段",g.favorite_slot],["预约成功率",g.success_rate!=null?g.success_rate+"%":null]])) : "",
       personality(d),
-      `<section class="scene end" data-id="end" data-title="尾声" inert><div class="spread"><div class="copy">
-        <div class="kicker">${star}${year} 年度学习报告</div><h2>下一页，<br>留给明天的你。</h2>
-        <p>${nb?'谢谢你这 '+fmt(nb)+' 天的坚持。':'谢谢你在这里留下的每一次尝试。'}</p>
-        <div class="out-actions"><button class="primary" type="button" id="posterBtn">保存年度海报 ${icon("save")}</button>${action("replay","再看一遍","restart","text-btn")}</div>
-        <div class="more"><button class="text-btn" type="button" id="printBtn">打印 / 存为 PDF</button>
-        <a href="../library/index.html" target="_top" class="to-shelf" data-navigation-policy="same-tab">回到学习书架 ${icon("arrow")}</a></div>
-        <p role="status" id="posterStatus"></p></div></div></section>`
+      recap.markup()
     ].join("");
     pages = $$(".scene");
     picker.replaceChildren(...pages.map((p,i)=>new Option(p.dataset.title,String(i))));
     $("#trail").innerHTML = pages.map((p,i)=>`<button data-page="${i}" title="${p.dataset.title}" aria-label="${p.dataset.title}"><i></i></button>`).join("");
-    auto.hidden = $("#controls").hidden = false;
+    auto.hidden = $("#controls").hidden = $("#summaryBtn").hidden = false;
+    $("#summaryBtn").onclick=()=>{pause();go(pages.length-1);app.focus({preventScroll:true});};
     if ($(".orbit")) selectMonth(monthly.indexOf(Math.max(...monthly)));
     if ($(".peak")) selectHour(+$(".peak").dataset.hour);
     if ($(".stack")) flip(0);
-    $("#printBtn").addEventListener("click",()=>{pause();window.print();});
+    if ($(".attempts")) selectAttempt(recap.activity.map(m=>m.total).indexOf(Math.max(...recap.activity.map(m=>m.total))));
+    $("#printBtn").addEventListener("click",()=>printReport(false));
+    $("#sheetBtn").addEventListener("click",()=>printReport(true));
     $("#posterBtn").addEventListener("click",poster);
-    go(0);
+    go(location.hash==="#summary" ? pages.length-1 : 0);
   }
-
-  // Export only aggregate figures. Omit names, searches and titles from the keepsake.
+  function printReport(single) {
+    pause();
+    document.body.classList.toggle("single-sheet",single);
+    window.print();
+  }
   async function poster() {
     const btn=$("#posterBtn"), status=$("#posterStatus");
     btn.disabled=true;
-    status.textContent="正在生成海报…";
+    status.textContent="正在生成成绩单…";
     try {
-      const art=new Image();
-      art.src="../assets/annual-phone.webp";
-      await Promise.all([art.decode(),document.fonts.ready]);
-      const canvas=document.createElement("canvas");
-      canvas.width=864;canvas.height=1824;
-      const g=canvas.getContext("2d");
-      g.drawImage(art,0,0,864,1824);
-      g.textAlign="center";
-      function line(text,x,y,size,color="#fff7e6",family="Georgia,SimSun,serif",max=780){
-        g.font=`${size}px ${family}`;g.fillStyle=color;g.fillText(text,x,y,max);
-      }
-      const gold="#ffdf9d", body='Inter,"Microsoft YaHei",sans-serif';
-      line("✦   InterviewForge   ✦",432,115,31,gold,body);
-      line(year,432,333,196,gold);
-      line("年 度 学 习 报 告",432,452,68);
-      const entries=[
-        ["学习天数",report.active_days],["学习时长",duration(report.total_seconds||0).trim()],
-        ["提交次数",report.total_submissions],["复习次数",report.total_reviews],
-        ["学习内容",report.total_contents],["收藏",report.favorites],
-        ["模拟出题",report.mock_exams],["体育馆预约",report.gym?.total]
-      ].filter(([,v])=>v&&v!=="0 秒").slice(0,3);
-      entries.forEach(([name,val],i)=>{
-        const x=432+260*(i-(entries.length-1)*.5);
-        line(String(val),x,600,typeof val==="number"?74:37,gold,body,254);
-        line(name,x,662,30,"#f5f7ff",body);
-      });
-      line("下一页，留给明天的你。",432,1715,40);
-      const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+      const blob=await recap.png();
       if (!blob) throw new Error("PNG");
       const link=document.createElement("a");
       link.href=URL.createObjectURL(blob);
-      link.download=year+"-年度学习报告.png";
+      link.download=year+"-年度成绩单.png";
       link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-      status.textContent="已生成海报，不含昵称、搜索词和浏览标题。";
+      status.textContent="成绩单已生成，不含昵称、搜索词或浏览标题。";
     } catch {
-      status.textContent="海报生成失败，请稍后重试或保存为 PDF。";
+      status.textContent="生成失败，请稍后重试或保存为 PDF。";
     } finally {btn.disabled=false;}
   }
 
   function selectMonth(n) {
-    const value = Object.keys(report.daily_calendar||{}).filter(day=>+day.slice(5,7)===n+1 && report.daily_calendar[day]>0).length;
+    selectedMonth=n;
+    const {days,seconds}=recap.activity[n];
     $("#monthLabel").textContent=(n+1)+" 月";
-    $("#monthDays").textContent=value+" 天";
+    $("#monthDays").textContent=days+" 天";
+    $("#monthTime").textContent=seconds ? duration(seconds) : "查看日历";
     $$(".month-hit").forEach((el,i)=>el.setAttribute("aria-pressed",String(n===i)));
     $$(".month-beam").forEach((el,i)=>el.classList.toggle("selected",n===i));
+  }
+  function selectAttempt(n) {
+    const m=recap.activity[n];
+    $("#attemptReadout").textContent=(n+1)+" 月　提交 "+fmt(m.total)+" 次，通过 "+fmt(m.ac)+" 次";
+    $$("[data-attempt]").forEach(el=>el.setAttribute("aria-pressed",String(+el.dataset.attempt===n)));
   }
   function selectHour(n) {
     $("#hourReadout").textContent=pad(n)+":00 – "+pad(n+1)+":00　"+fmt(report.hour_histogram[n])+" 次";
@@ -317,7 +322,11 @@
   }
   function selectDay(k) {
     const seconds=report.daily_seconds?.[k];
-    $("#dayDetail").textContent=date(k)+"　"+(seconds? "学习 "+duration(seconds):report.daily_calendar[k]?"有学习记录，未记录时长":"暂无学习记录");
+    const attempts=report.daily_submissions?.[k],reviews=report.daily_reviews?.[k];
+    const lines=[seconds?"学习 "+duration(seconds):report.daily_calendar[k]?"有学习记录，未记录时长":"暂无学习记录"];
+    if (attempts?.total) lines.push(`提交 ${fmt(attempts.total)} 次，通过 ${fmt(attempts.ac)} 次`);
+    if (reviews) lines.push(`复习 ${fmt(reviews)} 次`);
+    $("#dayDetail").textContent=date(k)+"　"+lines.join("  ·  ");
     $$("[data-day]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.day===k)));
   }
   function unzoom() {
@@ -354,10 +363,13 @@
     document.body.classList.add("playing");
     schedule();
   }
+  const hold = {overview:9700,calendar:10500,firsts:10500,topics:10500,keywords:10000,ac:11000,latest:7200};
   function schedule() {
     clearTimeout(timer);
     if (index===pages.length-1) return pause();
-    if (auto.getAttribute("aria-pressed")==="true") timer=setTimeout(()=>go(index+1),8500);
+    const ms=hold[pages[index]?.dataset.id] || 8500;
+    document.body.style.setProperty("--hold",ms+"ms");
+    if (auto.getAttribute("aria-pressed")==="true") timer=setTimeout(()=>go(index+1),ms);
   }
   let counterFrame = 0;
   function countIn(page) {
@@ -378,6 +390,7 @@
   function go(n) {
     if (n===index || !pages[n]) return;
     const prev=pages[index], page=pages[n];
+    const origin=sky?.capture(prev,page.dataset.id);
     if (prev) {
       prev.inert=true;
       prev.classList.remove("here");
@@ -399,7 +412,7 @@
       b.setAttribute("aria-current",String(i===n));
     });
     $("#announcement").textContent="第 "+(n+1)+" 章，"+page.dataset.title;
-    sky?.scene(page.dataset.id,n>index);
+    sky?.scene(page.dataset.id,n>index,origin);
     index=n;
     countIn(page);
     schedule();
@@ -445,7 +458,15 @@
     pause();
     const v=b.dataset;
     if (v.act==="start") go(1);
-    if (v.act==="replay") go(0);
+    if (v.act==="open-month") {
+      go(pages.findIndex(p=>p.dataset.id==="calendar"));
+      zoomMonth(selectedMonth);
+    }
+    if (v.act==="replay") {
+      const revealed=$('[data-word][aria-expanded="true"]');
+      if (revealed) revealed.click();
+      go(0);
+    }
     if (v.act==="flip") flip(paper+1);
     if (v.act==="overview") unzoom();
     if (v.month!=null) selectMonth(+v.month);
@@ -456,9 +477,11 @@
     if (v.word!=null) {
       const expand=b.getAttribute("aria-expanded")!=="true";
       const kw=report.top_keywords.filter(w=>w.keyword&&w.count>0)[+v.word];
-      b.setAttribute("aria-expanded", String(expand));
-      b.querySelector("span").textContent=expand ? kw.keyword : "关键词 "+pad(+v.word+1);
+      $$("[data-word]").forEach(el=>el.setAttribute("aria-expanded",String(expand && el===b)));
+      $("#wordRevealed").textContent=expand ? "「"+kw.keyword+"」 · "+fmt(kw.count)+" 次" : "搜索词默认隐藏";
+      $("#wordRevealed").classList.toggle("lit",expand);
     }
+    if (v.attempt!=null) selectAttempt(+v.attempt);
     if (v.tag!=null) {
       $$("[data-tag]").forEach(el=>el.setAttribute("aria-pressed",String(el===b)));
       $$("[data-seal]").forEach(el=>el.hidden=el.dataset.seal!==v.tag);
@@ -467,7 +490,8 @@
   });
   app.addEventListener("pointerover",e=>{
     if (e.pointerType!=="mouse") return;
-    const b=e.target.closest("[data-hour],[data-month]");
+    const b=e.target.closest("[data-hour],[data-month],[data-attempt]");
+    if (b?.dataset.attempt!=null) selectAttempt(+b.dataset.attempt);
     if (b?.dataset.hour!=null) selectHour(+b.dataset.hour);
     if (b?.dataset.month!=null) selectMonth(+b.dataset.month);
   });
@@ -513,7 +537,10 @@
     $$(".count").forEach(el=>el.textContent=fmt(el.dataset.value));
     pages.forEach(p=>p.inert=false);
   });
-  window.addEventListener("afterprint",()=>pages.forEach((p,i)=>p.inert=i!==index));
+  window.addEventListener("afterprint",()=>{
+    document.body.classList.remove("single-sheet");
+    pages.forEach((p,i)=>p.inert=i!==index);
+  });
   window.addEventListener("pageshow",e=>{if (e.persisted) location.reload();});
   window.addEventListener("storage",e=>{
     if (e.key!=="forge.auth.snapshot.v1" || !user) return;
