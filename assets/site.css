@@ -231,7 +231,7 @@ body{overflow-x:clip}
   .markdown-body h3 { font-size: 20px; }
   html{-webkit-text-size-adjust:100%}
   .markdown-body pre{font-size:12.5px;padding:16px 14px}
-  .markdown-body pre:not(.code-nowrap){white-space:pre-wrap;word-break:break-all;overflow-x:hidden}
+  .markdown-body pre:not(.code-wrap){white-space:pre;word-break:normal;overflow-x:auto}
   .markdown-body table { min-width: 440px; font-size: 13px; }
   .markdown-body th, .markdown-body td { min-width: 84px; padding: 7px 8px; }
   .copy-code{padding:6px 10px;min-height:36px}
@@ -1905,6 +1905,216 @@ box-shadow:0 10px 28px color-mix(in srgb,var(--brand) 14%,transparent),0 0 0 1px
   body[data-forge-page="catalog"] .example {display:none}
 }
 
+/* Phone catalog: keep search and topic selection above the first result. */
+@media screen and (max-width:600px) {
+  body[data-forge-page="catalog"] .masthead {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:0;
+    padding:0;
+  }
+  body[data-forge-page="catalog"] .dashboard-nav {display:contents}
+  body[data-forge-page="catalog"] .dashboard-nav .nav-primary {
+    grid-area:2 / 1 / 3 / -1;
+    justify-content:space-between;
+    min-width:0;
+    flex-wrap:nowrap;
+    white-space:nowrap;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scrollbar-width:none;
+  }
+  body[data-forge-page="catalog"] .dashboard-nav :is(a,summary) {
+    min-height:44px;
+    padding-inline:6px;
+  }
+  body[data-forge-page="catalog"] .dashboard-nav details {grid-area:1 / 2}
+  body[data-forge-page="catalog"] .dashboard-nav .nav-menu {top:calc(50px + env(safe-area-inset-top))}
+  body[data-forge-page="catalog"] .hero {margin:0;padding-block:4px}
+  body[data-forge-page="catalog"] .hero-copy {min-height:44px}
+  body[data-forge-page="catalog"] .hero .example {display:none}
+  body[data-forge-page="catalog"] .hero .hero-actions .lc-button,
+  body[data-forge-page="catalog"] .guest-mode-actions a {
+    min-width:44px;
+    min-height:44px;
+    justify-content:center;
+  }
+  body[data-forge-page="catalog"] .guest-mode {align-items:center;margin:0;padding:0}
+  body[data-forge-page="catalog"] .study-nav {position:sticky}
+  body[data-forge-page="catalog"].is-guest:has(#problemGrid .topic-bar) .study-nav {display:none}
+  body[data-forge-page="catalog"] #problemGrid {
+    --topic-top:max(0px,env(safe-area-inset-top));
+    margin-top:0;
+    border:0;
+    scroll-margin-top:var(--topic-top);
+  }
+  body[data-forge-page="catalog"]:not(.is-guest) #problemGrid,
+  body[data-forge-page="catalog"] #problemGrid:not(:has(.topic-bar)) {
+    --topic-top:calc(max(4px,env(safe-area-inset-top)) + 58px);
+  }
+  body[data-forge-page="catalog"] #problemGrid .controls .field {
+    min-width:0;
+    grid-template-columns:minmax(0,1fr);
+  }
+  body[data-forge-page="catalog"] #problemGrid .controls .auth-private {grid-column:auto}
+  /* Native values already name the filters. Preserve their accessible labels. */
+  body[data-forge-page="catalog"] #problemGrid :is(.controls,.catalog-sort) label {
+    position:absolute;
+    width:1px;
+    height:1px;
+    overflow:hidden;
+    clip-path:inset(50%);
+  }
+  body[data-forge-page="catalog"] #problemGrid :is(.field,.catalog-sort) :is(input,select) {
+    width:100%;
+    min-height:44px;
+    padding-inline:8px;
+    font-size:16px;
+  }
+  body[data-forge-page="catalog"] #problemGrid .field select:has(option:checked:not([value=""])),
+  body[data-forge-page="catalog"] #search:not(:placeholder-shown) {
+    border-color:var(--brand);
+    background:var(--brand-soft);
+  }
+  body[data-forge-page="catalog"] #problemGrid .catalog-tools {align-items:center}
+  body[data-forge-page="catalog"] #problemGrid .catalog-tools [role="group"] {padding:0}
+  body[data-forge-page="catalog"] #problemGrid .catalog-tools button[aria-pressed="true"] {
+    color:var(--brand-strong);
+    background:var(--brand-soft);
+  }
+  body[data-forge-page="catalog"] #problemGrid .catalog-toolbar {margin-bottom:6px}
+  body[data-forge-page="catalog"] #problemGrid #resetFilters {justify-self:stretch;color:var(--brand-strong)}
+  body[data-forge-page="catalog"] #problemGrid :is(button,a,input,select,summary) {
+    scroll-margin-top:calc(var(--topic-top) + 56px);
+    touch-action:manipulation;
+  }
+  body[data-forge-page="catalog"] #problemGrid :focus-visible {
+    outline:2px solid var(--brand);
+    outline-offset:1px;
+  }
+
+  #problemGrid .topic-bar {
+    display:flex;
+    position:sticky;
+    top:var(--topic-top);
+    z-index:3;
+    padding:3px 0;
+    margin-bottom:6px;
+    background:var(--bg);
+    border-bottom:1px solid var(--line);
+  }
+  #problemGrid .topic-options {
+    display:flex;
+    position:relative;
+    overflow-x:auto;
+    flex:1;
+    overscroll-behavior-x:contain;
+    scrollbar-width:none;
+  }
+  #problemGrid .topic-options::after {content:"";flex:none;width:10px}
+  #problemGrid .topic-bar button {
+    flex:none;
+    min-height:44px;
+    min-width:48px;
+    padding:0 10px;
+    border:0;
+    background:transparent;
+    color:var(--muted);
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  #problemGrid .topic-bar > button {
+    position:relative;
+    border-left:1px solid var(--line);
+    color:var(--brand-strong);
+  }
+  #problemGrid .topic-bar > button::before {
+    content:"";
+    position:absolute;
+    inset:0 100% 0 auto;
+    width:12px;
+    background:linear-gradient(to right,transparent,var(--bg));
+    pointer-events:none;
+  }
+  #problemGrid .topic-options button[aria-pressed="true"] {
+    box-shadow:inset 0 -3px var(--brand);
+    color:var(--brand-strong);
+  }
+  body[data-forge-page="catalog"] #problemGrid .topic-options button:focus-visible {outline-offset:-3px}
+  body[data-forge-page="catalog"] #grid {scroll-margin-top:calc(var(--topic-top) + 56px)}
+  body[data-forge-page="catalog"] #grid .card {padding:4px 10px}
+  body[data-forge-page="catalog"] #grid .card-head {gap:4px;align-items:center}
+  body[data-forge-page="catalog"] #grid .card h3 {flex:1 1 70%;font-size:16px}
+  body[data-forge-page="catalog"] #grid .card h3 a {width:100%;gap:6px}
+  body[data-forge-page="catalog"] #grid .problem-number {flex:none;margin:0}
+  body[data-forge-page="catalog"] #grid .card.public .card-head {position:relative;display:block}
+  body[data-forge-page="catalog"] #grid .card.public h3 a {padding-right:16px}
+  body[data-forge-page="catalog"] #grid .entry-jump {
+    position:absolute;
+    inset:0 0 0 auto;
+    pointer-events:none;
+  }
+  body[data-forge-page="catalog"] #grid :is(.mark-select,.mark-action) {min-height:44px}
+  body[data-forge-page="catalog"] #grid .practice-links {gap:0 6px}
+  body[data-forge-page="catalog"] #grid .practice-links a {padding-inline:6px;color:var(--brand-strong)}
+  body[data-forge-page="catalog"] #grid .card-actions {margin-top:0;padding-top:5px}
+  body[data-forge-page="catalog"] #grid.is-compact {gap:0}
+  body[data-forge-page="catalog"] #grid.is-compact .card {
+    padding-block:2px;
+    gap:0;
+    border-width:0 0 1px;
+    border-radius:0;
+  }
+  body[data-forge-page="catalog"] #grid.is-compact .method {display:none}
+  body[data-forge-page="catalog"] #grid.is-compact .practice-links {margin:0}
+  body[data-forge-page="catalog"] #grid.is-compact .public:not(:has([data-star])) {
+    grid-template-columns:minmax(0,1fr) auto;
+  }
+  body[data-forge-page="catalog"] #grid.is-compact .public .card-head {grid-column:1/-1}
+  body[data-forge-page="catalog"] #grid.is-compact .public:not(:has([data-star])) .practice-links {
+    grid-column:2;
+    justify-content:end;
+  }
+  body[data-forge-page="catalog"] #catalogProgress {margin:0 0 4px}
+  body[data-forge-page="catalog"] #catalogProgress summary {min-height:44px;padding-block:10px}
+  body[data-forge-page="catalog"] #catalogPagination {gap:8px;padding-top:12px}
+  body[data-forge-page="catalog"] #visibleCount {width:100%;text-align:center}
+  body[data-forge-page="catalog"] #catalogPagination button {padding-inline:12px}
+
+  /* Two primary metrics, then three equal summary columns. */
+  body[data-forge-page="catalog"] .stats[data-phone-before] {
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    gap:0;
+    padding-top:10px;
+  }
+  body[data-forge-page="catalog"] .stats[data-phone-before] .stat {
+    grid-column:span 2;
+    border:0;
+    border-top:1px solid var(--line);
+    padding:8px 4px;
+    overflow-wrap:anywhere;
+  }
+  body[data-forge-page="catalog"] .stats[data-phone-before] .stat:nth-of-type(-n+2) {grid-column:span 3}
+  body[data-forge-page="catalog"] .stats .stat > strong {font-size:16px;font-variant-numeric:tabular-nums}
+  body[data-forge-page="catalog"] .stats .goal-hint {display:inline}
+  body[data-forge-page="catalog"] .stats #goalInput {min-height:44px;font-size:16px}
+  body[data-forge-page="catalog"] .stats .progress-head {flex-wrap:wrap;gap:2px 6px}
+  body[data-forge-page="catalog"] #resumeStrip:not([hidden]) {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+    gap:6px;margin:4px 0 8px;padding:2px 5px 2px 12px
+  }
+  body[data-forge-page="catalog"] #resumeStrip > span {display:none}
+  body[data-forge-page="catalog"] #resumeProblem {
+    min-width:0;display:block;line-height:44px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;font-size:13px
+  }
+  body[data-forge-page="catalog"] #clearResume {min-height:44px;min-width:44px;padding:4px}
+}
+@media screen and (min-width:601px), print {
+  #problemGrid .topic-bar {display:none}
+}
+
 
 /* Phone layout for the generated Hot 100 / Hot 200 solution readers. */
 @media screen and (max-width: 640px) {
@@ -2016,8 +2226,7 @@ box-shadow:0 10px 28px color-mix(in srgb,var(--brand) 14%,transparent),0 0 0 1px
   .hot100-solution .copy-code { min-height: 44px; }
   .hot100-solution pre { padding: 12px 10px; font-size: 13px; line-height: 1.55; }
   .hot100-solution pre code { font-size: inherit; }
-  .hot100-solution pre:not(.code-nowrap) { word-break: normal; overflow-wrap: anywhere; }
-  .hot100-solution pre.code-nowrap { overflow-x: auto; overflow-wrap: normal; }
+  .hot100-solution pre:not(.code-wrap) { overflow-x: auto; white-space: pre; word-break: normal; overflow-wrap: normal; }
   .hot100-solution table { min-width: 100%; line-height: 1.55; }
   .hot100-solution :is(th, td) { min-width: 6em; }
   .hot100-solution :is(th, td):first-child { width: auto; }

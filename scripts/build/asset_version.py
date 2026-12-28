@@ -4,12 +4,12 @@
 # The service worker has its own JavaScript constant because it cannot import
 # Python, but the two values intentionally share the same release date.
 ASSET_VERSION = "20261112-guest-python"
-INTERACTION_VERSION = "20261212-mobile-layout"
+INTERACTION_VERSION = "20261228-mobile-reader"
 SITE_CSS_VERSION = INTERACTION_VERSION
 LIBRARY_CSS_VERSION = INTERACTION_VERSION
 LIBRARY_DIAGRAM_CSS_VERSION = LIBRARY_CSS_VERSION + "-compact-diagrams"
 SOLUTION_PROGRESS_VERSION = "20261118-reader-progress"
-SITE_JS_VERSION = "20261222-frame-source"
+SITE_JS_VERSION = "20261228-reader-code"
 DELIVERED_ASSET_VERSIONS = {
     "workspace-layout.css": INTERACTION_VERSION,
     "teaching-surface.css": INTERACTION_VERSION,
@@ -28,9 +28,17 @@ DELIVERED_ASSET_VERSIONS = {
     "ai-launcher.js": "9",
     "ai-launcher.css": "7",
     "ai-page-context.js": "6",
-    "shelf-filters.js": "3",
+    "shelf-filters.js": "4",
+    "handwriting.css": INTERACTION_VERSION,
+    "handwriting-reader.css": INTERACTION_VERSION,
+    "code-focus.css": INTERACTION_VERSION,
+    "code-focus-editor.css": INTERACTION_VERSION,
+    "code-focus-display.js": INTERACTION_VERSION,
+    "practice-playground.css": INTERACTION_VERSION,
+    "practice-reference-overrides.css": INTERACTION_VERSION,
+    "practice-reference.js": INTERACTION_VERSION,
 }
-SERVICE_WORKER_VERSION = "hot100-v60-language-attempts"
+SERVICE_WORKER_VERSION = "hot100-v61-mobile-reading"
 
 
 def library_style_version(previous: str) -> str:

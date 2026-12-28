@@ -88,8 +88,6 @@ SHARED_ASSET_VERSIONS = {
     "term-tooltip.js": ASSET_VERSION,
     "register-flow.js": "5",
     "email-captcha.js": "2",
-    "practice-reference.js": "17",
-    "practice-reference-overrides.css": "9",
     "practice-checker.js": "1",
 }
 SHARED_ASSET_VERSION_ROOTS = (ROOT / "books", ROOT / "library")
@@ -490,7 +488,7 @@ body{overflow-x:clip}
   .markdown-body h3 { font-size: 20px; }
   html{-webkit-text-size-adjust:100%}
   .markdown-body pre{font-size:12.5px;padding:16px 14px}
-  .markdown-body pre:not(.code-nowrap){white-space:pre-wrap;word-break:break-all;overflow-x:hidden}
+  .markdown-body pre:not(.code-wrap){white-space:pre;word-break:normal;overflow-x:auto}
   .markdown-body table { min-width: 440px; font-size: 13px; }
   .markdown-body th, .markdown-body td { min-width: 84px; padding: 7px 8px; }
   .copy-code{padding:6px 10px;min-height:36px}
@@ -815,8 +813,7 @@ SITE_CSS += r"""
   .hot100-solution .copy-code { min-height: 44px; }
   .hot100-solution pre { padding: 12px 10px; font-size: 13px; line-height: 1.55; }
   .hot100-solution pre code { font-size: inherit; }
-  .hot100-solution pre:not(.code-nowrap) { word-break: normal; overflow-wrap: anywhere; }
-  .hot100-solution pre.code-nowrap { overflow-x: auto; overflow-wrap: normal; }
+  .hot100-solution pre:not(.code-wrap) { overflow-x: auto; white-space: pre; word-break: normal; overflow-wrap: normal; }
   .hot100-solution table { min-width: 100%; line-height: 1.55; }
   .hot100-solution :is(th, td) { min-width: 6em; }
   .hot100-solution :is(th, td):first-child { width: auto; }
@@ -897,7 +894,6 @@ document.querySelectorAll('.markdown-body table').forEach((table) => {
   wrapper.appendChild(table);
 });
 
-const narrowCodeLayout = window.matchMedia('(max-width: 720px)');
 document.querySelectorAll('.markdown-body pre').forEach((pre) => {
   if (pre.parentElement?.classList.contains('code-block')) return;
   const wrapper = document.createElement('div');
@@ -915,7 +911,7 @@ document.querySelectorAll('.markdown-body pre').forEach((pre) => {
   button.textContent = '复制代码';
   button.setAttribute('aria-label', `复制${language === 'code' ? '' : language + ' '}代码`);
   button.addEventListener('click', async () => {
-    const text = code?.innerText || pre.innerText;
+    const text = (code || pre).textContent;
     let copied = false;
     if (navigator.clipboard?.writeText) {
       try { await navigator.clipboard.writeText(text); copied = true; } catch (_) { copied = false; }
@@ -929,13 +925,11 @@ document.querySelectorAll('.markdown-body pre').forEach((pre) => {
   wrapButton.className = 'copy-code';
   wrapButton.setAttribute('aria-label', '切换代码长行自动换行');
   function updateWrapButton() {
-    const wrapped = pre.classList.contains('code-wrap') ||
-      (narrowCodeLayout.matches && !pre.classList.contains('code-nowrap'));
+    const wrapped = pre.classList.contains('code-wrap');
     wrapButton.setAttribute('aria-pressed', String(wrapped));
     wrapButton.textContent = wrapped ? '原样' : '换行';
   }
   updateWrapButton();
-  narrowCodeLayout.addEventListener('change', updateWrapButton);
   wrapButton.addEventListener('click', () => {
     const wrap = wrapButton.getAttribute('aria-pressed') !== 'true';
     pre.classList.toggle('code-wrap', wrap);
@@ -1120,7 +1114,9 @@ readerVisualFrames.forEach((frame) => {
     if (!event || event.key === null || event.key === 'forge-lang') applyLang(getLang());
   });
   window.addEventListener('message', (event) => {
-    if (event && event.data && event.data.type === 'forge-lang' && event.data.lang && event.data.lang !== getLang()) {
+    if (event.origin === location.origin && event.source &&
+        event.data?.type === 'forge-lang' && SUPPORTED.has(event.data.lang) &&
+        readerVisualFrames.some(frame => frame.contentWindow === event.source) && event.data.lang !== getLang()) {
       setLang(event.data.lang, true);
     }
   });

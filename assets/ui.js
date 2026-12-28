@@ -1,6 +1,34 @@
 (function (root) {
   "use strict";
 
+  // All three solution collections and the book reader already load this file.
+  // Resolve siblings here so both nested chapters and offline exports work.
+  var uiSource = root.document.currentScript?.src;
+  function initCompactReader() {
+    var doc = root.document;
+    if (uiSource && doc.querySelector('body[data-forge-page="catalog"] #problemGrid')) {
+      var catalog = doc.createElement("script");
+      catalog.src = new URL("mobile-catalog.js?v=20261228-1", uiSource).href;
+      doc.head.append(catalog);
+      return;
+    }
+    if (!uiSource || !doc.querySelector(".hot100-solution, .chapter-shell .reader-body")) return;
+    var compact = root.matchMedia("(max-width: 1150px)");
+    function load() {
+      if (!compact.matches || doc.getElementById("mobile-reader-source")) return;
+      compact.removeEventListener("change", load);
+      var style = doc.createElement("link");
+      style.rel = "stylesheet";
+      style.href = new URL("mobile-reader.css?v=20261228-1", uiSource).href;
+      var script = doc.createElement("script");
+      script.id = "mobile-reader-source";
+      script.src = new URL("mobile-reader.js?v=20261228-1", uiSource).href;
+      doc.head.append(style, script);
+    }
+    compact.addEventListener("change", load);
+    load();
+  }
+
   function showToast(element, message, kind, duration) {
     if (!element) return;
     element.textContent = String(message || "");
@@ -50,6 +78,7 @@
   function initInteractions() {
     var document = root.document;
     if (!document || !document.body) return;
+    initCompactReader();
     var phone = root.matchMedia("(max-width: 600px)");
     var placements = Array.from(document.querySelectorAll("[data-phone-before]")).flatMap(function (element) {
       var destination = document.getElementById(element.dataset.phoneBefore);

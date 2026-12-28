@@ -481,7 +481,7 @@ a{overflow-wrap:anywhere}
   .reader h5{font-size:16px}
   .reader h6{font-size:16px}
   .reader pre{font-size:12.5px;padding:16px 14px}
-  .reader pre:not(.mermaid){white-space:pre-wrap;word-break:break-all;overflow-x:hidden}
+  .reader pre:not(.mermaid){white-space:pre;word-break:normal;overflow-x:auto}
   .reader th,.reader td{padding:8px 9px}
   .reader table{font-size:13px;margin:18px auto}
   .chapter-status{font-size:12px;padding:8px 10px;gap:8px 10px}
@@ -682,6 +682,167 @@ html,body,.module-card,.chapter-list,.reader,.chapter-side{transition:background
 # Shared responsive layout is embedded so existing generated pages and exports inherit it.
 LIBRARY_CSS += "\n" + (HOT100_ROOT / "assets" / "workspace-layout.css").read_text(encoding="utf-8")
 LIBRARY_CSS += r"""
+
+/* Shelf and book landing pages only. Keep desktop chips as the fallback. */
+#chipRow .phone-category, #chipRow .phone-reset, .shelf-tools .phone-hits {display:none}
+@media screen and (max-width:600px) {
+  body:has(#shelfSearch) .topbar,
+  .shell:has(> #chapterGrid) > .topbar {
+    display:flex;
+    align-items:center;
+    gap:4px;
+    margin:0 0 10px;
+    padding:0;
+    border:0;
+    border-bottom:1px solid var(--line);
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+  }
+  .shell:has(> #chapterGrid) > .topbar nav {
+    flex:1 0 auto;
+    justify-content:space-between;
+    gap:2px;
+    width:auto;
+    padding:0;
+  }
+  .shell:has(> #chapterGrid) > .topbar a {
+    display:inline-flex;
+    min-height:44px;
+    align-items:center;
+    padding:0 2px;
+    border:0;
+    font-size:13px;
+    white-space:nowrap;
+  }
+  .shell:has(> #chapterGrid) > .topbar .brand {color:var(--text);background:none}
+  body:has(#shelfSearch) .hero {margin:0 0 10px}
+  body:has(#shelfSearch) .hero h1 {font-size:22px}
+  body:has(#shelfSearch) .track-row:not(:has(#projectNotesTrack:not([hidden]))) {
+    grid-template-columns:1fr 1fr 1.45fr;
+  }
+  body:has(#shelfSearch) .track-row:has(#projectNotesTrack:not([hidden])) {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  body:has(#shelfSearch) .track-card.active {transform:none;background:var(--brand-soft);box-shadow:inset 0 -3px var(--brand)}
+  #chipRow:has(.phone-category) [data-cat-filter] {display:none}
+  #chipRow .phone-category {
+    display:block;
+    flex:1;
+    min-width:0;
+    padding:0 8px;
+    border:1px solid var(--line);
+    border-radius:9px;
+    background:var(--panel);
+    color:var(--text);
+    font-size:16px;
+    min-height:44px;
+  }
+  #chipRow .phone-reset, .shelf-tools .phone-hits:not([hidden]), #shelfResult button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:44px;
+    padding:0 10px;
+    border:1px solid var(--line);
+    border-radius:9px;
+    color:var(--text);
+    background:var(--panel);
+    font-size:14px;
+  }
+  #shelfScopeLabel:not([hidden]) {display:flex;align-items:center;gap:6px;min-height:44px}
+  #shelfScope {width:20px;height:20px;accent-color:var(--brand)}
+  #shelfResult {font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+  #chapterHits .hit-item {min-height:44px;overflow-wrap:anywhere;scroll-margin-top:60px}
+  body:has(#shelfSearch:not(:placeholder-shown)) :is(#shelfResume,#shelfDueSummary,#shelfBookHeading) {display:none}
+  #shelfDueSummary {margin:0 0 8px;padding:6px 10px;gap:4px;font-size:13px;line-height:1.5}
+  #shelfDueSummary .shelf-due-go {display:flex;align-items:center;min-height:44px}
+  #shelfResume:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) auto}
+  #shelfResume h2 {font-size:14px;margin:0}
+  #shelfResume [aria-hidden] {display:none}
+  #shelfResume [data-resume-chapter] {display:block;color:var(--muted);font-size:13px}
+  #shelfResume {padding:8px 10px;gap:6px;font-size:14px;line-height:1.5}
+  #shelfResume a {display:inline-flex;align-items:center;min-height:44px}
+  #shelfResume .resume-open {background:var(--brand-soft);color:var(--text)}
+  body:has(#shelfSearch) .module-card {position:relative}
+  body:has(#shelfSearch) .module-card .module-progress-row {margin:0 0 0 36px;font-size:12px}
+  body:has(#shelfSearch) .module-card .module-progress {margin:0;height:5px}
+  .module-card .module-progress-pct {order:1;text-align:end}
+  #shelfSearch::placeholder, .module-controls input::placeholder {color:color-mix(in srgb,var(--text) 25%,var(--muted));opacity:1}
+  body:has(#shelfSearch) .module-card .module-icon {margin:0}
+  body:has(#shelfSearch) .module-card .module-meta {flex-wrap:wrap;overflow-wrap:anywhere}
+  body:has(#shelfSearch) .module-card h2 a {color:var(--text)}
+  body:has(#shelfSearch) .module-card h2 a::after {content:"";position:absolute;inset:0 50px 0 0}
+  body:has(#shelfSearch) .module-card:active, #chapterGrid .chapter-card h2 a:active {background:var(--brand-soft)}
+
+  .shell:has(> #chapterGrid) > .module-hero {
+    margin:12px 0 6px;
+    padding:0;
+    border:0;
+    box-shadow:none;
+    background:none;
+  }
+  .module-hero h1 {margin:0;font-size:clamp(21px,5.8vw,26px);line-height:1.32;text-wrap:balance}
+  .module-hero .module-sub, .module-hero .module-about {margin:5px 0 0;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+  .module-hero .module-stats {display:none}
+  body.is-authenticated .module-hero .module-stats {
+    display:inline-flex;
+    vertical-align:middle;
+    margin:4px 0 0;
+    width:auto;
+    font-size:13px;
+  }
+  .module-hero .stat:not(:last-child) {display:none}
+  .module-hero #connection.online {margin:4px 8px 0 0;vertical-align:middle}
+  body.is-guest .module-hero #connection, body.is-guest .shell:has(> #chapterGrid) #guestModeCopy {display:none}
+  body.is-guest .shell:has(> #chapterGrid) #guestMode:not([hidden]) {
+    margin:0 0 6px;
+    padding:0;
+    gap:8px;
+    border:0;
+    background:none;
+    box-shadow:none;
+  }
+  .shell:has(> #chapterGrid, > #moduleGrid) > :is(#shelfGuestMode,#guestMode) .guest-mode-actions a {display:inline-flex;align-items:center;min-height:44px}
+  .shell:has(> #chapterGrid, > #moduleGrid) > :is(#shelfGuestMode,#guestMode) .guest-mode-actions .primary {background:var(--brand-soft);color:var(--text)}
+  .shell:has(> #chapterGrid, > #moduleGrid) > :is(#shelfGuestMode,#guestMode) strong {font-size:14px;color:var(--muted)}
+  .shell:has(> #chapterGrid) > :is(.module-progress,.module-due) {margin:8px 0;padding:10px;box-shadow:none}
+  #moduleDue .due-item {padding:0 8px}
+  #moduleDue .due-item a {flex:1;line-height:44px}
+  .module-controls {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    margin:0 0 8px;
+    padding:0;
+    border:0;
+    background:none;
+    box-shadow:none;
+  }
+  .module-controls .field:first-child,
+  .module-controls #topicWrap[hidden] + .field,
+  body:not(.is-authenticated) .module-controls #topicWrap {grid-column:1/-1}
+  .module-controls label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .module-controls :is(input,select) {min-height:46px;font-size:16px;background:var(--panel)}
+  .shell > #chapterGrid.chapter-grid {padding:0 10px}
+  #chapterGrid .chapter-card {padding:3px 0}
+  #chapterGrid .chapter-card .card-head {align-items:center;gap:5px}
+  #chapterGrid .chapter-card h2 {flex:1}
+  #chapterGrid .chapter-card h2 a {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    min-height:48px;
+    padding-block:8px;
+    line-height:1.5;
+  }
+  #chapterGrid .chapter-card h2:only-child a::after {content:"›";color:var(--brand);font-size:20px;font-weight:500}
+  #chapterGrid .chapter-card .meta {margin:0 0 6px;overflow-wrap:anywhere}
+  #chapterGrid .chapter-card .card-actions {margin:0 0 6px;align-items:center}
+  #chapterGrid .review-rating-picker {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  #chapterGrid .review-rating-picker span {grid-column:1/-1}
+  #chapterGrid .last-study {flex:1;overflow-wrap:anywhere}
+  #chapterGrid :is(.round-button,.review-rating-picker button) {min-height:44px;min-width:44px}
+}
 
 /* Phone layout for generated shelf chapters. */
 @media screen and (max-width: 640px) {

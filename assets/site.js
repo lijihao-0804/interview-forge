@@ -71,7 +71,6 @@ document.querySelectorAll('.markdown-body table').forEach((table) => {
   wrapper.appendChild(table);
 });
 
-const narrowCodeLayout = window.matchMedia('(max-width: 720px)');
 document.querySelectorAll('.markdown-body pre').forEach((pre) => {
   if (pre.parentElement?.classList.contains('code-block')) return;
   const wrapper = document.createElement('div');
@@ -89,7 +88,7 @@ document.querySelectorAll('.markdown-body pre').forEach((pre) => {
   button.textContent = '复制代码';
   button.setAttribute('aria-label', `复制${language === 'code' ? '' : language + ' '}代码`);
   button.addEventListener('click', async () => {
-    const text = code?.innerText || pre.innerText;
+    const text = (code || pre).textContent;
     let copied = false;
     if (navigator.clipboard?.writeText) {
       try { await navigator.clipboard.writeText(text); copied = true; } catch (_) { copied = false; }
@@ -103,13 +102,11 @@ document.querySelectorAll('.markdown-body pre').forEach((pre) => {
   wrapButton.className = 'copy-code';
   wrapButton.setAttribute('aria-label', '切换代码长行自动换行');
   function updateWrapButton() {
-    const wrapped = pre.classList.contains('code-wrap') ||
-      (narrowCodeLayout.matches && !pre.classList.contains('code-nowrap'));
+    const wrapped = pre.classList.contains('code-wrap');
     wrapButton.setAttribute('aria-pressed', String(wrapped));
     wrapButton.textContent = wrapped ? '原样' : '换行';
   }
   updateWrapButton();
-  narrowCodeLayout.addEventListener('change', updateWrapButton);
   wrapButton.addEventListener('click', () => {
     const wrap = wrapButton.getAttribute('aria-pressed') !== 'true';
     pre.classList.toggle('code-wrap', wrap);
