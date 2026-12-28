@@ -47,12 +47,14 @@
     const normalize = value => value.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
     function apps() {
       const links = new Map();
-      for (const a of document.querySelectorAll("#workspaceNav a[href], #appDirectory a[href]")) {
+      for (const a of document.querySelectorAll("#workspaceNav a[href], #appDirectory a[href], .quick-tools a[href]")) {
         if (a.closest('[hidden], [aria-disabled="true"], [inert]') || !a.getAttribute("href")?.trim()) continue;
         const url = new URL(a.href, location.href);
         if (url.origin !== location.origin || url.protocol !== location.protocol || a.getAttribute("href") === "#") continue;
         const title = (a.getAttribute("aria-label") || a.querySelector("strong, h3, .e-title")?.textContent || a.textContent).trim();
-        if (title && !links.has(url.href)) links.set(url.href, { title, href: url.href, kind: "应用", keywords: a.textContent });
+        if (title && !links.has(url.href)) links.set(url.href, {
+          title, href: url.href, kind: "应用", keywords: a.textContent, shortcut: !!a.closest("[data-admin-tool]")
+        });
       }
       return [...links.values()];
     }
@@ -153,7 +155,10 @@
       clearTimeout(timer);
       const q = normalize(input.value);
       if (!q || q.startsWith("/")) {
-        const matches = q.length < 2 ? commands : rank(commands, q.slice(1));
+        const available = q ? commands.concat(apps().filter(a => a.shortcut).map(a => ({
+          ...a, title: "/" + a.title, kind: "指令"
+        }))) : commands;
+        const matches = q.length < 2 ? available : rank(available, q.slice(1));
         render(matches, !matches.length ? "没有匹配的指令，输入 / 查看全部" :
           q ? "回车执行指令" : "输入 / 查找指令，或直接选择", !!q);
         return;
@@ -184,6 +189,9 @@
       search();
     }
     trigger.addEventListener("click", open);
+    document.addEventListener("interviewforge:auth-change", () => {
+      if (dialog.open) search();
+    });
     close.addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => { if (!dialog.open) clearTimeout(timer); });
     dialog.addEventListener("click", event => {

@@ -24,6 +24,9 @@
     plus:"M12 4v16M4 12h16",right:"m9 5 7 7-7 7",arrow:"M4 12h16m-7-7 7 7-7 7",
     down:"m6 9 6 6 6-6",up:"m6 15 6-6 6 6",close:"M6 6l12 12M6 18 18 6",
     grid:"M3 3h7v7H3Zm11 0h7v7h-7ZM3 14h7v7H3Zm11 0h7v7h-7Z",
+    toolbox:"M8 7V5q0-2 2-2h4q2 0 2 2v2M4 7h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2ZM2 13h20M7 11.5v3m10-3v3",
+    booking:"M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4M9 15l2 2 4-4",
+    terminal:"M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM6.5 9l3 3-3 3M13 15h4.5",
     timer:"M21 13a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 13l4-4M10 1h4m5 5 2-2",
     panel:"M3 4h18v16H3ZM9 4v16",search:"M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5",
     bell:"M5 10a7 7 0 1 1 14 0c0 6 2 6 2 8H3c0-2 2-2 2-8Zm5 11q2 2 4 0",
@@ -265,7 +268,7 @@
   function advice(items) {
     const result=items.map(t=>t?.result||t?.fallback?.result).find(r=>typeof r?.summary==="string");
     adviceText=result?.summary?.trim() || "";
-    $("shortAdvice").textContent=adviceText ? "学情分析 · "+adviceText : "学情分析";
+    $("briefLink").title=adviceText;
     renderTasks();
   }
   function refreshGreeting() {
@@ -325,7 +328,7 @@
     $("learningInsights").replaceChildren();
     $("coachDetail").hidden=true;
     due=plan=dashboard=catalog=null;adviceText="";
-    $("shortAdvice").textContent="学情分析";
+    $("briefLink").removeAttribute("title");
     $("briefLink").hidden=true;
     if (token>1) {
       dialogs.forEach(d=>{if(d.open)d.close();});

@@ -152,7 +152,7 @@ html:has(#annual-dialog[open]),body:has(#annual-dialog[open]) {overflow:hidden}
 }
 #annual-exit[hidden] {display:none}
 </style>
-<link rel="stylesheet" href="assets/cockpit.css?v=1">
+<link rel="stylesheet" href="assets/cockpit.css?v=2">
 <link rel="stylesheet" href="assets/cockpit-insights.css?v=1">
 <link rel="stylesheet" href="assets/cockpit-search.css?v=1">
 </head>
@@ -257,10 +257,17 @@ html:has(#annual-dialog[open]),body:has(#annual-dialog[open]) {overflow:hidden}
       <div class="goal-footer"><span id="goalStatus">Hot 100 每日目标</span><button type="button" data-open="timer"><i data-symbol="timer"></i><span>专注计时</span></button></div>
     </section>
   </div>
-  <div class="home-actions auth-private">
-    <a href="#insights" class="data-link" data-navigation-policy="same-tab"><i data-symbol="chart"></i>学习数据<i data-symbol="right"></i></a>
-    <a href="#analysis" id="briefLink" data-navigation-policy="same-tab"><i data-symbol="spark"></i><span id="shortAdvice">学情分析</span><i data-symbol="right"></i></a>
-  </div>
+  <nav class="home-actions auth-private" aria-label="常用快捷入口">
+    <div class="quick-tools" data-admin-tool hidden>
+      <a href="pages/tools.html" data-navigation-policy="same-tab"><i data-symbol="toolbox"></i>工具箱<i data-symbol="right"></i></a>
+      <a href="pages/tools/nju-booking.html" data-navigation-policy="same-tab"><i data-symbol="booking"></i>南大预约</a>
+      <a href="pages/tools/code-focus.html" data-navigation-policy="same-tab" title="打开代码纯享编辑页"><i data-symbol="terminal"></i>代码纯享</a>
+    </div>
+    <div class="study-actions">
+      <a href="#insights" class="data-link" data-navigation-policy="same-tab"><i data-symbol="chart"></i>学习数据<i data-symbol="right"></i></a>
+      <a href="#analysis" id="briefLink" data-navigation-policy="same-tab" hidden><i data-symbol="spark"></i>学情分析<i data-symbol="right"></i></a>
+    </div>
+  </nav>
   <div class="guest-portal"><h2>探索学习空间</h2><div id="exploreGrid"></div></div>
   </div>
   <div id="dataPage" class="auth-private" hidden>
@@ -372,8 +379,8 @@ html:has(#annual-dialog[open]),body:has(#annual-dialog[open]) {overflow:hidden}
   <header><h2 id="appsHeading">全部应用</h2><button type="button" class="icon-hit" data-close aria-label="关闭"><i data-symbol="close"></i></button></header>
   <p class="cp-caption">点图钉固定到导航栏，拖动或用方向按钮调整顺序。</p>
   <div id="appDirectory">
+    <a href="pages/tools.html" data-navigation-policy="same-tab" id="entry-tools" class="entry" data-admin-tool hidden><i data-symbol="toolbox"></i>工具箱<i data-symbol="right"></i></a>
     <div id="appPins"></div><div id="appOthers"></div>
-    <a href="pages/tools.html" data-navigation-policy="same-tab" id="entry-tools" class="entry" hidden><i data-symbol="grid"></i>工具箱</a>
   </div>
 </dialog>
 <dialog id="accountDialog" class="cp-dialog" aria-labelledby="accountHeading">
@@ -411,8 +418,8 @@ html:has(#annual-dialog[open]),body:has(#annual-dialog[open]) {overflow:hidden}
 <script defer src="assets/annual-launch.js?v=1"></script>
 <script src="assets/cockpit-continue.js?v=1"></script>
 <script src="assets/cockpit-insights.js?v=1"></script>
-<script src="assets/cockpit.js?v=1"></script>
-<script src="assets/cockpit-search.js?v=1" defer></script>
+<script src="assets/cockpit.js?v=2"></script>
+<script src="assets/cockpit-search.js?v=2" defer></script>
 
 <script>
 (function () {
@@ -458,17 +465,17 @@ html:has(#annual-dialog[open]),body:has(#annual-dialog[open]) {overflow:hidden}
     var page = location.pathname + location.search + location.hash;
     document.getElementById("guestLoginLink").href = guestAuth.authHref("/pages/login.html", page);
     document.getElementById("guestRegisterLink").href = guestAuth.authHref("/pages/register.html", page);
+    document.querySelectorAll("[data-admin-tool]").forEach(function (entry) {
+      entry.hidden = !(authStatus === "authenticated" && user && user.role === "admin");
+    });
     if (authStatus === "authenticated" && user) {
       greetingName = user.nickname || user.username || "";
       refreshHello(InterviewForgeTime.nowParts().hour);
       document.getElementById("heroSubtitle").textContent = "可以查看今日计划和待复习内容。";
-      var toolsEntry = document.getElementById("entry-tools");
-      if (toolsEntry) toolsEntry.hidden = user.role !== "admin";
     } else {
       greetingName = "";
       refreshHello(InterviewForgeTime.nowParts().hour);
       document.getElementById("heroSubtitle").textContent = "可以先从一道题或一章书开始。";
-      document.getElementById("entry-tools").hidden = true;
       stopAiWaiting();
       if (aiPollTimer) { clearTimeout(aiPollTimer); aiPollTimer = null; }
       document.getElementById("ai-coach-card").hidden = true;

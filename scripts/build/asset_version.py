@@ -38,7 +38,7 @@ DELIVERED_ASSET_VERSIONS = {
     "practice-reference-overrides.css": INTERACTION_VERSION,
     "practice-reference.js": INTERACTION_VERSION,
 }
-SERVICE_WORKER_VERSION = "hot100-v63-cockpit"
+SERVICE_WORKER_VERSION = "hot100-v64-cockpit-tools"
 
 
 def library_style_version(previous: str) -> str:

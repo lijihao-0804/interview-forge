@@ -80,11 +80,18 @@ def check(browser, width):
 
     context.route("**/*", serve)
     node = page.locator
+
+    def change_role(role):
+        page.evaluate("""role => document.dispatchEvent(new CustomEvent("interviewforge:auth-change",
+            {detail:{status:"authenticated", user:{id:7, username:"test", role}}}))""", role)
+
     try:
         page.goto(BASE+"/cockpit.html")
         expect(node(".task")).to_have_count(3)
         expect(node("#dataPage")).to_be_hidden()
         expect(node("#qaEntry")).to_be_hidden()
+        expect(node(".quick-tools")).to_be_hidden()
+        expect(node(".study-actions .data-link")).to_be_visible()
         expect(node("#resumeLink")).to_have_attribute("href", tasks[0]["note"])
         assert node(".task").first.bounding_box()["y"] < 560
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
@@ -116,6 +123,7 @@ def check(browser, width):
         page.go_back()
         expect(node(".today-grid")).to_be_visible()
         node(".tools [data-open=apps]" if width<=1020 else ".side-apps button").click()
+        expect(node("#entry-tools")).to_be_hidden()
         pin = node("[data-tool=pdf] button[aria-pressed]")
         pin.click()
         expect(pin).to_have_attribute("aria-pressed","true")
@@ -132,10 +140,38 @@ def check(browser, width):
         expect(node("#materialsTitle")).to_have_text("GitHub 仓库")
         page.goto(BASE+"/cockpit.html")
         expect(node("#recentOpen")).to_be_visible()
+        change_role("admin")
+        shortcuts = node(".quick-tools a")
+        expect(shortcuts).to_have_text(["工具箱", "南大预约", "代码纯享"])
+        for i, path in enumerate(("tools.html", "tools/nju-booking.html", "tools/code-focus.html")):
+            shortcut = shortcuts.nth(i)
+            expect(shortcut).to_be_visible()
+            expect(shortcut).to_have_attribute("href", "pages/" + path)
+            expect(shortcut).to_have_attribute("data-navigation-policy", "same-tab")
+            expect(shortcut.locator("svg").first).to_be_visible()
+            assert shortcut.bounding_box()["height"] >= 44
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        node(".tools [data-open=apps]" if width<=1020 else ".side-apps button").click()
+        expect(node("#appDirectory a").first).to_have_text("工具箱")
+        expect(node("#entry-tools")).to_be_in_viewport()
+        page.keyboard.press("Escape")
+        page.keyboard.press("Control+k")
+        for query in ("工具箱", "/南大预约", "代码纯享", "/工具箱"):
+            node("#launchQuery").fill(query)
+            expect(node("#cp-options")).to_contain_text(query)
+        change_role("user")
+        expect(node("#cp-options")).not_to_contain_text("工具箱")
+        page.keyboard.press("Escape")
+        expect(node("[data-admin-tool]:not([hidden])")).to_have_count(0)
+        expect(node(".study-actions .data-link")).to_be_visible()
+        change_role("admin")
+        expect(node(".quick-tools")).to_be_visible()
         guest = True
         page.evaluate("""document.dispatchEvent(new CustomEvent("interviewforge:auth-change",
             {detail:{status:"guest"}}))""")
         expect(node("#guestMode")).to_be_visible()
+        expect(node("[data-admin-tool]:not([hidden])")).to_have_count(0)
+        expect(node(".home-actions")).to_be_hidden()
         expect(node("#recentList a,.task,.ci-days button")).to_have_count(0)
         page.reload()
         expect(node("#guestMode")).to_be_visible()
