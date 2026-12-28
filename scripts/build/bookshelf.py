@@ -132,4 +132,6 @@ def body(topbar: str, tracks: str, categories: str, cards: str, count: int) -> s
   <div id="shelfNotice" hidden role="status"></div>
 </div>
 <script src="../assets/shelf-filters.js?v=5"></script>
-<script src="../assets/shelf-reading.js?v=2"></script>"""
+<script src="../assets/shelf-reading.js?v=2"></script>
+<link rel="stylesheet" href="../assets/guide/tour.css?v=1">
+<script src="../assets/guide/tour.js?v=1" defer></script>"""

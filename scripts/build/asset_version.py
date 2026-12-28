@@ -40,7 +40,7 @@ DELIVERED_ASSET_VERSIONS = {
     "practice-reference-overrides.css": INTERACTION_VERSION,
     "practice-reference.js": INTERACTION_VERSION,
 }
-SERVICE_WORKER_VERSION = "hot100-v66-shelf-contrast"
+SERVICE_WORKER_VERSION = "hot100-v67-site-tour"
 
 
 def library_style_version(previous: str) -> str:

@@ -3220,6 +3220,11 @@ def render_markdown_page(source: Path, *, output: Path, raw: str | None = None,
         )
     page = annotate_language_toc(page)
     page = mark_cross_page_links(page)
+    if source == ROOT / "README.md":
+        intro = (ROOT / "tools/templates/guide-intro.html").read_text(encoding="utf-8").strip()
+        page = page.replace("</head>", '<link rel="stylesheet" href="assets/guide/intro.css?v=1">\n'
+                            '<script src="assets/guide/intro.js?v=1" defer></script>\n</head>', 1)
+        page = page.replace('<div class="site-shell">', intro + '\n  <div class="site-shell">', 1)
     return repair_contents(page)
 
 
