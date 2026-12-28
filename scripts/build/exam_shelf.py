@@ -49,7 +49,7 @@ def exam_hub_body(topbar: str) -> str:
     )
 
 
-EXAM_HEAD = """<link rel="stylesheet" href="../../assets/bookshelf.css?v=1"><style>
+EXAM_HEAD = """<link rel="stylesheet" href="../../assets/bookshelf.css?v=2"><style>
 .exam-hub{max-width:1080px;margin:40px auto}
 .exam-hub h1{font-size:clamp(1.75rem,4vw,2.6rem);line-height:1.2;margin:0}
 .exam-hub header p,.exam-groups a span{color:var(--muted)}

@@ -30,7 +30,7 @@ DELIVERED_ASSET_VERSIONS = {
     "ai-page-context.js": "6",
     "shelf-filters.js": "5",
     "shelf-reading.js": "2",
-    "bookshelf.css": "1",
+    "bookshelf.css": "2",
     "handwriting.css": INTERACTION_VERSION,
     "handwriting-reader.css": INTERACTION_VERSION,
     "code-focus.css": INTERACTION_VERSION,
@@ -40,7 +40,7 @@ DELIVERED_ASSET_VERSIONS = {
     "practice-reference-overrides.css": INTERACTION_VERSION,
     "practice-reference.js": INTERACTION_VERSION,
 }
-SERVICE_WORKER_VERSION = "hot100-v65-shelf-covers"
+SERVICE_WORKER_VERSION = "hot100-v66-shelf-contrast"
 
 
 def library_style_version(previous: str) -> str:

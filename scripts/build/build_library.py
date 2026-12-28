@@ -3278,7 +3278,7 @@ def build_bookshelf(modules: list[dict[str, object]]) -> None:
     )
     _write_shelf_file("index.html", document(
         "学习书架 · InterviewForge", index_body, "assets/library.css",
-        extra_head='<link rel="stylesheet" href="../assets/bookshelf.css?v=1">',
+        extra_head='<link rel="stylesheet" href="../assets/bookshelf.css?v=2">',
     ))
 
 
