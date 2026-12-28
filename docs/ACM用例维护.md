@@ -81,3 +81,18 @@ python -m scripts.check.doocs_crosscheck --report logs/doocs.jsonl
 python -m scripts.check.fuzz_hot200 --cases 60 --report logs/fuzz.jsonl
 python -m scripts.check.fuzz_hot200 --harvest --cases 100 --add 6 --pid 250 --pid 711
 ```
+
+## Hot 200 双语题解与推演表
+
+每题只维护一份 `books/hot200-extra/solutions/<题号>.md`。两种语言共用的推演表放在「思路」里，分别推演时放在各自的 Java 和 Python 实现之前。解题直觉和关键步骤引用的复杂度应在「复杂度」中说明。讨论较慢的替代方案时，可以在详细推导或 Python 提醒中单独说明其代价。
+
+推演表里的集合、作为输出的 HTML 标签、含乘号的公式都用反引号包裹。例如第 253 题写 `{3,5}`，第 758 题写 `c<b>abd</b>e`，第 360 题写 `(a*x+b)*x+c`。裸写时，Markdown 可能把它们解析成单元格属性、网页标签或斜体，导致读者看不到原值。
+
+改稿后重建补充题，核对两个语言面板实际显示的文字、表格和代码，再分别运行参考解。Java 校验需要 JDK 17 或更高版本。
+
+```powershell
+python -m scripts.build.build_library --hot200-only
+python -m pytest -q tests/test_hot200_supplement.py
+python -m scripts.check.check_hot200_acm_examples
+python -m scripts.check.check_hot200_java_examples
+```

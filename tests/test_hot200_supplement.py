@@ -1,10 +1,42 @@
 import json
+import re
 from pathlib import Path
 from urllib.parse import unquote
 
 from bs4 import BeautifulSoup
 
+from scripts.build.build_hot200_extra import FENCE, sections
+
 ROOT = Path(__file__).resolve().parents[1]
+BIG_O = re.compile(r"O\((?:[^()\n]|\([^()\n]*\))*\)")
+
+
+def _assert_lesson_matches_manuscript(panel, parts, number):
+    """Check what readers see, independently of the site's Markdown extensions."""
+    language = {"java": "Java", "python": "Python"}[panel["data-lang"]]
+    implementation = FENCE.search(parts[language])
+    blocks = panel.select("pre code")
+    assert len(blocks) == 1 and implementation is not None, (number, language)
+    assert blocks[0].get_text().rstrip("\n") == implementation[2].rstrip("\n"), (number, language)
+
+    # A walkthrough is either shared in 思路 or specific to one language.
+    # Compare visible cells: Markdown can silently turn a trailing {set} into attributes.
+    expected_rows = []
+    visible = panel.get_text()
+    fields = ["解题直觉", "核心不变量", "关键步骤", "思路", language, "复杂度", "边界检查", "反例推演", "面试追问"]
+    if language == "Python":
+        fields.append("Python 提醒")
+    for field in fields:
+        for line in FENCE.sub("", parts[field]).splitlines():
+            line = re.sub(r"\*\*(.+?)\*\*", r"\1", line.strip()).replace("`", "")
+            if line.startswith("|"):
+                if not re.fullmatch(r"[| :\-]+", line):
+                    expected_rows.append([cell.strip() for cell in line.strip("|").split("|")])
+            elif line:
+                text = re.sub(r"^(?:#### |\d+\. )", "", line)
+                assert text in visible, (number, language, field, text)
+    rows = [[cell.get_text().strip() for cell in row.select("th, td")] for row in panel.select("table tr")]
+    assert rows == expected_rows, (number, language)
 
 
 def test_published_supplement_catalog_and_search_match_the_lessons():
@@ -49,8 +81,16 @@ def test_supplement_has_independent_question_ids_links_and_bilingual_solutions()
         assert directory and all(document.find(id=unquote(a["href"][1:])) for a in directory)
         panels = reader.select("section.language-panel")
         assert [panel["data-lang"] for panel in panels] == ["java", "python"]
+        source = ROOT / f"books/hot200-extra/solutions/{row['id']}.md"
+        parts = sections(source.read_text(encoding="utf-8-sig"))
+        # The solution outline describes the chosen algorithm. Detailed notes can
+        # still contrast it with a slower alternative (e.g. pop(0) in LC 1265).
+        claims = set(BIG_O.findall(parts["解题直觉"] + "\n" + parts["关键步骤"]))
+        supported = set(BIG_O.findall(parts["复杂度"])) | {"O(1)"}
+        assert claims <= supported, (row["id"], claims - supported)
         for panel in panels:
-            assert panel.select_one("pre code") and panel.select_one("h4")
+            _assert_lesson_matches_manuscript(panel, parts, row["id"])
+            assert panel.select_one("h4")
             assert panel.select_one(".aside-warn") and panel.select_one(".aside-note")
             assert panel.select_one("table tbody tr")
             outline = [h.get_text(strip=True) for h in panel.select("h3")]
