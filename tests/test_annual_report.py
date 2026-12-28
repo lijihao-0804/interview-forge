@@ -1,8 +1,10 @@
 """年度报告数据组装：字段完整性、统计正确性、人格标签规则。"""
 import sqlite3
 import tempfile
+from contextlib import closing
 from pathlib import Path
 from unittest import TestCase
+from unittest.mock import patch
 
 from interview_forge.db.schema import SCHEMA
 from interview_forge.services import study
@@ -29,6 +31,7 @@ class AnnualReportTests(TestCase):
             self.assertEqual(report["total_problems"], 0)
             self.assertEqual(report["persona"], [])
             self.assertEqual(report["daily_calendar"], {})
+            self.assertEqual(report["daily_seconds"], {})
             # 结构字段必须存在，前端不必兜底
             for key in ("firsts", "latest_activity", "gym", "module_distribution",
                         "hour_histogram", "top_keywords", "longest_streak",
@@ -39,7 +42,11 @@ class AnnualReportTests(TestCase):
         with tempfile.TemporaryDirectory() as raw:
             db = _make_db(Path(raw))
             # 造一条深夜浏览 + 一次提交 + 一次收藏
-            study.record_view(1, db)
+            catalog = study.server_runtime.PROBLEM_BY_ID
+            with patch.object(study, "server_runtime", wraps=study.server_runtime) as runtime:
+                runtime.PROBLEM_BY_ID = catalog
+                runtime.now_parts.return_value = ("2026-04-02T23:00:00+08:00", "2026-04-02")
+                self.assertTrue(study.record_view(1, db))
             conn = sqlite3.connect(db)
             conn.row_factory = sqlite3.Row
             conn.execute(
@@ -111,9 +118,6 @@ class AnnualReportTests(TestCase):
             self.assertEqual(langs[0]["count"], 3)
 
     def test_personal_report_scopes_shared_gym_to_signed_in_user(self) -> None:
-        from contextlib import closing
-        from unittest.mock import patch
-
         from fastapi.testclient import TestClient
         from interview_forge.api.app import app
         from interview_forge.services import annual_report
@@ -141,6 +145,7 @@ class AnnualReportTests(TestCase):
                     ):
                         response = client.get("/api/report/annual?year=2026")
                         self.assertEqual(response.status_code, 200)
+                        self.assertIn("no-store", response.headers["cache-control"])
                         report = response.json()
                         self.assertEqual(report["gym"]["total"], 1)
                         self.assertEqual(report["gym"]["venue"], venue)
@@ -166,3 +171,116 @@ class AnnualReportTests(TestCase):
             self.assertEqual(stats["languages"], [{"name": "Java", "count": 2}])
             self.assertEqual(report["daily_calendar"], {"2026-01-01": 1})
             self.assertEqual(report["firsts"]["first_ac"], "2026-01-01T01:01:00+08:00")
+
+    def test_duration_sums_targets_and_databases_without_inventing_time(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            paths = [_make_db(Path(raw), name) for name in ("a.db", "b.db")]
+            for db in paths:
+                with closing(sqlite3.connect(db)) as conn, conn:
+                    conn.executemany(
+                        "INSERT INTO study_duration(study_date,target_type,target_id,seconds,updated_at) "
+                        "VALUES (?, 'problem', ?, ?, '2027-01-01')",
+                        [("2026-01-01", "1", 25), ("2026-01-01", "2", 35),
+                         ("2026-01-02", "1", 0), ("2027-01-01", "1", 45)])
+            with closing(sqlite3.connect(paths[0])) as conn, conn:
+                conn.execute("INSERT INTO submissions(problem_id,status,submitted_at) "
+                             "VALUES (1,'wa','2026-01-03T23:00:00+08:00')")
+            report = build_annual_report("2026", paths)
+            self.assertEqual(report["daily_seconds"], {"2026-01-01": 120})
+            self.assertEqual(report["total_seconds"], 120)
+            self.assertEqual(report["daily_calendar"], {"2026-01-01": 2, "2026-01-03": 1})
+            self.assertIsNone(report["firsts"]["first_ac"])
+
+    def test_views_modules_and_local_clocks(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            db = _make_db(Path(raw))
+            with closing(sqlite3.connect(db)) as conn, conn:
+                conn.executescript("""
+                    INSERT INTO study_events(problem_id,action,studied_at,study_date,round_no) VALUES
+                        (1,'complete','2026-01-01T00:01:00+08:00','2026-01-01',1),
+                        (1,'view','2026-01-01T02:00:00+08:00','2026-01-01',NULL),
+                        (9001,'view','2026-01-01T03:00:00+08:00','2026-01-01',NULL);
+                    INSERT INTO content_events(module_id,content_id,action,studied_at,study_date)
+                        VALUES ('java-core','java-core:01','view','2025-12-31T17:00:00Z','2026-01-01');
+                    INSERT INTO daily_latest_activity(activity_date,latest_at,target_type,target_id) VALUES
+                        ('2026-01-01','2026-01-01T15:20:00Z','problem','1'),
+                        ('2026-01-02','2026-01-02T22:00:00+08:00','problem','2');
+                    INSERT INTO favorites(target_type,target_id,created_at) VALUES
+                        ('problem','1','2025-12-31T16:01:00Z'), ('problem','2','2026-12-31T16:00:00Z');
+                """)
+            report = build_annual_report("2026", [db])
+            self.assertEqual(report["total_problems"], 1)
+            self.assertEqual(report["total_contents"], 2)
+            self.assertEqual(report["module_distribution"], {"hot100": 2, "java-core": 1, "ai-handwriting": 1})
+            self.assertEqual(report["hour_histogram"], {0: 1, 1: 1, 2: 1, 3: 1})
+            self.assertEqual(report["firsts"]["first_view"], "2026-01-01T01:00:00+08:00")
+            self.assertEqual(report["latest_activity"]["clock"], "23:20:00")
+            self.assertEqual(report["favorites"], 1)
+            self.assertEqual(report["firsts"]["first_favorite"], "2026-01-01T00:01:00+08:00")
+            self.assertEqual(report["daily_calendar"], {"2026-01-01": 2})
+
+    def test_memory_uses_last_rating_per_target_in_report_year(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            db = _make_db(Path(raw))
+            with closing(sqlite3.connect(db)) as conn, conn:
+                conn.executemany(
+                    "INSERT INTO review_logs(target_type,target_id,rating,rating_name,reviewed_at,elapsed_days,"
+                    "next_stability,next_difficulty,scheduled_days,due_date,source) "
+                    "VALUES (?, '1', 3, 'good', ?, 0, ?, ?, 1, '2027-01-01', ?)",
+                    [("problem", "2025-12-31T16:00:00Z", 1, 2, "leetcode_ac"),
+                     ("problem", "2026-01-02T12:00:00+08:00", 7, 5, "manual"),
+                     ("problem", "2026-01-02T12:00:00+08:00", 8, 4, "manual"),
+                     ("content", "2026-01-02T23:00:00", 4, 6, "manual"),
+                     ("problem", "2026-12-31T16:00:00Z", 99, 9, "manual")])
+            report = build_annual_report("2026", [db])
+            self.assertEqual(report["total_reviews"], 4)
+            self.assertEqual(report["firsts"]["first_review"], "2026-01-01T00:00:00+08:00")
+            self.assertEqual(report["memory_stats"], {
+                "cards": 2, "avg_stability": 6, "max_stability": 8, "avg_difficulty": 5})
+            self.assertEqual(report["longest_streak"], 2)
+            self.assertEqual(report["daily_calendar"], {"2026-01-01": 1, "2026-01-02": 1})
+
+    def test_native_and_supplement_attempts_count_once(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            db = _make_db(Path(raw))
+            with closing(sqlite3.connect(db)) as conn, conn:
+                conn.executescript("""
+                    INSERT INTO acm_submissions(problem_key,language,code,accepted,submitted_at) VALUES
+                        ('hot100-1','java','',1,'2025-12-31 16:00:00'),
+                        ('hot200-2','Java','',0,'2025-12-31 17:00:00');
+                    INSERT INTO supplement_submissions VALUES
+                        (1,'hot200-extra:0002','ac','Java','2026-01-01T03:00:00+08:00',12,NULL);
+                """)
+            report = build_annual_report("2026", [db])
+            self.assertEqual(report["firsts"]["first_ac"], "2026-01-01T00:00:00+08:00")
+            self.assertEqual(report["daily_calendar"], {"2026-01-01": 1})
+            self.assertEqual(report["submission_stats"], {
+                "total": 3, "ac": 2, "ac_rate": 67, "fastest_ms": 12,
+                "languages": [{"name": "Java", "count": 3}]})
+
+    def test_read_only_missing_and_legacy_databases(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            missing = Path(raw) / "missing.db"
+            legacy = Path(raw) / "legacy.db"
+            with closing(sqlite3.connect(legacy)) as conn, conn:
+                conn.execute("CREATE TABLE study_events(problem_id,action,studied_at,study_date)")
+                conn.execute("INSERT INTO study_events VALUES (1,'view','2026-01-01T23:30:00','2026-01-01')")
+            before = legacy.read_bytes()
+            with patch("interview_forge.services.annual_report.server_runtime") as runtime:
+                runtime.business_now.return_value.year = 2026
+                report = build_annual_report(db_paths=[missing, legacy])
+            self.assertFalse(missing.exists())
+            self.assertEqual(legacy.read_bytes(), before)
+            self.assertEqual(report["hour_histogram"], {23: 1})
+
+    def test_read_only_connection_still_checks_ownership(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            db = _make_db(Path(raw))
+            with closing(sqlite3.connect(db)) as conn, conn:
+                conn.execute("INSERT INTO submissions(problem_id,status,submitted_at) "
+                             "VALUES (1,'ac','2026-01-01T01:00:00+08:00')")
+            with patch("interview_forge.services.learning_owner.validate_connection",
+                       side_effect=PermissionError) as validate:
+                report = build_annual_report("2026", [db])
+            validate.assert_called_once()
+            self.assertEqual(report["total_submissions"], 0)

@@ -12,7 +12,7 @@ import sqlite3
 from collections import Counter, defaultdict
 from contextlib import closing
 from datetime import date as date_cls
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 from interview_forge.core.runtime import server_runtime
@@ -31,19 +31,26 @@ def _db_paths(db_paths: list[Path] | None) -> list[Path]:
 
 
 def _connect(path: Path) -> sqlite3.Connection | None:
+    from interview_forge.services.learning_owner import validate_connection
+
+    # 通用 connect 会建库、迁移和回填。报告只读已有文件，保留学习库归属校验。
+    conn = None
     try:
-        conn = server_runtime.connect(path)
+        conn = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        validate_connection(path, conn, discovery=True)
         return conn
-    except Exception:  # noqa: BLE001
+    except (OSError, sqlite3.Error):
+        if conn is not None:
+            conn.close()
         return None
 
 
-def _first_of(conn: sqlite3.Connection, sql: str, args: tuple = ()) -> str | None:
-    try:
-        row = conn.execute(sql, args).fetchone()
-        return str(row[0]) if row and row[0] else None
-    except sqlite3.Error:
-        return None
+def _local_time(column: str) -> str:
+    # 历史无偏移时间按业务本地时间解释。原生判题的 UTC 时间由提交视图转换。
+    return (f"strftime('%Y-%m-%dT%H:%M:%S+08:00', {column}, "
+            f"CASE WHEN upper(substr({column}, -1)) = 'Z' "
+            f"OR substr({column}, -6, 1) IN ('+', '-') THEN '+8 hours' ELSE '+0 hours' END)")
 
 
 def _persona(stats: dict) -> list[dict]:
@@ -70,9 +77,9 @@ def _persona(stats: dict) -> list[dict]:
             tags.append({"key": "explorer", "label": "广撒网", "detail": "什么都想学一点"})
 
     if stats["total_reviews"] >= 100:
-        tags.append({"key": "reviewer", "label": "复习控", "detail": "该复习的一次没落下"})
+        tags.append({"key": "reviewer", "label": "复习控", "detail": "全年复习记录至少 100 次"})
     if stats["total_seconds"] >= 3600 * 20:
-        tags.append({"key": "marathon", "label": "长跑选手", "detail": "累计投入超过 20 小时"})
+        tags.append({"key": "marathon", "label": "长跑选手", "detail": "累计投入至少 20 小时"})
     if stats["total_submissions"] >= 300:
         tags.append({"key": "grinder", "label": "刷题机器", "detail": "提交次数 300+"})
     if stats["favorites"] >= 20:
@@ -88,12 +95,17 @@ def build_annual_report(
     *,
     gym_username: str | None = None,
 ) -> dict:
-    """组装年度报告所需的全部数据。"""
-    year = str(year or datetime.now().year)
+    """按上海业务年汇总。日历按库累加当日活跃来源数，时长仅来自心跳。
+
+    题目、章节按浏览或完成事件去重计目标数，模块与小时分布按事件计。
+    提交和复习各自计活跃，不额外构造浏览或时长。
+    """
+    year = str(year or server_runtime.business_now().year)
     prefix = f"{year}-%"
     paths = _db_paths(db_paths)
 
     daily: dict[str, int] = defaultdict(int)
+    daily_seconds: Counter[str] = Counter()
     hours: Counter[int] = Counter()
     modules: Counter[str] = Counter()
     keywords: Counter[str] = Counter()
@@ -115,42 +127,45 @@ def build_annual_report(
         if conn is None:
             continue
         try:
-            # 每日活跃（题目 + 章节 + 时长 三个来源取并集）
-            for table in ("study_events", "content_events", "study_duration"):
+            def record_first(key: str, stamp: str | None) -> None:
+                if stamp and (firsts[key] is None or stamp < firsts[key]):
+                    firsts[key] = stamp
+
+            # 每个来源每天最多计一次。旧库尚未建立学习视图时仍可读取原表。
+            views = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='view'")}
+            problems = "hot100_study_events" if "hot100_study_events" in views else "study_events"
+            contents = "library_events" if "library_events" in views else "content_events"
+            for table, module, target, metric in (
+                (problems, "'hot100'", "problem_id", "problems"),
+                (contents, "module_id", "content_id", "contents"),
+            ):
                 try:
+                    days = set()
+                    targets = set()
                     for row in conn.execute(
-                            f"SELECT DISTINCT study_date FROM {table} WHERE study_date LIKE ?", (prefix,)):
-                        daily[str(row[0])] += 1
+                            f"SELECT study_date, {module}, {target}, action, {_local_time('studied_at')} "
+                            f"FROM {table} WHERE study_date LIKE ?", (prefix,)):
+                        day, module_id, target_id, action, stamp = row
+                        days.add(day)
+                        targets.add(target_id)
+                        if module_id:
+                            modules[module_id] += 1
+                        if stamp:
+                            hours[int(stamp[11:13])] += 1
+                            if action == "view":
+                                record_first("first_view", stamp)
+                    totals[metric] += len(targets)
+                    for day in days:
+                        daily[day] += 1
                 except sqlite3.Error:
                     pass
 
-            # 力扣 AC 也计入热力图（站内学习之外的真实刷题活动）
             try:
-                for row in conn.execute(
-                        "SELECT DISTINCT date(submitted_at, '+8 hours') AS d FROM submissions "
-                        "WHERE status = 'ac' AND date(submitted_at, '+8 hours') LIKE ?", (prefix,)):
-                    if row[0]:
-                        daily[str(row[0])] += 1
-            except sqlite3.Error:
-                pass
-
-            # 学习时段分布
-            try:
-                for row in conn.execute(
-                        "SELECT substr(studied_at, 12, 2) AS h, COUNT(*) AS n FROM study_events "
-                        "WHERE studied_at LIKE ? GROUP BY h", (prefix,)):
-                    if row[0] and str(row[0]).isdigit():
-                        hours[int(row[0])] += int(row[1])
-            except sqlite3.Error:
-                pass
-
-            # 模块分布
-            try:
-                for row in conn.execute(
-                        "SELECT module_id, COUNT(*) AS n FROM content_events "
-                        "WHERE study_date LIKE ? GROUP BY module_id", (prefix,)):
-                    if row[0]:
-                        modules[str(row[0])] += int(row[1])
+                for day, seconds in conn.execute(
+                        "SELECT study_date, SUM(seconds) FROM study_duration "
+                        "WHERE study_date LIKE ? AND seconds > 0 GROUP BY study_date", (prefix,)):
+                    daily[day] += 1
+                    daily_seconds[day] += int(seconds)
             except sqlite3.Error:
                 pass
 
@@ -163,74 +178,77 @@ def build_annual_report(
             except sqlite3.Error:
                 pass
 
-            def _sum(sql: str) -> int:
-                try:
-                    return int(conn.execute(sql, (prefix,)).fetchone()[0] or 0)
-                except sqlite3.Error:
-                    return 0
-
-            totals["seconds"] += _sum("SELECT COALESCE(SUM(seconds),0) FROM study_duration WHERE study_date LIKE ?")
-            totals["problems"] += _sum("SELECT COUNT(DISTINCT problem_id) FROM study_events WHERE study_date LIKE ?")
-            totals["contents"] += _sum("SELECT COUNT(DISTINCT content_id) FROM content_events WHERE study_date LIKE ?")
-            totals["reviews"] += _sum(
-                "SELECT COUNT(*) FROM review_logs WHERE date(reviewed_at,'+8 hours') LIKE ?")
-            totals["favorites"] += _sum("SELECT COUNT(*) FROM favorites WHERE created_at LIKE ?")
-            totals["mock_exams"] += _sum("SELECT COUNT(*) FROM mock_exam_records WHERE exam_date LIKE ?")
-
-            # 提交战绩：AC 数、最快用时、语言分布
             try:
-                row = conn.execute(
-                    "SELECT COUNT(*) AS total, "
-                    "SUM(CASE WHEN status='ac' THEN 1 ELSE 0 END) AS ac, "
-                    "MIN(CASE WHEN status='ac' THEN runtime_ms END) AS fastest "
-                    "FROM submissions WHERE date(submitted_at, '+8 hours') LIKE ?", (prefix,)).fetchone()
-                if row:
-                    totals["submissions"] += int(row["total"])
-                    subs_ac += int(row["ac"] or 0)
-                    if row["fastest"] is not None:
-                        fastest = int(row["fastest"])
-                        if subs_fastest is None or fastest < subs_fastest:
-                            subs_fastest = fastest
-                for r in conn.execute(
-                        "SELECT lang, COUNT(*) AS n FROM submissions "
-                        "WHERE date(submitted_at, '+8 hours') LIKE ? AND lang != '' GROUP BY lang", (prefix,)):
-                    # 规范化语言名：Java / java 视为同一个
-                    raw = str(r[0]).strip()
-                    if raw:
-                        langs[raw.lower()] += int(r[1])
+                totals["mock_exams"] += conn.execute(
+                    "SELECT COUNT(*) FROM mock_exam_records WHERE exam_date LIKE ?", (prefix,)).fetchone()[0]
             except sqlite3.Error:
                 pass
 
-            # 记忆强度：FSRS 的 stability / difficulty
             try:
-                for r in conn.execute(
-                        "SELECT stability, difficulty FROM review_cards "
-                        "WHERE stability IS NOT NULL"):
-                    stability.append(float(r[0]))
-                    if r[1] is not None:
-                        difficulty.append(float(r[1]))
+                count, first = conn.execute(
+                    f"SELECT COUNT(*), MIN(stamp) FROM (SELECT {_local_time('created_at')} AS stamp "
+                    "FROM favorites) WHERE stamp LIKE ?", (prefix,)).fetchone()
+                totals["favorites"] += count
+                record_first("first_favorite", first)
             except sqlite3.Error:
                 pass
 
-            # 第一次
-            for key, sql in (
-                ("first_view", "SELECT MIN(studied_at) FROM study_events WHERE studied_at LIKE ?"),
-                ("first_ac",
-                 "SELECT MIN(strftime('%Y-%m-%dT%H:%M:%S+08:00', submitted_at, '+8 hours')) "
-                 "FROM submissions WHERE status='ac' AND date(submitted_at, '+8 hours') LIKE ?"),
-                ("first_favorite", "SELECT MIN(created_at) FROM favorites WHERE created_at LIKE ?"),
-                ("first_review", "SELECT MIN(reviewed_at) FROM review_logs WHERE reviewed_at LIKE ?"),
+            # 提交包含两套题库的原生判题；迁出的手写题已归入 library_events。
+            primary = "hot100_current_submissions" if "hot100_current_submissions" in views else "submissions"
+            submission_days = set()
+            for source in (
+                f"SELECT status, lang, runtime_ms, submitted_at FROM {primary}",
+                "SELECT status, language AS lang, runtime_ms, submitted_at FROM supplement_submissions",
+                "SELECT CASE accepted WHEN 1 THEN 'ac' ELSE 'wa' END AS status, language AS lang, "
+                "NULL AS runtime_ms, strftime('%Y-%m-%dT%H:%M:%SZ', submitted_at) AS submitted_at "
+                "FROM acm_submissions WHERE problem_key GLOB 'hot200-*'",
             ):
-                value = _first_of(conn, sql, (prefix,))
-                if value and (firsts[key] is None or value < firsts[key]):
-                    firsts[key] = value
+                try:
+                    for day, status, lang, count, fastest, first in conn.execute(
+                            f"WITH attempts AS (SELECT status, lang, runtime_ms, {_local_time('submitted_at')} "
+                            f"AS stamp FROM ({source})) "
+                            "SELECT substr(stamp,1,10), status, lang, COUNT(*), MIN(runtime_ms), MIN(stamp) "
+                            "FROM attempts WHERE stamp LIKE ? GROUP BY 1, 2, 3", (prefix,)):
+                        submission_days.add(day)
+                        totals["submissions"] += count
+                        if lang and lang.strip():
+                            langs[lang.strip().lower()] += count
+                        if status == "ac":
+                            subs_ac += count
+                            record_first("first_ac", first)
+                            if fastest is not None and (subs_fastest is None or fastest < subs_fastest):
+                                subs_fastest = fastest
+                except sqlite3.Error:
+                    pass
+            for day in submission_days:
+                daily[day] += 1
 
-            # 最晚打开
+            # 全部评分日志计次数；每个目标只用年内最后一次评分后的状态。
+            try:
+                review_days = set()
+                for stamp, rank, next_s, next_d in conn.execute(
+                        f"WITH logs AS (SELECT id, target_type, target_id, {_local_time('reviewed_at')} AS stamp, "
+                        "next_stability, next_difficulty FROM review_logs) "
+                        "SELECT stamp, ROW_NUMBER() OVER (PARTITION BY target_type, target_id "
+                        "ORDER BY stamp DESC, id DESC), next_stability, next_difficulty "
+                        "FROM logs WHERE stamp LIKE ?", (prefix,)):
+                    totals["reviews"] += 1
+                    review_days.add(stamp[:10])
+                    record_first("first_review", stamp)
+                    if rank == 1:
+                        stability.append(float(next_s))
+                        difficulty.append(float(next_d))
+                for day in review_days:
+                    daily[day] += 1
+            except sqlite3.Error:
+                pass
+
+            # 按上海钟点比较最晚打开时间
             try:
                 row = conn.execute(
-                    "SELECT activity_date, latest_at, target_type, target_title "
+                    f"SELECT activity_date, {_local_time('latest_at')} AS local_at, target_type, target_title "
                     "FROM daily_latest_activity WHERE activity_date LIKE ? "
-                    "ORDER BY substr(latest_at,12,8) DESC LIMIT 1", (prefix,)).fetchone()
+                    "AND local_at IS NOT NULL ORDER BY substr(local_at,12,8) DESC, activity_date ASC LIMIT 1", (prefix,)).fetchone()
                 if row and (latest_activity is None or str(row[1])[11:19] > latest_activity["clock"]):
                     latest_activity = {
                         "date": str(row[0]), "clock": str(row[1])[11:19],
@@ -245,14 +263,14 @@ def build_annual_report(
     gym = {"total": 0, "favorite_slot": None, "venue": None, "success_rate": None}
     gym_db = DB_PATH.parent / "gym.db"
     # An explicit study scope cannot imply ownership of shared gym rows.
-    if gym_db.exists() and (gym_username is not None or db_paths is None):
+    if (gym_username is not None or db_paths is None) and gym_db.exists():
         try:
             query = "SELECT status, venue, result, created_at FROM gym_jobs WHERE created_at LIKE ?"
             args = [prefix]
             if gym_username is not None:
                 query += " AND created_by = ?"
                 args.append(gym_username)
-            with closing(sqlite3.connect(gym_db)) as gconn:
+            with closing(sqlite3.connect(gym_db.resolve().as_uri() + "?mode=ro", uri=True)) as gconn:
                 gconn.row_factory = sqlite3.Row
                 rows = gconn.execute(query, args).fetchall()
             succeeded = [r for r in rows if r["status"] == "succeeded"]
@@ -296,7 +314,9 @@ def build_annual_report(
         longest_streak = max(longest_streak, current)
         prev = d
 
+    totals["seconds"] = sum(daily_seconds.values())
     stats = {
+        "daily_seconds": dict(sorted(daily_seconds.items())),
         "active_days": len(sorted_days),
         "total_seconds": totals["seconds"],
         "total_hours": round(totals["seconds"] / 3600, 1),

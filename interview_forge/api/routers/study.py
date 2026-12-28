@@ -516,7 +516,7 @@ def report_annual(request: Request, year: str | None = None):
         report = build_annual_report(
             year=year, db_paths=[user_db(user)], gym_username=str(user["username"]),
         )
-        return json_response(report)
+        return json_response(report, headers={"Cache-Control": "private, no-store"})
     except BaseException as exc:
         return _handled(exc)
 
