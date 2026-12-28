@@ -77,6 +77,9 @@
     const reader = get("reader");
     const sheet = get("sheet");
     const fontKey = "hot100.codeFocus.fontSize";
+    const mobile = matchMedia("(max-width: 600px)");
+    let originalSource, originalSyntax;
+    mobile.addEventListener("change", () => renderCode(originalSource, originalSyntax));
     let rows = [];
     let size = 16;
     let autoFit = true;
@@ -98,12 +101,15 @@
     // A highlighted string can span several original lines. Walk its text nodes
     // and carry token classes across newlines, keeping one readable row per line.
     function renderCode(source, syntax) {
+      originalSource = source;
+      originalSyntax = syntax;
       if (!source) {
         rows = [];
         sheet.replaceChildren();
         return;
       }
-      const text = compactIndent(source.replace(/\r\n?/g, "\n"));
+      const normalized = source.replace(/\r\n?/g, "\n");
+      const text = mobile.matches ? normalized : compactIndent(normalized);
       const highlighter = window.hljs;
       if (syntax === "auto" && highlighter && text.length <= 120000) {
         const subset = Object.keys(languageNames).filter(name => name !== "plaintext" && highlighter.getLanguage(name));
@@ -214,7 +220,7 @@
       const width = sheet.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const gap = parseFloat(style.columnGap);
       // 平板/笔记本默认固定 3 栏，让字号尽量放大；窄屏再退回 2/1 栏。
-      const desiredColumns = window.innerWidth >= 700 ? 3 : window.innerWidth >= 480 ? 2 : 1;
+      const desiredColumns = mobile.matches ? 1 : window.innerWidth >= 700 ? 3 : 2;
       const columns = Math.max(1, Math.min(desiredColumns, rows.length));
       sheet.style.setProperty("--columns", columns);
       const best = partition(rows.map(row => row.getBoundingClientRect().height), columns);

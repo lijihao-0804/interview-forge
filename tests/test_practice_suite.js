@@ -30,10 +30,12 @@ async function setup(responses, {guest=false, mode='tokens', samples=3, search='
   const document = {readyState:'loading', documentElement:new Element(), getElementById:get, createElement:()=>new Element(), addEventListener:(n,cb)=>{events[n]=cb;if(n==='DOMContentLoaded')initialize=cb;}};
   const systemDark = new Element();
   systemDark.matches = false;
+  const mobile = new Element();
+  mobile.matches = false;
   const window = {CodeMirror:codeMirror,InterviewForgePracticeChecker:checker,InterviewForgeAcmTemplates:templates,addEventListener:(n,cb)=>{
     const previous=events[n];
     events[n]=previous ? (...args)=>Promise.all([previous(...args), cb(...args)]) : cb;
-  },matchMedia:()=>systemDark,setTimeout,clearTimeout,
+  },matchMedia:query=>query==='(max-width: 768px)' ? mobile : systemDark,setTimeout,clearTimeout,
     InterviewForgeAuth:{ready:true,requireUser:async()=>{prompts++;if(guest)throw Object.assign(Error('login'),{code:'AUTH_REQUIRED'});},fetchProtected:async(url,options)=>{
       requests.push(JSON.parse(options.body));
       const response=responses.shift();
@@ -59,7 +61,7 @@ async function setup(responses, {guest=false, mode='tokens', samples=3, search='
     el.value=value;
     el.listeners[event].call(el);
   }
-  return {get,requests,change,events,systemDark,root:document.documentElement,prompts:()=>prompts,click:async id=>get(id).listeners.click()};
+  return {get,requests,change,events,systemDark,mobile,root:document.documentElement,prompts:()=>prompts,click:async id=>get(id).listeners.click()};
 }
 (async()=>{
   const themeStorage = new Map();
@@ -74,8 +76,17 @@ async function setup(responses, {guest=false, mode='tokens', samples=3, search='
     assert.equal(codeMirror.options.theme, theme === 'light' ? 'eclipse' : 'material-darker');
   }
   expectTheme('light');
+  assert.equal(codeMirror.options.lineWrapping, true);
+  acm.mobile.matches = true;
+  acm.mobile.listeners.change();
+  assert.equal(codeMirror.options.lineWrapping, false);
   acm.systemDark.matches = true;
   acm.systemDark.listeners.change();
+  expectTheme('dark');
+  assert.equal(codeMirror.options.lineWrapping, false);
+  acm.mobile.matches = false;
+  acm.mobile.listeners.change();
+  assert.equal(codeMirror.options.lineWrapping, true);
   expectTheme('dark');
   assert(!themeStorage.has('forge-theme'), 'following the system preserves an unset preference');
   await acm.click('theme-toggle');

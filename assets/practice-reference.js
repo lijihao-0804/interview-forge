@@ -590,8 +590,7 @@
         summary.textContent = timestamp + ' · ' + (item.language === 'java' ? 'Java' : 'Python') +
           ' · ' + (item.accepted ? '通过' : '未通过') + ' · 查看代码';
         var code = document.createElement('pre');
-        code.style.whiteSpace = 'pre-wrap';
-        code.style.overflowWrap = 'anywhere';
+        code.className = 'submission-code';
         entry.appendChild(summary);
         entry.appendChild(code);
         var loaded = false;
@@ -769,6 +768,7 @@
   }
   function initEditor() {
     if (window.CodeMirror) {
+      var mobile = window.matchMedia('(max-width: 768px)');
       editor = CodeMirror.fromTextArea($('code-editor'), {
         mode: 'python',
         screenReaderLabel: '代码编辑器',
@@ -776,12 +776,15 @@
         lineNumbers: true,
         indentUnit: 4,
         tabSize: 4,
-        lineWrapping: true,
+        lineWrapping: !mobile.matches,
         styleActiveLine: true,
         extraKeys: {
           'Ctrl-Enter': runCode,
           'Cmd-Enter': runCode
         }
+      });
+      mobile.addEventListener('change', function () {
+        editor.setOption('lineWrapping', !mobile.matches);
       });
       editor.on('change', codeChanged);
     } else {
