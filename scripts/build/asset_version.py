@@ -23,7 +23,7 @@ DELIVERED_ASSET_VERSIONS = {
     "theme-toggle.js": "4",
     "guest-auth.js": "3",
     "coach-math.js": "4",
-    "ai-assistant.js": "59",
+    "ai-assistant.js": "60",
     "ai-assistant.css": "24",
     "ai-launcher.js": "9",
     "ai-launcher.css": "7",
@@ -38,7 +38,7 @@ DELIVERED_ASSET_VERSIONS = {
     "practice-reference-overrides.css": INTERACTION_VERSION,
     "practice-reference.js": INTERACTION_VERSION,
 }
-SERVICE_WORKER_VERSION = "hot100-v61-mobile-reading"
+SERVICE_WORKER_VERSION = "hot100-v62-chat-apps"
 
 
 def library_style_version(previous: str) -> str:

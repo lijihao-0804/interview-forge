@@ -220,6 +220,7 @@
   }
 
   function clearTranscript() {
+    chatApps?.close();
     planner?.sync(false, false);
     materials?.close();
     retrain?.close();
@@ -399,6 +400,7 @@
     voice?.sync(state.account, ready);
     input.disabled = !ready;
     planner?.sync(ready);
+    chatApps?.sync();
     attachment.disabled = !ready;
     send.disabled = !ready;
     retryConnection.hidden = phase !== "connectionFailed" && phase !== "loadFailed";
@@ -1761,6 +1763,13 @@
         case "practice": case "review": return retrain?.preview?.(plan.kind === "review");
         default: return false;
       }
+    }
+  });
+  var chatApps = window.ForgeChatApps?.mount({
+    ready:() => !!state.account && !!state.current && state.phase === "ready" && !state.pending,
+    browse(destination) {
+      // Retained selections must go through the existing review and scope checks.
+      if (!materials?.browse(destination)) document.getElementById("materialsOpen").click();
     }
   });
   input.addEventListener("input", function () {

@@ -234,6 +234,7 @@
       for (const canvas of dialog.querySelectorAll("canvas")) canvas.width=canvas.height=0;
       library?.close();
       ++generation; tab=next; note(""); renew();
+      $("Title").textContent=tab==="repo" ? "GitHub 仓库" : tab==="library" ? "资料空间" : "简历与项目面试";
       nav.replaceChildren();
       for (const [value,label] of [["pdf","简历 PDF"],["repo",connected?"GitHub":"公开仓库"],["library","资料空间"],["review","确认摘要"+(chosen.length?" · "+chosen.length:"")]]) {
         const n=button(label,()=>show(value)); n.dataset.tab=value;
@@ -590,23 +591,29 @@
     function renderRepo() {
       if (!repo) {
         const name=input("组织或用户/仓库名"); name.id="projectRepo";
-        const manual=el(connected?"details":"div");
-        if (connected) manual.append(el("summary","也可以直接打开公开仓库"));
-        manual.append(el("p","本站只读访问指定的公开 GitHub 仓库。选择实现与测试，固定到同一次提交。无需令牌。"), name,
-          button("读取目录",()=>github({op:"sync",repo:name.value.trim()})),
-          el("small","公开 Python 片段可提取部分分支条件与测试断言，其他内容请手动概括。"));
+        const picker=el("div","","pm-repo-picker"), manual=el("section"), entry=el("div","","pm-repo-entry");
+        source.append(picker);
+        const readDir=button("读取目录",()=>github({op:"sync",repo:name.value.trim()}),"button primary");
+        entry.append(name,readDir);
+        manual.append(el("h3","打开公开仓库"),entry,
+          el("p","无需令牌，只读访问。代码和测试取自同一次提交。"),
+          el("small","可从公开 Python 代码中提取部分分支条件和测试断言，其他内容请手动概括。"));
+        picker.append(manual);
         if (connected) {
-          source.append(el("h3",authorizedGithub?"已连接 GitHub":"关联我的 GitHub"));
+          const account=el("section"), heading=el("div","","pm-row");
+          heading.append(el("h3",authorizedGithub?"已连接 GitHub":"关联我的 GitHub"));
+          account.append(heading);
           const manage=el("a",authorizedGithub?"更换授权仓库 ↗":"在 GitHub 选择仓库 ↗");
           manage.href="https://github.com/apps/"+slug+"/installations/new";
           manage.target="_blank"; manage.rel="noreferrer noopener";
           if (!authorizedGithub) {
-            if (slug) source.append(manage);
-            source.append(el("p","已在 GitHub 选过仓库？直接在下方授权并连接。首次使用请先去 GitHub 选仓，保存后回到这里完成连接。"));
+            picker.append(account);
+            if (slug) heading.append(manage);
+            account.append(el("p","首次使用请先在 GitHub 选择仓库，保存后回到这里连接。已选过仓库可直接授权。"));
             function option(text) {
               const box=el("input"), label=el("label","","pm-agree");
               box.type="checkbox";box.autocomplete="off";
-              label.append(box,el("span",text));source.append(label);return box;
+              label.append(box,el("span",text));account.append(label);return box;
             }
             const consent=option("同意本站只读访问我在 GitHub 授权的仓库。切换标签会清空当前选材。");
             const keep=canRemember && option("保持关联。凭据加密保存，今后登录可按需续期，直到断开或授权失效。");
@@ -616,36 +623,39 @@
                 ...(all.checked?{include_all:true}:{})},true);
             },"button primary");
             begin.disabled=true;consent.onchange=()=>{begin.disabled=!consent.checked;};
-            source.append(begin);
+            account.append(begin);
           } else {
-            source.append(el("p",remembered?"已保持关联，按需续期。断开后，所有设备都要重新授权。":"本次为临时连接，有效期最长 15 分钟。"));
+            picker.prepend(account);
+            if (slug) heading.append(manage);
+            const actions=el("div","","pm-row");
+            actions.append(button("查看已授权仓库",()=>github({op:"repositories"},true),"button primary"),disconnectButton());
+            account.append(el("p",remembered?"已保持关联，按需续期。断开后，所有设备都要重新授权。":"本次为临时连接，有效期最长 15 分钟。"),actions);
             const request=input("项目名和面试方向");
             request.id="materialsRequest";
             request.placeholder="例如，读一下 Atlas，重点问缓存过期";
             request.addEventListener("keydown",event=>{
               if (event.key==="Enter" && !event.isComposing) {event.preventDefault();prepare(request.value);}
             });
-            source.append(el("h3","想练哪个项目？"),request,
-              button("自动准备面试",()=>prepare(request.value),"button primary"),
+            const practice=el("section"), prompt=el("div","","pm-repo-entry");
+            prompt.append(request,button("自动准备面试",()=>prepare(request.value)));
+            practice.append(el("h3","想练哪个项目？"),prompt,
               el("small","也可以在聊天框说「用 Atlas 深挖缓存过期」。只读授权范围内的相关片段与变更，核对摘要后才发给面试官。"));
-            const lang=el("select"), options=el("div","","pm-pages");
+            const lang=el("select"), options=el("div","","pm-repo-entry");
             lang.setAttribute("aria-label","推荐项目的语言");
             for (const [value,text] of [["","不限语言"],["python","Python"],["java","Java"],["typescript","TypeScript"],
               ["javascript","JavaScript"],["go","Go"],["rust","Rust"],["cpp","C++"],["c","C"],["csharp","C#"],
               ["kotlin","Kotlin"],["swift","Swift"],["php","PHP"],["ruby","Ruby"],["scala","Scala"],
               ["dart","Dart"],["shell","Shell"],["vue","Vue"],["html","HTML"]]) lang.add(new Option(text,value));
             options.append(lang,button("让 AI 选仓并打开目录",()=>github({op:"recommend",consent:true,tie_break:"latest_push",
-              ...(lang.value?{language:lang.value}:{})},true),"button primary"));
-            const manualActions=el("div","","pm-pages");
-            manualActions.append(button("查看已授权仓库",()=>github({op:"repositories"},true)),disconnectButton());
-            source.append(el("p","最多比较最近推送的 20 个项目。得分接近时，优先打开最近推送的项目。"),
+              ...(lang.value?{language:lang.value}:{})},true)));
+            const recommend=el("section");
+            recommend.append(el("h3","从授权仓库中推荐项目"),
+              el("p","最多比较最近推送的 20 个项目。得分接近时，优先打开最近推送的项目。"),
               el("small","AI 只收到临时代号、语言、规模和活跃度分档、推送先后顺序，看不到仓库名、具体时间和源码。"),
-              options,manualActions);
-            if (slug) source.append(manage);
+              options);
+            picker.append(practice,recommend);
           }
-        }
-        source.append(manual);
-        if (!connected) source.append(el("small","本站未启用 GitHub App，只能读取公开仓库。"));
+        } else manual.append(el("p","本站未启用 GitHub App，只能读取公开仓库。"));
         return;
       }
       if (repo.recommended) source.append(el("small","AI 已选出这个项目。"+

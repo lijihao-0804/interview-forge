@@ -3,6 +3,56 @@
 from tests.test_coach_takeover import FIRST, old_receipt
 
 
+def check_apps(page, width, shot, posts):
+    """Real controls + synthetic account. Opening a tool never sends the draft."""
+    node = page.locator
+    mobile = width <= 760
+    more = node("#appMore" if mobile else "#appBrowse")
+    repo = node("#appGitHub" if mobile else "#appShortcuts [data-app=repo]")
+    editor = node("#messageInput")
+    editor.fill("先保留我的问题")
+    repo.click()
+    node("#projectRepo").wait_for()
+    shot("github")
+    node("#materialsClose").click()
+    more.click()
+    node("#appCatalog").evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+    shot("apps")
+    pin = node("#appChoices [data-app=pdf] + .app-pin")
+    assert pin.get_attribute("aria-pressed") == "true"
+    pin.click()
+    page.keyboard.press("Escape")
+    assert more.evaluate("el => el === document.activeElement")
+    assert node("#appShortcuts [data-app=pdf]").is_hidden()
+    assert editor.input_value() == "先保留我的问题" and not posts
+    editor.fill("")
+    page.reload()
+    node("#send:enabled").wait_for()
+    more.click()
+    assert pin.get_attribute("aria-pressed") == "false"
+    pin.click()
+    node("#appChoices [data-app=pdf]").click()
+    node("#projectPDF").wait_for(state="attached")
+    node("#materialsClose").click()
+    more.click()
+    node("#appChoices [data-app=actions]").click()
+    node("#coachCommands[open] .command-menu").wait_for()
+    page.keyboard.press("Escape")
+    if mobile:
+        node("#historyToggle").click()
+        node("#sessionDrawer [data-app=repo]").click()
+        node("#projectRepo").wait_for()
+        assert not node("#sessionDrawer").is_visible()
+        node("#materialsClose").click()
+    else:
+        node("#railToggle").click()
+        node("#appGitHub").click()
+        node("#projectRepo").wait_for()
+        node("#materialsClose").click()
+        node("#railToggle").click()
+    assert not posts
+
+
 def check(page, site, shot, width, posts):
     # Include older, local-only history in the same account. Reload the selected empty thread.
     for i, question in enumerate(("单调栈的入栈顺序", "LRU 缓存淘汰策略", "链表反转的边界", "滑动窗口怎么收缩？")):
@@ -17,6 +67,7 @@ def check(page, site, shot, width, posts):
     example.wait_for()
     page.mouse.move(2, 2)
     shot("home")
+    check_apps(page, width, shot, posts)
     example.click()
     assert editor.input_value() == FIRST and not posts
     editor.fill("保留草稿")
@@ -59,7 +110,7 @@ def check(page, site, shot, width, posts):
     site.hub.complete_fields = {"interactive_view": {"v": 1, "blocks": [
         {"type": "example", "kind": "binary_search", "input": [2, 4, 9, 12, 13, 17, 31], "target": 29}
     ]}}
-    editor.fill("用二分查找演示怎么找 29")
+    editor.fill("用有序数组 [2,4,9,12,13,17,31] 演示二分查找 29")
     editor.press("Enter")
     node(".teach[data-kind=binary_search]").wait_for()
     ready.wait_for()
@@ -73,6 +124,10 @@ def check(page, site, shot, width, posts):
 
     check_title()
     shot("conversation")
+    node("#appGitHub" if width <= 760 else "#appShortcuts [data-app=repo]").click()
+    node("#projectRepo").wait_for()
+    node("#materialsClose").click()
+    assert len(posts) == 1
     # Observe clipboard text within this browser context only.
     page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
         value: {writeText: async text => {window.lastCopy = text;}}
@@ -129,8 +184,11 @@ def check(page, site, shot, width, posts):
     else:
         node("#railToggle").click()
     search.fill("LRU")
+    node("#appBrowse").click()
+    node("#appCatalog[open]").wait_for()
     page.evaluate("""window.dispatchEvent(new StorageEvent('storage', {
         key: 'forge.auth.snapshot.v1', newValue: null
     }))""")
     assert search.input_value() == "" and not node(".session-item, .message").count()
+    assert node("#appCatalog").is_hidden() and node("#appGitHub").is_disabled()
     print(width, "history, sample, theme, code, clipboard, scroll and logout passed")
